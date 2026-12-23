@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 00:58 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 01:17 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a report or running process is not completion.
@@ -13,17 +13,17 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
 
 - ROOT is sole source/test/build/run owner. Fresh standby **cantrips_continuity_backup_2**
   verified repository/tool access and ROOT running/fresh lease; goal01a2a049-c5a1-
-  7f83-9418-c0903c00f3c3 ACTIVE. Actual25min fire00:50:48 inspected ROOT running/fresh lease; active-cell timer12 verified next01:15:58.
+  7f83-9418-c0903c00f3c3 ACTIVE. Actual25min fire00:50:48 inspected ROOT running/fresh lease; Actualcheck01:15:58 verifiedROOTlive/leasefresh; active-cell timer15 verified next01:41:14.
   Outgoing cleanup_continuity_backup reached approximate250K continuous context,
   handoff docs/design/cleanup-continuity-backup-handoff-20261223-codex.md written;
   replacement ACK verified, oldtimer82 retired. Outgoing finalreference scan
   PID289358/session43518 supervised88/89, no taskownership transfer.
 - ROOT25min: PID188084/session94757/completion1084, `OUTC/root-status-watch.py`.
-  Actual fire00:44:13.743687 AUDITED via root-status-0044-audit.json;
-  next01:09:13.743999. Overall2h
+  Actual fire01:09:13.747234 AUDITED via root-status-0109-audit.json;
+  next01:34:13.747583. Overall2h
   PID194307/session1945/cell1136 actual00:57:23.939278 AUDITED via root-2h-status-0057-audit.json;
   next02:57:23. Inspect progress and advance stages on every fire.
-- `OUTC/owner-lease.json` renewed00:52:40; renew while active. A heartbeat younger
+- `OUTC/owner-lease.json` renewed01:09:37; renew while active. A heartbeat younger
   than35minutes bars takeover; uncertain ownership means read-only inspection.
 - Keep the turn active. Active-cell timers and standby are verified only while
   the conversation survives. Local attachment of saved automation is UNVERIFIED;
@@ -64,7 +64,7 @@ cleanup C:14→48GiB and155.9GiB internal is not compaction. Actual00:56 df C:36
 ## Trees and frozen inputs
 
 - PRIMARY `/workspaces/MagicDeckTester`, `wip/notrade-cantrips-20261222`, last
-  pushed **f5a390ed4**. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
+  pushed **4d566a637**. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
   unchanged. NoTrade freeze prerequisite released after full qualification.
   Untracked build.lock/run4.pid belong to existing runs; preserve.
 - PRIVATE `.claude/worktrees/cantrips-convergence-20261222-codex`, branch
@@ -113,13 +113,16 @@ cleanup C:14→48GiB and155.9GiB internal is not compaction. Actual00:56 df C:36
    reportONLY. No cost-reframe adoption; every4slower needs recovery/rootcause
    before adoption. Published21files+pins logs/cantrips-baseline-cost-20261223-codex.
    Existing cost timer249167 retired naturally; tail-next-big lock released.
-2. **a162 official PGO9decks432**: wrapper206547/helper206548/session1471,
-   training212787 since20:19, `python3 OUTR/build-a162-pgo.py`. Completion1288,
-   separate2h206576/session14655/cell1289 actual23:55:21.827746 AUDITED, next01:55:21.835174.
-   All4prunes1 training, compile1/train32/RSS6,44pins. Training actual432 finished; finalLTO linking now active, onecompilelane.
-   This source is obsolete versus PRIVATE4dd8/future priority integration. Old
-   prepare-candidate-quality-stage.py exact-source assertion must not be relaxed
-   or PGO restamped. Fresh selected-source PGO is owed; no mixed-source staging.
+2. **Obsoletea162 officialPGO COMPLETE**: driver206548 recordsactualbuildchild0,
+   helper/wrapperrc0, qreceipt9outputpins/44frozeninputpins andofficial9x48/432
+   reverified01:15:46 via qualify-a162-history.py (actualreadonlychecknormal0).
+   Sourcea162/testf5d1 cloneONLYfreeze released; PRIVATE4dd8 staysfrozen.
+   Originalcell1288 settledwithoutforwardedtoolresponse andsession1471 isgone;
+   NOexternalactualexit0fabricated. a162-pgo.final-reverification.json explicitly
+   records thatlimitation andinitialreadonlywrongCMakeCachepatherror. Published
+  21files+pins logs/cantrips-a162-pgo-history-20261223-codex. Both1288/1289settled,
+   oldtimer206576 naturallyretired; next-biglock released. Neverreuse/restampfor
+   current4dd8. ActualcurrentPGOqualification remainsprerequisiteforcost.
 3. **PRIVATE on-play corrected fresh build+8checks COMPLETE normal0**:
    completion1805 settled; separate2h1806 retires automatically. All8green:
    Ring1/240, focused83default/allfourON, full5483 baseline/default/allfourON
@@ -551,3 +554,11 @@ README explicitly onephysicalgame/noaggregatequality/saving. Separate32sample
 still28/32, sixcompletejob summaries show some work changes but no finalverdict;
 all32/actualnormalreceipts/finalcensus/reconciler required. New4dd8training5of9
 full48gamejobs complete; olda162finalanalyzerLTO stillactive.
+
+01:17: selected4dd8 currenttraining8of9complete; onlyCantripstail remains,
+actual9/32workers at01:13. Olda162build done/historypublished asabove; both
+standardtaskbiglocks nowfree. Prefer ordinaryearlycost admission holdingboth
+standardlocks (and ROOTparentglobalbuild/heavy.lock forcross-agentcoordination)
+aftercurrentPGOfullydone+qualified. Conditionaltailrecipe staysunused unlessa
+newactualtail requiresfreshstage-specificapproval. Source/test/scripts/decks
+remainfrozen; nextactualcohort8jobs1700 allfourprunesON, originalcommonprofile.

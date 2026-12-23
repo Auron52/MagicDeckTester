@@ -1,0 +1,56 @@
+{
+  "started_utc": "2026-12-22T19:54:53.812447+00:00",
+  "source_tree": "a162c1aa0a2f2d8edf6648788d455ce7c68fee43",
+  "test_tree": "f5d1ec98de7887702784a54fdf47741e223e3b14",
+  "root": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree",
+  "argv": [
+    "./build.sh",
+    "pgo",
+    "decks/Hinata",
+    "decks/Jumbo Cactuar",
+    "decks/Selesnya Lifegain",
+    "decks/Eldrazi Displacer Flicker",
+    "decks/Accomplished Alchemist",
+    "decks/Elves",
+    "decks/Wellwisher Elves",
+    "decks/Green Stompy",
+    "decks/Cantrips"
+  ],
+  "workers": 32,
+  "compile_jobs": 1,
+  "pinned_env": {
+    "MTG_BUILD_JOBS": "1",
+    "PGO_COMPILE_JOBS": "1",
+    "PGO_THREADS": "32",
+    "MTG_RSS_CAP_GB": "6",
+    "MTG_CANTRIPS_BUCKETS": "1",
+    "MTG_CANTRIPS_CANTRIP_PRUNE": "1",
+    "MTG_CANTRIPS_SCRY_PRUNE": "1",
+    "MTG_CANTRIPS_REORDER_PRUNE": "1",
+    "MTG_HEURISTIC_DEFAULTS_FILE": "/workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/small-hand-fixture-tree/src/ai/data/heuristic_defaults.env"
+  },
+  "root_approved_tail_overlap": {
+    "approved_by": "Codex /root",
+    "observed_epoch": 1797969293.5804667,
+    "sample_seconds": 5.000101327896118,
+    "affinity_workers": 32,
+    "available_gib": 15.418342590332031,
+    "existing_processes": {
+      "42337": {
+        "cpu_cores": 3.0079390423730366,
+        "cpu_consuming_threads": 3,
+        "live_threads": 6
+      },
+      "174275": {
+        "cpu_cores": 5.001898633626972,
+        "cpu_consuming_threads": 5,
+        "live_threads": 8
+      }
+    },
+    "compile_jobs": 1,
+    "reason": "Existing old5bc PGO and no-trade are measured sparse CPU tails; next candidate compiles serially to bound overlap with old PGO phase3. No timing comparison. Old PRIVATE/source and PRIMARY remain unchanged. New owner holds next-big.lock; prior PGO retains tail-next-big.lock."
+  },
+  "input_pins_sha256": "dd74b6f89fc455e7b4dd5290cab7fbbe9944ec401b72fdeda15ddd34568b35a1",
+  "preview_sha256": "3cefb2a26242c928c1677b3d5376dde2e0a2e72c3cd9e6b11d2280b63a70ebcc",
+  "scope": "Official unchanged nine-deck named recipe48each432games. Compiler training, not quality/adoption. Source/test/build/deckinputs frozen through complete build. Sparseclone normal mtg/analyze use freshly built fullcore; extra EXCLUDE component targets not used."
+}

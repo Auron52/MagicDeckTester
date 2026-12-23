@@ -1,0 +1,101 @@
+{
+  "status": "HISTORICAL_A162_OFFICIAL_PGO_BUILD_RECEIPT_REVERIFIED",
+  "utc": "2026-12-23T01:15:46.738065+00:00",
+  "source_tree": "a162c1aa0a2f2d8edf6648788d455ce7c68fee43",
+  "test_tree": "f5d1ec98de7887702784a54fdf47741e223e3b14",
+  "official_build_child_normal_rc": 0,
+  "helper_rc_marker": 0,
+  "wrapper_rc_marker": 0,
+  "external_actual_tool_exit_available": false,
+  "external_exit_limitation": "Original cell1288 settled without forwarded response; actual tool session1471 unavailable. No external launcher-exit0 synthesized. Official driver records actual subprocess build return0 and rechecks frozen inputs before qualified build receipt.",
+  "reverification_initial_attempt": "Read-only check first used nonexistent build/PGO/CMakeCache.txt and exited1 FileNotFoundError. Corrected to actual build/pgo-work/CMakeCache.txt; no engine/build repeated.",
+  "training_jobs": 9,
+  "training_games": 432,
+  "training_summaries": [
+    {
+      "name": "gen_Green Stompy",
+      "played": 48,
+      "average": 5.2708,
+      "digest": "a769c8739ac9ca48",
+      "thread_wall_ms": 814626,
+      "units": 1682435,
+      "cpu_ms": 662499
+    },
+    {
+      "name": "gen_Selesnya Lifegain",
+      "played": 48,
+      "average": 4.9167,
+      "digest": "b79637c042ebe8bc",
+      "thread_wall_ms": 55331,
+      "units": 75772,
+      "cpu_ms": 44355
+    },
+    {
+      "name": "gen_Accomplished Alchemist",
+      "played": 48,
+      "average": 5.2083,
+      "digest": "a1569c479aa1639e",
+      "thread_wall_ms": 257453,
+      "units": 278515,
+      "cpu_ms": 216544
+    },
+    {
+      "name": "gen_Elves",
+      "played": 48,
+      "average": 4.1667,
+      "digest": "3ff82b0c76ea5e3c",
+      "thread_wall_ms": 39186,
+      "units": 55819,
+      "cpu_ms": 31318
+    },
+    {
+      "name": "gen_Eldrazi Displacer Flicker",
+      "played": 48,
+      "average": 4.2292,
+      "digest": "1af7229d10101a9a",
+      "thread_wall_ms": 443005,
+      "units": 145775,
+      "cpu_ms": 375117
+    },
+    {
+      "name": "gen_Wellwisher Elves",
+      "played": 48,
+      "average": 4.4583,
+      "digest": "83f0df7283850943",
+      "thread_wall_ms": 38847,
+      "units": 61318,
+      "cpu_ms": 32406
+    },
+    {
+      "name": "gen_Jumbo Cactuar",
+      "played": 48,
+      "average": 4.0833,
+      "digest": "3375d460387e6c20",
+      "thread_wall_ms": 95819,
+      "units": 71225,
+      "cpu_ms": 78214
+    },
+    {
+      "name": "gen_Hinata",
+      "played": 48,
+      "average": 5.3958,
+      "digest": "4e259dba8642ff5a",
+      "thread_wall_ms": 2461318,
+      "units": 2005096,
+      "cpu_ms": 2071742
+    },
+    {
+      "name": "gen_Cantrips",
+      "played": 48,
+      "average": 5.5625,
+      "digest": "fe99c9e8483281b6",
+      "thread_wall_ms": 200311981,
+      "units": 647807434,
+      "cpu_ms": 174692766
+    }
+  ],
+  "input_receipt_sha256": "dd74b6f89fc455e7b4dd5290cab7fbbe9944ec401b72fdeda15ddd34568b35a1",
+  "qualified_receipt_sha256": "00ac710c3091b0c787da738412d76e85b669086b6d6e3d4a45f7ebd8c55a5ee7",
+  "qualifier_sha256": "ae10c72402633628cf4ba82b034a68ee1669f8506b43739b700ce880bc05fa06",
+  "scope": "Obsolete sourcea162, not current4dd8. No functional/searchquality/adoption/cost certificate. Never restamp/reuse for current source. Release source/test freeze ONLY for this obsolete clone; PRIVATE4dd8 remains frozen."
+}
