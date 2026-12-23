@@ -61,3 +61,14 @@ runtime inputs. Work is a selection proxy; it is not per-game CPU attribution.
 The script preserves each physical seed and global game index. It never launches
 the engine or perf and supplies no resource admission or runtime certificate.
 Actual diagnostic staging, loader verification, games and sampling remain UNRUN.
+
+The separate [diagnostic host](cantrips-current-cost-diagnostic-20261223/run-current-cost-diagnostic.py)
+is also authored and statically checked, with separate publication pins. It
+requires two small-lane slots, immutable input inventories, fresh ROOT admission
+and monitored GO before invoking the staged loader or engine. It records the
+loader and engine PIDs directly and waits for normal engine completion. ROOT
+still supplies the actual completion waiter, separate recurring two-hour timer,
+bounded sampling, actual external launcher exit and final two-game qualification.
+Synthetic negative checks reject changed profiles, unexpected sibling models,
+input symlinks and missing lane admission before any engine creation. Actual
+host execution, loader checks, games and perf remain UNRUN.
