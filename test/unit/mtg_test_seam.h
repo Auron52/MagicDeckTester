@@ -7,6 +7,8 @@
 #include "core/GameEngine.h"
 
 #include <string>
+#include <tuple>
+#include <utility>
 
 struct MtgTestSeam
 {
@@ -138,6 +140,25 @@ struct MtgTestSeam
     static long long ObservedNativePhases(const AIEngine& e) { return e.m_observed_native_phases; }
     static bool ObservedTerminalEqual(const AIEngine& e) { return e.m_observed_terminal_equal; }
     static std::size_t CommittedPhases(const AIEngine& e) { return e.m_committed_line.size(); }
+    using MainOraclePoint = AIEngine::MainOraclePoint;
+    using MainOracleObserver = AIEngine::MainOracleObserver;
+    static void SetMainOracle(AIEngine& e, int mode, MainOracleObserver observer = {})
+    { e.m_main_singleton_test_mode=mode; e.m_main_oracle_observer=std::move(observer); }
+    static auto MainOracleOwners(const AIEngine& e)
+    {
+        // Full pending cast riders, all future scalar/vector pins, complete
+        // committed/observed containers and owner/cursor fields. No keys/menu.
+        return std::tuple{e.m_discard_choice_pin,e.m_vial_choice_pin,e.m_atk_release_pin,
+            e.m_le_fire_pin,e.m_script_atk_pin,e.m_cast_riders,e.m_last_cast_remanded,
+            e.m_exec_post_combat,e.m_tutor_deferred_drop,e.m_draw_deferred_drop,
+            e.m_real_drop_this_pass,e.m_committed_line,e.m_pending_observed,
+            e.m_pending_observed_next,e.m_observed_native_phase,e.m_observed_awaiting_completion,
+            e.m_observed_completion_owner,e.m_observed_terminal_equal};
+    }
+    static void SeedMainOraclePins(AIEngine& e)
+    { e.m_discard_choice_pin=2;e.m_vial_choice_pin=1;e.m_atk_release_pin=0; }
+    static UpkeepResponseScriptRef CurrentMainSingleton(const AIEngine& e, const GameState& s, bool pre)
+    { return e.CurrentMainSingleton(s, pre); }
     static int RolloutFrom(AIEngine& e, GameState trial, int max_turns, GameEngine::ResumeAt from)
     { return e.RolloutWinTurnFrom(std::move(trial), max_turns, from); }
 

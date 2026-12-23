@@ -4027,6 +4027,31 @@ struct LinePayAuditGuard
     }
 };
 
+// This is an actual-node fast path, not an interior search fold. No competing
+// main plan is legal while this owned stack is pending. The current full menu
+// alone may prove its next response forced; all later decisions are re-entered.
+UpkeepResponseScriptRef AIEngine::CurrentMainSingleton(const GameState& state, bool pre) const
+{
+    if (m_in_rollout || m_shared_tt != nullptr || m_lookahead_depth <= 0
+        || m_external_chooser || HumanPlayActive() || DecisionUnpruned()
+        || blindsearch::On() || NcSearchOn() || g_honest_teacher
+        || !m_committed_line.empty() || m_observed_native_phase || m_pending_observed.Complete()
+        || m_observed_awaiting_completion || !state.HasOwnedStackRules()
+        || state.phase != (pre ? Phase::PreCombatMain : Phase::PostCombatMain)
+        || state.stack.empty() || SelfHasLost(state) || OpponentHasLost(state)
+        || state.scripted_upkeep_responses || state.upkeep_response_cursor != 0
+        || g_upkeep_response_probe.target || g_play_upkeep_response_chooser
+        || g_play_top_chooser || g_play_dig_chooser || g_play_discard_chooser || g_play_sacrifice_chooser)
+    { return {}; }
+    constexpr auto control = UpkeepResponseScript::Control::PaymentOwned;
+    const auto menu = CollectUpkeepResponses(state, control, false); // FULL actual menu, never first_only
+    if (menu.size() != 1) { return {}; }
+    const auto root = TurnSolver::MainPreparationStateKey(state, pre);
+    UpkeepResponseScript current{{menu.front()}};
+    current.control = control; current.root_h1 = root.first; current.root_h2 = root.second;
+    return std::make_shared<const UpkeepResponseScript>(std::move(current));
+}
+
 namespace
 {
 struct MainPreparationRestart
@@ -4039,6 +4064,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         const std::function<void(GameState&)>& resolve_stack)
 try
 {
+    ObserveMainOracle(state, MainOraclePoint::Entry);
     auto observed_native = std::move(m_observed_native_phase);
     m_observed_native_phase.reset();
     bool observed_node_consumed = false;
@@ -4086,6 +4112,8 @@ try
     DrawTriggerFlushScope _dtf_pass(state);
     auto restart_main_preparation = [&](const TurnSolver::Plan& selected)
     {
+        ObserveMainOracle(state, MainOraclePoint::Selected, &selected,
+                          selected.main_preparation ? selected.main_preparation.operator->() : nullptr);
         if (!selected.main_preparation) { return; }
         const auto before = TurnSolver::MainPreparationStateKey(state, is_pre_combat_main);
         // These are the effectful phase-exit scopes of this function. Drain at
@@ -4094,6 +4122,7 @@ try
         if (state.deck_has_draw_ping) { ResolveDrawTriggers(state); }
         if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
         const bool changed = before != TurnSolver::MainPreparationStateKey(state, is_pre_combat_main);
+        if (changed) { ObserveMainOracle(state, MainOraclePoint::Invalidated, &selected, selected.main_preparation.operator->()); }
         throw MainPreparationRestart{selected.main_preparation, changed};
     };
     m_le_fire_pin = -1;   // a phase whose plan pins nothing fires the provider's count
@@ -5344,6 +5373,24 @@ try
 
         if (m_lookahead_depth > 0)
         {
+            // All ordinary entry/phase/tail admission above has run. Transport
+            // only the current actual singleton through the SAME drain/unwind/
+            // rebind/apply/re-entry boundary as a searched preparation. A local
+            // observed phase belongs to its existing replay owner. Empty-stack
+            // Pass is excluded by CurrentMainSingleton, so main search still runs.
+            ObserveMainOracle(state, MainOraclePoint::Ready);
+            if (!observed_native && m_main_singleton_test_mode != 0)
+            {
+                auto current = CurrentMainSingleton(state, is_pre_combat_main);
+                ObserveMainOracle(state, MainOraclePoint::Preflight, nullptr,
+                                  current ? current.operator->() : nullptr);
+                if (current && m_main_singleton_test_mode != 2)
+                {
+                    TurnSolver::Plan forced;
+                    forced.main_preparation = std::move(current);
+                    restart_main_preparation(forced);
+                }
+            }
             // Lookahead. When fold_land is set the land drop is FOLDED INTO the search:
             // SolveWithLookahead enumerates each (land choice x spell subset) plus a
             // defer option and searches them together, and the same fold runs in its
@@ -11223,6 +11270,8 @@ catch (const MainPreparationRestart& restart)
     // Old pins/holds have unwound. Own the current choice, not a forecast suffix
     // after private reveals. Use the REAL AI/logger for this real cast/ability.
     m_committed_line.clear();
+    ObserveMainOracle(state, MainOraclePoint::Unwound, nullptr,
+                      restart.script ? restart.script.operator->() : nullptr);
     if (SelfHasLost(state) || OpponentHasLost(state)) { return false; }
     if (!restart.menu_changed)
     {
@@ -11245,8 +11294,10 @@ catch (const MainPreparationRestart& restart)
         GameEngine game(*this); game.SetLogger(m_logger);
         if (ApplyUpkeepResponsePrefix(state, game, one) == UpkeepResponseResult::Invalid)
         { throw std::logic_error("invalid current main preparation choice"); }
+        ObserveMainOracle(state, MainOraclePoint::Applied, nullptr, &one);
         if (SelfHasLost(state) || OpponentHasLost(state)) { return false; }
     }
+    ObserveMainOracle(state, MainOraclePoint::Reentry);
     return TakeTurn(state, is_pre_combat_main, resolve_stack);
 }
 

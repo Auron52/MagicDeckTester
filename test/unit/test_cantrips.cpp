@@ -3538,3 +3538,620 @@ TEST_CASE("Cantrips preparation copies: empty-pass storage preserves ordered pla
     }
     CHECK(saw_borrow); CHECK(saw_terminal);
 }
+
+
+namespace {
+GameState CMSPaidSpell(bool pre, int gutters = 1, const char* spell = "Opt")
+{
+    auto s=CBOnline();s.stack_rules_observable=true;
+    s.phase=pre?Phase::PreCombatMain:Phase::PostCombatMain;s.step=Step::MainPhase;
+    if(gutters==0)
+    { s.battlefield.erase(s.battlefield.begin()); }
+    if(gutters==2){CP(s,"Guttersnipe",5);}
+    s.players[0].hand={CC(spell,501)};
+    CL(s.players[0].library,{CC("Island",601),CC("Island",602),CC("Mountain",603)});
+    AIEngine setup;
+    Action cast;cast.kind=Action::Kind::CastFromHand;cast.def=&CD(spell);
+    cast.card_name=spell;cast.cast_card_number=501;cast.hand_index=0;cast.cost=cast.def->card.m_mana_cost;
+    REQUIRE(setup.CastMainSpell(s,cast,pre));REQUIRE_FALSE(s.stack.empty());
+    return s;
+}
+}
+
+TEST_CASE("Cantrips main singleton draft: exact current receipt and drawn transition match normal validation")
+{
+    HumanPlaySuppress autonomous;CBArm arm(true,true,true,true);
+    for(bool pre:{false,true})
+    {
+        auto s=CMSPaidSpell(pre);AIEngine ai(MulliganProfile::DefaultProfile(),1,0);ai.SetSearchPostCombat(true);
+        const auto full=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,false);
+        REQUIRE(full.size()==1);const auto before=s;
+        const auto current=MtgTestSeam::CurrentMainSingleton(ai,s,pre);
+        if(DecisionUnpruned()){CHECK_FALSE(current);continue;}
+        REQUIRE(current);CHECK(current->choices==full);
+        CHECK(current->control==UpkeepResponseScript::Control::PaymentOwned);
+        const auto root=TurnSolver::MainPreparationStateKey(s,pre);
+        CHECK(current->root_h1==root.first);CHECK(current->root_h2==root.second);
+        CHECK(boardid::BoardsEqual(s,before));
+        auto validated=s,drawn=s;AIEngine va,da;GameEngine vg(va),dg(da);
+        const auto a=ApplyUpkeepResponsePrefix(validated,vg,*current);
+        const auto b=ApplyDrawnUpkeepResponse(drawn,dg,current->choices[0],current->control);
+        CHECK(a==b);CHECK(boardid::BoardsEqual(validated,drawn));
+        CHECK(validated.upkeep_response_cursor==s.upkeep_response_cursor);
+    }
+}
+
+TEST_CASE("Cantrips main singleton draft: a forced revealing resolution opens the actual wider menu")
+{
+    HumanPlaySuppress autonomous;CBArm arm(true,true,true,true);
+    auto s=CMSPaidSpell(false,0,"Gitaxian Probe");
+    CL(s.players[0].library,{CC("Lightning Bolt",601)});
+    AIEngine ai(MulliganProfile::DefaultProfile(),1,0);ai.SetSearchPostCombat(true);GameEngine game(ai);
+    const auto current=MtgTestSeam::CurrentMainSingleton(ai,s,false);
+    if(DecisionUnpruned()){CHECK_FALSE(current);return;}
+    REQUIRE(current);REQUIRE(current->choices.size()==1);
+    CHECK(current->choices[0].kind==UpkeepResponseChoice::Kind::Pass);
+    REQUIRE(ApplyUpkeepResponsePrefix(s,game,*current)==UpkeepResponseResult::NeedChoice);
+    REQUIRE(s.players[0].hand.size()==1);CHECK(s.players[0].hand[0].m_number==601);
+    const auto next=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,false);
+    REQUIRE(next.size()>1);CHECK(std::any_of(next.begin(),next.end(),[](const auto& c){
+        return c.kind==UpkeepResponseChoice::Kind::Spell&&c.action.card_name=="Lightning Bolt";}));
+    CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(ai,s,false));
+}
+
+TEST_CASE("Cantrips main singleton draft: empty-stack pass does not suppress ordinary main search")
+{
+    HumanPlaySuppress autonomous;CBArm arm(true,true,true,true);
+    auto s=CBOnline();s.stack_rules_observable=true;s.phase=Phase::PostCombatMain;s.step=Step::MainPhase;
+    AIEngine ai(MulliganProfile::DefaultProfile(),1,0);ai.SetSearchPostCombat(true);ai.SetMaxTurns(s.turn_number);
+    const auto full=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,false);
+    REQUIRE(full.size()==1);CHECK(full[0].kind==UpkeepResponseChoice::Kind::Pass);
+    CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(ai,s,false));
+    CHECK_NOTHROW(ai.TakeTurn(s,false));
+    s.players[0].hand={CC("Lightning Bolt",501)};
+    CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(ai,s,false));
+    CHECK_NOTHROW(ai.TakeTurn(s,false));
+    CHECK(std::any_of(s.players[0].graveyard.begin(),s.players[0].graveyard.end(),[](const Card& c){
+        return c.m_number==501&&c.m_name=="Lightning Bolt";}));
+    CHECK(s.players[1].life==15);
+}
+
+TEST_CASE("Cantrips main singleton draft: full cardinality, script owners and live surfaces retain their host")
+{
+    HumanPlaySuppress autonomous;CBArm arm(true,true,true,true);
+    auto s=CMSPaidSpell(false);s.players[0].hand={CC("Lightning Bolt",502)};
+    AIEngine ai(MulliganProfile::DefaultProfile(),1,0);ai.SetSearchPostCombat(true);
+    const auto first=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,true);
+    const auto full=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,false);
+    REQUIRE(first.size()==1);REQUIRE(full.size()>1);CHECK(first[0]==full[0]);
+    CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(ai,s,false));s.players[0].hand.clear();
+    const auto one=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,false);REQUIRE(one.size()==1);
+    for(auto control:{UpkeepResponseScript::Control::Explicit,UpkeepResponseScript::Control::PaymentOwned})
+    for(std::size_t cursor:{std::size_t{0},std::size_t{1},std::size_t{2}})
+    {
+        auto script=std::make_shared<UpkeepResponseScript>();script->choices=one;script->control=control;
+        s.scripted_upkeep_responses=script;s.upkeep_response_cursor=cursor;
+        CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(ai,s,false));
+        CHECK(s.scripted_upkeep_responses==script);CHECK(s.upkeep_response_cursor==cursor);
+    }
+    s.scripted_upkeep_responses={};s.upkeep_response_cursor=0;
+    UpkeepResponseChooser chooser=[](const GameState&,const auto&){return 0;};
+    {Hook hook(g_play_upkeep_response_chooser,chooser);CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(ai,s,false));}
+    const auto saved=g_upkeep_response_probe;
+    struct Restore{UpkeepResponseProbe old;~Restore(){g_upkeep_response_probe=old;}}restore{saved};
+    g_upkeep_response_probe.target=&s;CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(ai,s,false));
+    g_upkeep_response_probe=saved;
+    TurnSolver::Plan idle;idle.land_decided=true;MtgTestSeam::CommitPhasePlan(ai,idle,false);
+    CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(ai,s,false));
+}
+
+TEST_CASE("Cantrips main singleton draft: one-step real re-entry matches an independent forced prefix")
+{
+    HumanPlaySuppress autonomous;CBArm arm(true,true,true,true);
+    for(bool pre:{false,true})for(int variant:{0,1,2})for(int budget:{0,10})
+    {
+        CAPTURE(pre);CAPTURE(variant);CAPTURE(budget);
+        auto initial=CMSPaidSpell(pre);
+        if(variant==1){initial.players[1].life=2;}
+        if(variant==2){initial.players[0].library.clear();}
+        const auto run=[&](bool manual)
+        {
+            TurnSolver::ClearPerGameCaches();BeginMainPreparationDecisionForTest();
+            AIEngine ai(MulliganProfile::DefaultProfile(),1,budget);
+            ai.SetMaxTurns(initial.turn_number);ai.SetSearchPostCombat(true);GameEngine game(ai);auto s=initial;
+            if(manual)
+            {
+                // Independent normal validating host; never follows a forecast suffix.
+                while(!s.stack.empty()&&!SelfHasLost(s)&&!OpponentHasLost(s))
+                {
+                    const auto menu=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,false);
+                    if(menu.size()!=1){break;}
+                    UpkeepResponseScript one{{menu[0]}};one.control=UpkeepResponseScript::Control::PaymentOwned;
+                    REQUIRE(ApplyUpkeepResponsePrefix(s,game,one)!=UpkeepResponseResult::Invalid);
+                }
+            }
+            if(!SelfHasLost(s)&&!OpponentHasLost(s))
+            {ai.TakeTurn(s,pre,[&](GameState& x){MtgTestSeam::GeResolveStack(game,x);});}
+            return s;
+        };
+        const auto expected=run(true),actual=run(false);
+        CHECK(boardid::BoardsEqual(expected,actual));
+        if(variant==1){CHECK(OpponentHasLost(actual));CHECK(actual.players[0].hand.empty());}
+        if(variant==2){CHECK(SelfHasLost(actual));CHECK(actual.player_lost_on_draw);}
+    }
+}
+
+TEST_CASE("Cantrips main singleton draft: simultaneous placement cardinality keeps each exact receipt")
+{
+    HumanPlaySuppress autonomous;CBArm arm(true,true,true,true);
+    auto s=CMSPaidSpell(false,2);REQUIRE(s.stack.size()==3);
+    // Construct a placement-host checkpoint from TWO actual generated trigger
+    // receipts. This tests host cardinality/identity, not an attack history.
+    s.waiting_declared_attack_triggers={s.stack[1],s.stack[2]};s.stack.resize(1);
+    AIEngine ai(MulliganProfile::DefaultProfile(),1,0);ai.SetSearchPostCombat(true);GameEngine game(ai);
+    const auto full=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,false);
+    REQUIRE(full.size()==2);CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(ai,s,false));
+    REQUIRE(ApplyDrawnUpkeepResponse(s,game,full[1],UpkeepResponseScript::Control::PaymentOwned)==UpkeepResponseResult::NeedChoice);
+    const auto next=CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned,false);REQUIRE(next.size()==1);
+    const auto current=MtgTestSeam::CurrentMainSingleton(ai,s,false);
+    if(DecisionUnpruned()){CHECK_FALSE(current);return;}
+    REQUIRE(current);CHECK(current->choices==next);CHECK(current->choices[0].waiting_trigger_index==0);
+    CHECK(current->choices[0].attack_trigger==s.waiting_declared_attack_triggers[0]);
+}
+
+#include <typeinfo>
+
+// UNAPPLIED supplemental oracle. Uses the ORIGINAL complete TakeTurn path in
+// the same binary, never a manually applied prefix or separately chosen Plan.
+namespace {
+using OFPoint=MtgTestSeam::MainOraclePoint;
+using OFOwners=decltype(MtgTestSeam::MainOracleOwners(std::declval<const AIEngine&>()));
+struct OFWork
+{
+    std::array<long long,workctr::kKinds> kinds{},replayed{};
+    long long priced=0,units=0,tutor_reads=0;
+    unsigned long long combat_reads=0,budget_reads=0,binds=0;
+    std::uint64_t epoch=0;
+    bool operator==(const OFWork&) const = default;
+};
+OFWork OFReadWork()
+{
+    OFWork w;
+    std::copy(std::begin(workctr::t_n),std::end(workctr::t_n),w.kinds.begin());
+    std::copy(std::begin(workctr::t_replayed),std::end(workctr::t_replayed),w.replayed.begin());
+    w.priced=workctr::t_priced;w.units=gamework::t_used;w.tutor_reads=tutorpin::t_reads;
+    w.combat_reads=combatpin::t_reads;w.budget_reads=budgetbind::t_reads;
+    w.binds=budgetbind::t_binds;w.epoch=TurnSolver::DecisionEpoch();return w;
+}
+OFWork OFDelta(OFWork after,const OFWork& before)
+{
+    for(int k=0;k<workctr::kKinds;++k)
+    {after.kinds[k]-=before.kinds[k];after.replayed[k]-=before.replayed[k];}
+    after.priced-=before.priced;after.units-=before.units;after.tutor_reads-=before.tutor_reads;
+    after.combat_reads-=before.combat_reads;after.budget_reads-=before.budget_reads;
+    after.binds-=before.binds;after.epoch-=before.epoch;return after;
+}
+struct OFEvent
+{
+    OFPoint point;
+    GameState board;
+    OFOwners owners;
+    std::optional<TurnSolver::Plan> selected;
+    UpkeepResponseScriptRef receipt;
+    OFWork raw_work;
+    int draw_after=0,tutor_depth=0,tutor_watch=0;
+    bool look_opponent=false,reveal_bound=false;
+};
+struct OFResult
+{
+    GameState board;
+    OFOwners owners;
+    OFWork before,after;
+    std::vector<OFEvent> events;
+    std::vector<std::string> actions;
+    std::uint64_t digest=0;
+    int outcome=-1;
+    std::string exception;
+};
+// Normal game cache reset and one independent epoch BEFORE entering each arm.
+// Production TakeTurn/solver drivers then advance their own epochs normally.
+// No observer-depth/cap overrides, no counter reset between preflight/fallback.
+OFResult OFRun(const GameState& initial,bool pre,int mode,bool observe=true,bool seed_pins=false,
+               const std::function<void(AIEngine&)>& install_owner={},bool warm_menu=false)
+{
+    TurnSolver::ClearPerGameCaches();
+    const auto previous_epoch=TurnSolver::DecisionEpoch();
+    REQUIRE(BeginMainPreparationDecisionForTest()>previous_epoch);
+    gamework::Begin(0);
+    struct EndMeter{~EndMeter(){gamework::End();}}end_meter;
+    AIEngine ai(MulliganProfile::DefaultProfile(),1,0);ai.SetSearchPostCombat(true);
+    GameEngine game(ai);GameLogger logger;
+    logger.StartGame("old-forecast-oracle",0,"Cantrips",initial.game_seed,{});game.SetLogger(&logger);
+    struct RevealBinding
+    {
+        GameLogger* old=g_reveal_logger;
+        explicit RevealBinding(GameLogger* current){g_reveal_logger=current;}
+        ~RevealBinding(){g_reveal_logger=old;}
+    }reveal(&logger);
+    if(seed_pins){MtgTestSeam::SeedMainOraclePins(ai);}
+    if(install_owner){install_owner(ai);}
+    OFResult result;result.board=initial;
+    MtgTestSeam::MainOracleObserver observer;
+    if(observe)
+    {
+        observer=[&](const AIEngine& current,const GameState& board,OFPoint point,
+                     const TurnSolver::Plan* selected,const UpkeepResponseScript* receipt)
+        {
+            // A copied trial AI may retain this callback. Bind this trace to
+            // the exact native root engine; trial scopes are filtered above.
+            if(&current!=&ai){return;}
+            // Copy owned values only: no menus, keys, provider calls or Witness.
+            OFEvent event{point,board,MtgTestSeam::MainOracleOwners(current)};
+            if(selected){event.selected=*selected;}
+            if(receipt){event.receipt=std::make_shared<const UpkeepResponseScript>(*receipt);}
+            event.raw_work=OFReadWork();event.draw_after=g_reorder_draw_after;
+            event.look_opponent=g_look_target_opponent;event.reveal_bound=g_reveal_logger==&logger;
+            event.tutor_depth=tutorpin::t_depth;event.tutor_watch=tutorpin::t_watch;
+            result.events.push_back(std::move(event));
+        };
+    }
+    MtgTestSeam::SetMainOracle(ai,mode,std::move(observer));result.before=OFReadWork();
+    // Deliberate matched warm-history control. Count this work; no reset follows.
+    if(warm_menu){(void)CollectUpkeepResponses(result.board,UpkeepResponseScript::Control::PaymentOwned,false);}
+    try
+    {
+        // Drives BOTH actual main execution and the native continuation through
+        // combat/cleanup/next upkeep/draw/next main; no forecast suffix apply.
+        result.outcome=game.PlayOutFrom(result.board,initial.turn_number+1,
+            pre?GameEngine::ResumeAt::Main1:GameEngine::ResumeAt::Main2);
+    }
+    catch(const std::exception& e){result.exception=std::string(typeid(e).name())+":"+e.what();}
+    result.owners=MtgTestSeam::MainOracleOwners(ai);result.after=OFReadWork();
+    logger.EndGame(result.outcome);result.digest=logger.Digest();result.actions=logger.ActionLines();
+    MtgTestSeam::SetMainOracle(ai,-1);return result;
+}
+void OFSameEnd(const OFResult& a,const OFResult& b)
+{
+    CHECK(a.exception==b.exception);CHECK(a.outcome==b.outcome);
+    // Complete GameState, including script roots/control/cursors and memo
+    // pointers. Keep raw terminal fields too; never normalize predicted pins.
+    CHECK(boardid::BoardsEqual(a.board,b.board));CHECK(a.owners==b.owners);
+    CHECK(a.digest==b.digest);CHECK(a.actions==b.actions);
+}
+void OFSameArm(const OFResult& a,const OFResult& b)
+{
+    OFSameEnd(a,b);CHECK(OFDelta(a.after,a.before)==OFDelta(b.after,b.before));
+    REQUIRE(a.events.size()==b.events.size());
+    for(std::size_t i=0;i<a.events.size();++i)
+    {
+        CAPTURE(i);const auto& x=a.events[i];const auto& y=b.events[i];
+        CHECK(x.point==y.point);CHECK(boardid::BoardsEqual(x.board,y.board));
+        CHECK(x.owners==y.owners);CHECK(x.selected==y.selected);CHECK(x.receipt==y.receipt);
+        CHECK(x.draw_after==y.draw_after);CHECK(x.look_opponent==y.look_opponent);
+        CHECK(x.tutor_depth==y.tutor_depth);CHECK(x.tutor_watch==y.tutor_watch);
+        CHECK(x.reveal_bound==y.reveal_bound);
+        CHECK(OFDelta(x.raw_work,a.before)==OFDelta(y.raw_work,b.before));
+    }
+}
+std::vector<const OFEvent*> OFAt(const OFResult& r,OFPoint point)
+{
+    std::vector<const OFEvent*> out;
+    for(const auto& event:r.events){if(event.point==point){out.push_back(&event);}}return out;
+}
+
+// Success evidence is separate from equality: equal failures/empty traces do
+// not qualify an actual-step positive. These checks never normalize receipts.
+enum class OFCompletion { NextMain, TriggerWin, FailedDraw, BoundaryWin };
+void OFRequireCompletion(const OFResult& r,const GameState& initial,
+                         OFCompletion expected,bool require_applied=true)
+{
+    INFO(r.exception);REQUIRE(r.exception.empty());
+    const auto applied=OFAt(r,OFPoint::Applied);
+    if(require_applied)
+    {
+        REQUIRE_FALSE(applied.empty());
+        for(const auto* event:applied)
+        {REQUIRE(event->receipt);REQUIRE(event->receipt->choices.size()==1);}
+    }
+    if(expected==OFCompletion::NextMain)
+    {
+        // PlayOutFrom(N+1) finishes the resumed turn, then RunTurn advances
+        // the round BEFORE upkeep/draw/main1. Outcome -1 alone proves none
+        // of that: observe the exact native AI entering next main1 alive.
+        REQUIRE(r.outcome==-1);
+        REQUIRE_FALSE(r.board.player_lost_on_draw);
+        REQUIRE_FALSE(SelfHasLost(r.board));REQUIRE_FALSE(OpponentHasLost(r.board));
+        REQUIRE(r.board.turn_number==initial.turn_number+1);
+        const auto entries=OFAt(r,OFPoint::Entry);
+        REQUIRE(std::any_of(entries.begin(),entries.end(),[&](const OFEvent* e)
+        {return e->board.turn_number==initial.turn_number+1
+             && e->board.phase==Phase::PreCombatMain && e->board.step==Step::MainPhase
+             && !SelfHasLost(e->board) && !OpponentHasLost(e->board);}));
+        return;
+    }
+    // These fixtures genuinely end in the resumed round, so demanding a
+    // next-turn entry would be incorrect. Raw terminal pins still compare.
+    REQUIRE(r.board.turn_number==initial.turn_number);
+    if(expected==OFCompletion::FailedDraw)
+    {
+        REQUIRE(r.outcome==-1);REQUIRE(r.board.player_lost_on_draw);
+        REQUIRE_FALSE(OpponentHasLost(r.board));
+        REQUIRE(std::any_of(applied.begin(),applied.end(),[](const OFEvent* e)
+        {return e->board.player_lost_on_draw;}));
+        return;
+    }
+    REQUIRE(r.outcome==initial.turn_number);REQUIRE(OpponentHasLost(r.board));
+    REQUIRE_FALSE(r.board.player_lost_on_draw);
+    const auto terminal=expected==OFCompletion::BoundaryWin
+        ? OFAt(r,OFPoint::Invalidated) : applied;
+    REQUIRE(std::any_of(terminal.begin(),terminal.end(),[](const OFEvent* e)
+    {return OpponentHasLost(e->board);}));
+    if(expected==OFCompletion::BoundaryWin)
+    {
+        // The old exit drain can kill BEFORE catch applies anything. This
+        // is an invalidation/terminal control, never Applied-positive credit.
+        const auto unwound=OFAt(r,OFPoint::Unwound);
+        REQUIRE(std::any_of(unwound.begin(),unwound.end(),[](const OFEvent* e)
+        {return OpponentHasLost(e->board);}));
+    }
+}
+void OFRequireFixtureCompletion(const OFResult& r,const GameState& initial,int variant)
+{
+    const auto expected=variant==2 ? OFCompletion::TriggerWin
+        : variant==4 ? OFCompletion::FailedDraw
+        : variant==6 ? OFCompletion::BoundaryWin : OFCompletion::NextMain;
+    // Empty-stack refusal controls also have no forced actual step to credit.
+    OFRequireCompletion(r,initial,expected,variant!=6 && variant!=7 && variant!=9);
+}
+
+void OFSameActual(const OFResult& original,const OFResult& candidate)
+{
+    OFSameEnd(original,candidate);
+    const auto a=OFAt(original,OFPoint::Applied),b=OFAt(candidate,OFPoint::Applied);
+    REQUIRE(a.size()==b.size());
+    for(std::size_t i=0;i<a.size();++i)
+    {
+        CAPTURE(i);
+        // These are the exact freshly rebound one-choice scripts actually
+        // applied by the existing catch, NOT the original forecast suffixes.
+        REQUIRE(a[i]->receipt);REQUIRE(b[i]->receipt);
+        CHECK(a[i]->receipt==b[i]->receipt);
+        CHECK(boardid::BoardsEqual(a[i]->board,b[i]->board));
+        CHECK(a[i]->owners==b[i]->owners);
+    }
+    const auto ready_a=OFAt(original,OFPoint::Ready),ready_b=OFAt(candidate,OFPoint::Ready);
+    if(!ready_a.empty() && !ready_b.empty())
+    {CHECK(boardid::BoardsEqual(ready_a[0]->board,ready_b[0]->board));CHECK(ready_a[0]->owners==ready_b[0]->owners);}
+    const auto preflight=OFAt(candidate,OFPoint::Preflight),selected=OFAt(original,OFPoint::Selected);
+    if(!preflight.empty() && preflight[0]->receipt && !selected.empty())
+    {
+        REQUIRE(selected[0]->receipt);
+        const auto& old=*selected[0]->receipt;const auto& current=*preflight[0]->receipt;
+        REQUIRE_FALSE(old.choices.empty());REQUIRE(current.choices.size()==1);
+        CHECK(old.root_h1==current.root_h1);CHECK(old.root_h2==current.root_h2);
+        CHECK(old.control==current.control);CHECK(old.choices.front()==current.choices.front());
+    }
+    // Do not assert equal full Selected scripts: A forecasts a whole suffix;
+    // B may carry exactly one current receipt. Both complete originals remain
+    // captured in events for reviewing any differing live future pins.
+}
+GameState OFFixture(bool pre,int variant)
+{
+    auto s=CMSPaidSpell(pre,variant==3?0:1,variant==3?"Gitaxian Probe":"Opt");
+    s.game_seed=0x4f464f5241434c45ull;
+    if(variant==1){s.players[0].hand={CC("Lightning Bolt",502)};} // negative preflight
+    if(variant==2){s.players[1].life=2;} // terminal trigger before the spell draws
+    if(variant==3){CL(s.players[0].library,{CC("Lightning Bolt",601),CC("Island",602)});}
+    if(variant==4){s.players[0].library.clear();} // terminal failed draw
+    if(variant==5 || variant==6)
+    {
+        // Constructed boundary-host checkpoints, explicitly NOT native Cantrips
+        // history: old normal drain must invalidate the transported current key.
+        s.deck_has_turn_gods=true;
+        if(variant==5){s.keranos_pending_land_draws=1;}
+        else{s.keranos_pending_nonland_hits=1;s.players[1].life=2;}
+    }
+    if(variant==7 || variant==9)
+    {
+        s=CBOnline();s.stack_rules_observable=true;s.game_seed=0x4f464f5241434c45ull;
+        s.phase=pre?Phase::PreCombatMain:Phase::PostCombatMain;s.step=Step::MainPhase;
+        if(variant==7){s.players[0].hand={CC("Lightning Bolt",502)};}
+        else{s.players[0].hand.clear();}
+        CL(s.players[0].library,{CC("Island",601),CC("Mountain",602)});
+    }
+    if(variant==8)
+    {
+        s=CMSPaidSpell(pre,2);s.game_seed=0x4f464f5241434c45ull;
+        REQUIRE(s.stack.size()==3);
+        // Constructed placement host from two ACTUALLY generated cast-trigger
+        // receipts; this does not assert native declared-attack history.
+        s.waiting_declared_attack_triggers={s.stack[1],s.stack[2]};s.stack.resize(1);
+    }
+    return s;
+}
+}
+
+TEST_CASE("Cantrips OLD forecast oracle: original full TakeTurn versus shortcut through native continuation")
+{
+    if(HumanPlayActive()||DecisionUnpruned()){return;}
+    HumanPlaySuppress autonomous;CBArm arm(true,true,true,true);
+    for(bool pre:{false,true})for(int variant:{0,1,2,3,4,5,6,7,8,9})
+    {
+        CAPTURE(pre);CAPTURE(variant);const auto initial=OFFixture(pre,variant);
+        const auto a0=OFRun(initial,pre,0),a1=OFRun(initial,pre,0);
+        const auto b0=OFRun(initial,pre,1),b1=OFRun(initial,pre,1),a2=OFRun(initial,pre,0);
+        const auto b2=OFRun(initial,pre,1),a3=OFRun(initial,pre,0); // reverse B/A
+        OFSameArm(a0,a1);OFSameArm(a0,a2);OFSameArm(a0,a3);
+        OFSameArm(b0,b1);OFSameArm(b0,b2);
+        OFSameActual(a0,b0);OFSameActual(a2,b2);OFSameActual(a3,b1);
+        for(const auto* run:{&a0,&a1,&a2,&a3,&b0,&b1,&b2})
+        {OFRequireFixtureCompletion(*run,initial,variant);}
+        CHECK(OFAt(a0,OFPoint::Preflight).empty()); // ORIGINAL does not preflight
+        if(variant==0 || variant==2 || variant==3 || variant==4 || variant==5 || variant==6)
+        {
+            const auto initial_preflight=OFAt(b0,OFPoint::Preflight);
+            REQUIRE_FALSE(initial_preflight.empty());REQUIRE(initial_preflight[0]->receipt);
+        }
+        if(variant==9)
+        {
+            const auto empty=CollectUpkeepResponses(initial,UpkeepResponseScript::Control::PaymentOwned,false);
+            REQUIRE(empty.size()==1);CHECK(empty[0].kind==UpkeepResponseChoice::Kind::Pass);
+            AIEngine check(MulliganProfile::DefaultProfile(),1,0);check.SetSearchPostCombat(true);
+            CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(check,initial,pre));
+        }
+
+        if(variant!=7 && variant!=9)
+        {
+            const auto chosen=OFAt(a0,OFPoint::Selected);REQUIRE_FALSE(chosen.empty());
+            REQUIRE(chosen[0]->selected);REQUIRE(chosen[0]->selected->main_preparation);
+            // Root/control/ENTIRE forecast retained, not manufactured from B.
+            CHECK(chosen[0]->receipt==chosen[0]->selected->main_preparation);
+        }
+        if(variant==0)
+        {
+            const auto c0=OFRun(initial,pre,2),c1=OFRun(initial,pre,2);
+            OFSameArm(c0,c1);OFSameActual(a0,c0);OFSameActual(c0,b0);
+            OFRequireFixtureCompletion(c0,initial,variant);OFRequireFixtureCompletion(c1,initial,variant);
+        }
+        if(variant==3)
+        {
+            bool saw_bolt=false;
+            for(const auto* actual:OFAt(b0,OFPoint::Applied))
+            {
+                const auto found=std::find_if(actual->board.players[0].hand.begin(),actual->board.players[0].hand.end(),
+                    [](const Card& c){return c.m_number==601&&c.m_name=="Lightning Bolt";});
+                if(found==actual->board.players[0].hand.end()){continue;}
+                auto copy=actual->board;
+                const auto next=CollectUpkeepResponses(copy,UpkeepResponseScript::Control::PaymentOwned,false);
+                CHECK(next.size()>1);CHECK(LineBillPayableFor(copy,EffectiveSpellCost(CD("Lightning Bolt"),copy),false));
+                saw_bolt=true;break;
+            }
+            CHECK(saw_bolt);
+        }
+        if(variant==5 || variant==6){CHECK_FALSE(OFAt(b0,OFPoint::Invalidated).empty());}
+        if(variant==7)
+        {
+            AIEngine check(MulliganProfile::DefaultProfile(),1,0);check.SetSearchPostCombat(true);
+            CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(check,initial,pre));
+            CHECK(std::any_of(b0.board.players[0].graveyard.begin(),b0.board.players[0].graveyard.end(),
+                [](const Card& c){return c.m_number==502&&c.m_name=="Lightning Bolt";}));
+        }
+    }
+}
+
+TEST_CASE("Cantrips OLD forecast oracle: negative full preflight has its own deterministic accounting control")
+{
+    if(HumanPlayActive()||DecisionUnpruned()){return;}
+    HumanPlaySuppress autonomous;CBArm arm(true,true,true,true);
+    for(bool pre:{false,true})
+    {
+        const auto initial=OFFixture(pre,1);
+        const auto full=CollectUpkeepResponses(initial,UpkeepResponseScript::Control::PaymentOwned,false);
+        const auto first=CollectUpkeepResponses(initial,UpkeepResponseScript::Control::PaymentOwned,true);
+        REQUIRE(full.size()>1);REQUIRE(first.size()==1);
+        // Those fixture preconditions precede each arm's normal fresh reset.
+        const auto a0=OFRun(initial,pre,0),a1=OFRun(initial,pre,0);
+        const auto c0=OFRun(initial,pre,2),c1=OFRun(initial,pre,2),a2=OFRun(initial,pre,0);
+        OFSameArm(a0,a1);OFSameArm(a0,a2);OFSameArm(c0,c1);OFSameActual(a0,c0);
+        for(const auto* run:{&a0,&a1,&a2,&c0,&c1})
+        {OFRequireCompletion(*run,initial,OFCompletion::NextMain);}
+        const auto preflights=OFAt(c0,OFPoint::Preflight);REQUIRE_FALSE(preflights.empty());
+        CHECK_FALSE(preflights[0]->receipt);
+        // C intentionally collects and then uses the complete ORIGINAL path.
+        // A/C work need not be equal: record both, never erase the added work.
+        INFO("A units="<<OFDelta(a0.after,a0.before).units<<" C units="<<OFDelta(c0.after,c0.before).units);
+        INFO("A priced="<<OFDelta(a0.after,a0.before).priced<<" C priced="<<OFDelta(c0.after,c0.before).priced);
+        const auto warm_a0=OFRun(initial,pre,0,true,false,{},true);
+        const auto warm_c0=OFRun(initial,pre,2,true,false,{},true);
+        const auto warm_a1=OFRun(initial,pre,0,true,false,{},true);
+        const auto warm_c1=OFRun(initial,pre,2,true,false,{},true);
+        OFSameArm(warm_a0,warm_a1);OFSameArm(warm_c0,warm_c1);OFSameActual(warm_a0,warm_c0);
+        for(const auto* run:{&warm_a0,&warm_a1,&warm_c0,&warm_c1})
+        {OFRequireCompletion(*run,initial,OFCompletion::NextMain);}
+        // Cold-versus-warm and A-versus-C work deltas remain recorded, not
+        // asserted equal or removed as an unproved cache-noise exemption.
+
+    }
+}
+
+TEST_CASE("Cantrips OLD forecast oracle: observer and live future pin controls retain complete values")
+{
+    if(HumanPlayActive()||DecisionUnpruned()){return;}
+    HumanPlaySuppress autonomous;CBArm arm(true,true,true,true);
+    for(bool pre:{false,true})
+    {
+        auto initial=OFFixture(pre,0);
+        // Nonterminal future receipts intentionally stay live until their
+        // normal consumer/overwrite. Full GameState comparison retains these.
+        initial.scripted_saga_target=2;initial.scripted_upkeep_land_search=1;
+        // Constructed foreign-consumer checkpoint: native cleanup has excess
+        // lands to shed, and next upkeep reaches a real Vial charge consumer.
+        // This is explicitly outside native Cantrips deck-history coverage.
+        CP(initial,"Aether Vial",701);
+        for(int i=0;i<8;++i){initial.players[0].hand.push_back(CC("Island",710+i));}
+
+        const auto a0=OFRun(initial,pre,0,true,true),a1=OFRun(initial,pre,0,true,true);
+        const auto b0=OFRun(initial,pre,1,true,true),a2=OFRun(initial,pre,0,true,true);
+        OFSameArm(a0,a1);OFSameArm(a0,a2);OFSameActual(a0,b0);
+        for(const auto* run:{&a0,&a1,&a2,&b0})
+        {OFRequireCompletion(*run,initial,OFCompletion::NextMain);}
+        const auto no_observer=OFRun(initial,pre,0,false,true);
+        REQUIRE(no_observer.exception.empty());
+        OFSameEnd(a0,no_observer); // OFF has no trace; ON above must prove Applied + next main.
+        CHECK(OFDelta(a0.after,a0.before)==OFDelta(no_observer.after,no_observer.before));
+        // Strict comparisons also apply in terminal fixtures above. A residual
+        // terminal-only prediction is reported, not dropped to green this test.
+    }
+}
+
+TEST_CASE("Cantrips OLD forecast oracle: owner/cursor acceptance negatives never qualify continuation")
+{
+    if(HumanPlayActive()||DecisionUnpruned()){return;}
+    HumanPlaySuppress autonomous;CBArm arm(true,true,true,true);
+    for(bool pre:{false,true})
+    for(auto control:{UpkeepResponseScript::Control::Explicit,UpkeepResponseScript::Control::PaymentOwned})
+    for(std::size_t cursor:{std::size_t{0},std::size_t{1},std::size_t{2}})
+    {
+        auto initial=OFFixture(pre,0);
+        auto owned=std::make_shared<UpkeepResponseScript>();owned->control=control;
+        owned->choices=CollectUpkeepResponses(initial,control,false);
+        const auto root=TurnSolver::MainPreparationStateKey(initial,pre);
+        owned->root_h1=root.first;owned->root_h2=root.second;
+        initial.scripted_upkeep_responses=owned;initial.upkeep_response_cursor=cursor;
+        AIEngine guard(MulliganProfile::DefaultProfile(),1,0);guard.SetSearchPostCombat(true);
+        const auto before=initial;CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(guard,initial,pre));
+        CHECK(boardid::BoardsEqual(initial,before));
+        const auto a0=OFRun(initial,pre,0),a1=OFRun(initial,pre,0),b0=OFRun(initial,pre,1);
+        // Negative admission control only. Exact baseline type/message stays
+        // compared; an equal rejection earns NO completed-continuation credit.
+        OFSameArm(a0,a1);OFSameActual(a0,b0);
+    }
+    // An already committed owner bypasses the fast step without losing its
+    // plan. Compare the actual host rather than interpreting this as a suffix.
+    const auto install=[](AIEngine& ai)
+    {TurnSolver::Plan idle;idle.land_decided=true;MtgTestSeam::CommitPhasePlan(ai,idle,false);};
+    const auto initial=OFFixture(false,0);
+    const auto a=OFRun(initial,false,0,true,false,install),b=OFRun(initial,false,1,true,false,install);
+    OFSameActual(a,b);
+    // Constructed owner receipts share their EXACT immutable objects across
+    // arms. Unsupported Cantrips observed routes may clear them only through
+    // the unchanged production admission logic; no test pretends native capture.
+    TurnSolver::ObservedPhase phase;phase.phase.is_pre_combat=false;
+    phase.phase.plan.land_decided=true;phase.original_plan=std::make_shared<const TurnSolver::Plan>(phase.phase.plan);
+    phase.entry=std::make_shared<const GameState>(initial);phase.exit=phase.entry;
+    TurnSolver::ObservedContinuation observed;observed.provenance=TurnSolver::ObservedContinuation::Provenance::SimulatedSuffix;
+    observed.phases={phase};observed.terminal=phase.exit;
+    const auto observed_owner=[&](AIEngine& ai){MtgTestSeam::SetPendingObserved(ai,observed);};
+    const auto native_owner=[&](AIEngine& ai){MtgTestSeam::CommitObservedNativePhase(ai,phase);};
+    for(const std::function<void(AIEngine&)>& owner:{std::function<void(AIEngine&)>(observed_owner),
+                                                  std::function<void(AIEngine&)>(native_owner)})
+    {
+        AIEngine guarded(MulliganProfile::DefaultProfile(),1,0);guarded.SetSearchPostCombat(true);owner(guarded);
+        const auto old_owners=MtgTestSeam::MainOracleOwners(guarded);
+        CHECK_FALSE(MtgTestSeam::CurrentMainSingleton(guarded,initial,false));
+        CHECK(old_owners==MtgTestSeam::MainOracleOwners(guarded));
+        const auto old0=OFRun(initial,false,0,true,false,owner),old1=OFRun(initial,false,0,true,false,owner);
+        const auto new0=OFRun(initial,false,1,true,false,owner);
+        OFSameArm(old0,old1);OFSameActual(old0,new0);
+    }
+}
