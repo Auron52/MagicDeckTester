@@ -1672,20 +1672,44 @@ inline std::string TeraPutChoicePin(const std::string& name, const std::string& 
 // because its chosen_x already belongs to that spell/activation.
 inline std::string GhaltaPutChoicePin(const std::string& carrier, int hold_mask)
 { return carrier + "@GH" + std::to_string(hold_mask); }
-inline bool SplitGhaltaPutChoice(const std::string& carrier, std::string& base, int& hold_mask)
+inline bool SplitGhaltaPutChoice(const std::string& carrier, std::string& base, int& hold_mask,
+                                 std::vector<int>* held_numbers = nullptr)
 {
     const std::size_t mark = carrier.rfind("@GH");
     if (mark == std::string::npos || mark + 3 == carrier.size()) { return false; }
     int mask = 0;
-    for (std::size_t i = mark + 3; i < carrier.size(); ++i)
+    std::size_t i = mark + 3;
+    for (; i < carrier.size() && carrier[i] != '#'; ++i)
     {
         if (carrier[i] < '0' || carrier[i] > '9') { return false; }
         mask = mask * 10 + (carrier[i] - '0');
         if (mask > 11) { return false; }
     }
     if (mask <= 0) { return false; }
+    std::vector<int> numbers;
+    if (i < carrier.size())
+    {
+        if (++i == carrier.size()) { return false; }
+        int number = 0;
+        bool digit = false;
+        for (; i < carrier.size(); ++i)
+        {
+            if (carrier[i] == ',')
+            {
+                if (!digit || number <= 0) { return false; }
+                numbers.push_back(number); number = 0; digit = false;
+                continue;
+            }
+            if (carrier[i] < '0' || carrier[i] > '9') { return false; }
+            number = number * 10 + (carrier[i] - '0');
+            digit = true;
+        }
+        if (!digit || number <= 0) { return false; }
+        numbers.push_back(number);
+    }
     base = carrier.substr(0, mark);
     hold_mask = mask;
+    if (held_numbers != nullptr) { *held_numbers = std::move(numbers); }
     return true;
 }
 inline std::string GhaltaPutChoiceBase(const std::string& carrier)
@@ -1744,6 +1768,7 @@ struct GhaltaPutChoice
 {
     int hold_mask = 0;
     bool armed = false;
+    std::vector<int> held_numbers;
 };
 inline thread_local GhaltaPutChoice g_ghalta_put_choice;
 struct GhaltaPutChoiceScope
@@ -1754,8 +1779,9 @@ struct GhaltaPutChoiceScope
     {
         std::string base;
         int mask = 0;
-        if (SplitGhaltaPutChoice(carrier, base, mask))
-        { g_ghalta_put_choice = { mask, true }; installed = true; }
+        std::vector<int> numbers;
+        if (SplitGhaltaPutChoice(carrier, base, mask, &numbers))
+        { g_ghalta_put_choice = { mask, true, std::move(numbers) }; installed = true; }
     }
     ~GhaltaPutChoiceScope() { if (installed) { g_ghalta_put_choice = saved; } }
 };
@@ -16267,9 +16293,10 @@ namespace dmgrx { inline void EtbChoosePlayer(GameState& s, int controller, int 
                                               const CardDefinition& def, int etb_kx); }   // DamageReflection.h
 inline void ResolveAltisaurFights(GameState& state, int controller, int self_number, const std::string& pin);
 // Ghalta's duel hold-back axis uses at most three name classes (eight masks).
-// Duplicates of a name move together; the fourth and later classes deploy in
-// the ordinary masks, while mask 8 holds the whole hand. The same ordering is
-// read when a searched cast resolves, after that Ghalta has left the hand.
+// Duplicates of a name form one class; the fourth and later classes deploy in
+// ordinary masks, while mask 8 holds the whole hand. Searched actions bind
+// the selected physical cards below, so a watcher draw before the trigger
+// cannot reorder a mask onto a different name.
 inline std::vector<std::string> GhaltaHoldbackClasses(const GameState& state, int controller,
                                                       int exclude_hand_index = -1,
                                                       int* total_classes = nullptr)
@@ -16307,6 +16334,41 @@ inline int GhaltaClassCount(const GameState& state, int controller, const std::s
             && hand[static_cast<std::size_t>(i)].m_name.str() == name) { ++n; }
     }
     return n;
+}
+inline std::string GhaltaPutChoicePin(const std::string& carrier, int hold_mask,
+                                     const GameState& state, int controller,
+                                     int exclude_hand_index)
+{
+    std::string pin = GhaltaPutChoicePin(carrier, hold_mask);
+    if (hold_mask == 8) { return pin; }   // hold every creature present at resolution
+    const std::vector<std::string> classes = GhaltaHoldbackClasses(state, controller, exclude_hand_index);
+    std::vector<int> numbers;
+    const auto& hand = state.players[static_cast<std::size_t>(controller)].hand;
+    for (std::size_t ci = 0; ci < classes.size(); ++ci)
+    {
+        const bool all = hold_mask < 8 && (hold_mask & (1 << ci)) != 0;
+        const bool one = hold_mask == 9 + static_cast<int>(ci);
+        if (!all && !one) { continue; }
+        std::vector<int> members;
+        for (int hi = 0; hi < static_cast<int>(hand.size()); ++hi)
+        {
+            const Card& c = hand[static_cast<std::size_t>(hi)];
+            if (hi != exclude_hand_index && !c.m_is_staged && c.m_number > 0
+                && c.m_name.str() == classes[ci])
+            { members.push_back(c.m_number); }
+        }
+        std::sort(members.begin(), members.end());
+        if (one && !members.empty()) { members.resize(1); }
+        numbers.insert(numbers.end(), members.begin(), members.end());
+    }
+    std::sort(numbers.begin(), numbers.end());
+    numbers.erase(std::unique(numbers.begin(), numbers.end()), numbers.end());
+    for (std::size_t i = 0; i < numbers.size(); ++i)
+    {
+        pin += i == 0 ? '#' : ',';
+        pin += std::to_string(numbers[i]);
+    }
+    return pin;
 }
 
 inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered_index,
@@ -16768,12 +16830,19 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         TeraPutChoiceScope tera_put_scope(chosen_tutor);
         Player& gp = state.players[controller];
         int hold_kx = etb_kx;
+        std::string put_base;
+        int direct_mask = 0;
+        std::vector<int> held_numbers;
+        if (hold_kx > 0)
+        { SplitGhaltaPutChoice(chosen_tutor, put_base, direct_mask, &held_numbers); }
         if (hold_kx <= 0 && g_ghalta_put_choice.armed)
         {
             hold_kx = g_ghalta_put_choice.hold_mask;
+            held_numbers = g_ghalta_put_choice.held_numbers;
             g_ghalta_put_choice.armed = false;   // only the Ghalta this put selected
         }
-        const std::vector<std::string> hold_classes = hold_kx > 0 && hold_kx < 12 && hold_kx != 8
+        const std::vector<std::string> hold_classes = held_numbers.empty()
+            && hold_kx > 0 && hold_kx < 12 && hold_kx != 8
             ? GhaltaHoldbackClasses(state, controller) : std::vector<std::string>();
         bool held_one = false;
         std::vector<Card> deploy;
@@ -16784,6 +16853,11 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
             const Card& hc = hd ? hd->card : gp.hand[hi];
             if (!hc.IsCreature()) { continue; }
             if (hold_kx == 8) { continue; }
+            if (!held_numbers.empty())
+            {
+                if (std::find(held_numbers.begin(), held_numbers.end(), gp.hand[hi].m_number)
+                    != held_numbers.end()) { continue; }
+            }
             bool held = false;
             for (std::size_t ci = 0; ci < hold_classes.size(); ++ci)
             {

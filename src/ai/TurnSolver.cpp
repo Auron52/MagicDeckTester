@@ -59606,7 +59606,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 Action v = a;   // the source was copied before push_back
                 if (cast_ghalta) { v.chosen_x = mask; }
-                else { v.tutor_target = GhaltaPutChoicePin(a.tutor_target.str(), mask); }
+                v.tutor_target = GhaltaPutChoicePin(a.tutor_target.str(), mask, state, me, exclude);
                 actions.push_back(std::move(v));
             };
             for (int mask = 1; mask < (1 << classes.size()); ++mask)
@@ -90241,7 +90241,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.look_top_put_creature_count > 0) { w.Put("#T"); w.Put(act.tutor_target); }
                 if (d && d->params.etb_destroy_own_noncreature_max > 0) { w.Put("#K"); w.Int(act.chosen_x); }
                 if (d && d->params.etb_put_creature_cards_from_hand && act.chosen_x > 0)
-                { w.Put("#GH"); w.Int(act.chosen_x); }
+                { w.Put("#GH"); w.Int(act.chosen_x); w.Put(act.tutor_target); }
                 if (d && d->params.bestow_cost.has_value() && !legacy_bestow_sig) { w.Put(act.bestow ? "#B1" : "#B0"); }
                 if (d && !d->params.adventure_face_name.empty()) { w.Put(act.adventure ? "#A1" : "#A0"); }
                 if (d && d->params.kicker_cost.has_value()) { w.Put(act.kicked ? "#KI1" : "#KI0"); }
@@ -96180,7 +96180,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         if (cd && cd->params.etb_destroy_own_noncreature_max > 0 && !act.tutor_target.str().empty())
                         { k += "#TD"; k += act.tutor_target.str(); }
                         if (cd && cd->params.etb_put_creature_cards_from_hand && act.chosen_x > 0)
-                        { k += "#GH"; k += std::to_string(act.chosen_x); }
+                        { k += "#GH"; k += std::to_string(act.chosen_x); k += act.tutor_target.str(); }
                         if (cd && (cd->params.tutor_to_battlefield_single || cd->params.etb_put_creature_cards_from_hand))
                         {
                             std::string put_name, opp_pin;

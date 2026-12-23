@@ -337,9 +337,9 @@ TEST_CASE("Ghalta duel put: Natural Order and Turntimber carry the subset throug
     s.players[0].hand.push_back(TCard("Llanowar Elves", 60));
     s.players[0].library.push_back(TCard("Ghalta, Stampede Tyrant", 52));
     TPut(s, "Llanowar Elves", 70);   // Natural Order's additional-cost sacrifice
-    const std::string held = GhaltaPutChoicePin("Ghalta, Stampede Tyrant", 1);
+    const std::string held = GhaltaPutChoicePin("Ghalta, Stampede Tyrant", 1, s, 0, -1);
     const std::string combined = GhaltaPutChoicePin(
-        TeraPutChoicePin("Ghalta, Stampede Tyrant", TeraOppPin({ 100001 }), 2), 2);
+        TeraPutChoicePin("Ghalta, Stampede Tyrant", TeraOppPin({ 100001 }), 2), 2, s, 0, -1);
     const auto variants = PutVariants(s, "Natural Order");
     CHECK(variants.count(held) == 1);
     CHECK(variants.count(combined) == 1);
@@ -377,6 +377,38 @@ TEST_CASE("Ghalta duel put: Natural Order and Turntimber carry the subset throug
     CHECK(Find(t, 60) != nullptr);
 }
 
+TEST_CASE("Ghalta duel: a watcher draw cannot move a held mask to a new card")
+{
+    GameState s = Board();
+    s.m_provider = &StompyVsEE();
+    s.players[0].hand.clear();
+    s.players[0].hand.push_back(TCard("Ghalta, Stampede Tyrant", 51));
+    s.players[0].hand.push_back(TCard("Terastodon", 50));
+    s.players[0].hand.push_back(TCard("Llanowar Elves", 60));
+    s.players[0].library.clear();
+    s.players[0].library.push_back(TCard("Worldspine Wurm", 80));
+    TPut(s, "Vaultborn Tyrant", 70);
+    s.deck_has_creature_enter_watcher = true;
+
+    std::string pin;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    {
+        if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Ghalta, Stampede Tyrant"
+            && a.chosen_x == 1 && a.tutor_target.str().find("@TD") == std::string::npos)
+        { pin = a.tutor_target.str(); break; }
+    }
+    REQUIRE(pin.find("@GH1#50") != std::string::npos);
+
+    s.players[0].hand.erase(s.players[0].hand.begin());
+    TPut(s, "Ghalta, Stampede Tyrant", 51);
+    FireEtbWatchers(s, 0, Slot(s, 51));
+    REQUIRE(s.players[0].hand.size() == 3);   // Tyrant drew Worldspine before Ghalta's trigger
+    FireOwnEtbTriggers(s, 0, Slot(s, 51), pin, 1);
+    CHECK(Find(s, 50) == nullptr);             // the searched physical Terastodon is still held
+    CHECK(Find(s, 80) != nullptr);              // the newly drawn higher-MV creature is deployed
+    CHECK(Find(s, 100001) != nullptr);          // held Terastodon never fires its target trigger
+}
+
 TEST_CASE("Ghalta duel put: Call's reveal consumes the Ghalta subset and leaves a held Terastodon")
 {
     GameState s = Board();
@@ -387,7 +419,7 @@ TEST_CASE("Ghalta duel put: Call's reveal consumes the Ghalta subset and leaves 
     s.players[0].library.clear();
     s.players[0].library.push_back(TCard("Ghalta, Stampede Tyrant", 52));
     TPut(s, "Call of the Wild", 70);
-    const std::string choice = GhaltaPutChoicePin(TeraPutChoicePin("", "TD", 3), 1);
+    const std::string choice = GhaltaPutChoicePin(TeraPutChoicePin("", "TD", 3), 1, s, 0, -1);
     bool offered = false;
     for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
     {
@@ -413,7 +445,7 @@ TEST_CASE("Ghalta duel put: Call's reveal consumes the Ghalta subset and leaves 
     deployed.players[0].library.clear();
     deployed.players[0].library.push_back(TCard("Ghalta, Stampede Tyrant", 52));
     const std::string mixed = GhaltaPutChoicePin(
-        TeraPutChoicePin("", TeraOppPin({ 100001 }), 2), 2);
+        TeraPutChoicePin("", TeraOppPin({ 100001 }), 2), 2, deployed, 0, -1);
     {
         TeraPutChoiceScope tera(mixed);
         GhaltaPutChoiceScope ghalta(mixed);
