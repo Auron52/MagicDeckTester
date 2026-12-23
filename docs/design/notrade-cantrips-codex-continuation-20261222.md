@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 03:39 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 04:06 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a report or running process is not completion.
@@ -13,21 +13,21 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
 
 - ROOT is sole source/test/build/run owner. Fresh standby **cantrips_continuity_backup_2**
   verified repository/tool access and ROOT running/fresh lease; goal01a2a049-c5a1-
-  7f83-9418-c0903c00f3c3 ACTIVE. Latest actualcheck03:22:12 verified ROOT running,
-  ACTIVE goal/fresh03:14lease and live cost/baseline processes. Active-cell timer25
-  verified armed03:23:30, next03:48:30 UTC; no ownership transfer.
+  7f83-9418-c0903c00f3c3 ACTIVE. Latest actualcheck03:48:30 verified ROOT running,
+  ACTIVE goal/fresh03:39lease and live cost/baseline processes. Active-cell timer27
+  verified armed03:48:40, next04:13:40 UTC; no ownership transfer.
   Outgoing cleanup_continuity_backup reached approximate250K continuous context,
   handoff docs/design/cleanup-continuity-backup-handoff-20261223-codex.md written;
   replacement ACK verified, oldtimer82 retired. Outgoing finalreference scan
   PID289358/session43518 supervised88/89, no taskownership transfer.
 - ROOT25min: PID188084/session94757/completion1084, `OUTC/root-status-watch.py`.
-  Actual fire03:39:13.819661 AUDITED03:39:36 via root-status-0339-audit.json,
-  actualcost30.90cores/1083outcomes/all32workers busy; next04:04:13.824347.
+  Actual fire04:04:13.830870 AUDITED04:05:59 via root-status-0404-audit.json,
+  actualcost30.92cores/1214outcomes/all32workers busy; next04:29:13.835529.
   Earlier first10min check01:59 actual31.09cores/nohealthfailures retained.
   Overall2h
   PID194307/session1945/cell1136 actual02:57:23.952012 AUDITED via root-2h-status-0257-audit.json;
   next04:57:23.963462. Inspect progress and advance stages on every fire.
-- `OUTC/owner-lease.json` renewed03:39:36; renew while active. A heartbeat younger
+- `OUTC/owner-lease.json` renewed04:05:59; renew while active. A heartbeat younger
   than35minutes bars takeover; uncertain ownership means read-only inspection.
 - Keep the turn active. Active-cell timers and standby are verified only while
   the conversation survives. Local attachment of saved automation is UNVERIFIED;
@@ -103,7 +103,7 @@ bounded perf windows and normal-completion supervision. All profiling remains
 UNRUN; this plan does not alter or sample the running timed comparison.
 
 - PRIMARY `/workspaces/MagicDeckTester`, `wip/notrade-cantrips-20261222`, last
-  pushed **9b1e986a3** including both unapplied drafts and03:24 continuity checkpoint. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
+  pushed **bede92e64** including both unapplied drafts and conditional profiling plan. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
   unchanged. NoTrade freeze prerequisite released after full qualification.
   Untracked build.lock/run4.pid belong to existing runs; preserve.
 - PRIVATE `.claude/worktrees/cantrips-convergence-20261222-codex`, branch
@@ -154,7 +154,10 @@ UNRUN; this plan does not alter or sample the running timed comparison.
    SHA59f6f46d2a4255dc27e96e7cd5c88a5e6401189f85a5cbe6ecae93417634452b.
    Parent312952/session9309 holds globalheavy+bothtasklocks and awaitsROOT_GO;
    actualcompletion2199 verifiedlive, records realstage-bound launcher exit.
-   Separate2h312953/session19624 samecell2199 VERIFIED next03:52:41.307215;
+   Separate2h312953/session19624 samecell2199 actual03:52:41.307428 fire
+   AUDITED03:53:31 via selected-early-cost-4dd8-1111.2h-0352-audit.json:
+   allPIDs live/30.93cores/16.58GiB RAMavailable,1145outcomes (497+199Cantrips,
+   449Hinata), all32workersbusy/nohealthfailures. Next05:52:41.308190;
    its actualexit must precede compare finalpins. Command `ulimit -s 65536 &&
    exec python3 docs/design/cantrips-early-play-cost-20261222/run-selected-early-cost.py
    /absolute/STAGE /absolute/OUTR/selected-early-cost-4dd8-1111.ADMISSION.json`.
@@ -165,9 +168,9 @@ UNRUN; this plan does not alter or sample the running timed comparison.
    STARTED01:54:59.415339,32workers and64MiBstack/eightactualprovider+depth+budget
    settings verified. FirstHinataoutcomes streaming, no ratio/quality verdict.
    Initial13files+pins published logs/cantrips-selected-early-cost-4dd8-1111-20261223-codex/launch.
-   ROOT25min fire01:59 serves first10min utilization check. At03:39 audit engine
-   used30.90CPUcores/all32busy;1083outcomes streamed,
-   including495/500 firstCantripsseed and139/500 secondseed plus449Hinata.
+   ROOT25min fire01:59 serves first10min utilization check. At04:05:59 audit engine
+   used30.92CPUcores/all32busy;1214outcomes streamed,
+   including497/500 firstCantripsseed and268/500 secondseed plus449Hinata.
    No completed comparison or cost verdict. Freeze remains.
    Afteractual2199launcher0 AND timer0, run `python3 STAGE/driver.py compare STAGE
    --launcher-exit STAGE/launcher-exit.json`; requirefull1700 and actualcost<=3
