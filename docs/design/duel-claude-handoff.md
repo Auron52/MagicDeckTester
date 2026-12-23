@@ -2660,7 +2660,13 @@ superseded `558d144ff`, `bb0116d26`, and `7bf432693` heads were stopped.
 
 The combined branch already has an independent Searing Blaze pair menu and
 off-turn Incinerator target menu, so the separate Blaze candidate must be
-reconciled by behavior rather than merged wholesale. A concrete gap remains
+reconciled by behavior rather than merged wholesale. In particular, the
+combined branch's Blaze creature axis still goes through `CreatureTargets`:
+combat windows drop nonlethal or nonattacking creatures and may fold
+same-name physical creatures. The separate Blaze candidate keeps every legal
+physical creature target. Reconcile that legal target surface on a final
+integration branch with a focused combat-role test, while retaining the
+combined branch's Incinerator trigger-target options. A concrete gap remains
 when a Phantasmal Image copies Incinerator on its own turn in a deck with no
 printed Incinerator: the next active state's `Project` does not arm noncombat
 damage history from that projected creature. An isolated descendant of
@@ -2669,3 +2675,14 @@ in `Project` and both `DevelopTo` paths. Its Q9 test rebuilds the active
 projection on a later turn and confirms that an Incinerator hit removes a
 creature. The branch is pushed; exact-head Windows **51250881317** is building.
 No local build, replay or integration verdict is claimed yet.
+
+The Blaze target reconciliation is now an isolated descendant,
+**`wip/duel-inc-blaze` `cceae85da`** (pushed). Its paired Blaze menu retains
+every legal physical creature in combat windows, including nonlethal and
+nonattacking targets; same-name choices carry physical-number labels. A
+focused test chooses the nonattacking one of two Bears during the
+after-attackers window and checks that only it takes the creature damage.
+This leaves the combined branch's separate Incinerator trigger-target menu
+intact. Exact-head Windows **51251811789** is queued. The superseded `f97`
+Linux gate was stopped before admission, and the combined `cce` Release,
+focused and full-unit gate is queued under `build/scratch/duel/int/final_cce/`.
