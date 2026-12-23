@@ -958,9 +958,14 @@ bool TeraMenuPrune(const GameState& s, int controller, const CardDefinition& def
     bool self_skipped = false;   // the Terastodon being cast is not its own follow-up
     for (const Card& c : me.hand)
     {
-        if (c.IsLand()) { continue; }
-        if (!self_skipped && c.m_name == def.card.m_name) { self_skipped = true; continue; }
-        need = std::max(need, c.m_mana_cost.ManaValue());
+        // Hand cards dealt from a decklist are name-only handles: their own cost
+        // is {0}. Read the definition so an expensive follow-up actually
+        // protects the mana it needs from our own Terastodon trigger.
+        const CardDefinition* hd = CardDatabase::Instance().LookupCached(c);
+        const Card& card = hd != nullptr ? hd->card : c;
+        if (card.IsLand()) { continue; }
+        if (!self_skipped && card.m_name == def.card.m_name) { self_skipped = true; continue; }
+        need = std::max(need, card.m_mana_cost.ManaValue());
     }
     int mana = 0;
     for (const Permanent& q : s.battlefield) { if (q.controller_index == controller) { mana += TeraYield(s, q); } }

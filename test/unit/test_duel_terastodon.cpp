@@ -768,6 +768,25 @@ TEST_CASE("Terastodon duel prune (MTG_DUEL_TERA_PRUNE's rule): lock pieces in, a
     REQUIRE(duelprov::TeraMenuPrune(s, 0, TDef("Terastodon"), *opp, reps, verdict, kmin, kmax));
     CHECK(kmin == 1);
     CHECK(kmax == 1);
+    // Real dealt hand cards are name-only placeholders. Their own mana costs
+    // are {0}, so the definition must still protect Craterhoof's eight mana.
+    auto placeholder = [](const std::string& name, int number)
+    {
+        Card c;
+        c.m_name = name;
+        c.RehashName();
+        c.m_number = number;
+        return c;
+    };
+    s.players[0].hand = { placeholder("Terastodon", 50),
+                          placeholder("Craterhoof Behemoth", 51),
+                          placeholder("Forest", 52) };
+    REQUIRE(duelprov::TeraMenuPrune(s, 0, TDef("Terastodon"), *opp, reps, verdict, kmin, kmax));
+    CHECK(kmin == 1);
+    CHECK(kmax == 1);
+    const auto followup_menu = TeraVariants(TurnSolver::EnumerateMainPlans(s, true));
+    CHECK(followup_menu.count({ "TD", 1 }) == 1);
+    CHECK(followup_menu.count({ "TD", 3 }) == 0);
     // Desperate (life 4): the rest go to the searched margin.
     s.players[0].life = 4;
     REQUIRE(duelprov::TeraMenuPrune(s, 0, TDef("Terastodon"), *opp, reps, verdict, kmin, kmax));
