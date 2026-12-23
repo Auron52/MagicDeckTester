@@ -1686,6 +1686,52 @@ bool AnnihilatorHook(GameState& s, int defender, int n, std::vector<int>& atk_id
         for (const auto& [wnum, cnt] : LiveWavesR(s, *r))
         { if (on_bf(kProjBase + wnum)) { waves.emplace_back(kProjBase + wnum, cnt); wave_left += cnt; } }
     }
+    // WP-S2 (duel Claude-play sweep flag 4): a HUMAN defender chooses its own sacrifices (CR 702.86a: "defending
+    // player sacrifices N permanents" -- the defending player picks them). One frame per sacrifice over every permanent
+    // it still controls; fewer than N permanents: all of them, no frame. Not offered: spending a sacrificed Parallax
+    // Wave's counters first (the engine defender's W0 pre-exile) -- the human's Wave window comes at declare attackers.
+    if (HumanSide* const human = a->block->human)
+    {
+        std::vector<int> pool;
+        for (const Permanent& p : s.battlefield) { if (p.controller_index == 1) { pool.push_back(p.card.m_number); } }
+        std::vector<int> picked;
+        if (static_cast<int>(pool.size()) <= n) { picked = pool; }
+        while (static_cast<int>(picked.size()) < n && !pool.empty())
+        {
+            HumanAsk q;
+            q.type = "duel_annihilator";
+            q.active = &s;
+            q.prompt = "Annihilator " + std::to_string(n) + ": sacrifice which permanent? ("
+                     + std::to_string(n - static_cast<int>(picked.size())) + " left to sacrifice)";
+            for (int num : pool)
+            {
+                for (const Permanent& p : s.battlefield)
+                {
+                    if (p.card.m_number != num) { continue; }
+                    q.options.push_back(HumanOption{ "Sacrifice " + PermLabel(s, p), { num } });
+                    break;
+                }
+            }
+            q.extra_json = "\"annihilator\": " + std::to_string(n) + ", \"left\": "
+                         + std::to_string(n - static_cast<int>(picked.size()));
+            const int k = std::clamp(human->Ask(q), 0, static_cast<int>(pool.size()) - 1);
+            picked.push_back(pool[static_cast<std::size_t>(k)]);
+            pool.erase(pool.begin() + k);
+        }
+        ++a->n;
+        if (r != nullptr)
+        {
+            for (int v : picked)   // a sacrificed Wave's unspent counters go with it (as below)
+            {
+                if (!IsProjection(v)) { continue; }
+                for (auto& [wnum, cnt] : r->waves) { if (kProjBase + wnum == v) { cnt = 0; } }
+            }
+            if (r->log) { r->lines.push_back("annihilator " + std::to_string(n) + ": the human sacrifices "
+                                             + std::to_string(picked.size())); }
+        }
+        victims = std::move(picked);
+        return true;
+    }
     const long long c0 = ThisThreadCpuUs();
     const SacClasses sc = DefenderSacClasses(s, *a->owner, a->block->prune.defender_provider);
     const SacChoice ch = SearchAnnihilator(s, atk_idx, declared_n, n, sc.classes, waves, wave_left,

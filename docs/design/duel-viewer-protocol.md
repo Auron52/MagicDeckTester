@@ -79,6 +79,8 @@ number, as in `duel.opp.battlefield`; an EE number is EE's own).
 | `duel_fetch_crack` | the end of the opponent's turn, EE holds an uncracked fetchland | 0 hold, then each fetch target | `fetch` (number) |
 | `duel_sweep` | an end step with EE's Parallax Wave + Opalescence out and a sweep that would change something: `own_end` true (EE's end step) or false (the opponent's) | 0 hold, 1 sweep | `own_end` |
 | `duel_window` | a WP10 generalised response window opens for EE (its duel provider's menu is non-empty; the WP10a menus are all empty, so this does not fire in default play) | 0 pass, then each menu option | `window` |
+| `duel_owner_choice` | a choice the human's own window action makes while it resolves (Brainstorm's put-back, Long-Term Plans' / Worldly Tutor's card, a Curator scry, Unpredictable Cyclone's free cast): ONE frame per choice, every legal candidate (WP-S2) | each candidate (no pass: option 0 is the engine's default) | |
+| `duel_annihilator` | the opponent's annihilator trigger resolves and the human controls more permanents than it must sacrifice: one frame per sacrifice (CR 702.86a, the defending player chooses) | each permanent the human still controls (no pass) | `annihilator`, `left` |
 
 A menace attacker left with a single blocker (or a "can't be blocked by more than one" attacker with several) is
 corrected to a legal declaration after the last block frame; the correction is said on stderr.

@@ -401,6 +401,8 @@ bool Lethal(const GameState& X, const Permanent& p, int amount)
 // The creatures of X's a burn / ping of `amount` may target at this window (OpponentResponses.h, THE PRUNES): legal
 // (BurnPermanentTargetLegal from our side, player 1 of X's state), and killed now, or -- after blockers -- a blocked
 // attacker. Identical candidates folded (LegendCopiesInterchangeable). Card numbers.
+// A HUMAN responder (MenuCtx::human) skips the two prunes (kill-now / blocked, attackers only in combat): it is offered
+// every legal creature (WP-S2, duel Claude-play sweep flag 6). The identity fold stays (a sound fold).
 std::vector<int> CreatureTargets(const duelresp::MenuCtx& c, int amount, bool needs_damaged)
 {
     const GameState& X = *c.active;
@@ -428,9 +430,9 @@ std::vector<int> CreatureTargets(const duelresp::MenuCtx& c, int amount, bool ne
         if (needs_damaged && p.damage <= 0) { continue; }
         const int num = p.card.m_number;
         const bool attacking = std::find(attackers.begin(), attackers.end(), num) != attackers.end();
-        if (combat && !attacking) { continue; }   // in combat: only an attacker (a non-attacker can wait for the end step)
+        if (combat && !attacking && !c.human) { continue; }   // in combat: only an attacker (a non-attacker can wait for the end step)
         const bool is_blocked = std::find(blocked.begin(), blocked.end(), num) != blocked.end();
-        if (!Lethal(X, p, amount) && !(c.window == Window::AfterBlockers && is_blocked)) { continue; }
+        if (!c.human && !Lethal(X, p, amount) && !(c.window == Window::AfterBlockers && is_blocked)) { continue; }
         bool dup = false;
         for (int k : kept_idx)
         {
@@ -745,10 +747,13 @@ void BurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, c
         else if (CanPayLive(own, unusable, d->card.m_mana_cost)) { ways.push_back(Way{ true, {}, "" }); }
         if (mtn.size() >= 2) { ways.push_back(Way{ false, { mtn[0], mtn[1] }, " (sacrificing two Mountains)" }); }
         if (ways.empty()) { continue; }
-        // Targets: X's face at the end step only; X's creatures per CreatureTargets.
+        // Targets: X's face at the end step only; X's creatures per CreatureTargets. A HUMAN responder may aim at the
+        // face in every window this menu runs in (WP-S2, duel Claude-play sweep flag 6: the end-step window kept only
+        // the creature targets of a Fireblast, see the land-sacrifice rule below).
         std::vector<int> targets;   // 0 = X's face
         const bool face_ok = tg == Targeting::Any || tg == Targeting::Player;
-        if (face_ok && c.window == Window::EndStep && (!pp.target_dealt_damage_this_turn || FaceDamagedThisTurn(X)))
+        if (face_ok && (c.window == Window::EndStep || c.human)
+            && (!pp.target_dealt_damage_this_turn || FaceDamagedThisTurn(X)))
         { targets.push_back(0); }
         if (tg == Targeting::Any || tg == Targeting::Creature)
         {
@@ -763,8 +768,10 @@ void BurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, c
                 // later while the land costs a mana every turn", measured), and the window's scorer cannot price it: it
                 // forecasts X's turn only, so the land's cost on our later turns is invisible and every such shot would
                 // read as free damage (the WP10c A/B: two Burn wins became losses to a round-2/3 end-step Volley). A
-                // provider restriction; the lethal shot stays, and a creature target (removal) is never held.
-                if (t == 0 && !w.sac.empty() && X.players[0].life > amount) { continue; }
+                // provider restriction; the lethal shot stays, and a creature target (removal) is never held. Not for
+                // a HUMAN responder, who is offered every legal line (WP-S2, duel Claude-play sweep flag 6: a Fireblast
+                // in the end-step window was offered at creatures only, never at the face).
+                if (t == 0 && !w.sac.empty() && X.players[0].life > amount && !c.human) { continue; }
                 const int hn = h.m_number;
                 const ManaCost cost = d->card.m_mana_cost;
                 const int cast_draw = pp.cast_draw;
@@ -1031,7 +1038,7 @@ void PingOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, s
             if (!CanPayLive(own, unusable, cost)) { continue; }
             const int amount = d->params.tap_graveyard_exile_damage;
             std::vector<int> targets;
-            if (c.window == Window::EndStep || after_cast) { targets.push_back(0); }
+            if (c.window == Window::EndStep || after_cast || c.human) { targets.push_back(0); }   // human: every window (WP-S2)
             for (int n : CreatureTargets(c, amount, false)) { targets.push_back(n); }
             for (int t : targets)
             {
@@ -1838,9 +1845,43 @@ bool IsSink(const CardDefinition* d) { return d != nullptr && d->params.bounce_o
 bool IsFlashCreature(const CardDefinition* d)
 { return d != nullptr && d->card.IsCreature() && d->card.HasKeyword(Keyword::Flash) && !PutUnsupported(*d); }
 
-// Cast `hn` (an instant in our hand) in our state and resolve it, with its resolution choice searched.
-void CastOwnInstant(GameState& g, int hn, const ManaCost& cost, const std::vector<int>& unusable)
+// WP-S2 (duel Claude-play sweep flag 4): a HUMAN responder's instant resolves on whichever thread applies it -- the
+// active side's thread for every reconstruction of the responder's state within the turn (GameOverCheck,
+// PaidOwnerState), the responder's own thread for the real application. HumanPlayActive() reads false on the active
+// side's thread (HumanPlayThreadOff), so the provider's PRUNED tutor list came back there and the human's own thread
+// built the full one: two menus of different sizes, two OwnerPick memo keys, two prompts, the first one missing legal
+// cards. This scope makes the resolution read human play the same on both threads (the human's thread already does),
+// and turns off the resolution's own human tutor re-pick (PerformTutor's `human_repick` frame): the OwnerChoose below
+// is the human's one prompt and binds. Installed only for a human responder (MenuCtx::human), so the engine responder
+// is untouched.
+struct HumanResolutionScope
 {
+    bool on = false;
+    bool saved_thread = false;
+    TutorChooser* saved_tutor = nullptr;
+    explicit HumanResolutionScope(bool human) : on(human)
+    {
+        if (!on) { return; }
+        saved_thread = g_human_play_thread;
+        g_human_play_thread = true;
+        saved_tutor = g_play_tutor_chooser;
+        g_play_tutor_chooser = nullptr;
+    }
+    ~HumanResolutionScope()
+    {
+        if (!on) { return; }
+        g_human_play_thread = saved_thread;
+        g_play_tutor_chooser = saved_tutor;
+    }
+    HumanResolutionScope(const HumanResolutionScope&) = delete;
+    HumanResolutionScope& operator=(const HumanResolutionScope&) = delete;
+};
+
+// Cast `hn` (an instant in our hand) in our state and resolve it, with its resolution choice searched (a human
+// responder: asked, HumanResolutionScope).
+void CastOwnInstant(GameState& g, int hn, const ManaCost& cost, const std::vector<int>& unusable, bool human)
+{
+    const HumanResolutionScope human_scope(human);
     Player& me = g.players[0];
     auto it = std::find_if(me.hand.begin(), me.hand.end(), [hn](const Card& c) { return c.m_number == hn; });
     if (it == me.hand.end()) { return; }
@@ -1936,7 +1977,10 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
             if (d != nullptr && d->params.cycle_draw_exile_shared_type_freecast) { replacer_live = true; break; }
         }
     }
-    const bool end_cycle = end && (!s_cycle_needs_replacer || !own.deck_has_cycle_draw_replacement || replacer_live);
+    // A HUMAN responder is offered end-step cycling whatever the prune says (WP-S2, duel Claude-play sweep flag 5: the
+    // prune is the engine responder's provider restriction; human play keeps every legal option).
+    const bool end_cycle = end && (c.human || !s_cycle_needs_replacer || !own.deck_has_cycle_draw_replacement
+                                   || replacer_live);
     const bool cycle_window = end_cycle || (c.window == Window::AfterCast && ReplacerThreatened(c, gone));
     std::vector<std::string> names;
     auto first_of = [&names](const std::string& n)
@@ -1993,7 +2037,8 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                 o.label = h.m_name.str();
                 o.spell_def = d;   // a spell: the active side's counterspells may answer it
                 o.spell_number = hn;
-                o.pay = [hn, cost, unusable](GameState& g) { CastOwnInstant(g, hn, cost, unusable); };
+                const bool human = c.human;
+                o.pay = [hn, cost, unusable, human](GameState& g) { CastOwnInstant(g, hn, cost, unusable, human); };
                 GameState after = own;
                 o.pay(after);
                 o.pay_active = TapProjections(TapsOf(own, after));

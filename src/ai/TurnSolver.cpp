@@ -139870,6 +139870,36 @@ std::vector<TurnSolver::Plan> TurnSolver::EnumerateMainPlans(const GameState& st
             }
             return false;
         }), plans.end());
+        // FORCE OF VIGOR'S LOCK-ENTRANT TARGET SETS (WP-S2, duel Claude-play sweep flag 7). The Force post-pass offers
+        // the union of the target sets on the emission board and on the board a lock entrant (Enchanted Evening:
+        // every permanent an enchantment) makes, whenever the menu holds a cast of the entrant (THE LOCK ENTRANT,
+        // above). A set from the entrant's board names creatures and lands, which are legal targets only once the
+        // entrant is on the battlefield. In a plan that does NOT cast the entrant, such a set is a cast with illegal
+        // targets (CR 601.2c): the resolution re-check drops them (CR 608.2b), so the line is the smaller set's
+        // duplicate, and the human menu showed "Force of Vigor -> Mistbinder + Silvergill" with no Enchanted Evening
+        // anywhere. Human menu only (the search keeps its list; there the set is a duplicate, not a wrong option);
+        // a plan that casts the entrant keeps every set.
+        {
+            const int me = state.active_player_index;
+            plans.erase(std::remove_if(plans.begin(), plans.end(), [&](const Plan& plan) {
+                bool entrant = false;
+                for (const Action& action : plan.actions)
+                {
+                    if (action.kind != Action::Kind::CastFromHand) { continue; }
+                    const CardDefinition* d = action.def ? action.def : CardDatabase::Instance().Lookup(action.card_name);
+                    if (d != nullptr && d->params.static_all_permanents_enchantments) { entrant = true; break; }
+                }
+                if (entrant) { return false; }
+                for (const Action& action : plan.actions)
+                {
+                    if (action.kind != Action::Kind::CastFromHand) { continue; }
+                    const CardDefinition* d = action.def ? action.def : CardDatabase::Instance().Lookup(action.card_name);
+                    if (d == nullptr || d->params.destroy_up_to_artifacts_enchantments <= 0) { continue; }
+                    if (DestroyUpToArtEnchPinIllegalOn(state, me, *d, action.tutor_target.str())) { return true; }
+                }
+                return false;
+            }), plans.end());
+        }
     }
     // ---- COMBO OFF gate (human play only; USER 2026-09-07) ---------------------------------------
     // "You either win or let the user do each required action. We shouldn't have weird mixed lines
