@@ -5960,7 +5960,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 const int src_bi = ChooseCopyEntrantIndex(state, state.active_player_index, 0, *copt);
                 if (src_bi >= 0)
                 {
-                    perm.card          = state.battlefield[src_bi].card;
+                    perm.card          = CopiableCardOf(state.battlefield[src_bi]);   // printed card (duel projection too)
                     perm.card.m_number = hand_it->m_number;
                     if (copt->params.enter_as_copy_of_creature)
                     { perm.card.m_subtypes.push_back("Illusion"); }

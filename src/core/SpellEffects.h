@@ -15563,10 +15563,19 @@ inline void AskHumanEtbDestroyVictims(GameState& state, int controller, const Ca
             if (state.battlefield[static_cast<std::size_t>(legal[li])].card.m_number == rule_num)
             { pick = static_cast<int>(li); break; }
         }
-        // The rule has no victim left (the human already aimed elsewhere): "up to" -- stop, as the
-        // autonomous loop would.
-        if (pick < 0) { break; }
-        if (static_cast<int>(legal.size()) > k - n)
+        // The rule has no victim left (it takes OUR permanents only; the human already aimed elsewhere, or our side
+        // has none): the human chose K, so the remaining legal targets -- in a duel the OPPONENT's noncreature
+        // permanents -- are still theirs to name. This used to stop here, so a duel Terastodon whose controller had
+        // no own noncreature permanent left could never destroy an opposing one (duel Claude-play sweep, MBurn F1).
+        // Asked even when forced (the rule offers no default to take silently); nothing legal = stop.
+        bool rule_exhausted = false;
+        if (pick < 0)
+        {
+            if (legal.empty()) { break; }
+            pick = 0;
+            rule_exhausted = true;
+        }
+        if (rule_exhausted || static_cast<int>(legal.size()) > k - n)
         {
             // Same-named targets (four Forests) read alike in the option labels; the option's board
             // index (legal_targets[].index == the board's `idx`) says which, tapped or not.
@@ -16032,6 +16041,40 @@ inline void PerformMvCastDamageOppCreatures(GameState& state, int controller,
     }
 }
 
+// THE COPIABLE VALUES of a battlefield permanent (CR 707.2) for an enter-as-copy (Phantasmal Image, Sakashima's
+// Protege). For our own permanent: its card, exactly as before. For a DUEL PROJECTION (an opposing permanent in a side's
+// duel state, numbered from kDuelProjectionBase) the projection's card is NOT copiable: it is renamed "<name> (opp)", has
+// no definition (def_absent) and bakes the owner's continuous effects into its P/T and keywords (DuelChannel Snapshot).
+// Copying it gave a definition-less vanilla body: an Image copy of the opponent's Craterhoof Behemoth got no enter
+// trigger, no haste and kept the "(opp)" name (duel Claude-play sweep, Merfolk G2-F1). The copiable card is the printed
+// card behind the projection (a cross-side card keeps its own definition and name; otherwise the "(opp)" suffix names it),
+// under the copier's control -- the copier's own enter cascade then fires the copied card's triggers for the copier.
+// (An Image source's Illusion, CR 707.9b, is re-added by every Image copier anyway.) A projection with no known
+// printed card (a token, a face-down creature) keeps its projected card, with the "(opp)" suffix removed from a token's name.
+inline Card CopiableCardOf(const Permanent& q)
+{
+    if (q.card.m_number < GameState::kDuelProjectionBase) { return q.card; }
+    static const std::string kSuffix = " (opp)";
+    const std::string& n = q.card.m_name.str();
+    const bool suffixed = n.size() > kSuffix.size()
+                       && n.compare(n.size() - kSuffix.size(), kSuffix.size(), kSuffix) == 0;
+    const CardDefinition* d = nullptr;
+    // A suffixed name is either definition-less or a WP9 live twin (whose definition holds only its live statics):
+    // either way the printed card is the one the suffix names. An unsuffixed projection is a cross-side card.
+    if (suffixed) { d = CardDatabase::Instance().Lookup(n.substr(0, n.size() - kSuffix.size())); }
+    else if (!q.def_absent) { d = CardDatabase::Instance().LookupCached(q.card); }
+    Card c;
+    if (d != nullptr) { c = d->card; }
+    else
+    {
+        c = q.card;
+        if (suffixed && q.is_token) { c.Rename(n.substr(0, n.size() - kSuffix.size())); }
+    }
+    c.m_number       = q.card.m_number;
+    c.m_public_known = q.card.m_public_known;
+    return c;
+}
+
 // Sakashima's Protege: choose which this-turn entrant to enter as a copy of. Priority:
 // (1) the searched/stamped copy_target (a card m_number); (2) the human chooser (real
 // resolution only -- nulled in rollouts); (3) the heuristic: the highest-EffectivePower
@@ -16055,8 +16098,10 @@ inline int ChooseCopyEntrantIndex(GameState& state, int controller, int copy_tar
     auto legal = [&](int bi) -> bool
     {
         if (!eligible(bi)) { return false; }
-        const Permanent& q = state.battlefield[bi];
-        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+        // The COPIABLE card (CopiableCardOf): an opposing duel projection's printed card, so its legend status and
+        // name are the real ones.
+        const Card qc = CopiableCardOf(state.battlefield[bi]);
+        const CardDefinition* qd = CardDatabase::Instance().LookupCached(qc);
         if (qd && qd->card.HasSupertype(Supertype::Legendary))
         {
             // Doom iff the controller would hold TWO of the name once the copy enters: any
@@ -16067,7 +16112,7 @@ inline int ChooseCopyEntrantIndex(GameState& state, int controller, int copy_tar
             for (const Permanent& own : state.battlefield)
             {
                 if (own.controller_index == controller
-                    && own.card.m_name.str() == q.card.m_name.str()) { return false; }
+                    && own.card.m_name.str() == qc.m_name.str()) { return false; }
             }
         }
         return true;
@@ -16115,6 +16160,21 @@ inline int ChooseCopyEntrantIndex(GameState& state, int controller, int copy_tar
         { return picked[0].index; }
     }
     return best;
+}
+
+// THE ETB K OF A COPIED TERASTODON FACE. An enter-as-copy (Phantasmal Image) that became a Terastodon has no own-K axis
+// of its own -- the copier's cast carries no Terastodon K fan, and its chosen_x is 0 -- so an UNPINNED copy decides K at
+// resolution exactly as a put does (kEtbKxHeuristic: the provider's projection autonomously, the X chooser and the
+// per-target board picks in human play). Before this an Image copy of Terastodon destroyed nothing in human play and
+// only the provider's opposing pick autonomously. A searched pin (the duel Terastodon post-pass stamps tutor_target
+// "TD..." and K) is passed through unchanged, as is every other face. Lockstep: EffectHandler::EnterBattlefield and
+// TurnSolver's apply_one creature-enter branch.
+inline int CopyFaceEtbKx(const CardDefinition& printed, const CardDefinition& face, const std::string& tutor, int etb_kx)
+{
+    if (&printed == &face || !(printed.params.enter_as_copy_of_creature || printed.params.enter_as_copy_of_entrant))
+    { return etb_kx; }
+    if (face.params.etb_destroy_own_noncreature_max > 0 && tutor.empty() && etb_kx <= 0) { return kEtbKxHeuristic; }
+    return etb_kx;
 }
 
 // DEFAULT ON; MTG_ETB_COLOR_LOCK=0 restores the pre-2026-09-08 model in which an etb_choose_color

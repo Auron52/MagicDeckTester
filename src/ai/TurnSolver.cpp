@@ -44939,6 +44939,16 @@ static int HandFamilyRank(const Player& ap, int i, Pred same_family)
     return rank;
 }
 
+// Is the battlefield permanent numbered `number` a copy source whose COPIABLE face (CopiableCardOf: an opposing duel
+// projection's printed card) is named `name`? The enter-as-copy post-passes (Terastodon targets, Ghalta hold-back) key
+// an Image cast on the face it will take.
+static bool CopySourceFaceIs(const GameState& state, int number, const char* name)
+{
+    for (const Permanent& q : state.battlefield)
+    { if (q.card.m_number == number) { return CopiableCardOf(q).m_name == name; } }
+    return false;
+}
+
 // The one Terastodon target menu, on the battlefield where its ETB is being
 // decided. The cast and named-put action fans use it now; a trigger-time Call
 // decision will call it after reveal/put instead of predicting the library.
@@ -59538,7 +59548,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             const bool td_ghalta_put = (action_def.params.tutor_to_battlefield_single
                                         || action_def.params.look_top_put_creature_count > 0)
                                        && put_name == "Ghalta, Stampede Tyrant" && hand_tera;
-            if (!td_cast && !td_named_put && !td_hand_put && !td_ghalta_put) { continue; }
+            // An enter-as-copy (Phantasmal Image) cast whose searched copy source is a Terastodon -- ours, or an
+            // opposing duel projection (CopiableCardOf) -- carries that face's trigger: the same target menu, pinned
+            // on the Image cast exactly as on a Terastodon cast (unpinned it would be the provider's resolution-time
+            // pick inside the window). Its chosen_x is free (the Image has no X), so it carries the own K.
+            const bool td_image = action_def.params.enter_as_copy_of_creature && put_name.empty()
+                && actions[i].enchant_target > 0 && actions[i].chosen_x == 0
+                && CopySourceFaceIs(state, actions[i].enchant_target, "Terastodon");
+            if (!td_cast && !td_named_put && !td_hand_put && !td_ghalta_put && !td_image) { continue; }
             // The unpruned K fan (MTG_UNPRUNE's TeraK gate, or human play's, which never reaches here) already carries
             // every own-only K explicitly: keep those as they are and hang the opposing sets off its K = 0 member.
             const bool k_fanned = td_cast && actions[i].chosen_x >= 0;
@@ -59549,7 +59566,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (!td_built)
             {
                 td_built = true;
-                const CardDefinition* tdef = td_cast ? actions[i].def
+                const CardDefinition* tdef = (td_cast && !td_image) ? actions[i].def
                     : CardDatabase::Instance().Lookup("Terastodon");
                 if (tdef == nullptr) { continue; }
                 td_menu = TerastodonTriggerMenu(state, me, *tdef);
@@ -59568,7 +59585,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
                 continue;
             }
-            if (td_cast)
+            if (td_cast || td_image)
             {
                 actions[i].tutor_target = td_menu.front().first;
                 actions[i].chosen_x = td_menu.front().second;
@@ -59620,15 +59637,21 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             const bool call_put = candidate.kind == Action::Kind::ActivateRevealTop
                 && std::any_of(state.players[me].library.begin(), state.players[me].library.end(),
                                [](const Card& c) { return c.m_name == "Ghalta, Stampede Tyrant"; });
-            if (!cast_ghalta && !named_put && !call_put) { continue; }
-            const CardDefinition* ghalta = cast_ghalta ? candidate.def
+            // An Image cast copying a Ghalta (ours or an opposing projection: CopySourceFaceIs) carries the copied
+            // trigger's hold-back on its own chosen_x / tutor_target, as a Ghalta cast does.
+            const bool image_ghalta = candidate.kind == Action::Kind::CastFromHand
+                && candidate.def->params.enter_as_copy_of_creature && candidate.chosen_x == 0
+                && candidate.tutor_target.empty() && candidate.enchant_target > 0
+                && CopySourceFaceIs(state, candidate.enchant_target, "Ghalta, Stampede Tyrant");
+            if (!cast_ghalta && !named_put && !call_put && !image_ghalta) { continue; }
+            const CardDefinition* ghalta = (cast_ghalta && !image_ghalta) ? candidate.def
                 : CardDatabase::Instance().Lookup("Ghalta, Stampede Tyrant");
             if (ghalta == nullptr || !ResolveProvider(state).OffersPutSubset(state, me, *ghalta)) { continue; }
             const Action a = candidate;   // the copies below can reallocate actions
             if (!a.remand_by.empty() && a.remand_chain_by.empty() && !a.def->params.cant_be_countered)
             { continue; }
             int total = 0;
-            const int exclude = cast_ghalta ? a.hand_index : -1;
+            const int exclude = (cast_ghalta || image_ghalta) ? a.hand_index : -1;
             const std::vector<std::string> classes = GhaltaHoldbackClasses(state, me, exclude, &total);
             const auto tera = std::find(classes.begin(), classes.end(), "Terastodon");
             auto held_key = [&](int mask)
@@ -59639,7 +59662,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             auto emit = [&](int mask)
             {
                 Action v = a;   // the source was copied before push_back
-                if (cast_ghalta) { v.chosen_x = mask; }
+                if (cast_ghalta || image_ghalta) { v.chosen_x = mask; }
                 v.tutor_target = GhaltaPutChoicePin(a.tutor_target.str(), mask, state, me, exclude);
                 actions.push_back(std::move(v));
             };
@@ -79030,7 +79053,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 const int src_bi = ChooseCopyEntrantIndex(state, state.active_player_index, 0, *copt);
                 if (src_bi >= 0)
                 {
-                    perm.card          = state.battlefield[src_bi].card;
+                    perm.card          = CopiableCardOf(state.battlefield[src_bi]);   // printed card (duel projection too)
                     perm.card.m_number = hand_it->m_number;
                     if (copt->params.enter_as_copy_of_creature)
                     { perm.card.m_subtypes.push_back("Illusion"); }
@@ -81971,13 +81994,14 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // Lockstep twin of EnterBattlefield's swap: the COPIED card drives enters-tapped
             // and, below, the enter triggers (a copy of Breaching Dragonstorm re-fires its
             // exile trigger through FireOwnEtbTriggers).
+            const CardDefinition* copy_face_def = &def;   // the copied face (CopyFaceEtbKx, below)
             if (def.params.enter_as_copy_of_entrant || def.params.enter_as_copy_of_creature)
             {
                 const int src_bi = ChooseCopyEntrantIndex(state, state.active_player_index,
                                                           enchant_target, def);
                 if (src_bi >= 0)
                 {
-                    perm.card          = state.battlefield[src_bi].card;
+                    perm.card          = CopiableCardOf(state.battlefield[src_bi]);   // printed card (duel projection too)
                     perm.card.m_number = cast_number;
                     if (def.params.enter_as_copy_of_creature)
                     { perm.card.m_subtypes.push_back("Illusion"); }
@@ -81989,6 +82013,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                                   + " enters as a copy of " + perm.card.m_name.str());
                     const CardDefinition* cd = CardDatabase::Instance().LookupCached(perm.card);
                     if (cd && cd->params.enters_tapped) { perm.tapped = true; }
+                    if (cd) { copy_face_def = cd; }
                 }
             }
             if (!def.params.kicked_base_name.empty())
@@ -82066,7 +82091,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // CHAMPION's searched exile pick (enchant_target; lockstep with EffectHandler::EnterBattlefield).
             const ChampionPinScope _champ(cast_number, def.params.champion_subtype.empty() ? 0 : enchant_target);
             FireOwnEtbTriggers(state, state.active_player_index,
-                           static_cast<int>(state.battlefield.size()) - 1, tutor_target, chosen_x);
+                           static_cast<int>(state.battlefield.size()) - 1, tutor_target,
+                           CopyFaceEtbKx(def, *copy_face_def, tutor_target, chosen_x));
 
             // Devoured creatures' death triggers fire only now, with the devouring creature already
             // on the battlefield (CR) -- so Tukatongue Thallid's replacement Saproling arrives too
@@ -90355,6 +90381,10 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 { w.Put("#AF"); w.Put(act.tutor_target); }   // Apex Altisaur's searched fight chain (duel only)
                 if (d && d->params.etb_destroy_own_noncreature_max > 0 && !act.tutor_target.str().empty())
                 { w.Put("#TD"); w.Put(act.tutor_target); }   // Terastodon's searched opposing target set (duel only)
+                // An Image cast's pins for its COPIED face (Terastodon targets + own K, Ghalta hold-back): empty for
+                // every goldfish cast, so no existing signature moves.
+                if (d && d->params.enter_as_copy_of_creature && !act.tutor_target.str().empty())
+                { w.Put("#IF"); w.Put(act.tutor_target); w.Put('/'); w.Int(act.chosen_x); }
                 if (d && (d->params.tutor_to_battlefield_single || d->params.etb_put_creature_cards_from_hand))
                 {
                     std::string put_name, opp_pin;
@@ -96219,6 +96249,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // Terastodon's searched opposing target set (duel only; the goldfish pin is empty).
                         if (cd && cd->params.etb_destroy_own_noncreature_max > 0 && !act.tutor_target.str().empty())
                         { k += "#TD"; k += act.tutor_target.str(); }
+                        // An Image cast's pins for its COPIED face (see the plan signature's #IF).
+                        if (cd && cd->params.enter_as_copy_of_creature && !act.tutor_target.str().empty())
+                        { k += "#IF"; k += act.tutor_target.str(); k += '/'; k += std::to_string(act.chosen_x); }
                         if (cd && cd->params.etb_put_creature_cards_from_hand && act.chosen_x > 0)
                         { k += "#GH"; k += std::to_string(act.chosen_x); k += act.tutor_target.str(); }
                         if (cd && (cd->params.tutor_to_battlefield_single || cd->params.etb_put_creature_cards_from_hand))
