@@ -435,8 +435,14 @@ async function testNonEeEndToEnd(port, repo, origin) {
   const p = duelP({ deck: 'Merfolk.cod', opponent: 'Midrange Burn', seed: 990131,
                     oppSeed: 990132, gameIndex: 0, maxTurns: 5 });
   let result = null, frames = 0;
+  const started = Date.now();
   for (; frames < 1000 && !result; frames++) {
-    const out = await post(port, '/api/step', p);
+    let out;
+    try { out = await post(port, '/api/step', p); }
+    catch (e) {
+      fail(`F: /api/step failed at frame ${frames} after ${Date.now() - started} ms: ${e}`);
+      return;
+    }
     if (out.kind === 'result') { result = out.result; break; }
     if (out.kind !== 'decision') { fail('F: duel walk: ' + (out.error || out.kind)); return; }
     if (!out.decision.duel) { fail(`F: frame ${out.decision.decision_index} has no duel state`); return; }
