@@ -1,0 +1,164 @@
+{
+  "audit_utc": "2026-12-23T06:34:25.518584+00:00",
+  "actual_fire_utc": "2026-12-23T06:34:13.879113+00:00",
+  "root25_next": {
+    "pid": 188084,
+    "next_utc": "2026-12-23T06:59:13.879429+00:00",
+    "interval_seconds": 1500
+  },
+  "verified_live_pids": [
+    188084,
+    194307,
+    273799,
+    273800,
+    273802,
+    273821,
+    362992,
+    363005,
+    362993
+  ],
+  "baseline_cpu_cores_1s": 1.0098499564913108,
+  "v4_current_status": "RUNNING",
+  "v4_checks": [
+    {
+      "name": "copy-equivalence",
+      "target": "mtg-cantrips-test",
+      "case": "Cantrips preparation copies:*",
+      "env": {},
+      "normal_rc": 0,
+      "counts": {
+        "test cases": {
+          "total": 1,
+          "passed": 1,
+          "failed": 0
+        },
+        "assertions": {
+          "total": 2834,
+          "passed": 2834,
+          "failed": 0
+        }
+      },
+      "expected_result_observed": true,
+      "log_sha256": "2821c3662c174197ca4f3a85c403cc6f46f478a18bc0e80f3085294490ef840d"
+    },
+    {
+      "name": "reg-default",
+      "target": "mtg-regression-test",
+      "case": null,
+      "env": {},
+      "normal_rc": 0,
+      "counts": {
+        "test cases": {
+          "total": 987,
+          "passed": 987,
+          "failed": 0
+        },
+        "assertions": {
+          "total": 3404963,
+          "passed": 3404963,
+          "failed": 0
+        }
+      },
+      "expected_result_observed": true,
+      "log_sha256": "5ab44982c6e00920194e9d0fe070184363fd4afd6374a78be8332d534b46a7b8"
+    },
+    {
+      "name": "ring",
+      "target": "mtg-cantrips-test",
+      "case": "Ring combat: the fresh loot hand replans an admitted second-main tail in both hosts",
+      "env": {},
+      "normal_rc": 0,
+      "counts": {
+        "test cases": {
+          "total": 1,
+          "passed": 1,
+          "failed": 0
+        },
+        "assertions": {
+          "total": 240,
+          "passed": 240,
+          "failed": 0
+        }
+      },
+      "expected_result_observed": true,
+      "log_sha256": "88707c8fb823884adb8ef6ca26e328477b7142409247ce4d5b2c108dc97e42b8"
+    },
+    {
+      "name": "cantrips-default",
+      "target": "mtg-cantrips-test",
+      "case": null,
+      "env": {},
+      "normal_rc": 0,
+      "counts": {
+        "test cases": {
+          "total": 85,
+          "passed": 85,
+          "failed": 0
+        },
+        "assertions": {
+          "total": 131927,
+          "passed": 131927,
+          "failed": 0
+        }
+      },
+      "expected_result_observed": true,
+      "log_sha256": "2905fad12cfe973122a023a970cac860c4748149d26bced3154bee249d081627"
+    },
+    {
+      "name": "cantrips-all-four",
+      "target": "mtg-cantrips-test",
+      "case": null,
+      "env": {
+        "MTG_CANTRIPS_BUCKETS": "1",
+        "MTG_CANTRIPS_CANTRIP_PRUNE": "1",
+        "MTG_CANTRIPS_SCRY_PRUNE": "1",
+        "MTG_CANTRIPS_REORDER_PRUNE": "1"
+      },
+      "normal_rc": 0,
+      "counts": {
+        "test cases": {
+          "total": 85,
+          "passed": 85,
+          "failed": 0
+        },
+        "assertions": {
+          "total": 131926,
+          "passed": 131926,
+          "failed": 0
+        }
+      },
+      "expected_result_observed": true,
+      "log_sha256": "e2b763144fc350a6b2ee1c9f04e54c23ef41498f60f7dd0c6c597f37b03c47b6"
+    },
+    {
+      "name": "full-baseline",
+      "target": "mtg-test",
+      "case": null,
+      "env": {
+        "MTG_CANTRIPS_BUCKETS": "0",
+        "MTG_CANTRIPS_CANTRIP_PRUNE": "0",
+        "MTG_CANTRIPS_SCRY_PRUNE": "0",
+        "MTG_CANTRIPS_REORDER_PRUNE": "0"
+      },
+      "normal_rc": 0,
+      "counts": {
+        "test cases": {
+          "total": 5485,
+          "passed": 5485,
+          "failed": 0
+        },
+        "assertions": {
+          "total": 4024131,
+          "passed": 4024131,
+          "failed": 0
+        }
+      },
+      "expected_result_observed": true,
+      "log_sha256": "9ebeda9b448f53497065dd4e86a95337587b97e42266efd150dea463aa6b3d8f"
+    }
+  ],
+  "diagnostic": "actual engine/outer/timer0 and strict v2qualifier0; completion2446 settled, bothgames WT/DG/work exact original.",
+  "goal_status": "ACTIVE",
+  "next": "Wait remaining fullunit/restoration checks; only actual full GREEN and completion normal0 admit new exact-source officialPGO.",
+  "disk": "Filesystem         1B-blocks         Used    Available Use% Mounted on\nC:\\            1021819482112 984163819520  37655662592  97% /workspaces/MagicDeckTester\n/dev/sde       1081101176832 366756298752 659352522752  36% /workspaces/MagicDeckTester/build\n"
+}

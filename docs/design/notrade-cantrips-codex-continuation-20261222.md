@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 06:26 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 06:44 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a status report or running process is not completion.
@@ -50,15 +50,25 @@ Original source0d6f had independent STATICPASS_RUNTIME_PENDING review.
   Independent static review STATICPASS_RUNTIME_PENDING, no required fixes; exact
   f518/source/test and AA receipts pinned. Narrow reviewer goalcomplete/timer57
   actuallyretired; ROOT retains source/runtime ownership.
-- **V4 official five-target build + ten functional checks RUNNING**. Stage
+- **V4 official five-target build + ten functional checks COMPLETE/normal0**. Stage
   `OUTR/empty-pass-copy-v4-supervision`, SHA
   **474a1b6f8a182380492e5015eb4d79e94be9fd31015be6a5c0c884c49d10dddb**.
   Outer362992/session73416, host363005; completion2566 VERIFIED beforeGO06:25:29.790.
   Separate2h362993/session57969 next08:24:50.354726. Freshnproc32/MemAvail19.747GiB;
   lane1/compile1 besidebaseline1; no big job. Source/test frozen until completion.
-  No v4 runtime success, PGO or new cost claim. Published v4 scripts separatepins.
-- Current Windows CI **51265403890** at f518 pending06:25; fc09 cancellation
-  requested but final not observed. Older4cda/b198 actuallycancelled.
+  **All ten v4 checks COMPLETE/actual0**: equivalence1/2834assertions;
+  reg987/3,404,963; Ring1/240; Cantrips85default/131,927 and85allfour/131,926;
+  full5485 baseline/default/allfour with4,024,131/4,024,131/4,024,130assertions;
+  human21/4,625 andunpruned21/6,169. No failures. Exact qualificationSHA
+  **6fd66e936178dec70543adc0d7495e09b044fbb81dc0e70d068a36bb85d160fc**.
+  Actual outer362992/session73416 normal0 at06:37:44.334116; separatetimer362993/
+  session57969 actual0 retired06:37:50.384533; completion2566 SETTLED. Thirty-four
+  completedfiles+pins published `logs/cantrips-empty-pass-copy-20261223-codex/completed-v4`.
+  All earlier negatives retained; normal-context epoch intervention now yields
+  equal ALL measured counters/read witnesses, plans/scripts and replayed states.
+  No new cost/largequality/profile/viewer/Windows/adoption/full-convergence claim.
+- Current Windows CI **51265403890** at f518 in_progress06:29; fc09 actually
+  cancelled. Older4cda/b198 actuallycancelled.
 
 **Current-policy diagnostic COMPLETE/strict0**, immutable historical4dd8/e7b,
 `build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex`, STAGEDSHA
@@ -88,8 +98,48 @@ Future official PGO must first obtain fresh functional GREEN and recheck no live
 writer to either compiler output directory. Existing baseline400 continues on
 copied historical binary with PRIVATE scripts pinned; do not alter those scripts.
 
-Next: settle v4 functional evidence; if GREEN, official exact-source PGO then full
-1,700 cost again. Diagnostic strict completion is published; finish baseline evidence on its actual normal exit.
+New pre-PGO history reconfirmation `OUTR/empty-pass-copy-v4-pgo.HISTORY-REVIEW.json`
+SHA3565d3679684aa9a444f46ff121da63278809563fe602648acbdeab807de388d:
+all82preserved historical files byte-verified and no process cwd/writableFD in
+mutable PRIVATE PGO output directories at06:36. Actual staging/build stillUNRUN.
+Thin GO-gated actual-child supervisor authored/syntaxPASS at
+`docs/design/cantrips-selected-source-pgo-20261223/supervise-selected-source-pgo.py`
+SHA45e41ccfed07450e9558bf1e6dcbe1f2ebacc75126ceb5222789bdd2a8165d00;
+pinned official driver retains all fresh functional/source/admission/lock checks.
+
+**Current stage: exact-source official PGO supervisor RUNNING**, immutable
+`build/runs/cantrips-selected-source-pgo-b454-20261223-codex`, pre-trainingSHA
+**0a070ea728fd272cba28448d1891ef7d8ed660ba795702da5292107a517bdf5a**.
+Input staging actual0/session77570 (preparer365570), actual receipt
+STAGING_ACTUAL_EXIT.json; sourceb454/test26fb/currentfunctionalSHA above, allfour1111,
+original9×48=432 preview0. Eight originaldeckfolders untouched; CantripsTRAININGCOPY
+GENd1b3 only. Stage/driverpins frozen; original revieweddriver SHA
+ffdb2aa13b8c1cbba5e815d1f82aea47153d33bbfccb24de5300eabf30477aff.
+
+- Command `flock -n build/scratch/claude_box.lock flock -n build/heavy.lock python3
+  docs/design/cantrips-selected-source-pgo-20261223/supervise-selected-source-pgo.py
+  STAGE OUTR/selected-source-pgo-b454.ADMISSION.json`.
+- Outer365959/session79253 holds BOTH globalbiglocks, inner365960, host365961,
+  pinned driver366190 started06:42:47.647. Driver source/input preflight still
+  running06:43; no BUILD_PID/actualcompiler/training outcome yet. Official command
+  is existing `./build.sh pgo` with eight original deckpaths + stagedCantripsCOPY.
+- Actual completion waiter **2593 VERIFIED running beforeGO06:42:47.387988**.
+  Separate recurring2h **365925/session31139 next08:41:13.006517**, verified live.
+  New supervisor/timer syntaxPASS/published separatepins; actual observer captures
+  launcher/timer toolreturncodes, never inferred markers.
+- Fresh nproc32/MemAvailable20.235GiB admission, compile1 for large TU RAM,
+  training32, RSS6/cache8192/minavail14; baseline1 only alongside. Routeidle driver
+  acquires selected-PGO/next-big/tail-next-big ownershiplocks too. Freshprobe0 on
+  allthree; no process cwd/writableFD in targetPGOdirs; all82historicalcopies intact.
+  Admission/resourceaudit/history references under OUTR; lease06:42:47.
+- On actual officialbuild+runner+outer0 and separatelyobservedtimer0, run
+  `python3 STAGE/driver.py qualify STAGE --launcher-exit STAGE/launcher-exit.json`.
+  Preserve anyactualnegative; no restamping oldPGO. Only current qualification0
+  admits new full1,700 early HinataPLAYcost. Larger quality stillblocked by old5.16×.
+- Allv4 functional receipts/logs34files+pins and newPGOlaunch evidence prepared
+  for normalbatchpush. Source/test/scripts remain FROZEN throughqualification.
+
+Diagnostic strict completion is published; finish baseline evidence on its actual normal exit.
 No-trade study COMPLETE; boundOFF/lifeGuardON remain unchanged pending user default.
 
 Previous checkpoints are preserved verbatim in
@@ -108,14 +158,14 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
   replacement ACK verified, oldtimer82 retired. Outgoing finalreference scan
   PID289358/session43518 supervised88/89, no taskownership transfer.
 - ROOT25min: PID188084/session94757/completion1084, `OUTC/root-status-watch.py`.
-  Actual fire06:09:13.875178 AUDITED06:12:35 via root-status-0609-audit.json,
-  baseline1.00core/diagnostic1.00core, all10currentPIDs live; next06:34:13.875489.
+  Actual fire06:34:13.879113 AUDITED06:34:25 via root-status-0634-audit.json,
+  baseline1.01core, all9currentPIDs live, first5v4checksPASS; next06:59:13.879429.
   Earlier first10min check01:59 actual31.09cores/nohealthfailures retained.
   Overall2h
   PID194307/session1945/cell1136 actual04:57:23.974966 AUDITED04:57:55 via root-2h-status-0457-audit.json;
   next06:57:24.040756. All10PIDs live;1566outcomes, no completed comparison.
   Inspect progress and advance stages on every fire.
-- `OUTC/owner-lease.json` renewed06:25:29; renew while active. A heartbeat younger
+- `OUTC/owner-lease.json` renewed06:42:47; renew while active. A heartbeat younger
   than35minutes bars takeover; uncertain ownership means read-only inspection.
 - Keep the turn active. Active-cell timers and standby are verified only while
   the conversation survives. Local attachment of saved automation is UNVERIFIED;
@@ -195,7 +245,7 @@ Maximum/median work selected physical games; samples provide bounded CPU evidenc
 not per-game profiling census or an adopted savings claim.
 
 - PRIMARY `/workspaces/MagicDeckTester`, `wip/notrade-cantrips-20261222`, last
-  pushed **bfd274c97** before this checkpoint; includes immutable prior negatives and guarded diagnostic tooling. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
+  pushed **cfaa1766e** before this checkpoint; includes immutable prior negatives and guarded diagnostic tooling. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
   unchanged. NoTrade freeze prerequisite released after full qualification.
   Untracked build.lock/run4.pid belong to existing runs; preserve.
 - PRIVATE `.claude/worktrees/cantrips-convergence-20261222-codex`, branch
