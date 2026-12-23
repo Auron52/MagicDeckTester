@@ -17792,10 +17792,12 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
 namespace nativesoft
 {
 inline bool On() { static const bool on = EnvOn("MTG_MANA_L2_NATIVE_SOFT_CENSUS"); return on; }
+inline bool PairsOn() { static const bool on = EnvOn("MTG_MANA_L2_NATIVE_SOFT_PAIRS"); return on; }
 inline std::atomic<unsigned long long> calls{0}, sampled{0}, eligible{0}, baseline_paid{0},
     baseline_hard_ok{0}, trials{0}, trial_paid{0}, hard_ok{0}, better{0}, worse{0}, equal{0},
     unseen_eligible{0}, deck_better{0}, deck_worse{0}, deck_equal{0},
-    planned_found{0}, planned_in_hand{0}, planned_better{0}, planned_worse{0}, planned_equal{0};
+    planned_found{0}, planned_in_hand{0}, planned_better{0}, planned_worse{0}, planned_equal{0},
+    pair_sites{0}, pair_trials{0}, pair_paid{0}, pair_better{0}, pair_sites_better{0};
 struct Dump
 {
     ~Dump()
@@ -17806,12 +17808,14 @@ struct Dump
             "baseline_hard_ok=%llu trials=%llu trial_paid=%llu hard_ok=%llu "
             "better=%llu worse=%llu equal=%llu unseen_eligible=%llu "
             "deck_better=%llu deck_worse=%llu deck_equal=%llu "
-            "planned_found=%llu planned_in_hand=%llu planned_better=%llu planned_worse=%llu planned_equal=%llu\n",
+            "planned_found=%llu planned_in_hand=%llu planned_better=%llu planned_worse=%llu planned_equal=%llu "
+            "pair_sites=%llu pair_trials=%llu pair_paid=%llu pair_better=%llu pair_sites_better=%llu\n",
             calls.load(), sampled.load(), eligible.load(), baseline_paid.load(), baseline_hard_ok.load(),
             trials.load(), trial_paid.load(), hard_ok.load(), better.load(), worse.load(), equal.load(),
             unseen_eligible.load(), deck_better.load(), deck_worse.load(), deck_equal.load(),
             planned_found.load(), planned_in_hand.load(), planned_better.load(), planned_worse.load(),
-            planned_equal.load());
+            planned_equal.load(), pair_sites.load(), pair_trials.load(), pair_paid.load(),
+            pair_better.load(), pair_sites_better.load());
     }
 };
 inline Dump dump;
@@ -17950,8 +17954,16 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
     if (!unseen && !LineSeqRestPays(base, at)) { return; }
     baseline_hard_ok.fetch_add(1, std::memory_order_relaxed);
     const auto base_score = score(base);
+    auto better_score = [](const Score& a, const Score& b) -> bool
+    {
+        if (a.planned != b.planned) { return a.planned; }
+        if (a.hand != b.hand) { return a.hand > b.hand; }
+        return a.deck > b.deck;
+    };
+    Score best_single = base_score;
     std::vector<int> tapped;
     PaymentTapped(state, base, tapped, nullptr);
+    std::vector<int> pair_sources;
     int tried = 0;
     for (int num : tapped)
     {
@@ -17960,6 +17972,7 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
         const CardDefinition* def = CardDatabase::Instance().LookupCached(source->card);
         if (def == nullptr || IsOnDemandSacDef(*def)) { continue; }
         if (tried++ >= 4) { break; }
+        if (PairsOn() && unseen) { pair_sources.push_back(num); }
         trials.fetch_add(1, std::memory_order_relaxed);
         GameState alt = state;
         Permanent* held = PermByNumber(alt, num);
@@ -17974,6 +17987,7 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
         if (!unseen && !LineSeqRestPays(alt, at)) { continue; }
         hard_ok.fetch_add(1, std::memory_order_relaxed);
         const auto alt_score = score(alt);
+        if (better_score(alt_score, best_single)) { best_single = alt_score; }
         if (planned.has_value())
         {
             if (alt_score.planned && !base_score.planned) { planned_better.fetch_add(1, std::memory_order_relaxed); }
@@ -17993,6 +18007,43 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
             }
         }
     }
+    if (!PairsOn() || !unseen || pair_sources.size() < 2) { return; }
+    int open_sources = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
+        const CardDefinition* def = CardDatabase::Instance().LookupCached(p.card);
+        if (def != nullptr && !def->params.produces.empty()
+            && (p.card.IsLand() || def->params.mana_rock || def->tmpl == CardTemplate::ManaDork))
+        { ++open_sources; }
+    }
+    if (open_sources < 6) { return; }
+    pair_sites.fetch_add(1, std::memory_order_relaxed);
+    bool site_better = false;
+    for (std::size_t i = 0; i < pair_sources.size(); ++i)
+    {
+        for (std::size_t j = i + 1; j < pair_sources.size(); ++j)
+        {
+            pair_trials.fetch_add(1, std::memory_order_relaxed);
+            GameState alt = state;
+            Permanent* a = PermByNumber(alt, pair_sources[i]);
+            Permanent* b = PermByNumber(alt, pair_sources[j]);
+            if (a == nullptr || b == nullptr) { continue; }
+            a->tapped = true;
+            b->tapped = true;
+            ManaPool alt_avail = available != nullptr ? *available : ManaPool{};
+            if (!pay(alt, cost, for_creature, available != nullptr ? &alt_avail : nullptr)) { continue; }
+            a = PermByNumber(alt, pair_sources[i]);
+            b = PermByNumber(alt, pair_sources[j]);
+            if (a == nullptr || b == nullptr) { continue; }
+            a->tapped = false;
+            b->tapped = false;
+            pair_paid.fetch_add(1, std::memory_order_relaxed);
+            if (better_score(score(alt), best_single))
+            { pair_better.fetch_add(1, std::memory_order_relaxed); site_better = true; }
+        }
+    }
+    if (site_better) { pair_sites_better.fetch_add(1, std::memory_order_relaxed); }
 }
 } // namespace nativesoft
 
