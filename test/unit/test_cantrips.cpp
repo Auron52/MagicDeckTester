@@ -3462,6 +3462,10 @@ TEST_CASE("Cantrips preparation copies: empty-pass storage preserves ordered pla
         cast.cost=cast.def->card.m_mana_cost;
         REQUIRE(setup_ai.CastMainSpell(initial,cast,pre));
         REQUIRE_FALSE(initial.stack.empty());
+        // A held instant can open a native same-main continuation during both
+        // enumeration and replay. Give the fixture a real searched horizon.
+        const greedywindow::Frame search_window(1);
+        const TurnSolver::MainContinuationScope continuation(initial.turn_number,true,nullptr);
         const auto run = [&](int mode)
         {
             TurnSolver::ClearPerGameCaches();
