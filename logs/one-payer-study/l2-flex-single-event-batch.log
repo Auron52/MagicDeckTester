@@ -1,0 +1,18 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+jumbo_l2root_s1569001_replaydiag_gi10: played=1 avg=6.0000 digest=9e3e82c6e02157ef ms=146 units=11478 cpu=138
+jumbo_l2root_s2573001_replaydiag_gi8: played=1 avg=5.0000 digest=6e470086f6e938bf ms=200 units=1601 cpu=191
+hinata_l2root_s1569001_replaydiag_gi4: played=1 avg=4.0000 digest=fcc7824e3f246d3c ms=652 units=16466 cpu=624
+hinata_l2root_s2573001_replaydiag_gi1: played=1 avg=5.0000 digest=8d3407dd715c0157 ms=1164 units=35846 cpu=1114
+hinata_l2root_s2573001_replaydiag_gi24: played=1 avg=6.0000 digest=09f3676b04660566 ms=3399 units=144385 cpu=3254
+hinata_l2root_s3573001_replaydiag_gi4: played=1 avg=5.0000 digest=3075026484150a94 ms=4691 units=120462 cpu=4493
+hinata_l2root_s3573001_replaydiag_gi22: played=1 avg=4.0000 digest=9a418d92e248819c ms=1925 units=43069 cpu=1845
+niv_l2root_s1569001_replaydiag_gi20: played=1 avg=4.0000 digest=6a58f005aa309c11 ms=500 units=14275 cpu=480
+niv_l2root_s1569001_replaydiag_gi27: played=1 avg=4.0000 digest=d3470ade5dd0ddae ms=325 units=8485 cpu=312
+niv_l2root_s2573001_replaydiag_gi16: played=1 avg=4.0000 digest=901eaf691ea5ec9d ms=210 units=7102 cpu=202
+niv_l2root_s2573001_replaydiag_gi36: played=1 avg=4.0000 digest=9ff1c312b6467fc2 ms=783 units=26093 cpu=753
+niv_l2root_s1569001_replaydiag_gi0: played=1 avg=5.0000 digest=12dd7376324c79d0 ms=2170 units=15393 cpu=2085
+niv_l2root_s3573001_replaydiag_gi13: played=1 avg=4.0000 digest=20617e7bc199af4a ms=982 units=28084 cpu=943
+niv_l2root_s3573001_replaydiag_gi17: played=1 avg=4.0000 digest=edf7c0c0e086bd72 ms=1265 units=30089 cpu=1216
+niv_l2root_s3573001_replaydiag_gi38: played=1 avg=4.0000 digest=50081cced11a475b ms=2305 units=56804 cpu=2215
+niv_l2root_s3573001_replaydiag_gi36: played=1 avg=4.0000 digest=aa1c87cc5fb64a56 ms=2867 units=2046 cpu=2754
+=== BATCH done (16 jobs, 16 games) ===

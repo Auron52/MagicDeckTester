@@ -624,6 +624,9 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
         // two open Forests versus two extra floating green). Keep this below
         // every explicit future-use price and outside the live payer.
         static const int source_tax = std::clamp(EnvInt("MTG_MANA_L2_STUDY_SOURCE_TAX", 0), 0, 100);
+        // DEFAULT OFF: a single model script event may carry a transformed
+        // cost label. The independent replay must still pay the actual bill.
+        static const bool single_event_replay = EnvOn("MTG_MANA_L2_STUDY_SINGLE_EVENT_REPLAY");
         if (source_tax > 0)
         {
             for (const Permanent& permanent : board.battlefield)
@@ -673,7 +676,8 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                 }
                 const auto script = cert.script.empty() ? ScriptFromSteps(q, cert) : cert.script;
                 const bool first_is_bill = !script.empty() && (script[0].what == "step 0"
-                    || script[0].what == payment.cost.ToString());
+                    || script[0].what == payment.cost.ToString()
+                    || (single_event_replay && script.size() == 1));
                 if (!(sequence_line ? first_is_bill : script.size() == 1)
                     || script[0].engine || script[0].fail) { return std::nullopt; }
                 GameState copy = board;
@@ -766,7 +770,8 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
             const auto script = first_payment.script.empty()
                 ? ScriptFromSteps(q, first_payment) : first_payment.script;
             const bool first_is_bill = !script.empty() && (script[0].what == "step 0"
-                || script[0].what == payment.cost.ToString());
+                || script[0].what == payment.cost.ToString()
+                || (single_event_replay && script.size() == 1));
             script_events = static_cast<int>(script.size());
             script_bill = first_is_bill ? 1 : 0;
             if (script.empty()) { replay_issue = "empty-script"; }
