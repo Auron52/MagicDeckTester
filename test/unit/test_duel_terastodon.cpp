@@ -552,6 +552,43 @@ TEST_CASE("Terastodon duel put: Call chooses targets after each reveal and put")
     CHECK(Elephants(upkeep, 1) == 2);
 }
 
+TEST_CASE("Terastodon duel put: Call targets after an enter watcher draws a costly follow-up")
+{
+    GameState s = Board();
+    s.m_provider = &StompyVsEE();
+    s.players[0].hand.clear();
+    s.players[0].library = {};
+    s.players[0].library.push_back(TCard("Terastodon", 50));
+    s.players[0].library.push_back(TCard("Worldspine Wurm", 51));
+    s.players[1].life = 40; // the Elephant cannot create a next-attack lethal exception
+    TPut(s, "Vaultborn Tyrant", 61);
+    s.deck_has_creature_enter_watcher = true;
+    TPut(s, "Call of the Wild", 70);
+    const auto before = TurnSolver::CallTerastodonMenu(s, 0, TDef("Terastodon"));
+    CHECK(std::find(before.begin(), before.end(), std::make_pair(std::string("TD"), 3)) != before.end());
+
+    TurnSolver::Plan base;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    {
+        if (a.kind == Action::Kind::ActivateRevealTop && a.chosen_x == 1)
+        { base.actions.push_back(a); break; }
+    }
+    REQUIRE(base.actions.size() == 1);
+    const auto options = TurnSolver::SubdecisionAxesForTest(s, true, { base });
+    REQUIRE(!options.empty());
+    for (const TurnSolver::Plan& plan : options)
+    {
+        REQUIRE(plan.call_tera_choices.size() == 1);
+        GameState after = s;
+        TurnSolver::ApplyPlan(after, plan, true);
+        CHECK(Find(after, 50) != nullptr);
+        CHECK(std::any_of(after.players[0].hand.begin(), after.players[0].hand.end(),
+                          [](const Card& c) { return c.m_name == "Worldspine Wurm"; }));
+        CHECK(OwnForests(after) == 9);
+        CHECK(Elephants(after, 0) == 0);
+    }
+}
+
 TEST_CASE("Terastodon duel put: a Call burst records both Terastodon trigger choices")
 {
     GameState s = Board();
