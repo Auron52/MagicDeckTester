@@ -1,0 +1,72 @@
+# Duel Claude-play sweep, WP-S1: findings and open follow-ups
+
+Work package S1 of `docs/design/duel-claude-play-sweep-triage.md` (flags 1-3). Branch `wip/duel-sweep-s1`. This file
+holds what S1 measured and what it left open, so the follow-ups do not depend on any agent's notes.
+
+## Flag 1: the Merfolk-vs-EE "hang" (Merfolk report G1-F1)
+
+**It is not a hang.** The 22nd pick of the Merfolk cell (seed 9700108, opp seed 9800109, gi 8208, picks
+`0,1,2,0,-1,-1,1,-1,-1,0,0,-1,-1,0,-1,-1,0,1,0,-1,-1,-1`) returns: 936 s for the whole stateless replay against
+290 s for the 21-pick prefix (binary 3ca659ddf + the trace below, one lane slot). The pilot's 16-18 min was the same
+work on a contended box.
+
+**Where the time goes.** After Merfolk passes its T5 post-main, EE (the AI side) builds its development forecast of
+Merfolk: `nc_k` = 8 joint samples x `develop_turns` = 3 turns of Merfolk's engine copy at the model settings (depth 5,
+20 ms = 18,000 units per decision). Seven samples cost 1-5 s each. Sample 3 cost 288 s and 1.42M units:
+
+| decision | used / limit | passes (`MTG_P16_TRACE`: kind depth: units) |
+|---|---|---|
+| T6 | 302,737 / 18,000 | P1-P5 leafless probe (1.7k), **C1 R calibration 200,960**, F1 FIT 100,104 |
+| T7 | 581,887 / 18,000 | P1-P4 **6 units each**, P5 604, **F4 450,016 (25x ceiling, overrun)**, F3 131,243 (priced ceiling), F2/F1/H1 0 |
+| T8 | 452,531 / 18,000 | P1-P4 6 units each, P5 2,467, **F4 450,040 (25x ceiling)** |
+
+Units ran at ~4.5k units/s on this board (the priced reference is 25 us/unit = 40k units/s), because the duel
+rollouts never win: EE's Opalescence-animated Parallax Wave and Enchantress's Presence stop every Merfolk attack (the
+ctrlblock hold-back), so each rollout plays to `max_turns`, with the nested per-turn searches inside every step.
+
+**So the budget does bind -- at the designed ceilings, which are wide:** 25x the budget per pass (`MTG_OVERRUN_MULT`,
+the proportional overrun ceiling) and 100 budgets of priced work per decision (`MTG_DECISION_PRICED_X`). Three
+defects make a decision reach them here:
+
+1. **FIXED (S1): the FIT escalation's R calibration had no ceiling at all.** `calibrate_single_R` (now
+   `CalibrateSingleR`, `src/ai/TurnSolver.cpp`) charged its d1 leafless + d1 rollout passes to the decision with no
+   overrun limit armed: 200,960 units in an 18,000-unit decision, 41,438 in a 900-unit one (46x). It now arms the same
+   proportional ceiling the FIT pass arms (used + 25 x EffectiveLimit, saturating, never above an enclosing ceiling); a
+   cut calibration measured nothing and R takes the same prior as a calibration that saw no leaves. Inert at an
+   unlimited budget. Test: `Duel sweep S1: the FIT R calibration stops at the proportional overrun ceiling`.
+2. **OPEN: FIT admits a depth on a cache-served probe record.** In T7/T8 the leafless probe's passes 1-4 cost 6 units
+   each (served from the forecast game's line caches), so `g_probe_cost[4]` = 6 and `g_probe_leaves[4]` ~ 0, the FIT
+   walk's estimate for d4 was ~6 units, and d4 was admitted -- then ran to the 25x ceiling (450k). The ladder's
+   `FitGateLadderOn` branch already keeps the LARGEST record per depth for the same reason (Hydras: a record of zeros
+   forced dpass 1); the default branch overwrites. Candidate fixes, each a FIT-admission change that moves goldfish
+   play wherever it binds and therefore needs the held-out A/B: (a) a recorded depth whose leaf count is 0 while a
+   DEEPER recorded depth has leaves is not a fresh-tree measurement (a fresh d-tree with no leaves implies none at
+   d+1) -- skip it in the walk; (b) count cache-served subtrees' leaves in the probe record (cachecharge replay).
+3. **OPEN (design question for the USER): FIT's `dpass = 1` fallback runs a d1 rollout pass even with nothing
+   remaining.** A d1 rollout pass cost 100-150k units on this board (T6, and a 168k decision in another sample), so
+   the minimum escalation alone is 6-8x the budget. Skipping it when even d1 cannot fit is a quality question.
+
+The systemic remedy for "units hide heavy uncharged work" already exists and is OFF while measured:
+`MTG_PRICED_BUDGET` (`src/ai/DecisionWorkMeter.h`, `docs/design/budget-rebalance-checkpoint.md`). On this board it
+would give each decision ~1/8 of the units.
+
+`MTG_DUEL_FC_TRACE=1` (diagnostic, default off, `src/duel/DuelRunner.cpp` PlayForecast) prints each forecast game's
+units and wall per turn and every 5 s; with `MTG_P16_TRACE=1` it attributes them to decisions and passes.
+
+## Flag 3: Terastodon in the MBurn game
+
+Replaying MBurn vs Stompy (seed 9700117 / 9800118, gi 8217, the Game 2 pick CSV) with `MTG_DUEL_TERA_TRACE=1` on
+3ca659ddf: from T5 on, every Stompy Terastodon menu listed `Chandra, Torch of Defiance (opp)` with prune verdict 0
+(admitted), T9 included (menus of 4-5 entries: the Chandra set plus own K 0..3); MBurn's lands were pruned (verdict
+-1, the USER-owned `MTG_DUEL_TERA_PRUNE`). So the AI could target Chandra; destroying nothing was the search's pick at
+Stompy's model settings, an opponent-play-quality item (WP-S4), not a missing option. The cards.json note on
+Terastodon now describes the duel behaviour.
+
+## Open: Vial off-turn Image faces
+
+* **Terastodon via Vial (off-turn Image copying a Terastodon).** The Vial put resolves on the responder's side
+  (`PutResolve`), and that path does not carry the copied Terastodon's removals into the ACTIVE side's state, so the
+  face is not offered there (`VialImageFaceSupported` leaves it out).
+* **Opalescence-animated EE enchantments via Vial.** An Image copying an animated Parallax Wave is the printed Wave
+  (flag 2's fix), but its fade-counter activations during the other player's turn need responder-side Wave machinery
+  that does not exist yet.

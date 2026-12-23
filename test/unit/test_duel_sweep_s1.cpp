@@ -19,6 +19,8 @@
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 #include "duel/DuelChannel.h"
+#include "deck/DeckLoader.h"
+#include "ai/SearchBudget.h"
 
 #include <algorithm>
 #include <set>
@@ -278,4 +280,78 @@ TEST_CASE("Duel sweep S1: an Image copy of an Opalescence-animated Parallax Wave
     // power equal to the Wave's mana value.
     CHECK(copy->card.IsCreature());
     CHECK(copy->EffectivePower() == SDef("Parallax Wave").card.m_mana_cost.ManaValue());
+}
+
+// FLAG 1 (the Merfolk-vs-EE "hang"): EE's development forecast of Merfolk ran FullSearchLineHybrid decisions on a no-win
+// board (every rollout plays to max_turns), and the FIT escalation's per-game R calibration -- the one charged pass with
+// no overrun ceiling -- spent up to 46x its decision's budget before the FIT gate decided anything. It now carries the
+// proportional ceiling every other pass has (25 x the budget, MTG_OVERRUN_MULT): unreachable at an unlimited budget, so
+// it re-prices work and makes nothing unfindable there.
+bool DuelSweepS1CalibrateSingleRForTest(const GameState& state, int max_turns, SearchBudget* budget, long long out[3]);   // TurnSolver.cpp
+
+namespace
+{
+GameState NoWinCalibrationBoard()
+{
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number         = 3;
+    s.phase               = Phase::PreCombatMain;
+    s.players[0].life     = gamesetup::StartingLife();
+    s.players[1].life     = 500;   // no line wins inside the horizon: every rollout runs to max_turns
+    s.m_provider = &SelectDecisionProvider(DeckLoader::LoadFromFile(
+        ResolveHeuristicDefaultsPath("decks/Vampires/Vampires.cod")));
+    for (int k = 0; k < 30; ++k)
+    {
+        Card c = SDef(k % 2 == 0 ? "Swamp" : "Mountain").card;
+        c.m_number = 900 + k;
+        s.players[0].library.push_back(c);
+    }
+    const char* lands[] = { "Swamp", "Swamp", "Swamp", "Mountain", "Mountain" };
+    for (int k = 0; k < 5; ++k)
+    {
+        Permanent p;
+        p.card = SDef(lands[k]).card; p.card.m_number = 50 + k;
+        p.controller_index = 0; p.owner_index = 0;
+        s.battlefield.push_back(p);
+    }
+    const char* hand[] = { "Vampire of the Dire Moon", "Bloodghast", "Asylum Visitor", "Markov Baron",
+                           "Falkenrath Pit Fighter" };
+    for (int k = 0; k < 5; ++k)
+    {
+        Card c = SDef(hand[k]).card; c.m_number = 10 + k;
+        s.players[0].hand.push_back(c);
+    }
+    return s;
+}
+}   // namespace
+
+TEST_CASE("Duel sweep S1: the FIT R calibration stops at the proportional overrun ceiling")
+{
+    constexpr int kMaxTurns = 12;
+    const GameState s = NoWinCalibrationBoard();
+    long long u[3] = { 0, 0, 0 };
+    TurnSolver::ClearPerGameCaches();
+    SearchBudget unlimited(0);
+    CHECK_FALSE(DuelSweepS1CalibrateSingleRForTest(s, kMaxTurns, &unlimited, u));   // unlimited: the ceiling saturates
+    const long long full_units = u[0] + u[1];
+    MESSAGE("unlimited calibration units ", full_units, " (t1 ", u[0], ", h1 ", u[1], ", leaves ", u[2], ")");
+    REQUIRE(full_units > 100);                   // the board must cost more than the small budget's ceiling below
+
+    // A 2-unit budget: ceiling 50 units. The calibration stops there (the recursion polls the ceiling per step).
+    TurnSolver::ClearPerGameCaches();
+    SearchBudget small(2);
+    CHECK(DuelSweepS1CalibrateSingleRForTest(s, kMaxTurns, &small, u));
+    MESSAGE("2-unit budget: units ", small.Used());
+    CHECK(small.Used() < full_units);
+    CHECK(small.Used() <= 2 * 25 + 25);
+    CHECK(small.OverrunLimit() == 0);            // the enclosing (disarmed) ceiling is restored
+
+    // An enclosing ceiling tighter than the proportional one is kept, never widened.
+    TurnSolver::ClearPerGameCaches();
+    SearchBudget outer(1000);
+    outer.SetOverrunLimit(30);
+    CHECK(DuelSweepS1CalibrateSingleRForTest(s, kMaxTurns, &outer, u));
+    CHECK(outer.Used() <= 30 + 25);
+    CHECK(outer.OverrunLimit() == 30);
 }

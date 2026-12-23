@@ -133598,6 +133598,58 @@ static int TakeAtForCommitted(const std::vector<int>& take_at, int committed)
     const int c  = committed < 1 ? 1 : (committed > hi ? hi : committed);
     return take_at[static_cast<std::size_t>(c)];
 }
+// The FIT escalation's per-game R calibration (FullSearchLineHybrid's calibrate_single_R): d1 leafless, then d1 on
+// rollouts, both on fresh caches, charged to `budget`. `cut` = a ceiling stopped it (then it measured nothing).
+struct SingleRCalibration { long long t1 = 0, h1 = 0, l1 = 0; bool cut = false; };
+static SingleRCalibration CalibrateSingleR(const GameState& state, int max_turns, bool second_main,
+                                           TranspositionTable* tt, SearchBudget* budget)
+{
+    // CALIBRATION pass: d1 leafless then d1 rollout, both on fresh caches, charged to the decision.
+    // THE PROPORTIONAL OVERRUN CEILING, as every other pass of this decision has it (duel sweep S1, 2026-12-23).
+    // The calibration was the one charged pass with NO ceiling: in the Merfolk-vs-EE development forecast (a
+    // no-win board, every rollout runs to max_turns) it spent 200,960 units of an 18,000-unit decision and
+    // 41,438 of a 900-unit one (46x), before the FIT gate had decided anything. Armed exactly as the FIT pass
+    // arms its own (used + kOverrunBudgetMult x EffectiveLimit, saturating, never above an enclosing ceiling),
+    // so it is unreachable at an unlimited budget. A calibration the ceiling cuts measured nothing: R takes the
+    // same prior as a calibration that saw no leaves, and the escalation's own pass is still guarded as before.
+    const long long cal_saved = budget ? budget->OverrunLimit() : 0;
+    bool cal_cut = false;
+    if (budget != nullptr)
+    {
+        static const double s_cal_mult = []{ const char* e = std::getenv("MTG_OVERRUN_MULT");
+                                             return (e && *e) ? std::atof(e) : 25.0; }();
+        long long lim = SearchBudget::SatAdd(budget->Used(), SearchBudget::SatMulD(s_cal_mult, budget->EffectiveLimit()));
+        if (cal_saved > 0) { lim = std::min(lim, cal_saved); }
+        budget->SetOverrunLimit(lim);
+    }
+    long long t1 = 0, h1 = 0, l1 = 0;
+    {
+        ForceConstantLeafGuard _c(true); ConstantLeafPassGuard _p(true);
+        FSLineCache c1; const long long u0 = budget ? budget->Used() : 0; const long long lv0 = g_fs_leaf_evals;
+        (void)FSLineWin(state, 1, max_turns, max_turns + 1, second_main, tt, &c1, budget);
+        t1 = (budget ? budget->Used() : 0) - u0; l1 = g_fs_leaf_evals - lv0;
+        cal_cut = budget != nullptr && budget->Overrun();
+    }
+    if (!cal_cut)
+    {
+        ForceHeuristicLeafGuard _h(true);
+        FSLineCache c2; const long long u0 = budget ? budget->Used() : 0;
+        (void)FSLineWin(state, 1, max_turns, max_turns + 1, second_main, tt, &c2, budget);
+        h1 = (budget ? budget->Used() : 0) - u0;
+        cal_cut = budget != nullptr && budget->Overrun();
+    }
+    if (budget != nullptr) { budget->SetOverrunLimit(cal_saved); }
+    return { t1, h1, l1, cal_cut };
+}
+// Unit seam (test_duel_sweep_s1.cpp declares it; kept out of TurnSolver.h so the seam recompiles one file): the
+// calibration alone on `budget`. out = { t1, h1, l1 }; returns whether a ceiling cut it.
+bool DuelSweepS1CalibrateSingleRForTest(const GameState& state, int max_turns, SearchBudget* budget, long long out[3])
+{
+    const SingleRCalibration c = CalibrateSingleR(state, max_turns, false, nullptr, budget);
+    out[0] = c.t1; out[1] = c.h1; out[2] = c.l1;
+    return c.cut;
+}
+
 // MTG_ESC_FIT_CROSSOVER (default OFF pending the A/B): make the single/FIT pass honour the measured
 // crossover. The FIT path replaces `line` UNCONDITIONALLY and returns early, so it never reaches the
 // escalation's `taken = hcommitted >= take_at[committed]` -- i.e. it throws the table away. Where the
@@ -134017,22 +134069,11 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
     auto calibrate_single_R = [&]()
     {
         if (g_single_R_n != 0 || depth < 1) { return; }
-        // CALIBRATION pass: d1 leafless then d1 rollout, both on fresh caches, charged to the decision.
-        long long t1 = 0, h1 = 0, l1 = 0;
-        {
-            ForceConstantLeafGuard _c(true); ConstantLeafPassGuard _p(true);
-            FSLineCache c1; const long long u0 = budget ? budget->Used() : 0; const long long lv0 = g_fs_leaf_evals;
-            (void)FSLineWin(state, 1, max_turns, max_turns + 1, second_main, tt, &c1, budget);
-            t1 = (budget ? budget->Used() : 0) - u0; l1 = g_fs_leaf_evals - lv0;
-        }
-        {
-            ForceHeuristicLeafGuard _h(true);
-            FSLineCache c2; const long long u0 = budget ? budget->Used() : 0;
-            (void)FSLineWin(state, 1, max_turns, max_turns + 1, second_main, tt, &c2, budget);
-            h1 = (budget ? budget->Used() : 0) - u0;
-        }
-        p16::Rec('C', 1, t1 + h1, 0, 0, 0, 0);   // MTG_P16_TRACE (print-only); its rollout half = h1 - t1 approx
-        if (l1 > 0 && h1 > t1) { g_single_R = static_cast<double>(h1 - t1) / static_cast<double>(l1); g_single_R_n = 1; }
+        const SingleRCalibration cal = CalibrateSingleR(state, max_turns, second_main, tt, budget);
+        const long long t1 = cal.t1, h1 = cal.h1, l1 = cal.l1;
+        const bool cal_cut = cal.cut;
+        p16::Rec('C', 1, t1 + h1, 0, cal_cut ? 1 : 0, 0, 0);   // MTG_P16_TRACE (print-only); its rollout half = h1 - t1 approx
+        if (!cal_cut && l1 > 0 && h1 > t1) { g_single_R = static_cast<double>(h1 - t1) / static_cast<double>(l1); g_single_R_n = 1; }
         else { g_single_R = (escalation_r > 0.0) ? escalation_r : 120.0; g_single_R_n = 1; }
         // Telemetry (MTG_HYBRID_STATS): this calibration is per GAME and runs BEFORE the probe, so it
         // is paid whether or not a FIT pass ever runs. On breaching that is 120 calibrations for 3
