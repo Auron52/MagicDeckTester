@@ -22,3 +22,27 @@ session-only) covers every chain below.
 2. Singleton v2 done -> qualify, inspect every failure.
 3. Baseline400 done -> qualification + conditional discard follow-up (handoff "Two existing runs" 2).
 4. Generation queue after Donate (serial): Coin Flip mulligan profile (in suite, 10 references).
+
+## Update 13:40 UTC
+
+- Singleton v2 DONE (stage `build/runs/cantrips-main-singleton-functional-v2-20261223-codex`; launcher-exit /
+  ROOT_2H_EXIT written from actual Claude bg-task returns; raw qualifier exit 0, RAW_COLLECTION_ONLY_NEGATIVES_RETAINED).
+  Build OK; singleton default/four 6/6, copy controls 1/1, regression 987/987 PASS. OLD oracle default/four FAIL at
+  variant 6 pre=false (BoundaryWin: no Invalidated board with opponent dead). Archive
+  `logs/cantrips-main-singleton-20261223-codex/runtime-negative-v2/`.
+- ROOT CAUSE = engine bug: `FlushKeranosTriggers` dealt player damage only via `dmgev::DealDamageEvent`, a no-op when
+  `dmg_events_armed` is false (the Gods deck is unarmed). Fix `26b0a535d` on `wip/keranos-player-damage-20261223`
+  (worktree `.claude/worktrees/keranos-player-damage-20261223`, off origin/phase-1-2-deck-analyzer, unbuilt there)
+  + unit test in test_gods_timing.cpp. Cherry-picked to PRIVATE as `e7d2cf7bc`. Gods GT will move: needs scoped
+  smoke/regression + per-game audit before landing via the push queue.
+- PRIVATE uncommitted: TEMPORARY `DIAG OF variant6 ...` test cases appended to test/unit/test_cantrips.cpp; remove
+  after re-running the OLD oracle on the rebuilt binary.
+- USER 2026-12-23 new cost bar: **0.55x Hinata, ignoring bottoming costs** ("it should be almost twice as fast as
+  Hinata once the mulligan profile is done"; may move to ~0.6 if too strict). Instrument `7895c35de` (PRIVATE):
+  batch line appends ` bottom_ms= bottom_cpu=` (outermost BottomCards wall/thread-CPU per job).
+- RUNNING: PRIVATE build (mtg mtg-analyze mtg-cantrips-test mtg-regression-test mtg-test) on lane, log
+  `build/scratch/claude-cantrips-20261223/build-keranos-bottom.log`.
+- NEXT: rerun OLD oracle + gods unit tests; then reduced pooled cost cohort (same manifest as
+  `build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex`, games cut per job) with Donate SIGSTOPped
+  for its duration, compute per-shape (ms - bottom_ms)/game ratio vs Hinata, report vs 0.55 and old 3x.
+- Viewer still to start from PRIMARY once its functional collection (parent 427601) finishes.
