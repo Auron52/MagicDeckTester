@@ -386,7 +386,7 @@ static std::string ResidualColorCapacity(const GameState& board, int cap)
 static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postapply::PayRec& payment,
     std::uint64_t phase_id, int breakpoint, int site, int seen_before,
     const char* source, const char* job, int game_index,
-    bool hard_line, bool sequence_line, bool segment_line = false)
+    bool hard_line, bool sequence_line, bool segment_line = false, bool known_wish = false)
 {
     struct Scenario
     {
@@ -417,7 +417,12 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
             // PostCreatureTutorBreakpoint re-plans it, while the static plan
             // predicate only marks tutor puts that gain cards.
             const bool creature_tutor = def != nullptr && def->params.tutor_to_battlefield_single;
-            if (creature_tutor || TurnSolver::PlanOpensBreakpointForTest(board, prefix) != 0)
+            // A Wish target is a searched, known sideboard card. Keep the
+            // plan's already chosen later bill across that deterministic
+            // replan; a draw still ends the hard segment.
+            const bool known_target = known_wish && def != nullptr
+                && def->params.tutor_to_hand && def->params.wish_from_sideboard;
+            if (creature_tutor || (!known_target && TurnSolver::PlanOpensBreakpointForTest(board, prefix) != 0))
             { modeled_actions = i + 1; break; }
         }
     }
@@ -517,7 +522,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
             q.steps.push_back(std::move(step));
         }
         q.order = OrderPolicy::Fixed;
-        q.site = segment_line ? "l2-priced-segment" : sequence_line ? "l2-priced-sequence"
+        q.site = known_wish ? "l2-priced-known" : segment_line ? "l2-priced-segment" : sequence_line ? "l2-priced-sequence"
                  : hard_line ? "l2-priced-line" : "l2-priced-bill";
         if (excluded > 0) { q.keep_untapped.push_back(excluded); }
         q.source_prices = prices;
@@ -769,7 +774,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
     std::lock_guard<std::mutex> lock(g_output_mutex);
     std::fprintf(Output(),
         "[%s] job=%s gi=%d seed=%llu turn=%d phase=%llu bp=%d src=%s site=%d seen=%d bill=%s line_owed=%s line_rest=%s line_held=%d line_actions=%zu modeled_actions=%zu reserved_host=%d line_unseen=%d scenarios=%zu cards=%d skipped=%d skipped_weight=%d weight=%d payable_weight=%d unknown_weight=%d marginal_unknown=%d priced_sources=%zu prices=%s verdict=%s fail_step=%d reason=%s replay=%d native_raw=%d taps=%s native_potential=%d priced_potential=%d native_potential_unknown=%d priced_potential_unknown=%d us=%lld\n",
-        segment_line ? "l2-priced-segment" : sequence_line ? "l2-priced-sequence"
+        known_wish ? "l2-priced-known" : segment_line ? "l2-priced-segment" : sequence_line ? "l2-priced-sequence"
         : hard_line ? "l2-priced-line" : "l2-priced-bill",
         job != nullptr ? job : "-", game_index,
         static_cast<unsigned long long>(board.game_seed), board.turn_number,
@@ -844,6 +849,24 @@ std::optional<manaoracle::PayOption> ObservePricedSegment(const postapply::PayRe
     const char* source, const char* job, int game_index)
 { return ObservePricedBillImpl(payment, phase_id, breakpoint, site, seen_before,
                                source, job, game_index, false, true, true); }
+
+std::optional<manaoracle::PayOption> ObservePricedKnownWish(const postapply::PayRec& payment,
+    std::uint64_t phase_id, int breakpoint, int site, int seen_before,
+    const char* source, const char* job, int game_index)
+{
+    // Without a Wish this arm is exactly PRICED_SEGMENT. Avoid another
+    // copied continuation on every non-Wish draw (Hinata gi6 is costly).
+    const bool has_wish = std::any_of(payment.line_actions.begin(), payment.line_actions.end(),
+        [](const Action& action)
+        {
+            const CardDefinition* def = action.def != nullptr ? action.def
+                : CardDatabase::Instance().LookupInterned(action.card_name);
+            return def != nullptr && def->params.tutor_to_hand && def->params.wish_from_sideboard;
+        });
+    if (!has_wish) { return std::nullopt; }
+    return ObservePricedBillImpl(payment, phase_id, breakpoint, site, seen_before,
+                                 source, job, game_index, false, true, true, true);
+}
 
 ContinuationScore ScoreContinuation(GameState board, bool pre_combat, int cap)
 {

@@ -1,0 +1,18 @@
+box_lane: 00:32 running on 2 slot(s), MTG_RSS_CAP_GB=12: ./build.sh
+CMake Deprecation Warning at build/_deps/doctest-src/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.5 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value or use a ...<max> suffix to tell
+  CMake that the project does not need compatibility with older versions.
+
+
+>>> build: Release on 2 jobs -> build/Release/
+[1/8] Computing engine fingerprint (MTG_ENGINE_FP)
+[2/8] Generating MTG_* flag registry
+[3/7] Building CXX object CMakeFiles/mtg-core.dir/Release/src/ai/manasolve/Study.cpp.o
+[4/7] Linking CXX static library Release/libmtg-core.a
+[5/7] Linking CXX executable Release/mtg
+[6/7] Building CXX object CMakeFiles/mtg-analyze.dir/Release/src/analyzer/ExhaustiveKeep.cpp.o
+[7/7] Linking CXX executable Release/mtg-analyze
+>>> done: build/Release/  (config=Release, optimized)

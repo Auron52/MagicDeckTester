@@ -51,6 +51,10 @@ std::optional<manaoracle::PayOption> ObservePricedSequence(const postapply::PayR
 std::optional<manaoracle::PayOption> ObservePricedSegment(const postapply::PayRec& payment,
     std::uint64_t phase_id, int breakpoint, int site, int seen_before,
     const char* source, const char* job, int game_index);
+// As segment, but a chosen sideboard Wish target is known across its replan.
+std::optional<manaoracle::PayOption> ObservePricedKnownWish(const postapply::PayRec& payment,
+    std::uint64_t phase_id, int breakpoint, int site, int seen_before,
+    const char* source, const char* job, int game_index);
 struct ContinuationScore
 {
     int enumerated = 0, checked = 0, legal = 0, lethal = 0, best_eval = -1, thrown = 0;
