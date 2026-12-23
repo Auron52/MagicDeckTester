@@ -1,0 +1,455 @@
+{
+  "apparatus_equality": {
+    "affinity_cpus": 32,
+    "derived_default_caps": {
+      "fsl_cap": 2000000,
+      "fsl_pool_reported_MB": 819,
+      "plan_cache_reported_MB": 512,
+      "rss_GiB": 6,
+      "tt_entries_per_table": 349525
+    },
+    "explicit_env": {
+      "LD_LIBRARY_PATH": "$STAGE/lib",
+      "MTG_DUMP_UNITS": "1",
+      "MTG_DUMP_WINS": "1",
+      "MTG_ESC_SKIP_LOG": "1",
+      "MTG_HEURISTIC_DEFAULTS_FILE": "$STAGE/src/ai/data/heuristic_defaults.env",
+      "MTG_MEM_BUDGET_MB": "8192",
+      "MTG_RSS_CAP_GB": "6"
+    },
+    "inputs": [
+      {
+        "equal": true,
+        "new_sha256": "b1672df6dff7547c2a3b19d33fbe00ae7d49e1649e1737303daf7cedd01a9c8b",
+        "old_sha256": "b1672df6dff7547c2a3b19d33fbe00ae7d49e1649e1737303daf7cedd01a9c8b",
+        "path": "src/ai/data/heuristic_defaults.env"
+      },
+      {
+        "equal": true,
+        "new_sha256": "a342eb63f2484c6632b332214908acaf3f035d808bbd3a00d9ba42642a959fca",
+        "old_sha256": "a342eb63f2484c6632b332214908acaf3f035d808bbd3a00d9ba42642a959fca",
+        "path": "src/cards/data/cards.json"
+      },
+      {
+        "equal": true,
+        "new_sha256": "fc33778a78dc02854ce56cff3ef360753f49734594dc1912a80c8416b8cebb5e",
+        "old_sha256": "fc33778a78dc02854ce56cff3ef360753f49734594dc1912a80c8416b8cebb5e",
+        "path": "decks/Cantrips/Cantrips.cod"
+      },
+      {
+        "equal": true,
+        "new_sha256": "edbc2eb0e5695a3a0636bc20fe87769773ac99566daed67aea33227d57470f20",
+        "old_sha256": "edbc2eb0e5695a3a0636bc20fe87769773ac99566daed67aea33227d57470f20",
+        "path": "decks/Cantrips/Cantrips.profile.json"
+      }
+    ],
+    "library_files": [
+      {
+        "equal": true,
+        "name": "libjemalloc.so.2",
+        "new_sha256": "567efa52ecf445d5966025e1dcfd6b927a986472d272be3742f74a4a373baf12",
+        "old_sha256": "567efa52ecf445d5966025e1dcfd6b927a986472d272be3742f74a4a373baf12"
+      }
+    ],
+    "manifest_equal": true,
+    "memory_budget_workers_are_affinity_not_batch_workers": true,
+    "normalized_explicit_environment_equal": true,
+    "per_cache_overrides": "Unset in recorded launch environment; preserve unset and validate startup derived values.",
+    "runtime_batch_workers": 32,
+    "stack_bytes": 67108864
+  },
+  "audit": {
+    "completed_records": 657,
+    "current_cost_status_at_audit": "LIVE_FULL_FIXED1700_NOT_QUALIFIED",
+    "current_engine_pid_at_audit": 381368,
+    "full_fixed_games": 1700,
+    "mismatches": [
+      {
+        "current": {
+          "digest": "a0fb42010d7cb396",
+          "turn": 5,
+          "units": 3428221
+        },
+        "game_index": 62,
+        "job": "cantrips_regression_d5_s2002",
+        "previous": {
+          "deck": "cantrips",
+          "digest": "a0fb42010d7cb396",
+          "game_index": 62,
+          "job": "cantrips_regression_d5_s2002",
+          "physical_seed": 2064,
+          "turn": 5,
+          "units": 3428219
+        },
+        "unit_delta": 2
+      },
+      {
+        "current": {
+          "digest": "21b0ff21c389db4f",
+          "turn": 5,
+          "units": 4202343
+        },
+        "game_index": 202,
+        "job": "cantrips_regression_d5_s2002",
+        "previous": {
+          "deck": "cantrips",
+          "digest": "21b0ff21c389db4f",
+          "game_index": 202,
+          "job": "cantrips_regression_d5_s2002",
+          "physical_seed": 2204,
+          "turn": 5,
+          "units": 4202337
+        },
+        "unit_delta": 6
+      }
+    ],
+    "remaining_prefix_rows_have_no_turn_digest_units_difference": 655,
+    "root_completion_waiter": "2706",
+    "utc": "2026-12-23T08:39:14.988077+00:00"
+  },
+  "decision_rules": [
+    "Stable old original and stable new+2/+6 supports a source/binary-associated work change, not yet a specific cache mechanism.",
+    "Within-arm instability establishes a determinism/context problem requiring its own explanation, not permission to ignore cross-arm deltas.",
+    "Equal low-worker arms that differ from original native32 require history/thread/pool controls; not a resolution.",
+    "Any WT/DG difference escalates to gameplay correctness and finite-budget admission analysis.",
+    "Same WT/DG alone does not prove complete state or work identity. Tiny positive deterministic deltas remain recorded until explained."
+  ],
+  "defaults": "Current frozen NoTradeOFF/lifeGuardON. User-approved guardedON queued at natural source boundary under ROOT; 1v1OFF/control-mode untouched. User threat+3TOTALmana floor and either main retained.",
+  "functional_and_AA": {
+    "AA_diagnostic": {
+      "actual_build_rc": 0,
+      "actual_case_rc": 1,
+      "actual_launcher_rc": 1,
+      "actual_timer_rc": 0,
+      "completion_cell": "2551 settled",
+      "failure_expressions": [
+        "copied.work==repeated_copy.work",
+        "copied.priced==repeated_copy.priced",
+        "copied.budget_reads==repeated_copy.budget_reads",
+        "copied.work==borrowed.work",
+        "copied.priced==borrowed.priced",
+        "copied.budget_reads==borrowed.budget_reads",
+        "copied.work==repeated_copy.work",
+        "copied.priced==repeated_copy.priced",
+        "copied.budget_reads==repeated_copy.budget_reads",
+        "copied.work==borrowed.work",
+        "copied.priced==borrowed.priced",
+        "copied.combat_reads==borrowed.combat_reads",
+        "copied.budget_reads==borrowed.budget_reads",
+        "copied.work==repeated_copy.work",
+        "copied.priced==repeated_copy.priced",
+        "copied.budget_reads==repeated_copy.budget_reads",
+        "copied.work==borrowed.work",
+        "copied.priced==borrowed.priced",
+        "copied.budget_reads==borrowed.budget_reads",
+        "copied.work==repeated_copy.work",
+        "copied.priced==repeated_copy.priced",
+        "copied.budget_reads==repeated_copy.budget_reads",
+        "copied.work==borrowed.work",
+        "copied.priced==borrowed.priced",
+        "copied.combat_reads==borrowed.combat_reads",
+        "copied.budget_reads==borrowed.budget_reads"
+      ],
+      "log_sha256": "4b47d50572d5cc351d022c6d461d6512582bb6f1c5301b8253efb5a693e6e48c",
+      "observed": "12 first-original-copy versus repeated-original-copy work/priced/read assertions fail in same four unlimited configs. Original14 first-copy versusborrow failures recur. All72 repeat-copy versusborrow work/priced/read comparisons pass. Full ordered plans/scripts/endpoints comparisons retain originalPASS. This reproduces accounting mismatch without optimization; normal-depth fresh-epoch A/A and A/B/reverse controls still owed.",
+      "scope": "Same-mode unisolated A/A diagnostic, not a functional qualification.",
+      "source_tree": "0d6f1ca852c74e97bffcdbdfc79a9a2795a8b913",
+      "stage_sha256": "28335f2ceed72e0c85f0542555f5142fca664c40c064f1a323555f129b2001c8",
+      "utc": "2026-12-23T06:23:06.463515+00:00"
+    },
+    "all_checks_passed": true,
+    "fixture_assertions": 2834,
+    "full_convergence": false,
+    "interpretation": "Constructed normal-epoch fixtures passed; direct-test stale-epoch defect was established separately. Neither establishes native worker-history accounting equivalence or explains +2/+6.",
+    "v4_status": "FRESH_FUNCTIONAL_QUALIFICATION_PASS"
+  },
+  "identities": {
+    "new": {
+      "binary_sha256": "c60aa7dc21e0e1f845bb4bcf419608297a756bc075b133938bfcc5f409aa3853",
+      "head": "f5183f74983a81e2ff32055c3d01a58f51d043fe",
+      "source_tree": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+      "test_tree": "26fbc49ab9331b418c210d96baacf512ccf4b318"
+    },
+    "old": {
+      "binary_sha256": "75f684a55b3af901b29086405510bbb9e6cc7b8f60a0004505109770b317c1ba",
+      "head": "f90f999973138d7532144ec44679cd2a12b04dc0",
+      "source_tree": "4dd8bf680fc7fc145c44fbc91a11b02444cf7944",
+      "test_tree": "e7b70effe5e71d21a5e631d2f7bded71c1d54d34"
+    }
+  },
+  "original_job": {
+    "budget_ms": 20,
+    "deck": "decks/Cantrips/Cantrips.cod",
+    "flags": {
+      "MTG_CANTRIPS_BUCKETS": true,
+      "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+      "MTG_CANTRIPS_REORDER_PRUNE": true,
+      "MTG_CANTRIPS_SCRY_PRUNE": true
+    },
+    "game_index": 0,
+    "games": 500,
+    "max_turns": 8,
+    "name": "cantrips_regression_d5_s2002",
+    "opponent_heads": 1,
+    "profile": "decks/Cantrips/Cantrips.profile.json",
+    "same_seed_inflight": 0,
+    "seed": 2002,
+    "starting_life": 20,
+    "weight": 0
+  },
+  "ownership": {
+    "allowed_writes": "docs/design/cantrips-copy-native-work-review-20261223",
+    "backup": "ROOT acknowledged",
+    "reviewer": "/root/cantrips_profile_review",
+    "runtime_source_git": "ROOT"
+  },
+  "pins": [
+    {
+      "bytes": 6497,
+      "path": "build/scratch/cantrips-analysis-20261222/convergence-reorder/root-status-0839-audit.json",
+      "sha256": "cd7f14b4ed07912c1fb390870c27e51e2707a2e3608886fcf2f510a2052c1115"
+    },
+    {
+      "bytes": 373055,
+      "path": "build/runs/cantrips-selected-early-play-cost-4dd8-1111-20261223-codex/comparison.json",
+      "sha256": "d38e910c74e6666c580ea77d372b03b6e91c917ad13e8988147f3bf7854b1c97"
+    },
+    {
+      "bytes": 3845,
+      "path": "build/runs/cantrips-selected-early-play-cost-4dd8-1111-20261223-codex/manifest.json",
+      "sha256": "4a6a3e81b8c20c212117e519106a14f92de3294f2cb33087f37fc2877363eadd"
+    },
+    {
+      "bytes": 2777,
+      "path": "build/runs/cantrips-selected-early-play-cost-4dd8-1111-20261223-codex/STARTED.json",
+      "sha256": "8a988b233e32125e7e81eda0fe8c8b3a6817d8abcc9d9cf0fceb3b03c37ec088"
+    },
+    {
+      "bytes": 850919,
+      "path": "build/runs/cantrips-selected-early-play-cost-4dd8-1111-20261223-codex/STAGED.json",
+      "sha256": "59f6f46d2a4255dc27e96e7cd5c88a5e6401189f85a5cbe6ecae93417634452b"
+    },
+    {
+      "bytes": 3845,
+      "path": "build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex/manifest.json",
+      "sha256": "4a6a3e81b8c20c212117e519106a14f92de3294f2cb33087f37fc2877363eadd"
+    },
+    {
+      "bytes": 2782,
+      "path": "build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex/STARTED.json",
+      "sha256": "98dd8890809692e6d4c0a9fe9324840fa96fb94ec67b2a157ffdefd134ea3e3e"
+    },
+    {
+      "bytes": 861644,
+      "path": "build/runs/cantrips-selected-early-play-cost-b454-1111-20261223-codex/STAGED.json",
+      "sha256": "700dc3636aab14febaa2db0fed64dbaa07b87da2fcb0dda6974a73bd96b4aa0c"
+    },
+    {
+      "bytes": 6232,
+      "path": "build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/qualified.json",
+      "sha256": "efcfb56a50d85bbb622c675339d6d0303506a02d281c77c0f22e69eff1102d5c"
+    },
+    {
+      "bytes": 4151,
+      "path": "build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/STAGED.json",
+      "sha256": "2210235b00da05b6281a4198842bd08de357fd4f0adaef786d5c7a40c802f37c"
+    },
+    {
+      "bytes": 2580,
+      "path": "build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/STARTED.json",
+      "sha256": "1b22af74b7879ac5ba97db687cfe5011e10787afbb5916de192817c246daf1da"
+    },
+    {
+      "bytes": 2626,
+      "path": "build/runs/cantrips-current-cost-profile-4dd8-1111-v2-20261223-codex/LOADER_CHECK.json",
+      "sha256": "78a5976b6c06992117f8a8b58362207ca098ef488ddd5c3fb68172dfb1c92735"
+    },
+    {
+      "bytes": 7257,
+      "path": "build/scratch/cantrips-analysis-20261222/convergence-reorder/verification-empty-pass-copy-v4.json",
+      "sha256": "6fd66e936178dec70543adc0d7495e09b044fbb81dc0e70d068a36bb85d160fc"
+    },
+    {
+      "bytes": 2110,
+      "path": "build/scratch/cantrips-analysis-20261222/convergence-reorder/empty-pass-copy-aa-diagnostic/diagnosis.json",
+      "sha256": "17fe4aba8098a9a016d7bc2a4fd7bf943c0c120e85ad5f2c1086483cc41157c7"
+    },
+    {
+      "bytes": 7950,
+      "path": "build/scratch/cantrips-analysis-20261222/convergence-reorder/empty-pass-copy-aa-diagnostic/qualify.stdout",
+      "sha256": "4b47d50572d5cc351d022c6d461d6512582bb6f1c5301b8253efb5a693e6e48c"
+    },
+    {
+      "bytes": 1128,
+      "path": "build/scratch/cantrips-analysis-20261222/convergence-reorder/empty-pass-copy-aa-diagnostic/diagnostic-test.patch",
+      "sha256": "f9d6d905a5d7cd4272c8b4002a489f67d59765787070502655bd8763550fcf00"
+    },
+    {
+      "bytes": 7424,
+      "path": "docs/design/cantrips-current-cost-diagnostic-20261223/prepare-current-cost-diagnostic.py",
+      "sha256": "7b41da88c174dff96abcfc3709cc7cdef44f750f87bc30b1b951a81e38fc2218"
+    },
+    {
+      "bytes": 7681,
+      "path": "docs/design/cantrips-current-cost-diagnostic-20261223/run-current-cost-diagnostic.py",
+      "sha256": "b6ee5b35febb860f75d0ca59942c367f647eba39331be94c78aef6a7912d3f3a"
+    },
+    {
+      "bytes": 9016,
+      "path": "docs/design/cantrips-current-cost-diagnostic-20261223/qualify-current-cost-diagnostic-v2.py",
+      "sha256": "ccc9d06dd22b657759327b11827cafb62a3982beea7e5cf497e11b1d688afa85"
+    }
+  ],
+  "plan": [
+    {
+      "action": "Allow fixed1700 cost normal completion; capture actual engine/host/outer/timer exits and qualify strict totals. Rebuild full per-physical-ID old/new list from saved outputs, including all late mismatches. Freeze these records and both executable/data/library closures before source/default integration.",
+      "gate": "Do not reduce cohort, drop units, or relabel differences as timing noise.",
+      "stage": 0,
+      "status": "UNRUN_BY_REVIEWER_ROOT_COST_RUNNING"
+    },
+    {
+      "action": "Use a new explicit-target immutable two-game recipe based on qualified v2 loader/pinning apparatus. Stage old A0, new B0, old A1, new B1 as separate processes, each containing the same two target jobs shown above. Batch both games, actual2 workers, affinity32; preserve env, stack, all source-job settings, profile/default bytes, and unset cache overrides. Each stage needs fresh admission, verified waiters and normal exits. No sampler.",
+      "argv_template": [
+        "$STAGE/lib/ld-linux-x86-64.so.2",
+        "--inhibit-cache",
+        "--library-path",
+        "$STAGE/lib",
+        "$STAGE/bin/mtg",
+        "--batch",
+        "manifest.json",
+        "--threads",
+        "2",
+        "--gate-probe",
+        "--game-log-dir",
+        "wins"
+      ],
+      "assertions": [
+        "saved WT, DG and units agree with streamed records for every original physical identity",
+        "old A0=A1 and new B0=B1 checked separately without count normalization",
+        "compare each arm with original native32 records and with the other arm",
+        "actual batch worker log2, affinity32, identical derived caps and flags/profile/default sources",
+        "physical seeds are2064/2204 and global gi62/202; never add global index to physical seed a second time"
+      ],
+      "loader_preflight": "Same loader --inhibit-cache --library-path $STAGE/lib --list $STAGE/bin/mtg; require complete unique resolved closure inside staged lib.",
+      "stage": 1,
+      "status": "UNRUN"
+    },
+    {
+      "action": "If an arm fails A/A or low-worker replay changes original outcomes, test history before source attribution. Compare one-worker meaningful same-original-job prefix/history versus fresh target and reversed order, matching both binaries. Preserve original source job identity so per-worker AI/GameEngine reuse occurs. Record actual worker-slot item acquisition; completion order cannot recover original history. Exact old32 per-worker history is unknown unless existing acquisition traces exist.",
+      "stage": 2,
+      "status": "CONDITIONAL_UNRUN",
+      "worker_control": "One game clamps to1 worker; two items clamp to<=2 even if requested32. Actual32 requires at least32 meaningful native items, fresh big-lane admission and logged affinity; never fabricate filler just to occupy workers. Do not taskset to1/2 CPUs while claiming same default caps."
+    },
+    {
+      "action": "After noninstrumented reproduction, add matched existing diagnostic output to both arms: MTG_TIER1_STATS for per-kind actual/replayed work; then bounded per-decision MTG_TURN_CENSUS and narrow MTG_PRICED_TRACE_UNITS around first divergent interval. Check traced versus untraced end units/WT/DG in each binary; census enables extra diagnostic counters, so do not assume observational equivalence. Attribute first divergence to native turn/decision/site/cache witness and distinguish real computation, replay charge and priced-budget effect. Preserve original cache caps and guard defaults.",
+      "stage": 3,
+      "status": "CONDITIONAL_UNRUN"
+    },
+    {
+      "action": "Only if existing controls cannot distinguish storage path from compiler/history effects, create a separate officially built diagnostic native-driver seam for original-copy versus borrow in the same binary. Existing test setter is not a CLI/env lever. Apply override on actual worker before native game/decision without ObserverIsolationScope or arbitrary fresh epochs; keep normal root decision driver, original job/profile/seed/gi and accounting. Compare AA/AB/BB/reverseBA full native decisions/endpoints/work/read witnesses, localizing first divergent decision. No production fix or new prune proposed here.",
+      "prohibition": "Never reuse observer mode as normal accounting proof or alter cache completeness as part of storage optimization.",
+      "stage": 4,
+      "status": "CONDITIONAL_UNRUN_REQUIRES_SEPARATE_SOURCE_STAGE"
+    }
+  ],
+  "proposed_primary_manifest": {
+    "jobs": [
+      {
+        "budget_ms": 20,
+        "deck": "decks/Cantrips/Cantrips.cod",
+        "flags": {
+          "MTG_CANTRIPS_BUCKETS": true,
+          "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+          "MTG_CANTRIPS_REORDER_PRUNE": true,
+          "MTG_CANTRIPS_SCRY_PRUNE": true
+        },
+        "game_index": 62,
+        "games": 1,
+        "max_turns": 8,
+        "name": "native_work_gi62",
+        "opponent_heads": 1,
+        "profile": "decks/Cantrips/Cantrips.profile.json",
+        "same_seed_inflight": 0,
+        "seed": 2064,
+        "starting_life": 20,
+        "weight": 0
+      },
+      {
+        "budget_ms": 20,
+        "deck": "decks/Cantrips/Cantrips.cod",
+        "flags": {
+          "MTG_CANTRIPS_BUCKETS": true,
+          "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+          "MTG_CANTRIPS_REORDER_PRUNE": true,
+          "MTG_CANTRIPS_SCRY_PRUNE": true
+        },
+        "game_index": 202,
+        "games": 1,
+        "max_turns": 8,
+        "name": "native_work_gi202",
+        "opponent_heads": 1,
+        "profile": "decks/Cantrips/Cantrips.profile.json",
+        "same_seed_inflight": 0,
+        "seed": 2204,
+        "starting_life": 20,
+        "weight": 0
+      }
+    ]
+  },
+  "proposed_primary_manifest_limit": "Distinct diagnostic job names mirror the qualified two-game recipe and reset engine on job change; they preserve physical RNG/global game identity and flags, not original worker/engine history. Both job names map explicitly to original_job. Do not interpret low-worker success as native pooled-history proof.",
+  "qualified_prior_diagnostic": {
+    "actual_batch_workers": 2,
+    "affinity": 32,
+    "outcomes": [
+      {
+        "digest": "7482f85254aec2f4",
+        "game_index": 467,
+        "name": "diagnostic_expensive",
+        "seed": 2469,
+        "turn": 5,
+        "units": 231910796
+      },
+      {
+        "digest": "99aaa956beb37d62",
+        "game_index": 376,
+        "name": "diagnostic_representative",
+        "seed": 2378,
+        "turn": 7,
+        "units": 4766693
+      }
+    ],
+    "same_logged_derived_caps_as_cost": true,
+    "scope": "Two-game diagnostic only. Bounded sampling changes timing. No cost, quality, profile or adoption certificate.",
+    "selector_limitation": "Existing preparer selects maximum/lower-median work from old cohort, not these targets; create separate explicit-target stage/recipe without editing existing immutable artifacts.",
+    "status": "TWO_GAME_DIAGNOSTIC_NORMAL_COMPLETION_IDENTITIES_MATCH"
+  },
+  "reference_scan": {
+    "latest_reported_provenance": "Prior closing scan PID349139/session1509 actual0,224safe; carried from completed independent implementation review. No reference edits in current task.",
+    "new_scan": "NOT_RUN_NOT_REQUIRED_NO_REFERENCES_CHANGED"
+  },
+  "scope": "Two source-bound native work-only mismatches at the immutable 08:39 partial audit; no full-cohort qualification, causal attribution, savings, or equivalence claim.",
+  "source_delta": {
+    "changed_production_files": [
+      "src/ai/TurnSolver.cpp"
+    ],
+    "first_changed_site": "src/ai/TurnSolver.cpp:130157",
+    "git_diff_bytes": 10863,
+    "git_diff_src_and_cantrips_test_sha256": "4fca6df2f053d96fdb8829e46197c5b16cda3aa9d943a9629cc9d8ed09c036f8",
+    "production_behavior_delta": "Borrow popped-node state for terminal empty-stack Pass instead of copying; same actual step, constructors, keys, counters, and endpoint code. Thread-local borrow counter added. BeginMainPreparationDecisionForTest has no production caller.",
+    "uncertainties": [
+      "Logical no-op does not alone prove incidental cache/read/accounting equivalence on native histories.",
+      "const key/endpoint reads may warm Card::m_def on a live node instead of a discarded copy; no direct causal unit path established.",
+      "Library copying compacts its drawn prefix while borrowing retains storage layout/lifetime; no demonstrated budget effect.",
+      "Binary/PGO/compiler sensitivity and process/thread/global cache residency remain hypotheses, not causes."
+    ]
+  },
+  "status": "READ_ONLY_DIAGNOSIS_PLAN_COMPLETE_ALL_FUTURE_RUNTIME_UNRUN",
+  "task_controls": {
+    "active_cell_timer": "64",
+    "goal_created_utc": "2026-12-23T08:41:13+00:00",
+    "retirement": "Pending delivery; completion receipt will be recorded in HANDOFF.md.",
+    "runtime_started_by_reviewer": false,
+    "timer_due_utc": "2026-12-23T09:06:13.979+00:00"
+  },
+  "written_utc": "2026-12-23T08:47:12.066035+00:00"
+}

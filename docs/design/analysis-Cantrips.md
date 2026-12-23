@@ -1418,3 +1418,5 @@ ROOT02:56 audit830 outcomes/all32busy/30.77cores, no finalratio. Completed compa
 and then current1111 profiling, if cost>3, precede selection/integration. User's
 either-main ruling retained, no phase-placement change. Current Windows CI and
 PGO source qualification remain valid because no runtime source changed.
+
+Read-only native-work diagnosis plan completed08:51 UTC: `cantrips-copy-native-work-review-20261223/`. ROOT verified19inputpins and both source identities. Current1700 remains frozen/running; +2/+6 unit differences unexplained. Next diagnostic after full strictqualification is matched fresh-process old/new A/A exacttargets, affinity32/actual2workers with unchanged caps; conditional history/accounting followups only. All diagnostic runtime UNRUN.
