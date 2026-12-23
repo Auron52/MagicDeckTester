@@ -33,6 +33,16 @@ Branch `wip/duel-horizon` (worktree `.claude/worktrees/duel-horizon`), based on 
 to `wip/duel-int`; never push the shared branches. Task design: `docs/design/duel-horizon-and-win-probability.md`
 (sections 0-3; section 0 is the USER's two-prong direction).
 
+## Status 2026-12-23 06:45Z (second agent, still active)
+
+* build.DONE rc=0, dry.DONE rc=0 at 06:29Z (the lane took ~25 h): **832 `[play]` lines, 416 jobs, 0 games**; depths
+  EE 5 / Burn 5 (30 ms) / Merfolk 5 / Stompy 6 / Cyclone 6 = `mkman.py` DEPTH. Frozen `bin/mtg.hz` = f1d1fde7a
+  (src = ff61f5447).
+* The int census finished (batch.DONE rc=0 isolated=0, 17:55Z 12-22): **Midrange Burn static rows DONE** (census.md 1d,
+  commit 0ac2e32a5); `fix_sentinel.py` handles the kLostLife sentinel (one MidBurn loss; Part 1 unaffected).
+* Running: leaf cost probe in the lane (from 06:29Z, `cost.DONE`), then `fcost.sh` (`fcost.DONE`). Part 2 `run_hz.sh`
+  waits for the box locks (held by review-set1 wpa A/B at 06:30Z); `hz/locks.HELD` marks its start.
+
 ## USER rulings (verbatim)
 
 * Q3, 2026-12-22: *"Q3. Realistically in 1v1 lines should not be scored based on turns to win, but win % which would be
