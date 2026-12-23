@@ -59424,7 +59424,18 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 const int proj = std::clamp(ResolveProvider(state).EtbDestroyK(state, me, tdef), 0, own_cap);
                 std::vector<std::vector<int>> classes;
                 TeraOppTargetClasses(state, me, classes);
+                std::vector<int> reps;
+                for (const auto& c : classes) { reps.push_back(c.front()); }
+                std::vector<int> verdict;
+                int pk_min = 0, pk_max = kmax;
+                const bool pruned = !DecisionUnpruned(UnprunedGate::TeraK)
+                                 && ResolveProvider(state).EtbDestroyMenuPrune(state, me, tdef, reps, verdict,
+                                                                               pk_min, pk_max)
+                                 && verdict.size() == reps.size();
                 // Every multiset of classes of size <= kmax (a class used at most its size), as sorted class indices.
+                // A provider-rejected class can never survive EtbDestroyMenuSelect. Skip it before the combinatorial
+                // fan, not after constructing all its 0..3-target sets. MTG_UNPRUNED and the unpruned provider path
+                // still enumerate every legal class combination.
                 std::vector<std::vector<int>> sets;
                 std::vector<int> cur;
                 std::function<void(std::size_t)> rec = [&](std::size_t ci)
@@ -59433,6 +59444,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     if (static_cast<int>(cur.size()) >= kmax) { return; }
                     for (std::size_t c = ci; c < classes.size(); ++c)
                     {
+                        if (pruned && verdict[c] < 0) { continue; }
                         const int used = static_cast<int>(std::count(cur.begin(), cur.end(), static_cast<int>(c)));
                         if (used >= static_cast<int>(classes[c].size())) { continue; }
                         cur.push_back(static_cast<int>(c));
@@ -59442,14 +59454,6 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 };
                 rec(0);
                 std::sort(sets.begin(), sets.end());   // lexicographic: {} first, then sets holding the front class
-                std::vector<int> reps;
-                for (const auto& c : classes) { reps.push_back(c.front()); }
-                std::vector<int> verdict;
-                int pk_min = 0, pk_max = kmax;
-                const bool pruned = !DecisionUnpruned(UnprunedGate::TeraK)
-                                 && ResolveProvider(state).EtbDestroyMenuPrune(state, me, tdef, reps, verdict,
-                                                                               pk_min, pk_max)
-                                 && verdict.size() == reps.size();
                 std::vector<DecisionProvider::EtbDestroyMenuOption> admitted;
                 std::vector<std::pair<std::string, int>> full;
                 int aura_folded = 0;
