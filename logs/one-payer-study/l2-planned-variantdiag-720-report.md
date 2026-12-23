@@ -1,0 +1,9 @@
+# Why the planned one-cast tier selected no new payment (2026-12-23)
+
+The `MTG_MANA_L2_STUDY_PLANNED_HOLD=1` probe in `l2-planned-hold-720-report.md` made no source-choice change. This follow-up adds receipt-only counters for whether a recorded planned card is already in hand and whether each independently replayed source variant improves or reduces planned one-cast payability relative to the base resource-solver option. It does not change the candidate set, ranking, or live payer.
+
+The same 720-game three-block manifest and study flags produced **18/18 byte-identical `.wins` files** and a byte-identical 8,063-row copied score table compared with the preceding planned-hold run. Across 1,560 flex observations, 278 have 324 representable planned demands; **322 of 324 are already in hand**. There are 140 planned-tail observations with multiple replayable source options. Nine observations contain any difference in planned payability: six replayed variants score higher than the base option and six score lower. The planned-tier ranking selected the same option as the original hand/deck ranking in all 1,560 observations.
+
+This explains the measured null result more narrowly: almost all recorded planned cards were already represented in the hand tier, and the nine cases with a distinct planned-payability choice did not reverse the existing selection. It does not prove that planned holds are redundant in a non-clairvoyant duel or in a future search that explicitly chooses an answer to preserve. A later payer study should test that separate intent and the effects of multi-cast or opener-dependent continuations.
+
+The batch summary, compressed raw receipt, score table, and win files are archived beside this report under `l2-planned-variantdiag-720-*`. The source and flags match `l2-planned-hold-720-report.md`; only receipt fields were added. The Release binary SHA-256 was `dba1462646e2cdd57ce5c913f6611fdcf4326b7a84de4798428aec18f4c34dcf`.
