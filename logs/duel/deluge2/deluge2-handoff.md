@@ -60,7 +60,7 @@ any default; build only `bash scripts/box_lane.sh --slots 2 -- env -C <worktree>
 * Local DecisionProviders.cpp syntax check: clean (one pre-existing Alchemist enum warning).
 * LOCAL BUILD DONE (EXIT 0): binaries in /workspaces/MagicDeckTester/build/wt/duel-deluge2/Release/{mtg,mtg-test}.
 * Targeted unit run (Altisaur, Q13, WP-C1, Toxic Deluge) via the lane: log
-  build/scratch/duel/deluge2/units_targeted.log (check its "status:" line).
+  build/scratch/duel/deluge2/units_targeted.log: PASSED locally, 18/18 test cases, 3703/3703 assertions.
 * PARENT COMPARISON BINARY: /workspaces/MagicDeckTester/build/wt/duel-int/Release/mtg (worktree duel-int, HEAD:src
   fa9b7cfce = this branch's base 44e12994f:src, so it is the exact pre-change engine).
 * NEXT = remaining steps 2-6 below (full unit suite, smoke digests on Stompy Surprise / Breaching Dragonstorm /
