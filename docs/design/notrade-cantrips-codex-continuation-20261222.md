@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 01:32 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 01:37 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a report or running process is not completion.
@@ -19,11 +19,11 @@ rulings and deck evidence are in [analysis-Cantrips.md](analysis-Cantrips.md).
   replacement ACK verified, oldtimer82 retired. Outgoing finalreference scan
   PID289358/session43518 supervised88/89, no taskownership transfer.
 - ROOT25min: PID188084/session94757/completion1084, `OUTC/root-status-watch.py`.
-  Actual fire01:09:13.747234 AUDITED via root-status-0109-audit.json;
-  next01:34:13.747583. Overall2h
+  Actual fire01:34:13.751009 AUDITED via root-status-0134-audit.json;
+  next01:59:13.751376. Overall2h
   PID194307/session1945/cell1136 actual00:57:23.939278 AUDITED via root-2h-status-0057-audit.json;
   next02:57:23. Inspect progress and advance stages on every fire.
-- `OUTC/owner-lease.json` renewed01:09:37; renew while active. A heartbeat younger
+- `OUTC/owner-lease.json` renewed01:34:23; renew while active. A heartbeat younger
   than35minutes bars takeover; uncertain ownership means read-only inspection.
 - Keep the turn active. Active-cell timers and standby are verified only while
   the conversation survives. Local attachment of saved automation is UNVERIFIED;
@@ -64,7 +64,7 @@ cleanup C:14→48GiB and155.9GiB internal is not compaction. Actual00:56 df C:36
 ## Trees and frozen inputs
 
 - PRIMARY `/workspaces/MagicDeckTester`, `wip/notrade-cantrips-20261222`, last
-  pushed **4d566a637**. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
+  pushed **0b91fe30d**. Runtime a7bb2d71d8e3bc656f051d3d6f5a8d51eeb078d1
   unchanged. NoTrade freeze prerequisite released after full qualification.
   Untracked build.lock/run4.pid belong to existing runs; preserve.
 - PRIVATE `.claude/worktrees/cantrips-convergence-20261222-codex`, branch
@@ -86,7 +86,7 @@ cleanup C:14→48GiB and155.9GiB internal is not compaction. Actual00:56 df C:36
   not global inertia. New32outcome/16pair opportunitysample COMPLETE below.
   All priority experiments DEFAULTOFF. Never copy experimental CMake into PRIVATE.
 - PGO clone `OUTR/small-hand-fixture-tree`: sourcea162, testf5d1ec98de7887702784a54fdf47741e223e3b14,
-  HEAD967af1350. FROZEN through PGO. Historical fullunit baseline5483PASS,
+  HEAD967af1350. Its PGO completed; clone-only freeze RELEASED. Historical fullunit baseline5483PASS,
   defaultONLYoldRing4fails retained; corrected scope rejects original native-history
   quality claim. Current PRIVATE qualification supersedes fixture, not old logs.
 
@@ -98,6 +98,7 @@ cleanup C:14→48GiB and155.9GiB internal is not compaction. Actual00:56 df C:36
    build/runs/cantrips-selected-source-pgo-4dd8-20261223-codex/driver.py run
    /workspaces/MagicDeckTester/build/runs/cantrips-selected-source-pgo-4dd8-20261223-codex
    --admission /workspaces/MagicDeckTester/build/scratch/cantrips-analysis-20261222/convergence-reorder/selected-source-pgo-4dd8.ADMISSION.json`.
+   All432 training games COMPLETE; final official profile-use/LTO link active.
    Officialcompile1/trainfreshnproc32/9x48; CantripsTRAININGCOPYGENd1b3 only.
    ExplicitROOTmeasuredtailapproval, actual6cores/18.54GiBavailable and distinct
    ownershiplock. PRIVATEsrc/test/scripts/decks FROZEN. Onactualnormal0 first
@@ -160,6 +161,9 @@ Baseline evidence wrapper273799/helper273800/session86826/completion1873 isLIVE,
 started23:23:25 usingimmutableoldPGO/allfourOFF. Separate2h273821/session98262/
 cell1874 actualfire01:23:47.110187 AUDITED01:32 via baseline-discard-evidence-2h-0123-audit.json; next03:23:47.110857. Actual59/400 outcomes/currentgi59, no final label/inertia claim. Output `baseline-discard-evidence.wrapper.log`;
 normalexitreceipt required before cachedfollowup.
+At01:36 actual81/400 completed and eight offline cleanup trace blocks observed;
+partial-positive-0136.json records this positive observation. No final label count,
+current-policy quality loss or inertness conclusion. Finish original400 unchanged.
 Current exactPRIVATEf90/source4dd8/teste7b Windows run51203185523 pending,
 watcher283702/session8646/completion1980, separate2h283699/session21840 VERIFIED
 next02:02:14.432949. Prefixspawn-mm-windows-ci.*. Oldonplaya15 run51197134788
