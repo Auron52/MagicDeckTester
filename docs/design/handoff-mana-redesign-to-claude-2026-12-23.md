@@ -38,4 +38,4 @@ An 80-game control on the old one-applier binary finished at `build/scratch/one-
 
 At 11:37 UTC a separate old `MTG_NC_SEARCH=1` two-job payer run was still present (PID 313252, started ~19 hours earlier) with output under `build/scratch/one-payer-study/nc-off.log`. It predates this handoff and was not part of the A-core result above. Inspect its manifest/log before changing or stopping it; do not infer a result from its age.
 
-Before ending the Claude session, run `python3 scripts/check_references_safe.py` and ensure any new references are committed and pushed in their own tree. At this Codex handoff the repository-wide scan was started and its final result had not yet returned.
+Before ending the Claude session, run `python3 scripts/check_references_safe.py` and ensure any new references are committed and pushed in their own tree. At this Codex handoff the repository-wide scan passed all 183 checkouts/worktrees: every untracked or modified reference was on origin or the autosave branch.
