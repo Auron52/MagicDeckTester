@@ -559,7 +559,11 @@ TEST_CASE("Terastodon duel put: Call targets after an enter watcher draws a cost
     s.players[0].hand.clear();
     s.players[0].library = {};
     s.players[0].library.push_back(TCard("Terastodon", 50));
-    s.players[0].library.push_back(TCard("Worldspine Wurm", 51));
+    Card followup;
+    followup.m_name = "Worldspine Wurm";
+    followup.RehashName();
+    followup.m_number = 51; // dealt/drawn cards are name-only in production
+    s.players[0].library.push_back(followup);
     s.players[1].life = 40; // the Elephant cannot create a next-attack lethal exception
     TPut(s, "Vaultborn Tyrant", 61);
     s.deck_has_creature_enter_watcher = true;
