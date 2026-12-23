@@ -122,3 +122,17 @@ PRIVATE commit 018b3663f (on top of 7895c35de/e7d2cf7bc; DIAG tests dropped):
 - Keranos branch: 21/21 focused, full units 5395/5396 (the 1 = Pirates routing counts PRIMARY's decks/ incl. Cantrips
   because the worktree binary lives under PRIMARY build/wt -- environment artifact). NEXT: Gods smoke/regression.
 - Viewer UP from PRIMARY (bg bbpe579c4, :8080) with Cantrips + Triple Triad.
+
+## 17:45 UTC — v2 sized cost cohort DONE (prune-cost-v2/, 500 one-game jobs, seed=base+gi)
+
+Hinata d5 denominator = b454 full 300 games x Release factor 1.081 = 66.2 s/game (v2's every-3rd Hinata sample
+over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of both seeds, 200 games/arm:
+- A (6 card prunes): total 334.9 s = 5.06x (old bar 3x FAIL); excl bottoming 124.7 s = 1.88x (new bar 0.55 FAIL).
+- B (+RESPONSE_PRUNE): total 285.3 s = 4.31x; excl 72.4 s = 1.09x. Bottoming 60-77% of cost.
+- ANSWER to USER: 0.55x-excl-bottoming is TOUGHER for Cantrips than 3x-incl (needs -71% vs -41% for A).
+- B vs A paired 200: B better 10, worse 5, turn-sum -3 (s2002 +1, s3003 -4). Slower-game checks: v1 gi19 =
+  mulligan-bottom divergence (rollout policy), v2/v1 s3003 gi16 = B recovers T6 at b200 (A: 76M units, B: 4.6M).
+- QUESTION for USER: adopt MTG_CANTRIPS_RESPONSE_PRUNE default ON (recommended). Code default stays OFF meanwhile.
+- Non-bottoming cost is a heavy tail: B top 2 games (s2002 gi115 no-win, gi45 T7) = 24%, top 12 = 48%.
+  perf of gi45 (seed 2047 gi45, B flags) RUNNING: build/scratch/claude-cantrips-20261223/perf45/.
+- Windows CI 51365007995 (PRIMARY 3603cc1ce no-trade + controlled classifier): SUCCESS.
