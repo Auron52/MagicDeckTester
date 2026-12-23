@@ -17783,6 +17783,131 @@ void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
 }
 } // namespace nativealt
 
+// DEFAULT OFF: sample complete native payments where the exact line already pays (or
+// opens an information breakpoint), then ask whether holding a spent land leaves
+// more of the *visible hand* payable. This is an observational upper bound, not
+// a selector: a payable bill need not be a legal or useful cast at this window.
+namespace nativesoft
+{
+inline bool On() { static const bool on = EnvOn("MTG_MANA_L2_NATIVE_SOFT_CENSUS"); return on; }
+inline std::atomic<unsigned long long> calls{0}, sampled{0}, eligible{0}, baseline_paid{0},
+    baseline_hard_ok{0}, trials{0}, trial_paid{0}, hard_ok{0}, better{0}, worse{0}, equal{0};
+struct Dump
+{
+    ~Dump()
+    {
+        if (calls.load() == 0) { return; }
+        std::fprintf(stderr,
+            "[l2-native-soft] calls=%llu sampled=%llu eligible=%llu baseline_paid=%llu "
+            "baseline_hard_ok=%llu trials=%llu trial_paid=%llu hard_ok=%llu "
+            "better=%llu worse=%llu equal=%llu\n",
+            calls.load(), sampled.load(), eligible.load(), baseline_paid.load(), baseline_hard_ok.load(),
+            trials.load(), trial_paid.load(), hard_ok.load(), better.load(), worse.load(), equal.load());
+    }
+};
+inline Dump dump;
+
+void Observe(const GameState& state, const ManaCost& cost, bool for_creature,
+             const ManaPool* available, bool honor_legacy_cco)
+{
+    if (!On()) { return; }
+    calls.fetch_add(1, std::memory_order_relaxed);
+    const LineSeq* seq = g_line_seq;
+    if (seq == nullptr || !seq->valid || seq->acts == nullptr || seq->next <= 0
+        || (!g_line_opens_unseen && g_line_unpaid_cost.ManaValue() <= cost.ManaValue())
+        || cost.ManaValue() <= static_cast<int>(state.floating_mana.Total())
+        || cost.ManaValue() <= 0 || state.battlefield.size() > 16
+        || HumanPlayActive() || manaoracle::t_hook != nullptr || manaoracle::t_float_only
+        || t_pay_refining || state.dmg_events_armed)
+    { return; }
+    // The soft census is allowed to be expensive on the sampled calls, but must
+    // not turn every search payment into another search-sized copied replay.
+    thread_local unsigned sample_index = 0;
+    if ((sample_index++ & 63u) != 0) { return; }
+    sampled.fetch_add(1, std::memory_order_relaxed);
+    const Card* current = PayingSpellCard();
+    struct Demand { Card card; const CardDefinition* def; };
+    std::vector<Demand> hand;
+    const Player& player = state.players[static_cast<std::size_t>(state.active_player_index)];
+    for (const Card& card : player.hand)
+    {
+        if (current != nullptr && card.m_number == current->m_number) { continue; }
+        const CardDefinition* def = CardDatabase::Instance().LookupCached(card);
+        if (def == nullptr || def->card.IsLand() || def->card.m_mana_cost.has_x
+            || def->card.m_mana_cost.ManaValue() <= 0) { continue; }
+        if (std::any_of(hand.begin(), hand.end(), [&](const Demand& d)
+            { return d.card.m_name == card.m_name; })) { continue; }
+        hand.push_back({card, def});
+        if (hand.size() == 4) { break; }
+    }
+    if (hand.empty()) { return; }
+    eligible.fetch_add(1, std::memory_order_relaxed);
+    const bool unseen = g_line_opens_unseen;
+    const int at = seq->next - 1;
+    TurnSolver::ObserverIsolationScope isolated;
+    postapply::BeforePayObserveScope no_prepay{nullptr};
+    postapply::BeforePaySelectScope no_select{nullptr};
+    const RevealLogPause quiet;
+    auto pay = [&](GameState& board, const ManaCost& bill, bool creature, ManaPool* av) -> bool
+    {
+        OrchardPaymentTriggerScope orchard(board);
+        const bool ok = TapForCostSharedBody(board, bill, creature, av, honor_legacy_cco);
+        if (!ok) { orchard.Dismiss(); }
+        return ok;
+    };
+    auto score = [&](const GameState& board) -> int
+    {
+        int n = 0;
+        LineUnpaidCostScope no_line{ManaCost{}};
+        LineOpensUnseenScope no_unseen{false};
+        for (const Demand& demand : hand)
+        {
+            GameState probe = board;
+            SpellSubtypePayScope spell{&demand.card};
+            const ManaCost bill = EffectiveSpellCost(*demand.def, probe, 1);
+            if (bill.has_x || bill.ManaValue() <= 0) { continue; }
+            if (pay(probe, bill, demand.def->card.IsCreature(), nullptr)) { ++n; }
+        }
+        return n;
+    };
+    GameState base = state;
+    ManaPool base_avail = available != nullptr ? *available : ManaPool{};
+    if (!pay(base, cost, for_creature, available != nullptr ? &base_avail : nullptr)) { return; }
+    baseline_paid.fetch_add(1, std::memory_order_relaxed);
+    if (!unseen && !LineSeqRestPays(base, at)) { return; }
+    baseline_hard_ok.fetch_add(1, std::memory_order_relaxed);
+    const int base_score = score(base);
+    std::vector<int> tapped;
+    PaymentTapped(state, base, tapped, nullptr);
+    int tried = 0;
+    for (int num : tapped)
+    {
+        const Permanent* source = PermByNumber(const_cast<GameState&>(state), num);
+        if (source == nullptr || !source->card.IsLand() || source->def_absent) { continue; }
+        const CardDefinition* def = CardDatabase::Instance().LookupCached(source->card);
+        if (def == nullptr || IsOnDemandSacDef(*def)) { continue; }
+        if (tried++ >= 4) { break; }
+        trials.fetch_add(1, std::memory_order_relaxed);
+        GameState alt = state;
+        Permanent* held = PermByNumber(alt, num);
+        if (held == nullptr) { continue; }
+        held->tapped = true;
+        ManaPool alt_avail = available != nullptr ? *available : ManaPool{};
+        if (!pay(alt, cost, for_creature, available != nullptr ? &alt_avail : nullptr)) { continue; }
+        held = PermByNumber(alt, num);
+        if (held == nullptr) { continue; }
+        held->tapped = false;
+        trial_paid.fetch_add(1, std::memory_order_relaxed);
+        if (!unseen && !LineSeqRestPays(alt, at)) { continue; }
+        hard_ok.fetch_add(1, std::memory_order_relaxed);
+        const int alt_score = score(alt);
+        if (alt_score > base_score) { better.fetch_add(1, std::memory_order_relaxed); }
+        else if (alt_score < base_score) { worse.fetch_add(1, std::memory_order_relaxed); }
+        else { equal.fetch_add(1, std::memory_order_relaxed); }
+    }
+}
+} // namespace nativesoft
+
 bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creature,
                       ManaPool* available, bool honor_legacy_cco)
 {
@@ -17856,6 +17981,8 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     struct PaDepth { ~PaDepth() { --postapply::t_depth; } } pa_depth;
     if (nativealt::On() && postapply::t_depth == 1 && !select_model)
     { nativealt::Observe(state, cost_in, for_creature, available, honor_legacy_cco); }
+    if (nativesoft::On() && postapply::t_depth == 1 && !select_model)
+    { nativesoft::Observe(state, cost_in, for_creature, available, honor_legacy_cco); }
     OrchardPaymentTriggerScope orchard_trigger(state);
     const bool outer_script = manaoracle::t_hook != nullptr && manaoracle::t_hook->safe_outer
                            && manaoracle::t_hook->target == &state && postapply::t_depth == 1;
