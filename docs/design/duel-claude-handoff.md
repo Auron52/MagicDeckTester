@@ -2889,3 +2889,20 @@ run yet. The Terastodon menu selector in the width-trial head `500583301` is
 text-identical to the one in the integrated `c0d2ff679` head, so the matched
 cap experiment measures the same selector that stage 3 will use; any adopted
 default still needs a fresh exact-head integrated gate.
+
+## CODEX non-EE viewer failure isolation (2026-12-23 ~08:45 UTC)
+
+The earlier Merfolk–Midrange Burn live viewer check ended with `ECONNRESET`
+after the EE–Giants round trip had passed. The old check did not identify the
+failing step; the frame/elapsed diagnostic is already on `wip/duel-viewer-five`
+at `3adf7c4be`. Test-only commit **`1a776ef6e`** adds
+`DUEL_NON_EE_ONLY=1`, which skips the expensive EE game while retaining the
+pure, route and non-EE checks. `node --check` and `git diff --check` passed.
+Both test-only commits were cherry-picked without conflict onto the clean
+integration scratch branch `wip/duel-stage3-combined` at **`d0e295047`** and
+pushed; the exact-head `c0d2ff679` source gate remains untouched. An
+F-only rerun on the frozen integrated binary is queued behind the lane as
+`build/scratch/duel/viewer-five/f_only.sh` (live PID 2118707 at 08:45 UTC).
+Its marker is `f_only.DONE`; use the new frame and elapsed report to diagnose
+any repeated reset, then rerun on the final integrated binary. This test uses
+a scratch references repository and does not touch the primary viewer.
