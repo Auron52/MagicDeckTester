@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 09:45 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 09:55 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a status report or running process is not completion.
@@ -934,3 +934,8 @@ ROOT-REVIEW.json flags a REQUIRED oracle amendment before runtime interpretation
 ### 2026-12-23T09:48:49.837638+00:00 — completion assertions supplemental draft delivered
 
 nonvacuity-v2 is COMPLETE as an UNAPPLIED assertion-only supplement. Author timer105 actually retired09:47:15, bounded goalcomplete (7m16s); ROOT retains overall source/runtime owner. ROOT independently reverified15 source files and21 immutable previous artifacts, Python syntax and actual readonly combined apply-check0 (session79085). Supplement9ece8ab3de9fbe8758f1c963622e099f613d93b820e5ee00ad51e41456b64d37; combinedCHECK-ONLY5c0a8f5abb28de8638b49a17c774985674df0ee031f8e2b5921b25cf555c5b3e. Positive observed A/B/A-A/reverse/C/cold-warm runs now REQUIRE no exception, actual Applied receipt(s) and intended next native main or exact terminal event/state. Terminal old-boundary drain and empty-stack refusals are separate controls with no forced-step credit; owner/cursor negative baseline acceptance remains separate. Full equality and OFRun unchanged. The identified oracle gap is addressed in drafted source, not executed. All compiler/API/runtime/observer/originalbinary/strict fullstate/owner/quality/cost/frequency/savings obligations remain UNRUN. No source/test/stage change. ROOT must finish fixed1700 strictcost/fullnativecomparison and diagnosis before selecting another change.
+
+
+### 2026-12-23 09:55 UTC — actual ROOT25 audit, seventh work delta
+
+ROOT25 actually fired09:54:13.978164 and audited09:55:07.585527, session56737 actual0. Fixed1700 stilllive;1107records (658Cantrips/449Hinata), ALL turn/digest fields match. SEVENTH units-only negative C d5s3003gi131/physical3134, sameT7/DG52fded8f497aafd7,29,845,088→29,845,306 (+218); all earlier six retained. All11PIDs live, cost30.977cores/baseline.840core, MemAvail15.935GiB. Baselineheartbeatgi288/.22h, buffered274wins/16headers notfinalcounts. Root25next10:19:13.978794; cost2h10:03:10.977312, standby58next10:07:29, overall2h10:57:24.074357, baseline2h11:24:46.191533. Completion2706/1873/2826 androot1084 VERIFIED live at audit; PRIMARY CIhost393907/timer393929 live41m andReleasebuild stillinprogress. Archive progress-0954 includes actualexit+pins. New oracle completionassertions normallypushedcf0b1e4b6 actual0, author105timeractuallyretired/goalcomplete; no remaining author run. ROOT/standby remain sole ownership chain. Current source/test/stagedbinary unchanged, no competing build/engine/sampler. Finishfullcost/strictcompare/full1700nativecomparison/diagnoseALLdifferences beforeacceptance/largerquality; PRIMARY local validation pending and PRIVATE defaultport atownsourceboundary.
