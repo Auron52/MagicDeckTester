@@ -142553,6 +142553,13 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                                          std::vector<dominance::DomSnap>* dom_arch = nullptr,
                                          EotStateSet* eot_seen = nullptr)
 {
+    // A boundary game end can leave the turn counter unchanged (failed draws).
+    // Do not cross that boundary again: an extra-turn chain can otherwise recurse
+    // on the same terminal board until the worker stack is exhausted.
+    if (SelfHasLost(state)) { return { max_turns + 1, {} }; }
+    if (OpponentHasLost(state))
+    { return { state.turn_number <= cutoff && state.turn_number <= max_turns
+                   ? state.turn_number : max_turns + 1, {} }; }
     // Mid-pass overrun guard (see FSLineWin): abort the runaway pass -- or a VOID game's (see FSLineWin).
     if ((budget && budget->Overrun()) || gamework::Abandoned()) { ++g_fs_trunc_events; return { max_turns + 1, {} }; }
     // MTG_PREP_PLY: a main-2 preparation stub this tail scores is searched as one of its own children
@@ -144282,14 +144289,6 @@ namespace inwin
     inline Reporter g_reporter;
 }
 static void InWinCacheClear() { inwin::Clear(); }
-// MTG_LEAF_GAME_OVER (heurarm LEAF_GAME_OVER): see the depth-0 frame in FSLineWin. Default ON (a soundness fix);
-// =0 is the A/B hatch only.
-static inline bool LeafGameOverOn()
-{
-    static const bool env = EnvOn("MTG_LEAF_GAME_OVER", true);
-    return heurarm::Flag(heurarm::LEAF_GAME_OVER, env);
-}
-
 // ---------------------------------------------------------------------------- LAST-PLY NO-WIN FOLD
 // (Maze's End P7d, 2026-11-19.) 30042 gi1 at d5 b0: 96.5% of 8.2M breakpoint-wave applies sat at the LAST ply (T6 d1)
 // of the leafless ladder pass. A full-line node with one ply left whose next turn is a CONSTANT leaf (FsNextLeafConstant:
@@ -144472,6 +144471,12 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     const IdprojEnd idproj_end{idproj_root, state, budget, idproj_u0, idproj_cand_u, idproj_last_i};
     if (state.turn_number > max_turns) { return { max_turns + 1, {} }; }
     if (state.turn_number > cutoff)    { ++g_fs_cut_prunes; return { max_turns + 1, {} }; }  // can't beat incumbent
+    // SimulateEndAndStartNextTurn intentionally preserves the current turn when an
+    // end-step or draw event ends the game. A child entered on that state is
+    // terminal at every search depth; searching its main phase again can loop
+    // indefinitely through extra-turn plans. A simultaneous failed draw is a loss.
+    if (SelfHasLost(state)) { return { max_turns + 1, {} }; }
+    if (OpponentHasLost(state)) { return { state.turn_number, {} }; }
     if (p17::On()) { ++p17::t_nodes; }   // MTG_P17_LEDGER (print-only)
     const pastcut::CutFrame _pcf(cutoff);   // MTG_FSL_PASTCUT_PROBE: this node's cutoff, for FSLineStoreWin
     const LandTwinNodeFrame _ltnf(state);   // P5b-3: this node's cut watermark, for FSLineStoreWin (fold live only)
@@ -144538,22 +144543,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                           : !(UseValueModel() || g_force_value_leaf) ? 2 : 3;
             m2yield::g_fsleaf[why].fetch_add(1, std::memory_order_relaxed);
         }
-        // A GAME ALREADY OVER IS NOT A LEAF (MTG_LEAF_GAME_OVER, heurarm LEAF_GAME_OVER; default ON, a soundness fix).
-        // SimulateEndAndStartNextTurn does not advance the turn counter when the game ended at the boundary -- Maze's
-        // End's off-main win at our end step or their turn (won_by_effect), a deck-out at their draw -- so the caller
-        // hands this frame a state already won AT state.turn_number, the turn of the frame that called it. That win is
-        // inside the caller's window, an exact result rather than a horizon estimate. The no-leaf constant used to
-        // answer "no win" here and the value model an estimate, so a leafless node at turn T with depth 1 missed T's
-        // end-step win while the same node at depth 2 (whose child frame is interior) found it: the answer depended on
-        // the remaining depth, which breaks the in-window cache's premise (MTG_INWIN_CACHE: "the menu inside the
-        // window does not depend on the remaining depth") -- it stored the depth-1 "no win by T" and served it to the
-        // depth-2 node. Maze's End s3076 gi73: T5 at d5 b0, T6 at d6/d8 b0 (logs/maze/DM2-handoff.md). The rollout
-        // leaf is left as it was: it already plays the won state to T (SimulateToEndImpl), so its answer is right.
-        if ((g_force_constant_leaf || vm) && OpponentHasLost(state) && LeafGameOverOn())
-        {
-            g_fs_leaf_wt_sum += state.turn_number;
-            return { state.turn_number, {} };
-        }
+        // An already-won board returned before the leaf gate above. It is exact at
+        // every depth, including under a constant or learned value leaf.
         // NO-LEAF applies with or WITHOUT a model attached. It used to be written `vm && (...)`,
         // which silently made g_force_constant_leaf a no-op on the pure-HEURISTIC arm -- the arm
         // with no sidecar, where the leaf is the expensive SimulateToEnd rollout and a leafless

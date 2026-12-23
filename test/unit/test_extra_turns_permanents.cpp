@@ -94,6 +94,24 @@ TEST_CASE("Extra Turns searched Lens imprint gives the rollout its future mana")
     CHECK(AvailableManaPool(s).Total() == 6);
 }
 
+TEST_CASE("Extra Turns search stops on an opponent draw loss before another extra turn")
+{
+    GameState s;
+    s.turn_number = 4;
+    s.extra_turns_taken = 15;
+    s.pending_extra_turns = 4;
+    s.in_extra_turn = true;
+    s.opponent_decked = true;
+    const TurnSolver::SearchLine line = TurnSolver::FullSearchLine(s, 5, 8, false);
+    CHECK(line.win_turn == 4);
+
+    // Both libraries can fail on the same boundary. Our failed draw makes this
+    // a loss and must also terminate before searching the pending extra turns.
+    s.player_lost_on_draw = true;
+    const TurnSolver::SearchLine both_decked = TurnSolver::FullSearchLine(s, 5, 8, false);
+    CHECK(both_decked.win_turn == 9);
+}
+
 TEST_CASE("Extra Turns orders a mana-beneficial Lens before Stone with Horn and a turn spell")
 {
     Load();
