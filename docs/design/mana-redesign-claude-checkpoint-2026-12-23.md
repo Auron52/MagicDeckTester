@@ -1,7 +1,7 @@
 # Mana redesign: Claude session checkpoint (2026-12-23)
 
 Continues `handoff-mana-redesign-to-claude-2026-12-23.md`. Nothing on the shared branch, defaults, profiles, GT or
-references has changed yet; the one-applier passed the USER's adoption condition and is being landed.
+the one-applier passed the USER's adoption condition and LANDED on the shared branch (`1d53c873c`, GT `f5d834e63`).
 
 ## Done this session
 - **Native same-plan haste** (`wip/one-applier-native-haste-20261223`, head `4d5abb5ea`): built, tested and holdout-measured.
@@ -30,21 +30,24 @@ references has changed yet; the one-applier passed the USER's adoption condition
   +- 0.00083 (6/5); heldout 9 decks all <= 0 except hinata +0.001 (one game). PASS.
 - The 21 slower games replay at d8 b0 in the lane (`rp/slow-d8b0/`, baseline.tsv, DONE marker).
 
-## Landing (in progress)
-- Branch `land/one-applier-20261223`: the wip branch squashed to one commit and rebased onto origin `9c829d2fc`.
-  The only conflict was origin's Green Stompy edits to the deleted executor: Garruk -3's put pick now goes in the
-  applier's loyalty log mirror; Mosswort's hideaway pins were already in ApplyPlanDirect.
-- Then: unit tests, `push_queue.py join`, `regression.sh --both` under `hold`, audit, accept, `land`, CI watch.
+## Landed
+- `035bc956f` (urgent, separate): pinned Firebreathing in the deck-routing unit test; the shared branch's Windows CI
+  had been red since 06:21 UTC for it. CI green.
+- `1d53c873c` one-applier (the wip branch squashed, rebased onto `9c829d2fc`; Garruk -3's put pick ported to the
+  applier's loyalty log mirror), `f5d834e63` smoke + regression GT. Smoke searched 0 slower / 5 faster; regression
+  searched 3 slower (Maze's End, all recover the old turn at d8 b0) / 6 faster; d0 net faster in both; scenarios
+  796/796; references 0 drift. Overnight GT is left to the periodic overnight run.
+- The fresh-seed A/B's 21 slower games: 20 recover at d8 b0; Maze confirm gi 3872 does not, but the OLD engine also
+  plays T5 at d8 b0 there (its d5 b20 T4 came from a budget-limited T1 land pick), so it is budget noise.
 
-## Census (paused for the A/B and the landing)
-- 23 lighter decks (40 games, both arms): every oracle class unchanged except Worldfire DOMINATED-LAND 42 -> 37.
-  Residuals: PHANTOM 6,158 (Cyclone 3,027, Worldfire 1,066); ENUM-GAP 153 (Mirrorwing, Storage Lands);
-  APPLY-DROP(+ORDER) 82 (Stompy, Bruna, Elves); DOMINATED-CREATURE 280 (Elves, Boars, Stompy, Selesnya).
-  `build/scratch/oa-census/cmp/cmp23.txt`.
-- 11 common heavy decks (20 games): unchanged except Dragonstorm DOMINATED-LAND 117 -> 96. `cmp/cmp-heavy11.txt`.
-- 17 heavy decks lack a base arm (the base arm hit the 30 GB cap): rerun `build/scratch/oa-census/run-base-rest.sh`
-  (14 threads) after the landing.
-- An old Codex NC probe (PID 313252) is still on its Hinata game. Left alone.
+## Native haste landing (in the queue)
+- Branch `land/native-haste-20261223` (worktree `one-applier-native-haste`): the haste branch squashed and rebased
+  with `--onto` onto `f5d834e63`. Unit 5,403/5,403. Queued behind another session's lease; at my turn: rebase,
+  rebuild, `regression.sh --both` under `hold`, audit, accept, land.
+
+## Census: DONE
+- `logs/one-applier/oracle-census-report.md`: 48 decks; the one-applier adds no oracle finding in any deck or class
+  (only DOMINATED-LAND / DROP-COVERED reductions). Residual classes are listed there.
 
 ## USER decisions (2026-12-23)
 - One-applier: adopt iff the fresh-seed check passes (above); then accept smoke+regression GT and land via the queue.
@@ -57,6 +60,6 @@ references has changed yet; the one-applier passed the USER's adoption condition
   - (2) A cheap expected-use rank inside native (attackers / planned holds / hand) for DOMINATED-CREATURE.
 
 ## Next
-1. When the census lands: compare per deck and per class, and write `logs/one-applier/oracle-census-report.md`.
+1. Land native haste.
 2. Pick the next redesign step from the residual classes.
 3. NC-mode payer measurement (where the soft tiers should matter), once NC per-game tails are bounded.
