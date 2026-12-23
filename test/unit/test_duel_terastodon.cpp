@@ -573,6 +573,35 @@ TEST_CASE("Terastodon duel put: a Call burst records both Terastodon trigger cho
     }
 }
 
+TEST_CASE("Terastodon goldfish put: Call keeps the unpinned resolution path")
+{
+    GameState s = Board();
+    s.m_provider = &StompyGold();
+    s.players[0].hand.clear();
+    s.players[0].library = {};
+    s.players[0].library.push_back(TCard("Terastodon", 50));
+    s.battlefield.erase(std::remove_if(s.battlefield.begin(), s.battlefield.end(),
+                                      [](const Permanent& q) { return q.controller_index == 1; }),
+                        s.battlefield.end());
+    TPut(s, "Call of the Wild", 60);
+    TurnSolver::Plan base;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    {
+        if (a.kind == Action::Kind::ActivateRevealTop && a.chosen_x == 1)
+        { base.actions.push_back(a); break; }
+    }
+    REQUIRE(base.actions.size() == 1);
+    const auto options = TurnSolver::SubdecisionAxesForTest(s, true, { base });
+    REQUIRE(!options.empty());
+    for (const TurnSolver::Plan& p : options)
+    {
+        CHECK(p.call_tera_choices.empty());
+        GameState copy = s;
+        TurnSolver::ApplyPlan(copy, p, true);
+        CHECK(Find(copy, 50) != nullptr);
+    }
+}
+
 TEST_CASE("Terastodon duel: legality reads current characteristics (Opalescence animates the Wave, not itself)")
 {
     GameState s = Board();
