@@ -341,6 +341,25 @@ TEST_CASE("Cantrips response prune: instants only in an empty-stack main phase, 
     }
 }
 
+TEST_CASE("Cantrips prep-cast prune: no instant casts in any owned priority window, default off")
+{
+    auto s=CS(); Action a;
+    for (int on : {-1,0,1})
+    {
+        heurarm::Arm saved=heurarm::t_arm;
+        heurarm::t_arm[heurarm::CANTRIPS_PREP_CAST_PRUNE]=static_cast<std::int8_t>(on);
+        heurarm::t_arm[heurarm::CANTRIPS_RESPONSE_PRUNE]=0;   // isolate this arm
+        const bool pruned = on==1;   // -1 = the env default, OFF
+        s.phase=Phase::PreCombatMain; s.stack.clear();
+        CHECK(s.m_provider->OffersPriorityInstantCast(s,a)==!pruned);
+        StackEntry e; e.source=CC("Brainstorm",50); e.controller_index=0; s.stack.push_back(e);
+        CHECK(s.m_provider->OffersPriorityInstantCast(s,a)==!pruned);
+        s.stack.clear(); s.phase=Phase::Beginning;
+        CHECK(s.m_provider->OffersPriorityInstantCast(s,a)==!pruned);
+        heurarm::t_arm=saved;
+    }
+}
+
 TEST_CASE("Portent: opponent and self deckout stop later delayed receipts")
 {
     auto s=CS(); s.players[1].pending_next_turn_draws=2;
