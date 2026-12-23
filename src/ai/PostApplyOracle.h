@@ -25,8 +25,10 @@
 // unset), a process-exit summary line on stderr, and -- when the census is on -- a "pa" field on the phase record.
 #include "../core/EnvFlags.h"
 #include "../core/GameState.h"
+#include "ManaOracle.h" // PayOption for the default-off copied payer selector
 #include "TurnSolver.h"   // Action in the default-off ordered-line study receipt
 #include <functional>
+#include <optional>
 #include <vector>
 
 namespace postapply
@@ -71,6 +73,21 @@ struct BeforePayObserveScope
     ~BeforePayObserveScope() { t_before_pay = saved; }
     BeforePayObserveScope(const BeforePayObserveScope&) = delete;
     BeforePayObserveScope& operator=(const BeforePayObserveScope&) = delete;
+};
+// Prototype selector armed around a whole TakeTurn, including search and real
+// apply. It proposes an option; the shared payer's SAFE hook validates it and
+// falls back to native payment if serving fails. The oracle never proposes it.
+using BeforePaySelectFn = std::function<std::optional<manaoracle::PayOption>(
+    const GameState&, const PayRec&)>;
+inline thread_local BeforePaySelectFn* t_before_pay_select = nullptr;
+struct BeforePaySelectScope
+{
+    BeforePaySelectFn* saved;
+    explicit BeforePaySelectScope(BeforePaySelectFn* fn) : saved(t_before_pay_select)
+    { t_before_pay_select = fn; }
+    ~BeforePaySelectScope() { t_before_pay_select = saved; }
+    BeforePaySelectScope(const BeforePaySelectScope&) = delete;
+    BeforePaySelectScope& operator=(const BeforePaySelectScope&) = delete;
 };
 // TapForCostShared's own nesting (a payment inside a payment is part of the outer one).
 inline thread_local int                t_depth  = 0;

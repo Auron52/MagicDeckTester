@@ -17709,14 +17709,16 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     // The outer scope also covers payment refinements that call this payer recursively.
     // MTG_POST_APPLY_ORACLE (PostApplyOracle.h, diagnostic, default off): record the real board's OUTERMOST payment
     // for the post-apply audit. Null target on every thread unless TakeTurn armed it for the real board.
+    const bool select_model = postapply::t_before_pay_select != nullptr && postapply::t_depth == 0
+                           && manaoracle::t_hook == nullptr && !manaoracle::t_float_only && !t_pay_refining;
     const bool pa_rec = postapply::t_target == &state && postapply::t_recs != nullptr && postapply::t_depth == 0
                      && !manaoracle::t_float_only && !t_pay_refining;
     std::optional<GameState> pa_pre;
-    const ManaCost pa_line_owed = pa_rec ? g_line_unpaid_cost : ManaCost{};
-    const bool pa_line_unseen = pa_rec && g_line_opens_unseen;
-    const int pa_reserved_host = pa_rec ? t_pay_reserved_host : 0;
+    const ManaCost pa_line_owed = pa_rec || select_model ? g_line_unpaid_cost : ManaCost{};
+    const bool pa_line_unseen = (pa_rec || select_model) && g_line_opens_unseen;
+    const int pa_reserved_host = pa_rec || select_model ? t_pay_reserved_host : 0;
     std::vector<Action> pa_line_actions;
-    if (pa_rec && postapply::t_capture_line_actions && g_line_seq != nullptr
+    if (((pa_rec && postapply::t_capture_line_actions) || select_model) && g_line_seq != nullptr
         && g_line_seq->valid && g_line_seq->acts != nullptr && g_line_seq->next > 0)
     {
         const LineSeqView actions = LineSeqActs(*g_line_seq);
@@ -17734,13 +17736,14 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         }
     }
     if (pa_rec) { pa_pre.emplace(state); }
-    // Most recorded outer payments are outside a cast line. Reject them
-    // before copying the prepayment board into an observer request.
-    if (pa_rec && postapply::t_before_pay != nullptr
+    std::optional<manaoracle::RealPayScope> model_payment;
+    // Reject payments outside a cast line before copying the prepayment board
+    // for either the observer or the prototype selector.
+    if (((pa_rec && postapply::t_before_pay != nullptr) || select_model)
         && !pa_line_actions.empty() && cost_in.ManaValue() > 0)
     {
         postapply::PayRec request;
-        request.pre = *pa_pre;
+        request.pre = pa_pre ? *pa_pre : state;
         request.cost = cost_in;
         request.line_owed = pa_line_owed;
         request.line_actions = pa_line_actions;
@@ -17751,7 +17754,21 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         if (const Card* c = PayingSpellCard()) { request.has_spell = true; request.spell = *c; }
         if (const Card* c = PayingAbilitySource()) { request.has_src = true; request.src = *c; }
         request.sac_victim = g_pay_sac_victim;
-        (*postapply::t_before_pay)(request, postapply::t_recs->size());
+        if (pa_rec && postapply::t_before_pay != nullptr)
+        { (*postapply::t_before_pay)(request, postapply::t_recs->size()); }
+        if (select_model)
+        {
+            std::optional<manaoracle::PayOption> choice;
+            try { choice = (*postapply::t_before_pay_select)(state, request); }
+            catch (...) { choice.reset(); }
+            if (choice)
+            {
+                choice->what = cost_in.ToString();
+                std::vector<manaoracle::PayOption> script;
+                script.push_back(std::move(*choice));
+                model_payment.emplace(state, std::move(script), true);
+            }
+        }
     }
     ++postapply::t_depth;
     struct PaDepth { ~PaDepth() { --postapply::t_depth; } } pa_depth;

@@ -1,0 +1,4 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+hinata_l2root_s2573001: played=1 avg=6.0000 digest=48fd89ec2c81e600 ms=362 units=9923 cpu=340
+alchemist_l2root_s1569001: played=1 avg=5.0000 digest=42dfa833f868d2e5 ms=3679 units=56019 cpu=3455
+=== BATCH done (2 jobs, 2 games) ===

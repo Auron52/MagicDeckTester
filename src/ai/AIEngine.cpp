@@ -953,6 +953,7 @@ struct CopyApplyIsolation
     RevealLogPause quiet;
     TurnSolver::ObserverIsolationScope isolate;
     postapply::BeforePayObserveScope no_prepay{nullptr};
+    postapply::BeforePaySelectScope no_select{nullptr};
     const uint32_t hes = g_hand_entry_seq;
     const unsigned long long bpe = g_bp_event_epoch, str = g_summit_tap_resolutions, stbe = g_summit_tap_last_bp_epoch;
     const int sta = g_summit_tap_last_avail, stn = g_summit_tap_last_n;
@@ -4319,6 +4320,53 @@ try
                                                  && !m_external_chooser)
                                                 || (pa_trial && postapply::RolloutOn())),
                                             pa_trial);
+    // DEFAULT OFF: the copied study chooser proposes one option at the shared
+    // payer entry for both search and real apply. The SAFE payment hook serves
+    // it only while it fits. Keep human manual taps and the independent study
+    // controls outside this first live prototype.
+    static const bool one_payer_prototype = EnvOn("MTG_MANA_L2_PAYER_PROTOTYPE");
+    // DEFAULT OFF: isolate the real-payment contribution from changed search
+    // scoring. This is a diagnostic, not the intended common payer path.
+    static const bool one_payer_real_only = EnvOn("MTG_MANA_L2_PAYER_REAL_ONLY");
+    static const bool one_payer_counts = EnvOn("MTG_MANA_L2_PAYER_COUNTS");
+    struct OnePayerCounts
+    {
+        const GameState& state;
+        bool enabled;
+        int real_calls = 0, real_choices = 0, search_calls = 0, search_choices = 0;
+        ~OnePayerCounts()
+        {
+            if (!enabled) { return; }
+            std::fprintf(stderr,
+                "[l2-payer-counts] job=%s gi=%d turn=%d real_calls=%d real_choices=%d search_calls=%d search_choices=%d\n",
+                escstats::t_job != nullptr ? escstats::t_job : "-", escstats::t_gi,
+                state.turn_number, real_calls, real_choices, search_calls, search_choices);
+        }
+    } one_payer_stats{state, one_payer_counts && one_payer_prototype};
+    postapply::BeforePaySelectFn one_payer_choose;
+    std::optional<postapply::BeforePaySelectScope> one_payer_scope;
+    if (one_payer_prototype && !HumanPlayActive() && !EnvOn("MTG_MANA_L2_STUDY"))
+    {
+        one_payer_choose = [&](const GameState& paying_board, const postapply::PayRec& request)
+            -> std::optional<manaoracle::PayOption>
+        {
+            const bool real_board = &paying_board == &state && g_real_resolution
+                && !m_in_rollout && m_shared_tt == nullptr;
+            int& calls = real_board ? one_payer_stats.real_calls : one_payer_stats.search_calls;
+            int& choices = real_board ? one_payer_stats.real_choices : one_payer_stats.search_choices;
+            ++calls;
+            if (one_payer_real_only && !real_board) { return std::nullopt; }
+            oneapply::CopyApplyIsolation isolated;
+            try
+            {
+                auto choice = manasolve::study::ChoosePricedFlexBeforePayment(request);
+                if (choice) { ++choices; }
+                return choice;
+            }
+            catch (...) { return std::nullopt; }
+        };
+        one_payer_scope.emplace(&one_payer_choose);
+    }
     // Which main this pass plays (m_exec_post_combat; the main-2 stager stamp reads it). Scoped, so a
     // nested TakeTurn (a rollout's own executor) cannot leave the outer pass reading its phase.
     struct ExecPhaseScope
