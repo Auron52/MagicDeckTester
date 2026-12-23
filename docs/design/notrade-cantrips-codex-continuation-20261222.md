@@ -1,9 +1,11 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 09:32 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 09:45 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a status report or running process is not completion.
+
+**Current interim audit09:44:58.805086:** full1700 LIVE, 1066 recorded (617Cantrips/449Hinata), all turn/digests match; SIX units-only differences. Latest C d5s3003 gi52/physical3055 sameT5/DGbc7fe5f0af88b23d,32,178,447→32,178,425 (−22); priorfive retained. All11PIDs live, cost31.247cores/baseline0.690core, MemAvailable16.058GiB; baseline heartbeat progressedgi285→288, bufferedwins274/headers16 notfinalcounts. Actual audit session7021 exit0 archived progress-0945; lease renewed. Root25 next09:54:13.961938. Standbyfire09:42:14 ACKROOTactive/no takeover; newtimer58 verified09:42:29 next10:07:29. Supplemental nonvacuity author105 next10:07:05, initialHANDOFF normallypushed02bc42744 actual0. PRIMARY CI51295020888 still BuildRelease, livewatcher393907/timer393929/outputfresh09:44:41; completion2826 active. Costcompletion2706 active; no source/build/engine change. Finish unchangedcost→strictcompare→full1700nativecheck→diagnoseALLdifferences, independent PRIMARY checks then PRIVATE source boundary.
 
 **USER-approved noTrade PRIMARY source integration:** own source-only commit9ebc48cb8859e89eb2e9266482a77759c351eff6, source0d8ddb39c351f1313d400fed686365dc672ac63c/test7f77154ada9d43a3476f05efa745efab6e66bccc. Reader DEFAULT ON, life guard DEFAULT ON; energy/positive-net guards unchanged. PRIMARY targets have ZERO overlap with frozen cost origin pins; PRIVATE two target files and staged binary byte-verified unchanged. No local build/engine launched, no current binary restamped. Local current-source officialbuild/fullunits/default-vs-explicitON/OFF/smoke/regression PENDING after timed cohort; hosted WindowsCI may run independently. PRIVATE remainsb454/26fb/defaultOFF until separate source boundary. Interacting1v1/control-mode untouched; global reader is NOT a mode gate and future interacting callers must explicitly disable. Earlier blanket queued/unapplied statements below are historical for PRIMARY, still current for PRIVATE. See docs/design/notrade-guarded-adoption-20261223/.
 
