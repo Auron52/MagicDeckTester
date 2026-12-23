@@ -404,6 +404,13 @@ descriptive results, not balance claims. The 80 paired CNR games change one
 winner toward Cyclone and none away (`Cyclone` 12→13 wins); the other 79
 pair outcomes are unchanged. The arm is already ON by the user's Q12 ruling,
 so the census is a check on that choice, not a new adoption decision.
+The single winner flip is `CEN__Cyclone__Stompy__07`: without the rule,
+Cyclone cycles an Unpredictable Cyclone at Stompy's round-three end step and
+loses on round four. With the rule, it holds that card, draws Mountain on
+round four, casts Toxic Deluge for X=2 to clear four Stompy elves, and wins
+in round eleven. The first differing step is that round-three end-step
+response; this is an observed paired trace, not a separate estimate of the
+rule's win-rate effect.
 
 Performance needs review before stage 3: CEN consumed 39.8 core-hours,
 716 CPU-seconds per game on average and 424 at the median. EE–Cyclone has
