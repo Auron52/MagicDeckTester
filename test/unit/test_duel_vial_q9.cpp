@@ -7,6 +7,7 @@
 // "Pass" is never listed by a menu: the driver always offers it, and it wins ties.
 #include <doctest/doctest.h>
 
+#include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
@@ -15,10 +16,12 @@
 #include "cards/CardDatabase.h"
 #include "core/DuelResponseHooks.h"
 #include "core/GameSetup.h"
+#include "core/GameEngine.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 #include "duel/DuelChannel.h"
+#include "mtg_test_seam.h"
 
 #include <algorithm>
 #include <string>
@@ -533,6 +536,197 @@ TEST_CASE("Duel Q9: Vialed Image copying Hornet Queen projects all four tokens")
     { if (p.controller_index == 1 && p.is_token && CardHasSubtype(p.card, "Insect")) { ++active_tokens; } }
     CHECK(owner_tokens == 4);
     CHECK(active_tokens == 4);
+}
+
+TEST_CASE("Duel Q9: Vialed Image copying Elderscale Wurm gains life and keeps its damage floor")
+{
+    LoadQ9();
+    GameState own = FreshQ9(), X = FreshQ9();
+    own.players[0].life = X.players[1].life = 3;
+    OursQ9(own, X, "Aether Vial", 20, false, /*charge=*/2);
+    MineQ9(X, "Elderscale Wurm", 40);
+    own.players[0].hand.push_back(RealQ9("Phantasmal Image", 12));
+
+    const std::vector<Option> menu = MenuQ9(X, own, Window::EndStep);
+    const Option* copy = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Elderscale Wurm");
+    REQUIRE(copy != nullptr);
+    GameState owner_after = own, active_after = X;
+    copy->pay(owner_after);
+    copy->pay_active(active_after);
+    copy->resolve(active_after);
+    CHECK(owner_after.players[0].life == 7);   // the copied enter trigger
+    const int oi = FindQ9(owner_after, 12), xi = FindQ9(active_after, kProjBase + 12);
+    REQUIRE(oi >= 0);
+    REQUIRE(xi >= 0);
+    CHECK(owner_after.battlefield[static_cast<std::size_t>(oi)].copy_printed_name == "Phantasmal Image");
+    CHECK(active_after.battlefield[static_cast<std::size_t>(xi)].card.m_name == "Elderscale Wurm");
+
+    GameState damaged = FreshQ9();
+    const duel::Given projected = duel::Project(damaged, duel::Snapshot(owner_after));
+    std::vector<duel::Msg> events;
+    {
+        duel::DuelLifeScope rec(damaged);
+        damaged.players[1].life -= 10;
+        damaged.MarkPlayerDealtDamage(1, 10, /*combat=*/true);
+        events = duel::Diff(damaged, projected, duel::Channel::Full);
+    }
+    duel::Apply(owner_after, events);
+    CHECK(owner_after.players[0].life == 7);   // still at the floor after ten damage
+}
+
+TEST_CASE("Duel Q9: a Vialed Worldspine Image dies into three Wurms but leaves Image in the graveyard")
+{
+    LoadQ9();
+    GameState own = FreshQ9(), X = FreshQ9();
+    OursQ9(own, X, "Aether Vial", 20, false, /*charge=*/2);
+    MineQ9(X, "Worldspine Wurm", 40);
+    own.players[0].hand.push_back(RealQ9("Phantasmal Image", 12));
+
+    const std::vector<Option> menu = MenuQ9(X, own, Window::EndStep);
+    const Option* copy = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Worldspine Wurm");
+    REQUIRE(copy != nullptr);
+    GameState owner_after = own, active_after = X;
+    copy->pay(owner_after);
+    copy->pay_active(active_after);
+    copy->resolve(active_after);
+    const int oi = FindQ9(owner_after, 12), xi = FindQ9(active_after, kProjBase + 12);
+    REQUIRE(oi >= 0);
+    REQUIRE(xi >= 0);
+    CHECK(owner_after.battlefield[static_cast<std::size_t>(oi)].card.m_name == "Worldspine Wurm");
+    CHECK(active_after.battlefield[static_cast<std::size_t>(xi)].copy_printed_name == "Phantasmal Image");
+
+    GameState targeted = owner_after;
+    REQUIRE(SacrificeTargetedImageCopy(targeted, 12));
+    REQUIRE(InZoneQ9(targeted.players[0].graveyard, 12));
+    CHECK(std::find_if(targeted.players[0].graveyard.begin(), targeted.players[0].graveyard.end(),
+        [](const Card& c) { return c.m_number == 12; })->m_name == "Phantasmal Image");
+    int sacrificed_wurms = 0;
+    for (const Permanent& p : targeted.battlefield)
+    { if (p.controller_index == 0 && p.is_token && CardHasSubtype(p.card, "Wurm")) { ++sacrificed_wurms; } }
+    CHECK(sacrificed_wurms == 3);
+
+    GameState executor = owner_after;
+    const int exec_image = FindQ9(executor, 12);
+    REQUIRE(exec_image >= 0);
+    executor.battlefield[static_cast<std::size_t>(exec_image)].temp_tough_bonus = -15;
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine ge(ai);
+    MtgTestSeam::GeCheckSba(ge, executor);
+    REQUIRE(InZoneQ9(executor.players[0].graveyard, 12));
+    CHECK(std::find_if(executor.players[0].graveyard.begin(), executor.players[0].graveyard.end(),
+        [](const Card& c) { return c.m_number == 12; })->m_name == "Phantasmal Image");
+    int executor_wurms = 0;
+    for (const Permanent& p : executor.battlefield)
+    { if (p.controller_index == 0 && p.is_token && CardHasSubtype(p.card, "Wurm")) { ++executor_wurms; } }
+    CHECK(executor_wurms == 3);
+
+    GameState dying = FreshQ9();
+    const duel::Given before = duel::Project(dying, duel::Snapshot(owner_after));
+    const int projected_image = FindQ9(dying, kProjBase + 12);
+    REQUIRE(projected_image >= 0);
+    dying.battlefield[static_cast<std::size_t>(projected_image)].temp_tough_bonus = -15;
+    CHECK(SbaKillDeadCreatures(dying, "zero toughness on the active side") == 1);
+    for (const Permanent& p : dying.battlefield)
+    { CHECK_FALSE(p.is_token && CardHasSubtype(p.card, "Wurm")); }   // the projection has no death trigger
+    const std::vector<duel::Msg> events = duel::Diff(dying, before, duel::Channel::Full);
+    CHECK(std::any_of(events.begin(), events.end(), [](const duel::Msg& m)
+    { return m.kind == duel::MsgKind::Dies && m.number == 12; }));
+    duel::Apply(owner_after, events);
+    CHECK(FindQ9(owner_after, 12) < 0);
+    REQUIRE(InZoneQ9(owner_after.players[0].graveyard, 12));
+    CHECK(std::find_if(owner_after.players[0].graveyard.begin(), owner_after.players[0].graveyard.end(),
+        [](const Card& c) { return c.m_number == 12; })->m_name == "Phantasmal Image");
+    int wurms = 0;
+    for (const Permanent& p : owner_after.battlefield)
+    { if (p.controller_index == 0 && p.is_token && CardHasSubtype(p.card, "Wurm")) { ++wurms; } }
+    CHECK(wurms == 3);
+}
+
+TEST_CASE("Duel Q9: a Vialed Emrakul Image has no printed graveyard-shuffle trigger")
+{
+    LoadQ9();
+    GameState own = FreshQ9(), X = FreshQ9();
+    own.deck_has_gy_shuffle = true;
+    own.players[0].graveyard.push_back(RealQ9("Forest", 70));
+    OursQ9(own, X, "Aether Vial", 20, false, /*charge=*/2);
+    MineQ9(X, "Emrakul, the Aeons Torn", 40);
+    own.players[0].hand.push_back(RealQ9("Phantasmal Image", 12));
+
+    const std::vector<Option> menu = MenuQ9(X, own, Window::EndStep);
+    const Option* copy = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Emrakul, the Aeons Torn");
+    REQUIRE(copy != nullptr);
+    GameState owner_after = own;
+    copy->pay(owner_after);
+    REQUIRE(FindQ9(owner_after, 12) >= 0);
+    REQUIRE(SacrificeTargetedImageCopy(owner_after, 12));
+    CHECK(InZoneQ9(owner_after.players[0].graveyard, 12));
+    CHECK(InZoneQ9(owner_after.players[0].graveyard, 70));
+    CHECK(owner_after.players[0].library.empty());
+
+    GameState printed = FreshQ9();
+    printed.deck_has_gy_shuffle = true;
+    printed.players[0].graveyard.push_back(RealQ9("Forest", 71));
+    MineQ9(printed, "Emrakul, the Aeons Torn", 72);
+    SacrificePermanentAt(printed, 0, FindQ9(printed, 72));
+    CHECK(printed.players[0].graveyard.empty());
+    CHECK(InZoneQ9(printed.players[0].library, 71));
+    CHECK(InZoneQ9(printed.players[0].library, 72));
+}
+
+TEST_CASE("Duel Q9: a Vialed Vaultborn Image keeps its watcher and dies into an artifact copy")
+{
+    LoadQ9();
+    GameState own = FreshQ9(), X = FreshQ9();
+    own.deck_has_creature_enter_watcher = false;   // Merfolk's decklist has no printed watcher
+    for (int n = 80; n < 83; ++n) { own.players[0].library.push_back(RealQ9("Forest", n)); }
+    OursQ9(own, X, "Aether Vial", 20, false, /*charge=*/2);
+    MineQ9(X, "Vaultborn Tyrant", 40);
+    own.players[0].hand.push_back(RealQ9("Phantasmal Image", 12));
+
+    const std::vector<Option> menu = MenuQ9(X, own, Window::EndStep);
+    const Option* copy = LabelledQ9(menu, "Aether Vial -> Phantasmal Image (copy Vaultborn Tyrant");
+    REQUIRE(copy != nullptr);
+    GameState owner_after = own, active_after = X;
+    copy->pay(owner_after);
+    copy->pay_active(active_after);
+    copy->resolve(active_after);
+    CHECK(owner_after.deck_has_creature_enter_watcher);
+    CHECK(owner_after.players[0].life == 23);
+    CHECK(owner_after.players[0].hand.size() == 1);
+    const int xi = FindQ9(active_after, kProjBase + 12);
+    REQUIRE(xi >= 0);
+    CHECK(active_after.battlefield[static_cast<std::size_t>(xi)].card.m_name == "Vaultborn Tyrant");
+
+    MineQ9(owner_after, "Worldspine Wurm", 50);
+    FireEtbWatchers(owner_after, 0, FindQ9(owner_after, 50));
+    CHECK(owner_after.players[0].life == 26);       // later power-four entrant
+    CHECK(owner_after.players[0].hand.size() == 2);
+
+    REQUIRE(SacrificeTargetedImageCopy(owner_after, 12));
+    REQUIRE(InZoneQ9(owner_after.players[0].graveyard, 12));
+    CHECK(std::find_if(owner_after.players[0].graveyard.begin(), owner_after.players[0].graveyard.end(),
+        [](const Card& c) { return c.m_number == 12; })->m_name == "Phantasmal Image");
+    CHECK(owner_after.players[0].life == 29);       // the token's own enter
+    CHECK(owner_after.players[0].hand.size() == 3);
+    int token_number = -1;
+    for (const Permanent& p : owner_after.battlefield)
+    {
+        if (p.controller_index != 0 || !p.is_token || p.card.m_name != "Vaultborn Tyrant") { continue; }
+        CHECK(p.card.HasType(CardType::Artifact));
+        CHECK(CardHasSubtype(p.card, "Illusion"));
+        CHECK(p.copy_printed_name == "Phantasmal Image");
+        token_number = p.card.m_number;
+    }
+    REQUIRE(token_number >= 0);
+    const duel::PublicView public_after = duel::Snapshot(owner_after);
+    const auto projected_token = std::find_if(public_after.perms.begin(), public_after.perms.end(),
+        [&](const duel::PubPerm& pp) { return pp.perm.card.m_number == kProjBase + token_number; });
+    REQUIRE(projected_token != public_after.perms.end());
+    CHECK(projected_token->perm.card.HasType(CardType::Artifact));
+    REQUIRE(SacrificeTargetedImageCopy(owner_after, token_number));
+    CHECK(FindQ9(owner_after, token_number) < 0);
+    CHECK_FALSE(InZoneQ9(owner_after.players[0].graveyard, token_number));
+    CHECK(owner_after.players[0].life == 29);       // a token death makes no replacement token
 }
 
 TEST_CASE("Duel Q9: off-turn Vialed Image searches Apex Altisaur fight chains on the active board")
