@@ -43,3 +43,19 @@ is free.
    integrated binary, restart viewer from the primary checkout (reference scan first), curated review links.
 
 Open USER questions: none waiting on input right now (Q2-Q6, Q9-Q15 answered; WP-A and Terastodon cap pending data).
+
+## Update 12:15 UTC (pre-compaction)
+
+* Viewer non-EE E2E `viewer-five/f_only.DONE` rc=0 (Merfolk vs Midrange Burn through the real routes, 18 frames); rerun
+  on the final integrated binary before stage 4.
+* Claude-play duel sweep helper: `build/scratch/duel/claude_play/duel_session.py` (start/pick/show/picks/stop) keeps one
+  `--interactive` child per game; depth 0 for the human side; decks are `.cod`. Tested on `int/bin/mtg.int`.
+* Chain Lightning subagent (Opus): code written in `chain_response_wt`, its build queued in the lane; it resumes on the
+  build notification (fix compile errors, focused tests, full suite, push `wip/duel-chain-response`). Next in the same
+  worktree: Image copy faces (Ghalta, Terastodon, Opalescence-animated EE enchantments).
+* Hold-Remand (USER-ruled): options exist (Remand response, end-step instant draws in `OpponentResponses.cpp`); open item
+  is whether Cyclone's own-turn search VALUES the hold -- check with a targeted scenario.
+* USER question surfaced: `MTG_DUEL_LIFE_TIE` default (TIE vs OFF 51/100 each, 0 pp, CI [-5.57,+5.57], 4/4 flips, CPU
+  0.97x); recommended ON; stays OFF until the USER answers.
+* Waiter: `logs/duel/claude-watch.sh 6600` (re-arm after each wake); session cron 1b2d44cc (2-hourly :07); CI watch of
+  run 51319852890 (3ab32ec33 Windows).
