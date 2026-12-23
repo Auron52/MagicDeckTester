@@ -632,6 +632,7 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 if (def.params.look_top_put_creature_count > 0)
                 {
                     TeraPutChoiceScope tera_put_scope(entry.tutor_target);
+                    GhaltaPutChoiceScope ghalta_put_scope(entry.tutor_target);
                     PerformLookTopPutCreature(state, entry.controller_index, def.params,
                                               TeraPutChoiceName(entry.tutor_target), def.card.m_name.str());
                 }
@@ -672,6 +673,7 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 if (def.params.tutor_to_battlefield_single)
                 {
                     TeraPutChoiceScope tera_put_scope(entry.tutor_target);
+                    GhaltaPutChoiceScope ghalta_put_scope(entry.tutor_target);
                     // Natural Order: search ONE matching (type + colour) creature and put it onto
                     // the battlefield. The additional-cost sacrifice was paid at cast time
                     // (CastSpellFromHand / ApplyPlan) -- costs precede resolution (CR 601.2h).

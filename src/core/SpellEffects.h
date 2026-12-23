@@ -1667,20 +1667,49 @@ inline bool TeraOppPinTargets(const std::string& pin, std::vector<int>& numbers)
 inline std::string TeraPutChoicePin(const std::string& name, const std::string& opp_pin, int own_k)
 { return name + '@' + opp_pin + "#K" + std::to_string(own_k); }
 
+// Ghalta's put choice follows any creature-name and Terastodon pin in the same
+// carrier. A cast uses chosen_x directly; a tutor or Call needs this suffix
+// because its chosen_x already belongs to that spell/activation.
+inline std::string GhaltaPutChoicePin(const std::string& carrier, int hold_mask)
+{ return carrier + "@GH" + std::to_string(hold_mask); }
+inline bool SplitGhaltaPutChoice(const std::string& carrier, std::string& base, int& hold_mask)
+{
+    const std::size_t mark = carrier.rfind("@GH");
+    if (mark == std::string::npos || mark + 3 == carrier.size()) { return false; }
+    int mask = 0;
+    for (std::size_t i = mark + 3; i < carrier.size(); ++i)
+    {
+        if (carrier[i] < '0' || carrier[i] > '9') { return false; }
+        mask = mask * 10 + (carrier[i] - '0');
+        if (mask > 11) { return false; }
+    }
+    if (mask <= 0) { return false; }
+    base = carrier.substr(0, mark);
+    hold_mask = mask;
+    return true;
+}
+inline std::string GhaltaPutChoiceBase(const std::string& carrier)
+{
+    std::string base;
+    int mask = 0;
+    return SplitGhaltaPutChoice(carrier, base, mask) ? base : carrier;
+}
+
 inline bool SplitTeraPutChoice(const std::string& carrier, std::string& name,
                                std::string& opp_pin, int& own_k)
 {
-    const std::size_t mark = carrier.rfind("@TD");
-    const std::size_t count = carrier.rfind("#K");
+    const std::string core = GhaltaPutChoiceBase(carrier);
+    const std::size_t mark = core.rfind("@TD");
+    const std::size_t count = core.rfind("#K");
     if (mark == std::string::npos || count == std::string::npos || count <= mark + 2
-        || count + 3 != carrier.size() || carrier[count + 2] < '0' || carrier[count + 2] > '3')
+        || count + 3 != core.size() || core[count + 2] < '0' || core[count + 2] > '3')
     { return false; }
-    std::string candidate = carrier.substr(mark + 1, count - mark - 1);
+    std::string candidate = core.substr(mark + 1, count - mark - 1);
     std::vector<int> targets;
     if (!TeraOppPinTargets(candidate, targets)) { return false; }
-    name = carrier.substr(0, mark);
+    name = core.substr(0, mark);
     opp_pin = std::move(candidate);
-    own_k = carrier[count + 2] - '0';
+    own_k = core[count + 2] - '0';
     return true;
 }
 
@@ -1688,7 +1717,7 @@ inline std::string TeraPutChoiceName(const std::string& carrier)
 {
     std::string name, pin;
     int k = 0;
-    return SplitTeraPutChoice(carrier, name, pin, k) ? name : carrier;
+    return SplitTeraPutChoice(carrier, name, pin, k) ? name : GhaltaPutChoiceBase(carrier);
 }
 
 struct TeraPutChoice
@@ -1701,14 +1730,34 @@ inline thread_local TeraPutChoice g_tera_put_choice;
 struct TeraPutChoiceScope
 {
     TeraPutChoice saved;
+    bool installed = false;
     explicit TeraPutChoiceScope(const std::string& carrier) : saved(g_tera_put_choice)
     {
         std::string name, pin;
         int k = 0;
         if (SplitTeraPutChoice(carrier, name, pin, k))
-        { g_tera_put_choice = { std::move(pin), k, true }; }
+        { g_tera_put_choice = { std::move(pin), k, true }; installed = true; }
     }
-    ~TeraPutChoiceScope() { g_tera_put_choice = std::move(saved); }
+    ~TeraPutChoiceScope() { if (installed) { g_tera_put_choice = std::move(saved); } }
+};
+struct GhaltaPutChoice
+{
+    int hold_mask = 0;
+    bool armed = false;
+};
+inline thread_local GhaltaPutChoice g_ghalta_put_choice;
+struct GhaltaPutChoiceScope
+{
+    GhaltaPutChoice saved;
+    bool installed = false;
+    explicit GhaltaPutChoiceScope(const std::string& carrier) : saved(g_ghalta_put_choice)
+    {
+        std::string base;
+        int mask = 0;
+        if (SplitGhaltaPutChoice(carrier, base, mask))
+        { g_ghalta_put_choice = { mask, true }; installed = true; }
+    }
+    ~GhaltaPutChoiceScope() { if (installed) { g_ghalta_put_choice = saved; } }
 };
 // Is `q` a legal OPPOSING Terastodon target for `controller` right now: "target noncreature permanent" read on its
 // CURRENT characteristics (an Opalescence-animated enchantment is a creature and is not legal; a lone Opalescence, an
@@ -16718,7 +16767,13 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         // among the simultaneous entrants. A second one retains its ordinary rule.
         TeraPutChoiceScope tera_put_scope(chosen_tutor);
         Player& gp = state.players[controller];
-        const std::vector<std::string> hold_classes = etb_kx > 0 && etb_kx < 12 && etb_kx != 8
+        int hold_kx = etb_kx;
+        if (hold_kx <= 0 && g_ghalta_put_choice.armed)
+        {
+            hold_kx = g_ghalta_put_choice.hold_mask;
+            g_ghalta_put_choice.armed = false;   // only the Ghalta this put selected
+        }
+        const std::vector<std::string> hold_classes = hold_kx > 0 && hold_kx < 12 && hold_kx != 8
             ? GhaltaHoldbackClasses(state, controller) : std::vector<std::string>();
         bool held_one = false;
         std::vector<Card> deploy;
@@ -16728,13 +16783,13 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
             const CardDefinition* hd = CardDatabase::Instance().LookupCached(gp.hand[hi]);
             const Card& hc = hd ? hd->card : gp.hand[hi];
             if (!hc.IsCreature()) { continue; }
-            if (etb_kx == 8) { continue; }
+            if (hold_kx == 8) { continue; }
             bool held = false;
             for (std::size_t ci = 0; ci < hold_classes.size(); ++ci)
             {
-                if (etb_kx < 8 && (etb_kx & (1 << ci)) != 0 && hc.m_name.str() == hold_classes[ci])
+                if (hold_kx < 8 && (hold_kx & (1 << ci)) != 0 && hc.m_name.str() == hold_classes[ci])
                 { held = true; break; }
-                if (!held_one && etb_kx == 9 + static_cast<int>(ci)
+                if (!held_one && hold_kx == 9 + static_cast<int>(ci)
                     && hc.m_name.str() == hold_classes[ci])
                 { held = held_one = true; break; }
             }

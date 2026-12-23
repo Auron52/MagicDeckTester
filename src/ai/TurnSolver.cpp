@@ -47047,9 +47047,15 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 const bool tera_put = def.params.tutor_to_battlefield_single
                     && ResolveProvider(state).SearchesOpposingEtbTargets()
                     && std::find(cands.begin(), cands.end(), "Terastodon") != cands.end();
+                const CardDefinition* ghalta = CardDatabase::Instance().Lookup("Ghalta, Stampede Tyrant");
+                const bool ghalta_put = def.params.tutor_to_battlefield_single && ghalta != nullptr
+                    && ResolveProvider(state).OffersPutSubset(state, state.active_player_index, *ghalta)
+                    && std::find(cands.begin(), cands.end(), "Ghalta, Stampede Tyrant") != cands.end();
                 const std::string front = cands.front();
                 cands.resize(1);
                 if (tera_put && front != "Terastodon") { cands.push_back("Terastodon"); }
+                if (ghalta_put && front != "Ghalta, Stampede Tyrant")
+                { cands.push_back("Ghalta, Stampede Tyrant"); }
             }
             for (const std::string& tgt : cands)
             {
@@ -59367,9 +59373,12 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         for (std::size_t i = 0; i < td_n; ++i)
         {
             if (actions[i].def == nullptr) { continue; }
+            const bool hand_tera = std::any_of(state.players[me].hand.begin(), state.players[me].hand.end(),
+                                               [](const Card& c) { return c.m_name == "Terastodon"; });
             const bool td_call = actions[i].kind == Action::Kind::ActivateRevealTop
                 && std::any_of(state.players[me].library.begin(), state.players[me].library.end(),
-                               [](const Card& c) { return c.m_name == "Terastodon"; });
+                               [&](const Card& c) { return c.m_name == "Terastodon"
+                                   || (hand_tera && c.m_name == "Ghalta, Stampede Tyrant"); });
             if (actions[i].kind != Action::Kind::CastFromHand && !td_call) { continue; }
             const CardDefinition& action_def = *actions[i].def;
             const std::string put_name = actions[i].tutor_target.str();
@@ -59377,13 +59386,12 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             const bool td_named_put = (action_def.params.tutor_to_battlefield_single
                                        || action_def.params.look_top_put_creature_count > 0)
                                       && put_name == "Terastodon";
-            bool td_hand_put = false;
-            if (action_def.params.etb_put_creature_cards_from_hand && put_name.empty())
-            {
-                for (const Card& h : state.players[me].hand)
-                { if (h.m_name == "Terastodon") { td_hand_put = true; break; } }
-            }
-            if (!td_cast && !td_named_put && !td_hand_put && !td_call) { continue; }
+            const bool td_hand_put = action_def.params.etb_put_creature_cards_from_hand
+                                  && put_name.empty() && hand_tera;
+            const bool td_ghalta_put = (action_def.params.tutor_to_battlefield_single
+                                        || action_def.params.look_top_put_creature_count > 0)
+                                       && put_name == "Ghalta, Stampede Tyrant" && hand_tera;
+            if (!td_cast && !td_named_put && !td_hand_put && !td_ghalta_put && !td_call) { continue; }
             // The unpruned K fan (MTG_UNPRUNE's TeraK gate, or human play's, which never reaches here) already carries
             // every own-only K explicitly: keep those as they are and hang the opposing sets off its K = 0 member.
             const bool k_fanned = td_cast && actions[i].chosen_x >= 0;
@@ -59564,43 +59572,59 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     {
         const int me = state.active_player_index;
         const std::size_t n = actions.size();
-        std::set<std::tuple<int, int, std::string, std::string, bool>> held_tera_seen;
+        std::set<std::tuple<int, int, int, int, std::string, std::string, bool>> held_tera_seen;
         for (std::size_t i = 0; i < n; ++i)
         {
             const Action& candidate = actions[i];
-            if (candidate.kind != Action::Kind::CastFromHand || candidate.def == nullptr
-                || !candidate.def->params.etb_put_creature_cards_from_hand || candidate.chosen_x != 0
-                || !ResolveProvider(state).OffersPutSubset(state, me, *candidate.def)) { continue; }
+            if (candidate.def == nullptr) { continue; }
+            const bool cast_ghalta = candidate.kind == Action::Kind::CastFromHand
+                && candidate.def->params.etb_put_creature_cards_from_hand && candidate.chosen_x == 0;
+            const bool named_put = candidate.kind == Action::Kind::CastFromHand
+                && (candidate.def->params.tutor_to_battlefield_single
+                    || candidate.def->params.look_top_put_creature_count > 0)
+                && TeraPutChoiceName(candidate.tutor_target.str()) == "Ghalta, Stampede Tyrant";
+            const bool call_put = candidate.kind == Action::Kind::ActivateRevealTop
+                && std::any_of(state.players[me].library.begin(), state.players[me].library.end(),
+                               [](const Card& c) { return c.m_name == "Ghalta, Stampede Tyrant"; });
+            if (!cast_ghalta && !named_put && !call_put) { continue; }
+            const CardDefinition* ghalta = cast_ghalta ? candidate.def
+                : CardDatabase::Instance().Lookup("Ghalta, Stampede Tyrant");
+            if (ghalta == nullptr || !ResolveProvider(state).OffersPutSubset(state, me, *ghalta)) { continue; }
             const Action a = candidate;   // the copies below can reallocate actions
             if (!a.remand_by.empty() && a.remand_chain_by.empty() && !a.def->params.cant_be_countered)
             { continue; }
             int total = 0;
-            const std::vector<std::string> classes = GhaltaHoldbackClasses(state, me, a.hand_index, &total);
+            const int exclude = cast_ghalta ? a.hand_index : -1;
+            const std::vector<std::string> classes = GhaltaHoldbackClasses(state, me, exclude, &total);
             const auto tera = std::find(classes.begin(), classes.end(), "Terastodon");
             auto held_key = [&](int mask)
-            { return std::make_tuple(a.hand_index, mask, a.remand_by.str(), a.remand_chain_by.str(), a.alt_cost); };
+            {
+                return std::make_tuple(static_cast<int>(a.kind), a.hand_index, a.sac_source_id, mask,
+                                       a.remand_by.str(), a.remand_chain_by.str(), a.alt_cost);
+            };
+            auto emit = [&](int mask)
+            {
+                Action v = a;   // the source was copied before push_back
+                if (cast_ghalta) { v.chosen_x = mask; }
+                else { v.tutor_target = GhaltaPutChoicePin(a.tutor_target.str(), mask); }
+                actions.push_back(std::move(v));
+            };
             for (int mask = 1; mask < (1 << classes.size()); ++mask)
             {
                 const bool holds_tera = tera != classes.end()
                     && (mask & (1 << std::distance(classes.begin(), tera))) != 0;
-                if (holds_tera && !held_tera_seen.insert(held_key(mask)).second) { continue; }
-                Action v = a;   // copy before push_back (reallocation)
-                v.chosen_x = mask;
-                actions.push_back(std::move(v));
+                if (holds_tera && !call_put && !held_tera_seen.insert(held_key(mask)).second) { continue; }
+                emit(mask);
             }
             for (std::size_t ci = 0; ci < classes.size(); ++ci)
             {
-                if (GhaltaClassCount(state, me, classes[ci], a.hand_index) < 2) { continue; }
-                Action v = a;
-                v.chosen_x = 9 + static_cast<int>(ci);   // one held copy, same-name identities folded
-                actions.push_back(std::move(v));
+                if (GhaltaClassCount(state, me, classes[ci], exclude) < 2) { continue; }
+                emit(9 + static_cast<int>(ci));   // one held copy, same-name identities folded
             }
             if (total > static_cast<int>(classes.size())
-                && held_tera_seen.insert(held_key(8)).second)
+                && (call_put || held_tera_seen.insert(held_key(8)).second))
             {
-                Action v = a;
-                v.chosen_x = 8;   // hold every creature, including classes outside the three-bit mask
-                actions.push_back(std::move(v));
+                emit(8);   // hold every creature, including classes outside the three-bit mask
             }
         }
     }
@@ -82756,6 +82780,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         {
             // Turntimber Symbiosis front (rollout side, lockstep with EffectHandler).
             TeraPutChoiceScope tera_put_scope(tutor_target);
+            GhaltaPutChoiceScope ghalta_put_scope(tutor_target);
             PerformLookTopPutCreature(state, state.active_player_index, def.params, TeraPutChoiceName(tutor_target),
                                       def.card.m_name.str());
         }
@@ -82782,6 +82807,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         else if (def.params.tutor_to_battlefield_single)
         {
             TeraPutChoiceScope tera_put_scope(tutor_target);
+            GhaltaPutChoiceScope ghalta_put_scope(tutor_target);
             // Natural Order (rollout side, lockstep with CastSpellFromHand + EffectHandler): pay
             // the "sacrifice a green creature" additional cost FIRST (CR 601.2h; the victim rides
             // own_targets as a card m_number) -- its dies-triggers (Worldspine tokens +
@@ -85088,6 +85114,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             if (TapForCostDirect(state, a.cost, /*for_creature=*/false))
             {
                 TeraPutChoiceScope tera_put_scope(a.tutor_target.str());
+                GhaltaPutChoiceScope ghalta_put_scope(a.tutor_target.str());
                 for (int k = 0; k < std::max(1, a.chosen_x); ++k)
                 { if (!ApplyRevealTopDeploy(state, state.active_player_index)) { break; } }
             }
@@ -90213,6 +90240,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && CastSacsCreature(d->params, act.emerge)) { w.Put("#V"); w.Int(act.soulfire_own_targets); }
                 if (d && d->params.look_top_put_creature_count > 0) { w.Put("#T"); w.Put(act.tutor_target); }
                 if (d && d->params.etb_destroy_own_noncreature_max > 0) { w.Put("#K"); w.Int(act.chosen_x); }
+                if (d && d->params.etb_put_creature_cards_from_hand && act.chosen_x > 0)
+                { w.Put("#GH"); w.Int(act.chosen_x); }
                 if (d && d->params.bestow_cost.has_value() && !legacy_bestow_sig) { w.Put(act.bestow ? "#B1" : "#B0"); }
                 if (d && !d->params.adventure_face_name.empty()) { w.Put(act.adventure ? "#A1" : "#A0"); }
                 if (d && d->params.kicker_cost.has_value()) { w.Put(act.kicked ? "#KI1" : "#KI0"); }
@@ -90292,6 +90321,13 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                     int own_k = 0;
                     if (SplitTeraPutChoice(act.tutor_target.str(), put_name, opp_pin, own_k))
                     { w.Put("#TP"); w.Put(act.tutor_target); }
+                }
+                if (d && (d->params.tutor_to_battlefield_single || d->params.look_top_put_creature_count > 0))
+                {
+                    std::string base;
+                    int mask = 0;
+                    if (SplitGhaltaPutChoice(act.tutor_target.str(), base, mask))
+                    { w.Put("#GH"); w.Put(act.tutor_target); }
                 }
                 // R2-40 (WP18a): a single-target fixed burn pinned at a PERMANENT (or our own face) is a different spell
                 // from the face Bolt; without the key the names-only dedup folded every such pin into the face variant
@@ -96143,12 +96179,22 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // Terastodon's searched opposing target set (duel only; the goldfish pin is empty).
                         if (cd && cd->params.etb_destroy_own_noncreature_max > 0 && !act.tutor_target.str().empty())
                         { k += "#TD"; k += act.tutor_target.str(); }
+                        if (cd && cd->params.etb_put_creature_cards_from_hand && act.chosen_x > 0)
+                        { k += "#GH"; k += std::to_string(act.chosen_x); }
                         if (cd && (cd->params.tutor_to_battlefield_single || cd->params.etb_put_creature_cards_from_hand))
                         {
                             std::string put_name, opp_pin;
                             int own_k = 0;
                             if (SplitTeraPutChoice(act.tutor_target.str(), put_name, opp_pin, own_k))
                             { k += "#TP"; k += act.tutor_target.str(); }
+                        }
+                        if (cd && (cd->params.tutor_to_battlefield_single
+                                   || cd->params.look_top_put_creature_count > 0))
+                        {
+                            std::string base;
+                            int mask = 0;
+                            if (SplitGhaltaPutChoice(act.tutor_target.str(), base, mask))
+                            { k += "#GH"; k += act.tutor_target.str(); }
                         }
                         // R2-40 / R2-46 (WP18a): lockstep with PlanSignatureFast (see there).
                         if (!s_human_play_sig && cd && FixedTargetedBurn(*cd))

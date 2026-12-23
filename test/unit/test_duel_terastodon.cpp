@@ -276,6 +276,23 @@ TEST_CASE("Ghalta duel: hold-back masks are offered only against a sweeper and f
     s.m_provider = &StompyGold();
     CHECK(GhaltaMasks(s) == std::set<int>{ 0 });
 
+    GameState search = Board();
+    search.m_provider = &StompyVsEE();
+    search.players[0].hand.clear();
+    search.players[0].hand.push_back(TCard("Ghalta, Stampede Tyrant", 51));
+    search.players[0].hand.push_back(TCard("Llanowar Elves", 60));
+    std::set<int> searched_masks;
+    for (const TurnSolver::Plan& plan : TurnSolver::EnumerateMainPlans(search, true))
+    {
+        for (const Action& a : plan.actions)
+        {
+            if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Ghalta, Stampede Tyrant")
+            { searched_masks.insert(a.chosen_x); }
+        }
+    }
+    CHECK(searched_masks.count(0) == 1);
+    CHECK(searched_masks.count(1) == 1);   // the plan dedup retained the held-card line
+
     GameState held = Board();
     held.players[0].hand.clear();
     held.players[0].hand.push_back(TCard("Llanowar Elves", 60));
@@ -308,6 +325,104 @@ TEST_CASE("Ghalta duel: hold-back masks are offered only against a sweeper and f
     FireOwnEtbTriggers(no_put, 0, Slot(no_put, 51), std::string(), 8);  // more than 3 classes: hold all
     CHECK(no_put.players[0].hand.size() == 4);
     CHECK(Find(no_put, 50) == nullptr);
+}
+
+TEST_CASE("Ghalta duel put: Natural Order and Turntimber carry the subset through the trigger")
+{
+    GameState s = Board();
+    s.m_provider = &StompyVsEE();
+    s.players[0].hand.clear();
+    s.players[0].hand.push_back(TCard("Natural Order", 51));
+    s.players[0].hand.push_back(TCard("Terastodon", 50));
+    s.players[0].hand.push_back(TCard("Llanowar Elves", 60));
+    s.players[0].library.push_back(TCard("Ghalta, Stampede Tyrant", 52));
+    TPut(s, "Llanowar Elves", 70);   // Natural Order's additional-cost sacrifice
+    const std::string held = GhaltaPutChoicePin("Ghalta, Stampede Tyrant", 1);
+    const std::string combined = GhaltaPutChoicePin(
+        TeraPutChoicePin("Ghalta, Stampede Tyrant", TeraOppPin({ 100001 }), 2), 2);
+    const auto variants = PutVariants(s, "Natural Order");
+    CHECK(variants.count(held) == 1);
+    CHECK(variants.count(combined) == 1);
+    CHECK(TeraPutChoiceName(combined) == "Ghalta, Stampede Tyrant");
+
+    GameState h = s;
+    h.battlefield.erase(h.battlefield.begin() + Slot(h, 70));
+    ResolvePutSpell(h, "Natural Order", held);
+    CHECK(Find(h, 52) != nullptr);
+    CHECK(Find(h, 50) == nullptr);    // Terastodon remains in hand
+    CHECK(Find(h, 60) != nullptr);
+    CHECK(Find(h, 100001) != nullptr);
+
+    GameState d = s;
+    d.battlefield.erase(d.battlefield.begin() + Slot(d, 70));
+    ResolvePutSpell(d, "Natural Order", combined);
+    CHECK(Find(d, 52) != nullptr);
+    CHECK(Find(d, 50) != nullptr);
+    CHECK(Find(d, 60) == nullptr);    // the Elf is held instead
+    CHECK(Find(d, 100001) == nullptr);
+    CHECK(Elephants(d, 1) == 1);
+
+    GameState t = Board();
+    t.m_provider = &StompyVsEE();
+    t.players[0].hand.clear();
+    t.players[0].hand.push_back(TCard("Turntimber Symbiosis", 51));
+    t.players[0].hand.push_back(TCard("Terastodon", 50));
+    t.players[0].hand.push_back(TCard("Llanowar Elves", 60));
+    t.players[0].library.clear();
+    t.players[0].library.push_back(TCard("Ghalta, Stampede Tyrant", 52));
+    CHECK(PutVariants(t, "Turntimber Symbiosis").count(held) == 1);
+    ResolvePutSpell(t, "Turntimber Symbiosis", held);
+    CHECK(Find(t, 52) != nullptr);
+    CHECK(Find(t, 50) == nullptr);
+    CHECK(Find(t, 60) != nullptr);
+}
+
+TEST_CASE("Ghalta duel put: Call's reveal consumes the Ghalta subset and leaves a held Terastodon")
+{
+    GameState s = Board();
+    s.m_provider = &StompyVsEE();
+    s.players[0].hand.clear();
+    s.players[0].hand.push_back(TCard("Terastodon", 50));
+    s.players[0].hand.push_back(TCard("Llanowar Elves", 60));
+    s.players[0].library.clear();
+    s.players[0].library.push_back(TCard("Ghalta, Stampede Tyrant", 52));
+    TPut(s, "Call of the Wild", 70);
+    const std::string choice = GhaltaPutChoicePin(TeraPutChoicePin("", "TD", 3), 1);
+    bool offered = false;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    {
+        if (a.kind == Action::Kind::ActivateRevealTop && a.tutor_target.str() == choice)
+        { offered = true; break; }
+    }
+    CHECK(offered);
+    {
+        TeraPutChoiceScope tera(choice);
+        GhaltaPutChoiceScope ghalta(choice);
+        REQUIRE(ApplyRevealTopDeploy(s, 0));
+    }
+    CHECK(Find(s, 52) != nullptr);
+    CHECK(Find(s, 50) == nullptr);
+    CHECK(Find(s, 60) != nullptr);
+    CHECK(Find(s, 100001) != nullptr);
+
+    GameState deployed = Board();
+    deployed.m_provider = &StompyVsEE();
+    deployed.players[0].hand.clear();
+    deployed.players[0].hand.push_back(TCard("Terastodon", 50));
+    deployed.players[0].hand.push_back(TCard("Llanowar Elves", 60));
+    deployed.players[0].library.clear();
+    deployed.players[0].library.push_back(TCard("Ghalta, Stampede Tyrant", 52));
+    const std::string mixed = GhaltaPutChoicePin(
+        TeraPutChoicePin("", TeraOppPin({ 100001 }), 2), 2);
+    {
+        TeraPutChoiceScope tera(mixed);
+        GhaltaPutChoiceScope ghalta(mixed);
+        REQUIRE(ApplyRevealTopDeploy(deployed, 0));
+        CHECK_FALSE(g_tera_put_choice.armed);    // Ghalta's inner unpinned scope did not rearm it
+        CHECK_FALSE(g_ghalta_put_choice.armed);
+    }
+    CHECK(Find(deployed, 50) != nullptr);
+    CHECK(Find(deployed, 100001) == nullptr);
 }
 
 TEST_CASE("Terastodon duel put: Call reveals, puts, then searches the same pruned ETB menu")
