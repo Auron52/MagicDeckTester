@@ -85,3 +85,16 @@ Open USER questions: none waiting on input right now (Q2-Q6, Q9-Q15 answered; WP
   `.claude/worktrees/duel-horizon/logs/duel/horizon/horizon-handoff.md` when `horizon/hz/hz.DONE` lands (its leaf
   cost probe `cost.DONE` rc=1 needs a rerun with --ignore-play-profile, step 2).
 * Big-lock order: whichever is ready first after WP-A (horizon Part 2 vs final PGO build + final census) takes the box.
+
+## Update 2026-12-23 19:55 UTC
+
+* WP-A pooled A/B DONE (535/535, rc=0). Readout in `logs/duel/review-set1/wp-a-findings.md` section 9 and
+  `logs/duel/review-set1/wpa-ab-report.txt`. M0 (model off) within noise (flips 7:11) -> delete the `=0` path at
+  landing per the USER's 12-13 ruling. LH (loop hold) moves every flip toward the opponent (0:7) but Cyclone CPU 2.95x,
+  10-17x on side B even on byte-identical games (likely the known no-win own-turn search cost, unproven). HX (hex tax
+  order) +2.5pp Merfolk, gate check byte-identical elsewhere, CPU 1.09x. LH and HX defaults are USER questions.
+* Horizon Part 2 (`run_hz.sh`) took the big box at ~18:55 after WP-A (PID 2347504, 24 threads); final PGO build + census
+  queue behind it (or run when it is in a long tail).
+* Chain Lightning agent stopped before its tests ran (work UNCOMMITTED in `build/scratch/duel/chain_response_wt`);
+  `build/scratch/duel/chain_full.sh` (PID 2363547) waits on its focused test, then runs full mtg-test, writes
+  `chain_full.DONE`. Parent then commits + pushes `wip/duel-chain-response`.
