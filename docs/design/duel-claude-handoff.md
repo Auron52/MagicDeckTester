@@ -3012,3 +3012,22 @@ through the small-job lane at `build/scratch/duel/call_trigger_extract/gate.sh`
 The post-worktree reference scan passed at 09:40: 103 checkouts/worktrees,
 all untracked or modified reference games protected on origin or autosave
 (`build/scratch/duel/refscan_20261223_0934.log`).
+
+## CODEX Terastodon name-only hand cost fix (2026-12-23 ~09:50 UTC)
+
+The own-target prune was reading `c.m_mana_cost` directly from hand cards.
+Dealt hand cards are name-only placeholders whose cost is `{0}`, so an
+eight-mana Craterhoof follow-up could fail to protect the Forests it needs.
+On clean scratch branch `wip/duel-tera-zone-cost` at **`4c45db388`** (pushed),
+`TeraMenuPrune` now resolves each hand card through `CardDatabase::LookupCached`
+before testing land type and mana value, falling back to the card itself only
+for an unknown definition. The focused unit stages name-only Terastodon,
+Craterhoof and Forest cards and checks both `own_kmin/own_kmax == 1` and the
+actual searched menu's `TD,1` present / `TD,3` absent. This specifically
+covers the production representation missed by the full-definition fixture.
+Its exact-head Release build, focused Terastodon units and full units are
+queued at `build/scratch/duel/tera_zone_cost/gate.sh` (live PID 2148906 at
+09:50); `ALL.DONE` is pending. This branch descends from `c29c93dd9` and is
+not merged into the integration head. Once the c29, Call-extraction and this
+gate pass, combine the two independent source commits, gate the resulting
+exact head, then choose the measured menu ceiling for final stage-3 runs.
