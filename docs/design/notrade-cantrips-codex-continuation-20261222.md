@@ -197,8 +197,14 @@ Releasebuild/unit/viewerline/refsafe allPASS, actualwatcher0 at01:50:37.796100.
 Completion1980 settled. Legacytimer283699 waited nonexistentwrapper.rc;
 identitycheckedSIGTERM02:01:15/actualPIDabsent, no fabricatedwrapperrc or timerexitcode.
 Published9files+pins logs/cantrips-current-windows-ci-20261223-codex.
-Read-only next-prune-audit agent active, ROOT acknowledgedbackup; no source/test/
-runtime ownershipdelegated. Threefuturecandidates only ifcostrequires, no edits/runs.
+Read-only next-prune-audit agent COMPLETE/goalcomplete/timer2retired; ROOT wasbackup,
+no source/test/runtime ownershipdelegated. Published standalone proposals
+docs/design/cantrips-next-cost-candidates-20261223-codex.md/.json: actualfullsingleton
+forecast bypass, duplicate menu computation, upkeep prefix replay elimination.
+Historical41/17/15profilepercentages are inclusive/overlapping instrumentedpooled
+training samples, NOTcurrentCantripsdisjointcost orsaving estimates. No newprovider
+prune justified. Ifactualcost>3, profilequalifiedcurrent1111 cases first; onlyafter
+costfreeze release implementoneboundedcandidate andrequalify. No edits/runsperformed.
 Prefixspawn-mm-windows-ci.*. Oldonplaya15 run51197134788
 actuallyCANCELLED byGitHub onf90replacement; internalwatchnormal1receipt preserved,
 no build/testfailure andnoexternalnormalexitreceipt fabricated. Historicalold93
