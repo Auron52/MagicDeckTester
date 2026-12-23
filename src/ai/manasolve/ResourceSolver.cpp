@@ -2046,9 +2046,8 @@ void PriceBoardSources(BoardModel& bm, const LineQuery& q)
     }
 }
 
-BoardModel BuildBoard(const LineQuery& q)
+void ApplySourceReadyAfterFirst(BoardModel& bm, const LineQuery& q)
 {
-    BoardModel bm = BoardPart(q);
     if (q.source_ready_after_first > 0)
     {
         bool found = false;
@@ -2061,6 +2060,12 @@ BoardModel BuildBoard(const LineQuery& q)
         if (!found && bm.hard.empty())
         { bm.hard = "deferred land Aura host has no modeled payment source"; }
     }
+}
+
+BoardModel BuildBoard(const LineQuery& q)
+{
+    BoardModel bm = BoardPart(q);
+    ApplySourceReadyAfterFirst(bm, q);
     PriceBoardSources(bm, q);
     LineFacts(q, bm.land_enters_tapped);
     AppendLineKey(q, bm.land_enters_tapped, bm.key);
@@ -3871,6 +3876,7 @@ public:
             return RepairLifeWitness(q, std::move(hit), it->second.life_bound);
         }
         BoardModel bm = part;
+        ApplySourceReadyAfterFirst(bm, q);
         PriceBoardSources(bm, q);
         bm.land_enters_tapped = std::move(let);
         bm.key = std::move(key);

@@ -591,8 +591,8 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
     int flex_tried = 0, flex_replayed = 0, flex_chosen_source = 0;
     int flex_potential = -1, flex_hand = -1, flex_deck = -1, flex_capacity = -1;
     int script_events = -1, script_bill = -1, script_engine = -1, script_fail = -1;
-    int script_selected = -1;
-    std::string script_what = "-", replay_issue = "-";
+    int script_selected = -1, replay_taps_ok = -1;
+    std::string script_what = "-", script_taps = "-", replay_issue = "-";
     long long residual_us = -1;
     std::optional<manaoracle::PayOption> alternative;
     try
@@ -797,6 +797,14 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                 script_what = script[selected].what.substr(0, 80);
                 for (char& c : script_what)
                 { if (c == ' ' || c == '\t' || c == '\n') { c = '_'; } }
+                for (const TurnSolver::PreTap& tap : script[selected].taps)
+                {
+                    if (script_taps == "-") { script_taps.clear(); }
+                    else { script_taps += ','; }
+                    script_taps += tap.name + '#' + std::to_string(tap.num);
+                }
+                for (char& c : script_taps)
+                { if (c == ' ' || c == '\t' || c == '\n') { c = '_'; } }
                 if (!first_is_bill) { replay_issue = "first-event-not-bill"; }
                 else if (script[selected].engine) { replay_issue = "engine-event"; }
                 else if (script[selected].fail) { replay_issue = "failed-event"; }
@@ -808,6 +816,11 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                 GameState copy = board;
                 replayed = manaoracle::ReplayPaymentOption(copy, script[selected], payment.cost,
                                                              payment.for_creature);
+                if (!replayed && EnvOn("MTG_MANA_L2_STUDY_REPLAY_DIAG"))
+                {
+                    GameState tap_probe = board;
+                    replay_taps_ok = manaoracle::PerformPayTaps(tap_probe, script[selected]) ? 1 : 0;
+                }
                 if (replayed)
                 {
                     replay_issue = "-";
@@ -912,7 +925,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
     const std::string line_owed = payment.line_owed.ToString();
     std::lock_guard<std::mutex> lock(g_output_mutex);
     std::fprintf(Output(),
-        "[%s] job=%s gi=%d seed=%llu turn=%d phase=%llu bp=%d src=%s site=%d seen=%d bill=%s line_owed=%s line_rest=%s line_held=%d line_actions=%zu modeled_actions=%zu reserved_host=%d line_unseen=%d scenarios=%zu cards=%d skipped=%d skipped_weight=%d weight=%d payable_weight=%d unknown_weight=%d marginal_unknown=%d priced_sources=%zu prices=%s verdict=%s fail_step=%d reason=%s replay=%d native_raw=%d taps=%s native_potential=%d priced_potential=%d native_potential_unknown=%d priced_potential_unknown=%d script_events=%d script_bill=%d script_engine=%d script_fail=%d script_selected=%d script_what=%s replay_issue=%s flex_tried=%d flex_replayed=%d flex_source=%d flex_potential=%d flex_hand=%d flex_deck=%d flex_capacity=%d us=%lld\n",
+        "[%s] job=%s gi=%d seed=%llu turn=%d phase=%llu bp=%d src=%s site=%d seen=%d bill=%s line_owed=%s line_rest=%s line_held=%d line_actions=%zu modeled_actions=%zu reserved_host=%d line_unseen=%d scenarios=%zu cards=%d skipped=%d skipped_weight=%d weight=%d payable_weight=%d unknown_weight=%d marginal_unknown=%d priced_sources=%zu prices=%s verdict=%s fail_step=%d reason=%s replay=%d native_raw=%d taps=%s native_potential=%d priced_potential=%d native_potential_unknown=%d priced_potential_unknown=%d script_events=%d script_bill=%d script_engine=%d script_fail=%d script_selected=%d script_what=%s script_taps=%s replay_issue=%s replay_taps_ok=%d flex_tried=%d flex_replayed=%d flex_source=%d flex_potential=%d flex_hand=%d flex_deck=%d flex_capacity=%d us=%lld\n",
         flex ? "l2-priced-flex" : known_wish ? "l2-priced-known" : segment_line ? "l2-priced-segment" : sequence_line ? "l2-priced-sequence"
         : hard_line ? "l2-priced-line" : "l2-priced-bill",
         job != nullptr ? job : "-", game_index,
@@ -929,7 +942,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
         taps.c_str(), native_potential, priced_potential,
         native_potential_unknown, priced_potential_unknown,
         script_events, script_bill, script_engine, script_fail, script_selected,
-        script_what.c_str(), replay_issue.c_str(),
+        script_what.c_str(), script_taps.c_str(), replay_issue.c_str(), replay_taps_ok,
         flex_tried, flex_replayed, flex_chosen_source, flex_potential, flex_hand, flex_deck,
         flex_capacity,
         static_cast<long long>(micros));

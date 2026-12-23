@@ -231,6 +231,35 @@ TEST_CASE("one-payer study: reserved Aura host reopens after the current bill")
     CHECK(after.battlefield[0].tapped); // the cast site releases it after this bill
 }
 
+TEST_CASE("one-payer study: deferred Aura host cannot fund the first bill")
+{
+    EnsureCards();
+    GameState model = Board({"Forest", "Forest", "Forest", "Forest"},
+                            {"Overgrowth", "Elvish Mystic"});
+    model.deck_has_land_aura = true;
+    Action aura = Cast(model, "Overgrowth");
+    aura.enchant_target = 1;
+    TurnSolver::Plan plan;
+    plan.actions = {aura, Cast(model, "Elvish Mystic")};
+    plan.searched_order = true;
+    manasolve::LineQuery q = manasolve::LineQueryFromPlan(model, plan, true);
+    q.plan.reset(); // a mid-cast model board cannot replay the complete engine line
+    q.order = manasolve::OrderPolicy::Fixed;
+    q.source_ready_after_first = 1;
+    q.source_prices = {{2, 100}, {3, 100}, {4, 100}}; // make the deferred host the cheapest source
+    manasolve::ResourceMemoClear();
+    auto solver = manasolve::MakeResourceSolver();
+    const auto verdict = manasolve::SolveChecked(*solver, q);
+    REQUIRE(verdict.kind == manasolve::Verdict::Payable);
+    const auto script = verdict.cert.script.empty()
+        ? manasolve::ScriptFromSteps(q, verdict.cert) : verdict.cert.script;
+    REQUIRE_FALSE(script.empty());
+    for (const TurnSolver::PreTap& tap : script[0].taps) { CHECK(tap.num != 1); }
+    GameState prepayment = model;
+    prepayment.battlefield[0].tapped = true;
+    CHECK(manaoracle::ReplayPaymentOption(prepayment, script[0], aura.cost, false));
+}
+
 TEST_CASE("one-payer study: a same-window Counterspell hold keeps both Islands open")
 {
     EnsureCards();

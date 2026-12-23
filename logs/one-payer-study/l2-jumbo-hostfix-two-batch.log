@@ -1,0 +1,4 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+jumbo_l2root_s1569001_replaydiag_gi10: played=1 avg=6.0000 digest=9e3e82c6e02157ef ms=153 units=11478 cpu=145
+jumbo_l2root_s2573001_replaydiag_gi8: played=1 avg=5.0000 digest=6e470086f6e938bf ms=195 units=1601 cpu=186
+=== BATCH done (2 jobs, 2 games) ===

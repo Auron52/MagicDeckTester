@@ -1,0 +1,22 @@
+{
+  "jobs": [
+    {
+      "name": "jumbo_l2root_s1569001_replaydiag_gi10",
+      "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+      "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+      "games": 1,
+      "seed": 1569011,
+      "game_index": 10,
+      "budget_ms": 20
+    },
+    {
+      "name": "jumbo_l2root_s2573001_replaydiag_gi8",
+      "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+      "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+      "games": 1,
+      "seed": 2573009,
+      "game_index": 8,
+      "budget_ms": 20
+    }
+  ]
+}
