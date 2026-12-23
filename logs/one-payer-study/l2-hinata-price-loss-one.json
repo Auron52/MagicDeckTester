@@ -1,0 +1,13 @@
+{
+  "jobs": [
+    {
+      "name": "hinata_l2root_s2573001_priceloss_gi31",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 2573032,
+      "game_index": 31,
+      "budget_ms": 20
+    }
+  ]
+}

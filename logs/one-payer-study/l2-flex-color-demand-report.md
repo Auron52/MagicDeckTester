@@ -1,0 +1,7 @@
+# Deck-colored-demand tie-break is insufficient (2026-12-23)
+
+The source-price sweep exposes a winning payment on one Hinata draw but selects a losing payment on another. This default-off copied-study probe adds a tie-break after planned, hand, and whole-card deck payability: for each deck card, count the colored mana symbols still supportable by the residual pure-color capacities, weighted by the number of copies in the remaining library. It uses deck costs and source states, not the revealed draw. The live payer is unchanged.
+
+Two pinned games falsify this tie-break as a fix. On Hinata game 17, seed 2573018, phase 10, the winning Mountain #31 price variant and the chosen one-source payment **both score 33** on deck-colored demand and **6** on total residual capacity. The ranker still picks the losing copied payment (`0` versus native `0.020833333` win weight). On Hinata game 31, seed 2573032, phase 9 at the corpus's 20 ms budget, it still picks the Mountain #29 price variant and loses the copied win (`1 → 0`). The game 17 live `.wins` file matches the prior pinned control; game 31 matches line 32 of the 40-game corpus control.
+
+The two exact manifests, batch summaries, compressed raw receipts, score tables, and win files are archived under `l2-hinata-flex-color-demand/` and `l2-hinata-price-loss-one.json`. These pinned failures make a second full-corpus run unnecessary. This tier remains default-off and is not a candidate for the live payer. Release binary SHA-256: `6190e743090d735e9195577d7b56552424e4130552c75da84ce08beaefda7cd0`.

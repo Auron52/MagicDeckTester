@@ -625,7 +625,8 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
     int flex_pair_force_hit = 0;
     int flex_price_tried = 0, flex_price_replayed = 0, flex_price_source = 0;
     int flex_price_force_hit = 0;
-    int flex_potential = -1, flex_planned = -1, flex_hand = -1, flex_deck = -1, flex_capacity = -1;
+    int flex_potential = -1, flex_planned = -1, flex_hand = -1, flex_deck = -1;
+    int flex_color_demand = -1, flex_capacity = -1;
     int planned_variant_higher = 0, planned_variant_lower = 0;
     int script_events = -1, script_bill = -1, script_engine = -1, script_fail = -1;
     int script_selected = -1, replay_taps_ok = -1;
@@ -735,12 +736,31 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                 { return std::nullopt; }
                 return copy;
             };
-            auto capacity_score = [&](const GameState& copy)
+            // DEFAULT OFF: a partial deck-pip score distinguishes residual
+            // color mixes when whole-card one-cast payability ties.
+            static const bool color_demand_on = EnvOn("MTG_MANA_L2_STUDY_FLEX_COLOR_DEMAND");
+            auto capacity_score = [&](const GameState& copy, int* color_demand)
             {
                 const std::string spectrum = ResidualColorCapacity(copy, 6);
-                int sum = 0;
+                int caps[6] = {}, count = 0, sum = 0;
                 for (char c : spectrum)
-                { if (c >= '0' && c <= '9') { sum += c - '0'; } }
+                {
+                    if (c >= '0' && c <= '9' && count < 6)
+                    { caps[count++] = c - '0'; sum += c - '0'; }
+                }
+                *color_demand = 0;
+                if (color_demand_on)
+                {
+                    for (const auto& [key, scenario] : scenarios)
+                    {
+                        (void)key;
+                        const ManaCost& cost = scenario.cost;
+                        const int pips[6] = {cost.white, cost.blue, cost.black,
+                                             cost.red, cost.green, cost.colorless};
+                        for (int i = 0; i < 6; ++i)
+                        { *color_demand += scenario.deck * std::min(caps[i], pips[i]); }
+                    }
+                }
                 return sum;
             };
             if (const auto base = first_payment(priced))
@@ -748,7 +768,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                 ++flex_replayed;
                 flex_potential = potential(*base, &flex_hand, &flex_deck, &flex_planned).first;
                 const int base_planned = flex_planned;
-                flex_capacity = capacity_score(*base);
+                flex_capacity = capacity_score(*base, &flex_color_demand);
                 std::vector<int> seen_sources;
                 // DEFAULT 8: study-only variant cap; widening this lets a
                 // pinned replay check whether source iteration hid a choice.
@@ -794,13 +814,18 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                                                               &candidate_deck, &candidate_planned).first;
                     if (candidate_planned > base_planned) { ++planned_variant_higher; }
                     if (candidate_planned < base_planned) { ++planned_variant_lower; }
-                    const int candidate_capacity = capacity_score(*after);
+                    int candidate_color_demand = 0;
+                    const int candidate_capacity = capacity_score(*after, &candidate_color_demand);
                     const bool ranked = candidate_planned > flex_planned
                         || (candidate_planned == flex_planned && candidate_hand > flex_hand)
                         || (candidate_planned == flex_planned && candidate_hand == flex_hand
                             && candidate_deck > flex_deck)
                         || (candidate_planned == flex_planned && candidate_hand == flex_hand
                             && candidate_deck == flex_deck
+                            && candidate_color_demand > flex_color_demand)
+                        || (candidate_planned == flex_planned && candidate_hand == flex_hand
+                            && candidate_deck == flex_deck
+                            && candidate_color_demand == flex_color_demand
                             && candidate_capacity > flex_capacity);
                     if (!force_pair && !force_price
                         && (flex_force_source >= 0 ? num == flex_force_source : ranked))
@@ -811,6 +836,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                         flex_planned = candidate_planned;
                         flex_hand = candidate_hand;
                         flex_deck = candidate_deck;
+                        flex_color_demand = candidate_color_demand;
                         flex_capacity = candidate_capacity;
                         flex_chosen_source = num;
                     }
@@ -832,13 +858,18 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                             int candidate_planned = 0, candidate_hand = 0, candidate_deck = 0;
                             const int candidate_potential = potential(*after, &candidate_hand,
                                                                       &candidate_deck, &candidate_planned).first;
-                            const int candidate_capacity = capacity_score(*after);
+                            int candidate_color_demand = 0;
+                            const int candidate_capacity = capacity_score(*after, &candidate_color_demand);
                             const bool ranked = candidate_planned > flex_planned
                                 || (candidate_planned == flex_planned && candidate_hand > flex_hand)
                                 || (candidate_planned == flex_planned && candidate_hand == flex_hand
                                     && candidate_deck > flex_deck)
                                 || (candidate_planned == flex_planned && candidate_hand == flex_hand
                                     && candidate_deck == flex_deck
+                                    && candidate_color_demand > flex_color_demand)
+                                || (candidate_planned == flex_planned && candidate_hand == flex_hand
+                                    && candidate_deck == flex_deck
+                                    && candidate_color_demand == flex_color_demand
                                     && candidate_capacity > flex_capacity);
                             const bool pair_hit = (a == flex_force_pair_a && b == flex_force_pair_b)
                                 || (a == flex_force_pair_b && b == flex_force_pair_a);
@@ -851,6 +882,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                                 flex_planned = candidate_planned;
                                 flex_hand = candidate_hand;
                                 flex_deck = candidate_deck;
+                                flex_color_demand = candidate_color_demand;
                                 flex_capacity = candidate_capacity;
                                 flex_chosen_source = 0;
                                 flex_pair_a = a;
@@ -879,13 +911,18 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                         int candidate_planned = 0, candidate_hand = 0, candidate_deck = 0;
                         const int candidate_potential = potential(*after, &candidate_hand,
                                                                   &candidate_deck, &candidate_planned).first;
-                        const int candidate_capacity = capacity_score(*after);
+                        int candidate_color_demand = 0;
+                        const int candidate_capacity = capacity_score(*after, &candidate_color_demand);
                         const bool ranked = candidate_planned > flex_planned
                             || (candidate_planned == flex_planned && candidate_hand > flex_hand)
                             || (candidate_planned == flex_planned && candidate_hand == flex_hand
                                 && candidate_deck > flex_deck)
                             || (candidate_planned == flex_planned && candidate_hand == flex_hand
                                 && candidate_deck == flex_deck
+                                && candidate_color_demand > flex_color_demand)
+                            || (candidate_planned == flex_planned && candidate_hand == flex_hand
+                                && candidate_deck == flex_deck
+                                && candidate_color_demand == flex_color_demand
                                 && candidate_capacity > flex_capacity);
                         if (force_price ? num == flex_force_price_source
                             : flex_force_source < 0 && !force_pair && ranked)
@@ -896,6 +933,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
                             flex_planned = candidate_planned;
                             flex_hand = candidate_hand;
                             flex_deck = candidate_deck;
+                            flex_color_demand = candidate_color_demand;
                             flex_capacity = candidate_capacity;
                             flex_chosen_source = 0;
                             flex_pair_a = 0;
@@ -1081,7 +1119,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
     const std::string line_owed = payment.line_owed.ToString();
     std::lock_guard<std::mutex> lock(g_output_mutex);
     std::fprintf(Output(),
-        "[%s] job=%s gi=%d seed=%llu turn=%d phase=%llu bp=%d src=%s site=%d seen=%d bill=%s line_owed=%s line_rest=%s line_held=%d line_actions=%zu modeled_actions=%zu reserved_host=%d line_unseen=%d scenarios=%zu cards=%d skipped=%d skipped_weight=%d weight=%d payable_weight=%d unknown_weight=%d marginal_unknown=%d priced_sources=%zu prices=%s verdict=%s fail_step=%d reason=%s replay=%d native_raw=%d taps=%s native_potential=%d priced_potential=%d native_potential_unknown=%d priced_potential_unknown=%d script_events=%d script_bill=%d script_engine=%d script_fail=%d script_selected=%d script_what=%s script_taps=%s replay_issue=%s replay_taps_ok=%d flex_tried=%d flex_replayed=%d flex_source=%d flex_force_hit=%d flex_pairs_tried=%d flex_pairs_replayed=%d flex_pair_a=%d flex_pair_b=%d flex_pair_force_hit=%d flex_price_tried=%d flex_price_replayed=%d flex_price_source=%d flex_price_force_hit=%d flex_potential=%d planned_demands=%d planned_skipped=%d planned_in_hand=%d planned_variant_higher=%d planned_variant_lower=%d flex_planned=%d flex_hand=%d flex_deck=%d flex_capacity=%d us=%lld\n",
+        "[%s] job=%s gi=%d seed=%llu turn=%d phase=%llu bp=%d src=%s site=%d seen=%d bill=%s line_owed=%s line_rest=%s line_held=%d line_actions=%zu modeled_actions=%zu reserved_host=%d line_unseen=%d scenarios=%zu cards=%d skipped=%d skipped_weight=%d weight=%d payable_weight=%d unknown_weight=%d marginal_unknown=%d priced_sources=%zu prices=%s verdict=%s fail_step=%d reason=%s replay=%d native_raw=%d taps=%s native_potential=%d priced_potential=%d native_potential_unknown=%d priced_potential_unknown=%d script_events=%d script_bill=%d script_engine=%d script_fail=%d script_selected=%d script_what=%s script_taps=%s replay_issue=%s replay_taps_ok=%d flex_tried=%d flex_replayed=%d flex_source=%d flex_force_hit=%d flex_pairs_tried=%d flex_pairs_replayed=%d flex_pair_a=%d flex_pair_b=%d flex_pair_force_hit=%d flex_price_tried=%d flex_price_replayed=%d flex_price_source=%d flex_price_force_hit=%d flex_potential=%d planned_demands=%d planned_skipped=%d planned_in_hand=%d planned_variant_higher=%d planned_variant_lower=%d flex_planned=%d flex_hand=%d flex_deck=%d flex_color_demand=%d flex_capacity=%d us=%lld\n",
         flex ? "l2-priced-flex" : known_wish ? "l2-priced-known" : segment_line ? "l2-priced-segment" : sequence_line ? "l2-priced-sequence"
         : hard_line ? "l2-priced-line" : "l2-priced-bill",
         job != nullptr ? job : "-", game_index,
@@ -1105,7 +1143,7 @@ static std::optional<manaoracle::PayOption> ObservePricedBillImpl(const postappl
         flex_potential,
         planned_demands, planned_skipped, planned_in_hand,
         planned_variant_higher, planned_variant_lower,
-        flex_planned, flex_hand, flex_deck,
+        flex_planned, flex_hand, flex_deck, flex_color_demand,
         flex_capacity,
         static_cast<long long>(micros));
     std::fflush(Output());
