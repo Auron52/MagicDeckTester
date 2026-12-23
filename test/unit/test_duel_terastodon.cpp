@@ -368,7 +368,7 @@ TEST_CASE("Ghalta duel put: Natural Order and Turntimber carry the subset throug
     t.players[0].hand.push_back(TCard("Turntimber Symbiosis", 51));
     t.players[0].hand.push_back(TCard("Terastodon", 50));
     t.players[0].hand.push_back(TCard("Llanowar Elves", 60));
-    t.players[0].library.clear();
+    t.players[0].library = Library{};
     t.players[0].library.push_back(TCard("Ghalta, Stampede Tyrant", 52));
     CHECK(PutVariants(t, "Turntimber Symbiosis").count(held) == 1);
     ResolvePutSpell(t, "Turntimber Symbiosis", held);
@@ -385,7 +385,7 @@ TEST_CASE("Ghalta duel: a watcher draw cannot move a held mask to a new card")
     s.players[0].hand.push_back(TCard("Ghalta, Stampede Tyrant", 51));
     s.players[0].hand.push_back(TCard("Terastodon", 50));
     s.players[0].hand.push_back(TCard("Llanowar Elves", 60));
-    s.players[0].library.clear();
+    s.players[0].library = Library{};
     s.players[0].library.push_back(TCard("Worldspine Wurm", 80));
     TPut(s, "Vaultborn Tyrant", 70);
     s.deck_has_creature_enter_watcher = true;
@@ -416,7 +416,7 @@ TEST_CASE("Ghalta duel put: Call's reveal consumes the Ghalta subset and leaves 
     s.players[0].hand.clear();
     s.players[0].hand.push_back(TCard("Terastodon", 50));
     s.players[0].hand.push_back(TCard("Llanowar Elves", 60));
-    s.players[0].library.clear();
+    s.players[0].library = Library{};
     s.players[0].library.push_back(TCard("Ghalta, Stampede Tyrant", 52));
     TPut(s, "Call of the Wild", 70);
     const std::string choice = GhaltaPutChoicePin(TeraPutChoicePin("", "TD", 3), 1, s, 0, -1);
@@ -442,7 +442,7 @@ TEST_CASE("Ghalta duel put: Call's reveal consumes the Ghalta subset and leaves 
     deployed.players[0].hand.clear();
     deployed.players[0].hand.push_back(TCard("Terastodon", 50));
     deployed.players[0].hand.push_back(TCard("Llanowar Elves", 60));
-    deployed.players[0].library.clear();
+    deployed.players[0].library = Library{};
     deployed.players[0].library.push_back(TCard("Ghalta, Stampede Tyrant", 52));
     const std::string mixed = GhaltaPutChoicePin(
         TeraPutChoicePin("", TeraOppPin({ 100001 }), 2), 2, deployed, 0, -1);
