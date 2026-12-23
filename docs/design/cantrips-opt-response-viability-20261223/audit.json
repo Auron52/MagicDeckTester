@@ -1,0 +1,84 @@
+{
+  "status": "READ_ONLY_CONDITIONAL_VIABILITY_NOT_RUNTIME_ADMITTED",
+  "utc": "2026-12-23T09:26:19.828073+00:00",
+  "owner": "/root/cantrips_bucket_prototype",
+  "backup_and_runtime_owner": "/root",
+  "private": {
+    "path": "/workspaces/MagicDeckTester/.claude/worktrees/cantrips-convergence-20261222-codex",
+    "head": "f5183f74983a81e2ff32055c3d01a58f51d043fe",
+    "src": "b4549e20006f32cae7b3761d8cab79f10a596aa9",
+    "test": "26fbc49ab9331b418c210d96baacf512ccf4b318"
+  },
+  "arm": {
+    "MTG_CANTRIPS_BUCKETS": true,
+    "MTG_CANTRIPS_CANTRIP_PRUNE": true,
+    "MTG_CANTRIPS_SCRY_PRUNE": true,
+    "MTG_CANTRIPS_REORDER_PRUNE": true
+  },
+  "source_file_sha256": {
+    "src/ai/DecisionProviders.cpp": "b013e5c59bd97bac54695a68f90361843bc6b59fd87597b1d461ce1878efc5d8",
+    "src/core/UpkeepPriority.h": "a4884c02f8c219b90cbcb6e713050375deeb3f654083db399756d3a38b06bb94",
+    "src/core/GameEngine.cpp": "9ccc6699f5b8a842c8ddc13b502ea8ec85227e12e147f0ed66745ffd476eaa0d",
+    "src/core/GameEngine.h": "03d4f6e63ef33946d4da73716c7837b7562766ab64acf3e8afcd3e332729c61e",
+    "src/ai/TurnSolver.cpp": "233e82b777e1e9c39e8095ee404db10ba0281137b2d433f6d21e1ac7be2635e4",
+    "src/ai/AIEngine.cpp": "96a9a09c7df5b8e87b4333df222cc156a313a82d769c011214d43c97ee21659b",
+    "src/ai/ManaPayment.cpp": "99a90c9da55a6605a5ed643ce577580a6befc1ca21bbc4e4d27109e95edbc8c1",
+    "src/ai/ManaPayment.h": "91e782551ccd866c51253ea8f3b16e27178f2b1d10ac8cc33e4b8777457a7e04",
+    "src/core/EffectHandler.cpp": "213ee51eafde60c1c866d677df7c444901a4359ea4abcc0727078f72a09f901f",
+    "src/core/GameState.h": "4af0219418d56b71a03d0a821340925b958d7692dc8d385a2c6cc79cebd42452",
+    "src/cards/data/cards.json": "a342eb63f2484c6632b332214908acaf3f035d808bbd3a00d9ba42642a959fca"
+  },
+  "verdict": "No local source contradiction found for the stronger closed-response, unrestricted-floating-R slice. Earlier general Opt-only guards do not establish preservation of all response interleavings or actual payer continuations. No lossless-fold, reachability-frequency, savings or quality certificate.",
+  "required_stronger_conditions": [
+    "Provider-owned independent opt-in admission, PaymentOwned only; human/Explicit/unpruned complete; all uncertain cases allow response.",
+    "Exactly one canonical own paid hand Opt spell, no older stack object/receipt/announcement/copy/altered pin; main phase, passive goldfish, one head.",
+    "Exactly one canonical ordinary physical face Bolt as the only enabled instant response; no other held native instant, top/exile/graveyard permissions, activation or miracle.",
+    "Ordinary typed unrestricted floating red already pays {R}; no wild/restricted/prepay provenance or ambient line/source obligations; no intervening payer choice.",
+    "Semantically certified native effects, safe nonempty own library, no draw replacement/loss/pain/cap, foreign modifications or active opponent.",
+    "Conservative initial bound opponent life exceeds 3 plus all native Gutter/FI Bolt-cast trigger damage; no live Talrand or additional effectful objects."
+  ],
+  "static_native_witness": {
+    "status": "SOURCE_CONSISTENT_UNEXECUTED",
+    "prefix": "T1 Island; T2 Boilerworks returning Island; T3 replay Island, ordinary Sleight paid by Island taking a native land, then Opt paid by Boilerworks yielding unrestricted R remainder; only held instant is Bolt.",
+    "requires_actual_proof": [
+      "canonical actions/pins and actual payer use stated sources",
+      "current1111 native main preparation reaches and recollects the window",
+      "all resulting exact script payloads remain valid"
+    ]
+  },
+  "preserved_controls": [
+    {
+      "name": "paid Brainstorm / response Opt",
+      "evidence": "prior ROOT executed1case/428assertions both controllers; broad deferral rejected"
+    },
+    {
+      "name": "paid Sleight / response Bolt",
+      "evidence": "prior ROOT executed1case/1106assertions both controllers, fresh full-core confirmed; firm delay loses lethal while response wins"
+    }
+  ],
+  "gaps": [
+    "All interleavings for the broader Opt candidate remain unproved.",
+    "Current source has no exact native-pool certificate; Cantrips routing may be explicitly pinned to another list.",
+    "Runtime native reachability/frequency and guard cost unmeasured.",
+    "Full/firm scry count/pick, canonical metadata, actual source/color/payer and completed script checks unrun.",
+    "Graveyard order and terminal prefixes need not have identical digests; this is a heuristic candidate, never generic identity folding.",
+    "Finite-budget and held-out quality, current-source PGO cost/work and slower-game recovery unrun."
+  ],
+  "actions": {
+    "engine": false,
+    "build": false,
+    "tests": false,
+    "sampler": false,
+    "source_test_scripts_mutated": false,
+    "index_remote_references_control_touched": false,
+    "only_written_directory": "/workspaces/MagicDeckTester/docs/design/cantrips-opt-response-viability-20261223"
+  },
+  "timer_cell": 2,
+  "goal": "bounded audit complete at delivery; ROOT retains overall work",
+  "utc_completed": "2026-12-23T09:28:21.067790+00:00",
+  "source_unchanged_before_after": true,
+  "additional_proof_obstruction": "Lone pending Opt permits new responses; the previous adjacent swap argument does not cover Bolt then held Brainstorm/MM/another Opt before original Opt. No new loss executed.",
+  "conditional_argument": "With sole held instant Bolt, no activated/permission responses, native draw-safe singleton policy, typed unrestricted R and neutral payment context, adjacent nonterminal swap is source-plausible. Scores may change while singleton membership does not.",
+  "audit_md_sha256": "8f8edb3535fa7e50ed62399e9cb4e6f898bcfe3dcac9be487f7c6be8ef16ab56",
+  "timer_retirement": "cell2 retired explicitly at delivery"
+}

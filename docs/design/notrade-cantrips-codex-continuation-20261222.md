@@ -1,6 +1,6 @@
 # No-trade and Cantrips — active Codex handoff
 
-Updated **2026-12-23 09:14 UTC**. Sole owner **Codex `/root`**.
+Updated **2026-12-23 09:32 UTC**. Sole owner **Codex `/root`**.
 Goal **01a29b50-a2ee-7de3-a124-459cf5650049 ACTIVE**: pull, finish the no-trade
 handoff, then complete Cantrips through analyze-deck convergence. Continue the
 remaining authorized work; a status report or running process is not completion.
@@ -31,6 +31,10 @@ pins and both source identities at08:51. Reviewer goalcomplete/timerretired.
 Fresh-process old/new A/A on exacttargets comes first after fullqualification,
 affinity32/actualworkers2/defaultcaps unchanged. No further runtime/source action
 until this fixed stage completes.
+
+**Actual status09:31:14, ROOT25fire09:29:13.961302:** fixed1700 remains live, 991 recorded outcomes (542Cantrips/449Hinata); all recorded turn/digest fields still match. A FIFTH units-only negative is gi496/physical2498, T7/DGd607408191202aca, 32,423,845→32,423,475 (−370). The previous four remain. All eleven owned process IDs verified live, cost30.974cores/baseline0.820core, MemAvailable16.260GiB. ROOT25 next09:54:13.961938; baseline2h actually fired09:24:46.190893 and was audited09:25:48.574733, next11:24:46.191533. Completion2706/2826 VERIFIED live after continuity. PRIMARY hostedCI still Releasebuild; local checks pending. Audits archived logs/cantrips-selected-early-play-cost-b454-1111-20261223-codex/progress-0931. No qualification/adoption/engine restart/source change.
+
+**Read-only followups:** Opt response viability audit COMPLETE in docs/design/cantrips-opt-response-viability-20261223/ (ROOT verified eleven frozen-source byte pins). General Opt argument lacks closure over other responses. Sole-held-Bolt/typed-floating-R/native-safe/nonterminal slice remains conditional, UNEXECUTED/unmeasured, with no exact native-pool certificate in current source. Existing executed Brainstorm/Opt and Sleight/Bolt negatives retained; no implementation admitted. Reviewer goalcomplete/timer2 retired. Old-complete-forecast oracle supplemental UNAPPLIED draft is still owned by /root/cantrips_forced_singleton_draft in docs/design/cantrips-main-singleton-draft-20261223/old-forecast-oracle/; timer80 next09:41:52, ROOT acknowledged backup. Only its initial HANDOFF is tracked at this checkpoint; final review/delivery pending. Root standby /root/cantrips_continuity_backup_2 remains active, timer56 next09:42:14. Active-turn watchers provide no closed-host guarantee; ROOT keeps this turn active.
 
 **Active development:** one copy-only optimization of main preparation. An
 already-drawn empty-stack Pass borrows its disposable node instead of copying
