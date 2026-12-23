@@ -2655,3 +2655,17 @@ and **51249831860** respectively; none has a verdict yet. An exact-head Linux
 build, focused Q9 units and full units are queued for `f97c04362` under
 `build/scratch/duel/image_incinerator_f97/`. Older unstarted gates for the
 superseded `558d144ff`, `bb0116d26`, and `7bf432693` heads were stopped.
+
+## CODEX projected Incinerator follow-up (2026-12-23 ~04:54 UTC)
+
+The combined branch already has an independent Searing Blaze pair menu and
+off-turn Incinerator target menu, so the separate Blaze candidate must be
+reconciled by behavior rather than merged wholesale. A concrete gap remains
+when a Phantasmal Image copies Incinerator on its own turn in a deck with no
+printed Incinerator: the next active state's `Project` does not arm noncombat
+damage history from that projected creature. An isolated descendant of
+`f97c04362`, **`wip/duel-inc-projection` `9c5110582`**, arms the history gate
+in `Project` and both `DevelopTo` paths. Its Q9 test rebuilds the active
+projection on a later turn and confirms that an Incinerator hit removes a
+creature. The branch is pushed; exact-head Windows **51250881317** is building.
+No local build, replay or integration verdict is claimed yet.
