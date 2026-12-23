@@ -628,7 +628,10 @@ TEST_CASE("Duel Q9: a Vialed Worldspine Image dies into three Wurms but leaves I
     dying.battlefield[static_cast<std::size_t>(projected_image)].temp_tough_bonus = -15;
     CHECK(SbaKillDeadCreatures(dying, "zero toughness on the active side") == 1);
     for (const Permanent& p : dying.battlefield)
-    { CHECK_FALSE(p.is_token && CardHasSubtype(p.card, "Wurm")); }   // the projection has no death trigger
+    {
+        const bool token_wurm = p.is_token && CardHasSubtype(p.card, "Wurm");
+        CHECK_FALSE(token_wurm);   // the projection has no death trigger
+    }
     const std::vector<duel::Msg> events = duel::Diff(dying, before, duel::Channel::Full);
     CHECK(std::any_of(events.begin(), events.end(), [](const duel::Msg& m)
     { return m.kind == duel::MsgKind::Dies && m.number == 12; }));
