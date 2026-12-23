@@ -66,3 +66,20 @@ Prune state in PRIVATE (readers in `src/ai/DecisionProviders.cpp`, `cantripsbuck
   returns false for `cast_reorder_target_player` unless MTG_UNPRUNED, plus a unit test. `git apply --check` OK.
 - NEXT: build done -> OLD oracle + gods tests -> apply patch, drop DIAG tests, commit, rebuild -> cantrips unit tests ->
   cost cohort (with the patch).
+
+## 13:55 UTC — USER: "continue on this work autonomously overnight ... adding [cantrip prunes] would help a lot"
+
+PRIVATE commit 018b3663f (on top of 7895c35de/e7d2cf7bc; DIAG tests dropped):
+- Portent opponent target pruned (USER ruling above).
+- SCRY_PRUNE + REORDER_PRUNE now DEFAULT ON (USER: every cantrip gets a prune).
+- NEW lossy arm `MTG_CANTRIPS_RESPONSE_PRUNE` (DEFAULT OFF, USER's call): instant casts from the owned-stack priority
+  host only in an empty-stack main phase, via new hook `DecisionProvider::OffersPriorityInstantCast` (UpkeepPriority.h
+  Spell section; human/unpruned bypass). Rationale: the Codex perf audit put the largest inclusive cost in
+  main preparation / upkeep response walking, not in the cantrip menus; the 1111 b454 cohort already had the four
+  card prunes ON.
+- Build: bg bbn95ys5h, log build/scratch/claude-cantrips-20261223/build-prunes.log (mtg mtg-analyze mtg-cantrips-test).
+- Cost cohort STAGED: build/scratch/claude-cantrips-20261223/prune-cost/{manifest.json,run.sh} -- arms A (defaults) and
+  B (+RESPONSE_PRUNE), seed-paired with b454 game indices, + Hinata d5 full 300 games yardstick. `run.sh <donate-pid>`
+  SIGSTOPs the Donate engine and SIGCONTs it on exit (trap). Per-game .wins/.units in prune-cost/wins.
+- NEXT: build -> mtg-cantrips-test -> run.sh 447314 -> per-shape (ms - bottom_ms)/game vs in-run Hinata; units A vs b454
+  per game (Portent prune effect) and A vs B (response prune) + win-turn deltas.
