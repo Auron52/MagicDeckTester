@@ -151,6 +151,7 @@ add_library(mtg-core STATIC
     src/ai/ProviderHeuristicRequired.cpp
     src/ai/ManaPayment.cpp
     src/ai/ManaOracle.cpp
+    src/ai/LinePayProbe.cpp
     src/ai/PlanContext.cpp
     src/ai/LandPlay.cpp
     src/ai/Combat.cpp

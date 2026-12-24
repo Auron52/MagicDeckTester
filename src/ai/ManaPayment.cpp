@@ -12,6 +12,7 @@
 #include "PayRollback.h"          // MTG_PAY_ROLLBACK: the rollback itself (ledger on the state)
 #include "ManaOracle.h"           // MTG_MANA_ORACLE: the scripted-payment hook (null unless the oracle runs)
 #include "PostApplyOracle.h"      // MTG_POST_APPLY_ORACLE: the real board's payment recorder (null unless armed)
+#include "LinePayProbe.h"         // MTG_LINEPAY_PROBE: the line-payer step-0 probe (count-only)
 #include "EngineFlags.h"          // shared executor/rollout reader for the triple-suspend trial
 #include "../cards/CardDatabase.h"
 #include "../core/SpellEffects.h"
@@ -14784,7 +14785,8 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
     LineKeepPlan lrk;
     if (t_pay_nest == 1 && t_lrk_depth == 0 && !_ramp_route && haste_keep == 0 && afr_held == 0 && !phu_engaged
         && !fed_over && (g_line_reducer_credit > 0 ? LineReducerKeepOn() : g_line_keep_bound != 0)
-        && !state.dmg_events_armed && !manaoracle::t_float_only)
+        && !state.dmg_events_armed && !manaoracle::t_float_only
+        && linepay::t_suppress_lrk == 0)   // MTG_LINEPAY_PROBE's own payments only (always 0 with the probe off)
     { lrk = LineReducerKeepHold(state, cost_in, for_creature, available, honor_legacy_cco); }
     std::optional<PayRefineSnap> refine_pre;
     if (refine || exact_float || scaled_fed) { refine_pre.emplace(); refine_pre->Take(state, available); }
@@ -14824,6 +14826,7 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
     }
     else if (lrk.Any())
     {
+        if (linepay::On()) { linepay::NoteLrkFire(); }   // MTG_LINEPAY_PROBE hook B (count-only)
         // The trial proved this payment; should the real board disagree, the greedy pays as it always did.
         if (!lrk.held.empty())
         { ok = PayHoldingSet(state, lrk.held, cost_in, for_creature, available, honor_legacy_cco); }
