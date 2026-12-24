@@ -298,3 +298,13 @@ Plan:
   last arg (no duel Destroy-message flag needed). P1 adds its own can't-regenerate guard via CantBeRegeneratedScope.
   Duel RegenOptions prunes include "never a second shield on one creature" (possibly lossy vs double removal; USER Q).
   Running write-ahead: w1-4 #3, w1-5 (+W0c, E25; base d79a583d9), p4 (base d79a583d9).
+- 23:10 UTC: **wip/ctl-w1-5 done** (Muddle, Foil duel, Cottage, Jwari, Ruins main-phase only; E25 moves nothing;
+  EquivalenceDiscovery fix: goldfish-inert MDFC cards no longer merged). **wip/ctl-p4 done** (6 modal cards, E21
+  byte-identical for Jumbo Cactuar). Integrator notes for P4:
+  - Flip `kModalRegenerateWired` to true and fill `ModalGrantRegenShield` with P9's `GrantRegenShield` when stacking
+    P9 (a gated missing capability must not survive integration).
+  - **No-greedy gap:** unpinned modal cast routes (free casts, graveyard casts) fall back to `ModalDefaultPlan` (first
+    plan). Inside the search window that is a greedy pick: fan the modes on those routes before adopting (P5 owns the
+    graveyard routes; free casts need the same fan).
+  - Keep ONE copy of Farewell's exile bodies (P2 ResolveExileAllModes vs P4 ModalExileAllOfType).
+  Running: w1-4 #4 (Lashwrithe + E3b), p8, p13, p15. The W1-1 #2 handoff is still pending (its v1 validation in lane).
