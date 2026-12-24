@@ -44,11 +44,17 @@ Checkpoint 2026-12-24. Worktree `.claude/worktrees/cipher`, branch `cipher-analy
 **Verified on the fixed binary (2026-12-24 11:02 UTC)**
 - 70 of 70 unit cases (`cipher-unit`: cipher, mana payment, pirates provider) and all eight `cipher_*` scenarios pass.
 
-**Running**
-- `logs/cipher/profile2.sh` (`profile2.log`, ends `PROFILE2_EXIT n`), then `logs/cipher/screen.sh` (`screen.log`, ends `SCREEN_EXIT n`; results `screen_b0.out` / `.err`): 32 five-game budget-0 blocks to pick the backstop rows from.
-- The old-binary profile is void (`logs/cipher/VOID-old-castorder.profile.json`).
+**Running (2026-12-24 13:30 UTC; user: "Please continue autonomously overnight.")**
+- `profile2.sh`: profile file written; last stage (discard analysis, one core by design) still running. Ends `PROFILE2_EXIT n`.
+- Budget-0 screen on the spare cores (`screen.log`, `screen_b0.out`); `screen_cut.sh` ends it after the d5 half and runs d3 on the four cheapest clean blocks (`screen_cut.log`).
+- Play sweep: 16 games, seeds 910001-910016, four Opus agents, frozen binary `build/Release/mtg.sweep`, scratch `logs/cipher/sweep/`.
+- `fb_build.sh`: Release build of the Firebreathing repair, starts when profile and screen are done.
+
+**Cost check**
+- d3 b10 games average about 58 CPU-s, up to 444 s (seed 910204, game index 4). The turn census puts that game at 82 decisions with fewer than five candidates per list: it mulliganed to five, and each candidate bottom is played out as a full game. No branching defect found; a keep table would remove most of that cost.
 
 **Side task: Firebreathing CI repair (handed over by the user 2026-12-24, no rush)**
+- **Windows CI green on the rebased branch (run 51577821235, 2026-12-24), unit tests included.** Left: local build, fresh smoke, land.
 - d247f84f4 fixes both unit failures that keep shared-branch Windows CI red. Rebased onto fe9575704 as branch `wip/firebreathing-ci-repair-rebased` (885e62ab1), worktree `.claude/worktrees/fb-ci-repair`; Windows CI run 51577821235.
 - The paused smoke checkpoints are NOT reusable: 5dbefe836 changed payment after them. `logs/cipher/fb_build.sh` builds Release after the Cipher screen; then `push_queue.py join --urgent`, a fresh `MTG_PGO=0` full smoke under `hold`, `check_gt_logs.py`, and land if Windows CI is green.
 - The primary checkout holds an uncommitted pause entry in `analysis-Firebreathing.md` (Codex's) and three local commits: do not discard them. No Firebreathing mulligan profile.
