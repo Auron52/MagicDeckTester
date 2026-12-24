@@ -354,6 +354,11 @@ public:
     // The generic provider keeps every legal target; a deck may RESTRICT them. The caller keeps every target
     // for human play and under MTG_UNPRUNE=fixedburntarget (the fixed direct-damage target axis).
     virtual void GraveyardDamageTargetCandidates(const GameState&, std::vector<int>&) const {}
+    // W1-2 E1: a TAP PINGER's searched ping TARGETS (CollectTapPingTargets: 0 = the opponent's face, else a creature /
+    // planeswalker card number, after the engine's SOUND folds). The generic provider keeps every one; a deck may
+    // RESTRICT or ORDER them (a removal is a 6a prune and must be disclosed / A/B'd; anything added is dropped). The
+    // caller never consults it in human play or under MTG_UNPRUNE=fixedburntarget.
+    virtual void TapPingTargetCandidates(const GameState&, const Permanent& /*pinger*/, std::vector<int>& /*targets*/) const {}
     virtual bool OffersPaidFireblastCast(const GameState&) const { return true; }
 
     // TutorCandidates -- tutor priority: ordered library card-name candidates for a tutor

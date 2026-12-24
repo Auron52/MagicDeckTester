@@ -7287,6 +7287,11 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
         && !(src.card.IsLand() && LandTypeChangedToIsland(state, src))
         && TapBounceLegendTargetLive(state, ctrl, 0))
     { bits |= 1ull << static_cast<int>(PermAbilityMode::TapBounceLegend); }
+    // W1-2 E1: a tap pinger's SEARCHED ping (CollectTapPingTargets offers a target). The mirror has no is_pre_combat, so
+    // the phase is read off the state. Empty for every pinger vs the passive goldfish without a timing reader.
+    if (sd.params.tap_ping_damage > 0
+        && TapPingSearchedLive(state, ctrl, src, state.phase != Phase::PostCombatMain))
+    { bits |= 1ull << static_cast<int>(PermAbilityMode::TapPing); }
     return bits;
 }
 
@@ -36107,7 +36112,11 @@ enum : uint64_t {
     kActFadeExile = 225,
     // W1-1 F: Azami's tap-a-Wizard draw is live (an untapped body of the subtype) -- an Azami CAST this main is newly
     // activatable (she may tap herself while sick), which opens site 9; and Karakas's legend bounce is live.
-    kActTapSubtypeDraw = 226, kActTapBounceLegend = 227
+    kActTapSubtypeDraw = 226, kActTapBounceLegend = 227,
+    // W1-2 E1: a tap pinger's searched ping is live (CollectTapPingTargets non-empty) -- a hasty Vulshok Sorcerer the
+    // plan CAST, or a Lightning Greaves equip, makes a ping newly available, which opens site 9 so the same main can
+    // aim it. (Numbered apart from the other write-ahead batches' additions to keep the cherry-pick conflict-free.)
+    kActTapPingLive = 240
 };
 inline uint64_t ActKey(int m_number, uint64_t ability)
 { return (static_cast<uint64_t>(static_cast<uint32_t>(m_number)) << 8) | ability; }
@@ -36427,6 +36436,10 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
     if (pp.tap_bounce_legendary_creature && !p.tapped && CanTapNow(p, state.battlefield)
         && TapBounceLegendTargetLive(state, ctrl, 0))
     { out.push_back(ActKey(num, kActTapBounceLegend)); }
+    // W1-2 E1: the searched tap ping (the BpAvailablePermAbilityModes clause's predicate; the phase off the state).
+    if (pp.tap_ping_damage > 0 && !p.tapped
+        && TapPingSearchedLive(state, ctrl, p, state.phase != Phase::PostCombatMain))
+    { out.push_back(ActKey(num, kActTapPingLive)); }
     // Khalni Heart Expedition (QuestSacLandSearch): the same counter-gated shape as the spore clause.
     // A mid-plan landfall that brings the Expedition to its count makes the crack newly activatable,
     // and without this key the site-9 breakpoint never opens for it -- the crack would wait a turn
@@ -53082,6 +53095,44 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     a.is_noncreature = true;
                     actions.push_back(std::move(a));
                 }
+            }
+        }
+
+        // ---- E1 (W1-2): THE SEARCHED TAP PING (Goblin Fireslinger, Vulshok Sorcerer, Razorfin Hunter, Goblin
+        // Sharpshooter, Cinder Pyromancer) -- one ActivatePermAbility / TapPing action per (ready pinger, admitted target),
+        // the target on sac_victim_id (0 = the opponent's face). The set is CollectTapPingTargets' (SpellEffects.h: the
+        // engine's sound folds, then the provider's TapPingTargetCandidates): empty -- every pinger vs the passive goldfish
+        // with no timing reader -- emits nothing, so those decks keep exactly their fold-only enumeration (the end-step
+        // sweep / post-combat finish). One {T} per source per plan (kDupPermAbil), so the variants of one pinger are
+        // mutually exclusive. The interchangeable-SOURCE fold (ActivationEquivTag) keys the source, not the target, so
+        // only the face ping takes it (the Walking Ballista precedent). Human play: none here (AppendHumanManualPingPlans).
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
+            const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
+            if (pd == nullptr || pd->params.tap_ping_damage <= 0) { continue; }
+            std::vector<int> ping_targets;
+            CollectTapPingTargets(state, state.active_player_index, p, is_pre_combat, ping_targets);
+            constexpr int kTapPingDmg = 100;   // EvalCard's damage unit (an ORDERING score only; the rollout prices it)
+            for (int t : ping_targets)
+            {
+                Action a;
+                a.kind           = Action::Kind::ActivatePermAbility;
+                a.card_name      = p.card.m_name;
+                a.def            = pd;
+                a.hand_index     = -1;
+                a.sac_source_id  = p.card.m_number;
+                a.sac_victim_id  = t;
+                a.ability_mode   = Action::AbilityMode::TapPing;
+                a.chosen_x       = 1;
+                a.cost           = ManaCost{};   // {T} is the whole cost
+                a.equiv_tag      = t != 0 ? 0 : ActivationEquivTag(
+                    state, p, static_cast<const std::string&>(p.card.m_name),
+                    static_cast<int>(Action::AbilityMode::TapPing), ManaCost{}, 1);
+                a.direct_damage  = t == 0 ? pd->params.tap_ping_damage : 0;
+                a.eval           = std::max(1, pd->params.tap_ping_damage * kTapPingDmg);
+                a.is_noncreature = true;
+                actions.push_back(std::move(a));
             }
         }
 
@@ -86066,6 +86117,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // Walking Ballista's searched ping TARGET (0 = the opponent's face); twin in the other world.
             const CounterPingTargetPinScope _cp_pin(
                 a.ability_mode == Action::AbilityMode::CounterPing ? a.sac_victim_id : 0);
+            // W1-2 E1: a tap pinger's searched ping TARGET (0 = the opponent's face); twin in the other world.
+            const TapPingTargetPinScope _tp_pin(
+                a.ability_mode == Action::AbilityMode::TapPing ? a.sac_victim_id : 0);
             // The {T} half of the cost is paid BEFORE the mana half, so the source cannot tap
             // itself toward its own activation (see SetPermTapped). Restored if the mana fails.
             if (a.def != nullptr && PermAbilitySourceLive(state, state.active_player_index,
@@ -91313,7 +91367,9 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (act.ability_mode == Action::AbilityMode::TapFight)
                 { w.Put("#F"); w.Int(act.sac_victim_id); w.Put('/'); w.Int(act.enchant_target); }
                 // Walking Ballista's ping: WHICH target (0 = face) is a decision. Every other ability: no tag.
-                if (act.ability_mode == Action::AbilityMode::CounterPing && act.sac_victim_id != 0)
+                if ((act.ability_mode == Action::AbilityMode::CounterPing
+                     || act.ability_mode == Action::AbilityMode::TapPing)   // W1-2 E1: the tap ping's target
+                    && act.sac_victim_id != 0)
                 { w.Put("#B"); w.Int(act.sac_victim_id); }
                 // Shadowborn Apostle: WHICH Demon and WHICH six (the readiness-count code) are distinct
                 // plans (the Gamble lesson). Lockstep with the legacy builder. Every other ability: no tag.
@@ -97267,7 +97323,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                   + (act.ability_mode != Action::AbilityMode::TapFight ? std::string()
                                      : "#F" + std::to_string(act.sac_victim_id) + "/" + std::to_string(act.enchant_target))
                                   // Walking Ballista's ping target (0 = the face, untagged).
-                                  + (act.ability_mode != Action::AbilityMode::CounterPing || act.sac_victim_id == 0
+                                  + ((act.ability_mode != Action::AbilityMode::CounterPing
+                                      && act.ability_mode != Action::AbilityMode::TapPing)   // W1-2 E1 (writer twin)
+                                     || act.sac_victim_id == 0
                                      ? std::string() : "#B" + std::to_string(act.sac_victim_id))
                                   // Shadowborn Apostle: the readiness-count code and the Demon (writer twin).
                                   + (act.ability_mode != Action::AbilityMode::SacNamedTutorPut
@@ -112077,9 +112135,10 @@ static std::string PlanDomKey(const Action& a)
     { k += "|T"; k += std::to_string(a.sac_victim_id); }   // Kessig Wolf Run: the pump's target
     if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TapFight)
     { k += "|F"; k += std::to_string(a.sac_victim_id); k += '/'; k += std::to_string(a.enchant_target); }   // Contested Cliffs
-    if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::CounterPing
+    if (a.kind == Action::Kind::ActivatePermAbility
+        && (a.ability_mode == Action::AbilityMode::CounterPing || a.ability_mode == Action::AbilityMode::TapPing)
         && a.sac_victim_id != 0)
-    { k += "|P"; k += std::to_string(a.sac_victim_id); }   // Walking Ballista: the ping's creature target
+    { k += "|P"; k += std::to_string(a.sac_victim_id); }   // Walking Ballista / a tap pinger (W1-2 E1): the ping's target
     // Vampires sweep items A-C: a creature-spell convoke arm (its body counts and plan-body need).
     if (a.def != nullptr && ConvokeTapsAtCast(a.def) && (a.convoke_green != 0 || a.convoke_other != 0))
     {

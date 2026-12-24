@@ -47064,6 +47064,135 @@ inline AbilityDamageSource TapPingSource(const GameState& state, const Permanent
     src.lifelink   = CreatureHasLifelink(q, state);
     return src;
 }
+// ---- E1 (W1-2): THE SEARCHED TAP PING ------------------------------------------------------------------------------
+// A tap ping is a SEARCHED plan action (Action::Kind::ActivatePermAbility, PermAbilityMode::TapPing): one action per
+// (ready pinger, admitted target), the target on Action::sac_victim_id (0 = the opponent's face, else a permanent's
+// m_number), installed by TapPingTargetPinScope in BOTH apply worlds (TurnSolver's ApplyPlanDirect, AIEngine's plan
+// execution) and read by ApplyPermAbility's TapPing case, so the executor and the rollout resolve the same ping. The
+// Walking Ballista CounterPing precedent (CounterPingTargetPinScope), and Grim Lavamancer's own-turn ping shape.
+inline thread_local int g_tap_ping_target_pin = 0;
+struct TapPingTargetPinScope
+{
+    int prev;
+    explicit TapPingTargetPinScope(int t) : prev(g_tap_ping_target_pin) { g_tap_ping_target_pin = t; }
+    ~TapPingTargetPinScope() { g_tap_ping_target_pin = prev; }
+    TapPingTargetPinScope(const TapPingTargetPinScope&)            = delete;
+    TapPingTargetPinScope& operator=(const TapPingTargetPinScope&) = delete;
+};
+// Is the opponent LIVE -- does an opposing creature or planeswalker matter as a target for what it DOES, and does an
+// untapped pinger keep value after our last main (it blocks)? True on a duel side (its provider is a duel class) and in
+// a control-mode replay whose opponent blocks (GameState::ctrl_block, ai/Blocking.h's BlockingOn). False against the
+// passive goldfish, whose permanents never attack or block (USER Q11: goldfish games stay blocker-free).
+inline bool TapPingOpponentLive(const GameState& state)
+{
+    return (state.ctrl_block & 0x0F) != 0 || ResolveProvider(state).IsDuelProvider();
+}
+// Against the passive opponent an opposing creature's DEATH can still pay: an own opponent-creature-dies watcher
+// (opp_dies_life_loss -- the CollectCounterPingOffers precedent). Anything else about a goldfish spawn is inert, so a
+// ping that kills one without a payoff is weakly dominated by the same ping at the face.
+inline bool TapPingOppDeathPays(const GameState& state, int controller, const Permanent& pinger)
+{
+    (void)pinger;
+    for (const Permanent& w : state.battlefield)
+    {
+        if (w.controller_index != controller || w.def_absent) { continue; }
+        const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
+        if (wd != nullptr && wd->params.opp_dies_life_loss > 0) { return true; }
+    }
+    return false;
+}
+// An OWN creature is a ping target only when the ping KILLS it and its death pays (SelfSacHasDeathPayoff: Daxos,
+// persist, an LTB return, Emeria, ...): otherwise the ping hits nothing useful and costs a body -- strictly dominated.
+inline bool TapPingOwnDeathPays(const GameState& state, int controller, const Permanent& victim, const Permanent& pinger)
+{
+    (void)pinger;
+    return SelfSacHasDeathPayoff(state, controller, victim.card.m_number);
+}
+// PG3: does a FACE ping's TIMING matter now? The end-step sweep (PingDorkEndSweep) is a dominance fold only while
+// nothing reads the ping before then. Readers modelled here, per pinger: it carries a damage-to-opponent draw
+// (Curiosity / Tandem Lookout) -- pinging in a main phase lets the drawn card be cast this turn. (The Creature Burn
+// list's one reader, Browbeat, has its own searched sub-decision: Action::browbeat_flip.)
+inline bool TapPingFaceTimingLive(const GameState& state, int controller, const Permanent& pinger, bool is_pre_combat)
+{
+    (void)is_pre_combat;
+    if (state.deck_has_draw_ping)
+    {
+        for (int k = 0; k < static_cast<int>(state.battlefield.size()); ++k)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(k)];
+            if (q.card.m_number != pinger.card.m_number || q.controller_index != controller) { continue; }
+            const DamageDrawsOwed o = DamageDrawsOwedBy(state, k, /*combat=*/false);
+            if (o.may + o.must > 0) { return true; }
+            break;
+        }
+    }
+    return false;
+}
+// THE TARGETS a ready pinger's searched ping is offered at (empty = no main-phase action; the folds cover it). The
+// engine applies only SOUND folds; the provider may then restrict / order (TapPingTargetCandidates):
+//   * a PERMANENT target must be legal (TapPingTargetLegal) and not a doomed entrant;
+//       - an OPPOSING creature / planeswalker: always against a LIVE opponent (TapPingOpponentLive; damage that does
+//         not kill can still matter there -- a later burn, a block); against the passive opponent only when the ping
+//         kills it (lethal damage, or a deathtouch source) AND its death pays (TapPingOppDeathPays);
+//       - an OWN creature: only when the ping kills it and its death pays (TapPingOwnDeathPays); an own planeswalker
+//         never (lost loyalty, nothing gained);
+//       - identical copies fold (same name, same controller, LegendCopiesInterchangeable: no damage, counters,
+//         attachments or turn flags tell them apart) -- an exact identity fold;
+//   * the opponent's FACE (0): against a LIVE opponent always (holding the pinger untapped as a blocker is the
+//     alternative, and the end-step sweep does not fire there -- PG3); against the passive opponent only while a timing
+//     reader is live (TapPingFaceTimingLive) -- otherwise the end-step sweep's face ping is the same ping, later, with
+//     nothing in between that reads it (a sound dominance fold);
+//   * our own face: never (no card reads damage dealt to us: dominated).
+// Human play: nothing here (AppendHumanManualPingPlans offers each ready pinger once and the target is asked at
+// resolution, from the full legal set). Order: the face first, then permanents in battlefield order.
+inline void CollectTapPingTargets(const GameState& state, int controller, const Permanent& pinger, bool is_pre_combat,
+                                  std::vector<int>& out)
+{
+    out.clear();
+    if (HumanPlayActive()) { return; }
+    const CardDefinition* d = nullptr;
+    if (!TapPingerReady(state, pinger, controller, &d) || d == nullptr) { return; }
+    if (state.players[1 - controller].life <= 0 || state.players[controller].life <= 0) { return; }
+    const bool live = TapPingOpponentLive(state);
+    const bool deathtouch = CreatureHasDeathtouch(pinger, state);
+    const int  dmg = d->params.tap_ping_damage;
+    if (live || TapPingFaceTimingLive(state, controller, pinger, is_pre_combat)) { out.push_back(0); }
+    std::vector<int> kept_idx;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.card.m_number == 0 || DoomedEntrant(q, state)) { continue; }
+        if (!TapPingTargetLegal(state, controller, *d, q.card.m_number)) { continue; }
+        const bool creature = q.card.IsCreature() || q.is_animated;
+        const bool lethal = creature && !PermanentIndestructible(state, q)
+                         && (deathtouch || q.damage + dmg >= LethalToughness(q, state));
+        const bool admit = q.controller_index != controller
+                         ? (live || (lethal && TapPingOppDeathPays(state, controller, pinger)))
+                         : (creature && lethal && TapPingOwnDeathPays(state, controller, q, pinger));
+        if (!admit) { continue; }
+        bool dup = false;
+        for (int k : kept_idx)
+        {
+            const Permanent& r = state.battlefield[static_cast<std::size_t>(k)];
+            if (r.controller_index != q.controller_index || r.card.m_name != q.card.m_name) { continue; }
+            if (LegendCopiesInterchangeable(state, std::vector<int>{ k, i })) { dup = true; break; }
+        }
+        if (dup) { continue; }
+        kept_idx.push_back(i);
+        out.push_back(q.card.m_number);
+    }
+    if (out.empty() || DecisionUnpruned(UnprunedGate::FixedBurnTarget)) { return; }
+    const std::vector<int> offered = out;
+    ResolveProvider(state).TapPingTargetCandidates(state, pinger, out);
+    out.erase(std::remove_if(out.begin(), out.end(), [&offered](int t)
+              { return std::find(offered.begin(), offered.end(), t) == offered.end(); }), out.end());
+}
+inline bool TapPingSearchedLive(const GameState& state, int controller, const Permanent& pinger, bool is_pre_combat)
+{
+    std::vector<int> t;
+    CollectTapPingTargets(state, controller, pinger, is_pre_combat, t);
+    return !t.empty();
+}
 // `target` (E1, W1-2; default 0 = the opponent's face, every fold): the SEARCHED target of a TapPing action
 // (Action::sac_victim_id, installed by TapPingTargetPinScope in both apply worlds). A permanent target that is gone or
 // no longer legal when the ping resolves makes it do nothing (CR 608.2b); the {T} stays paid.
@@ -47109,7 +47238,9 @@ inline int ResolveTapPing(GameState& state, int active, std::size_t i, const Car
 // returns how many it tapped. A Druid pings through ApplyTapManaPing exactly as before; a pinger through
 // ResolveTapPing (a human aiming one at a creature may shrink the battlefield, so the walk restarts then --
 // an already-tapped pinger is not ready, so nothing pings twice).
-inline int TapReadyPingDorks(GameState& state, int active)
+// `tap_pingers` (PG3, W1-2; default true): false skips the tap pingers (the Druids still tap) -- the end-step sweep vs a
+// LIVE opponent, where an untapped pinger is not idle (see PingDorkEndSweep).
+inline int TapReadyPingDorks(GameState& state, int active, bool tap_pingers = true)
 {
     int n = 0;
     for (std::size_t i = 0; i < state.battlefield.size(); ++i)
@@ -47123,7 +47254,7 @@ inline int TapReadyPingDorks(GameState& state, int active)
             ++n;
             continue;
         }
-        if (!TapPingerReady(state, state.battlefield[i], active, &d)) { continue; }
+        if (!tap_pingers || !TapPingerReady(state, state.battlefield[i], active, &d)) { continue; }
         const std::size_t size_before = state.battlefield.size();
         ResolveTapPing(state, active, i, *d, /*ask_human=*/true);
         ++n;
@@ -47140,10 +47271,18 @@ inline int TapReadyPingDorks(GameState& state, int active)
 // again.) A lethal sweep wins THIS turn: the rollout's caller returns before the turn counter advances.
 // The tap pingers ride the same sweep on the same argument (no mana at all; nothing after the last main
 // reads the opponent's life or the body). In human play a pinger's sweep ping asks its `target`.
+//
+// PG3 (W1-2): THE FOLD'S PREMISE IS THE PASSIVE OPPONENT. Against a LIVE opponent (TapPingOpponentLive: a duel side, a
+// blocking control replay) an untapped tap pinger is NOT idle after our last main -- it blocks on the opponent's turn
+// -- and its ping has a real TARGET choice, so the sweep does not tap it there: the searched TapPing action
+// (CollectTapPingTargets offers every main phase the face and each opposing creature) is the only way it pings on our
+// turn. The Druids keep the sweep (their duel behaviour is unchanged by this batch). Against the passive goldfish the
+// sweep stays exactly as it was; where a face ping's timing has a reader (Curiosity on the pinger) the main phases also
+// offer it as a searched action, and the sweep remains the last-chance fold after the last main.
 inline int PingDorkEndSweep(GameState& state, int active)
 {
     if (state.players[1 - active].life <= 0 || state.players[active].life <= 0) { return 0; }
-    return TapReadyPingDorks(state, active);
+    return TapReadyPingDorks(state, active, /*tap_pingers=*/!TapPingOpponentLive(state));
 }
 // THE POST-COMBAT LETHAL FINISH (CounterPingFinish's twin, called right after it in both worlds): when
 // the ready ping dorks' pings alone cover the opponent's remaining life, tap them right after combat
@@ -47700,6 +47839,13 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
         // {T} now (summoning sickness, CR 302.6) -- the one predicate every folded ping reads. A stale plan
         // (it was tapped by an earlier step, or left) is a clean no-op.
         if (mode == PermAbilityMode::TapPing && !TapPingerReady(state, p, controller, nullptr)) { return false; }
+        // E1 (W1-2): a searched ping whose pinned target is gone or no longer legal is not activated at all (nothing to
+        // target, CR 602.2b) -- the pinger stays untapped. Pin 0 (the face, every human / fold call) is always legal.
+        if (mode == PermAbilityMode::TapPing && g_tap_ping_target_pin != 0)
+        {
+            const CardDefinition* td = CardDatabase::Instance().LookupCached(p.card);
+            if (td == nullptr || !TapPingTargetLegal(state, controller, *td, g_tap_ping_target_pin)) { return false; }
+        }
         // Sterling Grove: the source must carry the ability, and a pinned candidate must still be in the
         // library as an enchantment card (a stale pin is a clean no-op: nothing is paid or sacrificed).
         if (mode == PermAbilityMode::SacTutorTop)
@@ -49509,8 +49655,11 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             // is already paid by the caller (SetPermTapped); ResolveTapPing re-marks it and resolves the
             // ping exactly as every folded ping does in human play: the board-click `target` decision
             // (players only for "target player or planeswalker", the full set for Vulshok's "any target").
+            // E1 (W1-2): an autonomous activation pings its SEARCHED target (g_tap_ping_target_pin, installed from
+            // Action::sac_victim_id by both apply worlds; 0 = the face). Human play asks at resolution as before.
             if (d->params.tap_ping_damage > 0)
-            { ResolveTapPing(state, controller, static_cast<std::size_t>(idx), *d, /*ask_human=*/true); }
+            { ResolveTapPing(state, controller, static_cast<std::size_t>(idx), *d, /*ask_human=*/true,
+                             g_tap_ping_target_pin); }
             break;
         }
         case PermAbilityMode::TapLifegain:
