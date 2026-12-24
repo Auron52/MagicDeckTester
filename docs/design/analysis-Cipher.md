@@ -11,7 +11,7 @@
 - **Copies:** `FireCombatDamageCipher` (both combat paths) really casts a copy of each card encoded on a connecting creature. Copy makers resolve first.
 - **Stolen Identity's target is searched:** one cast variant per target from hand, and the combat-time pin (`Plan::combat_dig_choice`, a rank into `CopyTokenCandidates`) for encoded copies.
 - **Cast triggers:** Tower and Reservoir in `FireOnCastTriggers`. `GameState::is_casts_this_turn` counts instants and sorceries, tracked only for decks with this shell.
-- **Second main:** always on for a `cipher` deck.
+- **Second main:** only on turns an encoded Hidden Strings can attack (USER 2026-12-24; `MTG_CIPHER_M2_PER_TURN`, default on; =0 plays it every turn). `UntapSecondMainLive`'s cipher clause.
 - **Provider:** `CipherProvider`, routed on `cipher` or Tower's param, above EldraziFlicker.
 
 ## To disclose (Stage 6a)

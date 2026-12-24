@@ -35386,6 +35386,22 @@ inline bool UntapSecondMainLive(const GameState& state)
     if (!state.deck_has_attack_untap) { return false; }   // deck constant: no scan for other decks
     const int me = state.active_player_index;
     const bool ragga = ControlsManaAttackUntapper(state, me);   // Raggadragga out (third clause below)
+    // CIPHER CLAUSE (USER 2026-12-24: "we need both mains if Hidden Strings is active (otherwise you can just skip the
+    // second main)"): an encoded untap-lands card on a creature of ours that was free to attack. Its combat copy untaps
+    // lands main 1 tapped. The host is TAPPED here (it attacked), so only summoning sickness is asked; a host held home
+    // opens a superset of main 1's options. Links and board are both in every key.
+    for (const GameState::CipherLink& l : state.cipher_links)
+    {
+        const CardDefinition* ld = CardDatabase::Instance().LookupCached(l.card);
+        if (ld == nullptr || ld->params.etb_untap_lands <= 0) { continue; }
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.card.m_number != l.host_number || p.controller_index != me) { continue; }
+            Permanent ready = p;
+            ready.tapped = false;
+            if (CanAttackFull(ready, state.battlefield, me)) { return true; }
+        }
+    }
     for (const Permanent& p : state.battlefield)
     {
         if (p.controller_index != me) { continue; }

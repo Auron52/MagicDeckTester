@@ -368,10 +368,11 @@ bool GoldFishRunner::DeckUsesSecondMain(const Decklist& deck)
         //     second main the resource silently evaporates each turn.
         if (def->params.combat_damage_free_cast) { return true; }
 
-        //   * CIPHER (2026-12-24): the encoded copies are cast DURING combat -- Hidden Strings untaps the lands main 1
-        //     tapped, Last Thoughts draws, Stolen Identity adds a permanent -- and a goldfish can spend all of that
-        //     only in the post-combat main (2c-bis names Hidden Strings as the example).
-        if (def->params.cipher) { return true; }
+        //   * CIPHER: a PER-TURN main 2, not deck-wide (USER 2026-12-24: "we need both mains if Hidden Strings is active
+        //     (otherwise you can just skip the second main)"). UntapSecondMainLive opens it on the turns an encoded
+        //     Hidden Strings can attack. DEFAULT ON; MTG_CIPHER_M2_PER_TURN=0 restores main 2 on every turn.
+        static const bool s_cipher_per_turn = EnvOn("MTG_CIPHER_M2_PER_TURN", true);
+        if (!s_cipher_per_turn && def->params.cipher) { return true; }
         // Coin Flip uses its provider's restricted post-combat gate: Yusri
         // opens that phase only on a turn it attacks, rather than every turn.
 
@@ -1797,6 +1798,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
             // second clause, Boars I3a / D6). Raggadragga's attack untap: the third clause (Boars I3b).
             if (d && d->params.etb_other_creatures_grant_vigilance) { return true; }
             if (d && d->params.attack_untap_mana_ability_attackers) { return true; }
+            if (d && d->params.cipher && d->params.etb_untap_lands > 0) { return true; }   // Hidden Strings
             // Ilharg's put body as an emerge victim before its end-step return: the fourth clause (Boars I5a / D6).
             if (d && d->params.attack_put_return_at_end_step) { return true; }
         }

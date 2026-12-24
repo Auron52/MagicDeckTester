@@ -200,3 +200,19 @@ TEST_CASE("Cast order: one slot per card")
         CHECK_MESSAGE((a < b || (a == b && want[i - 1] < want[i])), want[i - 1], " before ", want[i]);
     }
 }
+
+TEST_CASE("The second main opens only when an encoded Hidden Strings could attack")
+{
+    GameState s = CiState();
+    s.deck_has_attack_untap = true;   // StampDeckTraits sets it for a deck running Hidden Strings
+    const int host = CiPut(s, "Invisible Stalker");
+    s.battlefield[static_cast<std::size_t>(host)].tapped = true;   // it attacked
+    CHECK_FALSE(UntapSecondMainLive(s));
+    const int num = s.battlefield[static_cast<std::size_t>(host)].card.m_number;
+    s.cipher_links.push_back({ CiCard("Last Thoughts"), num });
+    CHECK_FALSE(UntapSecondMainLive(s));
+    s.cipher_links.push_back({ CiCard("Hidden Strings"), num });
+    CHECK(UntapSecondMainLive(s));
+    s.battlefield[static_cast<std::size_t>(host)].entered_this_turn = true;   // summoning sick: it could not attack
+    CHECK_FALSE(UntapSecondMainLive(s));
+}

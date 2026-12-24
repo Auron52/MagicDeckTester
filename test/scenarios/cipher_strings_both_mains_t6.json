@@ -1,0 +1,38 @@
+{
+ "_comment": [
+  "Both mains are needed (USER 2026-12-24). Main 1: Hidden Strings, then Last Thoughts off the untapped Chambers, both encoded on the Stalker (Tower 1 + 2). Combat: 1, and the two copies (3 + 4) with Hidden Strings untapping both Chambers. Main 2: the second Last Thoughts (5). 16 in all; without the second main the turn stops at 11."
+ ],
+ "deck": "decks/Cipher/Cipher.cod",
+ "turn": 6,
+ "on_the_play": true,
+ "active_life": 20,
+ "opponent_life": 16,
+ "opponent_library_size": 30,
+ "resume_at": "main1",
+ "library_filler": "Island",
+ "library_size": 30,
+ "depth": 2,
+ "budget_ms": 0,
+ "max_turns": 8,
+ "expect_win_turn": 6,
+ "battlefield": [
+  {
+   "name": "Simic Growth Chamber"
+  },
+  {
+   "name": "Simic Growth Chamber"
+  },
+  {
+   "name": "Sentinel Tower"
+  },
+  {
+   "name": "Invisible Stalker",
+   "sick": false
+  }
+ ],
+ "hand": [
+  "Last Thoughts",
+  "Hidden Strings",
+  "Last Thoughts"
+ ]
+}
