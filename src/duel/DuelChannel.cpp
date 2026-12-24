@@ -118,6 +118,7 @@ bool CrossSideCard(const CardDefinition& d)
     const CardParams& p = d.params;
     return p.on_cast_trigger_damage > 0 || p.land_tap_damage_each_player > 0 || p.each_player_draw_cap_per_turn > 0
         || p.static_all_permanents_enchantments || p.static_animate_other_nonaura_enchantments_mv   // WP5
+        || CtlLayerBits(p) != 0   // P15: Humility / Living Plane / Lattice / Liquimetal / Urborg act on the other state
         || d.duel_cross_side;   // WP6 (G7): the param-key scan (CardDefinition::duel_cross_side)
 }
 
@@ -134,6 +135,10 @@ void ArmCrossSide(GameState& s, const std::vector<Card>& other_mainboard)
         if (CrossSideCard(*d) && d->enter_watcher) { s.deck_has_creature_enter_watcher = true; }
         if (d->params.static_all_permanents_enchantments || d->params.static_animate_other_nonaura_enchantments_mv)
         { s.deck_has_type_statics = true; }
+        // P15: the other side's layer statics apply to this side's permanents (Humility, Living Plane, Lattice, Urborg /
+        // Yavimaya; a Liquimetal grant on one of ours).
+        if (const std::uint8_t cb = CtlLayerBits(d->params); cb != 0)
+        { s.deck_has_type_statics = true; s.deck_ctl_layers |= cb; }
     }
 }
 
@@ -246,7 +251,13 @@ PublicView Snapshot(const GameState& s)
             RestoreTypeStatics(*printed); // the receiving board re-applies its live statics
             base = &*printed;
         }
-        if (p.card.IsLand() && !creature)
+        // P15: a land that is a creature only through a type static (Living Plane; the restored printed copy is not a
+        // creature) keeps the real-land projection: the receiving board holds the same Living Plane (a cross-side card)
+        // and re-applies it, and the land keeps its land identity there (land destruction, nonbasic counts). Gated on
+        // a Living Plane game, so Enchanted Evening's 0/0 land projections are unchanged.
+        const bool lp_land = (s.deck_ctl_layers & GameState::kCtlLayerLandCreature) != 0 && p.card.IsLand()
+                          && !p.is_animated && !base->IsCreature();
+        if (p.card.IsLand() && (!creature || lp_land))
         {
             q.card = *base;   // a real land, as the passive opponent's lands are
             q.card.m_number = kProjBase + p.card.m_number;
@@ -406,6 +417,13 @@ PublicView Snapshot(const GameState& s)
 
 Given Project(GameState& s, const PublicView& v)
 {
+    // P15: the 7b TIMESTAMPS of the old view's projections (Permanent::ts_stamp, this side's clock), by number, so a
+    // projection that is still there keeps its place in the 7b order; a new one is stamped at the refresh below, i.e. at
+    // its arrival -- after this side's last turn, before its next (see NextTypeStaticStamp). Empty in every game
+    // without a 1/1-kind 7b source (nothing is ever stamped there).
+    std::vector<std::pair<int, std::uint16_t>> p15_stamps;
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == 1 && p.ts_stamp != 0) { p15_stamps.emplace_back(p.card.m_number, p.ts_stamp); } }
     // Out with the old view: every foreign permanent, and every projection card left behind in a zone by the turn
     // that just ended (its owner's state is authoritative for where it went).
     s.battlefield.erase(std::remove_if(s.battlefield.begin(), s.battlefield.end(),
@@ -434,6 +452,8 @@ Given Project(GameState& s, const PublicView& v)
     for (const PubPerm& pp : v.perms)
     {
         s.battlefield.push_back(pp.perm);
+        for (const auto& [num, st] : p15_stamps)   // P15: keep a surviving projection's 7b timestamp
+        { if (num == pp.perm.card.m_number) { s.battlefield.back().ts_stamp = st; break; } }
         g.perms.emplace_back(pp.perm.card.m_number, pp.perm.tapped);
         if (pp.perm.islandize_target != 0) { s.deck_has_islandize = true; }   // a stamp: true is always sound
         // An Image can copy Incinerator even when the opponent's deck has no printed copy.

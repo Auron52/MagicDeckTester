@@ -1409,24 +1409,75 @@ inline bool UnearthExileDeferred(GameState& state, std::size_t idx, const char* 
 // the per-game stamp GameState::deck_has_type_statics: every other deck pays one bool test.
 inline bool RefreshTypeStatics(GameState& state);
 inline void TypeStaticsSbaCheckpoint(GameState& state);
-// Which type statics are on the battlefield right now (either controller: both statics read "all" / "each other").
+// Which type statics are on the battlefield right now (either controller: every static here reads "all" / "each other").
+// P15 adds Mycosynth Lattice (layer 4 Artifact), Humility (layer 6 + 7b 1/1), Living Plane (layer 4 + 7b 1/1), the
+// per-object grants (Liquimetal's coated_artifact_eot, Karn's mv_animated_p*), and the 7b ORDER between the newest
+// Opalescence and the newest 1/1 source (Humility / Living Plane), which decides LandDiesUnderTypeStatics.
 struct TypeStaticsPresent
 {
     bool ee    = false;   // an Enchanted Evening
     int  opals = 0;       // the number of Opalescences
+    bool lattice  = false;   // P15: a Mycosynth Lattice (static_all_permanents_artifacts)
+    int  humility = 0;       // P15: the number of Humilities
+    int  lp       = 0;       // P15: the number of Living Planes
+    int  grants   = 0;       // P15: permanents carrying a Liquimetal grant or a Karn animation
+    // P15: the newest 1/1 source (Humility / Living Plane) is newer than the newest Opalescence (CR 613.7). Only
+    // meaningful when both kinds are out; false otherwise.
+    bool one_one_newer_than_opal = false;
+    bool AnyP15() const { return lattice || humility > 0 || lp > 0 || grants > 0; }
 };
+// P15: the GameState::kCtlLayer* bits a card's params bring into a game (the per-game stamp deck_ctl_layers, from both
+// lists, main + sideboard; the duel's other list through duel::ArmCrossSide). Any of them also needs the type-statics
+// refresh (deck_has_type_statics). 0 for every pre-P15 card.
+inline std::uint8_t CtlLayerBits(const CardParams& q)
+{
+    std::uint8_t b = 0;
+    if (q.static_all_creatures_lose_abilities_base_1_1) { b |= GameState::kCtlLayerAbilityLoss; }
+    if (q.static_all_lands_creatures_1_1)               { b |= GameState::kCtlLayerLandCreature; }
+    if (q.static_all_permanents_artifacts || !q.tap_grant_artifact_type_target.empty())
+    { b |= GameState::kCtlLayerArtifact; }
+    if (!q.all_lands_gain_basic_land_type.empty())      { b |= GameState::kCtlLayerLandTypes; }
+    if (q.static_spend_mana_any_color || q.static_all_cards_colorless) { b |= GameState::kCtlLayerAnyColor; }
+    return b;
+}
+// P15: the REAL definition of a card whose Card::m_def may point at its Humility twin (CardDefinition::ability_loss_twin;
+// the refresh sets it while Card::kTsAbilitiesLost is on). The source-counting walks read through this: an Opalescence,
+// Humility or Living Plane that is itself a creature under Humility loses its ability yet keeps applying (CR 613.6).
+inline const CardDefinition* OriginalDefOf(const Card& c)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+    if (d != nullptr && d->ability_loss_original != nullptr) { d = d->ability_loss_original; }
+    return d;
+}
+// P15: the 7b ORDER KEY of a source permanent at battlefield slot `idx` (CR 613.7): its stamp, or -- unstamped (a
+// source that has not met a refresh since a 1/1-kind source appeared: the entrant at the top of the enter cascade) --
+// newer than every stamp, later slots newer. Stamps are < 0x10000 (NextTypeStaticStamp).
+inline std::uint32_t TypeStaticOrderKey(const Permanent& p, std::size_t idx)
+{
+    return p.ts_stamp != 0 ? static_cast<std::uint32_t>(p.ts_stamp) : 0x10000u + static_cast<std::uint32_t>(idx);
+}
 inline TypeStaticsPresent TypeStaticsOnBattlefield(const GameState& state)
 {
     TypeStaticsPresent out;
     if (!state.deck_has_type_statics) { return out; }
-    for (const Permanent& p : state.battlefield)
+    std::uint32_t opal_key = 0, one_key = 0;
+    for (std::size_t i = 0; i < state.battlefield.size(); ++i)
     {
+        const Permanent& p = state.battlefield[i];
+        if (p.coated_artifact_eot || p.mv_animated_p0 || p.mv_animated_p1) { ++out.grants; }
         if (p.def_absent) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        const CardDefinition* d = OriginalDefOf(p.card);
         if (d == nullptr) { continue; }
         if (d->params.static_all_permanents_enchantments) { out.ee = true; }
-        if (d->params.static_animate_other_nonaura_enchantments_mv) { ++out.opals; }
+        if (d->params.static_animate_other_nonaura_enchantments_mv)
+        { ++out.opals; opal_key = std::max(opal_key, TypeStaticOrderKey(p, i)); }
+        if (d->params.static_all_permanents_artifacts) { out.lattice = true; }
+        if (d->params.static_all_creatures_lose_abilities_base_1_1)
+        { ++out.humility; one_key = std::max(one_key, TypeStaticOrderKey(p, i)); }
+        if (d->params.static_all_lands_creatures_1_1)
+        { ++out.lp; one_key = std::max(one_key, TypeStaticOrderKey(p, i)); }
     }
+    out.one_one_newer_than_opal = out.opals > 0 && (out.humility > 0 || out.lp > 0) && one_key > opal_key;
     return out;
 }
 // Would a LAND with this definition die the moment it enters (Enchanted Evening + Opalescence: it is a non-Aura
@@ -1437,10 +1488,14 @@ inline TypeStaticsPresent TypeStaticsOnBattlefield(const GameState& state)
 // ASSUMPTION, disclosed: no static toughness bonus (an anthem) holds the land above 0 -- none in this deck or its
 // opponent pool; a deck that adds one must revisit this predicate (it is a prediction of the SBA's verdict).
 // The verdict for a given set of statics (the pre-float below asks it with and without the entrant).
+// P15: a NEWER 1/1 source (Living Plane: every land; Humility: the land is a creature here) overrides Opalescence's
+// 0/0 in layer 7b (CR 613.7), so the land lives; an OLDER one is overridden and it dies (EE + Opalescence + Living
+// Plane: the famous timestamp case). Living Plane alone never kills (1/1). The anthem assumption above still holds.
 inline bool LandDiesUnderTypeStatics(const TypeStaticsPresent& ts, const CardDefinition& land)
 {
     if (land.params.is_aura) { return false; }
     if (ts.opals <= 0 || !(ts.ee || land.card.IsEnchantment())) { return false; }
+    if (ts.one_one_newer_than_opal) { return false; }
     return land.card.m_mana_cost.ManaValue() <= 0;
 }
 inline bool LandDiesToTypeStatics(const GameState& state, const CardDefinition& land)
@@ -1491,12 +1546,16 @@ inline void PrefloatLandsAtTypeStaticsLock(GameState& state, int entered_index)
     for (const Permanent& p : state.battlefield)
     {
         if (p.def_absent) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        const CardDefinition* d = OriginalDefOf(p.card);   // P15: a Humility'd Opalescence still applies (CR 613.6)
         if (d == nullptr) { continue; }
         if (d->params.static_all_permanents_enchantments) { ++ees; }
         if (d->params.static_animate_other_nonaura_enchantments_mv) { ++now.opals; }
     }
     now.ee = ees > 0;
+    // P15: the 7b order against a 1/1 source (Living Plane / Humility). The entrant is an EE or an Opalescence here, so
+    // a newer Opalescence makes the 1/1 source older; without one the full walk's verdict stands.
+    if (state.deck_ctl_layers & (GameState::kCtlLayerAbilityLoss | GameState::kCtlLayerLandCreature))
+    { now.one_one_newer_than_opal = TypeStaticsOnBattlefield(state).one_one_newer_than_opal; }
     TypeStaticsPresent before = now;
     if (e_ee) { before.ee = ees > 1; }
     if (e_op) { --before.opals; }
@@ -3231,6 +3290,46 @@ inline void OrderLandHateHosts(const GameState& state, int controller, std::vect
     std::stable_partition(land_numbers.begin(), land_numbers.end(), opposing);
 }
 
+// P15 URBORG / YAVIMAYA + MYCOSYNTH LATTICE (layer 4 land types, CR 305.6; spend as any colour): what the board's
+// grant sources give right now. land_types: bit i = basic type i (Plains, Island, Swamp, Mountain, Forest -- the Color
+// ordinals W, U, B, R, G) that every land on the battlefield has in addition to its own. any_color: a Lattice is out,
+// so every mana source may pay any coloured pip. The sources are read through OriginalDefOf: a layer-4 grant began
+// before Humility's layer 6 could remove it (CR 613.6), so Urborg under Living Plane + Humility still grants. One bit
+// test for every game without such a card (GameState::deck_ctl_layers).
+struct P15ManaGrants { std::uint8_t land_types = 0; bool any_color = false; };
+inline P15ManaGrants P15ManaGrantsNow(const GameState& state)
+{
+    P15ManaGrants g;
+    if ((state.deck_ctl_layers & (GameState::kCtlLayerLandTypes | GameState::kCtlLayerAnyColor)) == 0) { return g; }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.def_absent) { continue; }
+        const CardDefinition* d = OriginalDefOf(p.card);
+        if (d == nullptr) { continue; }
+        if (d->params.static_spend_mana_any_color) { g.any_color = true; }
+        const std::string& t = d->params.all_lands_gain_basic_land_type;
+        if (t.empty()) { continue; }
+        g.land_types |= static_cast<std::uint8_t>(t == "Plains" ? 1 : t == "Island" ? 2 : t == "Swamp" ? 4
+                                                  : t == "Mountain" ? 8 : 16);
+    }
+    return g;
+}
+// Mycosynth Lattice's "All cards that aren't on the battlefield, spells, and permanents are colorless." A predicate for
+// the colour chokepoints (never a card mutation: hand / library cards take their colour from the definition). P15 wires
+// NONE yet -- every colour reader in the current duel pool is listed as owed in the P15 report (protection sources,
+// colour-filtered tutors and costs, pitch costs); the first opposing colour-reading card must route through this.
+inline bool AllCardsColorless(const GameState& state)
+{
+    if ((state.deck_ctl_layers & GameState::kCtlLayerAnyColor) == 0) { return false; }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.def_absent) { continue; }
+        const CardDefinition* d = OriginalDefOf(p.card);
+        if (d != nullptr && d->params.static_all_cards_colorless) { return true; }
+    }
+    return false;
+}
+
 inline bool LandHasSubtypeNow(const GameState& state, const Permanent& land,
                               const std::string& subtype)
 {
@@ -3246,6 +3345,13 @@ inline bool LandHasSubtypeNow(const GameState& state, const Permanent& land,
     {
         static const char* const kBasic[5] = { "Plains", "Island", "Swamp", "Mountain", "Forest" };
         if (subtype == kBasic[static_cast<int>(land.chosen_color)]) { return true; }
+    }
+    // P15 Urborg / Yavimaya: every land on the battlefield also has the granted basic type (layer 4). The Island
+    // setting effect above keeps its fixed precedence (disclosed: no timestamp between them).
+    if (const std::uint8_t gm = P15ManaGrantsNow(state).land_types; gm != 0)
+    {
+        static const char* const kGrantBasic[5] = { "Plains", "Island", "Swamp", "Mountain", "Forest" };
+        for (int i = 0; i < 5; ++i) { if ((gm & (1u << i)) != 0 && subtype == kGrantBasic[i]) { return true; } }
     }
     // Planar Nexus (SubtypeSet::AllNonbasicLandTypes): fallback after the miss.
     return subs.AllNonbasicLandTypes() && SubtypeSet::IsNonbasicLandTypeName(subtype);
@@ -11271,6 +11377,22 @@ inline bool CanTapNow(const Permanent& p, const std::vector<Permanent>& battlefi
     return false;
 }
 
+// P15 LIVING PLANE: a LAND that is a creature (Living Plane's layer 4, or any other route) is bound by summoning
+// sickness for its {T} abilities, its mana ability included (CR 302.6): one not controlled continuously since its
+// controller's most recent turn began cannot tap for mana or crack (a fetchland) unless it has haste. Control
+// duration, not creature duration (entered_this_turn / gained_control_this_turn), so a land that has been ours since
+// the turn began may tap the turn Living Plane arrives. THE ONE PREDICATE, read by ManaDefOf (every caller of the mana
+// chokepoint: AvailableManaPool, the human pre-tap offer, ...), the payer's usable() and the rollback / ledger source
+// tests, so the search and the executor refuse the same taps. Gated on the per-game stamp (kCtlLayerLandCreature):
+// every deck without Living Plane pays one bit test. (A Mutavault-style is_animated land keeps its old, ungated
+// treatment: its creature-ness is not a card type here.)
+inline bool LandTapSick(const GameState& state, const Permanent& p)
+{
+    if ((state.deck_ctl_layers & GameState::kCtlLayerLandCreature) == 0) { return false; }
+    if (!p.card.IsLand() || !p.card.IsCreature()) { return false; }
+    return !CanTapNow(p, state.battlefield);
+}
+
 // THE ONE LEGALITY PREDICATE for a "{cost}, {T}: create a token" activation (CardParams::
 // tap_token_cost -- Sliver Hive, Basri, Speaker of the Heavens), read by the enumeration
 // (TurnSolver CollectActions) AND re-checked before anything is paid at BOTH apply sites (the
@@ -16098,6 +16220,8 @@ inline void RestoreTypeStatics(Card& c)
     if (m == 0) { return; }
     if (m & Card::kTsAddedEnchantment) { c.RemoveType(CardType::Enchantment); }
     if (m & Card::kTsAddedCreature)    { c.RemoveType(CardType::Creature); }
+    if (m & Card::kTsAddedArtifact)    { c.RemoveType(CardType::Artifact); }   // P15 (Lattice / Liquimetal / Karn)
+    if (m & Card::kTsAbilitiesLost)    { c.m_def = nullptr; }   // P15 (Humility): re-resolves the real definition
     if (m & Card::kTsSetPt)
     {
         c.m_power     = (m & Card::kTsHadPower) ? std::optional<int>(c.m_ts_saved_power) : std::nullopt;
@@ -16123,13 +16247,17 @@ inline void RestoreTypeStatics(Card& c)
 // Never erases (see the forward declaration). KNOWN LIMIT, disclosed: another refresh that rewrites a copy's base
 // P/T between two of these (Saproling Burst's fade tokens, a characteristic-defining P/T) is overwritten while an
 // Opalescence applies and restored to the value saved before it -- no such card is in this deck or its pool.
+inline bool RefreshTypeStaticsP15(GameState& state, const TypeStaticsPresent& ts);   // P15 (layers 4 / 6 / 7b), below
 inline bool RefreshTypeStatics(GameState& state)
 {
     if (!state.deck_has_type_statics) { return false; }
     bool dirty = false;
     for (const Permanent& p : state.battlefield) { if (p.card.m_ts_mask != 0) { dirty = true; break; } }
     const TypeStaticsPresent ts = TypeStaticsOnBattlefield(state);
-    if (!ts.ee && ts.opals == 0 && !dirty) { return false; }
+    if (!ts.ee && ts.opals == 0 && !dirty && !ts.AnyP15()) { return false; }
+    // P15: a board holding any of the new statics or grants takes the layered pass below. Every other board -- every
+    // pre-P15 deck's -- runs the original pass unchanged (byte-identical).
+    if (ts.AnyP15()) { return RefreshTypeStaticsP15(state, ts); }
     for (Permanent& p : state.battlefield) { RestoreTypeStatics(p.card); }
     // Layer 4, Enchanted Evening: every permanent, both sides.
     if (ts.ee)
@@ -16174,6 +16302,191 @@ inline bool RefreshTypeStatics(GameState& state)
         }
     }
     return true;
+}
+
+// ==== P15: LAYERS 4 / 6 / 7b (control decks) =========================================================================
+// THE TIMESTAMP CLOCK (CR 613.7). A 7b source (Opalescence, Humility, Living Plane) is stamped the first time the
+// refresh meets it while a 1/1-kind source or a Karn animation is out; a Karn +1 stamps its target's ts_anim_stamp at
+// resolution (P16). turn_number * 256 + a per-turn sequence above every live stamp, so within one process a later entry
+// is a larger stamp. DUEL: each side's process stamps on its own clock; the other side's permanents are projections
+// that keep their stamp across handoffs (duel::Project carries it by number), and a projection that is NEW at a
+// handoff is stamped then -- after everything this side did in its own last turn and before anything it does next,
+// which is exactly where the other side's turn sits. DISCLOSED: two 7b sources entering on different sides inside
+// ONE turn (an instant-speed put) are ordered by arrival, not by the stack.
+inline std::uint16_t NextTypeStaticStamp(const GameState& state)
+{
+    std::uint32_t m = static_cast<std::uint32_t>(std::clamp(state.turn_number, 0, 255)) * 256u;
+    for (const Permanent& p : state.battlefield)
+    { m = std::max<std::uint32_t>(m, std::max(p.ts_stamp, p.ts_anim_stamp)); }
+    return static_cast<std::uint16_t>(std::min<std::uint32_t>(m + 1u, 0xFFFFu));
+}
+inline void StampTypeStaticSources(GameState& state)
+{
+    for (std::size_t i = 0; i < state.battlefield.size(); ++i)
+    {
+        Permanent& p = state.battlefield[i];
+        if (p.ts_stamp != 0 || p.def_absent) { continue; }
+        const CardDefinition* d = OriginalDefOf(p.card);
+        if (d == nullptr) { continue; }
+        const CardParams& q = d->params;
+        if (!q.static_animate_other_nonaura_enchantments_mv && !q.static_all_creatures_lose_abilities_base_1_1
+            && !q.static_all_lands_creatures_1_1) { continue; }
+        p.ts_stamp = NextTypeStaticStamp(state);
+    }
+}
+
+// THE LAYERED PASS, for a board holding a P15 static or grant. RESTORE, then (CR 613.1, dependency order inside a layer,
+// CR 613.8):
+//   LAYER 4  Enchanted Evening (every permanent: Enchantment) -- Mycosynth Lattice / a Liquimetal grant (Artifact) --
+//            a Karn animation (Creature) -- Opalescence (every OTHER non-Aura enchantment: Creature; depends on EE) --
+//            Living Plane (every land: Creature). The additions are independent apart from EE -> Opalescence.
+//   LAYER 6  Humility: every creature (after layer 4) loses all abilities: Card::kTsAbilitiesLost (keywords read as
+//            absent) and Card::m_def -> CardDefinition::ability_loss_twin (no params). A definition-less permanent (a
+//            token, a duel projection) has only its keywords to lose. CR 613.6: an Opalescence / Humility / Living
+//            Plane that is itself a creature loses its ability here and still applies -- the walk above counted the
+//            sources from their REAL definitions (OriginalDefOf), so they keep applying at every later refresh too.
+//   LAYER 7b the base-P/T sets, newest timestamp wins per object: mana value (Opalescence on an enchantment it
+//            animated; a Karn animation) against 1/1 (Humility on every creature; Living Plane on every land). The
+//            projection's 7c/7d modifiers stay on top of whichever base (ProjectionPtMods), as for Opalescence.
+// DISCLOSED APPROXIMATIONS: (1) a layer-6 grant newer than Humility (an Aura's / Equipment's keyword, an until-EOT
+// grant held in a Permanent field) survives -- the timestamp order inside layer 6 is not modelled; (2) the other
+// layer-7b writers (Saproling Burst's fade tokens, Allosaurus Shepherd's team base) are not ordered against these
+// (the KNOWN LIMIT above, unchanged); (3) a Karn animation and an Opalescence on one object both set the mana value,
+// so their mutual order never matters.
+inline bool RefreshTypeStaticsP15(GameState& state, const TypeStaticsPresent& ts)
+{
+    for (Permanent& p : state.battlefield) { RestoreTypeStatics(p.card); }
+    const bool ordered = ts.humility > 0 || ts.lp > 0 || ts.grants > 0;
+    if (ordered) { StampTypeStaticSources(state); }
+    // The 7b sources' newest keys (the two newest Opalescences, so "each OTHER" can exclude the object itself).
+    std::uint32_t opal1 = 0, opal2 = 0, hum_key = 0, lp_key = 0;
+    int opal1_num = 0;
+    for (std::size_t i = 0; i < state.battlefield.size(); ++i)
+    {
+        const Permanent& p = state.battlefield[i];
+        if (p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);   // restored: the real definition
+        if (d == nullptr) { continue; }
+        const std::uint32_t k = TypeStaticOrderKey(p, i);
+        if (d->params.static_animate_other_nonaura_enchantments_mv)
+        {
+            if (k > opal1) { opal2 = opal1; opal1 = k; opal1_num = p.card.m_number; }
+            else if (k > opal2) { opal2 = k; }
+        }
+        if (d->params.static_all_creatures_lose_abilities_base_1_1) { hum_key = std::max(hum_key, k); }
+        if (d->params.static_all_lands_creatures_1_1)                { lp_key  = std::max(lp_key, k); }
+    }
+    // Per object: which 7b sets apply (filled in layer 4, read in 7b).
+    struct Pt7b { bool mv = false; std::uint32_t mv_key = 0; };
+    std::vector<Pt7b> pt(state.battlefield.size());
+    // ---- LAYER 4 ----
+    for (std::size_t i = 0; i < state.battlefield.size(); ++i)
+    {
+        Permanent& p = state.battlefield[i];
+        Card& c = p.card;
+        if (ts.ee && !c.IsEnchantment())
+        { c.AddType(CardType::Enchantment); c.m_ts_mask |= Card::kTsAddedEnchantment; }
+        if ((ts.lattice || p.coated_artifact_eot) && !c.HasType(CardType::Artifact))
+        { c.AddType(CardType::Artifact); c.m_ts_mask |= Card::kTsAddedArtifact; }
+        if (p.mv_animated_p0 || p.mv_animated_p1)
+        {
+            if (!c.IsCreature()) { c.AddType(CardType::Creature); c.m_ts_mask |= Card::kTsAddedCreature; }
+            pt[i].mv = true;
+            pt[i].mv_key = p.ts_anim_stamp != 0 ? p.ts_anim_stamp : 0x1FFFFu;
+        }
+        if (ts.opals > 0 && c.IsEnchantment())
+        {
+            const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(c);
+            const bool aura = d != nullptr ? d->params.is_aura : CardHasSubtype(c, "Aura");
+            const bool self = d != nullptr && d->params.static_animate_other_nonaura_enchantments_mv;
+            if (!aura && ts.opals - (self ? 1 : 0) > 0)
+            {
+                if (!c.IsCreature()) { c.AddType(CardType::Creature); c.m_ts_mask |= Card::kTsAddedCreature; }
+                const std::uint32_t k = (self && c.m_number == opal1_num) ? opal2 : opal1;
+                pt[i].mv = true;
+                pt[i].mv_key = std::max(pt[i].mv_key, k);
+            }
+        }
+        if (ts.lp > 0 && c.IsLand() && !c.IsCreature())
+        { c.AddType(CardType::Creature); c.m_ts_mask |= Card::kTsAddedCreature; }
+    }
+    // ---- LAYER 6 ----
+    if (ts.humility > 0)
+    {
+        for (Permanent& p : state.battlefield)
+        {
+            Card& c = p.card;
+            if (!c.IsCreature()) { continue; }
+            c.m_ts_mask |= Card::kTsAbilitiesLost;
+            if (p.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d != nullptr && d->ability_loss_twin != nullptr) { c.m_def = d->ability_loss_twin; }
+        }
+    }
+    // ---- LAYER 7b ----
+    for (std::size_t i = 0; i < state.battlefield.size(); ++i)
+    {
+        Permanent& p = state.battlefield[i];
+        Card& c = p.card;
+        if (!c.IsCreature()) { continue; }
+        std::uint32_t one_key = 0;
+        bool one = false;
+        if (ts.humility > 0)            { one = true; one_key = std::max(one_key, hum_key); }
+        if (ts.lp > 0 && c.IsLand())    { one = true; one_key = std::max(one_key, lp_key); }
+        if (!one && !pt[i].mv) { continue; }
+        const bool use_mv = pt[i].mv && (!one || pt[i].mv_key > one_key);
+        if (c.m_power.has_value())     { c.m_ts_mask |= Card::kTsHadPower; }
+        if (c.m_toughness.has_value()) { c.m_ts_mask |= Card::kTsHadTough; }
+        c.m_ts_saved_power = static_cast<std::int8_t>(std::clamp(c.m_power.value_or(0), -128, 127));
+        c.m_ts_saved_tough = static_cast<std::int8_t>(std::clamp(c.m_toughness.value_or(0), -128, 127));
+        c.m_ts_mask |= Card::kTsSetPt;
+        const int base = use_mv ? c.m_mana_cost.ManaValue() : 1;
+        const ProjectedPtMods mods = ProjectionPtMods(p);
+        c.m_power     = base + mods.power;
+        c.m_toughness = base + mods.tough;
+    }
+    return true;
+}
+
+// P15 HUMILITY'S LEAVE TRAP, closed at the SBA checkpoint: a card that left the battlefield under Humility still
+// carries Card::kTsAbilitiesLost (and its twin m_def), which is RIGHT for the leave itself -- its own dies / leaves
+// triggers look back at an object with no abilities (CR 603.10) and so never fire -- and wrong afterwards (a bounced
+// creature recast from hand, a graveyard ability). Every non-battlefield zone a battlefield card can reach directly
+// (hands, graveyards, exile) is scrubbed here, after the leave's triggers were evaluated. DISCLOSED: a card tucked into
+// a LIBRARY keeps the bit until it is drawn (it is then scrubbed from the hand at the next checkpoint). Gated on the
+// per-game stamp (kCtlLayerAbilityLoss): every deck without Humility pays one bit test.
+inline void ScrubAbilityLossOffBattlefield(GameState& state)
+{
+    if ((state.deck_ctl_layers & GameState::kCtlLayerAbilityLoss) == 0) { return; }
+    auto scrub = [](std::vector<Card>& zone)
+    { for (Card& c : zone) { if (c.m_ts_mask & Card::kTsAbilitiesLost) { RestoreTypeStatics(c); } } };
+    for (Player& pl : state.players) { scrub(pl.hand); scrub(pl.graveyard); }
+    scrub(state.exile);
+}
+
+// P15 hook for Karn, the Great Creator's +1 (P16 owns the loyalty ability and its target axis): the permanent at
+// `bf_index` becomes an artifact creature with base P/T = its mana value until `controller`'s next turn, stamped now
+// (its 7b timestamp). ExpireMvAnimations ends it at the beginning of that player's turn; both are one call in each
+// world (lockstep by construction). Neither is called by any pre-P16 card.
+inline void ApplyMvAnimationUntilNextTurn(GameState& state, int bf_index, int controller)
+{
+    if (bf_index < 0 || bf_index >= static_cast<int>(state.battlefield.size())) { return; }
+    const std::uint16_t stamp = NextTypeStaticStamp(state);
+    Permanent& p = state.battlefield[static_cast<std::size_t>(bf_index)];
+    if (controller == 0) { p.mv_animated_p0 = true; } else { p.mv_animated_p1 = true; }
+    p.ts_anim_stamp = stamp;
+    RefreshTypeStatics(state);
+}
+inline void ExpireMvAnimations(GameState& state, int player)
+{
+    bool any = false;
+    for (Permanent& p : state.battlefield)
+    {
+        if (player == 0 && p.mv_animated_p0) { p.mv_animated_p0 = false; any = true; }
+        if (player == 1 && p.mv_animated_p1) { p.mv_animated_p1 = false; any = true; }
+        if (any && !p.mv_animated_p0 && !p.mv_animated_p1) { p.ts_anim_stamp = 0; }
+    }
+    if (any) { TypeStaticsSbaCheckpoint(state); }   // the base P/T returns; a 0/0 it held up no longer exists anyway
 }
 
 // A permanent just entered under `controller` at battlefield slot `entered_index`: fire ITS OWN
@@ -38350,6 +38663,7 @@ inline void TypeStaticsSbaCheckpoint(GameState& state)
     // CONTROL-EFFECT INJECTION's zero_toughness lock (the same SBA, the opponent's statics): a no-op at ctrl_zt == 0.
     if (state.ctrl_zt != 0) { CtrlZeroToughnessSweep(state); }
     if (!state.deck_has_type_statics) { return; }
+    ScrubAbilityLossOffBattlefield(state);   // P15: Humility's leave trap (a no-op without kCtlLayerAbilityLoss)
     if (!RefreshTypeStatics(state)) { return; }
     while (SweepZeroToughnessSba(state, "a 0/0 under Opalescence") > 0) {}
     SweepOrphanedAuras(state);
@@ -44616,6 +44930,7 @@ inline std::uint64_t StealAttackBodyKey(const GameState& s, const Permanent& q)
     c.temp_vigilance = false;
     c.temp_evasion = 0;
     c.temp_indestructible = false;
+    c.coated_artifact_eot = false;   // P15: Liquimetal's until-EOT grant
     c.once_per_turn_used = false;
     std::uint64_t k = 0;
     if (!LandfallTargetFoldKey(s, c, k))
@@ -51785,6 +52100,7 @@ inline const CardDefinition* ManaDefOf(const GameState& state, const Permanent& 
     (void)state;
     const CardDefinition* d = p.def_absent ? nullptr
                                            : CardDatabase::Instance().LookupCached(p.card);
+    if (d != nullptr && d->card.IsLand() && LandTapSick(state, p)) { return nullptr; }   // P15: Living Plane (CR 302.6)
     if (d != nullptr && IsBaselineManaSource(*d)) { return d; }
     if (GrantReaches(g, p) && GrantedBodyCanTap(g, p, state.battlefield)) { return &GrantFaceFor(g, p); }
     return d;
@@ -57124,9 +57440,61 @@ inline bool RestrictedFloatMayBeUsable(const GameState& state, bool for_creature
 // statics (never mutated), so returning a reference is safe and allocation-free -- the same shape
 // EffectiveProduces already uses for its own pinned-colour returns.
 
+// P15: the pre-P15 per-permanent colour rule (renamed; EffectiveProducesFor below adds the grants on top).
+inline const std::vector<Color>& EffectiveProducesForNoP15(const GameState& state, int controller,
+                                                          const CardDefinition& def,
+                                                          const Permanent* perm, bool in_hand);
+// P15: `base` plus the colours in `extra` (bit i = Color ordinal i, W..G), as a STABLE reference: one static table,
+// built once, keyed by (base's first colour, base's colour set, extra). Order: base's first colour first (the
+// commit-to-first-colour tap-aheads keep it), then the rest of base, then the additions, each in canonical order.
+inline const std::vector<Color>& P15UnionColors(const std::vector<Color>& base, std::uint8_t extra)
+{
+    static const std::vector<std::vector<Color>> kTable = []
+    {
+        std::vector<std::vector<Color>> t(7u * 64u * 32u);
+        for (unsigned first = 0; first < 7; ++first)
+            for (unsigned set = 0; set < 64; ++set)
+                for (unsigned ex = 0; ex < 32; ++ex)
+                {
+                    std::vector<Color>& v = t[(first * 64u + set) * 32u + ex];
+                    if (first < 6) { v.push_back(static_cast<Color>(first)); }
+                    for (unsigned c = 0; c < 6; ++c)
+                    { if ((set & (1u << c)) != 0 && c != first) { v.push_back(static_cast<Color>(c)); } }
+                    for (unsigned c = 0; c < 5; ++c)
+                    { if ((ex & (1u << c)) != 0 && (set & (1u << c)) == 0 && c != first) { v.push_back(static_cast<Color>(c)); } }
+                }
+        return t;
+    }();
+    unsigned set = 0;
+    for (Color c : base) { set |= 1u << static_cast<unsigned>(c); }
+    const unsigned first = base.empty() ? 6u : static_cast<unsigned>(base.front());
+    return kTable[(first * 64u + (set & 63u)) * 32u + (extra & 31u)];
+}
+// P15: Urborg / Yavimaya give every land on the battlefield the granted type's intrinsic one-mana colour (a battlefield
+// fetchland and an empty mana-counter land included: the intrinsic ability is separate); Mycosynth Lattice lets every
+// mana source pay any coloured pip (approximated as producing W/U/B/R/G besides its own colours: a {C} pip still needs
+// colourless, and mana already floating keeps its colour). Hand projections (in_hand, perm == nullptr) are unaffected.
+// One stamp test for every game without such a card.
 inline const std::vector<Color>& EffectiveProducesFor(const GameState& state, int controller,
                                                       const CardDefinition& def,
                                                       const Permanent* perm, bool in_hand)
+{
+    const std::vector<Color>& base = EffectiveProducesForNoP15(state, controller, def, perm, in_hand);
+    if (perm == nullptr || in_hand
+        || (state.deck_ctl_layers & (GameState::kCtlLayerLandTypes | GameState::kCtlLayerAnyColor)) == 0)
+    { return base; }
+    // Humility (layer 6) removes the type-granted intrinsic mana ability too (CR 305.6 grants it in layer 4).
+    if ((perm->card.m_ts_mask & Card::kTsAbilitiesLost) != 0) { return base; }
+    const P15ManaGrants g = P15ManaGrantsNow(state);
+    std::uint8_t extra = 0;
+    if (g.land_types != 0 && perm->card.IsLand() && !LandTypeChangedToIsland(state, *perm)) { extra |= g.land_types; }
+    if (g.any_color && (!base.empty() || extra != 0)) { extra |= 31u; }
+    if (extra == 0) { return base; }
+    return P15UnionColors(base, extra);
+}
+inline const std::vector<Color>& EffectiveProducesForNoP15(const GameState& state, int controller,
+                                                          const CardDefinition& def,
+                                                          const Permanent* perm, bool in_hand)
 {
     if (perm != nullptr && LandTypeChangedToIsland(state, *perm))
     {

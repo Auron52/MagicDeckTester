@@ -808,6 +808,19 @@ struct Permanent
     // second byte (sizeof unchanged). FLIPS MID-TURN: folded wherever unearthed is. Never set for any other
     // card -> byte-identical elsewhere.
     bool      temp_base_set        : 1 = false;
+    // P15 (layer 4; RefreshTypeStatics): Liquimetal Coating / Torque's "becomes an artifact in addition to its other
+    // types until end of turn" on THIS object (CR 400.7: a new object if it changes zones). The refresh applies it as
+    // Card::kTsAddedArtifact; both cleanup sites clear it (CR 514.2). Another bit of this byte (sizeof unchanged).
+    // FLIPS MID-TURN and decides what artifact removal can target: folded into the sim keys and asserted absent at the
+    // clean boundary, beside temp_vigilance. Never set without a tap_grant_artifact_type_target card.
+    bool      coated_artifact_eot  : 1 = false;
+    // P15 hook for Karn, the Great Creator's +1 (P16 owns the ability): "Until your next turn, up to one target
+    // noncreature artifact becomes an artifact creature with power and toughness each equal to its mana value." Set
+    // for the Karn controller (p0 / p1); the refresh applies Creature (layer 4) and base P/T = mana value (7b, at
+    // Permanent::ts_anim_stamp); ExpireMvAnimations clears it at the beginning of that player's next turn. Two more bits
+    // of this byte. Survives cleanup (not an end-of-turn duration): folded into the sim / dominance keys when set.
+    bool      mv_animated_p0       : 1 = false;
+    bool      mv_animated_p1       : 1 = false;
     // "As this permanent enters, choose a color" (Coldsteel Heart), CardParams::etb_choose_color.
     // The colour is LOCKED FOR THE PERMANENT'S LIFETIME -- it is a per-OBJECT property, which is
     // exactly why it cannot live on the CardDefinition like every other `produces`: four Coldsteel
@@ -987,6 +1000,17 @@ struct Permanent
     // its exact prior key. Sits in the 8-byte slot before lens_imprinted_land (sizeof 328 -> 336, see
     // the Dominance.h note). Read only for a card with vanishing_counters -> inert elsewhere.
     int       time_counters        = 0;
+    // P15 TIMESTAMPS for the layer-7b base-P/T sets (CR 613.7; RefreshTypeStatics): ts_stamp is this permanent's
+    // timestamp as a SOURCE of a 7b set (Opalescence, Humility, Living Plane), ts_anim_stamp the timestamp of the Karn +1
+    // effect applying TO it. 0 = unstamped. Stamped lazily by the refresh -- only while a 1/1-kind source or a Karn
+    // animation is on the battlefield, so a game with Opalescence alone never writes one -- from
+    // NextTypeStaticStamp: turn_number * 256 + a per-turn sequence above every live stamp, so within one process a
+    // later entry is a larger stamp. In the 4-byte pad after time_counters (sizeof unchanged -- INTEGRATOR: confirm
+    // with the Dominance.h static_assert). NOT FOLDED into any key: it only orders 7b sets, whose result is the
+    // card's P/T, which every key already folds (disclosed: two boards equal in P/T but with the opposite order of an
+    // Opalescence and a Humility would merge, and diverge only when the newer one leaves).
+    std::uint16_t ts_stamp         = 0;
+    std::uint16_t ts_anim_stamp    = 0;
     // Extraplanar Lens: the name of the land exiled by this copy's optional imprint trigger.
     // Empty means the trigger was declined or its target was no longer legal.
     InternedName lens_imprinted_land;

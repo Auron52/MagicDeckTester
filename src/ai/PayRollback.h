@@ -84,6 +84,7 @@ inline bool SwapEligible(const CardDefinition& d)
 inline bool IsLiveSource(const GameState& s, int active, const Permanent& p, const CardDefinition& d)
 {
     if (p.controller_index != active || p.tapped) { return false; }
+    if (LandTapSick(s, p)) { return false; }   // P15: Living Plane (CR 302.6)
     const bool dork = d.tmpl == CardTemplate::ManaDork && CanTapNow(p, s.battlefield)
                    && GraveyardFuelLive(s, active, d);
     return dork || p.card.IsLand() || d.params.mana_rock;

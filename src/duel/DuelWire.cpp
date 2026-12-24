@@ -234,6 +234,8 @@ static_assert(sizeof(Card) == 136, "Card changed: put the new member on the duel
     X("lifegain_counters_used_this_turn", lifegain_counters_used_this_turn, bool)                                     \
     X("destroy_at_end_if_attacked", destroy_at_end_if_attacked, bool) X("return_at_end_step", return_at_end_step, bool) \
     X("unearthed", unearthed, bool) X("temp_base_set", temp_base_set, bool)                                           \
+    X("coated_artifact_eot", coated_artifact_eot, bool) X("mv_animated_p0", mv_animated_p0, bool)  /* P15 */          \
+    X("mv_animated_p1", mv_animated_p1, bool) X("ts_stamp", ts_stamp, int) X("ts_anim_stamp", ts_anim_stamp, int)    \
     X("garth_chosen_mask", garth_chosen_mask, int) X("chosen_keyword_mask", chosen_keyword_mask, int)                 \
     X("oil_counters", oil_counters, int) X("paired_with", paired_with, int) X("damage", damage, int)                  \
     X("temp_power_bonus", temp_power_bonus, int) X("temp_tough_bonus", temp_tough_bonus, int)                         \

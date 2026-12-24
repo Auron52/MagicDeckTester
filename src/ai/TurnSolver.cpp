@@ -709,7 +709,10 @@ inline uint64_t FungibilityKey(const Permanent& p)
          | (p.landfall_resolved_twice ? 2097152ull : 0ull)          // ... and twice (1<<21)
          | (static_cast<uint64_t>(p.AttacksThisTurn()) << 22)       // Moraug's per-turn attack count (bits 22-24)
          | (p.enduring_noncreature ? 33554432ull : 0ull)            // Enduring Innocence's noncreature return (1<<25)
-         | (p.temp_vigilance ? 67108864ull : 0ull));                // End-Raze Forerunners' until-EOT grant (1<<26)
+         | (p.temp_vigilance ? 67108864ull : 0ull)                  // End-Raze Forerunners' until-EOT grant (1<<26)
+         | (p.coated_artifact_eot ? 134217728ull : 0ull)            // P15 Liquimetal until-EOT artifact grant (1<<27)
+         | (p.mv_animated_p0 ? 268435456ull : 0ull)                 // P15 Karn +1 animation, player 0 (1<<28)
+         | (p.mv_animated_p1 ? 536870912ull : 0ull));               // ... player 1 (1<<29)
     // Fresh-hold exemption (MTG_ETB_TREASURE_SPEND): an exempt fresh Treasure pays this turn, a
     // held one does not, so they are not fungible. Mixed only when set -> every other key unchanged.
     if (p.fresh_hold_exempt) { Mix(h, 0xF4E5F4E5ull); }
@@ -3793,6 +3796,8 @@ static std::string BoardSignature(const GameState& s)
         if (p.temp_lifelink){ e += "/ll"; }   // Heliod until-EOT lifelink grant
         if (p.temp_double_strike) { e += "/ds"; }   // Valiant Knight until-EOT team grant
         if (p.temp_vigilance) { e += "/vg"; }   // End-Raze Forerunners until-EOT grant
+        if (p.coated_artifact_eot) { e += "/art"; }   // P15 Liquimetal until-EOT artifact grant
+        if (p.mv_animated_p0 || p.mv_animated_p1) { e += p.mv_animated_p0 ? "/kmv0" : "/kmv1"; }   // P15 Karn +1
         if (p.temp_evasion != 0) { e += "/ev" + std::to_string(p.temp_evasion); }   // ctrl_block evasion grant
         if (p.paired_with != 0) { e += "/sb" + std::to_string(p.paired_with); }   // soulbond pair
         if (p.exile_at_end) { e += "/x"; }    // Twinflame token, exiled at end step
@@ -77176,6 +77181,8 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         && a.animated_printed_types == b.animated_printed_types && a.temp_haste == b.temp_haste
         && a.temp_lifelink == b.temp_lifelink && a.temp_double_strike == b.temp_double_strike
         && a.temp_vigilance == b.temp_vigilance && a.temp_evasion == b.temp_evasion
+        && a.coated_artifact_eot == b.coated_artifact_eot                                  // P15 Liquimetal
+        && a.mv_animated_p0 == b.mv_animated_p0 && a.mv_animated_p1 == b.mv_animated_p1   // P15 Karn +1
         && a.skip_next_untap == b.skip_next_untap && a.etb_tap_pending == b.etb_tap_pending
         && a.exile_at_end == b.exile_at_end && a.pay_sac_eaten == b.pay_sac_eaten
         && a.mana_tap_mark == b.mana_tap_mark && a.echo_resolved == b.echo_resolved
@@ -88957,6 +88964,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // prowess creature's combat damage on later turns and predicts a phantom early win
     // the real game (which clears the bonus each cleanup) never reaches. That mismatch
     // was the root cause of non-convergence on the burn deck (Monastery Swiftspear).
+    bool coat_cleared = false;   // P15: a Liquimetal grant ended (its Artifact type goes at the refresh below)
     for (Permanent& p : state.battlefield)
     {
         p.damage                = 0;
@@ -88968,12 +88976,14 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         p.temp_lifelink         = false;   // Heliod's until-EOT lifelink grant expires (same lockstep)
         p.temp_double_strike    = false;   // Valiant Knight's until-EOT team grant expires (CR 514.2)
         p.temp_vigilance        = false;   // End-Raze Forerunners' until-EOT grant (lockstep w/ CleanupStep)
+        if (p.coated_artifact_eot) { p.coated_artifact_eot = false; coat_cleared = true; }   // P15 Liquimetal (CR 514.2)
         p.temp_evasion          = 0;       // ctrl_block until-EOT evasion (lockstep w/ CleanupStep)
         p.temp_indestructible   = false;
         if (p.islandize_target == p.card.m_number) { p.islandize_target = 0; }
         p.is_animated           = false;
         p.animated_printed_types = false;   // qualifies the animation, so it expires with it (lockstep)
     }
+    if (coat_cleared) { RefreshTypeStatics(state); }   // P15 (lockstep twin in the other cleanup)
 
     // MADNESS at cleanup (Vampires A1) -- lockstep twin of GameEngine::CleanupStep: after the reset, the
     // step's pools emptied (CR 500.4), the provider's cleanup rule, the rollout's payer.
@@ -115463,7 +115473,10 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             | (static_cast<std::uint64_t>(pm.temp_vigilance) << 41)     // End-Raze until-EOT grant (0 elsewhere)
             | (static_cast<std::uint64_t>(pm.return_at_end_step) << 42) // Ilharg put body (0 elsewhere)
             | (static_cast<std::uint64_t>(pm.unearthed) << 48)          // Unearth (0 elsewhere)
-            | (static_cast<std::uint64_t>(pm.temp_base_set) << 49));    // Allosaurus Shepherd (0 elsewhere)
+            | (static_cast<std::uint64_t>(pm.temp_base_set) << 49)      // Allosaurus Shepherd (0 elsewhere)
+            | (static_cast<std::uint64_t>(pm.coated_artifact_eot) << 50) // P15 Liquimetal grant (0 elsewhere)
+            | (static_cast<std::uint64_t>(pm.mv_animated_p0) << 51)     // P15 Karn +1 (0 elsewhere)
+            | (static_cast<std::uint64_t>(pm.mv_animated_p1) << 52));
         if (pm.temp_evasion != 0) { mix(0xE7A5E7A500ull | pm.temp_evasion); }   // ctrl_block evasion (0 in goldfish)
         mix(static_cast<std::uint64_t>(static_cast<std::uint8_t>(pm.chosen_color)) | (static_cast<std::uint64_t>(pm.garth_chosen_mask) << 8)
             | (static_cast<std::uint64_t>(pm.chosen_keyword_mask) << 16) | (static_cast<std::uint64_t>(pm.chosen_subtype_id) << 24));
@@ -117863,6 +117876,9 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         if (perm.temp_lifelink){ Fold(tk, 0x11FE11); }   // Heliod's until-EOT lifelink grant
         if (perm.temp_double_strike) { Fold(tk, 0x2D5D5); }   // Valiant Knight's until-EOT grant
         if (perm.temp_vigilance) { Fold(tk, 0x7161A); }   // End-Raze Forerunners' until-EOT grant
+        if (perm.coated_artifact_eot) { Fold(tk, 0xA27C0A7ull); }   // P15 Liquimetal until-EOT artifact grant
+        if (perm.mv_animated_p0) { Fold(tk, 0xCA2E0ull); }          // P15 Karn +1 (until player 0's next turn)
+        if (perm.mv_animated_p1) { Fold(tk, 0xCA2E1ull); }          // ... player 1's
         if (perm.temp_evasion != 0) { Fold(tk, 0xE7A50000ull | perm.temp_evasion); }   // ctrl_block evasion grant
         if (perm.temp_indestructible) { Fold(tk, 0x1D357); }  // Boros Charm until-EOT grant
         // Soulbond pair (Silverblade Paladin). NONZERO-gated, so every deck without soulbond keeps

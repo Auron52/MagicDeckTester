@@ -2452,6 +2452,17 @@ struct GameState
     // attached (GameSetup). DEFAULT FALSE: an unstamped state (a unit test, a scenario) never sweeps. A DECK CONSTANT,
     // never folded. In the same pad as the two bits above (sizeof(GameState) unchanged; Dominance.h's assert).
     bool                     deck_has_wave_opal_sweep     = false;
+    // P15 LAYERS 4 / 6 / 7b (control decks; RefreshTypeStatics, LandTapSick, EffectiveProducesFor): which of the new
+    // statics a game can meet, stamped from both lists (main + sideboard; the duel's other list through ArmCrossSide).
+    // Bits kCtlLayer*. DEFAULT 0xFF (an unstamped state -- a unit test, a scenario -- sees all of them; each walk only
+    // changes a board holding such a card). A DECK CONSTANT, never folded. INTEGRATOR: one byte beside the bools above
+    // -- confirm sizeof(GameState) against the Dominance.h static_assert (update it with a DECK CONSTANT note if it moved).
+    std::uint8_t             deck_ctl_layers              = 0xFF;
+    static constexpr std::uint8_t kCtlLayerAbilityLoss  = 1;    // Humility (layer 6 + 7b 1/1)
+    static constexpr std::uint8_t kCtlLayerLandCreature = 2;    // Living Plane (lands are 1/1 creatures; land sickness)
+    static constexpr std::uint8_t kCtlLayerArtifact     = 4;    // Mycosynth Lattice, Liquimetal Coating / Torque, Karn +1
+    static constexpr std::uint8_t kCtlLayerLandTypes    = 8;    // Urborg / Yavimaya
+    static constexpr std::uint8_t kCtlLayerAnyColor     = 16;   // Mycosynth Lattice's spend-as-any-colour / colourless
     // THE SEARCHED ELDER GARGAROTH MODE (Plan::attack_choose_mode_choice): PACKED 2 bits per attack-trigger
     // ordinal (ordinal 0 lowest; a field of 0 = that ordinal unpinned, m + 1 = mode m: 0 token / 1 life /
     // 2 draw); -1 = nothing pinned (every trigger takes DecisionProvider::AttackChooseOneModes' front).

@@ -230,6 +230,12 @@
 // BoardSignature, FungibilityKey, FoldPhysicalCards, the legend interchangeability check and RouteSig.
 // Beasts E perf moved oil_counters into padding as an int16 and packed two activation flags. With
 // Creature Burn's time_counters also present, Permanent is 336 bytes; both counters are folded below.
+// 336 -> 336 (P15, 2026-12-24, control decks): Permanent gained `coated_artifact_eot` (Liquimetal's until-EOT grant: a
+// BOUNDARY ASSERTION in AtCleanBoundary, the temp_vigilance argument), `mv_animated_p0/p1` (Karn +1 until its
+// controller's next turn: EXACT-MATCH, folded in Build when set) -- three bits of the bit-field byte after
+// temp_base_set -- and `ts_stamp` / `ts_anim_stamp` (uint16 each, the 7b TIMESTAMPS, in the pad after time_counters;
+// NOT folded: they only order 7b sets whose result is the folded P/T). INTEGRATOR: if this assert fires, the pad
+// was not where the layout notes say; take the measured size and keep this classification.
 static_assert(sizeof(Permanent) == 336,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -940,6 +946,7 @@ inline bool AtCleanBoundary(const GameState& s)
         if (p.temp_lifelink)                                        { return false; }   // Heliod until-EOT grant
         if (p.temp_double_strike)                                   { return false; }   // Valiant Knight until-EOT grant
         if (p.temp_vigilance)                                       { return false; }   // End-Raze Forerunners until-EOT grant
+        if (p.coated_artifact_eot)                                  { return false; }   // P15 Liquimetal until-EOT grant
         if (p.temp_evasion != 0)                                    { return false; }   // ctrl_block until-EOT evasion
         if (p.temp_indestructible)                                  { return false; }   // Boros Charm until-EOT grant
         if (p.etb_tap_pending)                                      { return false; }   // Colossification deferral (mid-turn only)
@@ -1674,6 +1681,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         if (p.chosen_keyword_mask != 0) { mfold(0xC4057ull); mfold(static_cast<std::uint64_t>(p.chosen_keyword_mask)); }
         // Stuffy Doll's chosen player (who its reflection hits): per-object, exact-match. >= 0-gated.
         if (p.chosen_player >= 0) { mfold(0xD011ull); mfold(static_cast<std::uint64_t>(p.chosen_player)); }
+        // P15: Karn +1's "until your next turn" animation survives cleanup -- EXACT-MATCH, folded when set.
+        if (p.mv_animated_p0 || p.mv_animated_p1) { mfold(0xCA2Eull); mfold((p.mv_animated_p0 ? 1u : 0u) | (p.mv_animated_p1 ? 2u : 0u)); }
         if (p.linked_exile_number != 0) { mfold(0x11E7Eull); mfold(static_cast<std::uint64_t>(p.linked_exile_number)); }
         if (!p.lens_imprinted_land.empty())
         { mfold(0x1E45ull); mfold(std::hash<std::string>{}(p.lens_imprinted_land.str())); }

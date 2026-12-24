@@ -579,6 +579,8 @@ static void VerifyPaySnapRestore(const std::vector<Permanent>& now,
         if (a.temp_lifelink != b.temp_lifelink)       { fail(i, "temp_lifelink"); }
         if (a.temp_double_strike != b.temp_double_strike) { fail(i, "temp_double_strike"); }
         if (a.temp_vigilance != b.temp_vigilance)     { fail(i, "temp_vigilance"); }
+        if (a.coated_artifact_eot != b.coated_artifact_eot) { fail(i, "coated_artifact_eot"); }   // P15
+        if (a.mv_animated_p0 != b.mv_animated_p0 || a.mv_animated_p1 != b.mv_animated_p1) { fail(i, "mv_animated"); }   // P15
         if (a.temp_evasion != b.temp_evasion)         { fail(i, "temp_evasion"); }
         if (a.paired_with != b.paired_with)           { fail(i, "paired_with"); }
         if (a.exile_at_end != b.exile_at_end)         { fail(i, "exile_at_end"); }
@@ -2429,6 +2431,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
         if (LandTypeChangedToIsland(state, p))
         { return !paying_snow || def.card.HasSupertype(Supertype::Snow); }
         if (!dmgev::CanPayManaTapLife(state, active, def)) { return false; }
+        if (LandTapSick(state, p)) { return false; }   // P15: a summoning-sick land creature (Living Plane, CR 302.6)
         if (paying_snow && !def.card.HasSupertype(Supertype::Snow)) { return false; }
         if (feeding && (def.params.creature_mana_only || BigSpellOnlySource(def.params))) { return false; }
         if (reserved_mask)   // reservation audit: a held source is not tappable this attempt
