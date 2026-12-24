@@ -8568,6 +8568,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             const bool target_pump = a.ability_mode == Action::AbilityMode::TargetPump
                                   || a.ability_mode == Action::AbilityMode::CounterDestroyArtEnch   // Steelbane's target
                                   || a.ability_mode == Action::AbilityMode::FadeExileCreature       // Parallax Wave's
+                                  || a.ability_mode == Action::AbilityMode::TapBounceLegend         // Karakas's (W1-1 F)
                                   || a.ability_mode == Action::AbilityMode::GrantLifelink;          // Heliod's (duel, R2-64)
             const bool untap_land = a.ability_mode == Action::AbilityMode::UntapLand;
             const TapTargetPumpPinScope _tpump_pin((tpump || target_pump || untap_land) ? a.sac_victim_id : 0,

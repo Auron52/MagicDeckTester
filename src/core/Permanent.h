@@ -425,6 +425,26 @@ enum class PermAbilityMode
     // repeatable, legal while summoning-sick, so in PermAbilityTaps' exclusion list. A single emission
     // (never a K block: a second activation only reaches Elves that entered since). Appended LAST.
     TeamBasePT,
+    // Tap an untapped <subtype> you control: Draw a card  (Azami, Lady of Scrolls, subtype Wizard;
+    // CardParams::tap_subtype_draw_subtype; W1-1 F). NO {T} on the source -- the cost taps ONE other permanent of
+    // the subtype (the source may be it, summoning-sick or not: CR 302.6 restricts only {T}/{Q} abilities), so it is
+    // in PermAbilityTaps' exclusion list. Captivating Vampire's tap-cost machinery with n = 1: WHICH body is SEARCHED
+    // (an interned StealTapSpec on Action::steal_spec, one variant per body class -- FREE bodies fold, ATTACK bodies
+    // keyed by identity, a duel FREE body by blocking identity), paid by the shared PayTapSubtypeCostN inside
+    // ApplyPermAbility in both worlds. One activation per source per plan; a further one is reached through the
+    // draw's site-10 re-solve. Appended LAST.
+    TapSubtypeDraw,
+    // {cost}: Draw a card  (Triskaidekaphile, "{3}{U}"; CardParams::pay_draw_cost; W1-1 F). NO {T}, no sacrifice:
+    // repeatable, legal while summoning-sick (PermAbilityTaps' exclusion list). Like ActivatedDig it is NEVER a
+    // K-count block: each draw reveals a card the rest of the main may want to cast, so a second activation is reached
+    // through the draw's site-10 re-solve, one at a time. Appended LAST.
+    PayDraw,
+    // {T}: Return target legendary creature to its owner's hand  (Karakas; CardParams::tap_bounce_legendary_creature;
+    // W1-1 F). A {T} mode with NO mana half (an all-zero cost, the Wellwisher shape) on a LAND whose mana ability
+    // shares the {T}. The TARGET is SEARCHED (Action::sac_victim_id, read through TapTargetPumpPinScope -- the
+    // Steelbane / Parallax Wave shape): one action per identity class of legal target, either side, over
+    // BounceScope::LegendaryCreature. Appended LAST.
+    TapBounceLegend,
 };
 // Is `m` one of the two morph turn-face-up modes?
 inline bool IsTurnFaceUpMode(PermAbilityMode m)
@@ -464,6 +484,8 @@ inline bool PermAbilityTaps(PermAbilityMode m)
         && m != PermAbilityMode::FigureFour
         && m != PermAbilityMode::FigureEight
         && m != PermAbilityMode::TeamBasePT           // Allosaurus Shepherd: "{4}{G}{G}:" -- no {T}
+        && m != PermAbilityMode::TapSubtypeDraw       // Azami: taps ANOTHER Wizard (or itself), no {T} symbol
+        && m != PermAbilityMode::PayDraw              // Triskaidekaphile: "{3}{U}: Draw a card" -- no {T}
         && m != PermAbilityMode::TurnFaceUp           // morph: a special action, no {T} (CR 702.37e)
         && m != PermAbilityMode::TurnFaceUpLate;
     // SacLandSearch (Evolving Wilds / Myriad Landscape) is deliberately ABSENT: its cost has {T}.

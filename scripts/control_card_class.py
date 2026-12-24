@@ -110,6 +110,9 @@ PARAM_RULES = [
      TRUTHY, "removal", "bounce", "trigger", "return a nonland permanent to hand"),
     (r"^bounce_target_permanent$|^bounce_target_creatures$", TRUTHY, "removal", "bounce", "primary",
      "return target permanent(s) / creature(s) to hand (Boomerang, Step Through)"),
+    # Karakas (W1-1 F): "{T}: Return target legendary creature to its owner's hand" -- an activated bounce on a land.
+    (r"^tap_bounce_legendary_creature$", TRUTHY, "removal", "bounce", "primary",
+     "{T}: return target legendary creature to hand (Karakas)"),
     # Aether Channeler (W1-1 B): a modal ETB whose menu holds "return another target nonland permanent".
     (r"^etb_modal_modes$", lambda v: isinstance(v, list) and "bounce_other_nonland" in v, "removal", "bounce",
      "trigger", "modal ETB: return another nonland permanent to hand"),

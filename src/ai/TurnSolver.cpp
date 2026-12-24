@@ -7041,7 +7041,7 @@ static std::vector<int> FadeExileAdmittedTargets(const GameState& state, int ctr
     }
     return out;
 }
-static_assert(static_cast<int>(PermAbilityMode::FadeExileCreature) < 64, "PermAbilityMode availability bits are a uint64");
+static_assert(static_cast<int>(PermAbilityMode::TapBounceLegend) < 64, "PermAbilityMode availability bits are a uint64");
 
 static bool SelfBounceOffered(const GameState& state, const CardDefinition& def)
 {
@@ -7154,6 +7154,7 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
         { PermAbilityMode::TapTreasure,         &sd.params.tap_treasure_cost             },   // Heap Gate (I4), LAST
         { PermAbilityMode::SelfPing,            &sd.params.self_ping_cost                },   // Stuffy Doll, appended LAST
         { PermAbilityMode::TeamBasePT,          &sd.params.team_base_pt_cost             },   // Allosaurus Shepherd, LAST
+        { PermAbilityMode::PayDraw,             &sd.params.pay_draw_cost                 },   // Triskaidekaphile (W1-1 F), LAST
     };
     const int ctrl = state.active_player_index;
     for (const ModeSpec& m : modes)
@@ -7271,6 +7272,21 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
         { bits |= 1ull << static_cast<int>(PermAbilityMode::CounterPing); }
         if (PingLoopLiveNow(state, ctrl, src, total)) { bits |= 1ull << static_cast<int>(PermAbilityMode::PingLoop); }
     }
+    // W1-1 F: Azami's tap-a-Wizard draw (an untapped body of the subtype, the source included; no mana) and Karakas's
+    // legend bounce (untapped, able to tap, a legal target). See CollectActions, EmitTapSubtypeDrawVariants /
+    // EmitTapBounceLegendVariants.
+    if (!sd.params.tap_subtype_draw_subtype.empty())
+    {
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index == ctrl && !q.tapped && PermCountsAsSubtype(q, sd.params.tap_subtype_draw_subtype))
+            { bits |= 1ull << static_cast<int>(PermAbilityMode::TapSubtypeDraw); break; }
+        }
+    }
+    if (sd.params.tap_bounce_legendary_creature && !src.tapped && CanTapNow(src, state.battlefield)
+        && !(src.card.IsLand() && LandTypeChangedToIsland(state, src))
+        && TapBounceLegendTargetLive(state, ctrl, 0))
+    { bits |= 1ull << static_cast<int>(PermAbilityMode::TapBounceLegend); }
     return bits;
 }
 
@@ -22021,6 +22037,7 @@ std::vector<int> TurnSolver::ActivationTapReserve(const GameState& state,
         if (!lever && a.ability_mode != Action::AbilityMode::TapBlood
             && a.ability_mode != Action::AbilityMode::TapTargetPump
             && a.ability_mode != Action::AbilityMode::TapFight      // Contested Cliffs: a {C} land, same hold
+            && a.ability_mode != Action::AbilityMode::TapBounceLegend   // Karakas: a {W} land, same hold (W1-1 F)
             && !maze_hold) { continue; }
         for (const Permanent& p : state.battlefield)
         {
@@ -36087,7 +36104,10 @@ enum : uint64_t {
     kActCompanionHand = 224,
     // Parallax Wave (EE lock step 4): a fade counter and an admitted exile target -- a Wave cast this main is newly
     // activatable, which opens site 9 so the same main can exile with it.
-    kActFadeExile = 225
+    kActFadeExile = 225,
+    // W1-1 F: Azami's tap-a-Wizard draw is live (an untapped body of the subtype) -- an Azami CAST this main is newly
+    // activatable (she may tap herself while sick), which opens site 9; and Karakas's legend bounce is live.
+    kActTapSubtypeDraw = 226, kActTapBounceLegend = 227
 };
 inline uint64_t ActKey(int m_number, uint64_t ability)
 { return (static_cast<uint64_t>(static_cast<uint32_t>(m_number)) << 8) | ability; }
@@ -36159,7 +36179,7 @@ static int UntapFloatSpendCap(const GameState& state, int ctrl)
         { if (tc->has_value()) { cap = std::max(cap, (*tc)->ManaValue() + self_untap); } }
         for (const std::optional<ManaCost>* ac : { &qp.drain_cost, &qp.pay_token_cost, &qp.ping_all_cost,
                                                    &qp.self_counter_cost, &qp.activated_dig_cost, &qp.sac_draw_cost,
-                                                   &qp.team_base_pt_cost })
+                                                   &qp.team_base_pt_cost, &qp.pay_draw_cost })
         { if (ac->has_value()) { cap = std::max(cap, (*ac)->ManaValue()); } }
     }
     return cap;
@@ -36311,6 +36331,7 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
         { PermAbilityMode::TapFight,    &pp.tap_fight_cost     },   // Contested Cliffs (Beasts B) -- appended LAST
         { PermAbilityMode::SacTutorTop, &pp.sac_tutor_top_cost },   // Sterling Grove (no {T}) -- appended LAST
         { PermAbilityMode::TeamBasePT,  &pp.team_base_pt_cost  },   // Allosaurus Shepherd -- appended LAST
+        { PermAbilityMode::PayDraw,     &pp.pay_draw_cost      },   // Triskaidekaphile (W1-1 F) -- appended LAST
     };
     for (std::size_t i = 0; i < sizeof modes / sizeof modes[0]; ++i)
     {
@@ -36389,6 +36410,23 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
     // already correct when the sac-outlet one below was not.
     if (pp.spore_saproling_cost > 0 && p.spore_counters >= pp.spore_saproling_cost)
     { out.push_back(ActKey(num, kActSpore)); }
+    // Azami, Lady of Scrolls (W1-1 F): presence-only -- live while an untapped body of the subtype exists (the source
+    // itself counts: no {T} symbol). An Azami CAST this plan presents a NEW key, so site 9 re-plans the rest of the
+    // main with her draw available. Never per body: the plan's own Wizard casts do not re-arm it (each activation's
+    // draw already re-plans through site 10).
+    if (!pp.tap_subtype_draw_subtype.empty())
+    {
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index == ctrl && !q.tapped && PermCountsAsSubtype(q, pp.tap_subtype_draw_subtype))
+            { out.push_back(ActKey(num, kActTapSubtypeDraw)); break; }
+        }
+    }
+    // Karakas (W1-1 F): untapped, able to tap, and a legal legendary target -- a Karakas that ARRIVES untapped mid-plan,
+    // or the first legend the plan casts, is a new option.
+    if (pp.tap_bounce_legendary_creature && !p.tapped && CanTapNow(p, state.battlefield)
+        && TapBounceLegendTargetLive(state, ctrl, 0))
+    { out.push_back(ActKey(num, kActTapBounceLegend)); }
     // Khalni Heart Expedition (QuestSacLandSearch): the same counter-gated shape as the spore clause.
     // A mid-plan landfall that brings the Expedition to its count makes the crack newly activatable,
     // and without this key the site-9 breakpoint never opens for it -- the crack would wait a turn
@@ -43123,6 +43161,145 @@ static void EmitStealVariants(const GameState& state, const Card& src_card, cons
             actions.push_back(std::move(a));
             if (leaf) { return; }   // the playout policy: the front of the order only
         }
+    }
+}
+
+// AZAMI, LADY OF SCROLLS: "Tap an untapped Wizard you control: Draw a card." (PermAbilityMode::TapSubtypeDraw;
+// W1-1 F; the shared payer is SpellEffects.h PayTapSubtypeCostN.) Captivating Vampire's tap-cost search with n = 1:
+//   * BODY axis: one variant per BODY CLASS with an untapped member (StealTapSpec, n = 1): a FREE body (cannot attack
+//     this turn -- summoning-sick, or combat is over) folds with every other FREE body of its class (TapDrawFreeCodeOf:
+//     colour + live {T} ability in a goldfish; full blocking identity in a duel, where a tapped body cannot block on
+//     the other side's next turn); an ATTACK body (main 1, can still attack) is keyed by its full identity. The source
+//     itself is one of the bodies (no {T} symbol, CR 302.6: sick Wizards and Azami herself qualify).
+//   * COUNT: ONE activation per source per plan (its ActivationFamilyKey group); the draw arms site 10, whose
+//     continuation re-enumerates this menu on the post-draw board -- so "draw, look, draw again, cast" is reached one
+//     searched step at a time, never a fixed count. Not activating is always available (the empty choice / idle pass).
+//   * Both mains (a main-2 activation taps FREE bodies only).
+//   * ORDER ONLY (the eval): FREE classes first, then ATTACK classes by the attack power they give up. A ROLLOUT LEAF
+//     (beyond the horizon) keeps only the front of that order -- the permitted playout policy (the steal precedent).
+//   * HUMAN PLAY: ONE unpinned entry per source; the body is a board click at resolution (PayTapSubtypeCostN).
+// Bodies the SAME plan casts are not pre-counted (unlike the steal): the draw's re-solve sees them on the board.
+static void EmitTapSubtypeDrawVariants(const GameState& state, const Card& src_card, const CardDefinition* sd,
+                                       std::vector<Action>& actions)
+{
+    const int me = state.active_player_index;
+    const std::string& sub = sd->params.tap_subtype_draw_subtype;
+    if (sub.empty()) { return; }
+    Action base;
+    base.kind           = Action::Kind::ActivatePermAbility;
+    base.card_name      = src_card.m_name;
+    base.def            = sd;
+    base.hand_index     = -1;
+    base.sac_source_id  = src_card.m_number;
+    base.ability_mode   = Action::AbilityMode::TapSubtypeDraw;
+    base.chosen_x       = 1;
+    base.cost           = ManaCost{};
+    base.is_noncreature = true;
+    struct Cls { bool free; int code; int rep; std::uint64_t key; int pw; };
+    std::vector<Cls> cls;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != me || q.tapped || !PermCountsAsSubtype(q, sub)) { continue; }
+        if (HumanPlayActive())
+        {
+            Action a = base;
+            a.eval = 1;
+            actions.push_back(std::move(a));
+            return;
+        }
+        if (StealBodyIsFree(state, q))
+        {
+            const int code = TapDrawFreeCodeOf(state, q);
+            bool found = false;
+            for (Cls& c : cls) { if (c.free && c.code == code) { found = true; break; } }
+            if (!found) { cls.push_back(Cls{ true, code, 0, 0, 0 }); }
+            continue;
+        }
+        const std::uint64_t key = StealAttackBodyKey(state, q);
+        bool found = false;
+        for (Cls& c : cls)
+        {
+            if (c.free || c.key != key) { continue; }
+            found = true;
+            if (q.card.m_number < c.rep) { c.rep = q.card.m_number; }
+            break;
+        }
+        if (!found)
+        {
+            const int pw = std::max(0, q.EffectivePower()
+                + ComputeLordBonus(q.card, state, q.controller_index, q.AnimatedAllTypes(), &q).first);
+            cls.push_back(Cls{ false, 0, q.card.m_number, key, pw });
+        }
+    }
+    if (cls.empty()) { return; }
+    std::stable_sort(cls.begin(), cls.end(), [](const Cls& x, const Cls& y)
+    {
+        if (x.free != y.free) { return x.free; }
+        return x.free ? x.code < y.code : (x.pw != y.pw ? x.pw < y.pw : x.rep < y.rep);
+    });
+    const bool leaf = !(g_search_candidate_enum || g_condemn_root_turn < 0);
+    for (const Cls& c : cls)
+    {
+        StealTapSpec spec;
+        spec.n = 1;
+        spec.slot[0] = c.free ? -c.code : c.rep;
+        Action a = base;
+        a.steal_spec = stealspec::Intern(spec);
+        a.eval       = 1000 - c.pw * 10;
+        actions.push_back(std::move(a));
+        if (leaf) { return; }   // the playout policy: the front of the order only
+    }
+}
+
+// KARAKAS: "{T}: Return target legendary creature to its owner's hand." (PermAbilityMode::TapBounceLegend; W1-1 F;
+// resolver: SpellEffects.h ResolveTapBounceLegend.) A {T}-only ability of a mana LAND (the {T} is shared with its
+// mana ability; the Wellwisher all-zero cost). The TARGET is SEARCHED: one variant per identity class of legal target
+// (LandfallTargetFoldKey -- the sound identity fold; an unkeyable one is its own class), EITHER side (own legends:
+// replay an enter / cast trigger, dodge removal; the duel's opposing legends), BounceScope::LegendaryCreature. All one
+// activation family (one {T} per plan); whether to activate is the empty choice. HUMAN PLAY: every legal target is a
+// plan variant (no fold), shown with its target (main.cpp).
+static void EmitTapBounceLegendVariants(const GameState& state, const Permanent& src, const CardDefinition* sd,
+                                        std::vector<Action>& actions)
+{
+    const int me = state.active_player_index;
+    if (!sd->params.tap_bounce_legendary_creature || src.tapped || !CanTapNow(src, state.battlefield)) { return; }
+    if (src.card.IsLand() && LandTypeChangedToIsland(state, src)) { return; }   // CR 305.7 (Harbinger)
+    std::vector<int> legal = BounceTargetCandidates(state, me, BounceScope::LegendaryCreature);
+    if (legal.empty()) { return; }
+    if (!HumanPlayActive())
+    {
+        std::vector<int> linked;
+        LandfallTargetLinks(state, linked);
+        std::vector<std::uint64_t> keys;
+        std::vector<int> kept;
+        for (int i : legal)
+        {
+            std::uint64_t k = 0;
+            if (LandfallTargetFoldKey(state, state.battlefield[static_cast<std::size_t>(i)], k, &linked))
+            {
+                if (std::find(keys.begin(), keys.end(), k) != keys.end()) { continue; }
+                keys.push_back(k);
+            }
+            kept.push_back(i);
+        }
+        legal.swap(kept);
+    }
+    for (int i : legal)
+    {
+        const Permanent& t = state.battlefield[static_cast<std::size_t>(i)];
+        Action a;
+        a.kind           = Action::Kind::ActivatePermAbility;
+        a.card_name      = src.card.m_name;
+        a.def            = sd;
+        a.hand_index     = -1;
+        a.sac_source_id  = src.card.m_number;
+        a.sac_victim_id  = t.card.m_number;
+        a.ability_mode   = Action::AbilityMode::TapBounceLegend;
+        a.chosen_x       = 1;
+        a.cost           = ManaCost{};
+        a.is_noncreature = true;
+        a.eval           = t.controller_index != me ? 2 : 1;   // order only: an opposing legend first
+        actions.push_back(std::move(a));
     }
 }
 
@@ -53957,6 +54134,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // block below): a repeat only reaches Elves that entered since, which a later main-phase
                     // decision (or the post-entry site) re-offers on its own.
                     { Action::AbilityMode::TeamBasePT,     &sd->params.team_base_pt_cost    },
+                    // Triskaidekaphile's "{3}{U}: Draw a card" (W1-1 F) -- appended LAST. {T}-less but a SINGLE
+                    // emission (excluded from the K block below, the ActivatedDig reason): each draw reveals a card
+                    // the rest of the main may want, so the next activation is reached through the draw's site-10
+                    // re-solve, one at a time.
+                    { Action::AbilityMode::PayDraw,        &sd->params.pay_draw_cost        },
                 };
                 for (const ModeSpec& m : modes)
                 {
@@ -54102,7 +54284,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         && m.mode != Action::AbilityMode::FigureTwo
                         && m.mode != Action::AbilityMode::FigureFour
                         && m.mode != Action::AbilityMode::FigureEight
-                        && m.mode != Action::AbilityMode::TeamBasePT)
+                        && m.mode != Action::AbilityMode::TeamBasePT
+                        && m.mode != Action::AbilityMode::PayDraw)
                     {
                         const bool fold_fanout =
                             HumanPlayActive() || DecisionUnpruned(UnprunedGate::BlinkTarget);
@@ -54881,6 +55064,12 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             { EmitStealVariants(state, src.card, sd, /*hand_src=*/false, actions); }
             if (!sd->params.transform_back_name.empty())
             { EmitTransformAction(state, src.card, sd, /*hand_src=*/false, actions); }
+            // ---- Azami's tap-a-Wizard draw and Karakas's legend bounce (W1-1 F; see EmitTapSubtypeDrawVariants /
+            // EmitTapBounceLegendVariants). Out of band like the steal: one activation per source per plan.
+            if (!sd->params.tap_subtype_draw_subtype.empty())
+            { EmitTapSubtypeDrawVariants(state, src.card, sd, actions); }
+            if (sd->params.tap_bounce_legendary_creature)
+            { EmitTapBounceLegendVariants(state, src, sd, actions); }
 
             // ---- Voldaren Estate: "{5}, {T}: Create a Blood token. This ability costs {1} less to
             // activate for each Vampire you control." (PermAbilityMode::TapBlood; Vampires A2.) NOT in
@@ -85863,6 +86052,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             const bool target_pump = a.ability_mode == Action::AbilityMode::TargetPump
                                   || a.ability_mode == Action::AbilityMode::CounterDestroyArtEnch   // Steelbane's target
                                   || a.ability_mode == Action::AbilityMode::FadeExileCreature       // Parallax Wave's
+                                  || a.ability_mode == Action::AbilityMode::TapBounceLegend         // Karakas's (W1-1 F)
                                   || a.ability_mode == Action::AbilityMode::GrantLifelink;          // Heliod's (duel, R2-64)
             const bool untap_land = a.ability_mode == Action::AbilityMode::UntapLand;
             const TapTargetPumpPinScope _tpump_pin((tpump || target_pump || untap_land) ? a.sac_victim_id : 0,
@@ -91114,7 +91304,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                     || act.ability_mode == Action::AbilityMode::TargetPump
                     || act.ability_mode == Action::AbilityMode::UntapLand
                     || act.ability_mode == Action::AbilityMode::CounterDestroyArtEnch
-                    || act.ability_mode == Action::AbilityMode::FadeExileCreature)
+                    || act.ability_mode == Action::AbilityMode::FadeExileCreature
+                    || act.ability_mode == Action::AbilityMode::TapBounceLegend)   // Karakas's target (W1-1 F)
                 { w.Put("#P"); w.Int(act.sac_victim_id); }
                 // Contested Cliffs' fight: WHICH of ours and WHICH of theirs are distinct plans. Lockstep with
                 // the legacy builder. Every other ability: no tag.
@@ -97067,7 +97258,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                       && act.ability_mode != Action::AbilityMode::TargetPump
                                       && act.ability_mode != Action::AbilityMode::UntapLand
                                       && act.ability_mode != Action::AbilityMode::CounterDestroyArtEnch
-                                      && act.ability_mode != Action::AbilityMode::FadeExileCreature)
+                                      && act.ability_mode != Action::AbilityMode::FadeExileCreature
+                                      && act.ability_mode != Action::AbilityMode::TapBounceLegend)
                                      ? std::string() : "#P" + std::to_string(act.sac_victim_id))
                                   // Contested Cliffs' fight pair (TapFight). Every other ability: no tag.
                                   + (act.ability_mode != Action::AbilityMode::TapFight ? std::string()
@@ -99149,6 +99341,10 @@ static bool CardHasPostEntryActivation(const CardParams& pp)
     // Allosaurus Shepherd (Elves, 2026-11-26): "{4}{G}{G}: Elves base 5/5" has no {T}, so a copy CAST this plan
     // can activate in the same main -- CollectActivationKeys carries its TeamBasePT key.
     if (pp.team_base_pt_cost.has_value()) { return true; }
+    // W1-1 F: Triskaidekaphile's "{3}{U}: Draw" and Azami's "tap a Wizard: draw" are {T}-less, so a copy CAST this
+    // plan can activate in the same main (Azami may tap herself while summoning-sick) -- CollectActivationKeys
+    // carries a PayDraw row and kActTapSubtypeDraw.
+    if (pp.pay_draw_cost.has_value() || !pp.tap_subtype_draw_subtype.empty()) { return true; }
     // Lurrus of the Dream-Den (2026-11-10): a cast Lurrus's graveyard-cast permission is live the moment
     // it lands -- CollectActivationKeys' kActGyCast -- so a plan that casts it must be fanned.
     if (pp.gy_cast_permanent_max_mv > 0) { return true; }
@@ -99982,6 +100178,13 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
             // pick) is reached only through that continuation. Mark the route so it is fanned.
             if (a.kind == Action::Kind::ActivatePermAbility
                 && a.ability_mode == Action::AbilityMode::ActivatedDig)
+            { mask |= 1 << 10; continue; }
+            // W1-1 F: Azami's tap-a-Wizard draw and Triskaidekaphile's {3}{U} draw -- a DRAW from an activation (a
+            // non-cast hand entry: the section-level arming fires site 10). The drawn card must be castable the same
+            // main, and the next activation (one per source per plan) is reached only through that continuation.
+            if (a.kind == Action::Kind::ActivatePermAbility
+                && (a.ability_mode == Action::AbilityMode::TapSubtypeDraw
+                    || a.ability_mode == Action::AbilityMode::PayDraw))
             { mask |= 1 << 10; continue; }
             // Arcanum Wings' main-phase swap RETURNS the Wings to hand -- a non-cast hand entry the
             // section-level window arms site 10 for, so the continuation can recast it (and swap
@@ -111854,7 +112057,8 @@ static std::string PlanDomKey(const Action& a)
             || a.ability_mode == Action::AbilityMode::TargetPump
             || a.ability_mode == Action::AbilityMode::UntapLand
             || a.ability_mode == Action::AbilityMode::CounterDestroyArtEnch
-            || a.ability_mode == Action::AbilityMode::FadeExileCreature))
+            || a.ability_mode == Action::AbilityMode::FadeExileCreature
+            || a.ability_mode == Action::AbilityMode::TapBounceLegend))   // Karakas (W1-1 F)
     { k += "|T"; k += std::to_string(a.sac_victim_id); }   // Kessig Wolf Run: the pump's target
     if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TapFight)
     { k += "|F"; k += std::to_string(a.sac_victim_id); k += '/'; k += std::to_string(a.enchant_target); }   // Contested Cliffs
@@ -150496,7 +150700,8 @@ static const char* PlanDumpModeName(PermAbilityMode m)
         "TapSubtypeSteal", "TransformSelf", "TapTargetPump", "PayCounterSelf", "CounterPing", "PingLoop",
         "SacNamedTutorPut", "TargetPump", "UntapLand", "FigureTwo", "FigureFour", "FigureEight",
         "ThresholdLoot", "CounterDestroyArtEnch", "TurnFaceUp", "TurnFaceUpLate", "SelfBounce", "TapTutorPut", "TapTreasure",
-        "SelfPing", "TapPing", "TapFight", "SacTutorTop", "FadeExileCreature", "TeamBasePT"
+        "SelfPing", "TapPing", "TapFight", "SacTutorTop", "FadeExileCreature", "TeamBasePT",
+        "TapSubtypeDraw", "PayDraw", "TapBounceLegend"
     };
     const int i = static_cast<int>(m);
     if (i >= 0 && i < static_cast<int>(sizeof(kNames) / sizeof(kNames[0]))) { return kNames[i]; }

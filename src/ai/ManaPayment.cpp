@@ -94,6 +94,8 @@ static void ComputeNeedsDemandSupply(const GameState& state, int active, const M
         if (d == nullptr) { continue; }
         if ((d->params.tap_draw_cost.has_value() || d->params.sac_draw_cost.has_value())
             && (!d->card.IsCreature() || CanTapNow(p, state.battlefield))) { reveal = true; }
+        // W1-1 F: {T}-less draw activations (Triskaidekaphile's {3}{U}, Azami's tap-a-Wizard) -- no CanTapNow gate.
+        if (d->params.pay_draw_cost.has_value() || !d->params.tap_subtype_draw_subtype.empty()) { reveal = true; }
         const bool dork = d->tmpl == CardTemplate::ManaDork && CanTapNow(p, state.battlefield)
                        && GraveyardFuelLive(state, active, *d);
         if (!dork && !p.card.IsLand() && !d->params.mana_rock) { continue; }
@@ -156,6 +158,7 @@ static void ComputeNeedsDemandSupply(const GameState& state, int active, const M
         const std::optional<ManaCost>* costs[] = {
             &q.drain_cost, &q.exile_opponent_top_cost, &q.blink_cost, &q.tap_damage_cost,
             &q.tap_investigate_cost, &q.tap_draw_cost, &q.sac_draw_cost,
+            &q.pay_draw_cost,   // Triskaidekaphile (W1-1 F)
         };
         for (const std::optional<ManaCost>* c : costs)
         {

@@ -320,11 +320,12 @@
     "Wizard"
    ],
    "keywords": [],
-   "oracle_text": "You have no maximum hand size.\nAt the beginning of your upkeep, if you have exactly thirteen cards in your hand, you win the game.\n{3}{U}: Draw a card. [NO MAXIMUM HAND SIZE: no_max_hand_size (the shared cleanup readers scan any permanent of the active player, creatures included). UPKEEP WIN: upkeep_win_exact_hand_size 13, an intervening-if checked at the beginning of the controller's upkeep in BOTH worlds at the same point (ResolveUpkeepWinExactHand: GameEngine::UpkeepTail / the rollout's SimulateEndAndStartNextTurn, after the storage holds), resolved first among our upkeep triggers (winning first dominates); sets won_by_effect, credited to that turn. DEFERRED: '{3}{U}: Draw a card' -- a new repeatable no-{T} mana activation (a PayDraw PermAbilityMode on the Drain / PayToken shape, enrolled in every ModeSpec table, plus the opponent's-end-step draw crossing shared with Azami) needs a build-and-test loop; until then the ability is not offered (the deck under-draws; a disclosed gap). Stonybrook Banneret discounts the CAST to {U}.]",
+   "oracle_text": "You have no maximum hand size.\nAt the beginning of your upkeep, if you have exactly thirteen cards in your hand, you win the game.\n{3}{U}: Draw a card. [NO MAXIMUM HAND SIZE: no_max_hand_size (the shared cleanup readers scan any permanent of the active player, creatures included). UPKEEP WIN: upkeep_win_exact_hand_size 13, an intervening-if checked at the beginning of the controller's upkeep in BOTH worlds at the same point (ResolveUpkeepWinExactHand: GameEngine::UpkeepTail / the rollout's SimulateEndAndStartNextTurn, after the storage holds), resolved first among our upkeep triggers (winning first dominates); sets won_by_effect, credited to that turn. DRAW (W1-1 F): pay_draw_cost {3}{U} -> PermAbilityMode::PayDraw, NO {T} (legal while summoning-sick, repeatable, bounded by mana): main phases, ONE activation per plan, each further one reached through the draw's site-10 re-solve (never a fixed K block: each draw reveals a card the rest of the main may cast), not activating always available; a draw from an empty library loses. DUEL END STEP: folded into the draw-go option with Azami's draws (one option per total N, every N up to the library -- the exact 13 included; OwnActionOptions (f)). DEFERRED: the GOLDFISH opponent's-end-step activation (no such activation window in the goldfish; main 2 is equivalent there except the cleanup discard to seven, which this card's own no-maximum-hand-size clause removes). Stonybrook Banneret discounts the CAST to {U}, never the ability.]",
    "template": "vanilla_creature",
    "parameters": {
     "no_max_hand_size": true,
-    "upkeep_win_exact_hand_size": 13
+    "upkeep_win_exact_hand_size": 13,
+    "pay_draw_cost": "{3}{U}"
    },
    "power": 1,
    "toughness": 3
@@ -362,9 +363,11 @@
     "Wizard"
    ],
    "keywords": [],
-   "oracle_text": "Tap an untapped Wizard you control: Draw a card. [BODY: a 0/2 legendary Human Wizard (vanilla_creature); a Wizard for the other Wizards' costs; Archmage of Echoes copies it (the legend rule: the Wizards provider keeps the card, USER 2026-12-24). DEFERRED: the activated draw ('Tap an untapped Wizard you control: Draw a card' -- NO {T} on Azami, so the cost may tap Azami herself and summoning-sick Wizards, CR 302.6) needs a new PermAbilityMode (TapSubtypeDraw, on Captivating Vampire's tap-subtype cost shape: PayTapSubtypeCost with n = 1, repeatable, searched body classes) enrolled in every ModeSpec table, plus the opponent's-end-step draw crossing (a searched count K, 0 always offered) and a duel EndStep responder option; not safely writable without a build-and-test loop. Until then the ability is not offered: the deck's draw engine is missing (a disclosed gap, the Wizards deck's first follow-up). Stonybrook Banneret discounts the CAST to {1}{U}{U}{U}.]",
+   "oracle_text": "Tap an untapped Wizard you control: Draw a card. [PermAbilityMode::TapSubtypeDraw (tap_subtype_draw_subtype Wizard; W1-1 F): NO {T} on Azami, so the cost may tap Azami herself and summoning-sick Wizards (CR 302.6 restricts only {T}/{Q} abilities; the Captivating Vampire precedent), paid by the shared PayTapSubtypeCostN (n = 1) inside ApplyPermAbility in both worlds; the draw is a real draw (an empty library loses). MAIN PHASES (both): WHICH body is SEARCHED -- one plan variant per body class (StealTapSpec, n = 1: a FREE body -- sick, or combat over -- folds with its colour / live-{T} class in a goldfish and with its full blocking identity in a duel, where a tapped body cannot block on the other side's next turn; an ATTACK body is keyed by identity); ONE activation per Azami per plan, further ones through the draw's site-10 re-solve (draw, look, draw again, cast), so the count is searched step by step and not activating is always available. An Azami cast this main opens site 9 (kActTapSubtypeDraw) and may tap herself. DUEL END STEP: the draw-go option 'tap N Wizards, draw N' (one aggregate option per N, Triskaidekaphile's {3}{U} draws folded in; OwnActionOptions (f)). DEFERRED: the GOLDFISH opponent's-end-step activation -- there is no searched end-of-opponent-turn activation window for our own activated abilities in the goldfish (the morph / Soulstoke crossings are separate special-purpose axes); a main-2 activation is equivalent there (the passive opponent's turn reads no untapped Wizard) EXCEPT that cards drawn at the opponent's end step skip our cleanup discard to seven (moot with Triskaidekaphile out). Human play: one unpinned plan entry; the Wizard is a board click at resolution. Archmage of Echoes copies it (the legend rule: the Wizards provider keeps the card, USER 2026-12-24). Stonybrook Banneret discounts the CAST to {1}{U}{U}{U}, never the ability.]",
    "template": "vanilla_creature",
-   "parameters": {},
+   "parameters": {
+    "tap_subtype_draw_subtype": "Wizard"
+   },
    "power": 0,
    "toughness": 2
   },
@@ -4400,12 +4403,13 @@
    ],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "{T}: Add {W}.\n{T}: Return target legendary creature to its owner's hand. [Mana: basic_land producing {W}; legendary (the legend rule). DEFERRED: the '{T}: return target legendary creature' activation is NOT modelled yet (W1-1 follow-up: a PermAbilityMode whose target is searched over BounceScope::LegendaryCreature, the shared bounce-target helper's scope, plus the duel window options). In goldfish it never matters: the passive opponent has no creatures, and bouncing our own legends (Thalia and The Gitrog Monster, Azusa) -- none with an enter or cast trigger -- is strictly dominated. It matters in the duel (Emrakul / Ulamog on the other side).]",
+   "oracle_text": "{T}: Add {W}.\n{T}: Return target legendary creature to its owner's hand. [Mana: basic_land producing {W}; legendary (the legend rule). BOUNCE (W1-1 F): tap_bounce_legendary_creature -> PermAbilityMode::TapBounceLegend, a {T}-only ability sharing the {T} with the mana ability (the casts' payment holds Karakas back when a plan carries the bounce). The TARGET is SEARCHED: one plan variant per identity class of legal legendary creature, EITHER side (BounceScope::LegendaryCreature through the shared bounce-target helper; shroud / hexproof respected), carried as Action::sac_victim_id and re-checked on resolution (CR 608.2b), executor and rollout lockstep (ResolveTapBounceLegend). Both mains; in the duel our own turn reaches opposing legends through the same search. A Karakas made an Island (Harbinger) loses the ability (CR 305.7). DEFERRED: the duel's OPPONENT-TURN windows (bouncing an attacking legend after attackers / at the end step) -- a new responder option family; and the human-play target is a plan variant, not a resolution prompt.]",
    "template": "basic_land",
    "parameters": {
     "produces": [
      "W"
-    ]
+    ],
+    "tap_bounce_legendary_creature": true
    }
   },
   {

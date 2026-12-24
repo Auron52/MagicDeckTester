@@ -67,6 +67,7 @@ inline constexpr std::string_view kSelfGuardKeys[] = {
     "alt_win_distinct_named_count", "alt_win_distinct_named_subtype",
     "tap_treasure_cost", "tap_treasure_tap_other_subtype", "tap_damage_cost", "tap_damage_each_opponent",
     "tap_fight_cost", "tap_fight_requires_subtype",  // Contested Cliffs: a non-mana fight activation
+    "tap_bounce_legendary_creature",                 // Karakas: a non-mana {T} legend bounce (W1-1 F)
     "tap_blood_cost", "tap_blood_cost_less_per_subtype",
     "team_pump_cost", "team_pump_power", "team_pump_subtypes", "team_pump_taps_source", "team_pump_tough",
     "untap_creature_cost", "untap_creature_subtype", "threshold_loot_cost", "self_bounce_cost",

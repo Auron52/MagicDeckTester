@@ -44630,12 +44630,29 @@ inline std::uint64_t StealAttackBodyKey(const GameState& s, const Permanent& q)
     return k;
 }
 
+// AZAMI'S FREE CLASS (PermAbilityMode::TapSubtypeDraw; W1-1 F). In a goldfish nothing reads an untapped
+// non-attacker but convoke colour and a live {T} ability, so the FREE class is StealFreeCodeOf's. In a DUEL
+// (GameState::duel_hex_search, stamped on every duel side) a body tapped on our turn stays tapped through the other
+// side's whole next turn, so it cannot BLOCK there: two FREE bodies are interchangeable only when they block alike.
+// There the class is the body's full identity (StealAttackBodyKey: name, P/T, keywords, counters) plus the live {T}
+// bit. Codes 128 and up never collide with StealFreeCode's 1..64; a 26-bit hash collision would merge two classes
+// (one unsound fold in ~67M, accepted).
+inline int TapDrawFreeCodeOf(const GameState& s, const Permanent& q)
+{
+    if (!s.duel_hex_search) { return StealFreeCodeOf(s, q); }
+    std::uint64_t k = StealAttackBodyKey(s, q);
+    if (StealBodyTapAbilityLive(s, q)) { k ^= 0x9E3779B97F4A7C15ull; }
+    k ^= k >> 29;
+    return 128 + static_cast<int>(k & 0x3FFFFFFull);
+}
+
 // THE BODY RESOLVER, shared by the liveness check and the cost payment in both worlds: the battlefield
 // indices of the bodies `spec` names on the live board, or empty when it cannot be realised (a class
 // short of members -- a stale variant, a clean no-op). Deterministic: every slot takes the
-// lowest-numbered untapped matching body not already taken.
+// lowest-numbered untapped matching body not already taken. `tapdraw` (Azami): FREE classes are
+// TapDrawFreeCodeOf's (false = Captivating Vampire's, byte-identical).
 inline std::vector<int> ResolveStealBodies(const GameState& s, int controller, const std::string& sub,
-                                           const StealTapSpec& spec)
+                                           const StealTapSpec& spec, bool tapdraw = false)
 {
     std::vector<int> out;
     std::vector<char> used(s.battlefield.size(), 0);
@@ -44672,7 +44689,8 @@ inline std::vector<int> ResolveStealBodies(const GameState& s, int controller, c
         {
             const int code = -v;
             ok = take_best([&](const Permanent& q)
-                           { return StealBodyIsFree(s, q) && StealFreeCodeOf(s, q) == code; });
+                           { return StealBodyIsFree(s, q)
+                                    && (tapdraw ? TapDrawFreeCodeOf(s, q) : StealFreeCodeOf(s, q)) == code; });
         }
         if (!ok) { return {}; }
     }
@@ -47359,6 +47377,13 @@ inline void UndoActivationOtherTap(GameState& state, int controller, int tapped_
     { if (q.card.m_number == tapped_number && q.controller_index == controller) { q.tapped = false; break; } }
 }
 
+// Karakas (PermAbilityMode::TapBounceLegend; W1-1 F) -- defined beside the shared bounce-target helper (BounceScope
+// is declared far below): is `want` (> 0) still a legal legendary-creature target, or (0) is there any?
+inline bool TapBounceLegendTargetLive(const GameState& state, int controller, int want);
+// ...and the resolution: return the pinned legend (0 = unpinned: the board-click target in human play, else the
+// first legal one -- the playout policy only) to its owner's hand. True when something was returned.
+inline bool ResolveTapBounceLegend(GameState& state, int controller, const std::string& src_name, int want);
+
 // Is an ActivatePermAbility's source still there and still activatable? Checked BEFORE paying in
 // both worlds, so a stranded activation (its source left, or it got tapped earlier in the same
 // plan) is a clean no-op rather than a paid one -- the UntapCreature discipline.
@@ -47528,6 +47553,47 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
                 }
                 if (untapped < sd2->params.steal_tap_count) { return false; }
             }
+        }
+        // Azami, Lady of Scrolls (W1-1 F): "Tap an untapped Wizard you control" is the whole COST (CR 602.2b): the
+        // pinned body class must still have an untapped member (ResolveStealBodies, NO substitution across classes);
+        // unpinned (human play, or the playout policy beyond the horizon), any untapped Wizard -- the source itself
+        // included, summoning-sick or not (no {T} symbol, CR 302.6).
+        if (mode == PermAbilityMode::TapSubtypeDraw)
+        {
+            const CardDefinition* ad = CardDatabase::Instance().LookupCached(p.card);
+            if (ad == nullptr || ad->params.tap_subtype_draw_subtype.empty()) { return false; }
+            const std::string& sub = ad->params.tap_subtype_draw_subtype;
+            const StealTapSpec* spec = stealspec::Get(g_steal_pin.spec);
+            if (spec != nullptr)
+            {
+                if (ResolveStealBodies(state, controller, sub, *spec, /*tapdraw=*/true).empty()) { return false; }
+            }
+            else
+            {
+                bool any = false;
+                for (const Permanent& q : state.battlefield)
+                {
+                    if (q.controller_index == controller && !q.tapped && PermCountsAsSubtype(q, sub))
+                    { any = true; break; }
+                }
+                if (!any) { return false; }
+            }
+        }
+        // Triskaidekaphile (W1-1 F): the source must carry the {cost}: Draw ability (a stale plan is a no-op).
+        if (mode == PermAbilityMode::PayDraw)
+        {
+            const CardDefinition* ad = CardDatabase::Instance().LookupCached(p.card);
+            if (ad == nullptr || !ad->params.pay_draw_cost.has_value()) { return false; }
+        }
+        // Karakas (W1-1 F): the source carries the bounce, and the pinned TARGET (TapTargetPumpPinScope's target) is
+        // still a legal legendary creature (CR 602.2b: a target is chosen on activation; a stale plan -- the legend
+        // left, or became untargetable -- is a clean no-op, nothing tapped). Unpinned (human play): any legal target.
+        if (mode == PermAbilityMode::TapBounceLegend)
+        {
+            const CardDefinition* ad = CardDatabase::Instance().LookupCached(p.card);
+            if (ad == nullptr || !ad->params.tap_bounce_legendary_creature) { return false; }
+            if (p.card.IsLand() && LandTypeChangedToIsland(state, p)) { return false; }   // CR 305.7 (Harbinger)
+            if (!TapBounceLegendTargetLive(state, controller, g_tap_target_pump_pin.target)) { return false; }
         }
         // Shadowborn Apostle: "Sacrifice six creatures named ~" is part of the COST (CR 602.2b), so the
         // activation is impossible without six copies -- checked before the {B} is paid. Pinned (the
@@ -47774,6 +47840,9 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::CounterPing:    return "remove a +1/+1 counter: 1 damage to any target";
         case PermAbilityMode::CounterDestroyArtEnch: return "remove a +1/+1 counter: destroy target artifact or enchantment";
         case PermAbilityMode::FadeExileCreature:     return "remove a fade counter: exile target creature";
+        case PermAbilityMode::TapSubtypeDraw: return "tap an untapped Wizard you control: draw a card";
+        case PermAbilityMode::PayDraw:        return "draw a card";
+        case PermAbilityMode::TapBounceLegend: return "return target legendary creature to its owner's hand";
         case PermAbilityMode::PingLoop:       return "Heliod loop: ping until the opponent is dead";
         case PermAbilityMode::SacNamedTutorPut:
                                               return "sacrifice six of them: search for a Demon, put it onto the battlefield";
@@ -47795,15 +47864,16 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
 //     inside the window): FREE bodies first, then the lowest-power attackers, by card number.
 // Returns false, tapping nothing, when the bodies cannot be found (unreachable after the liveness
 // check -- kept so no future caller can turn a stale plan into a free steal).
-inline bool PayTapSubtypeCost(GameState& state, int controller, const CardDefinition& sd,
-                              const std::string& src_name, int spec_id)
+// PayTapSubtypeCostN is the body for any (n, subtype) pair: Captivating Vampire (steal_tap_count /
+// steal_tap_subtype, through the PayTapSubtypeCost wrapper below) and Azami, Lady of Scrolls (n = 1,
+// tap_subtype_draw_subtype, `tapdraw` = its FREE classes -- TapDrawFreeCodeOf). One payer, both worlds.
+inline bool PayTapSubtypeCostN(GameState& state, int controller, int n, const std::string& sub,
+                               const std::string& src_name, int spec_id, bool tapdraw)
 {
-    const int n = sd.params.steal_tap_count;
-    const std::string& sub = sd.params.steal_tap_subtype;
-    if (n <= 0) { return false; }
+    if (n <= 0 || sub.empty()) { return false; }
     const StealTapSpec* spec = stealspec::Get(spec_id);
     std::vector<int> chosen;
-    if (spec != nullptr) { chosen = ResolveStealBodies(state, controller, sub, *spec); }
+    if (spec != nullptr) { chosen = ResolveStealBodies(state, controller, sub, *spec, tapdraw); }
     if (g_play_loyalty_chooser != nullptr && !g_tap_speculating)
     {
         std::vector<int> picked;
@@ -47878,6 +47948,12 @@ inline bool PayTapSubtypeCost(GameState& state, int controller, const CardDefini
     if (g_play_event_sink && !g_tap_speculating)
     { EmitPlayEvent(state.turn_number, "ability", src_name + ": tapped " + names + " to pay its cost"); }
     return true;
+}
+inline bool PayTapSubtypeCost(GameState& state, int controller, const CardDefinition& sd,
+                              const std::string& src_name, int spec_id)
+{
+    return PayTapSubtypeCostN(state, controller, sd.params.steal_tap_count, sd.params.steal_tap_subtype,
+                              src_name, spec_id, /*tapdraw=*/false);
 }
 
 // The def-aware label: Staff of Domination's FLAT "{2}, {T}: You gain 1 life" shares TapLifegain with
@@ -49011,6 +49087,40 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
                 }
                 break;
             }
+            break;
+        }
+        case PermAbilityMode::TapSubtypeDraw:
+        {
+            // Azami, Lady of Scrolls: "Tap an untapped Wizard you control: Draw a card." No mana; the caller checked
+            // PermAbilitySourceLive under the same pin. The pin is CONSUMED here. 1. THE COST (CR 601.2h): tap ONE
+            // body -- the pinned class's lowest-numbered untapped member (the source itself and summoning-sick
+            // bodies included); human play clicks it on the board (forced, not prompted, when only one is legal).
+            // 2. THE EFFECT: one real draw (an empty library loses, CR 104.3c -- TrickDraw flags it).
+            const StealPin pin = g_steal_pin;
+            g_steal_pin = StealPin{};
+            if (!PayTapSubtypeCostN(state, controller, 1, d->params.tap_subtype_draw_subtype, src_name, pin.spec,
+                                    /*tapdraw=*/true)) { break; }
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "ability", src_name + ": draw a card"); }
+            TrickDraw(state, controller, 1);
+            break;
+        }
+        case PermAbilityMode::PayDraw:
+        {
+            // Triskaidekaphile: "{3}{U}: Draw a card." The mana was paid by the caller; one real draw.
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "ability", src_name + ": draw a card"); }
+            TrickDraw(state, controller, 1);
+            break;
+        }
+        case PermAbilityMode::TapBounceLegend:
+        {
+            // Karakas: "{T}: Return target legendary creature to its owner's hand." The {T} was paid by the caller.
+            // The target is the searched pin (TapTargetPumpPinScope), CONSUMED here; the shared resolver re-checks
+            // legality (CR 608.2b) and sweeps orphaned Auras.
+            const int want = g_tap_target_pump_pin.target;
+            g_tap_target_pump_pin.target = 0;
+            (void)ResolveTapBounceLegend(state, controller, src_name, want);
             break;
         }
         case PermAbilityMode::SacNamedTutorPut:
@@ -68133,6 +68243,38 @@ inline bool BounceTargetByNumber(GameState& state, int caster, int target_number
     const int idx = BounceTargetIndex(state, caster, target_number, scope);
     if (idx < 0) { return false; }
     return ReturnPermanentToOwnersHand(state, idx, src_name);
+}
+
+// KARAKAS: "{T}: Return target legendary creature to its owner's hand." (PermAbilityMode::TapBounceLegend; W1-1 F.)
+// The target is SEARCHED (TurnSolver CollectActions: one ActivatePermAbility per identity class of legal target,
+// either side, carried in Action::sac_victim_id and installed as TapTargetPumpPinScope's target by both trailing
+// passes); this is the ONE liveness check and the ONE resolution both worlds call. A {T} ability, not a spell: it
+// targets through the same SpellCanTargetPermanent rule (shroud / hexproof against the other side).
+inline bool TapBounceLegendTargetLive(const GameState& state, int controller, int want)
+{
+    if (want > 0) { return BounceTargetIndex(state, controller, want, BounceScope::LegendaryCreature) >= 0; }
+    return !BounceTargetCandidates(state, controller, BounceScope::LegendaryCreature).empty();
+}
+inline bool ResolveTapBounceLegend(GameState& state, int controller, const std::string& src_name, int want)
+{
+    int target = want;
+    if (target <= 0)
+    {
+        const std::vector<int> legal = BounceTargetCandidates(state, controller, BounceScope::LegendaryCreature);
+        if (legal.empty()) { return false; }
+        int pick = 0;
+        if (g_play_loyalty_chooser != nullptr && !g_tap_speculating && legal.size() > 1)
+        {
+            const int c = (*g_play_loyalty_chooser)(state, controller, src_name,
+                                                     "returned to its owner's hand (target legendary creature)",
+                                                     legal, 0);
+            if (c >= 0 && c < static_cast<int>(legal.size())) { pick = c; }
+        }
+        target = state.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(pick)])].card.m_number;
+    }
+    if (!BounceTargetByNumber(state, controller, target, BounceScope::LegendaryCreature, src_name)) { return false; }
+    SweepOrphanedAuras(state);
+    return true;
 }
 
 // STEP THROUGH: "Return two target creatures to their owners' hands." (CardParams::bounce_target_creatures = 2.) The

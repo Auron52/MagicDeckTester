@@ -245,6 +245,14 @@ MANIFEST = {
     # the board-click target chooser (max 2 for Step Through).
     "bounce_target_permanent": ("target",               truthy),
     "bounce_target_creatures": ("target",               positive),
+    # W1-1 F (2026-12-24): Azami's "Tap an untapped Wizard you control: Draw a card" and Triskaidekaphile's "{3}{U}:
+    # Draw a card" are main_phase board activations (one per plan; further ones through the draw's re-solve). Azami's
+    # BODY is a searched plan variant autonomously, and the board-click `target` prompt (g_play_loyalty_chooser,
+    # PayTapSubtypeCostN) in human play. Karakas's "{T}: return target legendary creature": one plan variant per
+    # identity class of legal target (main_phase).
+    "tap_subtype_draw_subtype": ("main_phase",          truthy),
+    "pay_draw_cost": ("main_phase",                     truthy),
+    "tap_bounce_legendary_creature": ("main_phase",     truthy),
     "kicked_etb_target_land_island": ("main_phase",     truthy),
     "land_aura_can_target_opponent": ("main_phase",     truthy),
     "reveal_subtype_or_pay": ("main_phase",             truthy),
@@ -1066,6 +1074,10 @@ BOARD_ACTIVATIONS = {
     # Flinthoof Boar (Boars I1): "{R}: This creature gains haste until end of turn" -- ActivatePump mode 6,
     # offered only while the creature is summoning-sick with combat ahead (SelfHasteActivationLive).
     "self_haste_cost":                           ("activate",       truthy,   "self_haste_cost"),
+    # W1-1 F: Azami's tap-a-Wizard draw (no mana) and Triskaidekaphile's {3}{U} draw. (Karakas's legend bounce is NOT
+    # here: with no legendary creature on the battlefield never-offered is the normal case -- the Bilbo note.)
+    "tap_subtype_draw_subtype":                  ("activate",       truthy,   None),
+    "pay_draw_cost":                             ("activate",       truthy,   "pay_draw_cost"),
     "firebreathing_discard":                     ("activate",       truthy,   "firebreathing_cost"),
     "attach_all_equipment_cost":                 ("verb:attachall", truthy,   "attach_all_equipment_cost"),
     "tap_put_from_hand_cost":                    ("verb:sfput",     truthy,   "tap_put_from_hand_cost"),

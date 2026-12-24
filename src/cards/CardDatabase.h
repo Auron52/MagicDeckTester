@@ -5419,6 +5419,14 @@ struct CardParams
     // nullopt = no such ability; 0 = no rad option.
     std::optional<ManaCost> tap_draw_cost;
     bool                    tap_draw_cost_less_per_rad = false;
+    // Triskaidekaphile: "{3}{U}: Draw a card." NO {T} -- repeatable, legal while summoning-sick
+    // (PermAbilityMode::PayDraw; one activation per plan, repeats through the draw's site-10 re-solve).
+    // nullopt = no such ability -> byte-identical.
+    std::optional<ManaCost> pay_draw_cost;
+    // Azami, Lady of Scrolls: "Tap an untapped Wizard you control: Draw a card." The subtype whose untapped
+    // permanent the cost taps (PermAbilityMode::TapSubtypeDraw; one body per activation, the source itself and
+    // summoning-sick bodies included -- no {T} symbol, CR 302.6). Empty = no such ability -> byte-identical.
+    std::string             tap_subtype_draw_subtype;
     int                     etb_optional_tapped_rad    = 0;
     // Scrying Sheets "{1}{S}, {T}: Look at the top card of your library. If that card is snow,
     // you may reveal it and put it into your hand" / Frost Augur "{S}, {T}: <same>". Rides

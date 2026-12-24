@@ -2343,6 +2343,89 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
             out.push_back(std::move(o));
         }
     }
+    // (f) DRAW-GO with the Wizards' activated draws (W1-1 F), at the end step: Azami, Lady of Scrolls ("Tap an untapped
+    // Wizard you control: Draw a card" -- no {T}: sick Wizards and Azami herself pay) and Triskaidekaphile ("{3}{U}:
+    // Draw a card"). Everything tapped here untaps in our untap step before anything reads it, so WHICH bodies and
+    // which lands pay is not a decision (a full identity fold): the one axis is HOW MANY cards. One aggregate option
+    // per N = 1..(untapped Wizards, with an Azami ours) + (Trisk activations the mana pays) -- the responder takes one
+    // action per window (G5), and the draws are order-free, so the aggregate is exact. Azami's taps go first (both
+    // refresh alike). Pass (N = 0) is the driver's own option and wins ties. N never exceeds the library: a draw from
+    // an empty library loses at once (TrickDraw), which pass weakly dominates -- every N up to it is offered (the exact
+    // 13 Trisk's upkeep win wants included). A Wizard that also taps for mana is held out of Trisk's payment.
+    if (end)
+    {
+        std::string sub;
+        const CardDefinition* trisk = nullptr;
+        std::string azami_name, trisk_name;
+        for (const Permanent& p : own.battlefield)
+        {
+            if (p.controller_index != 0 || std::find(gone.begin(), gone.end(), p.card.m_number) != gone.end()) { continue; }
+            const CardDefinition* d = Def(p.card);
+            if (d == nullptr) { continue; }
+            if (!d->params.tap_subtype_draw_subtype.empty() && sub.empty())
+            { sub = d->params.tap_subtype_draw_subtype; azami_name = p.card.m_name.str(); }
+            if (d->params.pay_draw_cost.has_value() && trisk == nullptr) { trisk = d; trisk_name = p.card.m_name.str(); }
+        }
+        std::vector<int> bodies;
+        if (!sub.empty())
+        {
+            for (const Permanent& p : own.battlefield)
+            {
+                if (p.controller_index != 0 || p.tapped || !PermCountsAsSubtype(p, sub)) { continue; }
+                if (std::find(unusable.begin(), unusable.end(), p.card.m_number) != unusable.end()) { continue; }
+                if (std::find(gone.begin(), gone.end(), p.card.m_number) != gone.end()) { continue; }
+                bodies.push_back(p.card.m_number);
+            }
+        }
+        std::vector<int> un2 = unusable;
+        un2.insert(un2.end(), bodies.begin(), bodies.end());
+        ManaCost per;
+        int m_max = 0;
+        if (trisk != nullptr)
+        {
+            per = *trisk->params.pay_draw_cost;
+            GameState probe = own;
+            while (m_max < 16 && PayMana(probe, un2, per)) { ++m_max; }
+        }
+        const int b = static_cast<int>(bodies.size());
+        const int lib = static_cast<int>(own.players[0].library.size());
+        const int n_max = std::min(b + m_max, lib);
+        for (int n = 1; n <= n_max; ++n)
+        {
+            const int k  = std::min(n, b);
+            const int mm = n - k;
+            Option o;
+            o.label = (k > 0 ? azami_name + ": tap " + std::to_string(k) + " " + sub + (k == 1 ? "" : "s") : std::string())
+                    + (k > 0 && mm > 0 ? " + " : "")
+                    + (mm > 0 ? trisk_name + " x" + std::to_string(mm) : std::string())
+                    + " -- draw " + std::to_string(n);
+            o.pay = [k, mm, bodies, per, un2, sub](GameState& g)
+            {
+                int drawn = 0;
+                for (int num : bodies)
+                {
+                    if (drawn >= k) { break; }
+                    const int i = BfIndex(g, num);
+                    if (i < 0) { continue; }
+                    Permanent& q = g.battlefield[static_cast<std::size_t>(i)];
+                    if (q.tapped || !PermCountsAsSubtype(q, sub)) { continue; }
+                    q.tapped = true;
+                    ++drawn;
+                }
+                for (int j = 0; j < mm; ++j)
+                {
+                    if (!PayMana(g, un2, per)) { break; }
+                    ++drawn;
+                }
+                TrickDraw(g, 0, drawn);
+            };
+            o.answerable = true;
+            GameState after = own;
+            o.pay(after);
+            o.pay_active = TapProjections(TapsOf(own, after));
+            out.push_back(std::move(o));
+        }
+    }
 }
 
 // The windows section 6 may need during the other side's coming turn.
@@ -2359,6 +2442,16 @@ unsigned OwnActionWindows(const GameState& own)
         if (d == nullptr) { continue; }
         if (d->params.cycle_draw_exile_shared_type_freecast) { replacer = true; }
         if (IsSacDrawLand(d) && !p.tapped) { m |= es; }
+        // W1-1 F: an Azami (with any untapped body of its subtype) or a Triskaidekaphile -- the (f) end-step draw.
+        if (d->params.pay_draw_cost.has_value()) { m |= es; }
+        if (!d->params.tap_subtype_draw_subtype.empty())
+        {
+            for (const Permanent& q : own.battlefield)
+            {
+                if (q.controller_index == 0 && !q.tapped && PermCountsAsSubtype(q, d->params.tap_subtype_draw_subtype))
+                { m |= es; break; }
+            }
+        }
     }
     for (const Card& h : own.players[0].hand)
     {
