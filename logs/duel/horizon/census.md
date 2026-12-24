@@ -182,6 +182,18 @@ per forecast, and the paired ratio. Marker `fcost.DONE`.
 (31919369db83292d / 9541f514642f6b40 and 7e9efe041723e4d5 / 29ef342699da9514). Forecast cost: recommendation.md
 section 2 (symmetric depth ~+1% total CPU, ~+8% per round on 8 deals).
 
+**Run log.** Started 2026-12-23 18:55Z (24 threads, cap 20 GB, 24/24 busy). **Aborted itself at 01:51Z on the RSS cap**
+(rss 20.08 GB > `MTG_RSS_CAP_GB`=20 with 24 long duels in flight; rc=137; 206/416 jobs streamed, ~24 in-flight games
+lost, the longest D8/F8 Merfolk games 4.8-5.6 h in). Resumed by `run_hz_resume.sh` (queued 01:52Z, 16 threads to stay
+under the cap, `--resume`, marker `hz/hz2.DONE`).
+
+**INTERIM counts (206/416 jobs, 22 deals complete; no Cyclone and no set-2 deal finished yet -- NOT a result):** among
+the S arm's losses, non-losses per arm: S2 0/23, **Fd 0/23**, B4 2/22, D8 2/22, F8 0/21, C 2/22, Fdb 1/23 (all
+recoveries in Merfolk deals; Burn 0/8 and Stompy 0/5 in every arm). 18 of 22 classified S losses are lost in EVERY
+arm ("none"); S reproduced the original loss in 23 of 27 deals. Fd x B4: only B4 recovered 2, neither 20. EE wins
+S / Fd / Fdb: Burn 3 / 2 / 2 of 10, Merfolk 3 / 3 / 4 of 10, Stompy 1 / 1 / 0 of 7. Full per-deal table:
+`data/hz_read_partial_206.md`.
+
 A flip counts only above the S2 churn rate; set 2 confirms the set-1 class mix. Class (e) (the opponent's model,
 provider, forecast or card handling responded wrongly) is judged from the traces of the S arm and of any arm whose
 result flips. Every flip will be listed with its repro (manifest job name in `build/scratch/duel/horizon/hz_manifest.json`).
