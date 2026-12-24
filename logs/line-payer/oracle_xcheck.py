@@ -19,6 +19,16 @@ DROPCLS = {"APPLY-DROP", "APPLY-DROP-ORDER", "PHANTOM", "DROP-COVERED", "CONTINU
            "CAPPED-DECISION", "ORACLE-GAP"}
 
 
+def XMatches(x, plan):
+    """An X spell pairs only with the oracle plan that casts it at the SAME X ("Exsanguinate(x7)"): the oracle judges
+    each X as its own plan, so a sibling plan with a smaller X must not pair (step-1a report, shades gi13). Probe events
+    recorded before the probe logged X ("x" absent) pair as before."""
+    if "x" not in x:
+        return True
+    xs = re.findall(re.escape(x["card"]) + r"\(x(\d+)\)", plan)
+    return not xs or str(x["x"]) in xs
+
+
 def main():
     flags = collections.defaultdict(list)
     for ln in open(sys.argv[1], errors="replace"):
@@ -51,7 +61,7 @@ def main():
         key = (e["job"], e["gi"], e["turn"], e["phase"])
         dropped = e["line"][-1]["card"]
         cands = [f for f in flags.get(key, []) if dropped in f["detail"]
-                 and all(x["card"] in f["plan"] for x in e["line"])]
+                 and all(x["card"] in f["plan"] and XMatches(x, f["plan"]) for x in e["line"])]
         if not cands:
             unmatched[e["res"]] += 1
             continue
