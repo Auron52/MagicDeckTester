@@ -943,6 +943,12 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                         tag += ")";
                     }
                 }
+                else if (int ph = 0; PackHuntPinTarget(a.tutor_target.str(), ph))   // W1-3 Pack Hunt's searched target
+                {
+                    std::string nm = "creature";
+                    for (const Permanent& q : s.battlefield) { if (q.card.m_number == ph) { nm = q.card.m_name.str(); break; } }
+                    tag += " (target " + nm + " #" + std::to_string(ph) + ")";
+                }
                 else if (IsChosenTypePin(a.tutor_target.str()))   // W1-3 Creeping Renaissance's searched type
                 {
                     tag += a.tutor_target.str() == "CR:-" ? " (choose a type you own none of: returns nothing)"

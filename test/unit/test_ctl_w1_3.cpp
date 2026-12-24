@@ -731,3 +731,58 @@ TEST_CASE("W1-3 Creeping Renaissance: one variant per owned permanent type (+ no
     CHECK(pins.count("CR:Land") == 1);
     CHECK(pins.count("CR:-") == 1);
 }
+
+// ================================================================================================================
+// Pack Hunt -- the target creature (by name class) is a searched pin; all same-name library copies (up to 3) to hand
+// ================================================================================================================
+
+TEST_CASE("W1-3 Pack Hunt: one variant per creature name class; fetches up to three copies; fizzles without its target")
+{
+    const CardDefinition& ph = W3Def("Pack Hunt");
+    CHECK(ph.params.tutor_same_name_as_target_count == 3);
+    GameState s = W3Board(0);
+    for (int k = 0; k < 4; ++k) { s.players[0].library.push_back(W3Card("Tukatongue Thallid", 900 + k)); }
+    s.players[0].library.push_back(W3Card("Forest", 950));
+    W3Put(s, "Tukatongue Thallid", 31, 0);
+    W3Put(s, "Tukatongue Thallid", 32, 0);          // same name: one class
+    W3Put(s, "Keldon Marauders", 33, 1);            // the opponent's creature is a legal target too
+    const std::vector<std::string> pins = PackHuntTargetPins(s);
+    CHECK(pins.size() == 2);
+    CHECK(std::find(pins.begin(), pins.end(), "PH31") != pins.end());
+    CHECK(std::find(pins.begin(), pins.end(), "PH33") != pins.end());
+
+    GameState a = s;
+    ResolvePackHunt(a, 0, ph, "PH31");
+    CHECK(a.players[0].hand.size() == 3);           // up to three of the four copies
+    CHECK(a.players[0].library.size() == 2);
+
+    GameState none = s;
+    ResolvePackHunt(none, 0, ph, "PH33");           // no Marauders in our library: a pure shuffle
+    CHECK(none.players[0].hand.empty());
+
+    GameState gone = s;
+    gone.battlefield.erase(gone.battlefield.begin() + W3Index(gone, 31));
+    ResolvePackHunt(gone, 0, ph, "PH31");           // target gone: nothing happens
+    CHECK(gone.players[0].hand.empty());
+    CHECK(gone.players[0].library.size() == 5);
+
+    // Rollout: the cast fans one variant per class, each fetching its name.
+    GameState r = s;
+    for (int k = 0; k < 4; ++k) { W3Put(r, "Forest", 21 + k, 0); }
+    r.players[0].hand.push_back(W3Card("Pack Hunt", 41));
+    std::set<std::string> seen;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(r, /*is_pre_combat=*/true))
+    {
+        if (p.actions.size() != 1 || p.actions[0].card_name.str() != "Pack Hunt") { continue; }
+        seen.insert(p.actions[0].tutor_target.str());
+        if (p.actions[0].tutor_target.str() == "PH31")
+        {
+            GameState ro = r;
+            TurnSolver::ApplyPlan(ro, p, /*is_pre_combat=*/true);
+            int thallids = 0;
+            for (const Card& h : ro.players[0].hand) { if (h.m_name.str() == "Tukatongue Thallid") { ++thallids; } }
+            CHECK(thallids == 3);
+        }
+    }
+    CHECK(seen == std::set<std::string>{ "PH31", "PH33" });
+}

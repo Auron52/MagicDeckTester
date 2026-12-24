@@ -907,6 +907,9 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 // Calming Verse call, lockstep).
                 if (def.params.gy_return_all_of_chosen_type)
                 { ResolveReturnAllOfChosenType(state, entry.controller_index, def, entry.tutor_target); }
+                // Pack Hunt (W1-3): the searched target pin (rollout twin beside its own Calming Verse call, lockstep).
+                if (def.params.tutor_same_name_as_target_count > 0)
+                { ResolvePackHunt(state, entry.controller_index, def, entry.tutor_target); }
                 // Approach of the Second Sun (W1-3): the win, or the card seventh from the top INSTEAD of the graveyard
                 // (shared resolver; rollout twin in apply_one before its graveyard move, lockstep). False -> the usual move.
                 if (entry.is_copy

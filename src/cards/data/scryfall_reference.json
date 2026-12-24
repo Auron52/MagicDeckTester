@@ -6111,6 +6111,13 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Pack Hunt": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{3}{G}",
+    "oracle_text": "Search your library for up to three cards with the same name as target creature, reveal them, put them into your hand, then shuffle.",
+    "type_line": "Sorcery"
+  },
   "Paradise Mantle": {
     "cmc": 0.0,
     "keywords": [

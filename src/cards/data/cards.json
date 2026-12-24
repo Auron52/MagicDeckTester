@@ -18053,6 +18053,20 @@
    }
   },
   {
+   "name": "Pack Hunt",
+   "mana_cost": "{3}{G}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Search your library for up to three cards with the same name as target creature, reveal them, put them into your hand, then shuffle. [W1-3. TARGETED multi-tutor (tutor_same_name_as_target_count 3; NO `targeting` param: Targeting::Creature would mean an OPPOSING creature). The target = any creature on the battlefield (either side), a SEARCHED cast pin (tutor_target 'PH<card number>'): one cast variant per creature NAME class (only the name matters: a sound identity fold; representative = the lowest-numbered nontoken), every class offered -- a name with no library copy left is a real shuffle line; no creature = no cast. Keyed #PH. Resolution (shared ResolvePackHunt, EffectHandler + apply_one lockstep): recheck the target by number (gone or no longer a creature -> the spell does nothing, CR 608.2b, no shuffle), then every library card with its name, up to three, to hand (all copies are identical and taking fewer is never better: the count is not a choice), then ONE shuffle. Human: the same target variants in the plan menu, labelled '(target <name> #n)'; the count takes all.]",
+   "template": "custom",
+   "parameters": {
+    "tutor_same_name_as_target_count": 3
+   }
+  },
+  {
    "name": "Patrician Geist",
    "mana_cost": "{2}{U}",
    "types": [

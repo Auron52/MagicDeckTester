@@ -48377,6 +48377,72 @@ inline void ResolveReturnAllOfChosenType(GameState& state, int controller, const
     for (Card& c : back) { EnterHand(state, controller, std::move(c), HandEntryReason::Recur); }
 }
 
+// W1-3: PACK HUNT ("Search your library for up to three cards with the same name as target creature, reveal them, put
+// them into your hand, then shuffle."). The pin "PH<n>" names the target creature by card number.
+inline bool PackHuntPinTarget(const std::string& pin, int& number)
+{
+    if (pin.size() < 3 || pin.compare(0, 2, "PH") != 0) { return false; }
+    number = std::atoi(pin.c_str() + 2);
+    return number != 0;
+}
+// The searched target menu for one cast: one pin per creature NAME class on the battlefield, either side (only the
+// name matters to the effect: creatures sharing a name are one class, a sound identity fold), the representative being
+// the lowest-numbered NONTOKEN of the class when there is one (the most stable target in a duel), else the lowest token.
+// Every class is offered, including a name with no copy left in our library (a pure shuffle: a real line after a
+// known-bad top card). Empty when no creature is on the battlefield (no legal target: no cast).
+inline std::vector<std::string> PackHuntTargetPins(const GameState& s)
+{
+    std::vector<std::pair<std::string, std::pair<int, int>>> classes;   // name -> (rank, number); rank 0 nontoken
+    for (const Permanent& p : s.battlefield)
+    {
+        if (!(p.card.IsCreature() || p.is_animated)) { continue; }
+        const std::string nm = p.card.m_name.str();
+        const std::pair<int, int> key{ p.is_token ? 1 : 0, p.card.m_number };
+        auto it = std::find_if(classes.begin(), classes.end(), [&](const auto& c) { return c.first == nm; });
+        if (it == classes.end()) { classes.emplace_back(nm, key); }
+        else if (key < it->second) { it->second = key; }
+    }
+    std::vector<std::string> out;
+    for (const auto& c : classes) { out.push_back("PH" + std::to_string(c.second.second)); }
+    return out;
+}
+// Resolution, both worlds (EffectHandler::ResolveImpl beside Calming Verse; apply_one beside its twin). The target is
+// rechecked by card number on the resolving state: gone, or no longer a creature -> the spell does nothing (CR 608.2b:
+// no search, no shuffle). Else every library card with the target's name, up to N, moves to hand (public: a reveal;
+// all copies are identical, so which ones is no choice -- and taking fewer is never better), then ONE shuffle.
+inline void ResolvePackHunt(GameState& state, int controller, const CardDefinition& def, const std::string& pin)
+{
+    const int n = def.params.tutor_same_name_as_target_count;
+    if (n <= 0 || controller < 0 || controller > 1) { return; }
+    int num = 0;
+    if (!PackHuntPinTarget(pin, num)) { return; }   // every searched cast carries a pin; unpinned = no target chosen
+    std::string nm;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.card.m_number == num && (p.card.IsCreature() || p.is_animated)) { nm = p.card.m_name.str(); break; }
+    }
+    if (nm.empty()) { return; }   // illegal target: the spell does nothing
+    Player& pl = state.players[static_cast<std::size_t>(controller)];
+    std::vector<Card> got;
+    for (std::size_t k = 0; k < pl.library.size() && static_cast<int>(got.size()) < n; )
+    {
+        if (pl.library[k].m_name.str() == nm)
+        {
+            got.push_back(pl.library[k]);
+            pl.library.erase(pl.library.begin() + static_cast<std::ptrdiff_t>(k));
+        }
+        else { ++k; }
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "tutor",
+                      def.card.m_name.str() + ": " + std::to_string(got.size()) + " card(s) named " + nm
+                      + " from the library to hand");
+    }
+    for (Card& c : got) { EnterHand(state, controller, std::move(c), HandEntryReason::Tutor); }
+    ShuffleAfterSearch(state, controller);
+}
+
 // "Sacrifice this <permanent>" paid as an activation COST (CR 601.2h / 602.2b) by a source that may or
 // may not be a creature right now. A CREATURE (Opalescence makes Sterling Grove a 2/2) dies through the
 // shared chokepoint (SacrificePermanentAt: dies watchers, the leave trigger). A NONCREATURE goes to its
