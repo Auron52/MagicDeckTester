@@ -345,3 +345,45 @@ TEST_CASE("W1-3 Mutilate: every creature gets -X/-X (X = the caster's Swamps); e
     }
     CHECK(found);
 }
+
+// ================================================================================================================
+// Flow of Knowledge -- draw per Island the caster controls, then the searched discard-two fan
+// ================================================================================================================
+
+TEST_CASE("W1-3 Flow of Knowledge: draws one per Island the CASTER controls, then discards two; the fan is searched")
+{
+    const CardDefinition& flow = W3Def("Flow of Knowledge");
+    CHECK(flow.params.put_back_from_hand == 2);          // the loader routes post_draw_discard onto the put-back fan
+    GameState s = W3Board(12, "Mountain");
+    for (int k = 0; k < 5; ++k) { W3Put(s, "Island", 21 + k, 0); }
+    W3Put(s, "Island", 30, 1);                           // the opponent's Island does not count
+    CHECK(SpellDrawCount(s, flow.params, 0) == 5);
+    CHECK(SpellDrawUpperBound(s, flow.params, 0) == 6);
+    s.active_player_index = 1;
+    CHECK(SpellDrawCount(s, flow.params, 0) == 5);       // off-turn: the caster's Islands
+    CHECK(SpellDrawCount(s, flow.params) == 1);          // the default reads the active player
+    s.active_player_index = 0;
+
+    s.players[0].hand.push_back(W3Card("Lightning Bolt", 61));
+    s.players[0].hand.push_back(W3Card("Fatal Push", 62));
+    StackEntry e;
+    e.type             = StackEntry::EntryType::Spell;
+    e.source           = W3Card("Flow of Knowledge", 41);
+    e.controller_index = 0;
+    GameState r = s;
+    const std::size_t lib0 = r.players[0].library.size();
+    EffectHandler::Resolve(r, e, flow);
+    CHECK(r.players[0].library.size() == lib0 - 5);
+    CHECK(r.players[0].hand.size() == 2 + 5 - 2);
+    CHECK(r.players[0].graveyard.size() == 2 + 1);       // the two discards + Flow itself
+
+    // The search fans WHICH two are discarded (several putback_choice variants for the Flow cast).
+    s.players[0].hand.push_back(W3Card("Flow of Knowledge", 41));
+    std::set<int> choices;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
+    {
+        for (const Action& a : p.actions)
+        { if (a.card_name.str() == "Flow of Knowledge") { choices.insert(p.putback_choice); } }
+    }
+    CHECK(choices.size() > 1);
+}

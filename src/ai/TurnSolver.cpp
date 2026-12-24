@@ -31841,7 +31841,8 @@ static int PutBackAxisWidthUncapped(const GameState& state, const TurnSolver::Pl
     const bool threshold_loot = cast.kind == Action::Kind::ActivatePermAbility
                              && cast.ability_mode == Action::AbilityMode::ThresholdLoot
                              && cast.draw_target == 0;
-    int window = (tap_loot ? bd.params.tap_draw_count : threshold_loot ? 3 : std::max(0, bd.params.draw)) + 1;
+    int window = (tap_loot ? bd.params.tap_draw_count : threshold_loot ? 3
+                  : SpellDrawUpperBound(state, bd.params, state.active_player_index)) + 1;
     bool unsafe = !p.fetch_target.empty();
     for (std::size_t j = 0; j < p.actions.size(); ++j)
     {
@@ -31852,7 +31853,8 @@ static int PutBackAxisWidthUncapped(const GameState& state, const TurnSolver::Pl
         const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
         if (d == nullptr) { unsafe = true; continue; }
         if (d->tmpl == CardTemplate::DrawSpell)
-        { window += std::max(0, d->params.draw) + std::max(0, d->params.cast_scry) + std::max(0, d->params.cast_reorder); }
+        { window += SpellDrawUpperBound(state, d->params, state.active_player_index)
+                    + std::max(0, d->params.cast_scry) + std::max(0, d->params.cast_reorder); }
         else if (d->tmpl == CardTemplate::DrawX || d->tmpl == CardTemplate::DrawUntilNonland) { unsafe = true; }
         if (PutBackPredictionUnsafe(*d)) { unsafe = true; }
     }
@@ -32095,7 +32097,8 @@ static int PutBackExactWidth(const GameState& state, const TurnSolver::Plan& p, 
     const Action& cast = p.actions[bs];
     const CardParams& bp = bd.params;
     if (bd.tmpl != CardTemplate::DrawSpell || bp.cast_scry > 0 || bp.cast_reorder > 0 || bp.stages_cards
-        || bp.expressive_iteration || bp.draw < 0 || bp.put_back_from_hand <= 0)
+        || bp.expressive_iteration || bp.draw < 0 || bp.put_back_from_hand <= 0
+        || !bp.draw_per_controlled_land_subtype.empty())   // Flow of Knowledge: the count moves with the land drop
     { return -1; }
     if (cast.kind != Action::Kind::CastFromHand || !cast.remand_by.empty() || !cast.remand_chain_by.empty()
         || cast.sacrifice_land)

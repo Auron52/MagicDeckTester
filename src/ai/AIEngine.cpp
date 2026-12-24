@@ -2300,7 +2300,7 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
     // Everything below them is unseen, so the copy is blinded BEFORE the trial resolution (with the seen positions
     // marked known): resolving on the real order would let the "shuffle" candidate draw the real post-shuffle card
     // (ShuffleAfterSearch is keyed by the real salt) and a put-back's later draws read the real future.
-    const int seen_n = pb ? SpellDrawCount(state, def.params)
+    const int seen_n = pb ? SpellDrawCount(state, def.params, entry.controller_index)
                           : std::min(def.params.cast_reorder, static_cast<int>(state.ActivePlayer().library.size()));
     auto eval = [&](int r, int* width_out) -> int
     {

@@ -2532,6 +2532,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.cast_draw                 = params.value("cast_draw", 0);
     p.target_dealt_damage_this_turn = params.value("target_dealt_damage_this_turn", false);
     p.post_draw_discard         = params.value("post_draw_discard", 0);
+    p.draw_per_controlled_land_subtype = params.value("draw_per_controlled_land_subtype", std::string());   // W1-3 Flow
     p.enters_with_gy_creature_counters = params.value("enters_with_gy_creature_counters", false);
     p.return_up_to_gy_lands     = params.value("return_up_to_gy_lands", 0);
     if (p.post_draw_discard > 0) { p.put_back_from_hand = p.post_draw_discard; }
