@@ -89,3 +89,21 @@ targets itself (greedy); Ranger-Captain cast lock is a 99-mana tax that free cas
 kicked MV.
 Next: research for Isochron (Muddle the Mixture, Copy Artifact, Dawn Charm, Boomerang, Raugrin Triome), Madness (9),
 Blue Lifegain (16; Copy Artifact shared), then the integration plan doc.
+
+## Update 2026-12-24 10:30 UTC: batch 3 (5 more decks) research launched
+USER added Artifact Destruction and Red Land Destruction (committed aec8b4b10). Coverage: logs/control-decks/coverage-batch2.txt,
+coverage-batch3.txt. 55 unique missing cards (deduped: Isochron Scepter, Orim's Chant, Strip Mine already drafted;
+Copy Artifact and Muddle the Mixture shared). Nine Opus research agents, by mechanic:
+- AD removal spells: Ancient Grudge, Shattering Pulse, Smash, Shattering Spree, Embereth Shieldbreaker, Sylvok Replica
+- AD hate permanents: Gorilla Shaman, Trygon Predator, Pithing Needle, Ratchet Bomb, Tormod's Crypt, Liquimetal Torque
+- Artifact copy/type-change: Liquimetal Coating, Mycosynth Lattice, Sculpting Steel, Karn, Sword of Sinew and Steel,
+  Copy Artifact (AD), Fabricate, Trinket Mage (Blue Lifegain)
+- Land destruction (RLD): Molten Rain, Stone Rain, Pillage, Ruination, Roiling Terrain, Deus of Calamity, Shrine of
+  Burning Rage, Jaya Fiery Negotiator
+- Madness spells/outlets: Fiery Temper, Violent Eruption, Squee, Monument to Endurance, Plargg, Chandra Ablaze
+- Madness engines: Jaya Ballard Task Mage, Imperial Recruiter, Rings of Brighthearth
+- Lifegain payoffs (BL): Ivory Tower, Well of Lost Dreams, Aetherflux Reservoir, Alhammarret's Archive, Venser's
+  Journal, The One Ring
+- BL support: Paradox Haze, Scroll Rack, Land Tax, Porphyry Nodes, Academy Ruins, Dimir Aqueduct
+- Isochron + misc: Muddle the Mixture, Dawn Charm, Boomerang, Raugrin Triome (Isochron), Foil (BL), Ketria Triome (AD)
+Drafts land in logs/control-decks/<Deck>/. Next: collect, then docs/design/control-decks-integration-plan.md.
