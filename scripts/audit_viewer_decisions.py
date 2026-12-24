@@ -352,6 +352,14 @@ MANIFEST = {
     # the cards are the generic multi-pick `dragon` from PerformTutorPackageToHand (candidates = every library copy,
     # max_puts = X, the autonomous package preselected; fewer allowed).
     "tutor_up_to_x":         ("dragon",               truthy),
+    # P8 (core/OpponentChoice.h): Intuition / Gifts Ungiven's package is the generic multi-pick `dragon` at resolution
+    # (ResolvePackageWithOpponentChoice: candidates = every library copy, max_puts = the count, the autonomous package
+    # preselected). The OPPONENT's pick is never ours to ask in goldfish (an environment model; a human OPPONENT's
+    # prompt is duel R8/R9).
+    "tutor_package_count":   ("dragon",               truthy),
+    # Fact or Fiction: our pile at resolution through the `dig` chooser (role "fof_pile": click a card to take its
+    # pile; ResolveOpponentSeparatedPiles). The separation is the opponent's (never asked in goldfish).
+    "opp_separates_piles":   ("dig",                  truthy),
     # Replenish is mandatory for every non-Aura enchantment. When an Aura is
     # present, choosing its legal host reuses the generic board-click target
     # chooser at the simultaneous-entry resolution site.

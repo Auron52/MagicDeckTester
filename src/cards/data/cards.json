@@ -14131,6 +14131,20 @@
    }
   },
   {
+   "name": "Fact or Fiction",
+   "mana_cost": "{3}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard. [P8 OPPONENT-SEPARATED PILES (opp_separates_piles 5; custom template, NOT the draw path: the cards are revealed and PUT into hand, HandEntryReason::Reveal -- not a draw, no 'whenever you draw', no deck-out loss on a short library, which reveals what is left). Piles may be empty (Scryfall ruling 2022-12-08): 16 splits, 5-0 to 3-2. OUR PILE PICK IS SEARCHED: two cast variants, pile 0 / pile 1 (Action::tutor_target = FOF_PILE_0 / FOF_PILE_1; pile 0 = the pile the evaluator values higher in hand, ties -> the pile with the top card, a function of the state alone), both fanned, neither folded (Gearhulk / Snapcaster / Mystic Sanctuary value the graveyard pile). Non-clairvoyant (blind) play re-decides the pile after the reveal (AskBlindOutcome). Resolution: oppchoice::ResolveOpponentSeparatedPiles, both worlds. THE OPPONENT'S CHOICE is an environment model, never our option (the Vexing Devil / Browbeat precedent): oppchoice::OpponentChooses (core/OpponentChoice.h), the ONE policy function. USER-owned question; default taken until answered = W0 ADVERSARIAL: the opponent takes the option worst for us by the evaluator (min over its options of max over what we can still do), the evaluator being the static public-information value of where each revealed card ends (DecisionProvider::OppChoiceCardValue, deck-overridable; the search leaf cannot run inside a resolution in lockstep). Ties: the lowest option in an order that is a function of the state alone. Duel: the REAL resolution will ask the real opponent (oppchoice::t_real_pick, DEFERRED to R8; until then the prediction decides there too) and a human opponent's prompt is R8/R9; the canonical end-of-opponent's-turn cast (an own-state instant in the EndStep window) is DEFERRED to W3 -- castable in our own main phases only today. Fact or Fiction's separator under W0 is the min-max split (the split whose better pile is worst for us). The taken cards are usable from the next enumeration (not a breakpoint site; the tutor standard). Instant: main phases in goldfish (Brainstorm PROVISIONAL fold). Human play: the pile at resolution (the `dig` chooser, role fof_pile: click a card to take its pile).]",
+   "template": "custom",
+   "parameters": {
+    "opp_separates_piles": 5
+   }
+  },
+  {
    "name": "Legion Lieutenant",
    "mana_cost": "{W}{B}",
    "types": [
@@ -19465,6 +19479,44 @@
     "tutor_types": [],
     "tutor_shuffle_after": true,
     "tutor_up_to_x": true
+   }
+  },
+  {
+   "name": "Intuition",
+   "mana_cost": "{2}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Search your library for three cards and reveal them. Target opponent chooses one. Put that card into your hand and the rest into your graveyard. Then shuffle. [P8 OPPONENT-CHOICE PACKAGE (tutor_package_count 3 + tutor_package_exact; opp_choice_count 1 to hand). OUR choice is SEARCHED at cast time: one cast per MULTISET of exactly min(3, library) library cards (copies of a name are one class; 'three cards' states no quality, so three must be found when the library holds three, CR 701.19b), the package on Action::tutor_target (the Diabolic Revelation shape, core/RevelationPackages.h), enumerated in the provider's OppChoicePackageClassOrder in budget WAVES (every package findable at an unlimited budget). Resolution (oppchoice::ResolvePackageWithOpponentChoice, both worlds): the three are revealed, the opponent picks ONE for our hand (HandEntryReason::Reveal: public, not a draw), the other two go to our graveyard together (graveyard-entry hooks fire), then ONE shuffle. THE OPPONENT'S CHOICE is an environment model, never our option (the Vexing Devil / Browbeat precedent): oppchoice::OpponentChooses (core/OpponentChoice.h), the ONE policy function. USER-owned question; default taken until answered = W0 ADVERSARIAL: the opponent takes the option worst for us by the evaluator (min over its options of max over what we can still do), the evaluator being the static public-information value of where each revealed card ends (DecisionProvider::OppChoiceCardValue, deck-overridable; the search leaf cannot run inside a resolution in lockstep). Ties: the lowest option in an order that is a function of the state alone. Duel: the REAL resolution will ask the real opponent (oppchoice::t_real_pick, DEFERRED to R8; until then the prediction decides there too) and a human opponent's prompt is R8/R9; the canonical end-of-opponent's-turn cast (an own-state instant in the EndStep window) is DEFERRED to W3 -- castable in our own main phases only today. Like every tutor, the found card is usable from the next enumeration (main 2 / next turn), not mid-phase (not a breakpoint site). Instant: main phases in goldfish (the Brainstorm PROVISIONAL fold: an end-of-opponent's-turn cast against a passive opponent differs only by one cleanup hand-size check). Human play: the three cards at resolution (the `dragon` multi-pick over every library copy).]",
+   "template": "custom",
+   "parameters": {
+    "tutor_package_count": 3,
+    "tutor_package_exact": true,
+    "tutor_types": [],
+    "opp_choice_count": 1,
+    "opp_choice_to": "hand",
+    "tutor_shuffle_after": true
+   }
+  },
+  {
+   "name": "Gifts Ungiven",
+   "mana_cost": "{3}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Search your library for up to four cards with different names and reveal them. Target opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle. [P8 OPPONENT-CHOICE PACKAGE (tutor_package_count 4 + tutor_package_distinct_names; opp_choice_count 2 to the graveyard). OUR choice is SEARCHED at cast time: one cast per SET of 1..min(4, names) different library names (the size is a real choice; 'with different names' is a name test, so classes are NAMES, never a land behaviour fold), the package on Action::tutor_target, enumerated in the provider's OppChoicePackageClassOrder in budget WAVES, each size its own series; finding NOTHING (a bare shuffle) is not pruned but admitted late (wave 1). Resolution (oppchoice::ResolvePackageWithOpponentChoice, both worlds): the opponent picks TWO of the revealed cards for our graveyard, the rest go to our hand (HandEntryReason::Reveal); with two or fewer revealed all go to the graveyard (no choice); then ONE shuffle. THE OPPONENT'S CHOICE is an environment model, never our option (the Vexing Devil / Browbeat precedent): oppchoice::OpponentChooses (core/OpponentChoice.h), the ONE policy function. USER-owned question; default taken until answered = W0 ADVERSARIAL: the opponent takes the option worst for us by the evaluator (min over its options of max over what we can still do), the evaluator being the static public-information value of where each revealed card ends (DecisionProvider::OppChoiceCardValue, deck-overridable; the search leaf cannot run inside a resolution in lockstep). Ties: the lowest option in an order that is a function of the state alone. Duel: the REAL resolution will ask the real opponent (oppchoice::t_real_pick, DEFERRED to R8; until then the prediction decides there too) and a human opponent's prompt is R8/R9; the canonical end-of-opponent's-turn cast (an own-state instant in the EndStep window) is DEFERRED to W3 -- castable in our own main phases only today. Found cards are usable from the next enumeration (the tutor standard). Instant: main phases in goldfish. Human play: the cards at resolution (the `dragon` multi-pick; duplicate names are dropped).]",
+   "template": "custom",
+   "parameters": {
+    "tutor_package_count": 4,
+    "tutor_package_distinct_names": true,
+    "tutor_types": [],
+    "opp_choice_count": 2,
+    "opp_choice_to": "graveyard",
+    "tutor_shuffle_after": true
    }
   },
   {

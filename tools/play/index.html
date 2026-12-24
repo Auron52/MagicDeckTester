@@ -5755,6 +5755,26 @@ function dragonPanelHtml(d){
       `<button id="decconfirm" class="primary" ${ok?'':'disabled'}>Take ${n} card${n===1?'':'s'}</button></div>`;
     return h;
   }
+  // P8 Intuition / Gifts Ungiven ("<card>: exactly 3 cards to REVEAL" / "...: up to 4 cards with different names to
+  // REVEAL"; core/OpponentChoice.h): the picks are REVEALED, then the OPPONENT decides which go to hand / graveyard.
+  if (/ to REVEAL$/.test(d.source||'')) {
+    const nm=(d.source||'').replace(/:\s*(exactly|up to)[\s\S]*$/,'');
+    const exact=/: exactly /.test(d.source||''), distinct=/different names/.test(d.source||'');
+    let h=`<h3>${esc(nm)} — search for which cards?</h3>`+
+      `<div class="sub">${exact?`Choose exactly <b>${cap}</b>`:`Choose up to <b>${cap}</b>`} library cards`+
+      `${distinct?' with <b>different names</b>':''} to reveal; the opponent then chooses which go to your hand and which to your graveyard, and the library is shuffled. The AI’s picks are preselected.</div><div class="tutgrid">`;
+    (d.candidates||[]).forEach(c=>{
+      const isSel=sel.has(c.index), isAI=aiSet.has(c.index);
+      h+=`<span class="cardmini tdig${isSel?' sel':''}${isAI?' def':''}" data-opt="${c.index}" data-name="${esc(c.name)}" title="${esc(c.name)}">`+
+        `<img loading="lazy" src="${scryImg(c.name,'small')}" onerror="this.style.opacity=.15"/><em>${esc(c.name)}</em>`+
+        (isAI?'<span class="deftag">AI pick</span>':'')+'</span>';
+    });
+    const n=sel.size, ok=(n<=cap);
+    h+=`</div><div class="pbtns"><span class="pcount">${n} / ${cap} selected</span>`+
+      '<button class="ghost" id="dragonai">Follow AI</button><span class="spacer"></span>'+
+      `<button id="decconfirm" class="primary" ${ok?'':'disabled'}>Reveal ${n} card${n===1?'':'s'}</button></div>`;
+    return h;
+  }
   if ((d.source||'').startsWith('Surgical Extraction (exile from ')) {
     const zone=(d.source||'').replace(/^Surgical Extraction \(exile from /,'').replace(/\)$/,'');
     let h=`<h3>Surgical Extraction — exile cards from ${esc(zone)}</h3>`+

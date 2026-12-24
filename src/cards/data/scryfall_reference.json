@@ -2554,6 +2554,15 @@
     "toughness": "2",
     "type_line": "Legendary Creature — Elf Warrior"
   },
+  "Fact or Fiction": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{3}{U}",
+    "oracle_text": "Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Faeburrow Elder": {
     "cmc": 3.0,
     "keywords": [
@@ -3255,6 +3264,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Legendary Planeswalker — Gideon"
+  },
+  "Gifts Ungiven": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{3}{U}",
+    "oracle_text": "Search your library for up to four cards with different names and reveal them. Target opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
   },
   "Gitaxian Probe": {
     "cmc": 1.0,
@@ -4090,6 +4108,15 @@
     "power": "2",
     "toughness": "2",
     "type_line": "Creature — Human Knight"
+  },
+  "Intuition": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{U}",
+    "oracle_text": "Search your library for three cards and reveal them. Target opponent chooses one. Put that card into your hand and the rest into your graveyard. Then shuffle.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
   },
   "Invigorate": {
     "cmc": 3.0,
