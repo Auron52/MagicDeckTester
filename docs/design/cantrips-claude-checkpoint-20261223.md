@@ -209,3 +209,16 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   Donate SIGSTOPped by trap. C arm must reproduce prune-cost-c digests+units (binary identity check).
 - NEXT: wall/CPU excl bottoming C vs N (66.2 s Hinata denominator), paired turns, slower-game b200/d8b0; then check
   Triple Triad (the only other owned-stack deck in the suite) under N.
+
+## 00:45 UTC (12-24) — USER sequencing ruling; profile caveat
+- USER: "If we are working on Cantrips still we shouldn't be launching the mulligan profile work. Once it is done we
+  should, though. Please also let me know when cantrips is done and running in the viewer because I will likely want
+  to make some references." -> no NEW mullgen (Coin Flip, Cantrips) until Cantrips is done; Donate K17's in-flight
+  resume is only paused during Cantrips timing runs. Nothing queued launches a mullgen (the Donate chain runs Donate's
+  value leaf only, after its mullgen validates).
+- CAVEAT: no `decks/Cantrips/Cantrips.profile.json` exists on PRIMARY or PRIVATE, so every Claude cost cohort
+  (prune-cost*, recover-c, nwf-tail) ran on the default profile (BatchRunner falls back silently). Arm-vs-arm
+  comparisons are valid (same apparatus); absolute cost vs Hinata may move once the final card-score profile exists
+  (handoff step 5).
+- To reach "done + in the viewer": prune defaults (USER), NWF measured, final profile, suite admission
+  (`suite_gate --require` fails today), Stage5/Claude-play/viewer checks, then PRIVATE -> PRIMARY, rebuild, restart viewer.
