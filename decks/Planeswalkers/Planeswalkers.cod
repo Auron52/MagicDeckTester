@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <deckname></deckname>
+    <comments></comments>
+    <zone name="main">
+        <card number="2" name="Ajani Vengeant"/>
+        <card number="1" name="Chandra Nalaar"/>
+        <card number="2" name="Ral Zarek"/>
+        <card number="1" name="Vraska the Unseen"/>
+        <card number="4" name="Doubling Season"/>
+        <card number="4" name="Birds of Paradise"/>
+        <card number="4" name="Forest"/>
+        <card number="1" name="Swamp"/>
+        <card number="1" name="Mountain"/>
+        <card number="1" name="Plains"/>
+        <card number="4" name="Reflecting Pool"/>
+        <card number="2" name="Island"/>
+        <card number="1" name="Vivid Grove"/>
+        <card number="1" name="Vivid Crag"/>
+        <card number="2" name="Vivid Creek"/>
+        <card number="1" name="Vivid Marsh"/>
+        <card number="1" name="Vivid Meadow"/>
+        <card number="1" name="Karn Liberated"/>
+        <card number="4" name="Oath of Nissa"/>
+        <card number="1" name="Nissa, Voice of Zendikar"/>
+        <card number="4" name="Interplanar Beacon"/>
+        <card number="2" name="Oko, Thief of Crowns"/>
+        <card number="1" name="Kaya, Orzhov Usurper"/>
+        <card number="1" name="Narset, Parter of Veils"/>
+        <card number="2" name="Teferi, Time Raveler"/>
+        <card number="2" name="Selesnya Sanctuary"/>
+        <card number="1" name="Sorin, Grim Nemesis"/>
+        <card number="1" name="Elspeth, Sun's Champion"/>
+        <card number="2" name="Oath of Liliana"/>
+        <card number="1" name="Jace, the Mind Sculptor"/>
+        <card number="1" name="Liliana of the Veil"/>
+        <card number="1" name="Garruk, Primal Hunter"/>
+        <card number="1" name="Gideon, Ally of Zendikar"/>
+        <card number="1" name="Nicol Bolas, Dragon-God"/>
+    </zone>
+    <zone name="side">
+        <card number="1" name="Elspeth, Sun's Champion"/>
+        <card number="1" name="Nissa, Voice of Zendikar"/>
+        <card number="1" name="Ugin, the Spirit Dragon"/>
+    </zone>
+</cockatrice_deck>

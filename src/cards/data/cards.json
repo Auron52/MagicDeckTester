@@ -17292,6 +17292,94 @@
    }
   },
   {
+   "name": "Vivid Grove",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This land enters tapped with two charge counters on it.\n{T}: Add {G}.\n{T}, Remove a charge counter from this land: Add one mana of any color. [Same model as Vivid Creek (JSON only): produces[0] is the free {G} mode; the other four colours spend one of the two charge counters (enters_with_mana_counters). The charge counters it ENTERS WITH are doubled by Doubling Season (CR 122.6/614.1c): LandPlay.cpp shifts enters_with_mana_counters by DoublerShift, so under one Season it holds four.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "G",
+     "W",
+     "U",
+     "B",
+     "R"
+    ],
+    "enters_tapped": true,
+    "enters_with_mana_counters": 2
+   }
+  },
+  {
+   "name": "Vivid Crag",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This land enters tapped with two charge counters on it.\n{T}: Add {R}.\n{T}, Remove a charge counter from this land: Add one mana of any color. [Same model as Vivid Creek (JSON only): produces[0] is the free {R} mode; the other four colours spend one of the two charge counters (enters_with_mana_counters). The charge counters it ENTERS WITH are doubled by Doubling Season (CR 122.6/614.1c): LandPlay.cpp shifts enters_with_mana_counters by DoublerShift, so under one Season it holds four.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "R",
+     "W",
+     "U",
+     "B",
+     "G"
+    ],
+    "enters_tapped": true,
+    "enters_with_mana_counters": 2
+   }
+  },
+  {
+   "name": "Vivid Marsh",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This land enters tapped with two charge counters on it.\n{T}: Add {B}.\n{T}, Remove a charge counter from this land: Add one mana of any color. [Same model as Vivid Creek (JSON only): produces[0] is the free {B} mode; the other four colours spend one of the two charge counters (enters_with_mana_counters). The charge counters it ENTERS WITH are doubled by Doubling Season (CR 122.6/614.1c): LandPlay.cpp shifts enters_with_mana_counters by DoublerShift, so under one Season it holds four.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "B",
+     "W",
+     "U",
+     "R",
+     "G"
+    ],
+    "enters_tapped": true,
+    "enters_with_mana_counters": 2
+   }
+  },
+  {
+   "name": "Vivid Meadow",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This land enters tapped with two charge counters on it.\n{T}: Add {W}.\n{T}, Remove a charge counter from this land: Add one mana of any color. [Same model as Vivid Creek (JSON only): produces[0] is the free {W} mode; the other four colours spend one of the two charge counters (enters_with_mana_counters). The charge counters it ENTERS WITH are doubled by Doubling Season (CR 122.6/614.1c): LandPlay.cpp shifts enters_with_mana_counters by DoublerShift, so under one Season it holds four.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "W",
+     "U",
+     "B",
+     "R",
+     "G"
+    ],
+    "enters_tapped": true,
+    "enters_with_mana_counters": 2
+   }
+  },
+  {
    "name": "Careful Study",
    "mana_cost": "{U}",
    "types": [
