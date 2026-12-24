@@ -25826,7 +25826,9 @@ static bool SubsetHasMissingTrickTarget(const GameState& state,
             if (!cast) { return true; }
             continue;
         }
-        if (cands[j].kind != Action::Kind::CastFromHand) { continue; }
+        // E3b (W1-4): a Vial put's same-line copy rank is admitted exactly as the cast's (below).
+        if (cands[j].kind != Action::Kind::CastFromHand
+            && !(cands[j].kind == Action::Kind::ActivateVial && CopyPinIsRank(cands[j].enchant_target))) { continue; }
         // E3 (W1-4): a same-line COPY RANK pin (Phantasmal Image / Sakashima's Protege, CopyRankPin) is admitted only
         // when the subset's other actions can supply more distinct-name entrants than the rank: below that the rank
         // can only land on a permanent that was on the battlefield at enumeration, which a NAMED variant reaches.
@@ -27939,7 +27941,10 @@ static SubsetFilterPre BuildSubsetFilterPre(const GameState& state, const std::v
             case Action::Kind::Equip:             p.equip          = true; break;
             case Action::Kind::ActivatePod:       p.pod_activation = true; break;
             case Action::Kind::ComboRoute:        p.combo_route    = true; break;
-            case Action::Kind::ActivateVial:      p.vial           = true; break;
+            case Action::Kind::ActivateVial:
+                p.vial = true;
+                if (CopyPinIsRank(a.enchant_target)) { p.trick_target = true; }   // E3b: a put's same-line copy rank
+                break;
             case Action::Kind::ActivateBlink:
                 if (a.needs_cast_mask != 0) { p.hand_blink = true; }
                 p.dup_source = true;                      // two blinks of one outlet
@@ -60465,6 +60470,46 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
     }
 
+    // E3b (W1-4): COPY SOURCE AXIS for an AETHER VIAL PUT. A put Phantasmal Image enters through the same copy replacement
+    // as a cast one, and it used to resolve unpinned (ChooseCopyEntrantIndex(..., 0): the highest-EffectivePower
+    // heuristic) -- the same in-window greedy shape as E5's ETB choice. In the decision space every unpinned put of an
+    // enter-as-copy creature is REPLACED by the cast's full menu: one NAMED variant per eligible battlefield source (the
+    // provider's CopyCreatureCandidates may restrict / order them, the cast's rule), the DECLINE (-1), and the same-line
+    // RANK variants (CopyRankPin(0..CopySameLineRankBound-1)). The pin rides enchant_target through apply_vial /
+    // deploy_via_vial (lockstep) and the breakpoint record; #CP keys it in both put signatures and the has_vial dedups;
+    // SubsetHasMissingTrickTarget and ApplyAttachSpellDependencyOrder treat a rank put as they treat a rank cast. Rollout
+    // leaves keep the unpinned put (the permitted playout greedy) and human play gets no variants (the viewer's copy
+    // chooser asks at resolution). Gated on the card's params: no deck without a Vial-able copy creature moves.
+    {
+        const bool vp_decision_space = (g_search_candidate_enum || g_condemn_root_turn < 0) && !HumanPlayActive();
+        const std::size_t vp_n = actions.size();
+        for (std::size_t i = 0; vp_decision_space && i < vp_n; ++i)
+        {
+            if (actions[i].kind != Action::Kind::ActivateVial || actions[i].enchant_target != 0) { continue; }
+            const CardDefinition* vpd = actions[i].def != nullptr ? actions[i].def
+                                      : CardDatabase::Instance().LookupInterned(actions[i].card_name);
+            if (vpd == nullptr || !vpd->params.EntersAsCopy()) { continue; }
+            std::vector<int> copy_targets;
+            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+            {
+                if (!CopySourceEligible(state.battlefield[bi], vpd->params)) { continue; }
+                copy_targets.push_back(state.battlefield[bi].card.m_number);
+            }
+            if (vpd->params.enter_as_copy_of_creature && state.m_provider)
+            { state.m_provider->CopyCreatureCandidates(state, *vpd, copy_targets); }
+            copy_targets.push_back(-1);   // the decline: enter as the printed card
+            const int f = CopySameLineRankBound(state, state.active_player_index, actions[i].hand_index, vpd->params);
+            for (int r = 1; r < f; ++r) { copy_targets.push_back(CopyRankPin(r)); }
+            for (int tn : copy_targets)
+            {
+                Action v = actions[i];               // copy BEFORE push_back (reallocation)
+                v.enchant_target = tn;
+                actions.push_back(std::move(v));
+            }
+            actions[i].enchant_target = CopyRankPin(0);
+        }
+    }
+
     // ETB CHOICE AXIS post-pass (AccomplishedAlchemist, 2026-10-18). A choice the card makes AS IT
     // ENTERS is part of the play, so the SEARCH owns it: Utopia Sprawl's "As this Aura enters, choose a
     // color" (the colour is LOCKED for the object's life -- a U Sprawl pays Stroke of Genius / Crab
@@ -70853,6 +70898,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                 if (cands[existing].kind == Action::Kind::ActivateVial
                     && cands[existing].tutor_target == cands[j].tutor_target   // White Orchid pins stay distinct
                     && cands[existing].chosen_x == cands[j].chosen_x   // E5: ETB-choice pins too
+                    && cands[existing].enchant_target == cands[j].enchant_target   // E3b: copy pins too
                     && cands[existing].scry_pin == cands[j].scry_pin) { has_vial = true; break; }   // W1-1: own-ETB look pins
             }
             if (has_vial) { continue; }
@@ -79920,7 +79966,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     // chosen_x is: the soulbond partner scope around FireEtbWatchers and etb_kx into FireOwnEtbTriggers (-1 when 0 --
     // the put's prior unpinned value, so every unfanned put is byte-identical). Lockstep twin: deploy_via_vial.
     auto apply_vial = [&](const std::string& name, const std::string& etb_pin = std::string(), int look_pin = -1,
-                          int vial_kx = 0)
+                          int vial_kx = 0, int copy_pin = 0)
     {
         // A put rides the cast sequence now, so a PARTITION truncation (bp_truncate) ends it like a
         // cast: the continuation already decided the rest (AIEngine::TakeTurn breaks its loop).
@@ -79951,7 +79997,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // a put as well as to a cast, before the new permanent enters.
             if (copt->params.EntersAsCopy())
             {
-                const int src_bi = ChooseCopyEntrantIndex(state, state.active_player_index, 0, *copt);
+                // E3b (W1-4): the put's searched copy pin (copy_pin: a source m_number, -1 the decline, a CopyRankPin
+                // same-line rank; 0 = unpinned -- rollout leaves, human play). Lockstep twin: deploy_via_vial.
+                const int src_bi = ChooseCopyEntrantIndex(state, state.active_player_index, copy_pin, *copt);
                 if (src_bi >= 0)
                 {
                     ApplyEnterAsCopySwap(perm, state.battlefield[src_bi], *copt, hand_it->m_number, state.turn_number);
@@ -80026,6 +80074,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 if (copt->params.etb_destroy_nonbasic_land_optional) { rec.tutor_target = etb_pin; }
                 rec.scry_pin  = static_cast<std::int16_t>(look_pin);   // W1-1: the replay looks the same way
                 rec.chosen_x = vial_kx;   // E5: the replay hands the same ETB-choice pin (0 for every other put)
+                rec.enchant_target = copy_pin;   // E3b: ...and copies the same source (0 for every other put)
                 sink_stack.back()->push_back(rec);
             }
             return;
@@ -85343,7 +85392,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                         line_order_trace("vial", a);
                         karoo_pre_hook(a);
                         const bool tb = bp_truncate;
-                        apply_vial(a.card_name, a.tutor_target.str(), a.scry_pin, a.chosen_x);
+                        apply_vial(a.card_name, a.tutor_target.str(), a.scry_pin, a.chosen_x, a.enchant_target);
                         fire_unlock();
                         slot_hook(a, tb);
                     }
@@ -85464,7 +85513,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     line_order_trace("vial", a);
                     karoo_pre_hook(a);
                     const bool tb = bp_truncate;
-                    apply_vial(a.card_name, a.tutor_target.str(), a.scry_pin, a.chosen_x);
+                    apply_vial(a.card_name, a.tutor_target.str(), a.scry_pin, a.chosen_x, a.enchant_target);
                     fire_unlock();
                     slot_hook(a, tb);
                 }
@@ -85726,7 +85775,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     line_order_trace(is_put(a) ? "vial" : a.sacrifice_land ? "sacland" : "cast", a);
                     karoo_pre_hook(a);
                     const bool tb = bp_truncate;
-                    if (is_put(a)) { apply_vial(a.card_name, a.tutor_target.str(), a.scry_pin, a.chosen_x); fire_unlock(); slot_hook(a, tb); continue; }
+                    if (is_put(a)) { apply_vial(a.card_name, a.tutor_target.str(), a.scry_pin, a.chosen_x, a.enchant_target); fire_unlock(); slot_hook(a, tb); continue; }
                     const int dbg_before = dbg_count(a);
                     // BREAKPOINT LEFTOVERS (see lo_pending): this list's remaining casts.
                     {
@@ -85792,7 +85841,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     line_order_trace(is_put(a) ? "vial" : a.sacrifice_land ? "sacland" : "cast", a);
                     karoo_pre_hook(a);
                     const bool tb = bp_truncate;
-                    if (is_put(a)) { apply_vial(a.card_name, a.tutor_target.str(), a.scry_pin, a.chosen_x); fire_unlock(); slot_hook(a, tb); continue; }
+                    if (is_put(a)) { apply_vial(a.card_name, a.tutor_target.str(), a.scry_pin, a.chosen_x, a.enchant_target); fire_unlock(); slot_hook(a, tb); continue; }
                     if (a.sacrifice_land) { spec_hoisted_sac.insert(static_cast<size_t>(i)); }   // cast here, not in the trailing pass
                     cast_riders = CastRiders::Of(a); apply_one(a.card_name, a.sacrifice_land, false, 0, a.alt_cost, a.alt_lifegain, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
                     fire_unlock();
@@ -91275,6 +91324,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (act.scry_pin >= 0) { w.Put("#SC"); w.Int(act.scry_pin); }
                 // E5: a Vial put's ETB CHOICE pin (CastCarriesEtbChoice; chosen_x 0 on every other put).
                 if (vd && CastCarriesEtbChoice(*vd)) { w.Put("#EC"); w.Int(act.chosen_x); }
+                // E3b: a Vial put's searched copy pin (Phantasmal Image), the cast's #CP; value-gated (0 = no bytes).
+                if (vd && vd->params.EntersAsCopy() && act.enchant_target != 0) { w.Put("#CP"); w.Int(act.enchant_target); }
                 w.End(); break;
             }
             case Action::Kind::CastFromHand:
@@ -92952,6 +93003,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 if (cands[existing].kind == Action::Kind::ActivateVial
                     && cands[existing].tutor_target == cands[j].tutor_target   // White Orchid pins stay distinct
                     && cands[existing].chosen_x == cands[j].chosen_x   // E5: ETB-choice pins too
+                    && cands[existing].enchant_target == cands[j].enchant_target   // E3b: copy pins too
                     && cands[existing].scry_pin == cands[j].scry_pin) { has_vial = true; break; }   // W1-1: own-ETB look pins
             }
             if (has_vial) { continue; }
@@ -96981,7 +97033,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                     // the #G precedent). Gated on the param, so no other deck's signature moves.
                     const CardDefinition* vd = act.def ? act.def : CardDatabase::Instance().LookupInterned(act.card_name);
                     // W1-1: a put's searched own-ETB look rides after it (#SC; lockstep with PlanSignatureFast). Set-gated.
-                    const std::string sc = act.scry_pin >= 0 ? "#SC" + std::to_string(act.scry_pin) : std::string();
+                    std::string sc = act.scry_pin >= 0 ? "#SC" + std::to_string(act.scry_pin) : std::string();
+                    // E3b: a put's searched copy pin rides with it (#CP, PlanSignatureFast's key). Value-gated, so
+                    // every unpinned put keeps the bare name.
+                    if (vd && vd->params.EntersAsCopy() && act.enchant_target != 0)
+                    { sc += "#CP" + std::to_string(act.enchant_target); }
                     if (vd && vd->params.etb_destroy_nonbasic_land_optional)
                     {
                         std::string key = act.card_name.str() + "#WO" + act.tutor_target.str() + sc;

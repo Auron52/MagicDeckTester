@@ -8291,6 +8291,8 @@ static bool CastSatisfiesAttachTarget(const Action& c, const std::string& nm, bo
 }
 static bool IsDependentAttachSpell(const Action& a)
 {
+    // E3b (W1-4): a Vial put of an enter-as-copy creature pinned to a same-line RANK follows the plan's entrants too.
+    if (a.kind == Action::Kind::ActivateVial) { return CopyPinIsRank(a.enchant_target); }
     if (a.kind != Action::Kind::CastFromHand) { return false; }
     // E3 (W1-4): an enter-as-copy cast pinned to a SAME-LINE RANK (CopyRankPin) copies an entrant of this plan, so it
     // follows the plan's other entrant-capable actions (below).
@@ -8351,7 +8353,8 @@ void ApplyAttachSpellDependencyOrder(const std::vector<Action>& acts, std::vecto
                 {
                     if (q == p) { continue; }
                     const Action& o = acts[static_cast<std::size_t>(order[q])];
-                    if (o.kind == Action::Kind::CastFromHand && CopyPinIsRank(o.enchant_target)) { continue; }
+                    if ((o.kind == Action::Kind::CastFromHand || o.kind == Action::Kind::ActivateVial)
+                        && CopyPinIsRank(o.enchant_target)) { continue; }
                     if (o.kind == Action::Kind::CastFromHand || o.kind == Action::Kind::ActivateVial
                         || o.kind == Action::Kind::PutFromHandAbility || o.kind == Action::Kind::Unearth
                         || o.kind == Action::Kind::CastFromGraveyard)
