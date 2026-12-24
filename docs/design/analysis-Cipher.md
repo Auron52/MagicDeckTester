@@ -47,6 +47,19 @@
 
 All 16 games won. 13 matched the search's win turn, 2 were a turn slower (910001, 910003) and 1 a turn faster (910014 game index 3, turn 4 against 5: the missing Growth Chamber lines). Not exercised: four or more Stolen Identity copies in one combat, an encoded creature leaving play, declining to encode.
 
+## Cleanup-discard proposal (NOT implemented; needs the user's approval)
+
+Evidence (400 games, d3 b10, `logs/discard_analysis/Cipher/`): 53 cleanup discards. The generic rule (highest mana value first) was optimal in 49, and 15 of the 53 were ties across the whole hand. Mean regret 0.0755 turns per discard, so about 0.01 turns per game at most. The four misses hinge on unseen draws (in one, two copies of Last Thoughts score differently). No measurable gain is on offer; a bucket rule would have to be non-inferior.
+
+Proposed keep quotas, filled in this order, counting the battlefield first:
+1. Mana: lands up to four, blue and green covered; Growth Chamber counts only with another land; one Wild Growth.
+2. Carrier: one evasive creature (Invisible Stalker, then Silhana Ledgewalker), a second if there is room. Venomthrope last.
+3. Payoff: one Sentinel Tower or Aetherflux Reservoir.
+4. Cipher spells: two, in the order Hidden Strings, Last Thoughts, Stolen Identity, Hands of Binding.
+5. Ponder.
+
+Shed from the overflow, first to go: Hands of Binding, a second payoff, extra Stolen Identity, lands past four, then the rest from the bottom of the list. Doubt: a hand with Stolen Identity already castable may want it above Last Thoughts, since copying a Tower is the faster kill.
+
 ## Status
 
 Checkpoint 2026-12-24. Worktree `.claude/worktrees/cipher`, branch `cipher-analysis`, local commits only (not pushed).
@@ -70,7 +83,7 @@ Checkpoint 2026-12-24. Worktree `.claude/worktrees/cipher`, branch `cipher-analy
 - Overnight entry set running: `logs/cipher/tier_on.log`. Then accept with the same `--deck=cipher,cipher2hg`.
 - Backstop blocks: the budget-0 tail is very heavy (d5 games of 5-20 minutes, nine at the 2,000,000-unit cap in the wide screen), so the rows are two-game blocks: 30017 (regression), 30057 d3 and 30021 d5 (overnight).
 - Viewer-decision audit over 24 games: PASS. `provider_audit.py --check` fails only on other decks; it does not name Cipher.
-- Discard evidence run still going (`profile5.log`, one core).
+- Discard evidence run done: see the proposal below.
 
 **Finding: hands whose only lands are Growth Chambers are kept**
 - Regression d5 seed 2002 game 18 never wins: its opening hand held two Growth Chambers and no other land, and a lone Chamber can only return itself, so nothing was cast until turn 6. The rules are modelled correctly; the default keep rule counts a bounce land as a land. About 5.2% of seven-card hands are like this.
