@@ -2425,6 +2425,7 @@ void GameEngine::ResolveStack(GameState& state)
         if (duelhook::t_priority != nullptr && entry.type == StackEntry::EntryType::Triggered
             && entry.trigger_kind != StackEntry::TriggerKind::None
             && entry.trigger_kind != StackEntry::TriggerKind::EtbExileFreeCast
+            && entry.trigger_kind != StackEntry::TriggerKind::EtbGyFreeCast   // P5: an enters trigger too
             && entry.controller_index == state.active_player_index)
         {
             duelhook::PrioritySite site;

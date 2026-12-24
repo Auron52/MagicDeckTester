@@ -22381,7 +22381,7 @@ inline constexpr int kGySelfCastSourceId = 32767; // reserved int16 action sourc
 //     flashback card with NO rider keeps it too (byte-identical), and moves to kGyFlashbackSourceId the moment a
 //     rider rides (EmitGyCastVariants).
 // FREE casts from a graveyard (Torrential Gearhulk) are not permissions: they ride the ETB trigger's pin and
-// EffectHandler::PushFreeCast's `modal` / `exile_if_to_graveyard` arguments (see ResolveGyRecast).
+// EffectHandler::PushFreeCast's `modal` / `exile_if_to_graveyard` arguments (see ModalSpell.h ResolveGyRecastPick).
 inline constexpr int kGyFlashbackSourceId      = 32766;   // a PRINTED flashback_cost cast that carries riders
 inline constexpr int kGyFlashbackGrantSourceId = 32765;   // Snapcaster Mage's granted flashback (its mana cost)
 inline constexpr int kGyAftermathSourceId      = 32764;   // an aftermath half (Commit // Memory -> Memory)
@@ -69023,7 +69023,8 @@ inline bool RippleChainOrderInert(const CardDefinition& d)
     const CardParams& p = d.params;
     if (IsLibraryTutor(p) || p.tutor_to_battlefield_single || p.tutor_land_to_battlefield) { return false; }
     if (p.land_search_on_resolve || p.cascade_max_mv > 0 || p.shuffle_reveal_freecast
-        || p.etb_exile_until_nonland) { return false; }
+        || p.etb_exile_until_nonland
+        || p.etb_cast_instant_from_graveyard_free) { return false; }   // P5 Gearhulk: recasts a draw / dig instant
     if (p.etb_scry > 0 || p.etb_surveil > 0 || p.etb_dig_count > 0 || p.etb_tutor_hand_count > 0
         || p.etb_reveal_count > 0 || p.etb_self_draw > 0 || p.cast_scry > 0) { return false; }
     if (d.tmpl == CardTemplate::DrawSpell || d.tmpl == CardTemplate::DrawX

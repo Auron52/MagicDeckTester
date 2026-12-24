@@ -48,8 +48,11 @@ public:
     // every taken card first, then pushes their triggers -- CR 603.3: triggers wait for priority).
     // `sac_victim_id` pays a "sacrifice a creature" ADDITIONAL cost (readiness route; 0 = the front class)
     // and `tutor_target` is carried on the spell entry (a ripple free tutor's searched pick).
+    // P5: `modal` = the cast's searched modal plan (empty = ResolveModalSpell's unpinned default) and
+    // `exile_if_to_graveyard` = Torrential Gearhulk's replacement (StackEntry::exile_if_to_graveyard).
     static bool PushFreeCast(GameState& state, const Card& card, int controller, bool push_triggers = true,
-                             int sac_victim_id = 0, const std::string& tutor_target = std::string{});
+                             int sac_victim_id = 0, const std::string& tutor_target = std::string{},
+                             const ModalPlan& modal = ModalPlan{}, bool exile_if_to_graveyard = false);
 
 private:
     // Triggered-entry resolution (dispatched from Resolve() on EntryType::Triggered).
@@ -57,6 +60,8 @@ private:
     static void ResolveCascadeTrigger(GameState& state, const StackEntry& entry, const CardDefinition& def);
     static void ResolveRippleTrigger(GameState& state, const StackEntry& entry, const CardDefinition& def);
     static void ResolveEtbExileFreeCast(GameState& state, const StackEntry& entry, const CardDefinition& def);
+    // P5 Torrential Gearhulk's recast (TriggerKind::EtbGyFreeCast; pin = entry.tutor_target).
+    static void ResolveEtbGyFreeCast(GameState& state, const StackEntry& entry, const CardDefinition& def);
     static void ResolveDemonstrate(GameState& state, const StackEntry& entry, const CardDefinition& def);
     // Creative Technique's payload (shuffle -> reveal until nonland -> exile it -> bottom the
     // rest -> may free-cast). Runs for the original spell AND its demonstrate copy.

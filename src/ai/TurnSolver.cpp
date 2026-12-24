@@ -3733,6 +3733,8 @@ static std::vector<std::string> PlanActionKeys(const TurnSolver::Plan& p)
         // A trick's own searched scry (Loran's Escape, step 9d): keep vs bottom are two lines. Set-gated.
         if (a.scry_pin >= 0)          { k += "/SC" + std::to_string(a.scry_pin); }
         if (!a.modal.Empty())         { k += "/MM" + ModalPlanKey(a.modal); }   // P4: modes + targets are the play
+        if (a.gy_card_number != 0)    { k += "/GN" + std::to_string(a.gy_card_number); }   // P5 exact graveyard copy
+        if (a.delve_count >= 0)       { k += "/DL" + std::to_string(a.delve_count) + "." + std::to_string(a.delve_pick); }
         // Morph: the face-down cast is a different line from the hard cast of the same card.
         if (a.face_down != 0)         { k += "/FD" + std::to_string(a.face_down); }
         if (a.discard_lands)          { k += "/d" + std::to_string(a.discard_lands); }
@@ -12739,6 +12741,8 @@ static std::string FsPlanText(const TurnSolver::Plan& p)
         if (a.ponder_keep >= 0) { s += a.ponder_keep ? "[keep]" : "[shuf]"; }
         if (a.scry_pin >= 0)    { s += "[scry" + std::to_string(a.scry_pin) + "]"; }
         if (!a.modal.Empty())   { s += "[mm" + ModalPlanKey(a.modal) + "]"; }   // P4 modal plan
+        if (a.gy_card_number != 0) { s += "[gn" + std::to_string(a.gy_card_number) + "]"; }   // P5
+        if (a.delve_count >= 0) { s += "[dl" + std::to_string(a.delve_count) + "/" + std::to_string(a.delve_pick) + "]"; }
         // An Aura's HOST is a searched variant (one plan per legal host); print it, or two host
         // variants of the same Aura read as one plan scanned twice (claude_s12_gi11 T3).
         if (a.enchant_target > 0) { s += "->#" + std::to_string(a.enchant_target); }
@@ -23162,6 +23166,10 @@ static std::uint64_t ActionFoldSig(const Action& a)
     if (a.trick_redirect != 0) { FoldMix(h, 0x5E11ull + static_cast<std::uint64_t>(a.trick_redirect)); }
     if (a.scry_pin >= 0) { FoldMix(h, 0x5C21ull + static_cast<std::uint64_t>(a.scry_pin)); }   // a trick's own scry (9d)
     if (!a.modal.Empty()) { FoldMix(h, 0x4D4Dull ^ ModalPlanHash(a.modal)); }   // P4: the modal plan (set-gated)
+    // P5: the exact graveyard copy and the delve exile (set only by P5 routes).
+    if (a.gy_card_number != 0) { FoldMix(h, 0x474Eull + (static_cast<std::uint64_t>(a.gy_card_number) << 8)); }
+    if (a.delve_count >= 0)
+    { FoldMix(h, 0x444Cull + (static_cast<std::uint64_t>(a.delve_count) << 8) + (static_cast<std::uint64_t>(a.delve_pick + 1) << 16)); }
     // Magnetic Theft's Equipment target is a searched axis too (the creature rides enchant_target,
     // above). Folded only when set, so every other deck's signature is byte-identical.
     if (a.attach_equip_id != 0)
@@ -31889,6 +31897,7 @@ static bool PbCastLibraryBlind(const Action& a)
         || pp.etb_tutor_hand_count > 0 || pp.etb_exile_until_nonland || pp.etb_return_gy_to_hand
         || pp.land_search_on_resolve || pp.land_search_on_enter_or_attack || pp.cascade_max_mv > 0
         || pp.etb_exile_library_lands_set_base_pt   // Trench Gorger: exiles library cards and shuffles
+        || pp.etb_cast_instant_from_graveyard_free  // P5 Torrential Gearhulk: recasts an instant (a draw / dig)
         || pp.stages_cards || pp.expressive_iteration
         || d->tmpl == CardTemplate::DrawSpell || d->tmpl == CardTemplate::DrawX || d->tmpl == CardTemplate::DrawUntilNonland)
     { return false; }
@@ -32709,6 +32718,9 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
         if (a.trick_redirect != 0) { fold(0x5244ull + static_cast<uint64_t>(a.trick_redirect) * 1009); }   // "RD"
         if (a.scry_pin >= 0) { fold(0x5343ull + static_cast<uint64_t>(a.scry_pin) * 1013); }   // "SC": a trick's own scry (9d)
         if (!a.modal.Empty()) { fold(0x4D4Dull ^ ModalPlanHash(a.modal)); }   // "MM": the P4 modal plan (set-gated)
+        if (a.gy_card_number != 0) { fold(0x474Eull + static_cast<uint64_t>(a.gy_card_number) * 1031); }   // "GN" (P5)
+        if (a.delve_count >= 0)                                                                            // "DL" (P5)
+        { fold(0x444Cull + static_cast<uint64_t>(a.delve_count) * 1033 + static_cast<uint64_t>(a.delve_pick + 1) * 7919); }
         // Morph's face-down cast vs the hard cast of the same name (they collided here). Set-gated.
         if (a.face_down != 0) { fold(0x4644ull + static_cast<uint64_t>(a.face_down)); }   // "FD"
         // Lurrus: a graveyard cast's permission source (gated on set -> every other fingerprint unchanged).
@@ -35952,6 +35964,29 @@ static std::optional<uint64_t> SelfGyCastKey(const GameState& state, int control
     return std::nullopt;
 }
 
+// P5: the graveyard casts a Snapcaster grant or an aftermath half makes castable NOW (GyCastOptionsNow's reserved
+// sources), one key per (graveyard copy, source), total-mana priced like SelfGyCastKey. Site 9 reads them so a plan
+// that casts Snapcaster (or puts an aftermath card into the graveyard: Commit's own resolution, a discard) is fanned
+// and the granted / aftermath cast is reachable in the same phase. Deck-gated (GyR_GyCastNames, stamped only for decks
+// holding those cards), so empty at one mask test for every other deck.
+static void ReservedGyCastKeys(const GameState& state, int controller, std::vector<uint64_t>& out)
+{
+    if ((state.deck_gy_readers & GyR_GyCastNames) == 0) { return; }
+    int mana = -1;
+    for (const GyCastOption& o : GyCastOptionsNow(state, controller))
+    {
+        if (o.source_id != kGyFlashbackGrantSourceId && o.source_id != kGyAftermathSourceId) { continue; }
+        if (mana < 0)
+        {
+            ManaPool have = AvailableManaPool(state);
+            have.AddPool(state.floating_mana);
+            mana = static_cast<int>(have.Total());
+        }
+        if (GraveyardCastSpellCost(*o.def, state).ManaValue() > mana) { continue; }
+        out.push_back(ActKey(o.card->m_number, kActGyCast) | (static_cast<uint64_t>(o.source_id & 0xFFFF) << 40));
+    }
+}
+
 // Lazily priced: the total is only needed once a permanent actually offers a mana-costed ability,
 // and most applies never reach one. Total-only (not colour-exact) for the reason the old gate gave:
 // a colour miss just yields an empty continuation, whereas a colour-exact test could disagree
@@ -36532,6 +36567,7 @@ std::vector<uint64_t> TurnSolver::SnapshotActivatableAbilities(const GameState& 
         CollectActivationKeys(state, ctrl, p, total_cache, out);
     }
     if (const auto key = SelfGyCastKey(state, ctrl)) { out.push_back(*key); }
+    ReservedGyCastKeys(state, ctrl, out);   // P5: Snapcaster grants, aftermath halves
     // A companion moved from outside the game into hand is a new same-main
     // option. The selected copy keeps its number there; an ordinary main-deck
     // Kaheera or an unselected wish copy never carries this key.
@@ -36654,6 +36690,11 @@ bool TurnSolver::PostEntryActivationPending(const GameState& state,
     }
     if (const auto key = SelfGyCastKey(state, ctrl))
     { if (!std::binary_search(pre_plan_keys.begin(), pre_plan_keys.end(), *key)) { return true; } }
+    {
+        std::vector<uint64_t> rk;   // P5: a grant / aftermath cast castable now and not when the plan started
+        ReservedGyCastKeys(state, ctrl, rk);
+        for (uint64_t k : rk) { if (!std::binary_search(pre_plan_keys.begin(), pre_plan_keys.end(), k)) { return true; } }
+    }
     for (const Card& c : state.players[ctrl].hand)
     {
         if (c.m_number != 300000 || c.m_name != "Kaheera, the Orphanguard") { continue; }
@@ -45112,6 +45153,20 @@ std::vector<std::pair<std::string, int>> TurnSolver::CallTerastodonMenu(
 // kGyFlashbackSourceId (the riders route, both worlds) under its exact graveyard copy; a card with no axis keeps its
 // base action unchanged, so every existing deck is byte-identical (no current graveyard-castable card is modal or
 // fixed-target burn). `cast_def` = the definition the cast resolves (an aftermath face; else the card).
+// The modal plans a graveyard / free cast of `cast_def` offers: the SAME ModalCtx a hand cast uses (human play: every
+// plan; the opponent draw target provider-admitted). Shared by EmitGyCastVariants and the Gearhulk post-pass.
+static void GyCastModalPlans(const GameState& state, const CardDefinition& cast_def, std::vector<ModalPlan>& plans)
+{
+    ModalCtx mctx;
+    mctx.controller = state.active_player_index;
+    mctx.human      = HumanPlayActive();
+    const int tpd   = ModalModeIndex(cast_def, ModalMode::TargetPlayerDraws);
+    mctx.opp_draw   = tpd >= 0 && (mctx.human
+        || !ResolveProvider(state).OpponentDrawCandidates(state, cast_def, 1,
+                                                          cast_def.params.modal_target_player_draws).empty());
+    EnumerateModalPlans(state, cast_def, mctx, plans);
+}
+
 static void EmitGyCastVariants(const GameState& state, const CardDefinition& cast_def, Action base, int gy_number,
                                std::vector<Action>& actions)
 {
@@ -45126,15 +45181,9 @@ static void EmitGyCastVariants(const GameState& state, const CardDefinition& cas
     }
     base.def = &cast_def;
     if (!modal) { actions.push_back(std::move(base)); return; }   // the burn post-pass fans its targets
-    ModalCtx mctx;
-    mctx.controller = state.active_player_index;
-    mctx.human      = HumanPlayActive();
-    const int tpd   = ModalModeIndex(cast_def, ModalMode::TargetPlayerDraws);
-    mctx.opp_draw   = tpd >= 0 && (mctx.human
-        || !ResolveProvider(state).OpponentDrawCandidates(state, cast_def, 1,
-                                                          cast_def.params.modal_target_player_draws).empty());
+    const int tpd = ModalModeIndex(cast_def, ModalMode::TargetPlayerDraws);
     std::vector<ModalPlan> plans;
-    EnumerateModalPlans(state, cast_def, mctx, plans);
+    GyCastModalPlans(state, cast_def, plans);
     for (const ModalPlan& mp : plans)
     {
         Action v  = base;
@@ -58726,6 +58775,88 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 Action v = actions[i];               // copy BEFORE push_back (reallocation)
                 v.tutor_target = nm;
                 actions.push_back(std::move(v));
+            }
+        }
+    }
+
+    // P5 SNAPCASTER MAGE post-pass ("When this creature enters, target instant or sorcery card in your graveyard gains
+    // flashback until end of turn"). WHICH card gains it is a real decision, so in the DECISION space one variant per
+    // DISTINCT instant/sorcery graveyard NAME is appended beside the base, for the cast and the Aether Vial put alike
+    // (the ETB fires on both), each pinning tutor_target (FireOwnEtbTriggers -> ResolveEtbGrantFlashback; identical
+    // copies are one target, a sound fold; "#SN" in the plan signature keeps the dedup lossless). The base keeps an
+    // EMPTY pin = the most recent arrival on the LIVE graveyard, the only way to target a card that reaches the
+    // graveyard earlier in the same plan (the Timeless Witness convention). Human play: no variants -- the dig chooser
+    // asks at resolution off the live graveyard. Rollout leaves keep only the base. Gated on the param.
+    {
+        const bool sn_decision_space = (g_search_candidate_enum || g_condemn_root_turn < 0) && !HumanPlayActive();
+        const std::size_t sn_n = actions.size();
+        for (std::size_t i = 0; sn_decision_space && i < sn_n; ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand && actions[i].kind != Action::Kind::ActivateVial)
+            { continue; }
+            const CardDefinition* sd = actions[i].def != nullptr ? actions[i].def
+                                     : CardDatabase::Instance().LookupInterned(actions[i].card_name);
+            if (sd == nullptr || !sd->params.etb_grant_flashback_instant_sorcery) { continue; }
+            if (!actions[i].tutor_target.str().empty()) { continue; }
+            std::vector<std::string> names;
+            for (const Card& gc : state.players[state.active_player_index].graveyard)
+            {
+                if (!GyCardIsInstantOrSorcery(gc)) { continue; }
+                const std::string nm = gc.m_name.str();
+                if (std::find(names.begin(), names.end(), nm) == names.end()) { names.push_back(nm); }
+            }
+            for (const std::string& nm : names)
+            {
+                Action v = actions[i];               // copy BEFORE push_back (reallocation)
+                v.tutor_target = nm;
+                actions.push_back(std::move(v));
+            }
+        }
+    }
+
+    // P5 TORRENTIAL GEARHULK post-pass ("When this creature enters, you may cast target instant card from your graveyard
+    // without paying its mana cost"). The target AND the recast's modes are searched (no default mode on any graveyard
+    // cast): one variant per (distinct castable instant NAME x legal modal plan -- one plan, mask 0, for a non-modal
+    // instant), plus the DECLINE ("GH||", the "may"; Q9: both options always offered), each pinning tutor_target with
+    // EncodeGyRecastPin ("#TG" in the plan signature). The base keeps an EMPTY pin = an instant that reaches the
+    // graveyard earlier in the same plan (ResolveGyRecastPick's playout policy). Offered in HUMAN play too (labelled by
+    // the pin), so a human picks the modes at the cast rather than receiving a default at resolution. Rollout leaves
+    // keep only the base. Gated on the param.
+    {
+        const bool gh_space = g_search_candidate_enum || g_condemn_root_turn < 0 || HumanPlayActive();
+        const std::size_t gh_n = actions.size();
+        for (std::size_t i = 0; gh_space && i < gh_n; ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand) { continue; }
+            const CardDefinition* hd = actions[i].def != nullptr ? actions[i].def
+                                     : CardDatabase::Instance().LookupInterned(actions[i].card_name);
+            if (hd == nullptr || !hd->params.etb_cast_instant_from_graveyard_free) { continue; }
+            if (!actions[i].tutor_target.str().empty()) { continue; }
+            const int me = state.active_player_index;
+            const std::vector<Card>& gy = state.players[static_cast<std::size_t>(me)].graveyard;
+            std::vector<std::string> seen;
+            {
+                Action v = actions[i];
+                v.tutor_target = EncodeGyRecastPin(std::string{}, ModalPlan{});   // decline
+                actions.push_back(std::move(v));
+            }
+            for (int g : GyRecastCastableNow(state, me))
+            {
+                const Card& gc = gy[static_cast<std::size_t>(g)];
+                const std::string nm = gc.m_name.str();
+                if (std::find(seen.begin(), seen.end(), nm) != seen.end()) { continue; }
+                seen.push_back(nm);
+                const CardDefinition* cd = CardDatabase::Instance().LookupCached(gc);
+                if (cd == nullptr) { continue; }
+                std::vector<ModalPlan> plans;
+                if (!cd->params.modal_modes.empty()) { GyCastModalPlans(state, *cd, plans); }
+                else { plans.push_back(ModalPlan{}); }
+                for (const ModalPlan& mp : plans)
+                {
+                    Action v = actions[i];           // copy BEFORE push_back (reallocation)
+                    v.tutor_target = EncodeGyRecastPin(nm, mp);
+                    actions.push_back(std::move(v));
+                }
             }
         }
     }
@@ -81339,6 +81470,68 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 pend.swap(g_pending_etb_free_casts);
                 for (const auto& pe : pend)
                 {
+                    // P5 TORRENTIAL GEARHULK's recast (executor twin: EffectHandler::ResolveEtbGyFreeCast, which reads
+                    // the same ResolveGyRecastPick off the same pin). A real free cast from the graveyard: cascade_free
+                    // (no mana), the exact copy (gy_card_number), the pinned modal plan, and the "exile it instead"
+                    // replacement (exile_if_to_gy). NOT recorded into a breakpoint sink (suppress_cast_record): the
+                    // executor resolves the trigger itself off the Gearhulk cast's pin, and a recorded
+                    // CastFromGraveyard would replay through the bare graveyard route, which checks no permission.
+                    if (pe.kind == PendingEtbFreeCast::kGyRecast)
+                    {
+                        const int me = pe.controller;
+                        std::vector<Card>& gy = state.players[static_cast<std::size_t>(me)].graveyard;
+                        GyRecastPick pick = ResolveGyRecastPick(state, me, pe.pin);
+                        const CardDefinition* gd = CardDatabase::Instance().LookupCached(pe.source);
+                        const std::string gd_name = gd ? gd->card.m_name.str() : std::string("Torrential Gearhulk");
+                        if (!pick.pinned && pick.gy_index >= 0)
+                        {
+                            const CardDefinition* fd =
+                                CardDatabase::Instance().LookupCached(gy[static_cast<std::size_t>(pick.gy_index)]);
+                            bool take = fd != nullptr && ResolveProvider(state).TakeFreeCast(state, me, *fd);
+                            if (g_play_free_cast_chooser)
+                            {
+                                const std::vector<int> cands = GyRecastCastableNow(state, me);
+                                std::vector<Card> shown;
+                                int dflt = -1;
+                                for (std::size_t k = 0; k < cands.size(); ++k)
+                                {
+                                    shown.push_back(ZoneCard(gy[static_cast<std::size_t>(cands[k])]));
+                                    if (cands[k] == pick.gy_index) { dflt = static_cast<int>(k); }
+                                }
+                                const int c = (*g_play_free_cast_chooser)(state, me, gd_name, shown, take ? dflt : -1,
+                                                                          std::vector<std::string>{});
+                                take = c >= 0 && c < static_cast<int>(cands.size());
+                                if (take && cands[static_cast<std::size_t>(c)] != pick.gy_index)
+                                {
+                                    pick.gy_index = cands[static_cast<std::size_t>(c)];
+                                    const CardDefinition* cd =
+                                        CardDatabase::Instance().LookupCached(gy[static_cast<std::size_t>(pick.gy_index)]);
+                                    pick.plan = (cd != nullptr && !cd->params.modal_modes.empty())
+                                                    ? ModalDefaultPlan(state, *cd, me) : ModalPlan{};
+                                }
+                            }
+                            if (!take) { pick.gy_index = -1; }
+                        }
+                        if (pick.gy_index < 0 || pick.gy_index >= static_cast<int>(gy.size())) { continue; }
+                        if (state.casts_remaining_this_turn == 0) { continue; }   // PushFreeCast's Irencrag refusal
+                        const Card rc = gy[static_cast<std::size_t>(pick.gy_index)];
+                        if (g_play_event_sink && !g_tap_speculating)
+                        {
+                            EmitPlayEvent(state.turn_number, "trigger", gd_name + ": casts " + rc.m_name.str()
+                                          + " from the graveyard without paying its mana cost");
+                        }
+                        CastRiders gr;
+                        gr.modal          = pick.plan;
+                        gr.gy_card_number = rc.m_number;
+                        gr.exile_if_to_gy = true;
+                        cast_riders          = gr;
+                        cascade_free         = true;   // free (one-shot, consumed by the recursion)
+                        suppress_cast_record = true;
+                        apply_one(rc.m_name.str(), false, /*from_graveyard=*/true, 0, false, 0, std::string{}, 0, 0,
+                                  -1, -1, 0, std::string{}, 0, false, -1, 0, 0, 0, false, false, false);
+                        LegendRuleSbaCheckpoint(state);
+                        continue;
+                    }
                     std::vector<int> seen_nums; std::vector<std::string> seen_names;
                     Card found;
                     const CardDefinition* bd = CardDatabase::Instance().LookupCached(pe.source);
@@ -90454,6 +90647,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 // White Orchid Phantom's own-land pin rides a Vial put too (gated on the param).
                 const CardDefinition* vd = act.def ? act.def : CardDatabase::Instance().LookupInterned(act.card_name);
                 if (vd && vd->params.etb_destroy_nonbasic_land_optional) { w.Put("#WO"); w.Put(act.tutor_target); }
+                if (vd && vd->params.etb_grant_flashback_instant_sorcery) { w.Put("#SN"); w.Put(act.tutor_target); }   // P5
                 w.End(); break;
             }
             case Action::Kind::CastFromHand:
@@ -90558,6 +90752,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (act.legend_keep != 0) { w.Put(act.legend_keep == 1 ? "#LK1" : "#LK2"); }   // CR 704.5j keep (I5b-4)
                 if (!act.pitch_name.empty()) { w.Put("#EX"); w.Put(act.pitch_name); }   // PITCH EVOKE (Fury)
                 if (d && d->params.etb_return_gy_to_hand) { w.Put("#G"); w.Put(act.tutor_target); }
+                if (d && d->params.etb_grant_flashback_instant_sorcery) { w.Put("#SN"); w.Put(act.tutor_target); }   // P5 Snapcaster
+                if (d && d->params.etb_cast_instant_from_graveyard_free) { w.Put("#TG"); w.Put(act.tutor_target); }  // P5 Gearhulk
                 if (d && d->params.etb_destroy_nonbasic_land_optional) { w.Put("#WO"); w.Put(act.tutor_target); }
                 if (d && d->params.etb_return_equipment_from_gy) { w.Put("#FE"); w.Put(act.tutor_target); }
                 if (d && d->params.etb_exile_nonland_until_leaves) { w.Put("#OR"); w.Put(act.tutor_target); }   // Oblivion Ring target
@@ -90637,6 +90833,15 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
             case Action::Kind::CastFromGraveyard:
                 w.Begin(kSigG); w.Put(act.card_name);
                 if (act.gy_cast_source_id >= 0) { w.Put("#LU"); w.Int(act.gy_cast_source_id); }
+                // P5 (EmitGyCastVariants): the exact graveyard copy, the modal plan, a rider-route burn pin and the delve
+                // exile are each a distinct play. All are default (0 / empty / -1) on every pre-P5 graveyard cast, so no
+                // existing signature moves. Lockstep: plan_signature_legacy's CastFromGraveyard case.
+                if (act.gy_card_number != 0) { w.Put("#GN"); w.Int(act.gy_card_number); }
+                if (!act.modal.Empty())
+                { w.Put("#MM"); w.Int(act.modal.mask); for (int mt : act.modal.tgt) { w.Put('/'); w.Int(mt); } }
+                if (act.gy_cast_source_id >= 0 && act.def != nullptr && FixedTargetedBurn(*act.def) && !act.tutor_target.empty())
+                { w.Put("#T"); w.Put(act.tutor_target); }
+                if (act.delve_count >= 0) { w.Put("#DL"); w.Int(act.delve_count); w.Put('/'); w.Int(act.delve_pick); }
                 w.End(); break;
             case Action::Kind::DiscardToLandsEdge:
                 w.Begin(kSigL); w.Put(act.card_name); w.Put('#'); w.Int(act.discard_lands); w.End(); break;
@@ -96156,6 +96361,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                     const CardDefinition* vd = act.def ? act.def : CardDatabase::Instance().LookupInterned(act.card_name);
                     if (vd && vd->params.etb_destroy_nonbasic_land_optional)
                     { v.push_back(act.card_name.str() + "#WO" + act.tutor_target.str()); }
+                    else if (vd && vd->params.etb_grant_flashback_instant_sorcery)   // P5 Snapcaster's grant pin
+                    { v.push_back(act.card_name.str() + "#SN" + act.tutor_target.str()); }
                     else { v.push_back(act.card_name); }
                     break;
                 }
@@ -96417,6 +96624,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // (one cast variant per distinct graveyard name + the unpinned resolution
                         // pick) -- distinct plans, the #T precedent. Gated on the param.
                         if (cd && cd->params.etb_return_gy_to_hand) { k += "#G"; k += act.tutor_target.str(); }
+                        // P5: Snapcaster's grant target and Gearhulk's recast pin (target + modes, or decline) --
+                        // distinct plans, the #G precedent. Gated on the params.
+                        if (cd && cd->params.etb_grant_flashback_instant_sorcery) { k += "#SN"; k += act.tutor_target.str(); }
+                        if (cd && cd->params.etb_cast_instant_from_graveyard_free) { k += "#TG"; k += act.tutor_target.str(); }
                         // White Orchid Phantom: WHICH own nonbasic land the ETB destroys (one cast
                         // variant per distinct own nonbasic name + the unpinned fold) -- the #G shape.
                         if (cd && cd->params.etb_destroy_nonbasic_land_optional) { k += "#WO"; k += act.tutor_target.str(); }
@@ -96454,7 +96665,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                             std::string base;
                             int mask = 0;
                             if (SplitGhaltaPutChoice(act.tutor_target.str(), base, mask))
-                            { k += "#GH"; k += act.tutor_target.str(); }
+                            { k += "#GR"; k += act.tutor_target.str(); }
                         }
                         // R2-40 / R2-46 (WP18a): lockstep with PlanSignatureFast (see there).
                         if (!s_human_play_sig && cd && FixedTargetedBurn(*cd))
@@ -96511,10 +96722,20 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                     } break;
                 // A Lurrus cast carries its permission source (gated on set -> no other key moves).
                 case Action::Kind::CastFromGraveyard:
-                    g.push_back(act.gy_cast_source_id >= 0
-                                    ? act.card_name.str() + "#LU" + std::to_string(act.gy_cast_source_id)
-                                    : std::string(act.card_name.str()));
+                {
+                    std::string gk = act.gy_cast_source_id >= 0
+                                         ? act.card_name.str() + "#LU" + std::to_string(act.gy_cast_source_id)
+                                         : std::string(act.card_name.str());
+                    // P5: lockstep with PlanSignatureFast (see there); default on every pre-P5 graveyard cast.
+                    if (act.gy_card_number != 0) { gk += "#GN" + std::to_string(act.gy_card_number); }
+                    if (!act.modal.Empty()) { gk += "#MM" + ModalPlanKey(act.modal); }
+                    if (act.gy_cast_source_id >= 0 && act.def != nullptr && FixedTargetedBurn(*act.def) && !act.tutor_target.empty())
+                    { gk += "#T" + act.tutor_target.str(); }
+                    if (act.delve_count >= 0)
+                    { gk += "#DL" + std::to_string(act.delve_count) + "/" + std::to_string(act.delve_pick); }
+                    g.push_back(std::move(gk));
                     break;
+                }
                 case Action::Kind::DiscardToLandsEdge:
                     l.push_back(act.card_name + "#" + std::to_string(act.discard_lands)); break;
                 case Action::Kind::Suspend:  u.push_back(act.card_name); break;
@@ -98787,6 +99008,9 @@ static bool CardHasPostEntryActivation(const CardParams& pp)
     // Lurrus of the Dream-Den (2026-11-10): a cast Lurrus's graveyard-cast permission is live the moment
     // it lands -- CollectActivationKeys' kActGyCast -- so a plan that casts it must be fanned.
     if (pp.gy_cast_permanent_max_mv > 0) { return true; }
+    // P5: Snapcaster Mage's grant makes a graveyard instant / sorcery castable the moment it lands, and an aftermath card
+    // (Commit // Memory) offers its graveyard half the moment it resolves -- ReservedGyCastKeys.
+    if (pp.etb_grant_flashback_instant_sorcery || !pp.aftermath_face_name.empty()) { return true; }
     static const bool s_fade_post_entry = EnvOn("MTG_BP_FADE_POST_ENTRY", true);
     if (heurarm::Flag(heurarm::BP_FADE_POST_ENTRY, s_fade_post_entry)
         && pp.fade_saproling_cost > 0) { return true; }
@@ -149499,6 +149723,12 @@ int TurnSolver::PositionedLandTwinIndex(const GameState& state, const std::vecto
             if (a.seed_pay_split != 0) { k += "|ps" + std::to_string(a.seed_pay_split); }   // Q61, set only when on
             if (a.scry_pin >= 0) { k += "|sc" + std::to_string(a.scry_pin); }   // a trick's own scry (9d), set only when on
             if (!a.modal.Empty()) { k += "|mm" + ModalPlanKey(a.modal); }   // P4 modal plan, set only when on
+            // P5: the exact graveyard copy, a reserved graveyard-cast source and the delve exile (set only by P5 routes).
+            if (a.gy_card_number != 0) { k += "|gn" + std::to_string(a.gy_card_number); }
+            if (a.gy_cast_source_id >= 0 && a.gy_cast_source_id != kGySelfCastSourceId
+                && GyCastSourceReserved(a.gy_cast_source_id))
+            { k += "|gs" + std::to_string(a.gy_cast_source_id); }
+            if (a.delve_count >= 0) { k += "|dl" + std::to_string(a.delve_count) + "/" + std::to_string(a.delve_pick); }
             ks.push_back(std::move(k));
         }
         std::sort(ks.begin(), ks.end());

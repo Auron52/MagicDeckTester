@@ -510,3 +510,78 @@ inline void ResolveModalSpell(GameState& state, int controller, const CardDefini
     }
     if (bounced) { (void)SweepOrphanedAuras(state); }   // CR 704.5m after the last bounce (a safe point)
 }
+
+// ============================================================================================================
+// P5 TORRENTIAL GEARHULK -- the shared recast decision. Both resolutions (the executor's
+// EffectHandler::ResolveEtbGyFreeCast, the rollout's drain_etb_free_casts kGyRecast branch) and the plan-time post-pass
+// (TurnSolver CollectActions, "#GH") read these, so the worlds agree by construction.
+//
+// The castable graveyard copies NOW: GyRecastCandidates (instants, no X, a legal target, SpellEffects.h) minus a modal
+// instant with no legal plan (CR 601.2c: it cannot be cast).
+inline std::vector<int> GyRecastCastableNow(const GameState& s, int controller)
+{
+    std::vector<int> out;
+    const std::vector<Card>& gy = s.players[static_cast<std::size_t>(controller)].graveyard;
+    for (int g : GyRecastCandidates(s, controller))
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(gy[static_cast<std::size_t>(g)]);
+        if (d == nullptr) { continue; }
+        if (!d->params.modal_modes.empty())
+        {
+            ModalCtx c;
+            c.controller = controller;
+            std::vector<ModalPlan> plans;
+            EnumerateModalPlans(s, *d, c, plans);
+            if (plans.empty()) { continue; }
+        }
+        out.push_back(g);
+    }
+    return out;
+}
+
+// The recast the trigger makes, read off its pin against the LIVE graveyard:
+//   * "GH||"         -> decline (gy_index -1, pinned).
+//   * "GH|<name>|.." -> the most recent castable copy named <name> with the pinned plan (identical copies are one target:
+//                       a sound identity fold). The name gone from the graveyard by resolution = the target is illegal,
+//                       the trigger does nothing (CR 608.2b) -> gy_index -1.
+//   * ""             -> the UNPINNED base (an instant that reaches the graveyard EARLIER IN THE SAME PLAN than the
+//                       Gearhulk cast's enumeration saw: the Timeless Witness convention). The playout policy: the most
+//                       recent castable copy, a modal one at ModalDefaultPlan; the caller still asks the provider's
+//                       TakeFreeCast (and, in human play, the free-cast chooser). Beyond the window only, since every
+//                       pick the enumeration could see is its own pinned variant.
+struct GyRecastPick
+{
+    int gy_index = -1;
+    ModalPlan plan;
+    bool pinned = false;
+};
+inline GyRecastPick ResolveGyRecastPick(const GameState& s, int controller, const std::string& pin)
+{
+    GyRecastPick out;
+    const std::vector<Card>& gy = s.players[static_cast<std::size_t>(controller)].graveyard;
+    const std::vector<int> cands = GyRecastCastableNow(s, controller);
+    if (pin.empty())
+    {
+        if (cands.empty()) { return out; }
+        out.gy_index = cands.back();
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(gy[static_cast<std::size_t>(out.gy_index)]);
+        if (d != nullptr && !d->params.modal_modes.empty()) { out.plan = ModalDefaultPlan(s, *d, controller); }
+        return out;
+    }
+    out.pinned = true;
+    std::string name;
+    ModalPlan mp;
+    if (!DecodeGyRecastPin(pin, name, mp) || name.empty()) { return out; }
+    for (auto it = cands.rbegin(); it != cands.rend(); ++it)
+    {
+        if (gy[static_cast<std::size_t>(*it)].m_name.str() != name) { continue; }
+        out.gy_index = *it;
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(gy[static_cast<std::size_t>(*it)]);
+        // A modal card always carries its plan (the post-pass pins one per plan); an empty one can only come from a
+        // hand-built pin -- the default then, stated rather than resolving no modes.
+        if (d != nullptr && !d->params.modal_modes.empty() && mp.Empty()) { mp = ModalDefaultPlan(s, *d, controller); }
+        out.plan = mp;
+        break;
+    }
+    return out;
+}

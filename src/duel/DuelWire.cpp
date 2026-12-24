@@ -772,9 +772,10 @@ namespace
 {
 const char* const kEntryTypeNames[] = { "Spell", "Triggered", "Activated" };
 const char* const kTriggerKindNames[] = { "None", "Cascade", "EtbExileFreeCast", "Demonstrate", "ExtraTurn",
-                                          "CastExileTargets", "CastDestroyTarget", "Ripple", "CastTeamPump" };
+                                          "CastExileTargets", "CastDestroyTarget", "Ripple", "CastTeamPump",
+                                          "EtbGyFreeCast" };   // P5
 static_assert(sizeof(kTriggerKindNames) / sizeof(kTriggerKindNames[0])
-                  == static_cast<std::size_t>(StackEntry::TriggerKind::CastTeamPump) + 1,
+                  == static_cast<std::size_t>(StackEntry::TriggerKind::EtbGyFreeCast) + 1,
               "a StackEntry::TriggerKind was added: name it on the duel wire");
 const char* const kTargetTypeNames[] = { "Player", "Permanent", "Spell" };
 bool RawPermTargets(const StackEntry& e)
