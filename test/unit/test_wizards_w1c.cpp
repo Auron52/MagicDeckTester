@@ -394,3 +394,40 @@ TEST_CASE("W1-1 C: Wizardcycling -- the Wizard find is searched; fail to find st
     CHECK(n.players[0].hand.empty());
     CHECK(n.players[0].library.size() == 1);
 }
+
+TEST_CASE("W1-1 E7: hand cycling is a searched seed for every deck; the in-window legacy loop no longer hand-cycles")
+{
+    // A deck whose provider does not name its cyclers (GenericProvider): before E7 it had NO autonomous seed and
+    // its in-window plans hand-cycled through the legacy gate + SelectDigSource pick.
+    auto board = []() {
+        GameState s = WBoard();
+        for (int i = 0; i < 3; ++i) { WPut(s, "Island", 100 + i); }
+        WHand(s, "Lonely Sandbar", 50);
+        for (int i = 0; i < 4; ++i) { WLib(s, "Island", 200 + i); }
+        return s;
+    };
+    GameState s = board();
+    const std::vector<Action> seeds = SeedsOf(TurnSolver::CollectActionsForTest(s, true), "Lonely Sandbar");
+    REQUIRE(seeds.size() == 1);
+    CHECK(seeds[0].tutor_target.str().empty());
+    // The seed cycles it (rollout): discarded, one card drawn.
+    GameState c = board();
+    TurnSolver::ApplyPlan(c, OnePlan(seeds[0]), true);
+    CHECK(InGy(c, 50));
+    CHECK(c.players[0].hand.size() == 1);
+
+    // An in-window plan WITHOUT the seed never hand-cycles, even on the dig-while-affordable axis.
+    TurnSolver::Plan p;
+    p.land_decided = true;
+    p.dig_choice   = 1;
+    GameState a = board();
+    TurnSolver::ApplyPlan(a, p, true);
+    CHECK(InHand(a, 50));
+    CHECK(a.players[0].library.size() == 4);
+
+    // Beyond the horizon (the permitted playout policy) the legacy loop still cycles.
+    p.horizon_leaf = true;
+    GameState b = board();
+    TurnSolver::ApplyPlan(b, p, true);
+    CHECK(InGy(b, 50));
+}

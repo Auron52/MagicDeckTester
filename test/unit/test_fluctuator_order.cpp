@@ -241,19 +241,23 @@ TEST_CASE("Fluct dig: every cycle comes after every cast of its window (the Stin
                             { kF, "Smoldering Crater", "Polluted Mire" },
                             /*lands_played=*/1, {}, /*library_filler=*/8);
     const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(pre, /*is_pre_combat=*/true);
+    // E7 (control decks W1-1): the cycle is the plan's searched SEED (no in-window gate cycle any more), applied
+    // after the plan's casts -- so "cast the Stinger + cycle" pings for every card it cycles.
     const TurnSolver::Plan* stinger = nullptr;
     for (const TurnSolver::Plan& p : plans)
     {
-        if (p.bp_choice >= 0 || p.dig_choice == 0) { continue; }
-        if (p.actions.size() == 1 && p.actions[0].kind == Action::Kind::CastFromHand
-            && p.actions[0].card_name.str() == kS) { stinger = &p; break; }
+        if (p.bp_choice >= 0 || p.dig_choice == 0 || p.actions.size() != 2) { continue; }
+        const bool cast_s = (p.actions[0].kind == Action::Kind::CastFromHand && p.actions[0].card_name.str() == kS)
+                         || (p.actions[1].kind == Action::Kind::CastFromHand && p.actions[1].card_name.str() == kS);
+        const bool seed = IsCycleSeed(p.actions[0]) || IsCycleSeed(p.actions[1]);
+        if (cast_s && seed) { stinger = &p; break; }
     }
     REQUIRE(stinger != nullptr);
     GameState s = pre;
     TurnSolver::ApplyPlan(s, *stinger, /*is_pre_combat=*/true);
     CHECK(OnBf(s, kS));
     const int cycled = static_cast<int>(s.players[0].graveyard.size());
-    CHECK(cycled >= 3);
+    CHECK(cycled >= 1);
     CHECK(s.players[1].life == 20 - cycled);   // a cycle before the cast would ping for nothing
 }
 

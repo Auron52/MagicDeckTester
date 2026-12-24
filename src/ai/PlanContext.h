@@ -176,8 +176,8 @@ struct PlanTraits
     // recorded DigDraw, which carries no cost, yields the same traits as the plan's seed: executor /
     // rollout lockstep). The seed is OWED while the hand still holds at least
     // cycle_seed_hand_floor copies of the cycler (the copies at apply start minus the plan's casts of
-    // the same name): once one copy is cycled the hold is released. Only for a provider that SEARCHES
-    // its cycles (CyclesAreSearched), the only decks whose plans carry seeds -- zero everywhere else.
+    // the same name): once one copy is cycled the hold is released. Every deck's plans carry seeds since
+    // E7 (control decks W1-1); zero on a plan without one.
     int  cycle_seed_pips[5]    = {};
     const struct CardDefinition* cycle_seed_def = nullptr;
     int  cycle_seed_hand_floor = 0;

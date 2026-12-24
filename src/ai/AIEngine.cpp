@@ -10934,10 +10934,11 @@ bool AIEngine::UseSurplusLandAbilities(GameState& state,
     bool dug_a_land = false;   // the drawn-land drop below (DigUsesDrawnLandDrop)
     if (!state.stack.empty()) { return false; }   // let pending spells resolve first
     // THE PLAN'S SEARCHED CYCLE (a cycle seed, CollectActions) on this uncommitted path: the line the search
-    // scored cycles that card first, with its pins. A provider that searches its cycles then stops here --
-    // its next cycle was a decision the uncommitted path has no searched answer for, and the reactive gate
-    // below is its PLAYOUT policy, not an in-window choice (the rollout's legacy_dig_ok) -- and asks for the
-    // second pass, which re-solves the main with what the cycle brought.
+    // scored cycles that card first, with its pins. Then it stops -- for EVERY deck since E7 (control decks W1-1:
+    // hand cycling is searched inside the window for all decks; it was CyclesAreSearched providers only) -- its
+    // next dig was a decision the uncommitted path has no searched answer for, and the reactive gate below is
+    // the PLAYOUT policy, not an in-window choice -- and asks for the second pass, which re-solves the main with
+    // what the cycle brought.
     if (cycle_seed != nullptr)
     {
         const DigOutcome o = PerformDigFull(state, cycle_seed->card_name, false, cycle_seed->devour_count,
@@ -10945,8 +10946,7 @@ bool AIEngine::UseSurplusLandAbilities(GameState& state,
                                             cycle_seed->tutor_target.str());
         // A failed searched pin means this plan performed NO cycle. It must not fall through
         // to SelectDigSource and cycle a different card (the rollout disables that loop too).
-        if (ResolveProvider(state).CyclesAreSearched()) { return o != DigOutcome::Failed; }
-        if (o == DigOutcome::DrewLand) { dug_a_land = true; }
+        return o != DigOutcome::Failed;
     }
     // THE SEARCHED CHOICE, REALISED (MTG_DIG_SEARCHED_CHOICE, default ON). This path runs only when the
     // turn carries no recorded script (d0, or the develop-when-stuck fallback), and there the plan's

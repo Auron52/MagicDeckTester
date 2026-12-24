@@ -1574,14 +1574,18 @@ public:
     // RESTRICTED list of DISTINCT card names (copies are one option: the apply worlds cycle BY NAME, so
     // which copy is unobservable). A provider may restrict or order the set, never collapse a set it
     // admits to an unbranched pick -- the engine emits one action per name and the search chooses.
-    // DEFAULT EMPTY: the deck keeps the legacy dig loop (ShouldConsiderDig + SelectDigSource), byte-
-    // identical. A provider that returns a non-empty list OWNS hand cycling through these actions inside
-    // the search window: its in-window plans run no legacy hand cycle (TurnSolver's dig loop), and the
-    // legacy gate + SelectDigSource remain only the permitted playout policy (the horizon leaf, the d0
-    // runner). [Opting the other cycling decks in is an open USER question -- see the Cyclone ledger.]
+    // DEFAULT EMPTY, and since E7 (control decks W1-1, 2026-12-24: hand cycling is searched inside the window for
+    // EVERY deck) an empty list no longer means "legacy": the engine then seeds every DISTINCT hand cycler
+    // (AutonomousCycleSeedSources == HumanPlayCycleSources), and no in-window plan runs a legacy HAND cycle (the
+    // in-window loop keeps only sacrifice-to-draw sources) -- unless DigOfferAt prunes the dig decision to the
+    // provider's gate (no no-dig world: TreasureHunt, USER 2026-10-14), where the gate's in-window cycle stays. A provider that returns a non-empty list (with
+    // CyclesAreSearched) RESTRICTS / ORDERS the seeded cyclers, and its in-window plans run no legacy dig loop at all.
+    // Either way the legacy gate + SelectDigSource remain only the permitted playout policy (the horizon leaf, the
+    // d0 runner).
     virtual std::vector<std::string> SearchedCycleSources(const GameState& /*s*/) const { return {}; }
-    // The cheap STATE-FREE twin of the above (read per apply): does this provider search its hand cycling
-    // at all? Must be true exactly when SearchedCycleSources can be non-empty. Default false.
+    // The cheap STATE-FREE twin of the above (read per apply): does this provider NAME its searched cyclers?
+    // Must be true exactly when SearchedCycleSources can be non-empty. Default false. Since E7 it selects the
+    // seed list and the human-menu ORDER rules (saved-reference stability), not whether cycling is searched.
     virtual bool CyclesAreSearched() const { return false; }
     // FreeCastTakeDominated -- is TAKING this free cast (Unpredictable Cyclone's walk hit) provably no worse
     // than declining it (the hit to the bottom)? True folds the decline option away (no decline variant;

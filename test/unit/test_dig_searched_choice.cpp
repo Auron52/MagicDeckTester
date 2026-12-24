@@ -125,6 +125,25 @@ const TurnSolver::Plan* PlanWith(const std::vector<TurnSolver::Plan>& plans, int
     return nullptr;
 }
 
+// The plan that cycles `cycler` as its searched cycle SEED (E7) and casts exactly `cast` (or nothing, for "").
+const TurnSolver::Plan* SeedPlanWith(const std::vector<TurnSolver::Plan>& plans, const std::string& cycler,
+                                     const std::string& cast = "")
+{
+    for (const TurnSolver::Plan& p : plans)
+    {
+        if (p.bp_choice >= 0) { continue; }
+        int seeds = 0, casts = 0;
+        bool cast_ok = cast.empty();
+        for (const Action& a : p.actions)
+        {
+            if (IsCycleSeed(a) && a.card_name.str() == cycler) { ++seeds; }
+            if (a.kind == Action::Kind::CastFromHand) { ++casts; if (a.card_name.str() == cast) { cast_ok = true; } }
+        }
+        if (seeds == 1 && cast_ok && casts == (cast.empty() ? 0 : 1)) { return &p; }
+    }
+    return nullptr;
+}
+
 // FiveColour (GenericProvider's gate, not an opt-in), turn 3, the drop made, three untapped lands, a
 // Zagoth Triome (cycling {3}) and an uncastable Maelstrom Archangel (MV 5) in hand, plus -- when
 // `spare_land` -- an Island. Nothing castable + a spare land in hand => the generic empty-of-gas gate
@@ -153,32 +172,33 @@ GameState Stuck(int salt, bool spare_land)
 
 }   // namespace
 
-TEST_CASE("Dig searched choice: the PASS (nothing castable) offers dig AND no-dig when the gate passes")
+TEST_CASE("Dig searched choice: the PASS (nothing castable) -- the cycle is a searched SEED, the pass keeps the mana")
 {
+    // E7 (control decks W1-1, 2026-12-24): hand cycling is searched inside the window for every deck whose
+    // provider does not prune its dig to its gate. The Triome's cycle is a plan of its own (the cycle seed), and the
+    // pass is the no-cycle world; no in-window apply cycles by the gate any more, so the dig siblings (which would
+    // now apply exactly as their base plan) are collapsed away (DigOfferFor: no sac-draw source on the board).
     EnsureCardsLoaded();
     heurarm::Clear();
     const GameState pre = Stuck(0, /*spare_land=*/true);
     REQUIRE(pre.m_provider->ShouldConsiderDig(pre));
     REQUIRE_FALSE(pre.m_provider->DigDecisionSearched());
-    CHECK(TurnSolver::EnumerateMainPlans(pre, /*is_pre_combat=*/true).empty());   // the host appends the pass
-    const std::vector<TurnSolver::Plan> plans = TurnSolver::IdlePassWithAxes(pre);
-    REQUIRE(plans.size() == 2);
-    // No automatic heuristic plan, and still NO dig-while-affordable variant for the generic provider
-    // (the USER's 2026-09-29 clairvoyance ruling).
-    CHECK(CountChoice(plans, -1) == 0);
-    CHECK(CountChoice(plans, 1) == 0);
-    REQUIRE(plans[0].dig_choice == 2);
-    REQUIRE(plans[1].dig_choice == 0);
-    {   // The pass runs the provider's gate: it passes, so this world cycles the Triome.
+    const std::vector<TurnSolver::Plan> en = TurnSolver::EnumerateMainPlans(pre, /*is_pre_combat=*/true);
+    const TurnSolver::Plan* cyc = SeedPlanWith(en, "Zagoth Triome");
+    REQUIRE(cyc != nullptr);
+    {   // The seed's world cycles the Triome.
         GameState s = pre;
-        TurnSolver::ApplyPlan(s, plans[0], /*is_pre_combat=*/true);
+        TurnSolver::ApplyPlan(s, *cyc, /*is_pre_combat=*/true);
         CHECK_FALSE(InHand(s, "Zagoth Triome"));
         CHECK(InGraveyard(s, "Zagoth Triome"));
         CHECK(UntappedSources(s) == 0);
     }
-    {   // The twin is the searched NO-DIG world: nothing automatic happens in its apply.
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::IdlePassWithAxes(pre);
+    REQUIRE(plans.size() == 1);
+    CHECK(CountChoice(plans, 1) == 0);
+    {   // The pass is the NO-CYCLE world: nothing automatic happens in its apply.
         GameState s = pre;
-        TurnSolver::ApplyPlan(s, plans[1], /*is_pre_combat=*/true);
+        TurnSolver::ApplyPlan(s, plans[0], /*is_pre_combat=*/true);
         CHECK(InHand(s, "Zagoth Triome"));
         CHECK(UntappedSources(s) == 3);
     }
@@ -203,12 +223,11 @@ TEST_CASE("Dig searched choice: the gate refuses -> nothing digs (the twin is an
     for (std::uint64_t k : keys) { CHECK(k == keys.front()); }   // the post-apply dedup skips the twin
 }
 
-TEST_CASE("Dig searched choice: an enumerated base plan gets the twin too (the gate passes after its cast)")
+TEST_CASE("Dig searched choice: an enumerated base plan -- cast, or cast then cycle (the seed)")
 {
-    // Four lands, a castable Birds of Paradise: before the cast the gate refuses (castable gas), after
-    // it the hand is a Triome, an Island and an uncastable Archangel with three lands untapped -- the
-    // gate passes inside the apply, which is why the pre-gate cannot ask it and the twin is emitted on
-    // the source alone.
+    // Four lands, a castable Birds of Paradise: the gate refuses before the cast and passes after it. Since E7 the
+    // gate decides nothing inside the window: "cast Birds" and "cast Birds, then cycle the Triome" are two plans
+    // (the cycle seed runs after the plan's casts), both searched.
     EnsureCardsLoaded();
     heurarm::Clear();
     GameState pre = Stuck(2, /*spare_land=*/true);
@@ -216,18 +235,19 @@ TEST_CASE("Dig searched choice: an enumerated base plan gets the twin too (the g
     pre.players[0].hand.push_back(NumberedCard("Birds of Paradise", 120));
     REQUIRE_FALSE(pre.m_provider->ShouldConsiderDig(pre));
     const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(pre, /*is_pre_combat=*/true);
-    const TurnSolver::Plan* base = PlanWith(plans, 2, "Birds of Paradise");
-    const TurnSolver::Plan* twin = PlanWith(plans, 0, "Birds of Paradise");
+    const TurnSolver::Plan* base = PlanWith(plans, -1, "Birds of Paradise");
+    const TurnSolver::Plan* cyc  = SeedPlanWith(plans, "Zagoth Triome", "Birds of Paradise");
     REQUIRE(base != nullptr);
-    REQUIRE(twin != nullptr);
-    CHECK(PlanWith(plans, -1, "Birds of Paradise") == nullptr);
+    REQUIRE(cyc != nullptr);
+    CHECK(CountChoice(plans, 0) == 0);   // no twins: they would apply exactly as their base plan
+    CHECK(CountChoice(plans, 2) == 0);
     GameState a = pre, b = pre;
-    TurnSolver::ApplyPlan(a, *base, /*is_pre_combat=*/true);
-    TurnSolver::ApplyPlan(b, *twin, /*is_pre_combat=*/true);
+    TurnSolver::ApplyPlan(a, *cyc, /*is_pre_combat=*/true);
+    TurnSolver::ApplyPlan(b, *base, /*is_pre_combat=*/true);
     CHECK(OnBattlefield(a, "Birds of Paradise"));
     CHECK(OnBattlefield(b, "Birds of Paradise"));
-    CHECK_FALSE(InHand(a, "Zagoth Triome"));                 // dig world
-    CHECK(InHand(b, "Zagoth Triome"));                       // no-dig world
+    CHECK_FALSE(InHand(a, "Zagoth Triome"));                 // cycle world
+    CHECK(InHand(b, "Zagoth Triome"));                       // no-cycle world
 }
 
 TEST_CASE("Dig searched choice: MTG_DIG_SEARCHED_CHOICE=0 restores the automatic dig")
@@ -276,16 +296,20 @@ TEST_CASE("Dig searched choice: gi1106 T2 -- main 1 offers the cycle AND the man
                            "Maelstrom Archangel", "Island", "Zagoth Triome" })
     { pre.players[0].hand.push_back(NumberedCard(n, num++)); }
     for (int k = 0; k < 10; ++k) { pre.players[0].library.push_back(NumberedCard("Forest", 900 + k)); }
+    // E7: the cycle is a searched seed plan; the pass is the mana-keeping world.
+    const TurnSolver::Plan* cyc = SeedPlanWith(TurnSolver::EnumerateMainPlans(pre, /*is_pre_combat=*/true),
+                                               "Zagoth Triome");
+    REQUIRE(cyc != nullptr);
     const std::vector<TurnSolver::Plan> m1 = TurnSolver::IdlePassWithAxes(pre);
-    REQUIRE(m1.size() == 2);
-    {   // dig now: not deferred (the twin is the no-dig world)
+    REQUIRE(m1.size() == 1);
+    {   // cycle now: not deferred
         GameState s = pre;
-        TurnSolver::ApplyPlan(s, m1[0], /*is_pre_combat=*/true);
+        TurnSolver::ApplyPlan(s, *cyc, /*is_pre_combat=*/true);
         CHECK_FALSE(InHand(s, "Zagoth Triome"));
     }
     {   // keep the mana: main 2 is offered the Faeburrow
         GameState s = pre;
-        TurnSolver::ApplyPlan(s, m1[1], /*is_pre_combat=*/true);
+        TurnSolver::ApplyPlan(s, m1[0], /*is_pre_combat=*/true);
         CHECK(InHand(s, "Zagoth Triome"));
         CHECK(UntappedSources(s) == 3);
         bool fae = false;

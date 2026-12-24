@@ -59111,6 +59111,23 @@ inline bool ShouldConsiderDig(const GameState& state)
     return true;
 }
 
+// The SACRIFICE-TO-DRAW half of SelectDigSource alone: the first untapped sac-draw permanent we control (Fiery Islet)
+// whose cost `pool` pays. SelectDigSource's own second pass, and -- since hand cycling is searched for every deck inside
+// the window (E7, control decks W1-1) -- the in-window legacy dig loop's only source (TurnSolver's ApplyPlanDirect).
+inline std::string SelectSacDrawDigSource(const GameState& state, const ManaPool& pool)
+{
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || p.tapped) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!d || !d->params.sacrifice_draw_cost.has_value()
+            || LandTypeChangedToIsland(state, p)) { continue; }
+        if (!pool.CanPay(d->params.sacrifice_draw_cost.value())) { continue; }
+        return p.card.m_name;
+    }
+    return "";
+}
+
 // Picks the dig source to use this iteration, given the gate (ShouldConsiderDig) has
 // already passed and `pool` is the currently available mana. Prefers cycling a land from
 // hand (no permanent lost) over sacrificing a land in play; within each, takes the first
@@ -59136,17 +59153,23 @@ inline std::string SelectDigSource(const GameState& state, const ManaPool& pool,
         return c.m_name;
     }
     // Sacrifice-to-draw: an untapped land in play (e.g. Fiery Islet) whose cost is affordable.
+    std::string sac = SelectSacDrawDigSource(state, pool);
+    out_is_sac = !sac.empty();
+    return sac;
+}
+
+// Is there a SACRIFICE-TO-DRAW source on the board right now (SelectSacDrawDigSource's candidates, cost aside)? Since
+// E7 (control decks W1-1) the in-window legacy dig loop takes only these, so the searched dig siblings
+// (TurnSolver's DigOfferFor) need one -- or a plan's own sac-draw land drop -- to differ from their base plan.
+inline bool HasSacDrawDigSource(const GameState& state)
+{
     for (const Permanent& p : state.battlefield)
     {
         if (p.controller_index != state.active_player_index || p.tapped) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (!d || !d->params.sacrifice_draw_cost.has_value()
-            || LandTypeChangedToIsland(state, p)) { continue; }
-        if (!pool.CanPay(d->params.sacrifice_draw_cost.value())) { continue; }
-        out_is_sac = true;
-        return p.card.m_name;
+        if (d && d->params.sacrifice_draw_cost.has_value() && !LandTypeChangedToIsland(state, p)) { return true; }
     }
-    return "";
+    return false;
 }
 
 // Cheap precondition: does the active player have ANY dig source at all (a cycling land

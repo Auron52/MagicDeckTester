@@ -44736,9 +44736,9 @@ Action TurnSolver::ChandraNestedCastOption(const std::string& option)
 // A provider that SEARCHES its cycles (CyclesAreSearched) names them itself (SearchedCycleSources: the search's
 // own seeds, so human play and the search agree). Every other deck: each DISTINCT hand card with cycling (the
 // copies are one option -- the apply cycles BY NAME), its life half payable (Street Wraith), in hand order. No
-// restriction beyond what the card can legally do. Human play only (CollectActions' human seeds), so the
-// autonomous search -- which keeps the generic dig loop on these decks (the USER's 2026-09-29 dig gate) -- never
-// reads this. On such a deck the seeds are tagged (kHumanGenericCycleSeedHand) and their plans are appended after
+// restriction beyond what the card can legally do. The autonomous search seeds the same list since E7 (control decks
+// W1-1: AutonomousCycleSeedSources, below); the human-menu ORDER rules keyed on !CyclesAreSearched stay as they were
+// (saved references index those menus). On such a deck the human seeds are tagged (kHumanGenericCycleSeedHand) and their plans are appended after
 // every older menu entry (OrderHumanCycleSeedPlans), the standalone "cycle X to draw" plan keeping its place.
 static std::vector<std::string> HumanPlayCycleSources(const GameState& state)
 {
@@ -44758,15 +44758,31 @@ static std::vector<std::string> HumanPlayCycleSources(const GameState& state)
     return out;
 }
 
-// THE AUTONOMOUS SEARCH's CYCLE SEEDS: the provider's searched list (empty for a deck that does not search its
-// cycles), PLUS every TYPECYCLER in hand (Wizardcycling / Islandcycling, CardParams::cycling_search_subtype): a
-// typecycle is a library SEARCH, which the legacy draw-dig loop can never perform (::SelectDigSource skips it), so
-// the seed is its only route and it is searched for EVERY deck (control decks W1-1). Distinct names, hand order after
-// the provider's; the life half payable.
+// E7's scope (control decks W1-1): is hand cycling the plans' searched seeds inside the window on this deck? Yes unless
+// the provider PRUNES its dig decision to its gate -- its offer (DigOfferAt) has no no-dig world: TreasureHuntProvider
+// under MTG_TH_DIG_PRUNE (USER 2026-10-14), or any deck under MTG_DIG_SEARCHED_CHOICE=0 (the automatic dig restored).
+// There the legacy in-window cycle IS the provider's restriction and stays. (CycloneProvider names its own seeds and
+// runs no in-window legacy loop at all: CyclesAreSearched, checked by the callers.)
+static bool InWindowHandCycleSearched(const GameState& state)
+{
+    return ResolveProvider(state).DigOfferAt(state).no_dig;
+}
+
+// THE AUTONOMOUS SEARCH's CYCLE SEEDS -- HAND CYCLING IS SEARCHED FOR EVERY DECK INSIDE THE WINDOW (E7, control decks
+// W1-1, 2026-12-24; the 2026-09-30 no-greedy rule: the legacy loop's in-window hand cycle was a heuristic gate +
+// SelectDigSource pick). The same list human play offers (HumanPlayCycleSources): a provider that names its searched
+// cyclers (CyclesAreSearched -- CycloneProvider) restricts / orders them; every other deck seeds each DISTINCT hand
+// cycler, unrestricted -- EXCEPT a provider that PRUNES its dig decision to its own gate (its DigOfferAt has no no-dig
+// world: TreasureHuntProvider, USER 2026-10-14 "the deck wants its dig"), a provider RESTRICTION E7 keeps: its
+// in-window legacy cycle stays (InWindowHandCycleSearched). PLUS every TYPECYCLER in hand (Wizardcycling /
+// Islandcycling, cycling_search_subtype) even where the provider's list omits it: a typecycle is a library SEARCH
+// that the legacy draw-dig loop never performs (::SelectDigSource skips it), so the seed is its only route. Distinct
+// names; the life half payable.
 static std::vector<std::string> AutonomousCycleSeedSources(const GameState& state)
 {
     const DecisionProvider& prov = ResolveProvider(state);
-    std::vector<std::string> out = prov.SearchedCycleSources(state);
+    std::vector<std::string> out;
+    if (prov.CyclesAreSearched() || InWindowHandCycleSearched(state)) { out = HumanPlayCycleSources(state); }
     const int me = state.active_player_index;
     for (const Card& c : state.players[static_cast<std::size_t>(me)].hand)
     {
@@ -57256,8 +57272,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // cyclers these seeds cover.
         // EVERY DECK (QR1, USER 2026-10-29: "Cycling should show in plans"): the human seeds come from
         // HumanPlayCycleSources -- the provider's searched list where it has one, else every distinct hand cycler.
-        // The autonomous search's seeds stay the provider's alone (empty for a deck that does not search its
-        // cycles), so its enumeration is unchanged.
+        // The autonomous search seeds the same list for EVERY deck since E7 (control decks W1-1,
+        // AutonomousCycleSeedSources): hand cycling is searched inside the window; the legacy loop keeps only the
+        // sacrifice-to-draw sources there (ApplyPlanDirect) and stays the playout policy beyond the horizon.
         const bool human_seeds = HumanPlayActive();
         if (((g_search_candidate_enum || g_condemn_root_turn < 0) && !human_seeds) || human_seeds)
         {
@@ -71782,12 +71799,14 @@ PlanTraits TurnSolver::ComputePlanTraits(const GameState& state, const std::vect
         // CARD's effective cycling cost, never a.cost -- a recorded DigDraw carries none, and the executor
         // builds these traits off its records while the rollout builds them off the plan (lockstep). The
         // first cycle of the list only: a section holds at most one seed.
-        // Human play carries cycle seeds on EVERY deck (QR1, HumanPlayCycleSources), so its plans hold the colour
-        // too. A deck that does not search its cycles carries none in autonomous play -- and the executor's
-        // records there are the legacy dig loop's, which must stay unheld -- so the gate is the provider OR human
-        // play (false inside every rollout and after a --choices-then-auto hand-back).
+        // Every deck's plans carry cycle seeds since E7 (control decks W1-1; human play since QR1), and there the
+        // legacy dig loop no longer hand-cycles inside the window (only sacrifice-to-draw, dig_sacrifice true, never
+        // held here), so a hand-cycle DigDraw in a plan or a committed record is a seed's. The exception is a provider
+        // that prunes its dig to its gate (InWindowHandCycleSearched false: TreasureHunt): its records are the legacy
+        // loop's, which must stay unheld -- so the gate is E7's scope, Cyclone's opt-in, or human play.
         if (a.kind == Action::Kind::DigDraw && !a.dig_sacrifice && t.cycle_seed_def == nullptr
-            && ActLineHoldEnabled() && (ResolveProvider(state).CyclesAreSearched() || HumanPlayActive()))
+            && ActLineHoldEnabled()
+            && (ResolveProvider(state).CyclesAreSearched() || HumanPlayActive() || InWindowHandCycleSearched(state)))
         {
             const CardDefinition* cd = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
             if (cd != nullptr && cd->params.cycling_cost.has_value())
@@ -87465,12 +87484,17 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         }
     }
 
-    // A provider that SEARCHES its hand cycling (DecisionProvider::SearchedCycleSources / CyclesAreSearched --
-    // CycloneProvider) owns it through the plan's cycle seeds inside the search window (the seeded chain
-    // below): its in-window plans run NO legacy hand cycle here, so no gate decides a cycle and no
-    // SelectDigSource picks one of several. The legacy loop stays its PLAYOUT policy (the horizon leaf's
-    // greedy plan -- the permitted greedy). Every other provider: unchanged.
+    // HAND CYCLING IS SEARCHED INSIDE THE WINDOW FOR EVERY DECK (E7, control decks W1-1, 2026-12-24): it is owned by
+    // the plan's cycle seeds (the seeded chain above; AutonomousCycleSeedSources), so no in-window plan runs a legacy
+    // HAND cycle here -- no gate decides a cycle and no SelectDigSource picks one of several. In the window the loop
+    // keeps only the SACRIFICE-TO-DRAW sources (Fiery Islet: SelectSacDrawDigSource; its searched dig axis,
+    // Plan::dig_choice, is unchanged) -- except where the provider prunes its dig decision to its gate (TreasureHunt:
+    // InWindowHandCycleSearched false; its gate's cycle is that USER-approved restriction). A provider that names its
+    // searched cyclers (CyclesAreSearched -- CycloneProvider)
+    // runs no in-window legacy loop at all, as before. Beyond the horizon (plan.horizon_leaf) the loop is the PLAYOUT
+    // policy, hand cycling included (the permitted greedy).
     const bool legacy_dig_ok = plan.horizon_leaf || !ResolveProvider(state).CyclesAreSearched();
+    const bool legacy_sac_only = !plan.horizon_leaf;
     if (!s_human_play && plan.dig_choice != 0 && legacy_dig_ok
         && ResolveProvider(state).HasAnyDigSource(state))
     {
@@ -87501,6 +87525,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             ManaPool pool = AvailableManaPool(state);
             bool is_sac = false;
             std::string src = ResolveProvider(state).SelectDigSource(state, pool, is_sac);
+            // E7: inside the window a HAND cycler is the seeds' (searched) -- the loop takes a sac-draw source only
+            // (unless the provider prunes its dig to its gate: InWindowHandCycleSearched).
+            if (legacy_sac_only && !src.empty() && !is_sac && InWindowHandCycleSearched(state))
+            {
+                src    = SelectSacDrawDigSource(state, pool);
+                is_sac = !src.empty();
+            }
             if (src.empty()) { break; }
             const CardDefinition* sd = CardDatabase::Instance().Lookup(src);
             if (!sd) { break; }
@@ -102146,10 +102177,18 @@ static bool PlanMayHoldLandAtBounce(const GameState& state, const TurnSolver::Pl
 // block for the rationale (MTG_DIG_SEARCHED_CHOICE; USER 2026-10-13 "It shouldn't be automatic").
 // THE DECK'S OFFER at this state (DecisionProvider::DigOfferAt): built by the provider -- the searched choice
 // or its prune -- and only materialised here. None in human play (the person decides).
+// E7 (control decks W1-1): inside the window the legacy dig loop takes only SACRIFICE-TO-DRAW sources (hand cycling is
+// the plans' searched seeds), so with none on the board a sibling differs from its base plan only when the plan's OWN
+// drop is a sac-draw land: an All offer narrows to SacDrawDrop -- a SOUND collapse (the dropped siblings apply exactly
+// as their base plan), never a lost line.
 static DigOffer DigOfferFor(const GameState& state)
 {
     if (HumanPlayActive()) { return DigOffer{}; }
-    return ResolveProvider(state).DigOfferAt(state);
+    DigOffer o = ResolveProvider(state).DigOfferAt(state);
+    // (o.no_dig == InWindowHandCycleSearched: only where the loop no longer hand-cycles.)
+    if (o.no_dig && o.plans == DigOffer::Plans::All && !HasSacDrawDigSource(state))
+    { o.plans = DigOffer::Plans::SacDrawDrop; }
+    return o;
 }
 // Does this plan get the offer's siblings? SacDrawDrop: only when the plan's OWN drop is a sac-draw land
 // (state-independent, like BpDigFanoutForPlan's self-source rule).
