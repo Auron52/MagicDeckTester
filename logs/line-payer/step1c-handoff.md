@@ -3,44 +3,32 @@
 Branch `wip/line-payer-20261224`, worktree `.claude/worktrees/line-payer`. Report so far: `logs/line-payer/step1c-report.md`.
 Never push `phase-1-2-deck-analyzer` (the parent lands). Scratch: `/workspaces/MagicDeckTester/build/scratch/line-payer/`.
 
-## Done (commits)
-- `62456cb11` A (payability walks run the backtracker, `MTG_LINE_PAYER_WALKS` default 2 under `MTG_LINE_PAYER`), B scaffold
-  (`MTG_LINE_PAYER_DEMAND`, default 0 in that commit), pooled frames/records/entry snapshot (overhead item).
-- Next commit (see git log): DemandScope (a rest is walked only when one exists), duplicate-number pass-2 skip (exact),
-  NC guard + hidden-info counters (`HiddenKinds`, `after_hidden` fixed prefix, `MTG_LINE_PAYER_NC_GUARD`, `t_nc_force`,
-  `NoteHiddenEvent` epoch for 1v1), NC unit test, NC comment on the demand rest. NOT YET BUILT INTO A TESTED mtg-test.
+## Done (commits; see git log on wip/line-payer-20261224)
+- A (walks run the backtracker), overhead pooling, B (demand across a breakpoint), NC guard (fixed pre-event prefix;
+  bug fix: nothing fixed when no event), NC unit test (passes), hidden-info counters, MTG_LINE_PAYER_DROP (rung
+  stand-downs inside live frames), MTG_PAY_ROLLBACK deletion (byte-identical), adoption batch `57d87a322`
+  (MTG_LINE_PAYER default ON, demand 2, drop = kDropAdopted = all but PREPAY_FLOAT_POOL).
+- Report `logs/line-payer/step1c-report.md` holds every measurement so far (A, overhead, B, NC counts, rule-2 design +
+  1v1 sampler interface, rollback deletion, C table, combined, adoption identity). Plan Status updated.
+- Scenarios 796/796 on the batch binary (default). Line-payer unit tests 4/4 (c4 era).
 
-## Running / queued jobs (one big process at a time; launched in order by waiters)
-- chain A (`chain_a.sh`, pid in `chain_a.pid`): corpus c2.*, oracle oc2.*, held-out ab3.{w0,w2} (A: walks off vs on).
-- chain B (`chain_b.sh`, pid in `chain_b.pid`, starts after chain A): builds c3 from the CURRENT tree (`build_c3.log`,
-  `mtg.c3`), then corpus `c3.{off,w0,w2,d1,d2}` (identity vs `k2.*.dig` / `c2.*.dig`, overhead CPU), held-out
-  `ab3c3.{w0,w2,d2}` (overhead CPU vs `ab3.w0`; B = d2 vs w2), oracle `oc3.d2`. Marker `chain_b.DONE` / `chain_b.FAIL`.
-- chain NC (`chain_nc.sh`, starts after chain B): `nc1.{off,on,ong0,onb}` with `MTG_NC_SEARCH=1` on every arm,
-  15 decks x 100, seed 8400001 (ong0 = guard lifted, measurement only). Marker `chain_nc.DONE`.
-- Compare: `python3 logs/line-payer/ab_compare.py <off_prefix> <on_prefix>`; walk/demand/hidden counters are in each
-  arm's `.err` `[linepay-live] job=<deck>@{search,real,walk,demand}` lines (w_*, d_*, h_* fields).
+## Running / queued (scratch /workspaces/MagicDeckTester/build/scratch/line-payer/)
+- `nc2.off` (MTG_NC_SEARCH=1, flag off, 11 decks x 60, seed 8400001, binary mtg.c4) inside the old run_c (pid 120117).
+- `chain_nc3.sh` (log chain_nc3.log): waits for nc2.off.DONE, kills the old run_c's next arm, then runs
+  `nc2.onb` (NC + line payer + demand = the shipping config under NC; drops are inert under NC) and `nc2.ong0b`
+  (same, guard lifted: bounds what rule 2 can recover), then `ab5off` (clairvoyant flag-off on ab5, so the full
+  adoption arm `ab5.all` can be compared with flag off). Marker chain_nc3.DONE. NC is SLOW (~1-2 h per arm).
+- mtg-test build in the lane (`build_t8.log`, -j2); `scen8_off.log` (scenarios with MTG_LINE_PAYER=0) in the lane.
 
 ## Remaining, in order
-1. Read chain B: identity (c3.off == k2.off digests; c3.w0 == k2.live digests = the pooling is byte-identical);
-   overhead CPU (c3.w0 vs c2.w0 and ab3c3.w0 vs ab3.w0, MTG_PGO=0 both); B (d1 counts = demand strands realisable;
-   ab3c3.d2 vs ab3c3.w2 per deck, slower games -> d8 b0 recoveries with `make_recovery_manifest.py` / `run_rec.sh`).
-   If chain B FAILED (compile), fix, rebuild, relaunch chain_b.sh then chain_nc.sh.
-2. Build mtg-test (`./build.sh release -- --target mtg-test`, lane / no big run beside it) and run
-   `test_line_payer.cpp` (flag-off and the forced cases are in-test). The NC test's manual frame may not strand
-   without the applier's line scopes: if `CHECK_FALSE(pay("Lightstall Inquisitor"))` fails, bind the applier's
-   scopes (LineUnpaidCostScope over the three bills) in PayFarmLine.
-3. NC: read the h_* counts (clairvoyant corpus/ab3c3 and nc1). The guard shipped is rule 1 + "native pays before an
-   event" (fixed prefix). If the hidden-event restart count is not ~0, add rule 2's up-front world-robust choice
-   (sampler interface: register a K-world sampler that never reads the real hidden order; none exists on this branch;
-   1v1's is on origin/feature/control-mode docs/design/duel-nc.md -- do NOT merge it; define the interface).
-4. Rung deletions (step C), measured in ONE pooled batch: `make_arms_manifest.py OUT 400 8500001
-   'crit=MTG_LINE_KEEP_CRIT;critmulti=MTG_LINE_KEEP_CRIT_MULTI;rock=MTG_LINE_KEEP_ROCK;seqwalk=MTG_LINE_KEEP_SEQ_WALK;sparetight=MTG_LINE_SPARE_TIGHT;floatpool=MTG_PREPAY_FLOAT_POOL;rampfeed=MTG_RAMP_FEED_ROUTE'`
-   run with `MTG_LINE_PAYER=1 MTG_LINE_PAYER_DEMAND=2`; `arms_compare.py PREFIX`. Each arm net <= 0 per deck,
-   slower games recover at d8 b0. Adopted deletions: gate the rung off under `linepay::LiveOn()` (flag-off identical).
-   Also `MTG_PAY_ROLLBACK` (docs/design/mana-payment-rollback.md; its dig-reveal site is NC-unsound unless dominant).
-5. Adoption batch per the USER decision below: flag default ON (search + real), rollouts OFF, demand ON if B passes,
-   ready deletions ride along. Parent runs smoke/regression GT. Update the 4 PINNED-DEFECT unit tests that assert
-   drops under the flag (step1b-report "Tests").
+1. When mtg-test is built: run the full unit target (`build/Release/mtg-test`, lane, 1-2 slots); fix failures (the
+   four native-hole blocks already pin `linepay::LiveForce(0)`).
+2. NC A/B: `ab_compare.py $S/nc2.off $S/nc2.onb --moved ...` (net per deck, slower games, CPU); slower games at d8 b0
+   WITH MTG_NC_SEARCH=1 (make_recovery_manifest.py + run_rec1.sh, binary mtg.c8, env MTG_NC_SEARCH=1). ong0b vs onb =
+   the guard's cost (rule-2 value). Write the report's "NC A/B" section.
+3. `ab5off` vs `ab5.all`: the full adoption vs flag off on 6,000 held-out games; slower games -> d8 b0 (c5 + env
+   MTG_LINE_PAYER=1 MTG_LINE_PAYER_DEMAND=2 MTG_LINE_PAYER_DROP=223).
+4. Final report to the parent: per-step results; USER questions (rule 2 build or not; PREPAY_FLOAT_POOL stays).
 
 ## USER rulings (verbatim)
 - "My more than native just means that I was recognizing the lack of convergence under native previously. I'll let you decide what was causing it and work from there. So essentially I want any compromises on performance to be well-used to significantly speed up convergence."
