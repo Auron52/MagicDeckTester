@@ -144,3 +144,11 @@ rescues today, at an acceptable cost. Probe in the applier, flag default off, li
   plus the dead-board skip. Verify mode: 0 mismatches in 1.41 M hits. Held-out 6,000 (seed 8700001): identical play
   digests in all 15 decks (units moved by a hair in hinata, walls); backtracker time -27%, payer calls -44%, total CPU
   within noise. Elves heavy block: Elves CPU -14%, 39% of the line payer's added CPU removed. GT is the parent's.
+- 2026-12-24 ~21:20Z: ROLLOUTS (branch `wip/line-payer-rollouts-20261224`, report `logs/line-payer/rollouts-report.md`).
+  `MTG_LINE_PAYER_ROLLOUT` re-measured on the landed tree (12,000 fresh held-out games, seeds 8600001/8700001): 7 faster
+  / 4 slower, every deck net <= 0 (niv -2, cyclone -1), all 4 slower games recover at d8 b0; NC A/B 1/0 on 500. CPU
+  +8.8%. Commit `81c96500e` makes it DEFAULT ON (USER call on the CPU; GT is the parent's). Line-keep stand-down in the
+  rollouts (bit 256) and everywhere outside NC (bit 512, measurement bits): net +1 on niv (gi290, recovers at d8 b0),
+  so not adopted. Mechanism: a one-cast plan whose line hold owes a later cantrip; the line payer is ineligible there.
+  `MinimalPayments` stays reachable outside NC until a one-cast demand lands (next step), then the rung's non-NC paths
+  can go. NC keeps the rung (drop mask inert under the guard).
