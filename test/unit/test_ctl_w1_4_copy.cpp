@@ -158,3 +158,26 @@ TEST_CASE("W1-4 E3: a same-line rank copy is ordered after the plan's other entr
     ApplyAttachSpellDependencyOrder(acts, order2);
     CHECK(order2 == std::vector<int>{0, 1});
 }
+
+TEST_CASE("W1-4 E24: an enter-as-copy does not copy the source's layer-4 type-static grants")
+{
+    GameState s = CBoard();
+    s.deck_has_type_statics = true;
+    CPut(s, "Enchanted Evening", 30);
+    CPut(s, "Lord of Atlantis", 10);
+    RefreshTypeStatics(s);
+    REQUIRE(CFind(s, 10)->card.IsEnchantment());                 // EE's layer-4 grant on the source
+    REQUIRE(CFind(s, 10)->card.m_ts_mask != 0);
+    Permanent copy;
+    copy.controller_index = copy.owner_index = 0;
+    ApplyEnterAsCopySwap(copy, *CFind(s, 10), CDef("Phantasmal Image"), 12, s.turn_number);
+    CHECK(copy.card.m_name == "Lord of Atlantis");
+    CHECK(copy.card.m_number == 12);
+    CHECK(CardHasSubtype(copy.card, "Illusion"));
+    CHECK(copy.card.m_ts_mask == 0);                              // fails before E24: the mask came along
+    CHECK_FALSE(copy.card.IsEnchantment());                       // ...and with it a printed-looking Enchantment
+    // On the battlefield, the next refresh grants it EE's type like any other permanent.
+    s.battlefield.push_back(copy);
+    RefreshTypeStatics(s);
+    CHECK(CFind(s, 12)->card.IsEnchantment());
+}

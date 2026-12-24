@@ -79764,14 +79764,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 const int src_bi = ChooseCopyEntrantIndex(state, state.active_player_index, 0, *copt);
                 if (src_bi >= 0)
                 {
-                    perm.card          = CopiableCardOf(state.battlefield[src_bi]);   // printed card (duel projection too)
-                    perm.card.m_number = hand_it->m_number;
-                    if (copt->params.enter_as_copy_of_creature)
-                    { perm.card.m_subtypes.push_back("Illusion"); }
-                    perm.copy_printed_name = copt->card.m_name;
-                    EmitPlayEvent(state.turn_number, "copy",
-                                  "\xF0\x9F\xAA\x9E " + copt->card.m_name.str()
-                                  + " enters as a copy of " + perm.card.m_name.str());
+                    ApplyEnterAsCopySwap(perm, state.battlefield[src_bi], *copt, hand_it->m_number, state.turn_number);
                 }
             }
             const CardDefinition* entered_def = CardDatabase::Instance().LookupCached(perm.card);
@@ -82729,16 +82722,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                                                           enchant_target, def);
                 if (src_bi >= 0)
                 {
-                    perm.card          = CopiableCardOf(state.battlefield[src_bi]);   // printed card (duel projection too)
-                    perm.card.m_number = cast_number;
-                    if (def.params.enter_as_copy_of_creature)
-                    { perm.card.m_subtypes.push_back("Illusion"); }
-                    // Display provenance + history narration (sink-guarded -> rollouts
-                    // byte-identical). Lockstep twin: EffectHandler::EnterBattlefield.
-                    perm.copy_printed_name = def.card.m_name;
-                    EmitPlayEvent(state.turn_number, "copy",
-                                  "\xF0\x9F\xAA\x9E " + def.card.m_name.str()
-                                  + " enters as a copy of " + perm.card.m_name.str());
+                    // The shared swap (E24 layer-4 strip included). Lockstep twin: EffectHandler::EnterBattlefield.
+                    ApplyEnterAsCopySwap(perm, state.battlefield[src_bi], def, cast_number, state.turn_number);
                     const CardDefinition* cd = CardDatabase::Instance().LookupCached(perm.card);
                     if (cd && cd->params.enters_tapped) { perm.tapped = true; }
                     if (cd) { copy_face_def = cd; }
