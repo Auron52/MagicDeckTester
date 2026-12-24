@@ -1899,6 +1899,11 @@ std::string MoveCounteredSpell(GameState& state, const StackEntry& entry, int de
         state.exile.push_back(printed);   // flashback: exiled instead of anywhere else (CR 702.34a)
         return "exile (flashback)";
     }
+    if (dest == 0 && entry.exile_if_to_graveyard)
+    {
+        state.exile.push_back(printed);   // P5 Torrential Gearhulk: "exile it instead" (graveyard event only)
+        return "exile (Torrential Gearhulk)";
+    }
     if (dest == 0)
     {
         if (!MaybeReplaceGraveyardWithLibraryShuffle(state, owner, printed))

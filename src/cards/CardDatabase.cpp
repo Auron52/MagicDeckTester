@@ -3012,6 +3012,15 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.etb_creates_treasures       = params.value("etb_creates_treasures", 0);
     p.etb_investigate             = params.value("etb_investigate", 0);
     p.gy_cast_permanent_max_mv    = params.value("gy_cast_permanent_max_mv", 0);
+    // P5: graveyard casts (CardDatabase.h "P5: GRAVEYARD CASTS").
+    p.etb_grant_flashback_instant_sorcery  = params.value("etb_grant_flashback_instant_sorcery", false);
+    p.etb_cast_instant_from_graveyard_free = params.value("etb_cast_instant_from_graveyard_free", false);
+    p.delve                       = params.value("delve", false);
+    p.aftermath_face_name         = params.value("aftermath_face_name", std::string());
+    p.aftermath_parent_name       = params.value("aftermath_parent_name", std::string());
+    p.split_combined_mana_value   = params.value("split_combined_mana_value", 0);
+    p.tuck_fixed_depth            = params.value("tuck_fixed_depth", 0);
+    p.wheel_each_player_draw      = params.value("wheel_each_player_draw", 0);
     p.grants_temp_haste           = params.value("grants_temp_haste", false);
     p.spell_target_watch_pump_power = params.value("spell_target_watch_pump_power", 0);
     p.spell_target_watch_pump_tough = params.value("spell_target_watch_pump_tough", 0);

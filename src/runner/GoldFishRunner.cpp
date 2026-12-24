@@ -993,6 +993,13 @@ std::uint32_t GoldFishRunner::DeckGraveyardReaders(const Decklist& deck)
         // Lurrus of the Dream-Den: a graveyard CAST permission reads which permanent cards sit in our
         // graveyard (see GyR_GyCastNames -- also the deck gate of every Lurrus site).
         if (p.gy_cast_permanent_max_mv > 0)  { m |= GyR_GyCastNames; }
+        // P5 graveyard casts. Snapcaster's grant and an aftermath half are graveyard-cast SOURCES (GyCastOptionsNow
+        // is gated on GyR_GyCastNames, whose fold covers only nonland permanents), and they, Gearhulk's recast and
+        // delve's exile pick all read WHICH instants / sorceries / cards sit in the graveyard (delve also its SIZE):
+        // the full multiset (coarser would be unsound; finer only declines a fold).
+        if (p.etb_grant_flashback_instant_sorcery || !p.aftermath_face_name.empty())
+        { m |= GyR_GyCastNames | GyR_AllNames; }
+        if (p.etb_cast_instant_from_graveyard_free || p.delve) { m |= GyR_AllNames; }
     }
     // Timeless Witness (Prevent Damage, 2026-09-27): its ETB returns ANY card from the graveyard and
     // Eternalize reads its own copy there. It is a SIDEBOARD card (reached by Living Wish), and the

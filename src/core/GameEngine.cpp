@@ -641,6 +641,7 @@ void GameEngine::UntapStep(GameState& state)
     state.permanent_left_under_control_this_turn = false;
     state.player_dealt_damage_this_turn = {};   // Needle Drop's damaged-this-turn (lockstep w/ SimulateEndAndStartNextTurn)
     state.combat_damage_prevented_this_turn = false;   // Kami of False Hope (lockstep w/ SimulateEndAndStartNextTurn)
+    ClearFlashbackGrants(state);   // P5 Snapcaster: "until end of turn" (CleanupStep clears it; lockstep twin below too)
     state.ripple_script = RippleScript{};    // the ripple chain script is turn-scoped (lockstep twin: SimulateEndAndStartNextTurn)
     state.noncombat_damage_received_this_turn = {};
     state.pending_incinerator_damage.clear();
@@ -2285,6 +2286,9 @@ void GameEngine::CleanupStep(GameState& state)
 {
     CrossManaBoundary(state, state.active_player_index);
     state.step = Step::Cleanup;
+    // P5 Snapcaster Mage: a granted flashback lasts "until end of turn" (CR 514.2). Rollout twin:
+    // TurnSolver::SimulateEndAndStartNextTurn. All-zero for every deck without the grant -> a no-op.
+    ClearFlashbackGrants(state);
     Player& ap = state.ActivePlayer();
 
     // Check for "no maximum hand size" effects (e.g. Reliquary Tower).

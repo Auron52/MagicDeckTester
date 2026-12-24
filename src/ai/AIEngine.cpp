@@ -6363,6 +6363,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         for (auto c = zone.begin(); c != zone.end(); ++c)
         {
             if (c->m_name != name) { continue; }
+            // P5: an EXACT graveyard copy (a Snapcaster grant). Rollout twin: apply_one's zone pick.
+            if (riders.gy_cast_source_id >= 0 && riders.gy_card_number > 0)
+            { if (c->m_number == riders.gy_card_number) { it = c; break; } continue; }
             if (it == zone.end()) { it = c; continue; }          // first match (fallback)
             // Prefer a staged (expiring) copy over a persistent hand copy, and among staged copies the
             // EARLIEST-EXPIRING one (kept in lockstep with ApplyPlanDirect's apply_one). Byte-identical
@@ -11682,6 +11685,10 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
             CardDatabase::Instance().Lookup(def->params.adventure_face_name);
         if (adef != nullptr) { def = adef; }
     }
+    // P5 AFTERMATH (Commit // Memory -> Memory): the same one-place swap for a graveyard cast under
+    // kGyAftermathSourceId -- the face's cost, timing and resolution; entry.source keeps the physical card's number,
+    // and the exile on leaving the stack files the PHYSICAL card (UnkickedSpellCard). Rollout twin: apply_one's swap.
+    if (riders.gy_cast_source_id == kGyAftermathSourceId) { def = &GyCastFaceOf(kGyAftermathSourceId, *def); }
     // BESTOW (Gnarled Scarhide): swap in the DB's synthesized "<name> (Bestowed)" AURA face for the
     // whole cast -- its cost is paid, its params resolve, and it is the permanent that enters. The
     // hand card itself is still `hand_card` (removed below by iterator/number, never by def name),
@@ -11727,7 +11734,8 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // GyCastPermissionLegal, checked before anything is paid (lockstep twin of apply_one's guard). The
     // card itself is the graveyard copy (`cast_zone`, re-found and erased there below); spent once paid.
     const int gy_cast_src = riders.gy_cast_source_id;
-    if (gy_cast_src >= 0 && !GyCastPermissionLegal(state, state.active_player_index, gy_cast_src, *def)) { return; }
+    if (gy_cast_src >= 0
+        && !GyCastPermissionLegal(state, state.active_player_index, gy_cast_src, *def, hand_card_number)) { return; }
     std::vector<Card>& cast_zone = gy_cast_src >= 0 ? ap.graveyard : ap.hand;
     if (def->params.surgical_extraction)
     {
@@ -11795,6 +11803,10 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     entry.source.m_public_known = (*hand_card_p).m_public_known;  // a revealed card stays known through a face-down cast
     entry.controller_index = state.active_player_index;
     entry.tutor_target     = tutor_target;        // searched fetch target (empty -> heuristic)
+    // P5: a flashback (printed via the riders route, or Snapcaster's grant) / aftermath cast is exiled whenever it
+    // leaves the stack (EffectHandler::MoveToGraveyard, ctrlinject::MoveCounteredSpell). Lurrus / Gravecrawler and
+    // every hand cast: false, unchanged. Rollout twin: apply_one's from_graveyard exile sites.
+    if (gy_cast_src >= 0 && GyCastExilesOnLeave(gy_cast_src)) { entry.cast_with_flashback = true; }
     // The land-put credit the cast's variant was enumerated with -- only on a LandSearchPutsUntapped
     // card (a mana rock / ETB-Treasure maker carries rock_mana too, and its resolution reads nothing
     // here). Lockstep with the rollout's apply_one (its cast rider land_put).
@@ -12620,7 +12632,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     if (remand_def != nullptr) { remand_x_card = (*hand_card_p); }
     const int pitch_cast_number = (*hand_card_p).m_number;   // `hand_card` dies with the erase below
     // Lurrus: the cast is paid, so its permission is spent (apply_one spends at the same point).
-    if (gy_cast_src >= 0) { ConsumeGyCastPermission(state, state.active_player_index, gy_cast_src); }
+    if (gy_cast_src >= 0) { ConsumeGyCastPermission(state, state.active_player_index, gy_cast_src, hand_card_number); }
     if (riders.cast_from_top) { ap.library.DrawTop(); }
     else cast_zone.erase(std::find_if(cast_zone.begin(), cast_zone.end(),
         [hand_card_p](const Card& c) { return &c == hand_card_p; }));

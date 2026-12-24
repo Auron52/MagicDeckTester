@@ -6351,6 +6351,18 @@ inline bool StageAdventureParent(GameState& state, int controller,
 // Identity for every def that is not a kicked face, so this is inert for every other card.
 inline Card UnkickedSpellCard(const CardDefinition& def, const Card& resolved)
 {
+    // P5 AFTERMATH: the cast half "Memory" is one PHYSICAL card, "Commit // Memory" -- every zone it reaches from the
+    // stack (exile, a countered-to-graveyard edge, a library) receives the physical card under the same number, so
+    // no zone ever holds a card named "Memory". Empty parent link for every other card -> unchanged.
+    if (!def.params.aftermath_parent_name.empty())
+    {
+        if (const CardDefinition* pa = CardDatabase::Instance().Lookup(def.params.aftermath_parent_name))
+        {
+            Card c     = pa->card;
+            c.m_number = resolved.m_number;
+            return c;
+        }
+    }
     if (def.params.kicked_base_name.empty()) { return resolved; }
     const CardDefinition* b = CardDatabase::Instance().Lookup(def.params.kicked_base_name);
     if (b == nullptr) { return resolved; }   // broken link: file the face rather than drop the card
@@ -24185,6 +24197,93 @@ inline bool GyCastSpellLegal(int max_mv, const CardDefinition& spell)
 }
 
 inline constexpr int kGySelfCastSourceId = 32767; // reserved int16 action source
+
+// ============================================================================================================
+// P5 GRAVEYARD-CAST ROUTE (control decks 2026-12-24; = R7 + C7 of the control plan). ONE route for every cast of a
+// card FROM A GRAVEYARD that carries searched riders. The API, for later consumers (Unburial Rites' flashback P7,
+// Chandra Ablaze's -7 P18, madness from exile P18 by analogy):
+//   * An enumerated cast is Action{ kind = CastFromGraveyard, gy_cast_source_id = <source>, gy_card_number =
+//     <the exact graveyard copy, or 0 = first copy of card_name>, + EVERY cast-variant rider a hand cast of the same
+//     card would carry (Action::modal, tutor_target burn pins, ...) }. TurnSolver's EmitGyCastVariants fans the
+//     riders for every source, so no graveyard cast resolves a default mode (P4's ModalDefaultPlan is the playout
+//     policy only).
+//   * <source> is the PERMISSION: a Lurrus permanent's card number, or one of the reserved ids below. Four shared
+//     functions define a source, and BOTH worlds (rollout apply_one, executor CastSpellFromHand) and the viewer call
+//     only these: GyCastPermissionLegal (may it be cast now -- checked before anything is paid),
+//     ConsumeGyCastPermission (spend it once paid), GyCastExilesOnLeave (CR 702.34a / 702.127: the card is exiled
+//     whenever it leaves the stack -- StackEntry::cast_with_flashback in the executor, the from_graveyard exile
+//     sites in apply_one), and GyCastFaceOf (the def that is cast: the aftermath face, else the card).
+//   * GyCastOptionsNow lists every (source, graveyard card) pair castable now; the enumeration, the site-9 keys
+//     (TurnSolver CollectActivationKeys / SnapshotActivatableAbilities) and the viewer's gycast list read it, so the
+//     worlds agree by construction.
+//   * A NEW source = a reserved id here + a clause in each of the four functions + its options in GyCastOptionsNow.
+//     Retrace (Throes of Chaos) keeps its bare additional-cost route (AIEngine cast_from_graveyard); a printed
+//     flashback card with NO rider keeps it too (byte-identical), and moves to kGyFlashbackSourceId the moment a
+//     rider rides (EmitGyCastVariants).
+// FREE casts from a graveyard (Torrential Gearhulk) are not permissions: they ride the ETB trigger's pin and
+// EffectHandler::PushFreeCast's `modal` / `exile_if_to_graveyard` arguments (see ResolveGyRecast).
+inline constexpr int kGyFlashbackSourceId      = 32766;   // a PRINTED flashback_cost cast that carries riders
+inline constexpr int kGyFlashbackGrantSourceId = 32765;   // Snapcaster Mage's granted flashback (its mana cost)
+inline constexpr int kGyAftermathSourceId      = 32764;   // an aftermath half (Commit // Memory -> Memory)
+inline bool GyCastSourceReserved(int source_id)
+{
+    return source_id == kGySelfCastSourceId || source_id == kGyFlashbackSourceId
+        || source_id == kGyFlashbackGrantSourceId || source_id == kGyAftermathSourceId;
+}
+// The cast leaves the stack into EXILE whatever happens to it (resolves, is countered, fizzles): flashback (printed
+// or granted, CR 702.34a) and aftermath (CR 702.127a). Lurrus and Gravecrawler casts are ordinary casts.
+inline bool GyCastExilesOnLeave(int source_id)
+{
+    return source_id == kGyFlashbackSourceId || source_id == kGyFlashbackGrantSourceId
+        || source_id == kGyAftermathSourceId;
+}
+// The aftermath half of a split card (Commit // Memory -> "Memory"), or nullptr.
+inline const CardDefinition* AftermathFaceOf(const CardDefinition& def)
+{
+    if (def.params.aftermath_face_name.empty()) { return nullptr; }
+    return CardDatabase::Instance().Lookup(def.params.aftermath_face_name);
+}
+// The definition a graveyard cast under `source_id` CASTS: the aftermath face for an aftermath cast, else the card.
+inline const CardDefinition& GyCastFaceOf(int source_id, const CardDefinition& def)
+{
+    if (source_id == kGyAftermathSourceId)
+    { if (const CardDefinition* f = AftermathFaceOf(def)) { return *f; } }
+    return def;
+}
+
+// Snapcaster's grants (GameState::flashback_grants): (number << 1) | controller, 0 = an empty slot.
+inline int FlashbackGrantKey(int controller, int number) { return (number << 1) | (controller & 1); }
+inline bool HasFlashbackGrant(const GameState& s, int controller, int number)
+{
+    if (number <= 0) { return false; }
+    const int k = FlashbackGrantKey(controller, number);
+    for (int g : s.flashback_grants) { if (g == k) { return true; } }
+    return false;
+}
+inline bool GraveyardHoldsNumber(const GameState& s, int controller, int number)
+{
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].graveyard)
+    { if (c.m_number == number) { return true; } }
+    return false;
+}
+// Record a grant. A slot is free when empty or STALE (its card left the graveyard: a new object, CR 400.7, so the
+// grant is gone anyway). Returns false only when six live grants already exist (see GameState::flashback_grants).
+inline bool AddFlashbackGrant(GameState& s, int controller, int number)
+{
+    if (number <= 0 || HasFlashbackGrant(s, controller, number)) { return number > 0; }
+    for (int& g : s.flashback_grants)
+    {
+        const bool stale = g != 0 && !GraveyardHoldsNumber(s, g & 1, g >> 1);
+        if (g == 0 || stale) { g = FlashbackGrantKey(controller, number); return true; }
+    }
+    return false;
+}
+inline void EraseFlashbackGrant(GameState& s, int controller, int number)
+{
+    const int k = FlashbackGrantKey(controller, number);
+    for (int& g : s.flashback_grants) { if (g == k) { g = 0; } }
+}
+inline void ClearFlashbackGrants(GameState& s) { s.flashback_grants.fill(0); }
 inline bool GySelfCastLegal(const GameState& state, int controller, const CardDefinition& spell)
 {
     const std::string& subtype = spell.params.gy_self_cast_requires_control_subtype;
@@ -24219,10 +24318,24 @@ inline int GyCastPermissionSourceIndex(const GameState& state, int controller, i
 // `source_id`? (Timing -- an empty stack for a non-flash spell -- is the caller's: the enumeration
 // offers these only at a main-phase decision, exactly like a hand cast.)
 inline bool GyCastPermissionLegal(const GameState& state, int controller, int source_id,
-                                  const CardDefinition& spell)
+                                  const CardDefinition& spell, int card_number = 0)
 {
     if (source_id == kGySelfCastSourceId)
     { return GySelfCastLegal(state, controller, spell); }
+    // P5 reserved sources (see "P5 GRAVEYARD-CAST ROUTE"). `spell` is the def being CAST (after the face swaps), so
+    // an aftermath cast arrives as the face; `card_number` is the graveyard copy (0 = any copy of the name).
+    if (source_id == kGyFlashbackSourceId) { return spell.params.flashback_cost.has_value(); }
+    if (source_id == kGyAftermathSourceId)
+    { return !spell.params.aftermath_parent_name.empty() || !spell.params.aftermath_face_name.empty(); }
+    if (source_id == kGyFlashbackGrantSourceId)
+    {
+        for (const Card& gc : state.players[static_cast<std::size_t>(controller)].graveyard)
+        {
+            if (card_number > 0 ? gc.m_number != card_number : gc.m_name != spell.card.m_name) { continue; }
+            if (HasFlashbackGrant(state, controller, gc.m_number)) { return true; }
+        }
+        return false;
+    }
     const int i = GyCastPermissionSourceIndex(state, controller, source_id);
     if (i < 0) { return false; }
     const CardDefinition* d =
@@ -24232,8 +24345,12 @@ inline bool GyCastPermissionLegal(const GameState& state, int controller, int so
 
 // Spend the permission (called by both worlds once the cast's costs are PAID, before the card leaves
 // the graveyard). A source that left during payment has nothing left to spend.
-inline void ConsumeGyCastPermission(GameState& state, int controller, int source_id)
+inline void ConsumeGyCastPermission(GameState& state, int controller, int source_id, int card_number = 0)
 {
+    // P5: a printed flashback / aftermath cast spends nothing (the card itself is exiled on leaving the stack); a
+    // GRANT is spent with its card (the card leaves the graveyard -- a new object, CR 400.7).
+    if (source_id == kGyFlashbackSourceId || source_id == kGyAftermathSourceId) { return; }
+    if (source_id == kGyFlashbackGrantSourceId) { EraseFlashbackGrant(state, controller, card_number); return; }
     if (source_id == kGySelfCastSourceId)
     {
         // A recast Gravecrawler can die again in this same main. Distinguish its
@@ -24284,6 +24401,32 @@ inline std::vector<GyCastOption> GyCastOptionsNow(const GameState& state, int co
         for (std::size_t k = self_first; k < out.size(); ++k)
         { if (out[k].card->m_name == gc.m_name) { duplicate = true; break; } }
         if (!duplicate) { out.push_back(GyCastOption{ kGySelfCastSourceId, &gc, gd }); }
+    }
+    // P5: Snapcaster's GRANTS -- one option per granted COPY (only the targeted copy has flashback; two granted copies
+    // of one name are two casts), at the card's own cost (GraveyardCastSpellCost's non-flashback branch).
+    for (int g : state.flashback_grants)
+    {
+        if (g == 0 || (g & 1) != (controller & 1)) { continue; }
+        for (const Card& gc : gy)
+        {
+            if (gc.m_number != (g >> 1)) { continue; }
+            const CardDefinition* gd = CardDatabase::Instance().LookupCached(gc);
+            if (gd != nullptr) { out.push_back(GyCastOption{ kGyFlashbackGrantSourceId, &gc, gd }); }
+            break;
+        }
+    }
+    // P5: AFTERMATH halves -- the FIRST copy of each distinct split card; `def` is the FACE that is cast (its cost,
+    // its timing), `card` the physical card the cast takes out of the graveyard.
+    const std::size_t am_first = out.size();
+    for (const Card& gc : gy)
+    {
+        const CardDefinition* gd = CardDatabase::Instance().LookupCached(gc);
+        const CardDefinition* face = gd != nullptr ? AftermathFaceOf(*gd) : nullptr;
+        if (face == nullptr) { continue; }
+        bool duplicate = false;
+        for (std::size_t k = am_first; k < out.size(); ++k)
+        { if (out[k].card->m_name == gc.m_name) { duplicate = true; break; } }
+        if (!duplicate) { out.push_back(GyCastOption{ kGyAftermathSourceId, &gc, face }); }
     }
     return out;
 }

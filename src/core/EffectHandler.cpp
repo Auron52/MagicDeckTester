@@ -258,8 +258,14 @@ void EffectHandler::MoveToGraveyard(GameState& state, const StackEntry& entry)
     // A demonstrate COPY was never a card: it ceases to exist on resolution (CR 707.10),
     // leaving nothing in any zone.
     if (entry.is_copy) { return; }
-    if (entry.cast_with_flashback)
-    { state.exile.push_back(entry.source); return; }
+    // P5: an aftermath face is exiled as its PHYSICAL card (UnkickedSpellCard maps "Memory" -> "Commit // Memory";
+    // identity for every other card, so byte-identical there). Gearhulk's recast: exiled instead of the graveyard.
+    if (entry.cast_with_flashback || entry.exile_if_to_graveyard)
+    {
+        const CardDefinition* fd = CardDatabase::Instance().LookupCached(entry.source);
+        state.exile.push_back(fd != nullptr ? UnkickedSpellCard(*fd, entry.source) : entry.source);
+        return;
+    }
     // "Exile Living Wish": a self-exiling spell goes to EXILE instead. LOCKSTEP with the rollout's
     // instant/sorcery line in TurnSolver's apply_one. See CardParams::exiles_self_on_resolve for
     // why this is implemented rather than bracket-noted as inert.
