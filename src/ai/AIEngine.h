@@ -353,6 +353,12 @@ public:
     static void LandDrawCensusEndTurn(const GameState& state);
     static void LandDrawCensusBeginTurn();   // ...and its reset at every new turn
 
+    // Does the executor replay a COMMITTED plan's recorded breakpoint continuations (Plan::breakpoint_actions,
+    // Action::breakpoint_casts) verbatim? False under blind (non-clairvoyant) play when the plan carries any: those casts
+    // were chosen after a draw on a SAMPLED library, so the plan runs uncommitted and re-solves on the real draw (duel
+    // sweep flag 16; MTG_NC_BP_RESOLVE, default on; =0 restores the replay). True everywhere else.
+    static bool CommittedPlanReplaysRecords(const TurnSolver::Plan& plan);
+
     // VAMPIRES A1: the executor's madness payer (a creature-SPELL payment through TapForCost with a
     // fresh accounting pool) -- installed with MadnessHostScope by the trailing pass's outlet applies and
     // by GameEngine::CleanupStep. Lockstep twin of the rollout's RolloutMadnessPayer (TurnSolver.cpp).

@@ -77,19 +77,16 @@ bool OpponentKillsUsNextTurn(GameState& s)
     s.players[0].life = 0;
     return false;
 }
-// Does the plan spend Windswept Heath? Either an explicit crack, or a Wild Growth cast: the Heath's Forest is the only
-// green source, so the mana payer cracks it (pay 1 life) to cast it -- the sweep's own shape (EE committed
-// "spells[Idyllic Tutor,Wild Growth]" and the payment cracked the Heath, life 1 -> 0).
+// Does the plan crack Windswept Heath (pay 1 life)? The sweep's shape is the LAND DROP with its fetch ("land=Windswept
+// Heath fetch=Forest", EE life 1 -> 0); a battlefield Heath's separate activation counts too.
 bool CracksHeath(const TurnSolver::Plan& p)
 {
-    for (const Action& a : p.actions)
-    {
-        if (a.card_name.str() == "Windswept Heath" || a.card_name.str() == "Wild Growth") { return true; }
-    }
+    if (p.land_to_play == "Windswept Heath" && !p.fetch_target.empty()) { return true; }
+    for (const Action& a : p.actions) { if (a.card_name.str() == "Windswept Heath") { return true; } }
     return false;
 }
-// A duel side (own death live, the land timing model on) at `life`, holding Windswept Heath on the battlefield with a
-// land drop and an Aura that the fetched Forest would enchant, so the crack line is the "busier" plan.
+// A duel side (own death live, the land timing model on) at `life`, with a Plains in play and Windswept Heath + Wild
+// Growth in hand: the Heath's fetched Forest is the only green source, so the crack line is the "busier" plan.
 GameState HeldHeathAt(int life)
 {
     LoadCardsS4();
@@ -103,8 +100,8 @@ GameState HeldHeathAt(int life)
     s.players[1].life     = 20;
     s.own_death_live      = true;
     s.deck_has_land_search = true;
-    AddPermS4(s, "Windswept Heath", 60);
     AddPermS4(s, "Plains", 61);
+    s.players[0].hand.push_back(CardS4("Windswept Heath", 60));
     s.players[0].hand.push_back(CardS4("Wild Growth", 70));
     s.players[0].library.push_back(CardS4("Forest", 900));
     s.players[0].library.push_back(CardS4("Plains", 901));
@@ -223,8 +220,8 @@ TEST_CASE("Duel sweep 15: a life payment that kills us this turn ranks below a l
 {
     LandLifeScope land_life;
     OppCombatScope opp(&OpponentKillsUsNextTurn);
-    // The crack IS offered at 1 life (a legal line: Wild Growth, paid by cracking Windswept Heath for its Forest), and it
-    // is the busier plan, so the pre-fix fallback to plan.value took it.
+    // The crack IS offered at 1 life (paying one's last life is legal, CR 119.4), and with Wild Growth off the fetched
+    // Forest it is the busier plan, so the pre-fix tie-break took it.
     {
         GameState s = HeldHeathAt(1);
         const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true);
@@ -332,10 +329,44 @@ GameState IsletDrawState(std::uint64_t seed)
 }
 }   // namespace
 
+// The gate itself (AIEngine::CommittedPlanReplaysRecords, read where TakeTurn pops a committed plan). The sweep's bad
+// record came from the duel's K-sample pick (one sample's Islet draw was a land, its continuation "Fireblast" alone);
+// a plain blind unit search cracks only on samples whose continuation also fits the real draw, so the scenario below
+// cannot tell the arms apart by its outcome -- this case does: with MTG_NC_BP_RESOLVE=0 it FAILS.
+TEST_CASE("Duel sweep 16: a committed plan's recorded breakpoint continuation is not replayed under blind play")
+{
+    LoadCardsS4();
+    TurnSolver::Plan rec;
+    rec.land_to_play = "Fiery Islet";
+    Action crack;
+    crack.kind = Action::Kind::CastFromHand;
+    crack.card_name = "Fiery Islet";
+    Action fb;
+    fb.kind = Action::Kind::CastFromHand;
+    fb.card_name = "Fireblast";
+    crack.breakpoint_casts.push_back(fb);
+    rec.actions.push_back(crack);
+    TurnSolver::Plan tail_rec;
+    tail_rec.breakpoint_actions.push_back(fb);
+    const TurnSolver::Plan plain;
+    // Clairvoyant play: the recorded continuation replays (the lockstep contract), as before.
+    CHECK(AIEngine::CommittedPlanReplaysRecords(rec));
+    CHECK(AIEngine::CommittedPlanReplaysRecords(tail_rec));
+    CHECK(AIEngine::CommittedPlanReplaysRecords(plain));
+    BlindOnS4 blind;
+    REQUIRE(gamesetup::BlindSearchSalt() >= 0);
+    // Blind play: a plan carrying a record (per action or at the plan's end) runs uncommitted; one without is unchanged.
+    CHECK_FALSE(AIEngine::CommittedPlanReplaysRecords(rec));
+    CHECK_FALSE(AIEngine::CommittedPlanReplaysRecords(tail_rec));
+    CHECK(AIEngine::CommittedPlanReplaysRecords(plain));
+}
+
 // Under the blind (non-clairvoyant) search the executor replayed a committed plan's RECORDED breakpoint continuation --
 // the casts the search chose AFTER the Islet's draw on a SAMPLED library -- whatever the real draw was: a sample that
 // drew a Mountain recorded "Fireblast", and the replay cast it (both Mountains gone) with the real Bolt in hand. With
 // the fix (MTG_NC_BP_RESOLVE, default on) the continuation is re-solved on the real draw, where Bolt + Fireblast is 7.
+// END-TO-END PROPERTY CHECK (passes on both arms in this position, see the gate case above; measured 2026-12-24 with
+// MTG_FD_TRACE: 9 of 12 seeds crack, each re-solves on the real Bolt and kills).
 TEST_CASE("Duel sweep 16: blind play re-solves a draw breakpoint on the real card instead of replaying the sample's")
 {
     // Control: clairvoyant play sees the Bolt on top and kills this turn.
