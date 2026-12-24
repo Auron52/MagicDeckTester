@@ -5469,7 +5469,8 @@ public:
         }
         else if (!p.etb_untapped_recur_to_top_types.empty())
         {
-            // Mystic Sanctuary: WHICH instant / sorcery goes on top, or none (decline last: the front is the playout's).
+            // Mystic Sanctuary / Witch's Cottage (W1-5): WHICH graveyard card of the land's types goes on top, or none
+            // (decline last: the front is the playout's).
             out = RecurToTopPinsFor(s, controller, def);
         }
         return out;

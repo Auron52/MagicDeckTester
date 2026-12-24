@@ -69,6 +69,7 @@ inline constexpr std::string_view kSelfGuardKeys[] = {
     "tap_treasure_cost", "tap_treasure_tap_other_subtype", "tap_damage_cost", "tap_damage_each_opponent",
     "tap_fight_cost", "tap_fight_requires_subtype",  // Contested Cliffs: a non-mana fight activation
     "tap_blood_cost", "tap_blood_cost_less_per_subtype",
+    "gy_to_top_activation_cost", "gy_to_top_types",   // Academy Ruins (W1-5): a non-mana graveyard -> top activation
     "team_pump_cost", "team_pump_power", "team_pump_subtypes", "team_pump_taps_source", "team_pump_tough",
     "untap_creature_cost", "untap_creature_subtype", "threshold_loot_cost", "self_bounce_cost",
     "sac_lifegain_per_creature", "sac_lifegain_per_creature_cost",

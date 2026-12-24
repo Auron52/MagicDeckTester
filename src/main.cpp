@@ -1322,6 +1322,9 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                 // searched axis -- TapTutorPutTargetTagged); unnamed, up to ten identical lines per plan shape.
                 if (a.ability_mode == Action::AbilityMode::SacTutorTop && !a.tutor_target.empty())
                 { tag += " \xE2\x86\x92 " + a.tutor_target.str(); }
+                // Academy Ruins (W1-5): the variants differ only by WHICH graveyard card goes on top.
+                if (a.ability_mode == Action::AbilityMode::TapGyToTop && !a.tutor_target.empty())
+                { tag += " \xE2\x86\x92 " + a.tutor_target.str(); }
                 // Kessig Wolf Run's pump: the X and the TARGET are the whole decision (the blink lesson).
                 // Immaculate Magistrate has no {X}: name its counter COUNT instead of "X=0" (display only).
                 if (a.ability_mode == Action::AbilityMode::TapTargetPump && a.def != nullptr

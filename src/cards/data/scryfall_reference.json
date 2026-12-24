@@ -30,6 +30,15 @@
     "toughness": "*",
     "type_line": "Snow Creature — Treefolk"
   },
+  "Academy Ruins": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "{T}: Add {C}.\n{1}{U}, {T}: Put target artifact card from your graveyard on top of your library.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Land"
+  },
   "Acclaimed Contender": {
     "cmc": 3.0,
     "keywords": [],
@@ -2838,6 +2847,15 @@
     "toughness": null,
     "type_line": "Artifact"
   },
+  "Foil": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{2}{U}{U}",
+    "oracle_text": "You may discard an Island card and another card rather than pay this spell's mana cost.\nCounter target spell.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Forbidden Orchard": {
     "cmc": 0.0,
     "keywords": [],
@@ -4238,6 +4256,15 @@
     "toughness": "7",
     "type_line": "Creature — Plant"
   },
+  "Jwari Disruption": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{U}",
+    "oracle_text": "Counter target spell unless its controller pays {1}.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Kaheera, the Orphanguard": {
     "cmc": 3.0,
     "keywords": [
@@ -5485,6 +5512,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Basic Land — Mountain"
+  },
+  "Muddle the Mixture": {
+    "cmc": 2.0,
+    "keywords": [
+      "Transmute"
+    ],
+    "mana_cost": "{U}{U}",
+    "oracle_text": "Counter target instant or sorcery spell.\nTransmute {1}{U}{U} ({1}{U}{U}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
   },
   "Murderous Redcap": {
     "cmc": 4.0,
@@ -9270,6 +9308,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Land"
+  },
+  "Witch's Cottage": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "({T}: Add {B}.)\nThis land enters tapped unless you control three or more other Swamps.\nWhen this land enters untapped, you may put target creature card from your graveyard on top of your library.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land — Swamp"
   },
   "Wizened Cenn": {
     "cmc": 2.0,

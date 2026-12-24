@@ -1258,6 +1258,8 @@ bool CounterLegal(CtrKind k, const CardDefinition* counter, const SpellFacts& f,
     if (counter != nullptr && counter->params.counter_target_spell_exact_mv >= 0
         && f.mv != counter->params.counter_target_spell_exact_mv)
     { return false; }
+    // Muddle the Mixture (W1-5): "target instant or sorcery spell" -- the spell's own types (the shared filter).
+    if (counter != nullptr && !CounterTargetTypeOk(counter->params, f.def->card)) { return false; }
     switch (k)
     {
         case CtrKind::Hard:
@@ -1358,6 +1360,92 @@ bool PitchPayable(const std::vector<Card>& hand, const std::string& col, int cou
     return n >= std::max(1, count);
 }
 
+// ---- W1-5: THE DISCARD PITCH (Foil: "You may discard an Island card and another card rather than pay this spell's mana
+// cost."; CardParams::pitch_alt_cost_discard / _count / _subtype / _subtype_count; CR 118.9, 601.2h) ----------------
+// Every legal SET of cards the cost may discard from `hand`, never `exclude` (the card being cast: it is on the stack
+// while the cost is paid): each distinct-NAME multiset of pitch_alt_cost_count cards (a name at most as often as the
+// hand holds it -- two Islands only with two in hand), every card of pitch_alt_cost_color when one is set, and at least
+// pitch_alt_cost_subtype_count of them carrying pitch_alt_cost_subtype (an "Island card" is the land SUBTYPE, CR 205.3i,
+// read off the definition: Island and Hallowed Fountain are, a Dimir Aqueduct is not, nor is a blue spell). Identical
+// copies are interchangeable and a set is unordered: an identity fold, nothing else is removed. Card numbers (the first
+// copies of each name), sets in hand order of their names -- an ORDER only (the first set is the menu's first option).
+std::vector<std::vector<int>> PitchSets(const std::vector<Card>& hand, const CardParams& pp, int exclude)
+{
+    struct NameRow { std::string name; std::vector<int> nums; bool sub = false; };
+    std::vector<NameRow> rows;
+    for (const Card& c : hand)
+    {
+        if (c.m_number == exclude) { continue; }
+        const CardDefinition* d = Def(c);
+        if (d == nullptr) { continue; }
+        if (!pp.pitch_alt_cost_color.empty() && !PitchColorMatches(d, pp.pitch_alt_cost_color)) { continue; }
+        const std::string nm = c.m_name.str();
+        auto it = std::find_if(rows.begin(), rows.end(), [&nm](const NameRow& r) { return r.name == nm; });
+        if (it == rows.end())
+        {
+            NameRow r;
+            r.name = nm;
+            r.sub = !pp.pitch_alt_cost_subtype.empty() && CardMatchesTypeName(d->card, pp.pitch_alt_cost_subtype);
+            rows.push_back(std::move(r));
+            it = std::prev(rows.end());
+        }
+        it->nums.push_back(c.m_number);
+    }
+    const int need = std::max(1, pp.pitch_alt_cost_count);
+    const int need_sub = pp.pitch_alt_cost_subtype.empty() ? 0 : std::max(0, pp.pitch_alt_cost_subtype_count);
+    std::vector<std::vector<int>> out;
+    std::vector<int> cur;
+    // Row i onward, `subs` subtype cards chosen so far: take k = most .. 0 copies of row i (its first k numbers).
+    std::function<void(std::size_t, int)> rec = [&](std::size_t i, int subs)
+    {
+        if (static_cast<int>(cur.size()) == need)
+        {
+            if (subs >= need_sub) { out.push_back(cur); }
+            return;
+        }
+        if (i >= rows.size()) { return; }
+        const NameRow& r = rows[i];
+        const int most = std::min(static_cast<int>(r.nums.size()), need - static_cast<int>(cur.size()));
+        for (int k = most; k >= 0; --k)
+        {
+            for (int j = 0; j < k; ++j) { cur.push_back(r.nums[static_cast<std::size_t>(j)]); }
+            rec(i + 1, subs + (r.sub ? k : 0));
+            for (int j = 0; j < k; ++j) { cur.pop_back(); }
+        }
+    };
+    rec(0, 0);
+    return out;
+}
+
+// A pitch set's label part ("Island, The One Ring").
+std::string PitchSetLabel(const std::vector<Card>& hand, const std::vector<int>& set)
+{
+    std::string s;
+    for (int n : set)
+    {
+        std::string nm = "?";
+        for (const Card& c : hand) { if (c.m_number == n) { nm = c.m_name.str(); break; } }
+        s += (s.empty() ? "" : ", ") + nm;
+    }
+    return s;
+}
+
+// Card `number` of our hand (player 0) DISCARDED as a cost, through the shared discard path (DiscardCardFromHand: to
+// the graveyard, its watchers; no madness host is reachable from a duel cost, so a madness card is declined -- the
+// unhosted counter -- and stays in the graveyard). Counted as a discard this turn (the callers' convention: Hollow One).
+bool DiscardFromHand(GameState& g, int number, const std::string& cause)
+{
+    Player& me = g.players[0];
+    for (int i = 0; i < static_cast<int>(me.hand.size()); ++i)
+    {
+        if (me.hand[static_cast<std::size_t>(i)].m_number != number) { continue; }
+        (void)DiscardCardFromHand(g, 0, i, nullptr, cause);
+        ++me.cards_cycled_or_discarded_this_turn;
+        return true;
+    }
+    return false;
+}
+
 // The responder's counters to X's spell at the after-cast window.
 void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, const std::vector<int>& gone,
                     std::vector<Option>& out)
@@ -1431,7 +1519,7 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
         // The life is paid in X's view of us (pay_active: player 1 of X) and crosses back through the channel's raw
         // life remainder -- paid exactly once (the owner-side `pay` does not touch life).
         const CardParams& pp = d->params;
-        if (!pp.pitch_alt_cost_color.empty() && y_life > pp.pitch_alt_cost_life
+        if (!pp.pitch_alt_cost_color.empty() && !pp.pitch_alt_cost_discard && y_life > pp.pitch_alt_cost_life
             && PitchPayable(own.players[0].hand, pp.pitch_alt_cost_color, pp.pitch_alt_cost_count, hn))
         {
             Option o = base(" (pitch" + (pp.pitch_alt_cost_life > 0 ? ", " + std::to_string(pp.pitch_alt_cost_life)
@@ -1448,6 +1536,30 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
             const int life = pp.pitch_alt_cost_life;
             if (life > 0) { o.pay_active = [life](GameState& g) { g.players[1].life -= life; }; }
             out.push_back(std::move(o));
+        }
+        // W1-5: the DISCARD pitch (Foil: "discard an Island card and another card rather than pay this spell's mana
+        // cost"). One option per legal card SET (PitchSets: distinct-name, unordered -- the identity fold only), so WHICH
+        // cards is searched by this window exactly as which counter is; a human sees every set. The cards are discarded
+        // in our own state as the cost (`pay`, paid even when the active side answers it: CR 601.2h), through the shared
+        // discard path. No mana, so nothing taps in X's view; a life part (none on Foil) as Force of Will's.
+        if (pp.pitch_alt_cost_discard && y_life > pp.pitch_alt_cost_life)
+        {
+            for (const std::vector<int>& set : PitchSets(own.players[0].hand, pp, hn))
+            {
+                Option o = base(" (discard " + PitchSetLabel(own.players[0].hand, set) + ")");
+                const std::string cause = h.m_name.str();
+                o.pay = [hn, dd, set, cause](GameState& g)
+                {
+                    std::vector<Card> gy;
+                    if (!TakeFromHand(g, hn, gy)) { return; }
+                    for (int pn : set) { (void)DiscardFromHand(g, pn, cause); }
+                    for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+                    FireOnCastTriggers(g, *dd, 0);   // no mana spent
+                };
+                const int life = pp.pitch_alt_cost_life;
+                if (life > 0) { o.pay_active = [life](GameState& g) { g.players[1].life -= life; }; }
+                out.push_back(std::move(o));
+            }
         }
     }
     if (f.uncounterable) { return; }
@@ -1721,7 +1833,8 @@ void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
         // searched as this answer menu is: one option per distinct pitchable name (the answer search scores each).
         // Life: ours, in our own state, paid exactly once; never to 0 (dominated by pass, as in CounterOptions).
         const CardParams& pp = d->params;
-        if (!pp.pitch_alt_cost_color.empty() && !pp.pitch_alt_cost_not_your_turn && pp.pitch_alt_cost_count <= 1
+        if (!pp.pitch_alt_cost_color.empty() && !pp.pitch_alt_cost_discard && !pp.pitch_alt_cost_not_your_turn
+            && pp.pitch_alt_cost_count <= 1
             && act.players[0].life > pp.pitch_alt_cost_life)
         {
             for (int pn : PitchableHand(act.players[0].hand, pp.pitch_alt_cost_color, hn))
@@ -1738,6 +1851,29 @@ void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
                     if (!TakeFromHand(g, pn, ex)) { g.players[0].hand.push_back(gy.front()); return; }
                     for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
                     for (Card& c2 : ex) { g.exile.push_back(std::move(c2)); }
+                    g.players[0].life -= life;   // life LOSS (CR 119.4), not damage
+                    FireOnCastTriggers(g, *dd, 0);
+                };
+                out.push_back(std::move(o));
+            }
+        }
+        // W1-5: the DISCARD pitch on our own turn (Foil has no "not your turn" clause): one answer option per legal card
+        // set (PitchSets), searched by the answer search as the Force of Will pitch names are. Discarded in our own state
+        // through the shared discard path; a life part (none on Foil) paid once, never to 0.
+        if (pp.pitch_alt_cost_discard && !pp.pitch_alt_cost_not_your_turn
+            && act.players[0].life > pp.pitch_alt_cost_life)
+        {
+            for (const std::vector<int>& set : PitchSets(act.players[0].hand, pp, hn))
+            {
+                Option o = base(" (discard " + PitchSetLabel(act.players[0].hand, set) + ")");
+                const int life = pp.pitch_alt_cost_life;
+                const std::string cause = h.m_name.str();
+                o.pay_active = [hn, set, life, dd, cause](GameState& g)
+                {
+                    std::vector<Card> gy;
+                    if (!TakeFromHand(g, hn, gy)) { return; }
+                    for (int pn : set) { (void)DiscardFromHand(g, pn, cause); }
+                    for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
                     g.players[0].life -= life;   // life LOSS (CR 119.4), not damage
                     FireOnCastTriggers(g, *dd, 0);
                 };

@@ -7121,6 +7121,7 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
         { PermAbilityMode::TapTreasure,         &sd.params.tap_treasure_cost             },   // Heap Gate (I4), LAST
         { PermAbilityMode::SelfPing,            &sd.params.self_ping_cost                },   // Stuffy Doll, appended LAST
         { PermAbilityMode::TeamBasePT,          &sd.params.team_base_pt_cost             },   // Allosaurus Shepherd, LAST
+        { PermAbilityMode::TapGyToTop,          &sd.params.gy_to_top_activation_cost     },   // Academy Ruins (W1-5), LAST
     };
     const int ctrl = state.active_player_index;
     for (const ModeSpec& m : modes)
@@ -7140,6 +7141,9 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
             && state.players[ctrl].graveyard.size() < 7) { continue; }
         // Heap Gate: its cost also taps ANOTHER untapped Gate (the shared liveness predicate).
         if (m.mode == PermAbilityMode::TapTreasure
+            && !PermAbilitySourceLive(state, ctrl, src.card.m_number, m.mode, nullptr)) { continue; }
+        // Academy Ruins (W1-5): an eligible graveyard target must exist (the shared liveness predicate, unpinned).
+        if (m.mode == PermAbilityMode::TapGyToTop
             && !PermAbilitySourceLive(state, ctrl, src.card.m_number, m.mode, nullptr)) { continue; }
         // Bilbo's "Activate only if you have 111 or more life" (the shared gate) -- and boast's
         // attacked-this-turn / once-each-turn restrictions (Usher of the Fallen; param-gated).
@@ -36141,6 +36145,7 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
         { PermAbilityMode::TapFight,    &pp.tap_fight_cost     },   // Contested Cliffs (Beasts B) -- appended LAST
         { PermAbilityMode::SacTutorTop, &pp.sac_tutor_top_cost },   // Sterling Grove (no {T}) -- appended LAST
         { PermAbilityMode::TeamBasePT,  &pp.team_base_pt_cost  },   // Allosaurus Shepherd -- appended LAST
+        { PermAbilityMode::TapGyToTop,  &pp.gy_to_top_activation_cost },   // Academy Ruins (W1-5) -- appended LAST
     };
     for (std::size_t i = 0; i < sizeof modes / sizeof modes[0]; ++i)
     {
@@ -36174,6 +36179,9 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
         if (modes[i].mode == PermAbilityMode::BloodDraw
             && !ActivationDiscardPayable(state, ctrl, std::string())) { continue; }
         if (modes[i].mode == PermAbilityMode::TapTreasure
+            && !PermAbilitySourceLive(state, ctrl, num, modes[i].mode, nullptr)) { continue; }
+        // Academy Ruins (W1-5): no key without an eligible graveyard target (a card arriving there mid-plan opens it).
+        if (modes[i].mode == PermAbilityMode::TapGyToTop
             && !PermAbilitySourceLive(state, ctrl, num, modes[i].mode, nullptr)) { continue; }
         // Contested Cliffs: no key unless a legal own Beast AND opponent creature exist (both targets).
         if (modes[i].mode == PermAbilityMode::TapFight && !TapFightTargetsLive(state, ctrl, *d, TapFightPin{}))
@@ -54331,6 +54339,44 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     }
                     if (!narrowed || targets.empty())
                     { emit(kTutorDeclineTarget); }  // hidden-zone search may fail even with a match
+                }
+            }
+
+            // Academy Ruins (W1-5): "{1}{U}, {T}: Put target artifact card from your graveyard on top of your
+            // library." A {T} mode on a LAND (TapGyToTop): the {1}{U} must come from what is left once Ruins' own tap
+            // is debited (it never pays for itself). WHICH card is SEARCHED: one Action per distinct eligible graveyard
+            // NAME (GraveyardTypeNames: identical cards are one choice -- an identity fold), carried on tutor_target
+            // (the SacNamedPin target in both worlds' apply, re-validated by PermAbilitySourceLive before anything is
+            // paid) and keyed in the plan signatures (TapTutorPutTargetTagged). Human play sees the same per-name
+            // variants. Not activating is always the sibling (the plan without it). Param-gated: byte-identical
+            // for every other permanent.
+            if (sd->params.gy_to_top_activation_cost.has_value() && !src.tapped && CanTapNow(src, state.battlefield))
+            {
+                const int me = state.active_player_index;
+                const std::vector<std::string> gnames = GraveyardTypeNames(state, me, sd->params.gy_to_top_types);
+                if (!gnames.empty())
+                {
+                    ManaPool others = turn_pool();
+                    others.AddPool(state.floating_mana);
+                    SubtractPoolClamped(others, PermAbilityTapDebitOf(state, turn_pool(), src.card.m_number));
+                    const ManaCost cost = EffectiveActivationCost(state, me, src.card, *sd->params.gy_to_top_activation_cost);
+                    if (others.CanPay(cost))
+                    {
+                        for (const std::string& name : gnames)
+                        {
+                            Action a;
+                            a.kind           = Action::Kind::ActivatePermAbility;
+                            a.card_name      = src.card.m_name;
+                            a.def            = sd;
+                            a.hand_index     = -1;
+                            a.sac_source_id  = src.card.m_number;
+                            a.ability_mode   = Action::AbilityMode::TapGyToTop;
+                            a.tutor_target   = name;
+                            a.cost           = cost;
+                            a.is_noncreature = true;
+                            actions.push_back(std::move(a));
+                        }
+                    }
                 }
             }
 
@@ -85374,8 +85420,11 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             const bool tap_tutor = a.ability_mode == Action::AbilityMode::TapTutorPut;
             // Sterling Grove's searched tutor candidate (SacTutorTop) rides the same target slot. Twin in the other world.
             const bool sac_tutor_top = a.ability_mode == Action::AbilityMode::SacTutorTop;
+            // Academy Ruins' searched graveyard target (TapGyToTop, W1-5) rides the same slot. Twin in the other world.
+            const bool gy_to_top = a.ability_mode == Action::AbilityMode::TapGyToTop;
             const SacNamedPinScope _sac_named_pin(sac_named ? a.sac_victim_id : 0,
-                                                  (sac_named || tap_tutor || sac_tutor_top) ? &a.tutor_target.str() : nullptr);
+                                                  (sac_named || tap_tutor || sac_tutor_top || gy_to_top)
+                                                      ? &a.tutor_target.str() : nullptr);
             // Maze's End I2: the fetched land's searched as-enters choice (chosen_x = pin + 1). Twin in the other world.
             const LandEntryPinScope _le_pin(tap_tutor && a.chosen_x > 0 ? a.chosen_x - 1 : -1);
             // Den Protector's searched regrowth (a turn-face-up action's tutor_target); null for every other
@@ -90229,6 +90278,9 @@ static bool TapTutorPutTargetTagged(const Action& act)
     // Sterling Grove (SacTutorTop): WHICH enchantment goes on top is the activation's searched axis -- one
     // Action per candidate, so without the tag every candidate folded onto the first (the Maze's End lesson).
     if (act.kind == Action::Kind::ActivatePermAbility && act.ability_mode == Action::AbilityMode::SacTutorTop)
+    { return true; }
+    // Academy Ruins (TapGyToTop, W1-5): WHICH graveyard card goes on top is the activation's searched axis, likewise.
+    if (act.kind == Action::Kind::ActivatePermAbility && act.ability_mode == Action::AbilityMode::TapGyToTop)
     { return true; }
     if (act.kind != Action::Kind::ActivatePermAbility || act.ability_mode != Action::AbilityMode::TapTutorPut)
     { return false; }
@@ -112393,7 +112445,16 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         for (const std::string& cs : pp.checkland_subtypes)  { s += "ck" + cs; }
         // Mystic Sanctuary: a COUNTED check land (three Islands, not one) and its untapped-entry recur-to-top trigger.
         if (pp.checkland_min_count != 1)      { s += "ckn" + std::to_string(pp.checkland_min_count); }
-        if (!pp.etb_untapped_recur_to_top_types.empty()) { s += "rtt"; }
+        // W1-5: the eligible TYPES key it too (Witch's Cottage: Creature), so two such lands that differ only in what
+        // their trigger may put on top are never one land.
+        if (!pp.etb_untapped_recur_to_top_types.empty())
+        { s += "rtt"; for (const std::string& t : pp.etb_untapped_recur_to_top_types) { s += t; } }
+        // W1-5: Academy Ruins' graveyard -> top activation ({1}{U}, {T}; the eligible types).
+        if (pp.gy_to_top_activation_cost.has_value())
+        {
+            s += "gtt" + pp.gy_to_top_activation_cost->ToString();
+            for (const std::string& t : pp.gy_to_top_types) { s += t; }
+        }
         // Energy (Aether Hub): ETB energy + per-coloured-tap energy cost.
         if (pp.etb_energy > 0)                { s += "ee" + std::to_string(pp.etb_energy); }
         if (pp.energy_per_colored_tap > 0)    { s += "ep" + std::to_string(pp.energy_per_colored_tap); }
@@ -148026,6 +148087,8 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                 // Charm + two activations", eleven mana from seven lands, read legal_not_enumerated (F6, USER Maze's
                 // End s6_gi5 T5). The put itself is resolved by real_pays (tutor_put).
                 { Action::AbilityMode::TapTutorPut,    &bd->params.tap_tutor_put_cost   },
+                // Academy Ruins' "{1}{U}, {T}: put target artifact card from your graveyard on top" (W1-5).
+                { Action::AbilityMode::TapGyToTop,     &bd->params.gy_to_top_activation_cost },
             };
             for (const auto& m : modes)
             {
@@ -149871,7 +149934,7 @@ static const char* PlanDumpModeName(PermAbilityMode m)
         "TapSubtypeSteal", "TransformSelf", "TapTargetPump", "PayCounterSelf", "CounterPing", "PingLoop",
         "SacNamedTutorPut", "TargetPump", "UntapLand", "FigureTwo", "FigureFour", "FigureEight",
         "ThresholdLoot", "CounterDestroyArtEnch", "TurnFaceUp", "TurnFaceUpLate", "SelfBounce", "TapTutorPut", "TapTreasure",
-        "SelfPing", "TapPing", "TapFight", "SacTutorTop", "FadeExileCreature", "TeamBasePT"
+        "SelfPing", "TapPing", "TapFight", "SacTutorTop", "FadeExileCreature", "TeamBasePT", "TapGyToTop"
     };
     const int i = static_cast<int>(m);
     if (i >= 0 && i < static_cast<int>(sizeof(kNames) / sizeof(kNames[0]))) { return kNames[i]; }

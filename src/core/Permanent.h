@@ -425,6 +425,13 @@ enum class PermAbilityMode
     // repeatable, legal while summoning-sick, so in PermAbilityTaps' exclusion list. A single emission
     // (never a K block: a second activation only reaches Elves that entered since). Appended LAST.
     TeamBasePT,
+    // {1}{U}, {T}: Put target artifact card from your graveyard on top of your library  (Academy Ruins; W1-5,
+    // CardParams::gy_to_top_activation_cost / gy_to_top_types). A {T} mode on a LAND (the TapTreasure shape: the {T}
+    // is paid BEFORE the mana half, so Ruins never pays for itself, CR 602.2a), once per untap. The TARGET is
+    // SEARCHED: one Action per distinct eligible graveyard NAME, carried on Action::tutor_target (the SacNamedPin
+    // target, both worlds) and re-validated before anything is paid (a pinned card that left: a clean no-op). The
+    // shared move is MoveGraveyardCardToLibraryTop (Mystic Sanctuary's). Appended LAST.
+    TapGyToTop,
 };
 // Is `m` one of the two morph turn-face-up modes?
 inline bool IsTurnFaceUpMode(PermAbilityMode m)
