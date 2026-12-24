@@ -647,7 +647,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             };
             static const char* const kBoardParams[] = {
                 "produces", "produces_amount", "enters_tapped", "enters_tapped_with_depletion", "tap_self_damage",
-                "tap_self_damage_any_mode", "mana_rock", "upkeep_adds_charge",
+                "tap_self_damage_any_mode", "tap_painless_produces", "mana_rock", "upkeep_adds_charge",
                 "tutor_to_hand", "tutor_types", "tutor_shuffle_after",
                 "damage", "targeting", "etb_damage_each_opponent", "etb_damage_any", "channel_cost", "channel_damage",
                 "etb_self_creates_tokens", "etb_created_token_power", "etb_created_token_toughness",
@@ -1983,6 +1983,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.tap_self_damage  = params.value("tap_self_damage", 0);
     p.tap_is_life_payment = params.value("tap_is_life_payment", false);
     p.tap_self_damage_any_mode = params.value("tap_self_damage_any_mode", false);
+    for (const std::string& c : params.value("tap_painless_produces", json::array()))   // W1-4 Murmuring Bosk
+    { p.tap_painless_produces.push_back(ColorFromString(c)); }
     if (params.contains("cycling_cost"))
         p.cycling_cost = ManaCostFromString(params["cycling_cost"].get<std::string>());
     // Street Wraith's "Cycling--Pay 2 life": the life part of the cycling cost. The mana part stays in

@@ -1214,6 +1214,7 @@ def _cost_mv(card, cost_from):
 # ---------------------------------------------------------------------------
 INERT_PARAMS = {
     # Control decks W1-4 (2026-12-24).
+    "tap_painless_produces": "Murmuring Bosk -- which colours of its mana ability are painless (the intrinsic Forest {G}); a land property read by the payment, no choice",
     "draw_doubler": "Alhammarret's Archive -- a mandatory draw replacement (draw two instead), no choice",
     "upkeep_draw": "Phyrexian Arena's upkeep trigger -- MANDATORY (draw a card), per copy; no choice",
     "upkeep_life_loss": "Phyrexian Arena's upkeep trigger -- MANDATORY life loss, per copy; no choice",
