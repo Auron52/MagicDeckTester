@@ -12,7 +12,7 @@ Branch `wip/line-payer-20261224`, worktree `.claude/worktrees/line-payer`. Repor
   (`BindContinuationLineSeeds`).
 
 ## Remaining, in order
-1. If ab2 had not finished when this was written: see the report's block-2 section; it is filled in once ab2 lands.
+1. (done) ab2 block 2 and its recoveries are in the report.
 2. Walks: run the same backtracker in the three payability walks (they currently disagree with the applier only where
    the applier now repairs a drop: check the walk's verdict against a live apply on the oracle corpus).
 3. Continuation sections (`BindContinuationLineSeeds`): ~97% of the 3,035 line-keep "last" firings are casts that open a
