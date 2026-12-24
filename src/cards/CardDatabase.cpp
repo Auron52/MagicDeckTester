@@ -2463,6 +2463,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.land_tap_damage_each_player         = params.value("land_tap_damage_each_player", 0);
     p.prevent_noncombat_to_self_gain      = params.value("prevent_noncombat_to_self_gain", false);
     p.lifegain_multiplier                 = params.value("lifegain_multiplier", 1);
+    p.draw_doubler                        = params.value("draw_doubler", false);   // W1-4 Alhammarret's Archive
     p.lifegain_plus                       = params.value("lifegain_plus", 0);
     p.lifegain_target_opp_loses_that_much = params.value("lifegain_target_opp_loses_that_much", false);
     p.lifegain_each_opp_loses             = params.value("lifegain_each_opp_loses", 0);

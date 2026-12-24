@@ -1228,6 +1228,7 @@ def _cost_mv(card, cost_from):
 # ---------------------------------------------------------------------------
 INERT_PARAMS = {
     # Control decks W1-4 (2026-12-24).
+    "draw_doubler": "Alhammarret's Archive -- a mandatory draw replacement (draw two instead), no choice",
     "upkeep_draw": "Phyrexian Arena's upkeep trigger -- MANDATORY (draw a card), per copy; no choice",
     "upkeep_life_loss": "Phyrexian Arena's upkeep trigger -- MANDATORY life loss, per copy; no choice",
     "upkeep_muster_tokens": "Assemble the Legion's upkeep trigger -- MANDATORY (a muster counter, then a token per counter); no choice",

@@ -206,6 +206,15 @@
     "toughness": "1",
     "type_line": "Creature — Elemental Dog"
   },
+  "Alhammarret's Archive": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{5}",
+    "oracle_text": "If you would gain life, you gain twice that much life instead.\nIf you would draw a card except the first one you draw in each of your draw steps, draw two cards instead.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Artifact"
+  },
   "All That Glitters": {
     "cmc": 2.0,
     "keywords": [
