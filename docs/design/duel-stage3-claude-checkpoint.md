@@ -116,3 +116,21 @@ Open USER questions: none waiting on input right now (Q2-Q6, Q9-Q15 answered; WP
 * Horizon Part 2 131/312 at 22:13, 24/24 busy, RSS 17.4G (watch the 20 GB cap; resume if it aborts).
 * Open USER Qs: LH (MTG_DUEL_WAVE_LOOP_HOLD) and HX (MTG_DUEL_HEX_TAX_ORDER) defaults (numbers in section above);
   MTG_DUEL_LIFE_TIE default; Ghalta choice offering. Terastodon cap numbers pending the trial.
+
+## Update 2026-12-24 03:50 UTC (after the ~03:35 power failure)
+
+* DONE since 22:15: Chain Lightning `wip/duel-chain-response` 5fc90cc90 (on 3ab32ec33; full mtg-test 4982/4982; its Windows
+  CI failed only on the address-seeded test_duel_life_danger tie that de7092348 fixes). s3 `wip/duel-sweep-s3` 806983633
+  (4981/4981, CI green). s2 `wip/duel-sweep-s2` d65b05fc8 (NOT pushed; build5 rc=0, in-game Brainstorm check OK; full
+  mtg-test rerun after the power loss -> `build/scratch/s2/utfull_pf.log`, then the parent pushes). s1 773f7afa0 handed
+  off; s1b agent ac14a1533a03c5063 root-causes the missing opponent clock in EE's forecast of Merfolk (USER: the animated
+  Parallax Wave should attack every turn; memory ee-wave-attack-is-free). s4 a0fa3da33088412c6 resumed (tip a40a9537b +
+  uncommitted). Windows CI de7092348 green.
+* Horizon Part 2 aborted on the 20 GB RSS cap at 01:51 (207/312; `hz/hz.DONE.rsscap1`); resume = `horizon/run_hz_resume.sh`
+  (16 threads, marker `hz/hz2.DONE`), queued on the box locks.
+* Power failure ~03:35, reboot 03:37: everything died. Relaunched 03:40: K A/B `int/kab/kab_resume.sh` (holds the box
+  locks, 25/600 done before), r6 Terastodon A/B `terastodon/r6/queue_after_wpa4.sh` (smoke.DONE rc=0 255/255, A/B next),
+  Horizon resume; tera cap trial `tera_small_500/tera_resume_pf.sh` (replay4, appends) + replay6.sh/post_width.sh/
+  replay_lower.sh. Stale lane tickets cleared.
+* Queued after the agents: goldfish Chandra +1 top-card leak fix (s3 note) with a reference-replay check of Midrange Burn
+  s5_gi4 / s8_gi7; seed-202 in-process vs split divergence (B's T2 attack); FIT items from s1 (followups doc).
