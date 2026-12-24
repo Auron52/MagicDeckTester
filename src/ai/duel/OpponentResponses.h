@@ -122,6 +122,15 @@ void OffTurnActiveOptions(const GameState& active, const duelhook::PrioritySite&
 // a deck class that overrides the menu, as CounterMenu is).
 unsigned OffTurnWindows(const GameState& own);
 void OffTurnMenu(const duelresp::MenuCtx& c, const std::vector<int>& unusable, std::vector<duelresp::Option>& out);
+// THE ACTIVE SIDE'S FADE-EXILE ANSWER TO BLOCKS (USER 2026-12-24: "With the combo active we should be attacking with at
+// least Parallax Wave every turn."; ai/Blocking.h "THE ATTACKER'S OWN ANSWER TO BLOCKS"). At the same after-blockers
+// site, the active side's "remove a fade counter: exile target creature" sources (Parallax Wave) may exile blockers
+// (CR 509.6 / 117.3b; the attacker stays blocked, CR 509.1h). Options: every subset of the blockers our sources can
+// target (FadeExileTargetLegal + protection from the source's colours), within the counters, whose every member changes
+// this combat's outcome (an attacker's death, its damage through, the defender's lifelink) -- the prune and its
+// dominance argument are stated at the definition. Pass is the driver's. ActiveWindows names the after-blockers bit while
+// such a source holds a counter.
+void ActiveBlockExiles(const GameState& active, const duelhook::PrioritySite& site, std::vector<duelresp::Option>& out);
 // (e) THE OTHER SIDE'S END-OF-TURN FETCH CRACK. Our Vial puts of a creature that watches the other side's shuffles
 // (Cosi's Trickster), one per Vial level and name: (Vial card number, creature card number, name). VialPut taps the
 // Vial and puts the card (player 0 of `own`); false if either is gone or the Vial is tapped.

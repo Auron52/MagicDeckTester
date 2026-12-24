@@ -5,6 +5,7 @@
 #include "../core/ControlInject.h"  // the block:R:i pin and the [ctrl-inject] block line (real game only)
 #include "../core/SpellEffects.h"   // LethalToughness, CombatPowerOf, keyword helpers, SbaKillDeadCreatures, dmgrx
 #include "ManaPayment.h"            // AvailableManaPool, TapForCostShared (a regeneration shield's cost)
+#include "DuelDefenderModel.h"      // dueldef::ProjectionBaseDef (a projected fade-exile source's printed card)
 #include <algorithm>
 #include <climits>
 #include <cstdio>
@@ -1810,6 +1811,7 @@ std::vector<long long> TeamKey(const GameState& s, int me)
         long long cs = 0;
         for (const Counter& c : p.counters) { cs = cs * 31 + static_cast<long long>(c.type) * 1000 + c.count; }
         k.push_back(cs);
+        k.push_back(p.fade_counters);   // the attacker's own fade-exile answer (AttackerBlockAnswer) reads them
     }
     for (const Card& c : s.players[static_cast<std::size_t>(me)].hand) { k.push_back(c.m_number); }
     return k;
@@ -1827,6 +1829,139 @@ thread_local TeamCache t_team;
 HoldSuppress::HoldSuppress() { ++t_hold_suppress; }
 HoldSuppress::~HoldSuppress() { --t_hold_suppress; }
 bool HoldSuppressed() { return t_hold_suppress > 0; }
+
+// ---- THE ATTACKER'S OWN ANSWER TO BLOCKS (see Blocking.h; USER 2026-12-24) ---------------------------------------------
+namespace
+{
+thread_local int t_answer_model = 0;
+
+// `p`'s definition: a projection's printed card (dueldef::ProjectionBaseDef), else its own.
+const CardDefinition* SourceDef(const Permanent& p)
+{
+    if (p.card.m_number >= GameState::kDuelProjectionBase) { return dueldef::ProjectionBaseDef(p); }
+    return CardDatabase::Instance().LookupCached(p.card);
+}
+
+bool IsOwnFadeSource(const Permanent& p, int me)
+{
+    if (p.controller_index != me || p.fade_counters < 1) { return false; }
+    const CardDefinition* d = SourceDef(p);
+    return d != nullptr && d->params.fade_exile_target_creature;
+}
+
+// Can `me`'s fade-exile source `src` target the blocker `b`? (CR 702.11b / 702.18a: FadeExileTargetLegal; CR 702.16b:
+// protection from the source's colours, read where `b` has a definition.)
+bool OwnSourceCanExile(const GameState& s, const Permanent& src, const Permanent& b, int me)
+{
+    return FadeExileTargetLegal(s, b, me) && !ProtectedFromSource(b, src.card.m_color_mask, /*is_spell=*/false);
+}
+}   // namespace
+
+AttackerAnswerModelScope::AttackerAnswerModelScope() { ++t_answer_model; }
+AttackerAnswerModelScope::~AttackerAnswerModelScope() { --t_answer_model; }
+bool AttackerAnswerModelled() { return t_answer_model > 0; }
+
+int OwnFadeExileCapacity(const GameState& s, int me)
+{
+    if (!s.duel_hex_search) { return 0; }
+    int n = 0;
+    for (const Permanent& p : s.battlefield) { if (IsOwnFadeSource(p, me)) { n += p.fade_counters; } }
+    return n;
+}
+
+BlockAnswer AttackerBlockAnswer(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan,
+                                const std::vector<int>* only)
+{
+    BlockAnswer out;
+    if (atk_idx.empty() || !s.duel_hex_search || plan.by_atk.size() != atk_idx.size()) { return out; }
+    const int me = s.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index;
+    // The sources and their counters (spent as the picks are made: the most-charged pays first).
+    std::vector<std::pair<int, int>> src;   // (battlefield index, counters left)
+    int cap = 0;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        if (!IsOwnFadeSource(p, me)) { continue; }
+        src.emplace_back(i, p.fade_counters);
+        cap += p.fade_counters;
+    }
+    if (cap <= 0) { return out; }
+    // Attackers most valuable first (the rule's value), battlefield order on ties.
+    std::vector<std::size_t> order(atk_idx.size());
+    for (std::size_t k = 0; k < order.size(); ++k) { order[k] = k; }
+    std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b)
+    {
+        return ValueOf(s, s.battlefield[static_cast<std::size_t>(atk_idx[a])])
+             > ValueOf(s, s.battlefield[static_cast<std::size_t>(atk_idx[b])]);
+    });
+    std::vector<int> taken;   // blockers already exiled (a blocker blocks one attacker, but stay safe)
+    for (const std::size_t k : order)
+    {
+        if (cap <= 0) { break; }
+        const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
+        if (only != nullptr && std::find(only->begin(), only->end(), a.card.m_number) == only->end()) { continue; }
+        std::vector<int> live;
+        for (int num : plan.by_atk[k])
+        {
+            if (FindByNumber(s, num) >= 0 && std::find(taken.begin(), taken.end(), num) == taken.end())
+            { live.push_back(num); }
+        }
+        if (live.empty() || !ResolveBlock(s, a, live).a_dies) { continue; }
+        // The exilable blockers (any source can target them: the sources share the attacker's controller; colours
+        // could differ, so "any source").
+        std::vector<int> ex;
+        for (int num : live)
+        {
+            const Permanent& b = s.battlefield[static_cast<std::size_t>(FindByNumber(s, num))];
+            bool ok = false;
+            for (const auto& [si, left] : src)
+            { if (left > 0 && OwnSourceCanExile(s, s.battlefield[static_cast<std::size_t>(si)], b, me)) { ok = true; break; } }
+            if (ok) { ex.push_back(num); }
+        }
+        if (ex.empty() || ex.size() > 12) { continue; }   // > 12 exilable blockers on one attacker: not tried (stated)
+        // The fewest exiles that save it; ties: the most valuable exiled.
+        unsigned best = 0;
+        int best_n = INT_MAX, best_v = -1;
+        for (unsigned m = 1; m < (1u << ex.size()); ++m)
+        {
+            int n = 0;
+            for (unsigned b = m; b != 0; b &= b - 1) { ++n; }
+            if (n > cap || n > best_n) { continue; }
+            std::vector<int> rest;
+            int v = 0;
+            for (int num : live)
+            {
+                const auto it = std::find(ex.begin(), ex.end(), num);
+                if (it != ex.end() && (m & (1u << static_cast<unsigned>(it - ex.begin()))) != 0)
+                { v += ValueOf(s, s.battlefield[static_cast<std::size_t>(FindByNumber(s, num))]); continue; }
+                rest.push_back(num);
+            }
+            if (!rest.empty() && ResolveBlock(s, a, rest).a_dies) { continue; }
+            if (n < best_n || v > best_v) { best = m; best_n = n; best_v = v; }
+        }
+        if (best == 0) { continue; }
+        for (std::size_t j = 0; j < ex.size(); ++j)
+        {
+            if ((best & (1u << j)) == 0) { continue; }
+            const Permanent& b = s.battlefield[static_cast<std::size_t>(FindByNumber(s, ex[j]))];
+            int pick = -1;
+            for (std::size_t q = 0; q < src.size(); ++q)
+            {
+                if (src[q].second <= 0) { continue; }
+                if (!OwnSourceCanExile(s, s.battlefield[static_cast<std::size_t>(src[q].first)], b, me)) { continue; }
+                if (pick < 0 || src[q].second > src[static_cast<std::size_t>(pick)].second) { pick = static_cast<int>(q); }
+            }
+            if (pick < 0) { continue; }   // unreachable: ex holds only blockers some source with counters can target
+            --src[static_cast<std::size_t>(pick)].second;
+            --cap;
+            out.exiles.push_back(OwnExile{ s.battlefield[static_cast<std::size_t>(src[static_cast<std::size_t>(pick)].first)]
+                                               .card.m_number, ex[j] });
+            taken.push_back(ex[j]);
+        }
+        out.saved.push_back(a.card.m_number);
+    }
+    return out;
+}
 
 std::vector<int> RuleKills(const GameState& s, const std::vector<int>& atk_idx)
 {
@@ -1852,6 +1987,18 @@ std::vector<int> RuleKills(const GameState& s, const std::vector<int>& atk_idx)
         }
         else { killed = ResolveBlock(s, a, bl).a_dies; }   // a gang the rule declares (its value gate decided), a lure
         if (killed) { out.push_back(a.card.m_number); }
+    }
+    // DUEL (USER 2026-12-24): a killed attacker whose blockers the attacker's own fade-exile sources can exile in the
+    // declare-blockers step (AttackerBlockAnswer, sharing the counters among the killed attackers) is not threatened.
+    // An untargetable blocker (hexproof, shroud) still counts. Inert outside a duel side's state.
+    if (!out.empty() && OwnFadeExileCapacity(s, s.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index) > 0)
+    {
+        const BlockAnswer ans = AttackerBlockAnswer(s, atk_idx, plan, &out);
+        if (!ans.saved.empty())
+        {
+            out.erase(std::remove_if(out.begin(), out.end(), [&](int n)
+                      { return std::find(ans.saved.begin(), ans.saved.end(), n) != ans.saved.end(); }), out.end());
+        }
     }
     return out;
 }

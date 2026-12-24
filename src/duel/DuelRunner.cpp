@@ -2632,18 +2632,48 @@ struct ActivePutSpace final : exch::Space
 
 // W3-OFF: the split route never runs this (its Brief leaves x_win_mask 0); it counts the named gap active_combat_split
 // on X's real state instead (NoteActiveCombatSplitGap, DuelSplit.inc: RemoteWindow / EmuWindow).
+// THE FADE-EXILE ANSWER TO BLOCKS (USER 2026-12-24: "With the combo active we should be attacking with at least Parallax
+// Wave every turn."): X's options also hold opresp::ActiveBlockExiles -- its Parallax Wave exiling blockers (each subset
+// the menu does not prune), searched the same way (in ActivePutSpace, PREMERGE-INT); a HUMAN active side is asked for this one (duel_window). Returns true
+// iff X acted.
 static bool ActiveAfterBlockersPut(RespCtx& r, GameState& s, const duelhook::PrioritySite& site)
 {
     if (site.window != duelhook::Window::AfterBlockers || (r.x_win_mask & duelhook::WindowBit(site.window)) == 0)
     { return false; }
-    if (HumanActive(&r) != nullptr || r.x_hand || site.atk_idx == nullptr || site.atk_idx->empty()) { return false; }
+    if (r.x_hand || site.atk_idx == nullptr || site.atk_idx->empty()) { return false; }
+    HumanSide* const human = HumanActive(&r);
     std::vector<duelresp::Option> opts;
     {
         RevealLogPause pause;   // built on the real state but only read
-        opresp::ActivePuts(s, site, opts);
-        opresp::OffTurnActiveOptions(s, site, opts);   // W3-OFF: Maze on our attacker, removal / a pinger at a blocker
+        if (human == nullptr)   // the Vial puts and W3-OFF's Maze / removal / pinger: not offered to a human (gap)
+        {
+            opresp::ActivePuts(s, site, opts);
+            opresp::OffTurnActiveOptions(s, site, opts);   // W3-OFF: Maze on our attacker, removal / a pinger at a blocker
+        }
+        opresp::ActiveBlockExiles(s, site, opts);   // the fade-exile answer to blocks (USER 2026-12-24)
     }
     if (opts.empty()) { return false; }
+    // A HUMAN active side picks its own answer (the duel human channel; "pass" first and the default).
+    if (human != nullptr)
+    {
+        HumanAsk a;
+        a.type = "duel_window";
+        a.prompt = "Your attackers are blocked (after-blockers, before combat damage). Use your fade counters?";
+        a.extra_json = std::string("\"window\": \"") + duelhook::WindowName(site.window) + "\"";
+        a.options.push_back(HumanOption{ "Pass", {} });
+        for (const duelresp::Option& o : opts) { a.options.push_back(HumanOption{ o.label, {} }); }
+        const int pick = std::clamp(human->Ask(a), 0, static_cast<int>(opts.size()));
+        if (r.log)
+        {
+            r.lines.push_back(std::string("active after-blockers (human): ")
+                              + (pick == 0 ? std::string("pass") : opts[static_cast<std::size_t>(pick - 1)].label)
+                              + " [options=" + std::to_string(opts.size()) + "]");
+        }
+        if (pick == 0) { return false; }
+        opts[static_cast<std::size_t>(pick - 1)].pay_active(s);
+        (void)SbaKillDeadCreatures(s, "a duel response");
+        return true;
+    }
     std::vector<int> nums;
     for (int i : *site.atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
     const std::vector<std::vector<int>> none(nums.size());
@@ -3941,6 +3971,20 @@ void DuelSweepS1PlayForecastForTest(const SideConfig& ycfg, const AIEngine& yai,
         TurnSolver::ClearPerGameCaches();
     });
     t.join();
+}
+
+// TEST ENTRY (test_duel_wave_attack.cpp): the active side's after-blockers priority (ActiveAfterBlockersPut) on `s`,
+// with the window mask read as RunDuel reads it and no scorer side installed (the leaf scorer is FovLeafScore). Returns
+// whether X acted; `line` receives the window's log line ("active after-blockers: ...").
+bool DuelWaveActiveAfterBlockersForTest(GameState& s, const duelhook::PrioritySite& site, std::string* line)
+{
+    RespCtx r;
+    r.real = &s;
+    r.log = true;
+    r.x_win_mask = opresp::ActiveWindows(s);
+    const bool acted = ActiveAfterBlockersPut(r, s, site);
+    if (line != nullptr) { *line = r.lines.empty() ? std::string() : r.lines.back(); }
+    return acted;
 }
 
 namespace
@@ -5787,8 +5831,13 @@ DuelResult RunDuel(const DuelConfig& cfg)
             }
             // Q9 (a): X's own instant-speed actions in its coming turn (a lord Vial put after blockers), read on X's state.
             unsigned x_own_windows = 0;
-            if (X.cfg->human == nullptr)
-            { X.thread.Run([&] { x_own_windows = opresp::ActiveWindows(X.st) | opresp::OffTurnActiveWindows(X.st); }); }   // W3-OFF
+            // A human X is offered only its fade-exile answer to blocks there (ActiveAfterBlockersPut); W3-OFF's
+            // OffTurnActiveWindows stays AI-only (as on W3), PREMERGE-INT.
+            X.thread.Run([&]
+            {
+                x_own_windows = opresp::ActiveWindows(X.st)
+                              | (X.cfg->human == nullptr ? opresp::OffTurnActiveWindows(X.st) : 0u);   // W3-OFF
+            });
             // Y's public state into X's view.
             PublicView pv;
             std::vector<Card> y_real_hand;   // W3-LDF: Y's real hand for X's executor (RealHandScope), as YBrief::real_hand
