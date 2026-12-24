@@ -292,6 +292,11 @@ static_assert(std::is_trivially_copyable_v<Permanent>,
 // Folded in Build() beside the other emblems (nonzero only). INTEGRATOR: the 224 is computed, not measured (4 bools +
 // 5 ints after the 8-int block ends 8-aligned; one more int pads to the next 8). Fix the number if the compiler says
 // otherwise; GameState's own tripwire moves by 2 x the same delta.
+// 216 -> 224 (W1-3, Approach of the Second Sun): Player gained `named_recast_casts`, the per-game count of casts of a
+// win_on_named_recast_from_hand spell. FUTURE-DETERMINING (a second cast from hand wins), so it IS folded in Build(),
+// gated on nonzero so every deck without the card keeps its exact prior key.
+// PREMERGE: measure at first compile (W1-2 and W1-3 EACH added one int to Player: 224 or 232 stacked; larger single
+// value kept)
 static_assert(sizeof(Player) == 224,
               "Player changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -728,6 +733,8 @@ static_assert(sizeof(Player) == 224,
 // past an 8-aligned offset (seven ints after dbl_cp) and was exactly full, so the eleventh bool pushes
 // scripted_combat_dig 4 bytes out and m_provider's alignment costs +8. 1896 -> 1920 computed from the layout (the
 // MSVC CI build reported only that 1896 was wrong); confirm on GCC at the local build.
+// +16 bytes (W1-3): the two embedded Players each grew by named_recast_casts (above; folded per player).
+// PREMERGE: measure at first compile (W1-2 said 1920, W1-3 alone 1912; stacked = both deltas; larger kept)
 static_assert(sizeof(GameState) == 1920,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
@@ -1487,6 +1494,9 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         // exact prior key.
         if (p.energy_counters > 0)
         { fold(0xE9E7ull); fold(static_cast<std::uint64_t>(p.energy_counters)); }
+        // W1-3: Approach of the Second Sun's per-game cast count (a second cast from hand wins). Gated on nonzero.
+        if (p.named_recast_casts > 0)
+        { fold(0xA2205ull); fold(static_cast<std::uint64_t>(p.named_recast_casts)); }
         // Staged (Light Up the Stage) and suspended (Lotus Bloom) cards are future-determining
         // zones with timers; exact match rather than a subset rule (a timer is not monotone).
         fold(static_cast<std::uint64_t>(p.staged_cards.size()));

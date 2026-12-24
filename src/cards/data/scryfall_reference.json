@@ -347,6 +347,13 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Approach of the Second Sun": {
+    "cmc": 7.0,
+    "keywords": [],
+    "mana_cost": "{6}{W}",
+    "oracle_text": "If this spell was cast from your hand and you've cast another spell named Approach of the Second Sun this game, you win the game. Otherwise, put Approach of the Second Sun into its owner's library seventh from the top and you gain 7 life.",
+    "type_line": "Sorcery"
+  },
   "Arbor Elf": {
     "cmc": 1.0,
     "keywords": [],

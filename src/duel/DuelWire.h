@@ -73,6 +73,9 @@ struct ExportSeat
     int cards_drawn = 0;
     int life_gained = 0;
     int energy = 0;
+    // W1-3: Player::named_recast_casts (Approach of the Second Sun's public per-game cast count). Omitted on the wire
+    // when 0, so every duel without the card sends the exact prior message.
+    int named_recast_casts = 0;
     // The out-of-play zones a card can sit in face up (Player::staged_cards, Player::suspended_cards): public, and NOT
     // in the hidden pool (without them the scratch's hidden zones gained the staged cards).
     std::vector<StagedCard> staged;

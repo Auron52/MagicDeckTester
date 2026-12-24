@@ -891,7 +891,12 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 { ResolveCalmingVerse(state, entry.controller_index, def, entry.tutor_target); }
                 if (def.params.destroy_up_to_artifacts_enchantments > 0)
                 { ResolveDestroyUpToArtEnch(state, entry.controller_index, def, entry.tutor_target); }
-                MoveToGraveyard(state, entry);
+                // Approach of the Second Sun (W1-3): the win, or the card seventh from the top INSTEAD of the graveyard
+                // (shared resolver; rollout twin in apply_one before its graveyard move, lockstep). False -> the usual move.
+                if (entry.is_copy
+                    || !ResolveNamedRecastWin(state, entry.controller_index, def, entry.source,
+                                              entry.cast_from_hand && !entry.cast_with_flashback))
+                { MoveToGraveyard(state, entry); }
             }
             return true;
         }

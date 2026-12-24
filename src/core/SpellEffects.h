@@ -9640,11 +9640,23 @@ inline int CastCopySourceCount(const GameState& state, int controller, const Car
 // CreateTokenCopyOfCard, which fires only the enter watchers).
 inline void CreateTokenCopyOfSpellEntering(GameState& state, int controller, const Card& spell_card, int group);
 
+// W1-3: APPROACH OF THE SECOND SUN's cast memory (Player::named_recast_casts). Bumped at the CAST -- before any
+// response, whatever the zone, and whether or not the spell later resolves (official ruling: a countered or Remanded
+// first Approach still counts). Called from FireOnCastTriggers, the cast chokepoint both worlds share (executor
+// CastSpellFromHand, rollout apply_one, the free-cast and Remand routes, the duel's real casts). A no-op for every
+// other card, so every deck without one keeps the field at 0 (and every state key unchanged).
+inline void NoteNamedRecastCast(GameState& state, const CardDefinition& cast_def, int caster)
+{
+    if (!cast_def.params.win_on_named_recast_from_hand || caster < 0 || caster > 1) { return; }
+    ++state.players[static_cast<std::size_t>(caster)].named_recast_casts;
+}
+
 inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def, int mana_spent)
 {
     g_cast_trigger_mana_spent_probe = mana_spent;
     int mv = PrintedSpellManaValue(cast_def);
     int active = state.active_player_index;
+    NoteNamedRecastCast(state, cast_def, active);   // W1-3 (Approach of the Second Sun)
     if (cast_def.card.IsCreature())
     {
         // Karametra triggers on the cast, before the spell enters. Each physical
@@ -48744,6 +48756,59 @@ inline void ResolveAltWinDistinctNamed(GameState& state, int controller, const C
                       "\xF0\x9F\x8F\x86 " + src_name + ": " + std::to_string(pp.alt_win_distinct_named_count)
                       + " or more " + pp.alt_win_distinct_named_subtype + "s with different names -- you win the game");
     }
+}
+
+// W1-3: APPROACH OF THE SECOND SUN's resolution, shared by both worlds (executor EffectHandler::ResolveImpl's
+// noncreature branch, rollout apply_one's instant/sorcery tail). "If this spell was cast from your hand and you've cast
+// another spell named Approach of the Second Sun this game, you win the game. Otherwise, put Approach of the Second Sun
+// into its owner's library seventh from the top and you gain 7 life."
+//   * from_hand: cast from HAND (StackEntry::cast_from_hand && !cast_with_flashback; the rollout's hand cast).
+//   * the count includes THIS cast (NoteNamedRecastCast ran at the cast), so "another" = count >= 2.
+//   * the win is the Maze's End alt-win path (GameState::won_by_effect: OpponentHasLost, the sim key, dominance and the
+//     duel end check all read it); only the active player wins (a sorcery: always the caster).
+//   * otherwise the card goes into its owner's library at index min(position - 1, size) -- seventh from the top, or the
+//     bottom when fewer than six cards remain (ruling) -- and NOT the graveyard. Returns true when it put the card
+//     there, so the caller skips its graveyard move. The "gain 7 life" half is the spell's cast_lifegain (both worlds'
+//     ApplyCastLifegain, already before the zone move); on the winning cast it also lands, which is moot (the game is
+//     over the moment won_by_effect is set).
+// No choices (viewer: none). A no-op returning false for every other card.
+inline bool ResolveNamedRecastWin(GameState& state, int controller, const CardDefinition& def, const Card& spell_card,
+                                  bool from_hand)
+{
+    if (!def.params.win_on_named_recast_from_hand || controller < 0 || controller > 1) { return false; }
+    Player& pl = state.players[static_cast<std::size_t>(controller)];
+    if (from_hand && pl.named_recast_casts >= 2 && controller == state.active_player_index)
+    {
+        if (!state.won_by_effect)
+        {
+            state.won_by_effect = true;
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "win",
+                              "\xF0\x9F\x8F\x86 " + def.card.m_name.str()
+                              + ": cast from hand after another cast this game -- you win the game");
+            }
+        }
+        return false;   // the winning spell finishes resolving into the graveyard (the "otherwise" never happens)
+    }
+    const int position = def.params.library_position_on_resolve;
+    if (position <= 0) { return false; }
+    auto& lib = pl.library;
+    const std::size_t at = std::min<std::size_t>(static_cast<std::size_t>(position - 1), lib.size());
+    const int num = spell_card.m_number;
+    const std::string nm = def.card.m_name.str();
+    lib.insert(lib.begin() + static_cast<std::ptrdiff_t>(at), UnkickedSpellCard(def, spell_card));
+    if (RevealVisible())
+    {
+        EmitReveal(state.turn_number, nm, { num }, { nm }, { num }, {},
+                   /*dispositions*/ { "\xE2\x86\x92 library, " + std::to_string(at + 1) + " from the top" });
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "trigger",
+                      nm + " -- put into its owner's library " + std::to_string(at + 1) + " from the top");
+    }
+    return true;
 }
 
 // "Sacrifice this <permanent>" paid as an activation COST (CR 601.2h / 602.2b) by a source that may or

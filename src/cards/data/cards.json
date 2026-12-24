@@ -17967,6 +17967,22 @@
    }
   },
   {
+   "name": "Approach of the Second Sun",
+   "mana_cost": "{6}{W}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "If this spell was cast from your hand and you've cast another spell named Approach of the Second Sun this game, you win the game. Otherwise, put Approach of the Second Sun into its owner's library seventh from the top and you gain 7 life. [W1-3. win_on_named_recast_from_hand: every CAST of a spell with this param bumps the caster's per-game Player::named_recast_casts at the cast itself (FireOnCastTriggers -> NoteNamedRecastCast, both worlds) -- from any zone, resolved, countered or Remanded alike (ruling: a countered first Approach still counts). On resolution (shared ResolveNamedRecastWin, EffectHandler + apply_one lockstep): cast from hand (not a flashback/graveyard cast) AND the count shows another cast before this one -> you win the game (GameState::won_by_effect, the Maze's End alt-win path: OpponentHasLost, the sim key, dominance and the duel end check all read it). Otherwise (library_position_on_resolve 7) the card goes into its owner's library at index min(6, size) -- seventh from the top, or the bottom when fewer than six cards remain -- NOT the graveyard, and (cast_lifegain 7) you gain 7 life through the lifegain chokepoint (on the winning cast the gain also lands, moot: the game is over). The count is folded into every state key only when nonzero and rides the duel wire (ExportSeat::named_recast_casts). No choices. Engine-wide known-library simplification: the search sees where Approach sits after a later shuffle. A cast that bypasses FireOnCastTriggers (a retrace/flashback graveyard cast, a reveal free cast) does not bump the count -- none can cast Approach in the pool. DUEL: the opponent's responder models need no special case if they evaluate an answer by its outcome (a Remanded Approach is recast from hand and still wins); not checked per provider.]",
+   "template": "custom",
+   "parameters": {
+    "win_on_named_recast_from_hand": true,
+    "library_position_on_resolve": 7,
+    "cast_lifegain": 7
+   }
+  },
+  {
    "name": "Patrician Geist",
    "mana_cost": "{2}{U}",
    "types": [
