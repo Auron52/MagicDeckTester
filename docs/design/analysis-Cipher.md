@@ -2,7 +2,7 @@
 
 - Objective: analyze `decks/Cipher/Cipher.cod` (`.claude/skills/analyze-deck.md`, all stages). Mulligan profile and value leaf are not part of it.
 - Tree: worktree `.claude/worktrees/cipher`, branch `cipher-analysis` (off `phase-1-2-deck-analyzer`). Scratch: `logs/cipher/`.
-- Deck (60): 4 Hidden Strings, 4 Stolen Identity, 4 Hands of Binding, 4 Last Thoughts, 4 Invisible Stalker, 4 Silhana Ledgewalker, 1 Venomthrope, 4 Sentinel Tower, 4 Aetherflux Reservoir, 4 Ponder, 4 Wild Growth, 3 Island, 1 Forest, 4 Simic Growth Chamber, 2 Breeding Pool, 4 Botanical Sanctum, 4 Misty Rainforest, 2 Scalding Tarn.
+- Deck (61 cards, as saved in the file): 4 Hidden Strings, 4 Stolen Identity, 4 Hands of Binding, 4 Last Thoughts, 4 Invisible Stalker, 4 Silhana Ledgewalker, 1 Venomthrope, 4 Sentinel Tower, 4 Aetherflux Reservoir, 4 Ponder, 4 Wild Growth, 3 Island, 1 Forest, 4 Simic Growth Chamber, 2 Breeding Pool, 4 Botanical Sanctum, 4 Misty Rainforest, 2 Scalding Tarn.
 - New cards (8): Hidden Strings, Stolen Identity, Hands of Binding, Last Thoughts, Invisible Stalker, Venomthrope, Sentinel Tower, Aetherflux Reservoir.
 
 ## Design
@@ -22,7 +22,7 @@
 - Hidden Strings untaps the two highest-yield lands (a human picks any two permanents).
 - Copy targets: Tower, Reservoir, and only the largest creature.
 - Inert: hexproof, unblockable, flying, deathtouch.
-- **Hands of Binding is a dead card in this simulator.** The passive opponent never has a creature, so it has no legal target: never cast, never encoded, never triggers Tower or Reservoir. All four copies, every game.
+- Hands of Binding is castable in most games. The simulator gives the opponent creatures in 8 of every 10 games (`GoldFishRunner::PopulateOpponentSpawns`), and the search casts it (seed 910010, game index 2). The tap and freeze do nothing here, because those creatures never attack or block; its value is as a cipher body and a Tower / Reservoir trigger. In the 2 of 10 games with no opposing creature it cannot be cast. (An earlier note, from the rules review, called it dead in every game. That was wrong.)
 - Cast order (user-owned, provisional): Reservoir, creatures, Tower, Stolen Identity, then the other sorceries; a funding untap or Wild Growth moves ahead when the line needs its mana.
 - A fourth Stolen Identity copy resolving in one combat takes the provider's first target (`kCombatDigMaxOrdinals` = 3).
 
