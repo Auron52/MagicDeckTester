@@ -259,6 +259,8 @@ void EffectHandler::MoveToGraveyard(GameState& state, const StackEntry& entry)
     // A demonstrate COPY was never a card: it ceases to exist on resolution (CR 707.10),
     // leaving nothing in any zone.
     if (entry.is_copy) { return; }
+    // ...and so does a CAST copy (Isochron Scepter, P13; CR 707.12 + 704.5e).
+    if (entry.cast_copy) { return; }
     // P5: an aftermath face is exiled as its PHYSICAL card (UnkickedSpellCard maps "Memory" -> "Commit // Memory";
     // identity for every other card, so byte-identical there). Gearhulk's recast: exiled instead of the graveyard.
     if (entry.cast_with_flashback || entry.exile_if_to_graveyard)
@@ -1578,7 +1580,7 @@ void EffectHandler::PushCastTriggers(GameState& state, const CardDefinition& def
 
 bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int controller, bool push_triggers,
                                  int sac_victim_id, const std::string& tutor_target, const ModalPlan& modal,
-                                 bool exile_if_to_graveyard, int scry_pin)
+                                 bool exile_if_to_graveyard, int scry_pin, bool cast_copy)
 {
     auto def = CardDatabase::Instance().LookupCached(card);
     if (!def) { return false; }
@@ -1628,6 +1630,7 @@ bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int control
     e.exile_if_to_graveyard = exile_if_to_graveyard;
     // E10: a burn's own searched scry (StackEntry::scry_pin is int16 since W1-1 E; PREMERGE: P13 cast to int8).
     if (scry_pin >= 0) { e.scry_pin = static_cast<std::int16_t>(scry_pin); }
+    e.cast_copy = cast_copy;   // P13 Isochron Scepter: a cast COPY ceases to exist off the stack (CR 704.5e)
 
     // A free cast IS a cast (CR 601.2 / 702.85a): count it and fire cast-time abilities
     // exactly as CastSpellFromHand does -- lockstep with the rollout's apply_one free-cast

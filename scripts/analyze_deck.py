@@ -866,6 +866,7 @@ KNOWN_COST_MECHANICS = {
     "ritual_floating_mana": "ritual float",                      # BuildPool float credit
     "mana_rock":            "mana-rock ramp",                    # rock-ramp credit
     "cost_less_per_opponent_noncombat_damage": "same-turn noncombat damage discount",
+    "imprint_reduces_shared_type": "imprint cost reducer (Semblance Anvil)",   # SameTurnReducerCounts::type_red
 }
 
 def _CardsIndex(cards_json: Path) -> dict:

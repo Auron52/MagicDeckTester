@@ -8703,8 +8703,39 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     if (snow_look && TurnSolver::BreakpointHandSnapshotWanted(state))
                     { snow_hand_before = TurnSolver::HandCardNumbers(state); }
                     const ThresholdLootTargetScope _loot_target(a.draw_target);
-                    ApplyPermAbility(state, state.active_player_index, src_id,
-                                     a.ability_mode);
+                    // ISOCHRON SCEPTER (P13): the copy is CAST here, not resolved by ApplyPermAbility -- PushFreeCast
+                    // (a free cast: counted, cast triggers fired, the Action's searched burn target + scry pin --
+                    // E10) on a freshly numbered copy marked cast_copy (it ceases to exist off the stack), then the
+                    // stack resolves. Lockstep twin: the rollout's apply_one recursion (TurnSolver trailing pass).
+                    int imprint_copy_num = 0;
+                    std::string imprint_copy_name;
+                    if (a.ability_mode == Action::AbilityMode::ImprintCopyCast)
+                    {
+                        const int me_ic = state.active_player_index;
+                        const CardDefinition* cd = nullptr;
+                        for (const Permanent& q : state.battlefield)
+                        {
+                            if (q.card.m_number != src_id || q.controller_index != me_ic) { continue; }
+                            cd = ImprintCopyCastDef(q, *a.def);
+                            break;
+                        }
+                        if (cd != nullptr && state.casts_remaining_this_turn != 0
+                            && FreeCastHasLegalTargets(state, me_ic, *cd))
+                        {
+                            const Card copy = MintImprintCopy(state, *cd);
+                            if (EffectHandler::PushFreeCast(state, copy, me_ic, /*push_triggers=*/true, 0,
+                                                            a.tutor_target.str(), ModalPlan{}, false, a.scry_pin, /*cast_copy=*/true))
+                            {
+                                imprint_copy_num  = copy.m_number;
+                                imprint_copy_name = copy.m_name.str();
+                            }
+                        }
+                    }
+                    else
+                    {
+                        ApplyPermAbility(state, state.active_player_index, src_id,
+                                         a.ability_mode);
+                    }
                     if (m_logger)
                     {
                         // Gated look (Scrying Sheets / Frost Augur): the find is a PUT-IN-HAND,
@@ -8721,6 +8752,16 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                                              : PermAbilityLabelForDigest(a.ability_mode, a.def);
                         m_logger->LogAbility(src_id, a.card_name.str(), shown, true,
                                              folded == shown ? nullptr : &folded);
+                    }
+                    // Isochron Scepter (P13): the copy's cast line after the activation's, then its resolution.
+                    if (imprint_copy_num != 0)
+                    {
+                        if (m_logger)
+                        {
+                            m_logger->LogCastSpell(imprint_copy_num, imprint_copy_name,
+                                                   "free copy (" + a.card_name.str() + ")");
+                        }
+                        if (resolve_stack) { resolve_stack(state); }
                     }
                     // LOCKSTEP with the rollout's repeat loop (TurnSolver apply_one). A repeatable
                     // {T}-less sink's plan carries K activations with only the FIRST on the subset's

@@ -50902,6 +50902,59 @@ inline void W14RatchetDestroySet(const GameState& state, int source_id, int x, s
     }
 }
 
+// ---- ISOCHRON SCEPTER (P13): "{2}, {T}: You may copy the exiled card. If you do, you may cast the copy without
+// paying its mana cost." (PermAbilityMode::ImprintCopyCast; CardParams::imprint_copy_cast_cost; the imprint is the
+// source's per-permanent slot Permanent::lens_imprinted_land, stamped by the hand-imprint ETB.) ----------------------
+inline bool FreeCastHasLegalTargets(const GameState& s, int controller, const CardDefinition& d);   // defined below
+// The imprinted card's definition, or null (no copy ability, or nothing imprinted -- the decline, or a Scepter that
+// entered other than from hand).
+inline const CardDefinition* ImprintCopyCastDef(const Permanent& src, const CardDefinition& sd)
+{
+    if (!sd.params.imprint_copy_cast_cost.has_value() || src.lens_imprinted_land.empty()) { return nullptr; }
+    return CardDatabase::Instance().LookupInterned(src.lens_imprinted_land);
+}
+// Which imprints the copy activation is OFFERED for (P13, PARTIAL -- P12 owns spell copy in general). The copy's
+// cast-time choices must all be searched axes of the ACTION (the no-greedy rule): a fixed targeted burn spell's whole
+// choice is its target (FixedBurnCandidates -> Action::tutor_target "@burn/..") plus, for Magma Jet, its own scry
+// (Action::scry_pin). Every other imprint (modes, X, kicker, a tutor pick, a target spell) would need the hand cast's
+// variant fan reused for the copy, which is P12's work; until then its activation is not offered at all -- never a
+// defaulted choice. NOT a "you may" fold: activating without casting does nothing, so declining = not activating.
+inline bool ImprintCopyCastSupported(const CardDefinition& copy) { return FixedTargetedBurn(copy); }
+// Offerable NOW (the CollectActions emission, the mode-bits mirror and the liveness check read this one predicate):
+// an own, untapped, able-to-{T} Scepter whose supported imprint has a legal target, with a cast left this turn
+// (the Irencrag budget; PushFreeCast refuses a forbidden cast too). The {2} is priced by each caller.
+inline bool ImprintCopyCastOfferable(const GameState& s, int controller, const Permanent& src, const CardDefinition& sd)
+{
+    if (src.controller_index != controller || src.tapped || !CanTapNow(src, s.battlefield)) { return false; }
+    const CardDefinition* cd = ImprintCopyCastDef(src, sd);
+    return cd != nullptr && ImprintCopyCastSupported(*cd) && s.casts_remaining_this_turn != 0
+        && FreeCastHasLegalTargets(s, controller, *cd);
+}
+// The copy both worlds cast: the imprinted card's printed face under a FRESH object number (CR 707.12 -- a new
+// object). LOCKSTEP: each world mints exactly one number per resolved activation, at the same point (after the cost
+// is paid, before the cast), so every later token number agrees.
+inline Card MintImprintCopy(GameState& s, const CardDefinition& cd)
+{
+    Card c = cd.card;
+    c.m_number = s.next_token_number++;
+    return c;
+}
+// Rollout only (the executor's StackEntry::cast_copy does this on the stack): the copy is not a card, so it ceases to
+// exist once it has resolved (CR 704.5e) -- scrub it from every zone the apply_one recursion can leave it in (the
+// graveyard after an instant resolves; the hand when the cast was refused; exile for a self-exiling spell).
+inline void EraseCastCopy(GameState& s, int controller, int number)
+{
+    Player& pl = s.players[static_cast<std::size_t>(controller)];
+    auto drop = [number](std::vector<Card>& zone)
+    {
+        for (auto it = zone.begin(); it != zone.end(); ++it)
+        { if (it->m_number == number) { zone.erase(it); return; } }
+    };
+    drop(pl.graveyard);
+    drop(pl.hand);
+    drop(s.exile);
+}
+
 // Is an ActivatePermAbility's source still there and still activatable? Checked BEFORE paying in
 // both worlds, so a stranded activation (its source left, or it got tapped earlier in the same
 // plan) is a clean no-op rather than a paid one -- the UntapCreature discipline.
@@ -51195,6 +51248,14 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
             }
             else if (CountSacNamed(state, controller, p.card.m_name) < n) { return false; }
         }
+        // Isochron Scepter (P13): the imprint must still be a supported, castable copy with a legal target and a cast
+        // left (a stale plan -- the Scepter left, or the turn's cast budget ran out -- is a clean no-op, nothing paid).
+        // The {T} half is checked by the shared tail below.
+        if (mode == PermAbilityMode::ImprintCopyCast)
+        {
+            const CardDefinition* sd3 = CardDatabase::Instance().LookupCached(p.card);
+            if (sd3 == nullptr || !ImprintCopyCastOfferable(state, controller, p, *sd3)) { return false; }
+        }
         // A tap pinger's manual {T} (human play): the source must still be an own, untapped pinger that may
         // {T} now (summoning sickness, CR 302.6) -- the one predicate every folded ping reads. A stale plan
         // (it was tapped by an earlier step, or left) is a clean no-op.
@@ -51428,6 +51489,7 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::FigureFour:  return "become a 4/4 Kithkin Spirit Warrior";
         case PermAbilityMode::FigureEight: return "become an 8/8 Kithkin Spirit Warrior Avatar";
         case PermAbilityMode::TeamBasePT:  return "each of your creatures of the type has base P/T set until end of turn";
+        case PermAbilityMode::ImprintCopyCast: return "copy the exiled card and cast the copy without paying its mana cost";
         case PermAbilityMode::CounterPing:    return "remove a +1/+1 counter: 1 damage to any target";
         case PermAbilityMode::CounterDestroyArtEnch: return "remove a +1/+1 counter: destroy target artifact or enchantment";
         case PermAbilityMode::FadeExileCreature:     return "remove a fade counter: exile target creature";
@@ -52543,6 +52605,14 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             // activations that hit a land, which is the difference between the deck-out existing
             // and not. The param is read so the clause is visibly modelled rather than dropped.
             (void)d->params.exile_opponent_top_may_bounce_on_land;
+            break;
+        }
+        case PermAbilityMode::ImprintCopyCast:
+        {
+            // Isochron Scepter (P13): never resolved here. The copy's CAST needs each world's own cast machinery, so
+            // both trailing passes intercept this mode at their ApplyPermAbility call (AIEngine: PushFreeCast with
+            // cast_copy + resolve_stack; TurnSolver: the apply_one free-cast recursion). Reaching this case means a
+            // caller skipped the intercept: the {2} and {T} are paid and nothing is cast (a no-op, never a pick).
             break;
         }
         case PermAbilityMode::SacTutorTop:
@@ -72670,7 +72740,7 @@ inline void BounceTargetSpellAt(GameState& state, int index)
     const StackEntry target = state.stack[static_cast<std::size_t>(index)];
     if (target.type != StackEntry::EntryType::Spell) { return; }
     state.stack.erase(state.stack.begin() + index);
-    if (!target.is_copy)
+    if (!target.is_copy && !target.cast_copy)   // a cast copy (Isochron Scepter, P13) ceases to exist too
     { ReturnCounteredSpellToHand(state, target.controller_index, target.source); }
 }
 

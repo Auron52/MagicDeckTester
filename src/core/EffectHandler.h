@@ -59,7 +59,8 @@ public:
     static bool PushFreeCast(GameState& state, const Card& card, int controller, bool push_triggers = true,
                              int sac_victim_id = 0, const std::string& tutor_target = std::string{},
                              const ModalPlan& modal = ModalPlan{}, bool exile_if_to_graveyard = false,
-                             int scry_pin = -1);   // PREMERGE: P5's modal/exile params, then P13 E10's scry_pin
+                             int scry_pin = -1,   // PREMERGE: P5's modal/exile params, then P13 E10's scry_pin
+                             bool cast_copy = false);   // P13 Isochron Scepter cast copy
 
 private:
     // Triggered-entry resolution (dispatched from Resolve() on EntryType::Triggered).

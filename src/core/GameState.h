@@ -312,6 +312,11 @@ struct StackEntry
                                         // (Sakashima's Protege's copy-SOURCE pick reuses
                                         // enchant_target above -- the aura/trick precedent:
                                         // m_number, -1 = searched decline, 0 = heuristic.)
+    bool                cast_copy   = false;  // a CAST copy of a card (Isochron Scepter, P13 -- CR 707.12): unlike
+                                        // is_copy it WAS cast (cast count, cast triggers, the duel AfterCast window
+                                        // all see it), but it is still not a card, so it ceases to exist when it
+                                        // leaves the stack (CR 704.5e): MoveToGraveyard and BounceTargetSpellAt skip
+                                        // it. Set by EffectHandler::PushFreeCast(cast_copy = true).
     // Resolve dispatch is added in Phase 1.2 when CardDatabase provides ability implementations.
     // Complete memberwise equality (the mana oracle shares identical boards; see BoardsEqual).
     bool operator==(const StackEntry&) const = default;

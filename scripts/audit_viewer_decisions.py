@@ -483,6 +483,14 @@ MANIFEST = {
     # decline) wired 2026-09-05. Default = the provider's FlickerTarget pick.
     "etb_blink_permanent":   ("flicker",              truthy),
     "lens_imprint_land":     ("flicker",              truthy),
+    # P13 hand imprint (Semblance Anvil: any nonland; Isochron Scepter: an instant of MV <= N): WHICH card (or
+    # decline) rides the CastFromHand chosen_x plan-variant axis on a cast; resolution re-asks a human through the
+    # `lackey_put` chooser (g_play_lackey_chooser in FireOwnEtbTriggersBody, source "<name> (imprint)", reply -1 =
+    # decline) with the pinned card preselected.
+    "etb_imprint_hand_nonland":   ("lackey_put",      truthy),
+    "etb_imprint_instant_max_mv": ("lackey_put",      positive),
+    # Isochron Scepter's copy-cast activation: one main-phase plan action per searched burn target (+ scry pin).
+    "imprint_copy_cast_cost":     ("main_phase",      truthy),
     # Kitesail Larcenist: the OWN-side Treasure target on a cast rides the CastFromHand chosen_x
     # plan-variant axis (+ "none", + the human-only choose-on-resolution variant); the OPPONENT
     # side (always) and the own side on an Aether Vial put surface the `treasurify` board-pick
@@ -2044,6 +2052,7 @@ INERT_PARAMS = {
     "storage_charge_mode": "storage charge timing (auto-while-idle), no choice",
     # static cost reducer
     "reduces_spell_color": "static per-copy color cost reducer (Ruby Medallion), no choice",
+    "imprint_reduces_shared_type": "static shared-card-type cost reducer off the imprint (Semblance Anvil), no choice; the imprint itself is etb_imprint_hand_nonland's decision",
     # pump-amount detail params that ride the DEFERRED firebreathing/team_pump decision
     "firebreathing_power": "pump power-per-{R} detail (rides firebreathing_cost, DEFERRED)",
     "team_pump_power": "team pump power detail (rides team_pump_cost, DEFERRED)",
