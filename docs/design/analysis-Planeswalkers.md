@@ -187,6 +187,20 @@ Register the new key in CardDatabase.cpp (~841, ~1982), LandAbilityClasses.h (Ma
 * No new viewer decision TYPE (existing `target` / loyalty board click); `audit_viewer_decisions.py` learns the six
   resolution-target effects (`B1_TARGET_LOYALTY_EFFECTS`) and the Beacon INERT param.
 
+### Validation (batch B1)
+
+* Release build rc 0; `mtg-test` built (full target). Planeswalkers batch A + B1 cases: 28/28 (415 assertions) pass.
+  Full `mtg-test`: 5429/5431 -- the two failures (`test_cumulative_upkeep.cpp` "Moltensteel can pay life for a
+  Firebreathing activation in upkeep", `test_leaf_game_over.cpp` "Leaf game over ... at every depth") fail
+  deterministically in isolation and touch nothing B1 changed (no walker, no Beacon, no loyalty effect) -- not
+  baselined against fb4b97408 (a second full unit build is ~1.5 h at 2 jobs); flagged for the parent.
+* `audit_card_costs.py` rc 0 (866/866); `audit_card_fields.py --update` added the three walkers (only additions; the
+  429s kept their old entries) and the offline diff is rc 0 (oracle divergence = bracket notes).
+* `audit_viewer_decisions.py --no-sweep`: expected types bounce/dig/legend_keep/target; no unmapped param.
+* Sanity: 6 games d3 b20 seed 7 (box lane): no crash; Ajani -2 / +1, Chandra +1 / -8 (on DS-doubled entry
+  loyalty, the cast-turn -8), Ral -2 seen. 2 games unwon (one 624 s SLOW-GAME, gi=4: no B1 walker acted -- the
+  hand is stuck on batch C/D walkers not yet implemented).
+
 ### PROVISIONAL deferrals (batch B1)
 
 * Chandra Nalaar -X not enumerated autonomously (Oko -5 precedent) -- USER sign-off owed.
