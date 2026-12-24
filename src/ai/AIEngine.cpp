@@ -12104,6 +12104,16 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         for (const ScaledCastVariant& v : ResolveProvider(state).ScaledCastVariants(state, *def))
         { if (v.face == crackle_targets) { effective = v.cost; break; } }
     }
+    // P5 DELVE (CR 702.66; SpellEffects.h): lockstep with apply_one -- the pinned exile pays generic after every
+    // reduction, before the Remand rider joins; none on a free / Fireblast / Archive Trap / alternative-lifegain cast.
+    // The cards go once the cast is paid (below, after the cast card left its zone). 0 for every non-delve card.
+    const bool delve_free = IsFireblastAlternative(*def, tutor_target) || IsArchiveTrapAlternative(*def, state, tutor_target)
+                         || (free_cast && state.free_casts_available > 0) || alt_lifegain > 0;
+    const int cast_delve = (def->params.delve && !delve_free)
+        ? DelveEffectiveCount(riders.delve_count, effective, state, state.active_player_index,
+                              gy_cast_src >= 0 ? hand_card_number : 0)
+        : 0;
+    if (cast_delve > 0) { effective = DelveReducedCost(effective, cast_delve); }
     // REMAND rider: the Remand is paid in X's ONE bill (lockstep with apply_one and the enumeration's
     // combined Action::cost). X's own cost is kept for the log line.
     const ManaCost x_effective = effective;
@@ -12476,6 +12486,8 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     if (riders.cast_from_top) { ap.library.DrawTop(); }
     else cast_zone.erase(std::find_if(cast_zone.begin(), cast_zone.end(),
         [hand_card_p](const Card& c) { return &c == hand_card_p; }));
+    // P5 DELVE: the paid exile (apply_one's twin, same point).
+    if (cast_delve > 0) { ApplyDelveExile(state, state.active_player_index, cast_delve, riders.delve_pick, def->card.m_name.str()); }
     // ...and the PITCH half of the evoke cost (validated before payment above): exile the pinned red
     // card -- any copy of that name other than the cast card (lockstep twin of apply_one).
     if (cast_pitch)
