@@ -225,3 +225,23 @@ Plan:
   - Q5/Q6: become E32/E33 in the plan addendum.
   - E7: kept droppable. The default fix is to keep the 09-29 gate and search only WHICH cycler.
 - **USER question:** E7 vs the 2026-09-29 dig ruling (in the parent's message).
+
+## Update 2026-12-24 21:00 UTC: pre-compact state
+- **Running:**
+  - burst build: ctl-w1, 10 jobs, under the box locks; markers build_base.rc / BURST.DONE. Chain: K A/B resumes
+    after it.
+  - W1-1 agent #2: waits on build_base.rc; handoff-2 at logs/control-decks/w1-1-handoff-2.md.
+  - srace agent #2: rebuild in the lane; srace-handoff-2.md in its worktree.
+  - Wave option agent: fail-without, full mtg-test and after-arm in the lane.
+  - Counterspells I1 agent: mutation run in the lane.
+  - Terastodon cap-3 replay: in the lane, chain PID 24891 -> lower_comparison.md.
+  - Windows CI on wip/duel-stage3-final: run 51656515499, log build/scratch/control-mode/ci_stage3final.log.
+- **Old W1-1 agent #1:** stopped (279K). The burst build survived.
+- **Waiters:** the duel marker waiter (claude-watch.sh) and a BURST.DONE waiter.
+- **After compact:**
+  1. Handle completions.
+  2. When wave + srace validate, stack them on 2fb1076b4.
+  3. Pause the K A/B and run the census.
+  4. Resume the K A/B, then re-queue horizon and r6 (build/scratch/duel/{terastodon/r6,horizon}/*requeue*).
+- **Open USER question added:** E7 vs the 09-29 dig ruling. Options (a) keep the gate and search which cycler
+  [default], (b) E7 after a held-out A/B, (c) duel-only.
