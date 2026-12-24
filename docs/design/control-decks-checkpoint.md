@@ -141,3 +141,13 @@ patch-ids differ. Checked by content at 2fb1076b4:
 - The tree diff midburn-vs-stage3 is +566/-13968, the +566 being older versions that stage3 later rewrote.
 **Base for W1+ = the combine gate's validated stage3-final tip.** An object-level replay script, kept for
 reference, is at build/scratch/control-mode/replay_walkers.sh.
+
+## Update 2026-12-24 12:30 UTC: E11 is already fixed on the base
+On 2fb1076b4, WP13 added `DecisionProvider::CastsModelledInertCard`: TurnSolver's CastableOnItsOwnHere admits a
+goldfish_inert card whose effect is modelled when the provider opts in. CycloneDuel opts in (the cast is offered
+only while the opponent has a creature, and the X menu is restricted per the USER ruling of 2026-12-06).
+Goldfish Cyclone still never casts Deluge. So **E11 is dropped as a standalone**. For Crucible, Reduce Cost
+Sorceries and Swamps, their own duel providers opt in, and that goes with P2 (sweepers).
+**Lesson for every integrator:** the research drafts read `feature/control-mode`, which is ~300 commits behind the
+duel tip. Before touching any E-item or shared package, verify the claim against the base tip; mark already-fixed
+items DONE rather than re-implementing them.
