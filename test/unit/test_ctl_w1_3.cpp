@@ -552,3 +552,54 @@ TEST_CASE("W1-3 Imperial Recruiter: power filter on printed power; the cast fans
     CHECK(picks.count("Keldon Marauders") == 0);   // power 3: not a legal pick
     CHECK(picks.count("Island") == 0);
 }
+
+// ================================================================================================================
+// Debt to the Deathless -- drain 2X, gain the total; X is a searched axis over the whole range
+// ================================================================================================================
+
+TEST_CASE("W1-3 Debt to the Deathless: each opponent loses 2X, we gain it; every X 1..max is a cast variant")
+{
+    const CardDefinition& debt = W3Def("Debt to the Deathless");
+    CHECK(debt.params.drain_x_each_opponent_multiplier == 2);
+    GameState s = W3Board(10);
+    StackEntry e;
+    e.type             = StackEntry::EntryType::Spell;
+    e.source           = W3Card("Debt to the Deathless", 41);
+    e.controller_index = 0;
+    e.chosen_x         = 3;
+    GameState a = s;
+    EffectHandler::Resolve(a, e, debt);
+    CHECK(a.players[1].life == 14);
+    CHECK(a.players[0].life == 26);
+    CHECK(a.opponent_lost_life_this_turn);
+
+    // X = 0 is a no-op.
+    GameState z = s;
+    ResolveDrainXEachOpponent(z, 0, debt, 0);
+    CHECK(z.players[1].life == 20);
+    CHECK(z.players[0].life == 20);
+
+    // The provider admits the whole range (not the generic single max-X value).
+    const std::vector<int> xs = W3Gen().XCandidates(s, debt, 4);
+    CHECK(xs == std::vector<int>{ 1, 2, 3, 4 });
+
+    // The cast fans one variant per X: 7 lands = {W}{W}{B}{B} + X up to 3.
+    GameState r = W3Board(10);
+    for (int k = 0; k < 4; ++k) { W3Put(r, "Plains", 21 + k, 0); }
+    for (int k = 0; k < 3; ++k) { W3Put(r, "Swamp", 31 + k, 0); }
+    r.players[0].hand.push_back(W3Card("Debt to the Deathless", 41));
+    std::set<int> seen;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(r, /*is_pre_combat=*/true))
+    {
+        if (p.actions.size() != 1 || p.actions[0].card_name.str() != "Debt to the Deathless") { continue; }
+        seen.insert(p.actions[0].chosen_x);
+        if (p.actions[0].chosen_x == 3)
+        {
+            GameState ro = r;
+            TurnSolver::ApplyPlan(ro, p, /*is_pre_combat=*/true);
+            CHECK(ro.players[1].life == 14);
+            CHECK(ro.players[0].life == 26);
+        }
+    }
+    CHECK(seen == std::set<int>{ 1, 2, 3 });
+}

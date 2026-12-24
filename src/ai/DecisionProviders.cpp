@@ -9566,6 +9566,17 @@ std::vector<int> GenericProvider::XCandidates(const GameState& s, const CardDefi
         for (int x = 0; x <= max_affordable; ++x) { all.push_back(x); }
         return all;
     }
+    // Debt to the Deathless (W1-3, drain_x_each_opponent_multiplier): the max-X rule below is NOT taken for it. Every X
+    // spends a different share of the turn's mana (a smaller drain beside Thoughtseize / Grim Tutor is a different line,
+    // not a dominated one), so the whole range 1..max is searched. X = 0 drains nothing and is a sound fold (no reader
+    // of the bare cast in that list but Approach's own-name count), so it is offered only in unpruned / human play.
+    if (def.params.drain_x_each_opponent_multiplier > 0)
+    {
+        std::vector<int> all;
+        const int lo = (DecisionUnpruned(UnprunedGate::XSpell) || HumanPlayActive()) ? 0 : 1;
+        for (int x = lo; x <= max_affordable; ++x) { all.push_back(x); }
+        return all;
+    }
     // See DecisionProvider::XCandidates. In a goldfish, an {X} spell (X burn, X draw, X pump)
     // wants all available mana: a larger X is never worse for closing the game. So the prune
     // proposes the single max-affordable value -- no branching. MTG_UNPRUNED opens the full

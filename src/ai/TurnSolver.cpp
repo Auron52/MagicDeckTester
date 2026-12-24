@@ -46711,6 +46711,41 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
                 continue;
             }
+            // DEBT TO THE DEATHLESS (W1-3; {X}{W}{W}{B}{B}: each opponent loses 2X, we gain the total). X is a SEARCHED
+            // axis: one CastFromHand per X the provider admits (GenericProvider::XCandidates returns the whole 1..max for
+            // it -- every X spends a different share of the turn's mana, so a lower X beside another cast is a different,
+            // not dominated, line), shared hand_index (mutually exclusive), keyed by #XV (CastKeysX). The Rolling
+            // Earthquake shape; without this branch the terminal `continue` below dropped the card from enumeration.
+            if (def.params.drain_x_each_opponent_multiplier > 0)
+            {
+                const ManaCost dbase = EffectiveCost(def, state);
+                ManaPool dpool = turn_pool();
+                dpool.AddPool(state.floating_mana);
+                int dpips = def.card.m_mana_cost.x_pips; if (dpips < 1) { dpips = 1; }
+                const int dx   = XSpellUnabsorbedReduction(def, state);   // CR 601.2f excess (Semblance Anvil past {X})
+                const int dmax = (dpool.Total() - dbase.ManaValue() + dx) / dpips;
+                if (dmax < 0) { continue; }   // cannot pay even the base -> uncastable now
+                const int dheads = gamesetup::OpponentHeads();
+                for (int x : ResolveProvider(state).XCandidates(state, def, dmax))
+                {
+                    if (x < 0 || x > dmax) { continue; }   // restrict only
+                    Action a;
+                    a.kind           = Action::Kind::CastFromHand;
+                    a.card_name      = ap.hand[i].m_name;
+                    a.hand_index     = i;
+                    ManaCost c = dbase; c.generic = std::max(0, c.generic + x * dpips - dx);
+                    a.cost           = c;
+                    a.chosen_x       = x;
+                    const int drain  = def.params.drain_x_each_opponent_multiplier * x * dheads;
+                    a.eval           = drain;   // ordering only
+                    // Life LOSS (unpreventable), projected like face damage for the win estimate; the apply is exact.
+                    a.direct_damage  = drain;
+                    a.is_noncreature = true;
+                    a.card_mv        = def.card.m_mana_cost.ManaValue();
+                    actions.push_back(std::move(a));
+                }
+                continue;
+            }
             // DIABOLIC REVELATION ({X}{3}{B}{B}: search for up to X cards, put them into your hand, then shuffle --
             // tutor_up_to_x; Blood Sun step 6, docs/design/blood-sun-pipeline.md §4). WITHOUT THIS BRANCH THE CARD IS
             // UNCASTABLE (the terminal `continue` below). The cast carries its whole PACKAGE: one CastFromHand per
@@ -83189,6 +83224,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             ResolveAllCreaturesMinusX(state, state.active_player_index, def,
                                       CountControlledLandsWithSubtype(state, state.active_player_index,
                                           def.params.all_creatures_minus_x_per_land_subtype));
+        }
+        else if (def.params.drain_x_each_opponent_multiplier > 0)
+        {
+            // Debt to the Deathless (W1-3): each opponent loses multiplier * X, we gain the total -- the shared
+            // resolver, executor twin in EffectHandler's Custom-spell resolution (lockstep).
+            ResolveDrainXEachOpponent(state, state.active_player_index, def, chosen_x);
         }
         else if (def.params.x_damage_each_creature_and_player)
         {
