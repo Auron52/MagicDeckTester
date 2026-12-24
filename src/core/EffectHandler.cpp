@@ -1,5 +1,6 @@
 #include "EffectHandler.h"
 #include "SpellEffects.h"
+#include "OpponentDiscard.h"   // P20: the opponent-discard resolvers (lockstep with apply_one)
 #include "RolloutTouch.h"
 #include "IndexCarry.h"
 #include <algorithm>
@@ -561,6 +562,16 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     { if (t.type == Target::Type::Player) { who = t.player_index; break; } }
                     LookTopExileReorder(state, who, def.params.look_top_target_player_exile_reorder,
                                         def.card.m_name.str());
+                }
+                // P20 OPPONENT DISCARD (Hymn to Tourach, Mind Twist, Thoughtseize, Inquisition of Kozilek): the target,
+                // X and the searched pick ride the stack entry. ONE resolver, lockstep with apply_one.
+                if (oppdiscard::IsTargetedDiscard(def.params))
+                {
+                    int pt = entry.player_target;
+                    for (const Target& t : entry.targets)
+                    { if (t.type == Target::Type::Player) { pt = t.player_index == entry.controller_index ? 0 : 1; break; } }
+                    oppdiscard::ResolveTargetedDiscard(state, entry.controller_index, def, pt, entry.chosen_x.value_or(0),
+                                                       entry.tutor_target);
                 }
                 if (def.params.spell_mill_opponent > 0 || def.params.spell_exile_opponent_until_mv > 0)
                 {
@@ -1197,6 +1208,13 @@ void EffectHandler::ResolveDrawSpell(GameState& state, const StackEntry& entry,
     if (def.params.opp_may_take_damage_instead_of_draw > 0
         && ResolveDamageInsteadOfDraw(state, entry.controller_index, def, entry.browbeat_flip != 0))
     { n = 0; }
+    // P20 SYPHON MIND (each_other_player_discards + draw_per_card_discarded): each other player discards first, and the
+    // draw count is the number actually discarded. Lockstep twin: apply_one's DrawSpell branch (the same resolver).
+    if (def.params.each_other_player_discards > 0)
+    {
+        const int gone = oppdiscard::ResolveEachOtherPlayerDiscards(state, entry.controller_index, def);
+        if (def.params.draw_per_card_discarded) { n = gone; }
+    }
 
     // THE BLIND RESOLUTION CHOOSER (blind mode only; null otherwise => byte-identical): the put-back's pair /
     // Ponder's order is decided here, after the draw / the look, against what the resolution reveals.
