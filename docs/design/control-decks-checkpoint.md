@@ -129,3 +129,15 @@ Drafts land in logs/control-decks/<Deck>/. Next: collect, then docs/design/contr
 - Next: W1-1 (Wizards) / W1-2 (Pinger + E1/E2) after the lane frees; E11 Toxic Deluge standalone early (check vs the
   USER-ruled DUEL_DELUGE levers on the duel tip first). Combined duel tip for W1+ must include wip/duel-midburn-integrated
   walker commits (58 commits missing from stage3-final): parent to assemble.
+
+## Update 2026-12-24 12:20 UTC: no separate base assembly needed
+The plan's claim that "58 walker commits on wip/duel-midburn-integrated are missing from stage3-final" is a
+patch-id artefact: those commits were integrated into stage3 through a rebased lineage, so their hashes and
+patch-ids differ. Checked by content at 2fb1076b4:
+- Every feature marker is present, at the same or a larger file count: NC_REDRAW_SEEN, FETCH_DEFER,
+  RevealTopLand, CYCLE_NEEDS_REPLACER, DUEL_DELUGE, b_flags, ThreatTier, walker attacks, own-life,
+  Price of Progress, DamageReflection.
+- The walker SBA and the responder-prowess code at stage3 are newer than the midburn tip's.
+- The tree diff midburn-vs-stage3 is +566/-13968, the +566 being older versions that stage3 later rewrote.
+**Base for W1+ = the combine gate's validated stage3-final tip.** An object-level replay script, kept for
+reference, is at build/scratch/control-mode/replay_walkers.sh.
