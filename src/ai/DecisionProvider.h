@@ -6049,6 +6049,11 @@ public:
     // menu section: the pass / resolution receipts are always present, so the menu never empties. Consulted only in
     // autonomous play (never human play, never under MTG_UNPRUNED). Default true -> byte-identical.
     virtual bool OffersPriorityInstantCast(const GameState&, const Action&) const { return true; }
+    // OffersAnyPriorityInstantCast -- may OffersPriorityInstantCast(state, a) be true for SOME action a? false is a
+    // PROMISE that it is false for every action on this board, so CollectUpkeepResponses skips collecting the instant
+    // casts (UpkeepSpellOptions: a priority-only CollectActions) only to discard each one. Never a restriction of its
+    // own. Default true -> the collection runs as before.
+    virtual bool OffersAnyPriorityInstantCast(const GameState&) const { return true; }
     // OffersDiscardSpellTarget -- may autonomous play cast a "target player" discard spell (Hymn to Tourach,
     // Thoughtseize: CardParams::discard_target_player_*) at the given player (`at_opponent` = the opponent, else
     // ourselves)? The ENGINE offers both targets (the Dimir Machinations shape); false RESTRICTS that target away.

@@ -263,6 +263,13 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
     }
     if (first_only && !out.empty()) { out.resize(1); return RankedUpkeepResponses(std::move(out)); }
     const bool spell_restrict = !HumanPlayActive() && !DecisionUnpruned();
+    // MTG_PRIORITY_CAST_ANY_GATE (DEFAULT ON; =0 always collects): a provider that rejects every instant cast on this
+    // board (OffersAnyPriorityInstantCast false) would discard each collected one below, so the collection is skipped.
+    // Identity: the same menu. Cantrips (MTG_CANTRIPS_PREP_CAST_PRUNE) collected and discarded them at every node of
+    // every main-preparation walk and at every script replay's validation.
+    static const bool s_any_gate = EnvOn("MTG_PRIORITY_CAST_ANY_GATE", true);
+    const bool collect_spells = !spell_restrict || !s_any_gate || ResolveProvider(state).OffersAnyPriorityInstantCast(state);
+    if (collect_spells)
     for (const Action& action : GameEngine::UpkeepSpellOptions(state))
     {
         // The provider's RESTRICTION (DecisionProvider::OffersPriorityInstantCast). Default true.
