@@ -8573,7 +8573,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             const TapFightPinScope _tfight_pin(tfight ? a.sac_victim_id : 0, tfight ? a.enchant_target : 0);
             // Walking Ballista's searched ping TARGET (0 = the opponent's face); twin in the other world.
             const CounterPingTargetPinScope _cp_pin(
-                a.ability_mode == Action::AbilityMode::CounterPing ? a.sac_victim_id : 0);
+                (a.ability_mode == Action::AbilityMode::CounterPing || IsW14TargetedMode(a.ability_mode))   // + W1-4
+                    ? a.sac_victim_id : 0);
             if (a.def != nullptr && PermAbilitySourceLive(state, state.active_player_index,
                                                           src_id, a.ability_mode,
                                                           &a.discard_name.str()))

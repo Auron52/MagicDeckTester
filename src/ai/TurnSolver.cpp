@@ -7041,7 +7041,38 @@ static std::vector<int> FadeExileAdmittedTargets(const GameState& state, int ctr
     }
     return out;
 }
-static_assert(static_cast<int>(PermAbilityMode::TapBounceLegend) < 64, "PermAbilityMode availability bits are a uint64");
+static_assert(static_cast<int>(PermAbilityMode::PayLifeDamage) < 64, "PermAbilityMode availability bits are a uint64");
+
+// W1-4: is one of the batch's artifact activations available on `src` right now (ignoring mana: the caller prices
+// the cost)? The ONE predicate behind the breakpoint availability bits, site 9's activation keys and the emission
+// (EmitW14ArtifactActivations), so the three cannot drift. {T} modes need the source untapped and able to tap (an
+// artifact is never summoning-sick unless animated -- CanTapNow); Aetherflux's needs the life (CR 119.4).
+static bool W14ActivationLive(const GameState& state, int ctrl, const Permanent& src, const CardDefinition& sd,
+                              PermAbilityMode m)
+{
+    const CardParams& pp = sd.params;
+    const bool can_tap = !src.tapped && CanTapNow(src, state.battlefield);
+    switch (m)
+    {
+        case PermAbilityMode::SacCounterDamage:          return pp.sac_counter_damage_cost.has_value() && can_tap;
+        case PermAbilityMode::TapChargeSelf:             return pp.tap_add_charge_self && can_tap;
+        case PermAbilityMode::SacDestroyNonlandMvCharge: return pp.tap_sac_destroy_nonland_mv_eq_charge && can_tap;
+        case PermAbilityMode::SacExileGraveyard:         return pp.tap_sac_exile_target_player_graveyard && can_tap;
+        case PermAbilityMode::PayLifeDamage:
+            return pp.pay_life_damage > 0
+                && state.players[static_cast<std::size_t>(ctrl)].life >= pp.pay_life_damage_cost;
+        default: return false;
+    }
+}
+static bool CardHasW14Activation(const CardParams& pp)
+{
+    return pp.sac_counter_damage_cost.has_value() || pp.tap_add_charge_self || pp.tap_sac_destroy_nonland_mv_eq_charge
+        || pp.tap_sac_exile_target_player_graveyard || pp.pay_life_damage > 0;
+}
+static constexpr PermAbilityMode kW14Modes[] = {
+    PermAbilityMode::SacCounterDamage, PermAbilityMode::TapChargeSelf, PermAbilityMode::SacDestroyNonlandMvCharge,
+    PermAbilityMode::SacExileGraveyard, PermAbilityMode::PayLifeDamage,
+};
 
 static bool SelfBounceOffered(const GameState& state, const CardDefinition& def)
 {
@@ -7287,6 +7318,17 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
         && !(src.card.IsLand() && LandTypeChangedToIsland(state, src))
         && TapBounceLegendTargetLive(state, ctrl, 0))
     { bits |= 1ull << static_cast<int>(PermAbilityMode::TapBounceLegend); }
+    // W1-4: the batch's artifact activations (Shrine's {3} priced against the pool; the rest cost no mana).
+    if (CardHasW14Activation(sd.params))
+    {
+        for (PermAbilityMode m : kW14Modes)
+        {
+            if (!W14ActivationLive(state, ctrl, src, sd, m)) { continue; }
+            if (m == PermAbilityMode::SacCounterDamage
+                && static_cast<int>(pool.Total()) < sd.params.sac_counter_damage_cost->ManaValue()) { continue; }
+            bits |= 1ull << static_cast<int>(m);
+        }
+    }
     return bits;
 }
 
@@ -36160,7 +36202,11 @@ enum : uint64_t {
     kActFadeExile = 225,
     // W1-1 F: Azami's tap-a-Wizard draw is live (an untapped body of the subtype) -- an Azami CAST this main is newly
     // activatable (she may tap herself while sick), which opens site 9; and Karakas's legend bounce is live.
-    kActTapSubtypeDraw = 226, kActTapBounceLegend = 227
+    kActTapSubtypeDraw = 226, kActTapBounceLegend = 227,
+    // W1-4: the batch's artifact activations, presence-only (W14ActivationLive) -- an artifact CAST this main can tap
+    // the same main (no summoning sickness), and Aetherflux's 50 becomes payable when a lifegain crosses the line.
+    kActW14SacCounterDamage = 228, kActW14TapChargeSelf = 229, kActW14RatchetDetonate = 230,
+    kActW14CryptExile = 231, kActW14PayLifeDamage = 232
 };
 inline uint64_t ActKey(int m_number, uint64_t ability)
 { return (static_cast<uint64_t>(static_cast<uint32_t>(m_number)) << 8) | ability; }
@@ -36480,6 +36526,14 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
     if (pp.tap_bounce_legendary_creature && !p.tapped && CanTapNow(p, state.battlefield)
         && TapBounceLegendTargetLive(state, ctrl, 0))
     { out.push_back(ActKey(num, kActTapBounceLegend)); }
+    // W1-4: the batch's artifact activations (presence-only, mana ignored -- the shared W14ActivationLive).
+    if (d != nullptr && CardHasW14Activation(d->params))
+    {
+        static constexpr uint64_t kW14Keys[] = { kActW14SacCounterDamage, kActW14TapChargeSelf, kActW14RatchetDetonate,
+                                                 kActW14CryptExile, kActW14PayLifeDamage };
+        for (std::size_t i = 0; i < sizeof kW14Modes / sizeof kW14Modes[0]; ++i)
+        { if (W14ActivationLive(state, ctrl, p, *d, kW14Modes[i])) { out.push_back(ActKey(num, kW14Keys[i])); } }
+    }
     // Khalni Heart Expedition (QuestSacLandSearch): the same counter-gated shape as the spore clause.
     // A mid-plan landfall that brings the Expedition to its count makes the crack newly activatable,
     // and without this key the site-9 breakpoint never opens for it -- the crack would wait a turn
@@ -43360,6 +43414,95 @@ static void EmitTapBounceLegendVariants(const GameState& state, const Permanent&
         a.is_noncreature = true;
         a.eval           = t.controller_index != me ? 2 : 1;   // order only: an opposing legend first
         actions.push_back(std::move(a));
+    }
+}
+
+// W1-4: THE BATCH'S ARTIFACT ACTIVATIONS -- every searched variant (resolvers: SpellEffects.h "W1-4 RESOLVERS"; the
+// target sets: W14AnyTargetDamageTargets / W14CryptTargets; liveness: W14ActivationLive). Out of band like Karakas:
+// all of one source's modes share its activation family (ActivationFamilyKey: one per source per plan -- one {T} per
+// untap for the four {T} modes; Aetherflux's {T}-less 50 repeats through the next main-phase decision). Whether to
+// activate at all is the empty choice / idle pass, always offered; WHEN is the main the plan sits in.
+//   * SHRINE OF BURNING RAGE ({3},{T},sac): one variant per searched TARGET (face + opposing creature / planeswalker
+//     classes + payoff-death own creatures); damage = the counters now (the resolver re-reads them, LKI).
+//   * RATCHET BOMB: TICK ({T}: +1 charge) and DETONATE ({T},sac: X = the counters now) -- two modes of one family, so
+//     its X is searched as "tick this turn, or detonate at the current count" every turn. No engine prune of a
+//     detonate that hits only our own permanents: the order puts it last (a provider may restrict it).
+//   * TORMOD'S CRYPT ({T},sac): one variant per target PLAYER (W14CryptTargets: the empty/empty identity fold only).
+//   * AETHERFLUX RESERVOIR (pay 50 life): one variant per TARGET, exactly as the Shrine's.
+// HUMAN PLAY: the damage abilities emit ONE unpinned action each (the board-click target at resolution, inside
+// DealPermanentAbilityDamage); the Crypt's two players are plan variants (main.cpp labels them).
+static void EmitW14ArtifactActivations(const GameState& state, const Permanent& src, const CardDefinition* sd,
+                                       std::vector<Action>& actions)
+{
+    const int me = state.active_player_index;
+    const bool human = HumanPlayActive();
+    auto base = [&](PermAbilityMode m)
+    {
+        Action a;
+        a.kind           = Action::Kind::ActivatePermAbility;
+        a.card_name      = src.card.m_name;
+        a.def            = sd;
+        a.hand_index     = -1;
+        a.sac_source_id  = src.card.m_number;
+        a.ability_mode   = m;
+        a.chosen_x       = 1;
+        a.cost           = ManaCost{};
+        a.is_noncreature = true;
+        return a;
+    };
+    std::vector<int> targets;
+    auto emit_damage = [&](PermAbilityMode m, int dmg, const ManaCost& cost)
+    {
+        if (human) { targets.assign(1, 0); }
+        else { W14AnyTargetDamageTargets(state, me, src.card.m_number, /*fold=*/true, targets); }
+        for (int t : targets)
+        {
+            Action a = base(m);
+            a.cost          = cost;
+            a.sac_victim_id = t;
+            a.direct_damage = t == 0 ? dmg : 0;
+            a.eval          = t == 0 ? dmg : std::max(1, dmg / 2);   // order only: the face first
+            actions.push_back(std::move(a));
+        }
+    };
+    const CardParams& pp = sd->params;
+    if (W14ActivationLive(state, me, src, *sd, PermAbilityMode::SacCounterDamage))
+    {
+        emit_damage(PermAbilityMode::SacCounterDamage, src.charge_counters,
+                    EffectiveActivationCost(state, me, src.card, *pp.sac_counter_damage_cost));
+    }
+    if (W14ActivationLive(state, me, src, *sd, PermAbilityMode::PayLifeDamage))
+    { emit_damage(PermAbilityMode::PayLifeDamage, pp.pay_life_damage, ManaCost{}); }
+    if (W14ActivationLive(state, me, src, *sd, PermAbilityMode::TapChargeSelf))
+    {
+        Action a = base(PermAbilityMode::TapChargeSelf);
+        a.eval = 1;
+        actions.push_back(std::move(a));
+    }
+    if (W14ActivationLive(state, me, src, *sd, PermAbilityMode::SacDestroyNonlandMvCharge))
+    {
+        std::vector<int> victims;
+        W14RatchetDestroySet(state, src.card.m_number, src.charge_counters, victims);
+        int net = 0;
+        for (int v : victims)
+        {
+            for (const Permanent& q : state.battlefield)
+            { if (q.card.m_number == v) { net += q.controller_index == me ? -1 : 1; break; } }
+        }
+        Action a = base(PermAbilityMode::SacDestroyNonlandMvCharge);
+        a.eval = net;   // order only
+        actions.push_back(std::move(a));
+    }
+    if (W14ActivationLive(state, me, src, *sd, PermAbilityMode::SacExileGraveyard))
+    {
+        W14CryptTargets(state, me, targets);
+        for (int t : targets)
+        {
+            Action a = base(PermAbilityMode::SacExileGraveyard);
+            a.sac_victim_id = t;
+            a.eval          = t == 0 ? 1 : 0;   // order only: the opponent's graveyard first
+            actions.push_back(std::move(a));
+        }
     }
 }
 
@@ -55128,6 +55271,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             { EmitTapSubtypeDrawVariants(state, src.card, sd, actions); }
             if (sd->params.tap_bounce_legendary_creature)
             { EmitTapBounceLegendVariants(state, src, sd, actions); }
+            // ---- W1-4: Shrine of Burning Rage / Ratchet Bomb / Tormod's Crypt / Aetherflux Reservoir (see
+            // EmitW14ArtifactActivations). Out of band: one activation per source per plan.
+            if (CardHasW14Activation(sd->params))
+            { EmitW14ArtifactActivations(state, src, sd, actions); }
 
             // ---- Voldaren Estate: "{5}, {T}: Create a Blood token. This ability costs {1} less to
             // activate for each Vampire you control." (PermAbilityMode::TapBlood; Vampires A2.) NOT in
@@ -86162,7 +86309,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             const TapFightPinScope _tfight_pin(tfight ? a.sac_victim_id : 0, tfight ? a.enchant_target : 0);
             // Walking Ballista's searched ping TARGET (0 = the opponent's face); twin in the other world.
             const CounterPingTargetPinScope _cp_pin(
-                a.ability_mode == Action::AbilityMode::CounterPing ? a.sac_victim_id : 0);
+                (a.ability_mode == Action::AbilityMode::CounterPing || IsW14TargetedMode(a.ability_mode))   // + W1-4
+                    ? a.sac_victim_id : 0);
             // The {T} half of the cost is paid BEFORE the mana half, so the source cannot tap
             // itself toward its own activation (see SetPermTapped). Restored if the mana fails.
             if (a.def != nullptr && PermAbilitySourceLive(state, state.active_player_index,
@@ -91415,7 +91563,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                     || act.ability_mode == Action::AbilityMode::UntapLand
                     || act.ability_mode == Action::AbilityMode::CounterDestroyArtEnch
                     || act.ability_mode == Action::AbilityMode::FadeExileCreature
-                    || act.ability_mode == Action::AbilityMode::TapBounceLegend)   // Karakas's target (W1-1 F)
+                    || act.ability_mode == Action::AbilityMode::TapBounceLegend    // Karakas's target (W1-1 F)
+                    || IsW14TargetedMode(act.ability_mode))   // Shrine / Crypt / Aetherflux targets (W1-4)
                 { w.Put("#P"); w.Int(act.sac_victim_id); }
                 // Contested Cliffs' fight: WHICH of ours and WHICH of theirs are distinct plans. Lockstep with
                 // the legacy builder. Every other ability: no tag.
@@ -97370,7 +97519,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                       && act.ability_mode != Action::AbilityMode::UntapLand
                                       && act.ability_mode != Action::AbilityMode::CounterDestroyArtEnch
                                       && act.ability_mode != Action::AbilityMode::FadeExileCreature
-                                      && act.ability_mode != Action::AbilityMode::TapBounceLegend)
+                                      && act.ability_mode != Action::AbilityMode::TapBounceLegend
+                                      && !IsW14TargetedMode(act.ability_mode))
                                      ? std::string() : "#P" + std::to_string(act.sac_victim_id))
                                   // Contested Cliffs' fight pair (TapFight). Every other ability: no tag.
                                   + (act.ability_mode != Action::AbilityMode::TapFight ? std::string()
@@ -99456,6 +99606,9 @@ static bool CardHasPostEntryActivation(const CardParams& pp)
     // plan can activate in the same main (Azami may tap herself while summoning-sick) -- CollectActivationKeys
     // carries a PayDraw row and kActTapSubtypeDraw.
     if (pp.pay_draw_cost.has_value() || !pp.tap_subtype_draw_subtype.empty()) { return true; }
+    // W1-4: an artifact's {T} activation (Shrine, Ratchet Bomb, Tormod's Crypt -- no summoning sickness) and
+    // Aetherflux's {T}-less 50 are live the moment the permanent lands -- CollectActivationKeys' kActW14* keys.
+    if (CardHasW14Activation(pp)) { return true; }
     // Lurrus of the Dream-Den (2026-11-10): a cast Lurrus's graveyard-cast permission is live the moment
     // it lands -- CollectActivationKeys' kActGyCast -- so a plan that casts it must be fanned.
     if (pp.gy_cast_permanent_max_mv > 0) { return true; }
@@ -112182,7 +112335,8 @@ static std::string PlanDomKey(const Action& a)
             || a.ability_mode == Action::AbilityMode::UntapLand
             || a.ability_mode == Action::AbilityMode::CounterDestroyArtEnch
             || a.ability_mode == Action::AbilityMode::FadeExileCreature
-            || a.ability_mode == Action::AbilityMode::TapBounceLegend))   // Karakas (W1-1 F)
+            || a.ability_mode == Action::AbilityMode::TapBounceLegend     // Karakas (W1-1 F)
+            || IsW14TargetedMode(a.ability_mode)))                        // Shrine / Crypt / Aetherflux (W1-4)
     { k += "|T"; k += std::to_string(a.sac_victim_id); }   // Kessig Wolf Run: the pump's target
     if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TapFight)
     { k += "|F"; k += std::to_string(a.sac_victim_id); k += '/'; k += std::to_string(a.enchant_target); }   // Contested Cliffs
@@ -150825,7 +150979,8 @@ static const char* PlanDumpModeName(PermAbilityMode m)
         "SacNamedTutorPut", "TargetPump", "UntapLand", "FigureTwo", "FigureFour", "FigureEight",
         "ThresholdLoot", "CounterDestroyArtEnch", "TurnFaceUp", "TurnFaceUpLate", "SelfBounce", "TapTutorPut", "TapTreasure",
         "SelfPing", "TapPing", "TapFight", "SacTutorTop", "FadeExileCreature", "TeamBasePT",
-        "TapSubtypeDraw", "PayDraw", "TapBounceLegend"
+        "TapSubtypeDraw", "PayDraw", "TapBounceLegend",
+        "SacCounterDamage", "TapChargeSelf", "SacDestroyNonlandMvCharge", "SacExileGraveyard", "PayLifeDamage"
     };
     const int i = static_cast<int>(m);
     if (i >= 0 && i < static_cast<int>(sizeof(kNames) / sizeof(kNames[0]))) { return kNames[i]; }

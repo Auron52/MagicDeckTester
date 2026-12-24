@@ -253,6 +253,14 @@ MANIFEST = {
     # identity class of legal target (main_phase).
     "tap_subtype_draw_subtype": ("main_phase",          truthy),
     "pay_draw_cost": ("main_phase",                     truthy),
+    # W1-4 (2026-12-24): the batch's artifact activations are main_phase board activations (one per source per plan).
+    # Shrine's / Aetherflux's TARGET is a board-click `target` at resolution in human play (DealPermanentAbilityDamage);
+    # Tormod's Crypt's target PLAYER is a plan variant (labelled in the menu); Ratchet Bomb's X is tick-vs-detonate.
+    "sac_counter_damage_cost": ("main_phase",           truthy),
+    "tap_add_charge_self": ("main_phase",               truthy),
+    "tap_sac_destroy_nonland_mv_eq_charge": ("main_phase", truthy),
+    "tap_sac_exile_target_player_graveyard": ("main_phase", truthy),
+    "pay_life_damage": ("main_phase",                   positive),
     "tap_bounce_legendary_creature": ("main_phase",     truthy),
     "kicked_etb_target_land_island": ("main_phase",     truthy),
     "land_aura_can_target_opponent": ("main_phase",     truthy),
@@ -1079,6 +1087,10 @@ BOARD_ACTIVATIONS = {
     # here: with no legendary creature on the battlefield never-offered is the normal case -- the Bilbo note.)
     "tap_subtype_draw_subtype":                  ("activate",       truthy,   None),
     "pay_draw_cost":                             ("activate",       truthy,   "pay_draw_cost"),
+    # W1-4: Shrine of Burning Rage ({3},{T},sac), Ratchet Bomb (both {T} modes), Tormod's Crypt, Aetherflux (life).
+    "sac_counter_damage_cost":                   ("activate",       truthy,   "sac_counter_damage_cost"),
+    "tap_add_charge_self":                       ("activate",       truthy,   None),
+    "tap_sac_exile_target_player_graveyard":     ("activate",       truthy,   None),
     "firebreathing_discard":                     ("activate",       truthy,   "firebreathing_cost"),
     "attach_all_equipment_cost":                 ("verb:attachall", truthy,   "attach_all_equipment_cost"),
     "tap_put_from_hand_cost":                    ("verb:sfput",     truthy,   "tap_put_from_hand_cost"),
@@ -1214,6 +1226,10 @@ def _cost_mv(card, cost_from):
 # ---------------------------------------------------------------------------
 INERT_PARAMS = {
     # Control decks W1-4 (2026-12-24).
+    "upkeep_charge_counter": "Shrine of Burning Rage -- MANDATORY upkeep charge counter, no choice",
+    "cast_color_charge_counter": "Shrine of Burning Rage -- MANDATORY charge counter per red spell cast, no choice",
+    "cast_lifegain_per_spell_this_turn": "Aetherflux Reservoir -- MANDATORY cast-trigger lifegain, no choice",
+    "pay_life_damage_cost": "Aetherflux Reservoir -- the life paid, a printed constant (the activation is pay_life_damage -> main_phase)",
     "tap_painless_produces": "Murmuring Bosk -- which colours of its mana ability are painless (the intrinsic Forest {G}); a land property read by the payment, no choice",
     "draw_doubler": "Alhammarret's Archive -- a mandatory draw replacement (draw two instead), no choice",
     "upkeep_draw": "Phyrexian Arena's upkeep trigger -- MANDATORY (draw a card), per copy; no choice",

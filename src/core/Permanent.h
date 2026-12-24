@@ -445,10 +445,42 @@ enum class PermAbilityMode
     // Steelbane / Parallax Wave shape): one action per identity class of legal target, either side, over
     // BounceScope::LegendaryCreature. Appended LAST.
     TapBounceLegend,
+    // ---- W1-4 (control-deck write-ahead batch): artifact activations, all appended LAST. ----
+    // {3}, {T}, Sacrifice this artifact: It deals damage equal to the number of charge counters on it to any target
+    // (Shrine of Burning Rage; CardParams::sac_counter_damage_cost). A {T} mode (an artifact is never summoning-sick
+    // unless animated). The TARGET is SEARCHED on Action::sac_victim_id (0 = the opponent's face, > 0 = a creature /
+    // planeswalker m_number), installed as CounterPingTargetPinScope's pin by both trailing passes (IsW14TargetedMode).
+    // Damage = the counters as the sacrifice is paid (last-known information). Resolver: ResolveSacCounterDamage.
+    SacCounterDamage,
+    // {T}: Put a charge counter on this artifact  (Ratchet Bomb; CardParams::tap_add_charge_self). A {T} mode, no mana,
+    // no target; a plain put through PutChargeCounters (doubler-aware). Ratchet Bomb's searched X is WHEN the bomb
+    // stops ticking and detonates (one of the two {T} modes per untap -- the per-source activation family).
+    TapChargeSelf,
+    // {T}, Sacrifice this artifact: Destroy each nonland permanent with mana value equal to the number of charge
+    // counters on it  (Ratchet Bomb; CardParams::tap_sac_destroy_nonland_mv_eq_charge). X = the counters as the
+    // sacrifice is paid (LKI); the destroy set is read on resolution, EITHER side. Resolver: ResolveRatchetDetonate.
+    SacDestroyNonlandMvCharge,
+    // {T}, Sacrifice this artifact: Exile all cards from target player's graveyard  (Tormod's Crypt; CardParams::
+    // tap_sac_exile_target_player_graveyard). TARGET PLAYER searched on Action::sac_victim_id (0 = the opponent,
+    // -1 = ourselves), the CounterPingTargetPinScope pin. Resolver: ResolveSacExileGraveyard.
+    SacExileGraveyard,
+    // Pay N life: This artifact deals N damage to any target  (Aetherflux Reservoir, N = 50; CardParams::
+    // pay_life_damage). NO {T}, no mana: in PermAbilityTaps' exclusion list (repeatable, legal the turn it lands).
+    // The life is a COST (CR 119.4: payable only with life >= N). TARGET searched exactly as SacCounterDamage's.
+    // Resolver: ResolvePayLifeDamage.
+    PayLifeDamage,
 };
 // Is `m` one of the two morph turn-face-up modes?
 inline bool IsTurnFaceUpMode(PermAbilityMode m)
 { return m == PermAbilityMode::TurnFaceUp || m == PermAbilityMode::TurnFaceUpLate; }
+// W1-4: the activations whose searched TARGET rides Action::sac_victim_id into CounterPingTargetPinScope (0 = the
+// opponent / its face, -1 = the controller, > 0 = a permanent's m_number) -- Shrine of Burning Rage, Tormod's Crypt,
+// Aetherflux Reservoir. Every plan-signature / dominance key and both pin installs read this ONE predicate.
+inline bool IsW14TargetedMode(PermAbilityMode m)
+{
+    return m == PermAbilityMode::SacCounterDamage || m == PermAbilityMode::SacExileGraveyard
+        || m == PermAbilityMode::PayLifeDamage;
+}
 
 // Does this mode's cost include {T}? THE single source of truth, because three separate sites used
 // to open-code `mode != SacDraw` -- and every one of them would have silently tapped Essence
@@ -486,6 +518,7 @@ inline bool PermAbilityTaps(PermAbilityMode m)
         && m != PermAbilityMode::TeamBasePT           // Allosaurus Shepherd: "{4}{G}{G}:" -- no {T}
         && m != PermAbilityMode::TapSubtypeDraw       // Azami: taps ANOTHER Wizard (or itself), no {T} symbol
         && m != PermAbilityMode::PayDraw              // Triskaidekaphile: "{3}{U}: Draw a card" -- no {T}
+        && m != PermAbilityMode::PayLifeDamage        // Aetherflux Reservoir: "Pay 50 life:" -- no {T} (W1-4)
         && m != PermAbilityMode::TurnFaceUp           // morph: a special action, no {T} (CR 702.37e)
         && m != PermAbilityMode::TurnFaceUpLate;
     // SacLandSearch (Evolving Wilds / Myriad Landscape) is deliberately ABSENT: its cost has {T}.
