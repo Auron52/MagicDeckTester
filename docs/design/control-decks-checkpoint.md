@@ -245,3 +245,17 @@ Plan:
   4. Resume the K A/B, then re-queue horizon and r6 (build/scratch/duel/{terastodon/r6,horizon}/*requeue*).
 - **Open USER question added:** E7 vs the 09-29 dig ruling. Options (a) keep the gate and search which cycler
   [default], (b) E7 after a held-out A/B, (c) duel-only.
+
+## Update 2026-12-24 21:45 UTC: inference fan-out (USER: use the remaining ~10 h of inference)
+- Burst build rc=0 at 21:15; K A/B resumed at 12 threads (345/600).
+- **Cast-order drafts, all 16 decks** (USER-owned, drafts only): 4 agents, branches `wip/castorder-{a,b,c,d}`, output
+  `docs/design/cast-order-drafts-2026-12-24/<Deck>.md` + README-batch-{A..D}.md.
+  A: Counterspells, Crucible, Atemsis, Boros Control. B: Swamps, Isochron, Madness, Blue Lifegain.
+  C: Artifact Destruction, Red Land Destruction, Arcane, Grandeur. D: Wizards, Pinger, Humility, Reduce Cost Sorceries.
+- **Write-ahead code (no builds)**, each off `wip/ctl-w1` 39638cb25 in its own worktree, to be cherry-picked onto the
+  validated W1-1 tip and built incrementally in control-w0: `wip/ctl-w1-2` (Pinger + walkers, E1/E2/PG3),
+  `wip/ctl-w1-3` (spell resolvers + Ancestral Vision, E8/E9/E15/E30), `wip/ctl-w1-4` (permanents/statics/copy,
+  E3/E24/E12/E13/E22), `wip/ctl-p1a` (typed destroy route, spells half, E4). Common brief:
+  logs/control-decks/write-ahead-brief.md; handoffs logs/control-decks/<batch>-handoff.md.
+- W1-1 agent #2 at 252K: asked to hand off after validation v1 (handoff logs/control-decks/w1-1-handoff-3.md); r2
+  rebuild stays queued in the lane for a fresh agent.
