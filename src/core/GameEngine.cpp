@@ -937,6 +937,22 @@ std::vector<Action> GameEngine::UpkeepActivationOptions(const GameState& state)
     return out;
 }
 
+// The shared payer handles the mana side of a Phyrexian pip. An upkeep
+// activation may also pay its {R/P} with two life, as the combat converter does.
+static bool PayUpkeepFirebreath(GameState& state, const ManaCost& cost)
+{
+    // A failed shared payment with a null accounting pool leaves the state
+    // unchanged, so the life alternative can safely follow the mana attempt.
+    if (TapForCostShared(state, cost, false, nullptr, false)) { return true; }
+    if (cost.phyrexian_count != 1 || state.players[state.active_player_index].life <= 2)
+    { return false; }
+    ManaCost life_cost = cost;
+    life_cost.StripPhyrexianForLife(1);
+    if (!TapForCostShared(state, life_cost, false, nullptr, false)) { return false; }
+    state.players[state.active_player_index].life -= 2;
+    return true;
+}
+
 std::vector<int> GameEngine::UpkeepFirebreathOptions(const GameState& state)
 {
     if (state.phase != Phase::Beginning || state.step != Step::Upkeep
@@ -956,9 +972,9 @@ std::vector<int> GameEngine::UpkeepFirebreathOptions(const GameState& state)
         bool payable = false;
         {
             RevealLogPause pause;
-            payable = TapForCostShared(trial,
+            payable = PayUpkeepFirebreath(trial,
                 EffectiveActivationCost(state, state.active_player_index, source.card,
-                    *d->params.firebreathing_cost), false, nullptr, false);
+                    *d->params.firebreathing_cost));
         }
         if (payable) { out.push_back(source.card.m_number); }
     }
@@ -982,7 +998,7 @@ bool GameEngine::ActivateUpkeepFirebreath(GameState& state, int source_number)
     const std::string name = source->card.m_name.str();
     const ManaCost cost = EffectiveActivationCost(state, state.active_player_index, source->card,
         *d->params.firebreathing_cost);
-    if (!TapForCostShared(state, cost, false, nullptr, false)
+    if (!PayUpkeepFirebreath(state, cost)
         || !ApplyPlainSelfFirebreathingBonus(state, state.active_player_index, source_number))
     { return false; }
     if (m_logger) { m_logger->LogAbility(source_number, name, "firebreathing", false); }

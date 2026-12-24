@@ -189,10 +189,15 @@ TEST_CASE("Moltensteel can pay life for a Firebreathing activation in upkeep")
     p.controller_index = 0;
     p.owner_index = 0;
     s.battlefield.push_back(p);
+    GameState mana = s;
+    mana.floating_mana.red = 1;
     const auto offered = GameEngine::UpkeepFirebreathOptions(s);
     REQUIRE(std::find(offered.begin(), offered.end(), 201) != offered.end());
     AIEngine ai(MulliganProfile::DefaultProfile(), 0);
     GameEngine game(ai);
+    REQUIRE(game.ActivateUpkeepFirebreath(mana, 201));
+    CHECK(mana.players[0].life == 20);
+    CHECK(mana.floating_mana.red == 0);
     REQUIRE(game.ActivateUpkeepFirebreath(s, 201));
     CHECK(s.players[0].life == 18);
     CHECK(s.battlefield[0].temp_power_bonus == 1);
