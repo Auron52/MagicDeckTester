@@ -1828,6 +1828,13 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.upkeep_token_color             = params.value("upkeep_token_color", std::string());
     p.upkeep_tokens_per_plus_one_counter =
         params.value("upkeep_tokens_per_plus_one_counter", false);
+    // W1-4: Assemble the Legion (muster), Phyrexian Arena (per-copy draw + loss), Squee (graveyard self-return).
+    p.upkeep_muster_tokens = params.value("upkeep_muster_tokens", false);
+    for (const std::string& s : params.value("upkeep_token_keywords", json::array()))
+        p.upkeep_token_keywords.push_back(s);
+    p.upkeep_draw       = params.value("upkeep_draw", 0);
+    p.upkeep_life_loss  = params.value("upkeep_life_loss", 0);
+    p.upkeep_return_self_from_graveyard = params.value("upkeep_return_self_from_graveyard", false);
     // Spore counters (the Thallid family) -- see the CardParams block for the shared contract.
     p.spore_upkeep_self       = params.value("spore_upkeep_self", 0);
     p.spore_upkeep_each_fungus = params.value("spore_upkeep_each_fungus", false);

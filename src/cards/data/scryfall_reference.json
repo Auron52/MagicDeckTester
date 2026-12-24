@@ -479,6 +479,15 @@
     "toughness": "3",
     "type_line": "Creature — Cat Knight"
   },
+  "Assemble the Legion": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{3}{R}{W}",
+    "oracle_text": "At the beginning of your upkeep, put a muster counter on this enchantment. Then create a 1/1 red and white Soldier creature token with haste for each muster counter on this enchantment.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
+  },
   "Asylum Visitor": {
     "cmc": 2.0,
     "keywords": [
@@ -6425,6 +6434,15 @@
     "toughness": "5",
     "type_line": "Legendary Creature — Elemental"
   },
+  "Phyrexian Arena": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{B}{B}",
+    "oracle_text": "At the beginning of your upkeep, you draw a card and lose 1 life.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
+  },
   "Plague Drone": {
     "cmc": 4.0,
     "keywords": [
@@ -8236,6 +8254,15 @@
     "power": "1",
     "toughness": "1",
     "type_line": "Creature — Bird"
+  },
+  "Squee, Goblin Nabob": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{R}",
+    "oracle_text": "At the beginning of your upkeep, you may return this card from your graveyard to your hand.",
+    "power": "1",
+    "toughness": "1",
+    "type_line": "Legendary Creature — Goblin"
   },
   "Sram, Senior Edificer": {
     "cmc": 2.0,

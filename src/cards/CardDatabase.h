@@ -606,6 +606,19 @@ struct CardParams
     // remembered devour count (WotC ruling: "It doesn't matter where the +1/+1 counters came
     // from"), which is also what makes the Doubling Season interaction fall out for free.
     bool upkeep_tokens_per_plus_one_counter = false;
+    // W1-4 (control decks): Assemble the Legion -- "put a muster counter on this enchantment. Then create a 1/1 ...
+    // token with haste for EACH muster counter": +1 muster counter (stored in Permanent::age_counters through
+    // PutAgeCounters, doubler-aware; read only for a card with this param) then count += that total, in the shared
+    // upkeep-token loop of both worlds. upkeep_token_keywords: the upkeep token's keywords (["Haste"]). Off by default.
+    bool upkeep_muster_tokens = false;
+    std::vector<std::string> upkeep_token_keywords;
+    // W1-4: Phyrexian Arena -- "At the beginning of your upkeep, you draw a card and lose 1 life": per copy, no
+    // intervening-if (PerformUpkeepDrawLossAndSelfReturn, both worlds). 0 = off.
+    int upkeep_draw = 0;
+    int upkeep_life_loss = 0;
+    // W1-4: Squee, Goblin Nabob -- "At the beginning of your upkeep, you may return this card from your graveyard to
+    // your hand": read on GRAVEYARD cards (PerformUpkeepDrawLossAndSelfReturn); the "may" is a sound fold (always).
+    bool upkeep_return_self_from_graveyard = false;
 
     // ---- SPORE COUNTERS (the Thallid family) --------------------------------------------------
     // Shared by five cards in the Fungus deck: Thallid, Thallid Shell-Dweller, Sporesower Thallid,

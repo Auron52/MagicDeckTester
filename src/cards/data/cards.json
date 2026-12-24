@@ -10936,6 +10936,29 @@
    }
   },
   {
+   "name": "Assemble the Legion",
+   "mana_cost": "{3}{R}{W}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "At the beginning of your upkeep, put a muster counter on this enchantment. Then create a 1/1 red and white Soldier creature token with haste for each muster counter on this enchantment. [UPKEEP ACCUMULATOR (upkeep_muster_tokens + upkeep_token_*): in the shared upkeep-token loop of both worlds (GameEngine::UpkeepTail / SimulateEndAndStartNextTurn), one muster counter is put first (PutAgeCounters: doubler-aware -- Doubling Season puts two), then one token per muster counter on it (CreateTokens: Doubling Season doubles the tokens too). The muster count is stored in Permanent::age_counters (displayed as age counters; read for this card only). Tokens: 1/1 red-white Soldier with haste (upkeep_token_keywords). Mandatory: no choice. KNOWN: the token shares its generated name with other 1/1 Soldier tokens (state keys fold the name, not the keyword mask).]",
+   "template": "custom",
+   "parameters": {
+    "upkeep_muster_tokens": true,
+    "upkeep_token_power": 1,
+    "upkeep_token_toughness": 1,
+    "upkeep_token_subtypes": [
+     "Soldier"
+    ],
+    "upkeep_token_color": "RW",
+    "upkeep_token_keywords": [
+     "Haste"
+    ]
+   }
+  },
+  {
    "name": "Lightstall Inquisitor",
    "mana_cost": "{W}",
    "types": [
@@ -15151,6 +15174,42 @@
     "hellbent_upkeep_draw": 1,
     "hellbent_upkeep_life_loss": 1,
     "hellbent_upkeep_each_player": true
+   }
+  },
+  {
+   "name": "Phyrexian Arena",
+   "mana_cost": "{1}{B}{B}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "At the beginning of your upkeep, you draw a card and lose 1 life. [UPKEEP TRIGGER (upkeep_draw 1, upkeep_life_loss 1): PerformUpkeepDrawLossAndSelfReturn, called right after Asylum Visitor's trigger in GameEngine::UpkeepStep and the rollout's SimulateEndAndStartNextTurn (one function, lockstep by construction). Once PER COPY (no intervening-if): a real draw (cards_drawn_this_turn; an empty library loses as at the draw step; an Alhammarret's Archive doubles it, it is not the draw step's first draw), then life LOSS (not damage). Mandatory: no choice.]",
+   "template": "custom",
+   "parameters": {
+    "upkeep_draw": 1,
+    "upkeep_life_loss": 1
+   }
+  },
+  {
+   "name": "Squee, Goblin Nabob",
+   "mana_cost": "{2}{R}",
+   "types": [
+    "Creature"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Goblin"
+   ],
+   "keywords": [],
+   "power": 1,
+   "toughness": 1,
+   "oracle_text": "At the beginning of your upkeep, you may return this card from your graveyard to your hand. [GRAVEYARD UPKEEP TRIGGER (upkeep_return_self_from_graveyard): every such card in OUR graveyard as our upkeep begins returns to hand (HandEntryReason::Recur) in PerformUpkeepDrawLossAndSelfReturn, both worlds at the same point (after Asylum Visitor, whose hellbent check a returned Squee would break -- the controller's CR 603.3b order). The 'may' is a SOUND FOLD settled by the USER (plan section 8): always return, in human play too (no prompt). Discard-outlet synergy (madness, cleanup discard) is the existing discard machinery's.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "upkeep_return_self_from_graveyard": true
    }
   },
   {

@@ -106,3 +106,73 @@ TEST_CASE("W1-4 Nightmare: power and toughness equal the Swamps you control, liv
     CHECK(DynamicBasePower(nm, s, 0) == 3);
     CHECK(PDef("Nightmare").card.HasKeyword(Keyword::Flying));
 }
+
+TEST_CASE("W1-4 Phyrexian Arena: per copy, draw a card and lose 1 life at our upkeep (shared resolver + rollout)")
+{
+    GameState s = PBoard();
+    PPut(s, "Phyrexian Arena", 10);
+    PPut(s, "Phyrexian Arena", 11);
+    PPut(s, "Phyrexian Arena", 12, /*controller=*/1);   // the opponent's: not our upkeep trigger
+    REQUIRE(PerformUpkeepDrawLossAndSelfReturn(s));
+    CHECK(s.players[0].hand.size() == 2);            // one per copy (no intervening-if)
+    CHECK(s.players[0].life == 18);
+    CHECK(s.players[0].cards_drawn_this_turn == 2);
+    // Empty library: the draw loses, exactly as the draw step's.
+    GameState e = PBoard();
+    e.players[0].library.clear();
+    PPut(e, "Phyrexian Arena", 10);
+    CHECK_FALSE(PerformUpkeepDrawLossAndSelfReturn(e));
+    CHECK(e.player_lost_on_draw);
+    // Rollout: the next turn's upkeep runs it (then the draw step adds one more).
+    GameState r = PBoard();
+    PPut(r, "Phyrexian Arena", 10);
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(r));
+    CHECK(r.players[0].life == 19);
+    CHECK(r.players[0].hand.size() == 2);
+}
+
+TEST_CASE("W1-4 Squee: returns from our graveyard to hand at our upkeep (the 'may' folded to yes)")
+{
+    GameState s = PBoard();
+    s.players[0].graveyard.push_back(PCard("Squee, Goblin Nabob", 20));
+    s.players[0].graveyard.push_back(PCard("Island", 21));
+    s.players[1].graveyard.push_back(PCard("Squee, Goblin Nabob", 22));   // the opponent's: not ours
+    REQUIRE(PerformUpkeepDrawLossAndSelfReturn(s));
+    REQUIRE(s.players[0].hand.size() == 1);
+    CHECK(s.players[0].hand[0].m_number == 20);
+    CHECK(s.players[0].graveyard.size() == 1);
+    CHECK(s.players[1].graveyard.size() == 1);
+    CHECK(s.players[0].cards_drawn_this_turn == 0);   // a return, not a draw
+    GameState r = PBoard();
+    r.players[0].graveyard.push_back(PCard("Squee, Goblin Nabob", 20));
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(r));
+    bool in_hand = false;
+    for (const Card& c : r.players[0].hand) { if (c.m_number == 20) { in_hand = true; } }
+    CHECK(in_hand);
+}
+
+TEST_CASE("W1-4 Assemble the Legion: a muster counter each upkeep, then one hasty Soldier per counter (rollout)")
+{
+    GameState s = PBoard();
+    PPut(s, "Assemble the Legion", 10);
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(s));
+    REQUIRE(PFind(s, 10) != nullptr);
+    CHECK(PFind(s, 10)->age_counters == 1);
+    CHECK(PTokens(s, 0) == 1);
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(s));
+    CHECK(PFind(s, 10)->age_counters == 2);
+    CHECK(PTokens(s, 0) == 3);                       // 1 + 2
+    for (const Permanent& p : s.battlefield)
+    {
+        if (!p.is_token) { continue; }
+        CHECK(p.card.HasKeyword(Keyword::Haste));
+        CHECK(p.card.m_power.value_or(0) == 1);
+    }
+    // Doubling Season: two muster counters per upkeep, and each token doubled.
+    GameState d = PBoard();
+    PPut(d, "Assemble the Legion", 10);
+    PPut(d, "Doubling Season", 11);
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(d));
+    CHECK(PFind(d, 10)->age_counters == 2);
+    CHECK(PTokens(d, 0) == 4);                       // 2 counters -> 2 tokens, doubled
+}

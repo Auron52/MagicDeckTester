@@ -1228,6 +1228,11 @@ def _cost_mv(card, cost_from):
 # ---------------------------------------------------------------------------
 INERT_PARAMS = {
     # Control decks W1-4 (2026-12-24).
+    "upkeep_draw": "Phyrexian Arena's upkeep trigger -- MANDATORY (draw a card), per copy; no choice",
+    "upkeep_life_loss": "Phyrexian Arena's upkeep trigger -- MANDATORY life loss, per copy; no choice",
+    "upkeep_muster_tokens": "Assemble the Legion's upkeep trigger -- MANDATORY (a muster counter, then a token per counter); no choice",
+    "upkeep_token_keywords": "token spec constant (Assemble the Legion's haste)",
+    "upkeep_return_self_from_graveyard": "Squee's upkeep return -- the 'may' is a USER-settled SOUND FOLD (always return; plan section 8), so no prompt",
     "pt_equals_lands_you_control_subtype": "Nightmare -- characteristic-defining P/T (live Swamp count) -- automatic",
     "landfall_if_distinct_land_names": "Field of the Dead -- the intervening-if count (lands with different names) on its mandatory landfall token, no choice",
     "copy_adds_types": "Copy Artifact -- the copy's printed exception type (Enchantment), part of the copiable values; the copy SOURCE is the enter_as_copy_of_types decision",
