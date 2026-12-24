@@ -1,0 +1,123 @@
+// Control decks W1-3 (2026-12-24): spell resolvers + engine fixes E8 / E9 / E15 / E30.
+// Every TEST_CASE name starts with "W1-3 " so the integrator can run `mtg-test -tc='W1-3*'`.
+#include <doctest/doctest.h>
+
+#include "mtg_test_seam.h"
+
+#include "ai/AIEngine.h"
+#include "ai/DecisionProviders.h"
+#include "ai/TurnSolver.h"
+#include "cards/CardDatabase.h"
+#include "core/EffectHandler.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
+
+#include <algorithm>
+#include <set>
+#include <string>
+#include <vector>
+
+namespace
+{
+const CardDefinition& W3Def(const std::string& name)
+{
+    static const bool loaded = [] {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE_MESSAGE(d != nullptr, "card not in cards.json: ", name);
+    return *d;
+}
+const GenericProvider& W3Gen()
+{
+    static const GenericProvider p;
+    return p;
+}
+GameState W3Board(int library = 10, const std::string& filler = "Island")
+{
+    GameState s;
+    s.m_provider          = &W3Gen();
+    s.active_player_index = 0;
+    s.turn_number         = 5;
+    s.phase               = Phase::PreCombatMain;
+    s.players[0].life     = 20;
+    s.players[1].life     = 20;
+    s.players[0].lands_played_this_turn = 1;
+    for (int k = 0; k < library; ++k)
+    {
+        Card c = W3Def(filler).card;
+        c.m_number = 900 + k;
+        s.players[0].library.push_back(c);
+    }
+    return s;
+}
+int W3Put(GameState& s, const std::string& name, int number, int controller = 0, bool tapped = false)
+{
+    Permanent p;
+    p.card             = W3Def(name).card;
+    p.card.m_number    = number;
+    p.controller_index = controller;
+    p.owner_index      = controller;
+    p.tapped           = tapped;
+    s.battlefield.push_back(p);
+    return static_cast<int>(s.battlefield.size()) - 1;
+}
+int W3Index(const GameState& s, int number)
+{
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == number) { return i; } }
+    return -1;
+}
+int W3CountNamed(const GameState& s, const std::string& name, int controller = 0)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == controller && p.card.m_name.str() == name) { ++n; } }
+    return n;
+}
+int W3CountSubtype(const GameState& s, const std::string& sub, int controller = 0)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == controller && CardHasSubtype(p.card, sub)) { ++n; } }
+    return n;
+}
+Card W3Card(const std::string& name, int number)
+{
+    Card c = W3Def(name).card;
+    c.m_number = number;
+    return c;
+}
+}   // namespace
+
+// ================================================================================================================
+// E15 -- ResolveCreatureRemovalAt fires the dies cascade (destroy) and the leave triggers (exile)
+// ================================================================================================================
+
+TEST_CASE("W1-3 E15: Fatal Push destroying a creature runs its dies trigger (Tukatongue Thallid -> Saproling)")
+{
+    GameState s = W3Board();
+    const int bi = W3Put(s, "Tukatongue Thallid", 11);
+    REQUIRE(W3CountSubtype(s, "Saproling") == 0);
+    ResolveCreatureRemovalAt(s, bi, W3Def("Fatal Push"), /*caster=*/0, /*pin=*/-1);
+    CHECK(W3Index(s, 11) < 0);
+    CHECK(s.creature_died_this_turn);                    // morbid: set only by the dies cascade
+    CHECK(W3CountSubtype(s, "Saproling") == 1);          // the dies trigger made its token
+    bool in_gy = false;
+    for (const Card& c : s.players[0].graveyard) { if (c.m_number == 11) { in_gy = true; } }
+    CHECK(in_gy);
+}
+
+TEST_CASE("W1-3 E15: Swords to Plowshares exiling a creature fires its leave trigger (Keldon Marauders' 1 damage)")
+{
+    GameState s = W3Board();
+    const int bi = W3Put(s, "Keldon Marauders", 12);
+    ResolveCreatureRemovalAt(s, bi, W3Def("Swords to Plowshares"), /*caster=*/0, /*pin=*/-1);
+    CHECK(W3Index(s, 12) < 0);
+    CHECK(s.players[1].life == 19);                      // the LTB ping hit the opponent's face
+    CHECK_FALSE(s.creature_died_this_turn);              // exiled, not dead
+    CHECK(s.players[0].life == 20 + 3);                  // Swords' rider: its controller (us) gains its power
+}
