@@ -162,6 +162,15 @@
     "toughness": null,
     "type_line": "Artifact"
   },
+  "Aetherflux Reservoir": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{4}",
+    "oracle_text": "Whenever you cast a spell, you gain 1 life for each spell you've cast this turn.\nPay 50 life: This artifact deals 50 damage to any target.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
+  },
   "Ageless Entity": {
     "cmc": 5.0,
     "keywords": [],
@@ -4150,6 +4159,17 @@
     "toughness": "6",
     "type_line": "Creature — Giant Warrior"
   },
+  "Hands of Binding": {
+    "cmc": 2.0,
+    "keywords": [
+      "Cipher"
+    ],
+    "mana_cost": "{1}{U}",
+    "oracle_text": "Tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.\nCipher (Then you may exile this spell card encoded on a creature you control. Whenever that creature deals combat damage to a player, its controller may cast a copy of the encoded card without paying its mana cost.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Harbin, Vanguard Aviator": {
     "cmc": 2.0,
     "keywords": [
@@ -4334,6 +4354,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Land"
+  },
+  "Hidden Strings": {
+    "cmc": 2.0,
+    "keywords": [
+      "Cipher"
+    ],
+    "mana_cost": "{1}{U}",
+    "oracle_text": "You may tap or untap target permanent, then you may tap or untap another target permanent.\nCipher (Then you may exile this spell card encoded on a creature you control. Whenever that creature deals combat damage to a player, its controller may cast a copy of the encoded card without paying its mana cost.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Highland Weald": {
     "cmc": 0.0,
@@ -4693,6 +4724,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Instant"
+  },
+  "Invisible Stalker": {
+    "cmc": 2.0,
+    "keywords": [
+      "Hexproof"
+    ],
+    "mana_cost": "{1}{U}",
+    "oracle_text": "Hexproof (This creature can't be the target of spells or abilities your opponents control.)\nThis creature can't be blocked.",
+    "power": "1",
+    "toughness": "1",
+    "type_line": "Creature — Human Rogue"
   },
   "Irencrag Feat": {
     "cmc": 4.0,
@@ -5304,6 +5346,17 @@
     "power": null,
     "toughness": null,
     "type_line": "World Enchantment"
+  },
+  "Last Thoughts": {
+    "cmc": 4.0,
+    "keywords": [
+      "Cipher"
+    ],
+    "mana_cost": "{3}{U}",
+    "oracle_text": "Draw a card.\nCipher (Then you may exile this spell card encoded on a creature you control. Whenever that creature deals combat damage to a player, its controller may cast a copy of the encoded card without paying its mana cost.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Lathliss, Dragon Queen": {
     "cmc": 6.0,
@@ -8038,6 +8091,15 @@
     "toughness": null,
     "type_line": "Artifact"
   },
+  "Sentinel Tower": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{4}",
+    "oracle_text": "Whenever an instant or sorcery spell is cast during your turn, this artifact deals damage to any target equal to 1 plus the number of instant and sorcery spells cast before that spell this turn.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
+  },
   "Seraph Sanctuary": {
     "cmc": 0.0,
     "keywords": [],
@@ -8930,6 +8992,17 @@
     "keywords": [],
     "mana_cost": "{1}{U}{R}",
     "oracle_text": "Flip a coin. If you win the flip, take an extra turn after this one.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
+  "Stolen Identity": {
+    "cmc": 6.0,
+    "keywords": [
+      "Cipher"
+    ],
+    "mana_cost": "{4}{U}{U}",
+    "oracle_text": "Create a token that's a copy of target artifact or creature.\nCipher (Then you may exile this spell card encoded on a creature you control. Whenever that creature deals combat damage to a player, its controller may cast a copy of the encoded card without paying its mana cost.)",
     "power": null,
     "toughness": null,
     "type_line": "Sorcery"
@@ -10151,6 +10224,19 @@
     "power": "2",
     "toughness": "1",
     "type_line": "Creature — Human Knight"
+  },
+  "Venomthrope": {
+    "cmc": 3.0,
+    "keywords": [
+      "Deathtouch",
+      "Flying",
+      "Hexproof"
+    ],
+    "mana_cost": "{1}{G}{U}",
+    "oracle_text": "Flying, deathtouch, hexproof",
+    "power": "2",
+    "toughness": "2",
+    "type_line": "Creature — Tyranid"
   },
   "Verdant Catacombs": {
     "cmc": 0.0,

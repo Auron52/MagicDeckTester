@@ -227,6 +227,8 @@ enum class Keyword
     // modelled structurally via CardParams::undying (OnCreatureDies returns the card with a +1/+1
     // counter). Appended to preserve existing keyword-mask ordinals; no engine code reads it.
     Undying,
+    // Cipher (CR 702.99): an INERT keyword-ability tag -- the mechanic is param-modelled (CardParams::cipher).
+    Cipher,
     // Sentinel: MUST stay last. Keyword ordinals are bit indices into Card::m_keyword_mask (uint64_t).
     KeywordCount_
 };
