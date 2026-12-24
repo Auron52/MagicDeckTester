@@ -1419,6 +1419,22 @@
    }
   },
   {
+   "name": "Aetherflux Reservoir",
+   "mana_cost": "{4}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Whenever you cast a spell, you gain 1 life for each spell you've cast this turn.\nPay 50 life: This artifact deals 50 damage to any target. [cast_lifegain_per_spell_this_turn 1: FireOnCastTriggers, once per Reservoir per spell WE cast, ONE GainLife event of spells_cast_this_turn (the counter already includes the triggering spell; the Reservoir's own cast does not trigger it but counts for later spells). pay_life_damage 50 / pay_life_damage_cost 50: PermAbilityMode::PayLifeDamage, no {T}, no mana, legal only with life >= 50 (CR 119.4); paying to 0 loses before the damage (CR 704.5a), so the kill needs 51. SEARCHED: whether / which main and the TARGET (face + opposing creature / planeswalker identity classes + payoff-death own creatures). Human play: board-click target at resolution. DEFERRED: the duel's opponent-turn (instant-speed) windows.]",
+   "template": "custom",
+   "parameters": {
+    "cast_lifegain_per_spell_this_turn": 1,
+    "pay_life_damage": 50,
+    "pay_life_damage_cost": 50
+   }
+  },
+  {
    "name": "Tormod's Crypt",
    "mana_cost": "{0}",
    "types": [

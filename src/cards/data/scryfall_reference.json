@@ -159,6 +159,15 @@
     "toughness": null,
     "type_line": "Artifact"
   },
+  "Aetherflux Reservoir": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{4}",
+    "oracle_text": "Whenever you cast a spell, you gain 1 life for each spell you've cast this turn.\nPay 50 life: This artifact deals 50 damage to any target.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
+  },
   "Ageless Entity": {
     "cmc": 5.0,
     "keywords": [],
