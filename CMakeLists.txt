@@ -427,6 +427,7 @@ add_executable(mtg-test
     test/unit/test_bloodsun_fastbond.cpp
     test/unit/test_bloodsun_step5.cpp
     test/unit/test_bloodsun_revelation.cpp
+    test/unit/test_ctl_p8.cpp   # P8: opponent-choice packages (Intuition, Gifts Ungiven, Fact or Fiction)
     test/unit/test_bloodsun_lotus.cpp
     test/unit/test_bloodsun_suppression.cpp
     test/unit/test_bloodsun_userprune.cpp
