@@ -9,6 +9,9 @@
 //            Razorfin Hunter, Ajani Vengeant, Sorin the Mirthless, Ob Nixilis Reignited, Narset, Parter of Veils.
 #include <doctest/doctest.h>
 #include "ai/AIEngine.h"
+#include "ai/Blocking.h"
+#include "ai/Combat.h"
+#include "core/DamageReflection.h"
 #include "ai/DecisionProviders.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
@@ -453,4 +456,70 @@ TEST_CASE("W1-2 Spitfire: before combat, an attack-ready Spitfire makes the face
     TurnSolver::ApplyPlan(ro, ping, true);
     CHECK(ro.players[1].life == 19);
     CHECK(W12Find(ro, 20)->temp_power_bonus == 3);
+}
+
+// =====================================================================================================================
+// Master of Cruelties -- can only attack alone (searched set); unblocked: life becomes 1, no combat damage
+// =====================================================================================================================
+
+TEST_CASE("W1-2 Master: it attacks only alone -- home beside another attacker, alone once the others are held")
+{
+    const CardDefinition& d = W12Def("Master of Cruelties");
+    CHECK(d.params.attacks_alone_only);
+    CHECK(d.params.unblocked_attack_sets_life == 1);
+    GameState s = W12Board(15);
+    s.deck_has_attack_alone = true;                       // StampDeckTraits
+    W12Put(s, "Master of Cruelties", 30);
+    W12Put(s, "Goblin Fireslinger", 11);
+    const DecisionProvider& prov = ResolveProvider(s);
+    CHECK_FALSE(prov.AttackWith(s, *W12Find(s, 30)));    // fails without CR 508.1c
+    CHECK(prov.AttackWith(s, *W12Find(s, 11)));
+    s.scripted_combat_reflect = { dmgrx::AttackHoldCode(11) };
+    CHECK(prov.AttackWith(s, *W12Find(s, 30)));          // the others held: it attacks alone
+    CHECK_FALSE(prov.AttackWith(s, *W12Find(s, 11)));
+    CHECK(TurnSolver::ProjectedAttackDamageForTest(s) == 14);   // the life it takes, not its 1 power
+}
+
+TEST_CASE("W1-2 Master: the search offers both legal attack sets (the base plan and a Master-alone variant)")
+{
+    GameState s = W12Board(15);
+    s.deck_has_attack_alone = true;
+    W12Put(s, "Master of Cruelties", 30);
+    W12Put(s, "Goblin Fireslinger", 11);
+    bool alone = false, base = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        if (!p.actions.empty()) { continue; }            // the do-nothing plan and its attack variants
+        const bool holds = std::find(p.reflect_targets.begin(), p.reflect_targets.end(), dmgrx::AttackHoldCode(11))
+                        != p.reflect_targets.end();
+        (holds ? alone : base) = true;
+    }
+    CHECK(base);
+    CHECK(alone);                                         // fails without the fan
+}
+
+TEST_CASE("W1-2 Master: unblocked, the defender's life becomes 1 and it deals no combat damage (no lifelink)")
+{
+    GameState s = W12Board(15);
+    s.deck_has_attack_alone = true;
+    W12Put(s, "Master of Cruelties", 30);
+    W12Put(s, "Basilisk Collar", 31).equipped_to = 30;   // lifelink would gain on any combat damage
+    const std::vector<int> atk{ W12Index(s, 30) };
+    ResolveCombatDamage(s, atk, 0, false);
+    CHECK(s.players[1].life == 1);                        // fails without the trigger (15 - 1 = 14)
+    CHECK(s.players[0].life == 20);                       // no combat damage: no lifelink gain
+    CHECK(W12Find(s, 30)->tapped);
+    // At 1 or below: no change, still no damage.
+    GameState low = W12Board(1);
+    low.deck_has_attack_alone = true;
+    W12Put(low, "Master of Cruelties", 30);
+    ResolveCombatDamage(low, std::vector<int>{ W12Index(low, 30) }, 0, false);
+    CHECK(low.players[1].life == 1);
+}
+
+TEST_CASE("W1-2 Master: the block AI reads an unblocked Master as the life it takes")
+{
+    GameState s = W12Board(15);
+    W12Put(s, "Master of Cruelties", 30);
+    CHECK(ctrlblock::UnblockedDamage(s, *W12Find(s, 30)) == 14);
 }

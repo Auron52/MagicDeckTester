@@ -5225,6 +5225,8 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
                "not attack this turn). Every other creature attacks as usual. Guilty Conscience deals the "
                "combat damage it deals back to it, so an attacker that is not indestructible may die; keeping "
                "it home saves it for a later turn (e.g. after Loran's Escape makes it indestructible). "
+               "Master of Cruelties (W1-2) can only attack ALONE: keep every other creature home to send it in "
+               "alone; while any other creature attacks it stays home. "
                "Default = attack (on a reference replay: the recorded declaration).");
     }
     else if (source.find("(attack pay)") != std::string::npos)

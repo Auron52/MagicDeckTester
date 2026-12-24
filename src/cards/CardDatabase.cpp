@@ -2287,6 +2287,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.doesnt_untap_in_untap_step      = params.value("doesnt_untap_in_untap_step", false);        // W1-2 Sharpshooter
     p.untap_self_on_any_creature_dies = params.value("untap_self_on_any_creature_dies", false);   // W1-2 Sharpshooter
     p.opp_noncombat_damage_self_pump_power = params.value("opp_noncombat_damage_self_pump_power", 0);   // W1-2 Spitfire
+    p.attacks_alone_only         = params.value("attacks_alone_only", false);       // W1-2 Master of Cruelties
+    p.unblocked_attack_sets_life = params.value("unblocked_attack_sets_life", 0);   // W1-2 Master of Cruelties
     p.equip_grants_vigilance    = params.value("equip_grants_vigilance", false);
     p.equip_grants_tap_mana_any = params.value("equip_grants_tap_mana_any", false);
     p.equip_min_power           = params.value("equip_min_power", 0);

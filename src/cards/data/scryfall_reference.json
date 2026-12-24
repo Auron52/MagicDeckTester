@@ -5389,6 +5389,18 @@
     "toughness": "5",
     "type_line": "Creature — Phyrexian Wurm"
   },
+  "Master of Cruelties": {
+    "cmc": 5.0,
+    "keywords": [
+      "First strike",
+      "Deathtouch"
+    ],
+    "mana_cost": "{3}{B}{R}",
+    "oracle_text": "First strike, deathtouch\nThis creature can only attack alone.\nWhenever this creature attacks a player and isn't blocked, that player's life total becomes 1. This creature assigns no combat damage this combat.",
+    "power": "1",
+    "toughness": "4",
+    "type_line": "Creature — Demon"
+  },
   "Master of the Pearl Trident": {
     "cmc": 2.0,
     "keywords": [],

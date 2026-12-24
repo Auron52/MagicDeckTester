@@ -16031,7 +16031,30 @@ static void ApplyAttackPutProjection(GameState& pre, int active)
     }
 }
 
+// W1-2 Master of Cruelties in the projection: an attacker that will attack (WantsToAttack: the attack-alone rule and
+// the hold codes included) and carries unblocked_attack_sets_life N contributes the life it takes -- the defender's life
+// down to N -- instead of the combat damage it assigns none of. Unblocked is assumed (exact vs the never-blocking
+// goldfish; a projection elsewhere). Deck-gated: every other deck's projection is untouched.
+static int PendingAttackDamageImplAll(const GameState& state);
 static int PendingAttackDamage(const GameState& state)
+{
+    const int dmg = PendingAttackDamageImplAll(state);
+    if (!state.deck_has_attack_alone) { return dmg; }
+    const int active = state.active_player_index;
+    const int opp_life = state.players[static_cast<std::size_t>(1 - active)].life;
+    int adj = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != active || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.unblocked_attack_sets_life <= 0) { continue; }
+        if (!CanAttackFull(p, state.battlefield, active) || !WantsToAttack(state, p)) { continue; }
+        const int assigned = std::max(0, CombatPowerOf(p, state)) * (CreatureHasDoubleStrike(p, state) ? 2 : 1);
+        adj += std::max(0, opp_life - d->params.unblocked_attack_sets_life) - assigned;
+    }
+    return std::max(0, dmg + adj);
+}
+static int PendingAttackDamageImplAll(const GameState& state)
 {
     const int active = state.active_player_index;
     bool xenagos = false, attack_put = false;
@@ -110715,6 +110738,72 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
             all = std::move(expanded);
         }
+    }
+
+    // ---- W1-2 MASTER OF CRUELTIES: THE ATTACK SET (CR 508.1c "can only attack alone") -----------------------------
+    // The attack-alone rule (DecisionProvider::AttackWith) makes the DEFAULT set "every other would-attack creature, the
+    // attacks-alone one home". The alternative -- it ALONE, everything else home -- is searched here: for each plan whose
+    // post-apply board has an attacks-alone creature able to attack beside at least one other would-attack creature, one
+    // variant per such creature holds every other would-attack creature (dmgrx::AttackHoldCode on the combat suffix, the
+    // Stuffy fan's mechanism; dmgrx::AttackHeld admits the codes for this deck), so AttackWith lets it attack alone in
+    // the rollout's combat and the executor's alike. The base plan keeps the default set: the two together are every
+    // legal non-empty set the standing attack exemption can produce. Same scope as the Stuffy fan (pre-combat top-level
+    // lists, never human play); beyond the horizon the playout keeps the default. A plan with combat pins already is
+    // left alone. A would-attack TOKEN with no stable number cannot be held, so no variant is made then (stated gap).
+    if (state.deck_has_attack_alone && is_pre_combat && g_bp_enum_depth == 0 && !HumanPlayActive()
+        && dmgrx::t_combat_probe.probe == nullptr)
+    {
+        if (pb_lazy && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+        std::vector<TurnSolver::Plan> expanded;
+        expanded.reserve(all.size());
+        const int me = state.active_player_index;
+        for (TurnSolver::Plan& p : all)
+        {
+            const bool pinned = dmgrx::HasCombatPins(p.reflect_targets) || p.wins_this_turn;
+            std::vector<std::vector<int>> holds;   // one hold list per Master-alone variant
+            if (!pinned)
+            {
+                GameState copy = state;
+                RevealLogPause quiet;
+                ApplyPlanDirect(copy, p, is_pre_combat);
+                if (!OpponentHasLost(copy))
+                {
+                    const EotHoldCombatScope _eh(p);
+                    const DecisionProvider& prov = ResolveProvider(copy);
+                    std::vector<int> alone, others;
+                    bool unholdable = false;
+                    for (const Permanent& q : copy.battlefield)
+                    {
+                        if (q.controller_index != me || !CanAttackFull(q, copy.battlefield, me)) { continue; }
+                        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+                        if (qd != nullptr && qd->params.attacks_alone_only) { alone.push_back(q.card.m_number); continue; }
+                        if (!prov.AttackWith(copy, q)) { continue; }
+                        if (q.card.m_number <= 0) { unholdable = true; }
+                        others.push_back(q.card.m_number);
+                    }
+                    if (!unholdable && !alone.empty() && (!others.empty() || alone.size() > 1))
+                    {
+                        for (int m : alone)
+                        {
+                            std::vector<int> h = others;
+                            for (int m2 : alone) { if (m2 != m) { h.push_back(m2); } }
+                            holds.push_back(std::move(h));
+                        }
+                    }
+                }
+            }
+            expanded.push_back(std::move(p));
+            if (holds.empty()) { continue; }
+            const TurnSolver::Plan base = expanded.back();
+            for (const std::vector<int>& h : holds)
+            {
+                TurnSolver::Plan v = base;
+                v.reflect_targets.push_back(dmgrx::kCombatPinMark);
+                for (int n : h) { v.reflect_targets.push_back(dmgrx::AttackHoldCode(n)); }
+                expanded.push_back(std::move(v));
+            }
+        }
+        all = std::move(expanded);
     }
 
     // ---- DUEL: ATTACK vs HOLD TO BLOCK (duel Claude-play sweep flag 17; duel-provider.md B.2 item 1) ----------------

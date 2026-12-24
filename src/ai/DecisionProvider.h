@@ -2666,8 +2666,13 @@ public:
     // creatures is a plan variant) and human play (AIEngine::DeclareAttackers asks "attack with X?" for
     // each named would-attack creature, default attack). Restrict-only in the NO-GREEDY sense: it admits a
     // branch, it never picks one. Default false -> no fan, no prompt: every other deck is unchanged.
-    virtual bool MayDeclineAttack(const GameState& s, const Permanent& attacker) const
-    { (void)s; (void)attacker; return false; }
+    // W1-2: the DEFAULT also names every creature of a player who controls an attacks-alone creature able to attack
+    // (Master of Cruelties, deck-gated on GameState::deck_has_attack_alone), so human play is asked "attack with X?" and
+    // can hold the others to send it alone (CR 508.1c); the search covers that choice with its own fan (TurnSolver).
+    virtual bool MayDeclineAttack(const GameState& s, const Permanent& attacker) const;
+    // W1-2: CR 508.1c for an attacks-alone creature (Master of Cruelties) -- true when another creature of its controller
+    // would attack (the default attack set keeps it home; the searched fan offers it alone). Read by AttackWith only.
+    bool AttackAloneBlocked(const GameState& s, const Permanent& attacker) const;
 
     // AttackWith -- the gate every combat site actually calls (declaration + all projections;
     // NEVER call ShouldAttackWith directly at a combat site). Non-virtual: it applies the
