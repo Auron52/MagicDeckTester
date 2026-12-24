@@ -15,7 +15,15 @@
 namespace
 {
 bool CarriesExileLibraryLands(const CardParams& p) { return p.etb_exile_library_lands_set_base_pt; }
-bool CarriesEtbDig(const CardParams& p)            { return p.etb_dig_count > 0; }
+// Narset, Parter of Veils -2 (Planeswalkers batch C2): a loyalty look-take dig through the same resolver, pin and provider
+// ranking (EtbDigCandidates) -- the same decision, so the same expectation (SpellEffects.h LoyaltyEffectIsLookTakeDig).
+bool CarriesEtbDig(const CardParams& p)
+{
+    if (p.etb_dig_count > 0) { return true; }
+    for (const CardParams::LoyaltyAbilityParam& ab : p.loyalty_abilities)
+    { if (ab.effect == "dig_noncreature_nonland_bottom_random") { return true; } }
+    return false;
+}
 bool CarriesLifegainCountersOnce(const CardParams& p) { return p.lifegain_counters_once_each_turn; }
 bool CarriesGenesisWave(const CardParams& p)       { return p.reveal_x_put_permanents; }
 bool CarriesTutorHand(const CardParams& p)         { return p.etb_tutor_hand_count > 0; }

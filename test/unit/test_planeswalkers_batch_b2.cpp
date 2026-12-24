@@ -243,7 +243,7 @@ TEST_CASE("Elspeth, Sun's Champion +1 and -7")
     CHECK(B2Find(t, 20)->loyalty == 1);
 }
 
-TEST_CASE("Elspeth, Sun's Champion -3: destroys every creature with power 4 or greater; not enumerated autonomously")
+TEST_CASE("Elspeth, Sun's Champion -3: destroys every creature with power 4 or greater")
 {
     const CardDefinition& e = B2Def("Elspeth, Sun's Champion");
     const int ab = B2Ability(e, "destroy_creatures_power_ge");
@@ -254,7 +254,7 @@ TEST_CASE("Elspeth, Sun's Champion -3: destroys every creature with power 4 or g
     B2PutCreature(s, 31, 0, 3, 3);
     B2PutCreature(s, 1030, 1, 6, 6);
     CHECK(B2Enumerates(s, 20, 0));
-    CHECK_FALSE(B2Enumerates(s, 20, ab));   // human-only (PROVISIONAL)
+    CHECK(B2Enumerates(s, 20, ab));   // batch C2: an opponent creature with power >= 4 (the free-turn lens)
     ApplyLoyaltyAbility(s, 0, 20, ab);
     CHECK(B2Find(s, 20)->loyalty == 1);
     CHECK(B2Find(s, 30) == nullptr);
@@ -297,7 +297,7 @@ TEST_CASE("Sorin, Grim Nemesis +1: the top card to hand; each opponent loses its
     CHECK(B2Find(u, 20)->loyalty == 7);
 }
 
-TEST_CASE("Sorin, Grim Nemesis -X: X loyalty, X damage, X life; not enumerated autonomously")
+TEST_CASE("Sorin, Grim Nemesis -X: X loyalty, X damage, X life")
 {
     const int ab = B2Ability(B2Def("Sorin, Grim Nemesis"), "damage_x_creature_or_walker_gain_life");
     REQUIRE(ab == 1);
@@ -306,7 +306,7 @@ TEST_CASE("Sorin, Grim Nemesis -X: X loyalty, X damage, X life; not enumerated a
     B2PutCreature(s, 1030, 1, 2, 3);
     CHECK(B2Enumerates(s, 20, 0));
     CHECK(B2Enumerates(s, 20, 2) == false);   // -9 from 6: unpayable
-    CHECK_FALSE(B2Enumerates(s, 20, ab));
+    CHECK(B2Enumerates(s, 20, ab));   // batch C2: at the opponent creature (the free-turn lens)
     ApplyLoyaltyAbility(s, 0, 20, ab, 0, std::string(), false, /*count=X*/ 3);
     CHECK(B2Find(s, 20)->loyalty == 3);
     CHECK(B2Find(s, 1030) == nullptr);   // 3 damage kills the 2/3 (the default target: an opponent creature)
@@ -340,14 +340,14 @@ TEST_CASE("Sorin, Grim Nemesis -9: N lifelink Vampire Knights, N = the highest l
     CHECK(B2Find(t, 20) == nullptr);   // -9 from 9
 }
 
-TEST_CASE("Vraska the Unseen +1 (loyalty only) and -3 (human-only destroy)")
+TEST_CASE("Vraska the Unseen +1 (loyalty only) and -3 (destroy target nonland permanent)")
 {
     const CardDefinition& v = B2Def("Vraska the Unseen");
     GameState s = B2Base();
     B2PutWalker(s, "Vraska the Unseen", 20, 5);
     B2PutCreature(s, 1030, 1, 2, 2);
     CHECK(B2Enumerates(s, 20, 0));
-    CHECK_FALSE(B2Enumerates(s, 20, 1));   // -3: human-only (PROVISIONAL)
+    CHECK(B2Enumerates(s, 20, 1));   // -3 at the opponent's nonland permanent (batch C2, the free-turn lens)
     ApplyLoyaltyAbility(s, 0, 20, 0);
     CHECK(B2Find(s, 20)->loyalty == 6);
     CHECK(s.players[1].life == 20);

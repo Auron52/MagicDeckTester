@@ -14,7 +14,7 @@ the game (`analyze_deck.py --coverage-only`: `sideboard.reachable = false`). Not
 | stage | status |
 |---|---|
 | 1 coverage | done: 21 missing (below); sideboard unreachable |
-| 2/3 implement + review | in progress (batches A, B1, B2, C1 done; C2 Narset / Teferi and D Bolas remain) |
+| 2/3 implement + review | in progress (batches A, B1, B2, C1, C2 done; D Bolas remains) |
 | 4 baseline profile | pending |
 | 4a provider | `PlaneswalkersProvider` (batch A, below); routed FIRST |
 | 4-bis / 5j suite | parent session plans the cost gate |
@@ -60,13 +60,13 @@ not enumerated autonomously (Oko -5 precedent); needs USER sign-off.
 | | -2 3 dmg any target + gain 3 | impl: target-player axis (both players, provider prunes to opponent); creature targets not enumerated (inert: spawns never block) |
 | | -7 destroy all lands target player controls | impl (target-player axis); feeds FREE TURNS audit |
 | Chandra Nalaar L6 | +1 1 dmg target player/planeswalker | impl (target-player axis) |
-| | -X X dmg target creature | not-enum (PROVISIONAL) |
+| | -X X dmg target creature | impl (batch C2): ENUMERATED at opponent creatures, X in 1..lethal (over-lethal folded); own human-only |
 | | -8 10 dmg target player + each creature they control | impl (target-player axis; their spawns take 10) |
 | Ral Zarek L4 | +1 tap target permanent, untap another target permanent | impl: the useful half is untapping one OWN tapped mana permanent so the same main can use it again. Which source = mana allocation -> mana-solver choice, NOT a search branch (USER 2026-12-16 rule). Tap half inert (opponent permanent / Ral himself). |
 | | -2 3 dmg any target | impl (as Ajani -2 without the life) |
 | | -7 flip five coins, extra turn per heads | impl (reuse extra-turn + coin machinery: Stitch in Time / Nexus of Fate params) |
 | Vraska the Unseen L5 | +1 destroy creatures that deal combat dmg to her | inert -> loyalty-only |
-| | -3 destroy target nonland permanent | not-enum (PROVISIONAL) |
+| | -3 destroy target nonland permanent | impl (batch C2): ENUMERATED at opponent nonland permanents (identity-folded); own human-only |
 | | -7 three 1/1 black Assassins "combat dmg to a player -> that player loses the game" | impl (token + trigger -> won_by_effect; doubled by DS) |
 | Karn Liberated L6 | +4 target player exiles a card from their hand | impl (target-player axis; opponent's choice of card; feeds Kaya -5 and FREE TURNS) |
 | | -3 exile target permanent | impl (batch C1): ENUMERATED at every opponent permanent (identity-folded) under the free-turn lens; own permanents human-only (PROVISIONAL) |
@@ -77,16 +77,16 @@ not enumerated autonomously (Oko -5 precedent); needs USER sign-off.
 | Kaya, Orzhov Usurper L3 | +1 exile up to two target cards from a single graveyard; gain 2 if a creature card | impl (graveyard choice: opponent's (feeds -5) / ours) |
 | | -1 exile target nonland permanent MV<=1 | impl (batch C1): ENUMERATED at every legal opponent permanent under the free-turn lens; own human-only (PROVISIONAL) |
 | | -5 dmg to target player = cards they own in exile; gain that much | impl (target-player axis) |
-| Narset, Parter of Veils L5 | static: opponents draw max one per turn | inert |
-| | -2 look at top 4, may take a noncreature nonland card, rest bottom random order | impl (dig) |
+| Narset, Parter of Veils L5 | static: opponents draw max one per turn | inert (batch C2: the opponent draws exactly one a turn; nothing in the list makes it draw more) |
+| | -2 look at top 4, may take a noncreature nonland card, rest bottom random order | impl (batch C2): shared look-take dig, searched pick axis, BottomInRandomOrder |
 | Teferi, Time Raveler L4 | static: opponents sorcery speed | inert |
-| | +1 sorceries have flash until your next turn | inert (deck has no sorceries) -> loyalty-only |
-| | -3 return up to one target artifact/creature/enchantment to owner's hand; draw a card | impl: draw always; target = none, or an own non-token artifact/creature/enchantment (Oath of Nissa replay); token bounce dominated by none, opponent spawn bounce identical to none (sound folds) |
+| | +1 sorceries have flash until your next turn | inert (deck has no sorceries) -> loyalty-only with printed text (batch C2) |
+| | -3 return up to one target artifact/creature/enchantment to owner's hand; draw a card | impl (batch C2): draw always; target = none, every own non-token class, every OPPONENT class (free-turn lens -- the spec's "opponent spawn bounce identical to none" fold is WRONG under the lock trait); own token folded (dominated by none) |
 | Sorin, Grim Nemesis L6 | +1 reveal top card, put in hand; each opponent loses life = its MV | impl |
-| | -X X dmg target creature/planeswalker + gain X | not-enum (PROVISIONAL) |
+| | -X X dmg target creature/planeswalker + gain X | impl (batch C2): ENUMERATED at opponent creatures/walkers, every X in 1..loyalty; own human-only |
 | | -9 N 1/1 black Vampire Knight lifelink tokens, N = highest life total among all players | impl (doubled by DS) |
 | Elspeth, Sun's Champion L4 | +1 three 1/1 white Soldiers | impl |
-| | -3 destroy all creatures power >= 4 | not-enum (PROVISIONAL); human play may still offer it |
+| | -3 destroy all creatures power >= 4 | impl (batch C2): ENUMERATED (one action) when an opponent creature has power >= 4 (spawn patterns 7/8); else human-only |
 | | -7 emblem: creatures +2/+2 and flying | impl (Gideon's `emblem_team_pump`, amount 2; flying inert vs no blockers) |
 | Jace, the Mind Sculptor L3 | +2 look at top card of target player's library, may bottom it | impl (target-player axis; self = a scry-1 keep/bottom choice) |
 | | 0 draw three, put two back in any order | impl (Brainstorm `put_back_from_hand` machinery) |
@@ -267,7 +267,7 @@ Register the new key in CardDatabase.cpp (~841, ~1982), LandAbilityClasses.h (Ma
 * Q1. Effect-forced opponent discard / hand exile (Karn +4, Liliana +1): which card does the opponent give up? [the USER 2a cleanup rule: the more common kind over hand+field, a tie sheds a land; oldest-first when free turns are off]
 * Q2. Liliana -6: which pile does the opponent keep? [more lands, then more nonland permanents, then pile A -- the lock-relevant pile]
 * Q3. Liliana -6 at us (human play only): fine to resolve as "sacrifice nothing"? [yes]
-* Q4. The free-turn lens reopens the earlier not-enumerated abilities: **Chandra Nalaar -X, Sorin -X and Vraska -3** against opponent creatures (or any nonland permanent for Vraska) are no longer dominated when the deck can lock -- recommend enumerating them OPPONENT-side only (identity-folded), own-side staying human-only; **Elspeth -3** hits only power >= 4 opponent creatures (spawns are 0/1), so it stays dominated -- recommend leaving it. NOT changed in this batch. [no change until the USER rules]
+* Q4 (ACTED ON in batch C2, see below). The free-turn lens reopens the earlier not-enumerated abilities: **Chandra Nalaar -X, Sorin -X and Vraska -3** against opponent creatures (or any nonland permanent for Vraska) are no longer dominated when the deck can lock -- recommend enumerating them OPPONENT-side only (identity-folded), own-side staying human-only; **Elspeth -3** hits only power >= 4 opponent creatures (spawns are 0/1), so it stays dominated -- recommend leaving it. NOT changed in this batch. [no change until the USER rules]
 * Q5. Jace +2 at the opponent is pruned unless the free-turn rule is armed. [prune as stated]
 
 ### What batch D (Nicol Bolas, Dragon-God) must know
@@ -282,6 +282,37 @@ Register the new key in CardDatabase.cpp (~841, ~1982), LandAbilityClasses.h (Ma
 * `audit_card_costs.py` rc 0 (874 costs match Scryfall); `audit_card_fields.py --update` (Jace / Liliana re-fetched after an HTTP 429 with a two-card `--cards` file; the update merges) + offline diff rc 0: the four C1 walkers added to `scryfall_reference.json` (36 insertions, no entry dropped), the only new divergences their oracle texts (bracket notes); `audit_viewer_decisions.py --no-sweep`: no new advisory (only the pre-existing Oko +1 `target`); `analyze_deck.py --coverage-only`: the four C1 walkers `full`, missing now Narset, Teferi, Nicol Bolas.
 * Sanity (d3 b20, seed 21, 8 games, box_lane 2 slots): 7/8 won (T6 x3, T7 x3, T8), 1 unwon by T8 (seed 22: Kaya +1 x2, Jace 0, Kaya -5 on T8 -- no defect seen); C1 abilities in play: Kaya +1 / -5, Jace 0 (put-back REVEAL logged) / -1 at an opponent creature, Liliana -2 / +1 (named discards). Six games ran 35-1067 s -- the known pre-keep-table bottoming cost (B1/B2 notes), not a C1 effect.
 
+## Batch C2 -- Narset, Parter of Veils, Teferi, Time Raveler + the free-turn-lens cleanup (2026-12-24)
+
+| item | status |
+|---|---|
+| Narset, Parter of Veils | **implemented + unit-tested**. Static INERT (bracket note: the passive opponent draws exactly one card a turn at its draw step and nothing in the list makes it draw more -- checked: no forced / symmetric draw, `DeckTouchesOpponentZones` holds no draw effect). -2 `dig_noncreature_nonland_bottom_random` (amount 4): the shared `PerformLookTakeDig` (Oath of Nissa / Recruitment Officer body) with the new `NoncreatureNonland` sentinel in `CardMatchesTypeName` (printed card); the rest go to the bottom through `BottomInRandomOrder` -- the engine's established keyed lockstep order (Garruk's Harbinger), identical in every world. **Pick SEARCHED**: the plan-level ETB-dig axis (`etbdig_choice` -> `g_scripted_etbdig_choice`) recognises the on-board activation and the cast + activate variant (`LoyaltyLookTakeDigAbility`, plan trait `kTrDig`), width = EVERY legal pick (the Officer rule, not the provider's width 3), provider `EtbDigCandidates` an ORDER only (RequiredHeuristic::EtbDigPick; `CarriesEtbDig` now also sees this loyalty dig). Human play: the `dig` decision (-1 = "you may" decline). |
+| Teferi, Time Raveler | **implemented + unit-tested**. Static INERT (the opponent never casts). +1 `loyalty_only` with its printed text (inert: the list holds no sorcery -- every nonland card is a permanent -- and a goldfish gains nothing from instant-speed casting). -3 `bounce_up_to_one_art_cre_ench_draw`: the draw always; options from `C1LoyaltyOptions` (shared with the cast-variant table): none (chosen_x 1), every OWN non-token artifact / creature / enchantment class (Oath re-buy, Doubling Season / Birds recast, animated Gideon), every OPPONENT class (a spawn ceases to exist). Fold: an own TOKEN bounce is dominated by "none" (it ceases to exist, the rest is identical; sound while nothing rewards a token leaving -- checked). Human play: "return nothing" + one targeted action asked at resolution over every artifact / creature / enchantment, tokens included. A stale pin returns nothing and still draws. |
+| Chandra Nalaar -X | **now ENUMERATED** at every OPPONENT creature identity class (`HeadOfNumber#RemovalSelfTargetFoldKey`), X in 1..min(lethal, loyalty), lethal = `CombatToughnessOf` - damage marked (>= 1). Folds: X > lethal -> lethal (SOUND: the same opponent board, only more of Chandra's loyalty spent, and nothing in the list rewards lower loyalty); X = 0 dropped (SOUND: no damage, dominated by not activating). Sub-lethal X KEPT (marked damage can combine with a later damage source the same turn). Own creatures human-only. Cast variant via the shared option list (X bounded by EntryLoyalty). Resolver honours the pin (`LoyaltyPinnedTargetIndex`). |
+| Sorin, Grim Nemesis -X | **now ENUMERATED** at every OPPONENT creature / planeswalker class with EVERY X in 1..loyalty -- no over-lethal fold, because each extra X is one more life (the -9's N; a Bolas-borrowed -9 in batch D) for one less loyalty, a real trade. X = 0 dropped (no damage, no life). Own targets human-only. Branching: up to loyalty x classes (DS Sorin enters at 12) -- watch it in the cost gate. |
+| Vraska the Unseen -3 | **now ENUMERATED** at every OPPONENT nonland permanent class (the spawns); own targets human-only. |
+| Elspeth, Sun's Champion -3 | **now ENUMERATED** (one action, no target) whenever an OPPONENT creature has power >= 4 -- C1's claim "spawns never reach power 4" was wrong: `PopulateOpponentSpawns` patterns 7 and 8 schedule a 4/4 and a 6/6 on turn 3. With no such opponent creature it destroys only ours (or nothing): human play only then (the own-side rule). |
+| Hand-entry continuation | `LoyaltyEffectPutsInHand` (Sorin +1, Nissa -7, Jace 0, Narset -2, Teferi -3): `PlanOpensBreakpoint` marks site 10 for these activations (on board and cast-carried), so the continuation that casts the new card this main is SEARCHED (bp_choice variants) rather than the unmarked front pick. The B2 / C1 three were unmarked before (a no-greedy completeness hole of the Niv tap-draw kind) -- fixed here as part of the consistency pass. |
+
+### Decisions taken (batch C2)
+
+* **Q4 of batch C1 acted on per the parent brief** (USER sign-off on the own-side human-only rule still owed): Chandra -X, Sorin -X, Vraska -3 are searched against OPPONENT targets; Elspeth -3 is enumerated when an opponent creature has power >= 4. Every "PROVISIONAL not-enum" row for them is dropped; the own-side human-only part stays PROVISIONAL.
+* **The spec row for Teferi -3 said "opponent spawn bounce identical to none (sound fold)"** -- wrong under the lock trait (removing an opponent creature is what a free turn needs), so opponent targets are enumerated (C1's lens).
+* **Narset's dig axis is varied only when it is the plan's only dig source**; beside an Oath of Nissa cast / Officer dig the existing one-dig-per-variant rule varies that one and Narset takes the ranked default. KNOWN LIMIT: a cast variant carrying the -2 resolves at its cast's position, so a dig cast AFTER it in cast order lets Narset consume the pin sized for that cast (clamped: a duplicate variant, never an illegal pick).
+* **Free-turn trait audit** (`DeckMayLockOpponent` comment): all C2 effects OUT (creatures / nonland permanents / our own library only); Teferi -3 could ADD an opponent hand card only by bouncing an opponent CARD, unreachable (the opponent never casts; its nonland permanents are spawn tokens). `DeckLockNeedsLandStrip` unchanged (already false for this deck).
+* **Whitelists NOT extended** (`kSafeLoyalty`, `kReachAuditedLoyaltyEffects`): fail-closed per card; Narset / Teferi move cards between zones.
+* **Viewer**: no new decision type. Narset -2 = the existing `dig`; Teferi -3 = `main_phase` ("return nothing" vs targeted) + the `target` board click (`B1_TARGET_LOYALTY_EFFECTS`); `LoyaltyChoiceSuffix` "-- return nothing"; apply-log suffixes for Teferi -3 and the X abilities.
+
+### PROVISIONAL deferrals (batch C2) -- USER sign-off owed
+
+* Own-side targets of Chandra -X, Sorin -X, Vraska -3, Teferi -3's own TOKENS, and Elspeth -3 with no opponent power->=4 creature: human play only (pure loss in this list).
+
+### What batch D (Nicol Bolas, Dragon-God) must know
+
+* `C1LoyaltyOptions` now takes the walker's `loyalty` (the X range of Chandra / Sorin -X): a borrowed -X must pass BOLAS's loyalty, the lender's definition and ability index.
+* Narset -2 borrowed by Bolas: `LoyaltyLookTakeDigAbility` keys on (act.card_name's definition, loyalty_ability) -- a borrowed ability on Bolas needs the axis recognition (and `kTrDig`) to resolve the LENDER's ability, or the dig pick falls back to the ranked default.
+* Sorin -X life feeds a borrowed Sorin -9 (that is why no over-lethal fold was taken).
+
 ## Implementation batches (serial; one integrator at a time on this branch)
 
 * **A -- foundation:** DS entry loyalty; Interplanar Beacon; Oath of Nissa; Oath of Liliana; the shared
@@ -294,3 +325,4 @@ Register the new key in CardDatabase.cpp (~841, ~1982), LandAbilityClasses.h (Ma
 
 * 2026-12-24 Stage 1 coverage; Vivid lands committed (92517ee81).
 * 2026-12-24 Batch C1 (Karn Liberated, Kaya, Jace TMS, Liliana of the Veil) implemented + unit-tested (8ebe7811a, 98a239132, 87834b8f0 + ledger).
+* 2026-12-24 Batch C2 (Narset, Teferi; Chandra -X / Sorin -X / Vraska -3 / Elspeth -3 on the free-turn lens).

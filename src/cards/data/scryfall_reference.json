@@ -6429,6 +6429,15 @@
     "toughness": null,
     "type_line": "Enchantment — Aura"
   },
+  "Narset, Parter of Veils": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{U}{U}",
+    "oracle_text": "Each opponent can't draw more than one card each turn.\n−2: Look at the top four cards of your library. You may reveal a noncreature, nonland card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Narset"
+  },
   "Natural Order": {
     "cmc": 4.0,
     "keywords": [],
@@ -9399,6 +9408,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Land"
+  },
+  "Teferi, Time Raveler": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{W}{U}",
+    "oracle_text": "Each opponent can cast spells only any time they could cast a sorcery.\n+1: Until your next turn, you may cast sorcery spells as though they had flash.\n−3: Return up to one target artifact, creature, or enchantment to its owner's hand. Draw a card.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Teferi"
   },
   "Temple Garden": {
     "cmc": 0.0,

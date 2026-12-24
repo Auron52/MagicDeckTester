@@ -3168,6 +3168,9 @@ inline bool CardMatchesTypeName(const Card& card, const std::string& type_name)
     // Oath of Nissa's "creature, land, or planeswalker card" (2026-12-24). The only earlier filter naming it (a
     // Merfolk-required tutor_types list) also requires the Merfolk subtype, which no planeswalker has -> inert there.
     if (tn == "Planeswalker"sv) { return card.HasType(CardType::Planeswalker); }
+    // Narset, Parter of Veils -2's "noncreature, nonland card" (Planeswalkers batch C2, 2026-12-24): a NEGATIVE filter,
+    // spelled as one sentinel name no subtype carries (so no earlier filter list can match it by accident).
+    if (tn == "NoncreatureNonland"sv) { return !card.IsCreature() && !card.IsLand(); }
     // Fallback: a SUBTYPE filter (Dragonstorm's tutor_types=["Dragon"]; also Sliver/Goblin/... tutors).
     // Reached only for names that are not one of the card TYPES above, so every existing type-name tutor
     // (Idyllic=Enchantment, Enlightened=Artifact/Enchantment) returns before here -> byte-identical.
@@ -20153,6 +20156,30 @@ inline void ApplyGarthActivate(GameState& state, int controller, int garth_id,
 // (Action::chosen_x - 1, ApplyLoyaltyAbility's `count`) is the loyalty cost, paid at activation.
 inline bool LoyaltyEffectHasXCost(const std::string& effect)
 { return effect == "damage_x_target_creature" || effect == "damage_x_creature_or_walker_gain_life"; }
+// Narset, Parter of Veils -2 (Planeswalkers batch C2): "look at the top four cards of your library. You may reveal a
+// noncreature, nonland card from among them and put it into your hand. Put the rest on the bottom of your library in a
+// random order." The look count rides LoyaltyAbilityParam::amount; the filter is the sentinel type name
+// CardMatchesTypeName knows. ONE definition read by the resolver, the searched pick axis and the ordering score.
+inline bool LoyaltyEffectIsLookTakeDig(const std::string& effect) { return effect == "dig_noncreature_nonland_bottom_random"; }
+inline const std::vector<std::string>& LoyaltyDigTypes()
+{
+    static const std::vector<std::string> t{ "NoncreatureNonland" };
+    return t;
+}
+// The shared look-and-take dig (SpellEffects.cpp; declared again with its default arguments further down).
+bool PerformLookTakeDig(GameState& state, int controller_index, int count, const std::vector<std::string>& types,
+                        int max_mv, const std::string& src_name, int* took_number, bool bottom_random);
+// The Planeswalkers loyalty abilities that put cards into OUR hand mid-main (batches B2 / C1 / C2): Sorin, Grim Nemesis
+// +1 (reveal the top card into hand), Nissa, Voice of Zendikar -7 (draw X), Jace, the Mind Sculptor 0 (draw three, put
+// two back), Narset -2 (the dig), Teferi, Time Raveler -3 (a bounced own card + a draw). The hand-entry breakpoint (site
+// 10) arms on the entry itself; PlanOpensBreakpoint reads this list so the continuation that casts the new card this
+// main is SEARCHED (bp_choice variants), never the unchallengeable front pick.
+inline bool LoyaltyEffectPutsInHand(const std::string& effect)
+{
+    return effect == "reveal_top_to_hand_opp_loses_mv" || effect == "gain_draw_per_land"
+        || effect == "draw_put_back_from_hand" || LoyaltyEffectIsLookTakeDig(effect)
+        || effect == "bounce_up_to_one_art_cre_ench_draw";
+}
 
 inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
 {
@@ -20272,6 +20299,14 @@ inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
         ab.effect == "separate_piles_target_player_sacrifices"
                                                ? "separate all permanents target player controls into two piles; that "
                                                  "player sacrifices the pile of their choice" :
+        // Planeswalkers batch C2 (2026-12-24)
+        ab.effect == "dig_noncreature_nonland_bottom_random"
+                                               ? ("look at the top " + std::to_string(std::max(1, ab.amount)) + " cards; "
+                                                  "you may put a noncreature, nonland card from among them into your hand, "
+                                                  "the rest on the bottom in a random order") :
+        ab.effect == "bounce_up_to_one_art_cre_ench_draw"
+                                               ? "return up to one target artifact, creature, or enchantment to its "
+                                                 "owner's hand; draw a card" :
                                                  ab.effect;
     // Chandra Nalaar's / Sorin, Grim Nemesis's -X: the printed sign is "-X", not the stored delta (0; the X is paid in
     // ApplyLoyaltyAbility).
@@ -20292,6 +20327,8 @@ inline std::string LoyaltyChoiceSuffix(const CardParams::LoyaltyAbilityParam& ab
     if (ab.effect == "exile_from_single_graveyard_gain_if_creature")
     { return " -- exile " + std::to_string(chosen_x - 1) + " card" + (chosen_x == 2 ? "" : "s"); }
     if (ab.effect == "look_top_target_player_may_bottom") { return chosen_x == 2 ? " -- bottom it" : " -- keep it on top"; }
+    // Teferi, Time Raveler -3 (batch C2): chosen_x 1 = "up to one" chose NO target (a target rides enchant_target).
+    if (ab.effect == "bounce_up_to_one_art_cre_ench_draw") { return chosen_x == 1 ? " -- return nothing" : std::string(); }
     if (ab.effect == "separate_piles_target_player_sacrifices")
     {
         const int c = chosen_x - 1;
@@ -20305,7 +20342,8 @@ inline std::string LoyaltySummaryChoiceSuffix(const CardParams::LoyaltyAbilityPa
     if (chosen_x <= 0) { return std::string(); }
     if (ab.effect == "swamps_pump_or_shrink_target" || ab.effect == "search_swamp_to_hand"
         || LoyaltyEffectHasXCost(ab.effect) || ab.effect == "exile_from_single_graveyard_gain_if_creature"
-        || ab.effect == "look_top_target_player_may_bottom" || ab.effect == "separate_piles_target_player_sacrifices")
+        || ab.effect == "look_top_target_player_may_bottom" || ab.effect == "separate_piles_target_player_sacrifices"
+        || ab.effect == "bounce_up_to_one_art_cre_ench_draw")
     { return LoyaltyChoiceSuffix(ab, chosen_x); }
     return " (" + std::to_string(chosen_x - 1) + ")";
 }
@@ -20447,6 +20485,29 @@ inline LandSearchSpec SwampToHandSearchSpec()
 // Action::player_target 0 = the walker's controller, 1 = the opponent. ONE mapping for every effect batch B/C/D adds.
 inline int LoyaltyTargetPlayerIndex(int controller, int player_target)
 { return player_target != 0 ? 1 - controller : controller; }
+
+// Planeswalkers batch C2 (2026-12-24): the battlefield index a pinned targeted loyalty ability resolves against -- the
+// pinned permanent (`pin` = its m_number, Action::enchant_target) when it is still a legal target, else the historical
+// unpinned fallback: the first legal OPPONENT permanent, else the LAST legal one; -1 when nothing is legal. Human play
+// re-asks over the full legal set afterwards (ApplyLoyaltyAbility's human_target), this index being the default.
+inline int LoyaltyPinnedTargetIndex(const GameState& s, int controller, int pin,
+                                    const std::function<bool(const Permanent&)>& legal)
+{
+    int pick = -1;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        if (pin != 0 && q.card.m_number == pin && legal(q)) { return i; }
+    }
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        if (!legal(q)) { continue; }
+        pick = i;
+        if (q.controller_index != controller) { break; }
+    }
+    return pick;
+}
 
 // `player_target`: the searched TARGET-PLAYER pin (Action::player_target; 0 for every ability without the axis). An
 // effect with LoyaltyAbilityParam::target_player reads LoyaltyTargetPlayerIndex(controller, player_target).
@@ -21281,15 +21342,12 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
     }
     else if (ab.effect == "damage_x_target_creature")
     {
-        // Chandra Nalaar -X: "deals X damage to target creature." HUMAN PLAY ONLY (never enumerated autonomously: the
-        // passive opponent's spawns never attack or block, so killing one is never better than not activating -- the
-        // Oko -5 precedent, PROVISIONAL until the USER signs it off). X was paid above; the target is asked here.
-        int pick = -1;
-        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
-        {
-            const Permanent& q = state.battlefield[i];
-            if (q.card.IsCreature() || q.is_animated) { pick = i; if (q.controller_index != controller) { break; } }
-        }
+        // Chandra Nalaar -X: "deals X damage to target creature." X was paid above. Batch C2 (2026-12-24): ENUMERATED at
+        // OPPONENT creatures under the free-turn lens (the searched pin `elk_target` = the creature; X = Action::chosen_x
+        // - 1 -- see C1LoyaltyOptions for the X fold); own creatures are human-play only. Unpinned / stale pin: the first
+        // opponent creature, else the first creature. HUMAN PLAY asks over every creature at resolution.
+        int pick = LoyaltyPinnedTargetIndex(state, controller, elk_target,
+                                            [](const Permanent& q) { return q.card.IsCreature() || q.is_animated; });
         pick = human_target("-X", "dealt " + std::to_string(x_cost) + " damage",
                             [](const Permanent& q) { return q.card.IsCreature() || q.is_animated; }, pick);
         if (pick >= 0 && x_cost > 0)
@@ -21382,9 +21440,10 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
     }
     else if (ab.effect == "destroy_creatures_power_ge")
     {
-        // Elspeth, Sun's Champion -3: "Destroy all creatures with power 4 or greater." HUMAN PLAY ONLY -- never enumerated
-        // for the autonomous search (PROVISIONAL, the Oko -5 precedent): the passive opponent's spawns never attack or
-        // block, so the only bodies whose loss changes the race are OURS; the sweep is never better than not activating.
+        // Elspeth, Sun's Champion -3: "Destroy all creatures with power 4 or greater." Batch C2 (2026-12-24): ENUMERATED
+        // (one action, no target) whenever an OPPONENT creature has power >= amount -- the 4/4 / 6/6 spawns of patterns 7
+        // and 8 -- under the free-turn lens (the lock needs no opponent creature); otherwise human play only (it can then
+        // destroy only our own creatures: see C1LoyaltyOptions).
         // Power is read at resolution with every modifier (CombatPowerOf: counters, anthems, emblems, Equipment), each
         // creature on the battlefield, both sides, animated permanents included; ONE simultaneous destroy event
         // (DestroyRemoveTogether / DestroyFireTogether: indestructible stays, tokens cease to exist).
@@ -21410,20 +21469,14 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
     }
     else if (ab.effect == "damage_x_creature_or_walker_gain_life")
     {
-        // Sorin, Grim Nemesis -X: "Sorin deals X damage to target creature or planeswalker and you gain X life." HUMAN
-        // PLAY ONLY (never enumerated autonomously -- PROVISIONAL, the Oko -5 precedent: the opponent has no planeswalker
-        // and its spawns never attack or block, so the damage half is worth nothing on their side and only hurts ours;
-        // the X life is goldfish-inert except as a later -9's count -- see the ledger). X was paid above; the target is
-        // asked here over the full rules-legal set (any creature or planeswalker, either side, Sorin himself included).
-        // Life is gained whatever happens to the target, unless it is gone at resolution (CR 608.2b: the only target
-        // illegal -> the whole ability does nothing).
-        int pick = -1;
-        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
-        {
-            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-            if (q.card.IsCreature() || q.is_animated || q.card.HasType(CardType::Planeswalker))
-            { pick = i; if (q.controller_index != controller) { break; } }
-        }
+        // Sorin, Grim Nemesis -X: "Sorin deals X damage to target creature or planeswalker and you gain X life." X was
+        // paid above. Batch C2 (2026-12-24): ENUMERATED at OPPONENT creatures / planeswalkers under the free-turn lens
+        // (the searched pin `elk_target`; every X in 1..loyalty -- see C1LoyaltyOptions); own targets are human-play
+        // only. Unpinned / stale pin: the first opponent target, else the last legal one (Sorin himself is always
+        // legal). HUMAN PLAY asks over the full rules-legal set (either side, Sorin included). Life is gained whatever
+        // happens to the target, unless it is gone at resolution (CR 608.2b: the only target illegal -> nothing).
+        int pick = LoyaltyPinnedTargetIndex(state, controller, elk_target, [](const Permanent& q)
+                   { return q.card.IsCreature() || q.is_animated || q.card.HasType(CardType::Planeswalker); });
         pick = human_target("-X", "dealt " + std::to_string(x_cost) + " damage",
                             [](const Permanent& q)
                             { return q.card.IsCreature() || q.is_animated || q.card.HasType(CardType::Planeswalker); },
@@ -21457,17 +21510,12 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
     }
     else if (ab.effect == "destroy_target_nonland_permanent")
     {
-        // Vraska the Unseen -3: "Destroy target nonland permanent." HUMAN PLAY ONLY (never enumerated autonomously --
-        // PROVISIONAL, the Oko -5 precedent: every opponent nonland permanent is a passive spawn that never attacks or
-        // blocks, and every one of ours is worth more on the battlefield, so destroying either is never better than not
-        // activating). The target is asked over the full rules-legal set (any nonland permanent, either side, Vraska
-        // included); one destroy event (indestructible stays, a token ceases to exist).
-        int pick = -1;
-        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
-        {
-            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-            if (!q.card.IsLand()) { pick = i; if (q.controller_index != controller) { break; } }
-        }
+        // Vraska the Unseen -3: "Destroy target nonland permanent." Batch C2 (2026-12-24): ENUMERATED at every OPPONENT
+        // nonland permanent identity class under the free-turn lens (the searched pin `elk_target`); own targets are
+        // human-play only. Unpinned / stale pin: the first opponent nonland permanent, else the last legal one (Vraska
+        // herself is always legal). HUMAN PLAY asks over the full rules-legal set (either side); one destroy event
+        // (indestructible stays, a token ceases to exist).
+        int pick = LoyaltyPinnedTargetIndex(state, controller, elk_target, [](const Permanent& q) { return !q.card.IsLand(); });
         pick = human_target(ab_sign, "destroyed", [](const Permanent& q) { return !q.card.IsLand(); }, pick);
         if (pick >= 0)
         {
@@ -21614,6 +21662,59 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
     {
         // Liliana of the Veil -6 (target-player axis; `count` = the searched separation).
         ResolveSeparatePilesSacrifice(state, controller, target_player_index, count, d->card.m_name.str() + " " + ab_sign);
+    }
+    // ---- Planeswalkers batch C2 (2026-12-24) ------------------------------------------------------------------------
+    else if (ab.effect == "dig_noncreature_nonland_bottom_random")
+    {
+        // Narset, Parter of Veils -2: "Look at the top four cards of your library. You may reveal a noncreature, nonland
+        // card from among them and put it into your hand. Put the rest on the bottom of your library in a random order."
+        // The shared look-and-take resolver (PerformLookTakeDig) -- the same body Oath of Nissa's ETB dig and Recruitment
+        // Officer's activated dig use: the filter (the NoncreatureNonland sentinel, CardMatchesTypeName on the PRINTED
+        // card), the provider's EtbDigCandidates ORDER (RequiredHeuristic::EtbDigPick; never a restriction here), the
+        // SEARCHED pick pin (g_scripted_etbdig_choice, the ETB-dig axis: a plan variant per legal pick -- the axis
+        // recognises this activation and the cast variant carrying it), the human `dig` decision (-1 = the printed "you
+        // may" decline) and EnterHand(Dig) (the hand-entry breakpoint sees the card). "In a random order": the shared
+        // keyed order (BottomInRandomOrder, the Garruk's Harbinger lockstep contract: every world draws the same order
+        // at the same point -- the engine's established deterministic equivalent of a shuffle of the bottomed cards).
+        // "Reveal" is inert vs the passive opponent.
+        PerformLookTakeDig(state, controller, std::max(1, ab.amount), LoyaltyDigTypes(), /*max_mv=*/-1,
+                           d->card.m_name.str() + " " + ab_sign, nullptr, /*bottom_random=*/true);
+    }
+    else if (ab.effect == "bounce_up_to_one_art_cre_ench_draw")
+    {
+        // Teferi, Time Raveler -3: "Return up to one target artifact, creature, or enchantment to its owner's hand. Draw a
+        // card." `count` = chosen_x - 1: 0 = "up to one" chose NO target; otherwise the target is the searched pin
+        // `elk_target` (C1LoyaltyOptions: none, every OWN non-token artifact / creature / enchantment identity class, every
+        // OPPONENT one -- own tokens folded out as dominated by "none"). A stale pin (the permanent is gone) returns
+        // nothing and still draws. HUMAN PLAY: the "return nothing" action draws only; the targeted action asks over EVERY
+        // artifact / creature / enchantment on the battlefield, either side, tokens included. The bounce is
+        // ReturnPermanentToOwnersHand (a token ceases to exist -- an opponent spawn too; a card goes to its OWNER's hand,
+        // through EnterHand, so the hand-entry breakpoint sees a returned Oath of Nissa), then one real draw (TrickDraw).
+        auto legal = [](const Permanent& q) {
+            return q.card.IsCreature() || q.is_animated || q.card.HasType(CardType::Artifact)
+                || q.card.HasType(CardType::Enchantment);
+        };
+        if (count != 0)
+        {
+            int pick = -1;
+            if (elk_target != 0)
+            {
+                for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+                {
+                    const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+                    if (q.card.m_number == elk_target && legal(q)) { pick = i; break; }
+                }
+            }
+            else { pick = LoyaltyPinnedTargetIndex(state, controller, 0, legal); }
+            pick = human_target(ab_sign, "returned to its owner's hand", legal, pick);
+            if (pick >= 0 && ReturnPermanentToOwnersHand(state, pick, d->card.m_name.str() + " " + ab_sign))
+            { SweepOrphanedAuras(state); }
+        }
+        else if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability", d->card.m_name.str() + " " + ab_sign + ": no target returned");
+        }
+        TrickDraw(state, controller, 1);
     }
     else if (ab.effect == "face_damage")
     {

@@ -5255,7 +5255,9 @@ public:
     // Oath of Nissa's "creature, land, or planeswalker card": an ORDER over every legal match (name-deduplicated -- two
     // copies of one card are one choice: the same card enters hand and the same names go to the bottom), never a
     // restriction: planeswalker > land while we are short of lands > creature > land. The pick stays SEARCHED (the
-    // ETB-dig axis scores every entry: at most three cards are looked at, and EtbDigSearchWidth is 3).
+    // ETB-dig axis scores every entry: at most three cards are looked at, and EtbDigSearchWidth is 3). Batch C2: Narset,
+    // Parter of Veils -2's "noncreature, nonland card" dig reads the same ORDER (planeswalker first, then the
+    // enchantments in look order); its axis is NOT width-capped (every legal pick, the Recruitment Officer rule).
     std::vector<int> EtbDigCandidates(const GameState& s, int controller, const std::vector<Card>& examined,
                                       const std::vector<int>& legal) const override;
     int EtbDigSearchWidth() const override { return 3; }

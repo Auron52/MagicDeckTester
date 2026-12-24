@@ -741,6 +741,7 @@ add_executable(mtg-test
     test/unit/test_planeswalkers_batch_b1.cpp
     test/unit/test_planeswalkers_batch_b2.cpp
     test/unit/test_planeswalkers_batch_c1.cpp
+    test/unit/test_planeswalkers_batch_c2.cpp
     test/unit/test_black_drain_deluge.cpp
     test/unit/test_donate_control.cpp
     test/unit/test_donate_buckets.cpp

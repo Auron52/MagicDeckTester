@@ -2878,6 +2878,13 @@ def expected_for_card(card, deck_cards=None):
         exp.add("scry")
     if "separate_piles_target_player_sacrifices" in loyalty_effects:
         exp.add("main_phase")
+    # Planeswalkers batch C2 (2026-12-24). Narset, Parter of Veils -2: the shared look-take `dig` chooser (-1 = the
+    # printed "may"). Teferi, Time Raveler -3: "return nothing" vs a target is two main_phase plan actions, the target the
+    # `target` board click at resolution (B1_TARGET_LOYALTY_EFFECTS). Narset's / Teferi's statics and Teferi +1 are inert.
+    if "dig_noncreature_nonland_bottom_random" in loyalty_effects:
+        exp.add("dig")
+    if "bounce_up_to_one_art_cre_ench_draw" in loyalty_effects:
+        exp.add("main_phase")
     # X spells: {X} in the mana cost -> chosen_x plan variant (rides main_phase)
     if "{X}" in (card.get("mana_cost") or ""):
         exp.add("main_phase")
@@ -2974,7 +2981,10 @@ B1_TARGET_LOYALTY_EFFECTS = {"damage_any_target_gain_life", "damage_any_target",
                              # Planeswalkers batch C1 (2026-12-24): Karn Liberated -3, Kaya -1, Jace -1 -- the board
                              # click at resolution over the full legal set (the searched opponent target preselected).
                              "exile_target_permanent", "exile_target_nonland_permanent_mv_le",
-                             "bounce_target_creature"}
+                             "bounce_target_creature",
+                             # Planeswalkers batch C2 (2026-12-24): Teferi, Time Raveler -3 -- the board click at resolution
+                             # over every artifact / creature / enchantment (its "return nothing" is a separate action).
+                             "bounce_up_to_one_art_cre_ench_draw"}
 
 
 def _state_gate_key(params, key):

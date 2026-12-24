@@ -786,6 +786,17 @@ bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck, bool library
 //        steal_tap_count reason. They are still ENUMERATED at opponent creatures: the lock needs "no creature" too.
 //   OUT  exile_from_single_graveyard_gain_if_creature (Kaya +1), damage_target_player_owned_exile_gain (Kaya -5),
 //        look_top_target_player_may_bottom (Jace +2): strip nothing.
+//   Planeswalkers batch C2 (2026-12-24):
+//   OUT  bounce_up_to_one_art_cre_ench_draw (Teferi, Time Raveler -3): an artifact / creature / enchantment only, never a
+//        land or a hand card (a bounced opponent CARD would even ADD one -- unreachable: the opponent never casts, so its
+//        only nonland permanents are spawn tokens, which cease to exist). Enumerated at opponent creatures anyway.
+//   OUT  damage_x_target_creature (Chandra Nalaar -X), damage_x_creature_or_walker_gain_life (Sorin, Grim Nemesis -X),
+//        destroy_target_nonland_permanent (Vraska the Unseen -3), destroy_creatures_power_ge (Elspeth, Sun's Champion
+//        -3): creatures / nonland permanents only -- the steal_tap_count reason; enumerated at opponent targets since
+//        C2 because the lock needs "no creature" too.
+//   OUT  dig_noncreature_nonland_bottom_random (Narset, Parter of Veils -2): our own library only. (Narset's static,
+//        "each opponent can't draw more than one card each turn", is inert: the opponent draws exactly one card a turn
+//        and nothing in the list makes it draw more.)
 // MAIN, plus the SIDEBOARD only when a main-deck wish can fetch from it (DeckWishesFromSideboard): an unreachable
 // sideboard card never resolves (Vampires holds Worldfire in a wishless sideboard). A deck this misses still
 // receives the credit in play (the lock check is general, USER 2026-11-21); only the search's turn-edge prunes stay
