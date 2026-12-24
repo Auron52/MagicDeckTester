@@ -26,7 +26,9 @@
 // function of the state it is handed and of what it captured by value. After the closures the driver runs the creature
 // state-based actions (SbaKillDeadCreatures), so a closure may leave lethal damage marked.
 #include "../../core/DuelResponseHooks.h"
+#include "../../core/CastLock.h"   // P11: DropLockedCasts below
 
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -63,6 +65,11 @@ struct Option
     // the caster's own state. Null for an ability, a special action or a put (nothing a counterspell can target).
     const CardDefinition* spell_def = nullptr;
     int spell_number = 0;
+    // P11 THE CAST LOCK: the spell this option CASTS when it leaves spell_def unset -- an ACTIVE side's answer (nobody
+    // answers an answer, so answers carry no spell_def) or a composite whose cast part is not the answerable object (the
+    // flash Hexcatcher cast-and-sacrifice). Read only by DropLockedCasts. Null for abilities, puts, special actions and
+    // copies (a copy is not cast, CR 707.10).
+    const CardDefinition* cast_def = nullptr;
     // ORDERING ONLY (E1 with the USER's Q4 amendments, DuelBase::OrderBounceOptions): the opposing permanent this option
     // answers, as its card number in the ACTIVE side's state, and whether the answer is temporary (a bounce). 0 = none.
     // Never read by the driver: the menu stays searched in full.
@@ -134,6 +141,22 @@ inline int OwnerChoose(const GameState& own, const OwnerChoice& c)
     if (c.n <= 1 || t_owner_chooser == nullptr || !*t_owner_chooser) { return 0; }
     const int k = (*t_owner_chooser)(own, c);
     return k < 0 ? 0 : (k >= c.n ? c.n - 1 : k);
+}
+
+// P11 THE CAST LOCK IN THE WINDOWS (core/CastLock.h): drop every option of `out` that CASTS a spell (spell_def, else
+// cast_def) which player `who` of `active` -- the active side's state at the window: the responder is player 1 there,
+// the active side player 0 -- is locked out of. Abilities, puts, tax payments and every other option stay, and "pass"
+// is the driver's. Called by the driver right after a menu is filled (DuelRunner BuildWindowMenu for the responder,
+// the counter-menu sites for the active side), so every deck's menu obeys the lock with no per-menu code. Never called
+// on the ChainCopy window, whose options are copies (CR 707.10: not cast). A no-op (one mask test) without a lock.
+inline void DropLockedCasts(const GameState& active, int who, std::vector<Option>& out)
+{
+    if (!AnyCastLock(active)) { return; }
+    out.erase(std::remove_if(out.begin(), out.end(), [&](const Option& o)
+              {
+                  const CardDefinition* d = o.spell_def != nullptr ? o.spell_def : o.cast_def;
+                  return d != nullptr && CastLocked(active, who, *d, CastWhen::InstantSpeed);
+              }), out.end());
 }
 
 // The window a responder's menu is asked for.
