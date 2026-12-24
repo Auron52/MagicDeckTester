@@ -1347,7 +1347,8 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                     || a.ability_mode == Action::AbilityMode::UntapLand
                     || a.ability_mode == Action::AbilityMode::CounterDestroyArtEnch   // Steelbane: destroy target
                     || a.ability_mode == Action::AbilityMode::FadeExileCreature       // Parallax Wave: exile target
-                    || a.ability_mode == Action::AbilityMode::TapBounceLegend)        // Karakas: bounce target (W1-1 F)
+                    || a.ability_mode == Action::AbilityMode::TapBounceLegend         // Karakas: bounce target (W1-1 F)
+                    || a.ability_mode == Action::AbilityMode::TapGrantArtifact)       // Liquimetal: grant target (P15)
                 {
                     tag += " \xE2\x86\x92 " + EnchantTargetName(s, a.sac_victim_id);
                     if (a.ability_mode == Action::AbilityMode::TargetPump && a.chosen_x > 1)
@@ -3915,6 +3916,12 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             {
                 os << ", \"exile_target\": " << ac.sac_victim_id
                    << ", \"exile_target_name\": "; JsonStr(os, EnchantTargetName(s, ac.sac_victim_id));
+            }
+            if (ac.kind == Action::Kind::ActivatePermAbility
+                && ac.ability_mode == Action::AbilityMode::TapGrantArtifact)    // Liquimetal Coating / Torque (P15)
+            {
+                os << ", \"artifact_target\": " << ac.sac_victim_id
+                   << ", \"artifact_target_name\": "; JsonStr(os, EnchantTargetName(s, ac.sac_victim_id));
             }
             if (ac.kind == Action::Kind::ActivatePermAbility
                 && ac.ability_mode == Action::AbilityMode::TapBounceLegend)     // Karakas (W1-1 F)

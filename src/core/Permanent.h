@@ -445,6 +445,12 @@ enum class PermAbilityMode
     // Steelbane / Parallax Wave shape): one action per identity class of legal target, either side, over
     // BounceScope::LegendaryCreature. Appended LAST.
     TapBounceLegend,
+    // {T}: Target [nonland] permanent becomes an artifact in addition to its other types until end of turn  (Liquimetal
+    // Coating "any", Liquimetal Torque "nonland"; CardParams::tap_grant_artifact_type_target; P15). A {T}-only ability
+    // (the Karakas shape; Torque shares its {T} with its mana ability), target SEARCHED (one action per identity class of
+    // legal target, either side, carried in Action::sac_victim_id). Resolution sets Permanent::coated_artifact_eot and
+    // refreshes the type statics (layer 4). Appended LAST.
+    TapGrantArtifact,
 };
 // Is `m` one of the two morph turn-face-up modes?
 inline bool IsTurnFaceUpMode(PermAbilityMode m)
