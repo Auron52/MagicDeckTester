@@ -72,6 +72,9 @@ MANIFEST = {
     "archive_trap_free_if_opponent_searched": ("main_phase", truthy),
     "landfall_mill_target_player": ("main_phase", truthy),
     "spell_mill_target_player": ("main_phase", truthy),
+    # P11 Orim's Chant: WHICH player is locked is a main_phase CastFromHand variant (Action::player_target, the
+    # opponent offered first, ourselves ordered last); the human picks through the players-only target prompt.
+    "target_player_cant_cast_spells_this_turn": ("main_phase", truthy),
     "modal_counter_or_destroy_by_controller_graveyard": ("main_phase", truthy),
     "counters_target_spell_to_graveyard": ("main_phase", truthy),
     "self_bounce_cost": ("main_phase", present),
@@ -1297,6 +1300,7 @@ INERT_PARAMS = {
     "damage_each_opponent": "Boltwave hits each opponent automatically; no target choice",
     "players_cant_gain_life_this_turn": "Skullcrack turn-scoped rule effect; no player choice",
     "damage_cant_be_prevented_this_turn": "Skullcrack turn-scoped rule effect; no player choice",
+    "kicked_creatures_cant_attack_this_turn": "P11 Orim's Chant kicked-face payload (read only on the '(Kicked)' face); the kick choice itself rides kicker_cost -> main_phase",
     "attack_defending_player_reveal_land_to_hand": "Goblin Guide attack trigger is mandatory; no player choice",
     "attack_exile_defender_top": "Ulamog, the Ceaseless Hunger exiles the defending player's top N cards on attack; mandatory trigger, no player choice (trigger event only)",
     # Midrange Burn: fixed arithmetic/cost semantics; the existing cast/tap actions own timing.
@@ -2413,6 +2417,7 @@ MAINPHASE_PARAMS = {
 
 # Known unwired decision gaps, DEFERRED with the user's sign-off (disclosed in Stage 6a).
 DEFERRED_PARAMS = {
+    "grandeur_cant_cast_and_attack": "P11 Oriss, Samite Guardian grandeur (discard another Oriss: target player can't cast spells and can't attack this turn) -- the lock effect is built (core/CastLock.h ApplyCastLock); the grandeur ACTIVATION (which Oriss to discard, which player) is P10's grandeur mechanism, not wired yet",
     # (Mycoloth's DEVOUR was disclosed here 2026-09-17 and CLOSED 2026-09-18. The rationale for
     #  deferring it was that wiring it "means a MULTI-select sacrifice, which the existing
     #  single-victim `sacrifice` chooser has no shape for". That was the wrong shape to look for:
