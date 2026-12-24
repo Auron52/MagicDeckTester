@@ -2008,7 +2008,9 @@ void ResolveCipherSpellEffect(GameState& state, int controller, const CardDefini
         }
         if (bi < 0)
         {
-            const std::vector<CopyTokenCand> cands = CopyTokenCandidates(state, controller, /*include_hand=*/false, 0);
+            std::vector<CopyTokenCand> cands = CopyTokenCandidates(state, controller, /*include_hand=*/false, 0);
+            // Human play lists every legal target; the prompt's default is still the provider's first pick.
+            if (HumanPlayActive()) { ResolveProvider(state).RestrictCopyTokenTargets(state, controller, cands); }
             if (!cands.empty()) { bi = BattlefieldIndexOf(state, cands.front().number); }
         }
         if (bi >= 0 && HumanAsks())
@@ -2123,7 +2125,8 @@ void FireCombatDamageCipher(GameState& state, int controller, const std::vector<
         {
             const int rank = CombatDigRankAt(state.scripted_combat_dig, 0);
             state.scripted_combat_dig = CombatDigPinShift(state.scripted_combat_dig);
-            const std::vector<CopyTokenCand> cands = CopyTokenCandidates(state, controller, /*include_hand=*/false, 0);
+            std::vector<CopyTokenCand> cands = CopyTokenCandidates(state, controller, /*include_hand=*/false, 0);
+            if (HumanPlayActive()) { ResolveProvider(state).RestrictCopyTokenTargets(state, controller, cands); }   // the prompt's default
             if (!cands.empty())
             {
                 target = cands[static_cast<std::size_t>(std::clamp(rank, 0, static_cast<int>(cands.size()) - 1))].number;

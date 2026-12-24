@@ -4142,7 +4142,8 @@ inline void ResolvePassiveOpponentLandTurn(GameState& state)
         for (Permanent& perm : state.battlefield)
         {
             if (perm.controller_index != 1) { continue; }
-            perm.tapped = false;
+            if (perm.skip_next_untap) { perm.skip_next_untap = false; }   // Hands of Binding: this untap step is skipped
+            else                      { perm.tapped = false; }
             perm.entered_this_turn = false;
         }
     }
@@ -53650,6 +53651,7 @@ inline void EtbUntapTapAheadIntoFloat(GameState& state, int controller, int coun
         if (q.gy_land_exile_mana || (q.tap_self_damage > 0 && !pain_c)
             || q.tap_opponent_lifegain > 0 || q.tap_mana_damage_each_opponent > 0
             || q.storage_land || q.domain_mana || q.colored_creature_only
+            || !q.fetch_land_types.empty()   // a held fetchland has no mana ability
             || IsManaConversionSource(q)) { continue; }
         bool depletion = false;
         for (const Counter& c : p.counters)

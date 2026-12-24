@@ -141,6 +141,34 @@ TEST_CASE("Hidden Strings untaps two lands; Hands of Binding needs an opposing c
     CHECK(s.battlefield[static_cast<std::size_t>(foe)].skip_next_untap);
 }
 
+TEST_CASE("Hands of Binding: the frozen creature misses exactly one of the opponent's untap steps")
+{
+    GameState s = CiState();
+    s.opponent_plays_lands = true;   // the passive opponent takes its simplified turn, untap step included
+    const int foe = CiPut(s, "Llanowar Elves", 1);
+    const int other = CiPut(s, "Llanowar Elves", 1);
+    ResolveCipherSpellEffect(s, 0, CiDef("Hands of Binding"), 0);
+    const std::size_t frozen = static_cast<std::size_t>(s.battlefield[static_cast<std::size_t>(foe)].tapped ? foe : other);
+    REQUIRE(s.battlefield[frozen].tapped);
+    s.battlefield[static_cast<std::size_t>(foe)].tapped = s.battlefield[static_cast<std::size_t>(other)].tapped = true;
+    ResolvePassiveOpponentLandTurn(s);
+    CHECK(s.battlefield[frozen].tapped);
+    CHECK_FALSE(s.battlefield[static_cast<std::size_t>(foe + other) - frozen].tapped);
+    ResolvePassiveOpponentLandTurn(s);
+    CHECK_FALSE(s.battlefield[frozen].tapped);
+}
+
+TEST_CASE("The untap's tap-ahead never takes mana from a held fetchland")
+{
+    GameState s = CiState();
+    const int fetch = CiPut(s, "Misty Rainforest");
+    const int island = CiPut(s, "Island");
+    EtbUntapTapAheadIntoFloat(s, 0, 2);
+    CHECK_FALSE(s.battlefield[static_cast<std::size_t>(fetch)].tapped);
+    CHECK(s.battlefield[static_cast<std::size_t>(island)].tapped);
+    CHECK(s.floating_mana.Total() == 1);
+}
+
 TEST_CASE("Copy targets: both artifacts and one creature, the largest")
 {
     GameState s = CiState();

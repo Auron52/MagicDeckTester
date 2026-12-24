@@ -43929,6 +43929,9 @@ bool TurnSolver::KarooSlotCounts(const GameState& state, const Action& a, bool e
     if (every) { return true; }
     const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
     if (d == nullptr) { return true; }   // unknown card: count it (never prune what we cannot read)
+    // A land untapper (Hidden Strings, Cloud of Faeries) can untap a Karoo that is already in play and spend its mana
+    // this turn, so the Karoo before / after it is a real choice.
+    if (d->params.etb_untap_lands > 0) { return true; }
     return ResolveProvider(state).KarooEntryObserver(state, *d);
 }
 
@@ -126608,6 +126611,78 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     struct LandOption { std::string land, fetch, face; bool top = false; int pin = -1; int exile = 0; };
     std::vector<LandOption> offered_lands;
 
+    // THE KAROO'S OWN MANA, THIS TURN (Cipher sweep, 2026-12-24). The deferral enumerates a Karoo's casts on the board
+    // WITHOUT it, because it enters tapped. A land untapper breaks that premise: "Simic Growth Chamber, Hidden Strings
+    // untapping it, Sentinel Tower" pays only with the Chamber's two mana, and was unenumerable at any budget. So when
+    // the hand holds an untapper, enumerate again on the board where the Karoo is already down, once per land it can
+    // return (an untapped one floats its mana first), and add the untapper plans the pass above did not find. They are
+    // played at the Karoo's existing earlier positions (Plan::land_slot <= -2); a breakpoint continuation plays its
+    // Karoo first already, so there they carry no position.
+    auto add_karoo_first_untap_plans = [&](const std::string& land_name, const std::string& fetch_target,
+                                           const std::string& land_face, bool from_top, int exile_number,
+                                           std::size_t first_plan)
+    {
+        if (!KarooPositionSearchOn() && !HumanPlayActive()) { return; }
+        bool untapper = false;
+        for (const Card& c : state.ActivePlayer().hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d != nullptr && !d->card.IsLand() && d->params.etb_untap_lands > 0) { untapper = true; break; }
+        }
+        if (!untapper) { return; }
+        const auto sig_of = [](const TurnSolver::Plan& p) { return PlanSignatureFast(p, false, true, true, true); };
+        std::unordered_set<std::string> seen;
+        for (std::size_t i = first_plan; i < all.size(); ++i) { seen.insert(sig_of(all[i])); }
+        int width = 1;
+        for (int k = 0; k < width; ++k)
+        {
+            GameState copy = state;
+            const ApplyLogScope _quiet(nullptr);
+            {
+                const BounceProbe saved_probe = g_bounce_probe;
+                g_bounce_probe      = BounceProbe{};
+                g_bounce_probe.live = true;
+                const ScriptedBounceChoice _pin(k > 0 ? k : -1);
+                const bool played = PlayLandByName(copy, land_name, fetch_target, true, land_face, -1, from_top, exile_number);
+                if (k == 0) { width = std::max(1, g_bounce_probe.width); }
+                g_bounce_probe = saved_probe;
+                if (!played) { return; }
+            }
+            for (TurnSolver::Plan& p : EnumeratePlans(copy, is_pre_combat))
+            {
+                int n = 0;
+                bool casts_untapper = false;
+                for (const Action& a : p.actions)
+                {
+                    casts_untapper |= IsEtbUntapCast(a);
+                    if (TurnSolver::KarooSlotCounts(state, a, karoo_pos_every)) { ++n; }
+                }
+                if (!casts_untapper || !seen.insert(sig_of(p)).second) { continue; }
+                p.land_decided      = true;
+                p.land_to_play      = land_name;
+                p.fetch_target      = fetch_target;
+                p.land_face         = land_face;
+                p.land_from_top     = from_top;
+                p.land_exile_number = exile_number;
+                if (k > 0) { p.bounce_choice = k; }
+                if (g_bp_enum_depth > 0) { all.push_back(std::move(p)); continue; }
+                for (int r = 1; r <= std::min(n, TurnSolver::kKarooSlotMax); ++r)
+                {
+                    TurnSolver::Plan v = p;
+                    v.land_slot = TurnSolver::KarooSlotBefore(r, karoo_pos_every);
+                    if (HumanPlayActive() && HumanDropProbeAllOn())
+                    {
+                        std::vector<std::string> dropped;
+                        GameState vcopy = state;
+                        if (ApplyHumanMenuProof(vcopy, v, is_pre_combat, &dropped)) { v.would_drop = std::move(dropped); }
+                        else { v.would_drop.clear(); }
+                    }
+                    karoo_pos.push_back(std::move(v));
+                }
+            }
+        }
+    };
+
     // `from_top` (Courser of Kruphix): the land is the library TOP, not a hand copy -- its own land
     // option, stamped on every plan it yields (Plan::land_from_top). See the TOP group below.
     // `entry_pin` (Maze's End I2): the land's SEARCHED as-enters choice (a colour, or Gateway Plaza's pay /
@@ -126690,6 +126765,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
             all.push_back(std::move(idle));
         }
 
+        const std::size_t first_plan = all.size();
         std::vector<TurnSolver::Plan> plans;
         {
             KarooDropEnumScope _kd(karoo_drop, karoo_num);   // the host signature reads it (EnumeratePlans)
@@ -126736,6 +126812,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
             }
             all.push_back(std::move(p));
         }
+        if (karoo_drop) { add_karoo_first_untap_plans(land_name, fetch_target, land_face, from_top, exile_number, first_plan); }
     };
 
     // Rank the land for each actual cast line. A target may enable a line that no

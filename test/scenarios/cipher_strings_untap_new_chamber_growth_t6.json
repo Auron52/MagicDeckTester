@@ -1,0 +1,36 @@
+{
+ "_comment": [
+  "Wild Growth on Island, Growth Chamber returning the spent Sanctum, Hidden Strings untapping Island and the Chamber: four mana for Sentinel Tower. The Strings copy then hits for 2, plus 1 combat damage. The Chamber's own mana is what pays, so its casts must be enumerated with it in play."
+ ],
+ "deck": "decks/Cipher/Cipher.cod",
+ "turn": 6,
+ "on_the_play": true,
+ "active_life": 20,
+ "opponent_life": 3,
+ "opponent_library_size": 30,
+ "resume_at": "main1",
+ "library_filler": "Island",
+ "library_size": 30,
+ "depth": 2,
+ "budget_ms": 0,
+ "max_turns": 8,
+ "expect_win_turn": 6,
+ "battlefield": [
+  {
+   "name": "Botanical Sanctum"
+  },
+  {
+   "name": "Island"
+  },
+  {
+   "name": "Silhana Ledgewalker",
+   "sick": false
+  }
+ ],
+ "hand": [
+  "Simic Growth Chamber",
+  "Wild Growth",
+  "Hidden Strings",
+  "Sentinel Tower"
+ ]
+}

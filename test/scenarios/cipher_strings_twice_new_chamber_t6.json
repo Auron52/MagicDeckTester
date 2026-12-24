@@ -1,0 +1,36 @@
+{
+ "_comment": [
+  "Claude-play sweep seed 910014: Growth Chamber first (Island floats blue), two Hidden Strings each untapping Breeding Pool and the Chamber, then Sentinel Tower. Combat: 1, then the copies are the third and fourth spells (3 + 4)."
+ ],
+ "deck": "decks/Cipher/Cipher.cod",
+ "turn": 6,
+ "on_the_play": true,
+ "active_life": 20,
+ "opponent_life": 8,
+ "opponent_library_size": 30,
+ "resume_at": "main1",
+ "library_filler": "Island",
+ "library_size": 30,
+ "depth": 2,
+ "budget_ms": 0,
+ "max_turns": 8,
+ "expect_win_turn": 6,
+ "battlefield": [
+  {
+   "name": "Breeding Pool"
+  },
+  {
+   "name": "Island"
+  },
+  {
+   "name": "Silhana Ledgewalker",
+   "sick": false
+  }
+ ],
+ "hand": [
+  "Simic Growth Chamber",
+  "Hidden Strings",
+  "Hidden Strings",
+  "Sentinel Tower"
+ ]
+}
