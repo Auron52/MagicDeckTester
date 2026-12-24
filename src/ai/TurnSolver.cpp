@@ -7059,8 +7059,11 @@ static bool W14ActivationLive(const GameState& state, int ctrl, const Permanent&
         case PermAbilityMode::SacDestroyNonlandMvCharge: return pp.tap_sac_destroy_nonland_mv_eq_charge && can_tap;
         case PermAbilityMode::SacExileGraveyard:         return pp.tap_sac_exile_target_player_graveyard && can_tap;
         case PermAbilityMode::PayLifeDamage:
+            // Legal at life >= N (CR 119.4; PermAbilitySourceLive checks exactly that), but paying down to 0 or less
+            // loses before the damage resolves (CR 704.5a) -- a self-kill, the one SOUND dominance fold here: never
+            // offered. (In a goldfish own_death_live is off, so without this the engine would grant a free 50.)
             return pp.pay_life_damage > 0
-                && state.players[static_cast<std::size_t>(ctrl)].life >= pp.pay_life_damage_cost;
+                && state.players[static_cast<std::size_t>(ctrl)].life > pp.pay_life_damage_cost;
         default: return false;
     }
 }
