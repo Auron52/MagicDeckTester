@@ -218,3 +218,50 @@ TEST_CASE("The second main opens only when an encoded Hidden Strings could attac
     s.battlefield[static_cast<std::size_t>(host)].entered_this_turn = true;   // summoning sick: it could not attack
     CHECK_FALSE(UntapSecondMainLive(s));
 }
+
+TEST_CASE("Copy targets: with no creature of our own, the opponent's largest creature, not an artifact")
+{
+    GameState s = CiState();
+    const CipherProvider prov;
+    s.m_provider = &prov;
+    CiPut(s, "Sentinel Tower");
+    REQUIRE(CopyTokenCandidates(s, 0, false, 0).size() == 1);   // nothing else to copy: the Tower
+    for (const int pw : { 1, 6 })   // opposing bodies as the spawn schedule makes them
+    {
+        const int bi = CiPut(s, "Invisible Stalker", 1);
+        Card body;
+        body.m_name = InternedName(std::to_string(pw) + "/" + std::to_string(pw) + " Creature");
+        body.RehashName();
+        body.AddType(CardType::Creature);
+        body.m_power = body.m_toughness = pw;
+        body.m_number = g_nci++;
+        s.battlefield[static_cast<std::size_t>(bi)].card = body;
+    }
+    const auto c = CopyTokenCandidates(s, 0, false, 0);
+    REQUIRE(c.size() == 1);
+    CHECK(c[0].card->m_power.value_or(0) == 6);
+    CiPut(s, "Silhana Ledgewalker");   // now we have a host: artifacts only
+    const auto d = CopyTokenCandidates(s, 0, false, 0);
+    REQUIRE(d.size() == 1);
+    CHECK(d[0].card->m_name.str() == "Sentinel Tower");
+}
+
+TEST_CASE("The second main also opens for a playable card an encoded Last Thoughts drew in combat")
+{
+    GameState s = CiState();
+    s.deck_has_attack_untap = true;
+    const int host = CiPut(s, "Invisible Stalker");
+    const int land = CiPut(s, "Island");
+    s.cipher_links.push_back({ CiCard("Last Thoughts"), s.battlefield[static_cast<std::size_t>(host)].card.m_number });
+    s.players[0].hand.push_back(CiCard("Ponder"));
+    s.hand_size_at_combat = 1;
+    CHECK_FALSE(UntapSecondMainLive(s));              // nothing drawn: Ponder was castable in main 1
+    s.players[0].hand.push_back(CiCard("Ponder"));
+    CHECK(UntapSecondMainLive(s));                    // drawn, and an Island is untapped
+    s.battlefield[static_cast<std::size_t>(land)].tapped = true;
+    CHECK_FALSE(UntapSecondMainLive(s));              // no mana left
+    s.players[0].hand.back() = CiCard("Forest");
+    CHECK(UntapSecondMainLive(s));                    // a drawn land with the drop unused
+    s.players[0].lands_played_this_turn = 1;
+    CHECK_FALSE(UntapSecondMainLive(s));
+}

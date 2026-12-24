@@ -11,7 +11,7 @@
 - **Copies:** `FireCombatDamageCipher` (both combat paths) really casts a copy of each card encoded on a connecting creature. Copy makers resolve first.
 - **Stolen Identity's target is searched:** one cast variant per target from hand, and the combat-time pin (`Plan::combat_dig_choice`, a rank into `CopyTokenCandidates`) for encoded copies.
 - **Cast triggers:** Tower and Reservoir in `FireOnCastTriggers`. `GameState::is_casts_this_turn` counts instants and sorceries, tracked only for decks with this shell.
-- **Second main:** only on turns an encoded Hidden Strings can attack (USER 2026-12-24; `MTG_CIPHER_M2_PER_TURN`, default on; =0 plays it every turn). `UntapSecondMainLive`'s cipher clause.
+- **Second main:** only on turns an encoded Hidden Strings can attack, or an encoded Last Thoughts drew a card that is playable now (a land with the drop unused, or a spell with mana left) (USER 2026-12-24; `MTG_CIPHER_M2_PER_TURN`, default on; =0 plays it every turn). `UntapSecondMainLive`'s cipher clause.
 - **Provider:** `CipherProvider`, routed on `cipher` or Tower's param, above EldraziFlicker.
 
 ## To disclose (Stage 6a)
@@ -20,10 +20,10 @@
 - Tower damage always goes to the opponent's face.
 - Encode always happens, on a creature that can attack this turn when there is one. Copies are always cast.
 - Hidden Strings untaps the two highest-yield lands (a human picks any two permanents).
-- Copy targets: Tower or Reservoir (searched); the largest creature only when no artifact is in play (USER 2026-12-24; `MTG_CIPHER_COPY_ARTIFACTS`, default on).
+- Copy targets: Tower or Reservoir (searched); a creature (the largest, either side) when no artifact is in play, or when we control no creature to encode on (USER 2026-12-24; `MTG_CIPHER_COPY_ARTIFACTS`, default on). Open: offering an opposing 4+ power creature with an artifact out (`MTG_CIPHER_COPY_BIG`, off), being measured on the 6/6 and 4/4 boards.
 - Inert: hexproof, unblockable, flying, deathtouch.
 - Hands of Binding is castable in most games. The simulator gives the opponent creatures in 8 of every 10 games (`GoldFishRunner::PopulateOpponentSpawns`), and the search casts it (seed 910010, game index 2). The tap and freeze do nothing here, because those creatures never attack or block; its value is as a cipher body and a Tower / Reservoir trigger. In the 2 of 10 games with no opposing creature it cannot be cast. (An earlier note, from the rules review, called it dead in every game. That was wrong.)
-- Cast order (`MTG_CIPHER_ORDER`, default on): Aetherflux Reservoir, Wild Growth, Invisible Stalker, Silhana Ledgewalker, Venomthrope, Sentinel Tower, Stolen Identity, Hidden Strings, Ponder, Last Thoughts, Hands of Binding. Reservoir ahead of Wild Growth when both are affordable, Wild Growth first when its mana is needed, is the USER's (2026-12-24); the order inside the creatures and inside the last four sorceries is proposed, awaiting the USER. Hidden Strings moves ahead when its untap pays for an earlier card. The USER confirmed that option (2026-12-24). Wild Growth's early move first worked only beside Hidden Strings; fixed with `RampAuraAfterPayoffDomain`.
+- Cast order (`MTG_CIPHER_ORDER`, default on): Aetherflux Reservoir, Wild Growth, Invisible Stalker, Silhana Ledgewalker, Venomthrope, Sentinel Tower, Stolen Identity, Hidden Strings, Ponder, Last Thoughts, Hands of Binding. Reservoir ahead of Wild Growth when both are affordable, Wild Growth first when its mana is needed, is the USER's (2026-12-24). The whole order is APPROVED by the USER (2026-12-24), with the land drop before the casts. Hidden Strings moves ahead when its untap pays for an earlier card. The USER confirmed that option (2026-12-24). Wild Growth's early move first worked only beside Hidden Strings; fixed with `RampAuraAfterPayoffDomain`.
 - A fourth Stolen Identity copy resolving in one combat takes the provider's first target (`kCombatDigMaxOrdinals` = 3).
 
 ## Known gaps no card in this list can reach

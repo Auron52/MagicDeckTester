@@ -35390,10 +35390,28 @@ inline bool UntapSecondMainLive(const GameState& state)
     // second main)"): an encoded untap-lands card on a creature of ours that was free to attack. Its combat copy untaps
     // lands main 1 tapped. The host is TAPPED here (it attacked), so only summoning sickness is asked; a host held home
     // opens a superset of main 1's options. Links and board are both in every key.
+    auto combat_draw_playable = [&state, me]()
+    {
+        const Player& ap = state.players[static_cast<std::size_t>(me)];
+        if (state.hand_size_at_combat < 0) { return false; }
+        const bool drop = ap.lands_played_this_turn < ap.LandDropsAvailable();
+        const bool mana = state.floating_mana.Total() > 0
+            || std::any_of(state.battlefield.begin(), state.battlefield.end(), [me](const Permanent& p)
+                           { return p.controller_index == me && !p.tapped && p.card.IsLand(); });
+        for (std::size_t i = static_cast<std::size_t>(state.hand_size_at_combat); i < ap.hand.size(); ++i)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(ap.hand[i]);
+            if (d != nullptr && (d->card.IsLand() ? drop : mana)) { return true; }
+        }
+        return false;
+    };
     for (const GameState::CipherLink& l : state.cipher_links)
     {
         const CardDefinition* ld = CardDatabase::Instance().LookupCached(l.card);
-        if (ld == nullptr || ld->params.etb_untap_lands <= 0) { continue; }
+        if (ld == nullptr) { continue; }
+        // ...or an encoded DRAW (Last Thoughts) whose drawn card is playable now: a land with the drop unused, or a
+        // spell with mana left (USER, same day: "an exception for cards drawn by it if mana remains").
+        if (ld->params.etb_untap_lands <= 0 && !(ld->params.draw > 0 && combat_draw_playable())) { continue; }
         for (const Permanent& p : state.battlefield)
         {
             if (p.card.m_number != l.host_number || p.controller_index != me) { continue; }

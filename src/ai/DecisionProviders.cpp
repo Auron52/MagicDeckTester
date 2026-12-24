@@ -39212,10 +39212,10 @@ int CipherProvider::CastOrderRank(const GameState& s, const CardDefinition& def)
 bool CipherProvider::CastOrderTotalByName() const { return CipherOrderOn(); }
 bool CipherProvider::OrderOpaqueCastsByRank() const { return CipherOrderOn(); }
 
-// Tower, then Reservoir, then (only with no artifact in play) ONE creature: a token copies printed values, evasion and keywords are inert against a
+// Tower, then Reservoir, then (when the rules below keep it) ONE creature, ours or the opponent's: a token copies printed values, evasion and keywords are inert against a
 // passive opponent, and every body can carry an encoding, so the highest printed power dominates the other creatures.
 // A hand creature stays only when it beats the board's best (the plan that does not cast it still needs the board's).
-void CipherProvider::RestrictCopyTokenTargets(const GameState&, int, std::vector<CopyTokenCand>& cands) const
+void CipherProvider::RestrictCopyTokenTargets(const GameState& s, int controller, std::vector<CopyTokenCand>& cands) const
 {
     auto artifact_rank = [](const CopyTokenCand& c)
     {
@@ -39239,10 +39239,30 @@ void CipherProvider::RestrictCopyTokenTargets(const GameState&, int, std::vector
     // USER 2026-12-24: "Stolen Identity should usually just create extra artifacts." With an artifact already on the
     // battlefield no creature is offered; a creature stays the answer when there is none (an artifact still in hand is
     // no target for a plan that does not cast it). DEFAULT ON; MTG_CIPHER_COPY_ARTIFACTS=0 keeps the creature option.
+    // The exception, also the USER's (same day): with no creature of our own the token is a creature, "because we want
+    // to cipher the Stolen Identity on something". A hand creature may be cast ahead of it, so then both stay offered.
+    // MTG_CIPHER_COPY_BIG (DEFAULT OFF, being measured): with an artifact out, still offer a creature of power 4+ --
+    // the USER is unsure whether an opposing 6/6 is ever worth it over an artifact.
     static const bool s_artifacts = EnvOn("MTG_CIPHER_COPY_ARTIFACTS", true);
-    if (s_artifacts && std::any_of(cands.begin(), cands.end(), [&](const CopyTokenCand& c)
-                                   { return !c.in_hand && artifact_rank(c) != 3; }))
-    { board = hand = -1; }
+    static const bool s_big       = EnvOn("MTG_CIPHER_COPY_BIG");
+    if (s_artifacts)
+    {
+        const bool own_creature = std::any_of(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
+            { return p.controller_index == controller && (p.card.IsCreature() || p.is_animated); });
+        const bool hand_creature = std::any_of(cands.begin(), cands.end(), [&](const CopyTokenCand& c)
+            { return c.in_hand && artifact_rank(c) == 3; });
+        if (!own_creature)
+        {
+            if (board >= 0 && !hand_creature)
+            { const CopyTokenCand only = cands[static_cast<std::size_t>(board)]; cands.assign(1, only); return; }
+        }
+        else if (std::any_of(cands.begin(), cands.end(), [&](const CopyTokenCand& c)
+                             { return !c.in_hand && artifact_rank(c) != 3; }))
+        {
+            hand = -1;
+            if (!s_big || board < 0 || cands[static_cast<std::size_t>(board)].card->m_power.value_or(0) < 4) { board = -1; }
+        }
+    }
     std::vector<CopyTokenCand> kept;
     for (int i = 0; i < static_cast<int>(cands.size()); ++i)
     {
