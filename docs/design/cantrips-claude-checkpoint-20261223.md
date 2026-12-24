@@ -432,3 +432,9 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   PROBE_LIFE=0 (Brainstorm put-back, Sleight cap, Ponder/Portent reorder, Opt/Preordain scry, Probe life,
   Portent opp target). RESPONSE_PRUNE / PREP_CAST_PRUNE stay ON in both arms (USER-ruled sound in goldfish).
   Bar: every slower game recovers at d8 b0; aggregate net <= 0. If it fails, bisect by flag and root-cause.
+- CORRECTION to the 11:35 entry: Portent's opponent target is NOT in the OFF arm (no flag; only MTG_UNPRUNED/viewer
+  re-offers it) -- it is the same in both arms.
+- 11:45 USER: "we might want more than 1000 games ... it needs to significantly test the feature." Sizing now:
+  ONE pooled batch of 4,000 pairs (2,000 std + 2,000 2HG, arms innermost, prefix-balanced), read at ~1,000 pairs for
+  variance; target 95% CI on mean per-pair win-turn delta within +/-0.02 turn, extend toward 11,200 pairs if not
+  met; per-prune fire counts reported; every slower game -> d8 b0 recovery.
