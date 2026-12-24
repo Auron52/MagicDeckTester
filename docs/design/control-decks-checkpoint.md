@@ -276,3 +276,16 @@ Plan:
 - **Integration order (proposed):** W1-1 validated tip -> routing -> W1-2 -> W1-3 -> W1-4 -> P1a -> P9 -> P2 -> P11 ->
   P20, each cherry-picked into control-w0 and built incrementally (10-job burst builds under the box locks when the box
   allows; the lane at 2 jobs is ~12 h per full build).
+
+## Update 2026-12-24 23:00 UTC: write-ahead results so far (all uncompiled; Windows CI on each wip push = free compile check)
+| Branch | State | Notes for the integrator |
+|---|---|---|
+| wip/ctl-routing | done | 15 new providers + duel skeletons, name signatures checked first in DetectDecisionProvider; probe queued in lane (build/scratch/ctl-routing/probe.err) |
+| wip/ctl-p2 | done | 4 sweepers full; Elspeth -7 flying -> W3; Porphyry blank until P17; Farewell waits P4. P9 hook: DestroyAllTogether(cant_regenerate) -> DestroyRemoveTogether |
+| wip/ctl-p1a | done | 10/11 spells; Shattering Spree -> P12; E4 partial (Slime/Shriekmaw searched, moves Prevent Damage; Fulminator + Foundation Breaker/Farm Animals open); stale Slime/Fulminator brackets |
+| wip/ctl-p20 | done | 5 cards goldfish; duel never offers (W3); sizeof(GameState) assert +bool |
+| wip/ctl-p11 | done | Chant + Oriss lock; E18 + E19 done. **Parent ruling: self-targeted Chant is a SOUND dominance fold (opp target never worse: the kicked no-attack is global) -> fold it ON at integration.** Gaps: adventure half under Ranger lock; Remand rider |
+| wip/ctl-w1-4 | 2/3 | E3/E24/E12/E13/E22 + 10 cards; agent #3 on the last 7 + E3b (handoff-3) |
+| wip/ctl-w1-2, -w1-3, -p9 | running | |
+- GameState size asserts: P20 and P11 both bump `sizeof(GameState)` in Dominance.h; re-measure once after stacking.
+- Wizards (W1-1 successor): Sea Gate Oracle's `etb_dig_count` should trip the provider-required red flag (WizardsProvider has no EtbDigCandidates policy).
