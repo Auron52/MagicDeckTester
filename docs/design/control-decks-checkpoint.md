@@ -77,3 +77,15 @@ See `docs/design/analysis-Counterspells.md` (Q1-Q7) plus:
 Late additions: Ob Nixilis −3 own-target prune (USER call, default none); discard free-turn veto when the stripped hand
 held a castable permanent (default yes, Sire precedent) and discard on the free-turn lock list (default yes); Kami of
 False Hope ignores "can't be prevented" (existing bug); Ob's −8 is the first emblem given to an opponent.
+
+## Update before compaction (all 5-deck research drafts DONE)
+All research agents for Counterspells / Atemsis / Boros Control / Crucible / Swamps have finished (incl. Commit//Memory,
+Slip/Silundi/Flow, Scepter/Chant, Strip Mine/Wasteland). Extra questions: Commit//Memory preferred discard (default no)
+and goldfish self-targeting of Commit (default offered); Crucible LD target order under small budgets (default: only
+colour source > utility lands > untapped first; ordering only); Scepter imprint package (default all 7 names + decline
+searched); Silundi Vision decline-reveal in the duel (default not offered). Findings: duel forecast skips LANDS in its
+per-removal counterfactual -> land destruction has zero search value in the duel today; PushFreeCast picks free burn
+targets itself (greedy); Ranger-Captain cast lock is a 99-mana tax that free casts bypass; kicked faces report the
+kicked MV.
+Next: research for Isochron (Muddle the Mixture, Copy Artifact, Dawn Charm, Boomerang, Raugrin Triome), Madness (9),
+Blue Lifegain (16; Copy Artifact shared), then the integration plan doc.
