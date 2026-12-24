@@ -1,5 +1,6 @@
 // MANA COMPLETENESS ORACLE -- MTG_MANA_ORACLE. See ManaOracle.h for the mechanism and
 // docs/design/mana-completeness-oracle.md for the invariant, the classes and what is not modelled yet.
+#include "LinePayProbe.h"
 #include "ManaOracle.h"
 extern thread_local int g_tapdbg_oracle_apply;   // TEMP DIAG (claude1115)
 #include "EngineFlags.h"
@@ -6288,6 +6289,7 @@ EngineReal EngineApply(const GameState& root, bool pre, const TurnSolver::Plan& 
     const GameState*  const saved_sweep_target = g_endm1_sweep_tap_target;
     g_endm1_sweep_tap_sink   = &e.sweep_taps;
     g_endm1_sweep_tap_target = &e.st;
+    linepay::CtxScope _linepay_ctx(e.st, 3);   // MTG_LINEPAY_PROBE: frames of the oracle's engine apply count as "oracle"
     TurnSolver::ApplyPlan(e.st, plan, pre);
     g_endm1_sweep_tap_sink   = saved_sweep_sink;
     g_endm1_sweep_tap_target = saved_sweep_target;

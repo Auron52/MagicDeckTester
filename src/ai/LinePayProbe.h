@@ -31,6 +31,26 @@ inline thread_local int t_suppress_lrk = 0;
 // Line-keep rung firings (TapForCostSharedCore's lrk.Any() branch) on this thread; counted only with the probe on.
 inline thread_local unsigned long long t_lrk_fires = 0;
 
+// The decision context of the frames on a board: AIEngine::TakeTurn marks its own board, 2 = a REAL decision (the
+// executor's apply on the game's board), 1 = a TRIAL game's decision (a rollout game's executor). A frame on any other
+// board is SEARCH (0): the solver's and rollouts' applies on copies. 3 = the mana oracle's engine apply of a menu plan
+// (ManaOracle.cpp EngineApply, MTG_MANA_ORACLE only). Counted per context (job@real/@trial/@search/@oracle).
+inline thread_local const GameState* t_ctx_state = nullptr;
+inline thread_local int t_ctx_kind = 0;
+struct CtxScope
+{
+    const GameState* saved_s = nullptr;
+    int saved_k = 0;
+    bool armed = false;
+    CtxScope(const GameState& s, int kind)
+    {
+        if (!On()) { return; }
+        armed = true; saved_s = t_ctx_state; saved_k = t_ctx_kind; t_ctx_state = &s; t_ctx_kind = kind;
+    }
+    ~CtxScope() { if (armed) { t_ctx_state = saved_s; t_ctx_kind = saved_k; } }
+    CtxScope(const CtxScope&) = delete;
+    CtxScope& operator=(const CtxScope&) = delete;
+};
 // The line-keep rung fired (TapForCostSharedCore, outermost payment). Call only with On().
 void NoteLrkFire();
 // ApplyPlanDirectBody's frame (RAII). Inert (one bool test) with the probe off.
