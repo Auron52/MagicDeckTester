@@ -317,3 +317,16 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
 - perf profile of s3003 gi280 (perf1/): flat; CollectActions 7.7%, GameState copy 5.7%, BuildSimKeyBase 5.4%,
   exception unwinding ~1.4%. Children view pending.
 - Donate: validate started 04:40 under heavy.lock (after-powerfail.sh), then the VL chain.
+
+## 05:45 UTC (12-24) — USER: Cantrips only; Triple later by another agent
+- USER: "Let's continue on cantrips for now. I'll have to have an agent tackle triple again after you are finished."
+  So NO Triple card-score profile from this session. Triple status as reported: shared branch has the list + cards
+  (711237fcd) but NO `Triple Triad.profile.json` on any branch (viewer shows "(no profile)", disabled); not in the
+  suite (12-19 gate 51.8 s std / 217.7 s 2HG vs ~18.7 s old 3x limit); bottoming loop is a USER call.
+- Running: hc-cohort (C arm = HOLD_CASTABLE, 200 games, lane 2 slots, bg brsm2cdnj; compare vs fold-cohort A/H
+  game-by-game, digests of A match this binary); perf1 children view (perf1/children.txt); recover-n (lane);
+  Donate validate -> VL chain (after-powerfail.sh, heavy.lock).
+- NEXT on Cantrips: read hc-cohort vs A/H and report the hold-blue amendment to the USER; read perf children view
+  for per-node waste (exceptions in hot path, CollectActions, GameState copies, BuildSimKeyBase); then the sound
+  prunes: lone-window overhead, first-window endpoint dedupe, Ring identical tokens. Cost bar 0.65x is NOT met
+  (0.784x); the rolled-back-pass lever is deferred (USER skeptical).
