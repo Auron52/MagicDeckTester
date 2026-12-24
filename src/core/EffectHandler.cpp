@@ -1224,7 +1224,14 @@ void EffectHandler::ResolveDrawSpell(GameState& state, const StackEntry& entry,
     }
 
     // Scry-then-draw (Preordain): bottom the unwanted, reorder the rest, before drawing.
-    if (def.params.cast_scry > 0) { ScryTop(state, def.params.cast_scry, def.card.m_name); }
+    // E6 (W1-1): the scry is SEARCHED -- the cast's Action::scry_pin (CastRiders -> entry.scry_pin), the disposition
+    // the search scored, consumed by this ScryTop. Lockstep with apply_one's DrawSpell branch. -1 = unpinned.
+    if (def.params.cast_scry > 0)
+    {
+        std::optional<ScriptedTopChoice> stc_pin;
+        if (entry.scry_pin >= 0) { stc_pin.emplace(entry.scry_pin); }
+        ScryTop(state, def.params.cast_scry, def.card.m_name);
+    }
     // Reorder-or-shuffle-then-draw (Ponder): keep all on top in best order, or shuffle away.
     if (def.params.cast_reorder > 0) { ReorderTopOrShuffle(state, def.params.cast_reorder, def.card.m_name, entry.ponder_keep.value_or(-1), def.params.draw); }
 

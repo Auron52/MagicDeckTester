@@ -351,3 +351,64 @@ TEST_CASE("W1-1 Mirri's Guile's upkeep reorder stays unsearched (byte-identity g
     for (std::size_t i = 0; i < h.top_order.size(); ++i)
     { CHECK(s.players[0].library[i].m_number == looked[static_cast<std::size_t>(h.top_order[i])].m_number); }
 }
+
+// ---- E6 (W1-1): Preordain's own scry was a greedy in-window pick ---------------------------------------------------
+// "Scry 2, then draw a card." Nothing pinned the look: the cast-scry twin pass covered DirectDamage (Magma Jet) and the
+// solo-target trick fan Loran's Escape; Plan::scry_choice is the land drop's, Plan::ponder_choice / the blind draw
+// chooser are Ponder's and Brainstorm's. So EffectHandler::ResolveDrawSpell and apply_one's DrawSpell branch both took
+// the provider's one disposition at every node. Now every Preordain cast is twinned per disposition (sized off the
+// look COUNT) and both worlds consume the pin.
+TEST_CASE("W1-1 E6 Preordain: the cast's scry 2 is twinned per disposition and both worlds realise the pin")
+{
+    const GameState initial = LookBoard(1, "Preordain", { "Browbeat", "Goblin Fireslinger" });
+    std::set<int> pins;
+    for (const auto& p : TurnSolver::EnumerateMainPlans(initial, true))
+    {
+        const Action* pre = FindAction(p, "Preordain", Action::Kind::CastFromHand);
+        if (pre == nullptr) { continue; }
+        pins.insert(pre->scry_pin);
+        INFO("scry_pin ", static_cast<int>(pre->scry_pin));
+        const auto [roll, exec] = PlayBothWorlds(initial, p);
+        CheckSameLibraryAndHand(roll, exec);
+        // After the scry, the TOP card is drawn: the expected draw and the library left, per disposition (the scry-2
+        // layout of CheckScryTwoLayout with its top card drawn).
+        const Library& lib = roll.players[0].library;
+        const std::size_t n = lib.size();
+        REQUIRE(n == initial.players[0].library.size() - 1);
+        const std::vector<Card>& hand = roll.players[0].hand;   // (a lambda does not capture the binding itself)
+        auto drew = [&hand](int number)
+        {
+            bool found = false;
+            for (const Card& c : hand) { found |= c.m_number == number; }
+            return found;
+        };
+        switch (pre->scry_pin)
+        {
+        case -1: CHECK(drew(6120)); CHECK(lib[0].m_number == 6121); break;
+        case 1:  CHECK(drew(6130)); CHECK(lib[n - 2].m_number == 6120); CHECK(lib[n - 1].m_number == 6121); break;
+        case 2:  CHECK(drew(6120)); CHECK(lib[0].m_number == 6130); CHECK(lib[n - 1].m_number == 6121); break;
+        case 3:  CHECK(drew(6121)); CHECK(lib[0].m_number == 6130); CHECK(lib[n - 1].m_number == 6120); break;
+        case 4:  CHECK(drew(6121)); CHECK(lib[0].m_number == 6120); break;
+        default: FAIL("unexpected scry_pin ", static_cast<int>(pre->scry_pin));
+        }
+    }
+    CHECK(pins == std::set<int>{ -1, 1, 2, 3, 4 });
+}
+
+TEST_CASE("W1-1 E6 Preordain: the executor's ResolveDrawSpell consumes the stack entry's scry pin")
+{
+    // Pin 1 = "bottom both": the draw then takes the first Mountain. Unpinned (the provider keeps both nonlands) it
+    // draws Browbeat. Fails before E6 (ResolveDrawSpell ignored entry.scry_pin).
+    for (int pin : { -1, 1 })
+    {
+        GameState s = LookBoard(1, "", { "Browbeat", "Goblin Fireslinger" });
+        StackEntry e;
+        e.type             = StackEntry::EntryType::Spell;
+        e.source           = CardW1a("Preordain", 6110);
+        e.controller_index = 0;
+        e.scry_pin         = static_cast<std::int8_t>(pin);
+        EffectHandler::Resolve(s, e, DefW1a("Preordain"));
+        REQUIRE(s.players[0].hand.size() == 1);
+        CHECK(s.players[0].hand[0].m_number == (pin < 0 ? 6120 : 6130));
+    }
+}

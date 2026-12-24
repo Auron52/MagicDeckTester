@@ -31390,7 +31390,7 @@ static int LandDropTriggeredScry(const GameState& state, const CardDefinition& l
 // (Magma Jet's cast_scry) is a SEARCHED axis -- see the CollectActions post-pass that twins each cast per
 // alternative disposition. =0 -> the provider's single in-window pick, byte-identical to before.
 // The same pass (and so this lever) also twins a nonland creature's own-ETB look on its cast and its Aether Vial put
-// (W1-1: Faerie Seer, Serum Visionary, Sage of Epityr).
+// (W1-1: Faerie Seer, Serum Visionary, Sage of Epityr), and a DrawSpell's own scry (E6: Preordain).
 static bool CastScrySearchOn()
 {
     static const bool s_on = EnvOn("MTG_CAST_SCRY_SEARCH", true);
@@ -60156,7 +60156,15 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             int alts = 0;
             if (d != nullptr && a.scry_pin < 0)
             {
-                if (cast && d->tmpl == CardTemplate::DirectDamage && d->params.cast_scry > 0)
+                // E6 (W1-1): a DRAW SPELL's own scry (Preordain: "Scry 2, then draw a card") is the same axis. Until
+                // now nothing pinned it -- no plan-level twin (Plan::scry_choice is the land drop's, Plan::ponder_choice
+                // and the blind draw chooser are Ponder / Brainstorm's), so EffectHandler::ResolveDrawSpell and apply_one's
+                // DrawSpell branch both took the provider's ONE disposition at every node: a greedy pick in the window.
+                // Expressive Iteration's look is its own model (ResolveExpressiveIteration), not this scry.
+                const bool burn_scry = d->tmpl == CardTemplate::DirectDamage && d->params.cast_scry > 0;
+                const bool draw_scry = d->tmpl == CardTemplate::DrawSpell && d->params.cast_scry > 0
+                                    && !d->params.expressive_iteration;
+                if (cast && (burn_scry || draw_scry))
                 {
                     const int look = std::min(d->params.cast_scry, static_cast<int>(ap.library.size()));
                     alts = std::min(126, static_cast<int>(ScryLookDispositionCount(look)) - 1);
@@ -82538,6 +82546,11 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             if (is_ei) { ResolveExpressiveIteration(state); }
             // Scry-then-draw (Preordain) / reorder-or-shuffle-then-draw (Ponder): mirror
             // ResolveDrawSpell exactly so the rollout's realised draw matches the executor.
+            // E6 (W1-1): Preordain's own scry is SEARCHED (Action::scry_pin, CollectActions' cast-scry twin pass): the
+            // pin the search scored, consumed by this ScryTop -- lockstep with EffectHandler::ResolveDrawSpell's entry
+            // pin. Scoped to the look (installed before the diagnostic so it reads the pin as the scry will).
+            std::optional<ScriptedTopChoice> draw_scry_pin;
+            if (!is_ei && def.params.cast_scry > 0 && riders.scry_pin >= 0) { draw_scry_pin.emplace(riders.scry_pin); }
             if (cantripattr::On() && !is_ei && (def.params.cast_scry > 0 || def.params.cast_reorder > 0))
             {
                 // MTG_CANTRIP_ATTRIB: the menu this look offers (diagnostic; nothing reads it).
@@ -82556,6 +82569,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 }
             }
             if (!is_ei && def.params.cast_scry > 0)    { ScryTop(state, def.params.cast_scry); }
+            draw_scry_pin.reset();   // the scry consumed it (or no look happened); nothing later may read it
             if (!is_ei && def.params.cast_reorder > 0) { ReorderTopOrShuffle(state, def.params.cast_reorder, def.card.m_name, ponder_keep, def.params.draw); }
             int n = is_ei ? 0 : SpellDrawCount(state, def.params);
             // BROWBEAT (opp_may_take_damage_instead_of_draw): the opponent's choice first -- taken, nothing is
