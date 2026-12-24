@@ -2618,7 +2618,9 @@ def expected_for_card(card, deck_cards=None):
     loyalty_effects = {a.get("effect") for a in p.get("loyalty_abilities", [])}
     if "exile_top_cast_or_damage" in loyalty_effects:
         exp.add("free_cast")  # paid_cast=true; reuses the optional-cast protocol
-    if loyalty_effects & {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate"}:
+    if loyalty_effects & {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
+                          # W1-2: Ajani Vengeant +1 / -2, Sorin the Mirthless -7, Ob Nixilis Reignited -3
+                          "freeze_target_permanent", "damage_any_gain_life", "destroy_target_creature"}:
         exp.add("target")   # Nissa +1: the land target, asked at resolution over the full legal set
     # X spells: {X} in the mana cost -> chosen_x plan variant (rides main_phase)
     if "{X}" in (card.get("mana_cost") or ""):
@@ -2708,7 +2710,8 @@ def modeled_tokens(card):
     p = card.get("parameters", {}) or {}
     t = set()
     if p.get("incinerator_damage_trigger") or p.get("tap_graveyard_exile_damage", 0) > 0 or any(
-        a.get("effect") in {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate"}
+        a.get("effect") in {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
+                            "freeze_target_permanent", "damage_any_gain_life", "destroy_target_creature"}   # W1-2
         for a in p.get("loyalty_abilities", [])
     ):
         t.add("target")

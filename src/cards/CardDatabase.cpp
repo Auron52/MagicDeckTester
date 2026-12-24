@@ -2266,6 +2266,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
             ab.delta  = la.value("delta", 0);
             ab.effect = la.value("effect", std::string{});
             ab.amount = la.value("amount", 0);
+            ab.gain   = la.value("gain", 0);   // W1-2
             p.loyalty_abilities.push_back(std::move(ab));
         }
     }

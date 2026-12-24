@@ -20572,6 +20572,11 @@ inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
         ab.effect == "exile_all_opponent_artifacts_creatures"
                                                ? ("at " + std::to_string(ab.amount)
                                                   + "+ life over starting: exile Ajani and your opponents' artifacts and creatures") :
+        // W1-2 (Ajani Vengeant):
+        ab.effect == "freeze_target_permanent" ? "target permanent doesn't untap during its controller's next untap step" :
+        ab.effect == "damage_any_gain_life"    ? ("deal " + std::to_string(ab.amount) + " damage to any target and gain "
+                                                  + std::to_string(ab.gain) + " life") :
+        ab.effect == "destroy_lands_target_player" ? "destroy all lands target player controls" :
                                                  ab.effect;
     return (ab.delta >= 0 ? "+" : "") + std::to_string(ab.delta) + ": " + what;
 }
@@ -20593,6 +20598,9 @@ inline bool NissaAnimateTargetLegal(const GameState& s, int controller, const Pe
 inline void ResolveUntapLandAnimate(GameState& s, int controller, int target_number, int counters);
 inline int  ResolveFetchForestsTapped(GameState& s, int controller, int count);
 inline int  GreatestPowerAmongOwnCreatures(const GameState& s, int controller);
+
+// W1-2 Ajani Vengeant -7: destroy every land `who` controls, simultaneously (defined below, beside DestroyFireTogether).
+inline void DestroyAllLandsOf(GameState& state, int controller, int who, const std::string& src);
 
 // `count` (default -1 = every legal card): the searched COUNT of an "any number" ability (Nissa's -8:
 // Forests to put). Both callers pass Action::chosen_x - 1, so an action with no pinned count (chosen_x 0)
@@ -20697,7 +20705,56 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         FireEtbWatchers(state, controller, static_cast<int>(state.battlefield.size()) - 1);
     };
 
-    if (ab.effect == "lifegain_creatures_plus_walkers")
+    // ---- W1-2 AJANI VENGEANT ------------------------------------------------------------------------------------------
+    if (ab.effect == "freeze_target_permanent")
+    {
+        // +1: "Target permanent doesn't untap during its controller's next untap step." Sets the EXERT flag
+        // (Permanent::skip_next_untap), consumed by its CURRENT controller's next untap step in both worlds' untap loops
+        // (the 2008-10-01 ruling: it tracks the permanent). elk_target 0 = the walker itself, the searched no-effect
+        // representative (it never taps); a hexproof / shroud opposing target at resolution fizzles (CR 608.2b).
+        int tgt = elk_target;
+        if (g_play_loyalty_chooser != nullptr)
+        {
+            int fb = -1;
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            { if (state.battlefield[i].card.m_number == (tgt != 0 ? tgt : walker_id)) { fb = i; break; } }
+            const int bi = human_target(ab_sign, "target permanent: it doesn't untap during its controller's next untap step",
+                                        [&](const Permanent& q) { return !OpposingUntargetable(state, q, controller); }, fb);
+            tgt = bi >= 0 ? state.battlefield[static_cast<std::size_t>(bi)].card.m_number : 0;
+        }
+        if (tgt != 0 && tgt != walker_id)
+        {
+            for (Permanent& q : state.battlefield)
+            {
+                if (q.card.m_number != tgt) { continue; }
+                if (!OpposingUntargetable(state, q, controller)) { q.skip_next_untap = true; }
+                break;
+            }
+        }
+    }
+    else if (ab.effect == "damage_any_gain_life")
+    {
+        // Ajani -2 / Sorin the Mirthless -7: "deals N damage to any target. You gain M life." The shared any-target
+        // primitive (0 = the opponent, kAbilitySelfTarget = us, else a permanent: a planeswalker loses loyalty);
+        // human play asks the board-click target there. A target illegal at resolution: the ability does nothing, no
+        // life is gained (CR 608.2b); the loyalty cost stays paid.
+        if (DealPermanentAbilityDamage(state, controller, *d, ab.amount, elk_target, /*ask_human=*/true))
+        { GainLife(state, controller, ab.gain); }
+    }
+    else if (ab.effect == "destroy_lands_target_player")
+    {
+        // Ajani -7: "Destroy all lands target player controls." elk_target 0 = the opponent, kAbilitySelfTarget = us
+        // (both are plan variants). Simultaneous destroy (DestroyRemoveTogether / DestroyFireTogether): an
+        // indestructible land survives.
+        const int who = elk_target == kAbilitySelfTarget ? controller : 1 - controller;
+        DestroyAllLandsOf(state, controller, who, d->card.m_name.str());
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "removal", d->card.m_name.str() + " -7: destroys every land "
+                          + std::string(who == controller ? "you control" : "the opponent controls"));
+        }
+    }
+    else if (ab.effect == "lifegain_creatures_plus_walkers")
     {
         // Ajani, Strength of the Pride +1: "You gain life equal to the number of creatures you
         // control plus the number of planeswalkers you control." ONE life-gain event (CR 119.10:
@@ -25703,6 +25760,19 @@ inline bool DestroyUpToArtEnchPinIllegalOn(const GameState& state, int controlle
         }
     }
     return false;
+}
+// W1-2 Ajani Vengeant -7 ("Destroy all lands target player controls"): every land `who` controls at resolution, destroyed
+// together (indestructible survives, CR 702.12b); the destroy's watchers fire once, after all of them left.
+inline void DestroyAllLandsOf(GameState& state, int controller, int who, const std::string& src)
+{
+    std::vector<int> lands;
+    for (const Permanent& q : state.battlefield)
+    { if (q.controller_index == who && q.card.IsLand() && q.card.m_number != 0) { lands.push_back(q.card.m_number); } }
+    if (lands.empty()) { return; }
+    std::vector<DestroyedTogether> gone;
+    std::vector<Permanent> unearth_left;
+    DestroyRemoveTogether(state, lands, src, gone, unearth_left);
+    DestroyFireTogether(state, controller, gone, unearth_left);
 }
 inline void ResolveDestroyUpToArtEnch(GameState& state, int controller, const CardDefinition& def,
                                       const std::string& pin, std::vector<int>* departed = nullptr)

@@ -2045,6 +2045,9 @@ struct CardParams
         std::string effect;       // kavu_token | counters_up_to_two | regrow_multicolored |
                                   // destroy_own_noncreature | face_damage | food_token | elk_transform
         int         amount = 0;   // effect-specific magnitude (face_damage 7, counters cap 2, ...)
+        // W1-2: the life a damage-and-gain ability gains (damage_any_gain_life: Ajani Vengeant -2 3/3, Sorin the
+        // Mirthless -7 13/13) -- its own field so the two magnitudes are never coupled.
+        int         gain   = 0;
     };
     std::vector<LoyaltyAbilityParam> loyalty_abilities;
 
