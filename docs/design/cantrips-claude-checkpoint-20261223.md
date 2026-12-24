@@ -295,3 +295,25 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
 - Viewer restarted from PRIMARY (no uncommitted references).
 - Partial cohort (58/arm): A vs S(scry twins back) A better 3, worse 0; S units -> A units about -6%..-21%;
   A vs P(Probe {U}) mixed (3 better / 2 worse); H(hold-blue off) identical play. Full result pending.
+
+## 05:20 UTC (12-24) — fold cohort result, cost above bar, hold-blue root cause
+- Fold cohort (199/200 per arm; S gi455 killed in the tail, own experiment), d5 b20, excl bottoming vs Hinata 66.2 s:
+  A all ON 51.9 s (0.784x), S scry twins back 52.6 s, P Probe {U} twins 55.7 s, H hold-blue off 52.3 s. ABOVE the
+  0.65x bar. The partial 0.41x read was the cheap first 58 games. Part 2 ran beside the lane (profile build, recover-n),
+  so wall is slightly inflated; the cleaner prune-cost-n run had N 47.4 s on the same games. Units fell 34% (N 3.29M ->
+  A 2.18M) but excl-bottom wall did not: the saving is mostly in bottoming. Per unit: batch ~48 us vs a lone thread
+  ~21 us (perf run s3003 gi280).
+- Play: A vs S better 9 / worse 5 (turn-sum -5); A vs P better 12 / worse 7 (-6); A vs H better 3 / worse 5 (+2).
+- Hold-blue root cause (traced replays, hb-root/): 3 of 5 worse games (s2002 gi475, s3003 gi465, s2002 gi470) diverge
+  at a Manamorphose decision -- HOLD_BLUE counts red as needed only for the current line's bill, and spells cast after
+  Manamorphose's draw are never on it; gi400/gi490 diverge before Manamorphose is drawn (search drift).
+- Amendment built, `MTG_MANAMORPHOSE_HOLD_CASTABLE` (heurarm MANAMORPHOSE_HOLD_CASTABLE, DEFAULT OFF; uncommitted in
+  PRIVATE): also reserve non-blue pips of hand spells this turn's mana can reach. Inert off (8/8 digests equal). On
+  the 8 movers: fixes gi475, gi470; not gi465 (a 3-Manamorphose chain needs red for undrawn cards); keeps gi230/gi340,
+  loses gi350. Full 200-game C arm running on the lane: build/scratch/claude-cantrips-20261223/hc-cohort/.
+- CI 51498726975 (bc398a741): red ONLY on the known OLD forecast oracle (5496/5497); earlier runs failed more.
+- Rolled-back-pass lever: USER expects quality loss (Flicker attempt mixed) -> deferred,
+  docs/design/rolled-back-pass-waste-deferred.md.
+- perf profile of s3003 gi280 (perf1/): flat; CollectActions 7.7%, GameState copy 5.7%, BuildSimKeyBase 5.4%,
+  exception unwinding ~1.4%. Children view pending.
+- Donate: validate started 04:40 under heavy.lock (after-powerfail.sh), then the VL chain.
