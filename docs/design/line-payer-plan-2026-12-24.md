@@ -73,3 +73,9 @@ rescues today, at an acceptable cost. Probe in the applier, flag default off, li
 ## Status
 
 - 2026-12-24: plan written; step 0 delegated (agent brief in this session).
+- 2026-12-24: step 0 DONE. Report: `logs/line-payer/step0-probe-report.md` (probe commit `ed33a8a90`). Byte-identity
+  PASS on 13 decks x 40 games; probe-on CPU +22.7% (backtracking ~9%, recording ~13%). Real play: 103 drops, 0
+  realisable in the given order; search: 42,753 of 745,612 drops realised (73% Niv). Line-keep: the payer alone
+  strands 72% of firings; the backtracker reproduces 80.5% (same end board in 99%), the rest need float allocation
+  (unspent float, filter-land output, over-tap). Step 1 needs: float-aware per-cast enumeration before deleting
+  line-keep, a summed bound that restores sources removed mid-line (Natural Order sac), mana-only snapshots.
