@@ -6504,6 +6504,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         if (git == ap.graveyard.end()) { return; }
         const CardDefinition* def = CardDatabase::Instance().Lookup(name);
         if (!def) { return; }
+        // P11 THE CAST LOCK: a flashback / retrace cast is a cast (twin: apply_one's cast guard, which graveyard casts share).
+        if (CastLocked(state, state.active_player_index, *def)) { return; }
         if (!HasGraveyardTutorTarget(state, state.active_player_index, def->params, git->m_number))
         { return; }
 
@@ -11613,6 +11615,9 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // executor in lockstep with the enforced rollout. Inert (budget == -1) for every deck without a
     // max_casts_after card. See GameState::casts_remaining_this_turn.
     if (state.casts_remaining_this_turn == 0) { return; }   // budget spent: this cast is illegal
+    // P11 THE CAST LOCK (core/CastLock.h): "can't cast spells this turn" -- checked before anything is paid, the exact
+    // twin of apply_one's guard (lockstep). The enumeration offers no locked cast; this guards a replayed / human line.
+    if (CastLocked(state, state.active_player_index, *def)) { return; }
     // LURRUS OF THE DREAM-DEN: a graveyard cast under a cast PERMISSION -- the SHARED
     // GyCastPermissionLegal, checked before anything is paid (lockstep twin of apply_one's guard). The
     // card itself is the graveyard copy (`cast_zone`, re-found and erased there below); spent once paid.
@@ -11833,6 +11838,23 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
             }
             else if (def->params.draw_target_player)
             { t.player_index = riders.draw_target != 0 ? opp_index : state.active_player_index; }
+            else if (def->params.target_player_cant_cast_spells_this_turn)
+            {
+                // P11 Orim's Chant: the target player is the plan's (Action::player_target; 1 = the opponent, the base
+                // cast; 0 = ourselves, appended last), or the human's players-only board click (the extra-turn shape;
+                // the default is the plan's). Resolved by ResolveTargetPlayerCastLock (twin: apply_one).
+                t.player_index = riders.player_target != 0 ? opp_index : state.active_player_index;
+                if (g_play_target_chooser != nullptr)
+                {
+                    const std::vector<ChosenTarget> picked = (*g_play_target_chooser)(
+                        state, *def, state.active_player_index, 1, 0,
+                        { ChosenTarget{ 0, t.player_index, 0 } });
+                    if (!picked.empty() && picked[0].kind == 0
+                        && (picked[0].index == state.active_player_index || picked[0].index == opp_index))
+                    { t.player_index = picked[0].index; }
+                }
+                entry.player_target = t.player_index == opp_index ? 1 : 0;
+            }
             entry.targets.push_back(t);
             break;
         }
@@ -12786,6 +12808,9 @@ std::vector<Permanent*> AIEngine::DeclareAttackers(GameState& state)
             for (int i : out) { attackers.push_back(&state.battlefield[static_cast<std::size_t>(i)]); }
         }
     }
+    // P11 (core/CastLock.h): a no-attack lock beats the scripted / control-mode pins above (CR 101.2); the natural
+    // declaration (DeclareAttackerIndices) already declares nothing. The pins were consumed as usual.
+    if (CantAttackThisTurn(state, state.active_player_index)) { attackers.clear(); }
     return attackers;
 }
 

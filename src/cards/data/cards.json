@@ -17574,6 +17574,47 @@
          "kicked_tough_bonus": 4
       }
    },
+   {
+      "name": "Orim's Chant",
+      "mana_cost": "{W}",
+      "types": [
+         "Instant"
+      ],
+      "subtypes": [],
+      "keywords": [
+         "Kicker"
+      ],
+      "oracle_text": "Kicker {W} (You may pay an additional {W} as you cast this spell.)\nTarget player can't cast spells this turn. If this spell was kicked, creatures can't attack this turn. [P11 CAST LOCK. KICKER: kicker_cost {W} -> the DB-synthesized 'Orim's Chant (Kicked)' face at {W}{W} (an additional cost, CR 601.2b; its MV stays 1, CR 202.3: PrintedSpellManaValue), searched beside the unkicked cast, never gated. TARGET PLAYER (target_player_cant_cast_spells_this_turn; Action::player_target, 0 = us, 1 = the opponent): the ENGINE offers both -- the opponent is the base cast and the self target is appended LAST with the lowest eval (an ORDER, not a restriction: locking ourselves is legal but never better); human play asks the target at cast (the players-only board click). RESOLUTION (ResolveTargetPlayerCastLock, both worlds): the target's bit of GameState::all_cast_lock_mask for the rest of the turn -- CastLocked refuses EVERY cast of that player: hand, graveyard, every free cast (cascade, ripple, Breaching Dragonstorm, Cyclone walk, suspend's last counter, madness, Garth's copy); lands, mana and other activated abilities, the Aether Vial put and suspending stay legal. NO-ATTACK (kicked_creatures_cant_attack_this_turn, read only on the kicked face): every bit of GameState::cant_attack_mask -- the declare-attackers step of either world declares nothing, so a kicked Chant on our own turn also stops OUR attack (a real trade the search prices). Both masks reset at the next untap. GOLDFISH: the passive opponent casts nothing, so the opponent lock is inert; the kicked rider only stops our attack. DUEL: a responder option (opresp ChantOptions) at the active side's draw step / beginning of combat / after its spell (kicked and unkicked) and after attackers / after blockers (unkicked only: the rider no longer matters), and an own-turn cast that locks the responder: its spell responses and Force of Vigor are dropped from every window that turn (DropLockedCasts). DEFERRED (W3): the responder's own-UPKEEP window (no upkeep window exists; the draw step is the earliest -- equivalent except against the active side's upkeep-speed casts) and an active-side instant cast in response to the Chant (one-level answers). Isochron Scepter delivery is P13.]",
+      "template": "custom",
+      "parameters": {
+         "targeting": "player",
+         "kicker_cost": "{W}",
+         "target_player_cant_cast_spells_this_turn": true,
+         "kicked_creatures_cant_attack_this_turn": true
+      }
+   },
+   {
+      "name": "Oriss, Samite Guardian",
+      "mana_cost": "{1}{W}{W}",
+      "types": [
+         "Creature"
+      ],
+      "supertypes": [
+         "Legendary"
+      ],
+      "subtypes": [
+         "Human",
+         "Cleric"
+      ],
+      "keywords": [],
+      "power": 1,
+      "toughness": 3,
+      "oracle_text": "{T}: Prevent all damage that would be dealt to target creature this turn.\nGrandeur \u2014 Discard another card named Oriss, Samite Guardian: Target player can't cast spells this turn, and creatures that player controls can't attack this turn. [PARTIAL (P11 delivers the lock EFFECT only). grandeur_cant_cast_and_attack names the effect P10's grandeur activation (PermAbilityMode::Grandeur, PayGrandeurCost: discard another Oriss) must apply: ApplyCastLock(state, target, false, true) -- the target's cast lock (every paid and free cast refused, CastLocked) and that player's own no-attack bit (cant_attack_mask; a per-player mask, so an own-turn lock on the opponent does not stop OUR attack); target the opponent as the base option and self appended last (Orim's Chant's shape). DEFERRED: the grandeur activation itself (P10; until then the ability is never offered) and the {T} prevent-all-damage shield on a target creature (a per-permanent prevention shield read at every damage-to-creature site; no such mechanism exists yet). Until both land this is a 1/3 legendary body with no abilities.]",
+      "template": "custom",
+      "parameters": {
+         "grandeur_cant_cast_and_attack": true
+      }
+   },
   {
       "name": "Legion Leadership",
       "mana_cost": "{1}{R/W}",
