@@ -11,11 +11,12 @@
 //     the frame's paid casts and the dropped one, in the applier's order (never permuted);
 //   * HOOK B: at the frame's end, a frame whose recorded payments fired the line-keep rung replays the line with the
 //     rung suppressed: does the per-cast payer alone strand it, and does the backtracker realise it without the rung?
-// Alternatives come from the PAYER (TapForCostDirect with sources held out, breadth-first), never from the mana oracle.
-// STEP 1a (docs/design/line-payer-plan-2026-12-24.md): after the hold-outs, a FLOAT stage -- floating units set aside,
-// one source pre-tapped for a chosen face (ApplyEnginePreTap: filter outputs, any-colour picks, over-taps), a pre-tap
-// plus a set-aside unit, a fed conversion after one feed pre-tap -- each then paid by the payer (MTG_LINEPAY_PROBE_FLOAT,
-// default on with the probe; =0 is step 0's enumeration). The summed bound restores sources removed between casts.
+// Alternatives come from the PAYER's own mechanics, never from the mana oracle. STEP 1a
+// (docs/design/line-payer-plan-2026-12-24.md): one GENERIC per-cast enumeration (LinePayProbe.cpp, EnumerateGeneric):
+// a best-first search over pre-taps of the sources whose output face matters (multi-unit, fed, leaving; per feed
+// colour and feeder), hold-outs of any source the payer used, and floating units set aside, each state paid by
+// TapForCostDirect, deduplicated by the symmetry-folded mana board, dominated outcomes pruned. It replaced step 0's
+// hold-out stage and step 1a's per-pattern float moves. The summed bound restores sources removed between casts.
 // Records are mana snapshots (the libraries left out; MTG_LINEPAY_PROBE_SNAPCHECK=1 verifies them against the payer).
 // Everything runs under the observer isolation (TurnSolver::ObserverIsolationScope), on copies.
 //
