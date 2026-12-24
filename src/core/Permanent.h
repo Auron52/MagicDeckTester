@@ -504,6 +504,13 @@ enum class PermAbilityMode
     // enumeration). Resolution re-checks that the target is still a creature with mana value X (CR 608.2b).
     // Appended LAST.
     TapBounceMvX,
+    // {1}{U}, {T}: Put target artifact card from your graveyard on top of your library  (Academy Ruins; W1-5,
+    // CardParams::gy_to_top_activation_cost / gy_to_top_types). A {T} mode on a LAND (the TapTreasure shape: the {T}
+    // is paid BEFORE the mana half, so Ruins never pays for itself, CR 602.2a), once per untap. The TARGET is
+    // SEARCHED: one Action per distinct eligible graveyard NAME, carried on Action::tutor_target (the SacNamedPin
+    // target, both worlds) and re-validated before anything is paid (a pinned card that left: a clean no-op). The
+    // shared move is MoveGraveyardCardToLibraryTop (Mystic Sanctuary's). Appended LAST.
+    TapGyToTop,
 };
 // P1b: is `m` one of the typed destroy-target ACTIVATIONS (its target rides Action::sac_victim_id)? One predicate for
 // every pin / signature / label site that lists the target-carrying modes.

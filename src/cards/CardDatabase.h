@@ -2700,6 +2700,23 @@ struct CardParams
     int pitch_alt_cost_count = 1;
     int pitch_alt_cost_life = 0;
     bool pitch_alt_cost_not_your_turn = false;
+    // ---- W1-5 (control decks, 2026-12-24): counter follow-ups -------------------------------------------------------
+    // Muddle the Mixture: "Counter target instant or sorcery spell." The card types the targeted SPELL must have (any
+    // one of them; CardMatchesTypeName names: "Instant", "Sorcery", "Creature", ...), read off the spell's definition
+    // (CR 115.1). Empty = any spell. Read by both counter legality predicates, beside counter_target_spell_exact_mv:
+    // CounterRiderCanTarget (the goldfish self-target rider) and OpponentResponses' CounterLegal (the duel menus).
+    std::vector<std::string> counter_target_spell_types;
+    // Foil: "You may discard an Island card and another card rather than pay this spell's mana cost." A DISCARD pitch
+    // (CR 118.9; CR 701.8): the pitched cards are DISCARDED through the shared discard path (DiscardCardFromHand) instead
+    // of exiled, pitch_alt_cost_count of them (Foil 2), none of them this card (it is on the stack, CR 601.2h). At least
+    // pitch_alt_cost_subtype_count of them must carry pitch_alt_cost_subtype -- a card SUBTYPE ("Island card" = the land
+    // subtype, CR 205.3i, never the colour) read off the definition; empty subtype = any cards. A colour requirement, when
+    // pitch_alt_cost_color is also set, applies to every pitched card. Armed by pitch_alt_cost_discard (FoW's exile pitch
+    // keeps its pitch_alt_cost_color route, byte-identical). WHICH cards: every distinct-name set is its own searched duel
+    // option (OpponentResponses PitchSets). Read by the duel's counter menus; the goldfish rider pays the mana cost.
+    bool pitch_alt_cost_discard = false;
+    std::string pitch_alt_cost_subtype;
+    int pitch_alt_cost_subtype_count = 0;
     // "This spell can't be countered." (Niv-Mizzet, Parun; Emrakul, the Aeons Torn). A Remand
     // aimed at such a spell still resolves: the counter does nothing (CR 701.5a needs the spell to
     // be countered), the spell stays on the stack and resolves normally, and Remand still draws --
@@ -6234,6 +6251,12 @@ struct CardParams
     // tap_treasure_tap_other_subtype (the source's own {T} is paid first, so it can never be that Gate).
     std::optional<ManaCost>  tap_treasure_cost;
     std::string              tap_treasure_tap_other_subtype;
+    // W1-5 (Academy Ruins): "{1}{U}, {T}: Put target artifact card from your graveyard on top of your library."
+    // PermAbilityMode::TapGyToTop -- a {T} mode on a LAND (the {T} is paid first, so it never pays for itself). The
+    // card types (CardMatchesTypeName names, read off the graveyard card's DEFINITION) a target may have; the target
+    // is SEARCHED (one Action per distinct eligible name, Action::tutor_target). nullopt = no such ability.
+    std::optional<ManaCost>  gy_to_top_activation_cost;
+    std::vector<std::string> gy_to_top_types;
     // Baldur's Gate: "{2}, {T}: Add X mana of any one color, where X is the number of other Gates you
     // control." The Three Tree City scaled-mana-land shape (feeder = mana_per_creature_feeder_generic),
     // with N = OTHER permanents the controller controls with this subtype (tapped or not) instead of

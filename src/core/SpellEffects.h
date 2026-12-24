@@ -3642,6 +3642,64 @@ inline bool DigFilterMatches(const Card& pc, const std::vector<std::string>& typ
     return match && !excluded;
 }
 
+// THE COUNTER TARGET-TYPE FILTER (W1-5, Muddle the Mixture: "Counter target instant or sorcery spell."): does the
+// SPELL `spell` (pass a DEFINITION card -- a library/graveyard placeholder has an empty type mask) have one of the
+// counter's counter_target_spell_types? Empty list = any spell (every counter before W1-5: true at once, byte-
+// identical). The ONE predicate both counter legality sites read: CounterRiderCanTarget (the goldfish self-target
+// rider, every collect/apply site) and OpponentResponses' CounterLegal (the duel's counter and answer menus).
+inline bool CounterTargetTypeOk(const CardParams& counter, const Card& spell)
+{
+    if (counter.counter_target_spell_types.empty()) { return true; }
+    for (const std::string& t : counter.counter_target_spell_types)
+    { if (CardMatchesTypeName(spell, t)) { return true; } }
+    return false;
+}
+
+// THE GRAVEYARD TYPE-NAME WALK (Mystic Sanctuary's recur-to-top names, defined up here so every reader below sees it):
+// GENERALISED (W1-5, 2026-12-24) for Witch's Cottage (Creature) and Academy Ruins' activation (Artifact): the type test
+// is CardMatchesTypeName on the graveyard card's DEFINITION for any card type name (the four names the first version
+// knew -- Instant, Sorcery, Creature, Enchantment -- read exactly as before), and the walk is shared by both sources.
+inline std::vector<std::string> GraveyardTypeNames(const GameState& state, int controller,
+                                                   const std::vector<std::string>& types)
+{
+    std::vector<std::string> out;
+    if (types.empty() || controller < 0 || controller > 1) { return out; }
+    for (const Card& c : state.players[static_cast<std::size_t>(controller)].graveyard)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        bool ok = false;
+        for (const std::string& t : types) { if (CardMatchesTypeName(d->card, t)) { ok = true; break; } }
+        if (!ok || std::find(out.begin(), out.end(), c.m_name.str()) != out.end()) { continue; }
+        out.push_back(c.m_name.str());
+    }
+    return out;
+}
+// THE GRAVEYARD -> LIBRARY-TOP MOVE (shared by Mystic Sanctuary / Witch's Cottage's trigger and Academy Ruins'
+// activation): the most recent copy of `name` in `controller`'s graveyard goes on top of its library, KNOWN to its owner
+// (Library::insert) and, in a duel NC game, to both players (it left a public zone); the deliberate-top-stack marker is
+// set as a tutor_to_top does. `source` names the effect in the play log. False = no such card (nothing moved).
+inline bool MoveGraveyardCardToLibraryTop(GameState& state, int controller, const std::string& name,
+                                          const std::string& source)
+{
+    Player& pl = state.players[static_cast<std::size_t>(controller)];
+    for (int i = static_cast<int>(pl.graveyard.size()) - 1; i >= 0; --i)
+    {
+        if (pl.graveyard[static_cast<std::size_t>(i)].m_name.str() != name) { continue; }
+        Card c = pl.graveyard[static_cast<std::size_t>(i)];   // the most recent copy (the regrow convention)
+        pl.graveyard.erase(pl.graveyard.begin() + i);
+        const int num = c.m_number;
+        if (duelhook::t_track_public) { c.m_public_known = true; }
+        pl.library.insert(pl.library.begin(), std::move(c));
+        state.top_stacked_turn        = state.TurnSeq();
+        state.top_stacked_card_number = num;
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "trigger", source + " -- puts " + name + " on top of the library"); }
+        return true;
+    }
+    return false;
+}
+
 // Enchantress's Presence (CardParams::draw_on_cast_types): does a cast of `cast` set off this
 // watcher's "whenever you cast a <type> spell, draw a card"? Read off the CAST card's printed type
 // line (the spell on the stack -- a static changing permanents' types never reaches a spell). The
@@ -50353,6 +50411,20 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
                 || ActivationOtherTapEligible(state, controller, ActivationOtherTapSubtype(*hd, mode), source_id).empty())
             { return false; }
         }
+        // Academy Ruins (W1-5): "target artifact card from your graveyard" -- the target is chosen on activation (CR
+        // 601.2c / 602.2b), so it must exist before anything is paid. Pinned (g_sac_named_pin.target, the searched
+        // variant): that NAME is still an eligible card in our graveyard -- no substitution (an in-window pick).
+        // Unpinned (human play: asked at the activation): any eligible card. A stale plan is a clean no-op.
+        if (mode == PermAbilityMode::TapGyToTop)
+        {
+            const CardDefinition* rd = CardDatabase::Instance().LookupCached(p.card);
+            if (rd == nullptr || !rd->params.gy_to_top_activation_cost.has_value()) { return false; }
+            const std::vector<std::string> names = GraveyardTypeNames(state, controller, rd->params.gy_to_top_types);
+            if (names.empty()) { return false; }
+            const std::string* pin = g_sac_named_pin.target;
+            if (pin != nullptr && !pin->empty() && std::find(names.begin(), names.end(), *pin) == names.end())
+            { return false; }
+        }
         // BOAST (Usher of the Fallen: "Activate only if this creature attacked this turn and only once each
         // turn", CR 702.142 / 602.5b) -- both RESTRICTIONS of the PayToken ability, checked before anything is
         // paid: the count NoteAttacksDeclared bumped at declare-attackers this turn (both worlds), and the
@@ -50795,6 +50867,7 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::Grandeur:        return "grandeur (discard another copy)";
         case PermAbilityMode::GrandeurLandSearch: return "grandeur (discard another copy): search for lands";
         case PermAbilityMode::TapBounceMvX:    return "return target creature with mana value X to its owner's hand";
+        case PermAbilityMode::TapGyToTop:     return "put target card from your graveyard on top of your library";
         case PermAbilityMode::PingLoop:       return "Heliod loop: ping until the opponent is dead";
         case PermAbilityMode::SacNamedTutorPut:
                                               return "sacrifice six of them: search for a Demon, put it onto the battlefield";
@@ -52559,6 +52632,36 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
                 else { pref.push_back(*pin.target); }
             }
             PerformTutorToBattlefield(state, controller, d->params, /*max_puts=*/1, pref, src_name);
+            break;
+        }
+        case PermAbilityMode::TapGyToTop:
+        {
+            // Academy Ruins (W1-5): "Put target artifact card from your graveyard on top of your library." The {T} and
+            // the {1}{U} were paid by the caller after PermAbilitySourceLive confirmed the target. WHICH card: the
+            // searched pin (g_sac_named_pin.target, Action::tutor_target) -- resolution re-checks it (CR 608.2b: a
+            // target that left makes the ability do nothing); unpinned (human play), the human picks now through
+            // the tutor decision (no decline: the target was required to activate), else the provider's front
+            // (beyond the horizon only -- every searched emission carries a pin).
+            const std::vector<std::string> names = GraveyardTypeNames(state, controller, d->params.gy_to_top_types);
+            if (names.empty()) { break; }
+            std::string want;
+            const std::string* pin = g_sac_named_pin.target;
+            if (pin != nullptr && !pin->empty())
+            {
+                if (std::find(names.begin(), names.end(), *pin) == names.end()) { break; }   // fizzles: target gone
+                want = *pin;
+            }
+            else
+            {
+                int k = 0;
+                if (g_play_tutor_chooser != nullptr && !g_tap_speculating)
+                {
+                    const int h = (*g_play_tutor_chooser)(state, controller, src_name, names, 0, std::vector<int>{});
+                    k = h < 0 ? 0 : std::min(h, static_cast<int>(names.size()) - 1);
+                }
+                want = names[static_cast<std::size_t>(k)];
+            }
+            (void)MoveGraveyardCardToLibraryTop(state, controller, want, src_name);
             break;
         }
         case PermAbilityMode::TapTutorPut:
@@ -66854,24 +66957,7 @@ inline void ResolveLotusFieldSacrifice(GameState& state, int controller, const C
 // land drop's enumeration to its apply). Identical copies are one choice (an identity fold).
 inline std::vector<std::string> RecurToTopNames(const GameState& state, int controller, const CardDefinition& land)
 {
-    std::vector<std::string> out;
-    const std::vector<std::string>& types = land.params.etb_untapped_recur_to_top_types;
-    if (types.empty() || controller < 0 || controller > 1) { return out; }
-    for (const Card& c : state.players[static_cast<std::size_t>(controller)].graveyard)
-    {
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (d == nullptr) { continue; }
-        bool ok = false;
-        for (const std::string& t : types)
-        {
-            if ((t == "Instant" && d->card.IsInstant()) || (t == "Sorcery" && d->card.IsSorcery())
-                || (t == "Creature" && d->card.IsCreature()) || (t == "Enchantment" && d->card.IsEnchantment()))
-            { ok = true; break; }
-        }
-        if (!ok || std::find(out.begin(), out.end(), c.m_name.str()) != out.end()) { continue; }
-        out.push_back(c.m_name.str());
-    }
-    return out;
+    return GraveyardTypeNames(state, controller, land.params.etb_untapped_recur_to_top_types);
 }
 // The trigger. `entered_tapped` = the land's ENTRY state (before an Amulet's untap: "enters untapped" is a condition on
 // the entry event). Fires only for an untapped entry whose abilities exist (Blood Sun removes it). Optional and
@@ -66907,22 +66993,7 @@ inline void ResolveRecurToTopTrigger(GameState& state, int controller, const Car
         { EmitPlayEvent(state.turn_number, "trigger", land.card.m_name.str() + " -- puts nothing on top"); }
         return;
     }
-    const std::string& want = names[static_cast<std::size_t>(k - 1)];
-    Player& pl = state.players[static_cast<std::size_t>(controller)];
-    for (int i = static_cast<int>(pl.graveyard.size()) - 1; i >= 0; --i)
-    {
-        if (pl.graveyard[static_cast<std::size_t>(i)].m_name.str() != want) { continue; }
-        Card c = pl.graveyard[static_cast<std::size_t>(i)];   // the most recent copy (the regrow convention)
-        pl.graveyard.erase(pl.graveyard.begin() + i);
-        const int num = c.m_number;
-        if (duelhook::t_track_public) { c.m_public_known = true; }
-        pl.library.insert(pl.library.begin(), std::move(c));
-        state.top_stacked_turn        = state.TurnSeq();
-        state.top_stacked_card_number = num;
-        if (g_play_event_sink && !g_tap_speculating)
-        { EmitPlayEvent(state.turn_number, "trigger", land.card.m_name.str() + " -- puts " + want + " on top of the library"); }
-        return;
-    }
+    (void)MoveGraveyardCardToLibraryTop(state, controller, names[static_cast<std::size_t>(k - 1)], land.card.m_name.str());
 }
 
 // `entry_pin` = the land-entry pin of THIS entry (Lotus Field's pick; -1 = the provider's front).
@@ -71494,6 +71565,8 @@ inline bool CounterRiderCanTarget(const GameState& state, int controller,
     // Snare in any deck today -- the duel menus read the stack value, OpponentResponses FactsOf).
     if (counter.params.counter_target_spell_exact_mv >= 0
         && target.card.m_mana_cost.ManaValue() != counter.params.counter_target_spell_exact_mv) { return false; }
+    // Muddle the Mixture: "Counter target instant or sorcery spell." (W1-5) -- the shared target-type filter.
+    if (!CounterTargetTypeOk(counter.params, target.card)) { return false; }
     return true;
 }
 

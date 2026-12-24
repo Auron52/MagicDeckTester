@@ -695,6 +695,10 @@ MANIFEST = {
     # theirs) are board clicks at activation through `target` (the loyalty-target chooser, Voracious precedent).
     "tap_fight_cost":                ("target",      present),
     "tap_tutor_put_cost":             ("main_phase",  present),
+    # Academy Ruins (W1-5, 2026-12-24): "{1}{U}, {T}: Put target artifact card from your graveyard on top of your
+    # library" -- one main_phase plan variant per distinct artifact name in the graveyard (Action::tutor_target, the
+    # TapGyToTop mode; a human picks the variant, labelled "-> <name>").
+    "gy_to_top_activation_cost":      ("main_phase",  present),
     # Sterling Grove (Enchanted Evening, 2026-11-25): "{1}, Sacrifice: search for an enchantment, put it on top" --
     # one main_phase plan variant per tutor candidate (every legal name + fail-to-find in human play); the upkeep
     # window before the draw asks through the shared tutor chooser (the Enlightened Tutor upkeep prompt).
@@ -1208,6 +1212,7 @@ BOARD_ACTIVATIONS = {
     # Contested Cliffs' fight: the verbless land convention (`cast=Contested Cliffs`), cost {R}{G}.
     "tap_fight_cost":                            ("activate",       present,  "tap_fight_cost"),
     "tap_tutor_put_cost":                         ("activate",       present,  "tap_tutor_put_cost"),
+    "gy_to_top_activation_cost":                  ("activate",       present,  "gy_to_top_activation_cost"),   # Academy Ruins (W1-5)
     "target_pump_cost":                          ("activate",       truthy,   "target_pump_cost"),
     "remove_counter_destroy_art_ench_cost":      ("activate",       truthy,   "remove_counter_destroy_art_ench_cost"),   # Steelbane Hydra
     # Migloz, Maze Crusher (Beasts E): the oil pump and the oil vigilance grant are ActivatePump board activations.
@@ -1349,6 +1354,11 @@ INERT_PARAMS = {
     "pitch_alt_cost_count": "magnitude of the pitch alternative cost (rides pitch_alt_cost_color), no choice of its own",
     "pitch_alt_cost_life": "magnitude of the pitch alternative cost's life payment (rides pitch_alt_cost_color), no choice",
     "pitch_alt_cost_not_your_turn": "timing restriction of the pitch alternative cost, no choice",
+    # W1-5 (2026-12-24).
+    "counter_target_spell_types": "Muddle the Mixture -- a target-legality filter (instant or sorcery) on the counter rider and the duel counter menus, no choice of its own",
+    "pitch_alt_cost_subtype": "Foil -- the subtype the discard pitch must include (an Island card), a legality filter on the pitch sets, no choice of its own",
+    "pitch_alt_cost_subtype_count": "Foil -- how many pitched cards must carry pitch_alt_cost_subtype, a legality magnitude, no choice",
+    "gy_to_top_types": "Academy Ruins -- the card type the graveyard-to-top activation targets (Artifact); the target pick is the gy_to_top_activation_cost plan variants",
     # Elves (2026-11-26) -- payloads and magnitudes of choices classified in MANIFEST.
     "multikick_enter_counters": "Joraga Warcaller -- enters with K +1/+1 counters, K fixed by the kick count already chosen (multikicker_cost -> main_phase), no choice of its own",
     "lord_per_own_plus_counter": "Joraga Warcaller -- a static lord whose bonus scales with the counters on it, no choice",
@@ -2459,6 +2469,10 @@ MAINPHASE_PARAMS = {
     # as the active side's answer, one answer option per distinct blue name.
     "pitch_alt_cost_color": "FORCE OF WILL PITCH: duel-only -- hard vs pitch are separate duel_window/duel answer options; which blue card is the duel pitch ask (duel_fov_pitch) or one answer option per name",
     "opp_discard_random_x": "Mind Twist -- X = a main_phase plan variant (chosen_x, every legal X 0..max in human play); the target rides discard_target_player -> target, the discarded cards are random",
+    # Foil (W1-5, 2026-12-24): "discard an Island card and another card rather than pay" -- duel-only like Force of
+    # Will; WHICH two cards = one duel_window / duel answer option per legal distinct-name set (the goldfish rider pays
+    # the mana cost; the discard pitch there is a disclosed dominated gap).
+    "pitch_alt_cost_discard": "FOIL PITCH: duel-only -- one duel_window/duel answer option per legal discard set (an Island card + another card)",
     "boros_charm_modal": "Boros Charm modes and double-strike creature target are separate main_phase plan variants (chosen_x and enchant_target)",
     # Fury (2026-10-18): "Evoke--Exile a red card from your hand" -- WHICH red card is exiled is one
     # main_phase CastFromHand evoke variant per distinct legal red hand name (Action::pitch_name, #EX in

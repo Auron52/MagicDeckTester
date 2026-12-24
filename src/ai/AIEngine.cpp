@@ -8586,8 +8586,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             const bool tap_tutor = a.ability_mode == Action::AbilityMode::TapTutorPut;
             // Sterling Grove's searched tutor candidate (SacTutorTop) rides the same target slot. Twin in the other world.
             const bool sac_tutor_top = a.ability_mode == Action::AbilityMode::SacTutorTop;
+            // Academy Ruins' searched graveyard target (TapGyToTop, W1-5) rides the same slot. Twin in the other world.
+            const bool gy_to_top = a.ability_mode == Action::AbilityMode::TapGyToTop;
             const SacNamedPinScope _sac_named_pin(sac_named ? a.sac_victim_id : 0,
-                                                  (sac_named || tap_tutor || sac_tutor_top) ? &a.tutor_target.str() : nullptr);
+                                                  (sac_named || tap_tutor || sac_tutor_top || gy_to_top)
+                                                      ? &a.tutor_target.str() : nullptr);
             // Maze's End I2: the fetched land's searched as-enters choice (chosen_x = pin + 1). Twin in the other world.
             const LandEntryPinScope _le_pin(tap_tutor && a.chosen_x > 0 ? a.chosen_x - 1 : -1);
             // Den Protector's searched regrowth (a turn-face-up action's tutor_target); null for every other

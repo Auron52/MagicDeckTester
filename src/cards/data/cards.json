@@ -19061,6 +19061,26 @@
    }
   },
   {
+   "name": "Jwari Disruption",
+   "mana_cost": "{1}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Counter target spell unless its controller pays {1}. // Jwari Ruins -- Land. This land enters tapped. {T}: Add {U}. [Modal double-faced SPELL//LAND (the Legion Leadership // Legion Stronghold shape): the back face 'Jwari Ruins' is DB-synthesized from mdfc_back_* and offered by land enumeration as the card's only land face; mdfc_back_enters_tapped -> it ALWAYS enters tapped; it taps for {U}; it has NO Island subtype. In hand, in the library and in the graveyard it is the FRONT face, MV 2. FRONT, goldfish-inert: the passive opponent never casts, so the only target is our own spell and countering it unless we pay {1} buys nothing -- never cast in goldfish (goldfish_inert, the Miscalculation precedent); the land face stays live, and a goldfish-inert card with a land face is NOT merged into the keep model's inert bucket (EquivalenceDiscovery). DUEL: a hand TAX counter (counter_unless_pays 1 -> OpponentResponses CtrKind::Tax, Option::tax read from the param): as the responder it counters any counterable spell of the active side, which gets the driver's searched 'pay {1}' answer; as our own turn's answer it is offered only when the responder CANNOT pay {1} (the stated prune shared with Miscalculation, open USER question 1 in docs/design/analysis-Counterspells.md). Sapphire Medallion reduces the cast cost to {U}. The duel stack is one level deep.]",
+   "template": "custom",
+   "parameters": {
+    "goldfish_inert": true,
+    "counter_unless_pays": 1,
+    "mdfc_back_name": "Jwari Ruins",
+    "mdfc_back_produces": [
+     "U"
+    ],
+    "mdfc_back_enters_tapped": true
+   }
+  },
+  {
    "name": "Mystic Sanctuary",
    "mana_cost": "",
    "types": [
@@ -19087,6 +19107,54 @@
    }
   },
   {
+   "name": "Witch's Cottage",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [
+    "Swamp"
+   ],
+   "keywords": [],
+   "oracle_text": "({T}: Add {B}.)\nThis land enters tapped unless you control three or more other Swamps.\nWhen this land enters untapped, you may put target creature card from your graveyard on top of your library. [All clauses modelled, on Mystic Sanctuary's machinery with the same params (no second mechanism). (1) Swamp subtype + produces B: it counts as a Swamp for its siblings and every Swamp count. (2) Enters tapped: a COUNTED check land (checkland_subtypes [Swamp] + checkland_min_count 3) in the shared LandWouldEnterTapped predicate -- untapped iff its controller controls >= 3 OTHER lands with the Swamp subtype (the opponent's never count). (3) Enter trigger (etb_untapped_recur_to_top_types [Creature], read TYPE-generically by GraveyardTypeNames): fires ONLY when the land actually entered untapped -- not when an effect puts it onto the battlefield tapped (EnterLand's ForcedTapped entry, e.g. a grandeur fetch), not under Blood Sun, not when an Amulet untaps a tapped entry. Optional and targeted: WHICH distinct creature-card name (or none) is the SEARCHED land-entry pin (0 = decline), fanned on the land drop by LandEntryPinCandidates (every name, then decline); a human picks at the entry through the tutor decision with a decline. Tokens are not cards and never reach a graveyard. The card goes on top KNOWN (to both players in a duel NC game) and sets the deliberate top-stack marker. Resolves inline like every land enter trigger here (no priority window: duel-stack-priority.md G2/G3).]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "B"
+    ],
+    "checkland_subtypes": [
+     "Swamp"
+    ],
+    "checkland_min_count": 3,
+    "etb_untapped_recur_to_top_types": [
+     "Creature"
+    ]
+   }
+  },
+  {
+   "name": "Academy Ruins",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{T}: Add {C}.\n{1}{U}, {T}: Put target artifact card from your graveyard on top of your library. [Legendary land, produces {C}, untapped. ACTIVATION (PermAbilityMode::TapGyToTop; gy_to_top_activation_cost {1}{U}, gy_to_top_types [Artifact]): the {T} is paid first, so Ruins never pays its own {1} (CR 602.2a); a main-phase searched action, once per untap. The TARGET is SEARCHED: one action per distinct artifact-card NAME in our graveyard (identical cards are one choice), carried on the action and re-validated before anything is paid (a target that left: no activation) and on resolution; the card goes on top KNOWN through the shared graveyard-to-top move (Mystic Sanctuary's) and sets the deliberate top-stack marker. Artifact CARDS in OUR graveyard only (a token never reaches a graveyard; an enchantment card is no target). PROVISIONAL: the activation is offered in our own main phases only -- the upkeep window (after a Land Tax shuffle) and the opponent's-end-step activation (the duel's own-effect end-step gap) are not modelled yet, so instant-speed timing is under-used, never wrong. Blood Sun: a SelfGuard land key (a Blood Sun list holding Ruins is refused at setup).]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "C"
+    ],
+    "gy_to_top_activation_cost": "{1}{U}",
+    "gy_to_top_types": [
+     "Artifact"
+    ]
+   }
+  },
+  {
    "name": "Force of Will",
    "mana_cost": "{3}{U}{U}",
    "types": [
@@ -19101,6 +19169,45 @@
     "pitch_alt_cost_color": "U",
     "pitch_alt_cost_count": 1,
     "pitch_alt_cost_life": 1
+   }
+  },
+  {
+   "name": "Muddle the Mixture",
+   "mana_cost": "{U}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [
+    "Transmute"
+   ],
+   "oracle_text": "Counter target instant or sorcery spell.\nTransmute {1}{U}{U} ({1}{U}{U}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.) [COUNTER (counters_target_spell_to_graveyard + counter_target_spell_types Instant/Sorcery): a hard counter whose target must be an instant or sorcery SPELL, read off the spell's definition by the one shared filter (CounterTargetTypeOk) at both counter legality predicates -- CounterRiderCanTarget (the goldfish self-target rider) and OpponentResponses CounterLegal (the duel's after-cast counter on the opponent's turn and our own turn's answer to the opponent's response); countered to its owner's graveyard. GOLDFISH: the passive opponent casts nothing, so the only legal target is one of our own instants/sorceries (the Counterspell self-target rider, type-filtered: never a creature, artifact or enchantment spell) -- a legal, dominated line. TRANSMUTE {1}{U}{U}: the Dimir House Guard route -- a from-hand Channel activation (this card discarded as part of the cost), sorcery speed (the main-phase enumeration), ApplyTransmute -> PerformTutor over synthesized params, EXACT mana value 2 (X = 0 in the library). The found card is a SEARCHED axis (one plan variant per distinct legal library name); human play offers one transmute and asks the tutor chooser at resolution. The transmute reveal is not marked public to the duel's NC model (E27, shared with every revealing tutor). The duel stack is one level deep (an answer is never answered). Isochron Scepter's imprint copy is the Scepter's own work (not modelled here).]",
+   "template": "counter_spell",
+   "parameters": {
+    "counters_target_spell_to_graveyard": true,
+    "counter_target_spell_types": [
+     "Instant",
+     "Sorcery"
+    ],
+    "transmute_cost": "{1}{U}{U}"
+   }
+  },
+  {
+   "name": "Foil",
+   "mana_cost": "{2}{U}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "You may discard an Island card and another card rather than pay this spell's mana cost.\nCounter target spell. [COUNTER: counters_target_spell_to_graveyard (CtrKind::Hard in the duel menus): any spell without cant_be_countered, countered to its owner's graveyard. ALTERNATIVE COST (pitch_alt_cost_discard, _count 2, _subtype Island, _subtype_count 1; CR 118.9): instead of the mana cost, DISCARD two OTHER cards from hand (CR 601.2h: Foil is on the stack while the cost is paid; a second Foil is a legal 'other card'), at least one an ISLAND CARD -- the land subtype (Island, Hallowed Fountain), never the colour (Dimir Aqueduct, a blue spell are not) -- through the shared discard path (DiscardCardFromHand). WHICH two cards is SEARCHED: one duel option per legal distinct-name unordered pair (OpponentResponses PitchSets; the identity fold only), offered beside the hard cast in both duel counter sites (the opponent's after-cast window and our own turn's answer); a human sees every pair. Never combined with another alternative cost (CR 118.9a). Sapphire Medallion reduces only the hard cast. GOLDFISH: the passive opponent casts no spells, so the only target is our own spell (the Counterspell self-target rider, hard cost only): a faithful dead draw; the discard rider is not offered (a dominated discard outlet: no discard payoff in the list). The duel stack is one level deep.]",
+   "template": "counter_spell",
+   "parameters": {
+    "counters_target_spell_to_graveyard": true,
+    "pitch_alt_cost_discard": true,
+    "pitch_alt_cost_count": 2,
+    "pitch_alt_cost_subtype": "Island",
+    "pitch_alt_cost_subtype_count": 1
    }
   },
   {

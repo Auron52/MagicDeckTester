@@ -2452,6 +2452,12 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.pitch_alt_cost_count      = params.value("pitch_alt_cost_count", 1);
     p.pitch_alt_cost_life       = params.value("pitch_alt_cost_life", 0);
     p.pitch_alt_cost_not_your_turn = params.value("pitch_alt_cost_not_your_turn", false);
+    // W1-5: Muddle the Mixture's target-type filter; Foil's discard pitch.
+    for (const std::string& s : params.value("counter_target_spell_types", json::array()))
+        p.counter_target_spell_types.push_back(s);
+    p.pitch_alt_cost_discard       = params.value("pitch_alt_cost_discard", false);                       // Foil
+    p.pitch_alt_cost_subtype       = params.value("pitch_alt_cost_subtype", std::string());
+    p.pitch_alt_cost_subtype_count = params.value("pitch_alt_cost_subtype_count", 0);
     p.cant_be_countered         = params.value("cant_be_countered", false);
     p.hinata_cost_reducer        = params.value("hinata_cost_reducer", false);
     p.discount_max_targets       = params.value("discount_max_targets", 0);
@@ -3476,6 +3482,11 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     if (params.contains("tap_treasure_cost"))
         p.tap_treasure_cost = ManaCostFromString(params["tap_treasure_cost"].get<std::string>());
     p.tap_treasure_tap_other_subtype    = params.value("tap_treasure_tap_other_subtype", std::string{});
+    // W1-5: Academy Ruins' graveyard -> library-top activation (PermAbilityMode::TapGyToTop).
+    if (params.contains("gy_to_top_activation_cost"))
+        p.gy_to_top_activation_cost = ManaCostFromString(params["gy_to_top_activation_cost"].get<std::string>());
+    for (const std::string& s : params.value("gy_to_top_types", json::array()))
+        p.gy_to_top_types.push_back(s);
     p.mana_per_other_controlled_subtype = params.value("mana_per_other_controlled_subtype", std::string{});
     p.mana_per_devotion                 = params.value("mana_per_devotion", false);
     p.tap_target_pump_per_subtype_both  = params.value("tap_target_pump_per_subtype_both", std::string{});
