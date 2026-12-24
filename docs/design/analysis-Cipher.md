@@ -80,7 +80,8 @@ Checkpoint 2026-12-24. Worktree `.claude/worktrees/cipher`, branch `cipher-analy
 
 **Tiers**
 - Smoke and regression run and accepted (2026-12-24 18:02 UTC): d5 b20 regression 5.28 / 5.44, 2HG 5.68 / 5.44; all 1,153 references replay; `check_gt_logs.py` clean.
-- Overnight entry set running: `logs/cipher/tier_on.log`. Then accept with the same `--deck=cipher,cipher2hg`.
+- Overnight entry set run and accepted (2026-12-24 21:09 UTC): d5 b20 5.53 over 1,200 games (13 unwon), d3 b10 5.57 over 1,600 (20 unwon), d0 7.34, 2HG 5.57. Makespan 3 h 5 min. All three tiers now have ground truth.
+- Verification chain running: `logs/cipher/verify.sh` (log `verify.log`): pooled nonconv / fd-diverge harness with a d5 b20 against b200 starvation check, `leaf_tiebreak_check.py`, `suite_gate.py --cost`. Then `verify_deck.py`, then land.
 - Backstop blocks: the budget-0 tail is very heavy (d5 games of 5-20 minutes, nine at the 2,000,000-unit cap in the wide screen), so the rows are two-game blocks: 30017 (regression), 30057 d3 and 30021 d5 (overnight).
 - Viewer-decision audit over 24 games: PASS. `provider_audit.py --check` fails only on other decks; it does not name Cipher.
 - Discard evidence run done: see the proposal below.
@@ -101,8 +102,5 @@ Checkpoint 2026-12-24. Worktree `.claude/worktrees/cipher`, branch `cipher-analy
 - No landfall or graveyard payoff here. The one state where holding could help is keeping Ponder's top cards from being shuffled away; the search can already keep the land in hand for that, at the cost of that land drop. Not measured. The viewer still offers the hold for Misty Rainforest.
 
 **Next, in order**
-1. Done: scenarios and unit cases pass.
-2. Baseline profile (running); `audit_viewer_decisions.py`; `provider_audit.py --check`.
-3. Screen the backstop rows, run and accept the three tiers, `check_gt_logs.py`, `suite_gate.py --cost` with Hinata in the same run (limit 3x).
-4. `verify_deck.py`, budget-starvation check, `leaf_tiebreak_check.py`, claude-play sweep, discard-bucket proposal for the user.
-5. Land through the push queue, watch CI, final report with the disclosures.
+1. Read `logs/cipher/verify.log`; run `verify_deck.py decks/Cipher/Cipher.cod`.
+2. Land through the push queue (full smoke under the lease), watch CI, final report with the disclosures.
