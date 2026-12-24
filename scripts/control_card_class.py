@@ -203,6 +203,17 @@ PARAM_RULES = [
     (r"^etb_tap_target_permanent$", TRUTHY, "fog", "tapdown", "incidental", "ETB tap target permanent (a rider)"),
     (r"^static_animate_other_nonaura_enchantments_mv$", TRUTHY, "blocker", "", "incidental",
      "our non-Aura enchantments become creatures (blockers once design 5.6 is built)"),
+    # P15 layers 4 / 6 / 7b (Humility, Living Plane, Mycosynth Lattice, Liquimetal Coating / Torque, Urborg / Yavimaya).
+    (r"^static_all_creatures_lose_abilities_base_1_1$", TRUTHY, "lock_piece", "", "primary",
+     "every creature loses all abilities and is 1/1 (Humility)"),
+    (r"^static_all_lands_creatures_1_1$", TRUTHY, "blocker", "", "incidental",
+     "every land is a 1/1 creature (Living Plane)"),
+    (r"^static_all_permanents_artifacts$|^static_all_cards_colorless$|^static_spend_mana_any_color$", TRUTHY,
+     "lock_piece", "", "incidental", "Mycosynth Lattice's global statics"),
+    (r"^tap_grant_artifact_type_target$", TRUTHY, "lock_piece", "", "incidental",
+     "{T}: target permanent becomes an artifact until end of turn (Liquimetal)"),
+    (r"^all_lands_gain_basic_land_type$", TRUTHY, "lock_piece", "", "incidental",
+     "every land gains a basic land type (Urborg / Yavimaya)"),
     (r"^grants_other_enchantments_shroud$", TRUTHY, "lock_piece", "", "incidental",
      "shrouds our enchantments (protects a lock; the gauntlet never targets us, design 6.2)"),
     # fog / prevention

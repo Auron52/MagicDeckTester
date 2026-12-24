@@ -71,6 +71,7 @@ inline constexpr std::string_view kSelfGuardKeys[] = {
     "tap_fight_cost", "tap_fight_requires_subtype",  // Contested Cliffs: a non-mana fight activation
     "tap_bounce_legendary_creature",                 // Karakas: a non-mana {T} legend bounce (W1-1 F)
     "tap_sac_destroy_land", "tap_sac_destroy_land_nonbasic_only",   // Strip Mine / Wasteland: non-mana {T}, sac (P1b)
+    "all_lands_gain_basic_land_type",                // Urborg / Yavimaya: a static type grant (P15)
     "tap_blood_cost", "tap_blood_cost_less_per_subtype",
     "gy_to_top_activation_cost", "gy_to_top_types",   // Academy Ruins (W1-5): a non-mana graveyard -> top activation
     "team_pump_cost", "team_pump_power", "team_pump_subtypes", "team_pump_taps_source", "team_pump_tough",

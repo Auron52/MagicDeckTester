@@ -2790,6 +2790,27 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.static_all_permanents_enchantments = params.value("static_all_permanents_enchantments", false);
     p.static_animate_other_nonaura_enchantments_mv
         = params.value("static_animate_other_nonaura_enchantments_mv", false);
+    // P15: layers 4 / 6 / 7b (see CardParams).
+    p.static_all_creatures_lose_abilities_base_1_1 = params.value("static_all_creatures_lose_abilities_base_1_1", false);
+    p.static_all_lands_creatures_1_1   = params.value("static_all_lands_creatures_1_1", false);
+    p.static_all_permanents_artifacts  = params.value("static_all_permanents_artifacts", false);
+    p.static_all_cards_colorless       = params.value("static_all_cards_colorless", false);
+    p.static_spend_mana_any_color      = params.value("static_spend_mana_any_color", false);
+    p.tap_grant_artifact_type_target   = params.value("tap_grant_artifact_type_target", std::string());
+    if (!p.tap_grant_artifact_type_target.empty() && p.tap_grant_artifact_type_target != "any"
+        && p.tap_grant_artifact_type_target != "nonland")
+    {
+        throw std::runtime_error("tap_grant_artifact_type_target must be \"any\" or \"nonland\", got \""
+                                 + p.tap_grant_artifact_type_target + "\"");
+    }
+    p.all_lands_gain_basic_land_type   = params.value("all_lands_gain_basic_land_type", std::string());
+    if (!p.all_lands_gain_basic_land_type.empty() && p.all_lands_gain_basic_land_type != "Plains"
+        && p.all_lands_gain_basic_land_type != "Island" && p.all_lands_gain_basic_land_type != "Swamp"
+        && p.all_lands_gain_basic_land_type != "Mountain" && p.all_lands_gain_basic_land_type != "Forest")
+    {
+        throw std::runtime_error("all_lands_gain_basic_land_type must be a basic land type, got \""
+                                 + p.all_lands_gain_basic_land_type + "\"");
+    }
     p.destroy_opp_enchantments_then_own_if_untapped_land
         = params.value("destroy_opp_enchantments_then_own_if_untapped_land", false);
     p.destroy_up_to_artifacts_enchantments = params.value("destroy_up_to_artifacts_enchantments", 0);

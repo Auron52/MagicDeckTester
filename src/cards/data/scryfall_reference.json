@@ -4371,6 +4371,15 @@
     "toughness": "8",
     "type_line": "Creature — Kraken Horror"
   },
+  "Humility": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{2}{W}{W}",
+    "oracle_text": "All creatures lose all abilities and have base power and toughness 1/1.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
+  },
   "Hunted Phantasm": {
     "cmc": 3.0,
     "keywords": [],
@@ -5405,6 +5414,33 @@
     "toughness": null,
     "type_line": "Enchantment — Aura"
   },
+  "Liquimetal Coating": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{2}",
+    "oracle_text": "{T}: Target permanent becomes an artifact in addition to its other types until end of turn.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
+  },
+  "Liquimetal Torque": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{2}",
+    "oracle_text": "{T}: Add {C}.\n{T}: Target nonland permanent becomes an artifact in addition to its other types until end of turn.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
+  },
+  "Living Plane": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{2}{G}{G}",
+    "oracle_text": "All lands are 1/1 creatures that are still lands.",
+    "power": null,
+    "toughness": null,
+    "type_line": "World Enchantment"
+  },
   "Living Wish": {
     "cmc": 2.0,
     "keywords": [],
@@ -6236,6 +6272,15 @@
     "power": "4",
     "toughness": "4",
     "type_line": "Creature — Fungus"
+  },
+  "Mycosynth Lattice": {
+    "cmc": 6.0,
+    "keywords": [],
+    "mana_cost": "{6}",
+    "oracle_text": "All permanents are artifacts in addition to their other types.\nAll cards that aren't on the battlefield, spells, and permanents are colorless.\nPlayers may spend mana as though it were mana of any color.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
   },
   "Myriad Landscape": {
     "cmc": 0.0,
@@ -10072,6 +10117,15 @@
     "toughness": null,
     "type_line": "Enchantment"
   },
+  "Urborg, Tomb of Yawgmoth": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "Each land is a Swamp in addition to its other land types.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Land"
+  },
   "Urza's Incubator": {
     "cmc": 3.0,
     "keywords": [],
@@ -10653,6 +10707,15 @@
     "power": "2",
     "toughness": "2",
     "type_line": "Creature — Fungus"
+  },
+  "Yavimaya, Cradle of Growth": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "Each land is a Forest in addition to its other land types.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Land"
   },
   "Young Pyromancer": {
     "cmc": 2.0,
