@@ -259,7 +259,8 @@ PaidLine PayFarmLine(bool nc, bool draw_between, bool reverse_library)
         {
             s.players[0].hand.push_back(lib.DrawTop());
         }
-        CHECK_FALSE(pay("Lightstall Inquisitor"));   // the native payer strands it
+        const bool paid_last = pay("Lightstall Inquisitor");   // outside CHECK: doctest would swallow the Restart
+        CHECK_FALSE(paid_last);                                // the native payer strands it
     }
     catch (const linepay::Restart&) { out.restarted = true; }
     linepay::t_nc_force = -1;
