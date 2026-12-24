@@ -41998,10 +41998,10 @@ static bool CastCarriesEtbChoice(const CardDefinition& d)
 // Galvanic free for Trigger B, i.e. pairing with a creature cast AFTER it). Every legal option, no
 // ranking: the search picks (the no-greedy rule). A pin that turns out illegal at resolution falls
 // back to the provider's pick, so a wasted variant is a duplicate, never a wrong play.
-static std::vector<int> SoulbondPartnerPinCandidates(const GameState& state)
+static std::vector<int> SoulbondPartnerPinCandidates(const GameState& state, int ctrl_in = -1)
 {
     std::vector<int> out;
-    const int ctrl = state.active_player_index;
+    const int ctrl = ctrl_in >= 0 ? ctrl_in : state.active_player_index;
     for (const Permanent& c : state.battlefield)
     {
         if (c.controller_index != ctrl || c.card.m_number == 0) { continue; }
@@ -42024,6 +42024,15 @@ static std::vector<int> SoulbondPartnerPinCandidates(const GameState& state)
     }
     out.push_back(kSoulbondDeclinePin);
     return out;
+}
+
+// See TurnSolver.h (E5, W1-1): the ETB CHOICE AXIS post-pass's predicate and candidate list, for one entry.
+std::vector<int> TurnSolver::EtbChoicePinsFor(const GameState& state, int controller, const CardDefinition& d)
+{
+    if (!CastCarriesEtbChoice(d)) { return {}; }
+    if (d.params.etb_choose_player && dmgrx::ChosenPlayerFoldHolds(state)) { return {}; }
+    if (d.params.soulbond && d.params.soulbond_grants_untap_self_cost) { return SoulbondPartnerPinCandidates(state, controller); }
+    return ResolveProvider(state).EtbChoiceCandidates(state, controller, d);
 }
 
 // MTG_LAND_AURA_HOST_FOLD -- collapse interchangeable "Enchant land" hosts. DEFAULT ON; =0 restores
@@ -59865,25 +59874,33 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         const std::size_t ec_n = actions.size();
         for (std::size_t i = 0; ec_decision_space && i < ec_n; ++i)
         {
-            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
-                || actions[i].chosen_x != 0 || !CastCarriesEtbChoice(*actions[i].def)) { continue; }
+            // E5 (W1-1): an AETHER VIAL PUT of an ETB-choice creature enters too, so its choice is fanned exactly like
+            // the cast's (it used to resolve the provider default -- EtbModalDefault / EtbChosenPlayer / the soulbond
+            // pick -- a greedy pick in the search window). A Vial action carries no `def`; it is looked up by name.
+            // Both worlds hand the put's chosen_x to FireOwnEtbTriggers (apply_vial / deploy_via_vial, VialEtbKx).
+            const bool vial_put = actions[i].kind == Action::Kind::ActivateVial;
+            if ((actions[i].kind != Action::Kind::CastFromHand && !vial_put) || actions[i].chosen_x != 0) { continue; }
+            const CardDefinition* ecd = actions[i].def != nullptr ? actions[i].def
+                                      : vial_put ? CardDatabase::Instance().LookupInterned(actions[i].card_name)
+                                      : nullptr;
+            if (ecd == nullptr || !CastCarriesEtbChoice(*ecd)) { continue; }
             // A REMAND variant (the post-pass above) of a counterable spell never resolves, so it
             // never enters and makes no ETB choice: no variants for it (they would be identical).
-            if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty()
-                && !actions[i].def->params.cant_be_countered) { continue; }
+            if (!vial_put && !actions[i].remand_by.empty() && actions[i].remand_chain_by.empty()
+                && !ecd->params.cant_be_countered) { continue; }
             // Stuffy Doll: under the SOUND chosen-player fold the opponent dominates and the cast stays
             // unpinned (EtbChoosePlayer takes it); otherwise both players are fanned (the provider may
             // restrict / order).
-            if (actions[i].def->params.etb_choose_player && dmgrx::ChosenPlayerFoldHolds(state)) { continue; }
+            if (ecd->params.etb_choose_player && dmgrx::ChosenPlayerFoldHolds(state)) { continue; }
             const std::vector<int> vals =
-                (actions[i].def->params.soulbond && actions[i].def->params.soulbond_grants_untap_self_cost)
+                (ecd->params.soulbond && ecd->params.soulbond_grants_untap_self_cost)
                 ? SoulbondPartnerPinCandidates(state)
-                : ResolveProvider(state).EtbChoiceCandidates(state, state.active_player_index, *actions[i].def);
+                : ResolveProvider(state).EtbChoiceCandidates(state, state.active_player_index, *ecd);
             if (vals.empty()) { continue; }
             // Gauntlet of Power: each colour variant carries ITS colour's same-plan land-tap credit in
             // place of the unpinned default stamped by the rock pass (see the stamp there).
-            const bool restamp = actions[i].def->params.land_tap_bonus > 0
-                              && actions[i].def->params.etb_choose_color && LandTapCastCreditOn();
+            const bool restamp = !vial_put && ecd->params.land_tap_bonus > 0
+                              && ecd->params.etb_choose_color && LandTapCastCreditOn();
             ManaPool rock_base = actions[i].rock_mana;
             if (restamp)
             {
@@ -70141,7 +70158,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
             for (int existing : groups[gi])
             {
                 if (cands[existing].kind == Action::Kind::ActivateVial
-                    && cands[existing].tutor_target == cands[j].tutor_target) { has_vial = true; break; }   // White Orchid pins stay distinct
+                    && cands[existing].tutor_target == cands[j].tutor_target   // White Orchid pins stay distinct
+                    && cands[existing].chosen_x == cands[j].chosen_x) { has_vial = true; break; }   // E5: ETB-choice pins too
             }
             if (has_vial) { continue; }
         }
@@ -79201,7 +79219,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
 
     // Deploy creatures via Aether Vial before casting spells so lord effects are live.
     // `look_pin` (W1-1): the put's Action::scry_pin, the entrant's searched own-ETB look (EtbLookPinScope); -1 unpinned.
-    auto apply_vial = [&](const std::string& name, const std::string& etb_pin = std::string(), int look_pin = -1)
+    // `vial_kx` (E5, W1-1): the put's searched ETB CHOICE pin (Action::chosen_x, fanned by CollectActions' ETB CHOICE
+    // AXIS for an ETB-choice creature; 0 = none, every other put). Handed to the enter cascade exactly as a cast's
+    // chosen_x is: the soulbond partner scope around FireEtbWatchers and etb_kx into FireOwnEtbTriggers (-1 when 0 --
+    // the put's prior unpinned value, so every unfanned put is byte-identical). Lockstep twin: deploy_via_vial.
+    auto apply_vial = [&](const std::string& name, const std::string& etb_pin = std::string(), int look_pin = -1,
+                          int vial_kx = 0)
     {
         // A put rides the cast sequence now, so a PARTITION truncation (bp_truncate) ends it like a
         // cast: the continuation already decided the rest (AIEngine::TakeTurn breaks its loop).
@@ -79256,13 +79279,20 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             const int entrant_slot = static_cast<int>(state.battlefield.size()) - 1;
             {
                 const int slot = entrant_slot;
-                FireEtbWatchers(state, state.active_player_index, slot);
+                const int put_kx = vial_kx > 0 ? vial_kx : -1;   // E5: the searched ETB-choice pin, else unpinned
+                {
+                    // Galvanic Alchemist's searched soulbond partner (E5): the cast's scope, for the put. No pin ->
+                    // the standing value, unchanged.
+                    const int sb_pin = SoulbondPinForCast(copt->params, put_kx);
+                    SoulbondPartnerPinScope _spp(sb_pin != 0 ? sb_pin : g_soulbond_partner_pin);
+                    FireEtbWatchers(state, state.active_player_index, slot);
+                }
                 // W1-1: the put's own-ETB look pin, read only by this entrant (lockstep: AIEngine deploy_via_vial).
                 const EtbLookPinScope _elp(state.battlefield[static_cast<std::size_t>(slot)].card.m_number, look_pin);
                 // White Orchid Phantom's searched own-land pin rides the put (Action::tutor_target);
                 // only that card reads it, so every other Vial put passes the empty default.
                 FireOwnEtbTriggers(state, state.active_player_index, slot,
-                                   copt->params.etb_destroy_nonbasic_land_optional ? etb_pin : std::string());
+                                   copt->params.etb_destroy_nonbasic_land_optional ? etb_pin : std::string(), put_kx);
             }
             // ETB dig AFTER the enter cascade -- the order the hand-CAST path has always used
             // (EnterBattlefield fires the watchers, then the dig; ApplyPlanDirect's cast branch
@@ -79302,6 +79332,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 rec.card_name = name;
                 if (copt->params.etb_destroy_nonbasic_land_optional) { rec.tutor_target = etb_pin; }
                 rec.scry_pin  = static_cast<std::int8_t>(look_pin);   // W1-1: the replay looks the same way
+                rec.chosen_x = vial_kx;   // E5: the replay hands the same ETB-choice pin (0 for every other put)
                 sink_stack.back()->push_back(rec);
             }
             return;
@@ -84596,7 +84627,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                         line_order_trace("vial", a);
                         karoo_pre_hook(a);
                         const bool tb = bp_truncate;
-                        apply_vial(a.card_name, a.tutor_target.str(), a.scry_pin);
+                        apply_vial(a.card_name, a.tutor_target.str(), a.scry_pin, a.chosen_x);
                         fire_unlock();
                         slot_hook(a, tb);
                     }
@@ -84717,7 +84748,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     line_order_trace("vial", a);
                     karoo_pre_hook(a);
                     const bool tb = bp_truncate;
-                    apply_vial(a.card_name, a.tutor_target.str(), a.scry_pin);
+                    apply_vial(a.card_name, a.tutor_target.str(), a.scry_pin, a.chosen_x);
                     fire_unlock();
                     slot_hook(a, tb);
                 }
@@ -84979,7 +85010,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     line_order_trace(is_put(a) ? "vial" : a.sacrifice_land ? "sacland" : "cast", a);
                     karoo_pre_hook(a);
                     const bool tb = bp_truncate;
-                    if (is_put(a)) { apply_vial(a.card_name, a.tutor_target.str(), a.scry_pin); fire_unlock(); slot_hook(a, tb); continue; }
+                    if (is_put(a)) { apply_vial(a.card_name, a.tutor_target.str(), a.scry_pin, a.chosen_x); fire_unlock(); slot_hook(a, tb); continue; }
                     const int dbg_before = dbg_count(a);
                     // BREAKPOINT LEFTOVERS (see lo_pending): this list's remaining casts.
                     {
@@ -85045,7 +85076,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     line_order_trace(is_put(a) ? "vial" : a.sacrifice_land ? "sacland" : "cast", a);
                     karoo_pre_hook(a);
                     const bool tb = bp_truncate;
-                    if (is_put(a)) { apply_vial(a.card_name, a.tutor_target.str(), a.scry_pin); fire_unlock(); slot_hook(a, tb); continue; }
+                    if (is_put(a)) { apply_vial(a.card_name, a.tutor_target.str(), a.scry_pin, a.chosen_x); fire_unlock(); slot_hook(a, tb); continue; }
                     if (a.sacrifice_land) { spec_hoisted_sac.insert(static_cast<size_t>(i)); }   // cast here, not in the trailing pass
                     cast_riders = CastRiders::Of(a); apply_one(a.card_name, a.sacrifice_land, false, 0, a.alt_cost, a.alt_lifegain, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
                     fire_unlock();
@@ -90495,6 +90526,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (vd && vd->params.etb_destroy_nonbasic_land_optional) { w.Put("#WO"); w.Put(act.tutor_target); }
                 // W1-1: the put's searched own-ETB look (Faerie Seer / Sage of Epityr) -- distinct plays. Set-gated.
                 if (act.scry_pin >= 0) { w.Put("#SC"); w.Int(act.scry_pin); }
+                // E5: a Vial put's ETB CHOICE pin (CastCarriesEtbChoice; chosen_x 0 on every other put).
+                if (vd && CastCarriesEtbChoice(*vd)) { w.Put("#EC"); w.Int(act.chosen_x); }
                 w.End(); break;
             }
             case Action::Kind::CastFromHand:
@@ -92167,7 +92200,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             for (int existing : groups[gi])
             {
                 if (cands[existing].kind == Action::Kind::ActivateVial
-                    && cands[existing].tutor_target == cands[j].tutor_target) { has_vial = true; break; }   // White Orchid pins stay distinct
+                    && cands[existing].tutor_target == cands[j].tutor_target   // White Orchid pins stay distinct
+                    && cands[existing].chosen_x == cands[j].chosen_x) { has_vial = true; break; }   // E5: ETB-choice pins too
             }
             if (has_vial) { continue; }
         }
@@ -96198,8 +96232,19 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                     // W1-1: a put's searched own-ETB look rides after it (#SC; lockstep with PlanSignatureFast). Set-gated.
                     const std::string sc = act.scry_pin >= 0 ? "#SC" + std::to_string(act.scry_pin) : std::string();
                     if (vd && vd->params.etb_destroy_nonbasic_land_optional)
-                    { v.push_back(act.card_name.str() + "#WO" + act.tutor_target.str() + sc); }
-                    else if (!sc.empty()) { v.push_back(act.card_name.str() + sc); }
+                    {
+                        std::string key = act.card_name.str() + "#WO" + act.tutor_target.str() + sc;
+                        if (CastCarriesEtbChoice(*vd)) { key += "#EC" + std::to_string(act.chosen_x); }
+                        v.push_back(key);
+                    }
+                    // E5: a Vial put's ETB CHOICE pin -- distinct plans (#EC, the cast's key). Gated on the params.
+                    // W1-1: the own-ETB look pin rides as #SC (same order as PlanSignatureFast: #WO, #SC, #EC).
+                    else if (!sc.empty() || (vd && CastCarriesEtbChoice(*vd)))
+                    {
+                        std::string key = act.card_name.str() + sc;
+                        if (vd && CastCarriesEtbChoice(*vd)) { key += "#EC" + std::to_string(act.chosen_x); }
+                        v.push_back(key);
+                    }
                     else { v.push_back(act.card_name); }
                     break;
                 }

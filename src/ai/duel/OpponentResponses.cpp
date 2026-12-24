@@ -18,6 +18,7 @@
 #include "../../duel/DuelChannel.h"
 #include "../DecisionProviders.h"
 #include "../ManaPayment.h"
+#include "../TurnSolver.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -284,7 +285,13 @@ void PutFromHand(GameState& g, int number, bool haste, const std::string& tutor 
     g.battlefield.push_back(perm);
     me.hand.erase(it);
     const int slot = static_cast<int>(g.battlefield.size()) - 1;
-    FireEtbWatchers(g, 0, slot);
+    {
+        // E5 (W1-1): Galvanic Alchemist's searched soulbond partner rides etb_kx into Trigger A, as on a main-phase cast
+        // or Vial put (SoulbondPinForCast is 0 for every other card -> the standing value, unchanged).
+        const int sb_pin = SoulbondPinForCast(d->params, etb_kx);
+        SoulbondPartnerPinScope _spp(sb_pin != 0 ? sb_pin : g_soulbond_partner_pin);
+        FireEtbWatchers(g, 0, slot);
+    }
     FireOwnEtbTriggers(g, 0, slot, tutor, etb_kx);
     if (entered != nullptr && entered->params.etb_dig_count > 0)
     {
@@ -296,6 +303,15 @@ void PutFromHand(GameState& g, int number, bool haste, const std::string& tutor 
     if (perm.card.HasSupertype(Supertype::Legendary)) { EnforceLegendRule(g, 0); }
     if (d->params.enter_as_copy_of_creature && copied == nullptr)
     { (void)SbaKillDeadCreatures(g, "a declined Image copy"); }
+}
+
+// E5 (W1-1): the ETB-choice pins a window's Vial put of `d` is fanned over -- TurnSolver::EtbChoicePinsFor, the main
+// phase's ETB CHOICE AXIS values (player 0 = us in the owner state). {-1} (one unpinned option) for every other creature.
+std::vector<int> VialPutEtbKxs(const GameState& own, const CardDefinition& d)
+{
+    std::vector<int> kxs = TurnSolver::EtbChoicePinsFor(own, 0, d);
+    if (kxs.empty()) { kxs.push_back(-1); }
+    return kxs;
 }
 
 // A Vialed Image copying a Ghalta: the copied trigger's hold-back axis (the main-phase cast's GHALTA HOLD-BACK post-pass,
@@ -684,16 +700,21 @@ void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, st
                     }
                     continue;
                 }
+                // E5 (W1-1): an ETB-CHOICE creature's put is one option per searched pin (VialPutEtbKxs: the main
+                // phase's ETB CHOICE AXIS values; {-1} = unpinned for every other creature, the prior single option),
+                // never the provider default resolved inside the window.
+                for (const int kx : VialPutEtbKxs(own, *hd))
                 for (const std::string& tut : PutTutorTargets(own, *hd))
                 {
                     Option o;
-                    o.label = "Aether Vial -> " + h.m_name.str() + (tut.empty() ? std::string() : " (tutor " + tut + ")");
-                    o.pay = [vial, hn, tut](GameState& g)
+                    o.label = "Aether Vial -> " + h.m_name.str() + (tut.empty() ? std::string() : " (tutor " + tut + ")")
+                            + (kx > 0 ? " (choice " + std::to_string(kx) + ")" : std::string());
+                    o.pay = [vial, hn, tut, kx](GameState& g)
                     {
                         const int vi = BfIndex(g, vial);
                         if (vi < 0 || g.battlefield[static_cast<std::size_t>(vi)].tapped) { return; }
                         g.battlefield[static_cast<std::size_t>(vi)].tapped = true;
-                        PutFromHand(g, hn, /*haste=*/false, tut);
+                        PutFromHand(g, hn, /*haste=*/false, tut, nullptr, kx);
                     };
                     GameState after = own;
                     o.pay(after);
@@ -2684,16 +2705,19 @@ void ActivePuts(const GameState& active, const duelhook::PrioritySite& site, std
                 }
                 continue;
             }
+            // E5 (W1-1): one option per ETB-choice pin (VialPutEtbKxs; {-1} for every other creature).
+            for (const int kx : VialPutEtbKxs(active, *hd))
             for (const std::string& tut : PutTutorTargets(active, *hd))
             {
                 Option o;
-                o.label = "Aether Vial -> " + h.m_name.str() + (tut.empty() ? std::string() : " (tutor " + tut + ")");
-                o.pay_active = [vial, hn, tut](GameState& g)
+                o.label = "Aether Vial -> " + h.m_name.str() + (tut.empty() ? std::string() : " (tutor " + tut + ")")
+                        + (kx > 0 ? " (choice " + std::to_string(kx) + ")" : std::string());
+                o.pay_active = [vial, hn, tut, kx](GameState& g)
                 {
                     const int vi = BfIndex(g, vial);
                     if (vi < 0 || g.battlefield[static_cast<std::size_t>(vi)].tapped) { return; }
                     g.battlefield[static_cast<std::size_t>(vi)].tapped = true;
-                    PutFromHand(g, hn, /*haste=*/false, tut);
+                    PutFromHand(g, hn, /*haste=*/false, tut, nullptr, kx);
                 };
                 out.push_back(std::move(o));
             }

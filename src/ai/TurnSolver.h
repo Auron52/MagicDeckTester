@@ -3060,6 +3060,13 @@ public:
     // like the search; ApplyPlan runs the canonical execution order (land, casts, Land's
     // Edge) via the same path the rollouts use. Not used by the normal AI path.
     static std::vector<Plan> EnumerateMainPlans(const GameState& state, bool is_pre_combat);
+    // THE ETB CHOICE AXIS values for an ENTRY of `d` controlled by `controller` (E5, W1-1): the chosen_x pins
+    // CollectActions fans a cast or an Aether Vial put of an ETB-choice card over (Utopia Sprawl's colour,
+    // Trufflesnout's / Aether Channeler's mode, Guild Summit's count, Galvanic Alchemist's soulbond partner, Stuffy
+    // Doll's player). EMPTY = not an ETB-choice card, or the entry stays unpinned (Stuffy Doll's sound fold holds).
+    // Exposed so a duel response window's Vial put fans the same pins (OpponentResponses' Vial options) instead of
+    // resolving the provider default. Read-only; same predicate and candidates as the post-pass.
+    static std::vector<int> EtbChoicePinsFor(const GameState& state, int controller, const CardDefinition& d);
     // A TAP PINGER'S MANUAL PING (human play only; USER 2026-11-21: "leave the auto-tap, but add the option
     // to manually tap"). EnumerateMainPlans APPENDS one standalone plan per own ready pinger (Goblin
     // Fireslinger / Cinder Pyromancer / Vulshok Sorcerer -- SpellEffects.h TapPingerReady), after every other
