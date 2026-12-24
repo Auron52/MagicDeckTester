@@ -192,8 +192,10 @@ std::FILE* Out()
 // probe's hook B; the live payer without either builds none of it (step-1c perf: string building was a measurable part
 // of an exhausted backtrack's overhead). Play never reads it.
 bool Verbose() { static const bool v = ProbeOn() || Out() != nullptr; return v; }
+thread_local int t_node_cap_force = 0;   // test seam (NodeCapForceForTest): > 0 pins the node cap on this thread
 int NodeCap()
 {
+    if (t_node_cap_force > 0) { return t_node_cap_force; }
     static const int v = []
     {
         const char* e = std::getenv("MTG_LINEPAY_PROBE_NODES");   // value-carrying: payer calls per backtrack
@@ -285,13 +287,17 @@ struct Rec
     int x = -1;   // the cast's chosen X (an X spell only; the oracle cross-check pairs plans on it)
     bool after_hidden = false;   // NC guard only: hidden information was revealed between the apply's entry and this cast
     bool haste_strand = false;   // MTG_LINE_PAYER_HASTE: a creature cast that could take a tagged {C} and found none
+    // MTG_LINE_PAYER_MEMO: the memo's interned id of `pre` / `post`, valid while the stamp equals the store's generation
+    // (memo::t_gen); set by the memo, cleared whenever the snapshot is (re)written.
+    mutable std::uint64_t mg_pre = 0, mg_post = 0;
+    mutable std::uint32_t mi_pre = 0, mi_post = 0;
     // Everything but the two snapshots (whose buffers a reused record keeps warm: SnapCopy copy-assigns into them, and
     // `post` is read only for a record that paid, which assigns it).
     void Reset()
     {
         pre_full.reset(); bill = ManaCost{}; for_creature = false; spell = Card{}; sac_victim = 0;
         done = ok = lrk_fired = false; name.clear(); unmodeled.clear(); lrk0 = 0; x = -1; after_hidden = false;
-        haste_strand = false;
+        haste_strand = false; mg_pre = mg_post = 0;
     }
 };
 // A frame's records: stable addresses (each record its own allocation), REUSED across applies -- the frames come from a
@@ -1548,16 +1554,20 @@ void HiddenCount(const LiveState* ls, const GameState* now)
 // thread's g_unbudgeted_play; the node cap), and the payer's thread context (PayContextDigest plus the line-keep and
 // line-sequence context it does not fold). The backtracker reads nothing else: its payer calls run on copies of those
 // snapshots (TapForCostDirect), its delta model (Transfer) and bound (RestBound) read the same snapshots, and its own
-// state (Run) starts empty. So a second call with an equal input reaches the same verdict, and a NEGATIVE verdict
-// (root-infeasible, exhausted, capped -- never an error, never a realisation, which pins payments) is memoised per game.
+// state (Run) starts empty. So a second call with an equal input reaches the same verdict, and a NEGATIVE verdict of
+// the backtrack proper (exhausted, capped -- never an error, never a realisation, which pins payments) is memoised per
+// game. The memo is consulted only once the root bound has passed: a root-infeasible line (most walk drops) costs the
+// bound's one summed payment, which is cheaper than a lookup, so it is recomputed every time.
 // The key is EXACT on everything but the thread context: the snapshots are interned per game (a cheap hash buckets
-// them, GameState::operator== decides), so two records match only if their boards are equal field for field; the bill,
-// the spell (Card::operator==) and the flags are compared directly; the context is a 64-bit digest (as the refine
-// memo's, ManaOracle.cpp RefinePayment). MTG_LINE_PAYER_MEMO_VERIFY=1 recomputes every hit and counts (and prints) a
-// verdict that differs. A hit skips the backtracker's counted payer calls (workctr::kPay), so budgeted play moves:
-// a sound identity fold that re-prices the search (CLAUDE.md, "COLLAPSE WASTED SEARCH UNCONDITIONALLY").
-// Bounded: a thread stops ADDING entries past MTG_LINE_PAYER_MEMO_MB (default 256) of stored snapshots in one game
-// (lookups go on); cleared at every game start (TurnSolver::ClearPerGameCaches) and swapped aside for an observer.
+// them, GameState::operator== decides; each record caches its id until it is rewritten or the store changes), so two
+// records match only if their boards are equal field for field; the bill, the spell (Card::operator==) and the flags
+// are compared directly; the context is a 64-bit digest (as the refine memo's, ManaOracle.cpp RefinePayment).
+// MTG_LINE_PAYER_MEMO_VERIFY=1 recomputes every hit and counts (and prints) a verdict that differs. A hit skips the
+// backtracker's counted payer calls (workctr::kPay), so budgeted play may move: a sound identity fold that re-prices
+// the search (CLAUDE.md, "COLLAPSE WASTED SEARCH UNCONDITIONALLY").
+// Bounded: past MTG_LINE_PAYER_MEMO_MB (default 256) of stored snapshots in one game a thread's memo starts over
+// (emptied, then refilled); cleared at every game start (TurnSolver::ClearPerGameCaches) and swapped aside for an
+// observer (ObserverIsolationScope).
 namespace memo
 {
 inline thread_local int t_force = -1;   // test seam (MemoForce): >= 0 pins MTG_LINE_PAYER_MEMO on this thread
@@ -1628,8 +1638,11 @@ struct Entry
     std::uint64_t ctx = 0;
     std::uint32_t flags = 0;
     std::vector<RecK> recs;
-    char verdict = 0;   // 'r' root-infeasible, 'x' exhausted, 'c' capped
+    char verdict = 0;   // 'x' exhausted, 'c' capped
 };
+// The store's generation: a record's cached snapshot id (Rec::mg_pre / mg_post) is valid only while it matches, so
+// every Clear and observer swap bumps it.
+inline thread_local std::uint64_t t_gen = 1;
 struct MemoStore
 {
     std::vector<std::unique_ptr<GameState>> snaps;
@@ -1637,7 +1650,7 @@ struct MemoStore
     std::vector<Entry> entries;
     std::unordered_multimap<std::uint64_t, std::uint32_t> entry_idx;
     std::size_t bytes = 0;
-    void Clear() { snaps.clear(); snap_idx.clear(); entries.clear(); entry_idx.clear(); bytes = 0; }
+    void Clear() { snaps.clear(); snap_idx.clear(); entries.clear(); entry_idx.clear(); bytes = 0; ++t_gen; }
 };
 inline thread_local MemoStore t_store;
 // Per-thread totals (the exit report sums them; the unit test reads this thread's).
@@ -1663,14 +1676,28 @@ int FindSnap(const GameState& s, std::uint64_t h)
     for (auto it = b; it != e; ++it) { if (*t_store.snaps[it->second] == s) { return static_cast<int>(it->second); } }
     return -1;
 }
-std::uint32_t InternSnap(const GameState& s, std::uint64_t h)
+// A record snapshot's interned id (its cached one when still valid), or -1 when the store does not hold it.
+int SnapId(const GameState& s, std::uint64_t& gen, std::uint32_t& id)
 {
-    const int i = FindSnap(s, h);
-    if (i >= 0) { return static_cast<std::uint32_t>(i); }
-    const std::uint32_t id = static_cast<std::uint32_t>(t_store.snaps.size());
-    t_store.snaps.push_back(std::make_unique<GameState>(s));
-    t_store.snap_idx.emplace(h, id);
-    t_store.bytes += SnapBytes(s);
+    if (gen == t_gen) { return static_cast<int>(id); }
+    const int i = FindSnap(s, SnapHash(s));
+    if (i >= 0) { gen = t_gen; id = static_cast<std::uint32_t>(i); }
+    return i;
+}
+std::uint32_t InternSnap(const GameState& s, std::uint64_t& gen, std::uint32_t& id)
+{
+    if (gen == t_gen) { return id; }
+    const std::uint64_t h = SnapHash(s);
+    int i = FindSnap(s, h);
+    if (i < 0)
+    {
+        i = static_cast<int>(t_store.snaps.size());
+        t_store.snaps.push_back(std::make_unique<GameState>(s));
+        t_store.snap_idx.emplace(h, static_cast<std::uint32_t>(i));
+        t_store.bytes += SnapBytes(s);
+    }
+    gen = t_gen;
+    id = static_cast<std::uint32_t>(i);
     return id;
 }
 // The payer's thread context HookA's payments read: PayContextDigest, plus the line-keep / line-sequence context it
@@ -1711,14 +1738,13 @@ std::uint64_t CtxDigest()
     }
     return h;
 }
-// One HookA call's key, built once: the snapshot hashes, the context and the flags. Lookup fills ids when every
-// snapshot is already interned.
+// One HookA call's key: the context, the flags and the records' interned snapshot ids (2 per record, the last
+// record's post kNone), complete only when every snapshot is already interned.
 struct MKey
 {
-    std::vector<std::uint64_t> pre_h, post_h;
     std::uint64_t ctx = 0, h = 0;
     std::uint32_t flags = 0;
-    std::vector<RecK> recs;
+    std::vector<std::uint32_t> ids;
     bool have_ids = false;
 };
 std::uint64_t EntryHash(const MKey& k, const std::vector<const Rec*>& line)
@@ -1726,26 +1752,27 @@ std::uint64_t EntryHash(const MKey& k, const std::vector<const Rec*>& line)
     std::uint64_t h = Mix(Mix(0xE9721ull, k.ctx), k.flags);
     for (std::size_t i = 0; i < line.size(); ++i)
     {
-        h = Mix(h, k.pre_h[i]);
-        h = Mix(h, i + 1 < line.size() ? k.post_h[i] : 0x9057ull);
+        h = Mix(h, (static_cast<std::uint64_t>(k.ids[2 * i]) << 32) | k.ids[2 * i + 1]);
         h = Mix(h, ManaCostDigest(line[i]->bill));
         h = Mix(h, (static_cast<std::uint64_t>(static_cast<std::uint32_t>(line[i]->spell.m_number)) << 32)
                    | (static_cast<std::uint32_t>(line[i]->sac_victim) << 1) | (line[i]->for_creature ? 1u : 0u));
     }
     return h;
 }
-bool SameRecs(const std::vector<RecK>& a, const std::vector<RecK>& b)
+bool SameRecs(const Entry& en, const MKey& k, const std::vector<const Rec*>& line)
 {
-    if (a.size() != b.size()) { return false; }
-    for (std::size_t i = 0; i < a.size(); ++i)
+    if (en.recs.size() != line.size()) { return false; }
+    for (std::size_t i = 0; i < line.size(); ++i)
     {
-        if (a[i].pre != b[i].pre || a[i].post != b[i].post || a[i].sac != b[i].sac || a[i].fc != b[i].fc
-            || !(a[i].bill == b[i].bill) || !(a[i].spell == b[i].spell))
+        const RecK& a = en.recs[i];
+        const Rec& b = *line[i];
+        if (a.pre != k.ids[2 * i] || a.post != k.ids[2 * i + 1] || a.sac != b.sac_victim || a.fc != b.for_creature
+            || !(a.bill == b.bill) || !(a.spell == b.spell))
         { return false; }
     }
     return true;
 }
-// The memoised verdict of `line` (0 when none). Fills `k` for Store.
+// The memoised verdict of `line` (0 when none). Fills `k` for Put.
 char Lookup(const std::vector<const Rec*>& line, bool haste, std::size_t fixed, MKey& k)
 {
     (void)&t_counts_flush;
@@ -1753,53 +1780,57 @@ char Lookup(const std::vector<const Rec*>& line, bool haste, std::size_t fixed, 
     const std::size_t n = line.size();
     k.ctx = CtxDigest();
     k.flags = (haste ? 1u : 0u) | (static_cast<std::uint32_t>(fixed) << 1);
-    k.pre_h.resize(n);
-    k.post_h.assign(n, 0);
-    k.recs.resize(n);
-    k.have_ids = true;
+    k.ids.assign(2 * n, kNone);
+    k.have_ids = false;
     for (std::size_t i = 0; i < n; ++i)
     {
         const Rec& r = *line[i];
-        k.pre_h[i] = SnapHash(r.pre);
-        if (i + 1 < n) { k.post_h[i] = SnapHash(r.post); }
-        RecK& rk = k.recs[i];
-        rk.bill = r.bill; rk.spell = r.spell; rk.sac = r.sac_victim; rk.fc = r.for_creature;
-        rk.post = kNone;
-        if (!k.have_ids) { continue; }
-        const int a = FindSnap(r.pre, k.pre_h[i]);
-        const int b = i + 1 < n ? FindSnap(r.post, k.post_h[i]) : 0;
-        if (a < 0 || b < 0) { k.have_ids = false; continue; }
-        rk.pre = static_cast<std::uint32_t>(a);
-        if (i + 1 < n) { rk.post = static_cast<std::uint32_t>(b); }
+        const int a = SnapId(r.pre, r.mg_pre, r.mi_pre);
+        if (a < 0) { return 0; }
+        k.ids[2 * i] = static_cast<std::uint32_t>(a);
+        if (i + 1 < n)
+        {
+            const int b = SnapId(r.post, r.mg_post, r.mi_post);
+            if (b < 0) { return 0; }
+            k.ids[2 * i + 1] = static_cast<std::uint32_t>(b);
+        }
     }
+    k.have_ids = true;
     k.h = EntryHash(k, line);
-    if (!k.have_ids) { return 0; }
     const auto [b, e] = t_store.entry_idx.equal_range(k.h);
     for (auto it = b; it != e; ++it)
     {
         const Entry& en = t_store.entries[it->second];
-        if (en.ctx == k.ctx && en.flags == k.flags && SameRecs(en.recs, k.recs)) { ++t_counts.hits; return en.verdict; }
+        if (en.ctx == k.ctx && en.flags == k.flags && SameRecs(en, k, line)) { ++t_counts.hits; return en.verdict; }
     }
     return 0;
 }
 void Put(const std::vector<const Rec*>& line, MKey& k, char verdict)
 {
-    if (t_store.bytes >= ByteCap()) { ++t_counts.full; return; }
+    if (t_store.bytes >= ByteCap()) { ++t_counts.full; t_store.Clear(); k.have_ids = false; }   // full: start over
     const std::size_t n = line.size();
     if (!k.have_ids)
     {
         for (std::size_t i = 0; i < n; ++i)
         {
-            k.recs[i].pre = InternSnap(line[i]->pre, k.pre_h[i]);
-            k.recs[i].post = i + 1 < n ? InternSnap(line[i]->post, k.post_h[i]) : kNone;
+            const Rec& r = *line[i];
+            k.ids[2 * i] = InternSnap(r.pre, r.mg_pre, r.mi_pre);
+            k.ids[2 * i + 1] = i + 1 < n ? InternSnap(r.post, r.mg_post, r.mi_post) : kNone;
         }
         k.have_ids = true;
+        k.h = EntryHash(k, line);
     }
     Entry en;
     en.ctx = k.ctx;
     en.flags = k.flags;
-    en.recs = k.recs;
     en.verdict = verdict;
+    en.recs.resize(n);
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        RecK& rk = en.recs[i];
+        rk.pre = k.ids[2 * i]; rk.post = k.ids[2 * i + 1];
+        rk.bill = line[i]->bill; rk.spell = line[i]->spell; rk.sac = line[i]->sac_victim; rk.fc = line[i]->for_creature;
+    }
     t_store.bytes += sizeof(Entry) + n * sizeof(RecK);
     t_store.entry_idx.emplace(k.h, static_cast<std::uint32_t>(t_store.entries.size()));
     t_store.entries.push_back(std::move(en));
@@ -1906,42 +1937,39 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
             R.fixed = k < line.size() ? k : 0;   // no event since the entry: nothing is fixed (rule 1)
             if (R.fixed > 0 && k < line.size()) { st.h_blocked.fetch_add(1, std::memory_order_relaxed); }
         }
-        // THE VERDICT MEMO (memo:: above): a negative verdict this game already reached on an equal input.
+        // THE VERDICT MEMO (memo:: above): an exhausted / capped verdict this game already reached on an equal input.
+        // Consulted only past the root bound: a root-infeasible line costs the bound's one payment, less than a lookup.
         const bool use_memo = live && !ProbeOn() && memo::On();
-        memo::MKey mk;
-        const char memo_v = use_memo ? memo::Lookup(line, haste, R.fixed, mk) : 0;
-        if (memo_v != 0 && !memo::VerifyOn())
-        {
-            res = memo::VerdictRes(memo_v);
-            R.capped = memo_v == 'c';
-        }
+        R.dead_skip = use_memo && memo::DeadSkipOn();
+        if (!RestBound(R, line, 0, line[0]->pre)) { res = "root-infeasible"; }
         else
         {
-            R.dead_skip = use_memo && memo::DeadSkipOn();
-            if (!RestBound(R, line, 0, line[0]->pre)) { res = "root-infeasible"; }
+            memo::MKey mk;
+            const char memo_v = use_memo ? memo::Lookup(line, haste, R.fixed, mk) : 0;
+            if (memo_v != 0 && !memo::VerifyOn())
+            {
+                res = memo::VerdictRes(memo_v);
+                R.capped = memo_v == 'c';
+            }
             else
             {
                 ok = Dfs(R, line, 0, line[0]->pre, /*native_path=*/true, /*use_recorded=*/true, /*native_only=*/false);
                 res = ok ? "realised" : R.error ? "error" : R.capped ? "capped" : "exhausted";
-            }
-            memo::t_counts.dead_skips += R.dead_skips;
-            if (memo_v != 0)
-            {
-                // MTG_LINE_PAYER_MEMO_VERIFY: the recomputed verdict must be the memoised one.
-                ++memo::t_counts.verified;
-                if (std::strcmp(res, memo::VerdictRes(memo_v)) != 0)
+                if (memo_v != 0)
                 {
-                    if (memo::t_counts.bad++ < 20)
+                    // MTG_LINE_PAYER_MEMO_VERIFY: the recomputed verdict must be the memoised one.
+                    ++memo::t_counts.verified;
+                    if (std::strcmp(res, memo::VerdictRes(memo_v)) != 0 && memo::t_counts.bad++ < 20)
                     {
                         std::fprintf(stderr, "[linepay-memo] MISMATCH job=%s gi=%d memo=%s fresh=%s line=%zu\n",
                                      escstats::t_job != nullptr ? escstats::t_job : "-", escstats::t_gi,
                                      memo::VerdictRes(memo_v), res, line.size());
                     }
                 }
+                else if (use_memo && !ok && !R.error) { memo::Put(line, mk, R.capped ? 'c' : 'x'); }
             }
-            else if (use_memo && !ok && !R.error)
-            { memo::Put(line, mk, std::strcmp(res, "root-infeasible") == 0 ? 'r' : R.capped ? 'c' : 'x'); }
         }
+        memo::t_counts.dead_skips += R.dead_skips;
     }
     const long long us = Since(t0);
     st.a_nodes.fetch_add(R.calls, std::memory_order_relaxed);
@@ -2207,6 +2235,7 @@ void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const 
     f.recs.emplace_back();
     Rec& r = f.recs.back();
     SnapCopy(s, r.pre);
+    r.mg_pre = 0;
     if (SnapCheckOn()) { r.pre_full = std::make_unique<GameState>(s); }
     if (reserved_host > 0)
     {
@@ -2255,6 +2284,7 @@ void CastPost(const GameState& s, bool ok)
     if (ok)
     {
         SnapCopy(s, r.post);
+        r.mg_post = 0;
         if (r.pre_full)
         {
             // MTG_LINEPAY_PROBE_SNAPCHECK: the payer pays the stripped board exactly as it pays the full one.
@@ -2589,9 +2619,11 @@ void MemoObserverSwap(bool restore)
 {
     static thread_local memo::MemoStore s_stash;
     std::swap(memo::t_store, s_stash);
+    ++memo::t_gen;   // the records' cached ids name the other store's snapshots
     if (restore) { s_stash.Clear(); }
 }
 void MemoForceForTest(int on, int verify) { memo::t_force = on; memo::t_verify_force = verify; }
+void NodeCapForceForTest(int cap) { t_node_cap_force = cap; }
 MemoCounts MemoCountsForTest()
 {
     MemoCounts c;

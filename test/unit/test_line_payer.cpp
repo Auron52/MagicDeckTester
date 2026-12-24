@@ -406,37 +406,39 @@ TEST_CASE("Line payer haste: the float pool rung down, both creatures of the Ser
     }
 }
 
-// THE HOOK-A VERDICT MEMO (MTG_LINE_PAYER_MEMO, LinePayProbe.h): a negative backtracker verdict is served from a per-game
-// memo on a repeat of an equal input. The served verdict must be the one a fresh backtrack returns (the applies end on
-// the same board with the memo off, and the verify mode recomputes every hit with no mismatch), a different input must
-// not be served it, and the memo is emptied at every game start.
-TEST_CASE("Line payer memo: a repeated negative verdict equals the fresh one, a different line is not served, cleared per game")
+
+// THE HOOK-A VERDICT MEMO (MTG_LINE_PAYER_MEMO, LinePayProbe.h): a negative verdict of the backtrack is served from a
+// per-game memo on a repeat of an equal input. The node cap pinned to 1 makes the Remote Farm line (whose root bound
+// passes) a CAPPED verdict -- a negative the memo keeps -- so the case is deterministic. The served verdict must be the
+// one a fresh backtrack returns (same board as with the memo off; the verify mode recomputes every hit with no
+// mismatch), a different input (the default cap: the line is realised) must not be served it, and the memo is emptied
+// at every game start.
+TEST_CASE("Line payer memo: a repeated negative verdict equals the fresh one, a different input is not served, cleared per game")
 {
     static const AngelsProvider prov;
     ArmLP arm(1);
-    struct Unpin { ~Unpin() { linepay::MemoForceForTest(-1, -1); } } unpin;
-    GameState base = FarmBoard(prov);
-    base.battlefield.erase(base.battlefield.begin());   // no Sanctuary: the line is dropped (the case above)
+    struct Unpin { ~Unpin() { linepay::MemoForceForTest(-1, -1); linepay::NodeCapForceForTest(0); } } unpin;
     auto apply = [](GameState s)
     {
         TurnSolver::ApplyPlan(s, FarmPlan(s), /*is_pre_combat=*/true);
         return s;
     };
-    // Memo off: the fresh verdict's board.
+    linepay::NodeCapForceForTest(1);
+    // Memo off: the fresh (capped) verdict's board -- Lightstall Inquisitor dropped, as with the line payer off.
     linepay::MemoForceForTest(0, 0);
     TurnSolver::ClearPerGameCaches();
-    const GameState fresh = apply(base);
-    REQUIRE(!fresh.players[0].hand.empty());
-    // Memo on: the first apply stores the negative verdict, the second is served it, on the same board as the fresh one.
+    const GameState fresh = apply(FarmBoard(prov));
+    REQUIRE(fresh.players[0].hand.size() == 1);
+    // Memo on: the first apply stores the verdict, the second is served it, on the same board as the fresh one.
     linepay::MemoForceForTest(1, 0);
     TurnSolver::ClearPerGameCaches();
     const linepay::MemoCounts c0 = linepay::MemoCountsForTest();
     CHECK(c0.entries == 0);
-    const GameState first = apply(base);
+    const GameState first = apply(FarmBoard(prov));
     const linepay::MemoCounts c1 = linepay::MemoCountsForTest();
     CHECK(c1.stores > c0.stores);
     CHECK(c1.entries > 0);
-    const GameState second = apply(base);
+    const GameState second = apply(FarmBoard(prov));
     const linepay::MemoCounts c2 = linepay::MemoCountsForTest();
     CHECK(c2.hits > c1.hits);
     CHECK(c2.stores == c1.stores);
@@ -448,20 +450,22 @@ TEST_CASE("Line payer memo: a repeated negative verdict equals the fresh one, a 
     }
     // Verify mode: every hit is recomputed; the recomputed verdict is the memoised one.
     linepay::MemoForceForTest(1, 1);
-    const GameState checked = apply(base);
+    const GameState checked = apply(FarmBoard(prov));
     const linepay::MemoCounts c3 = linepay::MemoCountsForTest();
     CHECK(c3.verified > c2.verified);
     CHECK(c3.mismatches == c2.mismatches);
     CHECK(BoardNums(checked) == BoardNums(fresh));
-    // A different input (the Sanctuary back) is not served the stored negative: the line is realised.
+    // A different input -- the default cap, part of the key -- is not served the stored verdict: the line is realised.
     linepay::MemoForceForTest(1, 0);
+    linepay::NodeCapForceForTest(0);
     const GameState realised = apply(FarmBoard(prov));
     CHECK(realised.players[0].hand.empty());
     // A new game starts on an empty memo: the same apply misses and stores again.
+    linepay::NodeCapForceForTest(1);
     TurnSolver::ClearPerGameCaches();
     CHECK(linepay::MemoCountsForTest().entries == 0);
     const linepay::MemoCounts c4 = linepay::MemoCountsForTest();
-    (void)apply(base);
+    (void)apply(FarmBoard(prov));
     const linepay::MemoCounts c5 = linepay::MemoCountsForTest();
     CHECK(c5.hits == c4.hits);
     CHECK(c5.stores > c4.stores);
