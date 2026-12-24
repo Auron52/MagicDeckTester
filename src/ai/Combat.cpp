@@ -289,6 +289,21 @@ static void CollectAuraDamageLifeGains(const GameState& state, const Permanent& 
 // lost either way, and dealing the regular step changes no outcome (the win turn is the same).
 // The play-viewer description keeps ONE "<name> (<damage>)" per attacker, its total over both steps, in
 // attack order: test/viewer_protocol_check.py parses that line into the reference-replay attacker pin.
+// VRASKA THE UNSEEN's Assassin tokens (CardParams::combat_damage_player_loses_game, Planeswalkers batch B2): "Whenever this
+// token deals combat damage to a player, that player loses the game." One or more carriers connected in this damage step
+// -> the opponent loses (CR 104.3e) through GameState::won_by_effect, the ONE win predicate every reader in both worlds
+// uses (OpponentHasLost / dmgev::OpponentLostRaw) -- this is the shared combat core, so the executor (GameEngine::
+// CombatPhase) and the rollout (TurnSolver's combat) resolve it identically. Under Abyssal Persecutor's lock ("your
+// opponents can't lose the game", controlled by us) the trigger does nothing and is not remembered, so the sticky flag
+// is not set then. In 2HG the targeted player's loss is the team's (CR 810.8a). No-op without a carrier.
+static void ResolveCombatDamageLosesGame(GameState& state, int active, bool connected)
+{
+    if (!connected || state.won_by_effect || PlayerCantWin(state, active)) { return; }
+    state.won_by_effect = true;
+    if (g_play_event_sink && !g_tap_speculating)
+    { EmitPlayEvent(state.turn_number, "trigger", "Assassin token dealt combat damage to a player: that player loses the game"); }
+}
+
 static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std::vector<int>& atk_idx,
                                                      int exalted_bonus, bool collect_descs, int declared_n,
                                                      const BoardSources& bs_in,
@@ -379,6 +394,7 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
         std::vector<int> step_num;    // ... keyed by m_number (filled only under deck_has_draw_ping)
         std::vector<int> step_id;     // MTG_COMBAT_STABLE_SOURCES: each connector's card number (re-found after Lackey)
         std::vector<int> prophets;
+        bool step_loses_game = false;   // a combat_damage_player_loses_game attacker connected in THIS step
         std::vector<int> rfx_num, rfx_pw;   // reflect_armed only: Guilty Conscience hosts (dmgrx::CombatDamageDealt)
         for (std::size_t k = 0; k < n; ++k)
         {
@@ -455,6 +471,9 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
                 if (adef && adef->params.combat_damage_free_cast) { ++state.free_casts_available; }
                 if (adef && adef->params.combat_damage_sac_merfolk_extra_turn)
                 { prophets.push_back(p.card.m_number); }
+                // Vraska the Unseen's Assassin (batch B2): "that player loses the game" -- resolved with this step's
+                // combat-damage triggers below.
+                if (adef && adef->params.combat_damage_player_loses_game) { step_loses_game = true; }
                 if (CreatureHasLifelink(p, state, &bs.lifelink)) { step_lifelink.push_back(power); }
                 CollectAuraDamageLifeGains(state, p, power, step_aura_life_gains);
             }
@@ -500,6 +519,7 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
         // This step's combat-damage triggers (CR 603.2), in the single-step path's order. Drana first:
         // her counters commute with every hook below (none of them reads power), and they must be on
         // the attackers before the regular step.
+        ResolveCombatDamageLosesGame(state, active, step_loses_game);
         FireCombatDamageTeamCounters(state, active, atk, step_idx);
         FireCombatDamageCheatIntoPlay(state, active, step_idx);
         if (stable) { RefindCombatSources(state, active, step_idx, step_id); }   // the put's cascade can remove
@@ -593,6 +613,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     // own life-gain EVENT (CR 119.10: two lifelink attackers = two Pridemate triggers).
     std::vector<int> pending_lifelink;
     std::vector<std::pair<int, int>> pending_aura_life_gains;
+    bool loses_game = false;   // a combat_damage_player_loses_game attacker connected (Vraska's Assassin)
 
     // Pre-filter the active player's board-level sources ONCE (usually none of each), so the
     // per-attacker ComputeLordBonus / HasDoubleStrikeFromLords / AuraBonusFor / EquipBonusFor /
@@ -722,6 +743,8 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
             if (adef && adef->params.combat_damage_free_cast) { ++state.free_casts_available; }
             if (adef && adef->params.combat_damage_sac_merfolk_extra_turn)
             { prophets.push_back(p.card.m_number); }
+            // Vraska the Unseen's Assassin (batch B2): resolved with the combat-damage triggers below.
+            if (adef && adef->params.combat_damage_player_loses_game) { loses_game = true; }
             // Lifelink (modeled): combat damage also gains the controller that much life. Inert vs
             // the passive opponent's clock, tracked for life-total decks.
             if (CreatureHasLifelink(p, state, &bs.lifelink)) { pending_lifelink.push_back(power); }
@@ -779,6 +802,9 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     // token) via CreateToken. `attackers` still holds the pre-token attacker pointers, which
     // FireUtvaraAttackTokens reads before any CreateToken.
     FireUtvaraAttackTokens(state, active, trig_src);
+
+    // Vraska the Unseen's Assassins: the combat-damage trigger "that player loses the game" (see the helper).
+    ResolveCombatDamageLosesGame(state, active, loses_game);
 
     // Drana-style team counters (combat_damage_counters_each_attacker) from a source that dealt
     // damage in this single step. Only reachable by a source WITHOUT first strike (Drana's own

@@ -1913,6 +1913,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.graveyard_replace_shuffle_library = params.value("graveyard_replace_shuffle_library", false);
     p.protection_from_everything        = params.value("protection_from_everything", false);
     p.combat_damage_free_cast = params.value("combat_damage_free_cast", false);
+    // Vraska the Unseen's Assassin token definition (Planeswalkers batch B2) -- see CardParams.
+    p.combat_damage_player_loses_game = params.value("combat_damage_player_loses_game", false);
     // Drana, Liberator of Malakir (Vampires 2026-10-18) -- see CardParams.
     p.combat_damage_counters_each_attacker = params.value("combat_damage_counters_each_attacker", 0);
     p.landfall_damage        = params.value("landfall_damage", 0);
@@ -2448,6 +2450,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
             ab.effect = la.value("effect", std::string{});
             ab.amount = la.value("amount", 0);
             ab.target_player = la.value("target_player", false);
+            ab.text          = la.value("text", std::string{});
             p.loyalty_abilities.push_back(std::move(ab));
         }
     }

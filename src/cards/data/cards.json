@@ -22418,6 +22418,92 @@
      {"delta": -7, "effect": "extra_turns_coin_flips", "amount": 5}
     ]
    }
+  },
+  {
+   "name": "Nissa, Voice of Zendikar",
+   "mana_cost": "{1}{G}{G}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Nissa"],
+   "keywords": [],
+   "oracle_text": "+1: Create a 0/1 green Plant creature token.\n−2: Put a +1/+1 counter on each creature you control.\n−7: You gain X life and draw X cards, where X is the number of lands you control. [Planeswalkers batch B2, 2026-12-24. Enters L3 (doubled per Doubling Season, EntryLoyalty). +1 = plant_token_01: a 0/1 green Plant through the shared CreateToken (Doubling Season doubles it; the enter cascade); enters summoning-sick like every token. -2 = counter_each_own_creature (amount 1): a +1/+1 counter on each creature we control at resolution, animated permanents included, through the doubler-aware PutPlusCounters (Doubling Season: two each); untargeted. -7 = gain_draw_per_land: X = the lands we control, read once at resolution; X life (one GainLife event -- life is goldfish-inert except as Sorin, Grim Nemesis -9's count) then X real draws (TrickDraw: deck-out aware). Every ability is enumerated autonomously and is a cast variant (the DS turn). No player decision beyond the activation itself.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 3,
+    "loyalty_abilities": [
+     {"delta": 1, "effect": "plant_token_01"},
+     {"delta": -2, "effect": "counter_each_own_creature", "amount": 1},
+     {"delta": -7, "effect": "gain_draw_per_land"}
+    ]
+   }
+  },
+  {
+   "name": "Elspeth, Sun's Champion",
+   "mana_cost": "{4}{W}{W}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Elspeth"],
+   "keywords": [],
+   "oracle_text": "+1: Create three 1/1 white Soldier creature tokens.\n−3: Destroy all creatures with power 4 or greater.\n−7: You get an emblem with \"Creatures you control get +2/+2 and have flying.\" [Planeswalkers batch B2, 2026-12-24. Enters L4 (doubled per Doubling Season). +1 = soldier_tokens_11 (amount 3): three 1/1 white Soldiers as one event through the bulk CreateTokens (Doubling Season doubles each), summoning-sick. -3 = destroy_creatures_power_ge (amount 4): NOT ENUMERATED for the autonomous search -- PROVISIONAL, the Oko -5 precedent: the passive opponent's spawns never attack or block, so the only bodies whose loss changes the race are OURS and the sweep is never better than not activating. HUMAN PLAY is offered it whenever it is legal: every creature (both sides, animated included) whose power at resolution (CombatPowerOf: counters, anthems, emblems) is 4 or more, one simultaneous destroy (indestructible stays). -7 = emblem_team_pump (amount 2): Gideon, Ally of Zendikar's emblem machinery (Player::emblem_team_pump, read in ComputeLordBonus: +2/+2 to every creature we control, stacking, never lost). [PARTIAL: the emblem's FLYING grant is not modelled -- inert: the passive opponent never blocks, and no card in decks/Planeswalkers reads flying (no Serra the Benevolent +2, no Dragon Tempest); a list that adds a flying reader beside Elspeth must model the grant.]]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 4,
+    "loyalty_abilities": [
+     {"delta": 1, "effect": "soldier_tokens_11", "amount": 3},
+     {"delta": -3, "effect": "destroy_creatures_power_ge", "amount": 4},
+     {"delta": -7, "effect": "emblem_team_pump", "amount": 2, "text": "emblem: creatures you control get +2/+2 and have flying"}
+    ]
+   }
+  },
+  {
+   "name": "Sorin, Grim Nemesis",
+   "mana_cost": "{4}{W}{B}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Sorin"],
+   "keywords": [],
+   "oracle_text": "+1: Reveal the top card of your library and put that card into your hand. Each opponent loses life equal to its mana value.\n−X: Sorin deals X damage to target creature or planeswalker and you gain X life.\n−9: Create a number of 1/1 black Vampire Knight creature tokens with lifelink equal to the highest life total among all players. [Planeswalkers batch B2, 2026-12-24. Enters L6 (doubled per Doubling Season: the -9 the turn he lands). +1 = reveal_top_to_hand_opp_loses_mv: the top card goes to our hand (a PUT, not a draw: EnterHand(Reveal), no draw trigger; an empty library does nothing), then each opponent LOSES life equal to its printed mana value (life loss, not damage; a land is 0; 2HG: each opposing head loses it from the shared pool). Reveal is inert vs the passive opponent. -X = damage_x_creature_or_walker_gain_life (delta 0 in the data, X paid at activation): NOT ENUMERATED for the autonomous search -- PROVISIONAL, the Oko -5 precedent: the opponent has no planeswalker and its spawns never attack or block, so the damage is worth nothing on their side and only hurts ours, and the X life is goldfish-inert except as a later -9 count (a Nicol Bolas, Dragon-God borrowing Sorin's -9 could make that life matter -- batch D revisits, see the ledger). HUMAN PLAY is offered every X in 0..loyalty (a target always exists: Sorin himself), the target asked at resolution. -9 = vampire_knight_tokens_highest_life: N = the highest life total among all players, read at resolution; N 1/1 black Vampire Knight tokens with LIFELINK (a printed token keyword the combat core reads, CreatureHasLifelink) as one event through the bulk CreateTokens (Doubling Season doubles each), summoning-sick.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 6,
+    "loyalty_abilities": [
+     {"delta": 1, "effect": "reveal_top_to_hand_opp_loses_mv"},
+     {"delta": 0, "effect": "damage_x_creature_or_walker_gain_life"},
+     {"delta": -9, "effect": "vampire_knight_tokens_highest_life"}
+    ]
+   }
+  },
+  {
+   "name": "Vraska the Unseen",
+   "mana_cost": "{3}{B}{G}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Vraska"],
+   "keywords": [],
+   "oracle_text": "+1: Until your next turn, whenever a creature deals combat damage to Vraska, destroy that creature.\n−3: Destroy target nonland permanent.\n−7: Create three 1/1 black Assassin creature tokens with \"Whenever this token deals combat damage to a player, that player loses the game.\" [Planeswalkers batch B2, 2026-12-24. Enters L5 (doubled per Doubling Season: the -7 the turn she lands). +1 = loyalty_only: LOYALTY-ONLY, and the emptiness is the model -- the passive opponent never attacks, so no creature ever deals combat damage to Vraska and the delayed trigger has no reachable application. -3 = destroy_target_nonland_permanent: NOT ENUMERATED for the autonomous search -- PROVISIONAL, the Oko -5 precedent: every opponent nonland permanent is a passive spawn that never attacks or blocks and every one of ours is worth more on the battlefield, so destroying either is never better than not activating. HUMAN PLAY is offered it whenever it is legal (Vraska herself is always a legal target), the target asked at resolution, one destroy event (indestructible stays). -7 = assassin_tokens (amount 3): three 1/1 black Assassin tokens through the bulk CreateTokens (Doubling Season doubles each), summoning-sick. Their name is the token DEFINITION \"1/1 Assassin Token\" in cards.json, whose combat_damage_player_loses_game is read off a connecting attacker by the shared combat core (Combat.cpp, both damage-step shapes: executor and rollout alike) and sets GameState::won_by_effect -- the one win predicate both worlds read; the search's attack projection (PendingAttackDamageImpl) prices a connecting Assassin as lethal, so the lethal cuts and orderings see the win (each cut verified by a real apply + combat).]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 5,
+    "loyalty_abilities": [
+     {"delta": 1, "effect": "loyalty_only", "text": "until your next turn, destroy each creature that deals combat damage to Vraska"},
+     {"delta": -3, "effect": "destroy_target_nonland_permanent"},
+     {"delta": -7, "effect": "assassin_tokens", "amount": 3}
+    ]
+   }
+  },
+  {
+   "name": "1/1 Assassin Token",
+   "mana_cost": "",
+   "types": ["Creature"],
+   "subtypes": ["Assassin"],
+   "keywords": [],
+   "power": 1,
+   "toughness": 1,
+   "oracle_text": "Whenever this token deals combat damage to a player, that player loses the game. [Token DEFINITION (created by Vraska the Unseen's -7, assassin_tokens; never in a decklist). CreateTokens names a token \"<P>/<T> <first subtype> Token\", so this name is what LookupCached resolves for those tokens -- the Eldrazi Spawn / Treasure Token precedent. combat_damage_player_loses_game: the shared combat core (Combat.cpp ResolveCombatDamage, both damage-step shapes) reads it off a connecting attacker and sets GameState::won_by_effect, the one win predicate both worlds read (OpponentHasLost); the search's attack projection prices a connecting carrier as lethal. 'To a player' is exact vs the never-blocking opponent. Not under Abyssal Persecutor's lock (the trigger does nothing then). Mandatory, untargeted: no viewer decision.]",
+   "template": "custom",
+   "parameters": {
+    "combat_damage_player_loses_game": true
+   }
   }
 ]
 }

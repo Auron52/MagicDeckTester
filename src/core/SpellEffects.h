@@ -20149,9 +20149,16 @@ inline void ApplyGarthActivate(GameState& state, int controller, int garth_id,
 // hard-casting the walker, which is what "activating Oko is not listed in the history" was
 // (2026-09-02 item 1). An unmapped effect falls back to its raw param name, which is a visible
 // TODO rather than a silent blank.
+// A "-X" loyalty ability (Chandra Nalaar's -X, Sorin, Grim Nemesis's -X): stored with delta 0, the searched / chosen X
+// (Action::chosen_x - 1, ApplyLoyaltyAbility's `count`) is the loyalty cost, paid at activation.
+inline bool LoyaltyEffectHasXCost(const std::string& effect)
+{ return effect == "damage_x_target_creature" || effect == "damage_x_creature_or_walker_gain_life"; }
+
 inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
 {
-    const std::string what =
+    // The ability's own printed wording (LoyaltyAbilityParam::text, batch B2) wins over the effect's default text: an
+    // effect shared by walkers whose printing differs (loyalty_only, emblem_team_pump) names its card's form there.
+    const std::string what = !ab.text.empty() ? ab.text :
         ab.effect == "kavu_token"              ? "create a 3/3 Kavu" :
         ab.effect == "counters_up_to_two"      ? "put +1/+1 counters" :
         ab.effect == "regrow_multicolored"     ? "return a multicolored card" :
@@ -20216,9 +20223,30 @@ inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
         ab.effect == "untap_own_mana_permanent" ? "tap target permanent, then untap another target permanent" :
         ab.effect == "extra_turns_coin_flips"  ? ("flip " + std::to_string(ab.amount)
                                                   + " coins; take an extra turn for each heads") :
+        // Planeswalkers batch B2 (2026-12-24)
+        ab.effect == "plant_token_01"          ? "create a 0/1 green Plant creature token" :
+        ab.effect == "counter_each_own_creature" ? "put a +1/+1 counter on each creature you control" :
+        ab.effect == "gain_draw_per_land"      ? "gain X life and draw X cards, X = the lands you control" :
+        ab.effect == "soldier_tokens_11"       ? ("create " + std::to_string(ab.amount)
+                                                  + " 1/1 white Soldier creature tokens") :
+        ab.effect == "destroy_creatures_power_ge"
+                                               ? ("destroy all creatures with power " + std::to_string(ab.amount)
+                                                  + " or greater") :
+        ab.effect == "reveal_top_to_hand_opp_loses_mv"
+                                               ? "reveal the top card and put it into your hand; each opponent loses "
+                                                 "life equal to its mana value" :
+        ab.effect == "damage_x_creature_or_walker_gain_life"
+                                               ? "deal X damage to target creature or planeswalker and gain X life" :
+        ab.effect == "vampire_knight_tokens_highest_life"
+                                               ? "create a 1/1 black Vampire Knight with lifelink for each point of the "
+                                                 "highest life total among all players" :
+        ab.effect == "destroy_target_nonland_permanent" ? "destroy target nonland permanent" :
+        ab.effect == "assassin_tokens"         ? ("create " + std::to_string(ab.amount) + " 1/1 black Assassins with "
+                                                  "\"combat damage to a player: that player loses the game\"") :
                                                  ab.effect;
-    // Chandra Nalaar's -X: the printed sign is "-X", not the stored delta (0; the X is paid in ApplyLoyaltyAbility).
-    if (ab.effect == "damage_x_target_creature") { return "-X: " + what; }
+    // Chandra Nalaar's / Sorin, Grim Nemesis's -X: the printed sign is "-X", not the stored delta (0; the X is paid in
+    // ApplyLoyaltyAbility).
+    if (LoyaltyEffectHasXCost(ab.effect)) { return "-X: " + what; }
     return (ab.delta >= 0 ? "+" : "") + std::to_string(ab.delta) + ": " + what;
 }
 
@@ -20230,7 +20258,7 @@ inline std::string LoyaltyChoiceSuffix(const CardParams::LoyaltyAbilityParam& ab
     if (chosen_x <= 0) { return std::string(); }
     if (ab.effect == "swamps_pump_or_shrink_target") { return chosen_x == 2 ? " -- -X/-X" : " -- +X/+X"; }
     if (ab.effect == "search_swamp_to_hand") { return " -- pick " + std::to_string(chosen_x - 1); }
-    if (ab.effect == "damage_x_target_creature") { return " -- X=" + std::to_string(chosen_x - 1); }
+    if (LoyaltyEffectHasXCost(ab.effect)) { return " -- X=" + std::to_string(chosen_x - 1); }
     return " -- " + std::to_string(chosen_x - 1) + " Forest(s)";   // Nissa -8 (the only other pinned count)
 }
 // The plan-summary form: Liliana's choices read as above; every other pinned count keeps its historic " (n)".
@@ -20238,7 +20266,7 @@ inline std::string LoyaltySummaryChoiceSuffix(const CardParams::LoyaltyAbilityPa
 {
     if (chosen_x <= 0) { return std::string(); }
     if (ab.effect == "swamps_pump_or_shrink_target" || ab.effect == "search_swamp_to_hand"
-        || ab.effect == "damage_x_target_creature")
+        || LoyaltyEffectHasXCost(ab.effect))
     { return LoyaltyChoiceSuffix(ab, chosen_x); }
     return " (" + std::to_string(chosen_x - 1) + ")";
 }
@@ -20277,6 +20305,11 @@ inline void ResolveDamagePlayerAndCreatures(GameState& s, int controller, const 
                                             int target_player);
 inline int  ResolveUntapOwnManaPermanent(GameState& s, int controller, const std::string& src_name);
 inline int  ResolveExtraTurnCoinFlips(GameState& s, int controller, const Card& source, int flips);
+// Planeswalkers batch B2 (defined beside the B1 resolvers): Sorin, Grim Nemesis +1; the one-event destroy of Elspeth,
+// Sun's Champion -3 and Vraska the Unseen -3 (DestroyRemoveTogether + DestroyFireTogether, defined below).
+inline int  ResolveRevealTopOppLosesMv(GameState& s, int controller, const std::string& src_name);
+inline int  ResolveDestroyPermanentsTogether(GameState& s, int controller, const std::vector<int>& numbers,
+                                             const std::string& src_name);
 inline int  ResolveFetchForestsTapped(GameState& s, int controller, int count);
 inline int  GreatestPowerAmongOwnCreatures(const GameState& s, int controller);
 inline int  SweepZeroToughnessSba(GameState& state, const char* why);   // defined below (default arg there)
@@ -20393,6 +20426,9 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         { if (p.card.IsCreature() || p.is_animated) { legal = true; break; } }
         if (!legal) { return; }
     }
+    // Sorin, Grim Nemesis's "-X" (batch B2): the same X cost. "Target creature or planeswalker" always has a legal
+    // target -- Sorin himself is one (he is on the battlefield while the ability is activated, CR 601.2c).
+    if (ab.effect == "damage_x_creature_or_walker_gain_life") { x_cost = std::max(0, count); }
     if (ab.delta < 0 && w.loyalty < -ab.delta) { return; }   // can't pay the cost
     if (w.loyalty < x_cost) { return; }
     w.loyalty += ab.delta - x_cost;
@@ -21206,6 +21242,165 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         Card coin_source = d->card;
         coin_source.m_number = walker_id;
         ResolveExtraTurnCoinFlips(state, controller, coin_source, ab.amount);
+    }
+    // ---- Planeswalkers batch B2 (2026-12-24) ------------------------------------------------------------------------
+    else if (ab.effect == "plant_token_01")
+    {
+        // Nissa, Voice of Zendikar +1: "Create a 0/1 green Plant creature token." Through the SHARED CreateToken (Doubling
+        // Season doubles it; the enter cascade). Enters summoning-sick like every token (CreateTokenFromProto); a 0-power
+        // body deals no combat damage until the -2's counters (or an anthem / Elspeth's emblem) give it power.
+        CreateToken(state, controller, 0, 1, {"Plant"}, "G", {});
+    }
+    else if (ab.effect == "counter_each_own_creature")
+    {
+        // Nissa, Voice of Zendikar -2: "Put a +1/+1 counter on each creature you control." Every creature we control at
+        // resolution -- animated permanents included (an animated Gideon / Mutavault is a creature) -- through the shared
+        // doubler-aware PutPlusCounters (Doubling Season: 2 counters each). Untargeted: no decision.
+        int n = 0;
+        for (Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != controller || !(q.card.IsCreature() || q.is_animated)) { continue; }
+            PutPlusCounters(state, q, std::max(1, ab.amount));
+            ++n;
+        }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability", d->card.m_name.str() + " " + ab_sign + ": a +1/+1 counter on "
+                          + std::to_string(n) + " creature" + (n == 1 ? "" : "s"));
+        }
+    }
+    else if (ab.effect == "gain_draw_per_land")
+    {
+        // Nissa, Voice of Zendikar -7: "You gain X life and draw X cards, where X is the number of lands you control."
+        // X is read ONCE at resolution (CR 608.2h; nothing between the two clauses changes our land count). The gain
+        // first (one life-gain event, GainLife), then X real CR 121 draws (TrickDraw: deck-out aware; the
+        // DrawTriggerFlushScope above defers per-draw pings until the ability has resolved).
+        int x = 0;
+        for (const Permanent& q : state.battlefield)
+        { if (q.controller_index == controller && q.card.IsLand()) { ++x; } }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability", d->card.m_name.str() + " " + ab_sign + ": X = "
+                          + std::to_string(x) + " lands -- gain " + std::to_string(x) + " life, draw "
+                          + std::to_string(x));
+        }
+        if (x > 0)
+        {
+            GainLife(state, controller, x);
+            TrickDraw(state, controller, x);
+        }
+    }
+    else if (ab.effect == "soldier_tokens_11")
+    {
+        // Elspeth, Sun's Champion +1: "Create three 1/1 white Soldier creature tokens." ONE event through the bulk
+        // CreateTokens (Doubling Season: six), each body entering individually (enter watchers fire per Soldier).
+        CreateTokens(state, controller, std::max(1, ab.amount), 1, 1, {"Soldier"}, "W");
+    }
+    else if (ab.effect == "destroy_creatures_power_ge")
+    {
+        // Elspeth, Sun's Champion -3: "Destroy all creatures with power 4 or greater." HUMAN PLAY ONLY -- never enumerated
+        // for the autonomous search (PROVISIONAL, the Oko -5 precedent): the passive opponent's spawns never attack or
+        // block, so the only bodies whose loss changes the race are OURS; the sweep is never better than not activating.
+        // Power is read at resolution with every modifier (CombatPowerOf: counters, anthems, emblems, Equipment), each
+        // creature on the battlefield, both sides, animated permanents included; ONE simultaneous destroy event
+        // (DestroyRemoveTogether / DestroyFireTogether: indestructible stays, tokens cease to exist).
+        std::vector<int> nums;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (!(q.card.IsCreature() || q.is_animated)) { continue; }
+            if (CombatPowerOf(q, state) >= ab.amount) { nums.push_back(q.card.m_number); }
+        }
+        const int n = ResolveDestroyPermanentsTogether(state, controller, nums, d->card.m_name.str() + " " + ab_sign);
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability", d->card.m_name.str() + " " + ab_sign + ": destroyed "
+                          + std::to_string(n) + " creature" + (n == 1 ? "" : "s") + " with power "
+                          + std::to_string(ab.amount) + " or greater");
+        }
+    }
+    else if (ab.effect == "reveal_top_to_hand_opp_loses_mv")
+    {
+        // Sorin, Grim Nemesis +1: "Reveal the top card of your library and put that card into your hand. Each opponent
+        // loses life equal to its mana value."
+        ResolveRevealTopOppLosesMv(state, controller, d->card.m_name.str() + " +1");
+    }
+    else if (ab.effect == "damage_x_creature_or_walker_gain_life")
+    {
+        // Sorin, Grim Nemesis -X: "Sorin deals X damage to target creature or planeswalker and you gain X life." HUMAN
+        // PLAY ONLY (never enumerated autonomously -- PROVISIONAL, the Oko -5 precedent: the opponent has no planeswalker
+        // and its spawns never attack or block, so the damage half is worth nothing on their side and only hurts ours;
+        // the X life is goldfish-inert except as a later -9's count -- see the ledger). X was paid above; the target is
+        // asked here over the full rules-legal set (any creature or planeswalker, either side, Sorin himself included).
+        // Life is gained whatever happens to the target, unless it is gone at resolution (CR 608.2b: the only target
+        // illegal -> the whole ability does nothing).
+        int pick = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (q.card.IsCreature() || q.is_animated || q.card.HasType(CardType::Planeswalker))
+            { pick = i; if (q.controller_index != controller) { break; } }
+        }
+        pick = human_target("-X", "dealt " + std::to_string(x_cost) + " damage",
+                            [](const Permanent& q)
+                            { return q.card.IsCreature() || q.is_animated || q.card.HasType(CardType::Planeswalker); },
+                            pick);
+        if (pick >= 0)
+        {
+            if (x_cost > 0)
+            {
+                DealPermanentAbilityDamage(state, controller, *d, x_cost,
+                                           state.battlefield[static_cast<std::size_t>(pick)].card.m_number, false);
+            }
+            GainLife(state, controller, x_cost);
+        }
+    }
+    else if (ab.effect == "vampire_knight_tokens_highest_life")
+    {
+        // Sorin, Grim Nemesis -9: "Create a number of 1/1 black Vampire Knight creature tokens with lifelink equal to the
+        // highest life total among all players." N is read at RESOLUTION over every player (2HG: the opposing team's
+        // shared total is each opposing player's life). One event through the bulk CreateTokens (Doubling Season
+        // doubles every token). LIFELINK is a printed token keyword the combat core reads (CreatureHasLifelink), so the
+        // tokens gain life when they connect -- which, for a later -9 of a second Sorin, raises the next N.
+        int n = 0;
+        for (const Player& pl : state.players) { n = std::max(n, pl.life); }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability", d->card.m_name.str() + " " + ab_sign + ": highest life total "
+                          + std::to_string(n) + " -- " + std::to_string(n) + " Vampire Knight token"
+                          + (n == 1 ? "" : "s"));
+        }
+        CreateTokens(state, controller, n, 1, 1, {"Vampire", "Knight"}, "B", {"Lifelink"});
+    }
+    else if (ab.effect == "destroy_target_nonland_permanent")
+    {
+        // Vraska the Unseen -3: "Destroy target nonland permanent." HUMAN PLAY ONLY (never enumerated autonomously --
+        // PROVISIONAL, the Oko -5 precedent: every opponent nonland permanent is a passive spawn that never attacks or
+        // blocks, and every one of ours is worth more on the battlefield, so destroying either is never better than not
+        // activating). The target is asked over the full rules-legal set (any nonland permanent, either side, Vraska
+        // included); one destroy event (indestructible stays, a token ceases to exist).
+        int pick = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (!q.card.IsLand()) { pick = i; if (q.controller_index != controller) { break; } }
+        }
+        pick = human_target(ab_sign, "destroyed", [](const Permanent& q) { return !q.card.IsLand(); }, pick);
+        if (pick >= 0)
+        {
+            ResolveDestroyPermanentsTogether(state, controller,
+                                             { state.battlefield[static_cast<std::size_t>(pick)].card.m_number },
+                                             d->card.m_name.str() + " " + ab_sign);
+        }
+    }
+    else if (ab.effect == "assassin_tokens")
+    {
+        // Vraska the Unseen -7: "Create three 1/1 black Assassin creature tokens with 'Whenever this token deals combat
+        // damage to a player, that player loses the game.'" The tokens are named "1/1 Assassin Token" by CreateTokens,
+        // which is the name of a token DEFINITION in cards.json carrying combat_damage_player_loses_game: the shared
+        // combat core reads it off the connecting attacker and sets GameState::won_by_effect (both worlds), and the
+        // search's attack projection prices a connecting Assassin as lethal. Doubling Season doubles the tokens; they
+        // enter summoning-sick (CreateTokenFromProto), so they connect from the NEXT turn.
+        CreateTokens(state, controller, std::max(1, ab.amount), 1, 1, {"Assassin"}, "B");
     }
     else if (ab.effect == "face_damage")
     {
@@ -70271,6 +70466,58 @@ inline int ResolveExtraTurnCoinFlips(GameState& s, int controller, const Card& s
     for (int k = 0; k < flips; ++k) { if (FlipCoin(s, controller, source)) { ++heads; } }
     for (int k = 0; k < heads; ++k) { ResolveCastTriggerExtraTurn(s, source.m_name.str(), controller); }
     return heads;
+}
+
+// Elspeth, Sun's Champion -3 / Vraska the Unseen -3 (Planeswalkers batch B2): destroy the listed permanents (by m_number)
+// as ONE simultaneous event -- indestructible stays, a token ceases to exist, leave / dies triggers after every removal.
+// Returns the number destroyed.
+inline int ResolveDestroyPermanentsTogether(GameState& s, int controller, const std::vector<int>& numbers,
+                                            const std::string& src_name)
+{
+    std::vector<DestroyedTogether> gone;
+    std::vector<Permanent> unearth_left;
+    const int n = DestroyRemoveTogether(s, numbers, src_name, gone, unearth_left);
+    DestroyFireTogether(s, controller, gone, unearth_left);
+    return n;
+}
+
+// Sorin, Grim Nemesis +1 (Planeswalkers batch B2): "Reveal the top card of your library and put that card into your hand.
+// Each opponent loses life equal to its mana value." A PUT into hand, not a draw (no cards_drawn_this_turn, no draw
+// trigger): EnterHand(Reveal), which arms the hand-entry breakpoint so the card can be cast the same main by a searched
+// continuation. The mana value is the PRINTED card's (a library card is a name-only placeholder: read off the
+// definition; a land is 0, an {X} cost counts X as 0, CR 202.3e). LIFE LOSS, not damage (no MarkPlayerDealtDamage):
+// 2HG -- each opposing head loses MV from the shared pool (one life-loss event per head, Exquisite Blood). An empty
+// library reveals nothing and nobody loses life (not a draw: no deck-out). "Reveal" is inert vs the passive opponent.
+// Returns the life lost.
+inline int ResolveRevealTopOppLosesMv(GameState& s, int controller, const std::string& src_name)
+{
+    Player& pl = s.players[static_cast<std::size_t>(controller)];
+    if (pl.library.empty()) { return 0; }
+    Card top = pl.library.DrawTop();
+    const CardDefinition* cd = CardDatabase::Instance().LookupCached(top);
+    const int mv = cd != nullptr ? PrintedSpellManaValue(*cd) : top.m_mana_cost.ManaValue();
+    if (RevealVisible())
+    {
+        EmitReveal(s.turn_number, src_name, { top.m_number }, { top.m_name.str() }, { top.m_number }, {},
+                   { "\xE2\x86\x92 hand" });
+    }
+    const std::string name = top.m_name.str();
+    EnterHand(s, controller, std::move(top), HandEntryReason::Reveal);
+    const int opp = 1 - controller;
+    const int heads = gamesetup::OpponentHeads();
+    int lost = 0;
+    if (mv > 0)
+    {
+        lost = -lifechange::ChangeNoEvents(s, opp, -mv * heads);
+        if (lost > 0 && controller == s.active_player_index) { s.opponent_lost_life_this_turn = true; }
+        FireOppLifeLossWatchersEachHead(s, opp, mv);
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(s.turn_number, "ability", src_name + ": revealed " + name + " (mana value " + std::to_string(mv)
+                      + ") -- opponents lose " + std::to_string(lost) + " life");
+    }
+    return lost;
 }
 
 // Nissa -8's search: "any number of Forest cards" ("Forest card" = a card with the Forest land subtype,

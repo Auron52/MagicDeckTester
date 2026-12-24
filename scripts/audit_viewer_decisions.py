@@ -2201,6 +2201,7 @@ INERT_PARAMS = {
     "attack_put_return_at_end_step": "Ilharg, the Raze-Boar's MANDATORY delayed return of the put creature at the beginning of the end step, no choice; Boars I5a",
     "colored_cast_lifegain": "automatic on-cast lifegain (Ancient Cornucopia, once per turn), no choice",
     "fed_two_colors_walker_only": "Interplanar Beacon's {1},{T} two-colour mode for planeswalker spells: a mana-solver cost transform paid by the auto-payer (no search branch, USER 2026-12-16) -- no separate decision",
+    "combat_damage_player_loses_game": "Vraska the Unseen's Assassin token (definition): mandatory, untargeted combat-damage trigger -- that player loses the game (won_by_effect), no choice",
     "cast_planeswalker_gain_life": "automatic on-cast lifegain (Interplanar Beacon: whenever you cast a planeswalker spell, gain 1), no choice",
     "endstep_walker_entered_zombie": "mandatory end-step Zombie (Oath of Liliana, intervening-if: a walker entered under your control this turn) -- no 'may', no target",
     "etb_each_opponent_sacrifices_creature": "Oath of Liliana's ETB edict: EACH OPPONENT sacrifices a creature of THEIR choice -- the opponent chooses, never us; no target",
@@ -2947,7 +2948,12 @@ ORACLE_PATTERNS = [
 # is two main_phase plan variants ("-> opponent" / "-> you").
 B1_TARGET_LOYALTY_EFFECTS = {"damage_any_target_gain_life", "damage_any_target", "damage_target_player",
                              "damage_x_target_creature", "damage_target_player_and_creatures",
-                             "untap_own_mana_permanent"}
+                             "untap_own_mana_permanent",
+                             # Planeswalkers batch B2 (2026-12-24), both HUMAN-PLAY-ONLY abilities whose target is the
+                             # board click at resolution (g_play_loyalty_chooser over the full legal set): Sorin, Grim
+                             # Nemesis -X (target creature or planeswalker; X rides main_phase plan variants) and Vraska
+                             # the Unseen -3 (target nonland permanent).
+                             "damage_x_creature_or_walker_gain_life", "destroy_target_nonland_permanent"}
 
 
 def _state_gate_key(params, key):

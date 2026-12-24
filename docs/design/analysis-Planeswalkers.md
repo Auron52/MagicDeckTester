@@ -205,6 +205,30 @@ Register the new key in CardDatabase.cpp (~841, ~1982), LandAbilityClasses.h (Ma
 
 * Chandra Nalaar -X not enumerated autonomously (Oko -5 precedent) -- USER sign-off owed.
 
+## Batch B2 -- Nissa, Voice of Zendikar, Elspeth, Sun's Champion, Sorin, Grim Nemesis, Vraska the Unseen (2026-12-24)
+
+| item | status |
+|---|---|
+| Nissa, Voice of Zendikar | **implemented + unit-tested**. +1 `plant_token_01` (shared CreateToken, DS doubles, summoning-sick); -2 `counter_each_own_creature` (amount 1; every creature we control incl. animated, doubler-aware PutPlusCounters); -7 `gain_draw_per_land` (X = our lands, read once; GainLife then TrickDraw). All enumerated + cast variants. |
+| Elspeth, Sun's Champion | **implemented + unit-tested**. +1 `soldier_tokens_11` (amount 3, bulk CreateTokens); -3 `destroy_creatures_power_ge` (amount 4): **not enumerated autonomously, PROVISIONAL** (Oko -5 precedent); human play offered it (one simultaneous destroy over every creature with CombatPowerOf >= 4, both sides); -7 reuses Gideon's `emblem_team_pump` with amount 2 (+2/+2 via ComputeLordBonus). **Flying grant NOT modelled -- bracket-noted inert** (no blocker; no flying reader in the list -- Serra +2 / Dragon Tempest would make it live). |
+| Sorin, Grim Nemesis | **implemented + unit-tested**. +1 `reveal_top_to_hand_opp_loses_mv` (ResolveRevealTopOppLosesMv: EnterHand(Reveal), not a draw; printed MV off the definition; life LOSS per opposing head via lifechange; empty library = nothing); -X `damage_x_creature_or_walker_gain_life` (delta 0, X paid at activation like Chandra's -X, `LoyaltyEffectHasXCost`): **not enumerated autonomously, PROVISIONAL**; human play offered X in 0..loyalty (Sorin himself is always a legal target), target asked at resolution; -9 `vampire_knight_tokens_highest_life` (N = max life over all players at resolution; 1/1 black Vampire Knight tokens with the printed Lifelink keyword the combat core reads; bulk CreateTokens, DS doubles). |
+| Vraska the Unseen | **implemented + unit-tested**. +1 `loyalty_only` (inert: the opponent never attacks her) with its own printed text (new `LoyaltyAbilityParam::text`); -3 `destroy_target_nonland_permanent`: **not enumerated autonomously, PROVISIONAL**; human play offered it (Vraska herself is always a legal target), target asked at resolution; -7 `assassin_tokens` (amount 3) -> tokens named `1/1 Assassin Token`, a token DEFINITION in cards.json carrying the new `combat_damage_player_loses_game`. |
+| Assassin win path | **implemented + unit-tested, both worlds**. Combat.cpp: the one-step and the CR 510.4 two-step damage paths note a connecting carrier (`power > 0`) and `ResolveCombatDamageLosesGame` sets `GameState::won_by_effect` with the combat-damage triggers (not under Abyssal Persecutor's lock). Executor (GameEngine::CombatPhase) and rollout (TurnSolver combat) both call ResolveCombatDamage. **The search sees it**: `PendingAttackDamageImpl` returns at least the opponent's life when a carrier will connect, so BoardLethalAsIs / the lethal cuts (each verified by a real apply + combat through OpponentHasLost) and the ordering scores read the win; FbProbeCombat already reads OpponentLostRaw. |
+
+### Decisions taken (batch B2)
+
+* **New reusable primitives** for batches C/D: `LoyaltyAbilityParam::text` (an ability's printed form for LoyaltyAbilityText when an effect is shared -- use it for Teferi +1 / any other `loyalty_only`); `LoyaltyEffectHasXCost(effect)` (the "-X" cost family: add an effect there and its X rides chosen_x - 1 like Chandra / Sorin); `ResolveDestroyPermanentsTogether` (one simultaneous destroy over m_numbers); `ResolveRevealTopOppLosesMv`; `CardParams::combat_damage_player_loses_game` (any "combat damage to a player -> that player loses" creature or token definition) + the projection's lethal floor.
+* **Elspeth -7 reuses `emblem_team_pump`** (amount 2) rather than a new effect: every reader (enumerator, cast-variant table, ComputeLordBonus, the sim key) already handles it; the printed text comes from `text`.
+* **Whitelists NOT extended** (`kSafeLoyalty`, `kReachAuditedLoyaltyEffects`): every B2 walker has an ability that may not be listed (Nissa -7 / Sorin +1 move library cards to hand; the token makers add bodies). Fail-closed lists, so leaving them out changes no byte.
+* **No new viewer decision type**: Sorin -X and Vraska -3 ride the existing `target` board click (g_play_loyalty_chooser through ApplyLoyaltyAbility's human_target over the full legal set); Sorin -X's X rides main_phase plan variants. `audit_viewer_decisions.py` learns both effects (B1_TARGET_LOYALTY_EFFECTS) and the Assassin token's INERT param.
+* **Sorin -X is PROVISIONALLY dominated, with a named caveat for batch D**: its only goldfish value is the X life, which matters only as the N of a LATER -9. Sorin's own -9 needs the loyalty the -X spends, but **Nicol Bolas, Dragon-God borrowing Sorin's -9** (batch D) could convert Sorin's loyalty into life that Bolas's borrowed -9 counts. Revisit when Bolas lands.
+
+### PROVISIONAL deferrals (batch B2) -- USER sign-off owed
+
+* Elspeth, Sun's Champion -3, Sorin, Grim Nemesis -X, Vraska the Unseen -3: not enumerated autonomously (Oko -5 precedent); offered in human play.
+* Elspeth -7's flying grant not modelled (inert: no blocker, no flying reader in the list).
+* Vraska +1 loyalty-only (inert: the opponent never attacks).
+
 ## Implementation batches (serial; one integrator at a time on this branch)
 
 * **A -- foundation:** DS entry loyalty; Interplanar Beacon; Oath of Nissa; Oath of Liliana; the shared

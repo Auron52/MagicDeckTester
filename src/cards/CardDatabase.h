@@ -338,6 +338,15 @@ struct CardParams
     // in a different phase) must NOT reuse this pattern blindly. Also flips DeckUsesSecondMain.
     bool combat_damage_free_cast = false;
 
+    // VRASKA THE UNSEEN's Assassin tokens (Planeswalkers batch B2, 2026-12-24; on the "1/1 Assassin Token" DEFINITION in
+    // cards.json): "Whenever this creature deals combat damage to a player, that player loses the game." Set on a
+    // connecting attacker in the shared combat core (Combat.cpp ResolveCombatDamage, BOTH the one-step and the CR 510.4
+    // two-step path -- the executor and the rollout call the same core), it sets GameState::won_by_effect, the ONE win
+    // predicate both worlds read (OpponentHasLost). The search's attack projection (PendingAttackDamageImpl) prices a
+    // connecting carrier as lethal, so every lethal cut / ordering that reads it sees the win (the Dragonstorm shape:
+    // a win the executor recognises but the search does not pursue). false for every other card.
+    bool combat_damage_player_loses_game = false;
+
     // Drana, Liberator of Malakir (Vampires, 2026-10-18): "Whenever Drana deals combat damage to a
     // player, put a +1/+1 counter on each attacking creature you control." N counters (through the
     // doubler-aware PutPlusCounters) on every creature still attacking, once per damage STEP in which
@@ -2125,6 +2134,11 @@ struct CardParams
         // DecisionProvider::OffersLoyaltyTargetPlayer; human play is always offered both. false for every
         // pre-existing ability -> byte-identical.
         bool        target_player = false;
+        // The PRINTED form of the ability for LoyaltyAbilityText (Planeswalkers batch B2): an effect shared by walkers whose
+        // printed text differs -- `loyalty_only` (Ajani Vengeant +1 / Vraska the Unseen +1), `emblem_team_pump` (Gideon,
+        // Ally of Zendikar -4 / Elspeth, Sun's Champion -7 "...and have flying") -- names its own card's wording here.
+        // Empty = the effect's default text. Display only: no rules reader.
+        std::string text;
     };
     std::vector<LoyaltyAbilityParam> loyalty_abilities;
 

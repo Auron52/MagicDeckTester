@@ -18283,6 +18283,7 @@ static int PendingAttackDamageImpl(const GameState& state)
     // base_pw before the double-strike and Jitte math (Combat.cpp, `base_pw = ... + exalted_bonus`).
     int last_base_pw = 0;
     bool last_jitte_bearer = false;
+    bool loses_game = false;   // a connecting combat_damage_player_loses_game attacker (Vraska's Assassin)
     struct { int counters = 0, pump = 0, spend = 0; } last_jitte;
     for (const Permanent& p : state.battlefield)
     {
@@ -18323,6 +18324,12 @@ static int PendingAttackDamageImpl(const GameState& state)
         }
         last_base_pw = base_pw;
         last_jitte_bearer = jitte_bearer;
+        // Vraska the Unseen's Assassin (combat_damage_player_loses_game, batch B2): a carrier that connects makes the
+        // opponent LOSE (the combat core sets won_by_effect). Damage alone would price three 1/1s at 3 -- the
+        // Dragonstorm shape (GameState.h, OpponentHasLost): a win the executor recognises and the search never pursues.
+        // So a connecting carrier makes this projection LETHAL (below). Power > 0 is the connect test the combat core
+        // uses (`if (power > 0)`); a lone-attacker exalted bonus can only add to it.
+        if (adef != nullptr && adef->params.combat_damage_player_loses_game && base_pw > 0) { loses_game = true; }
         if (drana_board)
         {
             const bool fs = CreatureHasFirstStrike(p, state, &bs.fs);
@@ -18496,6 +18503,10 @@ static int PendingAttackDamageImpl(const GameState& state)
     // addends reach the opponent -- exactly what ResolveCombatDamage will deal. Every lethal check
     // that reads this projection (BoardLethalAsIs, the lethal cuts) inherits it.
     if (state.combat_damage_prevented_this_turn) { return trig_life_loss + trig_damage_any + trig_modal; }
+    // A connecting Assassin is a win: report at least the opponent's life, so every `>= life` reader (BoardLethalAsIs,
+    // the lethal cuts -- each VERIFIED by a real apply + combat through OpponentHasLost -- and the ordering scores) sees
+    // it. Not under Abyssal Persecutor's lock (the trigger does nothing then). 0 extra for every deck without a carrier.
+    if (loses_game && !PlayerCantWin(state, active)) { return std::max(dmg, state.Opponent().life); }
     return dmg;
 }
 
@@ -55266,6 +55277,36 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     else if (ab.effect == "destroy_all_lands_target_player") { extra = 5 * DMG; }
                     else if (ab.effect == "untap_own_mana_permanent")       { extra = DMG / 2; }
                     else if (ab.effect == "extra_turns_coin_flips")         { extra = ab.amount * DMG; }
+                    // Planeswalkers batch B2 (2026-12-24): every B2 ability enumerated autonomously is a cast variant too
+                    // (the DS turn: Elspeth -7 / Sorin -9 / Vraska -7 / Nissa -7 the turn they land on doubled loyalty).
+                    // The human-only -3s and Sorin's -X are absent (not enumerated autonomously). Ordering scores only.
+                    else if (ab.effect == "plant_token_01")                 { extra = DMG / 4; }
+                    else if (ab.effect == "counter_each_own_creature")
+                    {
+                        int bodies = 0;
+                        for (const Permanent& q : state.battlefield)
+                        {
+                            if (q.controller_index == state.active_player_index && (q.card.IsCreature() || q.is_animated))
+                            { ++bodies; }
+                        }
+                        extra = std::max(1, ab.amount) * DMG * bodies;
+                    }
+                    else if (ab.effect == "gain_draw_per_land")
+                    {
+                        int lands = 0;
+                        for (const Permanent& q : state.battlefield)
+                        { if (q.controller_index == state.active_player_index && q.card.IsLand()) { ++lands; } }
+                        extra = lands * DMG / 2;
+                    }
+                    else if (ab.effect == "soldier_tokens_11")              { extra = std::max(1, ab.amount) * DMG; }
+                    else if (ab.effect == "reveal_top_to_hand_opp_loses_mv") { extra = 2 * DMG; }
+                    else if (ab.effect == "vampire_knight_tokens_highest_life")
+                    {
+                        int n = 0;
+                        for (const Player& pl : state.players) { n = std::max(n, pl.life); }
+                        extra = n * DMG;
+                    }
+                    else if (ab.effect == "assassin_tokens")                { extra = state.Opponent().life * DMG; }
                     else { continue; }   // targeted / value-gated abilities: not a cast variant
                     Action v = base;
                     v.loyalty_ability = li;
@@ -57716,6 +57757,84 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         actions.push_back(std::move(a));
                     }
                     continue;
+                }
+                // ---- Planeswalkers batch B2 (2026-12-24). ev values are ORDERING scores only (the rollout prices the line).
+                else if (ab.effect == "plant_token_01")
+                {
+                    // Nissa, Voice of Zendikar +1: a 0/1 Plant (no damage of its own; a body for the -2's counters).
+                    ev = std::max(1, DMG / 4);
+                }
+                else if (ab.effect == "counter_each_own_creature")
+                {
+                    // Nissa -2: +1 power on each creature we control, every remaining attack step (doubled per Doubling
+                    // Season in the apply; not here -- an ordering score).
+                    int bodies = 0;
+                    for (const Permanent& q : state.battlefield)
+                    {
+                        if (q.controller_index == state.active_player_index && (q.card.IsCreature() || q.is_animated))
+                        { ++bodies; }
+                    }
+                    ev = std::max(1, ab.amount) * DMG * bodies * std::max(0, ExpectedAttacks(state));
+                    if (ev <= 0) { ev = 1; }   // legal with no creature: resolves as nothing
+                }
+                else if (ab.effect == "gain_draw_per_land")
+                {
+                    // Nissa -7: X cards (and X life, goldfish-inert but for Sorin's -9 count), X = our lands.
+                    int lands = 0;
+                    for (const Permanent& q : state.battlefield)
+                    { if (q.controller_index == state.active_player_index && q.card.IsLand()) { ++lands; } }
+                    ev = std::max(1, lands * DMG / 2);
+                }
+                else if (ab.effect == "soldier_tokens_11")
+                {
+                    // Elspeth, Sun's Champion +1: three 1/1s attacking from next turn (the knight_ally_token_22 shape).
+                    ev = std::max(1, ab.amount) * DMG * std::max(0, ExpectedAttacks(state) - 1);
+                    if (ev <= 0) { ev = 1; }
+                }
+                else if (ab.effect == "destroy_creatures_power_ge" || ab.effect == "destroy_target_nonland_permanent")
+                {
+                    // Elspeth -3 ("destroy all creatures with power 4 or greater") / Vraska the Unseen -3 ("destroy
+                    // target nonland permanent"): NOT ENUMERATED for the autonomous search -- PROVISIONAL, the Oko -5
+                    // precedent: the passive opponent's spawns never attack or block (and it has nothing else worth
+                    // destroying), so the only destruction that changes the game is of OUR permanents; activating is
+                    // never better than not. HUMAN PLAY is offered the ability whenever it is rules-legal: Elspeth's has
+                    // no target; Vraska's always has one (Vraska herself is a nonland permanent), asked at resolution.
+                    if (!HumanPlayActive()) { continue; }
+                    ev = 1;
+                }
+                else if (ab.effect == "damage_x_creature_or_walker_gain_life")
+                {
+                    // Sorin, Grim Nemesis -X: NOT ENUMERATED for the autonomous search (PROVISIONAL, the Oko -5
+                    // precedent; see the card note). HUMAN PLAY is offered every X in 0..loyalty (chosen_x = X + 1): a
+                    // target always exists (Sorin himself), asked at resolution.
+                    if (!HumanPlayActive()) { continue; }
+                    for (int x = 0; x <= p.loyalty; ++x)
+                    {
+                        Action a;
+                        a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
+                        a.loyalty_ability = li; a.chosen_x = x + 1; a.eval = 1; a.is_noncreature = true;
+                        actions.push_back(std::move(a));
+                    }
+                    continue;
+                }
+                else if (ab.effect == "reveal_top_to_hand_opp_loses_mv")
+                {
+                    // Sorin +1: a card into hand plus its mana value off the opponent's life.
+                    ev = 2 * DMG;
+                }
+                else if (ab.effect == "vampire_knight_tokens_highest_life")
+                {
+                    // Sorin -9: N 1/1 lifelinkers attacking from next turn, N = the highest life total.
+                    int n = 0;
+                    for (const Player& pl : state.players) { n = std::max(n, pl.life); }
+                    ev = std::max(1, n) * DMG * std::max(1, ExpectedAttacks(state) - 1);
+                }
+                else if (ab.effect == "assassin_tokens")
+                {
+                    // Vraska -7: three Assassins; any one connecting next turn WINS (the combat core's
+                    // combat_damage_player_loses_game). Priced as the opponent's whole life total -- a win.
+                    ev = std::max(1, state.Opponent().life) * DMG;
                 }
                 else if (ab.effect == "face_damage") { ev = ab.amount * DMG; }
                 else if (ab.effect == "food_token") { ev = DMG / 3; }
