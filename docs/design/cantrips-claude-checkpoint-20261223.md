@@ -463,3 +463,15 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   beside analyze_deck's single-thread discard evidence (400 d3 games), then its 4000-game discard A/B.
 - NEXT: smoke audit -> prune A/B + same-batch Hinata bar (prune-ab/manifest.json, 8300 jobs; run with the
   integration binary once analyze_deck is DONE and the box lock frees).
+
+## 14:50 UTC (12-24) — smoke on PRIMARY 8e0bb5325: 47/314 FAIL = the whole no-trade+Cantrips program vs shared GT
+- PRIMARY's branch was never smoked since it left the shared branch (da5dd90a0, 12-22): 36 src commits incl. generic
+  mana fixes (6e80b767d zero-net refinement, 8853bc722 life/energy refinement), plus the PRIVATE commits. Same 47
+  digests with MTG_PAY_REFINE_NOTRADE_BOUND=0 (bound not the cause). burn d0 gi569: identical draws, T5 both (skips a
+  land before Shard Volley). Averages mostly FASTER (donate d5 5.40->5.25, hinata d5 5.41->5.36, niv d5 4.66->4.58,
+  niv2hg 4.52->4.36, worldfire 4.30->4.275); 8 searched slower; classify: 5 churn, 3 PERSIST at 16x
+  (hinata d5 gi11 7->8, worldfire d5 gi17 4->5, worldfire2hg d5 gi17 4->5) -> explain + d8 b0 recovery owed before
+  any GT accept (landing). Logs: build/scratch/claude-cantrips-20261223/integ/{smoke,smoke-nobound,classify-smoke}.log
+- analyze_deck stopped by me after the profile + cost diag (COST_NEUTRAL); discard analysis to run standalone
+  (--discard-analysis) on the final source.
+- RUNNING 14:42: prune A/B + Hinata bar, prune-ab/run.sh (flock build/claude-box.lock), batch.{stdout,stderr}, DONE.
