@@ -781,6 +781,42 @@
    }
   },
   {
+   "name": "Elspeth, Sun's Champion",
+   "mana_cost": "{4}{W}{W}",
+   "types": [
+    "Planeswalker"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Elspeth"
+   ],
+   "keywords": [],
+   "oracle_text": "+1: Create three 1/1 white Soldier creature tokens.\n−3: Destroy all creatures with power 4 or greater.\n−7: You get an emblem with \"Creatures you control get +2/+2 and have flying.\" [Loyalty 4. +1 soldier_tokens_11: three 1/1 white Soldiers in one bulk token event (white anthems and token doublers reach them). -3 destroy_all_creatures_min_power 4 (P2): every creature, both sides, whose power AT RESOLUTION is 4 or more (live power: anthems, counters, Equipment, an Opalescence-animated enchantment's mana value -- Elspeth herself only while she is a creature), one simultaneous destroy through the shared P2 core (indestructible stays; every one dies); not activated autonomously when nothing qualifies (a sound dominance fold: it would only spend loyalty), human play always offers it. -7 emblem_team_pump_flying 2: the +2/+2 emblem anthem (Player::emblem_team_pump, both worlds) [PARTIAL: the FLYING half is DEFERRED -- it needs a Player emblem field and, in a duel, emblems on the wire (W3); inert in the goldfish, where the opponent never blocks and nothing in the list reads flying]. Each ability is also a same-turn cast variant where the deck's provider searches walker cast activations. DUEL: attacking and burning her, and loyalty crossing the channel, are the attackable-planeswalker work (wip/duel-midburn-integrated, W3); until it lands the opponent cannot pressure her.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 4,
+    "loyalty_abilities": [
+     {
+      "delta": 1,
+      "effect": "soldier_tokens_11",
+      "amount": 3
+     },
+     {
+      "delta": -3,
+      "effect": "destroy_all_creatures_min_power",
+      "amount": 4
+     },
+     {
+      "delta": -7,
+      "effect": "emblem_team_pump_flying",
+      "amount": 2
+     }
+    ]
+   }
+  },
+  {
    "name": "Basri, Tomorrow's Champion",
    "mana_cost": "{W}",
    "types": [
@@ -21472,6 +21508,21 @@
    }
   },
   {
+   "name": "Porphyry Nodes",
+   "mana_cost": "{W}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "At the beginning of your upkeep, destroy the creature with the least power. It can't be regenerated. If two or more creatures are tied for least power, you choose one of them.\nWhen there are no creatures on the battlefield, sacrifice this enchantment. [PARTIAL -- NOTHING FIRES YET. upkeep_destroy_least_power_creature + destroy_all_cant_regenerate: P2 built the DESTROY (ResolveLeastPowerDestroy: the least live power over every creature on both sides, read on resolution, no target; the tie is a searched choice over identity-folded classes, LeastPowerDestroyClasses), but the upkeep trigger site, its per-ordinal pin and its order against other upkeep triggers are package P17, and the 'no creatures on the battlefield: sacrifice' state trigger is not built. Until then the card is a {W} enchantment with no effect.]",
+   "template": "custom",
+   "parameters": {
+    "upkeep_destroy_least_power_creature": true,
+    "destroy_all_cant_regenerate": true
+   }
+  },
+  {
    "name": "Enchantress's Presence",
    "mana_cost": "{2}{G}",
    "types": [
@@ -21545,6 +21596,74 @@
    "template": "custom",
    "parameters": {
     "destroy_opp_enchantments_then_own_if_untapped_land": true
+   }
+  },
+  {
+   "name": "Wrath of God",
+   "mana_cost": "{2}{W}{W}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy all creatures. They can't be regenerated. [P2 destroy_all_types [Creature]: UNTARGETED, SYMMETRIC, simultaneous: ResolveDestroyAll (SpellEffects.h) at both worlds' sorcery resolution (EffectHandler and the rollout's apply_one, lockstep). Every permanent that has a listed type AS IT RESOLVES, both controllers (tokens cease to exist; an animated land or an Opalescence-animated enchantment is a creature then). Indestructible is read for all of them before any leaves (CR 702.12b): Boros Charm's mode 2 cast first makes it one-sided, and that ORDER is searched (the rfx order expansion counts Charm mode 2 as a setup and every destroy-all as a sweep). Each creature dies (death triggers; Equipment falls off, Auras go; an unearthed one is exiled). PRE-FLOAT: when a mana source of ours would die, two cast variants, FLOAT (DF: tap every doomed untapped source into the floating mana first, through the lock pre-float route) and NO-FLOAT (DN) -- the sound all-or-none fold of the tap subsets; an unpinned rollout-leaf cast floats. 'They can't be regenerated': destroy_all_cant_regenerate [INERT until P9's out-of-combat regeneration shield -- no non-combat destroy is ever regenerated today, so Wrath of God and Day of Judgment resolve identically]. DUEL: the opponent's creatures are projections in our state; their deaths cross the channel as Destroy messages its owner applies (indestructible and umbra armor re-checked there). The responder may answer with Boros Charm's indestructible mode (DestroysPermanents) or a counterspell, Enchanted Evening's Parallax Wave save sees the victims (MassThreat), and the opposing profile counts it as a creature sweeper (IsCreatureSweeper). DEFERRED to W3: the active side believes an umbra-armoured creature died until the next projection (E26); an opponent's sacrifice-in-response is not offered; the owner applies the Destroy messages one at a time (a dies trigger that counts other creatures sees a shrinking board). GOLDFISH: castable and searched like any card (do nothing is always offered); the passive opponent's spawns never attack or block, so it is usually declined. No NeverCast prune: that is a USER decision (default OFF), and it is not sound for Boros Control, whose Jokulhaups puts the deck in the free-turn lock trait, where clearing the opposing creatures counts toward a free turn.]",
+   "template": "custom",
+   "parameters": {
+    "destroy_all_types": [
+     "Creature"
+    ],
+    "destroy_all_cant_regenerate": true
+   }
+  },
+  {
+   "name": "Day of Judgment",
+   "mana_cost": "{2}{W}{W}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy all creatures. [P2 destroy_all_types [Creature]: UNTARGETED, SYMMETRIC, simultaneous: ResolveDestroyAll (SpellEffects.h) at both worlds' sorcery resolution (EffectHandler and the rollout's apply_one, lockstep). Every permanent that has a listed type AS IT RESOLVES, both controllers (tokens cease to exist; an animated land or an Opalescence-animated enchantment is a creature then). Indestructible is read for all of them before any leaves (CR 702.12b): Boros Charm's mode 2 cast first makes it one-sided, and that ORDER is searched (the rfx order expansion counts Charm mode 2 as a setup and every destroy-all as a sweep). Each creature dies (death triggers; Equipment falls off, Auras go; an unearthed one is exiled). PRE-FLOAT: when a mana source of ours would die, two cast variants, FLOAT (DF: tap every doomed untapped source into the floating mana first, through the lock pre-float route) and NO-FLOAT (DN) -- the sound all-or-none fold of the tap subsets; an unpinned rollout-leaf cast floats. Unlike Wrath of God it allows regeneration: once P9's out-of-combat regeneration shield lands, a shielded creature survives it (today nothing regenerates outside combat, so the two resolve identically). DUEL: the opponent's creatures are projections in our state; their deaths cross the channel as Destroy messages its owner applies (indestructible and umbra armor re-checked there). The responder may answer with Boros Charm's indestructible mode (DestroysPermanents) or a counterspell, Enchanted Evening's Parallax Wave save sees the victims (MassThreat), and the opposing profile counts it as a creature sweeper (IsCreatureSweeper). DEFERRED to W3: the active side believes an umbra-armoured creature died until the next projection (E26); an opponent's sacrifice-in-response is not offered; the owner applies the Destroy messages one at a time (a dies trigger that counts other creatures sees a shrinking board). GOLDFISH: castable and searched like any card (do nothing is always offered); the passive opponent's spawns never attack or block, so it is usually declined. No NeverCast prune: that is a USER decision (default OFF), and it is not sound for Boros Control, whose Jokulhaups puts the deck in the free-turn lock trait, where clearing the opposing creatures counts toward a free turn.]",
+   "template": "custom",
+   "parameters": {
+    "destroy_all_types": [
+     "Creature"
+    ]
+   }
+  },
+  {
+   "name": "Jokulhaups",
+   "mana_cost": "{4}{R}{R}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy all artifacts, creatures, and lands. They can't be regenerated. [P2 destroy_all_types [Artifact, Creature, Land]: UNTARGETED, SYMMETRIC, simultaneous: ResolveDestroyAll (SpellEffects.h) at both worlds' sorcery resolution (EffectHandler and the rollout's apply_one, lockstep). Every permanent that has a listed type AS IT RESOLVES, both controllers (tokens cease to exist; an animated land or an Opalescence-animated enchantment is a creature then). Indestructible is read for all of them before any leaves (CR 702.12b): Boros Charm's mode 2 cast first makes it one-sided, and that ORDER is searched (the rfx order expansion counts Charm mode 2 as a setup and every destroy-all as a sweep). Each creature dies (death triggers; Equipment falls off, Auras go; an unearthed one is exiled). PRE-FLOAT: when a mana source of ours would die, two cast variants, FLOAT (DF: tap every doomed untapped source into the floating mana first, through the lock pre-float route) and NO-FLOAT (DN) -- the sound all-or-none fold of the tap subsets; an unpinned rollout-leaf cast floats. Planeswalkers and enchantments stay (Ajani, Elspeth, Assemble the Legion: the deck's rebuild). The pre-float matters most here: FLOAT taps every doomed land and mana rock of ours first (a dual floats as wild only when every coloured pip of the list is a colour it makes -- true for this R/W list; Boros Garrison's fixed two-mana tap and a fetchland are not floated and die untapped), so 'float, Jokulhaups, then cast from the float' is reachable. 'They can't be regenerated': destroy_all_cant_regenerate [INERT until P9's out-of-combat regeneration shield -- no non-combat destroy is ever regenerated today, so the clause changes nothing yet]. GOLDFISH: the deck carries the free-turn LOCK TRAIT (GoldFishRunner::DeckMayLockOpponent counts land destroy-alls), so the search sees the value of leaving the passive opponent landless. DUEL: as Wrath of God for creatures; the land half has no duel value until the LD forecast fix (LD-F, W3: the forecast prices a lost land as nothing), and a real opponent would crack an uncracked fetchland in response (not offered). The owner side applies the N Destroy messages one at a time (W3).]",
+   "template": "custom",
+   "parameters": {
+    "destroy_all_types": [
+     "Artifact",
+     "Creature",
+     "Land"
+    ],
+    "destroy_all_cant_regenerate": true
+   }
+  },
+  {
+   "name": "Ruination",
+   "mana_cost": "{3}{R}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy all nonbasic lands. [P2 destroy_all_types [NonbasicLand]: the shared destroy-all resolver (ResolveDestroyAll, both worlds, lockstep), every land without the Basic supertype on either side as it resolves (our own Strip Mine included); untargeted, simultaneous, indestructible stays; a doomed untapped nonbasic of ours offers the FLOAT / NO-FLOAT pre-float variants. GOLDFISH: the passive opponent's dealt list plays real lands (about half of the pool's lands are nonbasic), and the deck carries the free-turn LOCK TRAIT (GoldFishRunner::DeckMayLockOpponent counts land destroy-alls, an underestimate under the USER's 2026-11-22 ruling for single-target land removal: a turn the opponent ends with a land is never free). DUEL: destroys the opponent's nonbasics through the channel's Destroy messages; its value waits on the LD forecast fix (LD-F, W3: the forecast prices a lost land as nothing), and a real opponent would crack an uncracked fetchland in response for a basic (not offered).]",
+   "template": "custom",
+   "parameters": {
+    "destroy_all_types": [
+     "NonbasicLand"
+    ]
    }
   },
   {

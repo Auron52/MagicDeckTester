@@ -701,6 +701,10 @@ MANIFEST = {
     # pin), every class in human play's main_phase menu (a flashback cast likewise, labelled "(destroy ...)").
     "destroy_target_types":             ("main_phase", truthy),
     "destroy_target_nonland_permanent": ("main_phase", truthy),
+    # P2 destroy all (Wrath of God, Day of Judgment, Jokulhaups, Ruination; 2026-12-24): untargeted, no mode, no 'may'.
+    # The only choice beyond whether/when to cast is the PRE-FLOAT (tap the doomed mana sources first or not): two cast
+    # variants (tutor_target "DF" / "DN") in human play's main_phase menu, offered when a source of ours would die.
+    "destroy_all_types": ("main_phase", truthy),
     # Parallax Wave (lock step 4): "Remove a fade counter: exile target creature" -- one main_phase plan variant per
     # legal target under human play (`exile_target` on the action; the Steelbane shape). The opponent-end-step sweep
     # (USER ruling 7, the deck default) gets its decline entry in lock step 9's end-step decision.
@@ -1298,6 +1302,8 @@ INERT_PARAMS = {
     "destroy_target_no_regenerate": "Pillage -- 'It can't be regenerated', a rules property (inert until the P9 regeneration shield), no choice",
     "tap_sac_destroy_land_nonbasic_only": "Wasteland -- 'nonbasic', a legality filter on tap_sac_destroy_land's searched target (main_phase), no choice of its own",
     "kicker_is_buyback": "Shattering Pulse -- marks the kicker face as a buyback (the card returns to hand on resolution); WHETHER to pay it is kicker_cost's main_phase variant, no choice of its own",
+    # P2 destroy all (2026-12-24).
+    "destroy_all_cant_regenerate": "Wrath of God / Jokulhaups / Porphyry Nodes -- 'can't be regenerated', a fixed rider on the destroy (no choice); inert until P9's regeneration shield",
     # Wizards (W1-1, 2026-12-24).
     "cast_copy_permanent_spell_subtypes": "Archmage of Echoes -- the mandatory cast copy (no 'may', no target); a copied legend's keep is the `legend_keep` decision (LegendKeepPick), the copy's own ETB choices are that card's",
     "etb_devotion_look_color": "Thassa's Oracle -- the devotion colour X counts, a printed constant (the keep-on-top choice rides etb_devotion_look_keep_top_max -> dig)",
@@ -2539,6 +2545,12 @@ MAINPHASE_PARAMS = {
 
 # Known unwired decision gaps, DEFERRED with the user's sign-off (disclosed in Stage 6a).
 DEFERRED_PARAMS = {
+    # P2 (write-ahead, 2026-12-24): Porphyry Nodes' upkeep destroy. The resolver and its tie classes exist
+    # (ResolveLeastPowerDestroy / LeastPowerDestroyClasses), but nothing fires it until package P17 wires the upkeep
+    # trigger, its per-ordinal pin and the human tie chooser (a `target` click over the tied classes). Move it to the
+    # MANIFEST with that wiring.
+    "upkeep_destroy_least_power_creature": "Porphyry Nodes' least-power tie pick -- the upkeep site is package P17 (not "
+                                           "wired yet); the human tie chooser lands with it",
     # (Mycoloth's DEVOUR was disclosed here 2026-09-17 and CLOSED 2026-09-18. The rationale for
     #  deferring it was that wiring it "means a MULTI-select sacrifice, which the existing
     #  single-victim `sacrifice` chooser has no shape for". That was the wrong shape to look for:
