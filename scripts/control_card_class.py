@@ -182,6 +182,8 @@ PARAM_RULES = [
      "opponents' spells cost {1} more per target (the cost-reducer half is our engine)"),
     (r"^lands_lose_nonmana_abilities$", TRUTHY, "lock_piece", "", "incidental",
      "lands lose non-mana abilities (fetchlands, utility lands)"),
+    (r"^target_player_cant_cast_spells_this_turn$|^grandeur_cant_cast_and_attack$", TRUTHY, "lock_piece", "",
+     "primary", "target player can't cast spells this turn (Orim's Chant / Oriss; kicked: no attacks either)"),
     (r"^static_players_cant_gain_life$|^players_cant_gain_life_this_turn$|^reflect_player_cant_gain_life$",
      TRUTHY, "lock_piece", "", "incidental", "stops life gain"),
     (r"^ice_counters_dont_untap$", TRUTHY, "fog", "tapdown", "trigger", "tap a creature; it does not untap"),
