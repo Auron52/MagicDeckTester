@@ -18007,6 +18007,20 @@
    }
   },
   {
+   "name": "Debt to the Deathless",
+   "mana_cost": "{X}{W}{W}{B}{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Each opponent loses two times X life. You gain life equal to the life lost this way. [W1-3. drain_x_each_opponent_multiplier 2: on resolution each opposing head loses 2X life (life LOSS, not damage: no prevention, no damage triggers) and we gain the total lost as ONE life-gain event (the Gray Merchant drain shape, x OpponentHeads(); shared ResolveDrainXEachOpponent, EffectHandler + apply_one lockstep). X is a SEARCHED axis: one cast variant per X in 1..max_affordable (GenericProvider::XCandidates returns the whole range for this param, NOT the generic max-X single value: every X spends a different share of the turn's mana), shared hand_index, keyed #XV. X = 0 drains nothing and is folded away autonomously (offered in unpruned and human play). A cost reducer's excess past the printed {W}{W}{B}{B} comes off X (CR 601.2f, XSpellUnabsorbedReduction). Human play: every legal X at the cast.]",
+   "template": "custom",
+   "parameters": {
+    "drain_x_each_opponent_multiplier": 2
+   }
+  },
+  {
    "name": "Patrician Geist",
    "mana_cost": "{2}{U}",
    "types": [

@@ -1965,6 +1965,13 @@
     "toughness": "1",
     "type_line": "Creature — Zombie Fungus"
   },
+  "Debt to the Deathless": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{X}{W}{W}{B}{B}",
+    "oracle_text": "Each opponent loses two times X life. You gain life equal to the life lost this way.",
+    "type_line": "Sorcery"
+  },
   "Decimator of the Provinces": {
     "cmc": 10.0,
     "keywords": [

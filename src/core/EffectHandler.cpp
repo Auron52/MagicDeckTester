@@ -855,6 +855,12 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                                               CountControlledLandsWithSubtype(state, entry.controller_index,
                                                   def.params.all_creatures_minus_x_per_land_subtype));
                 }
+                // Debt to the Deathless (W1-3): each opponent loses multiplier * X, we gain the total (shared resolver;
+                // rollout twin in apply_one's sorcery dispatch, lockstep).
+                if (def.params.drain_x_each_opponent_multiplier > 0)
+                {
+                    ResolveDrainXEachOpponent(state, entry.controller_index, def, entry.chosen_x.value_or(0));
+                }
                 // Rolling Earthquake: X to each creature AND each player -- one damage event
                 // (shared helper; rollout twin in apply_one's sorcery dispatch, lockstep).
                 if (def.params.x_damage_each_creature_and_player)

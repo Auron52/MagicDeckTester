@@ -3903,6 +3903,11 @@ struct CardParams
     // The "gain 7 life" half is the existing cast_lifegain.
     bool                     win_on_named_recast_from_hand = false;
     int                      library_position_on_resolve   = 0;
+    // Debt to the Deathless (W1-3): "Each opponent loses two times X life. You gain life equal to the life lost this
+    // way." On resolution each opposing head loses multiplier * X life (life LOSS, not damage) and the caster gains
+    // the total lost as ONE life-gain event (shared ResolveDrainXEachOpponent, both worlds). X is the cast's searched
+    // chosen_x (GenericProvider::XCandidates returns the whole range for it). 0 = not such a spell.
+    int                      drain_x_each_opponent_multiplier = 0;
 
     // BRIGHTCAP BADGER's static grant: "Each Fungus and Saproling you control has '{T}: Add {G}'."
     // A layer-6 ability grant (CR 611), NOT an ability of the granter -- the Badger may be tapped

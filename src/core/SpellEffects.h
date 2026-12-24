@@ -48814,6 +48814,28 @@ inline bool ResolveNamedRecastWin(GameState& state, int controller, const CardDe
     return true;
 }
 
+// W1-3: DEBT TO THE DEATHLESS's resolution, shared by both worlds (executor EffectHandler::ResolveImpl's noncreature
+// branch, rollout apply_one's sorcery dispatch). "Each opponent loses two times X life. You gain life equal to the life
+// lost this way." The Gray Merchant drain shape: each opposing head loses multiplier * X (life LOSS: no prevention, no
+// damage event), the full amount even below zero, and the caster gains the total lost as ONE life-gain event (the
+// GainLife chokepoint: lifegain watchers fire once). X = the cast's chosen_x. A no-op for X <= 0.
+inline void ResolveDrainXEachOpponent(GameState& state, int controller, const CardDefinition& def, int x)
+{
+    const int mult = def.params.drain_x_each_opponent_multiplier;
+    if (mult <= 0 || x <= 0 || controller < 0 || controller > 1) { return; }
+    const int opp  = 1 - controller;
+    const int lost = mult * x * gamesetup::OpponentHeads();
+    state.players[static_cast<std::size_t>(opp)].life -= lost;
+    state.opponent_lost_life_this_turn = true;
+    GainLife(state, controller, lost);
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "drain",
+                      def.card.m_name.str() + " (X = " + std::to_string(x) + "): opponents lose "
+                      + std::to_string(lost) + " life; you gain " + std::to_string(lost));
+    }
+}
+
 // "Sacrifice this <permanent>" paid as an activation COST (CR 601.2h / 602.2b) by a source that may or
 // may not be a creature right now. A CREATURE (Opalescence makes Sterling Grove a 2/2) dies through the
 // shared chokepoint (SacrificePermanentAt: dies watchers, the leave trigger). A NONCREATURE goes to its
