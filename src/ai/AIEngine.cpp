@@ -6045,6 +6045,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             {
                 EnforceLegendRule(state, state.active_player_index);
             }
+            // Aether Channeler's bounce MODE on a Vial put (W1-1 B): the recorded enter bounce resolves AFTER the legend
+            // rule, as on a cast (EffectHandler::Resolve's tail). Lockstep twin: TurnSolver's apply_vial. A no-op when
+            // nothing is pending (every deck without an enter-bounce Vial target).
+            DrainPendingEtbBounces(state);
             break;
         }
     };

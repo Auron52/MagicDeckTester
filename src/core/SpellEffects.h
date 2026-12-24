@@ -9330,7 +9330,8 @@ inline void ResolveUntapPumpTarget(GameState& state, int controller, const std::
 // Hullbreaker Horror / Brinelin (Sea Creatures I4): ONE trigger INSTANCE of the optional nonland bounce, chosen and
 // resolved in place (defined with ReturnPermanentToOwnersHand below; see FireBounceTriggerInstance's note).
 inline void FireBounceTriggerInstance(GameState& state, int controller, const CardDefinition& src,
-                                      const char* which);                                       // defined below
+                                      const char* which, bool mandatory = false,
+                                      int exclude_number = -1);                                 // defined below
 inline void TapPingCastUntap(GameState& state, int active, const CardDefinition& cast_def);   // defined below
 
 // THE BEYOND-HORIZON PAY-DRAW POLICY (Leaf-Crowned Visionary; USER 2026-11-27: "If you don't have anything else to use
@@ -13788,8 +13789,25 @@ inline thread_local std::vector<PendingSelfBounce> g_pending_self_bounces;
 // to its owner's hand"; Sea Creatures I4) -- recorded by FireOwnEtbTriggersBody, drained by DrainPendingEtbBounces
 // (defined with ReturnPermanentToOwnersHand) AFTER the legend rule in both worlds. `src_number` = the entrant's
 // m_number; `src` = its definition (the trigger resolves even if the legend rule removed it).
-struct PendingEtbBounce { int controller; int src_number; const CardDefinition* src; };
+// Aether Channeler's bounce MODE (W1-1 B) rides the same record: `mandatory` (a chosen mode's target is not optional --
+// no DECLINE option, the human target chooser asks for exactly one) and `exclude_source` ("ANOTHER target nonland
+// permanent": the entrant itself is not a legal target). Both default false = Brinelin's "you may ... target".
+struct PendingEtbBounce
+{
+    int controller; int src_number; const CardDefinition* src;
+    bool mandatory = false; bool exclude_source = false;
+};
 inline thread_local std::vector<PendingEtbBounce> g_pending_etb_bounces;
+// The human target ask's extra constraints for ONE bounce-trigger instance (set by FireBounceTriggerInstance around
+// g_play_target_chooser, read by main.cpp's bounce_trigger branch): min 1 target when mandatory, and the source's
+// m_number excluded from the legal list ("another"). Default = Brinelin / Hullbreaker (min 0, nothing excluded).
+struct BounceTriggerAsk { bool mandatory = false; int exclude_number = -1; };
+inline thread_local BounceTriggerAsk g_bounce_trigger_ask;
+// The data-driven modal ETB's LEGAL modes (bit i = etb_modal_modes[i]) for the human attack_mode ask in flight (set
+// by the Aether Channeler block of FireOwnEtbTriggersBody around g_play_attack_mode_chooser; main.cpp lists and
+// accepts only these). 0 outside that ask.
+inline thread_local std::uint8_t g_etb_modal_legal_mask = 0;
+inline bool SpellCanTargetPermanent(const GameState& s, int controller, const Permanent& p);   // defined below
 
 // Marit Lage's Slumber clause 1: "Whenever Marit Lage's Slumber or another snow permanent you
 // control enters, scry 1." A watcher on the enter cascade, fired once PER COPY per entering snow
@@ -16959,6 +16977,91 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                                 + std::to_string(p.etb_modal_self_counters) + " counter"
                               : " -- chose: gain " + std::to_string(p.etb_modal_lifegain) + " life"));
         }
+    }
+
+    // AETHER CHANNELER (W1-1 B): "When this creature enters, choose one -- * Create a 1/1 white Bird creature token
+    // with flying. * Return another target nonland permanent to its owner's hand. * Draw a card." (etb_modal_modes, in
+    // printed order). The MODE is the SEARCHED ETB CHOICE AXIS: etb_kx = mode position + 1, handed in by both worlds
+    // (a cast's chosen_x; an Aether Vial put's chosen_x, E5). LEGALITY (CR 700.2b): the bounce mode needs ANOTHER
+    // targetable nonland permanent (either side) -- a pin that meets none (the superset EtbChoiceCandidates offered)
+    // falls back to the provider's EtbModalDefault, a duplicate of that variant, never a play the rules forbid. The
+    // default (beyond the horizon, the d0 runner, an unpinned put) is never the bounce. Human play: the attack_mode
+    // chooser over the LEGAL modes only (g_etb_modal_legal_mask), then the `target` decision for the bounce.
+    //   token  -> the shared etb_created_token_* spec + created_token_color (CreateToken: the enter cascade per body);
+    //   bounce -> RECORDED as a mandatory, source-excluding PendingEtbBounce and resolved at each world's drain AFTER
+    //             the legend rule (DrainPendingEtbBounces -> FireBounceTriggerInstance: the per-instance searched target
+    //             digit, Plan::cast_trigger_target_choice; the Brinelin body);
+    //   draw   -> TriggeredDraw(etb_modal_draw) (site 10 re-plans the rest of the phase).
+    // NABAN (a later agent; not implemented): a doubled ETB is a SECOND instance of this block in the same cascade, and
+    // etb_kx is ONE value -- so a per-instance pin must be packed (e.g. etb_kx = m1 + 4 * m2, decoded per instance
+    // by an ordinal the cascade bumps, the CastTargetTriggerRankFor shape) and the bounce instance's target already has
+    // its own digit (the ordinal is shared). DrainPendingEtbBounces drops a SECOND record from the same source number
+    // (Brinelin's duplicate guard); a doubled Channeler bounce needs that guard keyed per instance.
+    // Param-gated -> byte-identical for every other card.
+    if (!p.etb_modal_modes.empty())
+    {
+        using M = CardParams::EtbModalMode;
+        const int n_modes = std::min<int>(static_cast<int>(p.etb_modal_modes.size()), 8);
+        const int self_number = state.battlefield[static_cast<std::size_t>(entered_index)].card.m_number;
+        bool bounce_legal = false;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.card.m_number == self_number || q.card.IsLand() || DoomedEntrant(q, state)) { continue; }
+            if (SpellCanTargetPermanent(state, controller, q)) { bounce_legal = true; break; }
+        }
+        std::uint8_t legal = 0;
+        for (int i = 0; i < n_modes; ++i)
+        {
+            if (p.etb_modal_modes[static_cast<std::size_t>(i)] != M::BounceOtherNonland || bounce_legal)
+            { legal = static_cast<std::uint8_t>(legal | (1u << i)); }
+        }
+        auto is_legal = [&](int m) { return m >= 0 && m < n_modes && (legal & (1u << m)) != 0; };
+        int mode = (etb_kx >= 1 && etb_kx <= n_modes) ? etb_kx - 1 : -1;
+        if (!is_legal(mode)) { mode = ResolveProvider(state).EtbModalDefault(state, controller, *def); }
+        if (!is_legal(mode))
+        {
+            mode = 0;
+            for (int i = 0; i < n_modes; ++i) { if (is_legal(i)) { mode = i; break; } }
+        }
+        if (g_play_attack_mode_chooser != nullptr && !g_tap_speculating)   // real human resolution only
+        {
+            g_etb_modal_legal_mask = legal;
+            const int human = (*g_play_attack_mode_chooser)(state, controller, def->card.m_name.str(), mode);
+            g_etb_modal_legal_mask = 0;
+            if (is_legal(human)) { mode = human; }
+        }
+        std::string what;
+        switch (is_legal(mode) ? p.etb_modal_modes[static_cast<std::size_t>(mode)] : M::Draw)
+        {
+        case M::Token:
+        {
+            std::vector<std::string> kws = HasteKeywords(p.created_token_haste);
+            for (const std::string& kw : p.etb_created_token_keywords) { kws.push_back(kw); }
+            CreateToken(state, controller, p.etb_created_token_power, p.etb_created_token_toughness,
+                        p.etb_created_token_subtypes, p.created_token_color, kws);
+            what = "create a " + std::to_string(p.etb_created_token_power) + "/"
+                 + std::to_string(p.etb_created_token_toughness) + " token";
+            break;
+        }
+        case M::BounceOtherNonland:
+        {
+            PendingEtbBounce b{ controller, self_number, def };
+            b.mandatory = true;
+            b.exclude_source = true;
+            g_pending_etb_bounces.push_back(b);
+            what = "return another target nonland permanent to its owner's hand";
+            break;
+        }
+        case M::Draw:
+            if (is_legal(mode))
+            {
+                TriggeredDraw(state, controller, p.etb_modal_draw, /*sink_skips_speculation=*/true);
+                what = "draw " + std::to_string(p.etb_modal_draw);
+            }
+            break;
+        }
+        if (g_play_event_sink && !g_tap_speculating && !what.empty())
+        { EmitPlayEvent(state.turn_number, "etb_mode", def->card.m_name.str() + " -- chose: " + what); }
     }
 
     // GUILD SUMMIT: "When Guild Summit enters, you may tap any number of untapped Gates you control. Draw a
@@ -67831,29 +67934,43 @@ inline void BounceTargetSpellAt(GameState& state, int index)
 //     shared ReturnPermanentToOwnersHand and ONE orphaned-Aura sweep (CR 704.5m; safe: every caller of an instance
 //     holds no battlefield index). A spell pick goes through BounceTargetSpellAt.
 // Pick encoding: 0 = decline, > 0 = a permanent's m_number, < 0 = -(stack index + 1).
+// AETHER CHANNELER'S BOUNCE MODE (W1-1 B) rides the same body with `mandatory` (no DECLINE option: the mode was chosen,
+// its target is not optional) and `exclude_number` (the source's m_number: "ANOTHER target nonland permanent").
+// THE OPPONENT-SIDE FOLD holds only against a PASSIVE opponent: under a provider that searches opposing ETB targets
+// (DecisionProvider::SearchesOpposingEtbTargets -- the duel classes) the opponent's permanents stay in the searched set
+// (tempo removal is a real line there; W1-1 B fixed the fold that made it unfindable for Brinelin / Hullbreaker too).
+// A MANDATORY instance whose folded set is empty against a passive opponent (only opposing targets) takes them
+// unfolded-by-side: the rules require a target, and which passive permanent leaves is still searched.
 // =====================================================================================================================
 inline void BounceTriggerLegal(const GameState& state, int controller, const CardDefinition& src, bool fold,
-                               std::vector<int>& reps)
+                               std::vector<int>& reps, bool mandatory = false, int exclude_number = -1)
 {
     reps.clear();
-    reps.push_back(-1);   // DECLINE
+    if (!mandatory) { reps.push_back(-1); }   // DECLINE
     std::vector<int> linked;
     if (fold) { LandfallTargetLinks(state, linked); }
-    std::vector<std::uint64_t> keys;   // parallel to reps[1..]; 0 = singleton
-    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    const bool opp_fold = fold && !ResolveProvider(state).SearchesOpposingEtbTargets();
+    std::vector<std::uint64_t> keys;   // parallel to the permanent reps; 0 = singleton
+    auto walk = [&](bool fold_opp)
     {
-        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-        if (q.card.IsLand() || !SpellCanTargetPermanent(state, controller, q) || DoomedEntrant(q, state)) { continue; }
-        if (fold && q.controller_index != controller) { continue; }   // the sound opponent-side fold (search only)
-        std::uint64_t k = 0;
-        const bool foldable = fold && CastTriggerTargetFoldKey(state, q, k, &linked);
-        bool placed = false;
-        if (foldable && k != 0)
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
         {
-            for (std::size_t c = 0; c < keys.size(); ++c) { if (keys[c] == k) { placed = true; break; } }
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (q.card.IsLand() || !SpellCanTargetPermanent(state, controller, q) || DoomedEntrant(q, state)) { continue; }
+            if (exclude_number >= 0 && q.card.m_number == exclude_number) { continue; }   // "another"
+            if (fold_opp && q.controller_index != controller) { continue; }   // the passive opponent-side fold
+            std::uint64_t k = 0;
+            const bool foldable = fold && CastTriggerTargetFoldKey(state, q, k, &linked);
+            bool placed = false;
+            if (foldable && k != 0)
+            {
+                for (std::size_t c = 0; c < keys.size(); ++c) { if (keys[c] == k) { placed = true; break; } }
+            }
+            if (!placed) { reps.push_back(i); keys.push_back(foldable ? k : 0); }
         }
-        if (!placed) { reps.push_back(i); keys.push_back(foldable ? k : 0); }
-    }
+    };
+    walk(opp_fold);
+    if (mandatory && opp_fold && reps.empty()) { walk(false); }
     if (src.params.cast_trigger_bounce_spell_opponent)
     {
         for (int si = 0; si < static_cast<int>(state.stack.size()); ++si)
@@ -67865,10 +67982,12 @@ inline void BounceTriggerLegal(const GameState& state, int controller, const Car
 }
 // The engine's option for this instance: rank `rank` (clamped) into the provider-ordered folded list. Returns the
 // pick encoding above.
-inline int BounceTriggerEnginePick(const GameState& state, int controller, const CardDefinition& src, int rank)
+inline int BounceTriggerEnginePick(const GameState& state, int controller, const CardDefinition& src, int rank,
+                                   bool mandatory = false, int exclude_number = -1)
 {
     std::vector<int> reps;
-    BounceTriggerLegal(state, controller, src, /*fold=*/true, reps);
+    BounceTriggerLegal(state, controller, src, /*fold=*/true, reps, mandatory, exclude_number);
+    if (reps.empty()) { return 0; }   // a mandatory instance with no legal target: removed (CR 603.3d)
     if (reps.size() > 1)
     {
         std::vector<int> ordered = reps;
@@ -67901,20 +68020,25 @@ inline void ResolveBounceTrigger(GameState& state, const std::string& src_name, 
 }
 // ONE trigger INSTANCE, chosen and resolved (both worlds; the cast trigger from FireOnCastTriggers, Brinelin's ETB from
 // DrainPendingEtbBounces). `which` words the human prompt's event line.
-inline void FireBounceTriggerInstance(GameState& state, int controller, const CardDefinition& src, const char* which)
+inline void FireBounceTriggerInstance(GameState& state, int controller, const CardDefinition& src, const char* which,
+                                      bool mandatory, int exclude_number)
 {
     const std::string name = src.card.m_name.str();
-    if (g_play_target_chooser == nullptr && ResolveProvider(state).BounceTriggerDeclineOnly(state, controller, src))
+    // The provider's decline-only prune is for a "may" trigger; a MANDATORY instance (Aether Channeler's chosen bounce
+    // mode) cannot decline, so it always takes its searched digit.
+    if (!mandatory && g_play_target_chooser == nullptr
+        && ResolveProvider(state).BounceTriggerDeclineOnly(state, controller, src))
     { ResolveBounceTrigger(state, name, 0); return; }   // the provider's one-option prune: no digit
     const int rank = CastTargetTriggerRankFor(state);
     state.cast_target_trigger_ordinal = static_cast<std::uint8_t>(state.cast_target_trigger_ordinal + 1);
-    int pick = BounceTriggerEnginePick(state, controller, src, rank);
+    int pick = BounceTriggerEnginePick(state, controller, src, rank, mandatory, exclude_number);
     if (g_play_target_chooser)
     {
         // HUMAN PLAY: the FULL legal set (both sides, no folds), "(no target)" = decline (min 0, the chooser's
-        // bounce-trigger branch). The default is the engine's option.
+        // bounce-trigger branch) -- except a MANDATORY instance (min 1, the source excluded: g_bounce_trigger_ask).
+        // The default is the engine's option. (Mandatory: size > 1 = at least two targets; one is forced, no ask.)
         std::vector<int> all;
-        BounceTriggerLegal(state, controller, src, /*fold=*/false, all);
+        BounceTriggerLegal(state, controller, src, /*fold=*/false, all, mandatory, exclude_number);
         if (all.size() > 1)
         {
             std::vector<ChosenTarget> heur;
@@ -67925,9 +68049,15 @@ inline void FireBounceTriggerInstance(GameState& state, int controller, const Ca
             }
             else if (pick < 0) { heur.push_back({ 2, -pick - 1, 0 }); }
             if (g_play_event_sink && !g_tap_speculating)
-            { EmitPlayEvent(state.turn_number, "trigger", name + " (" + which + "): choose a target, or none"); }
+            {
+                EmitPlayEvent(state.turn_number, "trigger", name + " (" + which + "): choose a target"
+                                                            + (mandatory ? std::string() : std::string(", or none")));
+            }
+            const BounceTriggerAsk saved_ask = g_bounce_trigger_ask;
+            g_bounce_trigger_ask = BounceTriggerAsk{ mandatory, exclude_number };
             const std::vector<ChosenTarget> got = (*g_play_target_chooser)(state, src, controller, 1, 0, heur);
-            pick = 0;
+            g_bounce_trigger_ask = saved_ask;
+            if (!(mandatory && got.empty())) { pick = 0; }   // mandatory + no reply: keep the engine's target
             if (!got.empty())
             {
                 const ChosenTarget& c = got.front();
@@ -67963,7 +68093,8 @@ inline void DrainPendingEtbBounces(GameState& state)
         }
         if (!live) { continue; }
         done.push_back(b.src_number);
-        FireBounceTriggerInstance(state, b.controller, *b.src, "enters");
+        FireBounceTriggerInstance(state, b.controller, *b.src, "enters", b.mandatory,
+                                  b.exclude_source ? b.src_number : -1);
     }
 }
 

@@ -167,6 +167,12 @@ MANIFEST = {
     # FireOwnEtbTriggers (shared). The mode is ALSO a searched cast axis (the ETB CHOICE AXIS) for the
     # autonomous engine; human play gets no mode variants, so the unpinned cast asks.
     "etb_modal_self_counters": ("attack_mode",        positive),
+    # ---- Wizards (W1-1 B, 2026-12-24) ----
+    # Aether Channeler's data-driven modal ENTER trigger (etb_modal_modes: token / bounce_other_nonland / draw) REUSES
+    # attack_mode with "trigger":"etb" (WriteAttackModeDecisionJson's etb_modal_modes branch: only the LEGAL modes are
+    # listed), asked from FireOwnEtbTriggers; a chosen bounce then asks the shared `target` board-click (min 1, the
+    # source excluded) at FireBounceTriggerInstance. The mode is ALSO the searched ETB CHOICE AXIS (cast and Vial put).
+    "etb_modal_modes":         ("attack_mode",        truthy),
     # ---- Hydras (2026-11-11) ----
     # Voracious Hydra's modal ENTER trigger ("double its +1/+1 counters" or "fight target creature you don't
     # control") REUSES attack_mode with "trigger":"etb" (WriteAttackModeDecisionJson's Voracious branch),
@@ -1611,6 +1617,7 @@ INERT_PARAMS = {
     "discount_self_safe": "targeting-safety detail", "discount_targets_permanents": "targeting detail",
     "discount_targets_scale_x": "targeting/X detail", "etb_dig_requires_subtypes": "dig detail (rides etb_dig_count)",
     "etb_dig_subtypes": "dig detail (rides etb_dig_count)",
+    "etb_modal_draw": "Aether Channeler's draw-mode PAYLOAD (the card count) -- automatic once the MODE is chosen; the mode rides etb_modal_modes -> attack_mode",
     "etb_dig_mandatory": "dig detail (rides etb_dig_count): Sea Gate Oracle's take is not a 'may' -- the same `dig` decision, role dig_take_one, no decline",
     "tutor_types": "tutor detail (rides tutor)", "subtypes_affected": "lord/replicate subtype list",
     # mana production (color/source auto-resolved in the payment engine, not a surfaced choice today)
@@ -2805,6 +2812,11 @@ def modeled_tokens(card):
     # --choices repro that shows both modes and every opponent creature).
     if p.get("etb_modal_double_self_counters"):
         t.add("modal")
+    # Aether Channeler (W1-1 B): the mode is attack_mode (trigger etb); its bounce mode is the `target` click.
+    if p.get("etb_modal_modes"):
+        t.add("modal")
+        if "bounce_other_nonland" in p.get("etb_modal_modes", []):
+            t.add("target")
     if p.get("etb_or_transform_exile_opp_creature_until_leaves"):
         t.add("target")
     if p.get("etb_exile_nonland_until_leaves"):

@@ -307,9 +307,21 @@ void PutFromHand(GameState& g, int number, bool haste, const std::string& tutor 
 
 // E5 (W1-1): the ETB-choice pins a window's Vial put of `d` is fanned over -- TurnSolver::EtbChoicePinsFor, the main
 // phase's ETB CHOICE AXIS values (player 0 = us in the owner state). {-1} (one unpinned option) for every other creature.
+// [DEFERRED, duel architecture -- W1-1 B, Aether Channeler] the BOUNCE mode is dropped here: a window's PutResolve
+// projects fresh / changed permanents into X but never REMOVES one, and PutFromHand does not drain the recorded enter
+// bounce (g_pending_etb_bounces), so a bounced permanent could not leave the projection. The token and draw modes are
+// offered; the bounce stays a main-phase (turn search) line until the window can carry a removal.
 std::vector<int> VialPutEtbKxs(const GameState& own, const CardDefinition& d)
 {
     std::vector<int> kxs = TurnSolver::EtbChoicePinsFor(own, 0, d);
+    const auto& modes = d.params.etb_modal_modes;
+    if (!modes.empty())
+    {
+        kxs.erase(std::remove_if(kxs.begin(), kxs.end(), [&modes](int kx) {
+            return kx >= 1 && kx <= static_cast<int>(modes.size())
+                && modes[static_cast<std::size_t>(kx - 1)] == CardParams::EtbModalMode::BounceOtherNonland; }),
+                  kxs.end());
+    }
     if (kxs.empty()) { kxs.push_back(-1); }
     return kxs;
 }

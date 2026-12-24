@@ -1573,6 +1573,10 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                       || d->params.cast_trigger_destroy_target_permanents > 0
                       || d->params.cast_trigger_untap_pump_target_min_spent > 0     // + Raggadragga
                       || d->params.cast_trigger_bounce_nonland || d->params.etb_bounce_nonland)) { return true; }   // + Hullbreaker / Brinelin (Sea I4)
+            // + Aether Channeler's bounce MODE (W1-1 B): its mandatory target is the same per-instance searched digit.
+            if (d && std::find(d->params.etb_modal_modes.begin(), d->params.etb_modal_modes.end(),
+                               CardParams::EtbModalMode::BounceOtherNonland) != d->params.etb_modal_modes.end())
+            { return true; }
         }
         return false;
     }();

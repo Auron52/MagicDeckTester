@@ -12320,6 +12320,39 @@
    }
   },
   {
+   "name": "Aether Channeler",
+   "mana_cost": "{2}{U}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ],
+   "keywords": [],
+   "power": 2,
+   "toughness": 1,
+   "oracle_text": "When this creature enters, choose one — • Create a 1/1 white Bird creature token with flying. • Return another target nonland permanent to its owner's hand. • Draw a card. [MODAL ETB, three modes (etb_modal_modes [token, bounce_other_nonland, draw], printed order). The MODE is a SEARCHED axis -- the ETB CHOICE AXIS (DecisionProvider::EtbChoiceCandidates -> the LEGAL modes as chosen_x = position + 1, riding etb_kx to FireOwnEtbTriggers in both worlds) on the cast AND on an Aether Vial put (E5). Token = the shared etb_created_token_* spec (1/1 white Bird, Flying; CreateToken, the enter cascade per body). Bounce = the Brinelin enter-bounce body made MANDATORY with the source EXCLUDED ('another'): recorded as a PendingEtbBounce and resolved after the legend rule (DrainPendingEtbBounces, also after a Vial put), its target the per-instance searched digit (Plan::cast_trigger_target_choice) over every legal OTHER nonland permanent, identity-folded, no decline; the mode is offered only when such a target can exist (CR 700.2b; a pin that finds none at resolution falls back to the default mode). Own permanents are real targets (re-buy a Sea Gate Oracle / another Channeler's ETB, return an Aether Vial); the opponent's are folded away against a passive goldfish opponent (a mandatory instance with ONLY opposing targets takes one) and searched in the duel (SearchesOpposingEtbTargets). Draw = TriggeredDraw of etb_modal_draw (site 10 re-plans the rest of the phase). Unpinned (beyond the horizon, the d0 runner, any other put) = EtbModalDefault: the draw while the library holds a card, else the token -- never the bounce. Human play: the attack_mode decision (trigger etb, only the legal modes), then the target decision for the bounce (exactly one, never this creature). [DEFERRED, duel architecture: a Vial put inside a response window offers the token and draw modes only -- the window's projection cannot remove a bounced permanent and PutFromHand does not drain the recorded bounce.] [NABAN (not implemented): a doubled ETB is two instances, each choosing its own mode; etb_kx carries ONE pin, so per-instance modes need a packed pin decoded by an instance ordinal (the CastTargetTriggerRankFor shape), and DrainPendingEtbBounces' one-record-per-source guard must key per instance.]]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "etb_modal_modes": [
+     "token",
+     "bounce_other_nonland",
+     "draw"
+    ],
+    "etb_created_token_power": 1,
+    "etb_created_token_toughness": 1,
+    "etb_created_token_subtypes": [
+     "Bird"
+    ],
+    "etb_created_token_keywords": [
+     "Flying"
+    ],
+    "created_token_color": "W",
+    "etb_modal_draw": 1
+   }
+  },
+  {
    "name": "Heroes' Reunion",
    "mana_cost": "{G}{W}",
    "types": [

@@ -4207,6 +4207,20 @@ struct CardParams
     // EtbModalDefault; human play = the attack_mode chooser (generalised: "trigger":"etb").
     int  etb_modal_self_counters = 0;
     int  etb_modal_lifegain      = 0;
+    // A DATA-DRIVEN modal ETB "When this creature enters, choose one -- * ... * ... * ..." (Aether Channeler,
+    // W1-1 B: "Create a 1/1 white Bird creature token with flying. / Return another target nonland permanent to its
+    // owner's hand. / Draw a card."). One entry per printed mode, in printed order; JSON strings "token" (the shared
+    // etb_created_token_* spec + created_token_color, read ONLY when that mode resolves), "bounce_other_nonland" (the
+    // Brinelin enter-bounce body made MANDATORY with the source EXCLUDED: PendingEtbBounce::mandatory/exclude_source),
+    // "draw" (etb_modal_draw cards, TriggeredDraw). An unknown string is a load error. The MODE is the SEARCHED ETB
+    // CHOICE AXIS: chosen_x = mode position + 1, riding etb_kx to FireOwnEtbTriggers in both worlds, on a cast AND an
+    // Aether Vial put (E5); DecisionProvider::EtbChoiceCandidates returns the LEGAL modes (CR 700.2b: a mode needing a
+    // target is offered only when a target can exist). Unpinned (beyond the horizon) = EtbModalDefault, never the
+    // bounce. Human play = the attack_mode chooser (trigger etb), then the `target` decision for the bounce (min 1).
+    // Empty = not this kind of modal ETB (byte-identical for every other card).
+    enum class EtbModalMode : std::uint8_t { Token, BounceOtherNonland, Draw };
+    std::vector<EtbModalMode> etb_modal_modes;
+    int  etb_modal_draw = 0;   // the "draw" mode's card count (Aether Channeler: 1)
     // Check land (Rootbound Crag): "enters tapped UNLESS you control a [subtype] or a [subtype]".
     // Non-empty => LandWouldEnterTapped returns tapped iff NO controlled land carries any of these
     // subtypes (the fastland precedent: the shared predicate keeps enumeration pricing and the real

@@ -3885,6 +3885,24 @@ public:
             }
         }
         else if (p.etb_modal_self_counters > 0 && p.etb_modal_lifegain > 0) { out = { 1, 2 }; }
+        else if (!p.etb_modal_modes.empty())
+        {
+            // Aether Channeler (W1-1 B): every LEGAL mode, position + 1. A LEGALITY filter, not a prune (CR 700.2b: a
+            // mode that needs a target cannot be chosen without one): "return ANOTHER target nonland permanent" is
+            // offered when such a target can exist at the trigger -- an own nonland permanent now (an Aether Vial, a
+            // Wizard to re-buy), a nonland card in hand other than this copy (the plan may land it first), or, where
+            // the search reaches the opponent's side (SearchesOpposingEtbTargets, the duel), an opposing nonland
+            // permanent. In goldfish an opposing-only bounce is the sound passive-opponent fold (BounceTriggerLegal).
+            // A SUPERSET of the real legality: a pin that finds no target at resolution falls back to EtbModalDefault
+            // (a duplicate variant, deduped by state, never a wrong play). [Edge, disclosed: a token a LAND makes
+            // earlier in the same plan is not counted.]
+            for (std::size_t i = 0; i < p.etb_modal_modes.size(); ++i)
+            {
+                if (p.etb_modal_modes[i] == CardParams::EtbModalMode::BounceOtherNonland
+                    && !EtbModalBounceMayHaveTarget(s, controller, def)) { continue; }
+                out.push_back(static_cast<int>(i) + 1);
+            }
+        }
         else if (!p.etb_tap_subtype_draw.empty())
         {
             // Guild Summit: tap N of the U untapped Gates now, N = 0..U, pinned as N + 1. U is an upper
@@ -3976,8 +3994,47 @@ public:
     // put): 0 = the +1/+1 counter(s), 1 = the life. Only the beyond-horizon / non-cast fallback; a
     // searched cast always carries its own pin. Default: the life when the deck reads lifegain on the
     // battlefield (Accomplished Alchemist's X, a lifegain watcher), else the counter.
+    // DATA-DRIVEN MODES (etb_modal_modes, Aether Channeler): the returned value is the MODE POSITION. Never the
+    // bounce (it needs a target, and an unpinned bounce would pick one too): the draw while the library holds a card,
+    // else the token, else the first non-bounce mode.
     virtual int EtbModalDefault(const GameState& s, int controller, const CardDefinition& def) const
-    { (void)controller; (void)def; return s.deck_reads_lifegain_in_play ? 1 : 0; }
+    {
+        const auto& modes = def.params.etb_modal_modes;
+        if (!modes.empty())
+        {
+            using M = CardParams::EtbModalMode;
+            const bool can_draw = controller >= 0 && controller < static_cast<int>(s.players.size())
+                && !s.players[static_cast<std::size_t>(controller)].library.empty();
+            int token = -1, other = -1;
+            for (std::size_t i = 0; i < modes.size(); ++i)
+            {
+                if (modes[i] == M::Draw && can_draw) { return static_cast<int>(i); }
+                if (modes[i] == M::Token && token < 0) { token = static_cast<int>(i); }
+                if (modes[i] != M::BounceOtherNonland && other < 0) { other = static_cast<int>(i); }
+            }
+            return token >= 0 ? token : (other >= 0 ? other : 0);
+        }
+        return s.deck_reads_lifegain_in_play ? 1 : 0;
+    }
+    // Can Aether Channeler's "return ANOTHER target nonland permanent" have a target at the trigger? (See the
+    // etb_modal_modes branch of EtbChoiceCandidates: a superset, used only to keep the mode off an empty board.)
+    bool EtbModalBounceMayHaveTarget(const GameState& s, int controller, const CardDefinition& def) const
+    {
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.card.IsLand()) { continue; }
+            if (q.controller_index == controller || SearchesOpposingEtbTargets()) { return true; }
+        }
+        if (controller < 0 || controller >= static_cast<int>(s.players.size())) { return false; }
+        bool self_seen = false;
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+        {
+            if (c.IsLand()) { continue; }
+            if (!self_seen && c.m_name == def.card.m_name) { self_seen = true; continue; }
+            return true;
+        }
+        return false;
+    }
 
     // EtbChosenKeywords -- "As this enters, choose two abilities from among first strike, vigilance,
     // and lifelink" (Rick, Steadfast Leader / Greymond, Avacyn's Stalwart; CardParams::

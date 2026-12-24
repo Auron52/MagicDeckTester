@@ -5673,6 +5673,50 @@ static void WriteAttackModeDecisionJson(std::ostream& os, const GameState& s,
         d.Note("reply 0 for the +1/+1 counter mode or 1 for the life-gain mode.");
         return;
     }
+    // Aether Channeler's data-driven modal ENTER trigger (W1-1 B, etb_modal_modes): one option per LEGAL mode (the
+    // index is the printed mode position; g_etb_modal_legal_mask, set by the resolver around this ask -- a bounce with
+    // no other nonland permanent to target is not listed, CR 700.2b). The bounce's target is the next decision.
+    if (src_def != nullptr && !src_def->params.etb_modal_modes.empty())
+    {
+        const CardParams& mp = src_def->params;
+        os << "  \"trigger\":\"etb\",\n";
+        os << "  \"options\":[";
+        bool first = true;
+        for (std::size_t i = 0; i < mp.etb_modal_modes.size() && i < 8; ++i)
+        {
+            if (g_etb_modal_legal_mask != 0 && (g_etb_modal_legal_mask & (1u << i)) == 0) { continue; }
+            std::string text;
+            switch (mp.etb_modal_modes[i])
+            {
+            case CardParams::EtbModalMode::Token:
+            {
+                std::string kind;
+                for (const std::string& st : mp.etb_created_token_subtypes) { kind += (kind.empty() ? "" : " ") + st; }
+                text = "Create a " + std::to_string(mp.etb_created_token_power) + "/"
+                     + std::to_string(mp.etb_created_token_toughness) + " " + kind + " creature token";
+                if (!mp.etb_created_token_keywords.empty())
+                {
+                    std::string kw;
+                    for (const std::string& k : mp.etb_created_token_keywords) { kw += (kw.empty() ? "" : " and ") + k; }
+                    text += " with " + kw;
+                }
+                break;
+            }
+            case CardParams::EtbModalMode::BounceOtherNonland:
+                text = "Return another target nonland permanent to its owner's hand"; break;
+            case CardParams::EtbModalMode::Draw:
+                text = mp.etb_modal_draw == 1 ? std::string("Draw a card")
+                                              : "Draw " + std::to_string(mp.etb_modal_draw) + " cards";
+                break;
+            }
+            os << (first ? "" : ",") << "{\"index\":" << i << ",\"text\":\"" << text << "\"}";
+            first = false;
+        }
+        os << "],\n";
+        EmitRevealsField(os, reveals);
+        d.Note("reply the index of a listed mode. Choosing the return mode asks its target next (exactly one, never this creature).");
+        return;
+    }
     // Voracious Hydra's modal ENTER trigger (Hydras 2026-11-11): "double the +1/+1 counters on this
     // creature" or "this creature fights target creature you don't control" -- asked from FireOwnEtbTriggers
     // only when a fight target exists; the target itself is the following board-target decision.
@@ -8286,8 +8330,15 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             // creature's controller -- the Swords life wording would be wrong for it.
             // Hullbreaker Horror / Brinelin (Sea Creatures I4): the optional bounce TRIGGER, asked by
             // FireBounceTriggerInstance with the source's def. Either side, (no target) declines.
-            const bool bounce_trigger = def.params.cast_trigger_bounce_nonland || def.params.etb_bounce_nonland;
-            const std::string remove_desc = bounce_trigger
+            // Aether Channeler's bounce MODE (W1-1 B) rides the same branch: MANDATORY (min 1) and "another" (the source
+            // excluded), both handed in by FireBounceTriggerInstance through g_bounce_trigger_ask.
+            const bool bounce_trigger = def.params.cast_trigger_bounce_nonland || def.params.etb_bounce_nonland
+                || std::find(def.params.etb_modal_modes.begin(), def.params.etb_modal_modes.end(),
+                             CardParams::EtbModalMode::BounceOtherNonland) != def.params.etb_modal_modes.end();
+            const std::string remove_desc = (bounce_trigger && g_bounce_trigger_ask.mandatory)
+                ? std::string("returned to its owner's hand (a token ceases to exist; counters and Auras are lost) "
+                              "-- the mode was chosen, so a target is required")
+                : bounce_trigger
                 ? std::string("returned to its owner's hand (a token ceases to exist; counters and Auras are lost) "
                               "-- pick the (no target) option to decline")
                 : (IsSingleTargetBounceSpell(def.params) || def.params.bounce_target_creatures > 0)
@@ -8519,6 +8570,8 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
                 {
                     const Permanent& p = s.battlefield[bi];
                     if (p.card.IsLand() || !SpellCanTargetPermanent(s, controller, p) || DoomedEntrant(p, s)) { continue; }
+                    if (g_bounce_trigger_ask.exclude_number >= 0 && p.card.m_number == g_bounce_trigger_ask.exclude_number)
+                    { continue; }   // Aether Channeler: "ANOTHER target"
                     legal.push_back({ 1, bi, 0 });
                     legal_labels.push_back(ProtocolPTLabel(p, s)
                         + (p.controller_index == controller ? " (yours)" : " (opponent)"));
@@ -8649,7 +8702,7 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             const int min_targets =
                   crackle ? std::max(1, static_cast<int>(heuristic.size()))
                 : copy_entrant ? 0   // "you MAY have it enter as a copy": decline is a real option
-                : bounce_trigger ? 0 // Hullbreaker's "choose up to one" / Brinelin's "you may"
+                : bounce_trigger ? (g_bounce_trigger_ask.mandatory ? 1 : 0) // Hullbreaker / Brinelin may; Channeler must
                 : pull_viewer  ? 0   // Shaman en-Kor's pull: activating none is a real option
                 : (trick && def.params.trick_up_to_one && max_targets == 1) ? 0
                 : trick   ? std::min(max_targets, std::max(1, static_cast<int>(heuristic.size())))
@@ -9200,8 +9253,14 @@ void ClaudePlayHarness::InstallCardChoosers(AIEngine& ai)
                 ++decisions_made;
                 // Elder Gargaroth's three-mode trigger (attack_choose_one) takes 0..2; every other source 0..1.
                 const CardDefinition* am_def = CardDatabase::Instance().Lookup(source);
-                const int n_modes = (am_def != nullptr && am_def->params.attack_choose_one) ? 3 : 2;
-                const int mode = (chosen >= 0 && chosen < n_modes) ? chosen : heuristic_default;
+                // Aether Channeler's etb_modal_modes (W1-1 B): any listed (LEGAL) mode position.
+                const bool modal_list = am_def != nullptr && !am_def->params.etb_modal_modes.empty();
+                const int n_modes = modal_list ? static_cast<int>(am_def->params.etb_modal_modes.size())
+                                  : (am_def != nullptr && am_def->params.attack_choose_one) ? 3 : 2;
+                const bool listed = chosen >= 0 && chosen < n_modes
+                    && (!modal_list || g_etb_modal_legal_mask == 0 || chosen >= 8
+                        || (g_etb_modal_legal_mask & (1u << chosen)) != 0);
+                const int mode = listed ? chosen : heuristic_default;
                 if (!log_dir.empty())
                 {
                     std::ostringstream ss;

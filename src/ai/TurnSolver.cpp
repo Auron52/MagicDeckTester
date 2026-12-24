@@ -6344,17 +6344,28 @@ static long long RaggaUntapPumpAxisWidth(const GameState& state, const TurnSolve
 // now (the search folds the opponent's side away) + TWO per nonland permanent the plan casts (the permanent and one
 // enter token, e.g. Kiora's Kraken). NO CAP. 0 when the plan fires no searched instance. [OWED: casts that are not
 // CastFromHand (free casts, flashback) are not counted; a deck adding a bounce source beside them must extend this.]
+// AETHER CHANNELER (W1-1 B): a cast OR an Aether Vial put whose ETB CHOICE pin (chosen_x) is the bounce mode fires one
+// MANDATORY instance (no decline; the width stays an upper bound). Vial-put bodies widen the bound only when such an
+// instance exists, so every deck without the card keeps its width. DUEL: where the provider searches opposing ETB
+// targets (SearchesOpposingEtbTargets) BounceTriggerLegal keeps the opponent's nonland permanents, so they widen the
+// bound too (a goldfish never reads them: byte-identical there).
+static bool ActionFiresModalEtbBounce(const CardDefinition& d, int chosen_x)
+{
+    const auto& m = d.params.etb_modal_modes;
+    return chosen_x >= 1 && chosen_x <= static_cast<int>(m.size())
+        && m[static_cast<std::size_t>(chosen_x - 1)] == CardParams::EtbModalMode::BounceOtherNonland;
+}
 static long long BounceTriggerAxisWidth(const GameState& state, const TurnSolver::Plan& p, int* instances = nullptr)
 {
     if (instances) { *instances = 0; }
     const int me = state.active_player_index;
     const DecisionProvider& prov = ResolveProvider(state);
     std::vector<int> gates;   // min MV of each searched cast-trigger source we control
-    long long own = 0;
+    long long own = 0, opp = 0;
     bool any = false;
     for (const Permanent& q : state.battlefield)
     {
-        if (q.controller_index != me) { continue; }
+        if (q.controller_index != me) { if (!q.card.IsLand()) { ++opp; } continue; }
         if (!q.card.IsLand()) { ++own; }
         if (q.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
@@ -6362,12 +6373,22 @@ static long long BounceTriggerAxisWidth(const GameState& state, const TurnSolver
         { gates.push_back(d->params.cast_trigger_bounce_min_mv); }
     }
     int inst = 0;
-    long long added = 0;
+    long long added = 0, vial_added = 0;
+    bool modal = false;
     for (const Action& a : p.actions)
     {
+        if (a.kind == Action::Kind::ActivateVial)
+        {
+            const CardDefinition* vd = CardDatabase::Instance().LookupInterned(a.card_name);
+            if (vd == nullptr) { continue; }
+            vial_added += 2;
+            if (ActionFiresModalEtbBounce(*vd, a.chosen_x)) { ++inst; modal = true; any = true; }
+            continue;
+        }
         if (a.kind != Action::Kind::CastFromHand) { continue; }
         const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
         if (d == nullptr) { continue; }
+        if (ActionFiresModalEtbBounce(*d, a.chosen_x)) { ++inst; modal = true; }
         const int mv = d->card.m_mana_cost.ManaValue();
         for (const int g : gates) { if (mv >= g) { ++inst; } }
         if (d->card.IsPermanentCard() && !d->card.IsLand()) { added += 2; }
@@ -6381,7 +6402,7 @@ static long long BounceTriggerAxisWidth(const GameState& state, const TurnSolver
     }
     if (!any || inst == 0) { return 0; }
     if (instances) { *instances = inst; }
-    return 1 + own + added;
+    return 1 + own + added + (modal ? vial_added : 0) + (prov.SearchesOpposingEtbTargets() ? opp : 0);
 }
 
 static void AppendRaggaInstanceVariants(const GameState& state, const TurnSolver::Plan& p, long long w, int instances,
@@ -41983,6 +42004,7 @@ static bool CastCarriesEtbChoice(const CardDefinition& d)
 {
     return EtbColorChoiceIsNonSource(d.params)   // Utopia Sprawl; Gauntlet of Power (land_tap_bonus)
         || (d.params.etb_modal_self_counters > 0 && d.params.etb_modal_lifegain > 0)
+        || !d.params.etb_modal_modes.empty()         // Aether Channeler: the mode (W1-1 B)
         || !d.params.etb_tap_subtype_draw.empty()    // Guild Summit: how many Gates to tap
         // Galvanic Alchemist: the soulbond PARTNER (an ability-granting pair) -- SoulbondPinForCast.
         || (d.params.soulbond && d.params.soulbond_grants_untap_self_cost.has_value())
@@ -79317,6 +79339,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             {
                 EnforceLegendRule(state, state.active_player_index);
             }
+            // Aether Channeler's bounce MODE on a Vial put (W1-1 B): the recorded enter bounce resolves AFTER the legend
+            // rule, as apply_one does for a cast. Lockstep twin: AIEngine's deploy_via_vial. A no-op when nothing is
+            // pending (every deck without an enter-bounce Vial target).
+            DrainPendingEtbBounces(state);
             // RECORD A CONTINUATION'S VIAL PUT (MTG_BP_RECORD_VIAL, default ON; see EngineFlags.h).
             // Inside a breakpoint continuation (sink_stack non-empty) every applied action must land
             // in the committed breakpoint script the executor replays -- casts, SacForMana and
@@ -98780,9 +98806,22 @@ static bool ActionReadsLibraryTop(const Action& a)
     return false;
 }
 
+// Aether Channeler (W1-1 B): a modal ETB whose menu holds a DRAW or a BOUNCE (an own permanent returned to hand) can put
+// a card in hand mid-phase -- site 10's route, keyed on the menu (conservative: a plan whose pin picks the token yields
+// variants that collapse onto the base plan).
+static bool EtbModalMayGainCards(const CardParams& p)
+{
+    for (const CardParams::EtbModalMode m : p.etb_modal_modes)
+    {
+        if (m == CardParams::EtbModalMode::Draw || m == CardParams::EtbModalMode::BounceOtherNonland) { return true; }
+    }
+    return false;
+}
+
 static bool PutBodyGainsCards(const CardParams& p)
 {
-    return p.tutor_to_hand
+    return EtbModalMayGainCards(p)         // Aether Channeler's draw / bounce modes (W1-1 B)
+        || p.tutor_to_hand
         || p.etb_dig_count > 0
         || p.etb_self_draw > 0
         || p.own_creature_enters_draw > 0      // a watcher: self-inclusive ones draw on their OWN entry
@@ -99534,6 +99573,8 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
             // A modal spell with a DRAW mode (Unite the Coalition): the draw is a mode choice, so
             // no draw-template or cast_draw param names it.
             if (d->params.modal_draw_per_choice > 0) { mask |= 1 << 10; }
+            // Aether Channeler's modal ETB (W1-1 B): a draw mode, or a bounce that returns an own permanent to hand.
+            if (EtbModalMayGainCards(d->params)) { mask |= 1 << 10; }
             // Celes: the ETB discards any number and draws that many plus a bonus.
             if (d->params.etb_discard_any_draw_bonus > 0) { mask |= 1 << 10; }
             // A blink re-fires an ETB, and the ETB it re-fires can be a draw (Felidar Guardian).

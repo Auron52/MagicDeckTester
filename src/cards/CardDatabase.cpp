@@ -3058,6 +3058,15 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.land_aura_host_subtype        = params.value("land_aura_host_subtype", std::string());
     p.etb_modal_self_counters       = params.value("etb_modal_self_counters", 0);
     p.etb_modal_lifegain            = params.value("etb_modal_lifegain", 0);
+    for (const json& m : params.value("etb_modal_modes", json::array()))
+    {
+        const std::string ms = m.is_string() ? m.get<std::string>() : std::string();
+        if (ms == "token")                     { p.etb_modal_modes.push_back(CardParams::EtbModalMode::Token); }
+        else if (ms == "bounce_other_nonland") { p.etb_modal_modes.push_back(CardParams::EtbModalMode::BounceOtherNonland); }
+        else if (ms == "draw")                 { p.etb_modal_modes.push_back(CardParams::EtbModalMode::Draw); }
+        else { throw std::runtime_error("etb_modal_modes: unknown mode '" + ms + "'"); }
+    }
+    p.etb_modal_draw                = params.value("etb_modal_draw", 0);
     for (const std::string& c : params.value("land_aura_produces", json::array()))
     {
         p.land_aura_produces.push_back(ColorFromString(c));

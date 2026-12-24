@@ -110,6 +110,9 @@ PARAM_RULES = [
      TRUTHY, "removal", "bounce", "trigger", "return a nonland permanent to hand"),
     (r"^bounce_target_permanent$|^bounce_target_creatures$", TRUTHY, "removal", "bounce", "primary",
      "return target permanent(s) / creature(s) to hand (Boomerang, Step Through)"),
+    # Aether Channeler (W1-1 B): a modal ETB whose menu holds "return another target nonland permanent".
+    (r"^etb_modal_modes$", lambda v: isinstance(v, list) and "bounce_other_nonland" in v, "removal", "bounce",
+     "trigger", "modal ETB: return another nonland permanent to hand"),
     (r"^bounce_all_creatures_except_subtypes$|^saga_ch1_bounce_creatures_except_subtypes$", None,
      "sweeper", "", "primary", "return all (other) creatures to hand"),
     (r"^cast_trigger_(exile|destroy)_target_permanents$", TRUTHY, "removal", "", "trigger",

@@ -394,3 +394,185 @@ TEST_CASE("W1-1 E5: a duel end-step Vial put of Trufflesnout is one option PER M
     }
     CHECK(outcomes == std::set<std::pair<int, int>>{ { 1, 20 }, { 0, 24 } });
 }
+
+// =====================================================================================================================
+// Aether Channeler: etb_modal_modes [token, bounce_other_nonland, draw]
+// =====================================================================================================================
+
+namespace
+{
+int BirdsWb(const GameState& s)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.is_token && p.controller_index == 0 && p.card.HasKeyword(Keyword::Flying) && p.card.m_power == 1) { ++n; }
+    }
+    return n;
+}
+int BfIndexWb(const GameState& s, int number)
+{
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == number) { return i; } }
+    return -1;
+}
+// A provider that searches opposing ETB targets (the duel classes' flag), for the opponent-side fold tests.
+struct OpposingTargetsWb : public GenericProvider
+{
+    bool SearchesOpposingEtbTargets() const override { return true; }
+};
+}   // namespace
+
+TEST_CASE("W1-1 Aether Channeler: the cast fans every legal mode; each resolves the same in executor and rollout")
+{
+    const CardParams& cp = DefWb("Aether Channeler").params;
+    REQUIRE(cp.etb_modal_modes.size() == 3);
+    REQUIRE(cp.etb_modal_draw == 1);
+    GameState s = FreshWb(3, { "Counterspell" });
+    PutWb(s, "Sea Gate Oracle");   // the own nonland permanent the bounce mode can return
+    HandWb(s, "Aether Channeler");
+    std::set<int> modes;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        const Action* a = ActOfWb(p, Action::Kind::CastFromHand, "Aether Channeler");
+        if (a == nullptr || p.actions.size() != 1 || p.cast_trigger_target_choice >= 0 || p.bp_choice >= 0) { continue; }
+        modes.insert(a->chosen_x);
+        GameState roll = s;
+        TurnSolver::ApplyPlan(roll, p, true);
+        GameState ex = s;
+        const int num = ex.players[0].hand.back().m_number;
+        ex.players[0].hand.pop_back();
+        ExecResolveWb(ex, "Aether Channeler", num, a->chosen_x);
+        for (const GameState* g : { &roll, &ex })
+        {
+            CHECK(HasPermWb(*g, "Aether Channeler"));
+            CHECK(BirdsWb(*g) == (a->chosen_x == 1 ? 1 : 0));
+            CHECK(HasPermWb(*g, "Sea Gate Oracle") == (a->chosen_x != 2));
+        }
+        CHECK(HandNamesWb(roll) == HandNamesWb(ex));
+        if (a->chosen_x == 2) { CHECK(HandNamesWb(ex) == std::vector<std::string>{ "Sea Gate Oracle" }); }
+        if (a->chosen_x == 3) { CHECK(HandNamesWb(ex) == std::vector<std::string>{ "Counterspell" }); }
+    }
+    // Fails without the etb_modal_modes axis: one unpinned cast resolving the provider default.
+    CHECK(modes == std::set<int>{ 1, 2, 3 });
+    // The beyond-horizon default is never the bounce (the draw while the library holds a card).
+    CHECK(ResolveProvider(s).EtbModalDefault(s, 0, DefWb("Aether Channeler")) == 2);
+}
+
+TEST_CASE("W1-1 Aether Channeler: no other nonland permanent -> no bounce mode; an Aether Vial makes it legal and returnable")
+{
+    {
+        GameState s = FreshWb(3, {});
+        HandWb(s, "Aether Channeler");
+        CHECK(TurnSolver::EtbChoicePinsFor(s, 0, DefWb("Aether Channeler")) == std::vector<int>{ 1, 3 });
+        std::set<int> modes;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            const Action* a = ActOfWb(p, Action::Kind::CastFromHand, "Aether Channeler");
+            if (a != nullptr) { modes.insert(a->chosen_x); }
+        }
+        CHECK(modes == std::set<int>{ 1, 3 });
+    }
+    // A Vial on the battlefield: the Vial PUT fans all three modes (E5), and the bounce returns the Vial (the only
+    // OTHER nonland permanent -- never the Channeler itself), in both worlds.
+    GameState s = FreshWb(0, { "Counterspell" });
+    PutWb(s, "Aether Vial", 0, /*charge=*/3);
+    HandWb(s, "Aether Channeler");
+    CHECK(TurnSolver::EtbChoicePinsFor(s, 0, DefWb("Aether Channeler")) == std::vector<int>{ 1, 2, 3 });
+    std::set<int> modes;
+    std::vector<TurnSolver::Plan> bounce_plans;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        const Action* a = ActOfWb(p, Action::Kind::ActivateVial, "Aether Channeler");
+        if (a == nullptr || p.actions.size() != 1 || p.cast_trigger_target_choice >= 0 || p.bp_choice >= 0) { continue; }
+        modes.insert(a->chosen_x);
+        if (a->chosen_x == 2) { bounce_plans.push_back(p); }
+    }
+    CHECK(modes == std::set<int>{ 1, 2, 3 });
+    REQUIRE(!bounce_plans.empty());
+    const TurnSolver::Plan& bp = bounce_plans.front();
+    GameState roll = s;
+    TurnSolver::ApplyPlan(roll, bp, true);
+    AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(eng, bp, true);
+    GameState ex = s;
+    eng.TakeTurn(ex, true, ResolveStackWb);
+    for (const GameState* g : { &roll, &ex })
+    {
+        CHECK(HasPermWb(*g, "Aether Channeler"));
+        CHECK_FALSE(HasPermWb(*g, "Aether Vial"));
+        const std::vector<std::string> h = HandNamesWb(*g);
+        CHECK(std::find(h.begin(), h.end(), "Aether Vial") != h.end());
+    }
+}
+
+TEST_CASE("W1-1 Aether Channeler: the bounce is MANDATORY and never targets the source; the human asks for exactly one")
+{
+    GameState s = FreshWb(0, {});
+    const CardDefinition& ch = DefWb("Aether Channeler");
+    const int self = PutWb(s, "Aether Channeler");
+    const int sgo  = PutWb(s, "Sea Gate Oracle");
+    const int elf  = PutWb(s, "Llanowar Elves", /*controller=*/1);
+    std::vector<int> reps;
+    // Mandatory + "another": no DECLINE, no source; the passive goldfish opponent's Elves folded away.
+    BounceTriggerLegal(s, 0, ch, /*fold=*/true, reps, /*mandatory=*/true, self);
+    CHECK(reps == std::vector<int>{ BfIndexWb(s, sgo) });
+    // Byte-identity guard: the Brinelin form (may, nothing excluded) still leads with DECLINE and sees the source.
+    BounceTriggerLegal(s, 0, ch, /*fold=*/true, reps);
+    REQUIRE(!reps.empty());
+    CHECK(reps.front() == -1);
+    CHECK(std::find(reps.begin(), reps.end(), BfIndexWb(s, self)) != reps.end());
+    // Only an opposing target left: a mandatory instance must take it (the rules require a target).
+    {
+        GameState t = s;
+        t.battlefield.erase(t.battlefield.begin() + BfIndexWb(t, sgo));
+        BounceTriggerLegal(t, 0, ch, /*fold=*/true, reps, /*mandatory=*/true, self);
+        CHECK(reps == std::vector<int>{ BfIndexWb(t, elf) });
+    }
+    // Human play: the ask carries min 1 and the excluded source; an empty reply keeps the engine's target.
+    BounceTriggerAsk seen;
+    TargetChooser ask = [&seen](const GameState&, const CardDefinition&, int, int, int,
+                                const std::vector<ChosenTarget>&) -> std::vector<ChosenTarget>
+    {
+        seen = g_bounce_trigger_ask;
+        return {};
+    };
+    TargetChooser* const saved = g_play_target_chooser;
+    g_play_target_chooser = &ask;
+    FireBounceTriggerInstance(s, 0, ch, "enters", /*mandatory=*/true, self);
+    g_play_target_chooser = saved;
+    CHECK(seen.mandatory);
+    CHECK(seen.exclude_number == self);
+    CHECK_FALSE(g_bounce_trigger_ask.mandatory);   // restored
+    CHECK(BfIndexWb(s, sgo) < 0);                  // the engine's (only own) target returned
+    CHECK(BfIndexWb(s, self) >= 0);
+    CHECK(BfIndexWb(s, elf) >= 0);
+}
+
+TEST_CASE("W1-1 Aether Channeler: a provider that searches opposing targets offers the opponent's permanent; goldfish folds it")
+{
+    GameState s = FreshWb(0, {});
+    const CardDefinition& ch = DefWb("Aether Channeler");
+    const int self = PutWb(s, "Aether Channeler");
+    const int sgo  = PutWb(s, "Sea Gate Oracle");
+    const int elf  = PutWb(s, "Llanowar Elves", /*controller=*/1);
+    std::vector<int> reps;
+    BounceTriggerLegal(s, 0, ch, /*fold=*/true, reps, /*mandatory=*/true, self);
+    CHECK(std::find(reps.begin(), reps.end(), BfIndexWb(s, elf)) == reps.end());
+    OpposingTargetsWb duelish;
+    s.m_provider = &duelish;
+    BounceTriggerLegal(s, 0, ch, /*fold=*/true, reps, /*mandatory=*/true, self);
+    CHECK(std::find(reps.begin(), reps.end(), BfIndexWb(s, elf)) != reps.end());
+    CHECK(std::find(reps.begin(), reps.end(), BfIndexWb(s, sgo)) != reps.end());
+    // Brinelin's "may" trigger too (the duel fix): the opponent's side is no longer dropped.
+    BounceTriggerLegal(s, 0, ch, /*fold=*/true, reps);
+    CHECK(std::find(reps.begin(), reps.end(), BfIndexWb(s, elf)) != reps.end());
+    // Mode legality: with ONLY an opposing nonland permanent, the bounce mode is offered where opposing targets are
+    // searched, and not against the passive goldfish opponent.
+    GameState t = FreshWb(3, {});
+    PutWb(t, "Llanowar Elves", /*controller=*/1);
+    HandWb(t, "Aether Channeler");
+    CHECK(TurnSolver::EtbChoicePinsFor(t, 0, ch) == std::vector<int>{ 1, 3 });
+    t.m_provider = &duelish;
+    CHECK(TurnSolver::EtbChoicePinsFor(t, 0, ch) == std::vector<int>{ 1, 2, 3 });
+}
