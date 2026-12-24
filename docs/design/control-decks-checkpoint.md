@@ -118,3 +118,14 @@ Drafts land in logs/control-decks/<Deck>/. Next: collect, then docs/design/contr
 - Compact index logs/control-decks/draft-index.json; USER rulings logs/control-decks/USER-RULINGS.md.
 - Planner agent writing docs/design/control-decks-integration-plan.md (waves: 0 data-only / 1 self-contained C++ /
   engine-fix track / 2 shared packages DAG / 3 duel architecture; consolidated USER questions).
+
+## Update 2026-12-24 ~13:00 UTC: plan written, Wave 0 started
+- Plan: docs/design/control-decks-integration-plan.md (e4dbd574b). 16 decks (not 18), 175 missing (Ancestral Vision
+  was not in coverage). W0 17 / I1 6 / W1 60 (5 batches) / W2 90 (19 packages) / W3-only 2. Engine-fix track E1-E31.
+  Pinger and Wizards are fully separable (W1 only). 20 USER questions in section 8.
+- Research drafts backed up: origin backup/control-decks-research-20261224 (7d6649fb0).
+- W0 integrator running: worktree .claude/worktrees/control-w0, branch wip/control-w0 off 2fb1076b4; scope W0a (12)
+  + Razorfin + Azusa data + Ancestral Vision check; no build (cards.json is runtime); handoff logs/control-decks/w0-handoff.md.
+- Next: W1-1 (Wizards) / W1-2 (Pinger + E1/E2) after the lane frees; E11 Toxic Deluge standalone early (check vs the
+  USER-ruled DUEL_DELUGE levers on the duel tip first). Combined duel tip for W1+ must include wip/duel-midburn-integrated
+  walker commits (58 commits missing from stage3-final): parent to assemble.
