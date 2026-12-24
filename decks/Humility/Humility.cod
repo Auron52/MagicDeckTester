@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <lastLoadedTimestamp>Thu Dec 24 03:26:45 2026</lastLoadedTimestamp>
+    <deckname></deckname>
+    <format></format>
+    <bannerCard providerId=""></bannerCard>
+    <comments></comments>
+    <tags/>
+    <zone name="main">
+        <card number="4" name="Curse of Misfortunes"/>
+        <card number="3" name="Curse of Death's Hold"/>
+        <card number="2" name="Humility"/>
+        <card number="2" name="Living Plane"/>
+        <card number="4" name="Utopia Sprawl"/>
+        <card number="3" name="Oblivion Ring"/>
+        <card number="4" name="Wild Growth"/>
+        <card number="4" name="Sterling Grove"/>
+        <card number="4" name="Reflecting Pool"/>
+        <card number="4" name="Enchantress's Presence"/>
+        <card number="4" name="Temple Garden"/>
+        <card number="3" name="Forest"/>
+        <card number="2" name="Plains"/>
+        <card number="1" name="Swamp"/>
+        <card number="3" name="Overgrown Tomb"/>
+        <card number="3" name="Murmuring Bosk"/>
+        <card number="3" name="Idyllic Tutor"/>
+        <card number="1" name="Enlightened Tutor"/>
+        <card number="2" name="Overwhelming Splendor"/>
+        <card number="4" name="Indatha Triome"/>
+    </zone>
+</cockatrice_deck>
