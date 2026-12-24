@@ -2682,6 +2682,20 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.damage_to_opponent_min_destroy_land = params.value("damage_to_opponent_min_destroy_land", 0);
     p.equip_combat_damage_player_destroy_pw_artifact
         = params.value("equip_combat_damage_player_destroy_pw_artifact", false);
+    // P2: destroy all (Wrath of God, Day of Judgment, Jokulhaups, Ruination). The type list -> CardParams'
+    // destroy_all_type_mask; an unknown type name is a cards.json typo, so it fails the load.
+    for (const std::string& t : params.value("destroy_all_types", json::array()))
+    {
+        if      (t == "Artifact")     { p.destroy_all_type_mask |= CardParams::kDestroyAllArtifact; }
+        else if (t == "Creature")     { p.destroy_all_type_mask |= CardParams::kDestroyAllCreature; }
+        else if (t == "Enchantment")  { p.destroy_all_type_mask |= CardParams::kDestroyAllEnchantment; }
+        else if (t == "Land")         { p.destroy_all_type_mask |= CardParams::kDestroyAllLand; }
+        else if (t == "NonbasicLand") { p.destroy_all_type_mask |= CardParams::kDestroyAllNonbasicLand; }
+        else if (t == "Planeswalker") { p.destroy_all_type_mask |= CardParams::kDestroyAllPlaneswalker; }
+        else { throw std::runtime_error("destroy_all_types: unknown type '" + t + "'"); }
+    }
+    p.destroy_all_cant_regenerate = params.value("destroy_all_cant_regenerate", false);
+    p.upkeep_destroy_least_power_creature = params.value("upkeep_destroy_least_power_creature", false);
     p.fade_exile_target_creature = params.value("fade_exile_target_creature", false);
     if (params.contains("sac_tutor_top_cost"))
         p.sac_tutor_top_cost = ManaCostFromString(params["sac_tutor_top_cost"].get<std::string>());

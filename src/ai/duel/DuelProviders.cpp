@@ -116,11 +116,13 @@ bool IsCreatureSweeper(const CardDefinition& d)
     const CardParams& p = d.params;
     if (p.damage_all_creatures > 0 || p.damage_all_creatures_count_creatures || p.bounce_all_creatures
         || p.x_damage_each_creature_and_player || p.ping_all_amount > 0 || p.etb_opp_creatures_debuff > 0
-        || p.exile_all_permanents_hands_graveyards || p.pay_x_life_all_creatures_minus_x)
+        || p.exile_all_permanents_hands_graveyards || p.pay_x_life_all_creatures_minus_x
+        || (p.destroy_all_type_mask & CardParams::kDestroyAllCreature) != 0)   // P2: Wrath, Day of Judgment, Jokulhaups
     { return true; }
     for (const auto& la : p.loyalty_abilities)
     {
         if (la.effect == "exile_all_opponent_artifacts_creatures") { return true; }   // Ajani, Strength of the Pride's 0
+        if (la.effect == "destroy_all_creatures_min_power") { return true; }          // P2: Elspeth, Sun's Champion's -3
     }
     return false;
 }

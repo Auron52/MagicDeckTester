@@ -973,6 +973,14 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                     tag += a.tutor_target.str() == "VK" ? " (tap all lands first: yours survive)"
                                                         : " (leave lands: destroys yours too if one is untapped)";
                 }
+                else if (const CardDefinition* dad = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+                         dad && dad->params.destroy_all_type_mask != 0
+                         && (a.tutor_target.str() == "DF" || a.tutor_target.str() == "DN"))
+                {
+                    // P2 destroy all (Jokulhaups, Wrath ...): the searched pre-float axis.
+                    tag += a.tutor_target.str() == "DF" ? " (float mana from your doomed sources first)"
+                                                        : " (do not float mana first)";
+                }
                 else if (const CardDefinition* fvd = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
                          fvd && (fvd->params.destroy_up_to_artifacts_enchantments > 0
                                  // P1a: the typed destroy-target route shares the pin and the label (an adventure's

@@ -72,7 +72,8 @@ inline bool CardCanEndOwnEnchantment(const CardParams& p)
         // Artifact / land-only specs cannot take a Blood Sun: no type-changer the engine models makes an enchantment
         // an artifact or a land (Mycosynth Lattice, in the Artifact Destruction sideboard, is NOT modelled -- when it
         // is, the artifact bit joins this test).
-        || p.destroy_target_nonland_permanent || (p.destroy_target_type_mask & kDestroyTypeEnchantment) != 0;
+        || p.destroy_target_nonland_permanent || (p.destroy_target_type_mask & kDestroyTypeEnchantment) != 0
+        || p.destroy_all_type_mask != 0;   // P2 destroy all: any listed type may be an enchantment of ours (conservative)
     // (Worldfire, exile_all_permanents_hands_graveyards, exiles every hand with the board: excluded by construction.)
 }
 

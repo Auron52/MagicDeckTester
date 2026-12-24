@@ -727,6 +727,9 @@ bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck)
 //        (damage_to_opponent_min_destroy_land) -- single-target land removal again. Gorilla Shaman, Sylvok Replica,
 //        Trygon Predator and Sword of Sinew and Steel stay OUT with the artifact-only specs (an opposing artifact LAND --
 //        Ancient Den, Tree of Tales in the pool -- is the one land they reach; the underestimate the USER accepted).
+//   IN   the land destroy-alls (P2, 2026-12-24): destroy_all_type_mask with Land (Jokulhaups: every land, both sides)
+//        or NonbasicLand (Ruination: every nonbasic) -- under the same ruling as the single-target removals above (an
+//        underestimate: an opponent left with a basic still plays its next land, and that turn is not free).
 // MAIN, plus the SIDEBOARD only when a main-deck wish can fetch from it (DeckWishesFromSideboard): an unreachable
 // sideboard card never resolves (Vampires holds Worldfire in a wishless sideboard). A deck this misses still
 // receives the credit in play (the lock check is general, USER 2026-11-21); only the search's turn-edge prunes stay
@@ -751,7 +754,8 @@ bool GoldFishRunner::DeckMayLockOpponent(const Decklist& deck)
                 || p.etb_destroy_artifact_enchantment_land || p.sac_outlet_destroy_nonbasic_land
                 || p.saga_ch3_gain_control_opp_permanent || p.cast_trigger_destroy_target_permanents > 0
                 || (p.destroy_target_type_mask & kDestroyTypeLand) != 0    // P1a: Stone Rain & co.
-                || p.tap_sac_destroy_land || p.damage_to_opponent_min_destroy_land > 0)   // P1b: Strip Mine, Deus
+                || p.tap_sac_destroy_land || p.damage_to_opponent_min_destroy_land > 0   // P1b: Strip Mine, Deus
+                || (p.destroy_all_type_mask & (CardParams::kDestroyAllLand | CardParams::kDestroyAllNonbasicLand)) != 0)   // P2
             { return true; }
         }
         return false;

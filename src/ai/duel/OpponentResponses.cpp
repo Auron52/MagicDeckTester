@@ -1439,10 +1439,12 @@ bool IsRangerCaptain(const Card& c) { return c.m_name == "Ranger-Captain of Eos"
 bool IsMerfolk(const Card& c) { return c.IsCreature() && CardMatchesTypeName(c, "Merfolk"); }
 
 // A spell whose resolution destroys permanents of the other side (Boros Charm's indestructible mode is offered only
-// against these).
+// against these). P2: every destroy-all (Wrath of God, Day of Judgment, Jokulhaups, Ruination) -- a responder's
+// Boros Charm saves its board from them.
 bool DestroysPermanents(const CardDefinition& d)
 {
-    return d.params.destroy_opp_enchantments_then_own_if_untapped_land || d.params.destroy_up_to_artifacts_enchantments > 0;
+    return d.params.destroy_opp_enchantments_then_own_if_untapped_land || d.params.destroy_up_to_artifacts_enchantments > 0
+        || d.params.destroy_all_type_mask != 0;
 }
 
 // The spell a counter would target: its definition, mana value (X included on the stack, CR 202.3), and whether it

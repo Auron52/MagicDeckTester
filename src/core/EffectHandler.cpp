@@ -936,6 +936,11 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                                              def.params.cast_dig_types, /*max_mv=*/-1, def.card.m_name.str(), nullptr,
                                              def.params.cast_dig_bottom_random);
                 }
+                // P2 destroy all (Wrath of God, Day of Judgment, Jokulhaups, Ruination): the shared resolver with the
+                // cast's pre-float pin ("DF"/"DN" on entry.tutor_target). Rollout twin in apply_one beside its Calming
+                // Verse call (lockstep). One param test else.
+                if (def.params.destroy_all_type_mask != 0)
+                { ResolveDestroyAll(state, entry.controller_index, def, entry.tutor_target); }
                 // Approach of the Second Sun (W1-3): the win, or the card seventh from the top INSTEAD of the graveyard
                 // (shared resolver; rollout twin in apply_one before its graveyard move, lockstep). False -> the usual move.
                 if (entry.is_copy

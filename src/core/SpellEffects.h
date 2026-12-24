@@ -21088,6 +21088,12 @@ inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
         ab.effect == "beast_token_33"          ? "create a 3/3 green Beast" :
         ab.effect == "draw_greatest_power"     ? "draw cards equal to the greatest power among your creatures" :
         ab.effect == "wurm_tokens_per_land"    ? "create a 6/6 green Wurm for each land you control" :
+        ab.effect == "soldier_tokens_11"       ? ("create " + std::to_string(ab.amount) + " 1/1 white Soldiers") :
+        ab.effect == "destroy_all_creatures_min_power"
+                                               ? ("destroy all creatures with power " + std::to_string(ab.amount)
+                                                  + " or greater") :
+        ab.effect == "emblem_team_pump_flying" ? ("emblem: creatures you control get +" + std::to_string(ab.amount)
+                                                  + "/+" + std::to_string(ab.amount) + " and have flying") :
         ab.effect == "exile_all_opponent_artifacts_creatures"
                                                ? ("at " + std::to_string(ab.amount)
                                                   + "+ life over starting: exile Ajani and your opponents' artifacts and creatures") :
@@ -21129,6 +21135,8 @@ inline bool NissaAnimateTargetLegal(const GameState& s, int controller, const Pe
 inline void ResolveUntapLandAnimate(GameState& s, int controller, int target_number, int counters);
 inline int  ResolveFetchForestsTapped(GameState& s, int controller, int count);
 inline int  GreatestPowerAmongOwnCreatures(const GameState& s, int controller);
+// Elspeth, Sun's Champion -3 (P2): the shared simultaneous destroy, defined below beside the destroy halves.
+inline int  DestroyAllCreaturesMinPower(GameState& state, int controller, const std::string& src, int min_power);
 
 // W1-2 Ajani Vengeant -7: destroy every land `who` controls, simultaneously (defined below, beside DestroyFireTogether).
 inline void DestroyAllLandsOf(GameState& state, int controller, int who, const std::string& src);
@@ -21688,6 +21696,36 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
                           d->card.m_name.str() + " -8: emblem (lands have indestructible); put "
                           + std::to_string(put) + " Forest" + (put == 1 ? "" : "s")
                           + " onto the battlefield tapped, then shuffled");
+        }
+    }
+    else if (ab.effect == "soldier_tokens_11")
+    {
+        // Elspeth, Sun's Champion +1 (P2): "Create three 1/1 white Soldier creature tokens." ONE event through the bulk
+        // CreateTokens (white, so a white anthem reaches them; token doublers; the enter cascade per token).
+        CreateTokens(state, controller, ab.amount, 1, 1, {"Soldier"}, "W");
+    }
+    else if (ab.effect == "destroy_all_creatures_min_power")
+    {
+        // Elspeth -3 (P2): "Destroy all creatures with power 4 or greater." Untargeted, both sides, power read for every
+        // creature at resolution before any leaves; one simultaneous destroy (indestructible stays; every creature
+        // dies; tokens cease to exist). Elspeth is a victim only while she is a creature (Enchanted Evening +
+        // Opalescence). `w` is not used after this: the destroy may shift the battlefield (the tail re-locates by id).
+        DestroyAllCreaturesMinPower(state, controller, d->card.m_name.str() + " " + ab_sign, ab.amount);
+    }
+    else if (ab.effect == "emblem_team_pump_flying")
+    {
+        // Elspeth -7 (P2): "You get an emblem with 'Creatures you control get +2/+2 and have flying.'" The +2/+2 is the
+        // existing emblem anthem (Player::emblem_team_pump, read in ComputeLordBonus in both worlds), so it needs no
+        // reader of its own. THE FLYING HALF IS DEFERRED (noted in the card's oracle bracket): it needs a new Player
+        // field (sizeof(Player) tripwire, dominance fold, both state keys, FcDiagMembers) and, in a duel, emblems on
+        // the wire (W3: the channel carries no emblem today, so the opponent's blockers would not see it either). In
+        // the goldfish it is inert: the passive opponent never blocks, and no card in Boros Control reads flying.
+        state.players[controller].emblem_team_pump += ab.amount;
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability",
+                          d->card.m_name.str() + " " + ab_sign + ": emblem -- creatures you control get +"
+                          + std::to_string(ab.amount) + "/+" + std::to_string(ab.amount) + " (and flying)");
         }
     }
     else if (ab.effect == "beast_token_33")
@@ -26504,6 +26542,185 @@ inline std::vector<int> DestroyTargetSearchReps(const GameState& state, int cont
         out.push_back(bi);
     }
     return out;
+}
+
+// ---- P2: DESTROY ALL (control-deck package P2, 2026-12-24; design source logs/control-decks/Boros Control/wrath-of-god)
+// Wrath of God and Day of Judgment ("Destroy all creatures."), Jokulhaups ("Destroy all artifacts, creatures, and
+// lands."), Ruination ("Destroy all nonbasic lands."): ONE param, CardParams::destroy_all_type_mask (cards.json
+// "destroy_all_types", a list of Artifact / Creature / Enchantment / Land / NonbasicLand / Planeswalker). UNTARGETED
+// and SYMMETRIC: every permanent that has a listed type AS THE SPELL RESOLVES, both controllers (an animated man-land
+// and an Opalescence-animated enchantment are creatures then; under Enchanted Evening every permanent is an
+// enchantment). One simultaneous destroy through the shared halves above (DestroyRemoveTogether reads indestructible
+// for every permanent before any leaves, CR 702.12b: Boros Charm's mode 2 cast first makes a sweep one-sided; tokens
+// cease to exist; cards go to their OWNER's graveyard; Equipment and Auras fall off / go; unearthed creatures are
+// exiled; every creature DIES, OnCreatureDies / FireOppCreatureDies). Called from BOTH worlds' sorcery resolution
+// (EffectHandler::ResolveImpl and TurnSolver's apply_one, lockstep) and, in a duel, the opponent's creatures are
+// projections whose deaths cross as Destroy messages (DuelChannel Diff: a card in the graveyard or a token that left).
+//
+// THE PRE-FLOAT AXIS (Jokulhaups; any destroy-all that takes a mana source of ours). We hold priority with the spell
+// on the stack and may activate mana abilities (CR 605.3a); the mana floats to the end of the phase. A doomed source
+// is lost either way, so the only question is whether to tap it first -- and among the 2^n subsets, folding to ALL or
+// NONE is sound (the settled "Jokulhaups float all-or-none" fold, integration plan section 8): a source tapped for
+// mana that nothing spends is a no-op, and the subsets between differ only by mana the line can or cannot use, which
+// ALL dominates except where a tap has a cost (a painland's damage), which NONE covers. So TWO cast variants, pinned
+// on tutor_target: FLOAT "DF" (every untapped doomed source of ours taps into the float first, through the lock
+// pre-float route g_lock_prefloat_hook: the payer's own pre-tap route and colour rule; a dual floats `wild` only under
+// deck_float_wild_exact; a source the route refuses -- a fetchland, a two-mana Karoo -- stays and dies untapped) and
+// NO-FLOAT "DN". TurnSolver's #DV post-pass emits both whenever a doomed untapped source of ours exists; the viewer's
+// main_phase menu lists them. An UNPINNED cast (a rollout leaf beyond the horizon, the d0 runner) floats.
+//
+// "THEY CAN'T BE REGENERATED" (Wrath, Jokulhaups; Porphyry Nodes): CardParams::destroy_all_cant_regenerate, carried
+// to DestroyAllTogether's `cant_regenerate`. INERT TODAY: the engine regenerates only in combat (Blocking.cpp
+// SaveFromCombatDeath), so no destroy consults a shield and Wrath and Day of Judgment resolve identically. P9 (the
+// out-of-combat regeneration shield) consumes the flag at the one marked line in DestroyAllTogether.
+inline bool DestroyAllMatches(const GameState& state, const Permanent& q, std::uint8_t mask)
+{
+    if ((mask & CardParams::kDestroyAllCreature) != 0 && (q.card.IsCreature() || q.is_animated)) { return true; }
+    if ((mask & CardParams::kDestroyAllArtifact) != 0 && q.card.HasType(CardType::Artifact)) { return true; }
+    if ((mask & CardParams::kDestroyAllEnchantment) != 0 && PermanentIsEnchantmentNow(q, state)) { return true; }
+    if ((mask & CardParams::kDestroyAllPlaneswalker) != 0 && q.card.HasType(CardType::Planeswalker)) { return true; }
+    if (q.card.IsLand())
+    {
+        if ((mask & CardParams::kDestroyAllLand) != 0) { return true; }
+        if ((mask & CardParams::kDestroyAllNonbasicLand) != 0 && !IsBasicLandCard(q.card)) { return true; }
+    }
+    return false;
+}
+// The pre-float pins (see above). false -> not a destroy-all pin (unpinned: the caller floats).
+inline bool DestroyAllPinFloat(const std::string& pin, bool& flt)
+{
+    if (pin == "DF") { flt = true;  return true; }
+    if (pin == "DN") { flt = false; return true; }
+    return false;
+}
+// The untapped mana sources of `controller` (a printed `produces`: lands, rocks, dorks) the destroy would take, by card
+// number, in battlefield order. Indestructible ones stay, so they are not doomed (a Boros Charm mode-2 land keeps its
+// mana for later). The FLOAT variant hands each to g_lock_prefloat_hook; the emission gate reads emptiness.
+inline std::vector<int> DestroyAllDoomedOwnSources(const GameState& state, int controller, std::uint8_t mask)
+{
+    std::vector<int> out;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.tapped || p.def_absent) { continue; }
+        if (!DestroyAllMatches(state, p, mask) || DestroyLeavesInPlace(state, p)) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.produces.empty()) { continue; }
+        out.push_back(p.card.m_number);
+    }
+    return out;
+}
+// THE ONE SIMULTANEOUS DESTROY every P2 effect goes through (the spell, Elspeth's -3, Porphyry Nodes' upkeep destroy).
+// `nums` = the doomed permanents (card numbers, both sides); `what` names the event's victims ("creature(s)").
+// Returns how many left the battlefield.
+inline int DestroyAllTogether(GameState& state, int controller, const std::vector<int>& nums, const std::string& src,
+                              bool cant_regenerate, const char* what)
+{
+    std::vector<DestroyedTogether> gone;
+    std::vector<Permanent> unearth_left;
+    // P9 HOOK (out-of-combat regeneration shield, integration plan section 5 P9). `cant_regenerate` is the card's
+    // "They / It can't be regenerated." Nothing reads a regeneration shield outside combat yet, so the flag is carried,
+    // not consulted. P9: pass `!cant_regenerate` into DestroyRemoveTogether here so a shielded permanent survives
+    // (tapped, damage removed, removed from combat; CR 701.19c) unless the destroy forbids it, and record the flag for
+    // the duel channel's Destroy message (the owner's DoDestroy must honour it too).
+    (void)cant_regenerate;
+    const int n = DestroyRemoveTogether(state, nums, src, gone, unearth_left);
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        int yours = 0;
+        for (const DestroyedTogether& g : gone) { if (g.controller == controller) { ++yours; } }
+        const int stay = static_cast<int>(nums.size()) - n;
+        EmitPlayEvent(state.turn_number, "removal",
+                      "\xF0\x9F\x92\x80 " + src + ": destroys " + std::to_string(n) + " " + what
+                      + " (" + std::to_string(yours) + " yours, " + std::to_string(n - yours) + " opposing)"
+                      + (stay > 0 ? "; " + std::to_string(stay) + " indestructible stay" : std::string()));
+    }
+    DestroyFireTogether(state, controller, gone, unearth_left);
+    return n;
+}
+// The spell (Wrath of God, Day of Judgment, Jokulhaups, Ruination). `pin` = the cast's tutor_target ("DF" / "DN").
+inline void ResolveDestroyAll(GameState& state, int controller, const CardDefinition& def, const std::string& pin)
+{
+    const CardParams& pp = def.params;
+    const std::uint8_t mask = pp.destroy_all_type_mask;
+    if (mask == 0) { return; }
+    bool flt = true;   // unpinned: beyond the horizon (the playout policy) -- a doomed source's mana is free
+    DestroyAllPinFloat(pin, flt);
+    if (flt && g_lock_prefloat_hook != nullptr)
+    {
+        for (int num : DestroyAllDoomedOwnSources(state, controller, mask)) { g_lock_prefloat_hook(state, controller, num); }
+    }
+    std::vector<int> nums;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (DestroyAllMatches(state, p, mask)) { nums.push_back(p.card.m_number); }
+    }
+    DestroyAllTogether(state, controller, nums, def.card.m_name.str(), pp.destroy_all_cant_regenerate,
+                       mask == CardParams::kDestroyAllCreature ? "creature(s)" : "permanent(s)");
+}
+// Elspeth, Sun's Champion -3: "Destroy all creatures with power 4 or greater." Power is read for every creature at
+// RESOLUTION, before any leaves (CombatPowerOf: printed + layers -- an Opalescence-animated enchantment's MV, anthems,
+// counters, Equipment, Auras), both controllers (Elspeth herself only when she is a creature: Enchanted Evening +
+// Opalescence makes her a 6/6). The "creatures with power N or greater" set; empty -> the ability does nothing.
+inline std::vector<int> CreaturesWithPowerAtLeast(const GameState& state, int min_power)
+{
+    std::vector<int> nums;
+    for (const Permanent& p : state.battlefield)
+    {
+        if ((p.card.IsCreature() || p.is_animated) && CombatPowerOf(p, state) >= min_power)
+        { nums.push_back(p.card.m_number); }
+    }
+    return nums;
+}
+inline int DestroyAllCreaturesMinPower(GameState& state, int controller, const std::string& src, int min_power)
+{
+    return DestroyAllTogether(state, controller, CreaturesWithPowerAtLeast(state, min_power), src,
+                              /*cant_regenerate=*/false, "creature(s)");
+}
+// Porphyry Nodes (CardParams::upkeep_destroy_least_power_creature): "At the beginning of your upkeep, destroy the
+// creature with the least power. It can't be regenerated. If two or more creatures are tied for least power, you
+// choose one of them." THE DESTROY HALF ONLY (P2): the upkeep fire site, its per-ordinal pin and the CR 603.3b
+// ordering against other upkeep triggers belong to P17, and the "no creatures -> sacrifice" state trigger to the
+// state-trigger hook -- neither is wired yet, so the card's upkeep does nothing until P17 lands.
+// The TIE is a searched choice: the tied creatures (least CombatPowerOf over every creature, both sides, read on
+// resolution -- no target, CR 608.2b) folded into identity classes (CastTriggerTargetFoldKey, sound: identical
+// creatures are one choice), one representative card number per class in battlefield order. Empty -> no creature.
+inline std::vector<int> LeastPowerDestroyClasses(const GameState& state)
+{
+    bool have = false;
+    int least = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (!(p.card.IsCreature() || p.is_animated)) { continue; }
+        const int pw = CombatPowerOf(p, state);
+        if (!have || pw < least) { least = pw; have = true; }
+    }
+    std::vector<int> reps;
+    if (!have) { return reps; }
+    std::vector<int> linked;
+    LandfallTargetLinks(state, linked);
+    std::vector<std::uint64_t> keys;   // parallel to reps; 0 = a singleton class
+    for (const Permanent& p : state.battlefield)
+    {
+        if (!(p.card.IsCreature() || p.is_animated) || CombatPowerOf(p, state) != least) { continue; }
+        std::uint64_t k = 0;
+        const bool foldable = CastTriggerTargetFoldKey(state, p, k, &linked) && k != 0;
+        if (foldable && std::find(keys.begin(), keys.end(), k) != keys.end()) { continue; }
+        reps.push_back(p.card.m_number);
+        keys.push_back(foldable ? k : 0);
+    }
+    return reps;
+}
+// Resolve one Nodes trigger. `pick` = the chosen class representative (a card number from LeastPowerDestroyClasses on
+// the SAME board); 0 or a number that is not one of them -> the first class (legal only beyond the horizon, or when
+// there is one class). Returns how many left (0 or 1).
+inline int ResolveLeastPowerDestroy(GameState& state, int controller, const std::string& src, int pick,
+                                    bool cant_regenerate)
+{
+    const std::vector<int> reps = LeastPowerDestroyClasses(state);
+    if (reps.empty()) { return 0; }
+    int num = reps.front();
+    if (std::find(reps.begin(), reps.end(), pick) != reps.end()) { num = pick; }
+    return DestroyAllTogether(state, controller, { num }, src, cant_regenerate, "creature(s)");
 }
 
 // ---- FORCE OF VIGOR clause 2 (lock cluster step 5; design §4.5) ----------------------------------------------
