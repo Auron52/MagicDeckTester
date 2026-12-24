@@ -1437,7 +1437,7 @@ void HookA(Frame& f, Rec& dropped)
         {
             std::size_t k = 0;
             while (k < line.size() && !line[k]->after_hidden) { ++k; }
-            R.fixed = std::min(k, line.size() - 1);
+            R.fixed = k < line.size() ? k : 0;   // no event since the entry: nothing is fixed (rule 1)
             if (R.fixed > 0 && k < line.size()) { st.h_blocked.fetch_add(1, std::memory_order_relaxed); }
         }
         if (!RestBound(R, line, 0, line[0]->pre)) { res = "root-infeasible"; }
