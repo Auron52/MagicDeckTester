@@ -14,7 +14,7 @@ the game (`analyze_deck.py --coverage-only`: `sideboard.reachable = false`). Not
 | stage | status |
 |---|---|
 | 1 coverage | done: 21 missing (below); sideboard unreachable |
-| 2/3 implement + review | in progress (batches A-D below) |
+| 2/3 implement + review | in progress (batches A, B1, B2, C1 done; C2 Narset / Teferi and D Bolas remain) |
 | 4 baseline profile | pending |
 | 4a provider | `PlaneswalkersProvider` (batch A, below); routed FIRST |
 | 4-bis / 5j suite | parent session plans the cost gate |
@@ -236,6 +236,52 @@ Register the new key in CardDatabase.cpp (~841, ~1982), LandAbilityClasses.h (Ma
 * Unit tests: `mtg-test` built (rc 0); Planeswalkers A + B1 + B2 = 34/34 cases, 644 assertions pass; the full suite 5440/5442, the 2 failures being the known pre-existing ones (Moltensteel Firebreathing in upkeep; Leaf game over). Release `mtg` rebuilt at the final commit (rc 0).
 * Sanity (d3 b20, seed 11, 8 games): 7/7 finished games won T6-T8; Nissa +1/-2 and Elspeth +1 seen in play; no Sorin / Vraska activations in that sample. Game 0 (seed 11) ran past 18 min and was killed (own probe). It is NOT a B2 effect: the same game seed 11 was the 624 s game of the B1 sanity run (`mtg-b1`, before B2). `MTG_DECISION_PROGRESS` shows the time is in the pre-keep-table BOTTOMING playouts: a single turn-6 decision took 26-56 s (226K-450K units) at `--budget-ms 20`. Tractability is a deck-cost item for after batch D (3x cost gate), not a B2 defect.
 
+## Batch C1 -- Karn Liberated, Kaya, Orzhov Usurper, Jace, the Mind Sculptor, Liliana of the Veil (2026-12-24)
+
+| item | status |
+|---|---|
+| Karn Liberated | **implemented + unit-tested**. +4 `target_player_exiles_hand_card` (target_player): the opponent picks by `OpponentChoiceHandIndex` (= the USER 2a cleanup rule, `CleanupShedIndex`; AGENT DEFAULT, Q1); at us one variant per distinct hand name (human: dig role `exile_from_hand`); the card goes to exile under its own number. -3 `exile_target_permanent`: enumerated at every OPPONENT permanent (identity fold `HeadOfNumber#RemovalSelfTargetFoldKey`), own human-only; `FadeExilePermanent`. -14 `restart_game_unmodelled`: **PROVISIONAL Tier-4 deferral** -- never enumerated, never resolves. |
+| Kaya, Orzhov Usurper | **implemented + unit-tested**. +1 `exile_from_single_graveyard_gain_if_creature` (amount 2): player_target = WHOSE graveyard, chosen_x = 1 + count; sound folds only (tokens are not cards; only the creature bit and the owned-exile count are ever read): opponent at the max count (+ the one-card count when every card is a creature), ours one creature card, "no target" only when nothing else exists; human: dig role `exile_from_graveyard` per card. -1 `exile_target_nonland_permanent_mv_le` (amount 1): enumerated at legal opponent permanents, own human-only. -5 `damage_target_player_owned_exile_gain`: N = `OwnedExileCount` (number band ownership; tokens never count), N ability damage + N life; provider prunes self. |
+| Jace, the Mind Sculptor | **implemented + unit-tested**. +2 `look_top_target_player_may_bottom`: keep / bottom searched (chosen_x 1/2; one disposition under two cards); human: the `scry` dialog (g_play_top_chooser, LookKind::Scry). Provider: self always; the OPPONENT only while `freeturn::RuleArmed` (otherwise it equals our keep line). 0 `draw_put_back_from_hand` (amount 3): TrickDraw(3) + ResolvePutBackFromHand(2), and it is a source on the SEARCHED put-back axis (`LoyaltyPutBackAbility`: tutor barrier, the fan loop, `PutBackAxisWidthUncapped` window = amount+1, k = 2; `PutBackExactWidth` falls back to the upper bound). -1 `bounce_target_creature`: enumerated at opponent creatures (a spawn token ceases to exist), own human-only. -12 `exile_library_shuffle_hand_in`: library -> exile, non-staged hand -> library, `ShuffleAfterSearch` on the target's ordinal; an empty result sets `opponent_decked` under `ProjectsEmptyLibraryLoss`; provider prunes self. |
+| Liliana of the Veil | **implemented + unit-tested**. +1 `each_player_discards_one`: ours one variant per distinct hand name (pin -> `PinnedDiscardIndex`, else `ChooseNonCleanupDiscardIndex`, the human `discard` decision); the opponent by `OpponentChoiceHandIndex` through `DiscardCardFromHand` (watchers fire); 2HG head 2 discards too. -2 `target_player_sacrifices_creature`: `ResolveTargetPlayerSacrificeCreature` (the opponent its lowest toughness); provider prunes self. -6 `separate_piles_target_player_sacrifices`: modelled at opponent head 1 -- every (lands, nonlands) split of pile A is a variant (chosen_x = 1 + lA*64 + nA), deduplicated by OUTCOME (the kept (lands, nonlands) counts -- a fold that treats the opponent's permanents of one kind as interchangeable: the passive opponent never casts, so only its land count and creature presence are read; disclosed); the opponent keeps more lands, then more nonlands, then pile A (AGENT DEFAULT, Q2); self = sacrifice nothing (Q3); provider prunes self. |
+| Option generator | `C1LoyaltyOptions` (TurnSolver.cpp, before CollectActions): ONE option list read by the on-board emission AND the cast-variant table (pins ride `tutor_target` = `EncodeCastLoyaltyPin`, decoded in `ApplyCastLoyaltyActivation`). ev = ordering score only. Kaya -5 / Jace 0 / Jace -12 use the generic target-player emission with ordering scores. |
+
+### Decisions taken (batch C1)
+
+* **The free-turn lens reopens opponent-side removal.** The lock needs (no land OR no nonland in hand) AND no creature, so exiling / bouncing / edicting an opponent creature or land is not automatically dominated. Karn -3, Kaya -1, Jace -1 (permanent targets) and Liliana -2 are enumerated against the opponent; this overrides this ledger's earlier "not-enum (PROVISIONAL)" rows for them. Own-side permanent targets stay human-only (PROVISIONAL; pure loss in this list).
+* **Opponent choice for effect-forced hand loss = the USER 2a cleanup rule** (`opponentdeck::CleanupShedIndex`, by kind when the free-turn hurdles are armed, else oldest-first). `docs/design/opponent-lockdown-free-turns.md` has no ruling on an effect-forced pick; this is the documented passive default. Q1.
+* **Free-turn trait audit** (`GoldFishRunner::DeckMayLockOpponent`, comment updated): IN Karn -3, Karn +4, Liliana +1, Jace -12, Liliana -6; OUT (with reasons) Kaya -1, Jace -1, Liliana -2 (creature-only, the steal_tap_count reason), Kaya +1, Kaya -5, Jace +2 (strip nothing). `DeckLockNeedsLandStrip` is now false for any deck with Karn +4 / Liliana +1 / Jace -12 (they take opponent hand cards -- Planeswalkers loses the certificate). `DeckTouchesOpponentZones` gains Jace +2 / -12 (opponent library read card by card).
+* **Dominance / sim key**: Kaya +1 / -5 set `GyR_AllNames` (TypeCounts counts creature tokens and has no noncreature total; GraveyardSize counts only our number band). With every graveyard name folded, the opponent's owned-exile count is implied by the folded zones, so exile needs no fold; our own owned-exile count matters only to a self-targeted -5 (pruned).
+* **Jace 0 on the put-back axis**: KNOWN LIMIT -- a plan holding both a Brainstorm-type card and Jace 0 varies only the first source in plan order (the axis's own one-per-variant rule). No Brainstorm in this list.
+* **Whitelists NOT extended** (`kSafeLoyalty`, `kReachAuditedLoyaltyEffects`): fail-closed lists; every C1 walker moves cards between zones or touches the opponent, so leaving them out changes no byte.
+* **Viewer**: no new decision TYPE. New dig roles `exile_from_hand` / `exile_from_graveyard` with notes (main.cpp `WriteDigDecisionJson`); `audit_viewer_decisions.py` learns every C1 effect (target / sacrifice / discard / dig / scry / main_phase).
+
+### PROVISIONAL deferrals (batch C1) -- USER sign-off owed
+
+* Karn Liberated -14 (restart the game): not modelled (Tier 4).
+* Karn -3, Kaya -1, Jace -1 at OUR OWN permanents: human play only.
+* Liliana -6 targeting us in human play resolves as "sacrifice nothing" (the human cannot make a worse split); -6 reads opponent head 1 only in 2HG.
+
+### USER questions (batch C1; the default taken in brackets)
+
+* Q1. Effect-forced opponent discard / hand exile (Karn +4, Liliana +1): which card does the opponent give up? [the USER 2a cleanup rule: the more common kind over hand+field, a tie sheds a land; oldest-first when free turns are off]
+* Q2. Liliana -6: which pile does the opponent keep? [more lands, then more nonland permanents, then pile A -- the lock-relevant pile]
+* Q3. Liliana -6 at us (human play only): fine to resolve as "sacrifice nothing"? [yes]
+* Q4. The free-turn lens reopens the earlier not-enumerated abilities: **Chandra Nalaar -X, Sorin -X and Vraska -3** against opponent creatures (or any nonland permanent for Vraska) are no longer dominated when the deck can lock -- recommend enumerating them OPPONENT-side only (identity-folded), own-side staying human-only; **Elspeth -3** hits only power >= 4 opponent creatures (spawns are 0/1), so it stays dominated -- recommend leaving it. NOT changed in this batch. [no change until the USER rules]
+* Q5. Jace +2 at the opponent is pruned unless the free-turn rule is armed. [prune as stated]
+
+### What batch D (Nicol Bolas, Dragon-God) must know
+
+* Bolas borrows abilities by (walker def, ability index); every C1 ability's options come from `C1LoyaltyOptions(state, wdef, li, ...)` and every C1 resolver keys on the EFFECT string, so a borrowed C1 ability needs Bolas to pass the LENDER's definition to `C1LoyaltyOptions` and to `OffersLoyaltyTargetPlayer`, and the loyalty paid from Bolas.
+* Karn -14 (restart) is never enumerated; Jace -12 / Kaya -5 / Liliana -6 are high-cost lines Bolas at 8 (DS) can reach the turn he lands.
+* The cast-variant pin codec (`EncodeCastLoyaltyPin` / `DecodeCastLoyaltyPin`, "LP|target|x|name") is the route for any targeted cast + activate variant.
+
+### Validation (batch C1)
+
+* Release build rc 0 (2 jobs); `mtg-test` built rc 0. `test/unit/test_planeswalkers_batch_c1.cpp` (11 cases): card data; Karn +4 both players and owned exile; Karn -3 opponent-only identity-folded enumeration, -14 never enumerated / never resolves; Kaya +1 exile + life and its option list; Kaya -1 legality; Kaya -5 on owned exile; Jace +2 bottom, Jace 0 hand/library counts, Jace -1 to the owner's hand; Jace -12; Liliana +1 pinned discard + opponent discard, -2, -6 kept pile and outcome-deduplicated splits; provider prunes; trait / zone / graveyard-reader audits. Planeswalkers A + B1 + B2 + C1 and every walker-named case: 172/172 cases, 10489 assertions pass. Full suite: 5451/5453, the 2 failures being the known pre-existing ones (Moltensteel Firebreathing in upkeep; Leaf game over). Release `mtg` rebuilt at the final source (rc 0).
+* `audit_card_costs.py` rc 0 (874 costs match Scryfall); `audit_card_fields.py --update` (Jace / Liliana re-fetched after an HTTP 429 with a two-card `--cards` file; the update merges) + offline diff rc 0: the four C1 walkers added to `scryfall_reference.json` (36 insertions, no entry dropped), the only new divergences their oracle texts (bracket notes); `audit_viewer_decisions.py --no-sweep`: no new advisory (only the pre-existing Oko +1 `target`); `analyze_deck.py --coverage-only`: the four C1 walkers `full`, missing now Narset, Teferi, Nicol Bolas.
+* Sanity (d3 b20, seed 21, 8 games, box_lane 2 slots): 7/8 won (T6 x3, T7 x3, T8), 1 unwon by T8 (seed 22: Kaya +1 x2, Jace 0, Kaya -5 on T8 -- no defect seen); C1 abilities in play: Kaya +1 / -5, Jace 0 (put-back REVEAL logged) / -1 at an opponent creature, Liliana -2 / +1 (named discards). Six games ran 35-1067 s -- the known pre-keep-table bottoming cost (B1/B2 notes), not a C1 effect.
+
 ## Implementation batches (serial; one integrator at a time on this branch)
 
 * **A -- foundation:** DS entry loyalty; Interplanar Beacon; Oath of Nissa; Oath of Liliana; the shared
@@ -247,3 +293,4 @@ Register the new key in CardDatabase.cpp (~841, ~1982), LandAbilityClasses.h (Ma
 ## Log
 
 * 2026-12-24 Stage 1 coverage; Vivid lands committed (92517ee81).
+* 2026-12-24 Batch C1 (Karn Liberated, Kaya, Jace TMS, Liliana of the Veil) implemented + unit-tested (8ebe7811a, 98a239132, 87834b8f0 + ledger).
