@@ -727,6 +727,8 @@ static_assert(sizeof(Player) == 216,
 // control game. Not folded.
 // +40 bytes (2026-12-22, duel suspended burn): target ranks, their consumed cursor, and alignment. Unconsumed
 // ranks are future determining and folded in Build(); consumed ranks expire at this upkeep.
+// +0 bytes (2026-12-24, control decks P15 / P16): `deck_ctl_layers` and `deck_act_statics` (uint8 each) sit in the
+// pad before scripted_attack_choose_mode. DECK CONSTANTS stamped from both lists (and ArmCrossSide) -- nothing to fold.
 static_assert(sizeof(GameState) == 1896,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
