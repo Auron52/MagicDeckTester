@@ -385,6 +385,11 @@ bool EffectHandler::Resolve(GameState& state, const StackEntry& entry, const Car
             te.trigger_kind     = StackEntry::TriggerKind::EtbExileFreeCast;
             te.source           = it->source;
             te.controller_index = it->controller;
+            if (it->kind == PendingEtbFreeCast::kGyRecast)   // P5 Torrential Gearhulk: the searched recast pin
+            {
+                te.trigger_kind = StackEntry::TriggerKind::EtbGyFreeCast;
+                te.tutor_target = it->pin;
+            }
             state.stack.push_back(std::move(te));
         }
     }
@@ -1558,7 +1563,8 @@ void EffectHandler::PushCastTriggers(GameState& state, const CardDefinition& def
 }
 
 bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int controller, bool push_triggers,
-                                 int sac_victim_id, const std::string& tutor_target)
+                                 int sac_victim_id, const std::string& tutor_target, const ModalPlan& modal,
+                                 bool exile_if_to_graveyard)
 {
     auto def = CardDatabase::Instance().LookupCached(card);
     if (!def) { return false; }
@@ -1596,6 +1602,10 @@ bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int control
         e.tutor_target = EncodeFixedBurnPin(pin);
     }
     if (!tutor_target.empty()) { e.tutor_target = tutor_target; }   // a ripple free tutor's pick
+    // P5: a searched modal plan (Gearhulk's recast pin; an unpinned free cast keeps ResolveModalSpell's default) and
+    // Gearhulk's "exile it if it would be put into your graveyard" (resolves, is countered or fizzles).
+    if (!modal.Empty()) { e.modal = modal; }
+    e.exile_if_to_graveyard = exile_if_to_graveyard;
 
     // A free cast IS a cast (CR 601.2 / 702.85a): count it and fire cast-time abilities
     // exactly as CastSpellFromHand does -- lockstep with the rollout's apply_one free-cast
@@ -1635,6 +1645,8 @@ bool EffectHandler::ResolveTriggered(GameState& state, const StackEntry& entry,
             ResolveRippleTrigger(state, entry, def);    return true;
         case StackEntry::TriggerKind::EtbExileFreeCast:
             ResolveEtbExileFreeCast(state, entry, def); return true;
+        case StackEntry::TriggerKind::EtbGyFreeCast:   // P5
+            ResolveEtbGyFreeCast(state, entry, def);    return true;
         case StackEntry::TriggerKind::Demonstrate:
             ResolveDemonstrate(state, entry, def);      return true;
         case StackEntry::TriggerKind::ExtraTurn:
@@ -1769,6 +1781,62 @@ void EffectHandler::ResolveEtbExileFreeCast(GameState& state, const StackEntry& 
     if (!take || !PushFreeCast(state, found, entry.controller_index))
     {
         EnterHand(state, entry.controller_index, found, HandEntryReason::Reveal);
+    }
+}
+
+// P5 TORRENTIAL GEARHULK: "When this creature enters, you may cast target instant card from your graveyard without
+// paying its mana cost. If that spell would be put into your graveyard, exile it instead." The searched pin
+// (entry.tutor_target, EncodeGyRecastPin) names the instant AND its modal plan, so this resolution makes no choice the
+// plan did not: ResolveGyRecastPick (ModalSpell.h) reads the pin against the live graveyard -- the rollout's
+// drain_etb_free_casts kGyRecast branch reads the same function (lockstep). Only the UNPINNED base asks the provider
+// (TakeFreeCast) and, in human play, the free-cast chooser over every castable copy. The cast is a REAL cast
+// (PushFreeCast: counts, cast triggers) carrying the plan and the exile replacement (StackEntry::exile_if_to_graveyard:
+// MoveToGraveyard and the countered-spell mover exile it; a Remand-style "return to hand" is not a graveyard move, so
+// the card goes to hand). A cast that cannot be made leaves the card where it was.
+void EffectHandler::ResolveEtbGyFreeCast(GameState& state, const StackEntry& entry, const CardDefinition& def)
+{
+    const int me = entry.controller_index;
+    std::vector<Card>& gy = state.players[static_cast<std::size_t>(me)].graveyard;
+    GyRecastPick pick = ResolveGyRecastPick(state, me, entry.tutor_target);
+    if (!pick.pinned && pick.gy_index >= 0)
+    {
+        const CardDefinition* fd = CardDatabase::Instance().LookupCached(gy[static_cast<std::size_t>(pick.gy_index)]);
+        bool take = fd != nullptr && ResolveProvider(state).TakeFreeCast(state, me, *fd);
+        if (g_play_free_cast_chooser)
+        {
+            const std::vector<int> cands = GyRecastCastableNow(state, me);
+            std::vector<Card> shown;
+            int dflt = -1;
+            for (std::size_t k = 0; k < cands.size(); ++k)
+            {
+                shown.push_back(ZoneCard(gy[static_cast<std::size_t>(cands[k])]));
+                if (cands[k] == pick.gy_index) { dflt = static_cast<int>(k); }
+            }
+            const int c = (*g_play_free_cast_chooser)(state, me, def.card.m_name.str(), shown, take ? dflt : -1,
+                                                      std::vector<std::string>{});
+            take = c >= 0 && c < static_cast<int>(cands.size());
+            if (take && cands[static_cast<std::size_t>(c)] != pick.gy_index)
+            {
+                pick.gy_index = cands[static_cast<std::size_t>(c)];
+                const CardDefinition* cd = CardDatabase::Instance().LookupCached(gy[static_cast<std::size_t>(pick.gy_index)]);
+                pick.plan = (cd != nullptr && !cd->params.modal_modes.empty()) ? ModalDefaultPlan(state, *cd, me)
+                                                                                 : ModalPlan{};
+            }
+        }
+        if (!take) { pick.gy_index = -1; }
+    }
+    if (pick.gy_index < 0 || pick.gy_index >= static_cast<int>(gy.size())) { return; }
+    const Card card = gy[static_cast<std::size_t>(pick.gy_index)];
+    gy.erase(gy.begin() + pick.gy_index);
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "trigger", def.card.m_name.str() + ": casts " + card.m_name.str()
+                      + " from the graveyard without paying its mana cost");
+    }
+    if (!PushFreeCast(state, card, me, /*push_triggers=*/true, /*sac_victim_id=*/0, std::string{}, pick.plan,
+                      /*exile_if_to_graveyard=*/true))
+    {
+        gy.insert(gy.begin() + std::min<std::ptrdiff_t>(pick.gy_index, static_cast<std::ptrdiff_t>(gy.size())), card);
     }
 }
 
