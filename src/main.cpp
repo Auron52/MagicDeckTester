@@ -8224,7 +8224,7 @@ static void WriteLineAuditJson(std::ostream& os, const manaoracle::LineAudit& a)
     os << "], \"rollback\": ";
     JsonStr(os, a.rollback);
     os << ", \"keep\": " << a.keep << ", \"failed\": " << a.failed << ", \"later\": " << b(a.later)
-       << ", \"pay_rollback\": " << b(a.pay_rollback) << ", \"partial\": ";
+       << ", \"partial\": ";
     JsonStr(os, a.partial);
 }
 
