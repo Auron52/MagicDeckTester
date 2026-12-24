@@ -1750,7 +1750,8 @@ void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
 {
     if (c.active == nullptr || c.answering == nullptr || c.answering->spell_def == nullptr) { return; }
     const GameState& act = *c.active;
-    const SpellFacts f = FactsOf(c.answering->spell_def, 0);
+    // E25 (W1-5): the answered spell's own X (Option::spell_x), not 0 -- its stack mana value includes X (CR 202.3e).
+    const SpellFacts f = FactsOf(c.answering->spell_def, c.answering->spell_x);
     const int y_gy = c.responder != nullptr ? static_cast<int>(c.responder->players[0].graveyard.size()) : -1;
     const int y_card = c.answering->spell_number;
     auto can_pay = [&c](int n) { return c.payer_can_pay && c.payer_can_pay(n); };

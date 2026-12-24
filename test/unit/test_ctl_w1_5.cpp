@@ -556,3 +556,34 @@ TEST_CASE("W1-5 Academy Ruins: one plan variant per artifact name, the pin carri
     { for (const Action& a : p.actions) { any = any || IsRuins(a); } }
     CHECK(!any);
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// E25: the active side's answer reads the answered spell's X.
+// ---------------------------------------------------------------------------------------------------------------------
+
+TEST_CASE("W1-5 E25: the answer menu reads the answered spell's own X (Spell Snare vs an {X}{U} spell at X = 1)")
+{
+    GameState A = Fresh();
+    Put(A, "Island", 2);
+    A.players[0].hand.push_back(Real("Spell Snare", 3));
+    auto answers = [&A](int x)
+    {
+        static Option f;   // CounterCtx keeps a pointer
+        f = Option{};
+        f.label = "Icy Blast";
+        f.spell_def = &DefOf("Icy Blast");   // {X}{U}: mana value 1 + X on the stack
+        f.spell_number = 77;
+        f.spell_x = x;
+        duelresp::CounterCtx cc;
+        cc.window = Window::EndStep;
+        cc.active = &A;
+        cc.answering = &f;
+        cc.payer_can_pay = [](int) { return false; };
+        std::vector<Option> a;
+        opresp::Answers(cc, a);
+        return a;
+    };
+    CHECK(Labelled(answers(0), "Spell Snare") == nullptr);   // mana value 1
+    CHECK(Labelled(answers(1), "Spell Snare") != nullptr);   // mana value 2 (it read 1 before E25)
+    CHECK(Labelled(answers(2), "Spell Snare") == nullptr);   // mana value 3
+}
