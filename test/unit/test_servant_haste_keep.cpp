@@ -17,10 +17,12 @@
 #include "core/SpellEffects.h"
 #include "ai/AIEngine.h"
 #include "ai/HeuristicArm.h"
+#include "ai/LinePayProbe.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
 #include "mtg_test_seam.h"
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -154,6 +156,10 @@ TEST_CASE("Servant haste keep: the Signet leaves the tagged {C}{C} for the Firem
     for (const bool on : { false, true })
     {
         ArmHk arm(heurarm::SERVANT_HASTE_KEEP, on);
+        // The lever-off hole is the NATIVE payer's: the line payer closes it too (MTG_LINE_PAYER_HASTE, the case below),
+        // so the pin holds the line payer off.
+        std::optional<linepay::LiveForce> native;
+        if (!on) { native.emplace(0); }
         INFO("MTG_SERVANT_HASTE_KEEP=" << on);
         const GameState s = P5Board(on ? 1 : 0, /*firemind=*/true);
         const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
@@ -187,4 +193,29 @@ TEST_CASE("Servant haste keep: with no creature later in the line the Signet sti
     int untapped_islands = 0;
     for (int k = 1; k <= 4; ++k) { if (!FindHk(roll, k)->tapped) { ++untapped_islands; } }
     CHECK(untapped_islands == 4);
+}
+
+// MTG_LINE_PAYER_HASTE (LinePayProbe.h): with the native rung OFF, the line payer finds the same line on its own -- the
+// Firemind's cast is a haste strand (the Signet drained the tagged {C}{C}), and the backtracker re-pays the Signet off
+// the Islands so the Firemind takes a tagged {C}. Both worlds.
+TEST_CASE("Servant haste keep: with the rung off, the line payer keeps the Firemind's haste, both worlds")
+{
+    REQUIRE(linepay::HasteOn());
+    linepay::LiveForce live(1);
+    ArmHk arm(heurarm::SERVANT_HASTE_KEEP, false);
+    const GameState s = P5Board(3, /*firemind=*/true);
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const TurnSolver::Plan* p = CrackPlan(plans, { "Izzet Signet", "Niv-Mizzet, the Firemind" });
+    REQUIRE(p != nullptr);
+    GameState roll = s;
+    TurnSolver::ApplyPlan(roll, *p, true);
+    GameState exec = RunExecutorHk(s, *p);
+    for (const GameState* g : { &roll, &exec })
+    {
+        INFO("world: " << (g == &roll ? "rollout (ApplyPlan)" : "executor (AIEngine::TakeTurn)"));
+        REQUIRE(FindHk(*g, 20) != nullptr);
+        const Permanent* niv = FindHk(*g, 30);
+        REQUIRE(niv != nullptr);
+        CHECK(niv->temp_haste);
+    }
 }
