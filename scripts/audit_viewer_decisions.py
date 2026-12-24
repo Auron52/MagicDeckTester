@@ -145,6 +145,12 @@ MANIFEST = {
     # (DECISIONS.md row). Its BOARD_ACTIVATIONS row covers the board verb; this is the decision-manifest row.
     "self_haste_cost":       ("main_phase",           truthy),
     "etb_dig_count":         ("dig",                  positive),
+    # W1-3 (2026-12-24): Silundi Vision / Peer Through Depths' cast look-take dig -- the shared `dig` chooser.
+    "cast_dig_count":        ("dig",                  positive),
+    # W1-3: Increasing Ambition's flashback two-card package -- the generic multi-pick at resolution (Revelation's route).
+    "tutor_count_if_cast_from_graveyard": ("dragon",  positive),
+    # W1-3: Go for the Throat / Rend Flesh -- the Fatal Push family's creature target (the existing target decision).
+    "destroy_target_creature_any_mv": ("target",      truthy),
     # Thassa's Oracle (W1-1, 2026-12-24): which looked card (if any) stays on top -- the `dig` decision at the ETB
     # (ResolveEtbDevotionLook; -1 = none on top). The colour and the win flag ride it (INERT_PARAMS).
     "etb_devotion_look_keep_top_max": ("dig",         positive),
@@ -1283,6 +1289,22 @@ INERT_PARAMS = {
     # are classified above; resolving these riders is mandatory.
     "cycling_mill_opponent": "mandatory mill count on cycling Fractured Sanity; cycling timing is the existing main_phase action",
     "destroy_target_creature_max_mv": "Fatal Push's base target-legality threshold; creature target is the existing target decision",
+    # ---- W1-3 (2026-12-24): spell resolvers -- filters, amounts and riders with no choice of their own ----
+    "destroy_target_nonartifact": "Go for the Throat's target FILTER (nonartifact) -- legality; the pick rides the existing creature target",
+    "destroy_target_non_subtype": "Rend Flesh's target FILTER (non-Spirit) -- legality; the pick rides the existing creature target",
+    "damage_x_per_land_subtype": "computed damage (Consuming Corruption: the caster's Swamps at resolution) -- the target rides the fixed-burn pin -> target",
+    "damage_equals_graveyard_subtype": "computed damage (Ire of Kaminari: Arcane cards in the caster's graveyard) -- the target rides the fixed-burn pin -> target",
+    "cast_lifegain_equals_x": "Consuming Corruption's rider: gain the damage dealt -- automatic",
+    "target_creature_or_planeswalker": "target FILTER (creature or planeswalker) on the fixed-burn pin -- legality, not a choice",
+    "all_creatures_minus_x_per_land_subtype": "Mutilate: -X/-X to every creature, X = the caster's Swamps at resolution -- untargeted, no choice",
+    "draw_per_controlled_land_subtype": "Flow of Knowledge's draw count (Islands at resolution) -- automatic; the discard rides post_draw_discard -> discard",
+    "cast_lifegain_if_less_life": "Timely Reinforcements' intervening-if lifegain -- automatic",
+    "cast_tokens_if_fewer_creatures": "Timely Reinforcements' intervening-if tokens -- automatic",
+    "win_on_named_recast_from_hand": "Approach of the Second Sun's alternate win -- automatic at resolution (cast from hand + an earlier cast)",
+    "library_position_on_resolve": "Approach of the Second Sun's 'seventh from the top' -- automatic",
+    "tutor_max_power": "tutor target FILTER (Imperial Recruiter 'power 2 or less') -- legality, not a choice; the pick rides tutor_to_hand -> main_phase/tutor_etb",
+    "cast_dig_types": "dig detail (rides cast_dig_count)",
+    "cast_dig_bottom_random": "dig detail: the rest go to the bottom in a random order -- no choice",
     "draw_if_any_graveyard_at_least": "Visions of Beyond's mandatory graveyard threshold, with no player choice",
     "draw_instead_if_threshold": "Visions of Beyond's mandatory replacement draw count, with no player choice",
     "landfall_mill_opponent": "printed mill count of an automatic landfall trigger; Hedron's target choice is classified separately",
@@ -2387,6 +2409,10 @@ MAINPHASE_PARAMS = {
     # Rolling Earthquake: X is a main_phase PLAN VARIANT (chosen_x), every X from 0..max offered
     # unpruned in human play -- the {X} catalogue row, no new decision type.
     "x_damage_each_creature_and_player": "Rolling Earthquake -- X = a main_phase plan variant (chosen_x, full 0..max range); an untargeted symmetric sweep, so nothing else to choose",
+    # ---- W1-3 (2026-12-24) ----
+    "drain_x_each_opponent_multiplier": "Debt to the Deathless -- X = a main_phase plan variant (chosen_x, every X 0..max in human play); untargeted, nothing else to choose",
+    "gy_return_all_of_chosen_type": "Creeping Renaissance -- the chosen permanent type = one main_phase plan variant per type (tutor_target CR:<Type>, labelled), hand and flashback casts alike",
+    "tutor_same_name_as_target_count": "Pack Hunt -- the target creature = one main_phase plan variant per creature name class (tutor_target PH<n>, labelled); the count takes every copy (up to three)",
     # Toxic Deluge (Black Drain, 2026-12-04): X is LIFE, not mana -- a main_phase PLAN VARIANT (chosen_x, the
     # CheckLine "x" sub names X and the life), every legal X 0..life-1 offered in human play (the autonomous search
     # folds it soundly). Cast only by a provider that opts in (CastsModelledInertCard); untargeted, nothing else.
