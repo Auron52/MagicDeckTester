@@ -116,7 +116,11 @@ TEST_CASE("fastbond: params as the design states them; the unlimited drops fold 
     GameState e = BaseFb();
     for (int k = 0; k < 4; ++k) { PutFb(e, "Exploration", 710 + k); }
     SeedDrops(e);
-    CHECK_FALSE(TurnSolver::DropRearmUnbounded(e));   // no Exploration count reaches it: the caps stay
+    // E13 (W1-4): the cap is lifted while ANY drop is open (the drops bound the loop), not only under Fastbond...
+    CHECK(TurnSolver::DropRearmUnbounded(e));
+    // ...and binds again once every one of the Explorations' drops is spent.
+    e.players[0].lands_played_this_turn = e.players[0].LandDropsAvailable();
+    CHECK_FALSE(TurnSolver::DropRearmUnbounded(e));
 }
 
 TEST_CASE("fastbond: four lands played -> three damage (the first play is free)")

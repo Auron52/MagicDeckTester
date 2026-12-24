@@ -80,6 +80,9 @@ inline constexpr std::string_view kSelfGuardKeys[] = {
     "upkeep_gy_reanimate", "upkeep_gy_reanimate_land_subtype", "upkeep_gy_reanimate_land_threshold",
     "upkeep_gy_reanimate_may", "storage_land", "own_creature_enters_lifegain", "enters_watch_subtypes",
     "no_max_hand_size", "all_nonbasic_land_types",
+    // W1-4 Field of the Dead: the landfall Zombie trigger (ResolveLandfallTriggers reads it with no Blood Sun gate)
+    "landfall_creates_tokens", "landfall_token_power", "landfall_token_toughness", "landfall_token_subtypes",
+    "landfall_token_color", "landfall_if_distinct_land_names",
     // "as enters" choices / counters a MANA ability then depends on: dropping the entry leaves a mana ability the
     // engine would still model as working (no chosen colour / type, no counter to remove), so not gated here
     "etb_choose_color", "etb_choose_color_fixed", "chosen_color_adds_basic_land_type", "choose_type_on_enter",
