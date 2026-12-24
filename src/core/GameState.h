@@ -767,6 +767,14 @@ struct GameState
     // NoteOpponentTurnEnd). LIVE at search nodes (our combat -> the opponent's turn end), so it IS folded, value-gated
     // (BuildSimKey, dominance::Build, the route signature). Never set unless the lever and the rule are armed.
     bool                     annihilator_lock_veto        = false;
+    // P20 (control decks; USER Q6 default "veto ON"): one of OUR discards this turn (Hymn to Tourach, Mind Twist,
+    // Thoughtseize, Inquisition of Kozilek, Syphon Mind -- oppdiscard::NoteDiscardLockVeto, core/OpponentDiscard.h) took
+    // a nonland permanent the passive opponent could have cast with its lands: a real opponent would have deployed it,
+    // so the lock check at the end of its next regular turn does not hold (freeturn::LockHolds; cleared by
+    // NoteOpponentTurnEnd). The Sire of Insanity fairness rule, applied to our discard. LIVE at search nodes (our turn ->
+    // the opponent's turn end), so it IS folded, value-gated (BuildSimKey, dominance::Build, the route signature), like
+    // annihilator_lock_veto. Never set unless the free-turn rule is armed for the deck.
+    bool                     discard_lock_veto            = false;
     // CONTROL-EFFECT INJECTION (core/ControlInject.h; docs/design/control-inject-harness.md), in the 3-byte hole
     // before extra_turn_order (sizeof(GameState) unchanged). All 0 for every game whose batch job carries no
     // ctrl_inject, so TurnSeq() and EffectiveSpellCost are byte-identical there.

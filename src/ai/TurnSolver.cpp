@@ -117069,6 +117069,9 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
     { Fold(k, 0xF8EE000ull + static_cast<uint64_t>(state.free_turns_taken) * 2ull + (state.in_free_turn ? 1u : 0u)); }
     // MTG_FREE_TURN_ANNIHILATOR_FAIR: the veto decides the next lock check. Value-gated (false unless the lever is on).
     if (state.annihilator_lock_veto) { Fold(k, 0xA1F8EE1ull); }
+    // P20 (USER Q6 default): our discard's fairness veto decides the next lock check too. Value-gated (false unless a
+    // P20 card took a castable permanent with the free-turn rule armed).
+    if (state.discard_lock_veto) { Fold(k, 0xD15CF8EEull); }
     Fold(k, static_cast<uint64_t>(state.vial_target_mv));
     Fold(k, static_cast<uint64_t>(state.stack.size()));
     // Floating mana: future-determining (a mid-turn re-solve state with {R}{R} floated solves
