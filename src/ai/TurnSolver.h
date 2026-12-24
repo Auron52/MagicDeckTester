@@ -3211,9 +3211,9 @@ public:
         long long cold_leaves = 0, read_leaves = 0, cold_reads = 0, read_reads = 0;
     };
     static LeaflessReadProbe LeaflessReadProbeForTest(const GameState& state, int depth, int max_turns, bool second_main);
-    // Test seam for MTG_LEAF_GAME_OVER: one LEAFLESS (constant-leaf) FSLineWin of `state` at `depth`, uncut, with the
-    // LEAF_GAME_OVER arm pinned to `arm` (0 off, 1 on); returns its win turn. Per-game caches are cleared before and after.
-    static int LeaflessFrameWinForTest(const GameState& state, int depth, int max_turns, int arm);
+    // Test seam for FSLineWin's already-won return: one LEAFLESS (constant-leaf) FSLineWin of `state` at `depth`, uncut;
+    // returns its win turn. Per-game caches are cleared before and after.
+    static int LeaflessFrameWinForTest(const GameState& state, int depth, int max_turns);
     // Test seam for the LAST-PLY NO-WIN FOLD (Maze's End P7d; TurnSolver.cpp lastply): one leafless (constant-leaf)
     // FSLineWin pass at `depth` with the deck's certificate lever (MTG_MAZE_WINLESS_CERT) pinned OFF, then ON (fresh caches each). The fold is an
     // identity fold: both wins must agree; `folded` counts the nodes the ON pass answered by proof.

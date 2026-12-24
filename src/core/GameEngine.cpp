@@ -937,6 +937,38 @@ std::vector<Action> GameEngine::UpkeepActivationOptions(const GameState& state)
     return out;
 }
 
+namespace
+{
+// Pay an upkeep Firebreathing cost. Mana first: on the autonomous path the provider keeps an upkeep pump
+// only while Braid of Fire's floating mana is about to expire, and that mana pays a {R/P} pip before any life.
+// When the mana payment fails, each Phyrexian pip may instead be paid with 2 life (CR 107.4f, Moltensteel
+// Dragon's "{R/P}: +1/+0"). The life must leave the player alive, the same gate as the life-paid Phyrexian
+// cast (AIEngine) and the combat pump (ApplyFirebreathing). Each attempt starts from the board as it was
+// before the first one.
+bool PayUpkeepFirebreathCost(GameState& state, const ManaCost& cost)
+{
+    if (cost.phyrexian_count <= 0) { return TapForCostShared(state, cost, false, nullptr, false); }
+    const GameState before = state;
+    if (TapForCostShared(state, cost, false, nullptr, false)) { return true; }
+    const int me = state.active_player_index;
+    for (int pips = 1; pips <= cost.phyrexian_count; ++pips)
+    {
+        state = before;
+        const int life = 2 * pips;
+        if (state.players[me].life <= life) { break; }
+        ManaCost rest = cost;
+        rest.StripPhyrexianForLife(pips);
+        if (TapForCostShared(state, rest, false, nullptr, false))
+        {
+            state.players[me].life -= life;
+            return true;
+        }
+    }
+    state = before;
+    return false;
+}
+}   // namespace
+
 std::vector<int> GameEngine::UpkeepFirebreathOptions(const GameState& state)
 {
     if (state.phase != Phase::Beginning || state.step != Step::Upkeep
@@ -956,9 +988,9 @@ std::vector<int> GameEngine::UpkeepFirebreathOptions(const GameState& state)
         bool payable = false;
         {
             RevealLogPause pause;
-            payable = TapForCostShared(trial,
+            payable = PayUpkeepFirebreathCost(trial,
                 EffectiveActivationCost(state, state.active_player_index, source.card,
-                    *d->params.firebreathing_cost), false, nullptr, false);
+                    *d->params.firebreathing_cost));
         }
         if (payable) { out.push_back(source.card.m_number); }
     }
@@ -982,7 +1014,7 @@ bool GameEngine::ActivateUpkeepFirebreath(GameState& state, int source_number)
     const std::string name = source->card.m_name.str();
     const ManaCost cost = EffectiveActivationCost(state, state.active_player_index, source->card,
         *d->params.firebreathing_cost);
-    if (!TapForCostShared(state, cost, false, nullptr, false)
+    if (!PayUpkeepFirebreathCost(state, cost)
         || !ApplyPlainSelfFirebreathingBonus(state, state.active_player_index, source_number))
     { return false; }
     if (m_logger) { m_logger->LogAbility(source_number, name, "firebreathing", false); }

@@ -144243,7 +144243,7 @@ namespace inwin
     // s2151 gi149 wins T5 at d5 b0; at d6 b0 it is T6 with the guard OFF and T5 with it ON, and under
     // MTG_INWIN_CACHE_VERIFY=1 the guard-off game shows 2 MATERIAL disagreements (cached "no win by 5", fresh 5), both
     // stored by nodes whose subtree took exits (hexits 4 and 5). (Maze's End s3076 gi73, first blamed on this, is a
-    // different defect: a leafless depth-0 frame scoring an already-won state, MTG_LEAF_GAME_OVER.) So a node whose subtree took an exit stores no no-win
+    // different defect: a leafless depth-0 frame scoring an already-won state, now FSLineWin's unconditional already-won return.) So a node whose subtree took an exit stores no no-win
     // bound, and stores its win only when an existing proof already refutes every turn before it (then the first
     // in-window win IS the earliest -- what keeps a leafless ID ladder's edge wins). Every budget; inert where no exit
     // fires. A re-price at most: a refused store is re-searched, never answered wrong.
@@ -169760,18 +169760,15 @@ TurnSolver::LastPlyFoldProbe TurnSolver::LastPlyFoldProbeForTest(const GameState
 
 // Test seam for MTG_LEAFLESS_READS_LEAFED (see gamelc::LeaflessReadsLeafed): one rollout pass at `depth` fills the
 // game line cache, then the leafless pass runs twice from that same cache state -- the read pinned OFF, then ON.
-int TurnSolver::LeaflessFrameWinForTest(const GameState& state, int depth, int max_turns, int arm)
+int TurnSolver::LeaflessFrameWinForTest(const GameState& state, int depth, int max_turns)
 {
     ClearPerGameCaches();
-    const std::int8_t prev = heurarm::t_arm[heurarm::LEAF_GAME_OVER];
-    heurarm::t_arm[heurarm::LEAF_GAME_OVER] = static_cast<std::int8_t>(arm);
     int w;
     {
         ForceConstantLeafGuard _c(true);
         FSLineCache c;
         w = FSLineWin(state, depth, max_turns, max_turns + 1, false, nullptr, &c, nullptr).win_turn;
     }
-    heurarm::t_arm[heurarm::LEAF_GAME_OVER] = prev;
     ClearPerGameCaches();
     return w;
 }
