@@ -32,6 +32,7 @@
 #include "AIEngine.h"
 #include "../core/SpellEffects.h"
 #include "../core/OpponentDiscard.h"   // P20: opponent discard (resolvers + the search axes; lockstep with EffectHandler)
+#include "../core/ModalSpell.h"   // P4: EnumerateModalPlans / ResolveModalSpell / ModalPlanLabel
 #include "../core/FreeTurns.h"   // MTG_FREE_TURNS: the end-of-opponent-turn lock check (executor twin: RunTurnFrom)
 #include "../core/Companion.h"
 #include "../core/RevelationPackages.h"   // Blood Sun step 6: the Diabolic Revelation package axis
@@ -3735,6 +3736,7 @@ static std::vector<std::string> PlanActionKeys(const TurnSolver::Plan& p)
         if (a.trick_redirect != 0)    { k += "/RD" + std::to_string(a.trick_redirect); }
         // A trick's own searched scry (Loran's Escape, step 9d): keep vs bottom are two lines. Set-gated.
         if (a.scry_pin >= 0)          { k += "/SC" + std::to_string(a.scry_pin); }
+        if (!a.modal.Empty())         { k += "/MM" + ModalPlanKey(a.modal); }   // P4: modes + targets are the play
         // Morph: the face-down cast is a different line from the hard cast of the same card.
         if (a.face_down != 0)         { k += "/FD" + std::to_string(a.face_down); }
         if (a.discard_lands)          { k += "/d" + std::to_string(a.discard_lands); }
@@ -12888,6 +12890,7 @@ static std::string FsPlanText(const TurnSolver::Plan& p)
         else if (a.chosen_x > 0) { s += "(x" + std::to_string(a.chosen_x) + ")"; }
         if (a.ponder_keep >= 0) { s += a.ponder_keep ? "[keep]" : "[shuf]"; }
         if (a.scry_pin >= 0)    { s += "[scry" + std::to_string(a.scry_pin) + "]"; }
+        if (!a.modal.Empty())   { s += "[mm" + ModalPlanKey(a.modal) + "]"; }   // P4 modal plan
         // An Aura's HOST is a searched variant (one plan per legal host); print it, or two host
         // variants of the same Aura read as one plan scanned twice (claude_s12_gi11 T3).
         if (a.enchant_target > 0) { s += "->#" + std::to_string(a.enchant_target); }
@@ -23350,6 +23353,7 @@ static std::uint64_t ActionFoldSig(const Action& a)
     // Spellskite's trick redirect (Action::trick_redirect): a searched axis, folded only when set.
     if (a.trick_redirect != 0) { FoldMix(h, 0x5E11ull + static_cast<std::uint64_t>(a.trick_redirect)); }
     if (a.scry_pin >= 0) { FoldMix(h, 0x5C21ull + static_cast<std::uint64_t>(a.scry_pin)); }   // a trick's own scry (9d)
+    if (!a.modal.Empty()) { FoldMix(h, 0x4D4Dull ^ ModalPlanHash(a.modal)); }   // P4: the modal plan (set-gated)
     // Magnetic Theft's Equipment target is a searched axis too (the creature rides enchant_target,
     // above). Folded only when set, so every other deck's signature is byte-identical.
     if (a.attach_equip_id != 0)
@@ -33175,6 +33179,7 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
         // Spellskite's trick redirect: a must-fold (redirected vs not are two plays). Set-gated.
         if (a.trick_redirect != 0) { fold(0x5244ull + static_cast<uint64_t>(a.trick_redirect) * 1009); }   // "RD"
         if (a.scry_pin >= 0) { fold(0x5343ull + static_cast<uint64_t>(a.scry_pin) * 1013); }   // "SC": a trick's own scry (9d)
+        if (!a.modal.Empty()) { fold(0x4D4Dull ^ ModalPlanHash(a.modal)); }   // "MM": the P4 modal plan (set-gated)
         // Morph's face-down cast vs the hard cast of the same name (they collided here). Set-gated.
         if (a.face_down != 0) { fold(0x4644ull + static_cast<uint64_t>(a.face_down)); }   // "FD"
         // Lurrus: a graveyard cast's permission source (gated on set -> every other fingerprint unchanged).
@@ -50072,6 +50077,51 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 direct = def.params.death_trigger_damage;
             }
+        }
+
+        // P4 MODAL MODE-MASK (CardParams::modal_modes; core/ModalSpell.h): one CastFromHand variant per legal PLAN --
+        // every subset of the printed modes within the choose range whose chosen modes have a legal target, times the
+        // per-mode target product, after the SOUND folds only (EnumerateModalPlans; human play gets every plan). Shared
+        // hand_index -> mutually exclusive; Action::modal rides CastRiders into both worlds' ResolveModalSpell and is
+        // keyed into every plan signature ("#MM"). ENTWINE: the "(Entwined)" face's all-modes plans, as the kicked cast
+        // (its cost = printed + entwine on the face, reductions on the total: CR 601.2f). Our own turn holds no opposing
+        // stack object, so the counter modes have no legal target here (faithful, CR 601.2c); the duel's windows offer
+        // them (OpponentResponses.cpp). "Do nothing" stays: these variants are only offered, never forced.
+        if (!def.params.modal_modes.empty())
+        {
+            ModalCtx mctx;
+            mctx.controller = state.active_player_index;
+            mctx.human = HumanPlayActive();
+            const int tpd = ModalModeIndex(def, ModalMode::TargetPlayerDraws);
+            // The OPPONENT target of "target player draws": the provider restricts (OpponentDrawCandidates, the Unite /
+            // Stroke precedent: by default only a decking count, USER 2026-11-17); human play is offered it always.
+            mctx.opp_draw = tpd >= 0 && (mctx.human
+                || !ResolveProvider(state).OpponentDrawCandidates(state, def, 1,
+                                                                  def.params.modal_target_player_draws).empty());
+            auto emit_plans = [&](const CardDefinition& face, bool entwined)
+            {
+                static thread_local std::vector<ModalPlan> plans;
+                EnumerateModalPlans(state, face, mctx, plans);
+                for (const ModalPlan& mp : plans)
+                {
+                    Action ma;
+                    ma.kind           = Action::Kind::CastFromHand;
+                    ma.card_name      = ap.hand[i].m_name;
+                    ma.hand_index     = i;
+                    ma.cost           = EffectiveCost(face, state);
+                    ma.eval           = EvalCard(face, state);
+                    ma.is_noncreature = !face.card.IsCreature();
+                    ma.card_mv        = def.card.m_mana_cost.ManaValue();   // MV excludes the entwine (CR 202.3)
+                    ma.is_draw        = ModalModeIndex(face, ModalMode::YouDraw) >= 0 || tpd >= 0
+                                        || ModalModeIndex(face, ModalMode::DrawCardsLoseLife) >= 0;
+                    ma.kicked         = entwined;
+                    ma.modal          = mp;
+                    actions.push_back(std::move(ma));
+                }
+            };
+            emit_plans(def, false);
+            if (const CardDefinition* ent = EntwinedFaceFor(def)) { emit_plans(*ent, true); }
+            continue;
         }
 
         // Unite the Coalition (approved collapse): one CastFromHand variant per split S in
@@ -85642,6 +85692,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // P3 Everybody Lives! (executor twin: EffectHandler's custom instant branch beside ApplyBorosCharm).
         if (!remand_countered && EverybodyLivesShaped(def.params))
         { ApplyEverybodyLives(state, def.params, def.card.m_name.str()); }
+        // P4 MODAL MODE-MASK: the plan the variant pinned (CastRiders::modal), the one shared resolver (executor twin:
+        // EffectHandler's custom branch reading StackEntry::modal).
+        if (!remand_countered && !def.params.modal_modes.empty())
+        { ResolveModalSpell(state, state.active_player_index, def, riders.modal, def.card.m_name.str()); }
         // Dimir Machinations (Blood Sun step 5): the look on the TARGET's library (lockstep with EffectHandler).
         // Human play asks the target player here (HumanLookTargetPlayer, SpellEffects.h: the viewer's plan carries only
         // the self cast). The executor's twin (EffectHandler) is not asked: its cast path already picked the target.
@@ -92867,6 +92921,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && (d->params.morph_cost || d->params.megamorph_cost)) { w.Put(act.face_down == 2 ? "#FD2" : act.face_down == 1 ? "#FD1" : "#FD0"); }
                 if (act.trick_redirect != 0) { w.Put("#RD"); w.Int(act.trick_redirect); }   // Spellskite
                 if (act.scry_pin >= 0) { w.Put("#SC"); w.Int(act.scry_pin); }   // a trick's own scry (9d)
+                if (!act.modal.Empty())   // P4: the modal plan -- every mask x target is a distinct play
+                { w.Put("#MM"); w.Int(act.modal.mask); for (int mt : act.modal.tgt) { w.Put('/'); w.Int(mt); } }
                 if (d && d->params.buyback_sacrifice_islands > 0)
                 { w.Put("#BB"); w.Put(act.tutor_target); }
                 if (act.player_target != 0) { w.Put("#PT"); w.Int(act.player_target); }   // target player
@@ -98659,6 +98715,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         if (act.trick_redirect != 0) { k += "#RD"; k += std::to_string(act.trick_redirect); }
                         // A trick's own searched scry (Loran's Escape, step 9d): another line. Set-gated.
                         if (act.scry_pin >= 0) { k += "#SC"; k += std::to_string(act.scry_pin); }
+                        if (!act.modal.Empty()) { k += "#MM"; k += ModalPlanKey(act.modal); }   // P4 modal plan
                         // TARGET PLAYER ("target player gains N life": Heroes' Reunion / Rest for the
                         // Weary). The kicker case once more -- both targets share one card name, so
                         // without a marker the dedup would keep one of them and the opponent variant
@@ -152642,6 +152699,7 @@ int TurnSolver::PositionedLandTwinIndex(const GameState& state, const std::vecto
             for (int v : f) { k += "|" + std::to_string(v); }
             if (a.seed_pay_split != 0) { k += "|ps" + std::to_string(a.seed_pay_split); }   // Q61, set only when on
             if (a.scry_pin >= 0) { k += "|sc" + std::to_string(a.scry_pin); }   // a trick's own scry (9d), set only when on
+            if (!a.modal.Empty()) { k += "|mm" + ModalPlanKey(a.modal); }   // P4 modal plan, set only when on
             ks.push_back(std::move(k));
         }
         std::sort(ks.begin(), ks.end());

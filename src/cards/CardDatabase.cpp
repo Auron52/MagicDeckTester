@@ -914,6 +914,35 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             m_def_hash[kname] = CardDefHash(entry) ^ std::hash<std::string>{}(kname);
             m_cards[kname] = std::move(kicked);
         }
+        // ENTWINE (CR 702.42 -- Promise of Power "Entwine {4}", Tooth and Nail "Entwine {2}"; P4): the kicker face
+        // trick directly above, for the same rules reason -- entwine is an ADDITIONAL cost, so the face's cost is
+        // printed + entwine (PlusAdditionalCost) and every reducer applies to that TOTAL (CR 601.2f). E21: Tooth and
+        // Nail used to add {2} AFTER the reductions, which overcharged once a reducer exceeded its printed generic.
+        // A full copy, entwine_cost reset (a face cannot re-entwine), modal_entwined set (the plan carries every
+        // mode), kicked_base_name linking the printed card (the graveyard gets the printed card: UnkickedSpellCard),
+        // behaviour_identity 0 (never folds with the printed entry). KickedFaceFor returns this face for a kicked
+        // cast of a card carrying entwine_cost.
+        if (def.params.entwine_cost.has_value())
+        {
+            if (!def.params.entwine_cost->IsFlat() || def.params.kicker_cost.has_value()
+                || HasRepeatKicker(def.params))
+            {
+                throw std::runtime_error("entwine_cost must be a flat generic/coloured cost on a card with no "
+                                         "kicker: " + def.card.m_name.str());
+            }
+            const std::string ename = def.card.m_name.str() + " (Entwined)";
+            CardDefinition ent = def;
+            ent.card.m_name = ename;
+            ent.card.m_def  = nullptr;
+            ent.card.RehashName();
+            ent.card.m_mana_cost = def.card.m_mana_cost.PlusAdditionalCost(*def.params.entwine_cost);
+            ent.params.entwine_cost.reset();
+            ent.params.modal_entwined   = true;
+            ent.params.kicked_base_name = def.card.m_name.str();
+            ent.behaviour_identity      = 0;
+            m_def_hash[ename] = CardDefHash(entry) ^ std::hash<std::string>{}(ename);
+            m_cards[ename] = std::move(ent);
+        }
         // MULTIKICKER / SQUAD (CR 702.33c / 702.157 -- Joraga Warcaller, Galadhrim Brigade): the kicker face
         // trick above, ONCE PER KICK COUNT. "<name> (Kicked xK)" costs printed + K x the repeat cost (an
         // ADDITIONAL cost, CR 601.2b) and carries kick_times = K; everything else is a full copy, exactly as
@@ -2328,6 +2357,36 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.modal_choose_n            = params.value("modal_choose_n", 0);
     p.modal_damage_per_choice   = params.value("modal_damage_per_choice", 0);
     p.modal_draw_per_choice     = params.value("modal_draw_per_choice", 0);
+    // P4: the modal mode-mask (core/ModalPlan.h). FAIL CLOSED: an unknown mode name, a list longer than
+    // kMaxModalModes, or a choose range outside 1..size is a load error, never a silently dead mode.
+    if (params.contains("modal_modes"))
+    {
+        for (const std::string& mname : params["modal_modes"].get<std::vector<std::string>>())
+        {
+            ModalMode mm{};
+            if (!ParseModalMode(mname, mm))
+            { throw std::runtime_error("unknown modal_modes entry '" + mname + "'"); }
+            p.modal_modes.push_back(mm);
+        }
+        const int n = static_cast<int>(p.modal_modes.size());
+        p.modal_choose_min = params.value("modal_choose_min", 1);
+        p.modal_choose_max = params.value("modal_choose_max", 1);
+        if (n == 0 || n > kMaxModalModes || p.modal_choose_min < 1 || p.modal_choose_max < p.modal_choose_min
+            || p.modal_choose_max > n)
+        { throw std::runtime_error("modal_modes: bad list size or modal_choose_min/max"); }
+    }
+    p.modal_you_draw            = params.value("modal_you_draw", 1);
+    p.modal_target_player_draws = params.value("modal_target_player_draws", 1);
+    p.modal_steal_max_mv        = params.value("modal_steal_max_mv", -1);
+    p.modal_draw_cards          = params.value("modal_draw_cards", 0);
+    p.modal_lose_life           = params.value("modal_lose_life", 0);
+    if (params.contains("modal_token_subtypes"))
+        p.modal_token_subtypes = params["modal_token_subtypes"].get<std::vector<std::string>>();
+    p.modal_token_color         = params.value("modal_token_color", std::string());
+    if (params.contains("modal_token_keywords"))
+        p.modal_token_keywords = params["modal_token_keywords"].get<std::vector<std::string>>();
+    if (params.contains("entwine_cost"))
+        p.entwine_cost = ManaCostFromString(params["entwine_cost"].get<std::string>());
     p.garth_copy_ability        = params.value("garth_copy_ability", false);
     p.return_target_from_graveyard = params.value("return_target_from_graveyard", false);
     p.destroy_target_creature   = params.value("destroy_target_creature", false);

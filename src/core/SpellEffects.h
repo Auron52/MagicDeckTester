@@ -6411,9 +6411,22 @@ inline const CardDefinition* KickedFaceFor(const CardDefinition& d, bool kicked,
     if (!kicked) { return nullptr; }
     if (d.params.kicker_cost.has_value())
     { return CardDatabase::Instance().Lookup(d.card.m_name.str() + " (Kicked)"); }
+    // P4 ENTWINE: a kicked cast of a card carrying entwine_cost is its "(Entwined)" face (CardDatabase synthesizes
+    // it exactly as the kicker face: printed + entwine, every mode chosen). A card has at most one of the two.
+    if (d.params.entwine_cost.has_value())
+    { return CardDatabase::Instance().Lookup(d.card.m_name.str() + " (Entwined)"); }
     if (HasRepeatKicker(d.params) && kick_count >= 1 && kick_count <= kMaxMultikick)
     { return CardDatabase::Instance().Lookup(MultikickFaceName(d.card.m_name.str(), kick_count)); }
     return nullptr;
+}
+
+// P4 / E21: the "(Entwined)" face of a card carrying entwine_cost (nullptr otherwise). Tooth and Nail's entwined mode
+// (chosen_x == 2) prices its cast from this face, so a reducer applies to printed + {2} (CR 601.2f) rather than the
+// surcharge being added after the reduction floored the printed generic (the E21 overcharge).
+inline const CardDefinition* EntwinedFaceFor(const CardDefinition& d)
+{
+    if (!d.params.entwine_cost.has_value()) { return nullptr; }
+    return CardDatabase::Instance().Lookup(d.card.m_name.str() + " (Entwined)");
 }
 
 // MORPH (CR 708.9): a face-down permanent that leaves the battlefield is REVEALED and arrives in its

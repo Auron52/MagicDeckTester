@@ -1,6 +1,7 @@
 #include "EffectHandler.h"
 #include "SpellEffects.h"
 #include "OpponentDiscard.h"   // P20: the opponent-discard resolvers (lockstep with apply_one)
+#include "ModalSpell.h"   // P4: ResolveModalSpell
 #include "RolloutTouch.h"
 #include "IndexCarry.h"
 #include <algorithm>
@@ -573,6 +574,12 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 }
                 // P3 Everybody Lives! (rollout twin: apply_one beside ApplyBorosCharm).
                 if (EverybodyLivesShaped(def.params)) { ApplyEverybodyLives(state, def.params, def.card.m_name.str()); }
+                // P4 MODAL MODE-MASK: the cast's searched plan (StackEntry::modal, stamped from the CastRiders rider),
+                // resolved by the one shared body (lockstep twin: TurnSolver apply_one).
+                if (!def.params.modal_modes.empty())
+                {
+                    ResolveModalSpell(state, entry.controller_index, def, entry.modal, def.card.m_name.str());
+                }
                 // Dimir Machinations (Blood Sun step 5): the look on the TARGET's library (lockstep with apply_one).
                 if (def.params.look_top_target_player_exile_reorder > 0)
                 {

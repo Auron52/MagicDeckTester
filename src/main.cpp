@@ -29,6 +29,7 @@
 #include "core/GameEngine.h"
 #include "core/OpponentDeck.h"
 #include "core/GameLogger.h"
+#include "core/ModalSpell.h"     // P4: ModalPlanLabel (the modal plan labels)
 #include "core/SpellEffects.h"   // LookKind / TopDisposition / EnumerateTopDispositions for look-top decisions
 #include "core/RevelationPackages.h"   // W1-3: label a graveyard cast's package (Increasing Ambition)
 #include "core/FreeTurns.h"      // MTG_FREE_TURNS: the scenario loader applies the opening hurdles
@@ -840,7 +841,15 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                     if (ai < convoke_labels.size() && !convoke_labels[ai].empty())
                     { tag += " (convoke: " + convoke_labels[ai] + ")"; }
                 }
-                if (const CardDefinition* modal_def = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+                // P4 modal mode-mask: the plan's modes and targets ARE the variant (Cryptic's pair, Sublime's subset,
+                // an entwined Promise) -- label them, or the menu holds indistinguishable twins.
+                if (const CardDefinition* mm_def = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+                    mm_def && !a.modal.Empty() && !mm_def->params.modal_modes.empty())
+                {
+                    tag += std::string(a.kicked ? " (entwined: " : " (")
+                         + ModalPlanLabel(s, *mm_def, a.modal, s.active_player_index) + ")";
+                }
+                else if (const CardDefinition* modal_def = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
                     modal_def && modal_def->params.boros_charm_modal)
                 {
                     if (a.chosen_x == 1)
