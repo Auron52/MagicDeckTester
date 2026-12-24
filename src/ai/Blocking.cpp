@@ -552,6 +552,7 @@ int UmbraArmorOn(const GameState& s, const Permanent& p)
 bool SurvivesCombatDeath(const GameState& s, const Permanent& p)
 {
     if (IsIndestructible(s, p) || CombatDamageToItPrevented(s, p) || UmbraArmorOn(s, p) != 0) { return true; }
+    if (RegenShieldUp(p)) { return true; }   // P9: a regeneration shield already up (one combat death)
     const Regeneration r = RegenerationFor(s, p);
     return r.found && AvailableManaPool(s).CanPay(r.cost);
 }
@@ -612,6 +613,9 @@ void SaveFromCombatDeath(GameState& s)
         // Indestructible (printed or a lord's grant) needs no replacement: the SBA's own live test keeps it, and kills it
         // at a later pass of the same SBA if its Exemplar dies there (CR 704.3).
         if (t <= 0 || q.damage <= 0 || q.damage < t || IsIndestructible(s, q)) { continue; }
+        // P9: a regeneration shield already up saves it: the SBA below (SbaKillDeadCreatures) uses that shield, so no
+        // second regeneration is bought and no umbra armor is spent.
+        if (RegenShieldUp(q)) { continue; }
         nums.push_back(q.card.m_number);
     }
     for (int num : nums)
@@ -1501,6 +1505,7 @@ void ProjectNextTurn(GameState& g)
         p.temp_power_bonus         = 0;
         p.temp_tough_bonus         = 0;
         p.temp_base_set            = false;
+        p.SetRegenShields(0);                  // P9: shields end at cleanup (lockstep w/ CleanupStep)
         p.temp_lifelink            = false;
         p.temp_double_strike       = false;
         p.temp_evasion             = 0;
@@ -2048,7 +2053,8 @@ int ApplyCombatCreatureDamage(GameState& s, const std::vector<CreatureHit>& hits
         if (i < 0) { continue; }
         Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
         if (IsIndestructible(s, q)) { continue; }   // the reflector's SBA reads the live test itself
-        if (UmbraArmorOn(s, q) == 0 && !RegenerationFor(s, q).found) { continue; }
+        // P9: a regeneration shield already up (RegenShieldUp) is a replacement too; SbaKillDeadCreatures uses it.
+        if (UmbraArmorOn(s, q) == 0 && !RegenerationFor(s, q).found && !RegenShieldUp(q)) { continue; }
         q.temp_indestructible = true;
         shielded.push_back(h.to_number);
     }

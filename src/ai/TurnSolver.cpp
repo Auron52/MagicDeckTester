@@ -726,6 +726,8 @@ inline uint64_t FungibilityKey(const Permanent& p)
     if (p.unearthed) { Mix(h, 0x0E0A57E5ull); }
     // Allosaurus Shepherd's base set (Permanent::temp_base_set): decides what a second activation does.
     if (p.temp_base_set) { Mix(h, 0xBA5E5E7ull); }
+    // P9: regeneration shields (CR 701.15) decide whether the next destroy / lethal damage kills it. Nonzero-gated.
+    if (p.RegenShields() != 0) { Mix(h, 0x2E6E0000ull | static_cast<std::uint64_t>(p.RegenShields())); }
     // Soulbond partner (Silverblade Paladin). A full int, not a bit: WHICH creature is paired is
     // what decides who double-strikes, so two otherwise-identical Paladins paired to different
     // bodies are NOT fungible.
@@ -3801,6 +3803,7 @@ static std::string BoardSignature(const GameState& s)
         if (p.return_at_end_step) { e += "/xr"; } // Ilharg put body, returned to hand at end step
         if (p.unearthed) { e += "/xu"; }   // unearthed: exiled at end step / on leaving
         if (p.temp_base_set) { e += "/bs"; }   // Allosaurus Shepherd: base P/T already set this turn
+        if (p.RegenShields() != 0) { e += "/rg" + std::to_string(p.RegenShields()); }   // P9 regeneration shields
         // Trench Gorger's base P/T (set by its ETB; Sea Creatures I6): param-gated, so every other deck keeps
         // the EXACT prior signature.
         if (const CardDefinition* gd = CardDatabase::Instance().LookupCached(p.card);
@@ -22753,7 +22756,7 @@ static bool PermIsPlainForFoldImpl(const GameState& state, const Permanent& p, i
     why = foldcensus::kTempHasteEtc;
     if (p.temp_haste || p.temp_lifelink || p.temp_double_strike || p.temp_vigilance || p.temp_evasion != 0
         || p.exile_at_end || p.sac_at_end_step || p.destroy_at_end_if_attacked || p.return_at_end_step || p.unearthed
-        || p.temp_base_set) { return false; }
+        || p.temp_base_set || p.RegenShields() != 0) { return false; }   // P9: a regeneration shield
     why = foldcensus::kChosenSubtype;
     if (p.chosen_subtype_id != 0) { return false; }
     // Rick's chosen keyword pair / Brutal Cathar's linked exile: per-object state that makes two
@@ -49701,6 +49704,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                           + (p.return_at_end_step ? "R" : "")           // Ilharg put body: back to hand tonight
                           + (p.unearthed ? "U" : "")                    // unearthed: exiled at end step
                           + (p.temp_base_set ? "S" : "")                // Allosaurus Shepherd's base set
+                          + (p.RegenShields() != 0 ? "G" + std::to_string(p.RegenShields()) : std::string())   // P9
                           + "/c" + p.counters.KeyFragment();
                 if (!seen_equiv.insert(eq).second) { continue; }
                 // The best dork's plain form is replaced by the cast-time pick (above); its strive
@@ -83677,7 +83681,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     // the card goes to the graveyard and OnCreatureDies fires. It used to be a
                     // bare EffectiveToughness test and an erase with no graveyard and no death
                     // triggers (design R7).
-                    if (CounterPingSbaDead(tgt, state))
+                    if (CounterPingSbaDeadRegen(state, tgt))   // P9: a regeneration shield is used here
                     { CounterPingKillAt(state, static_cast<std::size_t>(ci), "lethal damage"); }
                 }
             }
@@ -90179,6 +90183,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         p.temp_power_bonus      = 0;
         p.temp_tough_bonus      = 0;
         p.temp_base_set         = false;   // Allosaurus Shepherd's base set (lockstep w/ CleanupStep)
+        p.SetRegenShields(0);              // P9: regeneration shields end at cleanup (lockstep w/ CleanupStep)
         p.temp_haste            = false;   // Expedite until-EOT haste expires (lockstep w/ CleanupStep)
         p.temp_lifelink         = false;   // Heliod's until-EOT lifelink grant expires (same lockstep)
         p.temp_double_strike    = false;   // Valiant Knight's until-EOT team grant expires (CR 514.2)
@@ -117053,6 +117058,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             | (static_cast<std::uint64_t>(pm.unearthed) << 48)          // Unearth (0 elsewhere)
             | (static_cast<std::uint64_t>(pm.temp_base_set) << 49));    // Allosaurus Shepherd (0 elsewhere)
         if (pm.temp_evasion != 0) { mix(0xE7A5E7A500ull | pm.temp_evasion); }   // ctrl_block evasion (0 in goldfish)
+        if (pm.RegenShields() != 0) { mix(0x2E6E2E6E00ull | static_cast<std::uint64_t>(pm.RegenShields())); }   // P9
         mix(static_cast<std::uint64_t>(static_cast<std::uint8_t>(pm.chosen_color)) | (static_cast<std::uint64_t>(pm.garth_chosen_mask) << 8)
             | (static_cast<std::uint64_t>(pm.chosen_keyword_mask) << 16) | (static_cast<std::uint64_t>(pm.chosen_subtype_id) << 24));
         if (pm.chosen_player >= 0) { mix(0xD011ull ^ (static_cast<std::uint64_t>(pm.chosen_player) << 20)); }   // Stuffy Doll
@@ -119471,6 +119477,8 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         if (perm.return_at_end_step) { Fold(tk, 0x12E7A2Bull); }   // Ilharg put body (nonzero-gated)
         if (perm.unearthed) { Fold(tk, 0x0E0A57E5ull); }   // unearthed (nonzero-gated)
         if (perm.temp_base_set) { Fold(tk, 0xBA5E5E7ull); }   // Allosaurus Shepherd base set (nonzero-gated)
+        if (perm.RegenShields() != 0)   // P9 regeneration shields (nonzero-gated)
+        { Fold(tk, 0x2E6E5E7ull ^ static_cast<std::uint64_t>(perm.RegenShields())); }
         // Rick's chosen keyword pair / Brutal Cathar's linked exile: per-object, future-determining
         // (lifelink + vigilance on every Human; which opponent creature returns). Nonzero-gated.
         if (perm.chosen_keyword_mask != 0)

@@ -863,6 +863,25 @@ struct Permanent
     // second byte (sizeof unchanged). FLIPS MID-TURN: folded wherever unearthed is. Never set for any other
     // card -> byte-identical elsewhere.
     bool      temp_base_set        : 1 = false;
+    // P9 REGENERATION SHIELDS (CR 701.15): "Regenerate [permanent]" creates a replacement effect that protects it THE
+    // NEXT TIME it would be destroyed THIS TURN -- instead, tap it, remove all damage marked on it and remove it from
+    // combat (701.15a/b). One shield per resolved regeneration; each replaces ONE destruction (a destroy effect, or the
+    // lethal-damage / deathtouch-damage state-based action, CR 704.5g/h). It never saves from toughness 0 or less
+    // (704.5f), a sacrifice, exile, bounce or -X/-X, and a "can't be regenerated" effect skips it (701.15c). A 2-bit
+    // SATURATING count (0..3; a fourth shield in one turn on one permanent is never worth buying), two more bits of
+    // the byte temp_base_set opened, read and written ONLY through RegenShields / SetRegenShields below (sizeof
+    // unchanged). Granted by core GrantRegenShield, consumed by core ConsumeRegenShield (SpellEffects.h, the P9 block
+    // beside PermanentIndestructible), cleared at EVERY cleanup site in lockstep with temp_base_set (CR 514.2: the
+    // shield lasts until end of turn). FLIPS MID-TURN: folded wherever temp_base_set is, nonzero-gated, so every game
+    // that never regenerates keeps its exact prior keys. Zero for every permanent until a regeneration resolves.
+    bool      regen_shield_b0      : 1 = false;
+    bool      regen_shield_b1      : 1 = false;
+    int  RegenShields() const { return (regen_shield_b0 ? 1 : 0) | (regen_shield_b1 ? 2 : 0); }
+    void SetRegenShields(int n)
+    {
+        n = n < 0 ? 0 : (n > 3 ? 3 : n);
+        regen_shield_b0 = (n & 1) != 0; regen_shield_b1 = (n & 2) != 0;
+    }
     // "As this permanent enters, choose a color" (Coldsteel Heart), CardParams::etb_choose_color.
     // The colour is LOCKED FOR THE PERMANENT'S LIFETIME -- it is a per-OBJECT property, which is
     // exactly why it cannot live on the CardDefinition like every other `produces`: four Coldsteel

@@ -426,7 +426,10 @@ static int SplitAttackerDamage(const GameState& s, BlockCtx& bc, std::size_t k, 
 {
     const Permanent& a = s.battlefield[static_cast<std::size_t>(idx)];
     std::vector<int> live;
-    for (int num : bc.plan.by_atk[k]) { if (FindPermNumber(s, num) >= 0) { live.push_back(num); } }
+    // P9: a blocker removed from combat by a regeneration (CR 701.15b) is dealt nothing more; the attacker stays blocked
+    // (CR 506.4) -- `blocked` below still reads the declaration.
+    for (int num : bc.plan.by_atk[k])
+    { if (FindPermNumber(s, num) >= 0 && !RegenLeftCombat(num)) { live.push_back(num); } }
     const ctrlblock::Split sp = ctrlblock::AssignAttackerDamage(s, a, power, !bc.plan.by_atk[k].empty(), live);
     const bool dt = !sp.to_blockers.empty() && ctrlblock::KillsByDamage(s, a);   // deathtouch, Stinkweed Imp, Coatl
     for (const auto& [num, amt] : sp.to_blockers)
@@ -453,6 +456,8 @@ static void FinishBlockStep(GameState& s, BlockCtx& bc, bool two_step, bool firs
             const int bi = FindPermNumber(s, bc.blk_num[j]);
             const int target = bc.atk_num[static_cast<std::size_t>(bc.blk_atk[j])];
             if (bi < 0 || FindPermNumber(s, target) < 0) { continue; }
+            // P9: a blocker or its attacker removed from combat by a regeneration (CR 701.15b): no damage between them.
+            if (RegenLeftCombat(bc.blk_num[j]) || RegenLeftCombat(target)) { continue; }
             const Permanent& b = s.battlefield[static_cast<std::size_t>(bi)];
             const int pw = std::max(0, CombatPowerOf(b, s));
             if (pw <= 0) { continue; }
@@ -735,7 +740,9 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
             // Kami of False Hope: all combat damage this turn is prevented -- nothing is dealt, so
             // Jitte neither spends nor earns, and the power>0 consequences below (life loss, lifelink,
             // combat-damage triggers) do not happen. Attacking (and its tap) still did.
-            const bool prevented = state.combat_damage_prevented_this_turn;
+            // P9: an attacker a regeneration removed from combat (CR 701.15b; e.g. in the first damage step) deals
+            // nothing in this step, exactly as if its damage were prevented.
+            const bool prevented = state.combat_damage_prevented_this_turn || RegenLeftCombat(p.card.m_number);
             const int jitte_bf = prevented ? -1 : FindAttachedChargeEquip(state, p, &bs.attached);
             if (prevented) { power = 0; }
             if (jitte_bf >= 0)
@@ -914,6 +921,10 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
         ~SpendCombatDigPin() { s.scripted_combat_dig = -1; }
     } spend_combat_dig_pin{ state };
     WalkerHitScope walker_hits(state);   // R2-33: the walkers this combat damaged die (704.5i) before it returns
+    // P9: the creatures a regeneration removes from THIS combat (CR 701.15b), from the after-blockers window to the last
+    // damage step. A nested combat (a block probe, a window's forecast) installs its own. Empty in every game that
+    // never regenerates, so nothing below changes.
+    RegenCombatScope regen_combat;
     CombatDamageResult out;
     const int active  = state.active_player_index;
     const int opp_idx = 1 - active;
@@ -1055,7 +1066,8 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
         // so Jitte neither spends nor earns, and every power>0 consequence below (life loss,
         // lifelink, Lackey / Shroofus / draw grants, the free-cast bank) is skipped. The attack
         // itself (tap, attack triggers' life loss, Utvara tokens) still happens.
-        const bool prevented = state.combat_damage_prevented_this_turn;
+        // P9: an attacker a regeneration removed from combat (CR 701.15b; in the after-blockers window) deals nothing.
+        const bool prevented = state.combat_damage_prevented_this_turn || RegenLeftCombat(p.card.m_number);
         if (prevented) { power = 0; }
         const int jitte_bf = prevented ? -1 : FindAttachedChargeEquip(state, p, &bs.attached);
         if (jitte_bf >= 0)
@@ -1328,6 +1340,7 @@ static bool FbNextTurnLethal(GameState& probe, std::vector<int>& idx, FbPayer pa
         p.temp_power_bonus = 0;
         p.temp_tough_bonus = 0;
         p.temp_base_set = false;
+        p.SetRegenShields(0);   // P9: shields end at cleanup
     }
     probe.floating_mana = ManaPool{};
     probe.floating_haste_c = 0;

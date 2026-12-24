@@ -2348,6 +2348,7 @@ void GameEngine::CleanupStep(GameState& state)
         p.temp_vigilance        = false;   // End-Raze Forerunners' team "gain vigilance until EOT"
         p.temp_evasion          = 0;       // ctrl_block until-EOT evasion (Blocking.h)
         p.temp_indestructible   = false;
+        p.SetRegenShields(0);              // P9: regeneration shields last until end of turn (CR 701.15a, 514.2)
         if (p.islandize_target == p.card.m_number) { p.islandize_target = 0; }
         p.is_animated           = false;
         p.animated_printed_types = false;   // qualifies the animation, so it expires with it
@@ -2596,8 +2597,10 @@ void GameEngine::CheckStateBasedActions(GameState& state)
                     // (no-op below the projection base, so every goldfish / control game is unchanged).
                     state.NoteDuelLeave(p.card.m_number, GameState::DuelLeave::Sba);
                 }
-                if (p.damage >= tough
-                    && !PermanentIndestructible(state, p)) { destroy = true; }   // incl. a lord's grant (Knight Exemplar)
+                // P9: a regeneration shield replaces a lethal-damage destroy (CR 701.15; tapped, damage removed), never
+                // a toughness-0 death (the `tough > 0` guard: 704.5f already set `destroy` and is not regenerable).
+                if (!destroy && p.damage >= tough
+                    && !SurvivesDestroy(state, p)) { destroy = true; }   // incl. a lord's grant (Knight Exemplar)
             }
             if (destroy && p.unearthed)
             {

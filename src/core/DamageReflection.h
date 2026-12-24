@@ -274,8 +274,8 @@ inline int SbaPass(GameState& s)
         std::vector<Permanent> unearth_left;   // unearthed: exiled instead (CR 702.84a)
         for (std::size_t i = 0; i < s.battlefield.size(); )
         {
-            const Permanent& q = s.battlefield[i];
-            if (!CounterPingSbaDead(q, s)) { ++i; continue; }
+            Permanent& q = s.battlefield[i];
+            if (!CounterPingSbaDeadRegen(s, q)) { ++i; continue; }   // P9: a regeneration shield is used here
             if (UnearthExileDeferred(s, i, "would die (lethal damage)", unearth_left)) { continue; }
             died.push_back({ q.card, q.controller_index, q.is_token, MinusCountersOn(q), TotalCountersOn(q),
                              q.owner_index });
