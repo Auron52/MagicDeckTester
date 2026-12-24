@@ -68,6 +68,21 @@
 #include "WhiteKnightsDuel.h"
 #include "WorldfireDuel.h"
 #include "WizardsDuel.h"
+#include "CounterspellsDuel.h"
+#include "AtemsisDuel.h"
+#include "BorosControlDuel.h"
+#include "CrucibleDuel.h"
+#include "SwampsDuel.h"
+#include "IsochronDuel.h"
+#include "MadnessDuel.h"
+#include "BlueLifegainDuel.h"
+#include "ArtifactDestructionDuel.h"
+#include "RedLandDestructionDuel.h"
+#include "ArcaneDuel.h"
+#include "GrandeurDuel.h"
+#include "HumilityDuel.h"
+#include "PingerDuel.h"
+#include "ReduceCostSorceriesDuel.h"
 #include "ZombiesDuel.h"
 #include "../HeuristicArm.h"
 #include "../../cards/CardDatabase.h"
@@ -255,6 +270,22 @@ const std::vector<Reg>& Registry()
         { typeid(WhiteKnightsProvider),          &Make<WhiteKnightsDuel> },
         { typeid(WorldfireProvider),             &Make<WorldfireDuel> },
         { typeid(WizardsProvider),               &Make<WizardsDuel> },
+        // CONTROL DECKS (routing write-ahead 2026-12-24): one skeleton duel class per new deck.
+        { typeid(CounterspellsProvider),         &Make<CounterspellsDuel> },
+        { typeid(AtemsisProvider),               &Make<AtemsisDuel> },
+        { typeid(BorosControlProvider),          &Make<BorosControlDuel> },
+        { typeid(CrucibleProvider),              &Make<CrucibleDuel> },
+        { typeid(SwampsProvider),                &Make<SwampsDuel> },
+        { typeid(IsochronProvider),              &Make<IsochronDuel> },
+        { typeid(MadnessProvider),               &Make<MadnessDuel> },
+        { typeid(BlueLifegainProvider),          &Make<BlueLifegainDuel> },
+        { typeid(ArtifactDestructionProvider),   &Make<ArtifactDestructionDuel> },
+        { typeid(RedLandDestructionProvider),    &Make<RedLandDestructionDuel> },
+        { typeid(ArcaneProvider),                &Make<ArcaneDuel> },
+        { typeid(GrandeurProvider),              &Make<GrandeurDuel> },
+        { typeid(HumilityProvider),              &Make<HumilityDuel> },
+        { typeid(PingerProvider),                &Make<PingerDuel> },
+        { typeid(ReduceCostSorceriesProvider),   &Make<ReduceCostSorceriesDuel> },
         { typeid(ZombiesProvider),               &Make<ZombiesDuel> },
     };
     return r;
