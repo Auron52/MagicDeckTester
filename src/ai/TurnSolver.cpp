@@ -134066,10 +134066,12 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
     const bool s_fit_lazy_r = (valuearm::t_arm.esc_fit_lazy_r >= 0) ? (valuearm::t_arm.esc_fit_lazy_r != 0)
                             : (valuearm::t_deck_fit_lazy_r >= 0)    ? (valuearm::t_deck_fit_lazy_r != 0)
                                                                     : s_fit_lazy_r_env;
+    bool calib_cut_now = false;   // this decision's calibration was stopped by its ceiling (see the lazy call below)
     auto calibrate_single_R = [&]()
     {
         if (g_single_R_n != 0 || depth < 1) { return; }
         const SingleRCalibration cal = CalibrateSingleR(state, max_turns, second_main, tt, budget);
+        calib_cut_now = cal.cut;
         const long long t1 = cal.t1, h1 = cal.h1, l1 = cal.l1;
         const bool cal_cut = cal.cut;
         p16::Rec('C', 1, t1 + h1, 0, cal_cut ? 1 : 0, 0, 0);   // MTG_P16_TRACE (print-only); its rollout half = h1 - t1 approx
@@ -134326,6 +134328,19 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
                 return line;
             }
             if (s_fit_lazy_r && single_mode == 2) { calibrate_single_R(); }
+            // A calibration its ceiling stopped has shown that ONE d1 rollout pass already costs more than the
+            // proportional allowance (25 x the budget) here, and every FIT depth runs at least that pass; letting the
+            // FIT pass and then the heuristic escalation each take a fresh 25x allowance after it spent more than the
+            // uncapped calibration did (Merfolk-vs-EE forecast, 900-unit decisions: 41,750 units uncapped, 45,400 with
+            // the ceiling and no skip, both escalations overrun). So the decision keeps the probe's line, exactly as the
+            // crossover skip above does. Unreachable at an unlimited budget (the calibration is never cut there).
+            if (calib_cut_now)
+            {
+                FitSkips().fetch_add(1, std::memory_order_relaxed);
+                if (out_committed_depth) { *out_committed_depth = committed; }
+                RecordIdDepth(committed);
+                return line;
+            }
             fit_gate_code   = (single_mode == 2) ? FitGateCode() : 0;
             fit_gate_ladder = fit_gate_code != 0;   // see FIT GATE = THE LADDER'S RULE
             int dpass = d1;
