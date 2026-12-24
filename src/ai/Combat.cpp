@@ -220,6 +220,23 @@ static void FireCombatDamageDrawGrants(GameState& state, const std::vector<int>&
     }
 }
 
+// W1-4 ATEMSIS, ALL-SEEING: "Whenever this creature deals damage to an opponent, you may reveal your hand ..." -- once
+// per connecting source per step (the damage EVENT; a double striker's second step is its own event, reached by the
+// two-step path's second call). Resolved LAST among the combat-damage triggers: the controller orders them, and the
+// draws before it can only add a mana-value class. The shared resolution is SpellEffects.h ResolveHandMvAltWin
+// (both worlds reach this function). One param test per connector when no Atemsis is on the board.
+static void FireCombatDamageHandMvAltWin(GameState& state, const std::vector<int>& damaging_idx)
+{
+    for (int src : damaging_idx)
+    {
+        if (OpponentHasLost(state)) { return; }
+        if (src < 0 || src >= static_cast<int>(state.battlefield.size())) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(state.battlefield[static_cast<std::size_t>(src)].card);
+        if (d == nullptr || d->params.damage_to_opp_hand_distinct_mv_lose <= 0) { continue; }
+        (void)ResolveHandMvAltWin(state, src);
+    }
+}
+
 // MTG_COMBAT_STABLE_SOURCES (SpellEffects.h CombatStableSourcesOn): re-find each recorded battlefield position by the
 // permanent's card number (`ids`, aligned with `idx`) after a hook that can REMOVE a permanent. A Goblin Lackey put
 // fires its permanent's enter cascade -- Goblin Chainwhirler's ETB kills an opposing creature, the legend rule bins a
@@ -754,6 +771,7 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
         // single-step loop used to count as `ds ? 2 : 1` -- and a first step's draws (and the pings
         // they start) resolve before the regular step.
         FireCombatDamageDrawGrants(state, step_idx, step_num, step_events);
+        FireCombatDamageHandMvAltWin(state, step_idx);   // W1-4 Atemsis (last; see the helper)
         // State-based actions end a lethal combat before its damage triggers resolve. In
         // human play, asking for Prophets' sacrifice after the opponent is dead also
         // exposes a decision that cannot affect the game.
@@ -1108,6 +1126,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     // single-step path every connector dealt ONE combat-damage event: a double striker takes the
     // two-step path, which fires the grants once per step.
     FireCombatDamageDrawGrants(state, damaging_idx, damaging_num, damaging_events);
+    FireCombatDamageHandMvAltWin(state, damaging_idx);   // W1-4 Atemsis (last; see the helper)
     if (state.players[opp_idx].life > 0 && state.players[active].life > 0)
     { ResolveProphetsCombatDamage(state, active, prophets); }
     // Guilty Conscience on a connector (armed decks only; last, after every positional hook).

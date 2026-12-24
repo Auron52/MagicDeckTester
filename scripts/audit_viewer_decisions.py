@@ -1227,6 +1227,7 @@ def _cost_mv(card, cost_from):
 INERT_PARAMS = {
     # Control decks W1-4 (2026-12-24).
     "upkeep_charge_counter": "Shrine of Burning Rage -- MANDATORY upkeep charge counter, no choice",
+    "damage_to_opp_hand_distinct_mv_lose": "Atemsis -- the reveal alt-win; the 'may reveal' is a USER-settled SOUND FOLD (reveal iff six classes), so no prompt",
     "cast_color_charge_counter": "Shrine of Burning Rage -- MANDATORY charge counter per red spell cast, no choice",
     "cast_lifegain_per_spell_this_turn": "Aetherflux Reservoir -- MANDATORY cast-trigger lifegain, no choice",
     "pay_life_damage_cost": "Aetherflux Reservoir -- the life paid, a printed constant (the activation is pay_life_damage -> main_phase)",

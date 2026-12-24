@@ -304,3 +304,65 @@ TEST_CASE("W1-4 Aetherflux Reservoir: pay 50 life for 50 damage -- payable only 
     CHECK(AFind(r, 100) != nullptr);   // no sacrifice, no {T}
     CHECK_FALSE(AFind(r, 100)->tapped);
 }
+
+// ---- Atemsis, All-Seeing (W1-4): the loot rides the Magus of the Bazaar TapDraw route; the reveal alt-win is
+// SpellEffects.h ResolveHandMvAltWin, fired from Combat.cpp after each combat-damage event to the opponent.
+namespace
+{
+void AHand(GameState& s, const std::vector<std::string>& names)
+{
+    int n = 500;
+    for (const std::string& nm : names)
+    {
+        Card c = ADef(nm).card;
+        c.m_number = n++;
+        s.players[0].hand.push_back(c);
+    }
+}
+const std::string kAtemsis = "Atemsis, All-Seeing";
+}  // namespace
+
+TEST_CASE("W1-4 Atemsis: distinct hand mana values -- lands are 0, duplicates count once")
+{
+    GameState s = ABoard();
+    AHand(s, { "Island", "Lightning Bolt", kShrine, "Phyrexian Arena", "Aetherflux Reservoir" });
+    CHECK(CountDistinctHandManaValues(s, 0) == 5);
+    AHand(s, { "Mountain", "Llanowar Elves" });   // 0 and 1 again: no new class
+    CHECK(CountDistinctHandManaValues(s, 0) == 5);
+    AHand(s, { "Alhammarret's Archive" });         // 5: the sixth class
+    CHECK(CountDistinctHandManaValues(s, 0) == 6);
+}
+
+TEST_CASE("W1-4 Atemsis: the reveal wins iff six classes (the may-fold); only the active player's Atemsis")
+{
+    GameState s = ABoard();
+    APut(s, kAtemsis, 100);
+    AHand(s, { "Island", "Lightning Bolt", kShrine, "Phyrexian Arena", "Aetherflux Reservoir" });
+    CHECK_FALSE(ResolveHandMvAltWin(s, 0));
+    CHECK_FALSE(s.won_by_effect);
+    AHand(s, { "Alhammarret's Archive" });
+    CHECK(ResolveHandMvAltWin(s, 0));
+    CHECK(s.won_by_effect);
+    CHECK(OpponentHasLost(s));
+    // A non-Atemsis connector never wins, whatever the hand.
+    GameState e = ABoard();
+    APut(e, "Llanowar Elves", 101);
+    AHand(e, { "Island", "Lightning Bolt", kShrine, "Phyrexian Arena", "Aetherflux Reservoir", "Alhammarret's Archive" });
+    CHECK_FALSE(ResolveHandMvAltWin(e, 0));
+    // The opponent's Atemsis on our turn: no win for anyone here.
+    GameState o = ABoard();
+    APut(o, kAtemsis, 102, 1);
+    AHand(o, { "Island", "Lightning Bolt", kShrine, "Phyrexian Arena", "Aetherflux Reservoir", "Alhammarret's Archive" });
+    CHECK_FALSE(ResolveHandMvAltWin(o, 0));
+}
+
+TEST_CASE("W1-4 Atemsis: the {2}{U},{T} loot is offered only once it can tap (summoning sickness)")
+{
+    GameState s = ABoard();
+    Permanent& a = APut(s, kAtemsis, 100);
+    for (int k = 0; k < 3; ++k) { APut(s, "Island", 10 + k); }
+    a.entered_this_turn = true;
+    CHECK(AModeActs(TurnSolver::CollectActionsForTest(s, true), Action::AbilityMode::TapDraw).empty());
+    for (Permanent& p : s.battlefield) { if (p.card.m_number == 100) { p.entered_this_turn = false; } }
+    CHECK_FALSE(AModeActs(TurnSolver::CollectActionsForTest(s, true), Action::AbilityMode::TapDraw).empty());
+}

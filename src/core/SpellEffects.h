@@ -39387,6 +39387,49 @@ inline void OnCreatureDealtDamageToOpponent(GameState& state, int src, int event
     }
 }
 
+// ---- W1-4: ATEMSIS, ALL-SEEING's reveal ("If cards with at least six different mana values are revealed this way,
+// that player loses the game"). A hand card's mana value is its PRINTED one in a non-stack zone (CR 202.3): lands 0,
+// X = 0 (CR 202.3e), an MDFC its front face (CR 712.8 -- the definition's cost), a kicked-variant entry its base
+// card's (PrintedSpellManaValue). Split cards would SUM both halves (CR 709.4); no split card is modelled in this
+// engine today, so none is special-cased (an Atemsis list holding one needs its representation first). MVs above 30
+// share one bucket (no card reaches it).
+inline int CountDistinctHandManaValues(const GameState& state, int controller)
+{
+    std::uint32_t mask = 0;
+    for (const Card& c : state.players[static_cast<std::size_t>(controller)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        int mv = c.IsLand() ? 0 : (d != nullptr ? PrintedSpellManaValue(*d) : c.m_mana_cost.ManaValue());
+        if (d != nullptr && d->card.IsLand()) { mv = 0; }
+        mask |= 1u << std::min(std::max(mv, 0), 31);
+    }
+    int n = 0;
+    for (; mask != 0; mask &= mask - 1) { ++n; }
+    return n;
+}
+// The trigger's resolution for the creature at battlefield index `src` that just dealt damage to an opponent. The
+// "may reveal" is a SOUND FOLD settled by the USER (plan section 8): revealing when the count is met wins at once;
+// revealing when it is not changes no game state (and only leaks information), so reveal iff met. Only the ACTIVE
+// player's creature wins here (the Maze's End restriction: an opponent "losing" is how this engine records our win).
+// True when the opponent lost.
+inline bool ResolveHandMvAltWin(GameState& state, int src)
+{
+    if (src < 0 || src >= static_cast<int>(state.battlefield.size()) || state.won_by_effect) { return false; }
+    const Permanent& p = state.battlefield[static_cast<std::size_t>(src)];
+    if (p.controller_index != state.active_player_index) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    if (d == nullptr || d->params.damage_to_opp_hand_distinct_mv_lose <= 0) { return false; }
+    const int got = CountDistinctHandManaValues(state, p.controller_index);
+    if (got < d->params.damage_to_opp_hand_distinct_mv_lose) { return false; }
+    state.won_by_effect = true;
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "win", "\xF0\x9F\x8F\x86 " + p.card.m_name.str() + ": revealed a hand with "
+                      + std::to_string(got) + " different mana values -- the opponent loses the game");
+    }
+    return true;
+}
+
 // Treasures `controller` controls (subtype "Treasure" -- only ever the "Treasure Token" def).
 inline int CountTreasuresControlled(const GameState& state, int controller)
 {
