@@ -125,3 +125,14 @@ same two base failures). This is a play change (niv and maze digests move): smok
 
 What the rung still does after the flip: outside live frames (rollouts with `MTG_LINE_PAYER_ROLLOUT` off, walk
 pass 1, an apply past its restart guard, NC play) the whole-turn prepay still counts the float exactly as before.
+
+## 6. Notes for the next steps
+
+* The native haste-keep rung (`MTG_SERVANT_HASTE_KEEP`, inventory row 9, verdict (b)) is now covered by the line
+  payer inside live frames: its own unit board (Signet ahead of the Firemind) keeps the haste with the rung off. It is
+  a candidate for a `MTG_LINE_PAYER_DROP` bit, measured like the others (not done here).
+* The haste demand is only the stranded cast's ("take a tagged `{C}`"); a line whose earlier creature already took
+  its unit keeps that take (it is in the recorded board). Restricted float of other kinds (creature-only, big-spell
+  mana) is still not set aside by the enumeration; no measured game needs it.
+* Scratch (regenerable): `build/scratch/line-payer-float/` (`n1.*` niv arms, `r1.d223.*` / `r2.d255.*` the 14-deck
+  arms, `id1.*` / `id2.*` identity, `rec_n1.*` the d8 b0 recovery, `f1r.*` the gi104 repro with `"ev":"H"` events).
