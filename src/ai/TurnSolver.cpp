@@ -57576,10 +57576,13 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             const Action& a0 = actions[i];
             if (a0.kind != Action::Kind::CastFromHand || a0.alt_cost || a0.free_cast || a0.replicate_count >= 0
                 || !a0.remand_by.empty()) { continue; }
+            // Hot path: an FV pin first (two char tests), the definition only then.
+            const std::string& pin0 = a0.tutor_target.str();
+            if (pin0.size() < 3 || pin0[0] != 'F' || pin0[1] != 'V') { continue; }
             const CardDefinition* rd = CollectedActionDef(ap, a0);
             if (rd == nullptr || !rd->params.spell_replicate_cost.has_value()) { continue; }
             std::vector<int> nums;
-            if (!DestroyUpToArtEnchPinTargets(a0.tutor_target.str(), nums) || nums.size() != 1) { continue; }
+            if (!DestroyUpToArtEnchPinTargets(pin0, nums) || nums.size() != 1) { continue; }
             const std::pair<int, int> key{ a0.hand_index, (a0.kicked ? 1 : 0) + 2 * a0.kick_count };
             std::size_t g = 0;
             while (g < group_keys.size() && group_keys[g] != key) { ++g; }
