@@ -201,6 +201,31 @@ std::vector<int> Gone(const GameState& X, const GameState& own)
     return out;
 }
 
+// P16 THE SINGLE ACTIVATION CHECK in the responder's menus (core/SpellEffects.h ActivationBlocked: Pithing Needle's
+// name, Karn, the Great Creator's opposing-artifact static, Overwhelming Splendor's player lock). Every option that
+// ACTIVATES an ability of the responder's -- a Vial or putter, a pinger, firebreathing, a sacrifice counter, the
+// Ranger's sacrifice, cycling, a Horizon land's draw -- asks it before it is offered. BOTH states are read: the
+// responder's own (its own Needles, and the active side's prohibitors as they stood when the turn began, projected)
+// and the active side's (a Needle or Karn the active side put down THIS turn crosses only at the turn's end; there the
+// responder is player 1). A mana ability (CR 605) is Karn's alone, read by the payer's own chokepoints. One byte test
+// per state for every game without a prohibitor in either list (GameState::deck_act_statics).
+bool RespActBlocked(const duelresp::MenuCtx& c, const Permanent& p, ActKind kind = ActKind::Other)
+{
+    if (c.owner != nullptr && c.owner->deck_act_statics != 0 && ActivationBlockedPerm(*c.owner, p, kind)) { return true; }
+    if (c.active == nullptr || c.active->deck_act_statics == 0) { return false; }
+    Permanent q = p;
+    q.controller_index = 1;
+    return ActivationBlocked(*c.active, q.card, &q, 1, kind);
+}
+// The same for an ability activated from the responder's HAND (cycling; CR 602.2: Needle names a card in any zone).
+bool RespHandActBlocked(const duelresp::MenuCtx& c, const Card& h)
+{
+    if (c.owner != nullptr && c.owner->deck_act_statics != 0 && ActivationBlocked(*c.owner, h, nullptr, 0, ActKind::Other))
+    { return true; }
+    if (c.active == nullptr || c.active->deck_act_statics == 0) { return false; }
+    return ActivationBlocked(*c.active, h, nullptr, 1, ActKind::Other);
+}
+
 // Run `f` on `g` with every unusable permanent of ours held tapped (so a payment cannot use it), then release the hold
 // on those that were untapped before.
 template <class F>
@@ -569,6 +594,7 @@ void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, st
     {
         if (v.controller_index != 0 || v.tapped) { continue; }
         if (std::find(unusable.begin(), unusable.end(), v.card.m_number) != unusable.end()) { continue; }
+        if (RespActBlocked(c, v)) { continue; }   // P16: the Vial's / putter's ability is prohibited
         const CardDefinition* vd = Def(v.card);
         const bool vial_threat = c.window == Window::AfterCast && SpellThreatens(c, v.card.m_number);
         if (IsVial(v, vd) && vial_window && (c.window != Window::AfterCast || vial_threat || spell_shuffles))
@@ -1058,6 +1084,7 @@ void PingOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, s
         }
         const CardDefinition* d = Def(p.card);
         if (d == nullptr) { continue; }
+        if (RespActBlocked(c, p)) { continue; }   // P16: Pyrohemia's / Lavamancer's ability is prohibited
         // Pyrohemia: no {T}, so a tapped one activates too. k activations, k = 1..what our red mana allows; each is its
         // own damage event. After blockers and at the end step.
         if (d->params.ping_all_cost.has_value() && d->params.ping_all_amount > 0
@@ -1169,6 +1196,7 @@ void FirebreathOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusa
             if (bi < 0 || oi < 0) { continue; }
             const CardDefinition* d = Def(own.battlefield[static_cast<std::size_t>(oi)].card);
             if (d == nullptr || !d->params.firebreathing_cost.has_value() || d->params.firebreathing_power <= 0) { continue; }
+            if (RespActBlocked(c, own.battlefield[static_cast<std::size_t>(oi)])) { continue; }   // P16
             const Permanent& b = X.battlefield[static_cast<std::size_t>(bi)];
             const int pw = std::max(0, CombatPowerOf(b, X));
             const int need = LethalToughness(a, X) - a.damage;
@@ -1794,7 +1822,8 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
         for (const Permanent& p : own.battlefield)
         {
             if (p.controller_index == 0 && IsHexcatcher(p.card)
-                && std::find(gone.begin(), gone.end(), p.card.m_number) == gone.end())
+                && std::find(gone.begin(), gone.end(), p.card.m_number) == gone.end()
+                && !RespActBlocked(c, p))   // P16
             { hex_out = true; break; }
         }
         if (hex_out)
@@ -1816,6 +1845,7 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
             for (const Card& h : own.players[0].hand)
             {
                 if (!IsHexcatcher(h)) { continue; }
+                if (RespHandActBlocked(c, h)) { break; }   // P16: a Needle on the name stops the new one's ability too
                 const CardDefinition* d = Def(h);
                 if (d == nullptr || !CanPayLive(own, unusable, EffectiveSpellCostFor(*d, own, 0))) { break; }
                 const int hn = h.m_number;
@@ -1871,9 +1901,11 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
                 if (v.controller_index != 0 || v.tapped || !IsVial(v, Def(v.card))) { continue; }
                 if (std::find(unusable.begin(), unusable.end(), v.card.m_number) != unusable.end()) { continue; }
                 if (std::find(levels.begin(), levels.end(), v.charge_counters) != levels.end()) { continue; }
+                if (RespActBlocked(c, v)) { continue; }   // P16: the Vial's ability
                 for (const Card& h : own.players[0].hand)
                 {
                     if (!IsHexcatcher(h)) { continue; }
+                    if (RespHandActBlocked(c, h)) { break; }   // P16: the Hexcatcher's ability
                     const CardDefinition* d = Def(h);
                     if (d == nullptr || d->card.m_mana_cost.ManaValue() != v.charge_counters) { break; }
                     levels.push_back(v.charge_counters);
@@ -1929,7 +1961,8 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
         for (const Permanent& p : own.battlefield)
         {
             if (p.controller_index != 0 || !IsWanderer(p.card)
-                || std::find(gone.begin(), gone.end(), p.card.m_number) != gone.end())
+                || std::find(gone.begin(), gone.end(), p.card.m_number) != gone.end()
+                || RespActBlocked(c, p))   // P16
             { continue; }
             const int i = BfIndex(X, kProjBase + p.card.m_number);
             if (i < 0) { continue; }
@@ -1957,7 +1990,8 @@ void RangerOptions(const duelresp::MenuCtx& c, const std::vector<int>& gone, std
     for (const Permanent& p : c.owner->battlefield)
     {
         if (p.controller_index != 0 || !IsRangerCaptain(p.card)
-            || std::find(gone.begin(), gone.end(), p.card.m_number) != gone.end())
+            || std::find(gone.begin(), gone.end(), p.card.m_number) != gone.end()
+            || RespActBlocked(c, p))   // P16
         { continue; }
         const int s = p.card.m_number;
         Option o;
@@ -2767,6 +2801,7 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
         const int hn = h.m_number;
         // (a) Cycling.
         if (cycle_window && d->params.cycling_cost.has_value() && CyclingLifePayable(own, 0, *d)
+            && !RespHandActBlocked(c, h)   // P16: cycling is an activated ability (a Needle on the name stops it)
             && first_of("cycle " + h.m_name.str()))
         {
             const ManaCost cost = EffectiveCyclingCostFor(own, *d);
@@ -2938,6 +2973,7 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
             if (std::find(unusable.begin(), unusable.end(), p.card.m_number) != unusable.end()) { continue; }
             const CardDefinition* d = Def(p.card);
             if (!IsSacDrawLand(d)) { continue; }
+            if (RespActBlocked(c, p)) { continue; }   // P16
             if (std::find(lands.begin(), lands.end(), p.card.m_name.str()) != lands.end()) { continue; }
             const ManaCost cost = *d->params.sacrifice_draw_cost;
             std::vector<int> un = unusable;
@@ -2982,6 +3018,7 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
             if (p.controller_index != 0 || std::find(gone.begin(), gone.end(), p.card.m_number) != gone.end()) { continue; }
             const CardDefinition* d = Def(p.card);
             if (d == nullptr) { continue; }
+            if (RespActBlocked(c, p)) { continue; }   // P16: Azami's / Triskaidekaphile's draw is prohibited
             if (!d->params.tap_subtype_draw_subtype.empty() && sub.empty())
             { sub = d->params.tap_subtype_draw_subtype; azami_name = p.card.m_name.str(); }
             if (d->params.pay_draw_cost.has_value() && trisk == nullptr) { trisk = d; trisk_name = p.card.m_name.str(); }
@@ -3656,6 +3693,7 @@ void ActivePuts(const GameState& active, const duelhook::PrioritySite& site, std
     for (const Permanent& v : active.battlefield)
     {
         if (v.controller_index != 0 || v.tapped || !IsVial(v, Def(v.card))) { continue; }
+        if (ActivationBlockedPerm(active, v)) { continue; }   // P16: the active side's own Vial, in its own state
         const int k = v.charge_counters;
         if (k < 0 || std::find(levels.begin(), levels.end(), k) != levels.end()) { continue; }
         levels.push_back(k);
@@ -3725,6 +3763,9 @@ std::vector<WatcherPut> ShuffleWatcherPuts(const GameState& own)
     for (const Permanent& v : own.battlefield)
     {
         if (v.controller_index != 0 || v.tapped || !IsVial(v, Def(v.card))) { continue; }
+        // P16: the responder's own state (a prohibitor the active side put down this turn crosses at the turn's end --
+        // disclosed; VialPut re-checks the same state).
+        if (ActivationBlockedPerm(own, v)) { continue; }
         if (std::find(levels.begin(), levels.end(), v.charge_counters) != levels.end()) { continue; }
         levels.push_back(v.charge_counters);
         std::vector<std::string> names;
@@ -3744,6 +3785,7 @@ bool VialPut(GameState& own, int vial, int card)
 {
     const int vi = BfIndex(own, vial);
     if (vi < 0 || own.battlefield[static_cast<std::size_t>(vi)].tapped) { return false; }
+    if (ActivationBlockedPerm(own, own.battlefield[static_cast<std::size_t>(vi)])) { return false; }   // P16
     const auto it = std::find_if(own.players[0].hand.begin(), own.players[0].hand.end(),
                                  [card](const Card& c) { return c.m_number == card; });
     if (it == own.players[0].hand.end()) { return false; }

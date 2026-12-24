@@ -346,6 +346,19 @@ bool ProjLive(const GameState& act, int own_num)
     return i >= 0 && act.battlefield[static_cast<std::size_t>(i)].controller_index != act.active_player_index;
 }
 
+// P16 THE SINGLE ACTIVATION CHECK (core/SpellEffects.h ActivationBlocked; opresp RespActBlocked's twin): our
+// permanent `p` (in our state) may not activate when a Pithing Needle names it, a Karn of the other side's stops it
+// (an artifact), or a lock binds us -- read in our own state and, when given, the active side's (a prohibitor put down
+// this turn crosses only at the turn's end; there we are player 1). One byte test per state without a prohibitor.
+bool OwnActBlocked(const GameState& own, const GameState* act, const Permanent& p)
+{
+    if (own.deck_act_statics != 0 && ActivationBlockedPerm(own, p)) { return true; }
+    if (act == nullptr || act->deck_act_statics == 0) { return false; }
+    Permanent q = p;
+    q.controller_index = 1;
+    return ActivationBlocked(*act, q.card, &q, 1, ActKind::Other);
+}
+
 struct OwnWave { int num = 0; int counters = 0; int fading = 0; int idx = -1; };
 // Our Waves able to act now: a counter left (our state as of now) and still on the active side's battlefield.
 std::vector<OwnWave> LiveOwnWaves(const GameState& own, const GameState& act)
@@ -357,6 +370,7 @@ std::vector<OwnWave> LiveOwnWaves(const GameState& own, const GameState& act)
         if (p.controller_index != 0 || p.fade_counters <= 0) { continue; }
         const CardDefinition* d = DefOf(p);
         if (!IsWaveDef(d) || !ProjLive(act, p.card.m_number)) { continue; }
+        if (OwnActBlocked(own, &act, p)) { continue; }   // P16: the Wave's fade ability is prohibited
         out.push_back(OwnWave{ p.card.m_number, p.fade_counters, d->params.fading_counters, i });
     }
     return out;
@@ -536,6 +550,7 @@ bool GroveReady(const EnchantedEveningDuel& prov, const GameState& act, const Ga
     if (i < 0 || !ProjLive(act, num)) { return false; }
     const CardDefinition* d = DefOf(own.battlefield[static_cast<std::size_t>(i)]);
     if (!IsGroveDef(d)) { return false; }
+    if (OwnActBlocked(own, &act, own.battlefield[static_cast<std::size_t>(i)])) { return false; }   // P16
     g.num = num;
     if (!GrovePayLands(act, own, *d->params.sac_tutor_top_cost, g.lands)) { return false; }
     g.names.clear();
@@ -923,6 +938,7 @@ bool LoopLive(const GameState& own, const GameState* act, LoopNow& out)
         if (p.controller_index != 0 || p.fade_counters < 1) { continue; }
         const CardDefinition* d = DefOf(p);
         if (!IsWaveDef(d)) { continue; }
+        if (OwnActBlocked(g, act, p)) { continue; }   // P16: the Wave's fade ability is prohibited
         std::vector<int> en;
         if (!WaveSelfTargetEnablers(g, 0, i, en) || p.fade_counters < static_cast<int>(en.size()) + 1) { continue; }
         out.w = OwnWave{ p.card.m_number, p.fade_counters, d->params.fading_counters, FindNum(own, p.card.m_number) };
