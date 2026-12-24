@@ -3441,6 +3441,15 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.look_top_target_player_exile_reorder     = params.value("look_top_target_player_exile_reorder", 0);
     p.opponent_land_play_put_land_from_hand    = params.value("opponent_land_play_put_land_from_hand", false);
     p.endstep_may_dump_hand_lands_discard_hand = params.value("endstep_may_dump_hand_lands_discard_hand", false);
+    // P20: opponent discard (see CardDatabase.h).
+    p.discard_target_player                    = params.value("discard_target_player", false);
+    p.opp_discard_random                       = params.value("opp_discard_random", 0);
+    p.opp_discard_random_x                     = params.value("opp_discard_random_x", false);
+    p.reveal_hand_choose_discard               = params.value("reveal_hand_choose_discard", false);
+    p.reveal_hand_choose_nonland               = params.value("reveal_hand_choose_nonland", false);
+    p.reveal_hand_choose_max_mv                = params.value("reveal_hand_choose_max_mv", -1);
+    p.each_other_player_discards               = params.value("each_other_player_discards", 0);
+    p.draw_per_card_discarded                  = params.value("draw_per_card_discarded", false);
     if (params.contains("etb_sacrifice_unless_pay"))
         p.etb_sacrifice_unless_pay = ManaCostFromString(params["etb_sacrifice_unless_pay"].get<std::string>());
     p.chosen_color_adds_basic_land_type = params.value("chosen_color_adds_basic_land_type", false);
