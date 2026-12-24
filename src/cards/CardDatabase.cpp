@@ -193,6 +193,7 @@ static bool DuelCrossSideFromJson(const json& entry)
     if (!entry.contains("parameters") || !entry["parameters"].is_object()) { return false; }
     static const std::unordered_set<std::string> kWatch = {
         "on_cast_trigger_damage", "land_tap_damage_each_player", "each_player_draw_cap_per_turn",
+        "each_opponent_draw_cap_per_turn",   // W1-2 Narset
         "any_creature_enters_lifegain", "opp_creature_enters_life_loss", "any_creature_enters_self_counters_power",
         "opp_dies_life_loss", "endstep_sac_if_no_creatures", "incinerator_damage_trigger" };
     static const std::unordered_set<std::string> kInert = {
@@ -2079,6 +2080,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.attack_token_exile_end_of_combat = params.value("attack_token_exile_end_of_combat", false);
     // Spirit of the Labyrinth's per-turn draw cap -- see CardParams and core/DrawCap.h.
     p.each_player_draw_cap_per_turn    = params.value("each_player_draw_cap_per_turn", 0);
+    p.each_opponent_draw_cap_per_turn  = params.value("each_opponent_draw_cap_per_turn", 0);   // W1-2 Narset
     // Mavren Fein, Dusk Apostle (Vampires 2026-10-18): "whenever one or more <matching> creatures you
     // control attack, create <token>" -- see CardParams.
     p.attack_one_or_more_tokens          = params.value("attack_one_or_more_tokens", 0);
@@ -2267,6 +2269,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
             ab.effect = la.value("effect", std::string{});
             ab.amount = la.value("amount", 0);
             ab.gain   = la.value("gain", 0);   // W1-2
+            if (la.contains("dig_types") && la["dig_types"].is_array())   // W1-2 Narset -2
+            { for (const auto& t : la["dig_types"]) { if (t.is_string()) { ab.dig_types.push_back(t.get<std::string>()); } } }
+            ab.dig_bottom_random = la.value("dig_bottom_random", false);
             p.loyalty_abilities.push_back(std::move(ab));
         }
     }

@@ -36,8 +36,10 @@
 // folds it unconditionally): the count decides whether a later draw this turn happens.
 namespace drawcap
 {
-    // The tightest cap any battlefield permanent imposes (0 = none).
-    inline int CapPerTurn(const GameState& state)
+    // The tightest cap any battlefield permanent imposes on `player` (0 = none). W1-2: an opponent-only cap (Narset,
+    // Parter of Veils: CardParams::each_opponent_draw_cap_per_turn) binds every player but its controller; player -1
+    // reads the symmetric caps alone (no current caller).
+    inline int CapPerTurn(const GameState& state, int player = -1)
     {
         if (!state.deck_has_draw_cap) { return 0; }
         int cap = 0;
@@ -46,7 +48,9 @@ namespace drawcap
             if (perm.def_absent) { continue; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(perm.card);
             if (d == nullptr) { continue; }
-            const int c = d->params.each_player_draw_cap_per_turn;
+            int c = d->params.each_player_draw_cap_per_turn;
+            const int oc = d->params.each_opponent_draw_cap_per_turn;
+            if (oc > 0 && player >= 0 && perm.controller_index != player) { c = c > 0 ? std::min(c, oc) : oc; }
             if (c > 0) { cap = cap == 0 ? c : std::min(cap, c); }
         }
         return cap;
@@ -56,7 +60,7 @@ namespace drawcap
     // enclosing multi-draw effect that its caller has not yet added to cards_drawn_this_turn.
     inline bool Blocks(const GameState& state, int player, int prior_batch_draws = 0)
     {
-        const int cap = CapPerTurn(state);
+        const int cap = CapPerTurn(state, player);
         return cap > 0
             && state.players[static_cast<std::size_t>(player)].cards_drawn_this_turn + prior_batch_draws >= cap;
     }
@@ -66,7 +70,7 @@ namespace drawcap
     inline int Allowed(const GameState& state, int player, int n)
     {
         if (n <= 0) { return n; }
-        const int cap = CapPerTurn(state);
+        const int cap = CapPerTurn(state, player);
         if (cap <= 0) { return n; }
         const int left = cap - state.players[static_cast<std::size_t>(player)].cards_drawn_this_turn;
         return std::max(0, std::min(n, left));

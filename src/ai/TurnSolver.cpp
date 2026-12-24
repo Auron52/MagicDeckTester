@@ -31752,6 +31752,15 @@ static bool TutorAxisResolveMode()
 // affords and every variant shares a cast-name signature -- which is exactly why the dedup inside
 // EnumeratePlans used to discard all but the provider's first pick. DEFAULT ON; =0 restores the
 // pure heuristic.
+// W1-2 Narset: the look_take_dig loyalty ability an ActivateLoyalty action fires, or nullptr.
+static const CardParams::LoyaltyAbilityParam* LoyaltyDigAbility(const Action& a)
+{
+    if (a.kind != Action::Kind::ActivateLoyalty || a.loyalty_ability < 0) { return nullptr; }
+    const CardDefinition* d = CardDatabase::Instance().LookupInterned(a.card_name);
+    if (d == nullptr || a.loyalty_ability >= static_cast<int>(d->params.loyalty_abilities.size())) { return nullptr; }
+    const CardParams::LoyaltyAbilityParam& ab = d->params.loyalty_abilities[static_cast<std::size_t>(a.loyalty_ability)];
+    return ab.effect == "look_take_dig" ? &ab : nullptr;
+}
 static bool EtbDigAxisEnabled()
 {
     static const bool on = EnvOn("MTG_ETBDIG_AXIS", true);
@@ -53044,6 +53053,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 {
                     // W1-2 OB NIXILIS -8: priced as one draw per remaining turn by each side (ordering only).
                     ev = std::max(1, ab.amount * DMG * 2 * std::max(1, ExpectedAttacks(state)));
+                }
+                else if (ab.effect == "look_take_dig")
+                {
+                    // W1-2 NARSET -2: ordering-only score; NO whiff gate (a whiff still bottoms the looked cards, which
+                    // is selection). The PICK is the searched etbdig axis (kTrDig below).
+                    const std::vector<int> legal_now
+                        = LookTakeDigLegalNow(state, state.active_player_index, ab.amount, ab.dig_types, -1);
+                    ev = legal_now.empty() ? 1 : std::max(1, DMG / 2);
                 }
                 else if (ab.effect == "look_top_take_pay_life_mv")
                 {
@@ -100086,6 +100103,7 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
                 // when it was all five colours) is the same class: a trailing activation that puts cards in hand.
                 if ((eff == "draw_greatest_power" || eff == "regrow_multicolored"
                      || eff == "draw_lose_life"                                       // W1-2 Ob +1
+                     || eff == "look_take_dig"                                        // W1-2 Narset -2
                      || (eff == "look_top_take_pay_life_mv" && a.ponder_keep == 1))   // W1-2 Sorin +1 take
                     && BpPutInHandEnabled() && BpHandEntryEnabled()) { mask |= 1 << 10; }
             }
@@ -103780,6 +103798,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 if (a.kind == Action::Kind::ActivateUntap && a.chosen_x >= kUntapLoopToNeed) { t |= kTrLoop; }
                 if (a.kind == Action::Kind::ActivatePermAbility
                     && a.ability_mode == Action::AbilityMode::ActivatedDig) { t |= kTrDig; }
+                if (a.kind == Action::Kind::ActivateLoyalty && LoyaltyDigAbility(a) != nullptr) { t |= kTrDig; }   // W1-2
                 if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::ActivateVial) { continue; }
                 const CardDefinition* dl = CardDatabase::Instance().Lookup(a.card_name);
                 if (dl != nullptr && dl->params.etb_dig_count > 0) { t |= kTrDig; }
@@ -104758,6 +104777,32 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                         const Player& lap = state.players[state.active_player_index];
                         const int nl = std::min(ad->params.activated_dig_count,
                                                 static_cast<int>(lap.library.size()));
+                        for (int i = 0; i < nl; ++i) { examined.push_back(lap.library[i]); }
+                        k = ResolveProvider(state).EtbDigCandidates(state, state.active_player_index,
+                                                                   examined, legal_now).size();
+                    }
+                    for (std::size_t c = 1; c < k; ++c)
+                    {
+                        TurnSolver::Plan v = p;
+                        v.etbdig_choice = static_cast<int>(c);
+                        extra.push_back(std::move(v));
+                    }
+                    break;   // vary ONE dig per variant
+                }
+                // W1-2 NARSET -2 (a loyalty look_take_dig): the same resolver and pin, EVERY legal pick (the
+                // ActivatedDig width rule above -- never the provider cap), sized by the same predicate.
+                if (act.kind == Action::Kind::ActivateLoyalty)
+                {
+                    const CardParams::LoyaltyAbilityParam* lab = LoyaltyDigAbility(act);
+                    if (lab == nullptr) { continue; }
+                    const std::vector<int> legal_now =
+                        LookTakeDigLegalNow(state, state.active_player_index, lab->amount, lab->dig_types, -1);
+                    std::size_t k = 0;
+                    if (!legal_now.empty())
+                    {
+                        std::vector<Card> examined;
+                        const Player& lap = state.players[state.active_player_index];
+                        const int nl = std::min(lab->amount, static_cast<int>(lap.library.size()));
                         for (int i = 0; i < nl; ++i) { examined.push_back(lap.library[i]); }
                         k = ResolveProvider(state).EtbDigCandidates(state, state.active_player_index,
                                                                    examined, legal_now).size();
