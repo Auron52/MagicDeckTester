@@ -224,7 +224,7 @@ TEST_CASE("Ral Zarek +1: untaps the tapped mana source the hand needs; else the 
     B1Put(s, "Mountain", 21, 0, true);
     B1Put(s, "Island", 22, 0, true);
     B1Put(s, "Mountain", 23, 0, false);
-    s.players[0].hand.push_back(B1Card("Jace, the Mind Sculptor", 50));   // {2}{U}{U}: blue is short
+    s.players[0].hand.push_back(B1Card("Oko, Thief of Crowns", 50));   // {1}{G}{U}: blue is short
     ApplyLoyaltyAbility(s, 0, 20, ab);
     CHECK(B1Find(s, 20)->loyalty == 5);
     CHECK_FALSE(B1Find(s, 22)->tapped);
