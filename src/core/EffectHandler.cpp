@@ -149,6 +149,14 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
     // TurnSolver's rollout enter branch.
     if (edef->params.fading_counters > 0)
     { PutFadeCounters(state, perm, edef->params.fading_counters); }
+    // P14: an "Enchant player" Aura ENTERS ATTACHED to the cast's target player (CR 303.4a / 303.4f), so the
+    // attachment is set in this pre-push window, before the enter cascade and the next SBA checkpoint read it
+    // (Curse of Death's Hold's -1/-1 is live the instant it lands). StackEntry::player_target: 0 = the caster,
+    // 1 = the opponent (AIEngine::CastSpellFromHand copies the plan's rider). Lockstep twin: apply_one's noncreature
+    // enter branch. A player cannot become an illegal target in a two-player game short of the game ending, so the
+    // CR 608.2b fizzle has no live case here. Inert for every other permanent.
+    if (edef->params.enchant_player)
+    { perm.chosen_player = static_cast<int8_t>(EnchantPlayerIndexForCast(entry.controller_index, entry.player_target)); }
     // DEVOUR (CR 702.81, Mycoloth): an AS-ENTERS replacement, so it belongs in this pre-push window
     // beside loyalty_start and NOT in FireOwnEtbTriggers below -- the fodder must be gone and the
     // counters must be on before the watchers see the body. The victims' death triggers are held

@@ -2745,6 +2745,14 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.aura_tough_bonus          = params.value("aura_tough_bonus", 0);
     p.aura_grants_lifelink      = params.value("aura_grants_lifelink", false);
     p.aura_grants_first_strike  = params.value("aura_grants_first_strike", false);   // CR 510.4 split
+    // P14: "Enchant player" Auras (Curses, Paradox Haze). See CardParams::enchant_player.
+    p.enchant_player                             = params.value("enchant_player", false);
+    p.curse_enchanted_player_creatures_power     = params.value("curse_enchanted_player_creatures_power", 0);
+    p.curse_enchanted_player_creatures_toughness = params.value("curse_enchanted_player_creatures_toughness", 0);
+    p.upkeep_put_curse_attached_same_player      = params.value("upkeep_put_curse_attached_same_player", false);
+    p.curse_enchanted_player_creatures_humility  = params.value("curse_enchanted_player_creatures_humility", false);
+    p.curse_enchanted_player_activation_lock     = params.value("curse_enchanted_player_activation_lock", false);
+    p.extra_upkeep_steps_for_enchanted_player    = params.value("extra_upkeep_steps_for_enchanted_player", 0);
     p.aura_scale_kind           = params.value("aura_scale_kind", std::string());
     p.aura_scale_power          = params.value("aura_scale_power", 0);
     p.aura_scale_tough          = params.value("aura_scale_tough", 0);

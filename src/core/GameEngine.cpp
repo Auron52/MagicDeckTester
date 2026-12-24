@@ -2597,7 +2597,10 @@ void GameEngine::CheckStateBasedActions(GameState& state)
                 // today -- no entry carries a negative power_bonus / tough_bonus /
                 // static_self_pump_tough -- but a future -X/-X anthem MUST revisit this gate,
                 // because such a creature could need to die with zero damage marked.
-                if (p.damage > 0 || tough <= 0) { tough = LethalToughness(p, state); }
+                // P14: a Curse (Curse of Death's Hold) IS a negative static -- PlayerToughnessStaticMayBeNegative
+                // widens the gate for the enchanted player's creatures only (one bool test for every other deck).
+                if (p.damage > 0 || tough <= 0 || PlayerToughnessStaticMayBeNegative(state, p.controller_index))
+                { tough = LethalToughness(p, state); }
                 // CR 704.5a (toughness 0 -> graveyard) is NOT destruction, so Indestructible does
                 // not save it; CR 704.5g (lethal damage) IS, so it does. Keep them separate.
                 if (tough <= 0)

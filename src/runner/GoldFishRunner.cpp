@@ -1980,6 +1980,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         bool land_tap_bonus = false;
         bool islandize = false;
         bool etb_doubler = false;   // GameState::deck_has_etb_doubler (Naban, Dean of Iteration)
+        bool player_auras = false;  // GameState::deck_has_player_auras (P14: Curses, Paradox Haze)
         bool chosen_color_pump = false;   // GameState::deck_has_chosen_color_pump (Gauntlet of Power)
         // The landfall dispatch and land-drop position gate: landfall triggers
         // plus Horn's land-play draw, whose cast-before-land order matters.
@@ -2165,6 +2166,10 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                     || d->params.endstep_each_player_discards_hand)
                 { demon_triggers = true; }
                 if (d->params.upkeep_sac_tutor_creatures > 0)  { sac_tutor = true; }
+                // P14: an "Enchant player" Aura arms the per-player static walk; Curse of Misfortunes' searched
+                // upkeep put rides the Defense of the Heart boundary axis, so it arms that gate too.
+                if (d->params.enchant_player) { player_auras = true; }
+                if (d->params.upkeep_put_curse_attached_same_player) { sac_tutor = true; }
                 if (d->params.draw_trigger_damage > 0 || d->params.cast_trigger_instant_sorcery_draw > 0
                     || d->params.aura_damage_trigger_draw || d->params.soulbond_damage_trigger_draw
                     || d->params.combat_damage_self_may_draw > 0)   // Hystrodon (Morph INT-2)
@@ -2407,6 +2412,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // Same reasoning, no lever: a clear bit proves no Defense of the Heart can exist, so the searched put-list
         // fan's battlefield walk at every turn boundary (BoundaryFan) is dead code for that deck.
         state.deck_has_sac_tutor           = garth || sac_tutor;
+        state.deck_has_player_auras        = garth || player_auras;
         // Same reasoning, no lever: a clear bit proves no permanent can carry a draw trigger or a
         // damage->draw grant, so every ResolveDrawTriggers flush and the combat hook are dead code.
         state.deck_has_draw_ping           = garth || draw_ping;

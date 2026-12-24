@@ -1648,6 +1648,14 @@ struct GameState
     // every enter fires its triggers once and every other deck pays one bool test per enter. DEFAULT TRUE: an unstamped
     // state (a unit test, the scenario harness) walks, which finds a doubler only where one is.
     bool                     deck_has_etb_doubler : 1        = true;
+    // P14 (control decks, 2026-12-24), a BITFIELD in the same byte (sizeof(GameState) unchanged): an "Enchant player"
+    // Aura (CardParams::enchant_player: Curse of Death's Hold, Curse of Misfortunes, Overwhelming Splendor, Paradox
+    // Haze) can be on the battlefield -- the mainboard or sideboard holds one, or (duel) the OTHER side's does
+    // (duel::ArmCrossSide). DECK CONSTANT (StampDeckTraits, Garth holds it open), never folded; gates the per-player
+    // static walk in ComputeLordBonus (PlayerCursePT), the toughness SBA's negative-static read and the curse SBA
+    // checkpoint, so a clear bit PROVES no creature carries a player-Aura modifier and every other deck pays one bool
+    // test. DEFAULT TRUE: an unstamped state (a unit test, the scenario harness) walks, finding a Curse only where one is.
+    bool                     deck_has_player_auras : 1       = true;
     // Does the deck hold an upkeep SAC-TUTOR (CardParams::upkeep_sac_tutor_creatures: Defense of the Heart)?
     // DECK CONSTANT, stamped by StampDeckTraits (mainboard + sideboard, Garth holding it open); gates the
     // searched put-list fan (MTG_DOTH_AXIS) so every deck without one never walks its battlefield for a

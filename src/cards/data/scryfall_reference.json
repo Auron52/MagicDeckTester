@@ -1979,6 +1979,28 @@
     "toughness": "1",
     "type_line": "Creature — Boar Elk Bird Ox"
   },
+  "Curse of Death's Hold": {
+    "cmc": 5.0,
+    "keywords": [
+      "Enchant"
+    ],
+    "mana_cost": "{3}{B}{B}",
+    "oracle_text": "Enchant player\nCreatures enchanted player controls get -1/-1.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura Curse"
+  },
+  "Curse of Misfortunes": {
+    "cmc": 5.0,
+    "keywords": [
+      "Enchant"
+    ],
+    "mana_cost": "{4}{B}",
+    "oracle_text": "Enchant player\nAt the beginning of your upkeep, you may search your library for a Curse card that doesn't have the same name as a Curse attached to enchanted player, put it onto the battlefield attached to that player, then shuffle.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura Curse"
+  },
   "Daring Buccaneer": {
     "cmc": 1.0,
     "keywords": [],
@@ -6656,6 +6678,17 @@
     "oracle_text": "Search your library for up to three cards with the same name as target creature, reveal them, put them into your hand, then shuffle.",
     "type_line": "Sorcery"
   },
+  "Overwhelming Splendor": {
+    "cmc": 8.0,
+    "keywords": [
+      "Enchant"
+    ],
+    "mana_cost": "{6}{W}{W}",
+    "oracle_text": "Enchant player\nCreatures enchanted player controls lose all abilities and have base power and toughness 1/1.\nEnchanted player can't activate abilities that aren't mana abilities or loyalty abilities.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura Curse"
+  },
   "Paradise Mantle": {
     "cmc": 0.0,
     "keywords": [
@@ -6666,6 +6699,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Artifact — Equipment"
+  },
+  "Paradox Haze": {
+    "cmc": 3.0,
+    "keywords": [
+      "Enchant"
+    ],
+    "mana_cost": "{2}{U}",
+    "oracle_text": "Enchant player\nAt the beginning of enchanted player's first upkeep each turn, that player gets an additional upkeep step after this step.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura"
   },
   "Parallax Wave": {
     "cmc": 4.0,

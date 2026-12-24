@@ -10667,6 +10667,99 @@ inline bool IsLordPermanent(const CardDefinition& def)
 // (a hand-card projection): the definition alone answers.
 inline bool CreatureHasManaAbility(const GameState& state, const Permanent* self, const Card& c);
 
+// ==== P14: "ENCHANT PLAYER" AURAS (CardParams::enchant_player; control decks 2026-12-24) ==========================
+// Curse of Death's Hold, Curse of Misfortunes, Overwhelming Splendor, Paradox Haze. The Aura is an ordinary
+// enchantment permanent controlled by its caster and ATTACHED TO A PLAYER (CR 303.4a); the attached player's index
+// lives in Permanent::chosen_player (see the note there). Everything below is gated on the per-game stamp
+// GameState::deck_has_player_auras, so every other deck pays one bool test.
+//
+// The player an "Enchant player" permanent is attached to, or -1 (not such an Aura / not attached). Reads the
+// definition too: Permanent::chosen_player is shared with Stuffy Doll's "choose a player".
+inline int EnchantedPlayerOf(const Permanent& p)
+{
+    if (p.chosen_player < 0 || p.def_absent) { return -1; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    return (d != nullptr && d->params.enchant_player) ? static_cast<int>(p.chosen_player) : -1;
+}
+// The cast's player target -> the attached player's INDEX. `player_target` is Action::player_target /
+// StackEntry::player_target / CastRiders::player_target: 0 = the caster, 1 = the opponent.
+inline int EnchantPlayerIndexForCast(int controller, int player_target)
+{ return player_target != 0 ? 1 - controller : controller; }
+// Visit every "Enchant player" Aura attached to `player` (fn(const Permanent&, const CardParams&)).
+template <class Fn>
+inline void ForEachAuraOnPlayer(const GameState& state, int player, Fn&& fn)
+{
+    if (!state.deck_has_player_auras || player < 0) { return; }
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.chosen_player != player || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr || !d->params.enchant_player) { continue; }
+        fn(q, d->params);
+    }
+}
+// CURSE OF DEATH'S HOLD's layer-7c static: "Creatures enchanted player controls get -1/-1", summed over every Aura on
+// `player` (two Holds: -2/-2). Added in ComputeLordBonus for every creature `player` controls, so every combat,
+// evaluation and SBA reader sees it (the emblem anthem's route). Both sides: a Curse on ourselves shrinks ours.
+inline std::pair<int, int> PlayerCursePT(const GameState& state, int player)
+{
+    std::pair<int, int> out{ 0, 0 };
+    ForEachAuraOnPlayer(state, player, [&](const Permanent&, const CardParams& cp)
+    {
+        out.first  += cp.curse_enchanted_player_creatures_power;
+        out.second += cp.curse_enchanted_player_creatures_toughness;
+    });
+    return out;
+}
+// Can a creature `controller` controls have a NEGATIVE static toughness modifier right now? The toughness SBA's fast
+// path ("raw toughness > 0 and no damage -> cannot die") assumed every static bonus is >= 0; a Curse breaks that, so
+// both SBA readers (GameEngine::CheckStateBasedActions, SweepZeroToughnessSba) take the full LethalToughness read
+// when this holds. False for every deck without a player Aura (one bool test).
+inline bool PlayerToughnessStaticMayBeNegative(const GameState& state, int controller)
+{ return state.deck_has_player_auras && PlayerCursePT(state, controller).second < 0; }
+// Is any toughness-reducing player Aura on the battlefield (the curse SBA checkpoint's gate)?
+inline bool AnyPlayerCurseShrinks(const GameState& state)
+{
+    if (!state.deck_has_player_auras) { return false; }
+    for (int pl = 0; pl < static_cast<int>(state.players.size()); ++pl)
+    { if (PlayerCursePT(state, pl).second < 0) { return true; } }
+    return false;
+}
+// HOOK FOR P15 (layers 6 / 7b; Overwhelming Splendor clause 2): does `player` have an Aura attached whose creatures
+// "lose all abilities and have base power and toughness 1/1"? P15's RefreshTypeStatics treats every creature that
+// player controls as under a Humility (layer 6 ability loss + 7b 1/1 set, by the Aura's timestamp) -- nothing reads
+// this yet, so Splendor's clause 2 is INERT until P15 wires it.
+inline bool PlayerHasCreatureHumilityCurse(const GameState& state, int player)
+{
+    bool on = false;
+    ForEachAuraOnPlayer(state, player, [&](const Permanent&, const CardParams& cp)
+    { if (cp.curse_enchanted_player_creatures_humility) { on = true; } });
+    return on;
+}
+// HOOK FOR P16 (ActivationBlocked; Overwhelming Splendor clause 3): "Enchanted player can't activate abilities that
+// aren't mana abilities or loyalty abilities." P16's ActivationBlocked(state, activator, ability) returns true for a
+// non-mana, non-loyalty ability when this holds for the ACTIVATOR (any zone: cycling and channel from hand, a
+// fetchland crack, equip, Aether Vial) -- nothing reads this yet, so clause 3 is INERT until P16 wires it.
+inline bool PlayerActivationLocked(const GameState& state, int player)
+{
+    bool on = false;
+    ForEachAuraOnPlayer(state, player, [&](const Permanent&, const CardParams& cp)
+    { if (cp.curse_enchanted_player_activation_lock) { on = true; } });
+    return on;
+}
+// HOOK FOR P17 (the additional upkeep STEP; Paradox Haze): how many additional upkeep steps `player` gets after the
+// FIRST upkeep of this turn (CR 500.8 / 505.1b) -- one per Haze attached. P17 must SNAPSHOT this at the start of the
+// first upkeep (a Haze removed in response still grants its step: the trigger is independent of its source, CR
+// 113.7a; one cast later that turn adds none) and run the whole upkeep body that many more times in BOTH worlds.
+// Nothing reads this yet, so Paradox Haze is INERT (an attached blank) until P17 wires it.
+inline int ExtraUpkeepStepsFor(const GameState& state, int player)
+{
+    int n = 0;
+    ForEachAuraOnPlayer(state, player, [&](const Permanent&, const CardParams& cp)
+    { n += std::max(0, cp.extra_upkeep_steps_for_enchanted_player); });
+    return n;
+}
+
 // TAKES THE WHOLE GameState, not just the battlefield (changed 2026-08-23 for Neheb, the Worthy).
 // A CONDITIONAL anthem -- "as long as you have one or fewer cards in hand, Minotaurs you control
 // get +2/+0" (CardParams::hand_size_anthem_max) -- depends on a player's HAND, which the battlefield
@@ -10964,6 +11057,18 @@ inline std::pair<int,int> ComputeLordBonus(
     // can remove either. Gated on nonzero, so every deck with no emblem source is byte-identical.
     const int emblems = state.players[controller_index].emblem_team_pump;
     if (emblems > 0) { pb += emblems; tb += emblems; }
+
+    // P14: "Creatures enchanted player controls get -1/-1" (Curse of Death's Hold) -- a layer-7c static on every
+    // creature the enchanted player controls, on the emblem's route and with the emblem's contract (it inherits the
+    // callers' creature filtering). Self-inclusive and stacking; either side can be the enchanted player. DUEL: the
+    // Curse applies LIVE in both states (its projection keeps its definition, CrossSideCard), so a creature's
+    // projection is baked WITHOUT it (DuelChannel.cpp Snapshot) and never counts it twice. One bool test elsewhere.
+    if (state.deck_has_player_auras)
+    {
+        const std::pair<int, int> curse = PlayerCursePT(state, controller_index);
+        pb += curse.first;
+        tb += curse.second;
+    }
 
     // "Each creature you control gets +1/+0 for each time it has attacked this turn" (Moraug, Fury of Akoum;
     // CardParams::attack_count_team_power). The creature's OWN count (Permanent::AttacksThisTurn, set only for a
@@ -16832,7 +16937,8 @@ inline bool RefreshTypeStatics(GameState& state)
             const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(c);
             // Defined cards already carry their Aura bit; only a definition-less projection needs
             // the subtype fallback. Keep the common EE goldfish refresh off the string scan.
-            if (d != nullptr ? d->params.is_aura : CardHasSubtype(c, "Aura")) { continue; }
+            // P14: an "Enchant player" Aura (a Curse, Paradox Haze) is an Aura too (IsAuraDef): never animated.
+            if (d != nullptr ? IsAuraDef(d->params) : CardHasSubtype(c, "Aura")) { continue; }
             const bool self = d != nullptr && d->params.static_animate_other_nonaura_enchantments_mv;
             if (ts.opals - (self ? 1 : 0) <= 0) { continue; }
             if (!c.IsCreature())
@@ -25406,7 +25512,11 @@ inline int SweepZeroToughnessSba(GameState& state, const char* why = "a lord lef
     for (std::size_t i = 0; i < state.battlefield.size(); )
     {
         const Permanent& p = state.battlefield[i];
-        if (!p.card.IsCreature() || p.EffectiveToughness() > 0 || LethalToughness(p, state) > 0) { ++i; continue; }
+        // P14: a Curse's negative 7c static (PlayerToughnessStaticMayBeNegative) can kill a creature whose raw
+        // toughness is positive, so the raw fast path is skipped for its controller (one bool test elsewhere).
+        if (!p.card.IsCreature()
+            || (p.EffectiveToughness() > 0 && !PlayerToughnessStaticMayBeNegative(state, p.controller_index))
+            || LethalToughness(p, state) > 0) { ++i; continue; }
         if (UnearthExileDeferred(state, i, "would die (0 toughness)", unearth_left)) { continue; }
         state.NoteDuelLeave(p.card.m_number, GameState::DuelLeave::Sba);   // DUEL (R2-17): CR 704.5f, not a destroy
         died.push_back(Dead{ p.card, p.controller_index, p.is_token, MinusCountersOn(p), DyingCountersTotal(p),
@@ -25465,7 +25575,7 @@ inline bool CtrlZtKills(const GameState& state, const Permanent& p)
 {
     if (state.ctrl_zt == 0) { return false; }
     const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
-    const bool aura = (d != nullptr && d->params.is_aura) || p.aura_attached_to != 0;
+    const bool aura = (d != nullptr && IsAuraDef(d->params)) || p.aura_attached_to != 0;   // P14: player Auras too
     return CtrlZtMatchesCard(state, p.card, aura, p.is_animated, p.controller_index);
 }
 // The same verdict for a land about to be played by `controller` (its fetch can never be activated).
@@ -38563,6 +38673,11 @@ inline int DothPinPack(int cover, const int* ranks)
 inline bool IsUpkeepSacTutor(const CardDefinition* d) { return d != nullptr && d->params.upkeep_sac_tutor_creatures > 0; }
 // The sac-tutors the active player controls -- an UPPER bound on this player's next-upkeep resolutions (each
 // copy resolves at most once; the intervening if can stop it). The boundary fan's liveness test.
+// P14: Curse of Misfortunes (CardParams::upkeep_put_curse_attached_same_player) rides THIS axis: its searched upkeep
+// "may" takes the ordinals after the sac-tutors' (PerformUpkeepCursePuts, below). A projected copy (a duel projection
+// of the other side's Misfortunes) never triggers here.
+inline bool IsUpkeepCursePutter(const CardDefinition* d)
+{ return d != nullptr && d->params.upkeep_put_curse_attached_same_player && d->params.enchant_player; }
 inline int UpkeepSacTutorsOnBattlefield(const GameState& s)
 {
     if (!s.deck_has_sac_tutor) { return 0; }
@@ -38570,7 +38685,10 @@ inline int UpkeepSacTutorsOnBattlefield(const GameState& s)
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != s.active_player_index) { continue; }
-        if (IsUpkeepSacTutor(CardDatabase::Instance().LookupCached(p.card))) { ++n; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (IsUpkeepSacTutor(d)) { ++n; }
+        else if (IsUpkeepCursePutter(d) && p.chosen_player >= 0 && p.card.m_number < GameState::kDuelProjectionBase)
+        { ++n; }   // P14: one Misfortunes resolution per copy (an upper bound, like a sac-tutor's)
     }
     return n;
 }
@@ -38715,6 +38833,153 @@ inline std::vector<std::string> DothUpkeepPutList(const GameState& s, int contro
     return menu[static_cast<std::size_t>(std::min(rank, sz - 1))];
 }
 
+// ---- P14: CURSE OF MISFORTUNES' SEARCHED UPKEEP PUT -----------------------------------------------------------------
+// "Enchant player. At the beginning of your upkeep, you may search your library for a Curse card that doesn't have the
+// same name as a Curse attached to enchanted player, put it onto the battlefield attached to that player, then
+// shuffle." ONE trigger per Misfortunes the active player controls (snapshotted at the top, with its enchanted player:
+// the trigger is independent of its source once it has triggered, CR 113.7a), resolved in battlefield order; each
+// re-reads the attached Curses, so a second Misfortunes sees the first one's put (two copies cannot both put a Death's
+// Hold). THE "MAY" IS SEARCHED, never picked in the window: the option menu (UpkeepCursePutMenu: decline, then every
+// distinct eligible Curse NAME in the library -- copies of one name are the same put) rides the Defense of the Heart
+// boundary axis -- a RANK per trigger ordinal in GameState::scripted_doth_put, the ordinals continuing after the
+// sac-tutors' (this runs at the end of PerformUpkeepSacTutor), the fan learning each menu's width through the same
+// DothProbe, consumed by this upkeep in both worlds. Uncovered (beyond the horizon, the d0 runner) a trigger takes the
+// menu's entry 0, the provider's first (DecisionProvider::UpkeepCursePutOptions) -- the permitted playout policy.
+// HUMAN PLAY asks every trigger through the shared `dig` chooser (the eligible Curses; -1 = decline).
+// The put is NOT a cast (no Enchantress's Presence draw, no target -- legal against a hexproof player, CR 303.4f): the
+// Curse enters attached through the universal enter cascade, then the library is shuffled; a decline skips the search
+// and the shuffle. "Search and fail to find" (a shuffle and nothing else) is not offered -- disclosed in the card's
+// oracle bracket. The SBA checkpoint runs after each put (a put Death's Hold kills at once), in both worlds.
+inline std::vector<std::string> UpkeepCursePutMenu(const GameState& s, int controller, int enchanted_player)
+{
+    std::vector<std::string> attached;
+    ForEachAuraOnPlayer(s, enchanted_player, [&](const Permanent& q, const CardParams&)
+    {
+        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+        if (qd != nullptr && CardHasSubtype(qd->card, "Curse")) { attached.push_back(qd->card.m_name.str()); }
+    });
+    std::vector<std::string> legal{ std::string() };   // "" = decline (no search, no shuffle)
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].library)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);   // library cards are placeholders
+        if (d == nullptr || !CardHasSubtype(d->card, "Curse")) { continue; }
+        const std::string nm = d->card.m_name.str();
+        if (std::find(attached.begin(), attached.end(), nm) != attached.end()) { continue; }
+        if (std::find(legal.begin(), legal.end(), nm) != legal.end()) { continue; }
+        legal.push_back(nm);
+    }
+    if (legal.size() <= 1) { return legal; }
+    std::vector<std::string> ordered = legal;
+    ResolveProvider(s).UpkeepCursePutOptions(s, controller, enchanted_player, ordered);
+    // The provider may only ORDER: keep its legal entries once each, in its order, then re-add anything it dropped.
+    std::vector<std::string> out;
+    out.reserve(legal.size());
+    for (const std::string& nm : ordered)
+    {
+        if (std::find(legal.begin(), legal.end(), nm) != legal.end()
+            && std::find(out.begin(), out.end(), nm) == out.end()) { out.push_back(nm); }
+    }
+    for (const std::string& nm : legal)
+    { if (std::find(out.begin(), out.end(), nm) == out.end()) { out.push_back(nm); } }
+    return out;
+}
+using DothSearchNote = void (*)(const GameState&, int ordinal, int pin);
+inline void PerformUpkeepCursePuts(GameState& state, int pin, int& ord, DothSearchNote search_note,
+                                   bool real_searched)
+{
+    if (!state.deck_has_sac_tutor || !state.deck_has_player_auras) { return; }
+    const int active = state.active_player_index;
+    struct Trig { std::string name; int enchanted; };
+    std::vector<Trig> trigs;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != active || p.def_absent || p.chosen_player < 0
+            || p.card.m_number >= GameState::kDuelProjectionBase) { continue; }
+        if (!IsUpkeepCursePutter(CardDatabase::Instance().LookupCached(p.card))) { continue; }
+        trigs.push_back(Trig{ p.card.m_name.str(), static_cast<int>(p.chosen_player) });
+    }
+    for (const Trig& t : trigs)
+    {
+        const std::vector<std::string> menu = UpkeepCursePutMenu(state, active, t.enchanted);
+        const int sz = std::min(static_cast<int>(menu.size()), kDothPinRankMask + 1);
+        NoteDothCover(pin, ord);
+        if (search_note != nullptr) { search_note(state, ord, pin); }
+        if (real_searched && DothCensusOn())
+        {
+            g_doth_real_resolutions.fetch_add(1, std::memory_order_relaxed);
+            if (ord >= DothPinCover(pin)) { g_doth_real_uncovered.fetch_add(1, std::memory_order_relaxed); }
+        }
+        if (g_doth_probe.on && ord >= 0 && ord < kDothPinMaxOrd)
+        {
+            g_doth_probe.size[ord] = sz;
+            g_doth_probe.n = std::max(g_doth_probe.n, ord + 1);
+        }
+        const int rank = DothPinRank(pin, ord);
+        ++ord;
+        std::string pick = menu[static_cast<std::size_t>(std::min(rank, sz - 1))];
+        Player& ap = state.players[static_cast<std::size_t>(active)];
+        if (g_play_dig_chooser && !g_tap_speculating && menu.size() > 1)
+        {
+            std::vector<Card> examined;
+            std::vector<int>  legal;
+            int heur = -1;
+            for (const std::string& nm : menu)
+            {
+                if (nm.empty()) { continue; }
+                for (int i = 0; i < static_cast<int>(ap.library.size()); ++i)
+                {
+                    if (ap.library[i].m_name.str() != nm) { continue; }
+                    if (nm == pick) { heur = static_cast<int>(examined.size()); }
+                    legal.push_back(static_cast<int>(examined.size()));
+                    examined.push_back(ap.library[i]);
+                    break;
+                }
+            }
+            const int got = (*g_play_dig_chooser)(state, active, t.name + " (upkeep: search for a Curse)",
+                                                  examined, legal, heur);
+            pick = (got >= 0 && got < static_cast<int>(examined.size())) ? examined[got].m_name.str()
+                                                                         : std::string();
+        }
+        if (pick.empty())
+        {
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "ability", t.name + ": declined to search"); }
+            continue;
+        }
+        int idx = -1;
+        for (int i = 0; i < static_cast<int>(ap.library.size()); ++i)
+        { if (ap.library[i].m_name.str() == pick) { idx = i; break; } }
+        if (idx < 0) { continue; }   // cannot happen in lockstep: the menu was built off this library
+        const Card raw = ap.library[idx];
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(raw);
+        if (d == nullptr) { continue; }
+        ap.library.erase(ap.library.begin() + idx);
+        Permanent perm;
+        perm.card              = d->card;
+        perm.card.m_number     = raw.m_number;
+        perm.controller_index  = active;
+        perm.owner_index       = active;
+        perm.entered_this_turn = true;
+        if (d->params.enchant_player) { perm.chosen_player = static_cast<int8_t>(t.enchanted); }   // attached, not cast
+        state.battlefield.push_back(perm);
+        const int slot = static_cast<int>(state.battlefield.size()) - 1;
+        FireEtbWatchers(state, active, slot);
+        // Re-find by number: the watcher cascade may have moved the vector.
+        for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
+        {
+            if (state.battlefield[i].card.m_number == raw.m_number && state.battlefield[i].controller_index == active)
+            { FireOwnEtbTriggers(state, active, i); break; }
+        }
+        ShuffleAfterSearch(state, active);
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "tutor", t.name + ": put " + pick + " onto the battlefield attached to "
+                          + (t.enchanted == active ? std::string("you") : std::string("the opponent")));
+        }
+        TypeStaticsSbaCheckpoint(state);   // a put Death's Hold kills at once (CR 704.5f); both worlds
+    }
+}
+
 // Defense of the Heart: "At the beginning of your upkeep, if an opponent controls three or more
 // creatures, sacrifice this enchantment, search your library for up to two creature cards, put
 // those cards onto the battlefield, then shuffle." The intervening-if is checked here (trigger
@@ -38727,7 +38992,6 @@ inline std::vector<std::string> DothUpkeepPutList(const GameState& s, int contro
 // per Suture Priest) and a put Massacre Wurm sweeps. `search_note` (the rollout's census split,
 // TurnSolver) and `real_searched` (the executor's upkeep in a searched game) feed MTG_DOTH_AXIS_STATS
 // only. Called IDENTICALLY by both worlds (GameEngine::UpkeepTail, SimulateEndAndStartNextTurn).
-using DothSearchNote = void (*)(const GameState&, int ordinal, int pin);
 inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note = nullptr,
                                   bool real_searched = false)
 {
@@ -38754,7 +39018,12 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
             if (CreatureCount(state, 1 - active) < d->params.upkeep_sac_tutor_opp_min) { continue; }
             src_index = i; src_def = d; break;
         }
-        if (src_index < 0) { return; }
+        if (src_index < 0)
+        {
+            // P14: Curse of Misfortunes' searched puts take the ordinals after the sac-tutors' (same pin, same probe).
+            PerformUpkeepCursePuts(state, doth_pin, doth_ord, search_note, real_searched);
+            return;
+        }
 
         const CardParams& pp       = src_def->params;
         const int         max_puts = pp.upkeep_sac_tutor_creatures;
@@ -40810,10 +41079,14 @@ inline void TypeStaticsSbaCheckpoint(GameState& state)
 {
     // CONTROL-EFFECT INJECTION's zero_toughness lock (the same SBA, the opponent's statics): a no-op at ctrl_zt == 0.
     if (state.ctrl_zt != 0) { CtrlZeroToughnessSweep(state); }
-    if (!state.deck_has_type_statics) { return; }
-    if (!RefreshTypeStatics(state)) { return; }
-    while (SweepZeroToughnessSba(state, "a 0/0 under Opalescence") > 0) {}
-    SweepOrphanedAuras(state);
+    // P14: a toughness-reducing "Enchant player" Aura (Curse of Death's Hold) kills at this same checkpoint: a
+    // creature entering under the enchanted player's control (a spawn, a land drop under Living Plane, a cast) or
+    // already there when the Curse arrives dies before anyone gets priority (CR 704.5f), in both worlds. The sweep's
+    // verdict reads the curse through LethalToughness. Without deck_has_player_auras this is exactly the old body.
+    const bool refreshed = state.deck_has_type_statics && RefreshTypeStatics(state);
+    if (refreshed || AnyPlayerCurseShrinks(state))
+    { while (SweepZeroToughnessSba(state, refreshed ? "a 0/0 under Opalescence" : "a Curse's -1/-1") > 0) {} }
+    if (refreshed) { SweepOrphanedAuras(state); }
 }
 
 // A damage spell can reduce a planeswalker to zero loyalty without removing it during resolution.
@@ -65095,6 +65368,25 @@ inline void LookTopExileReorder(GameState& state, int target_player, int n, cons
 inline int HumanLookTargetPlayer(GameState& state, const CardDefinition& def, int controller, int planned_player)
 {
     if (g_play_target_chooser == nullptr || !state.opponent_library_dealt) { return planned_player; }
+    const int opp = 1 - controller;
+    const std::vector<ChosenTarget> picked = (*g_play_target_chooser)(
+        state, def, controller, 1, 0, { ChosenTarget{ 0, planned_player, 0 } });
+    if (!picked.empty() && picked[0].kind == 0 && (picked[0].index == controller || picked[0].index == opp))
+    { return picked[0].index; }
+    return planned_player;
+}
+
+// P14: an "Enchant player" Aura's target in HUMAN PLAY (the Dimir Machinations shape above). The search carries the
+// target on the plan (Action::player_target, both players), but human play enumerates ONE cast (TurnSolver's
+// enchant-player post-pass appends the second player's variant only when !HumanPlayActive()), its target the
+// provider's first (EnchantPlayerOpponentFirst). The person is asked HERE, from apply_one's resolution, over both
+// players through the players-only `target` board click; the default is the plan's. Asking at the resolution rather
+// than the cast is the same game wherever nothing can respond in between (goldfish; the duel's own-turn cast, whose
+// response window does not read the Aura's target). g_play_target_chooser is null in every search / rollout scope,
+// so autonomous play is unchanged. Returns the attached player's INDEX.
+inline int HumanEnchantPlayerTarget(GameState& state, const CardDefinition& def, int controller, int planned_player)
+{
+    if (g_play_target_chooser == nullptr) { return planned_player; }
     const int opp = 1 - controller;
     const std::vector<ChosenTarget> picked = (*g_play_target_chooser)(
         state, def, controller, 1, 0, { ChosenTarget{ 0, planned_player, 0 } });
