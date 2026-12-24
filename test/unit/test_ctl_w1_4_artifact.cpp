@@ -1,0 +1,167 @@
+// Control decks W1-4 (2026-12-24): the batch's artifact activations (SpellEffects.h "W1-4 RESOLVERS", TurnSolver
+// EmitW14ArtifactActivations): Shrine of Burning Rage, Ratchet Bomb, Tormod's Crypt, Aetherflux Reservoir.
+// Every resolution is the ONE shared resolver both worlds reach through ApplyPermAbility; the rollout path is driven
+// through TurnSolver::ApplyPlan (the executor's twin installs the same CounterPingTargetPinScope pin).
+#include <doctest/doctest.h>
+
+#include "mtg_test_seam.h"
+
+#include "ai/DecisionProviders.h"
+#include "ai/TurnSolver.h"
+#include "cards/CardDatabase.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
+
+#include <set>
+#include <string>
+#include <vector>
+
+namespace
+{
+const CardDefinition& ADef(const std::string& name)
+{
+    static const bool loaded = [] {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE_MESSAGE(d != nullptr, "card not in cards.json: ", name);
+    return *d;
+}
+const GenericProvider& AGen()
+{
+    static const GenericProvider p;
+    return p;
+}
+GameState ABoard()
+{
+    GameState s;
+    s.m_provider          = &AGen();
+    s.active_player_index = 0;
+    s.turn_number         = 5;
+    s.phase               = Phase::PreCombatMain;
+    s.players[0].life     = 20;
+    s.players[1].life     = 20;
+    s.players[0].lands_played_this_turn = 1;
+    for (int k = 0; k < 10; ++k)
+    {
+        Card c = ADef("Island").card;
+        c.m_number = 900 + k;
+        s.players[0].library.push_back(c);
+    }
+    return s;
+}
+Permanent& APut(GameState& s, const std::string& name, int number, int controller = 0)
+{
+    Permanent p;
+    p.card = ADef(name).card;
+    p.card.m_number = number;
+    p.controller_index = p.owner_index = controller;
+    s.battlefield.push_back(p);
+    return s.battlefield.back();
+}
+const Permanent* AFind(const GameState& s, int number)
+{
+    for (const Permanent& p : s.battlefield) { if (p.card.m_number == number) { return &p; } }
+    return nullptr;
+}
+bool AInGraveyard(const GameState& s, int player, int number)
+{
+    for (const Card& c : s.players[static_cast<std::size_t>(player)].graveyard) { if (c.m_number == number) { return true; } }
+    return false;
+}
+std::vector<Action> AModeActs(const std::vector<Action>& acts, Action::AbilityMode m)
+{
+    std::vector<Action> out;
+    for (const Action& a : acts)
+    { if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == m) { out.push_back(a); } }
+    return out;
+}
+TurnSolver::Plan AOnePlan(const Action& a)
+{
+    TurnSolver::Plan p;
+    p.land_decided = true;
+    p.actions.push_back(a);
+    return p;
+}
+const std::string kShrine = "Shrine of Burning Rage";
+}  // namespace
+
+TEST_CASE("W1-4 Shrine of Burning Rage: a charge counter at our upkeep and per red spell WE cast; not per blue spell")
+{
+    GameState s = ABoard();
+    APut(s, kShrine, 100);
+    REQUIRE(PerformUpkeepDrawLossAndSelfReturn(s));
+    CHECK(AFind(s, 100)->charge_counters == 1);
+    FireOnCastTriggers(s, ADef("Lightning Bolt"), 1);
+    CHECK(AFind(s, 100)->charge_counters == 2);
+    FireOnCastTriggers(s, ADef("Brainstorm"), 1);
+    CHECK(AFind(s, 100)->charge_counters == 2);
+    // The opponent's Shrine sees neither our upkeep nor our red cast.
+    GameState o = ABoard();
+    APut(o, kShrine, 101, /*controller=*/1);
+    REQUIRE(PerformUpkeepDrawLossAndSelfReturn(o));
+    FireOnCastTriggers(o, ADef("Lightning Bolt"), 1);
+    CHECK(AFind(o, 101)->charge_counters == 0);
+}
+
+TEST_CASE("W1-4 Shrine of Burning Rage: {3},{T},sac deals its counters to the PINNED target (face or creature)")
+{
+    GameState s = ABoard();
+    APut(s, kShrine, 100).charge_counters = 3;
+    {
+        GameState f = s;
+        const CounterPingTargetPinScope pin(0);
+        REQUIRE(PermAbilitySourceLive(f, 0, 100, PermAbilityMode::SacCounterDamage, nullptr));
+        ApplyPermAbility(f, 0, 100, PermAbilityMode::SacCounterDamage);
+        CHECK(f.players[1].life == 17);
+        CHECK(AFind(f, 100) == nullptr);
+        CHECK(AInGraveyard(f, 0, 100));
+    }
+    {
+        GameState c = s;
+        APut(c, "Llanowar Elves", 200, /*controller=*/1);
+        const CounterPingTargetPinScope pin(200);
+        REQUIRE(PermAbilitySourceLive(c, 0, 100, PermAbilityMode::SacCounterDamage, nullptr));
+        ApplyPermAbility(c, 0, 100, PermAbilityMode::SacCounterDamage);
+        CHECK(AFind(c, 200) == nullptr);   // 3 damage kills the 1/1
+        CHECK(c.players[1].life == 20);
+    }
+    // A stale pin (the creature left) is a clean no-op: nothing is paid.
+    {
+        const CounterPingTargetPinScope pin(777);
+        CHECK_FALSE(PermAbilitySourceLive(s, 0, 100, PermAbilityMode::SacCounterDamage, nullptr));
+    }
+    // Tapped: not activatable.
+    GameState t = s;
+    t.battlefield.back().tapped = true;
+    const CounterPingTargetPinScope pin(0);
+    CHECK_FALSE(PermAbilitySourceLive(t, 0, 100, PermAbilityMode::SacCounterDamage, nullptr));
+}
+
+TEST_CASE("W1-4 Shrine of Burning Rage: the search fans the face + one variant per opposing creature class (rollout)")
+{
+    GameState s = ABoard();
+    APut(s, kShrine, 100).charge_counters = 2;
+    for (int k = 0; k < 3; ++k) { APut(s, "Mountain", 10 + k); }
+    APut(s, "Llanowar Elves", 200, 1);
+    APut(s, "Llanowar Elves", 201, 1);   // identical: folds with 200
+    const std::vector<Action> acts = AModeActs(TurnSolver::CollectActionsForTest(s, true),
+                                               Action::AbilityMode::SacCounterDamage);
+    std::set<int> tgts;
+    for (const Action& a : acts) { tgts.insert(a.sac_victim_id); CHECK(a.cost.ManaValue() == 3); }
+    REQUIRE(tgts.size() == 2);
+    CHECK(tgts.count(0) == 1);
+    CHECK((tgts.count(200) + tgts.count(201)) == 1);
+    // The rollout applies the face variant: {3} paid, Shrine sacrificed, 2 damage.
+    Action face;
+    for (const Action& a : acts) { if (a.sac_victim_id == 0) { face = a; } }
+    GameState r = s;
+    TurnSolver::ApplyPlan(r, AOnePlan(face), /*is_pre_combat=*/true);
+    CHECK(r.players[1].life == 18);
+    CHECK(AFind(r, 100) == nullptr);
+    // No Shrine-on-our-side variant ever targets our own face.
+    for (const Action& a : acts) { CHECK(a.sac_victim_id != kAbilitySelfTarget); }
+}
