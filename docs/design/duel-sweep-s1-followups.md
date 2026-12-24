@@ -31,9 +31,14 @@ defects make a decision reach them here:
 1. **FIXED (S1): the FIT escalation's R calibration had no ceiling at all.** `calibrate_single_R` (now
    `CalibrateSingleR`, `src/ai/TurnSolver.cpp`) charged its d1 leafless + d1 rollout passes to the decision with no
    overrun limit armed: 200,960 units in an 18,000-unit decision, 41,438 in a 900-unit one (46x). It now arms the same
-   proportional ceiling the FIT pass arms (used + 25 x EffectiveLimit, saturating, never above an enclosing ceiling); a
-   cut calibration measured nothing and R takes the same prior as a calibration that saw no leaves. Inert at an
-   unlimited budget. Test: `Duel sweep S1: the FIT R calibration stops at the proportional overrun ceiling`.
+   proportional ceiling the FIT pass arms (used + 25 x EffectiveLimit, saturating, never above an enclosing ceiling).
+   A cut calibration measured nothing (R takes the prior), and it has shown that one d1 rollout pass already exceeds
+   the allowance, so the lazy-FIT path then keeps the probe's line (the crossover skip's exit) instead of letting the
+   FIT pass and the heuristic escalation each take a fresh 25x allowance: with the ceiling alone those 900-unit
+   decisions spent 45,400 units (C1 cut at 22,511, then F1 22,511 and H1 14,906, both overrun) against 41,750
+   uncapped. Both parts are unreachable at an unlimited budget. Test: `Duel sweep S1: the FIT R calibration stops at
+   the proportional overrun ceiling` (26,202 units uncut on its board, 95 at a 2-unit budget). This does NOT shorten
+   the repro: sample 3's cost is T6-T8, which stay inside the 25x ceilings (items 2 and 3).
 2. **OPEN: FIT admits a depth on a cache-served probe record.** In T7/T8 the leafless probe's passes 1-4 cost 6 units
    each (served from the forecast game's line caches), so `g_probe_cost[4]` = 6 and `g_probe_leaves[4]` ~ 0, the FIT
    walk's estimate for d4 was ~6 units, and d4 was admitted -- then ran to the 25x ceiling (450k). The ladder's
@@ -46,9 +51,14 @@ defects make a decision reach them here:
    remaining.** A d1 rollout pass cost 100-150k units on this board (T6, and a 168k decision in another sample), so
    the minimum escalation alone is 6-8x the budget. Skipping it when even d1 cannot fit is a quality question.
 
-The systemic remedy for "units hide heavy uncharged work" already exists and is OFF while measured:
-`MTG_PRICED_BUDGET` (`src/ai/DecisionWorkMeter.h`, `docs/design/budget-rebalance-checkpoint.md`). On this board it
-would give each decision ~1/8 of the units.
+The systemic remedy for "units hide heavy uncharged work" exists and is OFF while measured: `MTG_PRICED_BUDGET`
+(`src/ai/DecisionWorkMeter.h`, `docs/design/budget-rebalance-checkpoint.md`). On this repro it did NOT help: sample 3's
+T6 decision charged 738,690 priced units against 345,686 plain, in about the same wall.
+
+**AI-vs-AI on the same cell is just as slow.** A two-job batch (Merfolk vs EE both ways, seeds 9700108 / 9800109, gi
+8208, the stage-3 duel settings: budget 20, turn budget 100, nc on, nc_k 8, develop + alt on) on 3ca659ddf (before the S1 calibration change):
+both games finish (Merfolk wins in round 5 both ways) but take 2,436 s and 2,660 s, 4.99-5.43M units each, with
+forecast games at ~1k units/s. A census or A/B containing this matchup carries ~40-minute games.
 
 `MTG_DUEL_FC_TRACE=1` (diagnostic, default off, `src/duel/DuelRunner.cpp` PlayForecast) prints each forecast game's
 units and wall per turn and every 5 s; with `MTG_P16_TRACE=1` it attributes them to decisions and passes.
