@@ -3,11 +3,14 @@
 //     pick inside the search window. In the decision space the unpinned cast is replaced by SAME-LINE RANK variants
 //     (CopyRankPin: the r-th distinct name, newest first); a NAMED source gone at resolution declines.
 //   * E24: an enter-as-copy copied the source's layer-4 type-static grants (Card::m_ts_mask) -- a layer leak.
+//   * E3b: an AETHER VIAL PUT of Phantasmal Image took the same unpinned copy pick; it now fans the cast's menu (named
+//     sources, the decline, same-line ranks) in the decision space and both worlds honour the pin.
 //   * Copy Artifact / Sculpting Steel: enter_as_copy_of_types (+ copy_adds_types), the Image machinery with a type filter.
 #include <doctest/doctest.h>
 
 #include "mtg_test_seam.h"
 
+#include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
@@ -309,4 +312,140 @@ TEST_CASE("W1-4 Sculpting Steel: a copy of a Copy-Artifact copy keeps the enchan
     REQUIRE(CFind(s, 22) != nullptr);
     CHECK(CFind(s, 22)->card.m_name == "Sol Ring");
     CHECK_FALSE(CFind(s, 22)->card.IsEnchantment());
+}
+
+namespace
+{
+// Aether Vial at 2 counters, Lord of Atlantis (2/2, #10) and Llanowar Elves (1/1, #11) in play, Phantasmal Image in hand.
+GameState VialImageBoard()
+{
+    GameState s = CBoard();
+    CPut(s, "Aether Vial", 5);
+    s.battlefield.back().charge_counters = 2;
+    CPut(s, "Lord of Atlantis", 10);
+    CPut(s, "Llanowar Elves", 11);
+    s.players[0].hand.push_back(CCard("Phantasmal Image", 20));
+    return s;
+}
+std::vector<Action> PutsOf(const std::vector<Action>& acts, const std::string& name)
+{
+    std::vector<Action> out;
+    for (const Action& a : acts)
+    { if (a.kind == Action::Kind::ActivateVial && a.card_name == name) { out.push_back(a); } }
+    return out;
+}
+const TurnSolver::Plan* VialPlan(const std::vector<TurnSolver::Plan>& plans, int pin)
+{
+    for (const TurnSolver::Plan& p : plans)
+    {
+        if (p.actions.size() == 1 && p.actions[0].kind == Action::Kind::ActivateVial
+            && p.actions[0].card_name == "Phantasmal Image" && p.actions[0].enchant_target == pin)
+        { return &p; }
+    }
+    return nullptr;
+}
+TurnSolver::Plan VialOnePlan(const std::vector<Action>& puts, int pin)
+{
+    TurnSolver::Plan p;
+    p.land_decided = true;
+    for (const Action& a : puts) { if (a.enchant_target == pin) { p.actions.push_back(a); break; } }
+    REQUIRE(p.actions.size() == 1);
+    return p;
+}
+void VialResolveAll(GameState& st)
+{
+    while (!st.stack.empty())
+    {
+        const StackEntry e = st.stack.back();
+        st.stack.pop_back();
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(e.source);
+        if (d != nullptr) { EffectHandler::Resolve(st, e, *d); }
+    }
+}
+GameState VialExec(const GameState& s, const TurnSolver::Plan& p)
+{
+    AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(eng, p, true);
+    GameState t = s;
+    eng.TakeTurn(t, true, VialResolveAll);
+    return t;
+}
+}  // namespace
+
+TEST_CASE("W1-4 E3b: a Vial put of Phantasmal Image fans the named sources, the decline and the ranks; no unpinned put")
+{
+    const GameState s = VialImageBoard();
+    const std::vector<Action> puts = PutsOf(TurnSolver::CollectActionsForTest(s, true), "Phantasmal Image");
+    REQUIRE_FALSE(puts.empty());
+    int lord = 0, elves = 0, decline = 0, ranks = 0, unpinned = 0;
+    for (const Action& a : puts)
+    {
+        if (a.enchant_target == 10) { ++lord; }
+        else if (a.enchant_target == 11) { ++elves; }
+        else if (a.enchant_target == -1) { ++decline; }
+        else if (CopyPinIsRank(a.enchant_target)) { ++ranks; }
+        else if (a.enchant_target == 0) { ++unpinned; }
+    }
+    CHECK(unpinned == 0);     // fails before E3b: the put was a single unpinned action (the power heuristic)
+    CHECK(lord == 1);
+    CHECK(elves == 1);
+    CHECK(decline == 1);
+    CHECK(ranks >= 1);
+}
+
+TEST_CASE("W1-4 E3b: the put's copy pins survive the plan dedup; a rank no entrant of the subset can reach is dropped")
+{
+    const GameState s = VialImageBoard();
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    CHECK(VialPlan(plans, 10) != nullptr);
+    CHECK(VialPlan(plans, 11) != nullptr);     // fails without enchant_target in the has_vial dedup / #CP signature
+    CHECK(VialPlan(plans, -1) != nullptr);
+    CHECK(VialPlan(plans, CopyRankPin(0)) != nullptr);
+    CHECK(VialPlan(plans, CopyRankPin(1)) == nullptr);   // alone, rank 1 lands on a named variant's board: dropped
+}
+
+TEST_CASE("W1-4 E3b: a named Vial put copies the PINNED source in the rollout and the executor, not the power pick")
+{
+    const GameState s = VialImageBoard();
+    // The unpinned (playout) pick is the higher-power Lord, so a pin to the Elves is visible.
+    {
+        GameState h = s;
+        const int bi = ChooseCopyEntrantIndex(h, 0, 0, CDef("Phantasmal Image"));
+        REQUIRE(bi >= 0);
+        CHECK(h.battlefield[static_cast<std::size_t>(bi)].card.m_number == 10);
+    }
+    const std::vector<Action> puts = PutsOf(TurnSolver::CollectActionsForTest(s, true), "Phantasmal Image");
+    for (const int pin : { 11, -1 })
+    {
+        CAPTURE(pin);
+        const TurnSolver::Plan p = VialOnePlan(puts, pin);
+        GameState ro = s;
+        TurnSolver::ApplyPlan(ro, p, true);
+        const GameState ex = VialExec(s, p);
+        const std::string want = pin == 11 ? "Llanowar Elves" : "Phantasmal Image";
+        for (const GameState* g : { &ro, &ex })
+        {
+            const Permanent* img = CFind(*g, 20);
+            REQUIRE(img != nullptr);                 // the put happened
+            CHECK(img->card.m_name == want);         // fails before E3b: "Lord of Atlantis" (the power heuristic)
+        }
+        CHECK(CFind(ro, 5)->tapped);
+        CHECK(CFind(ex, 5)->tapped);
+    }
+}
+
+TEST_CASE("W1-4 E3b: a same-line rank Vial put is ordered after the plan's other entrants")
+{
+    const CardDefinition& adept = CDef("Silvergill Adept");
+    std::vector<Action> acts(2);
+    acts[0].kind = Action::Kind::ActivateVial; acts[0].card_name = CDef("Phantasmal Image").card.m_name;
+    acts[0].enchant_target = CopyRankPin(0);
+    acts[1].kind = Action::Kind::CastFromHand; acts[1].card_name = adept.card.m_name; acts[1].def = &adept;
+    std::vector<int> order{0, 1};
+    ApplyAttachSpellDependencyOrder(acts, order);
+    CHECK(order == std::vector<int>{1, 0});    // fails before E3b: a put was never a dependent action
+    acts[0].enchant_target = 11;               // a NAMED put keeps its place
+    std::vector<int> order2{0, 1};
+    ApplyAttachSpellDependencyOrder(acts, order2);
+    CHECK(order2 == std::vector<int>{0, 1});
 }
