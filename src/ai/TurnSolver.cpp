@@ -85609,7 +85609,7 @@ static bool InBeyondHorizonRollout();
 // the apply is rewound to its entry (the board, the caller's output channels, the drop sinks, the live executor's
 // per-apply counters and, in the real game, the log) and run again with the realised payments pinned, so every cast
 // and everything between is replayed by this same applier. Eligible: the search's applies and the real game's apply;
-// the beyond-horizon rollouts only under MTG_LINE_PAYER_ROLLOUT (USER 2026-12-18: measure the search first).
+// the beyond-horizon rollouts unless MTG_LINE_PAYER_ROLLOUT=0 (default ON since 2026-12-24; USER 2026-12-18 split them to start).
 // Not eligible (and counted): the mana oracle's copies, a breakpoint prefix capture already holding a snapshot, and a
 // plan with fewer than two casts (no earlier payment to re-choose).
 static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, bool is_pre_combat,
