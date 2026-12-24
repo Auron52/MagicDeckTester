@@ -46306,6 +46306,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // R2-37 (USER Q3, 2026-12-06 "Yes, enable it."): a duel class WIDENS the X set (X = 0 is the
                 // owner's next draw; a deep X keeps it away). Default no-op = the goldfish {0}.
                 tprov.TuckRemovalX(state, state.active_player_index, def, tmax, txs);
+                if (def.params.tuck_fixed_depth > 0) { txs.assign(1, 0); }   // P5 Commit: no X, a fixed depth
                 // The TARGET (WP19e): outside human play (the board click picks at resolution), one variant
                 // per IDENTITY CLASS of the opposing nonland permanents the spell can target, pinned on
                 // enchant_target (TuckTargetIndex: the executor's and the rollout's shared read). Same-name
@@ -46324,7 +46325,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
                     {
                         const Permanent& bp = state.battlefield[static_cast<std::size_t>(bi)];
-                        if (bp.controller_index == state.active_player_index || bp.card.IsLand()) { continue; }
+                        // P5 Commit (TuckFixedOwnTargets): our own nonland permanents are searched targets too.
+                        if ((bp.controller_index == state.active_player_index && !TuckFixedOwnTargets(def))
+                            || bp.card.IsLand()) { continue; }
                         if (!SpellCanTargetPermanent(state, state.active_player_index, bp)) { continue; }
                         tidx.push_back(bi);
                     }
@@ -82721,6 +82724,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // below then plays the staged (this-turn-only) card.
             const bool is_ei = def.params.expressive_iteration;
             if (is_ei) { ResolveExpressiveIteration(state); }
+            // P5 Memory (lockstep twin: EffectHandler::ResolveDrawSpell): the wheel's shuffles + the other player's draw;
+            // our N is the ordinary draw below. Its breakpoint re-solves INLINE (the hand was replaced wholesale, so a
+            // deferred main-plan cantrip re-solve would replay casts of cards that are gone).
+            const bool is_wheel = def.params.wheel_each_player_draw > 0;
+            if (is_wheel)
+            { PerformWheelEachPlayer(state, state.active_player_index, def.params.wheel_each_player_draw, def.card.m_name.str()); }
             // Scry-then-draw (Preordain) / reorder-or-shuffle-then-draw (Ponder): mirror
             // ResolveDrawSpell exactly so the rollout's realised draw matches the executor.
             if (cantripattr::On() && !is_ei && (def.params.cast_scry > 0 || def.params.cast_reorder > 0))
@@ -82856,7 +82865,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // (sink_stack empty) defers its re-solve until after every main cast, matching
             // the executor's post-loop replay (see deferred_cantrip_resolve). Everything
             // else (EI/staging, or a cantrip already inside a re-solve) re-solves inline.
-            cantrip_breakpoint(def, /*plain_cantrip=*/!is_ei && !def.params.stages_cards);
+            cantrip_breakpoint(def, /*plain_cantrip=*/!is_ei && !def.params.stages_cards && !is_wheel);
         }
         else if (def.tmpl == CardTemplate::DrawUntilNonland)
         {
@@ -82984,7 +82993,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // allow_self_target). Resolution = THE shared TuckPermanentIntoLibrary (EffectHandler's twin):
             // a token ceases (CR 111.7), a real card inserts at min(chosen_x, library size); attachments
             // fall off; leave triggers fire; no rider.
-            int ci = TuckTargetIndex(state, state.active_player_index, enchant_target);
+            int ci = TuckTargetIndex(state, state.active_player_index, enchant_target,
+                                     TuckFixedOwnTargets(def));   // P5 Commit: own permanents too
             if (g_play_target_chooser)   // real human resolution only (nulled in rollouts)
             {
                 std::vector<ChosenTarget> heur;
@@ -83004,7 +83014,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             }
             // Unearth's replacement (CR 702.84a): exiled instead -- lockstep with EffectHandler's tuck branch.
             if (ci >= 0 && !UnearthExileInstead(state, static_cast<std::size_t>(ci), "put into its owner's library"))
-            { TuckPermanentIntoLibrary(state, ci, chosen_x); }
+            { TuckPermanentIntoLibrary(state, ci, def.params.tuck_fixed_depth > 0 ? def.params.tuck_fixed_depth : chosen_x); }
         }
         else if (def.tmpl == CardTemplate::Removal && RemovalSearchesForController(def))
         {

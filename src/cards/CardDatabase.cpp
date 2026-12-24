@@ -1124,6 +1124,31 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
         slot = std::move(twin);
         it->second.duel_live_twin = &slot;
     }
+    // P5 AFTERMATH link (Commit // Memory): the card names its graveyard half and the half names it back. THROWN (not
+    // asserted: NDEBUG builds are the ones that measure) -- a dangling face would make the aftermath cast silently
+    // unreachable, or cast a face that exiles the wrong card.
+    for (const auto& kv : m_cards)
+    {
+        const CardParams& ap = kv.second.params;
+        if (!ap.aftermath_face_name.empty())
+        {
+            auto f = m_cards.find(ap.aftermath_face_name);
+            if (f == m_cards.end() || f->second.params.aftermath_parent_name != kv.first)
+            {
+                throw std::runtime_error("aftermath_face_name \"" + ap.aftermath_face_name + "\" of " + kv.first
+                                         + " must name a card whose aftermath_parent_name names it back");
+            }
+        }
+        if (!ap.aftermath_parent_name.empty())
+        {
+            auto f = m_cards.find(ap.aftermath_parent_name);
+            if (f == m_cards.end() || f->second.params.aftermath_face_name != kv.first)
+            {
+                throw std::runtime_error("aftermath_parent_name \"" + ap.aftermath_parent_name + "\" of " + kv.first
+                                         + " must name a card whose aftermath_face_name names it back");
+            }
+        }
+    }
     RebuildInternedIndex();
 }
 

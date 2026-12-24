@@ -1175,7 +1175,10 @@ void EffectHandler::ResolveRemoval(GameState& state, const StackEntry& entry,
                                         "put into its owner's library")) { continue; }
                 // THE shared body (SpellEffects.h): a token ceases, a card goes min(X, size) deep, attachments
                 // fall off, leave triggers fire (a tucked Wave / O-Ring returns its exiles), statics refresh.
-                TuckPermanentIntoLibrary(state, t.permanent_index, entry.chosen_x.value_or(0));
+                // P5 Commit: a FIXED depth ("second from the top" = 1 card above), else the chosen X.
+                TuckPermanentIntoLibrary(state, t.permanent_index,
+                                         def.params.tuck_fixed_depth > 0 ? def.params.tuck_fixed_depth
+                                                                         : entry.chosen_x.value_or(0));
                 continue;
             }
             // Exile (damage > 0) or graveyard, the attachments fall off, then the riders: Swords'
@@ -1194,6 +1197,9 @@ void EffectHandler::ResolveDrawSpell(GameState& state, const StackEntry& entry,
                                       const CardDefinition& def)
 {
     Player& controller = state.players[entry.controller_index];
+    // P5 Memory: the wheel's shuffles and the other player's draw come first; our N is this spell's own draw below.
+    if (def.params.wheel_each_player_draw > 0)
+    { PerformWheelEachPlayer(state, entry.controller_index, def.params.wheel_each_player_draw, def.card.m_name.str()); }
     int n = SpellDrawCount(state, def.params);
     // BROWBEAT (opp_may_take_damage_instead_of_draw): the opponent's choice first -- taken, nothing is drawn.
     // Lockstep twin: the rollout's apply_one DrawSpell branch (both through ResolveDamageInsteadOfDraw).

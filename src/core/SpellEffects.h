@@ -4644,6 +4644,54 @@ inline void PerformGraveyardShuffle(GameState& state, int owner)
                       + " card" + (moved == 1 ? "" : "s") + ")");
     }
 }
+// P5 MEMORY (Commit // Memory's aftermath half; CardParams::wheel_each_player_draw N): "Each player shuffles their hand
+// and graveyard into their library, then draws N cards." The CONTROLLER's N cards are the spell's own DrawSpell draw
+// (cards.json draw == N), so they ride each world's ordinary draw path and its breakpoint (EffectHandler::
+// ResolveDrawSpell / apply_one's DrawSpell branch, which call this first -- lockstep). This body does the shuffles and
+// the OTHER player's draw. A staged (impulse-exiled) card is not in the hand and stays; a token ceases (CR 111.7).
+// The goldfish opponent takes part only when it has a dealt library (opponent_library_dealt): otherwise its hand and
+// graveyard are inert placeholders and the effect is outcome-neutral for it. DUEL (deferred, stated in the card's
+// oracle bracket): the other side's real hand / graveyard / library live in the other side's state and the wheel
+// does not cross the channel yet.
+inline void PerformWheelEachPlayer(GameState& state, int controller, int n, const std::string& source)
+{
+    if (n <= 0) { return; }
+    for (int p = 0; p < static_cast<int>(state.players.size()); ++p)
+    {
+        if (p != controller && !state.opponent_library_dealt) { continue; }
+        Player& pl = state.players[static_cast<std::size_t>(p)];
+        int moved = 0;
+        std::vector<Card> keep;
+        for (Card& c : pl.hand)
+        {
+            if (c.m_is_staged) { keep.push_back(c); continue; }
+            if (c.m_number >= GameState::kFirstTokenNumber) { continue; }
+            pl.library.push_back(c);
+            ++moved;
+        }
+        pl.hand.swap(keep);
+        for (Card& c : pl.graveyard)
+        {
+            if (c.m_number >= GameState::kFirstTokenNumber) { continue; }
+            pl.library.push_back(c);
+            ++moved;
+        }
+        pl.graveyard.clear();
+        ShuffleAfterSearch(state, p);
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger", source + ": " + (p == controller ? std::string("you shuffle ")
+                          : std::string("the opponent shuffles ")) + std::to_string(moved)
+                          + " card" + (moved == 1 ? "" : "s") + " from hand and graveyard into the library");
+        }
+    }
+    for (int p = 0; p < static_cast<int>(state.players.size()); ++p)
+    {
+        if (p == controller || !state.opponent_library_dealt) { continue; }
+        DrawTriggeredNow(state, p, n, /*sink_skips_speculation=*/true);
+    }
+}
+
 inline void FireGraveyardEntryTriggers(GameState& state, int owner, const Card& c)
 {
     if (!state.deck_has_gy_shuffle) { return; }
@@ -22402,6 +22450,13 @@ inline const CardDefinition* AftermathFaceOf(const CardDefinition& def)
 {
     if (def.params.aftermath_face_name.empty()) { return nullptr; }
     return CardDatabase::Instance().Lookup(def.params.aftermath_face_name);
+}
+// A card's mana value OFF the stack (CR 709.4: a split card's combined value -- Commit // Memory is 10); on the stack the
+// cast half's own cost is the truth. For off-stack READERS (a reveal / hand count, Atemsis); no existing reader is
+// switched to it (no split card existed before P5).
+inline int ZoneManaValue(const CardDefinition& d)
+{
+    return d.params.split_combined_mana_value > 0 ? d.params.split_combined_mana_value : d.card.m_mana_cost.ManaValue();
 }
 // The definition a graveyard cast under `source_id` CASTS: the aftermath face for an aftermath cast, else the card.
 inline const CardDefinition& GyCastFaceOf(int source_id, const CardDefinition& def)
@@ -67686,8 +67741,25 @@ inline bool TuckPermanentIntoLibrary(GameState& state, int bf_index, int x)
 // and the rollout (apply_one): `target_number` > 0 = the plan's SEARCHED target (TurnSolver's per-identity-class
 // variants; -1 when it is gone or no longer legal: the spell has no legal target), else the legacy pick -- the
 // largest-power opposing nonland permanent the spell can target (human-play fallback and the unprune lever).
-inline int TuckTargetIndex(const GameState& state, int caster, int target_number)
+// P5: a fixed-depth tuck that may target the caster's own nonland permanents (Commit, allow_self_target).
+inline bool TuckFixedOwnTargets(const CardDefinition& d)
+{ return d.params.tuck_to_library && d.params.tuck_fixed_depth > 0 && d.params.allow_self_target; }
+// P5: `allow_own` (Commit // Memory's COMMIT: "target spell or nonland permanent", a fixed-depth tuck whose searched
+// variants include our own nonland permanents -- the route that puts the card into our graveyard for Memory) lets a
+// pinned number name one of the caster's own nonland permanents too. False for Unexpectedly Absent (unchanged).
+inline int TuckTargetIndex(const GameState& state, int caster, int target_number, bool allow_own = false)
 {
+    if (target_number > 0 && allow_own)
+    {
+        for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+        {
+            const Permanent& bp = state.battlefield[static_cast<std::size_t>(bi)];
+            if (bp.card.m_number != target_number || bp.card.IsLand()) { continue; }
+            if (!SpellCanTargetPermanent(state, caster, bp)) { return -1; }
+            return bi;
+        }
+        return -1;
+    }
     if (target_number > 0) { return OpponentNonlandTargetIndex(state, caster, target_number); }
     int ci = -1, best_pw = -1;
     for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)

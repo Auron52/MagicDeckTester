@@ -2922,11 +2922,14 @@ public:
     // DEFAULT false, a provider PRUNE (USER doctrine 2026-08-14: "Unexpectedly Absent we can just
     // not cast for now" -- removing a passive spawn has near-zero clock value). Human play and
     // MTG_UNPRUNE=uacast always see the cast.
+    // P5: an AFTERMATH card's tuck half (Commit // Memory's Commit) is offered: its goldfish purpose is the route into
+    // the graveyard that unlocks the aftermath half (Memory), not the tuck's clock value, so the doctrine's premise
+    // does not hold for it. Every existing tuck card has no aftermath face -> unchanged.
     virtual bool OffersTuckRemovalCast(const GameState& s, const CardDefinition& def,
                                        bool self_target) const
     {
-        (void)s; (void)def; (void)self_target;
-        return false;
+        (void)s; (void)self_target;
+        return !def.params.aftermath_face_name.empty();
     }
 
     // OffersRemovalCast -- whether the AUTONOMOUS search enumerates a controller-search creature
