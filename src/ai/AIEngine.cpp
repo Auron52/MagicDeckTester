@@ -6762,7 +6762,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         const CardDefinition* d = CardDatabase::Instance().Lookup(name);
         // Apex of Power stages 7 this-turn exiles that compete for the same mana as the plan's
         // remaining spells -> break here and re-solve post-exile, exactly like a stages_cards spell.
-        return d && (d->params.stages_cards || d->params.impulse_exile > 0);
+        // P5 Memory's wheel replaces the hand wholesale: the rollout re-solves it inline (not the deferred
+        // plain-cantrip re-solve), so the executor breaks here the same way.
+        return d && (d->params.stages_cards || d->params.impulse_exile > 0 || d->params.wheel_each_player_draw > 0);
     };
 
     // A spell whose resolution reveals new cards to play (Light Up the Stage staging,
@@ -9410,7 +9412,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // (bp_choice < 0 always) is untouched.
         if ((TurnSolver::PartitionCantrip() || (TurnSolver::BpNodeSearch() && plan.bp_choice >= 0))
             && ((d->tmpl == CardTemplate::DrawSpell
-                 && !d->params.expressive_iteration && !d->params.stages_cards)
+                 && !d->params.expressive_iteration && !d->params.stages_cards
+                 && d->params.wheel_each_player_draw == 0)   // P5 Memory: not a plain cantrip (rollout twin)
                 // A self-targeted draw X takes the rollout's plain-cantrip branch too (IsSelfDrawXCast;
                 // the Action's searched target rides in, since the card alone cannot say).
                 || IsSelfDrawXCast(*d, draw_target)))
@@ -12116,7 +12119,8 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
             // legacy largest-power legal pick. TuckTargetIndex is shared with the rollout's Removal tuck
             // branch (lockstep). No target -> uncastable (the enumeration gate matches; self-tuck lines
             // are human-play-only, per the user's lean-search direction 2026-08-13).
-            const int idx = TuckTargetIndex(state, state.active_player_index, enchant_target);
+            const int idx = TuckTargetIndex(state, state.active_player_index, enchant_target,
+                                            TuckFixedOwnTargets(*def));   // P5 Commit: own permanents too
             if (idx < 0) { return; }
             Target t;
             t.type            = Target::Type::Permanent;
