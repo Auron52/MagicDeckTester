@@ -190,3 +190,19 @@ Plan:
   Scryfall 2026-12-24 (exact match) and added to the cache.
 - **W1-1 integrator launched:** worktree `.claude/worktrees/control-w0`, branch `wip/ctl-w1` (off acdce2a69); scratch
   `build/scratch/ctl-w1/`; handoff `logs/control-decks/w1-1-handoff.md`. Its first build in that worktree is full.
+
+## Update 2026-12-24 20:05 UTC: combine gate PASSED; srace handed off
+- **Combine gate:** `wip/duel-stage3-final` 2fb1076b4 (pushed), full mtg-test 5008/5008. Tested `HEAD:src` 808d6cc20
+  = the pushed tip.
+  - Cleanups: MTG_DUEL_WAVE_MODEL=0 arm deleted; `duel.flags` now refused in favour of `b_flags`.
+  - The push had created NO CI run. Manually dispatched as run 51656515499; background watch log at
+    build/scratch/control-mode/ci_stage3final.log.
+- **srace:** agent #1 handed off at 263K, fix built, not validated (WIP 2788514a2 + cd931c859 on
+  `wip/duel-scratch-race`; handoff in that worktree's logs/duel/srace-handoff.md). Agent #2 launched; its handoff will
+  be logs/duel/srace-handoff-2.md.
+  - The fix moves duel play: Merfolk-vs-EE digest changed, units +15..21%, CPU +28% on the AI-vs-AI pair.
+- **Wave option:** before arm done (EE 0/8 wins, Wave never attacked). Fail-without, full mtg-test and the after arm
+  are queued in the lane.
+- **Next duel step (unchanged):** once wave + srace validate, stack them on 2fb1076b4, then the 200-game census
+  (ATTACK_HOLD / DEATH_RANK arms) + verify_duel_small_set_census.py. The census pauses the K A/B (USER OK), then the
+  K A/B, horizon and r6 resume afterwards.
