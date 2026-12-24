@@ -98,6 +98,17 @@ struct MtgTestSeam
                             false, false, -1, 0, 0, 0, false, false, false, riders);
     }
 
+    // P4: the executor's hand cast carrying a modal card's searched PLAN (CastRiders::modal) -- exactly what
+    // cast_by_name passes for an Action::modal variant. Pushes the StackEntry; the caller resolves it
+    // (EffectHandler::Resolve -> ResolveModalSpell, the rollout's apply_one twin).
+    static void CastModalFromHand(AIEngine& e, GameState& s, Card& hand_card, ManaPool& avail, const ModalPlan& plan)
+    {
+        CastRiders riders = e.m_cast_riders.Take();
+        riders.modal = plan;
+        e.CastSpellFromHand(s, hand_card, avail, 0, std::string(), 0, 0, -1, -1, 0, std::string(), 0,
+                            false, false, -1, 0, 0, 0, false, false, false, riders);
+    }
+
     // Commit ONE phase plan, so the engine's next TakeTurn for that phase EXECUTES it (the
     // committed-line pop) instead of searching -- the only way a test can hand the real executor a
     // specific plan, e.g. to check it realises a plan exactly as the rollout's ApplyPlan does.
