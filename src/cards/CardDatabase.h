@@ -3885,6 +3885,13 @@ struct CardParams
     std::string              cast_created_token_color;
     std::vector<std::string> cast_created_token_subtypes;
     std::vector<std::string> cast_created_token_keywords;
+    // Timely Reinforcements (W1-3): both halves are INTERVENING conditions read on RESOLUTION (CR 608.2c), each
+    // independent of the other, inside ApplyCastCreatesTokens (both worlds):
+    //   cast_lifegain_if_less_life     -- "If you have less life than an opponent, you gain N life."
+    //   cast_tokens_if_fewer_creatures -- the cast_creates_tokens happen only "if you control fewer creatures than
+    //                                     an opponent".
+    int                      cast_lifegain_if_less_life = 0;
+    bool                     cast_tokens_if_fewer_creatures = false;
 
     // BRIGHTCAP BADGER's static grant: "Each Fungus and Saproling you control has '{T}: Add {G}'."
     // A layer-6 ability grant (CR 611), NOT an ability of the granter -- the Badger may be tapped
