@@ -5474,6 +5474,183 @@ public:
     int LegendKeepIndex(const GameState& s, int controller, const std::vector<int>& duplicates) const override;
 };
 
+// =====================================================================================================================
+// CONTROL DECKS (control-deck project, routing write-ahead 2026-12-24). Every new control deck OWNS a provider (the
+// always-own-a-provider rule, USER 2026-09-18). Each class below is an EMPTY DeckProvider derivation -- the Generic
+// surface, byte for byte -- holding only Name() + Certificate(): the extension point the deck's cast order (the
+// 2026-12-24 agent drafts, USER-owned, NOT adopted) and its duel overrides (<Deck>Duel, src/ai/duel/) hang on.
+// Routed FIRST in DetectDecisionProvider by NAME-keyed signatures (ControlDeckProvider in DecisionProviders.cpp), each
+// OR-ed across cards no other list under decks/ holds, so no existing deck's routing moves. Before this they rode
+// OTHER decks' providers by accident -- Humility on EnchantedEvening (Sterling Grove / Enchantress's Presence), whose
+// tutor list refuses every Curse / Humility / Living Plane; Pinger on CreatureBurn (the tap pingers); Swamps on
+// Worldfire (its one Worldfire); Crucible on ShadowbornApostle (Profane Tutor); several on AntiLifegain (fetchlands /
+// tutors) -- see test/unit/test_ctl_routing.cpp for the measured before/after. Wizards (W1-1) keeps WizardsProvider.
+// =====================================================================================================================
+class CounterspellsProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "Counterspells"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. Counterspells (control-deck onboarding 2026-12-24): mono-blue draw-go: Torrential "
+               "Gearhulk, Snapcaster Mage and Mystic Sanctuary rebuy the counters, Sapphire Medallion. A "
+               "winless-this-turn bound must price them first." }; }
+};
+
+class AtemsisProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "Atemsis"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. Atemsis (control-deck onboarding 2026-12-24): Atemsis, All-Seeing's six-distinct-"
+               "mana-value alternate win, the counter suite, Teferi / Narset. A winless-this-turn bound must "
+               "price them first." }; }
+};
+
+class BorosControlProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "BorosControl"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. Boros Control (control-deck onboarding 2026-12-24): Assemble the Legion, Elspeth, "
+               "Ajani Vengeant, the burn (Helix / Bolt / Magma Jet) and Isochron Scepter copies; Jokulhaups / "
+               "wraths reset the board. A winless-this-turn bound must price them first." }; }
+};
+
+class CrucibleProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "Crucible"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. Crucible (control-deck onboarding 2026-12-24): land recursion (Crucible of Worlds "
+               "/ Icetill Explorer / Azusa) with Wasteland / Strip Mine, Field of the Dead's Zombies, Thalia and"
+               " The Gitrog Monster. A winless-this-turn bound must price them first." }; }
+};
+
+class SwampsProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "Swamps"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. Swamps (control-deck onboarding 2026-12-24): Swamp-count threats (Korlash, "
+               "Nightmare, Lashwrithe), Consuming Corruption, the discard suite and the walkers. A winless-this-"
+               "turn bound must price them first." }; }
+};
+
+class IsochronProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "Isochron"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. Isochron (control-deck onboarding 2026-12-24): Isochron Scepter imprints "
+               "(Lightning Helix, Memory Lapse, Orim's Chant, Dawn Charm) copied by Copy Artifact. A winless-"
+               "this-turn bound must price them first." }; }
+};
+
+class MadnessProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "Madness"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. Madness (control-deck onboarding 2026-12-24): madness burn (Fiery Temper, Violent "
+               "Eruption) off Jaya Ballard / Squee / Plargg / Monument to Endurance discards, Chandra Ablaze. A "
+               "winless-this-turn bound must price them first." }; }
+};
+
+class BlueLifegainProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "BlueLifegain"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. Blue Lifegain (control-deck onboarding 2026-12-24): hand-size life (Ivory Tower, "
+               "Venser's Journal) under Paradox Haze, Aetherflux Reservoir, The One Ring. A winless-this-turn "
+               "bound must price them first." }; }
+};
+
+class ArtifactDestructionProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "ArtifactDestruction"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. Artifact Destruction (control-deck onboarding 2026-12-24): Liquimetal Coating / "
+               "Torque turning permanents into artifacts for the artifact removal, Karn, Trygon Predator. A "
+               "winless-this-turn bound must price them first." }; }
+};
+
+class RedLandDestructionProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "RedLandDestruction"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. Red Land Destruction (control-deck onboarding 2026-12-24): land destruction (Stone"
+               " Rain, Molten Rain, Pillage, Ruination) into Chandra / Jaya / Deus of Calamity and the burn. A "
+               "winless-this-turn bound must price them first." }; }
+};
+
+class ArcaneProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "Arcane"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. Arcane (control-deck onboarding 2026-12-24): Arcane spells and splice (Glacial "
+               "Ray, Evermind, Reach Through Mists, Psychic Puppetry), Eerie Procession, Pyromancer Ascension. A"
+               " winless-this-turn bound must price them first." }; }
+};
+
+class GrandeurProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "Grandeur"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. Grandeur (control-deck onboarding 2026-12-24): Grandeur (Linessa, Oriss), the "
+               "reanimation package and the Pack Hunt / Intuition / Gifts Ungiven piles. A winless-this-turn "
+               "bound must price them first." }; }
+};
+
+class HumilityProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "Humility"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. Humility (control-deck onboarding 2026-12-24): the Curses (Misfortunes, Death's "
+               "Hold) under Humility and Living Plane, Overwhelming Splendor, Sterling Grove / Enchantress's "
+               "Presence. A winless-this-turn bound must price them first." }; }
+};
+
+class PingerProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "Pinger"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. Pinger (control-deck onboarding 2026-12-24): tap pingers with Basilisk Collar / "
+               "Gorgon's Head, Curiosity and Niv-Mizzet draws, Master of Cruelties, Razorfin Hunter. A winless-"
+               "this-turn bound must price them first." }; }
+};
+
+class ReduceCostSorceriesProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "ReduceCostSorceries"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. Reduce Cost Sorceries (control-deck onboarding 2026-12-24): Semblance Anvil-"
+               "reduced sorceries, Approach of the Second Sun's second cast, Debt to the Deathless, the tutors. "
+               "A winless-this-turn bound must price them first." }; }
+};
+
 class WorldfireProvider : public DeckProvider
 {
 public:
