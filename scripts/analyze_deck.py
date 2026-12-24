@@ -427,6 +427,14 @@ def SideboardReachability(main_names: list[str], side_names: list[str],
                                            + (f" (restricted: {restriction})" if restriction else ""),
                             "names": hits})
                 _contribute(hits)
+        elif entry and any(isinstance(ab, dict) and ab.get("effect") == "wish_artifact_or_own_exile"
+                           for ab in (params.get("loyalty_abilities") or [])):
+            # P16 Karn, the Great Creator's -2: "reveal an ARTIFACT card you own from outside the game" -- a loyalty
+            # wish restricted to artifacts (the type-restriction path the Glittering Wish detector uses).
+            hits = _restricted({"types": ["Artifact"]})
+            via.append({"card": name, "detected_by": "loyalty wish_artifact_or_own_exile (restricted: Artifact)",
+                        "names": hits})
+            _contribute(hits)
         elif (entry and "outside the game" in entry.get("oracle_text", "").lower()
               and "Companion" not in entry.get("keywords", [])):
             via.append({"card": name, "detected_by": "oracle text 'outside the game'",
