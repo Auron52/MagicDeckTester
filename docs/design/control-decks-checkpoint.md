@@ -314,3 +314,11 @@ Plan:
   Yavimaya; CR 613.7 timestamps). P15 touches RefreshTypeStatics: **EE duel games must be byte-identical** (EE is the
   duel small set's key deck, not a suite deck) -- check with a duel digest, not just smoke.
   Running: p13, p10 (P11 replayed onto P9 first; conflict notes coming), p5 (closes P4's ModalDefaultPlan gap), p14.
+- 00:00 UTC 12-25: **wip/ctl-p13 done** (Anvil full; Scepter imprint + copy-cast for fixed-target burn only -> P12;
+  30 reducer sites unified, byte-identical by construction; E10 moves nothing; the chooses-a-type reducer gaps
+  (Incubator/Herald's Horn) are a separate measured change). **wip/ctl-p14 done** (Death's Hold, Misfortunes full;
+  Splendor/Haze attach only, hooks for P15/P16/P17). Integrator notes:
+  - kDothPinMaxOrd: >4 upkeep choices fall back to the provider pick = a cap acting as a gate (completeness): make it
+    a budget price (pre-existing DotH cap, now also reached by Misfortunes).
+  - Misfortunes: add the "search, find nothing" (shuffle-only) option; cheap, avoids a small lossy omission.
+  Running write-ahead: p5, p10, p12, p16.
