@@ -441,3 +441,14 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
 - 11:55 USER: "I don't think we need as many 2HG games as duels. Feel free to rebalance that more toward the duels."
   -> split 3:1: 3,000 std + 1,000 2HG pairs (extension keeps 3:1); precision target read on std, 2HG reported
   alongside and must be net <= 0 too.
+
+## 13:10 UTC (12-24) — profile DONE, per-node cuts in, NWF deleted, integration started; USER overnight directive
+- Card-score profile committed on PRIVATE 58c1ee655 (analyze_deck still running its report-only cost/discard
+  diagnostics). Per-node agent DONE: abf111483 + d61eff609 (PRIVATE), byte-identical on 32 games, CPU 0.851x in a
+  concurrent pair -> bar estimate ~0.62x (to confirm in a same-batch Hinata read with the real profile). NWF lever
+  deleted 5ae9205a8.
+- Integration: worktree .claude/worktrees/cantrips-integrate-20261224, branch wip/cantrips-integrate-20261224 off
+  PRIMARY HEAD, cherry-picking PRIVATE 74a3d224a1..wip/cantrips-convergence-20261222-codex. test_mana_oracle.cpp:
+  both replacement tests kept; docs conflicts union-resolved; empty (already-exported) commits skipped.
+- USER 13:05: "Please continue autonomously overnight. If you run out of Cantrips work then feel free to work on
+  Planeswalkers and if you finish there on Triple Triad. There is a lot still to do."
