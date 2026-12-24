@@ -723,7 +723,12 @@ static_assert(sizeof(Player) == 224,
 // control game. Not folded.
 // +40 bytes (2026-12-22, duel suspended burn): target ranks, their consumed cursor, and alignment. Unconsumed
 // ranks are future determining and folded in Build(); consumed ranks expire at this upkeep.
-static_assert(sizeof(GameState) == 1896,   // control-injection lock bytes (Zombies marker and deck constants before)
+// +24 bytes (2026-12-24, W1-2): Player +8 (emblem_draw_life_loss, folded in Build(); see the Player tripwire) x 2,
+// plus GameState::deck_has_attack_alone (a DECK CONSTANT, never folded): the bool run before m_provider starts 4 bytes
+// past an 8-aligned offset (seven ints after dbl_cp) and was exactly full, so the eleventh bool pushes
+// scripted_combat_dig 4 bytes out and m_provider's alignment costs +8. 1896 -> 1920 computed from the layout (the
+// MSVC CI build reported only that 1896 was wrong); confirm on GCC at the local build.
+static_assert(sizeof(GameState) == 1920,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
