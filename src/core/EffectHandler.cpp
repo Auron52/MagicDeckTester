@@ -1432,7 +1432,7 @@ void EffectHandler::PushCastTriggers(GameState& state, const CardDefinition& def
 }
 
 bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int controller, bool push_triggers,
-                                 int sac_victim_id, const std::string& tutor_target)
+                                 int sac_victim_id, const std::string& tutor_target, int scry_pin)
 {
     auto def = CardDatabase::Instance().LookupCached(card);
     if (!def) { return false; }
@@ -1463,13 +1463,20 @@ bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int control
     // Free targeted burn needs the same cast-time target selection as a hand cast.
     // Otherwise its empty stack-entry targets resolve no damage while the rollout's
     // recursive apply_one chooses a real target. Prepare before counting/firing CAST.
+    // E10 (P13): the caller's SEARCHED target, when it carries one ("@burn/" in tutor_target -- the Isochron
+    // Scepter copy's plan variant). Without one, PrepareFixedBurnPin takes the front of the menu exactly as before
+    // (DecodeFixedBurnPin fails on an empty or tutor token). Lockstep: the rollout's free cast hands the same token
+    // to apply_one, whose DirectDamage branch calls PrepareFixedBurnPin with it.
+    const bool burn_pinned = tutor_target.find("@burn/") != std::string::npos;
     if (FixedTargetedBurn(*def))
     {
         FixedBurnPin pin;
-        if (!PrepareFixedBurnPin(state, controller, *def, "", pin)) { return false; }
+        if (!PrepareFixedBurnPin(state, controller, *def, burn_pinned ? tutor_target : std::string(), pin))
+        { return false; }
         e.tutor_target = EncodeFixedBurnPin(pin);
     }
-    if (!tutor_target.empty()) { e.tutor_target = tutor_target; }   // a ripple free tutor's pick
+    if (!tutor_target.empty() && !burn_pinned) { e.tutor_target = tutor_target; }   // a ripple free tutor's pick
+    if (scry_pin >= 0) { e.scry_pin = static_cast<std::int8_t>(scry_pin); }   // E10: a burn's own searched scry
 
     // A free cast IS a cast (CR 601.2 / 702.85a): count it and fire cast-time abilities
     // exactly as CastSpellFromHand does -- lockstep with the rollout's apply_one free-cast

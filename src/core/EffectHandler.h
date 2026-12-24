@@ -48,8 +48,15 @@ public:
     // every taken card first, then pushes their triggers -- CR 603.3: triggers wait for priority).
     // `sac_victim_id` pays a "sacrifice a creature" ADDITIONAL cost (readiness route; 0 = the front class)
     // and `tutor_target` is carried on the spell entry (a ripple free tutor's searched pick).
+    // E10 (P13): a free targeted burn's TARGET rides `tutor_target` as the hand cast's own "@burn/" pin
+    // (EncodeFixedBurnPin) when the caller's plan variant searched it -- the Isochron Scepter copy -- and
+    // `scry_pin` carries a burn's own searched scry (Magma Jet; StackEntry::scry_pin). An empty / non-burn
+    // token keeps the old front-of-the-menu target (PrepareFixedBurnPin's unpinned default), which the unknown-
+    // hit routes (cascade, Breaching Dragonstorm, Creative Technique, ripple, the Cyclone walk) still use: no
+    // suite deck's free-cast route can reach a fixed targeted burn spell (P13 audit), so they are inert.
     static bool PushFreeCast(GameState& state, const Card& card, int controller, bool push_triggers = true,
-                             int sac_victim_id = 0, const std::string& tutor_target = std::string{});
+                             int sac_victim_id = 0, const std::string& tutor_target = std::string{},
+                             int scry_pin = -1);
 
 private:
     // Triggered-entry resolution (dispatched from Resolve() on EntryType::Triggered).
