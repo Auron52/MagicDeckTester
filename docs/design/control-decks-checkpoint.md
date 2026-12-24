@@ -151,3 +151,15 @@ Sorceries and Swamps, their own duel providers opt in, and that goes with P2 (sw
 **Lesson for every integrator:** the research drafts read `feature/control-mode`, which is ~300 commits behind the
 duel tip. Before touching any E-item or shared package, verify the claim against the base tip; mark already-fixed
 items DONE rather than re-implementing them.
+
+## Update 2026-12-24 12:45 UTC: K A/B: USER OK to stop ("feel free to kill it if needed")
+USER, verbatim: "Okay, feel free to kill it if needed, though, to be fair, its answer is probably still relevant even
+without the latest changes so there is some argument for keeping it going. A day is a long time, though."
+Plan:
+- **PAUSE, don't kill:** K A/B runs `--resume` on frozen bin/mtg.kab (f6687f13c), 227/600 done at 12:20.
+- **When:** pause only when the combined-tip census is ready (gate passed). Until then nothing current can use the
+  box, and two older big jobs wait on the lock: horizon stage 2 (PID 3534, 206/312) and Terastodon r6 A/B (PID 3521,
+  480 jobs).
+- **How to pause:** SIGTERM the mtg.kab batch (its loop exits on a non-134/139 rc and releases both locks).
+- **Then:** the census goes ahead of the queued jobs. After the census, relaunch
+  `build/scratch/duel/int/kab/kab_resume.sh` (it re-copies manifest.json -> manifest_work.json and resumes from logs/).
