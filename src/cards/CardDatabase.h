@@ -3835,6 +3835,15 @@ struct CardParams
     //                                     an opponent".
     int                      cast_lifegain_if_less_life = 0;
     bool                     cast_tokens_if_fewer_creatures = false;
+    // Approach of the Second Sun (W1-3; shared resolver ResolveNamedRecastWin, cast bump NoteNamedRecastCast):
+    //   win_on_named_recast_from_hand -- every CAST bumps the caster's Player::named_recast_casts; on resolution, cast
+    //                                    from hand with another cast before this one -> you win (won_by_effect).
+    //   library_position_on_resolve   -- otherwise the resolving spell goes into its owner's library this many from
+    //                                    the top (min(N-1, size) index: the bottom when the library is shorter),
+    //                                    NOT the graveyard. Read only beside win_on_named_recast_from_hand today.
+    // The "gain 7 life" half is the existing cast_lifegain.
+    bool                     win_on_named_recast_from_hand = false;
+    int                      library_position_on_resolve   = 0;
 
     // BRIGHTCAP BADGER's static grant: "Each Fungus and Saproling you control has '{T}: Add {G}'."
     // A layer-6 ability grant (CR 611), NOT an ability of the granter -- the Badger may be tapped

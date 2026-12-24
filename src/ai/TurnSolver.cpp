@@ -84106,11 +84106,23 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         if (!remand_countered && def.params.destroy_up_to_artifacts_enchantments > 0)
         { ResolveDestroyUpToArtEnch(state, state.active_player_index, def, tutor_target); }
 
+        // Approach of the Second Sun (W1-3): the win, or the card seventh from the top of its owner's library INSTEAD of
+        // the graveyard (shared resolver; executor twin in EffectHandler::ResolveImpl before MoveToGraveyard, lockstep).
+        // The CAST COPY goes in (its m_number), as the executor's entry.source does. One param test else.
+        bool w13_spell_to_library = false;
+        if (!remand_countered && def.params.win_on_named_recast_from_hand)
+        {
+            Card self = def.card;
+            self.m_number = cast_number;
+            w13_spell_to_library = ResolveNamedRecastWin(state, state.active_player_index, def, self,
+                                                         cast_from_hand && !from_graveyard);
+        }
+
         // A resolved instant or sorcery goes to the graveyard (mirrors the real game's
         // MoveToGraveyard). This makes a retrace card recur and keeps the inline
         // graveyard faithful; nothing reads the graveyard for decks without retrace.
         // (A REMANDED X is in its owner's hand, not here.)
-        if (!remand_countered && (def.card.IsInstant() || def.card.IsSorcery()))
+        if (!remand_countered && !w13_spell_to_library && (def.card.IsInstant() || def.card.IsSorcery()))
         {
             // "Exile Living Wish" -- a self-exiling spell goes to EXILE, not the graveyard.
             // LOCKSTEP with EffectHandler::MoveToGraveyard. Not cosmetic even though nothing in
@@ -117375,6 +117387,10 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         // Gated on nonzero, so every deck that never poisons keeps the EXACT prior key.
         if (p.poison_counters > 0)
         { Fold(k, 0x9015); Fold(k, static_cast<uint64_t>(p.poison_counters)); }
+        // W1-3: Approach of the Second Sun's per-game cast count -- a WIN condition (a second cast from hand wins), so
+        // two states differing only here reach different futures. Gated on nonzero (exact prior key for every deck).
+        if (p.named_recast_casts > 0)
+        { Fold(k, 0xA2205); Fold(k, static_cast<uint64_t>(p.named_recast_casts)); }
         // OUTSIDE THE GAME (the wish pool). Which SINGLETONS remain decides what a later Living
         // Wish can fetch, so two states that spent their wishes differently reach different
         // futures and must not share a memo entry. Order-insensitive (nothing reads the pool's

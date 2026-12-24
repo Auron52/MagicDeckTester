@@ -2666,6 +2666,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.cast_creates_tokens       = params.value("cast_creates_tokens", 0);
     p.cast_lifegain_if_less_life     = params.value("cast_lifegain_if_less_life", 0);        // W1-3 Timely
     p.cast_tokens_if_fewer_creatures = params.value("cast_tokens_if_fewer_creatures", false);
+    p.win_on_named_recast_from_hand  = params.value("win_on_named_recast_from_hand", false);   // W1-3 Approach
+    p.library_position_on_resolve    = params.value("library_position_on_resolve", 0);
     if (params.contains("kicker_cost"))
         p.kicker_cost = ManaCostFromString(params["kicker_cost"].get<std::string>());
     // Multikicker / squad / Elves params (2026-11-26) -- see CardParams.

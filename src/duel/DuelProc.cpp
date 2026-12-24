@@ -147,6 +147,7 @@ GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::
         pl.cards_drawn_this_turn = st.cards_drawn;
         pl.life_gained_this_turn = st.life_gained;
         pl.energy_counters = st.energy;
+        pl.named_recast_casts = st.named_recast_casts;   // W1-3
         pl.staged_cards = st.staged;
         pl.suspended_cards = st.suspended;
         if (i == 1) { pl.library.assign(st.library.begin(), st.library.end()); }   // the projected library (ExportSeat)

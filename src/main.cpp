@@ -2059,6 +2059,9 @@ static void WriteBoardContext(std::ostream& os, const GameState& s, int reveal_c
         }
         if (energy_relevant) { os << ", \"energy\": " << me.energy_counters; }
     }
+    // W1-3: Approach of the Second Sun's per-game cast count (the viewer's "Approach cast 1x this game"). Emitted only
+    // when nonzero, so no other deck's frame moves.
+    if (me.named_recast_casts > 0) { os << ", \"named_recast_casts\": " << me.named_recast_casts; }
     // LIFE GAINED THIS TURN -- the X of every "X = life gained this turn" source (Accomplished
     // Alchemist) and the read behind every lifegain-gated line (claude-play sweep seeds 80009/80011).
     // Emitted when non-zero, or while such a source is ours (0 is then the number that matters).

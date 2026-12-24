@@ -6,6 +6,7 @@
 
 #include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
+#include "ai/Dominance.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/EffectHandler.h"
@@ -423,4 +424,101 @@ TEST_CASE("W1-3 Timely Reinforcements: life only when behind on life, Soldiers o
     ApplyCastCreatesTokens(c, 0, tr);
     CHECK(c.players[0].life == 18);
     CHECK(W3CountSubtype(c, "Soldier") == 3);
+}
+
+// ================================================================================================================
+// Approach of the Second Sun -- the per-game cast count, the win on a second cast from hand, else 7th from the top
+// ================================================================================================================
+
+TEST_CASE("W1-3 Approach of the Second Sun: the cast is counted, cast #1 goes 7th from the top (+7), cast #2 from hand wins")
+{
+    const CardDefinition& ap = W3Def("Approach of the Second Sun");
+    REQUIRE(ap.params.win_on_named_recast_from_hand);
+    auto resolve = [&](GameState g, bool from_hand)
+    {
+        StackEntry e;
+        e.type             = StackEntry::EntryType::Spell;
+        e.source           = W3Card("Approach of the Second Sun", 41);
+        e.controller_index = 0;
+        e.cast_from_hand   = from_hand;
+        EffectHandler::Resolve(g, e, ap);
+        return g;
+    };
+    auto lib_index = [](const GameState& g, int num)
+    {
+        for (std::size_t i = 0; i < g.players[0].library.size(); ++i)
+        { if (g.players[0].library[i].m_number == num) { return static_cast<int>(i); } }
+        return -1;
+    };
+    auto in_gy = [](const GameState& g, int num)
+    {
+        for (const Card& c : g.players[0].graveyard) { if (c.m_number == num) { return true; } }
+        return false;
+    };
+
+    GameState s = W3Board(10);
+    CHECK(s.players[0].named_recast_casts == 0);
+    FireOnCastTriggers(s, ap, 7);                        // the cast chokepoint counts it (before it resolves)
+    CHECK(s.players[0].named_recast_casts == 1);
+    FireOnCastTriggers(s, W3Def("Mutilate"), 4);         // another name: not counted
+    CHECK(s.players[0].named_recast_casts == 1);
+
+    // Cast #1 resolves: seventh from the top (index 6), not the graveyard; +7 life; no win.
+    GameState a = resolve(s, true);
+    CHECK_FALSE(a.won_by_effect);
+    CHECK(lib_index(a, 41) == 6);
+    CHECK_FALSE(in_gy(a, 41));
+    CHECK(a.players[0].life == 27);
+    CHECK(a.players[0].library.size() == 11);
+
+    // Fewer than six cards below: the bottom (ruling).
+    GameState shortlib = W3Board(3);
+    shortlib.players[0].named_recast_casts = 1;
+    GameState sb = resolve(shortlib, true);
+    CHECK(lib_index(sb, 41) == 3);
+
+    // Cast #2 from hand: the count shows another cast this game -> we win.
+    GameState two = s;
+    two.players[0].named_recast_casts = 2;
+    GameState w = resolve(two, true);
+    CHECK(w.won_by_effect);
+    CHECK(OpponentHasLost(w));
+
+    // ...but not when this cast was not from hand.
+    GameState nh = resolve(two, false);
+    CHECK_FALSE(nh.won_by_effect);
+    CHECK(lib_index(nh, 41) == 6);
+
+    // The dominance snapshot sees the count (a state with one prior cast is not the one with none).
+    GameState k0 = W3Board(10);
+    k0.step = Step::Untap;
+    GameState k1 = k0;
+    k1.players[0].named_recast_casts = 1;
+    const dominance::DomSnap d0 = dominance::Build(k0, W3Gen());
+    const dominance::DomSnap d1 = dominance::Build(k1, W3Gen());
+    if (d0.comparable && d1.comparable) { CHECK(d0.exact != d1.exact); }
+
+    // The rollout's apply of the same cast: counted at the cast, then 7th from the top.
+    GameState r = W3Board(10, "Plains");
+    for (int k = 0; k < 7; ++k) { W3Put(r, "Plains", 21 + k, 0); }
+    r.players[0].hand.push_back(W3Card("Approach of the Second Sun", 41));
+    bool found = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(r, /*is_pre_combat=*/true))
+    {
+        if (p.actions.size() != 1 || p.actions[0].card_name.str() != "Approach of the Second Sun") { continue; }
+        found = true;
+        GameState ro = r;
+        TurnSolver::ApplyPlan(ro, p, /*is_pre_combat=*/true);
+        CHECK(ro.players[0].named_recast_casts == 1);
+        CHECK(lib_index(ro, 41) == 6);
+        CHECK_FALSE(in_gy(ro, 41));
+        CHECK(ro.players[0].life == 27);
+        CHECK_FALSE(ro.won_by_effect);
+        GameState ro2 = r;
+        ro2.players[0].named_recast_casts = 1;           // a previous Approach this game
+        TurnSolver::ApplyPlan(ro2, p, /*is_pre_combat=*/true);
+        CHECK(ro2.won_by_effect);
+        break;
+    }
+    CHECK(found);
 }

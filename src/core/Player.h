@@ -180,6 +180,15 @@ struct Player
     // energy_per_colored_tap source; NEVER reset at untap (unlike cards_drawn_this_turn) and gained
     // only when an etb_energy permanent enters. 0 for every other deck.
     int energy_counters            = 0;
+    // W1-3: APPROACH OF THE SECOND SUN's memory -- "you've cast another spell named Approach of the Second Sun
+    // this game". How many spells with CardParams::win_on_named_recast_from_hand this player has CAST this game,
+    // bumped at the cast itself (FireOnCastTriggers -> NoteNamedRecastCast, both worlds), whatever the zone and
+    // whether the spell later resolves (official ruling: a countered or Remanded first cast still counts). One
+    // such NAME exists in the pool, so a count per player is exact (a second such card would key it by name).
+    // Per GAME: never reset at untap. Folded into the state keys only when nonzero (Dominance.h Build,
+    // TurnSolver BuildSimKey), so every deck without the card keeps its exact prior key. Carried on the duel
+    // wire (ExportSeat::named_recast_casts, omitted when 0).
+    int named_recast_casts         = 0;
 
     // Cards exiled by "Light Up the Stage" and similar; playable until their expiry turn.
     std::vector<StagedCard> staged_cards;
