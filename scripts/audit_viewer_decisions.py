@@ -669,6 +669,10 @@ MANIFEST = {
     # lock step 7, will add its own end-step decision.)
     "destroy_opp_enchantments_then_own_if_untapped_land": ("main_phase", truthy),
     "destroy_up_to_artifacts_enchantments": ("main_phase", truthy),
+    # P2 destroy all (Wrath of God, Day of Judgment, Jokulhaups, Ruination; 2026-12-24): untargeted, no mode, no 'may'.
+    # The only choice beyond whether/when to cast is the PRE-FLOAT (tap the doomed mana sources first or not): two cast
+    # variants (tutor_target "DF" / "DN") in human play's main_phase menu, offered when a source of ours would die.
+    "destroy_all_types": ("main_phase", truthy),
     # Parallax Wave (lock step 4): "Remove a fade counter: exile target creature" -- one main_phase plan variant per
     # legal target under human play (`exile_target` on the action; the Steelbane shape). The opponent-end-step sweep
     # (USER ruling 7, the deck default) gets its decline entry in lock step 9's end-step decision.
@@ -1237,6 +1241,8 @@ INERT_PARAMS = {
     "upkeep_life_loss_per_burden": "The One Ring -- the mandatory upkeep burden loss, no choice",
     "tap_draw_burden": "The One Ring -- modifies the tap_draw_cost activation's resolution (burden counter, draw that many); the activation itself is the main_phase action",
     "etb_cast_player_protection_everything": "The One Ring -- ETB protection, parsed only (not modelled; goldfish-inert), no choice",
+    # P2 destroy all (2026-12-24).
+    "destroy_all_cant_regenerate": "Wrath of God / Jokulhaups / Porphyry Nodes -- 'can't be regenerated', a fixed rider on the destroy (no choice); inert until P9's regeneration shield",
     # Wizards (W1-1, 2026-12-24).
     "cast_copy_permanent_spell_subtypes": "Archmage of Echoes -- the mandatory cast copy (no 'may', no target); a copied legend's keep is the `legend_keep` decision (LegendKeepPick), the copy's own ETB choices are that card's",
     "etb_devotion_look_color": "Thassa's Oracle -- the devotion colour X counts, a printed constant (the keep-on-top choice rides etb_devotion_look_keep_top_max -> dig)",
@@ -2438,6 +2444,12 @@ MAINPHASE_PARAMS = {
 
 # Known unwired decision gaps, DEFERRED with the user's sign-off (disclosed in Stage 6a).
 DEFERRED_PARAMS = {
+    # P2 (write-ahead, 2026-12-24): Porphyry Nodes' upkeep destroy. The resolver and its tie classes exist
+    # (ResolveLeastPowerDestroy / LeastPowerDestroyClasses), but nothing fires it until package P17 wires the upkeep
+    # trigger, its per-ordinal pin and the human tie chooser (a `target` click over the tied classes). Move it to the
+    # MANIFEST with that wiring.
+    "upkeep_destroy_least_power_creature": "Porphyry Nodes' least-power tie pick -- the upkeep site is package P17 (not "
+                                           "wired yet); the human tie chooser lands with it",
     # (Mycoloth's DEVOUR was disclosed here 2026-09-17 and CLOSED 2026-09-18. The rationale for
     #  deferring it was that wiring it "means a MULTI-select sacrifice, which the existing
     #  single-victim `sacrifice` chooser has no shape for". That was the wrong shape to look for:

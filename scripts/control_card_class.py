@@ -127,6 +127,16 @@ PARAM_RULES = [
     (r"^destroy_all_enchantments$", TRUTHY, "sweeper", "enchantments", "primary", "destroy all enchantments"),
     (r"^destroy_opp_enchantments_then_own_if_untapped_land$", TRUTHY, "sweeper", "enchantments", "primary",
      "destroy all enchantments the opponent controls"),
+    # P2 destroy all (2026-12-24): one type-list param (Wrath / Day of Judgment [Creature], Jokulhaups [Artifact, Creature,
+    # Land], Ruination [NonbasicLand]); Porphyry Nodes' upkeep destroy.
+    (r"^destroy_all_types$", lambda v: isinstance(v, list) and "Creature" in v, "sweeper", "", "primary",
+     "destroy all creatures"),
+    (r"^destroy_all_types$", lambda v: isinstance(v, list) and "Land" in v, "land_destruction", "all", "primary",
+     "destroy all lands"),
+    (r"^destroy_all_types$", lambda v: isinstance(v, list) and "NonbasicLand" in v, "land_destruction", "", "primary",
+     "destroy all nonbasic lands"),
+    (r"^upkeep_destroy_least_power_creature$", TRUTHY, "removal", "", "primary",
+     "upkeep: destroy the creature with the least power"),
     (r"^damage_all_creatures(_count_creatures|_x_per_subtype)?$|^x_damage_each_creature_and_player$"
      r"|^damage_opp_creatures_mv_cast$", TRUTHY, "sweeper", "", "primary", "damage to every (opposing) creature"),
     # counters
@@ -267,6 +277,11 @@ def classify_card(card):
             f = _finding(kind, var, "primary", "param:exile_all_permanents_hands_graveyards", detail)
             f["goldfish_credited"] = True
             found.append(f)
+    # Loyalty abilities (a list param the key rules above cannot read). P2: Elspeth, Sun's Champion's -3.
+    for la in p.get("loyalty_abilities") or []:
+        if la.get("effect") == "destroy_all_creatures_min_power":
+            found.append(_finding("sweeper", "", "primary", "param:loyalty_abilities",
+                                  "loyalty: destroy all creatures with power %s or greater" % la.get("amount")))
     inert = bool(p.get("goldfish_inert"))
     unmodelled = []
     text = printed_oracle(card)
