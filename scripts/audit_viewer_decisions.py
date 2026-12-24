@@ -256,6 +256,21 @@ MANIFEST = {
     "tap_subtype_draw_subtype": ("main_phase",          truthy),
     "pay_draw_cost": ("main_phase",                     truthy),
     "tap_bounce_legendary_creature": ("main_phase",     truthy),
+    # P10 grandeur (2026-12-24): "Discard another card named <this>: ..." is a main_phase board activation
+    # (PermAbilityMode::Grandeur / GrandeurLandSearch, PayGrandeurCost through the shared discard path; no {T},
+    # so it is offered while summoning sick). The activation COUNT K (one per further copy in hand, chosen_x)
+    # and the TARGET PLAYER (Oriss: opponent, then self last; Linessa: opponent, plus self in human play) are
+    # searched plan variants. Which copy is discarded is a sound identity fold (same name). Linessa's
+    # bounce-each-type picks are the TARGET PLAYER's: a prediction rule for the opponent and autonomously; a
+    # human who targets themself picks each step through the `target` board-click (g_play_loyalty_chooser).
+    # Korlash's grandeur WHICH-Swamps pick rides PerformLandSearch's tutor_etb prompts (in-plan pins
+    # autonomously). Not in BOARD_ACTIVATIONS: with no second copy in hand never-offered is the normal case
+    # (the Bilbo / Karakas note). Linessa's "{X}{U}{U}, {T}: return target creature with MV X": one plan
+    # variant per (identity class of) creature target, X fixed by the target (TapBounceMvX).
+    "grandeur_cant_cast_and_attack": ("main_phase",     truthy),
+    "grandeur_bounce_each_type": ("main_phase",         truthy),
+    "grandeur_land_search_count": ("tutor_etb",         positive),
+    "tap_bounce_creature_mv_x_cost": ("main_phase",     truthy),
     "kicked_etb_target_land_island": ("main_phase",     truthy),
     "land_aura_can_target_opponent": ("main_phase",     truthy),
     "reveal_subtype_or_pay": ("main_phase",             truthy),
@@ -1416,6 +1431,8 @@ INERT_PARAMS = {
     "etb_tap_opp_creature": "automatic ETB tap (largest opponent creature -- heuristic pick, disclosed 6a); payoff provably unobservable: no engine path reads an OPPONENT permanent's tapped state, and the passive opponent has no untap step for the don't-untap rider to skip. PROVISIONAL",
     "pt_equals_snow_permanents_you_control": "characteristic-defining P/T (live snow count) -- automatic",
     "pt_equals_snow_permanents_on_battlefield": "characteristic-defining P/T (live global snow count) -- automatic",
+    "pt_equals_lands_you_control_subtype": "characteristic-defining P/T (Korlash: live count of lands you control with the subtype) -- automatic",
+    "grandeur_land_search_subtype": "search FILTER (Korlash grandeur: 'Swamp cards', the land SUBTYPE) -- legality, not a choice; the pick rides grandeur_land_search_count -> tutor_etb",
     "damage_equals_snow_permanents": "computed damage (live snow count on resolution) -- the target pick rides targeting -> target",
     "ice_counters_are_snow": "static type-changing grant (layer 4) -- automatic",
     "ice_counters_dont_untap": "static untap gate -- automatic",
@@ -2417,7 +2434,7 @@ MAINPHASE_PARAMS = {
 
 # Known unwired decision gaps, DEFERRED with the user's sign-off (disclosed in Stage 6a).
 DEFERRED_PARAMS = {
-    "grandeur_cant_cast_and_attack": "P11 Oriss, Samite Guardian grandeur (discard another Oriss: target player can't cast spells and can't attack this turn) -- the lock effect is built (core/CastLock.h ApplyCastLock); the grandeur ACTIVATION (which Oriss to discard, which player) is P10's grandeur mechanism, not wired yet",
+    # (P11 Oriss grandeur_cant_cast_and_attack was deferred here until P10 wired the grandeur activation, 2026-12-24.)
     # (Mycoloth's DEVOUR was disclosed here 2026-09-17 and CLOSED 2026-09-18. The rationale for
     #  deferring it was that wiring it "means a MULTI-select sacrifice, which the existing
     #  single-victim `sacrifice` chooser has no shape for". That was the wrong shape to look for:

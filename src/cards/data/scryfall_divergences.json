@@ -57,5 +57,14 @@
  },
  "Bloated Contaminator": {
   "keywords": "Toxic and Proliferate are not engine keywords (the loader has no tag for either): toxic 1 is the toxic param (ApplyToxicPoison, both combat damage-step shapes) and the proliferate is combat_damage_self_proliferate (FireCombatDamageProliferate, a searched subset). Trample is tagged (inert vs the goldfish, which never blocks). Reviewed 2026-11-22 (Beasts G)."
+ },
+ "Oriss, Samite Guardian": {
+  "keywords": "'Grandeur' is an ability word (CR 207.2c) that Scryfall lists in keywords; it has no Keyword enum entry (the cards.json loader rejects an unknown keyword string) and the audit's in-code ability-word strip does not cover it. The grandeur ability is FULLY MODELLED via its CardParam (PermAbilityMode::Grandeur / GrandeurLandSearch, PayGrandeurCost) -- the modelled-by-param case, like Mycoloth's devour. Param: grandeur_cant_cast_and_attack."
+ },
+ "Linessa, Zephyr Mage": {
+  "keywords": "'Grandeur' is an ability word (CR 207.2c) that Scryfall lists in keywords; it has no Keyword enum entry (the cards.json loader rejects an unknown keyword string) and the audit's in-code ability-word strip does not cover it. The grandeur ability is FULLY MODELLED via its CardParam (PermAbilityMode::Grandeur / GrandeurLandSearch, PayGrandeurCost) -- the modelled-by-param case, like Mycoloth's devour. Param: grandeur_bounce_each_type."
+ },
+ "Korlash, Heir to Blackblade": {
+  "keywords": "'Grandeur' is an ability word (CR 207.2c) that Scryfall lists in keywords; it has no Keyword enum entry (the cards.json loader rejects an unknown keyword string) and the audit's in-code ability-word strip does not cover it. The grandeur ability is FULLY MODELLED via its CardParam (PermAbilityMode::Grandeur / GrandeurLandSearch, PayGrandeurCost) -- the modelled-by-param case, like Mycoloth's devour. Params: grandeur_land_search_count / grandeur_land_search_subtype. 'Regenerate' IS listed (the inert tag; regeneration itself is regenerate_self_cost)."
  }
 }
