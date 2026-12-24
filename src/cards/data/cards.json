@@ -1419,6 +1419,21 @@
    }
   },
   {
+   "name": "Ratchet Bomb",
+   "mana_cost": "{2}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{T}: Put a charge counter on this artifact.\n{T}, Sacrifice this artifact: Destroy each nonland permanent with mana value equal to the number of charge counters on this artifact. [TICK = PermAbilityMode::TapChargeSelf (tap_add_charge_self; a doubler-aware put on Permanent::charge_counters). DETONATE = PermAbilityMode::SacDestroyNonlandMvCharge (tap_sac_destroy_nonland_mv_eq_charge): X = the counters as the sacrifice is paid (LKI); destroys every nonland permanent of EITHER side whose mana value equals X on resolution (tokens and face-down permanents are 0; a copy is the copied card's), simultaneously (DestroyRemoveTogether: indestructible stays, leave / dies triggers fire after). Both {T} modes of one source share its activation family, so each turn the search chooses tick / detonate at the current count / neither -- the searched X. No engine prune of a self-only detonate (ordered last). DEFERRED: the duel's opponent-turn (instant-speed) windows.]",
+   "template": "custom",
+   "parameters": {
+    "tap_add_charge_self": true,
+    "tap_sac_destroy_nonland_mv_eq_charge": true
+   }
+  },
+  {
    "name": "Shrine of Burning Rage",
    "mana_cost": "{2}",
    "types": [
