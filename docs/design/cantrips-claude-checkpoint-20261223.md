@@ -452,3 +452,14 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   both replacement tests kept; docs conflicts union-resolved; empty (already-exported) commits skipped.
 - USER 13:05: "Please continue autonomously overnight. If you run out of Cantrips work then feel free to work on
   Planeswalkers and if you finish there on Triple Triad. There is a lot still to do."
+
+## 14:10 UTC (12-24) — Cantrips IN THE VIEWER (PRIMARY 8e0bb5325); USER told
+- Integration branch wip/cantrips-integrate-20261224 (56 commits over PRIMARY; code = PRIVATE + PRIMARY's no-trade
+  bound default + test fixture; docs three-way merged) fast-forwarded into PRIMARY wip/notrade-cantrips-20261222,
+  pushed. Integration build rc0; mtg-cantrips-test 97/98 (known OLD forecast oracle only). PRIMARY Release rebuilt
+  (lane, jobs 2); viewer restarted from PRIMARY (bg b8uoizcmv, pid 143428, refs scan OK first); /api/decks lists
+  Cantrips with profile; 2-game CLI sanity d5 b20 avg 5.0.
+- RUNNING: full smoke on PRIMARY (MTG_PGO=0) -> build/scratch/claude-cantrips-20261223/integ/smoke.{log,DONE}; run
+  beside analyze_deck's single-thread discard evidence (400 d3 games), then its 4000-game discard A/B.
+- NEXT: smoke audit -> prune A/B + same-batch Hinata bar (prune-ab/manifest.json, 8300 jobs; run with the
+  integration binary once analyze_deck is DONE and the box lock frees).
