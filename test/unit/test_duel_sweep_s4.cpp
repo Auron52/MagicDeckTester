@@ -48,12 +48,6 @@ void AddPermS4(GameState& s, const std::string& name, int number)
     p.owner_index = 0;
     s.battlefield.push_back(p);
 }
-struct LandLifeScope
-{
-    bool saved;
-    LandLifeScope() : saved(duelhook::t_land_life) { duelhook::t_land_life = true; }
-    ~LandLifeScope() { duelhook::t_land_life = saved; }
-};
 struct OppCombatScope
 {
     duelhook::OppCombatFn saved;
@@ -85,8 +79,15 @@ bool CracksHeath(const TurnSolver::Plan& p)
     for (const Action& a : p.actions) { if (a.card_name.str() == "Windswept Heath") { return true; } }
     return false;
 }
-// A duel side (own death live, the land timing model on) at `life`, with a Plains in play and Windswept Heath + Wild
-// Growth in hand: the Heath's fetched Forest is the only green source, so the crack line is the "busier" plan.
+// An own-death side at `life`, with a Plains and a HELD Windswept Heath in play and Wild Growth in hand: the Heath's
+// fetched Forest is the only green source. At 2 life the busier line is the held fetch's crack-first root, then Wild
+// Growth; at 1 life that root has no casts (the crack leaves us at 0, nothing is enumerated after it) and the suicide
+// line is the plain crack (the trailing activation), still above the pass by plan.value. The LAND TIMING MODEL
+// (duelhook::t_land_life) is OFF here on purpose: under it DuelLandTimingFold drops a crack whose pass twin makes the
+// same actions, so a unit position offers no 1-life crack at all, and the ranking sites under test (which read only
+// leaf grades and plan.value, never the land model) could not be reached. (The route by which the duel's land model
+// offered the sweep game's 1-life crack is not reproduced here; the defect fixed is the ranking, whichever route
+// offers the line. The sweep repro itself is checked end to end: build/scratch/s4/r15n2, 2026-12-24.)
 GameState HeldHeathAt(int life)
 {
     LoadCardsS4();
@@ -101,7 +102,7 @@ GameState HeldHeathAt(int life)
     s.own_death_live      = true;
     s.deck_has_land_search = true;
     AddPermS4(s, "Plains", 61);
-    s.players[0].hand.push_back(CardS4("Windswept Heath", 60));
+    AddPermS4(s, "Windswept Heath", 60);
     s.players[0].hand.push_back(CardS4("Wild Growth", 70));
     s.players[0].library.push_back(CardS4("Forest", 900));
     s.players[0].library.push_back(CardS4("Plains", 901));
@@ -218,10 +219,9 @@ TEST_CASE("Duel sweep 17: MTG_DUEL_ATTACK_HOLD searches keeping home a creature 
 
 TEST_CASE("Duel sweep 15: a life payment that kills us this turn ranks below a line the opponent kills next turn")
 {
-    LandLifeScope land_life;
     OppCombatScope opp(&OpponentKillsUsNextTurn);
-    // The crack IS offered at 1 life (paying one's last life is legal, CR 119.4), and with Wild Growth off the fetched
-    // Forest it is the busier plan, so the pre-fix tie-break took it.
+    // The crack IS offered at 1 life (paying one's last life is legal, CR 119.4) and it is the busier plan, so the
+    // pre-fix tie-break took it.
     {
         GameState s = HeldHeathAt(1);
         const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true);
