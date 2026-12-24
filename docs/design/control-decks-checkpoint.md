@@ -294,3 +294,7 @@ Plan:
   `SearchesWalkerCastActivation` (adds the walker cast-turn activation; a capability, not a prune). Breakpoint key ids
   kActTapPingLive=240 / 241..254 may collide with another batch. Counterspells I1 DONE on wip/counterspells-cards
   d79a583d9 (5023/5023); W1-5+W0c and P4 write-ahead start off it (worktrees ctl-w1-5, ctl-p4).
+- 22:40 UTC: **wip/ctl-p9 done** (shield + E16 + E17). P2 wiring: pass `!cant_regenerate` as DestroyRemoveTogether's
+  last arg (no duel Destroy-message flag needed). P1 adds its own can't-regenerate guard via CantBeRegeneratedScope.
+  Duel RegenOptions prunes include "never a second shield on one creature" (possibly lossy vs double removal; USER Q).
+  Running write-ahead: w1-4 #3, w1-5 (+W0c, E25; base d79a583d9), p4 (base d79a583d9).
