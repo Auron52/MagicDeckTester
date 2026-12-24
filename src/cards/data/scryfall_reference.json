@@ -4808,6 +4808,15 @@
     "toughness": null,
     "type_line": "Artifact"
   },
+  "Jace, the Mind Sculptor": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{2}{U}{U}",
+    "oracle_text": "+2: Look at the top card of target player's library. You may put that card on the bottom of that player's library.\n0: Draw three cards, then put two cards from your hand on top of your library in any order.\n−1: Return target creature to its owner's hand.\n−12: Exile all cards from target player's library, then that player shuffles their hand into their library.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Jace"
+  },
   "Jaddi Offshoot": {
     "cmc": 1.0,
     "keywords": [
@@ -4962,6 +4971,15 @@
     "toughness": "7",
     "type_line": "Legendary Enchantment Creature — God"
   },
+  "Karn Liberated": {
+    "cmc": 7.0,
+    "keywords": [],
+    "mana_cost": "{7}",
+    "oracle_text": "+4: Target player exiles a card from their hand.\n−3: Exile target permanent.\n−14: Restart the game, leaving in exile all non-Aura permanent cards exiled with Karn. Then put those cards onto the battlefield under your control.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Karn"
+  },
   "Karplusan Forest": {
     "cmc": 0.0,
     "keywords": [],
@@ -4982,6 +5000,15 @@
     "power": "7",
     "toughness": "7",
     "type_line": "Legendary Creature — Dragon"
+  },
+  "Kaya, Orzhov Usurper": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{W}{B}",
+    "oracle_text": "+1: Exile up to two target cards from a single graveyard. You gain 2 life if at least one creature card was exiled this way.\n−1: Exile target nonland permanent with mana value 1 or less.\n−5: Kaya deals damage to target player equal to the number of cards that player owns in exile and you gain that much life.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Kaya"
   },
   "Kazandu Refuge": {
     "cmc": 0.0,
@@ -5516,6 +5543,15 @@
     "keywords": [],
     "mana_cost": "{2}{B}{B}",
     "oracle_text": "+1: Search your library for a Swamp card, reveal it, put it into your hand, then shuffle.\n−3: Target creature gets +X/+X or -X/-X until end of turn, where X is the number of Swamps you control.\n−6: You get an emblem with \"Swamps you control have '{T}: Add {B}{B}{B}{B}.'\"",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Liliana"
+  },
+  "Liliana of the Veil": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{B}{B}",
+    "oracle_text": "+1: Each player discards a card.\n−2: Target player sacrifices a creature.\n−6: Separate all permanents target player controls into two piles. That player sacrifices all permanents in the pile of their choice.",
     "power": null,
     "toughness": null,
     "type_line": "Legendary Planeswalker — Liliana"

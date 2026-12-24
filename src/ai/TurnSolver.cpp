@@ -85658,7 +85658,9 @@ static void ApplyLogLoyaltyIfFired(const GameState& state, const ApplyLogWalker&
     {
         text = "loyalty " + LoyaltyAbilityText(d->params.loyalty_abilities[ability_index]);
         const auto& lab = d->params.loyalty_abilities[ability_index];
-        if (lab.effect == "swamps_pump_or_shrink_target" || lab.effect == "search_swamp_to_hand")
+        if (lab.effect == "swamps_pump_or_shrink_target" || lab.effect == "search_swamp_to_hand"
+            || lab.effect == "exile_from_single_graveyard_gain_if_creature"            // Planeswalkers batch C1
+            || lab.effect == "look_top_target_player_may_bottom" || lab.effect == "separate_piles_target_player_sacrifices")
         { text += LoyaltyChoiceSuffix(lab, chosen_x); }
         text += LoyaltyPutPickSuffix(lab, pick);   // Garruk, Caller of Beasts -3's put card (empty elsewhere)
     }
@@ -92286,7 +92288,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 ApplyCastLoyaltyActivation(state, state.active_player_index, cast_number,
                                            def.card.m_name.str(), cast_loyalty, cast_player_target,
                                            tutor_target);   // batch C1: the ability's own pins (EncodeCastLoyaltyPin)
-                ApplyLogLoyaltyIfFired(state, log_walker, cast_loyalty);
+                const CastLoyaltyPin log_pin = DecodeCastLoyaltyPin(tutor_target);
+                ApplyLogLoyaltyIfFired(state, log_walker, cast_loyalty, log_pin.chosen_x, log_pin.name);
             }
         }
 
