@@ -1422,6 +1422,17 @@
     "toughness": "6",
     "type_line": "Creature — Elemental"
   },
+  "Chandra's Spitfire": {
+    "cmc": 3.0,
+    "keywords": [
+      "Flying"
+    ],
+    "mana_cost": "{2}{R}",
+    "oracle_text": "Flying\nWhenever an opponent is dealt noncombat damage, this creature gets +3/+0 until end of turn.",
+    "power": "1",
+    "toughness": "3",
+    "type_line": "Creature — Elemental"
+  },
   "Chandra, Torch of Defiance": {
     "cmc": 4.0,
     "keywords": [],

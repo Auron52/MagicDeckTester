@@ -2124,6 +2124,10 @@ struct CardParams
     // creature death reaches, either controller, tokens included).
     bool doesnt_untap_in_untap_step      = false;
     bool untap_self_on_any_creature_dies = false;
+    // W1-2 Chandra's Spitfire: "Whenever an opponent is dealt noncombat damage, this creature gets +N/+0 until end of
+    // turn." One pump per noncombat damage EVENT to one of its controller's opponents, any source
+    // (RecordNoncombatDamageToPlayer, one call per event); the deck stamp deck_tracks_noncombat_damage turns it on.
+    int  opp_noncombat_damage_self_pump_power = 0;
     // Cathar's Shield / Accorder's Shield ("equipped creature gets +0/+3 and has vigilance").
     // Read by CreatureHasVigilance (SpellEffects.h), consumed at the ONE shared site that reads
     // vigilance at all: Combat.cpp's attack-tap. Deliberately IMPLEMENTED rather than deferred --

@@ -409,3 +409,48 @@ TEST_CASE("W1-2 Sharpshooter: vs the goldfish an own creature is a ping target o
     CollectTapPingTargets(s, 0, *W12Find(s, 11), true, t);
     CHECK(t.empty());                                    // one ready Sharpshooter alone: killing a body only replaces its ping
 }
+
+// =====================================================================================================================
+// Chandra's Spitfire -- +3/+0 per noncombat damage event to an opponent; a reader of the face ping's timing
+// =====================================================================================================================
+
+TEST_CASE("W1-2 Spitfire: each noncombat damage event to the opponent pumps it +3/+0; creature damage does not")
+{
+    CHECK(W12Def("Chandra's Spitfire").params.opp_noncombat_damage_self_pump_power == 3);
+    GameState s = W12Board();
+    s.deck_tracks_noncombat_damage = true;               // StampDeckTraits for a list holding the Spitfire
+    W12Put(s, "Chandra's Spitfire", 20);
+    W12Put(s, "Vulshok Sorcerer", 11);
+    W12Put(s, "Razorfin Hunter", 12);
+    W12Put(s, "Gray Merchant of Asphodel", 90, 1);
+    ResolveTapPing(s, 0, static_cast<std::size_t>(W12Index(s, 11)), W12Def("Vulshok Sorcerer"), false);
+    CHECK(W12Find(s, 20)->temp_power_bonus == 3);       // fails without the pump
+    ResolveTapPing(s, 0, static_cast<std::size_t>(W12Index(s, 12)), W12Def("Razorfin Hunter"), false, 90);
+    CHECK(W12Find(s, 20)->temp_power_bonus == 3);       // a ping at a creature: no pump
+    RecordNoncombatDamageToPlayer(s, 0, 0, 2);           // damage to US: no pump
+    CHECK(W12Find(s, 20)->temp_power_bonus == 3);
+}
+
+TEST_CASE("W1-2 Spitfire: before combat, an attack-ready Spitfire makes the face ping a searched main-phase action")
+{
+    GameState s = W12Board();
+    s.deck_tracks_noncombat_damage = true;
+    W12Put(s, "Goblin Fireslinger", 11);
+    std::vector<int> t;
+    CollectTapPingTargets(s, 0, *W12Find(s, 11), true, t);
+    CHECK(t.empty());                                    // no reader: the end-step sweep covers it
+    W12Put(s, "Chandra's Spitfire", 20, 0, /*sick=*/true);
+    CollectTapPingTargets(s, 0, *W12Find(s, 11), true, t);
+    CHECK(t.empty());                                    // a summoning-sick Spitfire cannot attack: no reader
+    s.battlefield[static_cast<std::size_t>(W12Index(s, 20))].entered_this_turn = false;
+    CollectTapPingTargets(s, 0, *W12Find(s, 11), true, t);
+    CHECK(t == std::vector<int>{ 0 });                   // fails without the reader
+    CollectTapPingTargets(s, 0, *W12Find(s, 11), false, t);
+    CHECK(t.empty());                                    // after combat the pump buys nothing
+    // The rollout prices it: ping, then the pumped Spitfire's attack.
+    const TurnSolver::Plan ping = W12Plan({ W12Ping("Goblin Fireslinger", 11, 0) });
+    GameState ro = s;
+    TurnSolver::ApplyPlan(ro, ping, true);
+    CHECK(ro.players[1].life == 19);
+    CHECK(W12Find(ro, 20)->temp_power_bonus == 3);
+}

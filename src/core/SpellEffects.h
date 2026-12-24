@@ -9145,6 +9145,17 @@ inline void RecordNoncombatDamageToPlayer(GameState& state, int source_controlle
     { return; }
     // The cost reduction counts damage from ANY source; the trigger requires our source.
     state.noncombat_damage_received_this_turn[damaged_player] += amount;
+    // W1-2 Chandra's Spitfire: "Whenever an opponent is dealt noncombat damage, this creature gets +3/+0 until end of
+    // turn" -- ANY source, one trigger per damage event (this function is called once per event), for each holder
+    // whose controller is an opponent of the damaged player. Resolved at once (temp_power_bonus clears at cleanup).
+    // NOT rolled back by NoncombatStateSnapshot: no list holding it has a mana source that deals damage while paying.
+    for (Permanent& p : state.battlefield)
+    {
+        if (p.controller_index == damaged_player || p.def_absent) { continue; }
+        const auto* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.opp_noncombat_damage_self_pump_power > 0)
+        { p.temp_power_bonus += d->params.opp_noncombat_damage_self_pump_power; }
+    }
     if (source_controller != damaged_player)
     {
         for (const Permanent& p : state.battlefield)
@@ -47169,7 +47180,18 @@ inline bool TapPingOwnDeathPays(const GameState& state, int controller, const Pe
 // list's one reader, Browbeat, has its own searched sub-decision: Action::browbeat_flip.)
 inline bool TapPingFaceTimingLive(const GameState& state, int controller, const Permanent& pinger, bool is_pre_combat)
 {
-    (void)is_pre_combat;
+    // Chandra's Spitfire (W1-2): before combat, a face ping pumps an own Spitfire that can still attack this turn by
+    // +3/+0 -- pinging in main 1 adds combat damage the end-step sweep never can.
+    if (is_pre_combat && state.deck_tracks_noncombat_damage)
+    {
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != controller || q.def_absent) { continue; }
+            const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+            if (qd != nullptr && qd->params.opp_noncombat_damage_self_pump_power > 0
+                && CanAttackFull(q, state.battlefield, controller)) { return true; }
+        }
+    }
     if (state.deck_has_draw_ping)
     {
         for (int k = 0; k < static_cast<int>(state.battlefield.size()); ++k)
