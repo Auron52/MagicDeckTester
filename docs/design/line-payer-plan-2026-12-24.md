@@ -1,0 +1,75 @@
+# Line-complete payer: plan and checkpoint (2026-12-24)
+
+Branch `wip/line-payer-20261224` (worktree `.claude/worktrees/line-payer`), based on `802ed630c` (one-applier + native
+haste landed). Follows `mana-redesign-claude-checkpoint-2026-12-23.md`.
+
+## USER direction (2026-12-24, verbatim)
+
+"My more than native just means that I was recognizing the lack of convergence under native previously. I'll let you
+decide what was causing it and work from there. So essentially I want any compromises on performance to be well-used to
+significantly speed up convergence."
+
+## Diagnosis: why native did not converge
+
+From the fix-history classification (`logs/mana-proto-a/replace-gap/report.md`, `class-c-split.md` on the proto-A
+branch; summarised in the Dec 20 recommendation's last section):
+
+- **58% of native's fix effort: payment re-decided after the search.** Two mechanisms:
+  1. search and executor applied the line with two implementations kept in step by convention. **Removed** by the
+     one-applier (`1d53c873c`).
+  2. **c2: the per-cast payer is blind to the rest of the line.** It strands a later cast in search, rollouts and play
+     alike, so the line is never found. The line-keep rung (`LineReducerKeepHold`), line-spare, excess-release, the
+     Worldfire per-line rules and most of the ~15 hold rungs in `TapForCostSharedCore` are patches for c2 (about 77 of
+     107 class-c commits). **Still present.**
+- **32%: two descriptions of payability disagree.** About 15 enumerator gates, payability walks and order deciders each
+  re-encode mechanics (land Auras at ~14 sites, filters at ~10, Utopia Sprawl's colour at ~6). Each fix in one site is a
+  new disagreement with the others. **Still present.**
+
+What the census shows today (`logs/one-applier/oracle-census-report.md`, 48 decks, 19 MISS-clean): ENUM-GAP 302 (a gate
+refuses a payable line), APPLY-DROP 78 + APPLY-DROP-ORDER 57 (the payer strands a payable line), PHANTOM 7,245 (a gate
+admits an unpayable line; CPU only), DOMINATED-CREATURE 315 / -LIFE 10,496 (payer ranking; contained per-case).
+
+The ranking classes are contained, per-case work. The churn risk is in the two structural roots still present, so the
+redesign spends its CPU there.
+
+## Direction
+
+1. **Line-complete payment inside the one applier.** When the applier pays a known line, the payer pays each cast with
+   native's choice first. When a later cast of the line fails for mana, it backtracks over the earlier casts' alternative
+   payments, ranked native-first, using the payer's own complete per-cast enumeration (never the oracle's code). The known
+   line is a hard demand. The line stays OPTIONAL input: with no line, or past a breakpoint, native's ranking pays as
+   today (USER 2026-12-20: a line-only payer does not replace smart payment on short lines, viewer, NC, 1v1).
+   - Extra search fires only when native's first choice strands the line (an extra-search site; listed for USER review).
+   - Then delete line-keep, line-spare, excess-release and every hold rung the backtracker subsumes, one at a time,
+     each measured. Line-keep is also the payer's only use of oracle code (`MinimalPayments`), so deleting it restores
+     oracle independence.
+2. **The payer becomes the only payability authority.** Once (1) holds, enumerator gates are turned into sound
+   relaxations (they may over-admit, never refuse a payable line), and the walks and the order decider's aggregate-pool
+   projection are replaced by the line payer's verdict in the engine's order plus the USER-agreed fallbacks. Deleted one
+   site at a time. ENUM-GAP and APPLY-DROP-ORDER disappear by construction; PHANTOM becomes CPU the relaxation's
+   tightness controls.
+
+## Performance stance
+
+CPU is spent where it deletes approximations. Common case: native's first choice pays the whole line, zero extra work.
+Costs to watch: proving a gate-admitted line unpayable (the D spike's failure mode: +235% Sea, +9,550% Jumbo by replay at
+walk sites). Mitigation: a summed rest-of-line flow bound (`TapFlowInfeasible`) before recursing, and memo on the
+mana-relevant board. A node cap may only re-price under a finite budget, never refuse at unlimited budget.
+
+## Kill criteria (measured weekly from the start)
+
+- Regressions per fix: re-run the fixed shadow corpus (the census corpus: 48 decks, seed 7310001, `MTG_MANA_ORACLE=2`)
+  after each fix; count previously correct verdicts that broke.
+- Rework share of effort. A trend where rework dominates is the convergence alarm (USER 2026-12-10).
+
+## Step 0: count-only probe (byte-identical, default off)
+
+Riskiest assumption: a bounded native-first line backtracker realises the stranded lines (APPLY-DROP) and what line-keep
+rescues today, at an acceptable cost. Probe in the applier, flag default off, live play unchanged:
+- at every applier mana drop, run the line backtracker on a scratch copy: count realised / not, nodes, time;
+- at every line-keep firing, run it with line-keep off: does it reach a line-keep-equivalent realisation?
+- report per deck on the census corpus decks with APPLY-DROP and line-keep traffic.
+
+## Status
+
+- 2026-12-24: plan written; step 0 delegated (agent brief in this session).
