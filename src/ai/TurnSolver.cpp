@@ -59739,6 +59739,82 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
     }
 
+    // E4 (control-decks plan §4; rides in with P1a): THE MANDATORY ETB DESTROY TARGET IN THE GOLDFISH. Shriekmaw
+    // ("destroy target nonartifact, nonblack creature") and Acidic Slime ("destroy target artifact, enchantment, or
+    // land") take their target at resolution from the provider's EtbDestroyTargetPick -- a PICK inside the search window
+    // once the goldfish opponent has real lands (USER 2026-11-17) and spawned creatures: which opposing land, which
+    // spawn, or (with none) which of OUR permanents is a real decision. The R2-49 pass above searches it only for a duel
+    // class and only over opposing targets; here, for every other provider, each cast is fanned into one variant per
+    // identity class of the BOTH-SIDES legal set (the resolver's own list: EtbDestroyTargetLegal minus the
+    // untargetable; CastTriggerTargetFoldKey classes -- two untapped basic Forests of one controller are one target),
+    // pinned "OT<n>" (the resolver's OpposingEtbPinIndex finds the number in its both-sides list), the provider's pick
+    // class first (a binding budget tries it first). No prune: the trigger is mandatory, so an own target is a real
+    // option. The base keeps the EMPTY pin = the provider's pick off the LIVE board (the R2-49 route to a permanent that
+    // enters earlier in the plan; it duplicates a variant otherwise and the post-apply dedup drops it). A single class
+    // needs no variant. Decision space only (dv_space's test), never human play (the viewer board-clicks at resolution);
+    // rollout leaves keep the base. A REMAND variant never resolves. Prevent Damage (Shriekmaw, Acidic Slime) is the
+    // only suite deck holding either card. NOT covered (E4 remainder, recorded in the P1a report): Fulminator Mage's
+    // sacrifice activation (sac_outlet_destroy_nonbasic_land: the activation carries no pin yet), and the optional
+    // Foundation Breaker / Curious Farm Animals destroys outside the duel's R2-49 pass.
+    if (((g_search_candidate_enum && !t_rollout_narrow) || g_condemn_root_turn < 0) && !HumanPlayActive()
+        && !ResolveProvider(state).SearchesOpposingEtbTargets())
+    {
+        const int me = state.active_player_index;
+        const std::size_t e4_n = actions.size();
+        for (std::size_t i = 0; i < e4_n; ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
+                || !actions[i].tutor_target.str().empty()) { continue; }
+            const CardParams& ep = actions[i].def->params;
+            if (!ep.etb_destroy_nonartifact_nonblack && !ep.etb_destroy_artifact_enchantment_land) { continue; }
+            if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty() && !ep.cant_be_countered)
+            { continue; }
+            std::vector<int> legal;
+            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+            {
+                const Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
+                if (OpposingUntargetable(state, q, me)) { continue; }
+                if (EtbDestroyTargetLegal(q, ep)) { legal.push_back(bi); }
+            }
+            if (legal.size() < 2) { continue; }
+            std::vector<int> linked;
+            LandfallTargetLinks(state, linked);
+            std::vector<int> reps;
+            std::vector<std::uint64_t> keys;
+            for (int bi : legal)
+            {
+                std::uint64_t k = 0;
+                const bool foldable
+                    = CastTriggerTargetFoldKey(state, state.battlefield[static_cast<std::size_t>(bi)], k, &linked) && k != 0;
+                bool placed = false;
+                if (foldable)
+                { for (std::uint64_t kk : keys) { if (kk == k) { placed = true; break; } } }
+                if (!placed) { reps.push_back(bi); keys.push_back(foldable ? k : 0); }
+            }
+            if (reps.size() < 2) { continue; }
+            // The provider's pick first (its class representative), the rest in battlefield order.
+            const int pk = ResolveProvider(state).EtbDestroyTargetPick(state, me, legal);
+            if (pk >= 0 && pk < static_cast<int>(legal.size()))
+            {
+                std::uint64_t pkey = 0;
+                const int pbi = legal[static_cast<std::size_t>(pk)];
+                const bool pfold
+                    = CastTriggerTargetFoldKey(state, state.battlefield[static_cast<std::size_t>(pbi)], pkey, &linked) && pkey != 0;
+                for (std::size_t r = 0; r < reps.size(); ++r)
+                {
+                    if (reps[r] == pbi || (pfold && keys[r] == pkey))
+                    { std::rotate(reps.begin(), reps.begin() + static_cast<std::ptrdiff_t>(r), reps.begin() + static_cast<std::ptrdiff_t>(r) + 1); break; }
+                }
+            }
+            for (int bi : reps)
+            {
+                Action v = actions[i];               // copy BEFORE push_back (reallocation)
+                v.tutor_target = OpposingEtbPin(state.battlefield[static_cast<std::size_t>(bi)].card.m_number);
+                actions.push_back(std::move(v));
+            }
+        }
+    }
+
     // APEX ALTISAUR'S FIGHT CHAIN post-pass (USER 2026-12-22, duel Q11 S2; ResolveAltisaurFights, SpellEffects.h). The ETB
     // fight and every Enrage fight it raises are one chain of "up to one target" choices, so each cast is fanned into
     // the DECLINE ("AF") plus one variant per chain of AltisaurFightChains (the complete distinct-outcome list off the

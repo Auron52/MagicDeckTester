@@ -470,3 +470,35 @@ TEST_CASE("P1a goldfish lock trait: land specs are IN, artifact / nonland specs 
     CHECK_FALSE(GoldFishRunner::DeckMayLockOpponent(P1DeckWith("Maelstrom Pulse")));
     CHECK_FALSE(GoldFishRunner::DeckMayLockOpponent(P1DeckWith("Abrupt Decay")));
 }
+
+TEST_CASE("P1a E4: Acidic Slime's mandatory ETB target is searched in the goldfish -- every class, both sides, lockstep")
+{
+    // The goldfish opponent has real lands (USER 2026-11-17): an untapped Plains and a tapped Plains (two classes) and
+    // our own Sol Ring. Every class is a pinned variant ("OT<n>"); the empty-pin base (the provider's live pick) stays.
+    GameState s = P1Board();
+    for (int k = 0; k < 5; ++k) { P1Put(s, "Forest", 101 + k); }
+    P1Put(s, "Sol Ring", 45);
+    P1Put(s, "Plains", 100001, 1);
+    P1Put(s, "Plains", 100002, 1, /*tapped=*/true);
+    s.players[0].hand.push_back(P1Card("Acidic Slime", 30));
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    std::set<std::string> pins = P1Pins(plans, "Acidic Slime");
+    CHECK(pins.count(OpposingEtbPin(100001)) == 1);
+    CHECK(pins.count(OpposingEtbPin(100002)) == 1);
+    CHECK(pins.count(OpposingEtbPin(45)) == 1);          // mandatory: an own target is a real option, no prune
+    CHECK(pins.count(std::string()) == 1);               // the live-board base
+    // Our five untapped Forests are ONE identity class (whatever the cast taps, the pin names one representative).
+    int forest_pins = 0;
+    for (int k = 0; k < 5; ++k) { forest_pins += static_cast<int>(pins.count(OpposingEtbPin(101 + k))); }
+    CHECK(forest_pins <= 1);
+    const std::optional<TurnSolver::Plan> tapped = P1Plan(plans, "Acidic Slime", OpposingEtbPin(100002));
+    REQUIRE(tapped.has_value());
+    P1Worlds w;
+    w.Run(s, *tapped);
+    w.Check([](const GameState& g) {
+        CHECK(P1Find(g, 100002) == nullptr);             // the searched target, not the provider's untapped pick
+        CHECK(P1Find(g, 100001) != nullptr);
+        CHECK(P1Find(g, 45) != nullptr);
+        CHECK(P1Find(g, 30) != nullptr);                 // the Slime itself is on the battlefield
+    });
+}
