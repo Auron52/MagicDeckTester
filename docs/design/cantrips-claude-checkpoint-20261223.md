@@ -351,3 +351,19 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   copying it; (2) MainPreparationPlans returns before its setup when something is listed and the budget is already
   spent (the DFS would cut before its first node). Both byte-identical by construction. Check = `pn-verify/` (V new vs
   O old binary, the 200 A-arm games, back to back under heavy.lock): digests+units must match; wall excl bottoming.
+
+## 07:00 UTC (12-24) — three per-node/fold commits on PRIVATE; checks queued
+- PRIVATE `08c6482cb` (pushed): Manamorphose first colour level reads `state` (no copy); MainPreparationPlans returns
+  before setup when something is listed and the budget is spent. Byte-identical by construction.
+- PRIVATE `64c49936f` (pushed): `MTG_RING_BEARER_TWIN_FOLD` (DEFAULT ON, sound identity fold): Ring-bearer menu offers
+  one candidate per class of identical copies (same Card apart from m_number + LegendCopiesInterchangeable).
+- mtg-cantrips-test on 64c49936f: 97/98, only the known OLD-oracle negative (4112/3997).
+- Queued on heavy.lock, in order (each its own waiter): (a) Triple ENUM_CHARGE sweep arms on-b50, on-b80 (on-b20 rc 0,
+  1323 s, 13.1 GB; off-b20 died at the RSS cap) -> `claude-enumcharge/DONE`; (b) `hc-cohort/run-full.sh` (C arm, resumes
+  70/200) -> `hc-cohort/DONE`; (c) `pn-verify/run.sh` (V = 08c6482cb binary `mtg.new`, O = fold-cohort binary `mtg.old`,
+  200 A-arm games each, back to back) -> `pn-verify/{trace,DONE}`; (d) `ring-check/run.sh` (R = 64c49936f binary) after
+  pn-verify DONE -> `ring-check/DONE`.
+- NEXT: hc-cohort `python3 hc-cohort/cmp.py` (C vs A/H) -> report HOLD_CASTABLE to USER; pn-verify: V vs O digests+units
+  must be identical, wall excl bottoming (clean bar read vs 43.0 s); ring-check R vs V (play changes = equivalent-twin
+  reorderings expected; per-game diff, units). Then: relaunch Donate VL (`claude-donate-vl/chain.sh` valueleaf step).
+  recover-n (NWF d8b0, lane) still running.
