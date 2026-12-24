@@ -29,6 +29,9 @@
 // Both reset at the untap step of both worlds (GameEngine::UntapStep / TurnSolver's turn advance, lockstep), are
 // folded into dominance::Build, BuildSimKeyBase and BuildBreakpointKey when nonzero (they change what is legal), and
 // cross the duel's window patch (duel/FcDiagMembers.inc). 0 in every game without a lock card: byte-identical.
+// E18: Ranger-Captain of Eos's noncreature lock (GameState::noncreature_cast_lock, WP10d) is a clause of the SAME
+// predicate (NoncreatureCastLocked). It used to be only a 99-mana price (ManaPayment CtrlInjectSpellTax), which every
+// "without paying its mana cost" route bypassed; the price stays as a mirror for the affordability readers.
 //
 // DESIGNED FOR THE TIMING LOCK TO COME (W3: Teferi, Time Raveler -- "Each opponent can cast spells only any time they
 // could cast a sorcery"): CastWhen says WHEN the cast is being made. Every P11 lock ignores it; W3 adds a per-player
@@ -49,7 +52,17 @@ enum class CastWhen : std::uint8_t
 };
 
 // Fast path: is any cast lock live in this state? (Every caller tests this first; false in every other game.)
-inline bool AnyCastLock(const GameState& s) { return s.all_cast_lock_mask != 0; }
+inline bool AnyCastLock(const GameState& s) { return s.all_cast_lock_mask != 0 || s.noncreature_cast_lock; }
+
+// E18 RANGER-CAPTAIN OF EOS's sacrifice ("Your opponents can't cast noncreature spells this turn"; GameState::
+// noncreature_cast_lock, duel only): set in the ACTIVE side's state by the other side's response (ai/duel
+// OpponentResponses RangerOptions), so the locked player is the active one. `def` is the spell as cast (a face-down
+// morph is a creature spell; an adventure half is not). Shared by CastLocked and ManaPayment's pricing mirror
+// (CtrlInjectSpellTax), so the two can never disagree.
+inline bool NoncreatureCastLocked(const GameState& s, int caster, const CardDefinition& def)
+{
+    return s.noncreature_cast_lock && caster == s.active_player_index && !def.card.IsCreature();
+}
 
 // Is EVERY spell of `caster` locked ("can't cast spells this turn")?
 inline bool AllSpellsCastLocked(const GameState& s, int caster)
@@ -62,8 +75,7 @@ inline bool CastLocked(const GameState& s, int caster, const CardDefinition& def
                        CastWhen when = CastWhen::Unspecified)
 {
     (void)when;   // W3 (Teferi's sorcery-timing lock) reads it
-    (void)def;    // the all-spells lock reads no property of the spell
-    return AllSpellsCastLocked(s, caster);
+    return AllSpellsCastLocked(s, caster) || NoncreatureCastLocked(s, caster, def);
 }
 
 // The Card form, for a walk that holds the card (a cascade hit): resolves the definition only when a lock is live.

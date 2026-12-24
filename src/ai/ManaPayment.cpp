@@ -11,6 +11,7 @@
 #include "ManaOracle.h"           // MTG_MANA_ORACLE: the scripted-payment hook (null unless the oracle runs)
 #include "../cards/CardDatabase.h"
 #include "../core/SpellEffects.h"
+#include "../core/CastLock.h"   // E18: NoncreatureCastLocked (the Ranger-Captain lock's pricing mirror)
 #include "../core/GameLogger.h"   // g_real_resolution (TEMP MTG_TAPDBG diagnostic)
 
 #include <algorithm>
@@ -4984,7 +4985,9 @@ static int CtrlInjectSpellTax(const CardDefinition& def, const GameState& state)
     // noncreature_cast_lock, duel only): a noncreature spell priced out of reach at every pricing site, search and
     // executor alike. The cast-time permission is modelled as a cost no board can pay; no deck facing the Captain
     // casts a noncreature spell any other way than by paying its cost on its own turn (Enchanted Evening).
-    if (state.noncreature_cast_lock && !def.card.IsCreature()) { return 99; }
+    // E18: the same clause as the cast-lock predicate (core/CastLock.h NoncreatureCastLocked), which also gates the
+    // enumeration, the execution sites and every free-cast route (the price alone let a free cast through).
+    if (NoncreatureCastLocked(state, state.active_player_index, def)) { return 99; }
     if (state.ctrl_tax_all == 0 && state.ctrl_tax_split == 0) { return 0; }
     return state.ctrl_tax_all + (def.card.IsCreature() ? (state.ctrl_tax_split >> 4) : (state.ctrl_tax_split & 0x0F));
 }
