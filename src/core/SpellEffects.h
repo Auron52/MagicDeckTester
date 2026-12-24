@@ -9268,8 +9268,24 @@ struct PaidExileCastScope
     ~PaidExileCastScope() { g_paid_exile_cast = saved; }
 };
 inline void RecordNoncombatDamageToPlayer(GameState&, int source_controller, int damaged_player, int amount);
+// E2 (W1-2): the SOURCE of an ability's damage event, for the keywords the damage carries (CR 702.2b deathtouch: any
+// nonzero damage to a creature destroys it at the next SBA check; CR 702.15b lifelink: the source's controller gains
+// that much life, to ANY target) and for "whenever <creature> deals damage to an opponent" (Curiosity / Tandem
+// Lookout). The keywords are read when the ability is ACTIVATED and carried here -- last-known information (CR
+// 113.7a / 608.2h): a pinger killed in response still deals its damage with the deathtouch / lifelink it last had.
+// `number` is the source permanent's m_number (0 = unsourced). A null pointer is the pre-E2 path, byte-identical:
+// every existing caller passes none; only ResolveTapPing (the tap pingers) and the duel ping options pass one.
+struct AbilityDamageSource
+{
+    int  number     = 0;
+    bool deathtouch = false;
+    bool lifelink   = false;
+    bool damage_draws = true;   // fire the damage-to-opponent draw hook (Curiosity) when the source is on the battlefield
+};
 inline bool DealPermanentAbilityDamage(GameState&, int, const CardDefinition&, int, int,
-                                       bool = true, bool defer_sba = false);
+                                       bool = true, bool defer_sba = false,
+                                       const AbilityDamageSource* source = nullptr);
+inline void OnCreatureDealtDamageToOpponent(GameState& state, int src, int events, bool combat = true);
 inline void ResolveChandraExileCast(GameState& state, int controller, const CardDefinition& source,
                                      const std::string& cast_option, bool take)
 {
@@ -22235,8 +22251,12 @@ inline std::vector<int> GraveyardDamageFuelSlots(const GameState& s, int control
 }
 inline void CounterPingKillAt(GameState&, std::size_t, const char*);
 // A shared ANY-target primitive. Target pins: 0 opponent, kAbilitySelfTarget self, every other signed id a permanent.
+// `source` (E2, W1-2; null = unsourced, the pre-E2 path): the damage carries the source's deathtouch / lifelink (read
+// at activation, see AbilityDamageSource) and a hit on the opponent fires the source creature's damage-draw hook
+// (Curiosity) exactly as combat damage does.
 inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardDefinition& d,
-                                       int amount, int target, bool ask_human, bool defer_sba)
+                                       int amount, int target, bool ask_human, bool defer_sba,
+                                       const AbilityDamageSource* source)
 {
     if (ask_human && g_play_target_chooser != nullptr)
     {
@@ -22268,6 +22288,22 @@ inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardD
             s.MarkPlayerDealtDamage(self ? controller : 1 - controller, amount);   // Needle Drop's damaged-this-turn: ANY damaged player
         }
         RecordNoncombatDamageToPlayer(s, controller, self ? controller : 1 - controller, actual_dealt);
+        // E2: lifelink (any target, CR 702.15b) gains what was actually dealt, as part of the same event; a hit on the
+        // opponent fires the source creature's "deals damage to an opponent" draws (Curiosity / Tandem Lookout) while
+        // it is still on the battlefield to carry them -- the ResolveCounterPing hook, NONCOMBAT (no Hystrodon).
+        if (source != nullptr && actual_dealt > 0)
+        {
+            if (source->lifelink) { GainLife(s, controller, actual_dealt); }
+            if (!self && source->damage_draws && source->number != 0 && s.deck_has_draw_ping)
+            {
+                for (int k = 0; k < static_cast<int>(s.battlefield.size()); ++k)
+                {
+                    const Permanent& q = s.battlefield[static_cast<std::size_t>(k)];
+                    if (q.card.m_number == source->number && q.controller_index == controller)
+                    { OnCreatureDealtDamageToOpponent(s, k, 1, /*combat=*/false); break; }
+                }
+            }
+        }
         return true;
     }
     for (std::size_t i = 0; i < s.battlefield.size(); ++i)
@@ -22288,6 +22324,7 @@ inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardD
                     s.players[p.owner_index].graveyard.push_back(RevealedCard(p));
                     s.battlefield.erase(s.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
                 }
+                if (source != nullptr && source->lifelink && amount > 0) { GainLife(s, controller, amount); }   // E2
                 return true;
             }
         }
@@ -22295,18 +22332,24 @@ inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardD
         const int before = p.damage;
         p.damage += amount;
         ApplyBurnToCreature(s, p, before, 0, controller);
+        // E2: deathtouch -- any nonzero damage from a deathtouch source is lethal damage (CR 702.2b / 704.5h);
+        // indestructible survives it like any lethal damage.
+        const bool dt_lethal = source != nullptr && source->deathtouch && amount > 0;
         // A creature planeswalker takes both kinds of damage (CR 120.3c/e). In a
         // paired spell the same permanent may be chosen for both target words
         // (CR 115.3), so defer its SBA until the second hit has resolved.
         if (!defer_sba && ((walker && p.loyalty <= 0)
-            || (p.damage >= LethalToughness(p, s) && !PermanentIndestructible(s, p))))
+            || ((p.damage >= LethalToughness(p, s) || dt_lethal) && !PermanentIndestructible(s, p))))
         {
             // Duel sweep 11: name the source -- this path also deals SPELL damage (Chain Lightning, Skewer the Critics),
             // which the event called "lethal ability damage".
+            const bool by_dt = dt_lethal && p.damage < LethalToughness(p, s);
             const std::string why = walker && p.loyalty <= 0 ? std::string("zero loyalty")
-                                                              : "lethal damage from " + d.card.m_name.str();
+                                  : by_dt ? "deathtouch damage from " + d.card.m_name.str()
+                                          : "lethal damage from " + d.card.m_name.str();
             CounterPingKillAt(s, i, why.c_str());
         }
+        if (source != nullptr && source->lifelink && amount > 0) { GainLife(s, controller, amount); }   // E2
         return true;
     }
     return false;
@@ -38764,7 +38807,9 @@ inline int SoulbondPairOf(const GameState& state, int idx)
     return -1;
 }
 
-inline DamageDrawsOwed DamageDrawsOwedBy(const GameState& state, int src)
+// `combat` (E2, W1-2; default true = every pre-E2 caller): a NONCOMBAT damage event (a tap ping) owes no combat-damage
+// draw (Hystrodon's "deals combat damage"); Curiosity / Tandem Lookout trigger on any damage.
+inline DamageDrawsOwed DamageDrawsOwedBy(const GameState& state, int src, bool combat = true)
 {
     DamageDrawsOwed out;
     if (src < 0 || src >= static_cast<int>(state.battlefield.size())) { return out; }
@@ -38775,7 +38820,7 @@ inline DamageDrawsOwed DamageDrawsOwedBy(const GameState& state, int src)
     // creature's OWN trigger (combat_damage_self_may_draw = cards per event). Read off the permanent's
     // current def, so a FACE-DOWN Hystrodon (the vanilla face, CR 708.2) owes nothing. "May" rides the
     // kMayDraw fold (draw iff the library is non-empty -- PROVISIONAL, the Curiosity precedent).
-    if (!host.def_absent)
+    if (combat && !host.def_absent)
     {
         const CardDefinition* hd = CardDatabase::Instance().LookupCached(host.card);
         if (hd != nullptr && hd->params.combat_damage_self_may_draw > 0)
@@ -39073,14 +39118,15 @@ inline void ResolveDrawTriggers(GameState& state)
 // striker's two damage steps). Each event's Curiosity / Lookout draws go on the stack (mandatory on
 // top) and resolve with the pings they start before the next event. Shared by both worlds through
 // ResolveCombatDamage.
-inline void OnCreatureDealtDamageToOpponent(GameState& state, int src, int events)
+// `combat` (E2, W1-2): false for a noncombat event (a tap ping, a counter ping) -- see DamageDrawsOwedBy.
+inline void OnCreatureDealtDamageToOpponent(GameState& state, int src, int events, bool combat)
 {
     if (!state.deck_has_draw_ping) { return; }
     for (int e = 0; e < events; ++e)
     {
         ResolveDrawTriggers(state);   // nothing should be pending; the watermark makes it free
         if (OpponentHasLost(state) || state.player_lost_on_draw) { return; }
-        const DamageDrawsOwed o = DamageDrawsOwedBy(state, src);
+        const DamageDrawsOwed o = DamageDrawsOwedBy(state, src, combat);
         if (o.must + o.may == 0) { continue; }
         const DrawPingTable t = BuildDrawPingTable(state);
         const int life_before = state.players[1 - state.active_player_index].life;
@@ -46643,7 +46689,7 @@ inline bool ResolveCounterPing(GameState& state, int controller, int source_id, 
         for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
         {
             if (state.battlefield[i].card.m_number == source_id && state.battlefield[i].controller_index == controller)
-            { OnCreatureDealtDamageToOpponent(state, i, 1); break; }
+            { OnCreatureDealtDamageToOpponent(state, i, 1, /*combat=*/false); break; }   // E2: a ping is noncombat
         }
     }
     return true;
@@ -46999,31 +47045,70 @@ inline bool TapPingerReady(const GameState& state, const Permanent& q, int activ
 // board-click `target` decision (players only for "target player or planeswalker", the full legal set for
 // Vulshok's "any target"), routed through the shared DealPermanentAbilityDamage. Returns the life the
 // OPPONENT lost (0 when the human aimed elsewhere).
-inline int ResolveTapPing(GameState& state, int active, std::size_t i, const CardDefinition& d, bool ask_human)
+// E1 (W1-2): is `target` (0 = the opponent, kAbilitySelfTarget = the activator, else a permanent's m_number) a legal
+// target of pinger `d`'s ping for `controller` RIGHT NOW? "Any target" (Vulshok / Razorfin / Sharpshooter): a player,
+// or a creature / planeswalker we may target (no shroud, no opposing hexproof -- BurnPermanentTargetLegal). "Target
+// player or planeswalker" (Fireslinger / Pyromancer): a player or a targetable planeswalker. ONE predicate for the
+// enumerator (CollectTapPingTargets), the liveness test and the resolution's fizzle check (CR 608.2b).
+inline bool TapPingTargetLegal(const GameState& state, int controller, const CardDefinition& d, int target)
+{
+    if (target == 0 || target == kAbilitySelfTarget) { return true; }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.card.m_number != target) { continue; }
+        if (!BurnPermanentTargetLegal(state, controller, p)) { return false; }
+        return d.params.tap_ping_any_target || p.card.HasType(CardType::Planeswalker);
+    }
+    return false;
+}
+// The pinger's source record for its damage (E2): deathtouch / lifelink read NOW, at activation (last-known
+// information, CR 113.7a), and its number for the Curiosity hook.
+inline AbilityDamageSource TapPingSource(const GameState& state, const Permanent& q)
+{
+    AbilityDamageSource src;
+    src.number     = q.card.m_number;
+    src.deathtouch = CreatureHasDeathtouch(q, state);
+    src.lifelink   = CreatureHasLifelink(q, state);
+    return src;
+}
+// `target` (E1, W1-2; default 0 = the opponent's face, every fold): the SEARCHED target of a TapPing action
+// (Action::sac_victim_id, installed by TapPingTargetPinScope in both apply worlds). A permanent target that is gone or
+// no longer legal when the ping resolves makes it do nothing (CR 608.2b); the {T} stays paid.
+inline int ResolveTapPing(GameState& state, int active, std::size_t i, const CardDefinition& d, bool ask_human,
+                          int target = 0)
 {
     state.battlefield[i].tapped = true;
     const std::size_t opp = static_cast<std::size_t>(1 - active);
     const int before = state.players[opp].life;
+    const AbilityDamageSource src = TapPingSource(state, state.battlefield[i]);   // E2: LKI at activation
     {
         NoncombatTriggerScope noncombat_scope(state);
         if (ask_human && g_play_target_chooser != nullptr && !d.params.tap_ping_any_target)
         {
             CardDefinition players_only = d;   // human play only: the chooser reads params.targeting
             players_only.params.targeting = Targeting::Player;
-            DealPermanentAbilityDamage(state, active, players_only, d.params.tap_ping_damage, 0, true);
+            DealPermanentAbilityDamage(state, active, players_only, d.params.tap_ping_damage, target, true, false, &src);
         }
-        else { DealPermanentAbilityDamage(state, active, d, d.params.tap_ping_damage, 0, ask_human); }
+        else if (ask_human && g_play_target_chooser != nullptr)
+        { DealPermanentAbilityDamage(state, active, d, d.params.tap_ping_damage, target, true, false, &src); }
+        else if (TapPingTargetLegal(state, active, d, target))
+        { DealPermanentAbilityDamage(state, active, d, d.params.tap_ping_damage, target, false, false, &src); }
     }
     FlushNoncombatTriggersAtPriorityBoundary(state);
     const int dealt = before - state.players[opp].life;
     if (g_play_event_sink && !g_tap_speculating)
     {
-        EmitPlayEvent(state.turn_number, "ability",
-                      "\xF0\x9F\x94\xA5 " + d.card.m_name.str() + " taps: "
-                      + (dealt > 0 ? std::to_string(dealt) + " damage to the opponent ("
-                                         + std::to_string(before) + "\xE2\x86\x92"
-                                         + std::to_string(state.players[opp].life) + ")"
-                                   : std::string("1 damage")));
+        std::string what = "1 damage";
+        if (dealt > 0)
+        {
+            what = std::to_string(dealt) + " damage to the opponent (" + std::to_string(before) + "\xE2\x86\x92"
+                 + std::to_string(state.players[opp].life) + ")";
+        }
+        else if (target > 0 && !ask_human)
+        {
+            what = std::to_string(d.params.tap_ping_damage) + " damage to target #" + std::to_string(target);   // E1
+        }
+        EmitPlayEvent(state.turn_number, "ability", "\xF0\x9F\x94\xA5 " + d.card.m_name.str() + " taps: " + what);
     }
     return dealt;
 }
