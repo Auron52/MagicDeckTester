@@ -411,8 +411,11 @@ TEST_CASE("P13 Isochron Scepter activation: a {T} mode, offered only for a suppo
     CHECK(PermAbilityTaps(PermAbilityMode::ImprintCopyCast));
     CHECK(ImprintCopyCastSupported(DefP13("Lightning Bolt")));
     CHECK(ImprintCopyCastSupported(DefP13("Magma Jet")));
-    CHECK_FALSE(ImprintCopyCastSupported(DefP13("Counterspell")));   // a target spell: P12
-    CHECK_FALSE(ImprintCopyCastSupported(DefP13("Brainstorm")));     // not a burn spell: P12
+    // P12: every instant / sorcery is supported (the generic route); a counterspell is still never OFFERED on our
+    // own turn (CastableOnItsOwn -- see the Counterspell imprint below).
+    CHECK(ImprintCopyCastSupported(DefP13("Counterspell")));
+    CHECK(ImprintCopyCastSupported(DefP13("Brainstorm")));
+    CHECK_FALSE(ImprintCopyCastBurnRoute(DefP13("Brainstorm")));
 
     GameState s = BaseP13();
     PutP13(s, "Mountain", 20);
@@ -421,7 +424,7 @@ TEST_CASE("P13 Isochron Scepter activation: a {T} mode, offered only for a suppo
     // Nothing imprinted: no activation.
     CHECK(ScepterActivations(TurnSolver::CollectActionsForTest(s, true)).empty());
     sc.lens_imprinted_land = DefP13("Counterspell").card.m_name;
-    CHECK(ScepterActivations(TurnSolver::CollectActionsForTest(s, true)).empty());   // unsupported imprint
+    CHECK(ScepterActivations(TurnSolver::CollectActionsForTest(s, true)).empty());   // no cast of its own (P12)
     BfP13(s, 1)->lens_imprinted_land = DefP13("Lightning Bolt").card.m_name;
     CHECK_FALSE(ScepterActivations(TurnSolver::CollectActionsForTest(s, true)).empty());
     BfP13(s, 1)->tapped = true;
