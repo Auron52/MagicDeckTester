@@ -562,6 +562,12 @@ struct Action
     // CastRiders into both worlds' resolution (a ScriptedTopChoice over ResolveSoloTargetTrick) and the executor's
     // StackEntry; folded into plan_signature / ActionFoldSig / the effect signature only when set.
     std::int8_t scry_pin           = -1;
+    // P4 MODAL MODE-MASK (CardParams::modal_modes; core/ModalPlan.h): this cast's chosen modes and per-mode targets.
+    // CollectActions emits one CastFromHand variant per legal plan (EnumerateModalPlans; shared hand_index, so they
+    // are mutually exclusive), keyed into both plan signatures ("#MM"); rides CastRiders into both worlds'
+    // resolution (ResolveModalSpell). An entwined plan is the KICKED cast of the "(Entwined)" face. Empty for
+    // every other action.
+    ModalPlan   modal;
     // LURRUS OF THE DREAM-DEN (CardParams::gy_cast_permanent_max_mv, 2026-11-10): a CastFromGraveyard
     // cast made under a graveyard CAST PERMISSION -- the permission source's card.m_number (a deck card
     // number, so it fits). -1 for every other action, including a retrace cast (which carries
@@ -1283,10 +1289,14 @@ struct CastRiders
     // Action::scry_pin (a spell's own searched scry, Loran's Escape): installed as a ScriptedTopChoice over the
     // trick's resolution by both worlds (rollout apply_one; executor StackEntry -> EffectHandler). -1 = unpinned.
     std::int8_t scry_pin       = -1;
+    // Action::modal (P4): a modal_modes card's chosen modes + targets, resolved by ResolveModalSpell in both worlds
+    // (rollout apply_one; executor StackEntry::modal -> EffectHandler). Empty for every other cast.
+    ModalPlan   modal;
 
     static CastRiders Of(const Action& a)
     {
         CastRiders r;
+        r.modal             = a.modal;
         r.cast_from_top = a.cast_from_top;
         r.emerge            = a.emerge;
         r.dies_tuck         = a.dies_tuck;

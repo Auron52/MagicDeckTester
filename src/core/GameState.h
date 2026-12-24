@@ -4,6 +4,7 @@
 #include "ManaPool.h"
 #include "MihailPayChoices.h"
 #include "DiscardPolicy.h"
+#include "ModalPlan.h"        // P4: StackEntry::modal
 #include <array>
 #include <map>
 #include <string>
@@ -239,6 +240,10 @@ struct StackEntry
                                         // solo-target trick's resolution. -1 = unpinned (the provider's pick).
     std::int8_t         browbeat_flip = 0;   // Browbeat's searched pre-ping sub-decision (Action::browbeat_flip via
                                         // the CastRiders rider), read by EffectHandler::ResolveDrawSpell.
+    ModalPlan           modal;                      // P4: a modal_modes card's chosen modes + per-mode targets
+                                        // (Action::modal via the CastRiders rider), stamped by the executor's cast
+                                        // site and resolved by EffectHandler through ResolveModalSpell (the rollout
+                                        // twin is apply_one's rider). Empty for every other spell.
     int                 modal_opp_draw_picks = 0;   // Unite the Coalition: how many of the split's "target
                                         // player draws a card" picks target the OPPONENT (Action::draw_target
                                         // via the CastRiders rider; 0 = all ours). Stamped by the executor's

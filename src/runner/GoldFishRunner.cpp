@@ -2410,7 +2410,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                           // should not fastbond so much that it loses."): armed from each card's OWN param, the
                           // Stuffy Doll precedent. These params are carried by no other list's cards.
                           || d->params.land_play_damage_after_first > 0     // Fastbond (step 4)
-                          || d->params.lose_life_on_resolve > 0))           // Grim Tutor (step 5)
+                          || d->params.lose_life_on_resolve > 0             // Grim Tutor (step 5)
+                          || d->params.modal_lose_life > 0))                // P4: Promise of Power's draw mode
                 { return true; }
             }
             return false;

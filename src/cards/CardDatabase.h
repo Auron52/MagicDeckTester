@@ -1,6 +1,7 @@
 #pragma once
 #include <atomic>
 #include "../core/Card.h"
+#include "../core/ModalPlan.h"   // P4: ModalMode (CardParams::modal_modes)
 #include "CardTemplate.h"
 #include <cstdint>
 #include <filesystem>
@@ -2005,6 +2006,32 @@ struct CardParams
     int modal_choose_n          = 0;
     int modal_damage_per_choice = 0;
     int modal_draw_per_choice   = 0;
+
+    // P4: THE MODAL MODE-MASK (core/ModalPlan.h, core/ModalSpell.h; docs/design/duel-control-response-architecture.md
+    // section 8). "Choose one / two / one or more" with DISTINCT modes (CR 700.2d; Unite the Coalition's repeatable
+    // modes stay on modal_choose_n above). modal_modes = the printed list (an unknown name is a load error); every
+    // subset of size modal_choose_min..modal_choose_max whose chosen modes all have a legal target is a SEARCHED cast
+    // variant (one per mask x per-mode target), resolved by the one shared ResolveModalSpell in both worlds. Do NOT
+    // set counters_target_spell_to_graveyard on such a card (it would make it a rider-only card and hide the
+    // non-counter modes). Empty = not a modal card (every existing card).
+    std::vector<ModalMode> modal_modes;
+    int  modal_choose_min           = 0;
+    int  modal_choose_max           = 0;
+    int  modal_you_draw             = 1;    // YouDraw: cards drawn (Cryptic Command: 1)
+    int  modal_target_player_draws  = 1;    // TargetPlayerDraws: cards the target draws (Archmage's Charm 2, Sublime 1)
+    int  modal_steal_max_mv         = -1;   // GainControlNonlandMvLe: the MV cap (Archmage's Charm 1); -1 = unset
+    int  modal_draw_cards           = 0;    // DrawCardsLoseLife: cards drawn (Promise of Power 5)
+    int  modal_lose_life            = 0;    // DrawCardsLoseLife: life lost after the draw (Promise of Power 5)
+    std::vector<std::string> modal_token_subtypes;   // CreateTokenPtEqualsHandSize: the token (Promise: Demon)
+    std::string              modal_token_color;      // ... its colour letter ("B")
+    std::vector<std::string> modal_token_keywords;   // ... its keywords (Flying)
+    // ENTWINE (CR 702.42 -- Promise of Power {4}, Tooth and Nail {2}): an ADDITIONAL cost (CR 601.2b/f) that chooses
+    // every mode. CardDatabase synthesizes "<name> (Entwined)" exactly as the kicker face (full copy, cost =
+    // printed + entwine via PlusAdditionalCost, so every reducer applies to the TOTAL -- the E21 fix -- and
+    // kicked_base_name links the printed card for the graveyard). A modal card's entwined cast is the kicked cast
+    // of that face (Action::kicked, KickedFaceFor) with every mode in its plan. Must be a flat cost (thrown).
+    std::optional<ManaCost> entwine_cost;
+    bool                    modal_entwined = false;   // set ONLY on the synthesized "(Entwined)" face
 
     // Garth One-Eye: "{T}: Choose a card name that hasn't been chosen -- Disenchant, Braingeyser,
     // Terror, Shivan Dragon, Regrowth, or Black Lotus. Create a copy of the card with the chosen
