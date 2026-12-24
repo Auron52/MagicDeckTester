@@ -2033,6 +2033,7 @@ bool RolloutRungDropped(int bit)
 {
     return (DropMask() & bit) != 0 && LiveOn() && LiveRolloutOn() && TurnSolver::InRolloutPlayout() && !NcGuardOn();
 }
+bool GlobalRungDropped(int bit) { return (DropMask() & bit) != 0 && LiveOn() && !NcGuardOn(); }
 int LiveFrameWhy(const GameState& s)
 {
     if (!LiveOn()) { return 1; }

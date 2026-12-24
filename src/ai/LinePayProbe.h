@@ -90,6 +90,10 @@ enum DropBit
     // the frames the line payer cannot restart there (a one-cast plan, a payment outside any apply, a counting walk)
     // pay as the payer chooses. Never under the NC guard. RolloutRungDropped.
     kDropRolloutLineKeep = 256,
+    // MEASUREMENT (not in kDropAdopted): the whole line-keep rung stands down EVERYWHERE the line payer is on, outside
+    // the NC guard (search, real play and rollouts, live frame or not). Bounds what deleting the rung (and with it the
+    // payer's last use of MinimalPayments) would cost outside NC. GlobalRungDropped.
+    kDropLineKeepAll = 512,
     // Adopted 2026-12-24 (logs/line-payer/step1c-report.md, section C: no slower game on 6,000 held-out games each).
     // kDropFloatPool adopted 2026-12-24 too (logs/line-payer/float-report.md): the niv s8500105 gi104 turn it cost was
     // a lost Generator Servant haste, which the line payer now realises itself (MTG_LINE_PAYER_HASTE).
@@ -105,6 +109,8 @@ int LiveFrameDrop(const GameState& s);
 // kDropRolloutLineKeep (a measurement bit): true inside a beyond-horizon playout when the rollouts are live, the bit is
 // set and the NC guard is off.
 bool RolloutRungDropped(int bit);
+// kDropLineKeepAll (a measurement bit): true wherever the line payer is on and the NC guard is off.
+bool GlobalRungDropped(int bit);
 // Diagnostic (MTG_LINE_REDUCER_KEEP_STATS's per-context split): why LiveFrameDrop(s) is 0 -- 0 it is not (a live
 // restartable frame), 1 line payer off, 2 backtracker busy, 3 no frame, 4 the innermost frame is another board's,
 // 5 frame disabled (records nothing), 6 the frame's apply was ineligible (no live scope), 7 restart not allowed,
