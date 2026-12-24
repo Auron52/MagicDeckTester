@@ -165,8 +165,9 @@ TEST_CASE("Aether Vial puts Phantasmal Image in as a copy of a Merfolk lord")
     const auto vial = std::find_if(plans.begin(), plans.end(), [](const TurnSolver::Plan& p)
     {
         return std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a)
+        // W1-4 E3b: the put now fans named sources, the decline (-1) and same-line ranks; skip the decline.
         { return a.kind == Action::Kind::ActivateVial
-              && a.card_name == "Phantasmal Image"; });
+              && a.card_name == "Phantasmal Image" && a.enchant_target != -1; });
     });
     REQUIRE(vial != plans.end());
     TurnSolver::ApplyPlan(s, *vial, true);
