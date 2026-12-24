@@ -208,7 +208,7 @@ Card CardFromJson(const json& j)
 // Adding a member to Permanent or Card fails these guards: list it here (Permanent) or in CardToJson / CardFromJson
 // (Card), then update the size. (Dominance.h guards Permanent's size for its own reasons as well.)
 // PREMERGE: measure at first compile (see Dominance.h)
-static_assert(sizeof(Permanent) == 336, "Permanent changed: put the new member on the duel wire (MTG_PERM_FIELDS)");
+static_assert(sizeof(Permanent) == 344, "Permanent changed: put the new member on the duel wire (MTG_PERM_FIELDS)");
 #if !defined(_MSC_VER)   // measured on GCC; a new member trips it on the Linux builds (MSVC's layout is not measured)
 static_assert(sizeof(Card) == 136, "Card changed: put the new member on the duel wire (CardToJson / CardFromJson)");
 #endif

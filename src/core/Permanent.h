@@ -933,8 +933,8 @@ struct Permanent
         n = n < 0 ? 0 : (n > 3 ? 3 : n);
         regen_shield_b0 = (n & 1) != 0; regen_shield_b1 = (n & 2) != 0;
     }
-    // PREMERGE: P9's 2 regen bits + P15's 3 bits on top of the 6 in this byte = 11 bits -- a THIRD byte opens before
-    // chosen_color; sizeof(Permanent) may grow (measure at first compile: Dominance.h / DuelWire.cpp 336 asserts).
+    // PREMERGE: P9's 2 regen bits + P15's 3 bits share this bit-field run (P15 counts 20 bits with its own, so 22:
+    // still 3 bytes); measure sizeof(Permanent) at first compile (Dominance.h / DuelWire.cpp asserts).
     // P15 (layer 4; RefreshTypeStatics): Liquimetal Coating / Torque's "becomes an artifact in addition to its other
     // types until end of turn" on THIS object (CR 400.7: a new object if it changes zones). The refresh applies it as
     // Card::kTsAddedArtifact; both cleanup sites clear it (CR 514.2). Another bit of this byte (sizeof unchanged).
@@ -1142,8 +1142,8 @@ struct Permanent
     // effect applying TO it. 0 = unstamped. Stamped lazily by the refresh -- only while a 1/1-kind source or a Karn
     // animation is on the battlefield, so a game with Opalescence alone never writes one -- from
     // NextTypeStaticStamp: turn_number * 256 + a per-turn sequence above every live stamp, so within one process a
-    // later entry is a larger stamp. In the 4-byte pad after time_counters (sizeof unchanged -- INTEGRATOR: confirm
-    // with the Dominance.h static_assert). NOT FOLDED into any key: it only orders 7b sets, whose result is the
+    // later entry is a larger stamp. After time_counters (no pad was left there: sizeof 336 -> 344, see the
+    // Dominance.h note). NOT FOLDED into any key: it only orders 7b sets, whose result is the
     // card's P/T, which every key already folds (disclosed: two boards equal in P/T but with the opposite order of an
     // Opalescence and a Humility would merge, and diverge only when the newer one leaves).
     std::uint16_t ts_stamp         = 0;
