@@ -1009,6 +1009,7 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     if (s.free_turns_taken != 0 || s.in_free_turn)
     { fold(0xF8EE000ull + static_cast<std::uint64_t>(s.free_turns_taken) * 2ull + (s.in_free_turn ? 1u : 0u)); }
     if (s.annihilator_lock_veto) { fold(0xA1F8EE1ull); }   // MTG_FREE_TURN_ANNIHILATOR_FAIR: value-gated
+    if (s.discard_lock_veto) { fold(0xD15CF8EEull); }      // P20 discard fairness veto (USER Q6): value-gated
     fold(static_cast<std::uint64_t>(s.active_player_index));
     fold(static_cast<std::uint64_t>(s.priority_player_index));
     fold(static_cast<std::uint64_t>(s.phase));

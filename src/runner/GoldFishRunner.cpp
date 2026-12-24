@@ -730,6 +730,11 @@ bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck)
 //   IN   the land destroy-alls (P2, 2026-12-24): destroy_all_type_mask with Land (Jokulhaups: every land, both sides)
 //        or NonbasicLand (Ruination: every nonbasic) -- under the same ruling as the single-target removals above (an
 //        underestimate: an opponent left with a basic still plays its next land, and that turn is not free).
+//   IN   the P20 opponent discards (control decks; USER Q6 default "trait IN"): opp_discard_random /
+//        opp_discard_random_x (Hymn to Tourach, Mind Twist), reveal_hand_choose_discard (Thoughtseize, Inquisition of
+//        Kozilek), each_other_player_discards (Syphon Mind). Repeated one-for-one discard can strip every nonland card
+//        from the opponent's hand; the fairness veto (GameState::discard_lock_veto, USER Q6 default "veto ON") voids a
+//        lock when a discarded card was a nonland permanent the opponent could have cast.
 // MAIN, plus the SIDEBOARD only when a main-deck wish can fetch from it (DeckWishesFromSideboard): an unreachable
 // sideboard card never resolves (Vampires holds Worldfire in a wishless sideboard). A deck this misses still
 // receives the credit in play (the lock check is general, USER 2026-11-21); only the search's turn-edge prunes stay
@@ -755,7 +760,10 @@ bool GoldFishRunner::DeckMayLockOpponent(const Decklist& deck)
                 || p.saga_ch3_gain_control_opp_permanent || p.cast_trigger_destroy_target_permanents > 0
                 || (p.destroy_target_type_mask & kDestroyTypeLand) != 0    // P1a: Stone Rain & co.
                 || p.tap_sac_destroy_land || p.damage_to_opponent_min_destroy_land > 0   // P1b: Strip Mine, Deus
-                || (p.destroy_all_type_mask & (CardParams::kDestroyAllLand | CardParams::kDestroyAllNonbasicLand)) != 0)   // P2
+                || (p.destroy_all_type_mask & (CardParams::kDestroyAllLand | CardParams::kDestroyAllNonbasicLand)) != 0   // P2
+                // P20 (USER Q6 default "trait IN"): the opponent discards (core/OpponentDiscard.h).
+                || p.opp_discard_random > 0 || p.opp_discard_random_x || p.reveal_hand_choose_discard
+                || p.each_other_player_discards > 0)
             { return true; }
         }
         return false;
@@ -780,6 +788,10 @@ bool GoldFishRunner::DeckLockNeedsLandStrip(const Decklist& deck)
             if (def == nullptr) { return true; }   // unknown card: no claim
             const CardParams& p = def->params;
             if (p.exile_all_permanents_hands_graveyards || p.endstep_each_player_discards_hand || p.annihilator > 0)
+            { return true; }
+            // P20: a discard from the opponent's hand breaks the certificate's "our turn leaves its hand alone".
+            if (p.opp_discard_random > 0 || p.opp_discard_random_x || p.reveal_hand_choose_discard
+                || p.each_other_player_discards > 0)
             { return true; }
         }
         return false;

@@ -175,6 +175,9 @@ inline bool LockHolds(const GameState& state)
     if (state.sire_lock_veto) { return false; }   // MTG_FREE_TURN_SIRE_FAIR: it could have deployed a nonland permanent
     if (state.annihilator_lock_veto && state.opponent_played_land_this_turn)
     { return false; }   // MTG_FREE_TURN_ANNIHILATOR_FAIR: land-play turns only (USER 2026-11-22)
+    // P20 (USER Q6 default "veto ON"): one of our discards took a nonland permanent the opponent could have cast
+    // (oppdiscard::NoteDiscardLockVeto, core/OpponentDiscard.h): a real opponent would have deployed it.
+    if (state.discard_lock_veto) { return false; }
     if (!HeadLocked(state, 1)) { return false; }
     if (opponentdeck::HasSecondHead(state) && !HeadLocked(state, 2)) { return false; }
     return NoOpposingCreature(state);
@@ -188,6 +191,7 @@ inline void NoteOpponentTurnEnd(GameState& state)
     state.pending_free_turn = LockHolds(state);
     state.sire_lock_veto = false;
     state.annihilator_lock_veto = false;
+    state.discard_lock_veto = false;   // P20: consumed by this lock check
 }
 
 // ---- the hurdles -----------------------------------------------------------------------------------------
