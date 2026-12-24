@@ -1998,6 +1998,27 @@ struct CardParams
     // PerformTutorPackageToHand (ONE shuffle) in both worlds, never by PerformTutor. The single-target tutor axes
     // (Plan::tutor_choice, the per-cast named axis) skip it. False = byte-identical.
     bool                     tutor_up_to_x        = false;
+    // P8: OPPONENT-CHOICE PACKAGES (control-deck package P8; core/OpponentChoice.h, core/RevelationPackages.h). A
+    // package tutor that is NOT tutor_to_hand (so no single-target tutor axis, PerformTutor or IsLibraryTutor reader
+    // ever sees it): the cast carries its whole package on Action::tutor_target (revpkg::EncodePackage, the Revelation
+    // shape), emitted by CollectActions in budget waves, and resolved by oppchoice::ResolvePackageWithOpponentChoice in
+    // both worlds. Intuition: count 3 + exact (a multiset of exactly min(3, library)); Gifts Ungiven: count 4 +
+    // distinct_names (a set of 1..4 different names). 0 = off -> every other card byte-identical.
+    int                      tutor_package_count          = 0;
+    bool                     tutor_package_exact          = false;
+    bool                     tutor_package_distinct_names = false;
+    // ...and the OPPONENT's part: "Target opponent chooses N of them" -- the chosen go to `opp_choice_to_graveyard ?
+    // graveyard : hand`, the rest to the other zone (Intuition: 1 to hand; Gifts: 2 to the graveyard). Who decides is
+    // oppchoice::OpponentChooses (the USER-owned opponent policy; default W0 adversarial). cards.json key
+    // "opp_choice_to": "hand" | "graveyard".
+    int                      opp_choice_count             = 0;
+    bool                     opp_choice_to_graveyard      = false;
+    // FACT OR FICTION (P8): "Reveal the top N cards of your library. An opponent separates those cards into two piles.
+    // Put one pile into your hand and the other into your graveyard." N; 0 = off. The separation is the opponent's
+    // (oppchoice::OpponentChooses, shared with Intuition / Gifts); the pile is OURS, searched as two cast variants
+    // (Action::tutor_target = oppchoice::EncodePilePin(0 / 1)). Resolved by oppchoice::ResolveOpponentSeparatedPiles
+    // in both worlds. Not a draw (no draw trigger, no deck-out loss).
+    int                      opp_separates_piles          = 0;
     // WISH (Living Wish, "reveal a creature or land card you own from OUTSIDE THE GAME and put it
     // into your hand"). A wish is mechanically a tutor whose search ZONE is the sideboard rather
     // than the library (CR 400.11b: in constructed, a sideboard card is outside the game), so it

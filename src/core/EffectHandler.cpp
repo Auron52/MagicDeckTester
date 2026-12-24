@@ -2,6 +2,7 @@
 #include "SpellEffects.h"
 #include "OpponentDiscard.h"   // P20: the opponent-discard resolvers (lockstep with apply_one)
 #include "ModalSpell.h"   // P4: ResolveModalSpell
+#include "OpponentChoice.h"   // P8: Intuition / Gifts Ungiven / Fact or Fiction
 #include "RolloutTouch.h"
 #include "IndexCarry.h"
 #include <algorithm>
@@ -724,6 +725,13 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 {
                     ResolveToothAndNail(state, entry.controller_index,
                                         entry.chosen_x.value_or(0), entry.tutor_target);
+                }
+                // P8 OPPONENT-CHOICE SPELLS (Intuition, Gifts Ungiven, Fact or Fiction; core/OpponentChoice.h): the
+                // cast's package / pile pin rides entry.tutor_target; the opponent's choice is oppchoice::
+                // OpponentChooses. Lockstep twin: apply_one's IsOppChoiceSpell branch (the same dispatcher). Param-gated.
+                if (oppchoice::IsOppChoiceSpell(def.params))
+                {
+                    oppchoice::ResolveOppChoiceSpell(state, entry.controller_index, def, entry.tutor_target);
                 }
                 if (def.params.finale_of_devastation)
                 {

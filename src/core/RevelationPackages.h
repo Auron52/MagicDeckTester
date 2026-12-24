@@ -240,4 +240,103 @@ inline std::vector<std::string> DecodePackage(const std::string& enc)
     }
     return names;
 }
+
+// ---- GENERALISED PACKAGES (control-deck P8: Intuition, Gifts Ungiven; core/OpponentChoice.h) ------------------------
+// The same cast-time package shape, generalised from "size X, X chosen" (Revelation) to a package SPEC read off the
+// card (CardParams::tutor_package_count and its modifiers):
+//   * Intuition ("Search your library for three cards"): EXACTLY min(3, library) cards -- "three cards" states no
+//     quality, so the search must find three when the library holds three (CR 701.19b) -- a MULTISET (copies allowed).
+//   * Gifts Ungiven ("up to four cards with different names"): a SET of distinct names, every size 1..min(4, names);
+//     size 0 (a bare shuffle) is the caller's, admitted in a LATER wave (never pruned: completeness).
+// The classes are NAME classes (BuildNameClasses), never the land behaviour-identity fold: a package card can go to
+// the GRAVEYARD, where a name is read ("different names" is itself a name test), so only copies of one name are
+// interchangeable (F-R1, the post-shuffle order is the only difference). Each size is its own rank-lex series with
+// its own wave ordinals (Revelation's per-X series); the host wave phases (TurnSolver revwave) are shared unchanged,
+// because the wave tag rides the same EncodePackage string.
+struct PackageSpec
+{
+    int  max_size = 0;       // tutor_package_count ("three" / "up to four"); 0 = not a package card
+    bool exact    = false;   // tutor_package_exact: exactly min(max_size, library) (Intuition)
+    bool distinct = false;   // tutor_package_distinct_names: a SET of different names (Gifts)
+};
+inline PackageSpec PackageSpecOf(const CardParams& p)
+{
+    PackageSpec sp;
+    sp.max_size = p.tutor_package_count;
+    sp.exact    = p.tutor_package_exact;
+    sp.distinct = p.tutor_package_distinct_names;
+    return sp;
+}
+// The library's NAME classes in canonical (name) order: one class per name, cap = its copies. Deterministic in the
+// library's content, never its order.
+inline std::vector<Class> BuildNameClasses(const GameState& s, int controller)
+{
+    std::vector<Class> out;
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].library)
+    {
+        const std::string& nm = c.m_name.str();
+        const std::string key = "N" + nm;
+        auto it = std::find_if(out.begin(), out.end(), [&](const Class& k) { return k.key == key; });
+        if (it == out.end())
+        {
+            out.push_back(Class{ key, CardDatabase::Instance().LookupCached(c), {}, 0 });
+            it = out.end() - 1;
+            it->members.emplace_back(nm, 0);
+        }
+        ++it->members.front().second;
+        ++it->cap;
+    }
+    std::sort(out.begin(), out.end(), [](const Class& a, const Class& b) { return a.key < b.key; });
+    return out;
+}
+// The package sizes a spec offers (lo..hi; the caller emits hi first). hi < lo = no non-empty package.
+inline void PackageSizes(const PackageSpec& sp, int library_size, int name_count, int& lo, int& hi)
+{
+    if (sp.exact)
+    {
+        lo = hi = std::min(sp.max_size, library_size);
+        return;
+    }
+    lo = 1;
+    hi = std::min(sp.max_size, sp.distinct ? name_count : library_size);
+}
+// The caps the enumeration runs over: a class's copies, or 1 for a distinct-names spec.
+inline std::vector<int> PackageCaps(const PackageSpec& sp, const std::vector<Class>& classes, const std::vector<int>& ranked)
+{
+    std::vector<int> caps;
+    caps.reserve(ranked.size());
+    for (int r : ranked)
+    {
+        const int cap = classes[static_cast<std::size_t>(r)].cap;
+        caps.push_back(sp.distinct ? std::min(cap, 1) : cap);
+    }
+    return caps;
+}
+// THE SHARED WAVE WALK. For each size hi..lo, the rank-lex multisets of that size over `caps`, each with its ordinal
+// inside its size's series; `visit(size, ordinal, counts)` is called for every package whose ordinal is below
+// `ordinal_end` (WaveEnd of the admitted wave). Returns true when some size held a package at or past `ordinal_end`
+// (the host's `pending`: a later wave has more). Complete: at ordinal_end = infinity every multiset of every size is
+// visited exactly once (the FirstFill / NextLex walk, tested against CountMultisets).
+template <class Visit>
+inline bool ForEachPackage(const std::vector<int>& caps, int lo, int hi, long long ordinal_end, Visit&& visit)
+{
+    bool pending = false;
+    std::vector<int> c;
+    for (int size = hi; size >= lo && size >= 1; --size)
+    {
+        if (!FirstFill(c, caps, size)) { continue; }
+        long long o = 0;
+        do
+        {
+            if (o >= ordinal_end) { pending = true; break; }
+            visit(size, o, c);
+            ++o;
+        } while (NextLex(c, caps));
+    }
+    return pending;
+}
+// The wave ordinal of a distinct-names spec's EMPTY package (Gifts finding nothing: a bare shuffle plus the cast). Not
+// pruned (it can matter through a cast count or the shuffle), only admitted LATE: the first ordinal of wave 1, so a
+// small budget spends on real packages first and an unlimited one still reaches it (a budget-staged admission order).
+constexpr long long kEmptyPackageOrdinal = kWave0PerX;
 }   // namespace revpkg
