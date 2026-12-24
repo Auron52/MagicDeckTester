@@ -162,3 +162,29 @@ TEST_CASE("Line payer: a line no payment pays in the given order is still droppe
     TurnSolver::ApplyPlan(s, FarmPlan(s), /*is_pre_combat=*/true);
     CHECK(!s.players[0].hand.empty());
 }
+
+// STEP 1c A: the payability walks run the same backtracker (LinePayProbe.h, WalkLinePay). OrderPaysSequentially is the
+// enumeration's sequential walk (SeqWalkFixedOrder) over the line in the applier's order (Sol Ring > Righteous Valkyrie
+// > Lightstall Inquisitor): flag off it strands the line exactly as the per-cast payer does in the apply; flag on it
+// agrees with the live apply above.
+TEST_CASE("Line payer: the sequential payability walk agrees with the live apply on the stranded Remote Farm line")
+{
+    static const AngelsProvider prov;
+    const std::vector<int> order = { 2, 1, 0 };   // the hand is Lightstall, Righteous, Sol Ring
+    {
+        ArmLP arm(0);
+        GameState s = FarmBoard(prov);
+        const TurnSolver::Plan plan = FarmPlan(s);
+        CHECK_FALSE(TurnSolver::OrderPaysSequentially(s, plan.actions, order));
+    }
+    {
+        ArmLP arm(1);
+        GameState s = FarmBoard(prov);
+        const TurnSolver::Plan plan = FarmPlan(s);
+        CHECK(TurnSolver::OrderPaysSequentially(s, plan.actions, order));
+        // Without the Sanctuary nothing pays the line in this order: the walk still refuses it.
+        GameState t = FarmBoard(prov);
+        t.battlefield.erase(t.battlefield.begin());
+        CHECK_FALSE(TurnSolver::OrderPaysSequentially(t, FarmPlan(t).actions, order));
+    }
+}

@@ -13394,9 +13394,21 @@ static bool ScaledLandCreaturePersists(const GameState& state, const CardDefinit
     return true;
 }
 
+static bool SubsetPayableWithFiltersWalk(const GameState& state, const std::vector<Action>& cands,
+                                         const std::vector<int>& sel, bool tap_sources, GameState* inplace);
+// The filter-aware per-cast payment walk. With the line payer live (MTG_LINE_PAYER, LinePayProbe.h WalkLinePay) a walk
+// whose payment fails is re-run with the line backtracker, as the one applier pays the same line. The in-place form
+// consumes the caller's board, so its pass 2 is the caller's (SubsetPayableAsExecutedImpl).
 static bool SubsetPayableWithFiltersImpl(const GameState& state, const std::vector<Action>& cands,
                                          const std::vector<int>& sel, bool tap_sources,
                                          GameState* inplace = nullptr)
+{
+    if (inplace != nullptr || !linepay::WalkOn())
+    { return SubsetPayableWithFiltersWalk(state, cands, sel, tap_sources, inplace); }
+    return linepay::WalkLinePay([&] { return SubsetPayableWithFiltersWalk(state, cands, sel, tap_sources, nullptr); });
+}
+static bool SubsetPayableWithFiltersWalk(const GameState& state, const std::vector<Action>& cands,
+                                         const std::vector<int>& sel, bool tap_sources, GameState* inplace)
 {
     // PROFILED HOTSPOT (2026-09-07), now on a REUSED board (2026-09-08). This copy is the single
     // largest GameState-copy cost in the engine on this deck: a task-clock profile (EDF s3001 gi0,
@@ -13431,6 +13443,12 @@ static bool SubsetPayableWithFiltersImpl(const GameState& state, const std::vect
     GameState* cpp = inplace;
     if (cpp == nullptr || tap_sources) { _pay_scratch.emplace(state); cpp = &_pay_scratch->Board(); }
     GameState& cp = *cpp;
+    // MTG_LINE_PAYER walks: records this walk's cast payments in a walk's pass 2 (inert otherwise).
+    std::optional<linepay::WalkFrame> _lp_wf;
+    const bool _lp_walk = linepay::WalkOn();
+    if (_lp_walk) { _lp_wf.emplace(cp); }
+    int _lp_oks = 0;          // casts this walk paid (a failure with none before it has nothing to re-choose)
+    bool _lp_unmod = false;   // a cast the backtracker does not model (LinePayProbe.cpp UnmodeledIn) was paid or failed
     // SELF-FUNDING ACTIVATIONS (MTG_RESCUE_TAP_SOURCE, default OFF pending a rebaseline).
     //
     // The loop below pays every selected action's mana cost -- casts AND `{cost}, {T}` activations --
@@ -13654,11 +13672,30 @@ static bool SubsetPayableWithFiltersImpl(const GameState& state, const std::vect
                 EtbUntapTapAheadIntoFloat(cp, cp.active_player_index, def->params.etb_untap_lands,
                                           ColoredPipReserveMask(bill), &bill, &g_line_unpaid_cost);
             }
-            bool cost_ok = TapForCostDirect(cp, bill, for_creature);
-            if (reserved_host > 0)
+            bool cost_ok = false, pin_paid = false;
+            if (_lp_walk && def != nullptr)   // MTG_LINE_PAYER walks: record; a restarted walk applies its pin
             {
-                SetPermTapped(cp, cp.active_player_index, reserved_host, false);
-                if (!cost_ok) { cost_ok = TapForCostDirect(cp, bill, for_creature); reserved_host = -1; }
+                const char* um = (def->params.untap_x_mana_sources || def->params.etb_untap_lands > 0) ? "tap-ahead"
+                               : def->params.trick_double_power ? "doubler" : nullptr;
+                _lp_unmod = _lp_unmod || um != nullptr;
+                linepay::CastPre(cp, bill, for_creature, def->card, 0, reserved_host, def->card.m_name.str().c_str(),
+                                 um, a.chosen_x);
+                pin_paid = linepay::PinPay(cp, reserved_host, cost_ok);
+            }
+            if (!pin_paid)
+            {
+                cost_ok = TapForCostDirect(cp, bill, for_creature);
+                if (reserved_host > 0)
+                {
+                    SetPermTapped(cp, cp.active_player_index, reserved_host, false);
+                    if (!cost_ok) { cost_ok = TapForCostDirect(cp, bill, for_creature); reserved_host = -1; }
+                }
+            }
+            if (_lp_walk && def != nullptr)
+            {
+                if (cost_ok) { ++_lp_oks; }
+                else if (_lp_oks > 0 && !_lp_unmod && linepay::BoardNumbersUnique(cp)) { linepay::NoteWalkPayFail(); }   // pass 2 can only help here
+                linepay::CastPost(cp, cost_ok);   // HookA on a failure: a realised line restarts the walk
             }
             if (!cost_ok) { return false; }
             if (scaled_land_growth && a.kind == Action::Kind::CastFromHand && def->card.IsCreature()
@@ -14007,7 +14044,23 @@ static bool SubsetPayableAsExecutedImpl(const GameState& state, const std::vecto
         if (payprobe::On()) { payprobe::g_asexec_declined.fetch_add(1, std::memory_order_relaxed); }
         r = SubsetPayableWithFilters(pay_state, pay_cands, pay_sel);
     }
-    else { r = SubsetPayableWithFiltersInPlace(cp, pay_cands, pay_sel); }
+    else
+    {
+        const unsigned long long _lp_f0 = linepay::t_walk_pay_fails, _lp_p0 = linepay::t_walk_pass2_runs;
+        r = SubsetPayableWithFiltersInPlace(cp, pay_cands, pay_sel);
+        // MTG_LINE_PAYER walks: the in-place walk consumed the prepaid board, so its pass 2 runs here, off a board
+        // prepaid again the same way (only when a payment failed and no inner walk already ran its pass 2).
+        if (!r && linepay::WalkOn() && linepay::t_walk_pay_fails != _lp_f0 && linepay::t_walk_pass2_runs == _lp_p0
+            && !linepay::WalkPass2Active() && !linepay::Busy())
+        {
+            GameState prepaid = pay_state;
+            if (TurnSolver::BatchPrepayMainCasts(prepaid, acts))
+            {
+                r = linepay::WalkLinePay(
+                    [&] { return SubsetPayableWithFiltersWalk(prepaid, pay_cands, pay_sel, false, nullptr); }, true);
+            }
+        }
+    }
     if (paycensus::On()) { paycensus::Record(paycensus::ASEXEC, state, cands, sel, r, _pc_t0); }
     return r;
 }
@@ -15028,10 +15081,27 @@ struct SeqWalkDamageScope
     SeqWalkDamageScope(const SeqWalkDamageScope&) = delete;
     SeqWalkDamageScope& operator=(const SeqWalkDamageScope&) = delete;
 };
+static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Action>& cands,
+                                  const std::vector<int>& sel, const std::vector<int>& ord,
+                                  const std::vector<int>& seq_rv_charged, int* fail_at,
+                                  bool vial_in_order, UnlockOrderDfs* dfs);
+// The sequential payment walk. With the line payer live (MTG_LINE_PAYER, LinePayProbe.h WalkLinePay) a walk whose
+// payment fails is re-run with the line backtracker, as the one applier pays the same line. Not under the unlock-order
+// search (`dfs`: it resumes shared prefixes' boards, so a walk is not one restartable call).
 static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>& cands,
                               const std::vector<int>& sel, const std::vector<int>& ord,
                               const std::vector<int>& seq_rv_charged, int* fail_at = nullptr,
                               bool vial_in_order = false, UnlockOrderDfs* dfs = nullptr)
+{
+    if (dfs != nullptr || !linepay::WalkOn())
+    { return SeqWalkFixedOrderImpl(state, cands, sel, ord, seq_rv_charged, fail_at, vial_in_order, dfs); }
+    return linepay::WalkLinePay(
+        [&] { return SeqWalkFixedOrderImpl(state, cands, sel, ord, seq_rv_charged, fail_at, vial_in_order, nullptr); });
+}
+static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Action>& cands,
+                                  const std::vector<int>& sel, const std::vector<int>& ord,
+                                  const std::vector<int>& seq_rv_charged, int* fail_at,
+                                  bool vial_in_order, UnlockOrderDfs* dfs)
 {
     if (fail_at != nullptr) { *fail_at = -1; }
     int walk_pos = -1;   // index into `ord` of the cast being paid (reported through fail_at)
@@ -15046,6 +15116,12 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
     // this probe is the same shape -- a full GameState copy on entry, thrown away on return.
     PayScratch _pay_scratch(state);
     GameState& cp = _pay_scratch.Board();
+    // MTG_LINE_PAYER walks: records this walk's cast payments in a walk's pass 2 (inert otherwise).
+    std::optional<linepay::WalkFrame> _lp_wf;
+    const bool _lp_walk = dfs == nullptr && linepay::LiveOn();   // the payability walks and the demand walk
+    if (_lp_walk) { _lp_wf.emplace(cp); }
+    int _lp_oks = 0;          // casts this walk paid (a failure with none before it has nothing to re-choose)
+    bool _lp_unmod = false;   // a cast the backtracker does not model (LinePayProbe.cpp UnmodeledIn) was paid or failed
     const bool orchard_prefix = !HumanPlayActive()
         && std::any_of(sel.begin(), sel.end(), [&](int j)
             { return TurnSolver::IsOrchardPreCastTap(cands[static_cast<std::size_t>(j)]); });
@@ -15424,11 +15500,30 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             if (_dbg && def.params.is_land_aura)
             { std::fprintf(stderr, "[dbgseq]     aura target=%d reserved=%d\n", a.enchant_target, reserved_host); }
             SpellSubtypePayScope _ssps(&def.card);   // Giada: see the note at the enumeration site
-            bool paid_ok = TapForCostDirect(cp, ec, def.card.IsCreature());
-            if (reserved_host > 0)
+            bool paid_ok = false, pin_paid = false;
+            if (_lp_walk)   // MTG_LINE_PAYER walks: record the payment; a restarted walk applies its pinned payment
             {
-                SetPermTapped(cp, cp.active_player_index, reserved_host, false);
-                if (!paid_ok) { paid_ok = TapForCostDirect(cp, ec, def.card.IsCreature()); }
+                const char* um = (def.params.untap_x_mana_sources || def.params.etb_untap_lands > 0) ? "tap-ahead"
+                               : def.params.trick_double_power ? "doubler" : nullptr;
+                _lp_unmod = _lp_unmod || um != nullptr;
+                linepay::CastPre(cp, ec, def.card.IsCreature(), def.card, 0, reserved_host, def.card.m_name.str().c_str(),
+                                 um, a.chosen_x);
+                pin_paid = linepay::PinPay(cp, reserved_host, paid_ok);
+            }
+            if (!pin_paid)
+            {
+                paid_ok = TapForCostDirect(cp, ec, def.card.IsCreature());
+                if (reserved_host > 0)
+                {
+                    SetPermTapped(cp, cp.active_player_index, reserved_host, false);
+                    if (!paid_ok) { paid_ok = TapForCostDirect(cp, ec, def.card.IsCreature()); }
+                }
+            }
+            if (_lp_walk)
+            {
+                if (paid_ok) { ++_lp_oks; }
+                else if (_lp_oks > 0 && !_lp_unmod && linepay::BoardNumbersUnique(cp)) { linepay::NoteWalkPayFail(); }   // pass 2 can only help here
+                linepay::CastPost(cp, paid_ok);   // HookA on a failure: a realised line restarts the walk
             }
             if (!paid_ok)
             {
@@ -82812,6 +82907,56 @@ bool CastOpensUnseen(const GameState& state, const Action& a)
     return d != nullptr && TurnSolver::ParamKeyedDrawClass(state, *d);
 }
 
+// MTG_LINE_PAYER_DEMAND (LinePayProbe.h, "the known line across a breakpoint"): on the live board right after a cast's
+// payment, when the bound sequence's current cast opens a breakpoint, walk the sequence's KNOWN REST -- its hand casts
+// after the opener, in order, as the plan listed them before the draw -- from this board with the enumeration's
+// sequential walk (SeqWalkFixedOrder: it records under the caller's demand scope, so a strand runs the backtracker over
+// the apply's line plus the rest). The rest stops at the first action the walk does not model (a land play, an
+// activation): what comes after it is not demand the walk can price. A card no longer in hand ends it too.
+// NON-CLAIRVOYANT BY CONSTRUCTION (MTG_NC_SEARCH, the viewer, 1v1): it runs at the opener's PAYMENT, before the opener
+// resolves, and every cast of the rest is matched by name to a card IN HAND NOW -- so nothing the breakpoint reveals
+// (a drawn card, a scry) can enter the demand, whatever search produced the list. Casts from the library top or exile,
+// and a card only a draw could supply, end the rest.
+static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Action>& cands,
+                                  const std::vector<int>& sel, const std::vector<int>& ord,
+                                  const std::vector<int>& seq_rv_charged, int* fail_at,
+                                  bool vial_in_order, UnlockOrderDfs* dfs);
+static bool LinePayDemandWalk(const GameState& s, bool& paid)
+{
+    const LineSeq* q = g_line_seq;
+    if (q == nullptr || !q->valid || q->acts == nullptr || q->next <= 0) { return false; }
+    const LineSeqView v = LineSeqActs(*q);
+    if (static_cast<std::size_t>(q->next) > v.size()) { return false; }
+    if (!CastOpensUnseen(s, v[static_cast<std::size_t>(q->next - 1)])) { return false; }
+    const auto& hand = s.players[s.active_player_index].hand;
+    std::vector<char> used(hand.size(), 0);
+    std::vector<Action> rest;
+    for (std::size_t i = static_cast<std::size_t>(q->next); i < v.size(); ++i)
+    {
+        const Action& a = v[i];
+        if (a.kind == Action::Kind::ActivateVial) { continue; }
+        if (a.kind != Action::Kind::CastFromHand || a.cast_from_top || a.exile_cast_source_number > 0) { break; }
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d == nullptr) { break; }
+        int hi = -1;
+        for (std::size_t h = 0; h < hand.size(); ++h)
+        { if (!used[h] && hand[h].m_name == a.card_name) { hi = static_cast<int>(h); break; } }
+        if (hi < 0) { break; }
+        used[static_cast<std::size_t>(hi)] = 1;
+        Action b = a;
+        b.def = d;
+        b.hand_index = hi;
+        rest.push_back(std::move(b));
+    }
+    if (rest.empty()) { return false; }
+    std::vector<int> ord(rest.size());
+    for (std::size_t i = 0; i < rest.size(); ++i) { ord[i] = static_cast<int>(i); }
+    linepay::DemandScope ds;
+    paid = SeqWalkFixedOrderImpl(s, rest, ord, ord, std::vector<int>{}, nullptr, false, nullptr);
+    return true;
+}
+static const bool s_linepay_demand_registered = (linepay::SetDemandWalk(&LinePayDemandWalk), true);
+
 bool LineOpensUnseenCasts(const GameState& state, const std::vector<Action>& acts)
 {
     if (!LineFloatUnseenGuardOn()) { return false; }
@@ -85512,8 +85657,23 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
                             passive_complete, passive_events);
         return;
     }
-    // The rewind: everything an attempt writes that a re-attempt must find as it was at entry.
-    const GameState entry = state;
+    // The rewind: everything an attempt writes that a re-attempt must find as it was at entry. The entry board is
+    // copy-ASSIGNED into a per-thread, per-nesting-depth buffer that stays warm across applies (no fresh allocation of
+    // every zone per eligible apply: the live payer's fixed cost, step-1c "overhead"); restored only on a restart.
+    static thread_local std::vector<std::unique_ptr<GameState>> t_lp_entry_pool;
+    static thread_local std::size_t t_lp_entry_depth = 0;
+    struct EntryLease
+    {
+        GameState* g;
+        EntryLease()
+        {
+            if (t_lp_entry_depth == t_lp_entry_pool.size()) { t_lp_entry_pool.push_back(std::make_unique<GameState>()); }
+            g = t_lp_entry_pool[t_lp_entry_depth++].get();
+        }
+        ~EntryLease() { --t_lp_entry_depth; }
+    } entry_lease;
+    *entry_lease.g = state;
+    const GameState& entry = *entry_lease.g;
     const std::vector<Action> out_bp0 = out_breakpoint != nullptr ? *out_breakpoint : std::vector<Action>{};
     const bool pc0 = passive_complete != nullptr ? *passive_complete : false;
     std::optional<TurnSolver::PassiveBreakpointRecords> pe0;

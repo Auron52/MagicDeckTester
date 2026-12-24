@@ -109,9 +109,12 @@ struct LiveState;
 class LiveScope
 {
 public:
-    explicit LiveScope(bool allow);
+    // kind: 0 an apply (ApplyPlanDirect), 1 a payability walk (WalkLinePay), 2 a walk counting only (no restart),
+    // 3 the demand walk of a breakpoint opener's known rest (DemandCheck, LinePayProbe.cpp)
+    explicit LiveScope(bool allow, int kind = 0);
     ~LiveScope();
     bool Next();
+    int Restarts() const;
     LiveScope(const LiveScope&) = delete;
     LiveScope& operator=(const LiveScope&) = delete;
 private:
@@ -126,4 +129,98 @@ inline bool IsRealBoard(const GameState& s) { return t_ctx_state == &s && t_ctx_
 // applies the pinned payment to `s` (the reserved Aura host released first) and sets paid_ok; returns false (and
 // leaves `s` as it was) otherwise, so the caller pays as ever.
 bool PinPay(GameState& s, int reserved_host, bool& paid_ok);
+
+// ---- the payability walks (MTG_LINE_PAYER; step 1c) ----
+// The enumeration's payment walks (SubsetPayableWithFilters* -- SubsetPayableAsExecuted's per-cast walk -- and
+// SeqWalkFixedOrder -- OrderPaysSequentially's and SubsetPayableSequential's) pay each cast of a subset with the payer
+// on a scratch board. With the line payer live, the one applier repairs a drop the walk refused, so the walk called a
+// line unpayable that the apply pays: enumeration and apply disagreed (the plan's 32% class). The walks now run the
+// SAME backtracker the same way: a walk whose payment fails is re-run with its casts recorded (a WalkFrame on its
+// scratch board) inside a walk LiveScope; HookA runs at the failed payment, and a realised line restarts the walk
+// with the realised payments pinned (PinPay). Pass 1 (the native walk, nothing recorded) runs first, so a walk that
+// pays, or fails for a reason other than a payment, costs what it did.
+// MTG_LINE_PAYER_WALKS (value-carrying mode, read only with MTG_LINE_PAYER on): 2 (default) live; 1 count only (the
+// walk's verdict stays native, the realisations are counted: the walk-vs-apply disagreement); 0 off.
+// OrderPrepaysWholeTurn needs nothing: it asks BatchPrepayMainCasts, the apply's own whole-turn prepay, which pays one
+// summed bill (no per-cast payment for the backtracker to re-choose).
+int WalkMode();
+inline bool WalkOn() { return LiveOn() && WalkMode() > 0; }
+// REPAIRABLE walk payment failures on this thread: a failed payment after at least one paid cast of the same walk, with no
+// cast the backtracker does not model (HookA would answer "single" / "unmodeled" for the rest, so pass 2 is skipped).
+// Pass 1 asks whether one happened.
+inline thread_local unsigned long long t_walk_pay_fails = 0;
+inline void NoteWalkPayFail() { ++t_walk_pay_fails; }
+// Every permanent's card number unique on `s` (HookA answers "duplicate-numbers" -- unmodeled -- otherwise; a walk board
+// with a pushed phantom is the common case, so the walks skip pass 2 for it).
+bool BoardNumbersUnique(const GameState& s);
+inline thread_local unsigned long long t_walk_pass2_runs = 0;   // walk pass 2s started on this thread
+// A walk's scratch board: records its cast payments when a walk LiveScope is unbound on top (pass 2). RAII.
+struct WalkFrame
+{
+    bool armed = false;
+    explicit WalkFrame(GameState& cp);
+    ~WalkFrame();
+    WalkFrame(const WalkFrame&) = delete;
+    WalkFrame& operator=(const WalkFrame&) = delete;
+};
+bool WalkPass2Active();   // a walk LiveScope is on top: a nested walk wrapper calls straight through
+bool Busy();              // the backtracker is computing (nothing records)
+void NoteWalkPass2(bool count_only);
+void NoteWalkResult(bool native_ok, bool ok, int restarts);
+// The walk wrapper. `walk` must be restartable: a const input board, its own scratch copy per call.
+// `native_failed`: the caller already ran pass 1 and a payment failed (SubsetPayableWithFiltersInPlace).
+template <class F> bool WalkLinePay(F&& walk, bool native_failed = false)
+{
+    if (!native_failed)
+    {
+        if (!WalkOn() || WalkPass2Active() || Busy()) { return walk(); }
+        const unsigned long long f0 = t_walk_pay_fails;
+        const bool ok = walk();
+        if (ok || t_walk_pay_fails == f0) { return ok; }
+    }
+    const bool count_only = WalkMode() == 1;
+    ++t_walk_pass2_runs;
+    NoteWalkPass2(count_only);
+    LiveScope live(true, count_only ? 2 : 1);
+    for (;;)
+    {
+        try
+        {
+            const bool ok = walk();
+            NoteWalkResult(false, ok, live.Restarts());
+            return ok;
+        }
+        catch (const Restart&) { (void)live.Next(); }
+    }
+}
+
+// ---- the known line across a breakpoint (MTG_LINE_PAYER; step 1c B) ----
+// A cast that opens a breakpoint (Ponder, Preordain, Brainstorm...) ends what the apply can see: the casts the plan
+// put after it run after the draw -- in a continuation the search re-solves, often in another apply. The line-keep
+// rung protected them at the opener's payment (its "last" firings, ~97% on openers). With the line payer live the
+// known rest of the line (the bound sequence's casts after the opener, LineSeq: the plan's own list, known before
+// the draw) is carried as the backtracker's DEMAND: right after the opener is paid in a restartable apply, the
+// sequential walk pays the rest from the live board, recorded; when it strands and the backtracker realises the
+// whole line (the apply's paid casts, the opener, the rest), the apply restarts with the apply's casts pinned. With
+// no known rest, or nothing realisable, the payer's own payment stands (as today). At most one demand restart per
+// apply. MTG_LINE_PAYER_DEMAND (value-carrying mode, read only with MTG_LINE_PAYER on): 2 (default) live; 1 count
+// only; 0 off.
+int DemandMode();
+// Registered by TurnSolver.cpp: on the live board `s` right after a cast's payment, false when the cast does not open a
+// breakpoint or the line has no known rest; otherwise opens a DemandScope, runs the sequential walk of the rest from `s`
+// under it and sets `paid`.
+using DemandWalkFn = bool (*)(const GameState& s, bool& paid);
+// The demand walk's scope (RAII): a kind-3 LiveScope whose walk frame composes the apply's line in HookA. Opened only
+// once a rest exists, so a cast that opens nothing costs one call.
+class DemandScope
+{
+public:
+    DemandScope();
+    ~DemandScope();
+    DemandScope(const DemandScope&) = delete;
+    DemandScope& operator=(const DemandScope&) = delete;
+private:
+    LiveState* st;
+};
+void SetDemandWalk(DemandWalkFn fn);
 }   // namespace linepay
