@@ -164,6 +164,16 @@ MANIFEST = {
     # (the state JSON's `gycast_gy`, clickable graveyard thumbnails, the `gycast=` verb). No
     # resolution-time prompt: the cast's own choices (Hawk's search, a Jitte equip) are the card's.
     "gy_cast_permanent_max_mv": ("main_phase",        positive),
+    # P5 graveyard casts (control decks 2026-12-24). Snapcaster's grant TARGET: the shared `dig` chooser over the
+    # graveyard's instants / sorceries at resolution under human play (search: one plan variant per name); the
+    # granted cast itself is a main_phase CastFromGraveyard (gycast=). Gearhulk's recast: one plan variant per
+    # (instant, modal plan) + decline -- offered under human play too -- and the `free_cast` chooser for the
+    # unpinned base. Delve: the exile COUNT is a main_phase plan variant; WHICH cards is the `dig` chooser at
+    # payment under human play. An aftermath half (Commit // Memory -> Memory) is a main_phase CastFromGraveyard.
+    "etb_grant_flashback_instant_sorcery": ("dig",    truthy),
+    "etb_cast_instant_from_graveyard_free": ("free_cast", truthy),
+    "delve":                  ("dig",                  truthy),
+    "aftermath_face_name":    ("main_phase",           truthy),
     "flashback_cost":         ("main_phase",           truthy),
     "dredge":                 ("dredge",               positive),
     "return_up_to_gy_lands": ("main_phase",           positive),
@@ -1353,6 +1363,11 @@ INERT_PARAMS = {
     "upkeep_win_exact_hand_size": "Triskaidekaphile -- the mandatory upkeep win check (exactly N cards in hand), no choice",
     "nonbasic_lands_are_islands": "Harbinger of the Seas -- a static type-changing effect on every nonbasic land, no choice",
     "etb_trigger_doubler_subtype": "Naban, Dean of Iteration -- a static trigger multiplier (a Wizard entering makes our triggers it causes trigger an additional time), no choice of its own; each repeated instance asks its card's own decision (scry / reorder / dig / attack_mode / target) again",
+    # P5 graveyard casts (2026-12-24) -- payloads / links of choices classified in MANIFEST.
+    "aftermath_parent_name": "P5: the aftermath half's link back to its physical card (Memory -> Commit // Memory), no choice",
+    "split_combined_mana_value": "P5: a split card's off-stack mana value (Commit // Memory = 10), a characteristic, no choice",
+    "tuck_fixed_depth": "P5: Commit's fixed tuck depth (second from the top); the target pick rides targeting / tuck_to_library -> target",
+    "wheel_each_player_draw": "P5: Memory's symmetric wheel (shuffle hand + graveyard, draw N) -- no choice in it; the draw rides draw",
     # Counterspells (2026-12-24).
     "counter_target_spell_exact_mv": "Spell Snare -- a target-legality filter (mana value 2) on the counter rider and the duel counter menus, no choice of its own",
     "counters_target_spell_to_library_top": "Memory Lapse -- the duel counter kind (the countered spell to its library top); the card is goldfish_inert (never cast in goldfish); in a duel it is a searched duel-window option, no extra choice",

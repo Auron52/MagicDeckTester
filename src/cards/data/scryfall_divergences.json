@@ -73,5 +73,17 @@
  },
  "Korlash, Heir to Blackblade": {
   "keywords": "'Grandeur' is an ability word (CR 207.2c) that Scryfall lists in keywords; it has no Keyword enum entry (the cards.json loader rejects an unknown keyword string) and the audit's in-code ability-word strip does not cover it. The grandeur ability is FULLY MODELLED via its CardParam (PermAbilityMode::Grandeur / GrandeurLandSearch, PayGrandeurCost) -- the modelled-by-param case, like Mycoloth's devour. Params: grandeur_land_search_count / grandeur_land_search_subtype. 'Regenerate' IS listed (the inert tag; regeneration itself is regenerate_self_cost)."
+ },
+ "Treasure Cruise": {
+  "keywords": "Delve is FULLY MODELLED via the `delve` CardParam (SpellEffects.h 'P5 DELVE': searched exile count + exile multiset, generic-only reduction after every other reduction, exiled at cast in both worlds), not via a Keyword enumerator -- the loader rejects an unknown keyword string, and no engine path reads a Delve keyword tag. The Mycoloth / devour by-param precedent."
+ },
+ "Commit // Memory": {
+  "mana_cost": "SPLIT CARD WITH AFTERMATH (CR 709 / 702.127), authored as TWO entries -- 'Commit // Memory' (the physical card AND its hand-castable half Commit, {3}{U}) and 'Memory' (the {4}{U}{U} aftermath half, cast only from the graveyard). Scryfall reports the COMBINED card's cost pair '{3}{U} // {4}{U}{U}'; every on-stack reader must see Commit's {3}{U}. The off-stack combined mana value 10 rides split_combined_mana_value (ZoneManaValue). The Brightcap Badger // Fungus Frolic two-entry precedent.",
+  "keywords": "Aftermath is FULLY MODELLED structurally (aftermath_face_name / aftermath_parent_name, the kGyAftermathSourceId graveyard-cast source, exile on leaving the stack), not via a Keyword enumerator (the loader rejects an unknown keyword string)."
+ },
+ "Memory": {
+  "mana_cost": "The AFTERMATH HALF of Commit // Memory -- see that entry. Scryfall's combined cost is '{3}{U} // {4}{U}{U}'; this entry models the {4}{U}{U} half.",
+  "types": "Memory is a SORCERY (the aftermath half; CR 709.3: on the stack only the cast half's characteristics exist). Scryfall's combined type line 'Instant // Sorcery' parses to the left half (Instant), which is Commit's.",
+  "keywords": "Aftermath is modelled structurally (see Commit // Memory), not via a Keyword enumerator."
  }
 }

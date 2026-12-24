@@ -22605,6 +22605,78 @@
     ],
     "each_opponent_draw_cap_per_turn": 1
    }
+  },
+  {
+   "name": "Snapcaster Mage",
+   "mana_cost": "{1}{U}",
+   "types": ["Creature"],
+   "subtypes": ["Human", "Wizard"],
+   "keywords": ["Flash"],
+   "power": 2,
+   "toughness": 1,
+   "oracle_text": "Flash\nWhen this creature enters, target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost. (You may cast that card from your graveyard for its flashback cost. Then exile it.) [P5 (control decks): etb_grant_flashback_instant_sorcery. The ETB's TARGET is searched: one cast (and Aether Vial put) variant per distinct instant/sorcery NAME in our graveyard, pinned on tutor_target (#SN; identical copies are one target, an ungranted copy preferred); the unpinned base targets a card that reaches the graveyard earlier in the same plan (the most recent arrival). No target: the trigger does nothing (CR 603.3d). The grant (GameState::flashback_grants, per graveyard COPY, ends at cleanup) is cast through the shared graveyard-cast route (kGyFlashbackGrantSourceId, SpellEffects.h 'P5 GRAVEYARD-CAST ROUTE'): its mana cost, every searched mode / target fanned (no default mode), exiled whenever it leaves the stack (CR 702.34a). Site 9 opens on the Snapcaster cast so the flashback cast is reachable in the same phase. Edges, stated: a card that already has printed flashback is charged its printed flashback cost under a grant; a grant on Commit // Memory offers Commit only. DUEL DEFERRED (W3): flash -- casting Snapcaster in the opponent's windows (end step, in response) is not offered yet; goldfish casts it in our own mains, where flash buys nothing.]",
+   "template": "custom",
+   "parameters": {
+    "etb_grant_flashback_instant_sorcery": true
+   }
+  },
+  {
+   "name": "Torrential Gearhulk",
+   "mana_cost": "{4}{U}{U}",
+   "types": ["Artifact", "Creature"],
+   "subtypes": ["Construct"],
+   "keywords": ["Flash"],
+   "power": 5,
+   "toughness": 6,
+   "oracle_text": "Flash\nWhen this creature enters, you may cast target instant card from your graveyard without paying its mana cost. If that spell would be put into your graveyard, exile it instead. [P5 (control decks): etb_cast_instant_from_graveyard_free. The recast is SEARCHED at the Gearhulk cast: one variant per (castable graveyard instant NAME x every legal modal plan) plus the DECLINE (the 'may'; USER Q9: both always offered), pinned on tutor_target (EncodeGyRecastPin, #TG); the unpinned base covers an instant that reaches the graveyard earlier in the same plan (playout policy: the most recent one, a modal one at its default plan; the provider's TakeFreeCast decides). Executor: Triggered{EtbGyFreeCast} -> EffectHandler::ResolveEtbGyFreeCast; rollout: drain_etb_free_casts' kGyRecast branch; both read ResolveGyRecastPick (lockstep). The recast is a REAL free cast (counts as a cast, cast triggers fire) carrying StackEntry::exile_if_to_graveyard: it is exiled instead of going to the graveyard (resolves, countered to the graveyard, fizzles) -- a Remand / Memory Lapse that sends it to hand / library is not a graveyard move (CR 614.1a, not flashback's leave-the-stack rule). Instants with {X}, counterspells with no spell to target, and modal instants with no legal plan are not castable (CR 601.2c). The recast card's burn target (if any) takes the free-cast default pin (no burn instant in the Counterspells list). A token COPY of Gearhulk (Sublime Epiphany) entering takes the unpinned base. DUEL DEFERRED (W3): flash into the opponent's windows is not offered yet; the recast of a counterspell needs such a window to have a target.]",
+   "template": "custom",
+   "parameters": {
+    "etb_cast_instant_from_graveyard_free": true
+   }
+  },
+  {
+   "name": "Treasure Cruise",
+   "mana_cost": "{7}{U}",
+   "types": ["Sorcery"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nDraw three cards. [P5 (control decks): draw_spell draw 3 + delve (CR 702.66; keyword not in the Keyword enum, the param carries it). The SHARED delve helpers (SpellEffects.h 'P5 DELVE', with Dig Through Time): each exiled graveyard card pays {1} of the GENERIC part, after every other reduction (Sapphire Medallion); the {U} is never delved; mana value stays 8. HOW MANY (Action::delve_count) and WHICH cards (Action::delve_pick, a multiset of graveyard NAMES -- the only fold is name identity) are searched, every count and pick a variant with its reduced bill; ranked lands, other permanents, instants/sorceries, then graveyard-castable cards (ordering only). Exiled at cast (CR 601.2h): a countered Cruise leaves them exiled. A free cast (Gearhulk cannot: it is a sorcery) delves nothing. Rollouts beyond the horizon exile the ranked first pick; human play asks the cards at payment.]",
+   "template": "draw_spell",
+   "parameters": {
+    "draw": 3,
+    "delve": true
+   }
+  },
+  {
+   "name": "Commit // Memory",
+   "mana_cost": "{3}{U}",
+   "types": ["Instant"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Put target spell or nonland permanent into its owner's library second from the top.\n//\nAftermath (Cast this spell only from your graveyard. Then exile it.)\nEach player shuffles their hand and graveyard into their library, then draws seven cards. [P5 (control decks): SPLIT CARD WITH AFTERMATH (CR 709 / 702.127), the first split card in this file. THIS entry is the physical card AND its hand-castable half COMMIT (the adventure precedent: the decklist name is the half cast from hand); its mana_cost/types are COMMIT's so every on-stack reader sees an Instant of mana value 4. Off the stack the card's mana value is 10 (split_combined_mana_value, read through ZoneManaValue; no existing reader is switched to it -- PARTIAL for off-stack MV readers such as Atemsis, which reads the helper). COMMIT: removal + tuck_to_library at a FIXED depth (tuck_fixed_depth 1 = second from the top; min(1, size); a token ceases, CR 111.7) on any nonland permanent, OURS INCLUDED (allow_self_target; own permanents are searched targets -- its goldfish purpose is the route into the graveyard that unlocks Memory, so the default tuck-removal prune does not apply to an aftermath card). MEMORY (its own entry, aftermath_face_name) is cast ONLY from the graveyard through the shared graveyard-cast route (kGyAftermathSourceId: its own cost and sorcery timing) and the physical card is EXILED whenever it leaves the stack. DUEL DEFERRED (W3): Commit targeting a SPELL on the stack (it is put into the library second from the top, not countered) and Commit at the opponent's instant windows are not offered yet.]",
+   "template": "removal",
+   "parameters": {
+    "targeting": "nonland_permanent",
+    "tuck_to_library": true,
+    "allow_self_target": true,
+    "tuck_fixed_depth": 1,
+    "aftermath_face_name": "Memory",
+    "split_combined_mana_value": 10
+   }
+  },
+  {
+   "name": "Memory",
+   "mana_cost": "{4}{U}{U}",
+   "types": ["Sorcery"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Aftermath (Cast this spell only from your graveyard. Then exile it.)\nEach player shuffles their hand and graveyard into their library, then draws seven cards. [P5 (control decks): THE AFTERMATH HALF of Commit // Memory -- never in a decklist, never drawn; reached only by casting it from the graveyard (aftermath_parent_name; kGyAftermathSourceId), and the PHYSICAL card is exiled when it leaves the stack. draw_spell draw 7 + wheel_each_player_draw 7: PerformWheelEachPlayer shuffles each player's hand and graveyard into the library first (Memory itself is on the stack, not shuffled), the other player draws seven there, and our seven are this spell's own draw through each world's draw path, re-solved INLINE (not the deferred plain-cantrip re-solve: the hand was replaced). The goldfish opponent takes part only with a dealt library (opponent_library_dealt); otherwise its zones are inert placeholders. DUEL DEFERRED (W3): the other side's real hand / graveyard / library are in its own state and the wheel does not cross the channel yet (Narset's draw cap on the opponent is therefore not exercised).]",
+   "template": "draw_spell",
+   "parameters": {
+    "draw": 7,
+    "wheel_each_player_draw": 7,
+    "aftermath_parent_name": "Commit // Memory"
+   }
   }
 ]
 }

@@ -1671,6 +1671,17 @@
     "toughness": null,
     "type_line": "Artifact — Equipment"
   },
+  "Commit // Memory": {
+    "cmc": 10.0,
+    "keywords": [
+      "Aftermath"
+    ],
+    "mana_cost": "{3}{U} // {4}{U}{U}",
+    "oracle_text": "Put target spell or nonland permanent into its owner's library second from the top.\n//\nAftermath (Cast this spell only from your graveyard. Then exile it.)\nEach player shuffles their hand and graveyard into their library, then draws seven cards.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant // Sorcery"
+  },
   "Concordant Crossroads": {
     "cmc": 1.0,
     "keywords": [],
@@ -5810,6 +5821,17 @@
     "toughness": "2",
     "type_line": "Legendary Creature — Human Scout"
   },
+  "Memory": {
+    "cmc": 10.0,
+    "keywords": [
+      "Aftermath"
+    ],
+    "mana_cost": "{3}{U} // {4}{U}{U}",
+    "oracle_text": "Aftermath (Cast this spell only from your graveyard. Then exile it.)\nEach player shuffles their hand and graveyard into their library, then draws seven cards.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant // Sorcery"
+  },
   "Memory Lapse": {
     "cmc": 2.0,
     "keywords": [],
@@ -8397,6 +8419,17 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Snapcaster Mage": {
+    "cmc": 2.0,
+    "keywords": [
+      "Flash"
+    ],
+    "mana_cost": "{1}{U}",
+    "oracle_text": "Flash\nWhen this creature enters, target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost. (You may cast that card from your graveyard for its flashback cost. Then exile it.)",
+    "power": "2",
+    "toughness": "1",
+    "type_line": "Creature — Human Wizard"
+  },
   "Snow-Covered Forest": {
     "cmc": 0.0,
     "keywords": [],
@@ -9633,6 +9666,17 @@
     "toughness": null,
     "type_line": "Artifact"
   },
+  "Torrential Gearhulk": {
+    "cmc": 6.0,
+    "keywords": [
+      "Flash"
+    ],
+    "mana_cost": "{4}{U}{U}",
+    "oracle_text": "Flash\nWhen this creature enters, you may cast target instant card from your graveyard without paying its mana cost. If that spell would be put into your graveyard, exile it instead.",
+    "power": "5",
+    "toughness": "6",
+    "type_line": "Artifact Creature — Construct"
+  },
   "Tournament Grounds": {
     "cmc": 0.0,
     "keywords": [],
@@ -9670,6 +9714,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Enchantment"
+  },
+  "Treasure Cruise": {
+    "cmc": 8.0,
+    "keywords": [
+      "Delve"
+    ],
+    "mana_cost": "{7}{U}",
+    "oracle_text": "Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nDraw three cards.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Treasure Hunt": {
     "cmc": 2.0,
