@@ -421,6 +421,9 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         // Firebreathing (2026-12-23): FirebreathingProvider, routed above Dragons on Braid's cumulative red upkeep or
         // Comet Storm's per-kick targets plus a Phyrexian firebreather; its folder landed profiled in 560305171.
         {"Firebreathing", "Firebreathing"},
+        // Cipher (2026-12-24): CipherProvider, routed on `cipher` / Sentinel Tower ahead of EldraziFlicker (Hidden
+        // Strings carries etb_untap_lands).
+        {"Cipher", "Cipher"},
     };
 
     namespace fs = std::filesystem;

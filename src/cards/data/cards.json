@@ -22244,6 +22244,90 @@
    "oracle_text": "Cumulative upkeep—Add {R}. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.) [Each upkeep adds one age counter, then pays by adding one red mana per age counter to the upkeep pool. The existing searched upkeep priority window lets an instant such as Comet Storm spend it before the pool empties. The never-pay/sacrifice choice is dominated in this deck: it has no enchantment-death payoff and no cost to retaining Braid. Its trigger resolves after echo obligations in the shared upkeep path; this deck has no echo cards.]",
    "template": "custom",
    "parameters": {"cumulative_upkeep_add_red": 1}
+  },
+  {
+   "name": "Hidden Strings",
+   "mana_cost": "{1}{U}",
+   "types": ["Sorcery"],
+   "subtypes": [],
+   "keywords": ["Cipher"],
+   "oracle_text": "You may tap or untap target permanent, then you may tap or untap another target permanent.\nCipher (Then you may exile this spell card encoded on a creature you control. Whenever that creature deals combat damage to a player, its controller may cast a copy of the encoded card without paying its mana cost.) [Cipher: the resolved card is exiled and linked to one creature (GameState::cipher_links); each time that creature connects a free copy is really cast (cast triggers and the storm count see it) and ceases to exist. The engine always encodes, on a creature that can attack this turn when there is one, and always casts the copy: both are free and the opponent never blocks or removes a creature. The engine untaps the two highest-yield tapped lands; tapping is worth nothing against a passive opponent. The viewer asks for any two permanents and for the encode host.]",
+   "template": "custom",
+   "parameters": {"cipher": true, "etb_untap_lands": 2}
+  },
+  {
+   "name": "Stolen Identity",
+   "mana_cost": "{4}{U}{U}",
+   "types": ["Sorcery"],
+   "subtypes": [],
+   "keywords": ["Cipher"],
+   "oracle_text": "Create a token that's a copy of target artifact or creature.\nCipher (Then you may exile this spell card encoded on a creature you control. Whenever that creature deals combat damage to a player, its controller may cast a copy of the encoded card without paying its mana cost.) [Cipher: the resolved card is exiled and linked to one creature (GameState::cipher_links); each time that creature connects a free copy is really cast (cast triggers and the storm count see it) and ceases to exist. The engine always encodes, on a creature that can attack this turn when there is one, and always casts the copy: both are free and the opponent never blocks or removes a creature. The copy target is searched, for the hand cast and for each copy cast in combat; the provider folds the creatures to the one with the highest printed power. The viewer asks for the target and the encode host. The token fires enter watchers, not an enter trigger of its own (no target in the deck has one).]",
+   "template": "custom",
+   "parameters": {"cipher": true, "copy_token_target_artifact_creature": true}
+  },
+  {
+   "name": "Hands of Binding",
+   "mana_cost": "{1}{U}",
+   "types": ["Sorcery"],
+   "subtypes": [],
+   "keywords": ["Cipher"],
+   "oracle_text": "Tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.\nCipher (Then you may exile this spell card encoded on a creature you control. Whenever that creature deals combat damage to a player, its controller may cast a copy of the encoded card without paying its mana cost.) [Cipher: the resolved card is exiled and linked to one creature (GameState::cipher_links); each time that creature connects a free copy is really cast (cast triggers and the storm count see it) and ceases to exist. The engine always encodes, on a creature that can attack this turn when there is one, and always casts the copy: both are free and the opponent never blocks or removes a creature. It cannot be cast without an opposing creature. The tap itself is inert because the goldfish opponent never attacks or blocks, so the engine takes the first legal target; the viewer asks.]",
+   "template": "custom",
+   "parameters": {"cipher": true, "tap_freeze_opponent_creature": true}
+  },
+  {
+   "name": "Last Thoughts",
+   "mana_cost": "{3}{U}",
+   "types": ["Sorcery"],
+   "subtypes": [],
+   "keywords": ["Cipher"],
+   "oracle_text": "Draw a card.\nCipher (Then you may exile this spell card encoded on a creature you control. Whenever that creature deals combat damage to a player, its controller may cast a copy of the encoded card without paying its mana cost.) [Cipher: the resolved card is exiled and linked to one creature (GameState::cipher_links); each time that creature connects a free copy is really cast (cast triggers and the storm count see it) and ceases to exist. The engine always encodes, on a creature that can attack this turn when there is one, and always casts the copy: both are free and the opponent never blocks or removes a creature.]",
+   "template": "draw_spell",
+   "parameters": {"cipher": true, "draw": 1}
+  },
+  {
+   "name": "Invisible Stalker",
+   "mana_cost": "{1}{U}",
+   "types": ["Creature"],
+   "subtypes": ["Human", "Rogue"],
+   "keywords": ["Hexproof"],
+   "power": 1,
+   "toughness": 1,
+   "oracle_text": "Hexproof (This creature can't be the target of spells or abilities your opponents control.)\nThis creature can't be blocked. [Both are inert against the passive opponent.]",
+   "template": "vanilla_creature",
+   "parameters": {}
+  },
+  {
+   "name": "Venomthrope",
+   "mana_cost": "{1}{G}{U}",
+   "types": ["Creature"],
+   "subtypes": ["Tyranid"],
+   "keywords": ["Flying", "Deathtouch", "Hexproof"],
+   "power": 2,
+   "toughness": 2,
+   "oracle_text": "Flying, deathtouch, hexproof [Flying, deathtouch and hexproof are inert against the passive opponent.]",
+   "template": "vanilla_creature",
+   "parameters": {}
+  },
+  {
+   "name": "Sentinel Tower",
+   "mana_cost": "{4}",
+   "types": ["Artifact"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Whenever an instant or sorcery spell is cast during your turn, this artifact deals damage to any target equal to 1 plus the number of instant and sorcery spells cast before that spell this turn. [The damage always goes to the opponent's face. Copies cast by cipher are cast, so they count and trigger it.]",
+   "template": "custom",
+   "parameters": {"instant_sorcery_cast_count_damage": true}
+  },
+  {
+   "name": "Aetherflux Reservoir",
+   "mana_cost": "{4}",
+   "types": ["Artifact"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Whenever you cast a spell, you gain 1 life for each spell you've cast this turn.\nPay 50 life: This artifact deals 50 damage to any target. [The 50-damage ability is used as soon as it wins: more than 50 life and an opponent at 50 or less. It is not offered otherwise.]",
+   "template": "custom",
+   "parameters": {"cast_lifegain_per_spell_this_turn": true, "pay_life_damage": 50}
   }
 ]
 }

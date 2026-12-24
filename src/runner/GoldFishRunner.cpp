@@ -367,6 +367,11 @@ bool GoldFishRunner::DeckUsesSecondMain(const Decklist& deck)
         //     (free_casts_available) that is only spendable in the post-combat main -- without the
         //     second main the resource silently evaporates each turn.
         if (def->params.combat_damage_free_cast) { return true; }
+
+        //   * CIPHER (2026-12-24): the encoded copies are cast DURING combat -- Hidden Strings untaps the lands main 1
+        //     tapped, Last Thoughts draws, Stolen Identity adds a permanent -- and a goldfish can spend all of that
+        //     only in the post-combat main (2c-bis names Hidden Strings as the example).
+        if (def->params.cipher) { return true; }
         // Coin Flip uses its provider's restricted post-combat gate: Yusri
         // opens that phase only on a turn it attacks, rather than every turn.
 
@@ -1540,6 +1545,14 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
     // casts deferred INTO one (defer == delete there). Stamped from the same detector the runner
     // uses to decide whether to play post-combat mains, so the two can never disagree.
     state.uses_second_main     = DeckUsesSecondMain(deck);
+    // The cipher shell (Sentinel Tower's instant/sorcery count, any cipher card): arms the count and the axis gates.
+    state.is_casts_this_turn = GameState::kIsCastsUntracked;
+    for (const Card& c : deck.mainboard)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d && (d->params.cipher || d->params.instant_sorcery_cast_count_damage))
+        { state.is_casts_this_turn = 0; break; }
+    }
     // Moraug, Fury of Akoum (2026-10-23): extra combats and the per-attack count are only ever live in a deck
     // that runs an additional-combat landfall card or an attack-count pump. MAINBOARD ONLY, for the Jorn
     // stamp's reason below (a sideboard card cannot fire, and over-arming would split a screen's arms).

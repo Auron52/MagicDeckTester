@@ -758,7 +758,8 @@ static_assert(sizeof(Player) == 232,
 // FoldTriadRulesState below; explicit physical origins also join local hand identity.
 // +48 bytes: owned current declaration numbers and waiting trigger entries;
 // exact-folded by FoldTriadRulesState and refused by AtCleanBoundary.
-static_assert(sizeof(GameState) == 1984,
+// 1984 + 24 (Cipher, 2026-12-24): cipher_links, folded in Build() through CipherKey(); is_casts_this_turn sits in padding.
+static_assert(sizeof(GameState) == 2008,
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1110,6 +1111,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     // storm from a Lotus Bloom arriving off suspend, and the per-turn pins. Exact-match rather than
     // asserted, so two siblings sharing the same value still compare.
     fold(static_cast<std::uint64_t>(s.spells_cast_this_turn));
+    // Cipher links and the instant/sorcery count: exact-match, value-gated (0 for every deck without them).
+    if (const std::uint64_t ck = s.CipherKey(); ck != 0) { fold(0xC1F4E200000000ull); fold(ck); }
     // MV-cast accumulator (CFT damage clause): turn-scoped like its pair above; deck-gated on a
     // reader existing, same rationale as the opponent_library_dealt guard (an unconditional fold
     // would shift every key for every deck to record a field permanently unread for them).

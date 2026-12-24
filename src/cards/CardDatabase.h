@@ -5452,6 +5452,24 @@ struct CardParams
     bool lens_imprint_land = false;
     bool scepter_imprint_instant = false;
     std::optional<ManaCost> scepter_cast_cost;
+    // CIPHER (CR 702.99; Cipher deck, 2026-12-24): "Then you may exile this spell card encoded on a creature you
+    // control. Whenever that creature deals combat damage to a player, its controller may cast a copy of the encoded
+    // card without paying its mana cost." The link is GameState::cipher_links; core/Cipher block of EffectHandler.cpp.
+    // A copy is not a card, so it is never encoded itself.
+    bool cipher = false;
+    // Stolen Identity: "Create a token that's a copy of target artifact or creature." WHICH one is searched
+    // (enchant_target on the hand cast; the combat-time pin on an encoded copy).
+    bool copy_token_target_artifact_creature = false;
+    // Hands of Binding: "Tap target creature an opponent controls. That creature doesn't untap during its
+    // controller's next untap step." It cannot be cast without such a creature (CR 601.2c).
+    bool tap_freeze_opponent_creature = false;
+    // Sentinel Tower: "Whenever an instant or sorcery spell is cast during your turn, this artifact deals damage to
+    // any target equal to 1 plus the number of instant and sorcery spells cast before that spell this turn."
+    bool instant_sorcery_cast_count_damage = false;
+    // Aetherflux Reservoir: "Whenever you cast a spell, you gain 1 life for each spell you've cast this turn." and
+    // "Pay N life: This artifact deals N damage to any target." (0 = no such ability).
+    bool cast_lifegain_per_spell_this_turn = false;
+    int  pay_life_damage = 0;
     // Hideaway N (Mosswort Bridge): "When this land enters, look at the top N cards of your library, exile one
     // face down, then put the rest on the bottom in a random order." The exiled card is LINKED to this object
     // (Permanent::scepter_imprinted_card_number, CR 607) and stays exiled if it leaves. WHICH card is searched

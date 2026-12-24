@@ -28543,7 +28543,8 @@ static bool SubsetHasMissingTrickTarget(const GameState& state,
             const bool art_ok = kd != nullptr && !kd->card.IsCreature() && kd->card.HasType(CardType::Artifact)
                 && [&] { const CardDefinition* jd = cands[j].def ? cands[j].def
                              : CardDatabase::Instance().LookupInterned(cands[j].card_name);
-                         return jd != nullptr && jd->params.trick_targets_artifact_or_creature; }();
+                         return jd != nullptr && (jd->params.trick_targets_artifact_or_creature
+                                                || jd->params.copy_token_target_artifact_creature); }();
             // Donate may name a same-plan hand PERMANENT of any type (an Illusions of Grandeur cast this plan).
             const bool donate_ok = kd != nullptr && kd->card.IsPermanentCard() && cands[j].def != nullptr
                 && cands[j].def->params.donate_own_permanent;
@@ -50616,6 +50617,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         Targeting t = def.params.targeting;
         if (t == Targeting::Permanent && !FreeCastHasLegalTargets(state, state.active_player_index, def))
         { continue; }
+        // Hands of Binding: "target creature an opponent controls" -- none, no cast (CR 601.2c).
+        if (def.params.tap_freeze_opponent_creature
+            && !FreeCastHasLegalTargets(state, state.active_player_index, def))
+        { continue; }
         if (RemovalSearchesForController(def))
         {
             // Path to Exile: "target creature" on EITHER side. Its own emission block (below, after
@@ -53335,6 +53340,34 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 variant(-1, 0, std::string());   // decline: the champion is sacrificed
             }
             continue;   // a champion card has no other cast variant
+        }
+
+        // STOLEN IDENTITY ("token that's a copy of target artifact or creature"): WHICH one is a SEARCH decision -- one
+        // CastFromHand variant per identity class (CopyTokenCandidates), its m_number on enchant_target, plus one per
+        // same-plan hand permanent (trick_hand_target: SubsetHasMissingTrickTarget requires that cast, and
+        // ApplyAttachSpellDependencyOrder puts this one after it). No target, no variant (CR 601.2c). Human play gets
+        // one cast; the resolution asks.
+        if (def.params.copy_token_target_artifact_creature)
+        {
+            const bool human = HumanPlayActive();
+            if (human && !FreeCastHasLegalTargets(state, state.active_player_index, def)) { continue; }
+            const std::vector<CopyTokenCand> cands = human ? std::vector<CopyTokenCand>{ CopyTokenCand{} }
+                : CopyTokenCandidates(state, state.active_player_index, /*include_hand=*/true, source_card.m_number);
+            for (const CopyTokenCand& c : cands)
+            {
+                Action a;
+                a.kind              = Action::Kind::CastFromHand;
+                a.card_name         = source_card.m_name;
+                a.hand_index        = source_hand_index;
+                a.cost              = spell_cost(def, state);
+                a.eval              = EvalCard(def, state);
+                a.is_noncreature    = true;
+                a.card_mv           = def.card.m_mana_cost.ManaValue();
+                a.enchant_target    = c.number;
+                if (c.in_hand) { a.trick_hand_target = c.card->m_name.str(); }
+                actions.push_back(std::move(a));
+            }
+            continue;
         }
 
         // Magnetic Theft ("Attach target Equipment to target creature"): WHICH (Equipment, creature)
@@ -89205,6 +89238,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         Card remand_x_card;
         if (remand_def != nullptr) { remand_x_card = *cast_card; }
         // Does the Remand counter X? Not when X can't be countered: then X resolves after it.
+        bool cipher_encode_done = false;   // Last Thoughts encodes before its draw breakpoint; the rest at the zone move
+        bool cipher_encoded     = false;
         const bool remand_countered = remand_def != nullptr && remand_chain_def == nullptr
                                    && !def.params.cant_be_countered;
         // Lurrus: the cast is paid, so its permission is spent (the executor spends at the same point).
@@ -91084,6 +91119,17 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // (sink_stack empty) defers its re-solve until after every main cast, matching
             // the executor's post-loop replay (see deferred_cantrip_resolve). Everything
             // else (EI/staging, or a cantrip already inside a re-solve) re-solves inline.
+            // CIPHER (Last Thoughts): the encode is part of the resolution, so it precedes the breakpoint -- an inline
+            // continuation must see the encoded creature, as the executor's re-solve does.
+            if (def.params.cipher && !remand_countered)
+            {
+                Card self = def.card;
+                if (physical_cast_card.m_origin_head != Card::OriginHead::Legacy)
+                { self.PreservePhysicalIdentityFrom(physical_cast_card); }
+                self.m_number = cast_number;
+                cipher_encoded     = EncodeCipherCard(state, state.active_player_index, def, self);
+                cipher_encode_done = true;
+            }
             cantrip_breakpoint(def, /*plain_cantrip=*/!is_ei && !def.params.stages_cards);
         }
         else if (def.tmpl == CardTemplate::DrawUntilNonland)
@@ -92246,12 +92292,22 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         { ResolveCalmingVerse(state, state.active_player_index, def, tutor_target); }
         if (!remand_countered && def.params.destroy_up_to_artifacts_enchantments > 0)
         { ResolveDestroyUpToArtEnch(state, state.active_player_index, def, tutor_target); }
+        // CIPHER: the effect, then the encode (executor twins: ResolveImpl's cipher line and MoveToGraveyard).
+        if (!remand_countered && def.params.cipher && !cipher_encode_done && !from_graveyard)
+        {
+            ResolveCipherSpellEffect(state, state.active_player_index, def, enchant_target);
+            Card self = def.card;
+            if (physical_cast_card.m_origin_head != Card::OriginHead::Legacy)
+            { self.PreservePhysicalIdentityFrom(physical_cast_card); }
+            self.m_number = cast_number;
+            cipher_encoded = EncodeCipherCard(state, state.active_player_index, def, self);
+        }
 
         // A resolved instant or sorcery goes to the graveyard (mirrors the real game's
         // MoveToGraveyard). This makes a retrace card recur and keeps the inline
         // graveyard faithful; nothing reads the graveyard for decks without retrace.
-        // (A REMANDED X is in its owner's hand, not here.)
-        if (!remand_countered && (def.card.IsInstant() || def.card.IsSorcery()))
+        // (A REMANDED X is in its owner's hand, not here. An ENCODED cipher card is in exile already.)
+        if (!remand_countered && !cipher_encoded && (def.card.IsInstant() || def.card.IsSorcery()))
         {
             // "Exile Living Wish" -- a self-exiling spell goes to EXILE, not the graveyard.
             // LOCKSTEP with EffectHandler::MoveToGraveyard. Not cosmetic even though nothing in
@@ -98057,6 +98113,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state,
     state.noncombat_damage_received_this_turn = {};
     state.pending_incinerator_damage.clear();
     CrossManaBoundary(state, state.active_player_index);
+    if (state.is_casts_this_turn != GameState::kIsCastsUntracked) { state.is_casts_this_turn = 0; }   // Sentinel Tower's count, reset with the storm counter (both worlds)
     state.spells_cast_this_turn   = 0;             // STORM counter resets each turn (lockstep w/ GameEngine::UntapStep)
     state.yusri_free_cast_this_turn = false;
     state.mv_cast_this_turn       = 0;             // CFT damage accumulator resets with its pair
@@ -117264,6 +117321,83 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
     }
 
+    // SEARCHED COPY TARGET OF AN ENCODED STOLEN IDENTITY (Cipher, 2026-12-24) -- the Harbinger dig's pin and shape: the
+    // k-th copy cast in combat reads ordinal k as a RANK into CopyTokenCandidates at resolution. Ordinals = the links
+    // already on our creatures plus this plan's own copy-maker casts (an over-count adds an ordinal nothing reads,
+    // folded after combat); width = the candidates now plus this plan's artifact and creature casts, so every
+    // candidate at resolution has a rank. Unpinned = rank 0, only where no search apply pinned the plan.
+    if (!cont_axes_only && !HumanPlayActive() && state.DeckHasCipherShell() && !dig_list_dead)
+    {
+        const int me = state.active_player_index;
+        auto is_maker = [](const CardDefinition* d)
+        { return d != nullptr && d->params.cipher && d->params.copy_token_target_artifact_creature; };
+        int n_links = 0;
+        // Only a host that can attack this turn casts its copies this turn, and a plan's own copy maker is encoded on
+        // such a creature when there is one (DecisionProvider::CipherHost).
+        bool any_attacker = false;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != me || !CanAttackFull(q, state.battlefield, me)) { continue; }
+            any_attacker = true;
+            for (const GameState::CipherLink& l : state.cipher_links)
+            {
+                if (l.host_number == q.card.m_number && is_maker(CardDatabase::Instance().LookupCached(l.card))) { ++n_links; }
+            }
+        }
+        const int n_cands = static_cast<int>(CopyTokenCandidates(state, me, /*include_hand=*/false, 0).size());
+        auto shape = [&](const TurnSolver::Plan& p, int& width) -> int
+        {
+            int ord = n_links;
+            width = n_cands;
+            for (const Action& a : p.actions)
+            {
+                if (a.kind != Action::Kind::CastFromHand) { continue; }
+                const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+                if (d == nullptr) { continue; }
+                if (is_maker(d) && any_attacker) { ++ord; }
+                if (d->card.IsCreature() || d->card.HasType(CardType::Artifact)) { ++width; }
+            }
+            width = std::min(width, kCombatDigMaxRank + 1);
+            return std::min(ord, kCombatDigMaxOrdinals);
+        };
+        tutor_fan_barrier([&](const TurnSolver::Plan& q, std::size_t) { int w = 0; return shape(q, w) > 0; });
+        const int inherited = state.scripted_combat_dig;
+        std::vector<TurnSolver::Plan> extra;
+        for (std::size_t i = 0, n_base = all.size(); i < n_base; ++i)
+        {
+            const TurnSolver::Plan& p = all[i];
+            if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0
+                || p.discard_choice >= 0 || p.combat_dig_choice >= 0)
+            { continue; }
+            int width = 0;
+            const int n_ord = shape(p, width);
+            if (n_ord <= 0 || width < 2) { continue; }
+            int combos = 1;
+            for (int k = 0; k < n_ord; ++k) { combos *= width; }
+            for (int code = 0; code < combos; ++code)
+            {
+                int r[kCombatDigMaxOrdinals], c = code;
+                bool is_base = true;
+                for (int k = 0; k < n_ord; ++k)
+                {
+                    r[k] = c % width;
+                    c /= width;
+                    if (r[k] != std::max(0, CombatDigRankAt(inherited, k))) { is_base = false; }
+                }
+                if (is_base) { continue; }
+                TurnSolver::Plan v = p;
+                v.combat_dig_choice = CombatPinMerge(CombatDigPackRanks(r, n_ord), inherited);
+                extra.push_back(std::move(v));
+            }
+        }
+        if (!extra.empty())
+        {
+            TRACE("cipheraxis", "T%d %zu plan(s) -> %zu variant(s) (links=%d cands=%d)",
+                  state.turn_number, all.size(), extra.size(), n_links, n_cands);
+            all.insert(all.end(), std::make_move_iterator(extra.begin()), std::make_move_iterator(extra.end()));
+        }
+    }
+
     // SEARCHED PROLIFERATE SUBSET (Bloated Contaminator, Beasts G, 2026-11-22) -- the Harbinger dig's shape, on the
     // PROLIFERATE half of the same combat-time pin (bits 16-30 of Plan::combat_dig_choice; ProlifRankAt). WHY IT EXISTS
     // (NO-GREEDY): "choose any number of permanents and/or players that have a counter" is a real choice, so whenever
@@ -128399,6 +128533,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
         if (state.eot_attack_draw_n != 0) { mix(0xE07D4A00ull + state.eot_attack_draw_n); }   // value-gated
         if (state.scripted_attack_choose_mode != -1)   // Elder Gargaroth's mode pin, value-gated
         { mix(0x6A26C000ull + static_cast<std::uint64_t>(static_cast<std::uint16_t>(state.scripted_attack_choose_mode))); }
+        if (const std::uint64_t ck = state.CipherKey(); ck != 0) { mix(0xC1F4E200ull); mix(ck); }   // cipher links, value-gated
         if (state.scripted_combat_dig != -1)   // Garruk's Harbinger's dig-rank pin, value-gated
         { mix(0xC0D16A00ull + static_cast<std::uint64_t>(static_cast<std::uint32_t>(state.scripted_combat_dig))); }
         if (!state.scripted_prophets_sac.empty())
@@ -132478,6 +132613,8 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
     // so two identical-zone states can differ in it. User-suspected 2026-08-14; folded when nonzero.
     if (state.spells_cast_this_turn > 0)
     { Fold(k, 0x5709A); Fold(k, static_cast<uint64_t>(state.spells_cast_this_turn)); }
+    // Cipher links + the instant/sorcery count (0 = nothing to fold -> every other deck keeps its exact key).
+    if (const std::uint64_t ck = state.CipherKey(); ck != 0) { Fold(k, 0xC1F4E2); Fold(k, ck); }
     // The MAIN-2 STAGER marker (GameState::m2_stage_turn): it decides which casts a restricting
     // provider's main 2 offers (burn's main-2 rule), so two same-zone states with and without a main-2
     // Light Up behind them enumerate differently. Value-gated: folded only while live THIS turn, and only
@@ -134467,6 +134604,7 @@ static std::string ScalarStateDiffForDiagnostics(const GameState& stored, const 
     if (stored.shuffle_salt_opening != now.shuffle_salt_opening) { d += " shuffle_salt_opening=" + std::to_string(static_cast<long long>(stored.shuffle_salt_opening)) + "/" + std::to_string(static_cast<long long>(now.shuffle_salt_opening)); }
     if (stored.shuffle_salt_search != now.shuffle_salt_search) { d += " shuffle_salt_search=" + std::to_string(static_cast<long long>(stored.shuffle_salt_search)) + "/" + std::to_string(static_cast<long long>(now.shuffle_salt_search)); }
     if (stored.spells_cast_this_turn != now.spells_cast_this_turn) { d += " spells_cast_this_turn=" + std::to_string(static_cast<long long>(stored.spells_cast_this_turn)) + "/" + std::to_string(static_cast<long long>(now.spells_cast_this_turn)); }
+    if (stored.CipherKey() != now.CipherKey()) { d += " cipher_links"; }
     if (stored.step != now.step) { d += " step=" + std::to_string(static_cast<long long>(stored.step)) + "/" + std::to_string(static_cast<long long>(now.step)); }
     if (stored.top_stacked_card_number != now.top_stacked_card_number) { d += " top_stacked_card_number=" + std::to_string(static_cast<long long>(stored.top_stacked_card_number)) + "/" + std::to_string(static_cast<long long>(now.top_stacked_card_number)); }
     if (stored.top_stacked_turn != now.top_stacked_turn) { d += " top_stacked_turn=" + std::to_string(static_cast<long long>(stored.top_stacked_turn)) + "/" + std::to_string(static_cast<long long>(now.top_stacked_turn)); }
@@ -159371,6 +159509,7 @@ static TranspositionTable::Key BuildBreakpointKey(const GameState& state, bool i
     // Generator Servant's haste-tagged {C} (see BuildSimKey). Nonzero-gated -> exact prior key elsewhere.
     if (HasteFloatUnits(state) > 0) { Fold(k, 0x4A57EC); Fold(k, static_cast<uint64_t>(HasteFloatUnits(state))); }
     Fold(k, static_cast<uint64_t>(state.spells_cast_this_turn));
+    if (const std::uint64_t ck = state.CipherKey(); ck != 0) { Fold(k, 0xC1F4E2); Fold(k, ck); }
     if (state.deck_tracks_noncombat_damage)
     {
         Fold(k, 0x1C1DE); Fold(k, state.noncombat_damage_received_this_turn[0]);

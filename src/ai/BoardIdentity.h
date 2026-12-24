@@ -34,6 +34,7 @@ inline std::uint64_t BoardHash(const GameState& s)
     h = Mix(h, static_cast<std::uint64_t>(s.turn_number));
     h = Mix(h, static_cast<std::uint64_t>(s.active_player_index));
     h = Mix(h, static_cast<std::uint64_t>(s.spells_cast_this_turn));
+    if (const std::uint64_t ck = s.CipherKey(); ck != 0) { h = Mix(h, ck); }
     const ManaPool& f = s.floating_mana;
     h = Mix(h, (static_cast<std::uint64_t>(f.white) << 0) ^ (static_cast<std::uint64_t>(f.blue) << 8)
                    ^ (static_cast<std::uint64_t>(f.black) << 16) ^ (static_cast<std::uint64_t>(f.red) << 24)

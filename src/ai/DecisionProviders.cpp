@@ -33930,6 +33930,7 @@ namespace
     const MinotaurProvider       g_minotaur;
     const DragonsProvider        g_dragons;
     const FirebreathingProvider  g_firebreathing;
+    const CipherProvider         g_cipher;
     const GiantsProvider         g_giants;
     const SnowProvider           g_snow;
     const FungusProvider         g_fungus;
@@ -39156,6 +39157,78 @@ std::vector<int> MerfolkProvider::KickedIslandizeTargets(const GameState& s, int
                                     : std::vector<int>{first_opponent_land};
 }
 
+int DecisionProvider::CipherHost(const GameState& s, int controller) const
+{
+    int best = -1, best_rank = -1;
+    for (int bi = 0; bi < static_cast<int>(s.battlefield.size()); ++bi)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(bi)];
+        if (p.controller_index != controller || !(p.card.IsCreature() || p.is_animated)) { continue; }
+        const bool hits = p.EffectivePower() + ComputeLordBonus(p.card, s, controller, p.AnimatedAllTypes(), &p).first > 0;
+        const int rank = (hits ? 2 : 0) + (hits && CanAttackFull(p, s.battlefield, controller) ? 1 : 0);
+        if (rank > best_rank) { best_rank = rank; best = bi; }
+    }
+    return best;
+}
+
+// Tower, then Reservoir, then ONE creature: a token copies printed values, evasion and keywords are inert against a
+// passive opponent, and every body can carry an encoding, so the highest printed power dominates the other creatures.
+// A hand creature stays only when it beats the board's best (the plan that does not cast it still needs the board's).
+void CipherProvider::RestrictCopyTokenTargets(const GameState&, int, std::vector<CopyTokenCand>& cands) const
+{
+    auto artifact_rank = [](const CopyTokenCand& c)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(*c.card);
+        if (d != nullptr && d->params.instant_sorcery_cast_count_damage) { return 0; }
+        if (d != nullptr && d->params.cast_lifegain_per_spell_this_turn) { return 1; }
+        return c.card->IsCreature() ? 3 : 2;
+    };
+    int board = -1, hand = -1;
+    for (int i = 0; i < static_cast<int>(cands.size()); ++i)
+    {
+        const CopyTokenCand& c = cands[static_cast<std::size_t>(i)];
+        if (artifact_rank(c) != 3) { continue; }
+        int& best = c.in_hand ? hand : board;
+        if (best < 0 || c.card->m_power.value_or(0) > cands[static_cast<std::size_t>(best)].card->m_power.value_or(0))
+        { best = i; }
+    }
+    if (hand >= 0 && board >= 0 && cands[static_cast<std::size_t>(hand)].card->m_power.value_or(0)
+                                   <= cands[static_cast<std::size_t>(board)].card->m_power.value_or(0))
+    { hand = -1; }
+    std::vector<CopyTokenCand> kept;
+    for (int i = 0; i < static_cast<int>(cands.size()); ++i)
+    {
+        if (artifact_rank(cands[static_cast<std::size_t>(i)]) != 3 || i == board || i == hand)
+        { kept.push_back(cands[static_cast<std::size_t>(i)]); }
+    }
+    std::stable_sort(kept.begin(), kept.end(), [&](const CopyTokenCand& a, const CopyTokenCand& b)
+    { return artifact_rank(a) < artifact_rank(b); });
+    cands = std::move(kept);
+}
+
+// Candidate-ordering values for the cards EvalCard's generic branches do not know (custom sorceries and artifacts price
+// at nothing, so a playout would never cast them). A cipher card is worth its effect plus the recasts a host brings.
+bool CipherProvider::ComboCardValue(const GameState& s, const CardDefinition& def, int dmg_unit, int& out) const
+{
+    const CardParams& p = def.params;
+    if (!p.cipher && !p.instant_sorcery_cast_count_damage && !p.cast_lifegain_per_spell_this_turn) { return false; }
+    const int me = s.active_player_index;
+    int towers = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        const CardDefinition* d = q.controller_index == me ? CardDatabase::Instance().LookupCached(q.card) : nullptr;
+        if (d != nullptr && d->params.instant_sorcery_cast_count_damage) { ++towers; }
+    }
+    if (p.instant_sorcery_cast_count_damage)
+    { out = dmg_unit * (3 + 2 * static_cast<int>(s.cipher_links.size())); return true; }
+    if (p.cast_lifegain_per_spell_this_turn) { out = 2 * dmg_unit; return true; }
+    const bool host = CipherHost(s, me) >= 0;
+    out = towers * dmg_unit + (host ? 2 * dmg_unit * (1 + towers) : 0);
+    if (p.copy_token_target_artifact_creature) { out += 4 * dmg_unit; }
+    else if (p.draw > 0) { out += dmg_unit; }
+    return true;
+}
+
 void MerfolkProvider::CopyCreatureCandidates(const GameState& s, const CardDefinition& def,
                                              std::vector<int>& targets) const
 {
@@ -39769,6 +39842,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     bool minotaur = false; // Minotaur tribal -- routes to Generic BEFORE the goblin check
     bool dragons = false;  // Mono-red Dragons ramp -- routes to Generic BEFORE the goblin check
     bool firebreathing_braid = false, firebreathing_comet = false, firebreathing_phyrexian = false;
+    bool cipher = false;   // Cipher: `cipher` or Sentinel Tower's params, carried by no other deck
     bool giants = false;   // Mono-red Giant tribal -- MUST route ABOVE both goblin AND anti
                            // (Stinkdrinker Daredevil's reduces_spell_subtype sets goblin;
                            //  Giant Harbinger's tutor_to_top sets anti). Seventh occurrence
@@ -40369,6 +40443,8 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
             || p.reveal_x_put_permanents)
         { selesnya = true; }
 
+        if (p.cipher || p.instant_sorcery_cast_count_damage) { cipher = true; }
+
         // NOTE: `is_land_aura` is deliberately NOT a term here -- see the flag's declaration.
         if (p.blink_cost.has_value() || p.etb_untap_lands > 0) { eldrazi = true; }
 
@@ -40873,6 +40949,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Power's land_tap_bonus) and `anti` (the tutors).
     // Green Stompy: FIRST -- its signature is carried by no other deck (see the flag); it must beat `hydras`
     // (Primordial Hydra), `stompy` (Arbor Elf) and `melira_pod` (Kitchen Finks' persist).
+    if (cipher) { return g_cipher; }   // its own params only; must beat eldrazi (etb_untap_lands) and anti (fetchlands)
     if (green_stompy) { return g_green_stompy; }
     if (shades) { return g_shades; }
     if (triple_triad) { return g_triple_triad; } // before shared ramp/tutor signatures
@@ -58042,6 +58119,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         { v.push_back(t.source_number); v.push_back(t.source_def->card.m_name_hash); v.push_back(t.controller); }
     }
     if (s.scripted_attack_choose_mode != -1) { v.push_back(0x6A26C000LL + s.scripted_attack_choose_mode); }   // Gargaroth, value-gated
+    if (const std::uint64_t ck = s.CipherKey(); ck != 0) { v.push_back(static_cast<long long>(ck)); }   // cipher links
     if (s.scripted_combat_dig != -1) { v.push_back(0xC0D16A00LL + s.scripted_combat_dig); }   // Harbinger dig rank, value-gated
     if (const long long dk = s.DoublerDeferKey(); dk != -1) { v.push_back(dk); }   // doubler-after-exalted run
     v.push_back(s.scripted_demon_trigger); v.push_back(s.creature_died_this_turn);

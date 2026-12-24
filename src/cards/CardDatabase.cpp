@@ -3339,6 +3339,12 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.scepter_imprint_instant = params.value("scepter_imprint_instant", false);
     if (params.contains("scepter_cast_cost"))
     { p.scepter_cast_cost = ManaCostFromString(params["scepter_cast_cost"].get<std::string>()); }
+    p.cipher = params.value("cipher", false);
+    p.copy_token_target_artifact_creature = params.value("copy_token_target_artifact_creature", false);
+    p.tap_freeze_opponent_creature = params.value("tap_freeze_opponent_creature", false);
+    p.instant_sorcery_cast_count_damage = params.value("instant_sorcery_cast_count_damage", false);
+    p.cast_lifegain_per_spell_this_turn = params.value("cast_lifegain_per_spell_this_turn", false);
+    p.pay_life_damage = params.value("pay_life_damage", 0);
     p.hideaway_count = params.value("hideaway_count", 0);
     if (params.contains("hideaway_play_cost"))
     { p.hideaway_play_cost = ManaCostFromString(params["hideaway_play_cost"].get<std::string>()); }

@@ -398,6 +398,8 @@ struct DelayedDeathNode
     bool operator==(const DelayedDeathNode&) const = default;
 };
 
+// One candidate of a "token that's a copy of target artifact or creature" effect (CopyTokenCandidates, SpellEffects.h).
+struct CopyTokenCand { int number = 0; const Card* card = nullptr; bool in_hand = false; };
 struct GameState
 {
     bool deck_tracks_noncombat_damage = false;
@@ -1952,7 +1954,36 @@ struct GameState
     // value- and turn-gated into the mid-turn sim key; dead at every turn boundary (Dominance compares only
     // end-of-turn states). Written only when deck_has_tap_ping, so every other deck keeps its exact keys.
     std::uint8_t                     opt_pings = 0;
+    // INSTANT AND SORCERY spells cast this turn (Sentinel Tower's count; Cipher deck 2026-12-24), in the padding byte
+    // after opt_pings. kIsCastsUntracked = the deck has no reader: never counted, never folded, so every other deck
+    // keeps its exact keys. Armed to 0 by StampDeckTraits, counted in FireOnCastTriggers (every real cast in both
+    // worlds passes there once), reset beside spells_cast_this_turn, folded through CipherKey().
+    static constexpr std::uint8_t    kIsCastsUntracked = 0xFF;
+    std::uint8_t                     is_casts_this_turn = kIsCastsUntracked;
     std::int16_t                     opt_pings_turn = -1;
+    // CIPHER links (CR 702.99a): which exiled card is encoded on which creature (by per-copy number). FUTURE-
+    // DETERMINING and not derivable from the zones, so CipherKey() is folded into every state key. The link ends
+    // when the creature leaves the battlefield: PruneCipherLinks. Empty for every deck without a cipher card.
+    struct CipherLink { Card card; int host_number = 0; bool operator==(const CipherLink&) const = default; };
+    std::vector<CipherLink>          cipher_links;
+    bool DeckHasCipherShell() const { return is_casts_this_turn != kIsCastsUntracked; }
+    // 0 when there is nothing to fold. Order-independent (the link order is encode order, not a property of the
+    // position), and by card NAME: two physical copies of one cipher card are interchangeable.
+    std::uint64_t CipherKey() const
+    {
+        std::uint64_t k = 0;
+        if (is_casts_this_turn != kIsCastsUntracked && is_casts_this_turn != 0)
+        { k = 0xC1F0E12A9D3B5701ull * (static_cast<std::uint64_t>(is_casts_this_turn) + 1); }
+        for (const CipherLink& l : cipher_links)
+        {
+            std::uint64_t h = static_cast<std::uint64_t>(l.card.m_name_hash) ^ 0x9E3779B97F4A7C15ull;
+            h = (h ^ (h >> 30)) * 0xBF58476D1CE4E5B9ull;
+            h ^= static_cast<std::uint64_t>(static_cast<std::uint32_t>(l.host_number)) * 0x94D049BB133111EBull;
+            h = (h ^ (h >> 27)) * 0xBF58476D1CE4E5B9ull;
+            k += (h ^ (h >> 31)) | 1ull;
+        }
+        return k;
+    }
     int  OptPingsLive() const { return opt_pings_turn == static_cast<std::int16_t>(TurnSeq()) ? opt_pings : 0; }
     // Beasts' restricted main 2 opens after combat created a usable resource: a dig/draw
     // into hand or a selected proliferate that advanced Garruk/Herald. Shared combat

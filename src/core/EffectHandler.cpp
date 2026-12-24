@@ -282,6 +282,10 @@ void EffectHandler::MoveToGraveyard(GameState& state, const StackEntry& entry)
     if (entry.is_copy) { return; }
     if (entry.cast_with_flashback)
     { state.exile.push_back(entry.source); return; }
+    // CIPHER (CR 702.99a): exiled encoded on a creature instead. LOCKSTEP with apply_one's zone move.
+    if (const CardDefinition* cd = CardDatabase::Instance().LookupCached(entry.source);
+        cd != nullptr && cd->params.cipher && EncodeCipherCard(state, entry.controller_index, *cd, entry.source))
+    { return; }
     // "Exile Living Wish": a self-exiling spell goes to EXILE instead. LOCKSTEP with the rollout's
     // instant/sorcery line in TurnSolver's apply_one. See CardParams::exiles_self_on_resolve for
     // why this is implemented rather than bracket-noted as inert.
@@ -1041,6 +1045,9 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 { ResolveCalmingVerse(state, entry.controller_index, def, entry.tutor_target); }
                 if (def.params.destroy_up_to_artifacts_enchantments > 0)
                 { ResolveDestroyUpToArtEnch(state, entry.controller_index, def, entry.tutor_target); }
+                // Hidden Strings / Stolen Identity / Hands of Binding (rollout twin in apply_one, lockstep).
+                if (def.params.cipher)
+                { ResolveCipherSpellEffect(state, entry.controller_index, def, entry.enchant_target); }
                 MoveToGraveyard(state, entry);
             }
             return true;
@@ -1885,6 +1892,261 @@ bool ResolveScepterCastCopy(GameState& state, int controller, const Card& imprin
         if (SelfHasLostUnderModel(state)) { break; }
     }
     return true;
+}
+
+// ==== CIPHER (CR 702.99; declarations and contracts in SpellEffects.h) =============================================
+
+namespace
+{
+int BattlefieldIndexOf(const GameState& state, int number)
+{
+    for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+    { if (state.battlefield[static_cast<std::size_t>(bi)].card.m_number == number) { return bi; } }
+    return -1;
+}
+bool HumanAsks() { return g_play_target_chooser != nullptr && !g_tap_speculating; }
+// Ask the viewer over the engine's own legal list. Returns the picked battlefield indices (validated against it).
+std::vector<int> AskCipherTargets(const GameState& state, const CardDefinition& def, int controller, int max_targets,
+                                  const CipherPrompt& prompt, const std::vector<int>& dflt)
+{
+    struct Bind
+    {
+        const CipherPrompt* old = t_cipher_prompt;
+        explicit Bind(const CipherPrompt* p) { t_cipher_prompt = p; }
+        ~Bind() { t_cipher_prompt = old; }
+    } bind(&prompt);
+    std::vector<ChosenTarget> heur;
+    for (int bi : dflt) { heur.push_back({ 1, bi, 0 }); }
+    std::vector<int> out;
+    for (const ChosenTarget& t : (*g_play_target_chooser)(state, def, controller, max_targets, 0, heur))
+    {
+        if (t.kind == 1 && std::find(prompt.legal.begin(), prompt.legal.end(), t.index) != prompt.legal.end())
+        { out.push_back(t.index); }
+    }
+    return out;
+}
+void PruneCipherLinks(GameState& state)   // the encoding lasts only while the creature stays (CR 702.99c)
+{
+    std::erase_if(state.cipher_links, [&state](const GameState::CipherLink& l)
+    { return BattlefieldIndexOf(state, l.host_number) < 0; });
+}
+}   // namespace
+
+std::vector<CopyTokenCand> CopyTokenCandidates(const GameState& state, int controller, bool include_hand, int skip_number)
+{
+    std::vector<CopyTokenCand> out;
+    // Identity classes: a token copies only the copiable values (CR 707.2), so same name + printed P/T is one option.
+    auto add = [&out](const Card& c, bool in_hand)
+    {
+        for (const CopyTokenCand& e : out)
+        { if (e.card->m_name == c.m_name && e.card->m_power == c.m_power && e.card->m_toughness == c.m_toughness) { return; } }
+        out.push_back({ c.m_number, &c, in_hand });
+    };
+    for (const Permanent& p : state.battlefield)
+    {
+        if (!p.card.IsCreature() && !p.is_animated && !p.card.HasType(CardType::Artifact)) { continue; }
+        if (SpellCanTargetPermanent(state, controller, p)) { add(p.card, false); }
+    }
+    if (include_hand)
+    {
+        for (const Card& c : state.players[static_cast<std::size_t>(controller)].hand)
+        {
+            if (c.m_number == skip_number || c.IsLand()) { continue; }
+            if (c.IsCreature() || c.HasType(CardType::Artifact)) { add(c, true); }
+        }
+    }
+    if (!HumanPlayActive() && !DecisionUnpruned()) { ResolveProvider(state).RestrictCopyTokenTargets(state, controller, out); }
+    return out;
+}
+
+void ResolveCipherSpellEffect(GameState& state, int controller, const CardDefinition& def, int target_number)
+{
+    const CardParams& pp = def.params;
+    if (pp.etb_untap_lands > 0)
+    {
+        // Hidden Strings: "you may tap or untap target permanent, then ... another target permanent". Tapping is worth
+        // nothing against a passive opponent and only our lands give anything untapped, so the engine untaps lands
+        // (the shared highest-yield untap, whose mana the tap-ahead credits). A human picks any two permanents.
+        if (HumanAsks())
+        {
+            CipherPrompt ask;
+            std::vector<std::pair<int, int>> lands;   // (-yield, index)
+            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+            {
+                const Permanent& p = state.battlefield[static_cast<std::size_t>(bi)];
+                if (!SpellCanTargetPermanent(state, controller, p)) { continue; }
+                ask.legal.push_back(bi);
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+                if (d && p.controller_index == controller && p.tapped && p.card.IsLand())
+                { lands.emplace_back(-PermanentManaYield(state, p, *d), bi); }
+            }
+            ask.desc = "untapped if it is tapped, tapped if it is untapped";
+            std::stable_sort(lands.begin(), lands.end());
+            std::vector<int> dflt;
+            for (const auto& l : lands) { if (static_cast<int>(dflt.size()) < pp.etb_untap_lands) { dflt.push_back(l.second); } }
+            std::sort(dflt.begin(), dflt.end());
+            const std::vector<int> picked = AskCipherTargets(state, def, controller, pp.etb_untap_lands, ask, dflt);
+            if (!picked.empty()) { state.pay_ledger.NoteUntapEffect(state.TurnSeq(), state.active_player_index); }
+            for (int bi : picked)
+            { Permanent& p = state.battlefield[static_cast<std::size_t>(bi)]; p.tapped = !p.tapped; }
+        }
+        else { EtbUntapLands(state, controller, pp.etb_untap_lands); }
+    }
+    if (pp.copy_token_target_artifact_creature)
+    {
+        int bi = target_number > 0 ? BattlefieldIndexOf(state, target_number) : -1;
+        if (bi < 0 && target_number > 0)
+        {
+            // A same-plan hand target: the plan cast a copy of that NAME, not necessarily that card number.
+            for (const Card& c : state.players[static_cast<std::size_t>(controller)].hand)
+            {
+                if (c.m_number != target_number) { continue; }
+                for (int k = 0; k < static_cast<int>(state.battlefield.size()) && bi < 0; ++k)
+                { if (state.battlefield[static_cast<std::size_t>(k)].card.m_name == c.m_name) { bi = k; } }
+                break;
+            }
+        }
+        if (bi < 0)
+        {
+            const std::vector<CopyTokenCand> cands = CopyTokenCandidates(state, controller, /*include_hand=*/false, 0);
+            if (!cands.empty()) { bi = BattlefieldIndexOf(state, cands.front().number); }
+        }
+        if (bi >= 0 && HumanAsks())
+        {
+            CipherPrompt ask;
+            ask.min_targets = 1;
+            ask.desc = "copied: you create a token that's a copy of it";
+            for (int k = 0; k < static_cast<int>(state.battlefield.size()); ++k)
+            {
+                const Permanent& p = state.battlefield[static_cast<std::size_t>(k)];
+                if ((p.card.IsCreature() || p.is_animated || p.card.HasType(CardType::Artifact))
+                    && SpellCanTargetPermanent(state, controller, p)) { ask.legal.push_back(k); }
+            }
+            const std::vector<int> picked = AskCipherTargets(state, def, controller, 1, ask, { bi });
+            if (!picked.empty()) { bi = picked.front(); }
+        }
+        if (bi >= 0)
+        {
+            const Card src = state.battlefield[static_cast<std::size_t>(bi)].card;   // by value: the create reallocates
+            if (g_play_event_sink)
+            { EmitPlayEvent(state.turn_number, "token", def.card.m_name.str() + ": token copy of " + src.m_name.str()); }
+            // Enter watchers fire; the token's OWN enter trigger does not (CreateTokenCopyOfCard). No target in the
+            // Cipher deck has one -- a list that adds such a card owes FireOwnEtbTriggers here.
+            CreateTokenCopyOfCard(state, controller, src);
+        }
+    }
+    if (pp.tap_freeze_opponent_creature)
+    {
+        std::vector<int> legal;
+        int best = -1;
+        for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+        {
+            const Permanent& p = state.battlefield[static_cast<std::size_t>(bi)];
+            if (p.controller_index == controller || !(p.card.IsCreature() || p.is_animated)
+                || !SpellCanTargetPermanent(state, controller, p)) { continue; }
+            legal.push_back(bi);
+            if (best < 0) { best = bi; }   // which one is inert: the goldfish opponent never attacks or blocks
+        }
+        if (best >= 0 && HumanAsks())
+        {
+            const CipherPrompt ask{ legal, "tapped, and it doesn't untap during its controller's next untap step", 1 };
+            const std::vector<int> picked = AskCipherTargets(state, def, controller, 1, ask, { best });
+            if (!picked.empty()) { best = picked.front(); }
+        }
+        if (best >= 0)
+        {
+            state.battlefield[static_cast<std::size_t>(best)].tapped = true;
+            state.battlefield[static_cast<std::size_t>(best)].skip_next_untap = true;
+        }
+    }
+}
+
+bool EncodeCipherCard(GameState& state, int controller, const CardDefinition& def, const Card& physical)
+{
+    PruneCipherLinks(state);
+    int host = ResolveProvider(state).CipherHost(state, controller);
+    if (HumanAsks())
+    {
+        CipherPrompt ask;
+        ask.desc = "encoded with " + def.card.m_name.str() + " (no target = the card goes to the graveyard)";
+        for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+        {
+            const Permanent& p = state.battlefield[static_cast<std::size_t>(bi)];
+            if (p.controller_index == controller && (p.card.IsCreature() || p.is_animated)) { ask.legal.push_back(bi); }
+        }
+        if (ask.legal.empty()) { return false; }
+        const std::vector<int> picked = AskCipherTargets(state, def, controller, 1, ask,
+                                                         host >= 0 ? std::vector<int>{ host } : std::vector<int>{});
+        host = picked.empty() ? -1 : picked.front();
+    }
+    if (host < 0) { return false; }
+    const Permanent& h = state.battlefield[static_cast<std::size_t>(host)];
+    if (g_play_event_sink)
+    {
+        EmitPlayEvent(state.turn_number, "cipher", def.card.m_name.str() + " exiled, encoded on " + h.card.m_name.str());
+    }
+    state.cipher_links.push_back({ physical, h.card.m_number });
+    state.exile.push_back(physical);
+    return true;
+}
+
+void FireCombatDamageCipher(GameState& state, int controller, const std::vector<int>& connectors)
+{
+    if (state.cipher_links.empty()) { return; }
+    // The triggers of this damage event, taken before anything resolves: an encoding made while they resolve did not
+    // trigger. The controller orders them (CR 603.3b): copy makers first -- a new Tower or Reservoir sees every later
+    // cast, and a cipher copy never removes anything, so no other order gains -- then encode order.
+    std::vector<Card> triggers;
+    for (const bool makers : { true, false })
+    {
+        for (int bi : connectors)
+        {
+            if (bi < 0 || bi >= static_cast<int>(state.battlefield.size())) { continue; }
+            const int host = state.battlefield[static_cast<std::size_t>(bi)].card.m_number;
+            for (const GameState::CipherLink& l : state.cipher_links)
+            {
+                if (l.host_number != host) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(l.card);
+                if (d != nullptr && d->params.copy_token_target_artifact_creature == makers) { triggers.push_back(l.card); }
+            }
+        }
+    }
+    for (const Card& encoded : triggers)
+    {
+        if (state.players[0].life <= 0 || state.players[1].life <= 0 || SelfHasLostUnderModel(state)) { return; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(encoded);
+        // The searched target of a copied Stolen Identity: the next ordinal of the combat-time pin, a RANK into the
+        // candidates as they stand now (Plan::combat_dig_choice; the dig triggers' convention). Always a legal cast is
+        // made ("may"): every one is free, and no cast in this deck can hurt its caster.
+        int target = 0;
+        if (d->params.copy_token_target_artifact_creature)
+        {
+            const int rank = CombatDigRankAt(state.scripted_combat_dig, 0);
+            state.scripted_combat_dig = CombatDigPinShift(state.scripted_combat_dig);
+            const std::vector<CopyTokenCand> cands = CopyTokenCandidates(state, controller, /*include_hand=*/false, 0);
+            if (!cands.empty())
+            {
+                target = cands[static_cast<std::size_t>(std::clamp(rank, 0, static_cast<int>(cands.size()) - 1))].number;
+            }
+        }
+        const std::size_t prior_stack = state.stack.size();
+        if (!EffectHandler::PushFreeCast(state, encoded, controller, /*push_triggers=*/true, /*sac_victim_id=*/0,
+                                         std::string{}, /*cast_copy=*/true))
+        { continue; }   // no legal target: the copy is not cast (CR 601.2c)
+        if (target > 0)
+        {
+            for (std::size_t i = prior_stack; i < state.stack.size(); ++i)
+            { if (state.stack[i].type == StackEntry::EntryType::Spell) { state.stack[i].enchant_target = target; break; } }
+        }
+        while (state.stack.size() > prior_stack)
+        {
+            StackEntry entry = std::move(state.stack.back());
+            state.stack.pop_back();
+            const CardDefinition* ed = CardDatabase::Instance().LookupCached(entry.source);
+            if (ed != nullptr) { EffectHandler::Resolve(state, entry, *ed); }
+            if (SelfHasLostUnderModel(state)) { break; }
+        }
+    }
 }
 
 // MOSSWORT BRIDGE's free play of a hidden SPELL (ResolveHideawayPlay, SpellEffects.h, has checked the power condition,

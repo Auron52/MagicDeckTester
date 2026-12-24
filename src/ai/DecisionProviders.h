@@ -3494,6 +3494,19 @@ public:
     { return { CertState::NotAssessed, "Braid upkeep casts and life-paid pumps require reachable-state proof before pruning." }; }
 };
 
+// Cipher (UG; decks/Cipher, 2026-12-24): evasive two-drops carrying encoded sorceries, Sentinel Tower and Aetherflux
+// Reservoir paying off each copied cast. Routed on `cipher` or Tower's params, ABOVE EldraziFlicker, whose untap-lands
+// signature Hidden Strings would otherwise set.
+class CipherProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "Cipher"; }
+    void RestrictCopyTokenTargets(const GameState& s, int controller, std::vector<CopyTokenCand>& cands) const override;
+    bool ComboCardValue(const GameState& s, const CardDefinition& def, int dmg_unit, int& out) const override;
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed, "Combat-time free casts and per-cast damage need a reachable-damage bound first." }; }
+};
+
 // Mono-red Dragons ramp. Exists to hold ONE measured hook: the cleanup-discard bucket policy.
 // Everything else inherits Generic -- the deck was routed to GenericProvider when its
 // GoblinsProvider misroute was fixed precisely because it had no measured heuristic of its own,

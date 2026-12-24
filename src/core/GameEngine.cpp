@@ -477,6 +477,7 @@ void GameEngine::UntapStep(GameState& state)
     // The preceding cycle's last-priority bank runs before the counter advances;
     // now convert or retain that mana at the untap boundary, as in the rollout.
     CrossManaBoundary(state, state.active_player_index);
+    if (state.is_casts_this_turn != GameState::kIsCastsUntracked) { state.is_casts_this_turn = 0; }   // Sentinel Tower's count, reset with the storm counter (both worlds)
     state.spells_cast_this_turn = 0;    // STORM counter resets each turn (lockstep w/ SimulateEndAndStartNextTurn); no-op for non-storm decks
     state.yusri_free_cast_this_turn = false;
     state.mv_cast_this_turn     = 0;    // CFT damage accumulator resets with its pair

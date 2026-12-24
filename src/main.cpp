@@ -9370,7 +9370,9 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             // Shaman en-Kor's {1}{W} source pull (dmgrx::AddPullRider, at ANY damage event -- step 9b): "any number" of target
             // creatures, either side, up to what the mana affords (max_targets); min 0 = no pull.
             const bool pull_viewer = dmgrx::t_viewer_pull != nullptr && def.params.redirect_pull_cost.has_value();
-            const std::string ability_desc = pull_viewer
+            // The cipher decisions (Hidden Strings, Stolen Identity, Hands of Binding, every encode): the engine's own list.
+            const CipherPrompt* cipher_ask = t_cipher_prompt;
+            const std::string ability_desc = cipher_ask != nullptr ? cipher_ask->desc : pull_viewer
                 ? "pulled: the damage this event's source would deal it is dealt to " + def.card.m_name.str()
                   + " instead (one " + def.params.redirect_pull_cost->ToString() + " activation per creature chosen; "
                   "its {0} shields can then move that damage on)"
@@ -9410,7 +9412,18 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             // The Doll's as-enters choice reads the same engine list (its two players). It used to fall through to
             // the generic target list, offering creatures that EtbChoosePlayer then silently turned into 'the
             // opponent' (Stuffy Doll claude-play sweep 2026-11-20, seed 930004).
-            if (dmgrx::t_viewer_legal != nullptr && (dmgrx::t_viewer_reflection || !choose_player_desc.empty()))
+            if (cipher_ask != nullptr)
+            {
+                for (int bi : cipher_ask->legal)
+                {
+                    const Permanent& p = s.battlefield[static_cast<std::size_t>(bi)];
+                    legal.push_back({ 1, bi, 0 });
+                    legal_labels.push_back((p.card.IsCreature() ? ProtocolPTLabel(p, s) : p.card.m_name.str())
+                        + (p.tapped ? " [tapped]" : "")
+                        + (p.controller_index == controller ? " (yours)" : " (opponent)"));
+                }
+            }
+            else if (dmgrx::t_viewer_legal != nullptr && (dmgrx::t_viewer_reflection || !choose_player_desc.empty()))
             {
                 // (Keyed on the resolver's flag, not on def.params.reflect_dealt_damage: a Spiteful Sliver's
                 // GRANTED reflection resolves with the damaged Sliver's def, which carries no own reflection.)
@@ -9705,7 +9718,8 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             // Tricks: strive's floor == ceiling == the paid count (heuristic.size() = 1 + extras);
             // an up-to-one single-target trick floors at ZERO (the untargeted cast is a real option).
             const int min_targets =
-                  crackle ? std::max(1, static_cast<int>(heuristic.size()))
+                  cipher_ask != nullptr ? cipher_ask->min_targets
+                : crackle ? std::max(1, static_cast<int>(heuristic.size()))
                 : copy_entrant ? 0   // "you MAY have it enter as a copy": decline is a real option
                 : bounce_trigger ? 0 // Hullbreaker's "choose up to one" / Brinelin's "you may"
                 : pull_viewer  ? 0   // Shaman en-Kor's pull: activating none is a real option

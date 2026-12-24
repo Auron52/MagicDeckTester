@@ -8594,7 +8594,9 @@ static bool IsDonateOfHandPermanent(const Action& a)
 {
     if (a.kind != Action::Kind::CastFromHand || a.trick_hand_target.empty()) { return false; }
     const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
-    return d != nullptr && d->params.donate_own_permanent;
+    // Stolen Identity copying a same-plan hand artifact or creature: the same dependency (the target must be on the
+    // battlefield when the spell is cast).
+    return d != nullptr && (d->params.donate_own_permanent || d->params.copy_token_target_artifact_creature);
 }
 static bool IsDependentAttachSpell(const Action& a)
 {

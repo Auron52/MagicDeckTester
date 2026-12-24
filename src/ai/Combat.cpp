@@ -514,6 +514,8 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
         // single-step loop used to count as `ds ? 2 : 1` -- and a first step's draws (and the pings
         // they start) resolve before the regular step.
         FireCombatDamageDrawGrants(state, step_idx, step_num, step_events);
+        // Cipher: this step's connectors cast their encoded copies (inert without a link).
+        FireCombatDamageCipher(state, active, step_idx);
         // State-based actions end a lethal combat before its damage triggers resolve. In
         // human play, asking for Prophets' sacrifice after the opponent is dead also
         // exposes a decision that cannot affect the game.
@@ -825,6 +827,9 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     // single-step path every connector dealt ONE combat-damage event: a double striker takes the
     // two-step path, which fires the grants once per step.
     FireCombatDamageDrawGrants(state, damaging_idx, damaging_num, damaging_events);
+    // Cipher: every connector casts a copy of each card encoded on it (inert without a link). After the other hooks, all
+    // of which read positions: a copied spell only appends permanents.
+    FireCombatDamageCipher(state, active, damaging_idx);
     if (state.players[opp_idx].life > 0 && state.players[active].life > 0)
     { ResolveProphetsCombatDamage(state, active, prophets); }
     // Guilty Conscience on a connector (armed decks only; last, after every positional hook).

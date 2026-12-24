@@ -1,0 +1,159 @@
+// CIPHER (decks/Cipher, 2026-12-24): the encode link, the copies cast from combat damage, Sentinel Tower's count,
+// Aetherflux Reservoir's gain and its 50-life kill, and the provider's copy-target restriction.
+#include <doctest/doctest.h>
+
+#include "ai/DecisionProviders.h"
+#include "cards/CardDatabase.h"
+#include "core/EffectHandler.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
+
+#include <string>
+#include <vector>
+
+namespace
+{
+const CardDefinition& CiDef(const std::string& name)
+{
+    static const bool loaded = [] {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE_MESSAGE(d != nullptr, "card not in cards.json: ", name);
+    return *d;
+}
+int g_nci = 100;
+Card CiCard(const std::string& name) { Card c = CiDef(name).card; c.m_number = g_nci++; return c; }
+int CiPut(GameState& s, const std::string& name, int controller = 0, bool fresh = false)
+{
+    Permanent p;
+    p.card = CiCard(name);
+    p.controller_index = p.owner_index = controller;
+    p.entered_this_turn = fresh;
+    s.battlefield.push_back(p);
+    return static_cast<int>(s.battlefield.size()) - 1;
+}
+GameState CiState()
+{
+    CiDef("Island");
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 4;
+    s.players[0].life = s.players[1].life = 20;
+    s.is_casts_this_turn = 0;
+    for (int k = 0; k < 6; ++k) { s.players[0].library.push_back(CiCard("Island")); }
+    return s;
+}
+void CiCast(GameState& s, const std::string& name) { ++s.spells_cast_this_turn; FireOnCastTriggers(s, CiDef(name), 1); }
+int CiCount(const GameState& s, const std::string& name)
+{ int n = 0; for (const Permanent& p : s.battlefield) { n += p.card.m_name.str() == name; } return n; }
+}   // namespace
+
+TEST_CASE("Sentinel Tower counts only instants and sorceries cast before the spell")
+{
+    GameState s = CiState();
+    CiPut(s, "Sentinel Tower");
+    CiCast(s, "Ponder");              // 1
+    CHECK(s.players[1].life == 19);
+    CiCast(s, "Invisible Stalker");   // a creature: neither triggers nor counts
+    CHECK(s.players[1].life == 19);
+    CiCast(s, "Ponder");              // 1 + 1
+    CHECK(s.players[1].life == 17);
+    CiPut(s, "Sentinel Tower");
+    CiCast(s, "Ponder");              // two Towers, 1 + 2 each
+    CHECK(s.players[1].life == 11);
+}
+
+TEST_CASE("Aetherflux Reservoir gains per spell and kills only when the payment is survivable")
+{
+    GameState s = CiState();
+    CiPut(s, "Aetherflux Reservoir");
+    CiCast(s, "Wild Growth");
+    CiCast(s, "Ponder");
+    CHECK(s.players[0].life == 23);   // 1 + 2
+    CHECK(s.players[1].life == 20);
+    s.players[0].life = 47;
+    CiCast(s, "Ponder");              // +3 = exactly 50: paying would lose first
+    CHECK(s.players[0].life == 50);
+    CHECK(s.players[1].life == 20);
+    CiCast(s, "Ponder");              // +4 = 54
+    CHECK(s.players[0].life == 4);
+    CHECK(s.players[1].life <= 0);
+}
+
+TEST_CASE("Encoding: attack-ready host first, exile + key change, and no creature means the graveyard")
+{
+    GameState s = CiState();
+    const Card spell = CiCard("Last Thoughts");
+    CHECK_FALSE(EncodeCipherCard(s, 0, CiDef("Last Thoughts"), spell));
+    CHECK(s.cipher_links.empty());
+    CiPut(s, "Venomthrope", 0, /*fresh=*/true);
+    const int ready = CiPut(s, "Invisible Stalker");
+    const std::uint64_t before = s.CipherKey();
+    REQUIRE(EncodeCipherCard(s, 0, CiDef("Last Thoughts"), spell));
+    REQUIRE(s.cipher_links.size() == 1);
+    CHECK(s.cipher_links[0].host_number == s.battlefield[ready].card.m_number);
+    CHECK(s.exile.size() == 1);
+    CHECK(s.CipherKey() != before);
+}
+
+TEST_CASE("Combat damage casts a copy of every encoded card; the cards stay encoded")
+{
+    GameState s = CiState();
+    CiPut(s, "Sentinel Tower");
+    const int host = CiPut(s, "Invisible Stalker");
+    const int other = CiPut(s, "Silhana Ledgewalker");
+    REQUIRE(EncodeCipherCard(s, 0, CiDef("Last Thoughts"), CiCard("Last Thoughts")));
+    REQUIRE(EncodeCipherCard(s, 0, CiDef("Stolen Identity"), CiCard("Stolen Identity")));
+    FireCombatDamageCipher(s, 0, { other });   // not the host: nothing
+    CHECK(s.players[1].life == 20);
+    FireCombatDamageCipher(s, 0, { host });
+    // Stolen Identity first (one Tower: 1), copying the Tower; then Last Thoughts under two Towers (2 each).
+    CHECK(CiCount(s, "Sentinel Tower") == 2);
+    CHECK(s.players[1].life == 15);
+    CHECK(s.players[0].hand.size() == 1);
+    CHECK(s.spells_cast_this_turn == 2);
+    CHECK(s.cipher_links.size() == 2);          // a copy is not a card: never encoded, never filed
+    CHECK(s.exile.size() == 2);
+    CHECK(s.players[0].graveyard.empty());
+    CHECK(s.stack.empty());
+}
+
+TEST_CASE("Hidden Strings untaps two lands; Hands of Binding needs an opposing creature")
+{
+    GameState s = CiState();
+    for (int k = 0; k < 3; ++k) { s.battlefield[static_cast<std::size_t>(CiPut(s, "Island"))].tapped = true; }
+    ResolveCipherSpellEffect(s, 0, CiDef("Hidden Strings"), 0);
+    int tapped = 0;
+    for (const Permanent& p : s.battlefield) { tapped += p.tapped; }
+    CHECK(tapped == 1);
+    CiPut(s, "Invisible Stalker");
+    CHECK_FALSE(FreeCastHasLegalTargets(s, 0, CiDef("Hands of Binding")));
+    const int foe = CiPut(s, "Venomthrope", 1);
+    CHECK_FALSE(FreeCastHasLegalTargets(s, 0, CiDef("Hands of Binding")));   // hexproof
+    s.battlefield[static_cast<std::size_t>(foe)].card = CiCard("Llanowar Elves");
+    REQUIRE(FreeCastHasLegalTargets(s, 0, CiDef("Hands of Binding")));
+    ResolveCipherSpellEffect(s, 0, CiDef("Hands of Binding"), 0);
+    CHECK(s.battlefield[static_cast<std::size_t>(foe)].tapped);
+    CHECK(s.battlefield[static_cast<std::size_t>(foe)].skip_next_untap);
+}
+
+TEST_CASE("Copy targets: both artifacts and one creature, the largest")
+{
+    GameState s = CiState();
+    const CipherProvider prov;
+    s.m_provider = &prov;
+    CiPut(s, "Invisible Stalker");
+    CiPut(s, "Aetherflux Reservoir");
+    const int big = CiPut(s, "Venomthrope");
+    CiPut(s, "Sentinel Tower");
+    CiPut(s, "Sentinel Tower");
+    const auto c = CopyTokenCandidates(s, 0, false, 0);
+    REQUIRE(c.size() == 3);
+    CHECK(c[0].card->m_name.str() == "Sentinel Tower");
+    CHECK(c[1].card->m_name.str() == "Aetherflux Reservoir");
+    CHECK(c[2].number == s.battlefield[static_cast<std::size_t>(big)].card.m_number);
+}

@@ -2713,6 +2713,18 @@ public:
                                         std::vector<int>& targets) const
     { (void)s; (void)def; (void)targets; }
 
+    // RestrictCopyTokenTargets -- order (front = the unpinned default) and, where one option provably dominates another,
+    // drop candidates of a "token that's a copy of target artifact or creature" effect (Stolen Identity). The search
+    // branches over what stays. Default: keep every identity class in battlefield order.
+    virtual void RestrictCopyTokenTargets(const GameState& s, int controller, std::vector<CopyTokenCand>& cands) const
+    { (void)s; (void)controller; (void)cands; }
+
+    // CipherHost -- which of our creatures a resolving cipher card is encoded on (a battlefield index, -1 = none).
+    // One option by dominance against a passive opponent (nothing blocks, nothing removes a creature): a creature that
+    // can still attack this turn with power > 0 triggers one combat earlier than any that cannot; among equals the
+    // hosts are interchangeable, because every one attacks every turn. The viewer asks a human over all of them.
+    virtual int CipherHost(const GameState& s, int controller) const;
+
     // LifegainCounterTarget -- Heliod, Sun-Crowned's "Whenever you gain life, put a +1/+1 counter
     // on target creature or enchantment you control": WHICH permanent, as a battlefield index, or
     // -1 for the generic default (DefaultLifegainCounterTarget in SpellEffects.h: the highest-power

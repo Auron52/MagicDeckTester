@@ -9121,11 +9121,43 @@ inline int AscensionCopyTriggersAtCast(const GameState& state, const CardDefinit
 
 // Garruk, Caller of Beasts' -7 emblem trigger (defined beside Indrik Stomphowler's resolver, whose pin it reads).
 inline void ResolveCreatureCastTutorEmblem(GameState& state, int active);
+inline void FirePayLifeDamageIfLethal(GameState& state, int controller)
+{
+    for (std::size_t i = 0; i < state.battlefield.size(); ++i)
+    {
+        const Permanent& p = state.battlefield[i];
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        const int n = d ? d->params.pay_life_damage : 0;
+        const int opp = state.players[1 - controller].life;
+        if (n <= 0 || state.players[controller].life <= n || opp <= 0 || opp > n) { continue; }
+        lifechange::ChangeNoEvents(state, controller, -n);
+        const int lost = -lifechange::ChangeNoEvents(state, 1 - controller, -n);
+        RecordNoncombatDamageToPlayer(state, controller, 1 - controller, n);
+        if (lost > 0) { state.opponent_lost_life_this_turn = true; }
+        if (g_play_event_sink)
+        {
+            EmitPlayEvent(state.turn_number, "damage", d->card.m_name.str() + ": paid " + std::to_string(n)
+                          + " life, " + std::to_string(n) + " damage to opponent");
+        }
+        FireOppLifeLossWatchers(state, 1 - controller, lost);
+        return;
+    }
+}
+
 inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def, int mana_spent,
                               int* ascension_copies = nullptr)
 {
+    std::vector<int> reservoir_gains;   // Aetherflux Reservoir: one life-gain event per copy, after the walk below
     if (ascension_copies)
     { *ascension_copies = AscensionCopyTriggersAtCast(state, cast_def, state.active_player_index); }
+    // Sentinel Tower's "instant and sorcery spells cast before that spell this turn": read, then count this one.
+    // Counted for every deck stamped with the cipher shell, Tower on the battlefield or not (the count looks back).
+    const bool cast_is_instant_sorcery = cast_def.card.IsInstant() || cast_def.card.IsSorcery();
+    const int  is_casts_before = state.is_casts_this_turn == GameState::kIsCastsUntracked ? 0 : state.is_casts_this_turn;
+    if (cast_is_instant_sorcery && state.is_casts_this_turn < GameState::kIsCastsUntracked - 1)
+    { ++state.is_casts_this_turn; }
+    bool pay_life_damage_live = false;
     g_cast_trigger_mana_spent_probe = mana_spent;
     int mv = PrintedSpellManaValue(cast_def);
     int active = state.active_player_index;
@@ -9507,6 +9539,30 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
             }
         }
 
+        // SENTINEL TOWER: 1 + the instants and sorceries cast before this one this turn, "during your turn" (only the
+        // active player casts here). "Any target" is collapsed to the opponent's face, as Mana Cannons above: nothing
+        // else on the passive opponent's side is worth damage to a deck whose creatures cannot be blocked.
+        if (def->params.instant_sorcery_cast_count_damage && cast_is_instant_sorcery && p.controller_index == active)
+        {
+            const int before = state.players[1 - active].life;
+            const int dmg = 1 + is_casts_before;
+            const int damage_lost = -lifechange::ChangeNoEvents(state, 1 - active, -(dmg));
+            RecordNoncombatDamageToPlayer(state, p.controller_index, 1 - active, dmg);
+            if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+            FireOppLifeLossWatchers(state, 1 - active, damage_lost);
+            if (g_play_event_sink)
+            {
+                EmitPlayEvent(state.turn_number, "damage", def->card.m_name.str() + " (" + cast_def.card.m_name.str()
+                              + "): " + std::to_string(dmg) + " to opponent (" + std::to_string(before) + "->"
+                              + std::to_string(before - damage_lost) + ")");
+            }
+        }
+        // AETHERFLUX RESERVOIR: 1 life for each spell cast this turn, this one included (every cast site counts the
+        // spell before it calls this function). A Reservoir being cast is not on the battlefield, so it misses itself.
+        if (def->params.cast_lifegain_per_spell_this_turn && p.controller_index == active)
+        { reservoir_gains.push_back(state.spells_cast_this_turn); }
+        if (def->params.pay_life_damage > 0 && p.controller_index == active) { pay_life_damage_live = true; }
+
         // Young Pyromancer: "Whenever you cast an instant or sorcery spell, create a 1/1 red
         // Elemental creature token." Same collection pass as Worthy Knight above, keyed on the
         // cast spell's TYPE instead of a creature subtype. Aria of Flame (a few lines up) already
@@ -9584,6 +9640,13 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
             }
         }
     }
+
+    for (int gain : reservoir_gains) { GainLife(state, active, gain); }
+    // "Pay 50 life: 50 damage to any target." Fired the moment it WINS -- the opponent's life is within the damage and we
+    // survive the payment (CR 119.4 / 704.5a: at exactly 50 we would lose before it resolved) -- a proven win on the
+    // spot, so the fold is sound. A non-lethal activation is never worth more than waiting: life carries over, and the
+    // deck has no other use for it. Checked after every cast, the only event that raises our life in this deck.
+    if (pay_life_damage_live) { FirePayLifeDamageIfLethal(state, active); }
 
     if (heartwood_draws > 0 && state.opponent_library_dealt
         && !state.players[1 - active].library.empty())
@@ -34491,6 +34554,22 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card,
 // card isn't in hand / isn't suspendable.
 bool TapForCostDirect(GameState& state, const ManaCost& cost_in, bool for_creature);   // TurnSolver
 bool ResolveScepterCastCopy(GameState& state, int controller, const Card& imprinted);
+// CIPHER (CR 702.99; Cipher deck, 2026-12-24) -- bodies in EffectHandler.cpp, shared by both worlds.
+//   ResolveCipherSpellEffect: the effect of Hidden Strings / Stolen Identity / Hands of Binding (Last Thoughts' draw is
+//     the draw_spell template). `target_number` = the searched target of the cast (0 = unpinned: the provider's front).
+//   EncodeCipherCard: "then you may exile this spell card encoded on a creature you control". False = no creature (or a
+//     human declined): the card goes to the graveyard. Copies are never passed here (they are not cards).
+//   FireCombatDamageCipher: per connecting creature, cast a copy of each card encoded on it.
+//   CopyTokenCandidates: the distinct legal targets of "artifact or creature" copy effects, provider-restricted, in
+//     provider order; `include_hand` adds same-plan hand permanents. The combat-time pin is a RANK into this list.
+void ResolveCipherSpellEffect(GameState& state, int controller, const CardDefinition& def, int target_number);
+bool EncodeCipherCard(GameState& state, int controller, const CardDefinition& def, const Card& physical);
+void FireCombatDamageCipher(GameState& state, int controller, const std::vector<int>& connectors);
+std::vector<CopyTokenCand> CopyTokenCandidates(const GameState& state, int controller, bool include_hand, int skip_number);
+// The viewer's `target` prompt for the cipher decisions (one card asks for its effect's target AND for its encode host,
+// so the card's params cannot tell the prompts apart): the engine's own legal list and wording, bound for one call.
+struct CipherPrompt { std::vector<int> legal; std::string desc; int min_targets = 0; };
+inline thread_local const CipherPrompt* t_cipher_prompt = nullptr;
 // HIDEAWAY (Mosswort Bridge, Green Stompy 2026-12-20) -- the bodies are below BottomInRandomOrder ("HIDEAWAY").
 // The searched pins of a HideawayPlay activation (TurnSolver's Action: enchant_target = a free Aura's host, land_rad_mode =
 // the hidden card's ENTRY pin -- a land's land-entry pin or a spell's ETB-choice value, tutor_target = a free Indrik
@@ -70248,6 +70327,24 @@ inline bool FreeCastHasLegalTargets(const GameState& s, int controller, const Ca
     // spell" is a legal line this engine cannot express; no Remand deck runs a free-cast walk.]
     if (pp.counters_target_spell_to_hand || pp.counters_target_spell_to_graveyard) { return false; }
     if (pp.is_aura) { return !LegalEnchantTargets(s, controller, pp, &d).empty(); }
+    if (pp.tap_freeze_opponent_creature)
+    {
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index != controller && (p.card.IsCreature() || p.is_animated)
+                && SpellCanTargetPermanent(s, controller, p)) { return true; }
+        }
+        return false;
+    }
+    if (pp.copy_token_target_artifact_creature)
+    {
+        for (const Permanent& p : s.battlefield)
+        {
+            if ((p.card.IsCreature() || p.is_animated || p.card.HasType(CardType::Artifact))
+                && SpellCanTargetPermanent(s, controller, p)) { return true; }
+        }
+        return false;
+    }
     if (pp.attach_target_equipment) { return AttachSpellCastLegal(s, controller); }
     if (pp.bounce_opponent_nonland_permanent)
     { return OpponentNonlandTargetIndex(s, controller, 0) >= 0

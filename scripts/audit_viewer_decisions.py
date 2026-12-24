@@ -271,6 +271,12 @@ MANIFEST = {
     # `target` chooser at resolution (ChooseCopyEntrantIndex).
     "enter_as_copy_of_entrant": ("main_phase",        truthy),
     "enter_as_copy_of_creature": ("main_phase",       truthy),
+    # CIPHER (2026-12-24): the encode host, Stolen Identity's copy target and Hands of Binding's creature are board-click
+    # `target` prompts over the engine's own legal list (CipherPrompt, SpellEffects.h). Hidden Strings' two permanents
+    # use the same prompt (its shared etb_untap_lands param is classified below for the ETB untappers).
+    "cipher": ("target",                                truthy),
+    "copy_token_target_artifact_creature": ("target",   truthy),
+    "tap_freeze_opponent_creature": ("target",          truthy),
     "bounce_opponent_nonland_permanent": ("target",     truthy),
     "bounce_target_permanent":          ("target",     truthy),
     "bounce_target_spell":     ("target",               truthy),  # Sink: spell and permanent options share one target chooser
@@ -1915,6 +1921,10 @@ INERT_PARAMS = {
     # override it. Wiring it needs a NEW multi-pick decision type (the Dragonstorm `dragon` shape,
     # "choose up to N of these lands"), which is a bucket-B build, not a mapping.
     # PROVISIONAL -- surfaced for user sign-off; see docs/design/analysis-Eldrazi Displacer Flicker.md.
+    # Cipher (2026-12-24), PROVISIONAL -- disclosed to the user in docs/design/analysis-Cipher.md.
+    "instant_sorcery_cast_count_damage": "Sentinel Tower: the target is always the opponent's face; nothing else on a passive opponent's side is worth damage. PROVISIONAL",
+    "cast_lifegain_per_spell_this_turn": "Aetherflux Reservoir: mandatory lifegain trigger, no choice",
+    "pay_life_damage": "Aetherflux Reservoir: fired only when it wins on the spot, never offered otherwise. PROVISIONAL",
     "etb_untap_lands": "DISCLOSED VIEWER GAP (not inert): which lands to untap is auto-resolved by yield order; needs a new multi-pick type. PROVISIONAL",
     # self-declared
     "goldfish_inert": "self-declared inert marker",
