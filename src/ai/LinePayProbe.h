@@ -58,6 +58,38 @@ inline thread_local unsigned long long t_hidden_epoch = 0;
 inline void NoteHiddenEvent() { ++t_hidden_epoch; }
 // Test seam: t_nc_force >= 0 pins the non-clairvoyant guard (MTG_NC_SEARCH / human play) on this thread; -1 = as run.
 inline thread_local int t_nc_force = -1;
+// RUNG DELETIONS (step 1c C; MTG_LINE_PAYER_DROP, a bitmask, DEFAULT 0 = every rung as before). A set bit stands the rung
+// down ONLY where the line payer can repair the payment it would have protected: a payment inside a live, restartable
+// apply (or a walk's pass 2) on that board, outside the NC guard (under NC the casts before a hidden event cannot be
+// re-chosen, so the forward rungs stay). Everywhere else (rollouts with MTG_LINE_PAYER_ROLLOUT off, walk pass 1, an
+// apply past its restart guard) the rung runs as before. Measurement lever: the adopted bits become unconditional.
+enum DropBit
+{
+    kDropCrit = 1,        // MTG_LINE_KEEP_CRIT (bind: the line is not crit-bound)
+    kDropCritMulti = 2,   // MTG_LINE_KEEP_CRIT_MULTI (per payment)
+    kDropRock = 4,        // MTG_LINE_KEEP_ROCK (bind: no rock-full line)
+    kDropSeqWalk = 8,     // MTG_LINE_KEEP_SEQ_WALK (per payment)
+    kDropSpareTight = 16, // MTG_LINE_SPARE_TIGHT (per payment)
+    kDropFloatPool = 32,  // MTG_PREPAY_FLOAT_POOL (the apply's whole-turn prepay)
+    kDropRampFeed = 64,   // MTG_RAMP_FEED_ROUTE (per payment)
+    kDropLineKeep = 128,  // the whole line-keep rung (LineReducerKeepHold, per payment)
+};
+int DropMask();
+// CastPre..CastPost of a payment the line payer can repair (set only when DropMask() != 0).
+inline thread_local bool t_cast_live = false;
+inline bool RungDropped(int bit) { return t_cast_live && (DropMask() & bit) != 0; }
+// DropMask() when the innermost frame on `s` is a live restartable apply or walk pass 2 (not under the NC guard), else 0.
+int LiveFrameDrop(const GameState& s);
+// The line-keep bind (LineKeepBound) of an apply / walk on `s`: kDropCrit / kDropRock read through t_bind_drop.
+inline thread_local int t_bind_drop = 0;
+struct BindDropScope
+{
+    int saved;
+    explicit BindDropScope(const GameState& s) : saved(t_bind_drop) { t_bind_drop = DropMask() != 0 ? LiveFrameDrop(s) : 0; }
+    ~BindDropScope() { t_bind_drop = saved; }
+    BindDropScope(const BindDropScope&) = delete;
+    BindDropScope& operator=(const BindDropScope&) = delete;
+};
 inline bool LiveRolloutOn() { static const bool v = EnvOn("MTG_LINE_PAYER_ROLLOUT"); return v; }   // DEFAULT OFF
 // Recording (frames, cast records) runs for either the count-only probe or the live backtracker.
 inline bool On() { return ProbeOn() || LiveOn(); }
