@@ -77,7 +77,12 @@ TEST_CASE("W1-4 E12: a Karoo entering as the sixth land makes Scute Swarm copy i
     // Gruul Turf enters (6 lands), then returns a land: the landfall trigger is ordered first (a dominance).
     EnterLand(s, LDef("Gruul Turf"), 20, /*resolve_full_etb=*/true);
     CHECK(LCount(s, "Scute Swarm") == 2);    // fails before E12: the bounce left 5 lands and an Insect was made
-    CHECK(LTokens(s, "Insect") == 0);
+    // The Swarm copy is itself an Insect token, so count only the plain 1/1 Insects (none: the copy replaced it).
+    int plain_insects = 0;
+    for (const Permanent& p : s.battlefield)
+    { if (p.is_token && CardHasSubtype(p.card, "Insect") && p.card.m_name.str() != "Scute Swarm") { ++plain_insects; } }
+    CHECK(plain_insects == 0);
+    CHECK(LTokens(s, "Insect") == 1);         // the copy token
 }
 
 TEST_CASE("W1-4 E12: the entry census is per land and disarmed after use")
