@@ -307,6 +307,26 @@ Register the new key in CardDatabase.cpp (~841, ~1982), LandAbilityClasses.h (Ma
 
 * Own-side targets of Chandra -X, Sorin -X, Vraska -3, Teferi -3's own TOKENS, and Elspeth -3 with no opponent power->=4 creature: human play only (pure loss in this list).
 
+### Validation (batch C2)
+
+* Release build rc 0 (2 jobs). `audit_card_costs.py` rc 0 (876 costs match Scryfall); `audit_card_fields.py --update`
+  with a two-card `--cards` JSON (Narset, Teferi added to `scryfall_reference.json`, 18 insertions) + offline diff rc 0
+  (new divergences = the two oracle texts' bracket notes); `audit_viewer_decisions.py --no-sweep`: no new advisory (only
+  the pre-existing Oko +1 `target`); `analyze_deck.py --coverage-only`: Narset / Teferi `full`, only Nicol Bolas missing.
+* Sanity (d3 b20, seed 31, 8 games, box lane 2 slots -> MTG_RSS_CAP_GB=12): 5/5 finished games won (T6 x3, T7 x2); seen
+  in play: Teferi -3 on his cast turn (the drawn Nissa cast the same main -- the site-10 continuation), Teferi +1,
+  Teferi -3 "-- return nothing", Narset -2 twice, Elspeth +1, Chandra +1, Vraska -7. The run was then ABORTED by the RSS
+  cap (12.5 GB with three bottoming-heavy games in flight: gi 2, 4, 7) -- run sanity with a bigger cap.
+* **COST (for the parent's cost gate):** seed 38 gi 7 (hand Teferi + Narset + Chandra after a mulligan to 5, spawn
+  pattern 7), pre-keep-table bottoming playouts, MTG_DECISION_PROGRESS: the C1 binary (same cards.json, so Narset -2 /
+  Teferi -3 resolve as nothing there) finished the game in 171 s / 2.20 M units; the C2 binary spent 645 s / 5.71 M
+  units on its first 225 decisions and was killed (own probe). First 60 decisions: C2 1.26 M units vs C1 0.33 M (3.8x);
+  with MTG_BP_HAND_ENTRY=0 on both, 0.99 M vs 0.33 M -- the hand-entry continuation marks are ~1/4 of the increase, the
+  rest is the new searched options (Narset's pick axis, Teferi -3 targets, Chandra -X at the 4/4, their cast variants).
+  All are completeness items (no lossy cut was taken); a sound collapse candidate left for the cost work: Chandra -X
+  SUB-LETHAL X is wasted unless another creature-damage source can act the same turn (not taken: the condition is
+  deck-content dependent).
+
 ### What batch D (Nicol Bolas, Dragon-God) must know
 
 * `C1LoyaltyOptions` now takes the walker's `loyalty` (the X range of Chandra / Sorin -X): a borrowed -X must pass BOLAS's loyalty, the lender's definition and ability index.
