@@ -289,3 +289,8 @@ Plan:
 | wip/ctl-w1-2, -w1-3, -p9 | running | |
 - GameState size asserts: P20 and P11 both bump `sizeof(GameState)` in Dominance.h; re-measure once after stacking.
 - Wizards (W1-1 successor): Sea Gate Oracle's `etb_dig_count` should trip the provider-required red flag (WizardsProvider has no EtbDigCandidates policy).
+- 22:15 UTC: **wip/ctl-w1-2 done** (11 cards, E1/E2/PG3/PG5; Creature Burn goldfish expected byte-identical, its duel moves).
+  Integrator: the new Swamps/Atemsis/Boros/etc. providers (wip/ctl-routing) should opt in to
+  `SearchesWalkerCastActivation` (adds the walker cast-turn activation; a capability, not a prune). Breakpoint key ids
+  kActTapPingLive=240 / 241..254 may collide with another batch. Counterspells I1 DONE on wip/counterspells-cards
+  d79a583d9 (5023/5023); W1-5+W0c and P4 write-ahead start off it (worktrees ctl-w1-5, ctl-p4).
