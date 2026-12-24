@@ -33,6 +33,13 @@ enum class Targeting
 // holds this many lands (the Blood Sun list holds 33), so a turn can never run out of Fastbond drops.
 constexpr int kUnlimitedDrops = 64;
 
+// P1a: the type bits of CardParams::destroy_target_type_mask ("destroy_target_types" in cards.json) and of
+// DestroyTargetSpec::type_mask (SpellEffects.h). A permanent qualifies when it has ANY listed type on its CURRENT
+// characteristics (Pillage: "artifact or land").
+constexpr std::uint8_t kDestroyTypeArtifact    = 1u << 0;
+constexpr std::uint8_t kDestroyTypeEnchantment = 1u << 1;
+constexpr std::uint8_t kDestroyTypeLand        = 1u << 2;
+
 // Parameters extracted from a card's JSON definition, forwarded to the template handler.
 struct CardParams
 {
@@ -5635,6 +5642,40 @@ struct CardParams
     // opponent's hexproof honoured) is a searched cast axis pinned on tutor_target "FV<n>[,<m>]". The off-turn pitch
     // (clause 1) is a separate later param.
     int                      destroy_up_to_artifacts_enchantments = 0;
+    // P1a: THE TYPED DESTROY-TARGET ROUTE (control decks P1, spells half; SpellEffects.h "DestroyTargetSpec").
+    // "Destroy target <types>": exactly ONE target, required (CR 601.2c: no legal target -> the spell cannot be cast),
+    // either side, read off the permanent's CURRENT types; re-checked on resolution (CR 608.2b): an illegal target ->
+    // the whole spell does nothing (no rider, no buyback, no adventure staging). The target is a SEARCHED cast axis
+    // pinned "FV<n>" on tutor_target (Force of Vigor's pin format). One family with Force of Vigor's "up to N"
+    // (DestroyTargetSpecOf maps both).
+    //   destroy_target_types ["Artifact" / "Enchantment" / "Land", ...] -> destroy_target_type_mask (kDestroyType*):
+    //     Ancient Grudge / Smash / Shattering Pulse / Battle Display [Artifact], Stone Rain / Molten Rain / Roiling
+    //     Terrain [Land], Pillage [Artifact, Land].
+    //   destroy_target_nonland_permanent: "target nonland permanent" (Maelstrom Pulse, Abrupt Decay).
+    //   destroy_target_max_mv: "... with mana value N or less" (Abrupt Decay 3; -1 = no cap; 0 is a real cap).
+    //   destroy_same_name_as_target: "... and all other permanents with the same name as that permanent" (Pulse).
+    // Riders, applied only when the spell RESOLVES (its target was legal):
+    //   destroy_then_draw N: "Draw a card." (Smash).
+    //   destroy_target_nonbasic_damage_controller N: "If that land was nonbasic, ~ deals N damage to the land's
+    //     controller" (Molten Rain; LKI of the target).
+    //   destroy_target_damage_controller_gy_lands: "then ~ deals damage to that land's controller equal to the number
+    //     of land cards in that player's graveyard" (Roiling Terrain; counted after the destroy).
+    //   destroy_target_no_regenerate: "It can't be regenerated." (Pillage). INERT until the regeneration shield (P9)
+    //     exists: the engine has no out-of-combat regeneration; P9's destroy chokepoint reads this flag.
+    std::uint8_t             destroy_target_type_mask = 0;
+    bool                     destroy_target_nonland_permanent = false;
+    int                      destroy_target_max_mv = -1;
+    bool                     destroy_same_name_as_target = false;
+    int                      destroy_then_draw = 0;
+    int                      destroy_target_nonbasic_damage_controller = 0;
+    bool                     destroy_target_damage_controller_gy_lands = false;
+    bool                     destroy_target_no_regenerate = false;
+    // P1a: MANA BUYBACK (CR 702.27; Shattering Pulse "Buyback {3}"). Modelled on the KICKER face trick: the card sets
+    // kicker_cost = the buyback cost (an OPTIONAL ADDITIONAL cost, exactly kicker's cost shape, CR 601.2b) plus this
+    // flag; the synthesized "<name> (Kicked)" face is the bought-back cast. Only a RESOLVING bought-back spell goes to
+    // its owner's hand (IsBuybackResolved, SpellEffects.h); countered, Remanded or fizzled it goes where it would have.
+    // Walk the Aeons' sacrifice buyback (buyback_sacrifice_islands) is the other, non-mana, form.
+    bool                     kicker_is_buyback = false;
     // Parallax Wave (lock cluster step 4; PermAbilityMode::FadeExileCreature, ResolveFadeExileCreature in SpellEffects.h):
     // "Remove a fade counter from this enchantment: Exile target creature. When this enchantment leaves the battlefield,
     // each player returns to the battlefield all cards they own exiled with it." The fade counters are fading_counters'

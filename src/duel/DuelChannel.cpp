@@ -1242,7 +1242,10 @@ TrickList TricksOf(const std::vector<Card>& mainboard)
         const bool combat = (flash && d->card.IsCreature()) || p.damage > 0 || p.power_bonus != 0 || p.tough_bonus != 0
                          || p.destroy_target_creature_max_mv > 0 || p.bounce_opponent_nonland_permanent
                          || p.bounce_target_permanent
-                         || p.tuck_to_library || p.boros_charm_modal || p.modal_counter_or_destroy_by_controller_graveyard;
+                         || p.tuck_to_library || p.boros_charm_modal || p.modal_counter_or_destroy_by_controller_graveyard
+                         // P1a: an instant typed destroy (Abrupt Decay's nonland, Smash / Ancient Grudge / Pillage on an
+                         // artifact creature or an animated land) can remove a combatant: conservatively a trick.
+                         || HasExactDestroyTarget(p);
         if (!combat) { continue; }
         out.push_back(TrickCard{ d->card.m_mana_cost.ManaValue(),
                                  p.sacrifice_mountains_alternative || !p.alt_cost_requires_subtype.empty() });

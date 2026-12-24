@@ -106,6 +106,13 @@ PARAM_RULES = [
      r"|^etb_destroy_artifact_enchantment(_optional|_land)?$|^remove_counter_destroy_art_ench_cost$"
      r"|^sac_outlet_destroy_artifact_enchantment_optional$", TRUTHY, "removal", "art_ench", "primary",
      "destroy artifact / enchantment"),
+    # P1a typed destroy-target route (2026-12-24): one key, a list of types -- each type family is its own finding.
+    (r"^destroy_target_types$", lambda v: isinstance(v, list) and ("Artifact" in v or "Enchantment" in v),
+     "removal", "art_ench", "primary", "destroy target artifact / enchantment (typed destroy)"),
+    (r"^destroy_target_types$", lambda v: isinstance(v, list) and "Land" in v, "land_destruction", "", "primary",
+     "destroy target land (typed destroy)"),
+    (r"^destroy_target_nonland_permanent$", TRUTHY, "removal", "", "primary",
+     "destroy target nonland permanent (typed destroy)"),
     (r"^bounce_opponent_nonland_permanent$|^etb_bounce_nonland$|^cast_trigger_bounce_nonland$",
      TRUTHY, "removal", "bounce", "trigger", "return a nonland permanent to hand"),
     (r"^bounce_target_permanent$|^bounce_target_creatures$", TRUTHY, "removal", "bounce", "primary",

@@ -26555,6 +26555,11 @@ struct GyCopyRun
     InternedName     name;
     std::vector<int> cands;
     int              real = 0;
+    // P1a: a typed-destroy flashback (Ancient Grudge, HasExactDestroyTarget) is fanned into one candidate per target
+    // pin, so its runs key on (name, pin): "which copy" stays folded within one target, while different targets are
+    // different casts (a name-only run would make every pin but the first a non-prefix -- unfindable). Empty for
+    // every other card, so their runs are unchanged.
+    InternedName     pin{};
 };
 
 // A Surgical pin for a name absent from its owner's graveyard is intentionally emitted:
@@ -27602,6 +27607,29 @@ static void BuildAuraShroudSrc(const GameState& state, const std::vector<Action>
 // Lurrus permission casts (gy_cast_source_id >= 0) and retrace casts (one per name) are not runs. Runs with
 // a single REAL candidate can trip neither clause of the filter, so they are not built: EMPTY for every
 // deck without flashback, and for a flashback deck whose graveyard and hand hold at most one copy.
+// P1a: does this cast carry a typed destroy-target pin (the typed-destroy fan in CollectActions)? `d` = the action's
+// card as the signatures read it (the hand card: an adventure action's def is the creature, so its face is looked up).
+// Both plan signatures key the pin (#DV) when this holds, so the dedup never folds two targets. False for every card
+// without the P1a params: byte-identical signatures.
+static bool CastCarriesDestroyTargetPin(const CardDefinition* d, const Action& act)
+{
+    if (d == nullptr) { return false; }
+    if (HasExactDestroyTarget(d->params)) { return true; }
+    if (!act.adventure || d->params.adventure_face_name.empty()) { return false; }
+    const CardDefinition* f = CardDatabase::Instance().Lookup(d->params.adventure_face_name);
+    return f != nullptr && HasExactDestroyTarget(f->params);
+}
+
+// P1a: the pin a graveyard cast hands to apply_one -- a typed-destroy flashback's searched target (Ancient Grudge,
+// "FV<n>"), else empty (every other graveyard cast passes no pin, as before: byte-identical). Lockstep with AIEngine's
+// cast_from_graveyard, which stamps the same pin on its StackEntry.
+static std::string TypedDestroyGyPin(const Action& a)
+{
+    if (a.gy_cast_source_id >= 0 || a.tutor_target.str().empty()) { return std::string(); }
+    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    return (d != nullptr && HasExactDestroyTarget(d->params)) ? a.tutor_target.str() : std::string();
+}
+
 static void BuildGyCopyRuns(const GameState& state, const std::vector<Action>& cands, std::vector<GyCopyRun>& out)
 {
     out.clear();
@@ -27611,9 +27639,10 @@ static void BuildGyCopyRuns(const GameState& state, const std::vector<Action>& c
         if (a.kind != Action::Kind::CastFromGraveyard || a.gy_cast_source_id >= 0) { continue; }
         const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
         if (d == nullptr || !d->params.flashback_cost) { continue; }
+        const InternedName pin = HasExactDestroyTarget(d->params) ? a.tutor_target : InternedName{};   // P1a
         GyCopyRun* r = nullptr;
-        for (GyCopyRun& e : out) { if (e.name == a.card_name) { r = &e; break; } }
-        if (r == nullptr) { out.push_back(GyCopyRun{ a.card_name, {}, 0 }); r = &out.back(); }
+        for (GyCopyRun& e : out) { if (e.name == a.card_name && e.pin == pin) { r = &e; break; } }
+        if (r == nullptr) { out.push_back(GyCopyRun{ a.card_name, {}, 0, pin }); r = &out.back(); }
         r->cands.push_back(j);
     }
     if (out.empty()) { return; }
@@ -32059,6 +32088,7 @@ static bool PbCastLibraryBlind(const Action& a)
         || pp.land_search_on_resolve || pp.land_search_on_enter_or_attack || pp.cascade_max_mv > 0
         || pp.etb_exile_library_lands_set_base_pt   // Trench Gorger: exiles library cards and shuffles
         || pp.stages_cards || pp.expressive_iteration
+        || pp.destroy_then_draw > 0   // P1a: Smash draws on resolution
         || d->tmpl == CardTemplate::DrawSpell || d->tmpl == CardTemplate::DrawX || d->tmpl == CardTemplate::DrawUntilNonland)
     { return false; }
     return true;
@@ -60444,6 +60474,63 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
     }
 
+    // P1a: THE TYPED DESTROY-TARGET FAN (SpellEffects.h DestroyTargetSpec; control-decks plan §5 P1). NO-GREEDY: the
+    // single target of an EXACT typed destroy (Ancient Grudge, Smash, Shattering Pulse with or without its buyback,
+    // Battle Display -- the adventure face --, Stone Rain, Molten Rain, Pillage, Roiling Terrain, Maelstrom Pulse,
+    // Abrupt Decay) is a SEARCHED cast axis. In the decision space (the DV post-pass's dv_space: the searched
+    // enumeration outside the tail rollout's narrow lookahead, the executor, human play) each cast -- hand, kicked,
+    // adventure, flashback from the graveyard, the pending same-main flashback above -- becomes one variant per class
+    // DestroyTargetSearchReps admits (identity classes, both sides; the provider may only restrict / order, and is not
+    // consulted in human play), pinned "FV<n>" on tutor_target (#DV in both plan signatures); none admitted -> the
+    // cast is dropped (not casting covers it; CR 601.2c: no legal target, no cast). Beyond the horizon the cast stays
+    // UNPINNED (it resolves on DecisionProvider::DestroyTargetPick) and is dropped when that pick is none. A REMAND
+    // variant never resolves: no variants. Targets are read off the EMISSION board, as Force of Vigor's are: a
+    // permanent entering earlier in the same main phase is targetable from the next main's root. Runs AFTER the
+    // pending-flashback block so its candidates are fanned too (a hand cast this fan drops has no admissible target,
+    // and then neither has its pending flashback, read off the same board). One param test per action for every
+    // deck without the params: byte-identical.
+    {
+        const bool td_space = ((g_search_candidate_enum && !t_rollout_narrow) || g_condemn_root_turn < 0)
+                           || HumanPlayActive();
+        const int me = state.active_player_index;
+        const std::size_t td_n = actions.size();
+        std::vector<std::size_t> td_drop;
+        for (std::size_t i = 0; i < td_n; ++i)
+        {
+            Action& a = actions[i];
+            if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { continue; }
+            if (a.kind == Action::Kind::CastFromGraveyard && a.gy_cast_source_id >= 0) { continue; }   // Lurrus
+            if (!a.tutor_target.str().empty()) { continue; }
+            const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+            if (d == nullptr) { continue; }
+            if (a.adventure && !d->params.adventure_face_name.empty())
+            { d = CardDatabase::Instance().Lookup(d->params.adventure_face_name); }   // the face resolves (CR 715.3)
+            if (d == nullptr || !HasExactDestroyTarget(d->params)) { continue; }
+            if (!a.remand_by.empty() && a.remand_chain_by.empty() && !d->params.cant_be_countered) { continue; }
+            const std::vector<int> reps = DestroyTargetSearchReps(state, me, *d);
+            if (!td_space)
+            {
+                // Beyond the horizon: unpinned, resolving on the provider's pick; a cast with none only spends mana.
+                const int k = reps.empty() ? -1 : ResolveProvider(state).DestroyTargetPick(state, me, *d, reps);
+                if (k < 0 || k >= static_cast<int>(reps.size())) { td_drop.push_back(i); }
+                continue;
+            }
+            if (reps.empty()) { td_drop.push_back(i); continue; }
+            std::vector<std::string> pins;
+            for (int bi : reps)
+            { pins.push_back(DestroyUpToArtEnchPin({ state.battlefield[static_cast<std::size_t>(bi)].card.m_number })); }
+            a.tutor_target = pins.front();
+            for (std::size_t k = 1; k < pins.size(); ++k)
+            {
+                Action v = actions[i];   // copy BEFORE push_back (reallocation); `a` is not used after this
+                v.tutor_target = pins[k];
+                actions.push_back(std::move(v));
+            }
+        }
+        for (auto it = td_drop.rbegin(); it != td_drop.rend(); ++it)
+        { actions.erase(actions.begin() + static_cast<std::ptrdiff_t>(*it)); }
+    }
+
     // Identical creature-Aura HOSTS -> the first k of each class (MTG_AURA_HOST_FOLD; see the function).
     // Dominated haste/shroud equip moves (see DropInertHasteShroudEquips): the search's lever or the
     // greedy's by scope, never in human play or an unpruned (viewer / claude-play) enumeration, and only
@@ -84089,6 +84176,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         { ResolveCalmingVerse(state, state.active_player_index, def, tutor_target); }
         if (!remand_countered && def.params.destroy_up_to_artifacts_enchantments > 0)
         { ResolveDestroyUpToArtEnch(state, state.active_player_index, def, tutor_target); }
+        // P1a: the typed destroy-target resolver (Ancient Grudge, Smash, Shattering Pulse, Battle Display, Stone Rain,
+        // Molten Rain, Pillage, Roiling Terrain, Maelstrom Pulse, Abrupt Decay) with the cast's searched pin -- executor
+        // twin in EffectHandler::ResolveImpl's custom-spell branch (lockstep). FALSE = the spell did not resolve (its
+        // only target was gone or illegal, CR 608.2b): no rider ran, and the card is filed below as a non-resolved spell.
+        bool destroy_fizzled = false;
+        if (!remand_countered && HasExactDestroyTarget(def.params))
+        { destroy_fizzled = !ResolveDestroyTarget(state, state.active_player_index, def, tutor_target); }
 
         // A resolved instant or sorcery goes to the graveyard (mirrors the real game's
         // MoveToGraveyard). This makes a retrace card recur and keeps the inline
@@ -84111,13 +84205,24 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 self.m_number = cast_number;
                 state.exile.push_back(std::move(self));
             }
-            else if (StageAdventureParent(state, state.active_player_index, def, cast_number)) { }
-            // The CAST COPY (its m_number), not the template: SpellCopyIdOn (GameLogger.h, Cyclone ledger Q53).
-            else if (IsWalkBuyback(def, tutor_target))
+            // P1a: a typed destroy that did NOT resolve goes to its owner's graveyard -- not the adventure exile
+            // (CR 715.4), not the buyback hand (CR 702.27a) -- as the printed card (FizzledSpellCard). Lockstep with
+            // EffectHandler's custom-spell branch. (A flashback cast was exiled just above: CR 702.34a holds either way.)
+            else if (destroy_fizzled)
             {
                 Card self = def.card;
                 self.m_number = cast_number;
-                EnterHand(state, state.active_player_index, std::move(self), HandEntryReason::Recur);
+                ap.graveyard.push_back(FizzledSpellCard(def, self));
+            }
+            else if (StageAdventureParent(state, state.active_player_index, def, cast_number)) { }
+            // The CAST COPY (its m_number), not the template: SpellCopyIdOn (GameLogger.h, Cyclone ledger Q53).
+            // P1a: IsBuybackResolved = Walk the Aeons' Island buyback OR a mana buyback face (Shattering Pulse), which
+            // returns the PRINTED card (UnkickedSpellCard; identity for Walk, so byte-identical there).
+            else if (IsBuybackResolved(def, tutor_target))
+            {
+                Card self = def.card;
+                self.m_number = cast_number;
+                EnterHand(state, state.active_player_index, UnkickedSpellCard(def, self), HandEntryReason::Recur);
             }
             else if (def.params.exiles_self_on_resolve && !awaken_failed)
             {
@@ -84806,7 +84911,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             line_order_trace("retrace", a);
             karoo_pre_hook(a);
             const bool tb = bp_truncate;
-            cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, std::string{}, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+            cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, TypedDestroyGyPin(a), a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
             fire_unlock();
             slot_hook(a, tb);
         };
@@ -85106,7 +85211,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                         line_order_trace("retrace", a);
                         karoo_pre_hook(a);
                         const bool tb = bp_truncate;
-                        cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, std::string{}, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+                        cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, TypedDestroyGyPin(a), a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
                         fire_unlock();
                         slot_hook(a, tb);
                     }
@@ -85548,7 +85653,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 line_order_trace("retrace", a);
                 karoo_pre_hook(a);
                 const bool tb = bp_truncate;
-                cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, std::string{}, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+                cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, TypedDestroyGyPin(a), a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
                 slot_hook(a, tb);
             }
         }
@@ -91075,6 +91180,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.etb_modal_fight_opp_creature) { w.Put("#VM"); w.Put(act.tutor_target); }   // Voracious mode
                 if (d && d->params.modal_exile_target_artifact_enchantment) { w.Put("#AX"); w.Put(act.tutor_target); }   // Archdruid's Charm mode
                 if (d && (d->params.destroy_opp_enchantments_then_own_if_untapped_land || d->params.destroy_up_to_artifacts_enchantments > 0)) { w.Put("#DV"); w.Put(act.tutor_target); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
+                else if (CastCarriesDestroyTargetPin(d, act)) { w.Put("#DV"); w.Put(act.tutor_target); }   // P1a typed destroy target
                 if (d && d->params.evoke_cost.has_value()) { w.Put(act.evoke ? "#E1" : "#E0"); }
                 if (d && d->params.emerge_cost.has_value()) { w.Put(act.emerge ? "#EM1" : "#EM0"); }   // Decimator (I4)
                 if (DiesTuckTagLive(p.actions, act)) { w.Put((act.dies_tuck & 1) ? "#DT1" : "#DT2"); }   // Ilharg's death (I5b)
@@ -91160,6 +91266,10 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
             case Action::Kind::CastFromGraveyard:
                 w.Begin(kSigG); w.Put(act.card_name);
                 if (act.gy_cast_source_id >= 0) { w.Put("#LU"); w.Int(act.gy_cast_source_id); }
+                // P1a: a typed-destroy flashback's target pin (Ancient Grudge). Empty pin -> nothing written.
+                if (act.gy_cast_source_id < 0 && !act.tutor_target.str().empty()
+                    && CastCarriesDestroyTargetPin(act.def ? act.def : CardDatabase::Instance().LookupInterned(act.card_name), act))
+                { w.Put("#DV"); w.Put(act.tutor_target); }
                 w.End(); break;
             case Action::Kind::DiscardToLandsEdge:
                 w.Begin(kSigL); w.Put(act.card_name); w.Put('#'); w.Int(act.discard_lands); w.End(); break;
@@ -96943,6 +97053,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // Archdruid's Charm: mode 1 vs exile <target> are DISTINCT plans (the #VM precedent).
                         if (cd && cd->params.modal_exile_target_artifact_enchantment) { k += "#AX"; k += act.tutor_target.str(); }
                         if (cd && (cd->params.destroy_opp_enchantments_then_own_if_untapped_land || cd->params.destroy_up_to_artifacts_enchantments > 0)) { k += "#DV"; k += act.tutor_target.str(); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
+                        else if (CastCarriesDestroyTargetPin(cd, act)) { k += "#DV"; k += act.tutor_target.str(); }   // P1a typed destroy target
                         // Evoke (Reveillark): the evoke cast and the hard cast are two different
                         // spells sharing a name (different cost, the body self-sacs) -- the
                         // bestow lesson. Gated on the param, so no existing deck moves.
@@ -97055,6 +97166,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                     g.push_back(act.gy_cast_source_id >= 0
                                     ? act.card_name.str() + "#LU" + std::to_string(act.gy_cast_source_id)
                                     : std::string(act.card_name.str()));
+                    // P1a: a typed-destroy flashback's target pin (lockstep with PlanSignatureFast).
+                    if (act.gy_cast_source_id < 0 && !act.tutor_target.str().empty()
+                        && CastCarriesDestroyTargetPin(act.def ? act.def : CardDatabase::Instance().LookupInterned(act.card_name), act))
+                    { g.back() += "#DV"; g.back() += act.tutor_target.str(); }
                     break;
                 case Action::Kind::DiscardToLandsEdge:
                     l.push_back(act.card_name + "#" + std::to_string(act.discard_lands)); break;
@@ -99230,7 +99345,8 @@ static bool ActionReadsLibraryTop(const Action& a)
     // AFTER it shuffles the arrangement away, one before it lets the look arrange the shuffled top.
     if (!d->card.IsLand() && (p.etb_scry > 0 || p.etb_self_reorder > 0)) { return true; }
     if (cast && (d->tmpl == CardTemplate::DrawSpell || d->tmpl == CardTemplate::DrawUntilNonland
-                 || p.draw > 0 || p.cast_draw > 0)) { return true; }
+                 || p.draw > 0 || p.cast_draw > 0
+                 || p.destroy_then_draw > 0)) { return true; }   // P1a: Smash's draw
     return false;
 }
 
@@ -99976,7 +100092,10 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
                 || d->params.cast_draw > 0
                 // MTG_BP_ETB_DIG: the ETB dig (Staunch Crewmate) -- unclaimed by ParamKeyedDrawClass
                 // once the lever is on, so it is a site-10 route and must be FANNED here.
-                || d->params.etb_dig_count > 0))
+                || d->params.etb_dig_count > 0
+                // P1a: Smash's "Destroy target artifact. Draw a card." (destroy_then_draw) -- a resolution draw
+                // site 10 arms from the outcome (HandGainedACard); this is its fan route.
+                || d->params.destroy_then_draw > 0))
         { mask |= 1 << 10; }
         // THE ROUTE MTG_BP_HAND_ENTRY ADDED, AND THE CLAUSE IT DID NOT (2026-09-27). The guard above
         // carves out every ParamKeyedDrawClass cast -- correctly, because site 10's CAST-window arming

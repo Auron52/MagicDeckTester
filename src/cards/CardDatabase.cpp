@@ -2574,6 +2574,33 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.destroy_opp_enchantments_then_own_if_untapped_land
         = params.value("destroy_opp_enchantments_then_own_if_untapped_land", false);
     p.destroy_up_to_artifacts_enchantments = params.value("destroy_up_to_artifacts_enchantments", 0);
+    // P1a: the typed destroy-target route (CardParams; SpellEffects.h DestroyTargetSpec).
+    for (const std::string& t : params.value("destroy_target_types", std::vector<std::string>{}))
+    {
+        if (t == "Artifact")         { p.destroy_target_type_mask |= kDestroyTypeArtifact; }
+        else if (t == "Enchantment") { p.destroy_target_type_mask |= kDestroyTypeEnchantment; }
+        else if (t == "Land")        { p.destroy_target_type_mask |= kDestroyTypeLand; }
+        else
+        {
+            throw std::runtime_error("destroy_target_types: unknown type '" + t
+                                     + "' (Artifact / Enchantment / Land)");
+        }
+    }
+    p.destroy_target_nonland_permanent = params.value("destroy_target_nonland_permanent", false);
+    p.destroy_target_max_mv            = params.value("destroy_target_max_mv", -1);
+    p.destroy_same_name_as_target      = params.value("destroy_same_name_as_target", false);
+    p.destroy_then_draw                = params.value("destroy_then_draw", 0);
+    p.destroy_target_nonbasic_damage_controller
+        = params.value("destroy_target_nonbasic_damage_controller", 0);
+    p.destroy_target_damage_controller_gy_lands
+        = params.value("destroy_target_damage_controller_gy_lands", false);
+    p.destroy_target_no_regenerate     = params.value("destroy_target_no_regenerate", false);
+    if (p.destroy_target_type_mask != 0 && p.destroy_target_nonland_permanent)
+        throw std::runtime_error("destroy_target_types and destroy_target_nonland_permanent are exclusive");
+    if ((p.destroy_target_type_mask != 0 || p.destroy_target_nonland_permanent)
+        && p.destroy_up_to_artifacts_enchantments > 0)
+        throw std::runtime_error("a card carries one destroy-target spec (destroy_target_* or destroy_up_to_*)");
+    p.kicker_is_buyback                = params.value("kicker_is_buyback", false);
     p.fade_exile_target_creature = params.value("fade_exile_target_creature", false);
     if (params.contains("sac_tutor_top_cost"))
         p.sac_tutor_top_cost = ManaCostFromString(params["sac_tutor_top_cost"].get<std::string>());

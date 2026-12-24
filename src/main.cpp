@@ -962,7 +962,14 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                                                         : " (leave lands: destroys yours too if one is untapped)";
                 }
                 else if (const CardDefinition* fvd = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
-                         fvd && fvd->params.destroy_up_to_artifacts_enchantments > 0
+                         fvd && (fvd->params.destroy_up_to_artifacts_enchantments > 0
+                                 // P1a: the typed destroy-target route shares the pin and the label (an adventure's
+                                 // face carries the params, so its creature def is followed to the face).
+                                 || HasExactDestroyTarget(fvd->params)
+                                 || (a.adventure && !fvd->params.adventure_face_name.empty()
+                                     && [&] { const CardDefinition* f
+                                                  = CardDatabase::Instance().Lookup(fvd->params.adventure_face_name);
+                                              return f != nullptr && HasExactDestroyTarget(f->params); }()))
                          && a.tutor_target.str().rfind("FV", 0) == 0)
                 {
                     // Force of Vigor's searched target set: name the targets, not the pin.
@@ -1025,6 +1032,19 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                 tag = a.card_name + (a.gy_cast_source_id == kGySelfCastSourceId ? " (from graveyard)"
                                    : a.gy_cast_source_id >= 0 ? " (from graveyard, Lurrus)"
                                    : gd && gd->params.flashback_cost ? " (flashback)" : " (retrace)");
+                // P1a: a typed-destroy flashback (Ancient Grudge) names its searched target.
+                std::vector<int> fv_nums;
+                if (gd && a.gy_cast_source_id < 0 && HasExactDestroyTarget(gd->params)
+                    && DestroyUpToArtEnchPinTargets(a.tutor_target.str(), fv_nums) && !fv_nums.empty())
+                {
+                    for (const Permanent& q : s.battlefield)
+                    {
+                        if (q.card.m_number != fv_nums.front()) { continue; }
+                        tag += " (destroy " + std::string(q.controller_index == s.active_player_index ? "your " : "opponent's ")
+                             + q.card.m_name.str() + " #" + std::to_string(fv_nums.front()) + ")";
+                        break;
+                    }
+                }
                 break;
             }
             case Action::Kind::ActivateVial:      tag = a.card_name + " (vial)"; break;
@@ -3757,9 +3777,11 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             //    generic, so MV loses nothing today (`a.cost` already carries the exact pips).
             if (ac.kicked)
             {
-                os << ", \"kicked\": true, \"verb\": \"kick\"";
                 const CardDefinition* kd = ac.def ? ac.def
                                                   : CardDatabase::Instance().Lookup(ac.card_name);
+                // P1a: a MANA BUYBACK modelled as a kicker face (Shattering Pulse, kicker_is_buyback) says so.
+                os << ", \"kicked\": true, \"verb\": \""
+                   << (kd && kd->params.kicker_is_buyback ? "buyback" : "kick") << "\"";
                 if (kd && kd->params.kicker_cost.has_value())
                 { os << ", \"kicked_cost_mv\": " << kd->params.kicker_cost->ManaValue(); }
                 // Multikicker / squad (Elves): the kick count K and the K kicks' total mana value.

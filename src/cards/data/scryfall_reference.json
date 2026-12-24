@@ -30,6 +30,15 @@
     "toughness": "*",
     "type_line": "Snow Creature — Treefolk"
   },
+  "Abrupt Decay": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{B}{G}",
+    "oracle_text": "This spell can't be countered.\nDestroy target nonland permanent with mana value 3 or less.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Acclaimed Contender": {
     "cmc": 3.0,
     "keywords": [],
@@ -285,6 +294,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Artifact Land"
+  },
+  "Ancient Grudge": {
+    "cmc": 2.0,
+    "keywords": [
+      "Flashback"
+    ],
+    "mana_cost": "{1}{R}",
+    "oracle_text": "Destroy target artifact.\nFlashback {G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
   },
   "Ancient Tomb": {
     "cmc": 0.0,
@@ -648,6 +668,15 @@
     "power": "2",
     "toughness": "1",
     "type_line": "Legendary Creature — Human Knight"
+  },
+  "Battle Display": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{R} // {R}",
+    "oracle_text": "Destroy target artifact. (Then exile this card. You may cast the creature later from exile.)",
+    "power": "2",
+    "toughness": "1",
+    "type_line": "Sorcery — Adventure"
   },
   "Battlefield Forge": {
     "cmc": 0.0,
@@ -2390,6 +2419,15 @@
     "power": "1",
     "toughness": "1",
     "type_line": "Creature — Elf Druid"
+  },
+  "Embereth Shieldbreaker": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{R} // {R}",
+    "oracle_text": "",
+    "power": "2",
+    "toughness": "1",
+    "type_line": "Creature — Human Knight"
   },
   "Emeria, the Sky Ruin": {
     "cmc": 0.0,
@@ -5151,6 +5189,15 @@
     "toughness": "5",
     "type_line": "Creature — Angel"
   },
+  "Maelstrom Pulse": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{B}{G}",
+    "oracle_text": "Destroy target nonland permanent and all other permanents with the same name as that permanent.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Maelstrom Wanderer": {
     "cmc": 8.0,
     "keywords": [
@@ -5537,6 +5584,15 @@
     "power": "7",
     "toughness": "5",
     "type_line": "Legendary Enchantment Creature — God"
+  },
+  "Molten Rain": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{R}{R}",
+    "oracle_text": "Destroy target land. If that land was nonbasic, Molten Rain deals 2 damage to the land's controller.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Monastery Swiftspear": {
     "cmc": 1.0,
@@ -6190,6 +6246,15 @@
     "power": "5",
     "toughness": "5",
     "type_line": "Legendary Creature — Elemental"
+  },
+  "Pillage": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{R}{R}",
+    "oracle_text": "Destroy target artifact or land. It can't be regenerated.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Plague Drone": {
     "cmc": 4.0,
@@ -6895,6 +6960,15 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Roiling Terrain": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{2}{R}{R}",
+    "oracle_text": "Destroy target land, then Roiling Terrain deals damage to that land's controller equal to the number of land cards in that player's graveyard.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Rolling Earthquake": {
     "cmc": 1.0,
     "keywords": [],
@@ -7375,6 +7449,17 @@
     "toughness": null,
     "type_line": "Instant"
   },
+  "Shattering Pulse": {
+    "cmc": 2.0,
+    "keywords": [
+      "Buyback"
+    ],
+    "mana_cost": "{1}{R}",
+    "oracle_text": "Buyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)\nDestroy target artifact.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Sheltered Thicket": {
     "cmc": 0.0,
     "keywords": [
@@ -7686,6 +7771,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Land"
+  },
+  "Smash": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{R}",
+    "oracle_text": "Destroy target artifact.\nDraw a card.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
   },
   "Smokebraider": {
     "cmc": 2.0,
@@ -8079,6 +8173,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Land — Mountain Forest"
+  },
+  "Stone Rain": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{R}",
+    "oracle_text": "Destroy target land.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Stoneforge Mystic": {
     "cmc": 2.0,

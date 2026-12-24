@@ -281,9 +281,11 @@ void EffectHandler::MoveToGraveyard(GameState& state, const StackEntry& entry)
     // "Exile Living Wish": a self-exiling spell goes to EXILE instead.
     if (d != nullptr && d->params.exiles_self_on_resolve)
     { state.exile.push_back(entry.source); return; }
-    if (d != nullptr && IsWalkBuyback(*d, entry.tutor_target))
+    // P1a: IsBuybackResolved = Walk the Aeons' Island buyback OR a mana buyback face (Shattering Pulse's "(Kicked)"
+    // face, kicker_is_buyback), which returns the PRINTED card (UnkickedSpellCard; identity for Walk: byte-identical).
+    if (d != nullptr && IsBuybackResolved(*d, entry.tutor_target))
     {
-        EnterHand(state, entry.controller_index, entry.source, HandEntryReason::Recur);
+        EnterHand(state, entry.controller_index, UnkickedSpellCard(*d, entry.source), HandEntryReason::Recur);
         return;
     }
     // Green Sun's Zenith: "Shuffle Green Sun's Zenith into its owner's library." LOCKSTEP with the
@@ -532,6 +534,29 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
             {
                 // Non-permanent custom spell: tutor / destroy-all-enchantments / cascade,
                 // then graveyard.
+                // P1a: THE TYPED DESTROY-TARGET SPELL (SpellEffects.h ResolveDestroyTarget; Ancient Grudge, Smash,
+                // Shattering Pulse, Battle Display, Stone Rain, Molten Rain, Pillage, Roiling Terrain, Maelstrom Pulse,
+                // Abrupt Decay): the searched pin on entry.tutor_target ("FV<n>"). Resolved -> its riders ran inside the
+                // resolver, then the ordinary destination (MoveToGraveyard: flashback exile, adventure exile, buyback
+                // hand, graveyard). NOT resolved (CR 608.2b: its only target gone or illegal) -> no rider, and the card
+                // goes to the graveyard as the printed card (FizzledSpellCard: CR 715.4 / 702.27a), a flashback cast
+                // to exile (CR 702.34a), a copy nowhere (CR 707.10). Rollout twin: apply_one's tail (lockstep). These
+                // spells carry no other effect, so the branch returns here. One param test for every other spell.
+                if (HasExactDestroyTarget(def.params))
+                {
+                    if (ResolveDestroyTarget(state, entry.controller_index, def, entry.tutor_target))
+                    { MoveToGraveyard(state, entry); }
+                    else if (!entry.is_copy)
+                    {
+                        if (entry.cast_with_flashback) { state.exile.push_back(entry.source); }
+                        else
+                        {
+                            state.players[entry.controller_index].graveyard.push_back(
+                                FizzledSpellCard(def, entry.source));
+                        }
+                    }
+                    return true;
+                }
                 if (def.params.surgical_extraction)
                 { ResolveSurgicalExtraction(state, entry.controller_index, entry.tutor_target); }
                 if (entry.awaken && AwakenLandTargetIndex(state, entry.controller_index,

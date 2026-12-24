@@ -9773,6 +9773,87 @@ std::vector<int> DecisionProvider::CounterDestroyArtEnchTargets(const GameState&
     return CtrlOrderOppTargets(s, controller, legal);
 }
 
+// P1a: the typed destroy-target route's provider hooks (the contract is in DecisionProvider.h).
+void DecisionProvider::DestroyTargetOptions(const GameState& s, int controller, const CardDefinition& def,
+                                            std::vector<int>& reps) const
+{
+    (void)def;
+    // The USER's S13 own-target prune (restrict): our own permanents are withdrawn. Spawns and every other opponent
+    // permanent stay (a spawn is a creature the free-turn lock's no-creature clause reads).
+    if (!HumanPlayActive() && !DecisionUnpruned(UnprunedGate::CounterDestroy))
+    {
+        reps.erase(std::remove_if(reps.begin(), reps.end(),
+                                  [&](int bi)
+                                  {
+                                      return bi < 0 || bi >= static_cast<int>(s.battlefield.size())
+                                          || s.battlefield[static_cast<std::size_t>(bi)].controller_index
+                                                 == controller;
+                                  }),
+                   reps.end());
+    }
+    // Plan §8 LAND ORDER (ORDER only; a USER review item -- *"Crucible LD target order under small budgets: colour
+    // source > utility lands > untapped first"*): among the opponent's lands, one that is its controller's ONLY source
+    // of some colour first, then a nonbasic (the utility land), then an untapped one; stable otherwise (the identity
+    // classes' own CastTriggerTargetOrder). A land whose definition is not known (an unresolved projection) reads as a
+    // basic with no colour.
+    auto colours_of = [&](const Permanent& q) -> std::uint32_t
+    {
+        const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr) { return 0u; }
+        std::uint32_t m = 0;
+        for (Color c : EffectiveProducesFor(s, q.controller_index, *d, &q, false))
+        { m |= 1u << static_cast<unsigned>(c); }
+        return m;
+    };
+    auto land_key = [&](int bi) -> int
+    {
+        if (bi < 0 || bi >= static_cast<int>(s.battlefield.size())) { return -1; }
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(bi)];
+        if (q.controller_index == controller || !q.card.IsLand()) { return -1; }
+        int k = 0;
+        const std::uint32_t mine = colours_of(q);
+        if (mine != 0)
+        {
+            std::uint32_t others = 0;
+            for (const Permanent& o : s.battlefield)
+            {
+                if (&o == &q || o.controller_index != q.controller_index || !o.card.IsLand()) { continue; }
+                others |= colours_of(o);
+            }
+            if ((mine & ~others) != 0) { k += 4; }
+        }
+        if (!IsBasicLandCard(q.card)) { k += 2; }
+        if (!q.tapped) { k += 1; }
+        return k;
+    };
+    bool any_land = false;
+    for (int bi : reps) { if (land_key(bi) >= 0) { any_land = true; break; } }
+    if (any_land)
+    {
+        // Lands keep their slots relative to the non-land classes: only the land subsequence is reordered.
+        std::vector<int> lands;
+        for (int bi : reps) { if (land_key(bi) >= 0) { lands.push_back(bi); } }
+        std::stable_sort(lands.begin(), lands.end(), [&](int a, int b) { return land_key(a) > land_key(b); });
+        std::size_t li = 0;
+        for (int& bi : reps) { if (land_key(bi) >= 0) { bi = lands[li++]; } }
+    }
+    reps = CtrlOrderOppTargets(s, controller, reps);
+}
+
+int DecisionProvider::DestroyTargetPick(const GameState& s, int controller, const CardDefinition& def,
+                                        const std::vector<int>& reps) const
+{
+    (void)def;
+    for (std::size_t i = 0; i < reps.size(); ++i)
+    {
+        const int bi = reps[i];
+        if (bi >= 0 && bi < static_cast<int>(s.battlefield.size())
+            && s.battlefield[static_cast<std::size_t>(bi)].controller_index != controller)
+        { return static_cast<int>(i); }
+    }
+    return -1;
+}
+
 bool DecisionProvider::OffersOilVigilanceMenace(const GameState& s, const CardDefinition& src) const
 {
     (void)s; (void)src;
