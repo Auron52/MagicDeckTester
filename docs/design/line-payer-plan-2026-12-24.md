@@ -104,3 +104,7 @@ rescues today, at an acceptable cost. Probe in the applier, flag default off, li
   Commit `c0bcbe4de`. Corpus (13 decks x 40): flag off and probe on byte-identical to `mtg.gen5`; live +10.3% CPU,
   live+rollouts +16.3%. Held-out A/B (seed 8100001, 15 decks x 400) and the oracle cross-check: running, scratch
   `build/scratch/line-payer/ab1.*`, `ok1.*`. Report to come: `logs/line-payer/step1b-report.md`.
+- 2026-12-24: step 1b APPLIER DONE. Report: `logs/line-payer/step1b-report.md`; handoff:
+  `logs/line-payer/step1b-handoff.md`. Search-only arm meets the bar on 12,000 held-out games (no deck net > 0;
+  APPLY-DROP 43 -> 15; CPU about +5..+8%); rollouts arm has niv net +2 (all slower games recover at d8 b0), keep it off.
+  Next: USER adoption call; the payability walks and `BindContinuationLineSeeds`; then delete rungs one at a time.
