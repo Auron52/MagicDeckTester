@@ -10571,7 +10571,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // the rollout recorded each pass as its own segment and the catch-all below replays every ordinal.)
     auto exec_drop_rearm_loop = [&]()
     {
-        // Under a Fastbond the cap does not bind (DropRearmUnbounded): the return below ends it once no land was
+        // While a drop is open the cap does not bind (DropRearmUnbounded, E13): the return below ends it once no land was
         // played or none is left, the rollout loop's twin.
         for (int pass = 0; pass < 4 || TurnSolver::DropRearmUnbounded(state); ++pass)
         {

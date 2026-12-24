@@ -2613,8 +2613,9 @@ public:
     // kUnlimitedDrops are in LandDropsAvailable). The extra-drop re-arm passes -- ApplyPlanDirect's deferred loop
     // (`top_reset_passes <= 4`) and the executor's no-commit twin (`pass < 4`) -- are then bounded by the lands
     // themselves instead (each drop re-arm needs a land PLAYED by the previous pass and another in hand, and every
-    // play spends one of finitely many drops), so a Fastbond turn's Nth land stays findable at every N. False for
-    // every deck without a Fastbond (no Exploration count reaches 64): their caps are unchanged.
+    // play spends one of finitely many drops), so a Fastbond turn's Nth land stays findable at every N.
+    // E13 (W1-4): the same argument holds for ANY open drop (Azusa + Explorations reach 6-9), so it is now true
+    // whenever a land-drop deck still has a drop open, Fastbond included; false once every drop is spent.
     static bool DropRearmUnbounded(const GameState& state);
     // THE GRAVEYARD-EQUIPMENT TWIN (Forge Anew, 2026-10-17): an Equipment CARD that sat in the active
     // player's graveyard at the snapshot is on their battlefield NOW. The plan's equip candidates were
