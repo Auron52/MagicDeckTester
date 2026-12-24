@@ -100186,6 +100186,19 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
                 && (a.ability_mode == Action::AbilityMode::TapSubtypeDraw
                     || a.ability_mode == Action::AbilityMode::PayDraw))
             { mask |= 1 << 10; continue; }
+            // W1-1 F: Karakas returning a legend WE OWN puts it in our hand (a non-cast hand entry -- the recast /
+            // ETB-replay line), so the continuation must be fanned. An opposing-owned target enters their hand: no mark.
+            if (a.kind == Action::Kind::ActivatePermAbility
+                && a.ability_mode == Action::AbilityMode::TapBounceLegend)
+            {
+                bool own_owned = false;
+                for (const Permanent& q : state.battlefield)
+                {
+                    if (q.card.m_number == a.sac_victim_id)
+                    { own_owned = q.owner_index == state.active_player_index; break; }
+                }
+                if (own_owned) { mask |= 1 << 10; continue; }
+            }
             // Arcanum Wings' main-phase swap RETURNS the Wings to hand -- a non-cast hand entry the
             // section-level window arms site 10 for, so the continuation can recast it (and swap
             // again in combat). Mark the route so it is fanned.
