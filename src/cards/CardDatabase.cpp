@@ -2184,6 +2184,23 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.tutor_to_battlefield      = params.value("tutor_to_battlefield", false);
     p.tutor_shuffle_after       = params.value("tutor_shuffle_after", false);
     p.tutor_up_to_x             = params.value("tutor_up_to_x", false);
+    // P8: opponent-choice packages (Intuition, Gifts Ungiven) and Fact or Fiction (core/OpponentChoice.h).
+    p.tutor_package_count          = params.value("tutor_package_count", 0);
+    p.tutor_package_exact          = params.value("tutor_package_exact", false);
+    p.tutor_package_distinct_names = params.value("tutor_package_distinct_names", false);
+    p.opp_choice_count             = params.value("opp_choice_count", 0);
+    {
+        const std::string to = params.value("opp_choice_to", std::string("hand"));
+        if (to != "hand" && to != "graveyard")
+        { throw std::runtime_error("opp_choice_to must be \"hand\" or \"graveyard\""); }
+        p.opp_choice_to_graveyard = (to == "graveyard");
+    }
+    p.opp_separates_piles          = params.value("opp_separates_piles", 0);
+    if (p.tutor_package_count > 0 && (p.tutor_to_hand || p.tutor_to_top || p.tutor_up_to_x))
+    { throw std::runtime_error("tutor_package_count excludes tutor_to_hand / tutor_to_top / tutor_up_to_x"); }
+    if (p.tutor_package_count > 31 || p.opp_separates_piles > 31
+        || (p.tutor_package_count > 0 && p.opp_choice_count >= p.tutor_package_count))
+    { throw std::runtime_error("opponent-choice package sizes out of range"); }
     p.tutor_max_mv              = params.value("tutor_max_mv", -1);
     p.tutor_max_toughness       = params.value("tutor_max_toughness", -1);
     p.tutor_nonlegendary        = params.value("tutor_nonlegendary", false);

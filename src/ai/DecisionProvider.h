@@ -3792,6 +3792,46 @@ public:
                                       std::vector<int>& order) const
     { (void)s; (void)class_defs; (void)order; }
 
+    // P8 OppChoicePackageClassOrder -- the ORDER (never a restriction) in which an opponent-choice package tutor's
+    // packages are enumerated (CardParams::tutor_package_count: Intuition, Gifts Ungiven; core/RevelationPackages.h
+    // ForEachPackage, TurnSolver CollectActions). Same contract as RevelationClassOrder: `class_defs[i]` is name class
+    // i's definition in canonical (name) order, `order` arrives as the identity and must stay a permutation, and it may
+    // read only the classes and the battlefield (never the hand, the mana or the land drop of the moment), so every
+    // enumeration at one node agrees on the wave partition. Every package is still enumerated (later waves), whatever
+    // the order. BASE (a generic front for wave 0, ORDER only): nonland before land, then higher mana value, then
+    // canonical. A deck provider (Grandeur: three-of-a-kind Grandeur packages, Soul + reanimation) overrides it.
+    virtual void OppChoicePackageClassOrder(const GameState& s, const CardDefinition& spell,
+                                            const std::vector<const CardDefinition*>& class_defs,
+                                            std::vector<int>& order) const
+    {
+        (void)s; (void)spell;
+        auto key = [&](int i) -> std::pair<int, int>
+        {
+            const CardDefinition* d = class_defs[static_cast<std::size_t>(i)];
+            if (d == nullptr) { return { 2, 0 }; }
+            return { d->card.IsLand() ? 1 : 0, -d->card.m_mana_cost.ManaValue() };
+        };
+        std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return key(a) < key(b); });
+    }
+
+    // P8 OppChoiceCardValue -- THE STATIC EVALUATOR's per-card value behind the opponent-choice policy
+    // (core/OpponentChoice.h oppchoice::StaticOutcomeValue; Intuition / Gifts Ungiven / Fact or Fiction): how much a
+    // REVEALED card is worth to its caster `caster` when it ends in the caster's HAND (`to_hand`) or GRAVEYARD. The
+    // USER-question default W0 has the opponent take the outcome whose summed value is LOWEST (worst for us). It must
+    // read PUBLIC information only (the card, the battlefield, graveyard and hand SIZE -- never hand contents), so
+    // executor, rollout and a duel side's copies agree and nothing hidden leaks into the prediction. BASE: in hand a
+    // nonland is 4, a land 2 while the caster controls fewer than five lands, else 1; in the graveyard 0 (a deck whose
+    // graveyard is a resource -- Grandeur's reanimation, Counterspells' Gearhulk / Snapcaster -- overrides it).
+    virtual int OppChoiceCardValue(const GameState& s, int caster, const CardDefinition& def, bool to_hand) const
+    {
+        if (!to_hand) { return 0; }
+        if (!def.card.IsLand()) { return 4; }
+        int lands = 0;
+        for (const Permanent& q : s.battlefield)
+        { if (q.controller_index == caster && q.card.IsLand()) { ++lands; } }
+        return lands < 5 ? 2 : 1;
+    }
+
     // CleanupDiscardSearchWidth -- how many of CleanupDiscardCandidates' ranked cards the ROLLOUT's
     // end-of-turn cleanup branches over (1 == the ranked pick only, byte-identical to no branch).
     //

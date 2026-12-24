@@ -34,6 +34,7 @@
 #include "../core/FreeTurns.h"   // MTG_FREE_TURNS: the end-of-opponent-turn lock check (executor twin: RunTurnFrom)
 #include "../core/Companion.h"
 #include "../core/RevelationPackages.h"   // Blood Sun step 6: the Diabolic Revelation package axis
+#include "../core/OpponentChoice.h"       // P8: Intuition / Gifts Ungiven / Fact or Fiction (opponent-choice module)
 #include "../core/Trace.h"
 #include "../core/DuelHooks.h"   // the duel's race-aware lookahead (null outside a duel side thread)
 #include "RootTrace.h"   // the root candidate recorder (log only; the duel replay's "why")
@@ -44771,7 +44772,7 @@ namespace revwave
         for (const Card& c : state.ActivePlayer().hand)
         {
             const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-            if (d != nullptr && d->params.tutor_up_to_x) { return true; }
+            if (d != nullptr && (d->params.tutor_up_to_x || d->params.tutor_package_count > 0)) { return true; }   // P8: Intuition / Gifts
         }
         return false;
     }
@@ -48820,6 +48821,90 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             }
         }
 
+        // P8 OPPONENT-CHOICE SPELLS (core/OpponentChoice.h, core/RevelationPackages.h ForEachPackage). WITHOUT THIS
+        // BRANCH OUR CHOICE WOULD BE UNSEARCHED. Every variant shares hand_index (mutually exclusive) and carries its
+        // whole choice on tutor_target, which the executor's StackEntry and apply_one both read (lockstep by
+        // construction); the signatures key it (#PK), so the dedup never collapses two packages / piles.
+        //  * INTUITION / GIFTS UNGIVEN (tutor_package_count): one cast per package -- a multiset of exactly
+        //    min(3, library) name classes (Intuition), or a set of 1..min(4, names) different names (Gifts) -- in
+        //    rank-lex order over the provider's OppChoicePackageClassOrder, each size its own wave series (the
+        //    Revelation shape): a normal enumeration admits WAVE 0 and flags revwave::g_state.pending when a size has
+        //    more, and the hosts' Revelation wave phases (RevWaveTranche / RevContWaves, generic over the package
+        //    string) admit the rest, priced per package (ChargeDecisionUnits: inert at an unlimited budget). So every
+        //    package is findable at an unlimited budget. Gifts' empty package (a bare shuffle) is not pruned: it is
+        //    admitted late (revpkg::kEmptyPackageOrdinal, wave 1). Intuition with an empty library: the one empty cast.
+        //    Copies of a name are one class (F-R1). Human play: one cast, the cards picked at resolution (dragon).
+        //  * FACT OR FICTION (opp_separates_piles): two casts, pile 0 / pile 1 (oppchoice::EncodePilePin), both
+        //    searched; the separation is the opponent's (oppchoice::OpponentChooses). Human play: one cast, the pile
+        //    asked at resolution.
+        if (oppchoice::IsOppChoiceSpell(def.params))
+        {
+            const ManaCost pcost = EffectiveCost(def, state);
+            auto emit = [&](std::string enc, int ev)
+            {
+                Action a;
+                a.kind           = Action::Kind::CastFromHand;
+                a.card_name      = ap.hand[i].m_name;
+                a.hand_index     = i;
+                a.cost           = pcost;
+                a.tutor_target   = enc;
+                a.eval           = ev;
+                a.is_noncreature = !def.card.IsCreature();
+                a.card_mv        = def.card.m_mana_cost.ManaValue();
+                a.def            = &def;
+                actions.push_back(std::move(a));
+            };
+            const int self_eval = EvalCard(def, state);
+            if (HumanPlayActive()) { emit(std::string(), self_eval); continue; }
+            if (def.params.opp_separates_piles > 0)
+            {
+                emit(oppchoice::EncodePilePin(0), self_eval);
+                emit(oppchoice::EncodePilePin(1), self_eval);
+                continue;
+            }
+            const revpkg::PackageSpec psp = revpkg::PackageSpecOf(def.params);
+            const std::vector<revpkg::Class> pclasses = revpkg::BuildNameClasses(state, state.active_player_index);
+            std::vector<const CardDefinition*> pdefs;
+            for (const revpkg::Class& k : pclasses) { pdefs.push_back(k.def); }
+            std::vector<int> pranked(pclasses.size());
+            for (std::size_t k = 0; k < pranked.size(); ++k) { pranked[k] = static_cast<int>(k); }
+            ResolveProvider(state).OppChoicePackageClassOrder(state, def, pdefs, pranked);
+            const std::vector<int> pcaps = revpkg::PackageCaps(psp, pclasses, pranked);
+            std::vector<int> pcls_eval;
+            for (int r : pranked)
+            {
+                const revpkg::Class& k = pclasses[static_cast<std::size_t>(r)];
+                pcls_eval.push_back(k.def != nullptr ? EvalCard(*k.def, state) : 0);
+            }
+            int plo = 1, phi = 0;
+            revpkg::PackageSizes(psp, static_cast<int>(ap.library.size()), static_cast<int>(pclasses.size()), plo, phi);
+            const long long pend = revpkg::WaveEnd(revwave::g_state.wave);
+            if (psp.exact && phi <= 0)
+            {
+                emit(revpkg::EncodePackage(0, {}), self_eval);   // an empty library: the cast still resolves (shuffle)
+                ++revwave::g_state.admitted;
+                continue;
+            }
+            const bool more = revpkg::ForEachPackage(pcaps, plo, phi, pend,
+                [&](int /*size*/, long long o, const std::vector<int>& c)
+                {
+                    int ev = self_eval;
+                    for (std::size_t r = 0; r < c.size(); ++r) { ev += c[r] * pcls_eval[r]; }
+                    emit(revpkg::EncodePackage(revpkg::WaveOf(o), revpkg::PackageNames(pclasses, pranked, c)), ev);
+                    ++revwave::g_state.admitted;
+                });
+            if (more) { revwave::g_state.pending = true; }
+            if (!psp.exact)
+            {
+                if (revpkg::kEmptyPackageOrdinal < pend)
+                {
+                    emit(revpkg::EncodePackage(revpkg::WaveOf(revpkg::kEmptyPackageOrdinal), {}), self_eval);
+                    ++revwave::g_state.admitted;
+                }
+                else { revwave::g_state.pending = true; }
+            }
+            continue;
+        }
         // Unite the Coalition (approved collapse): one CastFromHand variant per split S in
         // [0..N] -- S x face damage + (N-S) draws. Shared hand_index -> mutually exclusive; the
         // signature folds S so the autonomous dedup never collapses distinct splits.
@@ -82795,6 +82880,14 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             ResolveFinaleOfDevastation(state, state.active_player_index,
                                        def.params, chosen_x, tutor_target);
         }
+        // P8 OPPONENT-CHOICE SPELLS (Intuition, Gifts Ungiven, Fact or Fiction; core/OpponentChoice.h): the cast's
+        // package / pile pin (tutor_target), the opponent's choice by oppchoice::OpponentChooses. Lockstep twin:
+        // EffectHandler's custom-spell branch (the same dispatcher). Like every tutor, not a breakpoint site: the
+        // found cards are usable from the next enumeration (main 2 / next turn). Param-gated.
+        else if (oppchoice::IsOppChoiceSpell(def.params))
+        {
+            oppchoice::ResolveOppChoiceSpell(state, state.active_player_index, def, tutor_target);
+        }
         else if (IsLibraryTutor(def.params))
         {
             // Tutor (Idyllic / Enlightened / Long-Term Plans): fetch the SEARCHED target (tutor_target); empty
@@ -90312,6 +90405,9 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 // Diabolic Revelation's package (X + the names): distinct packages are distinct plays (gated).
                 if (d && d->params.tutor_up_to_x)
                 { w.Put("#DR"); w.Int(act.chosen_x); w.Put(act.tutor_target); }
+                // P8: an opponent-choice spell's package / pile pin (distinct choices are distinct plays; gated).
+                if (d && oppchoice::IsOppChoiceSpell(d->params))
+                { w.Put("#PK"); w.Put(act.tutor_target); }
                 if (d && d->params.finale_of_devastation)
                 { w.Put("#FD"); w.Int(act.chosen_x); w.Put(act.tutor_target); }
                 if (d && d->params.return_up_to_gy_lands > 0)
@@ -96025,6 +96121,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         { k += "#TN"; k += std::to_string(act.chosen_x); k += act.tutor_target.str(); }
                         if (cd && cd->params.tutor_up_to_x)
                         { k += "#DR"; k += std::to_string(act.chosen_x); k += act.tutor_target.str(); }
+                        if (cd && oppchoice::IsOppChoiceSpell(cd->params))   // P8: package / pile pin
+                        { k += "#PK"; k += act.tutor_target.str(); }
                         if (cd && cd->params.finale_of_devastation)
                         { k += "#FD"; k += std::to_string(act.chosen_x); k += act.tutor_target.str(); }
                         if (cd && cd->params.return_up_to_gy_lands > 0)
