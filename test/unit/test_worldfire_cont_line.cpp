@@ -6,6 +6,7 @@
 //   MTG_CONT_LINE_SEQ      -- ...nor its casts in order, so the owed-float keep never reached a continuation's casts.
 #include <doctest/doctest.h>
 
+#include "ai/LinePayProbe.h"
 #include "ai/HeuristicArm.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
@@ -149,6 +150,7 @@ bool PayContinuationWcl(GameState& s, const std::vector<Action>& invoker, const 
 // Bazaar's {R}{R} and Skerry pay the first Song and float a {U}, the second Song and Irencrag pay off the red they make.
 TEST_CASE("Worldfire cont line: s30035046 T4 -- the walk judges a ritual chain's rest in order (MTG_LINE_KEEP_SEQ_WALK)")
 {
+    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
     GameState s0 = BaseWcl(4);
     PutWcl(s0, "Steam Vents", 54);
     PutWcl(s0, "Mercadian Bazaar", 20).storage_counters = 2;
@@ -199,6 +201,7 @@ TEST_CASE("Worldfire cont line: s30035046 T4 -- the walk judges a ritual chain's
 // {U}. With the seed bound from the continuation's own casts the crit rung repairs it as in a main line.
 TEST_CASE("Worldfire cont line: a continuation's Song keeps Steam Vents for its Ponder (MTG_CONT_LINE_KEEP)")
 {
+    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
     GameState s0 = BaseWcl(4);
     PutWcl(s0, "Steam Vents", 54);
     PutWcl(s0, "Mercadian Bazaar", 20).storage_counters = 1;

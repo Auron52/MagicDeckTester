@@ -5,6 +5,7 @@
 // payment changes only when the greedy's own payment strands the rest and a hold-out of its sources keeps it.
 #include <doctest/doctest.h>
 
+#include "ai/LinePayProbe.h"
 #include "ai/HeuristicArm.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
@@ -156,6 +157,7 @@ TEST_CASE("Line keep (crit): the binding modes -- full for KEEP_ALL / KEEP_ROCK 
 // line, so MTG_LINE_KEEP_ROCK (default ON since 2026-11-20) binds it in the full mode: the rung already keeps it.
 TEST_CASE("Line keep (crit): Bruna s30051257 T2 -- Pilgrim pays Sol Ring and the Sanctum's {U} stays for Wings (rock rung)")
 {
+    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
     GameState s0 = BaseLkc(2);
     PutLkc(s0, "Botanical Sanctum", 12);
     PutLkc(s0, "Avacyn's Pilgrim", 3);
@@ -185,6 +187,7 @@ TEST_CASE("Line keep (crit): Bruna s30051257 T2 -- Pilgrim pays Sol Ring and the
 // rock line: the rock rung keeps it (Remote Farm pays the {1} and floats a {W}; the Forest pays the {G}).
 TEST_CASE("Line keep (crit): Bruna s30051968 T2 -- Remote Farm pays Sol Ring and the Forest's {G} stays for the Wish")
 {
+    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
     GameState s0 = BaseLkc(2);
     PutLkc(s0, "Remote Farm", 20).counters.Add(Counter::Type::Depletion, 2);
     PutLkc(s0, "Forest", 21);
@@ -207,6 +210,7 @@ TEST_CASE("Line keep (crit): Bruna s30051968 T2 -- Remote Farm pays Sol Ring and
 // {2}; the Sanctum's {U} + the other Pilgrim pay Wings.
 TEST_CASE("Line keep (crit): no rock -- Lightning Greaves' {2} leaves the only {U} land for Arcanum Wings")
 {
+    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
     GameState s0 = BaseLkc(3);
     PutLkc(s0, "Botanical Sanctum", 12);
     PutLkc(s0, "Plains", 13);
@@ -228,6 +232,7 @@ TEST_CASE("Line keep (crit): no rock -- Lightning Greaves' {2} leaves the only {
 // Wish {G}{W}}. The greedy's {1} off the Forest strands the Wish; Remote Farm pays it and floats the Wish's {W}.
 TEST_CASE("Line keep (crit): no rock -- Bonesplitter's {1} off Remote Farm keeps the Forest for Glittering Wish")
 {
+    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
     GameState s0 = BaseLkc(2);
     PutLkc(s0, "Remote Farm", 20).counters.Add(Counter::Type::Depletion, 2);
     PutLkc(s0, "Forest", 21);

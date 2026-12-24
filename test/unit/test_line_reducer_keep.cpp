@@ -5,6 +5,7 @@
 // met Gruul Turf's {R}{G} alone.
 #include <doctest/doctest.h>
 
+#include "ai/LinePayProbe.h"
 #include "ai/HeuristicArm.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
@@ -95,6 +96,7 @@ Action CastLrk(const GameState& s, const std::string& n)
 
 TEST_CASE("Line keep: Urza's Incubator's {3} leaves both Mountains for Inferno's {R}{R} (MTG_LINE_REDUCER_KEEP)")
 {
+    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
     const GameState s0 = BoardLrk();
     const std::vector<Action> line = { CastLrk(s0, "Urza's Incubator"), CastLrk(s0, "Inferno of the Star Mounts") };
     // The hold prices Inferno before the Incubator is in play: {2}{R}{R} (the Shaman's {2} only).
@@ -184,6 +186,7 @@ TEST_CASE("Line keep: inert without a reducer credit, and when the greedy alread
 
 TEST_CASE("Line keep, the oracle-table stage: two Gruul Turfs + Mind Stone pay the {3} and float Inferno's {R}{R}")
 {
+    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
     // Dragons s30081938 gi81938 T5: Gruul Turf x2, Mind Stone, Dragonspeaker Shaman. The greedy pays the Incubator's {3}
     // with Mind Stone + one Turf (exact) and leaves the other Turf's {R}{G}; no hold-out of those two keeps {R}{R}. The
     // keeping payment taps all three, spends the {C} and both {G} on the generic and floats {R}{R}.

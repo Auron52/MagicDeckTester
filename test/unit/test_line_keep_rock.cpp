@@ -4,6 +4,7 @@
 // joint allocation. Boards from the mana-clean gate's APPLY-DROP sections (claude-queue-20261119b / -20261119g2).
 #include <doctest/doctest.h>
 
+#include "ai/LinePayProbe.h"
 #include "ai/HeuristicArm.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
@@ -123,6 +124,7 @@ GameState ShamanBoard()
 
 TEST_CASE("Line keep (rock): Mind Stone's {2} floats the Turf's {R} for Dragonspeaker Shaman (Dragons s30094937 T4)")
 {
+    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
     ArmLkr crit_off(heurarm::LINE_KEEP_CRIT, false);   // MTG_LINE_KEEP_CRIT binds these lines too: pinned off (test_line_keep_crit.cpp)
     const GameState s0 = ShamanBoard();
     const std::vector<Action> line = { CastLkr(s0, "Dragonspeaker Shaman"), CastLkr(s0, "Mind Stone") };
@@ -191,6 +193,7 @@ TEST_CASE("Line keep (rock): inert when the greedy already keeps the line, and o
 
 TEST_CASE("Line keep (rock): MTG_LKR_PLAYOUT_OFF (default ON) -- no rung inside a horizon playout, the full rung elsewhere")
 {
+    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
     // The Shaman board of the first case: only the rung's float keeps the line. Inside a horizon playout the adopted
     // default (USER 2026-11-24) pays it with the greedy, which strands the Shaman; outside a playout, and with the lever
     // =0 inside one, the rung fires exactly as before.

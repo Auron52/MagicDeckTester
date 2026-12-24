@@ -75,30 +75,21 @@ inline thread_local int t_nc_force = -1;
 // apply (or a walk's pass 2) on that board, outside the NC guard (under NC the casts before a hidden event cannot be
 // re-chosen, so the forward rungs stay). Everywhere else (rollouts with MTG_LINE_PAYER_ROLLOUT=0, walk pass 1, an
 // apply past its restart guard) the rung runs as before. The default is the adopted set (kDropAdopted).
+// THE LINE-KEEP RUNG IS NOT A BIT ANY MORE (2026-12-24, logs/line-payer/onecast-report.md): with the one-cast demand
+// (MTG_LINE_PAYER_ONECAST) the line payer protects the known line in every apply, restartable or not, so the whole rung
+// (LineReducerKeepHold, the payer's only use of the oracle's MinimalPayments) and its sub-modes -- crit (1), crit-multi
+// (2), rock (4), seq-walk (8), the whole rung in live frames (128), in the rollouts (256) and everywhere (512), all
+// stood down by the earlier bits -- are retired wherever the line payer is on outside the NC guard (LineKeepRetired).
+// They run only with MTG_LINE_PAYER=0 (the native payer, byte for byte) and under the NC guard.
 enum DropBit
 {
-    kDropCrit = 1,        // MTG_LINE_KEEP_CRIT (bind: the line is not crit-bound)
-    kDropCritMulti = 2,   // MTG_LINE_KEEP_CRIT_MULTI (per payment)
-    kDropRock = 4,        // MTG_LINE_KEEP_ROCK (bind: no rock-full line)
-    kDropSeqWalk = 8,     // MTG_LINE_KEEP_SEQ_WALK (per payment)
     kDropSpareTight = 16, // MTG_LINE_SPARE_TIGHT (per payment)
     kDropFloatPool = 32,  // MTG_PREPAY_FLOAT_POOL (the apply's whole-turn prepay)
     kDropRampFeed = 64,   // MTG_RAMP_FEED_ROUTE (per payment)
-    kDropLineKeep = 128,  // the whole line-keep rung (LineReducerKeepHold, per payment)
-    // MEASUREMENT (not in kDropAdopted): with the rollouts live (MTG_LINE_PAYER_ROLLOUT), the whole line-keep rung
-    // stands down EVERYWHERE inside a beyond-horizon playout (TurnSolver::InRolloutPlayout), not only in a live frame:
-    // the frames the line payer cannot restart there (a one-cast plan, a payment outside any apply, a counting walk)
-    // pay as the payer chooses. Never under the NC guard. RolloutRungDropped.
-    kDropRolloutLineKeep = 256,
-    // MEASUREMENT (not in kDropAdopted): the whole line-keep rung stands down EVERYWHERE the line payer is on, outside
-    // the NC guard (search, real play and rollouts, live frame or not). Bounds what deleting the rung (and with it the
-    // payer's last use of MinimalPayments) would cost outside NC. GlobalRungDropped.
-    kDropLineKeepAll = 512,
     // Adopted 2026-12-24 (logs/line-payer/step1c-report.md, section C: no slower game on 6,000 held-out games each).
     // kDropFloatPool adopted 2026-12-24 too (logs/line-payer/float-report.md): the niv s8500105 gi104 turn it cost was
     // a lost Generator Servant haste, which the line payer now realises itself (MTG_LINE_PAYER_HASTE).
-    kDropAdopted = kDropCrit | kDropCritMulti | kDropRock | kDropSeqWalk | kDropSpareTight | kDropFloatPool | kDropRampFeed
-                 | kDropLineKeep,
+    kDropAdopted = kDropSpareTight | kDropFloatPool | kDropRampFeed,
 };
 int DropMask();
 // CastPre..CastPost of a payment the line payer can repair (set only when DropMask() != 0).
@@ -106,11 +97,8 @@ inline thread_local bool t_cast_live = false;
 inline bool RungDropped(int bit) { return t_cast_live && (DropMask() & bit) != 0; }
 // DropMask() when the innermost frame on `s` is a live restartable apply or walk pass 2 (not under the NC guard), else 0.
 int LiveFrameDrop(const GameState& s);
-// kDropRolloutLineKeep (a measurement bit): true inside a beyond-horizon playout when the rollouts are live, the bit is
-// set and the NC guard is off.
-bool RolloutRungDropped(int bit);
-// kDropLineKeepAll (a measurement bit): true wherever the line payer is on and the NC guard is off.
-bool GlobalRungDropped(int bit);
+// The line-keep rung (LineReducerKeepHold) is retired: the line payer is on and the NC guard is off. See DropBit.
+bool LineKeepRetired();
 // Diagnostic (MTG_LINE_REDUCER_KEEP_STATS's per-context split): why LiveFrameDrop(s) is 0 -- 0 it is not (a live
 // restartable frame), 1 line payer off, 2 backtracker busy, 3 no frame, 4 the innermost frame is another board's,
 // 5 frame disabled (records nothing), 6 the frame's apply was ineligible (no live scope), 7 restart not allowed,
@@ -118,16 +106,6 @@ bool GlobalRungDropped(int bit);
 int LiveFrameWhy(const GameState& s);
 // Diagnostic (MTG_LKX_TRACE): the plan of the innermost frame on `s` (FrameScope's `plan`), or nullptr.
 const void* InnermostFramePlan(const GameState& s);
-// The line-keep bind (LineKeepBound) of an apply / walk on `s`: kDropCrit / kDropRock read through t_bind_drop.
-inline thread_local int t_bind_drop = 0;
-struct BindDropScope
-{
-    int saved;
-    explicit BindDropScope(const GameState& s) : saved(t_bind_drop) { t_bind_drop = DropMask() != 0 ? LiveFrameDrop(s) : 0; }
-    ~BindDropScope() { t_bind_drop = saved; }
-    BindDropScope(const BindDropScope&) = delete;
-    BindDropScope& operator=(const BindDropScope&) = delete;
-};
 inline bool LiveRolloutOn() { static const bool v = EnvOn("MTG_LINE_PAYER_ROLLOUT", true); return v; }   // DEFAULT ON; =0 disables
 // Recording (frames, cast records) runs for either the count-only probe or the live backtracker.
 inline bool On() { return ProbeOn() || LiveOn(); }
@@ -340,12 +318,14 @@ void SetDemandWalk(DemandWalkFn fn);
 // first payment of this cast with which the whole known line pays is applied (as PinPay applies a pinned one). Nothing
 // already paid is re-chosen and nothing is restarted, so no rewind snapshot is needed, and the demand reads only the
 // line's known casts and the visible board, never a library: non-clairvoyant by construction (it runs under the NC
-// guard too). MTG_LINE_PAYER_ONECAST (read only with MTG_LINE_PAYER on): DEFAULT OFF; =1 enables.
+// guard too). It is what lets the line-keep rung retire outside the NC guard (LineKeepRetired). MTG_LINE_PAYER_ONECAST
+// (read only with MTG_LINE_PAYER on): DEFAULT ON since 2026-12-24 (logs/line-payer/onecast-report.md); =0 disables
+// (measurement only: the rung does not come back).
 // Test seam: t_onecast_force >= 0 pins MTG_LINE_PAYER_ONECAST on this thread (unit tests); -1 = the environment.
 inline thread_local int t_onecast_force = -1;
 inline bool OneCastOn()
 {
-    static const bool v = EnvOn("MTG_LINE_PAYER_ONECAST");   // DEFAULT OFF; =1 enables
+    static const bool v = EnvOn("MTG_LINE_PAYER_ONECAST", true);   // DEFAULT ON; =0 disables
     return (t_onecast_force >= 0 ? t_onecast_force != 0 : v) && LiveOn();
 }
 // Registered by TurnSolver.cpp: `walk_from` null -> does the bound sequence hold a known rest after the cast of `cur` on
