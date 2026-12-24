@@ -19970,6 +19970,90 @@
    }
   },
   {
+   "name": "Hymn to Tourach",
+   "mana_cost": "{B}{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Target player discards two cards at random. [MODELLED (P20, 2026-12): opp_discard_random 2 + discard_target_player, ONE shared resolver for the executor and the rollout (oppdiscard::ResolveTargetedDiscard, core/OpponentDiscard.h). TARGET PLAYER: searched (Action::player_target, discard_target_player); the provider restricts it to the opponent by default (DecisionProvider::OffersDiscardSelfTarget, false: no card in these lists profits from its own discard; MTG_UNPRUNED re-opens the self target); a human is asked at resolution over both players (default the opponent). THE DISCARD: min(2, hand) cards chosen uniformly at random over the target's hand in canonical card-number order, off a deterministic seed (game seed, turn, hand size, count, target; salted like every mid-game random event) -- the engine's chance-event rule (Haunted Fengraf, Gamble's discard): the engine has no chance nodes, and the clairvoyant goldfish search reads the seeded outcome exactly as it reads the library. The OWNER discards each card (DiscardCardFromHand). No pick: the viewer logs the discarded cards. With no card in the target's hand the cast is not offered (a sound no-op fold). GOLDFISH: the passive opponent never casts, so the discard matters to the race only through the free-turn lock: a deck holding this card carries the lock trait (GoldFishRunner::DeckMayLockOpponent), and the lock at the end of the opponent's next turn is vetoed when a card our discard took was a nonland permanent the opponent could have cast with its lands (GameState::discard_lock_veto, the Sire of Insanity fairness rule; USER Q6 default). DUEL: DEFERRED to W3 -- a duel side's state holds no opponent hand (duel::Project / PrepareDuelState erase it), so the hand count, the discard over the REAL hand and the chance node over the K hand samples need the duel hidden-hand route (control-decks-integration-plan.md section 6); until then the card is not offered in a duel (its opponent target has no hand there).]",
+   "template": "custom",
+   "parameters": {
+    "targeting": "player",
+    "discard_target_player": true,
+    "opp_discard_random": 2
+   }
+  },
+  {
+   "name": "Mind Twist",
+   "mana_cost": "{X}{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Target player discards X cards at random. [MODELLED (P20, 2026-12): Hymn to Tourach's resolver with N = X (opp_discard_random_x + discard_target_player). X IS SEARCHED: one cast variant per X in 1..min(target's hand, affordable X) -- an X above the hand is folded to X = hand (the same discard for less mana: a sound identity fold, not taken in a deck that reads the mana value cast), X = 0 is dominated by not casting; human play offers every legal X 0..max. TARGET PLAYER: searched (Action::player_target, discard_target_player); the provider restricts it to the opponent by default (DecisionProvider::OffersDiscardSelfTarget, false: no card in these lists profits from its own discard; MTG_UNPRUNED re-opens the self target); a human is asked at resolution over both players (default the opponent). THE DISCARD: min(X, hand) cards uniformly at random, the seeded canonical draw Hymn uses; X >= hand empties it. GOLDFISH: the passive opponent never casts, so the discard matters to the race only through the free-turn lock: a deck holding this card carries the lock trait (GoldFishRunner::DeckMayLockOpponent), and the lock at the end of the opponent's next turn is vetoed when a card our discard took was a nonland permanent the opponent could have cast with its lands (GameState::discard_lock_veto, the Sire of Insanity fairness rule; USER Q6 default). DUEL: DEFERRED to W3 -- a duel side's state holds no opponent hand (duel::Project / PrepareDuelState erase it), so the hand count, the discard over the REAL hand and the chance node over the K hand samples need the duel hidden-hand route (control-decks-integration-plan.md section 6); until then the card is not offered in a duel (its opponent target has no hand there).]",
+   "template": "custom",
+   "parameters": {
+    "targeting": "player",
+    "discard_target_player": true,
+    "opp_discard_random_x": true
+   }
+  },
+  {
+   "name": "Thoughtseize",
+   "mana_cost": "{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life. [ALL clauses modelled (P20, 2026-12): reveal_hand_choose_discard + reveal_hand_choose_nonland + lose_life_on_resolve 2, ONE shared resolver for the executor and the rollout (oppdiscard::ResolveTargetedDiscard). TARGET PLAYER: searched (Action::player_target, discard_target_player); the provider restricts it to the opponent by default (DecisionProvider::OffersDiscardSelfTarget, false: no card in these lists profits from its own discard; MTG_UNPRUNED re-opens the self target); a human is asked at resolution over both players (default the opponent). THE PICK IS SEARCHED: one cast variant per distinct eligible name in the target's hand (nonland by FRONT face, CR 712.8a: a spell//land MDFC counts as nonland; identity fold -- the lowest-numbered copy is the one discarded), carried as Action::tutor_target '@hand/<name>', ordered by the provider (DecisionProvider::OrderHandDiscardPicks, default highest mana value first); a pick no longer in the hand at resolution falls back to the provider's first. A hand with no eligible card: the cast is not offered (it would only cost {B} and 2 life). The OWNER discards the card (DiscardCardFromHand). 'You lose 2 life': LIFE LOSS after the discard (ApplyLoseLifeOnResolve, not damage; own death is armed by this param); at 2 life or less with own death live the autonomous search does not cast it (a sound dominance), a human is still offered it. Human play: the target, then the revealed hand as a `dig` prompt (role hand_pick; only eligible cards selectable). The reveal marks the revealed cards public (Card::m_public_known) on a duel NC side. GOLDFISH: the passive opponent never casts, so the discard matters to the race only through the free-turn lock: a deck holding this card carries the lock trait (GoldFishRunner::DeckMayLockOpponent), and the lock at the end of the opponent's next turn is vetoed when a card our discard took was a nonland permanent the opponent could have cast with its lands (GameState::discard_lock_veto, the Sire of Insanity fairness rule; USER Q6 default). DUEL: DEFERRED to W3 -- a duel side's state holds no opponent hand (duel::Project / PrepareDuelState erase it), so the hand count, the discard over the REAL hand and the chance node over the K hand samples need the duel hidden-hand route (control-decks-integration-plan.md section 6); until then the card is not offered in a duel (its opponent target has no hand there).]",
+   "template": "custom",
+   "parameters": {
+    "targeting": "player",
+    "discard_target_player": true,
+    "reveal_hand_choose_discard": true,
+    "reveal_hand_choose_nonland": true,
+    "lose_life_on_resolve": 2
+   }
+  },
+  {
+   "name": "Inquisition of Kozilek",
+   "mana_cost": "{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Target player reveals their hand. You choose a nonland card from it with mana value 3 or less. That player discards that card. [ALL clauses modelled (P20, 2026-12): Thoughtseize's resolver with reveal_hand_choose_max_mv 3 and no life loss. TARGET PLAYER: searched (Action::player_target, discard_target_player); the provider restricts it to the opponent by default (DecisionProvider::OffersDiscardSelfTarget, false: no card in these lists profits from its own discard; MTG_UNPRUNED re-opens the self target); a human is asked at resolution over both players (default the opponent). THE PICK IS SEARCHED: one cast variant per distinct eligible name (nonland by front face with printed mana value 3 or less; an {X} card counts X = 0, CR 202.3e), provider-ordered; the flood hurdle's {20} placeholder is never eligible. A hand with no eligible card: the cast is not offered (a pure no-op). Human play: the target, then the revealed hand as a `dig` prompt (role hand_pick). GOLDFISH: the passive opponent never casts, so the discard matters to the race only through the free-turn lock: a deck holding this card carries the lock trait (GoldFishRunner::DeckMayLockOpponent), and the lock at the end of the opponent's next turn is vetoed when a card our discard took was a nonland permanent the opponent could have cast with its lands (GameState::discard_lock_veto, the Sire of Insanity fairness rule; USER Q6 default). DUEL: DEFERRED to W3 -- a duel side's state holds no opponent hand (duel::Project / PrepareDuelState erase it), so the hand count, the discard over the REAL hand and the chance node over the K hand samples need the duel hidden-hand route (control-decks-integration-plan.md section 6); until then the card is not offered in a duel (its opponent target has no hand there).]",
+   "template": "custom",
+   "parameters": {
+    "targeting": "player",
+    "discard_target_player": true,
+    "reveal_hand_choose_discard": true,
+    "reveal_hand_choose_nonland": true,
+    "reveal_hand_choose_max_mv": 3
+   }
+  },
+  {
+   "name": "Syphon Mind",
+   "mana_cost": "{3}{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Each other player discards a card. You draw a card for each card discarded this way. [MODELLED (P20, 2026-12): a draw_spell whose draw count is the number of cards actually discarded (each_other_player_discards 1 + draw_per_card_discarded; oppdiscard::ResolveEachOtherPlayerDiscards, called in both draw resolutions, the Browbeat shape). Each OTHER player discards one card of ITS choice: the passive opponent sheds by its own cleanup policy (opponentdeck::CleanupShedIndex -- not our decision, so nothing to search); 2HG: each opposing head discards, so up to two draws. The draw is a plain cantrip draw (breakpoint re-solve). No choice for the caster. With no card in any opponent's hand the cast is not offered (it would draw nothing). GOLDFISH: the passive opponent never casts, so the discard matters to the race only through the free-turn lock: a deck holding this card carries the lock trait (GoldFishRunner::DeckMayLockOpponent), and the lock at the end of the opponent's next turn is vetoed when a card our discard took was a nonland permanent the opponent could have cast with its lands (GameState::discard_lock_veto, the Sire of Insanity fairness rule; USER Q6 default). DUEL: DEFERRED to W3 -- a duel side's state holds no opponent hand (duel::Project / PrepareDuelState erase it), so the hand count, the discard over the REAL hand and the chance node over the K hand samples need the duel hidden-hand route (control-decks-integration-plan.md section 6); until then the card is not offered in a duel (its opponent target has no hand there).]",
+   "template": "draw_spell",
+   "parameters": {
+    "draw": 1,
+    "each_other_player_discards": 1,
+    "draw_per_card_discarded": true
+   }
+  },
+  {
    "name": "Diabolic Revelation",
    "mana_cost": "{X}{3}{B}{B}",
    "types": [

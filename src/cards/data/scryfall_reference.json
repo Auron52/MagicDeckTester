@@ -4034,6 +4034,15 @@
     "toughness": null,
     "type_line": "Enchantment — Aura"
   },
+  "Hymn to Tourach": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{B}{B}",
+    "oracle_text": "Target player discards two cards at random.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Hystrodon": {
     "cmc": 5.0,
     "keywords": [
@@ -4170,6 +4179,15 @@
     "power": "6",
     "toughness": "6",
     "type_line": "Legendary Creature — Dragon"
+  },
+  "Inquisition of Kozilek": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{B}",
+    "oracle_text": "Target player reveals their hand. You choose a nonland card from it with mana value 3 or less. That player discards that card.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Inspiring Vantage": {
     "cmc": 0.0,
@@ -5468,6 +5486,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Artifact"
+  },
+  "Mind Twist": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{X}{B}",
+    "oracle_text": "Target player discards X cards at random.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Mirri's Guile": {
     "cmc": 1.0,
@@ -8326,6 +8353,15 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Syphon Mind": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{3}{B}",
+    "oracle_text": "Each other player discards a card. You draw a card for each card discarded this way.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Tainted Remedy": {
     "cmc": 3.0,
     "keywords": [],
@@ -8663,6 +8699,15 @@
     "power": "*",
     "toughness": "*",
     "type_line": "Legendary Creature — Elder Fungus"
+  },
+  "Thoughtseize": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{B}",
+    "oracle_text": "Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Thraben Inspector": {
     "cmc": 1.0,

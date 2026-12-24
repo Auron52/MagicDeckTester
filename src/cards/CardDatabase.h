@@ -5808,6 +5808,32 @@ struct CardParams
     // onto the battlefield. If you do, discard your hand." Yes/no per trigger ordinal is the searched
     // crossing-land pin (PerformEndStepManabond, both worlds' end step).
     bool                     endstep_may_dump_hand_lands_discard_hand = false;
+    // P20: OPPONENT DISCARD (control decks, docs/design/control-decks-integration-plan.md section 5; one resolver
+    // family, core/OpponentDiscard.h, called by BOTH worlds -- EffectHandler and TurnSolver's apply_one). Every key
+    // defaults off and no pre-P20 card sets one, so every existing deck is byte-identical.
+    //   discard_target_player      -- "Target player ...": the target is a SEARCHED axis (Action::player_target,
+    //                                 0 = the caster, 1 = the opponent); the provider may only restrict it
+    //                                 (DecisionProvider::OffersDiscardSelfTarget, default: the opponent only).
+    //   opp_discard_random         -- "discards N cards at random" (Hymn to Tourach: 2). A seeded, canonical-order
+    //                                 random event (oppdiscard::RandomDiscardIndices; the Haunted Fengraf rule).
+    //   opp_discard_random_x       -- ...with N = X (Mind Twist). X is searched (CollectActions' X branch).
+    //   reveal_hand_choose_discard -- "reveals their hand. You choose a ... card from it. That player discards that
+    //                                 card." (Thoughtseize, Inquisition of Kozilek). The pick is SEARCHED: one cast
+    //                                 variant per distinct eligible name (Action::tutor_target = oppdiscard::PickPin).
+    //   reveal_hand_choose_nonland -- ...the pick must be a NONLAND card (front face, CR 712.8a).
+    //   reveal_hand_choose_max_mv  -- ...with mana value N or less (Inquisition: 3; -1 = no cap; X counts 0).
+    //   each_other_player_discards -- "Each other player discards a card" (Syphon Mind: 1). The OWNER chooses (the
+    //                                 passive opponent through its own cleanup policy, opponentdeck::CleanupShedIndex).
+    //   draw_per_card_discarded    -- "You draw a card for each card discarded this way": the DrawSpell draw count
+    //                                 becomes the number actually discarded (both draw resolutions).
+    bool                     discard_target_player      = false;
+    int                      opp_discard_random         = 0;
+    bool                     opp_discard_random_x       = false;
+    bool                     reveal_hand_choose_discard = false;
+    bool                     reveal_hand_choose_nonland = false;
+    int                      reveal_hand_choose_max_mv  = -1;
+    int                      each_other_player_discards = 0;
+    bool                     draw_per_card_discarded    = false;
     // Gateway Plaza: "When this land enters, sacrifice it unless you pay {1}." Pay vs sacrifice is a
     // land-entry pin (searched); unaffordable = forced sacrifice. ResolveEtbSacUnlessPay.
     std::optional<ManaCost>  etb_sacrifice_unless_pay;
