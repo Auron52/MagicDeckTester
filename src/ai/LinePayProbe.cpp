@@ -1054,7 +1054,10 @@ struct GenEnum
             // node that cannot be built costs no copy. Exact: FirstOfClass skips a held source by `held` here as it
             // skipped it by its tapped flag on the copy, and holding taps nothing the pool check reads.
             const GameState& src = BX(nd.b);
-            std::vector<int> held, held_idx;
+            std::vector<int>& held = v_held;
+            std::vector<int>& held_idx = v_held_idx;
+            held.clear();
+            held_idx.clear();
             bool okh = true;
             for (int c : nd.hold)
             {
@@ -1078,23 +1081,26 @@ struct GenEnum
             x.floating_haste_c -= hs;
             x.floating_mana.snow_units = std::min(x.floating_mana.snow_units, x.floating_mana.Total());
             const Pool6 pre_pool = P6(x.floating_mana);
-            std::vector<int> untapped_before;
+            std::vector<int>& untapped_before = v_untapped;
+            untapped_before.clear();
             for (const Permanent& p : x.battlefield)
             { if (p.controller_index == act && !p.tapped) { untapped_before.push_back(p.card.m_number); } }
             ++calls; ++R.float_calls;
             if (!Pay(x, r, R)) { continue; }   // monotone for hold / set-aside: no such children
             const Pool6 post_pool = P6(x.floating_mana);
-            std::vector<int> paid_cls;   // classes of the sources this payment tapped or spent
+            std::vector<int>& paid_cls = v_paid;   // classes of the sources this payment tapped or spent
+            paid_cls.clear();
+            NumsOf(x, v_xn);   // x's numbers in index order: FindNum answers Find(x, .) (x is not reshaped below)
             for (int n : untapped_before)
             {
-                const int i = Find(x, n);
+                const int i = FindNum(v_xn, n);
                 if (i >= 0 && !x.battlefield[i].tapped) { continue; }
                 const auto it = cls_of.find(n);
                 if (it != cls_of.end()) { paid_cls.push_back(it->second); }
             }
             for (int c = 0; c < 6; ++c) { *PoolField(x.floating_mana, c) += nd.stash[c]; }
             x.floating_haste_c += hs;
-            for (int n : held) { const int i = Find(x, n); if (i >= 0) { x.battlefield[i].tapped = false; } }
+            for (int n : held) { const int i = FindNum(v_xn, n); if (i >= 0) { x.battlefield[i].tapped = false; } }
             // children first (they do not depend on whether this outcome is yielded)
             std::sort(paid_cls.begin(), paid_cls.end());
             paid_cls.erase(std::unique(paid_cls.begin(), paid_cls.end()), paid_cls.end());
@@ -1154,6 +1160,7 @@ struct GenEnum
         return false;
     }
     int opts_out = 0;
+    std::vector<int> v_held, v_held_idx, v_untapped, v_paid, v_xn;   // Next's per-node lists, reused (warm)
 };
 
 // The eager form (hook B's diagnostics): every payment Next() yields, or the first one (first_only).
