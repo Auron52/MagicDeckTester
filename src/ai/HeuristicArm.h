@@ -1295,7 +1295,6 @@ enum Slot : int
     MANAMORPHOSE_HOLD_BLUE,   // MTG_MANAMORPHOSE_HOLD_BLUE: any-combination ritual float (Manamorphose) reserves only BLUE pips from the hand; another colour only when the current line's bill needs it now. USER 2026-12-24 recommendation, DEFAULT ON
     SCRY_TWIN_SINGLE_FOLD,    // MTG_SCRY_TWIN_SINGLE_FOLD: no cast-scry twins when the provider's ScrySingleCandidate leaves one disposition (each twin clamps to the base). SOUND identity fold, DEFAULT ON
     CANTRIPS_PROBE_LIFE,      // MTG_CANTRIPS_PROBE_LIFE: Cantrips casts Gitaxian Probe paying life only (no {U}/life payment branch; USER rule: no branching on mana). DEFAULT ON
-    MANAMORPHOSE_HOLD_CASTABLE, // MTG_MANAMORPHOSE_HOLD_CASTABLE: under HOLD_BLUE, still reserve a non-blue colour for a hand spell this turn's mana can cast ("immediately need" = this turn). DEFAULT OFF while measured
     COUNT
 };
 
@@ -2535,7 +2534,6 @@ inline const char* Name(int slot)
         "MTG_MANAMORPHOSE_HOLD_BLUE",
         "MTG_SCRY_TWIN_SINGLE_FOLD",
         "MTG_CANTRIPS_PROBE_LIFE",
-        "MTG_MANAMORPHOSE_HOLD_CASTABLE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
