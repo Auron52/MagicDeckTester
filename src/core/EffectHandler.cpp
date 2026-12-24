@@ -1051,6 +1051,10 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
     // The life-gain rider resolves only when the target remains legal.
     if (def.params.cast_lifegain > 0)
     { ApplyCastLifegain(state, entry.controller_index, def, entry.player_target); }
+    // Consuming Corruption (W1-3): "... and you gain X life" -- the same X the damage used (the resolution-time
+    // count). Reached only when the spell resolved (the fixed-burn pin's all-illegal case returned above).
+    // Lockstep twin: apply_one's DirectDamage riders.
+    if (def.params.cast_lifegain_equals_x && damage > 0) { GainLife(state, entry.controller_index, damage); }
 
     // Crackle with Power: the declared extra targets (creatures/self) take 5X and die (SBA), so a
     // killed creature leaves the target pool for later spells. The opponent FACE damage was applied

@@ -1570,6 +1570,13 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Consuming Corruption": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{B}{B}",
+    "oracle_text": "Consuming Corruption deals X damage to target creature or planeswalker and you gain X life, where X is the number of Swamps you control.",
+    "type_line": "Instant"
+  },
   "Contested Cliffs": {
     "cmc": 0.0,
     "keywords": [
@@ -4204,6 +4211,13 @@
     "power": null,
     "toughness": null,
     "type_line": "Instant"
+  },
+  "Ire of Kaminari": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{3}{R}",
+    "oracle_text": "Ire of Kaminari deals damage to any target equal to the number of Arcane cards in your graveyard.",
+    "type_line": "Instant — Arcane"
   },
   "Irencrag Feat": {
     "cmc": 4.0,

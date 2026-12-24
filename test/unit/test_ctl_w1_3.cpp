@@ -237,3 +237,66 @@ TEST_CASE("W1-3 Go for the Throat / Rend Flesh: no MV cap; nonartifact / non-Spi
     ResolveCreatureRemovalAt(r, W3Index(r, 31), gftt, 0, -1);
     CHECK(W3Index(r, 31) < 0);                           // destroyed
 }
+
+// ================================================================================================================
+// Consuming Corruption / Ire of Kaminari -- dynamic amounts for the caster
+// ================================================================================================================
+
+TEST_CASE("W1-3 Consuming Corruption: X = Swamps the caster controls; creature-or-walker pins; gain X on resolution")
+{
+    const CardDefinition& cc = W3Def("Consuming Corruption");
+    GameState s = W3Board();
+    W3Put(s, "Swamp", 21, 0);
+    W3Put(s, "Swamp", 22, 0);
+    W3Put(s, "Swamp", 23, 0);
+    W3Put(s, "Swamp", 24, 1);                            // the opponent's Swamp does not count
+    W3Put(s, "Island", 25, 0);
+    W3Put(s, "Keldon Marauders", 31, 1);
+    W3Put(s, "Gideon, Ally of Zendikar", 32, 1);
+    CHECK(DynamicBurnAmount(cc, s, 0) == 3);
+    CHECK(CreatureOnlyDynamicBurn(cc));
+    std::set<int> firsts;
+    for (const FixedBurnPin& p : FixedBurnCandidates(s, 0, cc)) { firsts.insert(p.first); }
+    CHECK(firsts == std::set<int>{ 31, 32 });            // the creature and the walker; no player
+
+    // Executor resolution with the plan's pin: 3 damage to the Marauders, we gain 3.
+    StackEntry e;
+    e.type             = StackEntry::EntryType::Spell;
+    e.source           = W3Card("Consuming Corruption", 41);
+    e.controller_index = 0;
+    e.tutor_target     = EncodeFixedBurnPin(FixedBurnPin{ 31, -2, -1 });
+    GameState r = s;
+    EffectHandler::Resolve(r, e, cc);
+    CHECK(W3Index(r, 31) < 0);                           // 3 damage on a 3/3: dead
+    CHECK(r.players[0].life == 23);
+    // An illegal target on resolution: nothing resolves, no life.
+    GameState g = s;
+    g.battlefield.erase(g.battlefield.begin() + W3Index(g, 31));
+    EffectHandler::Resolve(g, e, cc);
+    CHECK(g.players[0].life == 20);
+}
+
+TEST_CASE("W1-3 Ire of Kaminari: damage = Arcane cards in the caster's graveyard")
+{
+    const CardDefinition& ire = W3Def("Ire of Kaminari");
+    GameState s = W3Board();
+    s.players[0].graveyard.push_back(W3Card("Lava Spike", 51));
+    s.players[0].graveyard.push_back(W3Card("Desperate Ritual", 52));
+    s.players[0].graveyard.push_back(W3Card("Lightning Bolt", 53));    // not Arcane
+    s.players[1].graveyard.push_back(W3Card("Lava Spike", 54));        // the opponent's: not counted
+    CHECK(DynamicBurnAmount(ire, s, 0) == 2);
+    CHECK(DynamicBurnAmount(ire, s, 1) == 1);
+    CHECK_FALSE(CreatureOnlyDynamicBurn(ire));
+    CHECK(FixedTargetedBurn(ire));
+    // Executor, the face route (goldfish default): 2 to the opponent.
+    StackEntry e;
+    e.type             = StackEntry::EntryType::Spell;
+    e.source           = W3Card("Ire of Kaminari", 41);
+    e.controller_index = 0;
+    Target t;
+    t.type         = Target::Type::Player;
+    t.player_index = 1;
+    e.targets.push_back(t);
+    EffectHandler::Resolve(s, e, ire);
+    CHECK(s.players[1].life == 18);
+}

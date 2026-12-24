@@ -9221,6 +9221,42 @@
    }
   },
   {
+   "name": "Consuming Corruption",
+   "mana_cost": "{B}{B}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Consuming Corruption deals X damage to target creature or planeswalker and you gain X life, where X is the number of Swamps you control. [W1-3. X = damage_x_per_land_subtype \"Swamp\": the lands the CASTER controls with the Swamp type, counted on RESOLUTION by the shared DynamicBurnAmount (CountControlledLandsWithSubtype -- a nonbasic Swamp such as Watery Grave counts; executor and rollout lockstep, never the active player: E9). Target = Targeting::Creature + target_creature_or_planeswalker: the creature-only dynamic-burn route (E8) -- THE TARGET IS SEARCHED, one plan variant per legal creature or planeswalker on either side (the fixed-burn pin, #BT-keyed), resolved by ResolveFixedBurnPin and re-checked on resolution (CR 608.2b: an illegal target -> nothing resolves, no life). cast_lifegain_equals_x: 'you gain X life' with the same X, only when the spell resolves. With no legal target it cannot be cast (CR 601.2c). GOLDFISH: the passive opponent's creatures do nothing, so the cast is usually a lifegain-only line; no prune (an own-target / never-cast prune is a proposed USER question). DEFERRED (duel): the off-turn instant use needs the responder BurnOptions to admit a dynamic amount (IsInstantBurn requires printed damage) -- own main phases only.]",
+   "template": "direct_damage",
+   "parameters": {
+    "damage": 0,
+    "targeting": "creature",
+    "target_creature_or_planeswalker": true,
+    "damage_x_per_land_subtype": "Swamp",
+    "cast_lifegain_equals_x": true
+   }
+  },
+  {
+   "name": "Ire of Kaminari",
+   "mana_cost": "{3}{R}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [
+    "Arcane"
+   ],
+   "keywords": [],
+   "oracle_text": "Ire of Kaminari deals damage to any target equal to the number of Arcane cards in your graveyard. [W1-3. Amount = damage_equals_graveyard_subtype \"Arcane\": the cards in the CASTER's graveyard whose printed subtypes include Arcane, counted on RESOLUTION (CR 608.2b; Ire itself is still on the stack, so it does not count) by the shared DynamicBurnAmount -- executor and rollout lockstep; the search's reach estimate reads the same live count. Any target: the ordinary fixed-burn route (the deck provider decides whether creature / walker pins are searched; the goldfish default is the opponent's face). DEFERRED: splice onto Arcane (P19) and the duel's off-turn instant use (the responder BurnOptions admits only printed damage) -- own main phases only.]",
+   "template": "direct_damage",
+   "parameters": {
+    "damage": 0,
+    "targeting": "any",
+    "damage_equals_graveyard_subtype": "Arcane"
+   }
+  },
+  {
    "name": "Boreal Druid",
    "mana_cost": "{G}",
    "types": [
