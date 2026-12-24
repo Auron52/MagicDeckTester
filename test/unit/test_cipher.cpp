@@ -169,21 +169,23 @@ TEST_CASE("The untap's tap-ahead never takes mana from a held fetchland")
     CHECK(s.floating_mana.Total() == 1);
 }
 
-TEST_CASE("Copy targets: both artifacts and one creature, the largest")
+TEST_CASE("Copy targets: the artifacts, and the largest creature only when no artifact is in play")
 {
     GameState s = CiState();
     const CipherProvider prov;
     s.m_provider = &prov;
     CiPut(s, "Invisible Stalker");
-    CiPut(s, "Aetherflux Reservoir");
     const int big = CiPut(s, "Venomthrope");
+    const auto only = CopyTokenCandidates(s, 0, false, 0);
+    REQUIRE(only.size() == 1);
+    CHECK(only[0].number == s.battlefield[static_cast<std::size_t>(big)].card.m_number);
+    CiPut(s, "Aetherflux Reservoir");
     CiPut(s, "Sentinel Tower");
     CiPut(s, "Sentinel Tower");
     const auto c = CopyTokenCandidates(s, 0, false, 0);
-    REQUIRE(c.size() == 3);
+    REQUIRE(c.size() == 2);
     CHECK(c[0].card->m_name.str() == "Sentinel Tower");
     CHECK(c[1].card->m_name.str() == "Aetherflux Reservoir");
-    CHECK(c[2].number == s.battlefield[static_cast<std::size_t>(big)].card.m_number);
 }
 
 TEST_CASE("Cast order: one slot per card")

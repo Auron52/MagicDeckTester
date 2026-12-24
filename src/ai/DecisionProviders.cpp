@@ -39212,7 +39212,7 @@ int CipherProvider::CastOrderRank(const GameState& s, const CardDefinition& def)
 bool CipherProvider::CastOrderTotalByName() const { return CipherOrderOn(); }
 bool CipherProvider::OrderOpaqueCastsByRank() const { return CipherOrderOn(); }
 
-// Tower, then Reservoir, then ONE creature: a token copies printed values, evasion and keywords are inert against a
+// Tower, then Reservoir, then (only with no artifact in play) ONE creature: a token copies printed values, evasion and keywords are inert against a
 // passive opponent, and every body can carry an encoding, so the highest printed power dominates the other creatures.
 // A hand creature stays only when it beats the board's best (the plan that does not cast it still needs the board's).
 void CipherProvider::RestrictCopyTokenTargets(const GameState&, int, std::vector<CopyTokenCand>& cands) const
@@ -39236,6 +39236,13 @@ void CipherProvider::RestrictCopyTokenTargets(const GameState&, int, std::vector
     if (hand >= 0 && board >= 0 && cands[static_cast<std::size_t>(hand)].card->m_power.value_or(0)
                                    <= cands[static_cast<std::size_t>(board)].card->m_power.value_or(0))
     { hand = -1; }
+    // USER 2026-12-24: "Stolen Identity should usually just create extra artifacts." With an artifact already on the
+    // battlefield no creature is offered; a creature stays the answer when there is none (an artifact still in hand is
+    // no target for a plan that does not cast it). DEFAULT ON; MTG_CIPHER_COPY_ARTIFACTS=0 keeps the creature option.
+    static const bool s_artifacts = EnvOn("MTG_CIPHER_COPY_ARTIFACTS", true);
+    if (s_artifacts && std::any_of(cands.begin(), cands.end(), [&](const CopyTokenCand& c)
+                                   { return !c.in_hand && artifact_rank(c) != 3; }))
+    { board = hand = -1; }
     std::vector<CopyTokenCand> kept;
     for (int i = 0; i < static_cast<int>(cands.size()); ++i)
     {
