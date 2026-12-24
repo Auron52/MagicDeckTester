@@ -322,3 +322,8 @@ Plan:
     a budget price (pre-existing DotH cap, now also reached by Misfortunes).
   - Misfortunes: add the "search, find nothing" (shuffle-only) option; cheap, avoids a small lossy omission.
   Running write-ahead: p5, p10, p12, p16.
+- 00:15 UTC: **wip/ctl-p10 done** (P11 replayed onto P9 as 0d321918d..1e10188ed; conflicts: SpellEffects.h 3 hunks
+  (CombatDamagePreventedNow vs CantAttackThisTurn: keep both, prevented check first), OpponentResponses.cpp Windows()
+  (regen line then Chant loop); Korlash full, Oriss grandeur lock (shield owed), Linessa partial). **Parent ruling:
+  Oriss grandeur targeting ourselves is a sound dominance fold, same as Orim's Chant (opp target never worse) -> fold ON
+  at integration.** Linessa self-target in autonomous search is a completeness gap (deferred; human play offers it).
