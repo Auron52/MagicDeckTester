@@ -60,9 +60,13 @@ Checkpoint 2026-12-24. Worktree `.claude/worktrees/cipher`, branch `cipher-analy
 **Verified on the fixed binary (2026-12-24 11:02 UTC)**
 - 70 of 70 unit cases (`cipher-unit`: cipher, mana payment, pirates provider) and all eight `cipher_*` scenarios pass.
 
-**Running (2026-12-24 13:30 UTC; user: "Please continue autonomously overnight.")**
-- `logs/cipher/build4.sh` (log `build4.log`): Release build with the sweep fixes, unit cases, all 11 `cipher_*` scenarios, then the Firebreathing repair's Release build (`FB_BUILD_EXIT n`).
-- The profile from `profile2.sh` predates the sweep fixes: regenerate it on this build.
+**Rebased build (2026-12-24 16:47 UTC; base d462dbb24)**
+- 77 of 77 unit cases and all 11 `cipher_*` scenarios pass. Tier binary frozen as `build/Release/mtg.tier`.
+- Baseline profile regenerated on it (sha1 93117f4e).
+- Sweep-fix A/B, d5 b20, 160 games (seeds 910001..910160, paired, `logs/cipher/ab.py`): average win turn 5.4875 -> 5.45625; 5 games a turn faster, 0 slower, 13 with changed play. Seed 910011 game 3 (the missed turn-4 kill the sweep found) is recovered.
+
+**Running (user: "Please continue autonomously overnight.")**
+- Discard evidence run (`profile5.log`, one core), viewer-decision audit (`viewer_audit.out`), and the new budget-0 screen: 28 three-game blocks at d3 and d5 (`screen_b0.out/.err`).
 
 **Budget-0 screen, before the sweep fixes (redo it: the enumeration changed)**
 - Heavy tail; many blocks hit the 2,000,000-unit ceiling. Clean d5 blocks of five games: 30021 (104 CPU-s), 30091 (160), 30151 (701), 30081 (882). None meets the slowest-game guide, so re-screen blocks of 2-3 games.
