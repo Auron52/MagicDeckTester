@@ -39508,7 +39508,9 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
     {
         for (const auto& ab : pp.loyalty_abilities)
         {
-            if (ab.effect == "untap_land_animate")
+            // Ral Zarek +1 (untap_own_mana_permanent, batch B1) is the same class: the mana permanent it untapped (or
+            // the float its pre-tap fold made) is spent by this continuation.
+            if (ab.effect == "untap_land_animate" || ab.effect == "untap_own_mana_permanent")
             { out.push_back(ActKey(num, kActLoyaltyUntapContinuation)); break; }
             if ((ab.effect == "beast_token_33" || ab.effect == "wurm_tokens_per_land")
                 && OwnHasteEquipmentOnBattlefield(state, ctrl))
@@ -55254,10 +55256,34 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         }
                         extra = ab.amount * DMG * bodies;
                     }
+                    // Planeswalkers batch B1 (2026-12-24): every B1 ability that is enumerated autonomously is a cast
+                    // variant too (the DS turn: Chandra -8 / Ral -7 / Ajani -7 the turn they land on doubled loyalty;
+                    // Ral +1 untapping a land the cast tapped). Ordering scores only.
+                    else if (ab.effect == "loyalty_only")                   { extra = 1; }
+                    else if (ab.effect == "damage_any_target_gain_life" || ab.effect == "damage_any_target"
+                             || ab.effect == "damage_target_player"
+                             || ab.effect == "damage_target_player_and_creatures") { extra = ab.amount * DMG; }
+                    else if (ab.effect == "destroy_all_lands_target_player") { extra = 5 * DMG; }
+                    else if (ab.effect == "untap_own_mana_permanent")       { extra = DMG / 2; }
+                    else if (ab.effect == "extra_turns_coin_flips")         { extra = ab.amount * DMG; }
                     else { continue; }   // targeted / value-gated abilities: not a cast variant
                     Action v = base;
                     v.loyalty_ability = li;
                     v.eval            = base.eval + extra;
+                    // THE TARGET-PLAYER AXIS on the cast variant (batch B1): one variant per admitted player, the
+                    // opponent first -- the same set and the same provider restriction as the on-board emission.
+                    if (ab.target_player)
+                    {
+                        const DecisionProvider& tprov = ResolveProvider(state);
+                        for (int pt : { 1, 0 })
+                        {
+                            if (!DecisionUnpruned() && !tprov.OffersLoyaltyTargetPlayer(state, def, li, pt)) { continue; }
+                            Action t = v;
+                            t.player_target = static_cast<std::int8_t>(pt);
+                            actions.push_back(std::move(t));
+                        }
+                        continue;
+                    }
                     actions.push_back(std::move(v));
                 }
             }
@@ -57651,6 +57677,42 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         Action a; a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
                         a.hand_index = -1; a.sac_source_id = p.card.m_number; a.loyalty_ability = li;
                         a.enchant_target = q.card.m_number; a.eval = 1; a.is_noncreature = true;
+                        actions.push_back(std::move(a));
+                    }
+                    continue;
+                }
+                // ---- Planeswalkers batch B1 (2026-12-24). ev values are ORDERING scores only (the rollout prices the
+                // line). The target_player effects get their player axis from the generic emission below.
+                else if (ab.effect == "loyalty_only") { ev = 1; }   // Ajani Vengeant +1 (inert target: loyalty only)
+                else if (ab.effect == "damage_any_target_gain_life" || ab.effect == "damage_any_target"
+                         || ab.effect == "damage_target_player" || ab.effect == "damage_target_player_and_creatures")
+                { ev = std::max(1, ab.amount * DMG); }
+                else if (ab.effect == "destroy_all_lands_target_player") { ev = 5 * DMG; }
+                else if (ab.effect == "untap_own_mana_permanent")
+                {
+                    // Ral Zarek +1. WHICH permanent it untaps is the mana layer's (ResolveUntapOwnManaPermanent), never a
+                    // branch here (USER 2026-12-16); the land it frees is spent by the site-9 continuation
+                    // (kActLoyaltyUntapContinuation).
+                    ev = DMG / 2;
+                }
+                else if (ab.effect == "extra_turns_coin_flips") { ev = std::max(1, ab.amount * DMG); }
+                else if (ab.effect == "damage_x_target_creature")
+                {
+                    // Chandra Nalaar -X: NOT ENUMERATED for the autonomous search (PROVISIONAL, the Oko -5 precedent: the
+                    // passive opponent's spawns never attack or block, so killing one is never better than not
+                    // activating). HUMAN PLAY is offered every X in 0..loyalty (chosen_x = X + 1) whenever a creature is
+                    // on the battlefield; the target is asked at resolution.
+                    if (!HumanPlayActive()) { continue; }
+                    bool any_creature = false;
+                    for (const Permanent& q : state.battlefield)
+                    { if (q.card.IsCreature() || q.is_animated) { any_creature = true; break; } }
+                    if (!any_creature) { continue; }
+                    for (int x = 0; x <= p.loyalty; ++x)
+                    {
+                        Action a;
+                        a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
+                        a.loyalty_ability = li; a.chosen_x = x + 1; a.eval = 1; a.is_noncreature = true;
                         actions.push_back(std::move(a));
                     }
                     continue;
@@ -91832,7 +91894,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             {
                 const ApplyLogWalker log_walker = ApplyLogWalkerBefore(state, 0, def.card.m_name.str());   // ONE-APPLIER LOG
                 ApplyCastLoyaltyActivation(state, state.active_player_index, cast_number,
-                                           def.card.m_name.str(), cast_loyalty);
+                                           def.card.m_name.str(), cast_loyalty, cast_player_target);
                 ApplyLogLoyaltyIfFired(state, log_walker, cast_loyalty);
             }
         }
@@ -103200,6 +103262,42 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                 SubtractPipCredit(noncreature_combined, wcred); noncreature_combined.generic += wpips;
             }
         }
+        // INTERPLANAR BEACON (batch B1): each walker cast was priced with the fed-mode transform while the Beacon was
+        // untapped (BeaconWalkerFixCost: its {C} ties the fix to that Beacon). One Beacon fixes ONE cast, so a subset
+        // with more transformed walker casts than untapped Beacons would sum {C} pips no board can pay -- refusing a
+        // subset that pays with the Beacon on one walker and the printed cost on the other. The excess {C} is relaxed
+        // to generic (LENIENT: the gate is a necessary-condition filter; every apply re-prices on the live board, so an
+        // over-admitted subset is refused there, never paid with phantom mana). Inert without a Beacon on board.
+        {
+            int beacons = -1;
+            int transformed = 0;
+            for (int j : sel)
+            {
+                const Action& a = cands[static_cast<std::size_t>(j)];
+                if (a.kind != Action::Kind::CastFromHand) { continue; }
+                const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+                if (d == nullptr || !d->card.HasType(CardType::Planeswalker)
+                    || a.cost.colorless <= d->card.m_mana_cost.colorless) { continue; }
+                if (beacons < 0)
+                {
+                    beacons = 0;
+                    for (const Permanent& q : state.battlefield)
+                    {
+                        if (q.controller_index != state.active_player_index || q.tapped) { continue; }
+                        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+                        if (qd != nullptr && qd->params.fed_two_colors_walker_only) { ++beacons; }
+                    }
+                }
+                ++transformed;
+            }
+            const int excess = std::min(transformed - std::max(0, beacons), combined.colorless);
+            if (transformed > 0 && excess > 0)
+            {
+                combined.colorless -= excess;             combined.generic             += excess;
+                const int nexcess = std::min(excess, noncreature_combined.colorless);
+                noncreature_combined.colorless -= nexcess; noncreature_combined.generic += nexcess;
+            }
+        }
         // Same-subset HINATA discount (MTG_HINATA_SUBSET_CREDIT): a subset that casts her gets
         // each other cast's would-be per-target discount. Same soundness shape as metalcraft
         // below: she casts FIRST by CastOrderRank in both worlds and the per-cast payment
@@ -110107,6 +110205,14 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
             const CardDefinition* cast = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
             if (cast && !cast->params.gy_self_cast_requires_control_subtype.empty()) { mask |= 1 << 9; }
         }
+        // Ral Zarek +1 carried on his CAST (the cast-variant table, batch B1): the land the cast tapped and the +1
+        // untapped is spent by a SEARCHED site-9 continuation, exactly as for the on-board activation below.
+        if (a.kind == Action::Kind::CastFromHand && a.loyalty_ability >= 0)
+        {
+            const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+            if (d && a.loyalty_ability < static_cast<int>(d->params.loyalty_abilities.size())
+                && d->params.loyalty_abilities[a.loyalty_ability].effect == "untap_own_mana_permanent") { mask |= 1 << 9; }
+        }
         if (a.kind == Action::Kind::ActivateLoyalty)
         {
             const CardDefinition* d = CardDatabase::Instance().Lookup(a.card_name);
@@ -110118,7 +110224,7 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
                 // Nissa +1's untapped land / float (kActLoyaltyUntapContinuation), and Garruk's +1 / -6
                 // tokens under a haste Equipment (kActLoyaltyTokenContinuation): the continuation that
                 // spends them is SEARCHED (bp_choice variants), never an unchallengeable front pick.
-                if (eff == "untap_land_animate") { mask |= 1 << 9; }
+                if (eff == "untap_land_animate" || eff == "untap_own_mana_permanent") { mask |= 1 << 9; }
                 // Liliana of the Dark Realms -6: the emblem's {B}{B}{B}{B} Swamps (kActSwampEmblemMana).
                 if (eff == "emblem_swamps_tap_bbbb") { mask |= 1 << 9; }
                 if ((eff == "beast_token_33" || eff == "wurm_tokens_per_land")
@@ -125697,6 +125803,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         // Restricted-colour mana (Cavern of Souls / Unclaimed Territory / Secluded Courtyard):
         // coloured mana for CREATURE spells only -- same reasoning as creature_mana_only above.
         if (pp.colored_creature_only)         { s += "cco"; }
+        // Interplanar Beacon's fed mode (two colours for planeswalker spells): not interchangeable with a plain {C} land.
+        if (pp.fed_two_colors_walker_only)    { s += "bwf"; }
         // colored_creature_ability_ok moved to land_bonus (2026-09-03): "may also pay ability
         // costs" is a strictly-OPTIONAL extra on an otherwise-identical land (Secluded Courtyard
         // vs Unclaimed Territory), so splitting the signature widened the Knights/Minotaur land

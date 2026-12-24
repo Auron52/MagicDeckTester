@@ -2349,6 +2349,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.etb_each_opponent_sacrifices_creature = params.value("etb_each_opponent_sacrifices_creature", false);
     p.endstep_walker_entered_zombie         = params.value("endstep_walker_entered_zombie", false);
     p.cast_planeswalker_gain_life           = params.value("cast_planeswalker_gain_life", 0);
+    p.fed_two_colors_walker_only            = params.value("fed_two_colors_walker_only", false);
 
     // --- Anti-Lifegain (Tainted Remedy / Aria of Flame) ---
     p.lifegain_to_loss          = params.value("lifegain_to_loss", false);

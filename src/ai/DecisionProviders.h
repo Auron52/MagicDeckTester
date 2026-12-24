@@ -5264,9 +5264,9 @@ public:
     // without it the autonomous search can only activate a walker from the NEXT turn on (the CritterLifegain 5d
     // finding). Not a narrowing: the plain cast stays a variant beside every cast+activate one.
     bool SearchesWalkerCastActivation() const override { return true; }
-    // TARGET-PLAYER loyalty abilities (LoyaltyAbilityParam::target_player): batch A ships the axis with no prune --
-    // every target_player ability is searched at both players. Batches B/C add a per-EFFECT prune here (e.g. damage
-    // to target player -> the opponent only) with, at the prune, the condition under which it stops being sound.
+    // TARGET-PLAYER loyalty abilities (LoyaltyAbilityParam::target_player): a per-EFFECT prune of the SELF target
+    // (batch B1: the damage and land-destruction abilities -> the opponent only), with, at the prune, the condition
+    // under which it stops being sound. Every other target_player ability is searched at both players.
     bool OffersLoyaltyTargetPlayer(const GameState& s, const CardDefinition& walker, int ability_index,
                                    int player_target) const override;
 };

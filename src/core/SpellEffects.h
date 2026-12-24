@@ -20199,7 +20199,26 @@ inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
         ab.effect == "exile_all_opponent_artifacts_creatures"
                                                ? ("at " + std::to_string(ab.amount)
                                                   + "+ life over starting: exile Ajani and your opponents' artifacts and creatures") :
+        // Planeswalkers batch B1 (2026-12-24)
+        ab.effect == "loyalty_only"            ? "target permanent doesn't untap during its controller's next untap step" :
+        ab.effect == "damage_any_target_gain_life"
+                                               ? ("deal " + std::to_string(ab.amount) + " damage to any target and gain "
+                                                  + std::to_string(ab.amount) + " life") :
+        ab.effect == "damage_any_target"       ? ("deal " + std::to_string(ab.amount) + " damage to any target") :
+        ab.effect == "destroy_all_lands_target_player"
+                                               ? "destroy all lands target player controls" :
+        ab.effect == "damage_target_player"    ? ("deal " + std::to_string(ab.amount)
+                                                  + " damage to target player or planeswalker") :
+        ab.effect == "damage_x_target_creature" ? "deal X damage to target creature" :
+        ab.effect == "damage_target_player_and_creatures"
+                                               ? ("deal " + std::to_string(ab.amount)
+                                                  + " damage to target player and each creature that player controls") :
+        ab.effect == "untap_own_mana_permanent" ? "tap target permanent, then untap another target permanent" :
+        ab.effect == "extra_turns_coin_flips"  ? ("flip " + std::to_string(ab.amount)
+                                                  + " coins; take an extra turn for each heads") :
                                                  ab.effect;
+    // Chandra Nalaar's -X: the printed sign is "-X", not the stored delta (0; the X is paid in ApplyLoyaltyAbility).
+    if (ab.effect == "damage_x_target_creature") { return "-X: " + what; }
     return (ab.delta >= 0 ? "+" : "") + std::to_string(ab.delta) + ": " + what;
 }
 
@@ -20211,13 +20230,15 @@ inline std::string LoyaltyChoiceSuffix(const CardParams::LoyaltyAbilityParam& ab
     if (chosen_x <= 0) { return std::string(); }
     if (ab.effect == "swamps_pump_or_shrink_target") { return chosen_x == 2 ? " -- -X/-X" : " -- +X/+X"; }
     if (ab.effect == "search_swamp_to_hand") { return " -- pick " + std::to_string(chosen_x - 1); }
+    if (ab.effect == "damage_x_target_creature") { return " -- X=" + std::to_string(chosen_x - 1); }
     return " -- " + std::to_string(chosen_x - 1) + " Forest(s)";   // Nissa -8 (the only other pinned count)
 }
 // The plan-summary form: Liliana's choices read as above; every other pinned count keeps its historic " (n)".
 inline std::string LoyaltySummaryChoiceSuffix(const CardParams::LoyaltyAbilityParam& ab, int chosen_x)
 {
     if (chosen_x <= 0) { return std::string(); }
-    if (ab.effect == "swamps_pump_or_shrink_target" || ab.effect == "search_swamp_to_hand")
+    if (ab.effect == "swamps_pump_or_shrink_target" || ab.effect == "search_swamp_to_hand"
+        || ab.effect == "damage_x_target_creature")
     { return LoyaltyChoiceSuffix(ab, chosen_x); }
     return " (" + std::to_string(chosen_x - 1) + ")";
 }
@@ -20249,6 +20270,13 @@ inline std::string LoyaltyActionLabel(const std::string& walker_name, int abilit
 // beside ResolveAwakenLand, where the targeting and mana primitives they use are in scope).
 inline bool NissaAnimateTargetLegal(const GameState& s, int controller, const Permanent& q);
 inline void ResolveUntapLandAnimate(GameState& s, int controller, int target_number, int counters);
+// Planeswalkers batch B1 resolvers (defined beside ResolveUntapLandAnimate, where the destroy / tap primitives are in
+// scope): Ajani Vengeant -7, Chandra Nalaar -8, Ral Zarek +1 and -7.
+inline int  ResolveDestroyAllLandsOfPlayer(GameState& s, int controller, int target_player, const std::string& src_name);
+inline void ResolveDamagePlayerAndCreatures(GameState& s, int controller, const CardDefinition& d, int amount,
+                                            int target_player);
+inline int  ResolveUntapOwnManaPermanent(GameState& s, int controller, const std::string& src_name);
+inline int  ResolveExtraTurnCoinFlips(GameState& s, int controller, const Card& source, int flips);
 inline int  ResolveFetchForestsTapped(GameState& s, int controller, int count);
 inline int  GreatestPowerAmongOwnCreatures(const GameState& s, int controller);
 inline int  SweepZeroToughnessSba(GameState& state, const char* why);   // defined below (default arg there)
@@ -20327,7 +20355,6 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
                                 int count = -1, int player_target = 0)
 {
     const int target_player_index = LoyaltyTargetPlayerIndex(controller, player_target);
-    (void)target_player_index;   // read by the target_player effects (Planeswalkers batches B-D)
     NoncombatTriggerScope noncombat_triggers(state);
     DrawTriggerFlushScope _dtf(state);   // the Niv loop: this effect's draws ping AFTER it resolves
     int wi = -1;
@@ -20355,8 +20382,20 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
               && (g_play_loyalty_chooser != nullptr || p.card.m_number == elk_target)) { legal = true; break; } }
         if (!legal) { return; }
     }
+    // Chandra Nalaar's "-X" (damage_x_target_creature): the cost is the searched X (`count`, = Action::chosen_x - 1),
+    // paid here beside the fixed delta (0 in the JSON). It needs a creature to target (CR 601.2c).
+    int x_cost = 0;
+    if (ab.effect == "damage_x_target_creature")
+    {
+        x_cost = std::max(0, count);
+        bool legal = false;
+        for (const Permanent& p : state.battlefield)
+        { if (p.card.IsCreature() || p.is_animated) { legal = true; break; } }
+        if (!legal) { return; }
+    }
     if (ab.delta < 0 && w.loyalty < -ab.delta) { return; }   // can't pay the cost
-    w.loyalty += ab.delta;
+    if (w.loyalty < x_cost) { return; }
+    w.loyalty += ab.delta - x_cost;
     w.loyalty_activated_this_turn = true;
     for (Counter& c : w.counters)
     {
@@ -21078,6 +21117,96 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         if (pick >= 0)
         { DealPermanentAbilityDamage(state, controller, *d, ab.amount, state.battlefield[pick].card.m_number, false); }
     }
+    // ---- Planeswalkers batch B1 (2026-12-24) ------------------------------------------------------------------------
+    else if (ab.effect == "loyalty_only")
+    {
+        // Ajani Vengeant +1: "Target permanent doesn't untap during its controller's next untap step." LOYALTY-ONLY,
+        // and the emptiness is the model: a legal target that makes the clause a no-op ALWAYS exists -- Ajani himself
+        // (a planeswalker never taps in this game) or any untapped opponent permanent (the passive opponent's lands
+        // and spawns are never tapped by it, so "doesn't untap" changes nothing). Freezing one of OUR tapped lands is
+        // the only target with an effect, and it is never better than the no-op target in a goldfish. The +1 loyalty
+        // (paid above) is the ability's whole content.
+    }
+    else if (ab.effect == "damage_any_target_gain_life" || ab.effect == "damage_any_target")
+    {
+        // Ajani Vengeant -2 ("Ajani deals 3 damage to any target and you gain 3 life") / Ral Zarek -2 ("Ral Zarek deals
+        // 3 damage to any target"). The TARGET-PLAYER axis (target_player): the searched player (the provider may
+        // prune it to the opponent). Creature / planeswalker targets are NOT enumerated autonomously -- the opponent's
+        // spawns never attack or block and it has no planeswalker, so burning one is never better than its face
+        // (inert collapse). HUMAN PLAY asks the full "any target" set at resolution (DealPermanentAbilityDamage's
+        // chooser), the searched player only the default. The life gain does not depend on the target.
+        const int tgt = target_player_index == controller ? kAbilitySelfTarget : 0;
+        DealPermanentAbilityDamage(state, controller, *d, ab.amount, tgt, /*ask_human=*/true);
+        if (ab.effect == "damage_any_target_gain_life") { GainLife(state, controller, ab.amount); }
+    }
+    else if (ab.effect == "destroy_all_lands_target_player")
+    {
+        // Ajani Vengeant -7: "Destroy all lands target player controls." (target-player axis; feeds FREE TURNS --
+        // GoldFishRunner::DeckMayLockOpponent audits this effect).
+        ResolveDestroyAllLandsOfPlayer(state, controller, target_player_index, d->card.m_name.str() + " -7");
+    }
+    else if (ab.effect == "damage_target_player")
+    {
+        // Chandra Nalaar +1: "deals 1 damage to target player or planeswalker." Target-player axis. The opponent has no
+        // planeswalker; one of OUR walkers is a legal target that only loses loyalty -- dominated by the opponent's face,
+        // not enumerated (bracket note). HUMAN PLAY: the players-only chooser (the tap-ping precedent).
+        const int tgt = target_player_index == controller ? kAbilitySelfTarget : 0;
+        if (g_play_target_chooser != nullptr)
+        {
+            CardDefinition players_only = *d;   // human play only: the chooser reads params.targeting
+            players_only.params.targeting = Targeting::Player;
+            DealPermanentAbilityDamage(state, controller, players_only, ab.amount, tgt, /*ask_human=*/true);
+        }
+        else { DealPermanentAbilityDamage(state, controller, *d, ab.amount, tgt, /*ask_human=*/false); }
+    }
+    else if (ab.effect == "damage_x_target_creature")
+    {
+        // Chandra Nalaar -X: "deals X damage to target creature." HUMAN PLAY ONLY (never enumerated autonomously: the
+        // passive opponent's spawns never attack or block, so killing one is never better than not activating -- the
+        // Oko -5 precedent, PROVISIONAL until the USER signs it off). X was paid above; the target is asked here.
+        int pick = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[i];
+            if (q.card.IsCreature() || q.is_animated) { pick = i; if (q.controller_index != controller) { break; } }
+        }
+        pick = human_target("-X", "dealt " + std::to_string(x_cost) + " damage",
+                            [](const Permanent& q) { return q.card.IsCreature() || q.is_animated; }, pick);
+        if (pick >= 0 && x_cost > 0)
+        { DealPermanentAbilityDamage(state, controller, *d, x_cost, state.battlefield[pick].card.m_number, false); }
+    }
+    else if (ab.effect == "damage_target_player_and_creatures")
+    {
+        // Chandra Nalaar -8: "deals 10 damage to target player or planeswalker and each creature that player or that
+        // planeswalker's controller controls." Target-player axis (the planeswalker target: see the +1).
+        int tp = target_player_index;
+        if (g_play_target_chooser != nullptr)
+        {
+            CardDefinition players_only = *d;
+            players_only.params.targeting = Targeting::Player;
+            std::vector<ChosenTarget> heur{ {0, tp, 0} };
+            const auto got = (*g_play_target_chooser)(state, players_only, controller, 1, ab.amount, heur);
+            if (got.size() == 1 && got[0].kind == 0 && (got[0].index == 0 || got[0].index == 1)) { tp = got[0].index; }
+        }
+        ResolveDamagePlayerAndCreatures(state, controller, *d, ab.amount, tp);
+    }
+    else if (ab.effect == "untap_own_mana_permanent")
+    {
+        // Ral Zarek +1: "Tap target permanent, then untap another target permanent." The useful half is the UNTAP of
+        // one of OUR mana permanents, so the same main can tap it again; WHICH one is a mana-allocation choice made by
+        // the mana layer (ResolveUntapOwnManaPermanent), never a search branch (USER 2026-12-16). The TAP half is
+        // inert: a target that makes it a no-op always exists (Ral himself -- tapping a planeswalker stops nothing --
+        // or an opponent permanent, which its own untap step untaps before it could matter).
+        ResolveUntapOwnManaPermanent(state, controller, d->card.m_name.str() + " +1");
+    }
+    else if (ab.effect == "extra_turns_coin_flips")
+    {
+        // Ral Zarek -7: "Flip five coins. Take an extra turn after this one for each coin that comes up heads." The
+        // engine's deterministic per-card coin tape (FlipCoin; Krark's Thumb aware), both worlds.
+        Card coin_source = d->card;
+        coin_source.m_number = walker_id;
+        ResolveExtraTurnCoinFlips(state, controller, coin_source, ab.amount);
+    }
     else if (ab.effect == "face_damage")
     {
         // Bolas -9: 7 damage to the opponent's face (the discard-7 / sacrifice-7 riders are
@@ -21180,8 +21309,10 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
 // legend rule has run, in the rollout's apply and the executor alike (lockstep). The walker is
 // found by its per-copy number; if the legend rule kept an OLDER same-name copy instead, the
 // activation goes to that surviving copy when it can still activate (the player's real option).
+// `player_target`: the cast variant's TARGET-PLAYER pin (Action::player_target; Planeswalkers batch B1) for an ability
+// with LoyaltyAbilityParam::target_player -- 0 (the controller) for every other ability, as before.
 inline void ApplyCastLoyaltyActivation(GameState& state, int controller, int cast_number,
-                                       const std::string& name, int ability_index)
+                                       const std::string& name, int ability_index, int player_target = 0)
 {
     if (ability_index < 0) { return; }
     int walker_id = -1;
@@ -21199,7 +21330,7 @@ inline void ApplyCastLoyaltyActivation(GameState& state, int controller, int cas
         }
     }
     if (walker_id < 0) { return; }
-    ApplyLoyaltyAbility(state, controller, walker_id, ability_index);
+    ApplyLoyaltyAbility(state, controller, walker_id, ability_index, 0, std::string(), false, -1, player_target);
 }
 
 // THE END-OF-TURN LOYALTY FOLD (DecisionProvider::EndOfTurnLoyaltyFold; Shades' Liliana, USER 2026-12-15). Called at the
@@ -54518,6 +54649,9 @@ inline const std::vector<Color>& ReflectedColors(const GameState& state, int con
     {
         if (!def || def->params.reflecting || !def->card.IsLand()) { return; }
         for (Color c : def->params.produces) { seen[static_cast<int>(c)] = true; }
+        // Interplanar Beacon's fed mode makes "two mana of different colors": the Pool "could produce" any colour
+        // (CR 106.7 ignores the ability's cost), and Pool mana carries no spend restriction (ruling 2004).
+        if (def->params.fed_two_colors_walker_only) { for (int k = 0; k < 5; ++k) { seen[k] = true; } }
     };
     if (in_hand)
     {
@@ -69969,6 +70103,174 @@ inline void ResolveUntapLandAnimate(GameState& s, int controller, int target_num
                       + std::to_string(PlusCountersOn(t)) + "/" + std::to_string(PlusCountersOn(t))
                       + " Elemental creature land with vigilance and haste");
     }
+}
+
+// ---- Planeswalkers batch B1 resolvers (2026-12-24) ---------------------------------------------------------------
+// Ajani Vengeant -7: "Destroy all lands target player controls." ONE simultaneous destroy event (DestroyRemoveTogether +
+// DestroyFireTogether: indestructible stays, tokens cease to exist, cards to their owner's graveyard, leave triggers
+// after every removal). 2HG: a "target player" on the opposing side is ONE head -- the targeted head (head 1, the head
+// every single-opponent effect addresses; opponentdeck::HeadControls). Returns the number destroyed.
+inline int ResolveDestroyAllLandsOfPlayer(GameState& s, int controller, int target_player, const std::string& src_name)
+{
+    std::vector<int> nums;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (!q.card.IsLand()) { continue; }
+        const bool theirs = target_player == controller ? q.controller_index == controller
+                          : (q.controller_index == target_player
+                             && (gamesetup::OpponentHeads() < 2 || opponentdeck::HeadControls(q, 1)));
+        if (theirs) { nums.push_back(q.card.m_number); }
+    }
+    std::vector<DestroyedTogether> gone;
+    std::vector<Permanent> unearth_left;
+    const int n = DestroyRemoveTogether(s, nums, src_name, gone, unearth_left);
+    DestroyFireTogether(s, controller, gone, unearth_left);
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(s.turn_number, "ability", src_name + ": destroyed " + std::to_string(n) + " land"
+                      + (n == 1 ? "" : "s") + (target_player == controller ? " (yours)" : " (opponent's)"));
+    }
+    return n;
+}
+
+// Chandra Nalaar -8: `amount` damage to target player and to each creature that player controls (2HG: the targeted
+// head's creatures -- head 1's band; a scheduled spawn counts as head 1's). The player first, then each creature by
+// stable id (a kill erases), every hit through the shared ANY-target primitive (lethal damage, burn watchers).
+inline void ResolveDamagePlayerAndCreatures(GameState& s, int controller, const CardDefinition& d, int amount,
+                                            int target_player)
+{
+    DealPermanentAbilityDamage(s, controller, d, amount, target_player == controller ? kAbilitySelfTarget : 0,
+                               /*ask_human=*/false);
+    std::vector<int> ids;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (!(q.card.IsCreature() || q.is_animated)) { continue; }
+        const bool theirs = target_player == controller ? q.controller_index == controller
+                          : (q.controller_index == target_player
+                             && (gamesetup::OpponentHeads() < 2 || opponentdeck::HeadControls(q, 1)));
+        if (theirs) { ids.push_back(q.card.m_number); }
+    }
+    for (int id : ids) { DealPermanentAbilityDamage(s, controller, d, amount, id, /*ask_human=*/false); }
+}
+
+// Ral Zarek +1's UNTAP, the MANA LAYER's allocation (USER 2026-12-16: "we should not be branching on mana. Handling any
+// complexity this brings is the mana solver's job."). The search decides only WHETHER to +1 (and where in the plan); the
+// permanent untapped is this deterministic rule, the same in both worlds and in human play's default:
+//   * Candidates: our TAPPED mana permanents that could tap again now (a land, or a mana creature that is not summoning
+//     sick -- CanTapNow after the untap).
+//   * Score: mana per tap first (a Karoo's two units beat one), then how many of the colours our hand still NEEDS that
+//     the untapped board does not already supply (demand = the most pips of that colour on any one nonland hand card;
+//     supply = untapped sources producing it), then the number of colours it can make (flexibility). Ties: board order.
+//   * No tapped candidate: the Nissa +1 PRE-TAP fold -- an untapped single-colour basic land is tapped into the floating
+//     pool first and then untapped (the same board a player reaches by tapping it in response), chosen by the same
+//     score. Multi-colour sources are not pre-tapped (that would commit a colour the mana layer has no reason to pick).
+// HUMAN PLAY: the full rules-legal "another target permanent" set is offered (any permanent, either side); the rule's
+// pick is the default. Returns the m_number untapped (0 = none).
+inline int ResolveUntapOwnManaPermanent(GameState& s, int controller, const std::string& src_name)
+{
+    int need[6] = { 0, 0, 0, 0, 0, 0 };   // W U B R G C
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+    {
+        const CardDefinition* hd = CardDatabase::Instance().LookupCached(c);
+        if (hd == nullptr || hd->card.IsLand()) { continue; }
+        const ManaCost& mc = hd->card.m_mana_cost;
+        const int pips[6] = { mc.white, mc.blue, mc.black, mc.red, mc.green, mc.colorless };
+        for (int k = 0; k < 6; ++k) { need[k] = std::max(need[k], pips[k]); }
+    }
+    auto mana_def = [&](const Permanent& q) -> const CardDefinition*
+    {
+        if (q.controller_index != controller || q.def_absent || q.pay_sac_eaten) { return nullptr; }
+        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+        if (qd == nullptr || qd->params.produces.empty()) { return nullptr; }
+        if (!q.card.IsLand() && !(q.card.IsCreature() || q.is_animated)) { return nullptr; }
+        return qd;
+    };
+    int have[6] = { 0, 0, 0, 0, 0, 0 };
+    for (const Permanent& q : s.battlefield)
+    {
+        const CardDefinition* qd = mana_def(q);
+        if (qd == nullptr || q.tapped || !CanTapNow(q, s.battlefield)) { continue; }
+        for (Color c : EffectiveProducesFor(s, controller, *qd, &q)) { ++have[static_cast<int>(c)]; }
+    }
+    auto score = [&](const Permanent& q, const CardDefinition& qd) -> long
+    {
+        const std::vector<Color>& prod = EffectiveProducesFor(s, controller, qd, &q);
+        int short_cols = 0;
+        for (Color c : prod) { const int k = static_cast<int>(c); if (need[k] > have[k]) { ++short_cols; } }
+        return static_cast<long>(ManaProducedPerTap(qd)) * 10000 + short_cols * 100 + static_cast<long>(prod.size());
+    };
+    int best = -1; long best_score = -1; bool pre_tap = false;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        const CardDefinition* qd = mana_def(q);
+        if (qd == nullptr || !q.tapped) { continue; }
+        Permanent probe = q; probe.tapped = false;
+        if (!CanTapNow(probe, s.battlefield)) { continue; }
+        const long sc = score(q, *qd);
+        if (sc > best_score) { best = i; best_score = sc; }
+    }
+    if (best < 0)
+    {
+        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+        {
+            const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+            const CardDefinition* qd = mana_def(q);
+            if (qd == nullptr || q.tapped || !q.card.IsLand() || !IsBasicLandCard(*qd) || !CanTapNow(q, s.battlefield))
+            { continue; }
+            if (EffectiveProducesFor(s, controller, *qd, &q).size() != 1) { continue; }
+            const long sc = score(q, *qd);
+            if (sc > best_score) { best = i; best_score = sc; pre_tap = true; }
+        }
+    }
+    // HUMAN PLAY: "another target permanent" is any permanent; the rule's pick is the preselected default.
+    if (g_play_loyalty_chooser != nullptr)
+    {
+        std::vector<int> legal;
+        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i) { legal.push_back(i); }
+        if (!legal.empty())
+        {
+            int heur = 0;
+            for (int k = 0; k < static_cast<int>(legal.size()); ++k) { if (legal[k] == best) { heur = k; break; } }
+            const int pick = (*g_play_loyalty_chooser)(s, controller, src_name,
+                                                       "untapped (the tap half targets Ral himself)", legal, heur);
+            if (pick >= 0 && pick < static_cast<int>(legal.size()) && legal[pick] != best)
+            { best = legal[pick]; pre_tap = false; }
+        }
+    }
+    if (best < 0) { return 0; }
+    const int num = s.battlefield[static_cast<std::size_t>(best)].card.m_number;
+    if (pre_tap)
+    {
+        Permanent& t = s.battlefield[static_cast<std::size_t>(best)];
+        const CardDefinition* td = CardDatabase::Instance().LookupCached(t.card);
+        TapSourceIntoFloat(s, controller, t, *td, EffectiveProducesFor(s, controller, *td, &t).front(),
+                           s.floating_mana, nullptr, /*for_creature=*/false, nullptr);
+    }
+    for (Permanent& t : s.battlefield)
+    {
+        if (t.card.m_number != num) { continue; }
+        if (t.tapped) { s.pay_ledger.NoteUntapEffect(s.TurnSeq(), s.active_player_index); }
+        t.tapped = false;
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(s.turn_number, "ability", src_name + ": untap " + t.card.m_name.str()
+                          + (pre_tap ? " (tapped for mana first)" : ""));
+        }
+        break;
+    }
+    return num;
+}
+
+// Ral Zarek -7: flip `flips` coins (the engine's deterministic per-card coin tape, FlipCoin -- Krark's Thumb aware), one
+// extra turn after this one per heads (the Stitch in Time / Nexus of Fate queue, ResolveCastTriggerExtraTurn). Returns
+// the number of heads.
+inline int ResolveExtraTurnCoinFlips(GameState& s, int controller, const Card& source, int flips)
+{
+    int heads = 0;
+    for (int k = 0; k < flips; ++k) { if (FlipCoin(s, controller, source)) { ++heads; } }
+    for (int k = 0; k < heads; ++k) { ResolveCastTriggerExtraTurn(s, source.m_name.str(), controller); }
+    return heads;
 }
 
 // Nissa -8's search: "any number of Forest cards" ("Forest card" = a card with the Forest land subtype,

@@ -22361,9 +22361,63 @@
    "types": ["Land"],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "Whenever you cast a planeswalker spell, you gain 1 life.\n{T}: Add {C}.\n{1}, {T}: Add two mana of different colors. Spend this mana only to cast planeswalker spells. [Planeswalkers batch A, 2026-12-24. {T}: {C} -- produces C, UNRESTRICTED (pays Doubling Season, Oath of Liliana). LIFEGAIN: cast_planeswalker_gain_life 1, fired from the shared FireOnCastTriggers in both worlds through GainLife (Sorin, Grim Nemesis -9 reads the highest life total), controller-checked. FED MODE ({1},{T}: two mana of different colours, planeswalker spells only): mana-NEUTRAL against the free mode (the feeder's unit plus Beacon's {C} is two units either way), so it is pure colour fixing for planeswalker spells -- see the ledger docs/design/analysis-Planeswalkers.md for its model status.]",
+   "oracle_text": "Whenever you cast a planeswalker spell, you gain 1 life.\n{T}: Add {C}.\n{1}, {T}: Add two mana of different colors. Spend this mana only to cast planeswalker spells. [Planeswalkers batch A, 2026-12-24. {T}: {C} -- produces C, UNRESTRICTED (pays Doubling Season, Oath of Liliana). LIFEGAIN: cast_planeswalker_gain_life 1, fired from the shared FireOnCastTriggers in both worlds through GainLife (Sorin, Grim Nemesis -9 reads the highest life total), controller-checked. FED MODE ({1},{T}: two mana of different colours, planeswalker spells only; batch B1 2026-12-24): fed_two_colors_walker_only -- a MANA-SOLVER cost transform on a planeswalker spell, never restricted floating mana and never a search branch (USER 2026-12-16): per untapped Beacon, up to two coloured pips of DIFFERENT colours (the two scarcest on the untapped board) become the feed's {1} plus the Beacon's own {C} (BeaconWalkerFixCost, ManaPayment.cpp). The {C} ties the transform to the Beacon itself (nothing else in the pool makes {C}), so a payment of the transformed bill IS the real fed activation; with the Beacon untapped the transformed bill is never harder than the printed one. Mana-neutral against the free mode (the feeder's unit plus the Beacon's {C} is two units either way): pure colour fixing for walker spells, applied after Oath of Nissa (which leaves no pip to fix). Reflecting Pool reflects every colour the fed mode could make (CR 106.7 ignores the ability's cost; Pool mana is unrestricted, ruling 2004). [Disclosed limits: in a plan whose earlier non-walker cast taps the Beacon for {C}, a later walker is re-priced without the fix (the cast ORDER is the provider's); the flat subset gate relaxes the {C} of transformed walker casts beyond the untapped Beacon count (lenient, the apply re-prices). Human play pays through the same transform -- the viewer offers no separate fed-mode tap.]]",
    "template": "basic_land",
-   "parameters": {"produces": ["C"], "cast_planeswalker_gain_life": 1}
+   "parameters": {"produces": ["C"], "cast_planeswalker_gain_life": 1, "fed_two_colors_walker_only": true}
+  },
+  {
+   "name": "Ajani Vengeant",
+   "mana_cost": "{2}{R}{W}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Ajani"],
+   "keywords": [],
+   "oracle_text": "+1: Target permanent doesn't untap during its controller's next untap step.\n−2: Ajani deals 3 damage to any target and you gain 3 life.\n−7: Destroy all lands target player controls. [Planeswalkers batch B1, 2026-12-24. Enters L3 (doubled per Doubling Season, EntryLoyalty). +1 = loyalty_only: LOYALTY-ONLY, and the emptiness is the model -- a legal target that makes the clause a no-op always exists (Ajani himself; any untapped opponent permanent, which the passive opponent never taps), and freezing one of OUR tapped lands is never better than the no-op target in a goldfish. -2 = damage_any_target_gain_life (amount 3): TARGET-PLAYER axis (both players enumerated; PlaneswalkersProvider prunes the self target -- 3 damage to us for nothing -- and names when that stops being sound); creature / planeswalker targets are NOT enumerated autonomously (inert collapse: the opponent's spawns never attack or block and it has no planeswalker, so burning one is never better than its face); HUMAN PLAY is asked the full any-target set at resolution (the searched player is the default). The 3 life is gained whatever the target. -7 = destroy_all_lands_target_player: target-player axis (self pruned), one simultaneous destroy event (DestroyRemoveTogether/DestroyFireTogether); 2HG: the targeted head's lands. In the FREE TURNS lock-trait audit (GoldFishRunner::DeckMayLockOpponent): it can strip all of the opponent's lands.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 3,
+    "loyalty_abilities": [
+     {"delta": 1, "effect": "loyalty_only"},
+     {"delta": -2, "effect": "damage_any_target_gain_life", "amount": 3, "target_player": true},
+     {"delta": -7, "effect": "destroy_all_lands_target_player", "target_player": true}
+    ]
+   }
+  },
+  {
+   "name": "Chandra Nalaar",
+   "mana_cost": "{3}{R}{R}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Chandra"],
+   "keywords": [],
+   "oracle_text": "+1: Chandra Nalaar deals 1 damage to target player or planeswalker.\n−X: Chandra Nalaar deals X damage to target creature.\n−8: Chandra Nalaar deals 10 damage to target player or planeswalker and each creature that player or that planeswalker's controller controls. [Planeswalkers batch B1, 2026-12-24. Enters L6 (doubled per Doubling Season). +1 = damage_target_player (amount 1): TARGET-PLAYER axis (self pruned by PlaneswalkersProvider). The planeswalker target is not offered: the opponent has none, and one of OUR walkers is a legal target that only loses loyalty -- never better than the opponent's face; human play gets the players-only chooser (the tap-ping precedent). -X = damage_x_target_creature (delta 0 in the data, X paid at resolution): NOT ENUMERATED for the autonomous search -- PROVISIONAL, the Oko -5 precedent: the passive opponent's spawns never attack or block, so killing one is never better than not activating. HUMAN PLAY is offered every X in 0..loyalty whenever a creature is on the battlefield (target asked at resolution). -8 = damage_target_player_and_creatures (amount 10): target-player axis (self pruned): 10 to that player and 10 to each creature that player controls (2HG: the targeted head); the planeswalker-target form is not offered (see +1).]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 6,
+    "loyalty_abilities": [
+     {"delta": 1, "effect": "damage_target_player", "amount": 1, "target_player": true},
+     {"delta": 0, "effect": "damage_x_target_creature"},
+     {"delta": -8, "effect": "damage_target_player_and_creatures", "amount": 10, "target_player": true}
+    ]
+   }
+  },
+  {
+   "name": "Ral Zarek",
+   "mana_cost": "{2}{U}{R}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Ral"],
+   "keywords": [],
+   "oracle_text": "+1: Tap target permanent, then untap another target permanent.\n−2: Ral Zarek deals 3 damage to any target.\n−7: Flip five coins. Take an extra turn after this one for each coin that comes up heads. [Planeswalkers batch B1, 2026-12-24. Enters L4 (doubled per Doubling Season). +1 = untap_own_mana_permanent: the useful half is the UNTAP of one of OUR mana permanents so the same main taps it again. WHICH one is a mana-allocation choice made by the mana layer (ResolveUntapOwnManaPermanent: a tapped mana permanent that can tap again, ranked by mana per tap, then the colours our hand still needs that the untapped board lacks, then flexibility; with none tapped, the Nissa pre-tap fold taps an untapped single-colour basic into the pool first), NEVER a search branch (USER 2026-12-16); the untapped land is spent by the site-9 continuation (kActLoyaltyUntapContinuation; also marked for the cast-carried activation). The TAP half is inert: a target that makes it a no-op always exists (Ral himself, or an opponent permanent its own untap step untaps). HUMAN PLAY may untap any permanent (the rule's pick is the default). -2 = damage_any_target (amount 3): as Ajani Vengeant -2 without the life (target-player axis, self pruned; creature targets not enumerated autonomously, human play asks any target). -7 = extra_turns_coin_flips (amount 5): five flips on the engine's deterministic per-card coin tape (FlipCoin; Krark's Thumb aware), one extra turn per heads through the shared extra-turn queue (ResolveCastTriggerExtraTurn); the deck is stamped deck_has_extra_turn.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 4,
+    "loyalty_abilities": [
+     {"delta": 1, "effect": "untap_own_mana_permanent"},
+     {"delta": -2, "effect": "damage_any_target", "amount": 3, "target_player": true},
+     {"delta": -7, "effect": "extra_turns_coin_flips", "amount": 5}
+    ]
+   }
   }
 ]
 }

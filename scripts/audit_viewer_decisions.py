@@ -2200,6 +2200,7 @@ INERT_PARAMS = {
     "to_graveyard_from_battlefield_return_to_hand": "Rancor's return to hand: mandatory, untargeted -- a play event, no choice",
     "attack_put_return_at_end_step": "Ilharg, the Raze-Boar's MANDATORY delayed return of the put creature at the beginning of the end step, no choice; Boars I5a",
     "colored_cast_lifegain": "automatic on-cast lifegain (Ancient Cornucopia, once per turn), no choice",
+    "fed_two_colors_walker_only": "Interplanar Beacon's {1},{T} two-colour mode for planeswalker spells: a mana-solver cost transform paid by the auto-payer (no search branch, USER 2026-12-16) -- no separate decision",
     "cast_planeswalker_gain_life": "automatic on-cast lifegain (Interplanar Beacon: whenever you cast a planeswalker spell, gain 1), no choice",
     "endstep_walker_entered_zombie": "mandatory end-step Zombie (Oath of Liliana, intervening-if: a walker entered under your control this turn) -- no 'may', no target",
     "etb_each_opponent_sacrifices_creature": "Oath of Liliana's ETB edict: EACH OPPONENT sacrifices a creature of THEIR choice -- the opponent chooses, never us; no target",
@@ -2846,7 +2847,7 @@ def expected_for_card(card, deck_cards=None):
     if "exile_top_cast_or_damage" in loyalty_effects:
         exp.add("free_cast")  # paid_cast=true; reuses the optional-cast protocol
     if loyalty_effects & {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
-                          "swamps_pump_or_shrink_target"}:
+                          "swamps_pump_or_shrink_target"} | B1_TARGET_LOYALTY_EFFECTS:
         exp.add("target")   # Nissa +1: the land target, asked at resolution over the full legal set
     if "search_swamp_to_hand" in loyalty_effects:
         exp.add("tutor_etb")   # Liliana of the Dark Realms +1: the Swamp pick (PerformLandSearch's prompt)
@@ -2939,6 +2940,16 @@ ORACLE_PATTERNS = [
     ("discard",   re.compile(r"\bdiscard (a|one|two|three|\d+) .{0,20}?card(?!.{0,12}at random)", re.I)),
 ]
 
+# Planeswalkers batch B1 (2026-12-24): loyalty effects whose target is asked at RESOLUTION through the `target`
+# decision -- the any-target damage of Ajani Vengeant -2 / Ral Zarek -2 (g_play_target_chooser, the searched player the
+# default), Chandra Nalaar's +1 / -8 (the players-only chooser) and -X (the creature board click), and Ral Zarek +1's
+# untap (g_play_loyalty_chooser over every permanent, the mana layer's pick the default). The target-player axis itself
+# is two main_phase plan variants ("-> opponent" / "-> you").
+B1_TARGET_LOYALTY_EFFECTS = {"damage_any_target_gain_life", "damage_any_target", "damage_target_player",
+                             "damage_x_target_creature", "damage_target_player_and_creatures",
+                             "untap_own_mana_permanent"}
+
+
 def _state_gate_key(params, key):
     """A STATE_GATED_TYPES key matches a card when its param is truthy; `loyalty_effect:<effect>` matches a
     planeswalker holding a loyalty ability with exactly that effect (so one walker's rare ability can be exempted
@@ -2958,7 +2969,7 @@ def modeled_tokens(card):
     t = set()
     if p.get("incinerator_damage_trigger") or p.get("tap_graveyard_exile_damage", 0) > 0 or any(
         a.get("effect") in {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
-                            "swamps_pump_or_shrink_target"}
+                            "swamps_pump_or_shrink_target"} | B1_TARGET_LOYALTY_EFFECTS
         for a in p.get("loyalty_abilities", [])
     ):
         t.add("target")

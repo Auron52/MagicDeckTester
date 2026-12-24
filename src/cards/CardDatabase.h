@@ -1789,6 +1789,12 @@ struct CardParams
     // INTERPLANAR BEACON: "Whenever you cast a planeswalker spell, you gain 1 life." -- N life per Beacon we
     // control, fired from the shared FireOnCastTriggers (executor and rollout) through GainLife.
     int  cast_planeswalker_gain_life = 0;
+    // INTERPLANAR BEACON's fed mode (batch B1, 2026-12-24): "{1}, {T}: Add two mana of different colors. Spend this mana
+    // only to cast planeswalker spells." Modelled as a planeswalker-spell COST TRANSFORM in the mana solver
+    // (BeaconWalkerFixCost, ManaPayment.cpp: up to two pips of distinct colours become the feed's {1} plus the
+    // Beacon's own {C}), never restricted floating mana and never a search branch (USER 2026-12-16). Reflecting Pool
+    // reflects the colours the fed mode could make (ReflectedColors).
+    bool fed_two_colors_walker_only = false;
 
     // --- Anti-Lifegain (Tainted Remedy / Aria of Flame) extensions ---
 

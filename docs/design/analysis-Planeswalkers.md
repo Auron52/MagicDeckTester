@@ -139,7 +139,7 @@ not enumerated autonomously (Oko -5 precedent); needs USER sign-off.
   actions and do NOT get the axis automatically. Cast+activate variants (ApplyCastLoyaltyActivation) pass no
   player_target -- extend them if a target_player ability should be a cast variant.
 
-### Owed: Interplanar Beacon's fed mode (design, from a read-only Plan review 2026-12-24)
+### SUPERSEDED (batch B1 built a cost transform instead): Interplanar Beacon's fed mode restricted-mana design (Plan review 2026-12-24)
 
 Recommended model: Cavern-shaped -- `produces [C,W,U,B,R,G]`, `colored_creature_only: true` (so every "not a plain
 source" guard stays conservative) + a new selector `colored_mana_planeswalker_only` that swaps the restriction predicate
@@ -157,6 +157,39 @@ refine-memo key (one bit: PayContextDigest does not include the paying spell); o
 `WalkerManaBatchScope(0)` (Beacon = plain {C}); leftovers must never reach `floating_cco_wild` with creature meaning.
 Register the new key in CardDatabase.cpp (~841, ~1982), LandAbilityClasses.h (Mana class) and the land-play signature
 (TurnSolver.cpp ~125619). Reflecting Pool would reflect Beacon's colours unrestricted -- check its ruling.
+
+## Batch B1 -- Beacon fed mode, Ajani Vengeant, Chandra Nalaar, Ral Zarek (2026-12-24)
+
+| item | status |
+|---|---|
+| Interplanar Beacon fed mode | **implemented + unit-tested** -- NOT the Cavern-shaped restricted-mana design above (superseded, reason below). `fed_two_colors_walker_only`: a planeswalker-spell COST TRANSFORM in the mana solver (`BeaconWalkerFixCost`, ManaPayment.cpp, inside `EffectiveSpellCostImpl` after Oath of Nissa): per untapped tappable Beacon, up to two pips of DIFFERENT colours (the two scarcest on the untapped board, ties WUBRG) plus up to (2-k) generic become `{1}` (the feed) + `{C}` (the Beacon's own tap). The `{C}` ties the fix to the Beacon (nothing else in the pool makes `{C}`), so a payment of the transformed bill IS the real fed activation (sound); with the Beacon untapped the transformed bill is never harder than the printed one (complete; proof in the code comment). Flat subset gate: a subset with more transformed walker casts than untapped Beacons has its excess `{C}` relaxed to generic (lenient; apply re-prices). Reflecting Pool reflects WUBRG while a Beacon is out (CR 106.7 ignores costs; Pool mana unrestricted). Land-play signature `bwf`; Blood Sun class Mana; viewer audit INERT. PROVISIONAL note removed from the card. |
+| Ajani Vengeant | **implemented + unit-tested**. +1 `loyalty_only` (inert target, bracket-noted); -2 `damage_any_target_gain_life` (target-player axis; creature/walker targets not enumerated autonomously = inert collapse; human play asks any target at resolution); -7 `destroy_all_lands_target_player` (target-player axis, one simultaneous destroy, 2HG = the targeted head) -- ADDED to the FREE TURNS lock-trait audit (`DeckMayLockOpponent`, comment lists it IN; acts on the battlefield only, so `DeckLockNeedsLandStrip`'s certificate still covers it). |
+| Chandra Nalaar | **implemented + unit-tested**. +1 `damage_target_player` (axis; walker target not offered -- ours only, dominated; human play players-only chooser); -X `damage_x_target_creature` (delta 0, X = chosen_x - 1 paid at resolution): **not enumerated autonomously, PROVISIONAL (Oko -5 precedent)**; human play offered every X in 0..loyalty when a creature exists; -8 `damage_target_player_and_creatures` (axis; 10 to the player and each creature that player controls). |
+| Ral Zarek | **implemented + unit-tested**. +1 `untap_own_mana_permanent`: WHICH permanent is the mana layer's deterministic rule (`ResolveUntapOwnManaPermanent`: tapped own mana permanent that can tap again, ranked mana-per-tap, then colours the hand needs that the untapped board lacks, then flexibility; none tapped -> the Nissa pre-tap fold on an untapped single-colour basic), never a search branch (USER 2026-12-16); site-9 continuation key `kActLoyaltyUntapContinuation` + mark, also for the cast-carried +1. Tap half inert (bracket-noted). Human play may untap any permanent (rule's pick = default). -2 `damage_any_target` (as Ajani -2 without the life). -7 `extra_turns_coin_flips` (5 flips on the deterministic per-card coin tape `FlipCoin`, one queued extra turn per heads); the deck is stamped `deck_has_extra_turn`. |
+| Target-player axis on cast variants | **built**: the cast-variant table emits one variant per admitted player for a `target_player` ability (same provider restriction); `ApplyCastLoyaltyActivation(..., player_target)` gets the cast's `player_target` rider. Every B1 ability enumerated autonomously is in the table (DS turn: Chandra -8 / Ral -7 / Ajani -7 on doubled entry loyalty; Ral +1 untapping a land the cast tapped). |
+| `PlaneswalkersProvider::OffersLoyaltyTargetPlayer` | **prune added**: the SELF target of the five damage / land-destruction abilities. Sound while the opponent is passive and nothing in the list rewards our own life loss / damage / creature deaths / lands to graveyard (named at the override). Never in human play / `MTG_UNPRUNED`. |
+
+### Decisions taken (batch B1)
+
+* **Beacon fed mode as a cost transform, not restricted mana.** The Cavern-shaped design needed ~15 restricted-mana
+  sites (CCO reserve, batch prepay decline, refine-memo key...). The transform is exact for every planeswalker
+  payment (sound + complete argument in `BeaconWalkerFixCost`), touches one cost site plus the flat gate, and creates
+  no restricted floating mana for any other reader to mishandle. Disclosed limits: a plan whose earlier NON-walker cast
+  taps the Beacon for `{C}` re-prices a later walker without the fix (cast order is the provider's / USER's); the
+  human viewer offers no separate fed-mode tap (the auto-payer applies the transform).
+* **Whitelists NOT extended** (`kSafeLoyalty`, `kReachAuditedLoyaltyEffects`, CardDatabase.cpp): both fail closed
+  per CARD (every ability of a walker must be listed), and each B1 walker has an ability that may not be listed --
+  Ajani -7 / Chandra -8 self-target touch our lands / animated lands; Ral +1 untaps our land; Ral -7's extra turn draws
+  -- so adding the others would change no byte. Left out deliberately.
+* **Human play re-asks the target at resolution** for the any-target / player abilities (the Nissa +1 precedent): the
+  "-> opponent" / "-> you" plan action is the default, the full rules-legal set is offered. Chandra's walker target is
+  not offered in human play (players-only chooser, the Vulshok tap-ping precedent).
+* No new viewer decision TYPE (existing `target` / loyalty board click); `audit_viewer_decisions.py` learns the six
+  resolution-target effects (`B1_TARGET_LOYALTY_EFFECTS`) and the Beacon INERT param.
+
+### PROVISIONAL deferrals (batch B1)
+
+* Chandra Nalaar -X not enumerated autonomously (Oko -5 precedent) -- USER sign-off owed.
 
 ## Implementation batches (serial; one integrator at a time on this branch)
 

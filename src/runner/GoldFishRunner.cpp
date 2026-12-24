@@ -761,6 +761,10 @@ bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck, bool library
 //        saga_ch3_gain_control_opp_permanent (Kiora Bests the Sea God ch. III), cast_trigger_destroy_target_permanents
 //        (Ulamog's cast trigger). The lock test itself is unchanged: a turn the opponent ends with a land is never free.
 //        (White Orchid Phantom stays OUT for its own reason above: the opponent's land count never falls.)
+//   IN   the loyalty effect destroy_all_lands_target_player (Ajani Vengeant -7, Planeswalkers batch B1 2026-12-24):
+//        destroys every land the targeted opponent head controls -- the mass form of the single-target removals above
+//        (same lock test: a turn the opponent ends with a land is never free). It acts on the battlefield only, never
+//        the hand, so DeckLockNeedsLandStrip's certificate (annihilator's argument) still covers it.
 // MAIN, plus the SIDEBOARD only when a main-deck wish can fetch from it (DeckWishesFromSideboard): an unreachable
 // sideboard card never resolves (Vampires holds Worldfire in a wishless sideboard). A deck this misses still
 // receives the credit in play (the lock check is general, USER 2026-11-21); only the search's turn-edge prunes stay
@@ -785,6 +789,8 @@ bool GoldFishRunner::DeckMayLockOpponent(const Decklist& deck)
                 || p.etb_destroy_artifact_enchantment_land || p.sac_outlet_destroy_nonbasic_land
                 || p.saga_ch3_gain_control_opp_permanent || p.cast_trigger_destroy_target_permanents > 0)
             { return true; }
+            for (const CardParams::LoyaltyAbilityParam& ab : p.loyalty_abilities)
+            { if (ab.effect == "destroy_all_lands_target_player") { return true; } }
         }
         return false;
     };
@@ -1570,6 +1576,12 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
             if (d && (d->params.cast_trigger_extra_turns > 0
                       || d->params.extra_turns_on_resolve > 0
                       || d->params.combat_damage_sac_merfolk_extra_turn)) { return true; }
+            // Ral Zarek -7 (Planeswalkers batch B1): a loyalty ability that takes extra turns.
+            if (d)
+            {
+                for (const CardParams::LoyaltyAbilityParam& ab : d->params.loyalty_abilities)
+                { if (ab.effect == "extra_turns_coin_flips") { return true; } }
+            }
         }
         return false;
     }();

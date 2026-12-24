@@ -89580,6 +89580,21 @@ std::vector<int> PlaneswalkersProvider::EtbDigCandidates(const GameState& s, int
 bool PlaneswalkersProvider::OffersLoyaltyTargetPlayer(const GameState& s, const CardDefinition& walker,
                                                       int ability_index, int player_target) const
 {
-    (void)s; (void)walker; (void)ability_index; (void)player_target;
-    return true;   // batch A: no prune yet (see the declaration)
+    (void)s;
+    if (player_target != 0) { return true; }   // the opponent is always searched
+    if (ability_index < 0 || ability_index >= static_cast<int>(walker.params.loyalty_abilities.size())) { return true; }
+    const std::string& eff = walker.params.loyalty_abilities[static_cast<std::size_t>(ability_index)].effect;
+    // BATCH B1 PRUNE: the SELF target of a damage / land-destruction ability is dropped -- Ajani Vengeant -2 and Ral
+    // Zarek -2 (3 damage to us; Ajani's +3 life comes either way), Ajani -7 (destroy all OUR lands), Chandra Nalaar +1
+    // (1 damage to us) and -8 (10 damage to us and each of our creatures). Each self line is the opponent line with a
+    // pure loss for us and no gain for the opponent to undo.
+    // SOUND WHILE: the opponent is the passive goldfish (it never gains from our board shrinking), AND nothing in the
+    // list rewards our own life loss, damage dealt to us, our creatures dying or our lands going to the graveyard
+    // (checked 2026-12-24: no self-damage payoff, no death / landfall-from-graveyard / "lands to graveyard" watcher in
+    // decks/Planeswalkers). A card that adds such a payoff (a Lich, a Spirit of the Labyrinth-type lifegain-from-damage
+    // trigger, a land-recursion engine, a dies-trigger creature worth killing) makes it UNSOUND -- drop the prune then.
+    if (eff == "damage_any_target_gain_life" || eff == "damage_any_target" || eff == "destroy_all_lands_target_player"
+        || eff == "damage_target_player" || eff == "damage_target_player_and_creatures")
+    { return false; }
+    return true;
 }

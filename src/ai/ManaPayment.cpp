@@ -5072,6 +5072,71 @@ static ManaCost EffectiveSpellCostImplRaw(const CardDefinition& def, const GameS
 // body: it is a payment permission, not a cost change, so a generic reduction must never eat a coloured pip first.
 // Mana value is unchanged; only the PAYMENT reads the result. A mana-solver rule -- no search branch (USER
 // 2026-12-16). Inert (one type test) for every non-planeswalker spell.
+// INTERPLANAR BEACON's fed mode ("{1}, {T}: Add two mana of different colors. Spend this mana only to cast
+// planeswalker spells."; CardParams::fed_two_colors_walker_only; Planeswalkers batch B1 2026-12-24) as a COST TRANSFORM
+// on a planeswalker spell, applied after Oath of Nissa (which leaves no coloured pip for it to fix). A mana-solver rule,
+// never a search branch (USER 2026-12-16). Per untapped, tappable Beacon the caster controls:
+//   the fed activation turns the feeder's ONE unit plus the Beacon's tap into two units of two DIFFERENT colours, spent
+//   on this spell: k <= 2 coloured pips of distinct colours, then g = min(2 - k, generic) generic, the rest wasted. So
+//   the bill the OTHER sources and the Beacon pay is T = B - (k pips) - (g generic) + {1} (the feed) + {C} -- the {C}
+//   is the Beacon's own tap, and it is what TIES the transform to that Beacon: no other source in the pool makes {C},
+//   so T is payable only with the Beacon tapped for this spell, exactly as the fed activation needs. Soundness: a
+//   payment of T maps to the real activation (one {1}-payer feeds it; its two colours cover the k pips and g generic).
+//   Completeness: with the Beacon untapped, T is WEAKLY EASIER than B in every case (pips become generic; the unit count
+//   is unchanged except k = 1, g = 0 -- a walker with no generic, none in the pool -- where the feeder still pays one
+//   unit B paid too), so applying it never makes a payable walker unpayable.
+// WHICH colours are fixed (a cost with pips of three or more colours: Nicol Bolas, Dragon-God): the two SCARCEST on the
+// caster's untapped board (fewest untapped sources producing the colour, net of the pips of it), ties WUBRG -- the
+// mana layer's allocation, deterministic in both worlds. A {C} pip / Reflecting Pool reflecting the Beacon: see
+// ReflectedColors (the Pool may make any colour the fed mode could; Pool mana is unrestricted, ruling 2004).
+static void BeaconWalkerFixCost(ManaCost& c, const GameState& state, int controller)
+{
+    int supply[5] = { 0, 0, 0, 0, 0 };
+    bool supply_ready = false;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.tapped || p.def_absent || p.pay_sac_eaten) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !d->params.fed_two_colors_walker_only || !CanTapNow(p, state.battlefield)) { continue; }
+        int* pip[5] = { &c.white, &c.blue, &c.black, &c.red, &c.green };
+        int colours = 0;
+        for (int k = 0; k < 5; ++k) { if (*pip[k] > 0) { ++colours; } }
+        if (colours == 0) { return; }   // nothing coloured left to fix (Oath of Nissa, a colourless walker)
+        if (!supply_ready)
+        {
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.controller_index != controller || q.tapped || q.def_absent || q.pay_sac_eaten) { continue; }
+                const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+                if (qd == nullptr || qd->params.produces.empty() || qd->params.fed_two_colors_walker_only) { continue; }
+                if (!CanTapNow(q, state.battlefield)) { continue; }
+                for (Color col : EffectiveProducesFor(state, controller, *qd, &q))
+                { const int k = static_cast<int>(col); if (k >= 0 && k < 5) { ++supply[k]; } }
+            }
+            supply_ready = true;
+        }
+        int fixed = 0;
+        for (int pick = 0; pick < 2; ++pick)
+        {
+            int best = -1;
+            for (int k = 0; k < 5; ++k)
+            {
+                if (*pip[k] <= 0) { continue; }
+                if (best < 0 || supply[k] - *pip[k] < supply[best] - *pip[best]) { best = k; }
+            }
+            if (best < 0) { break; }
+            --*pip[best];
+            ++fixed;
+            ++supply[best];   // this Beacon now supplies one of that colour (the next pick looks elsewhere first)
+            if (*pip[best] > 0) { *pip[best] = -(*pip[best]); }   // distinct colours: park the rest of this colour
+        }
+        for (int k = 0; k < 5; ++k) { if (*pip[k] < 0) { *pip[k] = -(*pip[k]); } }
+        const int g = std::min(2 - fixed, c.generic);
+        c.generic   -= g;
+        c.generic   += 1;    // the feed
+        c.colorless += 1;    // the Beacon's own tap
+    }
+}
 static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameState& state, int copies,
                                        const ManaCost* alternate_base, int* x_excess = nullptr,
                                        bool apply_delve = true, int soulfire_targets = -1, bool mana_x_zero = false,
@@ -5079,8 +5144,11 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
 {
     ManaCost c = EffectiveSpellCostImplRaw(def, state, copies, alternate_base, x_excess, apply_delve,
                                            soulfire_targets, mana_x_zero, announced_number);
-    if (def.card.HasType(CardType::Planeswalker) && WalkerAnyColorManaActive(state, state.active_player_index))
-    { WalkerAnyColorCost(c); }
+    if (def.card.HasType(CardType::Planeswalker))
+    {
+        if (WalkerAnyColorManaActive(state, state.active_player_index)) { WalkerAnyColorCost(c); }
+        BeaconWalkerFixCost(c, state, state.active_player_index);   // one board walk; inert without a Beacon
+    }
     return c;
 }
 static ManaCost EffectiveSpellCostImplRaw(const CardDefinition& def, const GameState& state, int copies,
