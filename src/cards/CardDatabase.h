@@ -2114,6 +2114,10 @@ struct CardParams
     int  equip_power_bonus  = 0;
     int  equip_tough_bonus  = 0;
     bool equip_grants_lifelink = false;
+    // W1-2 PG5 (Basilisk Collar, Gorgon's Head): "equipped creature has deathtouch". Read by CreatureHasDeathtouch's
+    // equipment arm (the one deathtouch oracle: combat, blocking, fight, the sim key, the duel projection) and so by
+    // the sourced ability damage (AbilityDamageSource::deathtouch, captured at activation -- last-known information).
+    bool equip_grants_deathtouch = false;
     // Cathar's Shield / Accorder's Shield ("equipped creature gets +0/+3 and has vigilance").
     // Read by CreatureHasVigilance (SpellEffects.h), consumed at the ONE shared site that reads
     // vigilance at all: Combat.cpp's attack-tap. Deliberately IMPLEMENTED rather than deferred --

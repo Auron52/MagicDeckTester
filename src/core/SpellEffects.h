@@ -10954,6 +10954,10 @@ inline bool CreatureHasDeathtouch(const Permanent& creature, const GameState& st
     {
         if (source.controller_index != creature.controller_index || source.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(source.card);
+        // W1-2 PG5: an attached deathtouch Equipment (Basilisk Collar, Gorgon's Head) -- CreatureHasLifelink's
+        // equipment arm. The Equipment's controller is the host's (an equip targets "creature you control").
+        if (d && d->params.is_equipment && d->params.equip_grants_deathtouch && creature.card.m_number != 0
+            && source.equipped_to == creature.card.m_number) { return true; }
         if (!d || !d->params.grants_deathtouch) { continue; }
         if (d->params.lord_excludes_self && source.card.m_number == creature.card.m_number) { continue; }
         if (d->params.affects_all_creatures) { return true; }

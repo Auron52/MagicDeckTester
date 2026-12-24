@@ -2160,6 +2160,7 @@ INERT_PARAMS = {
     "equip_power_bonus": "equipment stat grant (rides is_equipment)",
     "equip_tough_bonus": "equipment stat grant (rides is_equipment)",
     "equip_grants_lifelink": "automatic lifelink grant while equipped, no choice",
+    "equip_grants_deathtouch": "automatic deathtouch grant while equipped (Basilisk Collar, Gorgon's Head; W1-2 PG5), no choice",
     "equip_min_power": "equip legality gate (O-Naginata power>=3); narrows is_equipment host variants, no extra choice",
     "equip_sacrifices_prior_host": "mandatory unattach-sac trigger (Grafted Wargear), no choice",
     "metalcraft_equip_zero_artifacts": "static conditional cost modifier (Puresteel metalcraft), no choice",

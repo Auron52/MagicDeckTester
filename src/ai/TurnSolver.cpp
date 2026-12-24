@@ -30102,6 +30102,7 @@ static bool PowerDeltaCanPriceEquip(const CardParams& p)
     if (p.equip_scale_power_per_artifact > 0)   { return false; }
     if (p.equip_grants_haste)                   { return false; }   // the benefit is the ATTACK
     if (p.equip_grants_lifelink)                { return false; }   // Shadowspear: not power at all
+    if (p.equip_grants_deathtouch)              { return false; }   // W1-2 PG5: Collar / Gorgon -- not power either
     if (p.equip_grants_shroud)                  { return false; }   // ordering / the parking dance
     if (p.equip_combat_damage_charges > 0)      { return false; }   // Jitte's charge engine
     if (p.equip_sacrifices_prior_host)          { return false; }   // Wargear: the search weighs it
@@ -51309,6 +51310,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 { delta += 2; }                                        // Kemba: a 2/2 Cat per upkeep
                 if (ed2->params.equip_combat_damage_charges > 0) { delta += 2; }  // Jitte engine
                 if (ed2->params.equip_grants_lifelink)           { delta += 1; }  // life fidelity
+                // W1-2 PG5: a deathtouch grant (Basilisk Collar, Gorgon's Head) matters vs a LIVE opponent (its
+                // creatures block and are ping targets: TapPingOpponentLive); vs the passive goldfish it has no
+                // reader (no opposing creature), so it adds nothing there -- byte-identical for every goldfish list.
+                if (ed2->params.equip_grants_deathtouch && TapPingOpponentLive(state)) { delta += 1; }
                 // Paradise Mantle: the host becomes a mana source ({T}: one mana of any colour).
                 // Without this term the attach reads 0 and the `rd > 0` ranking never OFFERS the
                 // pair, so the grant was unreachable in search (1 equip in 46 probe games). Only
@@ -51611,11 +51616,13 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                                 const bool ge = pwj >= pwi
                                     && (pj.equip_combat_damage_charges > 0
                                         || pi.equip_combat_damage_charges == 0)
-                                    && (pj.equip_grants_lifelink || !pi.equip_grants_lifelink);
+                                    && (pj.equip_grants_lifelink || !pi.equip_grants_lifelink)
+                                    && (pj.equip_grants_deathtouch || !pi.equip_grants_deathtouch);   // W1-2 PG5
                                 const bool gt = pwj > pwi
                                     || (pj.equip_combat_damage_charges > 0
                                         && pi.equip_combat_damage_charges == 0)
-                                    || (pj.equip_grants_lifelink && !pi.equip_grants_lifelink);
+                                    || (pj.equip_grants_lifelink && !pi.equip_grants_lifelink)
+                                    || (pj.equip_grants_deathtouch && !pi.equip_grants_deathtouch);
                                 if (ge && gt)
                                 {
                                     eq_dominated[i * hosts.size() + hi] = 1;
@@ -51768,7 +51775,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     if (one_host_id != 0 && h.id != one_host_id
                         && !ed->params.equip_grants_shroud
                         && !ed->params.equip_sacrifices_prior_host
-                        && !ed->params.equip_grants_haste)
+                        && !ed->params.equip_grants_haste
+                        && !(ed->params.equip_grants_deathtouch && TapPingOpponentLive(state)))   // W1-2 PG5
                     { continue; }
                     const int rd = rider_delta(ed, h.id);
                     if (rd > 0) { ranked_rider.push_back({ rd, h.id }); }
@@ -51834,7 +51842,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 std::sort(ranked_rider.begin(), ranked_rider.end(), by_score);
                 if (s_host_width > 0 && ranked.size() > static_cast<std::size_t>(s_host_width))
                 { ranked.resize(static_cast<std::size_t>(s_host_width)); }
-                const bool rider_open = ed->params.equip_sacrifices_prior_host;   // Wargear: search weighs the sac
+                // W1-2 PG5: a deathtouch equip vs a LIVE opponent keeps every rider host -- WHICH creature gets
+                // deathtouch (a pinger: every ping kills; a blocker: every block trades) is the whole decision, and
+                // the flat rider_delta cannot rank it. The goldfish never reaches here with one (its delta is 0).
+                const bool rider_open = ed->params.equip_sacrifices_prior_host   // Wargear: search weighs the sac
+                                     || (ed->params.equip_grants_deathtouch && TapPingOpponentLive(state));
                 if (!rider_open && s_rider_width > 0
                     && ranked_rider.size() > static_cast<std::size_t>(s_rider_width))
                 { ranked_rider.resize(static_cast<std::size_t>(s_rider_width)); }
