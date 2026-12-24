@@ -31480,7 +31480,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         if (p.attack_attach_equipment || p.attach_target_equipment || p.reconfigure_cost.has_value())
         { colossus = true; }
 
-        if (p.landfall_creates_tokens > 0 || p.landfall_counters_each > 0
+        // W1-4: a LAND carrier (Field of the Dead's Zombies) is not the Avenger / Baloths ramp archetype -- without the
+        // exclusion its token param would steer the Crucible deck into the LANDFALL provider's fetch / cast / bounce rules.
+        if ((p.landfall_creates_tokens > 0 && !def->card.IsLand()) || p.landfall_counters_each > 0
             || p.landfall_target_counters > 0 || p.landfall_quest_counters > 0)
         { landfall = true; }
 

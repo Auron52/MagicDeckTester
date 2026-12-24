@@ -2781,6 +2781,15 @@
     "toughness": "2",
     "type_line": "Creature — Human Soldier"
   },
+  "Field of the Dead": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "This land enters tapped.\n{T}: Add {C}.\nWhenever this land or another land you control enters, if you control seven or more lands with different names, create a 2/2 black Zombie creature token.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
+  },
   "Fiery Islet": {
     "cmc": 0.0,
     "keywords": [],
