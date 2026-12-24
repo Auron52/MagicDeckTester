@@ -589,6 +589,14 @@ struct Card
     static constexpr uint8_t kTsSetPt            = 4;
     static constexpr uint8_t kTsHadPower         = 8;
     static constexpr uint8_t kTsHadTough         = 16;
+    // P15 (layers 4 / 6; SpellEffects.h RefreshTypeStatics): kTsAddedArtifact -- Mycosynth Lattice's / Liquimetal
+    // Coating's / Torque's layer-4 Artifact; kTsAbilitiesLost -- Humility's layer 6: the copy's keywords read as absent
+    // (HasKeyword below) and m_def points at the definition's ability-loss twin (CardDefinition::ability_loss_twin), so
+    // every LookupCached reader sees no params. RestoreTypeStatics undoes both (m_def back to "unresolved"). A card that
+    // LEAVES carrying the bit keeps it only until the next type-statics SBA checkpoint, which scrubs every non-battlefield
+    // zone (ScrubAbilityLossOffBattlefield) -- after the leave's own look-back triggers (CR 603.10) were evaluated.
+    static constexpr uint8_t kTsAddedArtifact    = 32;
+    static constexpr uint8_t kTsAbilitiesLost    = 64;
     uint8_t     m_ts_mask        = 0;
     int8_t      m_ts_saved_power = 0;
     int8_t      m_ts_saved_tough = 0;
@@ -663,7 +671,10 @@ struct Card
     bool HasType(CardType t)       const { return (m_type_mask      & Bit(t)) != 0; }
     bool HasSupertype(Supertype s) const { return (m_supertype_mask & Bit(s)) != 0; }
     bool HasColor(Color c)         const { return (m_color_mask     & Bit(c)) != 0; }
-    bool HasKeyword(Keyword k)     const { return (m_keyword_mask   & Bit(k)) != 0; }
+    // P15: a copy under Humility (kTsAbilitiesLost) has no keyword. The mask test comes FIRST, so a card without the
+    // keyword never touches the tail byte; for every deck without Humility the bit is never set (byte-identical).
+    bool HasKeyword(Keyword k)     const
+    { return (m_keyword_mask & Bit(k)) != 0 && (m_ts_mask & kTsAbilitiesLost) == 0; }
 
     // Number of colors this card is (popcount of the color mask; 0 = colorless, CR 105.2).
     // Used by Mana Cannons (damage = colors of cast spell), Ancient Cornucopia (lifegain),

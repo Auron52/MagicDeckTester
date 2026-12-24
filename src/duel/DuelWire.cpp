@@ -207,6 +207,7 @@ Card CardFromJson(const json& j)
 // enters, choose" choice the scratch lost -- fc_diag 16's "battlefield ... codec-equal" diffs.)
 // Adding a member to Permanent or Card fails these guards: list it here (Permanent) or in CardToJson / CardFromJson
 // (Card), then update the size. (Dominance.h guards Permanent's size for its own reasons as well.)
+// PREMERGE: measure at first compile (see Dominance.h)
 static_assert(sizeof(Permanent) == 336, "Permanent changed: put the new member on the duel wire (MTG_PERM_FIELDS)");
 #if !defined(_MSC_VER)   // measured on GCC; a new member trips it on the Linux builds (MSVC's layout is not measured)
 static_assert(sizeof(Card) == 136, "Card changed: put the new member on the duel wire (CardToJson / CardFromJson)");
@@ -236,6 +237,8 @@ static_assert(sizeof(Card) == 136, "Card changed: put the new member on the duel
     X("destroy_at_end_if_attacked", destroy_at_end_if_attacked, bool) X("return_at_end_step", return_at_end_step, bool) \
     X("unearthed", unearthed, bool) X("temp_base_set", temp_base_set, bool)                                           \
     X("regen_shield_b0", regen_shield_b0, bool) X("regen_shield_b1", regen_shield_b1, bool)                           \
+    X("coated_artifact_eot", coated_artifact_eot, bool) X("mv_animated_p0", mv_animated_p0, bool)  /* P15 */          \
+    X("mv_animated_p1", mv_animated_p1, bool) X("ts_stamp", ts_stamp, int) X("ts_anim_stamp", ts_anim_stamp, int)    \
     X("garth_chosen_mask", garth_chosen_mask, int) X("chosen_keyword_mask", chosen_keyword_mask, int)                 \
     X("oil_counters", oil_counters, int) X("paired_with", paired_with, int) X("damage", damage, int)                  \
     X("temp_power_bonus", temp_power_bonus, int) X("temp_tough_bonus", temp_tough_bonus, int)                         \

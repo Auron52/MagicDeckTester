@@ -6967,6 +6967,16 @@ struct CardDefinition
     //     manland, a storage land, an unclassified key...): Blood Sun would remove it and nothing gates it, so
     //     StampDeckTraits refuses a Blood Sun list holding such a land (the section 2.4 self-guard). Empty = none.
     const CardDefinition* land_ability_loss_twin = nullptr;
+    // P15 HUMILITY (layer 6, "loses all abilities"; SpellEffects.h RefreshTypeStatics): ability_loss_twin is the same
+    // card (name, types, subtypes, colour, cost, printed P/T) with EVERY param at its default and no keyword, template
+    // VanillaCreature for a creature card and None otherwise -- so no mana ability, trigger, static or activation. Built
+    // at load for every PERMANENT definition (anything can become a creature: Living Plane's lands, Opalescence's
+    // enchantments, Karn's artifacts). The refresh points a battlefield copy's Card::m_def at it while Card::
+    // kTsAbilitiesLost is set, so every LookupCached reader sees the vanilla card with no per-site edit.
+    // ability_loss_original points back from a twin (the source-counting walks read the REAL definition: an
+    // Opalescence or Humility that is itself a creature keeps applying, CR 613.6). Both null elsewhere.
+    const CardDefinition* ability_loss_twin = nullptr;
+    const CardDefinition* ability_loss_original = nullptr;
     std::uint64_t mana_only_identity = 0;
     std::string land_ungated_ability;
     // Sterling Grove (CardParams::sac_tutor_top_cost): the DERIVED search spec its activation resolves
@@ -7259,6 +7269,8 @@ private:
     std::unordered_map<std::string, CardDefinition> m_cards;
     // Blood Sun's mana-only land projections (CardDefinition::land_ability_loss_twin points into these nodes).
     std::unordered_map<std::string, CardDefinition> m_land_twins;
+    // P15 Humility's ability-loss twins (CardDefinition::ability_loss_twin points into these nodes; stable).
+    std::unordered_map<std::string, CardDefinition> m_ability_twins;
     // WP9 duel live-condition twins (CardDefinition::duel_live_twin), keyed by the twin's "<name> (opp)" name.
     std::unordered_map<std::string, CardDefinition> m_duel_twins;
     std::unordered_map<std::string, std::string>    m_alias_to_name;   // see CanonicalName()

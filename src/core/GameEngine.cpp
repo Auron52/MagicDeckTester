@@ -2343,6 +2343,7 @@ void GameEngine::CleanupStep(GameState& state)
     }
 
     // Remove all damage marks, "until end of turn" boosts, and animation effects (CR 514.2).
+    bool coat_cleared = false;   // P15: a Liquimetal grant ended (its Artifact type goes at the refresh below)
     for (Permanent& p : state.battlefield)
     {
         p.damage                = 0;
@@ -2354,6 +2355,7 @@ void GameEngine::CleanupStep(GameState& state)
         p.temp_lifelink         = false;   // Heliod's "gains lifelink until end of turn" expires
         p.temp_double_strike    = false;   // Valiant Knight's team "gain double strike until EOT"
         p.temp_vigilance        = false;   // End-Raze Forerunners' team "gain vigilance until EOT"
+        if (p.coated_artifact_eot) { p.coated_artifact_eot = false; coat_cleared = true; }   // P15 Liquimetal (CR 514.2)
         p.temp_evasion          = 0;       // ctrl_block until-EOT evasion (Blocking.h)
         p.temp_indestructible   = false;
         p.SetRegenShields(0);              // P9: regeneration shields last until end of turn (CR 701.15a, 514.2)
@@ -2362,6 +2364,7 @@ void GameEngine::CleanupStep(GameState& state)
         p.is_animated           = false;
         p.animated_printed_types = false;   // qualifies the animation, so it expires with it
     }
+    if (coat_cleared) { RefreshTypeStatics(state); }   // P15 (lockstep twin in the other cleanup)
 
     // MADNESS at cleanup (Vampires A1; CR 514.3a: the trigger is put on the stack after the 514.2 reset,
     // the player gets priority, then a new cleanup step whose hand-size check madness cannot fail). Mana

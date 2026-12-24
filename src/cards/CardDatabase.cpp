@@ -228,6 +228,33 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
     }
     // Blood Sun's mana-only projections to build once every definition is final (see the land block below).
     std::vector<std::pair<std::string, json>> land_twin_params;
+    // P15 HUMILITY's ability-loss twins (CardDefinition::ability_loss_twin): every PERMANENT definition, a copy with
+    // every param at its default, no keyword and no derived behaviour. A twin has no twin (idempotent), and points back
+    // to its original. Never in m_cards or the interned index (reached only through Card::m_def).
+    {
+        m_ability_twins.clear();
+        const CardParams kDefault = BuildParamsFromJson(json::object());
+        for (auto& [name, d] : m_cards)
+        {
+            const Card& c = d.card;
+            if (!(c.IsCreature() || c.IsLand() || c.IsEnchantment() || c.HasType(CardType::Artifact)
+                  || c.HasType(CardType::Planeswalker))) { continue; }
+            CardDefinition twin;
+            twin.card = d.card;
+            twin.card.m_keyword_mask = 0;
+            twin.tier = CardTier::Custom;
+            twin.tmpl = c.IsCreature() ? CardTemplate::VanillaCreature : CardTemplate::None;
+            twin.params = kDefault;
+            twin.ability_loss_original = &d;
+            CardDefinition& slot = m_ability_twins[name];
+            slot = std::move(twin);
+        }
+        for (auto& [name, slot] : m_ability_twins)
+        {
+            auto it = m_cards.find(name);
+            if (it != m_cards.end()) { it->second.ability_loss_twin = &slot; }
+        }
+    }
     // WP9 (R2-23): the duel live-condition twins to build once every definition is final (see the end of the load).
     std::vector<std::pair<std::string, json>> duel_twin_params;
 
