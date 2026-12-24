@@ -28288,6 +28288,22 @@ namespace
     const WorldfireProvider      g_worldfire;
     const EnchantedEveningProvider g_enchanted_evening;
     const WizardsProvider        g_wizards;
+    // CONTROL DECKS (routing write-ahead 2026-12-24): one empty DeckProvider derivation per new deck.
+    const CounterspellsProvider        g_counterspells;
+    const AtemsisProvider              g_atemsis;
+    const BorosControlProvider         g_boros_control;
+    const CrucibleProvider             g_crucible;
+    const SwampsProvider               g_swamps;
+    const IsochronProvider             g_isochron;
+    const MadnessProvider              g_madness;
+    const BlueLifegainProvider         g_blue_lifegain;
+    const ArtifactDestructionProvider  g_artifact_destruction;
+    const RedLandDestructionProvider   g_red_land_destruction;
+    const ArcaneProvider               g_arcane;
+    const GrandeurProvider             g_grandeur;
+    const HumilityProvider             g_humility;
+    const PingerProvider               g_pinger;
+    const ReduceCostSorceriesProvider  g_reduce_cost_sorceries;
 }
 
 const std::vector<const DecisionProvider*>& AllDecisionProviderInstances()
@@ -28364,6 +28380,21 @@ const std::vector<const DecisionProvider*>& AllDecisionProviderInstances()
         &g_worldfire,
         &g_enchanted_evening,
         &g_wizards,
+        &g_counterspells,
+        &g_atemsis,
+        &g_boros_control,
+        &g_crucible,
+        &g_swamps,
+        &g_isochron,
+        &g_madness,
+        &g_blue_lifegain,
+        &g_artifact_destruction,
+        &g_red_land_destruction,
+        &g_arcane,
+        &g_grandeur,
+        &g_humility,
+        &g_pinger,
+        &g_reduce_cost_sorceries,
     };
     return v;
 }
@@ -30975,6 +31006,84 @@ bool JumboCactuarProvider::ToothAndNailCandidateOk(
         && std::find(hand_puts.begin(), hand_puts.end(), kCactuar) != hand_puts.end();
 }
 
+// ---- CONTROL DECKS: name-keyed routing (control-deck project, routing write-ahead 2026-12-24) ----------------------
+//
+// The sixteen new control decks rode OTHER decks' providers through the param signatures below (the before/after table
+// is pinned in test/unit/test_ctl_routing.cpp): Humility on EnchantedEvening (Sterling Grove's enchantment shroud
+// grant, Enchantress's Presence's draw_on_cast_types; EE's tutor list then never fetches a Curse, Humility or Living
+// Plane), Pinger on CreatureBurn (Goblin Fireslinger / Vulshok Sorcerer's tap_ping_damage; its goldfish ping folds are
+// wrong for a deck holding pings in a duel), and the fetchland / tutor lists on AntiLifegain and its neighbours.
+// Wizards already routes to WizardsProvider (W1-1, the `wizards` flag) and is not listed here.
+//
+// WHY NAMES, NOT PARAMS. Many of these decks' cards have no cards.json entry yet (their batches are still being
+// written), and most that do carry archetype-NEUTRAL params (counters, wraths, discard, fetchlands, tutors) -- the
+// exact misroute class this function keeps recording. Card names identify the deck now and keep identifying it as the
+// params land: the Midrange Burn / Modern RW Burn precedent below ("Names also identify cards during onboarding before
+// their data entries have been implemented"). A later step may swap a deck's terms for params only it carries; the
+// routing test pins the result either way.
+//
+// THE TERMS. Each deck's signature is an OR across two or more cards that NO other decklist under decks/ (shipping or
+// archived v*/) holds, so no existing deck's routing can move, and cutting any ONE card keeps the routing (both
+// checked by test/unit/test_ctl_routing.cpp). Deliberately EXCLUDED: generic staples another archetype would plausibly
+// add (Force of Will, Snapcaster Mage, Fact or Fiction, Counterspell, Memory Lapse, Wrath of God, Day of Judgment,
+// Elspeth, the discard spells, Toxic Deluge, Lightning Bolt / Helix, Fiery Temper / Violent Eruption (Vampires runs
+// madness), Karn, Ancient Grudge, Goblin Sharpshooter (a mono-red pinger Creature Burn could add), Timely
+// Reinforcements, Humility itself (a white enchantment an Enchanted Evening list could add), the reanimation spells,
+// every land). Three terms are CONJUNCTIONS because the cards in them are shared or generic on their own: Isochron's
+// Isochron Scepter WITH Muddle the Mixture / Copy Artifact (Boros Control holds the Scepter alone, Artifact
+// Destruction / Blue Lifegain the Copy Artifact alone), Crucible's Crucible of Worlds / Icetill Explorer WITH
+// Wasteland / Field of the Dead / Maze of Ith (lands-matter staples on their own), and Pinger's Basilisk Collar /
+// Gorgon's Head WITH Curiosity (colourless equipment on their own). Names go through CardDatabase::CanonicalName, the
+// same map DeckLoader applies, so an alias entry added later cannot silently drop a term. Returns nullptr for every
+// other deck: DetectDecisionProvider then runs exactly as before.
+namespace
+{
+const DecisionProvider* ControlDeckProvider(const Decklist& deck)
+{
+    std::unordered_set<std::string> names;
+    names.reserve(deck.mainboard.size());
+    for (const Card& c : deck.mainboard) { names.insert(c.m_name.str()); }
+    const auto has = [&names](const char* card)
+    {
+        if (names.count(card) != 0) { return true; }
+        return names.count(CardDatabase::Instance().CanonicalName(card)) != 0;
+    };
+    const auto any = [&has](std::initializer_list<const char*> cards)
+    {
+        for (const char* c : cards) { if (has(c)) { return true; } }
+        return false;
+    };
+    if (any({ "Torrential Gearhulk", "Sublime Epiphany", "Miscalculation" })) { return &g_counterspells; }
+    if (any({ "Atemsis, All-Seeing", "Flow of Knowledge", "Slip Through Space" })) { return &g_atemsis; }
+    if (any({ "Jokulhaups", "Ajani Vengeant", "Assemble the Legion", "Everybody Lives!" })) { return &g_boros_control; }
+    if (has("Thalia and The Gitrog Monster")
+        || (any({ "Crucible of Worlds", "Icetill Explorer" })
+            && any({ "Wasteland", "Field of the Dead", "Maze of Ith" })))
+    { return &g_crucible; }
+    if (any({ "Korlash, Heir to Blackblade", "Lashwrithe", "Consuming Corruption", "Nightmare" })) { return &g_swamps; }
+    if (has("Dawn Charm") || (has("Isochron Scepter") && any({ "Muddle the Mixture", "Copy Artifact" })))
+    { return &g_isochron; }
+    if (any({ "Monument to Endurance", "Plargg, Dean of Chaos", "Jaya Ballard, Task Mage", "Chandra Ablaze" }))
+    { return &g_madness; }
+    if (any({ "Ivory Tower", "Venser's Journal", "Paradox Haze" })) { return &g_blue_lifegain; }
+    if (any({ "Liquimetal Coating", "Liquimetal Torque", "Shattering Spree", "Gorilla Shaman" }))
+    { return &g_artifact_destruction; }
+    if (any({ "Molten Rain", "Stone Rain", "Pillage", "Ruination", "Roiling Terrain" }))
+    { return &g_red_land_destruction; }
+    if (any({ "Eerie Procession", "Evermind", "Psychic Puppetry", "Peer Through Depths", "Reach Through Mists" }))
+    { return &g_arcane; }
+    if (any({ "Linessa, Zephyr Mage", "Oriss, Samite Guardian", "Pack Hunt", "Creeping Renaissance" }))
+    { return &g_grandeur; }
+    if (any({ "Curse of Misfortunes", "Curse of Death's Hold", "Living Plane", "Overwhelming Splendor" }))
+    { return &g_humility; }
+    if (any({ "Razorfin Hunter", "Master of Cruelties" })
+        || (any({ "Basilisk Collar", "Gorgon's Head" }) && has("Curiosity")))
+    { return &g_pinger; }
+    if (any({ "Semblance Anvil", "Increasing Ambition", "Debt to the Deathless" })) { return &g_reduce_cost_sorceries; }
+    return nullptr;
+}
+}  // namespace
+
 const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
 {
     // Archetype detection by card params (same shape as GoldFishRunner::DeckUsesSecondMain).
@@ -31984,6 +32093,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Worldfire: FIRST -- its signature is carried by no other deck, so the position is free.
     // Enchanted Evening: FIRST -- its signature is carried by no other deck, so the position is free.
     // Wizards: FIRST -- its signature is carried by no other deck, so the position is free.
+    // CONTROL DECKS: FIRST of all -- each signature is a set of card names no other list holds (ControlDeckProvider
+    // above), so the position is free and it beats every param signature these lists trip (EE, CreatureBurn, anti...).
+    if (const DecisionProvider* ctl = ControlDeckProvider(deck)) { return *ctl; }
     if (wizards)     { return g_wizards; }
     if (enchanted_evening) { return g_enchanted_evening; }
     if (worldfire)   { return g_worldfire; }
