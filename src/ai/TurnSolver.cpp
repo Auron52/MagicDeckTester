@@ -40266,10 +40266,17 @@ int TurnSolver::LandDropSnapshot(const GameState& state)
     return (ap.LandDropsAvailable() << 8) | (ap.lands_played_this_turn & 0xFF);
 }
 
+// E13 (W1-4): the re-arm pass cap (5 rollout passes, 4 executor passes) no longer binds a DROP re-arm while a drop
+// is still open. It used to be lifted only under Fastbond (LandDropsAvailable() > kUnlimitedDrops), so with Azusa +
+// Explorations (6-9 drops) the 6th+ land was unfindable at ANY budget -- a completeness defect, not a price. A drop
+// re-arm needs a land PLAYED by the pass before it, and every play spends one of finitely many drops, so the drops
+// bound the loop by themselves (the Fastbond argument, which never needed the 64). Each extra pass is a re-solve the
+// budget pays for, i.e. a price, inert as a limit. Fastbond is the same case as before (a drop is open).
 bool TurnSolver::DropRearmUnbounded(const GameState& state)
 {
-    return state.deck_has_static_land_drops
-        && state.players[state.active_player_index].LandDropsAvailable() > kUnlimitedDrops;
+    if (!state.deck_has_static_land_drops) { return false; }
+    const Player& ap = state.players[state.active_player_index];
+    return ap.lands_played_this_turn < ap.LandDropsAvailable();
 }
 
 bool TurnSolver::LandDropNewlyOpen(int snapshot, const GameState& state, bool drop_reserved)
@@ -88076,7 +88083,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     // that re-arm to be discarded, breaking the line at the second cantrip. Truncating the tail and
     // refusing to re-resolve it are contradictory; the partition has to carry both halves.
     const bool partition_loop = BpPartitionCantripEnabled();
-    // The pass cap does not bind an extra-drop re-arm under a Fastbond (DropRearmUnbounded: the lands bound it).
+    // The pass cap does not bind an extra-drop re-arm while a drop is open (DropRearmUnbounded, E13: the drops bound it).
     while (deferred_cantrip_resolve
            && (top_first_pass || deferred_top_rearm || deferred_drop_rearm || deferred_nest_rearm || partition_loop)
            && (top_reset_passes++ <= 4 || (deferred_drop_rearm && TurnSolver::DropRearmUnbounded(state))))

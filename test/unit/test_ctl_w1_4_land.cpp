@@ -8,6 +8,7 @@
 
 #include "ai/DecisionProviders.h"
 #include "ai/LandPlay.h"
+#include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
@@ -88,4 +89,19 @@ TEST_CASE("W1-4 E12: the entry census is per land and disarmed after use")
     EnterLand(s, LDef("Forest"), 20);        // 5 lands, a different number: the live board, an Insect
     CHECK(LTokens(s, "Insect") == 1);
     CHECK(g_landfall_entry_census.land_number == 0);
+}
+
+TEST_CASE("W1-4 E13: the drop re-arm cap is lifted while a drop is open, not only under Fastbond")
+{
+    GameState s = LBoard();
+    s.deck_has_static_land_drops = true;
+    s.players[0].bonus_land_drops_this_turn = 5;   // Azusa (+2) + three Explorations (+3): six drops
+    s.players[0].lands_played_this_turn     = 5;
+    CHECK(TurnSolver::DropRearmUnbounded(s));      // fails before E13: 6 drops is not > kUnlimitedDrops
+    s.players[0].lands_played_this_turn = 6;
+    CHECK_FALSE(TurnSolver::DropRearmUnbounded(s));   // every drop spent: the cap binds again (nothing to re-arm)
+    s.players[0].bonus_land_drops_this_turn = kUnlimitedDrops;   // Fastbond: as before
+    CHECK(TurnSolver::DropRearmUnbounded(s));
+    s.deck_has_static_land_drops = false;
+    CHECK_FALSE(TurnSolver::DropRearmUnbounded(s));
 }
