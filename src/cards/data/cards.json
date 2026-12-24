@@ -17179,6 +17179,7 @@
    "template": "custom",
    "parameters": {
     "tooth_and_nail": true,
+    "entwine_cost": "{2}",
     "tutor_types": [
      "Creature"
     ]
