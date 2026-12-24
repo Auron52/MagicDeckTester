@@ -35774,6 +35774,80 @@ inline bool PerformUpkeepHellbentDraw(GameState& state)
     return !state.player_lost_on_draw;
 }
 
+// ---- W1-4: PHYREXIAN ARENA + SQUEE, GOBLIN NABOB (our upkeep; one function for both worlds) ----------------------
+// Called right after PerformUpkeepHellbentDraw in GameEngine::UpkeepStep and the rollout's SimulateEndAndStartNextTurn
+// (lockstep by construction). The controller orders these simultaneous upkeep triggers (CR 603.3b); after Asylum
+// Visitor (whose intervening-if a returned Squee would break) is the order that dominates, and Arena / Squee do not
+// interact with each other.
+//   * SQUEE (upkeep_return_self_from_graveyard): "you may return this card from your graveyard to your hand" -- each
+//     such card in OUR graveyard as the upkeep begins returns (HandEntryReason::Recur). The "may" is a SOUND FOLD,
+//     settled by the USER (plan section 8): returning is never worse than leaving it (a discard outlet can put it
+//     back). Human play takes the same fold (disclosed in the oracle bracket).
+//   * PHYREXIAN ARENA (upkeep_draw / upkeep_life_loss): "you draw a card and lose 1 life" -- once PER COPY (no
+//     intervening-if, unlike Visitor), a real draw (cards_drawn_this_turn; an empty library loses as at the draw step)
+//     then life LOSS (not damage). Returns false when a draw met an empty library (the caller's convention).
+inline bool PerformUpkeepDrawLossAndSelfReturn(GameState& state)
+{
+    const int me = state.active_player_index;
+    Player& ap = state.players[static_cast<std::size_t>(me)];
+    // Squee: graveyard -> hand. Scan first, move after (EnterHand never touches the graveyard).
+    std::vector<int> back;
+    for (const Card& c : ap.graveyard)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->params.upkeep_return_self_from_graveyard) { back.push_back(c.m_number); }
+    }
+    for (int num : back)
+    {
+        auto it = std::find_if(ap.graveyard.begin(), ap.graveyard.end(),
+                               [num](const Card& c) { return c.m_number == num; });
+        if (it == ap.graveyard.end()) { continue; }
+        Card card = *it;
+        ap.graveyard.erase(it);
+        const std::string nm = card.m_name.str();
+        EnterHand(state, me, std::move(card), HandEntryReason::Recur);
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "ability", nm + " (upkeep): returned from the graveyard to hand"); }
+    }
+    // Phyrexian Arena: per copy, in battlefield order (identical copies: the order is immaterial).
+    std::vector<std::pair<int, int>> arenas;   // (draws, life loss) per copy
+    std::vector<std::string> names;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || (d->params.upkeep_draw <= 0 && d->params.upkeep_life_loss <= 0)) { continue; }
+        arenas.emplace_back(d->params.upkeep_draw, d->params.upkeep_life_loss);
+        names.push_back(p.card.m_name.str());
+    }
+    for (std::size_t k = 0; k < arenas.size(); ++k)
+    {
+        std::string drawn_names;
+        for (int n = 0; n < arenas[k].first; ++n)
+        {
+            const DrawAttemptResult draw = AttemptDrawIntoHand(state, me, HandEntryReason::Draw);
+            if (!draw.satisfied) { state.player_lost_on_draw = true; return false; }
+            ap.cards_drawn_this_turn += draw.drawn_count;
+            ForEachActualDraw(draw, [&](int number, const InternedName& name, bool)
+            {
+                if (g_play_draw_sink && !g_tap_speculating)
+                { g_play_draw_sink->push_back({ state.turn_number, name.str() }); }
+                if (g_reveal_logger) { g_reveal_logger->LogDraw(number, name.str()); }
+                if (!drawn_names.empty()) { drawn_names += ", "; }
+                drawn_names += name.str();
+            });
+        }
+        ap.life -= arenas[k].second;
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "draw",
+                          names[k] + " (upkeep): drew " + (drawn_names.empty() ? std::string("nothing") : drawn_names)
+                          + ", lost " + std::to_string(arenas[k].second) + " life");
+        }
+    }
+    return true;
+}
+
 // THE OPPONENT'S UPKEEP -- PerformOpponentUpkeepHellbentDraw, at the turn boundary immediately BEFORE
 // opponentdeck::EndOfTurnDraw in both worlds (their upkeep precedes their draw). "That player" is the
 // opponent: the condition reads THEIR hand, and only when one was dealt (opponent_library_dealt);

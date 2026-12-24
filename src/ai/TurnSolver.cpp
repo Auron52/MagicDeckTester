@@ -89378,6 +89378,8 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
     if (state.player_lost_on_draw) { return false; }
     if (!PerformUpkeepHellbentDraw(state)) { return false; }
+    // W1-4: Squee's return + Phyrexian Arena's draw/loss (lockstep twin: GameEngine::UpkeepStep).
+    if (!PerformUpkeepDrawLossAndSelfReturn(state)) { return false; }
     if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
     ProcessSuspendArrivals(state, state.active_player_index);
     return SimulateUpkeepAfterArrivals(state);
@@ -89446,6 +89448,15 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
         // doubling of the devour counters flow through to the token count for free.
         if (def->params.upkeep_tokens_per_plus_one_counter)
         { count += PlusCountersOn(state.battlefield[i]); }
+        // W1-4 Assemble the Legion: "put a muster counter on this enchantment. Then create a token ... for each
+        // muster counter" -- the put first (doubler-aware, Permanent::age_counters), then the live total. Lockstep
+        // twin: GameEngine::UpkeepTail's upkeep-token loop. Param-gated.
+        if (def->params.upkeep_muster_tokens)
+        {
+            Permanent& mp = state.battlefield[static_cast<std::size_t>(i)];
+            PutAgeCounters(state, mp, 1);
+            count += mp.age_counters;
+        }
         if (count <= 0) { continue; }
         const int tok_p = def->params.upkeep_token_power;
         const int tok_t = def->params.upkeep_token_toughness;
@@ -89455,7 +89466,8 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
         // multiplied -- so a per-token DoublerShift walk here is quadratic in the board it is
         // building. See CreateTokens in SpellEffects.h (this exact loop was 79% of the worst
         // candidate-B keep cell).
-        CreateTokens(state, state.active_player_index, count, tok_p, tok_t, tok_subs, tok_col);
+        const std::vector<std::string> tok_kw = def->params.upkeep_token_keywords;   // W1-4: Assemble's haste (empty elsewhere)
+        CreateTokens(state, state.active_player_index, count, tok_p, tok_t, tok_subs, tok_col, tok_kw);
     }
 
     // Spore counters (the Thallid family), before the other upkeep triggers. Mirrors
