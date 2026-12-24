@@ -20816,6 +20816,26 @@
     "doesnt_untap_in_untap_step": true,
     "untap_self_on_any_creature_dies": true
    }
+  },
+  {
+   "name": "Chandra's Spitfire",
+   "mana_cost": "{2}{R}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elemental"
+   ],
+   "keywords": [
+    "Flying"
+   ],
+   "power": 1,
+   "toughness": 3,
+   "oracle_text": "Flying\nWhenever an opponent is dealt noncombat damage, this creature gets +3/+0 until end of turn. [W1-2, 2026-12-24. Flying is Keyword::Flying. opp_noncombat_damage_self_pump_power 3: RecordNoncombatDamageToPlayer (called once per noncombat damage EVENT to a player -- a tap ping, a Niv draw ping, a burn spell, the opponent's own pain) adds +3 to temp_power_bonus (until end of turn) of every holder whose controller is an opponent of the damaged player; ANY source counts; combat damage, damage to a creature and a life PAYMENT never pump it. The list's stamp deck_tracks_noncombat_damage turns the recorder on. TIMING: before combat a face ping pumps a Spitfire that can still attack, so the end-step sweep is no longer the whole story -- TapPingFaceTimingLive makes every ready pinger's face ping a SEARCHED main-phase action (E1) while an own Spitfire can attack this turn (the end-step sweep stays the last-chance fold). Attacks under the standing attack exemption in goldfish. Not rolled back by the payer's NoncombatStateSnapshot (no list holding it taps a damage-dealing mana source). DUEL PARTIAL: the opponent-turn ping before blocks (PG4) is deferred to W3, so the defensive 4/3-blocker line is not offered yet.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "opp_noncombat_damage_self_pump_power": 3
+   }
   }
 ]
 }

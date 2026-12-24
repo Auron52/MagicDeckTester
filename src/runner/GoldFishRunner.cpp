@@ -2077,7 +2077,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                     || d->params.untap_target_creature_cost.has_value()
                     || d->params.soulbond_grants_untap_self_cost.has_value() || d->params.untap_pump_cost.has_value())
                 { mana_untapper = true; }
-                if (d->params.cost_less_per_opponent_noncombat_damage || d->params.incinerator_damage_trigger)
+                if (d->params.cost_less_per_opponent_noncombat_damage || d->params.incinerator_damage_trigger
+                    || d->params.opp_noncombat_damage_self_pump_power > 0)   // W1-2: Chandra's Spitfire
                 { track_noncombat = true; }
                 if (d->params.scry_reveal_land_to_battlefield) { scry_watcher = true; }
                 if (d->params.play_lands_from_library_top) { top_land = true; }
