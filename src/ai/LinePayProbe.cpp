@@ -2539,11 +2539,7 @@ int LiveFrameDrop(const GameState& s)
     if (f.s != &s || f.disabled || f.live == nullptr || !f.live->allow || f.live->kind > 1 || NcGuardOn()) { return 0; }
     return DropMask();
 }
-bool RolloutRungDropped(int bit)
-{
-    return (DropMask() & bit) != 0 && LiveOn() && LiveRolloutOn() && TurnSolver::InRolloutPlayout() && !NcGuardOn();
-}
-bool GlobalRungDropped(int bit) { return (DropMask() & bit) != 0 && LiveOn() && !NcGuardOn(); }
+bool LineKeepRetired() { return LiveOn() && !NcGuardOn(); }
 int LiveFrameWhy(const GameState& s)
 {
     if (!LiveOn()) { return 1; }

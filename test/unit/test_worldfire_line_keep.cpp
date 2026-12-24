@@ -5,6 +5,7 @@
 // Both boards are the gate's own (Mercadian Bazaar, which taps last as a storage land, beside the deck's blue sources).
 #include <doctest/doctest.h>
 
+#include "ai/LinePayProbe.h"
 #include "ai/HeuristicArm.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
@@ -134,6 +135,7 @@ TEST_CASE("Worldfire line keep: a paid suspend is a held payment of the line (MT
 // bound, the rung's trial sees the strand and holds Vents out: the Bazaar pays the {R}, Vents the {U}.
 TEST_CASE("Worldfire line keep: s30000447 T3 -- the Bazaar pays Halberdier's suspend and Steam Vents stays for Ponder")
 {
+    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
     GameState s0 = BaseWfl(3);
     PutWfl(s0, "Mercadian Bazaar", 20).storage_counters = 1;
     PutWfl(s0, "Steam Vents", 54);
@@ -177,6 +179,7 @@ TEST_CASE("Worldfire line keep: s30000447 T3 -- the Bazaar pays Halberdier's sus
 // the one-source gate never asked the judge; the multi-source gate does, and the Bazaar's {R} + Skerry pay Song.
 TEST_CASE("Worldfire line keep: s30000065 T4 -- Song is paid by the Bazaar + Skerry, Steam Vents stays for Brainstorm")
 {
+    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
     GameState s0 = BaseWfl(4);
     PutWfl(s0, "Steam Vents", 54);
     PutWfl(s0, "Mercadian Bazaar", 20).storage_counters = 1;
@@ -221,6 +224,7 @@ TEST_CASE("Worldfire line keep: s30000065 T4 -- Song is paid by the Bazaar + Ske
 // with no {U}. With the float credited the rung holds Vents out: the Bazaar + Skerry pay the first Song.
 TEST_CASE("Worldfire line keep: s30000125 T4 -- a ritual's float is on the board the rest is judged on")
 {
+    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
     GameState s0 = BaseWfl(4);
     PutWfl(s0, "Steam Vents", 54);
     PutWfl(s0, "Mercadian Bazaar", 20).storage_counters = 1;

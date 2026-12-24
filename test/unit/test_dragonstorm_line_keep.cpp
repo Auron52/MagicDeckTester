@@ -21,6 +21,7 @@
 //                                      demand and stranded the sole visible creature closer in hand (Karrthus).
 #include <doctest/doctest.h>
 
+#include "ai/LinePayProbe.h"
 #include "ai/DecisionProviders.h"
 #include "ai/HeuristicArm.h"
 #include "ai/ManaPayment.h"
@@ -421,6 +422,7 @@ TEST_CASE("Dragonstorm line keep: two Territories, one owed colour -- the joint 
 // Needle's {R}{R} pays Song. (Traced in game: MTG_DS2_PAYDBG, logs/ds-apply2/ds2pay-debug.snippet.cpp.)
 TEST_CASE("Dragonstorm line keep: s30129376 T4 -- no noncreature cast is left after Song, so the {B} is kept for Karrthus")
 {
+    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
     GameState s0 = BaseDlk(4);
     PutDlk(s0, "Ruby Medallion", 43);
     Permanent& n = PutDlk(s0, "Sandstone Needle", 49);

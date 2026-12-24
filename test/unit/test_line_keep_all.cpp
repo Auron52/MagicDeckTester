@@ -4,6 +4,7 @@
 // the board pays together.
 #include <doctest/doctest.h>
 
+#include "ai/LinePayProbe.h"
 #include "ai/HeuristicArm.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
@@ -98,6 +99,7 @@ bool PayThenRest(GameState& s, const std::vector<Action>& line, std::size_t pay,
 
 TEST_CASE("Line keep (all lines): Mind Stone's {2} leaves the Mountain for Atsushi's {R}{R} (Dragons s30086708 T4)")
 {
+    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
     ArmLka crit_off(heurarm::LINE_KEEP_CRIT, false);   // MTG_LINE_KEEP_CRIT binds these lines too: pinned off (test_line_keep_crit.cpp)
     // Mountain#41, Mind Stone#30, Urza's Incubator#57 (Dragon) and Gruul Turf#13 in play; the line {Atsushi, Mind
     // Stone}. With the Incubator ALREADY in play there is no same-turn reducer credit: Atsushi is priced {R}{R} at
@@ -141,6 +143,7 @@ TEST_CASE("Line keep (all lines): Mind Stone's {2} leaves the Mountain for Atsus
 
 TEST_CASE("Line keep (all lines): Land's Edge's {1} leaves the only {U} for Treasure Hunt (Treasure Hunt s30090713 T4)")
 {
+    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
     ArmLka crit_off(heurarm::LINE_KEEP_CRIT, false);   // MTG_LINE_KEEP_CRIT binds these lines too: pinned off (test_line_keep_crit.cpp)
     // Thundering Falls#53 ({U} or {R}), Cascade Bluffs#4, Sandstone Needle#37 ({R}{R}, two depletion counters) and the
     // land drop Cascade Bluffs#1; the line {Land's Edge {1}{R}{R}, Treasure Hunt {1}{U}}. The greedy pays Land's Edge
@@ -210,6 +213,7 @@ TEST_CASE("Line keep (all lines): inert when the greedy already keeps the line, 
 // Reliquary pay Treasure Hunt.
 TEST_CASE("Line keep (crit, filter lands): Land's Edge leaves an unconditional {U} for Treasure Hunt (s30133719 T8)")
 {
+    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
     ArmLka all_off(heurarm::LINE_KEEP_ALL, false);
     ArmLka crit_on(heurarm::LINE_KEEP_CRIT, true);
     ArmLka multi_on(heurarm::LINE_KEEP_CRIT_MULTI, true);
@@ -257,6 +261,7 @@ TEST_CASE("Line keep (crit, filter lands): Land's Edge leaves an unconditional {
 // and the Bluffs' {C} pay Treasure Hunt.
 TEST_CASE("Line keep (crit, fed converters): two Ferrous Lakes fed by Skerry leave a {U} for Treasure Hunt (s30106408 T4)")
 {
+    linepay::LiveForce native(0);   // the line-keep rung: retired under the line payer outside NC (LinePayProbe.h DropBit)
     ArmLka all_off(heurarm::LINE_KEEP_ALL, false);
     ArmLka crit_on(heurarm::LINE_KEEP_CRIT, true);
     ArmLka multi_on(heurarm::LINE_KEEP_CRIT_MULTI, true);

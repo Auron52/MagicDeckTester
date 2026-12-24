@@ -15161,7 +15161,7 @@ static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Acti
     }
     LineUnpaidCostScope _luc(_walk_total);
     const int _lrc_credit = LineReducerCredit(cp, cands, ord);   // the apply's twin (MTG_LINE_REDUCER_KEEP)
-    const int _lrc_bound = [&] { linepay::BindDropScope _bd(cp); return LineKeepBound(cands, ord); }();   // MTG_LINE_KEEP_ALL / _ROCK / _CRIT
+    const int _lrc_bound = LineKeepBound(cands, ord);   // MTG_LINE_KEEP_ALL / _ROCK / _CRIT
     const int _lrc_mv = (_lrc_credit > 0 || _lrc_bound) ? LineNoncreatureMv(cands, ord) : 0;
     LineReducerCreditScope _lrc(_lrc_credit, _lrc_mv, _lrc_bound);
     LineHasteTakersScope _lht(0);   // a walk: no cast-site count-down (MTG_SERVANT_HASTE_KEEP)
@@ -82831,8 +82831,8 @@ static int LineKeepBoundOver(std::size_t n, Next&& next)
 {
     if (n < 2) { return 0; }
     const bool all = LineKeepAllOn();
-    const bool rock_on = LineKeepRockOn() && (linepay::t_bind_drop & linepay::kDropRock) == 0;
-    const bool crit = LineKeepCritOn() && (linepay::t_bind_drop & linepay::kDropCrit) == 0;
+    const bool rock_on = LineKeepRockOn();
+    const bool crit = LineKeepCritOn();
     if (!all && !rock_on && !crit) { return 0; }
     int held = 0;
     bool rock = all;
@@ -86077,7 +86077,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // ...and the generic the line's own same-turn reducers take off its later casts (MTG_LINE_REDUCER_KEEP; the
     // executor's twin in AIEngine::TakeTurn). 0 -> the line-keep rung is inert.
     const int _lrc_credit = LineReducerCredit(state, payment_plan.actions);
-    const int _lrc_bound = [&] { linepay::BindDropScope _bd(state); return LineKeepBound(payment_plan.actions); }();   // MTG_LINE_KEEP_ALL / _ROCK / _CRIT
+    const int _lrc_bound = LineKeepBound(payment_plan.actions);   // MTG_LINE_KEEP_ALL / _ROCK / _CRIT
     LineReducerCreditScope _lrc(_lrc_credit, (_lrc_credit > 0 || _lrc_bound) ? LineNoncreatureMv(payment_plan.actions) : 0,
                                 _lrc_bound);
     // ...and whether this line casts a breakpoint opener, so the hold above is incomplete (see

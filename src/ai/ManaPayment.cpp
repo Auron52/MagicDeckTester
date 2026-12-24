@@ -12909,7 +12909,7 @@ static bool LineKeepCritGate(const GameState& s, const ManaCost& cost_in, const 
     // one source, and the largest source is always taken first, so this only passes MORE payments to the exact judge.
     // Worldfire {Seething Song + Brainstorm}: Song's {2}{R} took Steam Vents (1) + Saprazzan Skerry (2) and Brainstorm's
     // {U} had nothing left; neither source alone was the last {U}.
-    if (LineKeepCritMultiOn() && n_src > 1 && !linepay::RungDropped(linepay::kDropCritMulti))
+    if (LineKeepCritMultiOn() && n_src > 1)
     {
         for (int ci = 0; ci < 5; ++ci)
         {
@@ -13311,7 +13311,7 @@ static LineKeepPlan LineReducerKeepHold(const GameState& state, const ManaCost& 
     // Only a line that MAKES mana in the walk from this cast on (a ritual, an impulse float, a noncreature artifact
     // entering) can pay in order where a summed test refused: without one the walk is at least as strict as the summed
     // bill, so the rung keeps its cheap refusal (LineSeqRestMakesMana; the walk's trial boards are the lever's CPU cost).
-    int seq_at = LineKeepSeqWalkOn() && !linepay::RungDropped(linepay::kDropSeqWalk) ? LineSeqPayingIndex(cost_in) : -1;
+    int seq_at = LineKeepSeqWalkOn() ? LineSeqPayingIndex(cost_in) : -1;
     if (seq_at >= 0 && !LineSeqRestMakesMana(seq_at)) { seq_at = -1; }
     // MTG_LINE_KEEP_SEQ_WALK_BOUND (above): before the walk judges anything, its in-order AMOUNT bound -- a
     // necessary condition of every walk from every board this payment can leave (LineSeqRestAmountBound). A refusal
@@ -14824,9 +14824,7 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
         && !fed_over && (g_line_reducer_credit > 0 ? LineReducerKeepOn() : g_line_keep_bound != 0)
         && !state.dmg_events_armed && !manaoracle::t_float_only
         && linepay::t_suppress_lrk == 0    // MTG_LINEPAY_PROBE's own payments only (always 0 with the probe off)
-        && !linepay::RungDropped(linepay::kDropLineKeep)    // MTG_LINE_PAYER_DROP: the line payer repairs it
-        && !linepay::RolloutRungDropped(linepay::kDropRolloutLineKeep)    // ...measurement bit: in every rollout frame
-        && !linepay::GlobalRungDropped(linepay::kDropLineKeepAll))   // ...measurement bit: everywhere outside NC
+        && !linepay::LineKeepRetired())    // the line payer owns the line (outside the NC guard): LinePayProbe.h
     {
         static const bool s_lkx = EnvOn("MTG_LINE_REDUCER_KEEP_STATS");
         if (s_lkx) { LkxBump(0, state); }
