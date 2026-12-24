@@ -338,3 +338,6 @@ Plan:
 - **wip/ctl-p5 done** (Snapcaster, Gearhulk, Treasure Cruise, Commit//Memory; closes P4's ModalDefaultPlan gap at every
   graveyard-cast site; residual: random-reveal free casts (cascade etc.) still default -- no deck can hit it; Dig
   Through Time waits for W1-3's take-K).
+- 00:45 UTC: **Terastodon lower-cap chain DONE** (build/scratch/duel/tera_small_500/lower_comparison.md, head
+  500583301): caps 2/3/4/6/8 give 0 winner changes and 0 state-digest changes vs 8 on the 20-game census; work units
+  within 0.07%. Default stays 8 (no evidence for a narrower provider menu). Chain closed; the r6 A/B requeue is separate.
