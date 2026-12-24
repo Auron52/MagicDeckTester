@@ -138,3 +138,11 @@ rescues today, at an acceptable cost. Probe in the applier, flag default off, li
   d8 b0; CPU +9.2% (elves +65% is the outlier to cut). Landed on the shared branch with smoke+regression GT.
   Next: elves CPU; rollouts arm re-measure on the landed tree (unlocks deleting line-keep and `MinimalPayments`);
   `MTG_SERVANT_HASTE_KEEP` and `RAMP_FILTER_C_FEED` stand-downs; step 2 (gates as sound relaxations).
+- 2026-12-24 ~21:20Z: ROLLOUTS (branch `wip/line-payer-rollouts-20261224`, report `logs/line-payer/rollouts-report.md`).
+  `MTG_LINE_PAYER_ROLLOUT` re-measured on the landed tree (12,000 fresh held-out games, seeds 8600001/8700001): 7 faster
+  / 4 slower, every deck net <= 0 (niv -2, cyclone -1), all 4 slower games recover at d8 b0; NC A/B 1/0 on 500. CPU
+  +8.8%. Commit `81c96500e` makes it DEFAULT ON (USER call on the CPU; GT is the parent's). Line-keep stand-down in the
+  rollouts (bit 256) and everywhere outside NC (bit 512, measurement bits): net +1 on niv (gi290, recovers at d8 b0),
+  so not adopted. Mechanism: a one-cast plan whose line hold owes a later cantrip; the line payer is ineligible there.
+  `MinimalPayments` stays reachable outside NC until a one-cast demand lands (next step), then the rung's non-NC paths
+  can go. NC keeps the rung (drop mask inert under the guard).
