@@ -82908,16 +82908,25 @@ static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Acti
                                   const std::vector<int>& sel, const std::vector<int>& ord,
                                   const std::vector<int>& seq_rv_charged, int* fail_at,
                                   bool vial_in_order, UnlockOrderDfs* dfs);
-static bool LinePayDemandWalk(const GameState& s, bool& paid)
+// The bound sequence's KNOWN REST after its current cast (the one NoteLineSeqCast just stepped past), as hand casts
+// matched by name to cards in hand NOW, stopping at the first action the walk does not model. `opener_only`: only when
+// the current cast opens a breakpoint (MTG_LINE_PAYER_DEMAND). `cur`: the card being cast, still in hand at its payment
+// (MTG_LINE_PAYER_ONECAST): the current cast must be the sequence's current one, and that card is never matched to a
+// cast of the rest. Empty when there is no known rest.
+static void LinePayKnownRest(const GameState& s, bool opener_only, const Card* cur, std::vector<Action>& rest)
 {
+    rest.clear();
     const LineSeq* q = g_line_seq;
-    if (q == nullptr || !q->valid || q->acts == nullptr || q->next <= 0) { return false; }
+    if (q == nullptr || !q->valid || q->acts == nullptr || q->next <= 0) { return; }
     const LineSeqView v = LineSeqActs(*q);
-    if (static_cast<std::size_t>(q->next) > v.size()) { return false; }
-    if (!CastOpensUnseen(s, v[static_cast<std::size_t>(q->next - 1)])) { return false; }
+    if (static_cast<std::size_t>(q->next) > v.size()) { return; }
+    const Action& now = v[static_cast<std::size_t>(q->next - 1)];
+    if (opener_only && !CastOpensUnseen(s, now)) { return; }
+    if (cur != nullptr && (static_cast<std::size_t>(q->next) >= v.size() || now.card_name != cur->m_name)) { return; }
     const auto& hand = s.players[s.active_player_index].hand;
     std::vector<char> used(hand.size(), 0);
-    std::vector<Action> rest;
+    if (cur != nullptr)
+    { for (std::size_t h = 0; h < hand.size(); ++h) { if (hand[h].m_number == cur->m_number) { used[h] = 1; } } }
     for (std::size_t i = static_cast<std::size_t>(q->next); i < v.size(); ++i)
     {
         const Action& a = v[i];
@@ -82935,13 +82944,37 @@ static bool LinePayDemandWalk(const GameState& s, bool& paid)
         b.hand_index = hi;
         rest.push_back(std::move(b));
     }
-    if (rest.empty()) { return false; }
+}
+// The sequential walk of `rest` from `s`, under a demand scope (a strand runs the backtracker over the caller's line), or
+// with `record` false a plain walk (the verdict only, nothing recorded).
+static bool LinePayWalkRest(const GameState& s, const std::vector<Action>& rest, bool record = true)
+{
     std::vector<int> ord(rest.size());
     for (std::size_t i = 0; i < rest.size(); ++i) { ord[i] = static_cast<int>(i); }
-    linepay::DemandScope ds;
-    paid = SeqWalkFixedOrderImpl(s, rest, ord, ord, std::vector<int>{}, nullptr, false, nullptr);
+    std::optional<linepay::DemandScope> ds;
+    if (record) { ds.emplace(); }
+    return SeqWalkFixedOrderImpl(s, rest, ord, ord, std::vector<int>{}, nullptr, false, nullptr);
+}
+static bool LinePayDemandWalk(const GameState& s, bool& paid)
+{
+    std::vector<Action> rest;
+    LinePayKnownRest(s, /*opener_only=*/true, nullptr, rest);
+    if (rest.empty()) { return false; }
+    paid = LinePayWalkRest(s, rest);
     return true;
 }
+// MTG_LINE_PAYER_ONECAST (LinePayProbe.h): `walk_from` null -> is there a known rest after the cast of `cur` on `s`?;
+// otherwise walk that rest (matched on `s`, whose hand the payment does not change) from `walk_from` -- recorded under a
+// demand scope when `record` -- and set `paid`.
+static bool LinePayOneCastRest(const GameState& s, const Card& cur, const GameState* walk_from, bool record, bool& paid)
+{
+    std::vector<Action> rest;
+    LinePayKnownRest(s, /*opener_only=*/false, &cur, rest);
+    if (rest.empty()) { return false; }
+    if (walk_from != nullptr) { paid = LinePayWalkRest(*walk_from, rest, record); }
+    return true;
+}
+static const bool s_linepay_onecast_registered = (linepay::SetOneCastRest(&LinePayOneCastRest), true);
 static const bool s_linepay_demand_registered = (linepay::SetDemandWalk(&LinePayDemandWalk), true);
 
 bool LineOpensUnseenCasts(const GameState& state, const std::vector<Action>& acts)
@@ -89020,6 +89053,11 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                                  : def.params.trick_double_power ? "doubler" : nullptr, chosen_x,
                                  /*haste_missed=*/is_creature && !bestow && !cast_haste_from_mana);
                 pin_paid = linepay::PinPay(state, reserved_host, paid_ok);
+                // MTG_LINE_PAYER_ONECAST: a cast of an apply that cannot restart, with a known rest after it, is paid so
+                // that the rest stays payable (the payer's own choice when it does).
+                if (!pin_paid && reserved_host <= 0 && linepay::OneCastOn()
+                    && !def.params.untap_x_mana_sources && def.params.etb_untap_lands <= 0 && !def.params.trick_double_power)
+                { pin_paid = linepay::OneCastPay(state, pay_bill, is_creature, def.card, g_pay_sac_victim, paid_ok); }
             }
             if (!pin_paid)
             {
