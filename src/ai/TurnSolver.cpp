@@ -129579,6 +129579,21 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         if (lazy && state.triad_rules_observable)
         { PbLazyCompactPreparedActions(plans, *lazy, prepared_full_view); }
     }
+    // AN ALREADY-SPENT BUDGET ENDS THE CALL BEFORE ITS SETUP (byte-identical). With something listed and the decision
+    // budget spent, the DFS below cuts its frontier before its first node, nothing is deferred, and the call returns
+    // `plans` as listed here. That used to happen after hashing the root board, copying it into the frontier and
+    // building the memo tables, which on a Cantrips game is ~98% of the calls (6.81M of 6.93M on s2047 gi45). Same
+    // counters, same truncation event, same list.
+    {
+        SearchBudget* const spent = TurnSolver::DecisionBudget();
+        if ((!plans.empty() || lazy_entries() > 0) && spent && (spent->Exhausted() || spent->Overrun()))
+        {
+            ++g_fs_trunc_events;
+            if (prepcensus::Level() > 0)
+            { prepcensus::Counts c; c.calls = 1; c.calls_budgeted = 1; c.calls_trunc = 1; prepcensus::Merge(c); }
+            return plans;
+        }
+    }
     const auto priority_key = [&](const GameState& board)
     { MainPreparationContextScope context; return BuildBreakpointKey(board, pre); };
     constexpr auto control = UpkeepResponseScript::Control::PaymentOwned;

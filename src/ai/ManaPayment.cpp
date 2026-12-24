@@ -21320,7 +21320,11 @@ void AddAnyCombinationRitualMana(GameState& state, const CardDefinition& def, in
                 { if (color != 1) { reserve[color] = keep_castable ? reserve_castable[color] : 0; } }
             }
         }
-        GameState entry = state;
+        // The colour search prices payments on `state` plus the colours already chosen. Manamorphose (count 2) chooses
+        // once, so the first level reads `state` itself; the copy (a GameState copy was ~1.2% of a Cantrips game) is
+        // made only when another level follows. Same states, same choice.
+        std::optional<GameState> entry_copy;
+        const GameState* entry = &state;
         while (static_cast<int>(colors.size()) < count)
         {
             const int units = std::min(2, count - static_cast<int>(colors.size()));
@@ -21342,7 +21346,7 @@ void AddAnyCombinationRitualMana(GameState& state, const CardDefinition& def, in
                 { key = 10 + std::min(pair[0],pair[1]) * 5 + std::max(pair[0],pair[1]); }
                 auto [it, fresh] = payments.try_emplace(key);
                 if (!fresh) { return it->second; }
-                auto paid = std::make_unique<GameState>(entry);
+                auto paid = std::make_unique<GameState>(*entry);
                 ManaPool start = paid->floating_mana, leftover;
                 for (int n = 0; n < release; ++n) { start.Add(static_cast<Color>(pair[n]),1); }
                 if (TapForCostBacktrack(*paid, g_line_unpaid_cost, false, start,
@@ -21382,7 +21386,12 @@ void AddAnyCombinationRitualMana(GameState& state, const CardDefinition& def, in
                 }
             }
             for (int n = 0; n < units; ++n)
-            { colors.push_back(best[n]); entry.floating_mana.Add(static_cast<Color>(best[n]),1); }
+            { colors.push_back(best[n]); }
+            if (static_cast<int>(colors.size()) < count)
+            {
+                if (!entry_copy) { entry_copy.emplace(state); entry = &*entry_copy; }
+                for (int n = 0; n < units; ++n) { entry_copy->floating_mana.Add(static_cast<Color>(best[n]),1); }
+            }
         }
     }
     const std::vector<int> menu{0,1,2,3,4};
