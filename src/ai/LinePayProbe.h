@@ -84,8 +84,10 @@ enum DropBit
     kDropRampFeed = 64,   // MTG_RAMP_FEED_ROUTE (per payment)
     kDropLineKeep = 128,  // the whole line-keep rung (LineReducerKeepHold, per payment)
     // Adopted 2026-12-24 (logs/line-payer/step1c-report.md, section C: no slower game on 6,000 held-out games each).
-    // NOT kDropFloatPool: niv s8500105 gi104 stays a turn slower at d8 b0 with the whole-turn float prepay down.
-    kDropAdopted = kDropCrit | kDropCritMulti | kDropRock | kDropSeqWalk | kDropSpareTight | kDropRampFeed | kDropLineKeep,
+    // kDropFloatPool adopted 2026-12-24 too (logs/line-payer/float-report.md): the niv s8500105 gi104 turn it cost was
+    // a lost Generator Servant haste, which the line payer now realises itself (MTG_LINE_PAYER_HASTE).
+    kDropAdopted = kDropCrit | kDropCritMulti | kDropRock | kDropSeqWalk | kDropSpareTight | kDropFloatPool | kDropRampFeed
+                 | kDropLineKeep,
 };
 int DropMask();
 // CastPre..CastPost of a payment the line payer can repair (set only when DropMask() != 0).
