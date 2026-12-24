@@ -469,4 +469,90 @@ TEST_CASE("Line payer memo: a repeated negative verdict equals the fresh one, a 
     const linepay::MemoCounts c5 = linepay::MemoCountsForTest();
     CHECK(c5.hits == c4.hits);
     CHECK(c5.stores > c4.stores);
+// THE KNOWN REST OF A LINE AT A CAST THAT CANNOT RESTART (MTG_LINE_PAYER_ONECAST, LinePayProbe.h). The Remote Farm line
+// after Sol Ring has resolved (off the Seraph Sanctuary): Righteous Valkyrie {2}{W}, then Lightstall Inquisitor {W}, paid
+// in an apply that cannot restart (a one-cast plan's continuation, NivMizzetCombo s8600291 gi290's shape). The per-cast
+// payer takes the Farm's {W}{W} for Righteous and strands Lightstall's {W}; the forward demand pays Righteous so that the
+// known rest stays payable. It reads only the line's known casts and the board, so the payment is the same whatever the
+// library order, under the NC guard or not.
+namespace
+{
+struct OneCastPaid
+{
+    bool applied = false, paid = false, rest_payable = false;
+    std::vector<int> board;
+};
+OneCastPaid PayRighteousOneCast(int onecast, int nc, bool reverse_library)
+{
+    static const AngelsProvider prov;
+    ArmLP arm(1);
+    struct Force
+    {
+        Force(int oc, int n) { linepay::t_onecast_force = oc; linepay::t_nc_force = n; }
+        ~Force() { linepay::t_onecast_force = -1; linepay::t_nc_force = -1; }
+    } force(onecast, nc);
+    GameState s = FarmBoard(prov);
+    if (reverse_library)
+    {
+        // Put an Island on top: a different hidden order (the demand must not read it).
+        Card c = DefLP("Island").card;
+        c.m_number = 200;
+        s.players[0].library.insert(s.players[0].library.begin(), c);
+    }
+    // Sol Ring resolved, paid by the Sanctuary.
+    auto& hand = s.players[0].hand;
+    hand.erase(std::remove_if(hand.begin(), hand.end(), [](const Card& c) { return c.m_name == "Sol Ring"; }), hand.end());
+    PutLP(s, "Sol Ring", 22);
+    s.battlefield[0].tapped = true;   // Seraph Sanctuary
+    std::vector<Action> line;
+    for (const char* n : { "Righteous Valkyrie", "Lightstall Inquisitor" })
+    {
+        Action a;
+        a.kind = Action::Kind::CastFromHand;
+        a.card_name = n;
+        a.def = &DefLP(n);
+        a.cost = EffectiveSpellCost(DefLP(n), s);
+        line.push_back(a);
+    }
+    const Card rv = *std::find_if(hand.begin(), hand.end(), [](const Card& c) { return c.m_name == "Righteous Valkyrie"; });
+    OneCastPaid out;
+    {
+        linepay::LiveScope live(false);                        // an apply that cannot restart
+        linepay::FrameScope frame(s, /*is_pre_combat=*/true, nullptr);
+        LineSeqScope lsq(line);
+        NoteLineSeqCast(DefLP("Righteous Valkyrie"));          // the cast site's step
+        SpellSubtypePayScope sub(&rv);
+        const ManaCost bill = EffectiveSpellCost(DefLP("Righteous Valkyrie"), s);
+        out.applied = linepay::OneCastPay(s, bill, /*for_creature=*/true, rv, 0, out.paid);
+        if (!out.applied) { out.paid = TapForCostDirect(s, bill, /*for_creature=*/true); }
+    }
+    hand.erase(std::remove_if(hand.begin(), hand.end(), [](const Card& c) { return c.m_name == "Righteous Valkyrie"; }),
+               hand.end());
+    out.board = BoardNums(s);
+    out.board.push_back(static_cast<int>(s.floating_mana.Total()));
+    GameState t = s;
+    out.rest_payable = TapForCostDirect(t, EffectiveSpellCost(DefLP("Lightstall Inquisitor"), t), /*for_creature=*/true);
+    return out;
+}
+}   // namespace
+
+TEST_CASE("Line payer one-cast demand: a cast that cannot restart keeps the known rest of its line payable")
+{
+    // Off: the defect, pinned (the per-cast payer strands Lightstall Inquisitor's {W}).
+    const OneCastPaid off = PayRighteousOneCast(0, 0, false);
+    REQUIRE(off.paid);
+    CHECK_FALSE(off.applied);
+    CHECK_FALSE(off.rest_payable);
+    // On: Righteous is paid so that the rest pays.
+    const OneCastPaid on = PayRighteousOneCast(1, 0, false);
+    REQUIRE(on.paid);
+    CHECK(on.applied);
+    CHECK(on.rest_payable);
+    // Under the NC guard it pays the same, and the hidden library order changes nothing.
+    const OneCastPaid nc_a = PayRighteousOneCast(1, 1, false);
+    const OneCastPaid nc_b = PayRighteousOneCast(1, 1, true);
+    CHECK(nc_a.applied);
+    CHECK(nc_a.rest_payable);
+    CHECK(nc_a.board == on.board);
+    CHECK(nc_a.board == nc_b.board);
 }

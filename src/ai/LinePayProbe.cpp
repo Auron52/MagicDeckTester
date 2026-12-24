@@ -109,6 +109,11 @@ struct Stats
     // haste (MTG_LINE_PAYER_HASTE; under the apply's ctx): strands = creature casts that found no tagged {C} an earlier
     // cast of the apply still saw; realised = strands the backtracker realised with the tag (restarts when live)
     std::atomic<long long> hs_strands{0}, hs_realised{0};
+    // one-cast demand (MTG_LINE_PAYER_ONECAST; under the apply's ctx): checks = casts of an apply that cannot restart
+    // with a known rest; nfail = the payer's own payment failed (nothing to do); strands = the rest's walk strands after
+    // it; realised = the backtracker realised the line; applied = its payment applied; stale = board mismatch; us = time
+    std::atomic<long long> oc_checks{0}, oc_nfail{0}, oc_strands{0}, oc_realised{0}, oc_applied{0}, oc_stale{0},
+        oc_us{0};
 };
 std::mutex g_mu;
 // PER-THREAD counters (step-1c perf): every apply, cast and payment bumps a counter, and the batch runs many games of
@@ -225,7 +230,8 @@ struct Report
                     " max_us=%lld enum_trunc=%lld w_pass2=%lld w_frames=%lld w_flip=%lld w_would=%lld"
                     " d_walks=%lld d_strands=%lld d_realised=%lld d_restarts=%lld"
                     " h_any=%lld h_draw=%lld h_look=%lld h_opp=%lld h_flip=%lld h_blocked=%lld hs_strands=%lld"
-                    " hs_realised=%lld\n",
+                    " hs_realised=%lld oc_checks=%lld oc_nfail=%lld oc_strands=%lld oc_realised=%lld oc_applied=%lld"
+                    " oc_stale=%lld oc_us=%lld\n",
                     job.c_str(), s.live_applies.load(), s.live_restarts.load(), s.live_redrop.load(), s.live_pinned.load(),
                     s.live_stale.load(), s.live_guard.load(), s.live_inelig_ctx.load(), s.live_inelig_rollout.load(),
                     s.live_inelig_bp.load(), s.live_inelig_short.load(), s.drops.load(), s.a_single.load(),
@@ -234,7 +240,8 @@ struct Report
                     s.w_pass2.load(), s.w_frames.load(), s.w_flip.load(), s.w_would.load(),
                     s.d_walks.load(), s.d_strands.load(), s.d_realised.load(), s.d_restarts.load(),
                     s.h_any.load(), s.h_draw.load(), s.h_look.load(), s.h_opp.load(), s.h_flip.load(), s.h_blocked.load(),
-                    s.hs_strands.load(), s.hs_realised.load());
+                    s.hs_strands.load(), s.hs_realised.load(), s.oc_checks.load(), s.oc_nfail.load(),
+                    s.oc_strands.load(), s.oc_realised.load(), s.oc_applied.load(), s.oc_stale.load(), s.oc_us.load());
                 if (!ProbeOn()) { continue; }
             }
             auto h = [](const std::atomic<long long>* a)
@@ -350,6 +357,7 @@ struct Frame
     // overhead, and the beyond-horizon rollouts are most of the applies.
     bool disabled = false;
     bool restart = false;        // HookA realised the drop live: CastPost throws Restart
+    const void* plan = nullptr;  // FrameScope's plan (diagnostic: InnermostFramePlan)
 };
 thread_local std::vector<std::unique_ptr<Frame>> t_frames;
 // Frames handed back by FrameScope / WalkFrame, records and all, for the next apply on this thread (see RecList).
@@ -360,7 +368,7 @@ std::unique_ptr<Frame> TakeFrame()
     std::unique_ptr<Frame> f = std::move(t_frame_pool.back());
     t_frame_pool.pop_back();
     f->s = nullptr; f->pre_combat = false; f->recs.clear(); f->pending = false; f->uncaught = 0; f->ctx = 0;
-    f->saved_ctx = 0; f->live = nullptr; f->disabled = false; f->restart = false;
+    f->saved_ctx = 0; f->live = nullptr; f->disabled = false; f->restart = false; f->plan = nullptr;
     return f;
 }
 void GiveFrame(std::unique_ptr<Frame> f) { if (t_frame_pool.size() < 64) { t_frame_pool.push_back(std::move(f)); } }
@@ -2185,7 +2193,7 @@ void HookB(Frame& f)
 }
 }   // namespace
 
-FrameScope::FrameScope(GameState& s, bool is_pre_combat, const void*)
+FrameScope::FrameScope(GameState& s, bool is_pre_combat, const void* plan)
 {
     if (!On() || t_busy != 0 || manaoracle::t_hook != nullptr) { return; }
     armed = true;
@@ -2195,6 +2203,7 @@ FrameScope::FrameScope(GameState& s, bool is_pre_combat, const void*)
     t_cur_ctx = f->ctx;
     S().applies.fetch_add(1, std::memory_order_relaxed);
     f->s = &s;
+    f->plan = plan;
     f->pre_combat = is_pre_combat;
     f->uncaught = std::uncaught_exceptions();
     if (LiveOn() && !t_live.empty() && !t_live.back()->bound && t_live.back()->kind == 0)
@@ -2549,6 +2558,11 @@ int LiveFrameWhy(const GameState& s)
     if (NcGuardOn()) { return 9; }
     return 0;
 }
+const void* InnermostFramePlan(const GameState& s)
+{
+    if (t_frames.empty() || t_frames.back()->s != &s) { return nullptr; }
+    return t_frames.back()->plan;
+}
 int DemandMode()
 {
     static const int v = EnvInt("MTG_LINE_PAYER_DEMAND", 2);   // value-carrying mode: 2 live (default), 1 count, 0 off
@@ -2570,6 +2584,101 @@ DemandScope::~DemandScope()
     t_demand_realised = st->demand_realised;
     if (!t_live.empty() && t_live.back() == st) { t_live.pop_back(); }
     GiveLive(st);
+}
+
+// ---- the known rest of a line at a cast that cannot restart (MTG_LINE_PAYER_ONECAST) ----
+namespace
+{
+OneCastRestFn g_onecast_rest = nullptr;
+thread_local int t_onecast_depth = 0;
+}   // namespace
+void SetOneCastRest(OneCastRestFn fn) { g_onecast_rest = fn; }
+bool OneCastPay(GameState& s, const ManaCost& bill, bool for_creature, const Card& spell, int sac_victim, bool& paid_ok)
+{
+    if (g_onecast_rest == nullptr || !OneCastOn() || t_busy != 0 || t_onecast_depth != 0 || t_suppress_lrk != 0
+        || manaoracle::t_hook != nullptr || t_frames.empty())
+    { return false; }
+    {
+        // Only an apply that cannot restart (a restartable one repairs a later drop itself, HookA / DemandCheck).
+        const Frame& f = *t_frames.back();
+        if (f.s != &s || (f.live != nullptr && (f.live->allow || f.live->kind != 0))) { return false; }
+    }
+    bool unused = false;
+    if (!g_onecast_rest(s, spell, nullptr, false, unused)) { return false; }   // no known rest: one hand scan, out
+    ++t_onecast_depth;
+    struct Depth { ~Depth() { --t_onecast_depth; } } depth;
+    const auto t0 = std::chrono::steady_clock::now();
+    Stats& st = S();
+    st.oc_checks.fetch_add(1, std::memory_order_relaxed);
+    struct Clock
+    {
+        Stats& st; std::chrono::steady_clock::time_point t0;
+        ~Clock() { st.oc_us.fetch_add(Since(t0), std::memory_order_relaxed); }
+    } clock{ st, t0 };
+    // The payer's own payment, on a scratch copy of the board as the cast site found it (a warm per-thread buffer; a mana
+    // snapshot, the libraries left out: neither the payer nor the walk reads them).
+    static thread_local GameState t_x;
+    SnapCopy(s, t_x);
+    bool ok;
+    {
+        RevealLogPause quiet;
+        PaySacVictimScope sv(sac_victim);
+        try { ok = TapForCostDirect(t_x, bill, for_creature); }
+        catch (...) { ok = false; }
+    }
+    if (!ok)
+    {
+        // The payer's own payment fails on this board, so the cast site's would too (the same call on the same board; a
+        // failed payment leaves the board as it was): report it failed rather than pay it a second time.
+        st.oc_nfail.fetch_add(1, std::memory_order_relaxed);
+        paid_ok = false;
+        return true;
+    }
+    // Pass 1: the rest's walk after the payer's payment, nothing recorded. It pays in the common case: done.
+    {
+        bool paid1 = true;
+        (void)g_onecast_rest(s, spell, &t_x, false, paid1);
+        if (paid1) { return false; }   // the payer's payment keeps the rest payable: it pays as ever
+    }
+    // Pass 2 (the rest strands): the line so far -- this cast alone, paid as the payer chose -- is the record the demand
+    // walk's HookA composes with the rest's records (as DemandCheck does for an apply's casts through an opener).
+    std::unique_ptr<Frame> pf = TakeFrame();
+    struct Back { std::unique_ptr<Frame>& f; ~Back() { GiveFrame(std::move(f)); } } back{ pf };
+    LiveState ls;
+    ls.allow = false;
+    pf->s = &s;
+    pf->live = &ls;
+    Rec& r = pf->recs.emplace_back();
+    SnapCopy(s, r.pre);
+    SnapCopy(t_x, r.post);
+    r.bill = bill;
+    r.for_creature = for_creature;
+    r.spell = spell;
+    r.sac_victim = sac_victim;
+    r.name = spell.m_name.str();
+    r.x = -1;
+    r.done = r.ok = true;
+    bool paid = true;
+    Frame* const saved = t_demand_parent;
+    t_demand_parent = pf.get();
+    t_demand_realised = false;
+    try { (void)g_onecast_rest(s, spell, &t_x, true, paid); }
+    catch (const Restart&) { paid = false; t_demand_realised = false; }   // never thrown by a kind-3 frame; defensive
+    t_demand_parent = saved;
+    if (paid) { return false; }   // (pass 1 stranded, so this does not happen: the walk pays the same recorded or not)
+    st.oc_strands.fetch_add(1, std::memory_order_relaxed);
+    if (!t_demand_realised || ls.next.empty()) { return false; }
+    st.oc_realised.fetch_add(1, std::memory_order_relaxed);
+    const Pin& pin = ls.next[0];
+    if (pin.card != spell.m_number || Key(r.pre) != Key(pin.pre))
+    {
+        st.oc_stale.fetch_add(1, std::memory_order_relaxed);
+        return false;
+    }
+    ApplyDelta(s, pin.pre, pin.post);
+    paid_ok = true;
+    st.oc_applied.fetch_add(1, std::memory_order_relaxed);
+    return true;
 }
 
 // ---- the payability walks (MTG_LINE_PAYER_WALKS) ----
