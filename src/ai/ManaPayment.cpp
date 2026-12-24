@@ -12430,11 +12430,34 @@ std::atomic<unsigned long long> g_lk_playout_off{0};
 // MTG_LINE_KEEP_SEQ_WALK's share (stats only): calls that judged by the walk, by the phase they returned at, and the
 // walks the in-order amount bound (LineSeqRestAmountBound) refused before they ran.
 std::atomic<unsigned long long> g_lk_wph_n[6]{}, g_lk_wph_ns[6]{}, g_lk_walk_amt{0}, g_lk_walk_joint{0}, g_lk_walk_cut{0};
+// ...and (print-only) the rung's calls, tables (MinimalPayments asks) and firings by context -- 0 a horizon playout
+// (TurnSolver::InRolloutPlayout), 1 the d0 runner, 2 the real game's board, 3 the search -- and by why the line payer
+// could not repair the payment there (linepay::LiveFrameWhy: 0 a live frame, i.e. the rung is not stood down by the
+// drop mask, 1..9 the reasons). The line payer's rollouts step: where the rung still runs once rollouts are live.
+std::atomic<unsigned long long> g_lkx[3][4][10]{};
+static void LkxBump(int phase, const GameState& state)
+{
+    const int ctx = TurnSolver::InRolloutPlayout() ? 0 : TurnSolver::InD0Runner() ? 1 : linepay::IsRealBoard(state) ? 2 : 3;
+    g_lkx[phase][ctx][linepay::LiveFrameWhy(state)].fetch_add(1, std::memory_order_relaxed);
+}
 struct LineReducerKeepStats
 {
     ~LineReducerKeepStats()
     {
         if (!EnvOn("MTG_LINE_REDUCER_KEEP_STATS")) { return; }
+        {
+            static const char* const phs[3] = {"calls", "tables", "fired"};
+            static const char* const cx[4] = {"rollout", "d0", "real", "search"};
+            for (int ph = 0; ph < 3; ++ph)
+            {
+                for (int c = 0; c < 4; ++c)
+                {
+                    std::string o;
+                    for (int w = 0; w < 10; ++w) { o += (w ? "/" : "") + std::to_string(g_lkx[ph][c][w].load()); }
+                    std::fprintf(stderr, "[line-keep-ctx] %-6s %-7s why0..9=%s\n", phs[ph], cx[c], o.c_str());
+                }
+            }
+        }
         std::fprintf(stderr, "[line-reducer-keep] trials=%llu stranded=%llu fired=%llu\n",
                      g_lrk_trial.load(), g_lrk_strand.load(), g_lrk_fired.load());
         std::fprintf(stderr, "[line-keep-all] entries=%llu trials=%llu witnessed=%llu stranded=%llu fired=%llu "
@@ -13449,6 +13472,7 @@ static LineKeepPlan LineReducerKeepHold(const GameState& state, const ManaCost& 
             if (walk ? !LineSeqRestPaysOn(b.Board(), seq_at) : !LineBillPayableOn(b.Board(), rest, rest_creature, rock))
             { continue; }
             (keep_all ? g_lka_fired : g_lrk_fired).fetch_add(1, std::memory_order_relaxed);
+            if (s_stats) { LkxBump(2, state); }
             if (keep_all && g_line_keep_bound == kLineKeepCrit) { g_lkc_fired.fetch_add(1, std::memory_order_relaxed); }
             if (rock.def != nullptr) { g_lkr_fired.fetch_add(1, std::memory_order_relaxed); }
             if (walk) { bound_fire_check(); }
@@ -13490,6 +13514,7 @@ static LineKeepPlan LineReducerKeepHold(const GameState& state, const ManaCost& 
         if (s_stats)
         {
             g_lk_tables.fetch_add(1, std::memory_order_relaxed);
+            LkxBump(1, state);
             g_lk_opt_n.fetch_add(opts.size(), std::memory_order_relaxed);
             g_lk_mp_ns.fetch_add(static_cast<unsigned long long>(std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::steady_clock::now() - t_mp).count()), std::memory_order_relaxed);
@@ -13507,6 +13532,7 @@ static LineKeepPlan LineReducerKeepHold(const GameState& state, const ManaCost& 
             if (walk ? !LineSeqRestPaysOn(b.Board(), seq_at) : !LineBillPayableOn(b.Board(), rest, rest_creature, rock))
             { continue; }
             (keep_all ? g_lka_fired : g_lrk_fired).fetch_add(1, std::memory_order_relaxed);
+            if (s_stats) { LkxBump(2, state); }
             if (keep_all && g_line_keep_bound == kLineKeepCrit) { g_lkc_fired.fetch_add(1, std::memory_order_relaxed); }
             if (rock.def != nullptr) { g_lkr_fired.fetch_add(1, std::memory_order_relaxed); }
             if (s_stats) { g_lk_fire_idx[std::min<std::size_t>(i, 3)].fetch_add(1, std::memory_order_relaxed); }
@@ -14763,8 +14789,13 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
         && !fed_over && (g_line_reducer_credit > 0 ? LineReducerKeepOn() : g_line_keep_bound != 0)
         && !state.dmg_events_armed && !manaoracle::t_float_only
         && linepay::t_suppress_lrk == 0    // MTG_LINEPAY_PROBE's own payments only (always 0 with the probe off)
-        && !linepay::RungDropped(linepay::kDropLineKeep))   // MTG_LINE_PAYER_DROP: the line payer repairs it
-    { lrk = LineReducerKeepHold(state, cost_in, for_creature, available, honor_legacy_cco); }
+        && !linepay::RungDropped(linepay::kDropLineKeep)    // MTG_LINE_PAYER_DROP: the line payer repairs it
+        && !linepay::RolloutRungDropped(linepay::kDropRolloutLineKeep))   // ...measurement bit: in every rollout frame
+    {
+        static const bool s_lkx = EnvOn("MTG_LINE_REDUCER_KEEP_STATS");
+        if (s_lkx) { LkxBump(0, state); }
+        lrk = LineReducerKeepHold(state, cost_in, for_creature, available, honor_legacy_cco);
+    }
     std::optional<PayRefineSnap> refine_pre;
     if (refine || exact_float || scaled_fed) { refine_pre.emplace(); refine_pre->Take(state, available); }
     bool ok;

@@ -2530,6 +2530,24 @@ int LiveFrameDrop(const GameState& s)
     if (f.s != &s || f.disabled || f.live == nullptr || !f.live->allow || f.live->kind > 1 || NcGuardOn()) { return 0; }
     return DropMask();
 }
+bool RolloutRungDropped(int bit)
+{
+    return (DropMask() & bit) != 0 && LiveOn() && LiveRolloutOn() && TurnSolver::InRolloutPlayout() && !NcGuardOn();
+}
+int LiveFrameWhy(const GameState& s)
+{
+    if (!LiveOn()) { return 1; }
+    if (t_busy != 0) { return 2; }
+    if (t_frames.empty()) { return 3; }
+    const Frame& f = *t_frames.back();
+    if (f.s != &s) { return 4; }
+    if (f.disabled) { return 5; }
+    if (f.live == nullptr) { return 6; }
+    if (!f.live->allow) { return 7; }
+    if (f.live->kind > 1) { return 8; }
+    if (NcGuardOn()) { return 9; }
+    return 0;
+}
 int DemandMode()
 {
     static const int v = EnvInt("MTG_LINE_PAYER_DEMAND", 2);   // value-carrying mode: 2 live (default), 1 count, 0 off
