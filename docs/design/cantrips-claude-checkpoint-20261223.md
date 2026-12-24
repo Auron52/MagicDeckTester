@@ -404,3 +404,22 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   in PRIVATE (Release = 64c49936f, play-identical to HEAD 0bc3673ec), bg bikp2xach, DONE marker profile/DONE.
 - RUNNING: per-node agent (Opus) in PRIVATE: charge-preserving, byte-identical lone-window / repeated-work cuts; builds
   Profile only until profile/DONE; scratch build/scratch/claude-cantrips-pernode/; handoff logs/cantrips-pernode/.
+
+## 11:10 UTC (12-24) — Planeswalkers started (USER overnight deck); session state before compaction
+- USER: "I added the Planeswalkers deck to be the overnight deck. We can start analyzing it while we work on Cantrips."
+  Worktree `.claude/worktrees/planeswalkers-20261224-claude`, branch `wip/planeswalkers-20261224-claude` (off
+  origin/phase-1-2-deck-analyzer fe9575704; decklist COPIED from PRIMARY's untracked decks/Planeswalkers/ -- leave
+  PRIMARY's copy). 20 cards missing (mostly walkers + Oaths, Interplanar Beacon, 4 Vivid lands). Opus analysis agent
+  running: Stages 1-4 (no mullgen/VL); scratch build/scratch/claude-planeswalkers/; handoff logs/planeswalkers/handoff.md.
+- Cantrips per-node Opus agent running in PRIVATE (Profile builds only until profile/DONE; byte-identical +
+  charge-preserving; scratch build/scratch/claude-cantrips-pernode/; handoff logs/cantrips-pernode/handoff.md).
+- BOX LOCK for this session: `build/claude-box.lock` (owner note `.owner`); currently held by the Cantrips profile
+  waiter (bg b4l2kvagx) until profile/DONE. heavy.lock is held by the SIGSTOPped Triple flock 43639 -- do not resume.
+- Cron 95cc37fa (2-hourly :23, session-only) replaces 3cffeb78.
+- QUESTION to USER (open): shrink the Cantrips quality gate (TRAIN 11250 + HELDOUT 22400 games, ~28 h) to a normal
+  scoped held-out A/B? Default: everything else first, quality runs last.
+- Completion estimate given to USER: viewer tonight (~4-6 h: profile -> merge PRIVATE into PRIMARY [162/60 divergent,
+  conflicts likely] -> rebuild/units/smoke -> viewer -> TELL USER); bar 0.73x vs 0.65x pending per-node agent; full
+  landing 1-2 days.
+- Also owed: delete own NWF lever (fails net<=0) once the per-node agent is out of TurnSolver.cpp; Donate VL relaunch
+  (claude-donate-vl/chain.sh valueleaf step) when the box frees up.
