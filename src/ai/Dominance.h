@@ -288,7 +288,11 @@ static_assert(std::is_trivially_copyable_v<Permanent>,
 // cast, and Build() compares only END-OF-TURN states -- so two end-of-turn siblings differing only in
 // it have identical futures. (Mid-turn identity keys are another matter: TurnSolver's BuildSimKey
 // folds its vanished-land residual, gated on a same-turn reader in hand.)
-static_assert(sizeof(Player) == 216,
+// 216 -> 224 (2026-12-24, W1-2 Ob Nixilis Reignited): Player gained `emblem_draw_life_loss` (int; the -8 emblem).
+// Folded in Build() beside the other emblems (nonzero only). INTEGRATOR: the 224 is computed, not measured (4 bools +
+// 5 ints after the 8-int block ends 8-aligned; one more int pads to the next 8). Fix the number if the compiler says
+// otherwise; GameState's own tripwire moves by 2 x the same delta.
+static_assert(sizeof(Player) == 224,
               "Player changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
 // 688 -> 696 (2026-09-01): ManaPool gained `wild_c`, and GameState embeds one as floating_mana.
@@ -1442,6 +1446,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         { fold(0xC4AD2ull); fold(static_cast<std::uint64_t>(p.emblem_spell_cast_damage)); }
         if (p.emblem_team_pump > 0)
         { fold(0xE3B1Eull); fold(static_cast<std::uint64_t>(p.emblem_team_pump)); }
+        if (p.emblem_draw_life_loss > 0)   // W1-2 Ob Nixilis -8 emblem (monotone, future-determining)
+        { fold(0x0B8E1ull); fold(static_cast<std::uint64_t>(p.emblem_draw_life_loss)); }
         fold(static_cast<std::uint64_t>(p.poison_counters));
         // Hollow One cycle/discard-count. NOT folded unconditionally like the counters above: every
         // dig deck (treasure_hunt / auras / dragons) drives this counter nonzero, so an

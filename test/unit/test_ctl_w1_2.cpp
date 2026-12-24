@@ -694,3 +694,84 @@ TEST_CASE("W1-2 Sorin: -2 makes a 2/3 black flying lifelink Vampire; -7 deals 13
         CHECK(s.players[0].life == 33);
     }
 }
+
+// =====================================================================================================================
+// Ob Nixilis Reignited -- +1 draw + lose 1, -3 destroy target creature, -8 the draw emblem (live in goldfish)
+// =====================================================================================================================
+
+TEST_CASE("W1-2 Ob Nixilis: +1 is a real draw then 1 life; not offered when the loss would kill us")
+{
+    GameState s = W12Board();
+    W12Put(s, "Ob Nixilis Reignited", 50);
+    const std::size_t hand0 = s.players[0].hand.size();
+    GameState t = s;
+    ApplyLoyaltyAbility(t, 0, 50, 0, 0);
+    CHECK(t.players[0].hand.size() == hand0 + 1);
+    CHECK(t.players[0].cards_drawn_this_turn == 1);
+    CHECK(t.players[0].life == 19);
+    CHECK(W12Find(t, 50)->loyalty == 6);
+
+    auto offers_plus = [](const GameState& g) {
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(g, true))
+        { for (const Action& a : p.actions)
+          { if (a.kind == Action::Kind::ActivateLoyalty && a.loyalty_ability == 0) { return true; } } }
+        return false;
+    };
+    CHECK(offers_plus(s));
+    GameState low = s;
+    low.own_death_live = true;
+    low.players[0].life = 1;
+    CHECK_FALSE(offers_plus(low));                        // the sound do-nothing dominance
+    low.players[1].emblem_draw_life_loss = 2;             // our draw would drain them first: searched again
+    CHECK(offers_plus(low));
+}
+
+TEST_CASE("W1-2 Ob Nixilis: -3 destroys the searched creature; a gone target does nothing; both sides are offered")
+{
+    GameState s = W12Board();
+    W12Put(s, "Ob Nixilis Reignited", 50);
+    W12Put(s, "Goblin Sharpshooter", 91, 1);
+    W12Put(s, "Goblin Sharpshooter", 13, 0);
+    std::set<int> tg;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        for (const Action& a : p.actions)
+        { if (a.kind == Action::Kind::ActivateLoyalty && a.loyalty_ability == 1) { tg.insert(a.enchant_target); } }
+    }
+    CHECK(tg == std::set<int>{ 13, 91 });                // fails without the per-target emission
+    {
+        GameState t = s;
+        ApplyLoyaltyAbility(t, 0, 50, 1, 91);
+        CHECK(W12Find(t, 91) == nullptr);
+        CHECK(W12Find(t, 13) != nullptr);
+        CHECK(W12Find(t, 50)->loyalty == 2);
+        bool in_gy = false;
+        for (const Card& c : t.players[1].graveyard) { if (c.m_number == 91) { in_gy = true; } }
+        CHECK(in_gy);
+    }
+    {
+        GameState t = s;
+        ApplyLoyaltyAbility(t, 0, 50, 1, 77);             // no such creature: the pre-pay legality refuses
+        CHECK(W12Find(t, 91) != nullptr);
+        CHECK(W12Find(t, 13) != nullptr);
+    }
+}
+
+TEST_CASE("W1-2 Ob Nixilis: -8 gives the opponent the emblem; OUR draws and THEIR draws each cost them 2")
+{
+    GameState s = W12Board();
+    Permanent& ob = W12Put(s, "Ob Nixilis Reignited", 50);
+    ob.loyalty = 8;
+    for (Counter& c : ob.counters) { if (c.type == Counter::Type::Loyalty) { c.count = 8; } }
+    ApplyLoyaltyAbility(s, 0, 50, 2, 0);
+    CHECK(s.players[1].emblem_draw_life_loss == 2);
+    CHECK(s.players[0].emblem_draw_life_loss == 0);
+    DrawIntoHand(s, 0, 1, HandEntryReason::Draw);
+    CHECK(s.players[1].life == 18);                       // fails without the draw-choke-point hook
+    CHECK(s.players[0].life == 20);
+    DrawIntoHand(s, 1, 1, HandEntryReason::DrawStep);
+    CHECK(s.players[1].life == 16);
+    // A non-draw hand entry (a reveal) does not trigger it.
+    EnterHand(s, 0, W12Card("Island", 99), HandEntryReason::Reveal);
+    CHECK(s.players[1].life == 16);
+}

@@ -82,3 +82,18 @@ namespace drawcap
         state.draw_trigger_mark = 0;
     }
 }
+
+// W1-2 OB NIXILIS REIGNITED -8 emblem ("Whenever a player draws a card, you lose 2 life"; Player::emblem_draw_life_loss).
+// Called once per ACTUAL draw by any player (an ignored capped draw and a dredge replacement are not draws): the
+// shared choke point AttemptOneDrawIntoHand (both worlds) and the passive opponent's notional draw. Every holder
+// loses its total. LIFE LOSS, not damage. Applied at the draw rather than after the enclosing resolution (CR 603.3
+// would stack the trigger): no card in any list reads life mid-resolution, so the order is unobservable today.
+// Two int tests and out for every state with no emblem -> byte-identical for every other deck.
+namespace drawemblem
+{
+    inline void OnActualDraw(GameState& state)
+    {
+        for (Player& p : state.players)
+        { if (p.emblem_draw_life_loss > 0) { p.life -= p.emblem_draw_life_loss; } }
+    }
+}

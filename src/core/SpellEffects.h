@@ -20577,6 +20577,12 @@ inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
         ab.effect == "damage_any_gain_life"    ? ("deal " + std::to_string(ab.amount) + " damage to any target and gain "
                                                   + std::to_string(ab.gain) + " life") :
         ab.effect == "destroy_lands_target_player" ? "destroy all lands target player controls" :
+        // W1-2 Ob Nixilis Reignited
+        ab.effect == "draw_lose_life"          ? ("draw " + std::to_string(std::max(1, ab.amount)) + " and lose "
+                                                  + std::to_string(std::max(1, ab.amount)) + " life") :
+        ab.effect == "destroy_target_creature" ? "destroy target creature" :
+        ab.effect == "emblem_draws_lose_life"  ? ("target opponent gets an emblem: whenever a player draws a card, you lose "
+                                                  + std::to_string(ab.amount) + " life") :
         // W1-2 Sorin the Mirthless
         ab.effect == "look_top_take_pay_life_mv" ? "look at the top card; you may put it into your hand and lose life equal to its mana value" :
         ab.effect == "vampire_token_23_flying_lifelink" ? "create a 2/3 black Vampire with flying and lifelink" :
@@ -20604,6 +20610,9 @@ inline int  GreatestPowerAmongOwnCreatures(const GameState& s, int controller);
 
 // W1-2 Ajani Vengeant -7: destroy every land `who` controls, simultaneously (defined below, beside DestroyFireTogether).
 inline void DestroyAllLandsOf(GameState& state, int controller, int who, const std::string& src);
+// W1-2 Ob Nixilis -3: destroy the listed permanents simultaneously (defined beside DestroyAllLandsOf).
+inline void DestroyNumbersTogether(GameState& state, int controller, const std::vector<int>& numbers,
+                                   const std::string& src);
 
 // `count` (default -1 = every legal card): the searched COUNT of an "any number" ability (Nissa's -8:
 // Forests to put). Both callers pass Action::chosen_x - 1, so an action with no pinned count (chosen_x 0)
@@ -20632,7 +20641,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         || ability_index >= static_cast<int>(d->params.loyalty_abilities.size())) { return; }
     const CardParams::LoyaltyAbilityParam& ab = d->params.loyalty_abilities[ability_index];
     Permanent& w = state.battlefield[wi];
-    if (ab.effect == "damage_target_creature")
+    if (ab.effect == "damage_target_creature" || ab.effect == "destroy_target_creature")   // W1-2: Ob -3 too
     {
         bool legal = false;
         for (const Permanent& p : state.battlefield)
@@ -20755,6 +20764,58 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         {
             EmitPlayEvent(state.turn_number, "removal", d->card.m_name.str() + " -7: destroys every land "
                           + std::string(who == controller ? "you control" : "the opponent controls"));
+        }
+    }
+    // ---- W1-2 OB NIXILIS REIGNITED ----------------------------------------------------------------------------------
+    // +1: "You draw a card and you lose 1 life." A real draw (TrickDraw: count, watchers, deck-out) then LIFE LOSS.
+    else if (ab.effect == "draw_lose_life")
+    {
+        const int n = std::max(1, ab.amount);
+        TrickDraw(state, controller, n);
+        Player& ap = state.players[static_cast<std::size_t>(controller)];
+        if (!(state.own_death_live && ap.life <= 0))
+        {
+            ap.life -= n;
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "lifeloss",
+                              "\xF0\x9F\xA9\xB8 " + d->card.m_name.str() + ": you lose " + std::to_string(n) + " life");
+            }
+            if (state.dmg_events_armed && controller == state.active_player_index) { dmgev::SbaCheckpoint(state); }
+        }
+    }
+    // -3: "Destroy target creature." The searched target rides elk_target (Action::enchant_target); a target gone or
+    // untargetable at resolution: nothing (CR 608.2b), the loyalty stays paid. Human play: a board click over every
+    // targetable creature. Destroyed through the shared simultaneous-destroy pair (indestructible stays).
+    else if (ab.effect == "destroy_target_creature")
+    {
+        int pick = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (q.card.m_number != elk_target) { continue; }
+            if ((q.card.IsCreature() || q.is_animated) && !OpposingUntargetable(state, q, controller)) { pick = i; }
+            break;
+        }
+        pick = human_target(ab_sign, "destroyed", [&](const Permanent& q) {
+            return (q.card.IsCreature() || q.is_animated) && !OpposingUntargetable(state, q, controller);
+        }, pick);
+        if (pick >= 0)
+        {
+            const int num = state.battlefield[static_cast<std::size_t>(pick)].card.m_number;
+            DestroyNumbersTogether(state, controller, std::vector<int>{ num }, d->card.m_name.str() + " " + ab_sign);
+        }
+    }
+    // -8: "Target opponent gets an emblem with 'Whenever a player draws a card, you lose 2 life.'" One opponent in
+    // 1v1 / goldfish (2HG: the team shares life, so the head is an identity fold).
+    else if (ab.effect == "emblem_draws_lose_life")
+    {
+        state.players[static_cast<std::size_t>(1 - controller)].emblem_draw_life_loss += ab.amount;
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability",
+                          d->card.m_name.str() + " " + ab_sign + ": the opponent gets an emblem (each draw: lose "
+                              + std::to_string(ab.amount) + " life)");
         }
     }
     // ---- W1-2 SORIN THE MIRTHLESS ---------------------------------------------------------------------------------
@@ -25829,11 +25890,16 @@ inline void DestroyAllLandsOf(GameState& state, int controller, int who, const s
     std::vector<int> lands;
     for (const Permanent& q : state.battlefield)
     { if (q.controller_index == who && q.card.IsLand() && q.card.m_number != 0) { lands.push_back(q.card.m_number); } }
-    if (lands.empty()) { return; }
+    DestroyNumbersTogether(state, controller, lands, src);
+}
+inline void DestroyNumbersTogether(GameState& state, int controller, const std::vector<int>& numbers,
+                                   const std::string& src)
+{
+    if (numbers.empty()) { return; }
     std::vector<DestroyedTogether> gone;
     std::vector<Permanent> unearth_left;
-    DestroyRemoveTogether(state, lands, src, gone, unearth_left);
-    DestroyFireTogether(state, controller, gone, unearth_left);
+    DestroyRemoveTogether(state, numbers, src, gone, unearth_left);   // indestructible stays (its own rule)
+    DestroyFireTogether(state, controller, gone, unearth_left);       // death triggers, detach, Unearth exile
 }
 inline void ResolveDestroyUpToArtEnch(GameState& state, int controller, const CardDefinition& def,
                                       const std::string& pin, std::vector<int>* departed = nullptr)

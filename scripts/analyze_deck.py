@@ -710,7 +710,7 @@ def CheckExistingCoverage(card_names: list[str], cards_json: Path,
         # Chandra creates a player-owned emblem whose cast trigger is implemented
         # by this loyalty primitive, rather than a trigger on the walker itself.
         trigger_implemented |= any(
-            a.get("effect") == "emblem_spell_cast_damage"
+            a.get("effect") in ("emblem_spell_cast_damage", "emblem_draws_lose_life")   # W1-2: Ob Nixilis -8
             for a in params.get("loyalty_abilities", []))
         # Prowess is implemented by Keyword::Prowess, not a CardParams trigger.
         # Strip only its reminder text when that keyword is actually populated;

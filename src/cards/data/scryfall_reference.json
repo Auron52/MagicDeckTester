@@ -5964,6 +5964,15 @@
     "toughness": null,
     "type_line": "Artifact — Equipment"
   },
+  "Ob Nixilis Reignited": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{3}{B}{B}",
+    "oracle_text": "+1: You draw a card and you lose 1 life.\n−3: Destroy target creature.\n−8: Target opponent gets an emblem with \"Whenever a player draws a card, you lose 2 life.\"",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Nixilis"
+  },
   "Oblivion Ring": {
     "cmc": 3.0,
     "keywords": [],

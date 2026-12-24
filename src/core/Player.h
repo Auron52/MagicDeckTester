@@ -167,6 +167,11 @@ struct Player
     // 0 forever -- and byte-identical -- for every deck with no emblem source.
     int emblem_team_pump           = 0;
     int emblem_spell_cast_damage   = 0; // Chandra emblems: total damage, five per independent trigger
+    // W1-2 Ob Nixilis Reignited -8: "Whenever a player draws a card, you lose 2 life" -- an emblem THIS player holds
+    // (the walker's controller gives it to an opponent). The total life this player loses per draw by ANY player
+    // (2 per emblem; never reset, never lost). Applied at the actual draw (drawemblem::OnActualDraw, DrawCap.h) in
+    // both worlds' shared draw choke point and the passive opponent's notional draw. 0 for every other deck.
+    int emblem_draw_life_loss      = 0;
     int poison_counters            = 0;
     // Rad counters (Mariposa Military Base: "You may have this land enter tapped. If you do, you
     // get two rad counters"). A PLAYER resource, not a permanent's. At the beginning of this
