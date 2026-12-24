@@ -1723,6 +1723,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.attack_sac_fling = params.value("attack_sac_fling", false);
     p.attack_sac_fling_double_subtype =
         params.value("attack_sac_fling_double_subtype", std::string());
+    p.attack_sac_creature_or_land_draw = params.value("attack_sac_creature_or_land_draw", 0);   // W1-4 Thalia and The Gitrog Monster
     p.graveyard_replace_shuffle_library = params.value("graveyard_replace_shuffle_library", false);
     p.protection_from_everything        = params.value("protection_from_everything", false);
     if (params.contains("protection_from_colors"))

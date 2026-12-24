@@ -261,6 +261,9 @@ MANIFEST = {
     "tap_sac_destroy_nonland_mv_eq_charge": ("main_phase", truthy),
     "tap_sac_exile_target_player_graveyard": ("main_phase", truthy),
     "pay_life_damage": ("main_phase",                   positive),
+    # W1-4 Thalia and The Gitrog Monster: the attack trigger's MANDATORY victim -- a board-click `sacrifice`
+    # (g_play_sacrifice_chooser) in human play; the fling pin's searched variants autonomously.
+    "attack_sac_creature_or_land_draw": ("sacrifice",   positive),
     "tap_bounce_legendary_creature": ("main_phase",     truthy),
     "kicked_etb_target_land_island": ("main_phase",     truthy),
     "land_aura_can_target_opponent": ("main_phase",     truthy),
