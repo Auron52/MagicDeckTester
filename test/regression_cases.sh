@@ -1530,6 +1530,11 @@ REGRESSION_CASES=(
   "cipher 3 2002   50 10"
   "cipher 5 2002   50 20"
   "cipher 5 3003   50 20"
+  # Cipher unlimited backstop (2026-12-24): 40 two-game blocks (30001..30079 step 2) at d3 and d5, budget 0, stopped at
+  # 60k units a game. The deck's budget-0 tail is very heavy (a wider screen had d5 games of 5-20 minutes and nine at the
+  # 2e6 cap), so only four blocks passed at either depth. 30017: d3 28 s, d5 21 s in total. Disjoint from overnight.
+  "cipher 3 30017   2 0"
+  "cipher 5 30017   2 0"
   # breaching: kitty-shaped two-seed sweep at reduced counts (~0.38/0.56 s/game at the gate
   # budgets => ~7 min ST added, pools inside the existing makespan).
   "breaching 0 2002 1000 0"
@@ -2575,6 +2580,9 @@ OVERNIGHT_CASES=(
   "cipher 5 5005 300 20"
   "cipher 5 6006 300 20"
   "cipher 5 7007 300 20"
+  # Cipher unlimited backstop: see the regression block for the screen. d3 16 s, d5 15 s for two games.
+  "cipher 3 30057   2 0"
+  "cipher 5 30021   2 0"
   # breaching: kitty-shaped 4-seed sweep at 2x gate budgets. Probed at the ACTUAL overnight
   # budgets 2026-09-03: d3 b20 ~0.43 s/game, d5 b40 ~0.60 s/game (the deck's search plateaus at
   # d3, so 2x budget costs almost nothing over the gates) => ~2.1 core-hours added. Counts obey
