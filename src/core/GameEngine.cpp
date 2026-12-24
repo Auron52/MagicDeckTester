@@ -633,6 +633,8 @@ void GameEngine::UntapStep(GameState& state)
     state.players_cant_gain_life_this_turn = false;
     state.damage_cant_be_prevented_this_turn = false;
     state.noncreature_cast_lock = false;   // Ranger-Captain's lock lasts one turn (WP10d; lockstep w/ TurnSolver)
+    state.all_cast_lock_mask = 0;          // P11 cast lock (core/CastLock.h; lockstep w/ TurnSolver's turn advance)
+    state.cant_attack_mask   = 0;          // P11 no-attack rider (kicked Orim's Chant / Oriss; same lockstep)
     state.creature_died_this_turn = false;   // morbid resets each turn (lockstep w/ SimulateEndAndStartNextTurn)
     state.permanent_left_under_control_this_turn = false;
     state.player_dealt_damage_this_turn = {};   // Needle Drop's damaged-this-turn (lockstep w/ SimulateEndAndStartNextTurn)

@@ -50,6 +50,15 @@ struct CardParams
     bool boros_charm_modal = false; // three cast-time modes
     bool players_cant_gain_life_this_turn = false;
     bool damage_cant_be_prevented_this_turn = false;
+    // P11 THE CAST LOCK (core/CastLock.h). Orim's Chant: "Target player can't cast spells this turn" -- resolved by
+    // ResolveTargetPlayerCastLock in both worlds onto the cast's player rider (Action::player_target: 0 us, 1 the
+    // opponent). kicked_creatures_cant_attack_this_turn: "If this spell was kicked, creatures can't attack this turn",
+    // read ONLY on the DB-synthesized "(Kicked)" face (kicked_base_name set; the kicked_power_bonus convention).
+    // grandeur_cant_cast_and_attack (Oriss, Samite Guardian): the lock effect P10's grandeur activation applies
+    // (ApplyCastLock with the target's own no-attack bit); nothing reads it until P10 lands. All false elsewhere.
+    bool target_player_cant_cast_spells_this_turn = false;
+    bool kicked_creatures_cant_attack_this_turn = false;
+    bool grandeur_cant_cast_and_attack = false;
     bool attack_defending_player_reveal_land_to_hand = false;
     int damage_per_nonbasic_land = 0; // each player takes their own live nonbasic-land count
     // SUNSPINE LYNX. The ETB twin of damage_per_nonbasic_land: "When this creature enters, it deals

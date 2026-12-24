@@ -16059,6 +16059,9 @@ int TurnSolver::ProjectedAttackDamage(const GameState& state)
 
 static int PendingAttackDamageImpl(const GameState& state)
 {
+    // P11: no attacker can be declared this turn (core/CastLock.h), so no attack damage and no attack trigger -- every
+    // lethal check reading this projection inherits it (the Kami of False Hope shape below, but total).
+    if (CantAttackThisTurn(state, state.active_player_index)) { return 0; }
     int dmg = 0;
     int active = state.active_player_index;
     std::vector<const Permanent*> attackers;
@@ -59295,6 +59298,31 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
     }
 
+    // P11 ORIM'S CHANT (CardParams::target_player_cant_cast_spells_this_turn; core/CastLock.h): "Target player can't cast
+    // spells this turn" -- both players are legal targets. The OPPONENT is the base cast (every emission above made the
+    // self default, player_target 0, so it is rewritten to 1 here -- kicked and unkicked alike), and the SELF target is
+    // appended LAST with the lowest eval: an ORDER, not a restriction. Locking ourselves only removes our own options (the
+    // kicked rider is global either way), so it is never the better line, but it stays legal and searched (the parent
+    // brief: "locking ourselves must never be offered as a sensible line but stays legal"; a sound dominance fold could
+    // drop it -- an open USER question). HUMAN PLAY: no variant; the human is asked the target at cast (the players-only
+    // board click in AIEngine::CastSpellFromHand), defaulting to the opponent. No other card carries the param.
+    {
+        const std::size_t pt_n = actions.size();
+        for (std::size_t i = 0; i < pt_n; ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].player_target != 0) { continue; }
+            const CardDefinition* cd = actions[i].def != nullptr ? actions[i].def
+                                                                 : CardDatabase::Instance().LookupInterned(actions[i].card_name);
+            if (cd == nullptr || !cd->params.target_player_cant_cast_spells_this_turn) { continue; }
+            actions[i].player_target = 1;
+            if (HumanPlayActive()) { continue; }
+            Action v = actions[i];                   // copy BEFORE push_back (reallocation)
+            v.player_target = 0;
+            v.eval          = std::min(v.eval, 0);
+            actions.push_back(std::move(v));
+        }
+    }
+
     // REMAND post-pass (CardParams::counters_target_spell_to_hand; Remand -- Hinata2, Unpredictable
     // Cyclone, NivMizzetCombo). Remand's only legal target is one of OUR OWN spells on the stack (the
     // passive opponent never casts; CR 115.1), so it has no cast of its own (the hand loop skips it,
@@ -60599,6 +60627,28 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         actions.erase(std::remove_if(actions.begin(), actions.end(), dead), actions.end());
     }
     actions.insert(actions.end(), companion_actions.begin(), companion_actions.end());
+    // P11 THE CAST LOCK (core/CastLock.h): a player who "can't cast spells this turn" is offered no cast -- a hand or
+    // graveyard cast (every alternative cost, kicker, adventure, face-down and from-the-top variant is a CastFromHand),
+    // the Kaheera put-and-cast compound (chosen_x 1; the plain put to hand stays: a special action, not a cast), and
+    // Garth One-Eye's activation (its only effect is a copy we may cast: a dominated no-op while locked -- a sound fold).
+    // A LEGALITY gate, not a prune: lands, every activated ability, the Vial put, suspend and "do nothing more" stay. The
+    // execution-time guards (apply_one / AIEngine::CastSpellFromHand) make a replayed line agree. One mask test (0)
+    // for every game without a lock card, so the enumeration is otherwise exactly what it was.
+    if (AnyCastLock(state))
+    {
+        const int me = state.active_player_index;
+        auto locked = [&](const Action& a) -> bool
+        {
+            const bool cast = a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::CastFromGraveyard
+                           || a.kind == Action::Kind::GarthActivate
+                           || (a.kind == Action::Kind::CompanionToHand && a.chosen_x == 1);
+            if (!cast) { return false; }
+            if (AllSpellsCastLocked(state, me)) { return true; }
+            const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+            return d != nullptr && a.kind != Action::Kind::GarthActivate && CastLocked(state, me, *d);
+        };
+        actions.erase(std::remove_if(actions.begin(), actions.end(), locked), actions.end());
+    }
     FinalizeFoldTags(state, actions);
     return actions;
 }
@@ -81027,6 +81077,11 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // (dump the whole exile) lines. Checked before any mutation. Inert (budget == -1) for every deck
         // without a max_casts_after card. See GameState::casts_remaining_this_turn.
         if (!rip_precast && state.casts_remaining_this_turn == 0) { return; }   // budget spent: this cast is illegal
+        // P11 THE CAST LOCK (core/CastLock.h): a locked player's cast is illegal -- hand, staged, graveyard, from the top,
+        // adventure, face-down alike (they all come through here). Before any mutation, like the budget above; the
+        // executor's CastSpellFromHand returns on the same predicate (lockstep). A ripple pre-cast already passed the
+        // shared FreeCastHasLegalTargets, which reads the lock too.
+        if (!rip_precast && CastLocked(state, state.active_player_index, def)) { return; }
         FixedBurnPin fixed_burn_pin;
         const bool fixed_burn_targeted = FixedTargetedBurn(def) && FixedBurnSearchEnabled(state);
         if (fixed_burn_targeted
@@ -84046,6 +84101,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             { ResolveCastTriggerExtraTurn(state, def.card.m_name.str(),
                 cast_player_target != 0 ? 1 - state.active_player_index : state.active_player_index); }
         }
+        // P11 Orim's Chant: the target player's cast lock (+ the kicked face's no-attack rider) -- the executor's
+        // EffectHandler::ResolveImpl calls the same resolver (lockstep). One param test for every other spell.
+        if (!remand_countered && def.params.target_player_cant_cast_spells_this_turn)
+        { ResolveTargetPlayerCastLock(state, state.active_player_index, cast_player_target, def); }
 
         // "You gain N life" as an untargeted spell's resolution (Feed the Clan), with the ferocious
         // upgrade. Here for the same reason the token call above is: BEFORE the zone move below,
@@ -89087,6 +89146,8 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     state.players_cant_gain_life_this_turn = false;
     state.damage_cant_be_prevented_this_turn = false;
     state.noncreature_cast_lock = false;     // Ranger-Captain's lock (WP10d; lockstep w/ GameEngine::UntapStep)
+    state.all_cast_lock_mask = 0;            // P11 cast lock (core/CastLock.h; lockstep w/ GameEngine::UntapStep)
+    state.cant_attack_mask   = 0;            // P11 no-attack rider (kicked Orim's Chant / Oriss; same lockstep)
     state.creature_died_this_turn = false;   // morbid resets each turn (lockstep w/ GameEngine::UntapStep)
     state.permanent_left_under_control_this_turn = false;
     state.player_dealt_damage_this_turn = {};   // Needle Drop's damaged-this-turn (lockstep w/ GameEngine::UntapStep)
@@ -117032,6 +117093,9 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         Fold(k, 0x474F44534000ull + (state.ephara_creature_entered_last_turn ? 1ull : 0ull));
     }
     if (state.players_cant_gain_life_this_turn) { Fold(k, 0x5C011); }
+    // P11 THE CAST LOCK (core/CastLock.h): turn-scoped legality of casts and attacks. Folded only when nonzero.
+    if (state.all_cast_lock_mask != 0 || state.cant_attack_mask != 0)
+    { Fold(k, 0xCA571C00ull + (static_cast<uint64_t>(state.all_cast_lock_mask) << 4) + state.cant_attack_mask); }
     // Screaming Nemesis's rest-of-game lock (GameState::cant_gain_life_rest_of_game_mask): folded only
     // when set, like the turn-scoped lock above -> every other deck keeps its exact prior key.
     if (state.cant_gain_life_rest_of_game_mask != 0)
@@ -141701,6 +141765,9 @@ static TranspositionTable::Key BuildBreakpointKey(const GameState& state, bool i
     }
 
     Fold(k, static_cast<uint64_t>(state.casts_remaining_this_turn + 1));   // -1 == unset
+    // P11 THE CAST LOCK: what may still be cast / declared this turn (core/CastLock.h). Folded only when nonzero.
+    if (state.all_cast_lock_mask != 0 || state.cant_attack_mask != 0)
+    { Fold(k, 0xCA571C00ull + (static_cast<uint64_t>(state.all_cast_lock_mask) << 4) + state.cant_attack_mask); }
     // MV-cast accumulator: same mid-turn-scalar rationale as the storm fold above it; deck-gated
     // so every existing deck keeps the exact prior key (see GameState::deck_reads_mv_cast).
     if (state.deck_reads_mv_cast)
@@ -144345,6 +144412,8 @@ static void BpVerifyStateSwap(const GameState& stored, const GameState& now, boo
     if (stored.m1start_hand_turn != now.m1start_hand_turn) { d += " m1start_hand_turn=" + std::to_string(static_cast<long long>(stored.m1start_hand_turn)) + "/" + std::to_string(static_cast<long long>(now.m1start_hand_turn)); }
     if (stored.m2_stage_turn != now.m2_stage_turn) { d += " m2_stage_turn=" + std::to_string(static_cast<long long>(stored.m2_stage_turn)) + "/" + std::to_string(static_cast<long long>(now.m2_stage_turn)); }
     if (stored.m_model_feat_mask != now.m_model_feat_mask) { d += " m_model_feat_mask=" + std::to_string(static_cast<long long>(stored.m_model_feat_mask)) + "/" + std::to_string(static_cast<long long>(now.m_model_feat_mask)); }
+    if (stored.all_cast_lock_mask != now.all_cast_lock_mask) { d += " all_cast_lock_mask=" + std::to_string(static_cast<long long>(stored.all_cast_lock_mask)) + "/" + std::to_string(static_cast<long long>(now.all_cast_lock_mask)); }
+    if (stored.cant_attack_mask != now.cant_attack_mask) { d += " cant_attack_mask=" + std::to_string(static_cast<long long>(stored.cant_attack_mask)) + "/" + std::to_string(static_cast<long long>(now.cant_attack_mask)); }
     if (stored.mv_cast_this_turn != now.mv_cast_this_turn) { d += " mv_cast_this_turn=" + std::to_string(static_cast<long long>(stored.mv_cast_this_turn)) + "/" + std::to_string(static_cast<long long>(now.mv_cast_this_turn)); }
     if (stored.next_opp_spawn_number != now.next_opp_spawn_number) { d += " next_opp_spawn_number=" + std::to_string(static_cast<long long>(stored.next_opp_spawn_number)) + "/" + std::to_string(static_cast<long long>(now.next_opp_spawn_number)); }
     if (stored.next_token_number != now.next_token_number) { d += " next_token_number=" + std::to_string(static_cast<long long>(stored.next_token_number)) + "/" + std::to_string(static_cast<long long>(now.next_token_number)); }

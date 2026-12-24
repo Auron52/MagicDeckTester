@@ -2503,6 +2503,17 @@ struct GameState
     // 2026-08-15: prune-arm smoke gave 3/4/5 failures across identical runs). 0 = no model attached.
     std::uint64_t m_model_feat_mask = 0;
 
+    // ---- P11 THE CAST LOCK (core/CastLock.h; Orim's Chant, Oriss's grandeur, and -- W3 -- Teferi) ----
+    // Per-PLAYER, turn-scoped, bit p = players[p] of THIS state. all_cast_lock_mask: "can't cast spells this turn"
+    // (CastLocked, read at every cast route of both worlds and the duel windows). cant_attack_mask: that player's
+    // creatures declare no attackers this turn (DeclareAttackerIndices / AIEngine::DeclareAttackers + the attack-damage
+    // projections). Reset at both untap sites (GameEngine::UntapStep, TurnSolver's turn advance -- lockstep). GAME STATE,
+    // future-determining within the turn: folded into dominance::Build, BuildSimKeyBase and BuildBreakpointKey when
+    // nonzero, so every game without a lock card keeps its exact keys. Carried by the duel window patch (FcDiagMembers).
+    // Placed at the END so the size change is exactly +8 (the tail above is an 8-aligned uint64_t).
+    std::uint8_t  all_cast_lock_mask = 0;
+    std::uint8_t  cant_attack_mask   = 0;
+
     Player&       ActivePlayer()       { return players[active_player_index]; }
     const Player& ActivePlayer() const { return players[active_player_index]; }
     Player&       Opponent()           { return players[1 - active_player_index]; }

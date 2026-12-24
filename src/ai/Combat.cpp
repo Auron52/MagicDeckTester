@@ -84,6 +84,11 @@ std::vector<int> DeclareAttackerIndices(const GameState& state)
     std::vector<int> atk_idx;
     const DecisionProvider& provider = ResolveProvider(state);
     const int active = state.active_player_index;
+    // P11 (core/CastLock.h): "creatures can't attack this turn" (kicked Orim's Chant) / "creatures that player controls
+    // can't attack this turn" (Oriss). A "can't" beats "attacks each combat if able" and every pin (CR 101.2), so no
+    // attacker is declared -- the ONE declaration both worlds share (the executor's AIEngine::DeclareAttackers, the
+    // rollout's SimulateOneCombat, every projection that re-runs the declaration). 0 for every game without the card.
+    if (CantAttackThisTurn(state, active)) { return atk_idx; }
     // Reference-replay attacker pin (--force-attackers; nulled by RevealLogPause -> real
     // declaration only). The recorded game's attack set overrides the willingness heuristic
     // (AttackWith) but never legality (CanAttackFull): declare exactly the eligible recorded
