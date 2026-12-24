@@ -557,6 +557,15 @@
     "toughness": null,
     "type_line": "Land — Gate"
   },
+  "Azusa, Lost but Seeking": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{G}",
+    "oracle_text": "You may play two additional lands on each of your turns.",
+    "power": "1",
+    "toughness": "2",
+    "type_line": "Legendary Creature — Human Monk"
+  },
   "Balan, Wandering Knight": {
     "cmc": 4.0,
     "keywords": [
@@ -1671,6 +1680,15 @@
     "toughness": null,
     "type_line": "Instant"
   },
+  "Crumbling Necropolis": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "This land enters tapped.\n{T}: Add {U}, {B}, or {R}.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
+  },
   "Cryptolith Rite": {
     "cmc": 2.0,
     "keywords": [],
@@ -1976,6 +1994,15 @@
     "toughness": "1",
     "type_line": "Creature — Eldrazi"
   },
+  "Dimir Aqueduct": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {U}{B}.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
+  },
   "Dimir Guildgate": {
     "cmc": 0.0,
     "keywords": [],
@@ -2215,6 +2242,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Land"
+  },
+  "Eerie Procession": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{U}",
+    "oracle_text": "Search your library for an Arcane card, reveal that card, put it into your hand, then shuffle.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery — Arcane"
   },
   "Eidolon of the Great Revel": {
     "cmc": 2.0,
@@ -2544,6 +2580,15 @@
     "power": "2",
     "toughness": "2",
     "type_line": "Legendary Creature — Elf Warrior"
+  },
+  "Fabricate": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{U}",
+    "oracle_text": "Search your library for an artifact card, reveal it, put it into your hand, then shuffle.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Faeburrow Elder": {
     "cmc": 3.0,
@@ -4022,6 +4067,17 @@
     "toughness": "2",
     "type_line": "Creature — Elemental Shaman"
   },
+  "Indatha Triome": {
+    "cmc": 0.0,
+    "keywords": [
+      "Cycling"
+    ],
+    "mana_cost": "",
+    "oracle_text": "({T}: Add {W}, {B}, or {G}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land — Plains Swamp Forest"
+  },
   "Indrik Umbra": {
     "cmc": 6.0,
     "keywords": [
@@ -4367,6 +4423,17 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Ketria Triome": {
+    "cmc": 0.0,
+    "keywords": [
+      "Cycling"
+    ],
+    "mana_cost": "",
+    "oracle_text": "({T}: Add {G}, {U}, or {R}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land — Forest Island Mountain"
+  },
   "Khalni Heart Expedition": {
     "cmc": 2.0,
     "keywords": [
@@ -4492,6 +4559,15 @@
     "power": "2",
     "toughness": "2",
     "type_line": "Creature — Kithkin Knight"
+  },
+  "Kodama's Reach": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{G}",
+    "oracle_text": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery — Arcane"
   },
   "Koma, World-Eater": {
     "cmc": 7.0,
@@ -6394,6 +6470,17 @@
     "toughness": "2",
     "type_line": "Legendary Creature — Human Warrior"
   },
+  "Raugrin Triome": {
+    "cmc": 0.0,
+    "keywords": [
+      "Cycling"
+    ],
+    "mana_cost": "",
+    "oracle_text": "({T}: Add {U}, {R}, or {W}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land — Island Mountain Plains"
+  },
   "Ravenous Chupacabra": {
     "cmc": 4.0,
     "keywords": [],
@@ -6403,6 +6490,15 @@
     "toughness": "2",
     "type_line": "Creature — Beast Horror"
   },
+  "Razorfin Hunter": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{U}{R}",
+    "oracle_text": "{T}: This creature deals 1 damage to any target.",
+    "power": "1",
+    "toughness": "1",
+    "type_line": "Creature — Merfolk Goblin"
+  },
   "Razorverge Thicket": {
     "cmc": 0.0,
     "keywords": [],
@@ -6411,6 +6507,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Land"
+  },
+  "Reach Through Mists": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{U}",
+    "oracle_text": "Draw a card.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant — Arcane"
   },
   "Reality Spasm": {
     "cmc": 2.0,
@@ -6715,6 +6820,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Artifact"
+  },
+  "Rugged Prairie": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "{T}: Add {C}.\n{R/W}, {T}: Add {R}{R}, {R}{W}, or {W}{W}.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
   },
   "Ruin Crab": {
     "cmc": 1.0,
@@ -7411,6 +7525,17 @@
     "power": "2",
     "toughness": "3",
     "type_line": "Legendary Creature — Fungus"
+  },
+  "Slip Through Space": {
+    "cmc": 1.0,
+    "keywords": [
+      "Devoid"
+    ],
+    "mana_cost": "{U}",
+    "oracle_text": "Devoid (This card has no color.)\nTarget creature can't be blocked this turn.\nDraw a card.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Slippery Bogle": {
     "cmc": 1.0,
@@ -8605,6 +8730,15 @@
     "power": "6",
     "toughness": "6",
     "type_line": "Creature — Leviathan"
+  },
+  "Trinket Mage": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{U}",
+    "oracle_text": "When this creature enters, you may search your library for an artifact card with mana value 1 or less, reveal that card, put it into your hand, then shuffle.",
+    "power": "2",
+    "toughness": "2",
+    "type_line": "Creature — Human Wizard"
   },
   "Troyan, Gutsy Explorer": {
     "cmc": 3.0,

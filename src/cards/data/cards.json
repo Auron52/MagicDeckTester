@@ -1429,6 +1429,24 @@
    }
   },
   {
+   "name": "Rugged Prairie",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{T}: Add {C}.\n{R/W}, {T}: Add {R}{R}, {R}{W}, or {W}{W}. [Filter land, the Cascade Bluffs / Fire-Lit Thicket model exactly (is_filter): the '{T}: Add {C}' first ability is every is_filter land's implicit free {C} mode; fed one {R} or {W} from another source it yields two mana of {R}/{W} in any split (mana-neutral colour fixing, not ramp). Both are mana abilities. It has no land type, so it is never a fetch target and never counts as a Mountain or Plains.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "R",
+     "W"
+    ],
+    "is_filter": true
+   }
+  },
+  {
    "name": "Fiery Islet",
    "mana_cost": "",
    "types": [
@@ -3068,6 +3086,22 @@
    }
   },
   {
+   "name": "Reach Through Mists",
+   "mana_cost": "{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [
+    "Arcane"
+   ],
+   "keywords": [],
+   "oracle_text": "Draw a card. [draw_spell draw 1. Its Arcane subtype (splice host, Arcane counts for Ire of Kaminari, an Eerie Procession target) is data now and inert as a splice host until the splice package (P19) lands. Instant: in the duel it is offered at the shared own-side instant windows; in goldfish it is cast in the main phase.]",
+   "template": "draw_spell",
+   "parameters": {
+    "draw": 1
+   }
+  },
+  {
    "name": "Dragonlord Kolaghan",
    "mana_cost": "{4}{B}{R}",
    "types": [
@@ -4457,6 +4491,26 @@
    }
   },
   {
+   "name": "Dimir Aqueduct",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {U}{B}. [Karoo bounce land, the Azorius Chancery / Golgari Rot Farm shape exactly (produces U+B, produces_amount 2, enters_tapped, etb_bounce_land): enters tapped, taps for {U}{B} (ONE OF EACH colour per tap -- ManaPayment's Karoo bundle), and its ETB returns one of your lands to hand -- the searched Karoo bounce (Plan::bounce_choice, BounceSearchCandidates; the human answers the bounce prompt). 'You control no other lands -> return itself' is the existing Karoo semantics (BounceKarooLand). Known engine item E12 (bounce resolves before landfall) is inert in the decks that run it (no landfall card).]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "U",
+     "B"
+    ],
+    "produces_amount": 2,
+    "enters_tapped": true,
+    "etb_bounce_land": true
+   }
+  },
+  {
    "name": "Tree of Tales",
    "mana_cost": "",
    "types": [
@@ -4522,6 +4576,78 @@
      "B",
      "G",
      "U"
+    ],
+    "enters_tapped": true,
+    "cycling_cost": "{3}"
+   }
+  },
+  {
+   "name": "Ketria Triome",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [
+    "Forest",
+    "Island",
+    "Mountain"
+   ],
+   "keywords": [],
+   "oracle_text": "({T}: Add {G}, {U}, or {R}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.) [Tapped Triome, the Zagoth Triome shape; all clauses modelled, nothing deferred. Mana: produces G/U/R (the intrinsic ability of its printed basic types, CR 305.6). Enters tapped: enters_tapped, also when fetched (a fetchland naming Forest, Island or Mountain (Scalding Tarn, Misty Rainforest, Wooded Foothills, ...) find it by PRINTED subtype). Not basic: land destruction and Wasteland can hit it. Cycling {3}: the existing hand ability, searched against playing it as the land drop; in the duel also at the opponent's end step (the shared own-action cycling option, OwnActionOptions).]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "G",
+     "U",
+     "R"
+    ],
+    "enters_tapped": true,
+    "cycling_cost": "{3}"
+   }
+  },
+  {
+   "name": "Raugrin Triome",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [
+    "Island",
+    "Mountain",
+    "Plains"
+   ],
+   "keywords": [],
+   "oracle_text": "({T}: Add {U}, {R}, or {W}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.) [Tapped Triome, the Zagoth Triome shape; all clauses modelled, nothing deferred. Mana: produces U/R/W (the intrinsic ability of its printed basic types, CR 305.6). Enters tapped: enters_tapped, also when fetched (a fetchland naming Island, Mountain or Plains (Flooded Strand, Scalding Tarn, ...) find it by PRINTED subtype). Not basic: land destruction and Wasteland can hit it. Cycling {3}: the existing hand ability, searched against playing it as the land drop; in the duel also at the opponent's end step (the shared own-action cycling option, OwnActionOptions).]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "U",
+     "R",
+     "W"
+    ],
+    "enters_tapped": true,
+    "cycling_cost": "{3}"
+   }
+  },
+  {
+   "name": "Indatha Triome",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [
+    "Plains",
+    "Swamp",
+    "Forest"
+   ],
+   "keywords": [],
+   "oracle_text": "({T}: Add {W}, {B}, or {G}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.) [Tapped Triome, the Zagoth Triome shape; all clauses modelled, nothing deferred. Mana: produces W/B/G (the intrinsic ability of its printed basic types, CR 305.6). Enters tapped: enters_tapped, also when fetched (a fetchland naming Plains, Swamp or Forest (Verdant Catacombs, Windswept Heath, ...); a land PUT by Crop Rotation enters tapped too find it by PRINTED subtype). Not basic: land destruction and Wasteland can hit it. Cycling {3}: the existing hand ability, searched against playing it as the land drop; in the duel also at the opponent's end step (the shared own-action cycling option, OwnActionOptions).]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "W",
+     "B",
+     "G"
     ],
     "enters_tapped": true,
     "cycling_cost": "{3}"
@@ -5300,6 +5426,27 @@
     "solo_target_trick": true,
     "cast_draw": 1,
     "grants_temp_haste": true
+   }
+  },
+  {
+   "name": "Slip Through Space",
+   "mana_cost": "{U}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "colors": [],
+   "keywords": [
+    "Devoid"
+   ],
+   "oracle_text": "Devoid (This card has no color.)\nTarget creature can't be blocked this turn.\nDraw a card. [solo_target_trick + cast_draw 1 + trick_grants_evasion (Unblockable) -- the Expedite / Impolite Entrance cantrip-trick shape with Fists of Flame's evasion rider. TARGET: a SEARCHED plan variant (viewer: board click). 'Can't be blocked this turn' = Permanent::temp_evasion kEvUnblockable through GrantTempEvasion, read by control-mode / duel blocking; a no-op in goldfish, where nothing blocks, so there the card is a cantrip that needs a creature target. Draw per resolved instance; an illegal target at resolution fizzles the whole spell, draw included (CR 608.2b). DEVOID: colors [] (CR 702.114, the Eldrazi Displacer convention) -- colourless for every colour reader.]",
+   "template": "custom",
+   "parameters": {
+    "solo_target_trick": true,
+    "cast_draw": 1,
+    "trick_grants_evasion": [
+     "Unblockable"
+    ]
    }
   },
   {
@@ -9408,6 +9555,31 @@
    }
   },
   {
+   "name": "Trinket Mage",
+   "mana_cost": "{2}{U}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ],
+   "keywords": [],
+   "power": 2,
+   "toughness": 2,
+   "oracle_text": "When this creature enters, you may search your library for an artifact card with mana value 1 or less, reveal that card, put it into your hand, then shuffle. [ETB tutor to HAND, the Ranger-Captain of Eos shape: tutor_to_hand + tutor_types (Artifact) + tutor_max_mv 1 + tutor_shuffle_after. WHICH artifact is the searched tutor axis (one variant per distinct legal name; human play: every legal name). 'You MAY search' is modelled (tutor_optional): the searched DECLINE arm skips both the search and the shuffle -- live when the library top is known (Scroll Rack). The 2/2 Human Wizard body is modelled. Nothing deferred.]",
+   "template": "custom",
+   "parameters": {
+    "tutor_to_hand": true,
+    "tutor_types": [
+     "Artifact"
+    ],
+    "tutor_max_mv": 1,
+    "tutor_shuffle_after": true,
+    "tutor_optional": true
+   }
+  },
+  {
    "name": "Ajani, Strength of the Pride",
    "mana_cost": "{2}{W}{W}",
    "types": [
@@ -12868,6 +13040,26 @@
    }
   },
   {
+   "name": "Eerie Procession",
+   "mana_cost": "{2}{U}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [
+    "Arcane"
+   ],
+   "keywords": [],
+   "oracle_text": "Search your library for an Arcane card, reveal that card, put it into your hand, then shuffle. [tutor_to_hand + tutor_types (Arcane) + tutor_shuffle_after -- the Open the Armory precedent: Arcane is a SUBTYPE name, matched by CardMatchesTypeName's subtype fallback against the library card's printed subtypes. WHICH Arcane card is the searched tutor axis (every distinct legal name; human play: the tutor chooser). A failed search still shuffles. Its own Arcane subtype (splice host, Arcane counts) is inert until the splice package (P19) lands. The reveal is not yet marked public to the duel opponent model (E27; in our favour).]",
+   "template": "custom",
+   "parameters": {
+    "tutor_to_hand": true,
+    "tutor_types": [
+     "Arcane"
+    ],
+    "tutor_shuffle_after": true
+   }
+  },
+  {
    "name": "Prodigious Growth",
    "mana_cost": "{4}{G}{G}",
    "types": [
@@ -12903,6 +13095,25 @@
      "G",
      "W",
      "U"
+    ],
+    "enters_tapped": true
+   }
+  },
+  {
+   "name": "Crumbling Necropolis",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This land enters tapped.\n{T}: Add {U}, {B}, or {R}. [Tapped tri-land, the Seaside Citadel shape; both clauses modelled, nothing deferred. (1) 'This land enters tapped' -> enters_tapped via the shared LandEntersTapped / LandWouldEnterTapped predicate (no condition, no choice). (2) '{T}: Add {U}, {B}, or {R}' -> produces [U,B,R], produces_amount default 1: ONE mana of a chosen colour per tap (not a Karoo bundle). No basic land types (never a fetch target), no cycling.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "U",
+     "B",
+     "R"
     ],
     "enters_tapped": true
    }
@@ -13467,6 +13678,26 @@
    }
   },
   {
+   "name": "Kodama's Reach",
+   "mana_cost": "{2}{G}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [
+    "Arcane"
+   ],
+   "keywords": [],
+   "oracle_text": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle. [Cultivate's model exactly (land_search_on_resolve + land_search_count 2 + land_search_basic_only + land_search_to_hand 1 + land_search_tapped): an ordered (battlefield, hand) pick over identity-folded basics, a lone find goes to the battlefield, one shuffle, and the hand basic opens the put-in-hand breakpoint. Its Arcane subtype (splice host) is inert until the splice package (P19) lands.]",
+   "template": "custom",
+   "parameters": {
+    "land_search_on_resolve": true,
+    "land_search_count": 2,
+    "land_search_basic_only": true,
+    "land_search_to_hand": 1,
+    "land_search_tapped": true
+   }
+  },
+  {
    "name": "Evolving Wilds",
    "mana_cost": "",
    "types": [
@@ -13902,6 +14133,24 @@
     "tutor_to_hand": true,
     "tutor_types": [
      "Equipment"
+    ],
+    "tutor_shuffle_after": true
+   }
+  },
+  {
+   "name": "Fabricate",
+   "mana_cost": "{2}{U}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Search your library for an artifact card, reveal it, put it into your hand, then shuffle. [tutor_to_hand + tutor_types (Artifact) + tutor_shuffle_after -- the Steelshaper's Gift shape with the card TYPE Artifact (CardMatchesTypeName's type branch, as Enlightened Tutor). The target is the SEARCHED tutor axis (one plan variant per distinct artifact NAME in the library; a provider may ORDER, never drop them; human play: the tutor chooser lists every legal name). The shuffle is mandatory: a failed search still shuffles (CR 701.19b). Nothing deferred.]",
+   "template": "custom",
+   "parameters": {
+    "tutor_to_hand": true,
+    "tutor_types": [
+     "Artifact"
     ],
     "tutor_shuffle_after": true
    }
@@ -18804,6 +19053,28 @@
    }
   },
   {
+   "name": "Azusa, Lost but Seeking",
+   "mana_cost": "{2}{G}",
+   "types": [
+    "Creature"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Human",
+    "Monk"
+   ],
+   "keywords": [],
+   "power": 1,
+   "toughness": 2,
+   "oracle_text": "You may play two additional lands on each of your turns. [STATIC: static_extra_land_drops 2 -- Exploration's machinery (template-agnostic): the untap step seeds the controlled total, Azusa entering mid-turn adds both drops that turn, and leaving the battlefield takes them back for the rest of the turn; copies of different drop-makers stack (CR 305.2). Every extra drop is SEARCHED through the site-10 land-drop breakpoint. Legendary: the legend rule applies. The 1/2 body is modelled. KNOWN ENGINE ITEM E13 (W1): the drop re-arm pass cap (lifted today only under Fastbond) is inert at five drops or fewer, but Azusa + Exploration / Icetill Explorer / The Gitrog Monster can reach 6-9 drops, where a 6th+ land is not findable until E13 lands.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "static_extra_land_drops": 2
+   }
+  },
+  {
    "name": "Burgeoning",
    "mana_cost": "{G}",
    "types": [
@@ -19489,6 +19760,26 @@
    "power": 1,
    "toughness": 1,
    "oracle_text": "Haste\n{T}: This creature deals 1 damage to any target. [FULLY MODELED (Creature Burn batch 2, 2026-11-20). Haste is Keyword::Haste (it may attack or {T} the turn it lands). tap_ping_damage 1 + tap_ping_target any: 'any target' collapses to the opponent's FACE in autonomous play -- the passive goldfish has no creature or planeswalker, and damaging our own permanents or face never helps (the etb_damage_any precedent); x1 in 2HG. FOLDS (both worlds, shared with Zhur-Taa Druid's): the END-STEP SWEEP (PingDorkEndSweep -- every ready pinger pings first thing in our end step; nothing after the last main can use the body, so tapping weakly dominates) and the POST-COMBAT LETHAL FINISH (PingDorkFinish -- autonomous play taps them right after combat damage when their pings alone are lethal, so the kill is seen at combat). Timing is otherwise inert: the only card in the list that reads the opponent's life before the end step is Browbeat, and Browbeat's opponent ANTICIPATES every ready ping (USER 2026-11-22, OpponentAnticipatedLife), so pinging earlier never moves its choice; a Browbeat cast carries one searched sub-decision (Action::browbeat_flip, BrowbeatFlipPrePings: withhold the fewest Pyromancer response pings so it takes -- the outcome is binary, so two variants are complete). ATTACK: a 1/1 attacks for exactly its ping (the standing attack-all exemption). HUMAN PLAY: every ping asks the board-click `target` decision over the FULL legal set (default: the opponent's face).]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "tap_ping_damage": 1,
+    "tap_ping_target": "any"
+   }
+  },
+  {
+   "name": "Razorfin Hunter",
+   "mana_cost": "{U}{R}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Merfolk",
+    "Goblin"
+   ],
+   "keywords": [],
+   "power": 1,
+   "toughness": 1,
+   "oracle_text": "{T}: This creature deals 1 damage to any target. [Vulshok Sorcerer's shape without haste: tap_ping_damage 1 + tap_ping_target any, a free {T} ability (summoning sickness applies, CanTapNow). The 1/1 Merfolk Goblin body is modelled. KNOWN ENGINE ITEM E1 (W1, the same defect as Vulshok Sorcerer, not a partial card): the autonomous ping target is NOT searched yet -- ResolveTapPing always hits the opponent's FACE, which is exact against the passive goldfish but drops creature kills in the duel until the searched tap-ping target (PG2) lands.]",
    "template": "vanilla_creature",
    "parameters": {
     "tap_ping_damage": 1,
