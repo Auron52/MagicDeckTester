@@ -14790,7 +14790,8 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
         && !state.dmg_events_armed && !manaoracle::t_float_only
         && linepay::t_suppress_lrk == 0    // MTG_LINEPAY_PROBE's own payments only (always 0 with the probe off)
         && !linepay::RungDropped(linepay::kDropLineKeep)    // MTG_LINE_PAYER_DROP: the line payer repairs it
-        && !linepay::RolloutRungDropped(linepay::kDropRolloutLineKeep))   // ...measurement bit: in every rollout frame
+        && !linepay::RolloutRungDropped(linepay::kDropRolloutLineKeep)    // ...measurement bit: in every rollout frame
+        && !linepay::GlobalRungDropped(linepay::kDropLineKeepAll))   // ...measurement bit: everywhere outside NC
     {
         static const bool s_lkx = EnvOn("MTG_LINE_REDUCER_KEEP_STATS");
         if (s_lkx) { LkxBump(0, state); }
