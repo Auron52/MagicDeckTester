@@ -278,3 +278,20 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   exists; hand the walk's endpoint board/key to PrepPlyMerge), first-window endpoint dedupe, Ring identical tokens.
 - NEXT: build -> unit tests -> commit + push PRIVATE; identity check of SCRY_TWIN fold (paired digests); cohort
   all-ON vs {HOLD_BLUE=0, PROBE_LIFE=0, SCRY_TWIN=0} (pause Donate via the run.sh trap).
+
+## 03:45 UTC (12-24) — POWER FAILURE recovery
+- PRIVATE committed + pushed `bc398a741` (prunes ON, hold-blue, SCRY_TWIN_SINGLE_FOLD, CANTRIPS_PROBE_LIFE, test fix;
+  mtg-cantrips-test 97/98, only the known OLD oracle). Windows CI 51498726975 running.
+- Power failure ~03:33: every process died. Donate K17 gen had COMPLETED 02:32 (K=17, 142851 entries, artifact OK,
+  profile JSON re-verified loadable); its first keep/bottoming A/B was paused by the cohort and died.
+- Relaunched (one driver, `build/scratch/claude-cantrips-20261223/after-powerfail.sh`, log `after-powerfail.log`):
+  1. fold cohort `--resume` (236/800 had finished; part1 results in batch.stdout.part1, new in part2), under heavy.lock;
+  2. `mullgen.sh validate decks/Donate` in the Donate worktree (log build/scratch/claude-donate-k17/validate.log),
+     then writes claude-donate-k17/DONE;
+  3. Donate VL chain `claude-donate-vl/chain.sh` (fixed: keep-table check accepts .profile.json OR .gz; validate
+     does not gzip) -> ENUM_CHARGE sweep -> valueleaf.
+- recover-n relaunched resumable (lane, 2 slots). recover-c d8b0 NOT relaunched: arm C is settled by the USER ruling
+  and its manifest no longer pins the new default-on slots (the Release binary was rebuilt); gi65 had recovered (T5).
+- Viewer restarted from PRIMARY (no uncommitted references).
+- Partial cohort (58/arm): A vs S(scry twins back) A better 3, worse 0; S units -> A units about -6%..-21%;
+  A vs P(Probe {U}) mixed (3 better / 2 worse); H(hold-blue off) identical play. Full result pending.
