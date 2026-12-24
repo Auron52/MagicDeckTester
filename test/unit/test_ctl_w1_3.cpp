@@ -786,3 +786,50 @@ TEST_CASE("W1-3 Pack Hunt: one variant per creature name class; fetches up to th
     }
     CHECK(seen == std::set<std::string>{ "PH31", "PH33" });
 }
+
+// ================================================================================================================
+// Silundi Vision / Peer Through Depths -- the cast look-take dig; the pick is the searched etb-dig axis
+// ================================================================================================================
+
+TEST_CASE("W1-3 Silundi Vision: takes a legal instant/sorcery from the top six, rest to the bottom; every pick searched")
+{
+    const CardDefinition& sv = W3Def("Silundi Vision");
+    CHECK(sv.params.cast_dig_count == 6);
+    CHECK(sv.params.cast_dig_bottom_random);
+    CHECK(W3Def("Peer Through Depths").params.cast_dig_count == 5);
+    auto lib = [](GameState& g)
+    {
+        const char* top[] = { "Island", "Mutilate", "Keldon Marauders", "Flow of Knowledge", "Island", "Island", "Swamp" };
+        for (int k = 0; k < 7; ++k) { g.players[0].library.push_back(W3Card(top[k], 900 + k)); }
+    };
+    GameState s = W3Board(0);
+    lib(s);
+
+    // Executor: one of the two legal cards to hand; the other five looked-at cards to the bottom (Swamp now on top).
+    GameState e = s;
+    StackEntry en;
+    en.type             = StackEntry::EntryType::Spell;
+    en.source           = W3Card("Silundi Vision", 41);
+    en.controller_index = 0;
+    EffectHandler::Resolve(e, en, sv);
+    REQUIRE(e.players[0].hand.size() == 1);
+    const std::string took = e.players[0].hand[0].m_name.str();
+    CHECK((took == "Mutilate" || took == "Flow of Knowledge"));
+    CHECK(e.players[0].library.size() == 6);
+    CHECK(e.players[0].library[0].m_name.str() == "Swamp");
+
+    // Rollout: the cast fans one plan per legal pick (the etb-dig axis), each taking a different card.
+    GameState r = s;
+    for (int k = 0; k < 3; ++k) { W3Put(r, "Island", 21 + k, 0); }
+    r.players[0].hand.push_back(W3Card("Silundi Vision", 41));
+    std::set<std::string> taken;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(r, /*is_pre_combat=*/true))
+    {
+        if (p.actions.size() != 1 || p.actions[0].card_name.str() != "Silundi Vision") { continue; }
+        GameState ro = r;
+        TurnSolver::ApplyPlan(ro, p, /*is_pre_combat=*/true);
+        for (const Card& h : ro.players[0].hand)
+        { if (h.m_name.str() == "Mutilate" || h.m_name.str() == "Flow of Knowledge") { taken.insert(h.m_name.str()); } }
+    }
+    CHECK(taken == std::set<std::string>{ "Mutilate", "Flow of Knowledge" });
+}

@@ -31804,7 +31804,8 @@ static bool PutBackPredictionUnsafe(const CardDefinition& d)
 {
     return d.params.cast_reorder > 0 || IsLibraryTutor(d.params)   // Long-Term Plans shuffles too
         || d.params.look_top_target_player_exile_reorder > 0          // Dimir Machinations (a searched look)
-        || !d.params.fetch_land_types.empty();
+        || !d.params.fetch_land_types.empty()
+        || d.params.cast_dig_count > 0;   // W1-3 Silundi Vision / Peer Through Depths: six/five cards to the bottom, one unknown to hand
 }
 // THE FAN WIDTH for plan `p`'s put-back cast `bs`: an UPPER BOUND on the number of candidates the
 // resolution will offer, so no candidate is unreachable (a too-wide index clamps to the last candidate,
@@ -31856,6 +31857,7 @@ static int PutBackAxisWidthUncapped(const GameState& state, const TurnSolver::Pl
         { window += SpellDrawUpperBound(state, d->params, state.active_player_index)
                     + std::max(0, d->params.cast_scry) + std::max(0, d->params.cast_reorder); }
         else if (d->tmpl == CardTemplate::DrawX || d->tmpl == CardTemplate::DrawUntilNonland) { unsafe = true; }
+        if (d->params.cast_dig_count > 0) { window += 1; }   // W1-3: a cast dig adds (at most) one card to the hand
         if (PutBackPredictionUnsafe(*d)) { unsafe = true; }
     }
     const int k = tap_loot ? bd.params.tap_post_draw_discard : threshold_loot ? 3 : bd.params.put_back_from_hand;
@@ -84263,6 +84265,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // Pack Hunt (W1-3): the searched target pin (executor twin in EffectHandler::ResolveImpl, lockstep).
         if (!remand_countered && def.params.tutor_same_name_as_target_count > 0)
         { ResolvePackHunt(state, state.active_player_index, def, tutor_target); }
+        // Silundi Vision / Peer Through Depths (W1-3): the shared look-take dig (executor twin in EffectHandler::ResolveImpl,
+        // lockstep); the plan's etb-dig pin is in scope (ScriptedEtbDig around the apply).
+        if (!remand_countered && def.params.cast_dig_count > 0)
+        {
+            (void)PerformLookTakeDig(state, state.active_player_index, def.params.cast_dig_count, def.params.cast_dig_types,
+                                     /*max_mv=*/-1, def.card.m_name.str(), nullptr, def.params.cast_dig_bottom_random);
+        }
 
         // Approach of the Second Sun (W1-3): the win, or the card seventh from the top of its owner's library INSTEAD of
         // the graveyard (shared resolver; executor twin in EffectHandler::ResolveImpl before MoveToGraveyard, lockstep).
@@ -103689,6 +103698,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::ActivateVial) { continue; }
                 const CardDefinition* dl = CardDatabase::Instance().Lookup(a.card_name);
                 if (dl != nullptr && dl->params.etb_dig_count > 0) { t |= kTrDig; }
+                if (dl != nullptr && dl->params.cast_dig_count > 0) { t |= kTrDig; }   // W1-3 Silundi / Peer (cast dig)
                 // Thassa's Oracle's keep-on-top choice rides the same axis (ResolveEtbDevotionLook).
                 if (dl != nullptr && dl->params.etb_devotion_look_keep_top_max > 0) { t |= kTrDig; }
                 if (a.kind != Action::Kind::CastFromHand) { continue; }
@@ -104728,6 +104738,34 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                             extra.push_back(std::move(v));
                         }
                         break;   // vary ONE dig ACTION per variant (all its instances)
+                    }
+                    for (std::size_t c = 1; c < k; ++c)
+                    {
+                        TurnSolver::Plan v = p;
+                        v.etbdig_choice = static_cast<int>(c);
+                        extra.push_back(std::move(v));
+                    }
+                    break;   // vary ONE dig per variant
+                }
+                // W1-3 CAST DIG (Silundi Vision / Peer Through Depths: cast_dig_count): the spell's look-take dig shares
+                // the resolver and the pin, so it shares the axis -- EVERY legal pick (the Recruitment Officer shape: no
+                // provider width cap, the USER no-greedy rule), sized by the same predicate resolution uses
+                // (LookTakeDigLegalNow + the provider's EtbDigCandidates over the top N as it stands). A same-plan
+                // earlier cantrip / shuffle that changes the top clamps an over-wide index to the last candidate.
+                if (d != nullptr && d->params.cast_dig_count > 0 && act.kind == Action::Kind::CastFromHand)
+                {
+                    const std::vector<int> legal_now =
+                        LookTakeDigLegalNow(state, state.active_player_index, d->params.cast_dig_count,
+                                            d->params.cast_dig_types, /*max_mv=*/-1);
+                    std::size_t k = 0;
+                    if (!legal_now.empty())
+                    {
+                        std::vector<Card> examined;
+                        const Player& lap = state.players[state.active_player_index];
+                        const int nl = std::min(d->params.cast_dig_count, static_cast<int>(lap.library.size()));
+                        for (int i = 0; i < nl; ++i) { examined.push_back(lap.library[i]); }
+                        k = ResolveProvider(state).EtbDigCandidates(state, state.active_player_index,
+                                                                   examined, legal_now).size();
                     }
                     for (std::size_t c = 1; c < k; ++c)
                     {

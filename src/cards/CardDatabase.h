@@ -3866,6 +3866,14 @@ struct CardParams
     // variant per creature NAME class on the battlefield (either side; PackHuntTargetPins); resolved by the shared
     // ResolvePackHunt in both worlds (target gone -> the spell does nothing, CR 608.2b). 0 = not such a spell.
     int                      tutor_same_name_as_target_count = 0;
+    // Silundi Vision / Peer Through Depths (W1-3): an instant/sorcery whose resolution is the shared look-take dig
+    // (PerformLookTakeDig): look at the top cast_dig_count, you may take one card matching one of cast_dig_types into
+    // hand, the rest to the bottom -- in a RANDOM order when cast_dig_bottom_random (Silundi), else in look order
+    // (Peer's "any order": the order is unobservable, an identity fold). The pick is the searched ETB-dig axis
+    // (Plan::etbdig_choice / g_scripted_etbdig_choice), every legal pick, both worlds. 0 = not such a spell.
+    int                      cast_dig_count = 0;
+    std::vector<std::string> cast_dig_types;
+    bool                     cast_dig_bottom_random = false;
 
     // BRIGHTCAP BADGER's static grant: "Each Fungus and Saproling you control has '{T}: Add {G}'."
     // A layer-6 ability grant (CR 611), NOT an ability of the granter -- the Badger may be tapped

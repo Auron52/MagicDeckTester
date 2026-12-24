@@ -910,6 +910,15 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 // Pack Hunt (W1-3): the searched target pin (rollout twin beside its own Calming Verse call, lockstep).
                 if (def.params.tutor_same_name_as_target_count > 0)
                 { ResolvePackHunt(state, entry.controller_index, def, entry.tutor_target); }
+                // Silundi Vision / Peer Through Depths (W1-3): the shared look-take dig, the CASTER's library (a duel
+                // end-step cast is on the other side's turn); the searched pick is the plan's etb-dig pin (rollout twin
+                // beside its own Calming Verse call, lockstep).
+                if (def.params.cast_dig_count > 0)
+                {
+                    (void)PerformLookTakeDig(state, entry.controller_index, def.params.cast_dig_count,
+                                             def.params.cast_dig_types, /*max_mv=*/-1, def.card.m_name.str(), nullptr,
+                                             def.params.cast_dig_bottom_random);
+                }
                 // Approach of the Second Sun (W1-3): the win, or the card seventh from the top INSTEAD of the graveyard
                 // (shared resolver; rollout twin in apply_one before its graveyard move, lockstep). False -> the usual move.
                 if (entry.is_copy

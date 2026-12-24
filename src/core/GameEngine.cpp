@@ -2409,6 +2409,7 @@ void GameEngine::ResolveStack(GameState& state)
                               || def->params.draw > 0
                               || !def->params.draw_per_controlled_land_subtype.empty()   // Flow of Knowledge
                               || def->params.etb_dig_count > 0
+                              || def->params.cast_dig_count > 0   // W1-3 Silundi Vision / Peer Through Depths
                               || def->params.etb_self_draw > 0   // Ice-Fang / Astrolabe ETB draw
                               || TurnSolver::EquipmentEtbDrawFires(state, *def));
         std::vector<int> hand_before_nums;

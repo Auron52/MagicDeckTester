@@ -18067,6 +18067,50 @@
    }
   },
   {
+   "name": "Silundi Vision",
+   "mana_cost": "{2}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Look at the top six cards of your library. You may reveal an instant or sorcery card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. [W1-3. Modal DFC: the back face Silundi Isle is a land (mdfc_back_name / mdfc_back_produces U / mdfc_back_enters_tapped -- 'This land enters tapped. {T}: Add {U}.', the Legion Leadership // Legion Stronghold shape). FRONT: cast_dig_count 6 + cast_dig_types [Instant, Sorcery]: the shared look-take dig (PerformLookTakeDig, EffectHandler + apply_one lockstep), the caster's library; the pick is the SEARCHED etb-dig axis (Plan::etbdig_choice: one variant per legal pick, no width cap, the Recruitment Officer shape); cast_dig_bottom_random: the rest go to the bottom in a random order (BottomInRandomOrder). Human: the dig chooser. A later same-plan Brainstorm-style put-back treats it as prediction-unsafe. DUEL: the taken card enters hand as a Dig (not flagged public as 'reveal' would; NC knowledge gap) and no end-step instant window offers it yet (SelfInstantOptions not wired).]",
+   "template": "custom",
+   "parameters": {
+    "cast_dig_count": 6,
+    "cast_dig_types": [
+     "Instant",
+     "Sorcery"
+    ],
+    "cast_dig_bottom_random": true,
+    "mdfc_back_name": "Silundi Isle",
+    "mdfc_back_produces": [
+     "U"
+    ],
+    "mdfc_back_enters_tapped": true
+   }
+  },
+  {
+   "name": "Peer Through Depths",
+   "mana_cost": "{1}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [
+    "Arcane"
+   ],
+   "keywords": [],
+   "oracle_text": "Look at the top five cards of your library. You may reveal an instant or sorcery card from among them and put it into your hand. Put the rest on the bottom of your library in any order. [W1-3. cast_dig_count 5 + cast_dig_types [Instant, Sorcery]: the shared look-take dig (PerformLookTakeDig, EffectHandler + apply_one lockstep); the pick is the SEARCHED etb-dig axis (every legal pick, no width cap). 'In any order' -> look order: the bottom order is unobservable here (no bottom reader in the pool), an identity fold. Arcane: no splice onto Arcane in this engine (P19 deferred). DUEL: no end-step instant window offers it yet (SelfInstantOptions not wired); the taken card is not flagged public.]",
+   "template": "custom",
+   "parameters": {
+    "cast_dig_count": 5,
+    "cast_dig_types": [
+     "Instant",
+     "Sorcery"
+    ]
+   }
+  },
+  {
    "name": "Patrician Geist",
    "mana_cost": "{2}{U}",
    "types": [
