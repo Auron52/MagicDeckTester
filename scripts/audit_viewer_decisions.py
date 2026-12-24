@@ -247,6 +247,7 @@ MANIFEST = {
     # `target` chooser at resolution (ChooseCopyEntrantIndex).
     "enter_as_copy_of_entrant": ("main_phase",        truthy),
     "enter_as_copy_of_creature": ("main_phase",       truthy),
+    "enter_as_copy_of_types":    ("main_phase",       truthy),   # W1-4 Copy Artifact / Sculpting Steel: the Image copy chooser
     "bounce_opponent_nonland_permanent": ("target",     truthy),
     "bounce_target_spell":     ("target",               truthy),  # Sink: spell and permanent options share one target chooser
     # W1-1 C (2026-12-24): Boomerang ("return target permanent") rides Sink's single-target route over EVERY
@@ -1226,6 +1227,9 @@ def _cost_mv(card, cost_from):
 # one dangerous error; under-listing just yields a longer, safe review list.
 # ---------------------------------------------------------------------------
 INERT_PARAMS = {
+    # Control decks W1-4 (2026-12-24).
+    "landfall_if_distinct_land_names": "Field of the Dead -- the intervening-if count (lands with different names) on its mandatory landfall token, no choice",
+    "copy_adds_types": "Copy Artifact -- the copy's printed exception type (Enchantment), part of the copiable values; the copy SOURCE is the enter_as_copy_of_types decision",
     # Wizards (W1-1, 2026-12-24).
     "cast_copy_permanent_spell_subtypes": "Archmage of Echoes -- the mandatory cast copy (no 'may', no target); a copied legend's keep is the `legend_keep` decision (LegendKeepPick), the copy's own ETB choices are that card's",
     "etb_devotion_look_color": "Thassa's Oracle -- the devotion colour X counts, a printed constant (the keep-on-top choice rides etb_devotion_look_keep_top_max -> dig)",
