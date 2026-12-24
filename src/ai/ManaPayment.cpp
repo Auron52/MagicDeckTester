@@ -8292,6 +8292,9 @@ static bool CastSatisfiesAttachTarget(const Action& c, const std::string& nm, bo
 static bool IsDependentAttachSpell(const Action& a)
 {
     if (a.kind != Action::Kind::CastFromHand) { return false; }
+    // E3 (W1-4): an enter-as-copy cast pinned to a SAME-LINE RANK (CopyRankPin) copies an entrant of this plan, so it
+    // follows the plan's other entrant-capable actions (below).
+    if (CopyPinIsRank(a.enchant_target)) { return true; }
     if (a.attach_equip_id != 0 && (!a.attach_equip_hand.empty() || !a.trick_hand_target.empty())) { return true; }
     // The same structural dependency for a "sacrifice a creature" additional cost whose victim is a
     // SAME-PLAN HAND creature (the readiness route: Diabolic Intent / Culling the Weak, CollectActions'
@@ -8340,6 +8343,21 @@ void ApplyAttachSpellDependencyOrder(const std::vector<Action>& acts, std::vecto
                     }
                 }
             };
+            // E3 (W1-4): a same-line copy rank follows the LAST other entrant-capable action (never another rank
+            // copy: two Images would otherwise trade places until the guard ran out).
+            if (CopyPinIsRank(t.enchant_target))
+            {
+                for (std::size_t q = 0; q < order.size(); ++q)
+                {
+                    if (q == p) { continue; }
+                    const Action& o = acts[static_cast<std::size_t>(order[q])];
+                    if (o.kind == Action::Kind::CastFromHand && CopyPinIsRank(o.enchant_target)) { continue; }
+                    if (o.kind == Action::Kind::CastFromHand || o.kind == Action::Kind::ActivateVial
+                        || o.kind == Action::Kind::PutFromHandAbility || o.kind == Action::Kind::Unearth
+                        || o.kind == Action::Kind::CastFromGraveyard)
+                    { if (!need_set || q > need) { need = q; need_set = true; } }
+                }
+            }
             if (!t.attach_equip_hand.empty())
             { nth_cast(t.attach_equip_hand.str(), /*equipment=*/true, std::max(0, t.attach_equip_hand_ord)); }
             if (!t.trick_hand_target.empty()) { nth_cast(t.trick_hand_target, /*equipment=*/false, 0); }

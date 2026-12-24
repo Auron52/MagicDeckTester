@@ -25627,6 +25627,42 @@ static bool OrderingPlacesSweeperBeforeGrant(const std::vector<Action>& acts)
     return false;
 }
 
+// E3 (W1-4): the SAME-LINE COPY PICK's bounds (see CopyRankPin in SpellEffects.h).
+// CopySameLineBonus: entrants a copy card can meet that no selected action of the plan names -- the plan's own land drop
+// (Protege copies "any permanent", so a land played this turn) and a trigger of a permanent already in play (a landfall
+// token), plus two for a copy card that cascades itself (the cascaded spell, and a Breaching Dragonstorm's free cast
+// off it, both enter before the copy).
+static int CopySameLineBonus(const CardParams& p)
+{
+    return 1 + (p.enter_as_copy_of_entrant ? 1 : 0) + (p.cascade_max_mv > 0 ? 2 : 0);
+}
+// The distinct-name entrants one selected action can add: 1 for any action (a token-making instant, a Vial put, an
+// unearth, an activation), 2 for a PERMANENT spell (itself + a token its enter trigger makes), +2 for a spell that walks
+// into a free cast (cascade, Breaching Dragonstorm's etb_exile_until_nonland). A LIBERAL bound on purpose: an over-count
+// only admits a rank that lands on an already-named permanent (a duplicate plan), an under-count would hide a line.
+static int CopySameLineEntrantWeight(const Action& c)
+{
+    int w = 1;
+    if (c.kind == Action::Kind::CastFromHand)
+    {
+        const CardDefinition* kd = c.def ? c.def : CardDatabase::Instance().LookupInterned(c.card_name);
+        if (kd != nullptr && !kd->card.IsInstant() && !kd->card.HasType(CardType::Sorcery)) { w = 2; }
+        if (kd != nullptr && (kd->params.cascade_max_mv > 0 || kd->params.etb_exile_until_nonland)) { w += 2; }
+    }
+    return w;
+}
+// How many rank variants the enumeration fans for the copy cast at `hand_index`: every other card in hand may enter
+// earlier in the plan (two names each, as above), plus one non-hand entrant source and the bonus. Capped only by the
+// encoding (kCopyRankMax, a hand no game reaches).
+static int CopySameLineRankBound(const GameState& state, int controller, int hand_index, const CardParams& p)
+{
+    int others = 0;
+    const Player& ps = state.players[static_cast<std::size_t>(controller)];
+    for (int h = 0; h < static_cast<int>(ps.hand.size()); ++h)
+    { if (h != hand_index && !ps.hand[static_cast<std::size_t>(h)].m_is_staged) { ++others; } }
+    return std::min(kCopyRankMax, 2 * (others + 1) + CopySameLineBonus(p) + (p.cascade_max_mv > 0 ? 2 : 0));
+}
+
 static bool SubsetHasMissingTrickTarget(const GameState& state,
                                         const std::vector<Action>& cands,
                                         const std::vector<int>& sel,
@@ -25724,6 +25760,18 @@ static bool SubsetHasMissingTrickTarget(const GameState& state,
             continue;
         }
         if (cands[j].kind != Action::Kind::CastFromHand) { continue; }
+        // E3 (W1-4): a same-line COPY RANK pin (Phantasmal Image / Sakashima's Protege, CopyRankPin) is admitted only
+        // when the subset's other actions can supply more distinct-name entrants than the rank: below that the rank
+        // can only land on a permanent that was on the battlefield at enumeration, which a NAMED variant reaches.
+        if (CopyPinIsRank(cands[j].enchant_target))
+        {
+            const CardDefinition* jd = cands[j].def ? cands[j].def
+                                                    : CardDatabase::Instance().LookupInterned(cands[j].card_name);
+            int cap = jd != nullptr ? CopySameLineBonus(jd->params) : 1;
+            for (int k : sel) { if (k != j) { cap += CopySameLineEntrantWeight(cands[k]); } }
+            if (CopyPinRank(cands[j].enchant_target) >= cap) { return true; }
+            continue;
+        }
         // RIPPLE (Shadowborn INT-3): a chain pin that only means something with a granter cast by this plan
         // (EmitRipplePins, the Stone in hand) -- without one it is a duplicate of its "no ripple" sibling.
         if (cands[j].ripple_granter_req == 1)
@@ -27861,6 +27909,7 @@ static SubsetFilterPre BuildSubsetFilterPre(const GameState& state, const std::v
                 if (!a.trick_hand_target.empty())             { p.trick_target = true; }
                 if (a.ripple_granter_req != 0)                { p.trick_target = true; }   // ripple (INT-3)
                 if (a.enchant_target == kTrickBestOwnTarget)  { p.trick_target = true; best_target = true; }
+                if (CopyPinIsRank(a.enchant_target))          { p.trick_target = true; }   // E3: same-line copy rank
                 if (a.attach_equip_id != 0)                   { p.attach_spell = true; }
                 if (d != nullptr && d->params.splice_onto_arcane) { p.splice = true; }
                 if (d != nullptr && SacCreatureCostFoldsByReadiness(d->params)) { p.sac_cost_claims = true; }
@@ -60192,6 +60241,37 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 emit(8);   // hold every creature, including classes outside the three-bit mask
             }
+        }
+    }
+
+    // E3 (W1-4): COPY SOURCE AXIS, the same-line half. The enter-as-copy cast variants above name every battlefield source
+    // and the decline; the ORDINARY cast (enchant_target 0) was the only route to a source that enters earlier in the
+    // same plan, and it resolved by the highest-EffectivePower heuristic -- a greedy pick inside the search window. In
+    // the decision space it is REPLACED by the same-line RANK variants (CopyRankPin: the r-th distinct name, newest
+    // first, at resolution), r = 0..CopySameLineRankBound-1, each a distinct play (#CP keys enchant_target in every
+    // signature); SubsetHasMissingTrickTarget drops a rank the subset cannot reach, and ApplyAttachSpellDependencyOrder
+    // places a rank cast after the plan's other entrants. Rollout leaves keep the unpinned cast (the playout beyond the
+    // horizon, the permitted greedy) and human play gets no variants (the viewer asks at resolution), the ETB CHOICE
+    // AXIS's rule. A REMAND variant of a counterable copy never enters: left alone.
+    {
+        const bool cp_decision_space = (g_search_candidate_enum || g_condemn_root_turn < 0) && !HumanPlayActive();
+        const std::size_t cp_n = actions.size();
+        for (std::size_t i = 0; cp_decision_space && i < cp_n; ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].enchant_target != 0) { continue; }
+            const CardDefinition* cpd = actions[i].def;
+            if (cpd == nullptr || !(cpd->params.enter_as_copy_of_creature || cpd->params.enter_as_copy_of_entrant))
+            { continue; }
+            if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty() && !cpd->params.cant_be_countered)
+            { continue; }
+            const int f = CopySameLineRankBound(state, state.active_player_index, actions[i].hand_index, cpd->params);
+            for (int r = 1; r < f; ++r)
+            {
+                Action v = actions[i];               // copy BEFORE push_back (reallocation)
+                v.enchant_target = CopyRankPin(r);
+                actions.push_back(std::move(v));
+            }
+            actions[i].enchant_target = CopyRankPin(0);
         }
     }
 
