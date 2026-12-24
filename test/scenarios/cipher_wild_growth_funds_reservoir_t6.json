@@ -1,0 +1,47 @@
+{
+ "_comment": [
+  "Six lands, seven mana of spells: Wild Growth has to come before Reservoir although Reservoir ranks first."
+ ],
+ "deck": "decks/Cipher/Cipher.cod",
+ "turn": 6,
+ "on_the_play": true,
+ "active_life": 44,
+ "opponent_life": 20,
+ "opponent_library_size": 30,
+ "resume_at": "main1",
+ "library_filler": "Island",
+ "library_size": 30,
+ "depth": 2,
+ "budget_ms": 0,
+ "max_turns": 8,
+ "expect_win_turn": 6,
+ "battlefield": [
+  {
+   "name": "Forest"
+  },
+  {
+   "name": "Island"
+  },
+  {
+   "name": "Island"
+  },
+  {
+   "name": "Island"
+  },
+  {
+   "name": "Island"
+  },
+  {
+   "name": "Island"
+  },
+  {
+   "name": "Invisible Stalker",
+   "sick": false
+  }
+ ],
+ "hand": [
+  "Aetherflux Reservoir",
+  "Hidden Strings",
+  "Wild Growth"
+ ]
+}

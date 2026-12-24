@@ -4758,6 +4758,31 @@ static std::vector<TargetOption> EnumerateTargetSets(const std::vector<ChosenTar
         none.label = "(no target)";
         opts.push_back(std::move(none));
     }
+    // At most two targets: the sets are quadratic, so list them all, in the SAME order the mask walk below
+    // gives (recorded option indices stay valid). Hidden Strings targets any permanent, so a wide board runs
+    // past both the 256 cap (23 permanents) and the width of the int mask (31).
+    if (cap <= 2)
+    {
+        for (int hi = 0; hi < n; ++hi)
+        {
+            if (lo <= 1)
+            {
+                TargetOption one;
+                one.targets.push_back(legal[hi]);
+                one.label = labels[hi];
+                opts.push_back(std::move(one));
+            }
+            for (int l = 0; l < hi && cap == 2; ++l)
+            {
+                TargetOption two;
+                two.targets.push_back(legal[l]);
+                two.targets.push_back(legal[hi]);
+                two.label = labels[l] + " + " + labels[hi];
+                opts.push_back(std::move(two));
+            }
+        }
+        return opts;
+    }
     for (int mask = 1; mask < (1 << n) && opts.size() < 256; ++mask)
     {
         int bits = std::popcount(static_cast<unsigned>(mask));

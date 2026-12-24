@@ -21,25 +21,33 @@
 - Encode always happens, on a creature that can attack this turn when there is one. Copies are always cast.
 - Hidden Strings untaps the two highest-yield lands (a human picks any two permanents).
 - Copy targets: Tower, Reservoir, and only the largest creature.
-- Inert: hexproof, unblockable, flying, deathtouch, and Hands of Binding's tap.
+- Inert: hexproof, unblockable, flying, deathtouch.
+- **Hands of Binding is a dead card in this simulator.** The passive opponent never has a creature, so it has no legal target: never cast, never encoded, never triggers Tower or Reservoir. All four copies, every game.
+- Cast order (user-owned, provisional): Reservoir, creatures, Tower, Stolen Identity, then the other sorceries; a funding untap or Wild Growth moves ahead when the line needs its mana.
+- A fourth Stolen Identity copy resolving in one combat takes the provider's first target (`kCombatDigMaxOrdinals` = 3).
+
+## Known gaps no card in this list can reach
+
+- An encoded creature that leaves and is recast before the next encode keeps its old link (`PruneCipherLinks` runs only when encoding).
+- A non-draw cipher card cast from the graveyard resolves its effect in the executor but not in the rollout.
 
 ## Status
 
 Checkpoint 2026-12-24. Worktree `.claude/worktrees/cipher`, branch `cipher-analysis`, local commits only (not pushed).
 
 **Done**
-- Engine code, card data, provider, viewer prompts and `test/unit/test_cipher.cpp` written.
-- First build passed. It predates the `Cipher` keyword tag (`c8b3f58f6`), so it could only run on a scratch `cards.json` with that keyword removed.
-- `audit_card_costs.py` and `audit_card_fields.py`: exit 0.
-- 40 games, seed 1, budget 20 ms, on the first build: average win turn 8.65 at d0, 5.775 at d3, 5.775 at d5. d3 and d5 agree in every game. No `[nonconv]` or `[fd-diverge]` lines. CPU about 46 s per game at d3 and 51 s at d5, on a shared box, so not a clean cost figure.
+- Code, data, provider, viewer prompts, unit tests. Rebuilt binary: 26 unit cases pass; coverage has no gaps.
+- 40-game trial on the first build: average win turn 5.775 at d3 and d5 (before the cast-order fix below).
+- Independent rules review (2026-12-24): Tower, Reservoir and cipher rules correct; cast order was wrong. Payoffs were never tried ahead of a sorcery when hand order said otherwise. Fixed in `CastOrderRank`, `MayPrecedeCantrip` and `UntapSorceryOrderDomain`, pinned by `test/scenarios/cipher_*.json` (seven of eight fail on the old binary).
+- Regression rows added to all three tiers; no GT yet, unbudgeted backstop rows still to screen.
 
 **Running**
-- `logs/cipher/build2.sh` (output `logs/cipher/build2.log`): rebuild with the keyword tag, then hand-link `build/Release/cipher-unit` and run the cipher and pirates-provider cases. Ends with `BUILD_FAILED`, `TEST_COMPILE_FAILED`, `LINK_FAILED` or `UNIT_EXIT <n>`.
+- Profile on the OLD binary (`logs/cipher/profile.err`), started before the review came back. Its result is void: regenerate after the fix.
+- `logs/cipher/build3.sh` (output `logs/cipher/build3.log`), queued on the heavy lock behind it. Ends with `BUILD3_DONE`.
 
 **Next, in order**
-1. Read the unit result and fix failures.
-2. Coverage-only on the new binary (read all of it), rules review, `audit_viewer_decisions.py`.
-3. Baseline profile, `provider_audit.py --check`.
-4. Rows and accepted GT in all three tiers, `check_gt_logs.py`, `suite_gate.py --cost` with Hinata timed in the same run (limit 3x).
-5. `verify_deck.py`, budget-starvation check, `leaf_tiebreak_check.py`, claude-play sweep, fetch-hold review, discard-bucket proposal for the user.
-6. Land through the push queue, watch CI, final report with the disclosures.
+1. All eight scenarios and the unit cases pass on the new binary.
+2. Regenerate the baseline profile; `audit_viewer_decisions.py`; `provider_audit.py --check`.
+3. Screen the backstop rows, run and accept the three tiers, `check_gt_logs.py`, `suite_gate.py --cost` with Hinata in the same run (limit 3x).
+4. `verify_deck.py`, budget-starvation check, `leaf_tiebreak_check.py`, claude-play sweep, fetch-hold review, discard-bucket proposal for the user.
+5. Land through the push queue, watch CI, final report with the disclosures.

@@ -10902,6 +10902,18 @@ int GenericProvider::CastOrderRank(const GameState& s, const CardDefinition& def
         && def.params.reduces_subtype_colored_cost.has_value()) { return 8; }
     if (IsManaRitual(def))                       { return 15; }
     if (def.params.verse_damage)                 { return 19; }
+    // The Cipher deck's cast payoffs (CR 603.2: each triggers only on a spell cast AFTER it is on the
+    // battlefield). Casting the payoff first is a dominance, not a preference: the same set costs the same
+    // mana, every later spell adds a trigger, and the look-back counts read the same total. When only an untap
+    // or a land Aura can fund the payoff, the payable-order search moves the funder ahead of it.
+    //    4 Aetherflux Reservoir: triggers on ANY spell, so ahead of the ramp Aura (5) and the creatures (10).
+    //   17 Sentinel Tower: triggers on instants and sorceries only, so after the creatures.
+    //   19 Stolen Identity: may copy a Tower or a Reservoir, and the token triggers on the spells after it.
+    // Before this all three sat at 20 and a tie kept HAND order, so "Tower, then Hidden Strings" was in no plan
+    // at any budget when Hidden Strings was the earlier card in hand (test/scenarios/cipher_*.json).
+    if (def.params.cast_lifegain_per_spell_this_turn)      { return 4; }
+    if (def.params.instant_sorcery_cast_count_damage)      { return 17; }
+    if (def.params.copy_token_target_artifact_creature)    { return 19; }
     if (def.params.on_cast_trigger_damage > 0) { return 30; }
     // Destroy-all-enchantments (Reverent Silence) wipes our OWN Aria/Remedy, so cast it LAST --
     // after this turn's wincon casts (Aria's lethal ETB reversal) have already resolved. Casting

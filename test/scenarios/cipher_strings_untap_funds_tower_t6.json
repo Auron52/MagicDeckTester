@@ -1,0 +1,34 @@
+{
+ "_comment": [
+  "Two Growth Chambers: Strings taps one and untaps it, which pays for Tower before combat; the copy deals 2 and the Stalker 1."
+ ],
+ "deck": "decks/Cipher/Cipher.cod",
+ "turn": 6,
+ "on_the_play": true,
+ "active_life": 20,
+ "opponent_life": 3,
+ "opponent_library_size": 30,
+ "resume_at": "main1",
+ "library_filler": "Island",
+ "library_size": 30,
+ "depth": 2,
+ "budget_ms": 0,
+ "max_turns": 8,
+ "expect_win_turn": 6,
+ "battlefield": [
+  {
+   "name": "Simic Growth Chamber"
+  },
+  {
+   "name": "Simic Growth Chamber"
+  },
+  {
+   "name": "Invisible Stalker",
+   "sick": false
+  }
+ ],
+ "hand": [
+  "Sentinel Tower",
+  "Hidden Strings"
+ ]
+}

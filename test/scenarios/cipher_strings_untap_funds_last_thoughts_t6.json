@@ -1,0 +1,37 @@
+{
+ "_comment": [
+  "Tower in play, two Growth Chambers: Strings (1), its untap pays Last Thoughts (2), Stalker 1, copies 3 and 4 = 11."
+ ],
+ "deck": "decks/Cipher/Cipher.cod",
+ "turn": 6,
+ "on_the_play": true,
+ "active_life": 20,
+ "opponent_life": 11,
+ "opponent_library_size": 30,
+ "resume_at": "main1",
+ "library_filler": "Island",
+ "library_size": 30,
+ "depth": 2,
+ "budget_ms": 0,
+ "max_turns": 8,
+ "expect_win_turn": 6,
+ "battlefield": [
+  {
+   "name": "Simic Growth Chamber"
+  },
+  {
+   "name": "Simic Growth Chamber"
+  },
+  {
+   "name": "Sentinel Tower"
+  },
+  {
+   "name": "Invisible Stalker",
+   "sick": false
+  }
+ ],
+ "hand": [
+  "Last Thoughts",
+  "Hidden Strings"
+ ]
+}

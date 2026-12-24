@@ -1,0 +1,46 @@
+{
+ "_comment": [
+  "46 life: Reservoir first gains 2 then 3 and reaches 51 to pay 50. Cast second it ends at 49."
+ ],
+ "deck": "decks/Cipher/Cipher.cod",
+ "turn": 6,
+ "on_the_play": true,
+ "active_life": 46,
+ "opponent_life": 20,
+ "opponent_library_size": 30,
+ "resume_at": "main1",
+ "library_filler": "Island",
+ "library_size": 30,
+ "depth": 2,
+ "budget_ms": 0,
+ "max_turns": 8,
+ "expect_win_turn": 6,
+ "battlefield": [
+  {
+   "name": "Island"
+  },
+  {
+   "name": "Island"
+  },
+  {
+   "name": "Island"
+  },
+  {
+   "name": "Island"
+  },
+  {
+   "name": "Island"
+  },
+  {
+   "name": "Island"
+  },
+  {
+   "name": "Invisible Stalker",
+   "sick": false
+  }
+ ],
+ "hand": [
+  "Hidden Strings",
+  "Aetherflux Reservoir"
+ ]
+}

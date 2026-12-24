@@ -9897,6 +9897,22 @@ static bool RitualReducerOrderDomain(const std::vector<Action>& acts, const std:
     return ritual && reducer;
 }
 
+// Hidden Strings beside another cast: its untap can be what pays for a spell the cast order puts AHEAD of it (a
+// Sentinel Tower, a Stolen Identity). Price the other orders with the sequential walk, in the menu and at apply;
+// the given order is kept whenever it pays.
+static bool UntapSorceryOrderDomain(const std::vector<Action>& acts, const std::vector<int>& order)
+{
+    if (order.size() < 2) { return false; }
+    for (int j : order)
+    {
+        const Action& a = acts[static_cast<std::size_t>(j)];
+        if (a.kind == Action::Kind::CastFromHand && a.def != nullptr
+            && a.def->params.cipher && a.def->params.etb_untap_lands > 0)
+        { return true; }
+    }
+    return false;
+}
+
 // A Fleshbag cast that sacrifices a live spell reducer can make a later cast dearer.
 // Price the other order when that reducer is one of the plan's available victims.
 static bool FleshbagReducerOrderDomain(const GameState& state, const std::vector<Action>& acts,
@@ -17224,6 +17240,7 @@ static bool SubsetPayableSequentialTail(const GameState& state, const std::vecto
             || BeastsLordReducerOrderDomain(state, cands, order)
             || SacRitualOrderDomain(cands, order)
             || RitualReducerOrderDomain(cands, order)
+            || UntapSorceryOrderDomain(cands, order)
             || FleshbagReducerOrderDomain(state, cands, order)
             || SpellReducerOrderDomain(state, cands, order));
     // MTG_UO_FOLD (DEFAULT ON; =0 -> the given walk, the ETB retry and the unlock-order search run one after the
@@ -17486,6 +17503,7 @@ bool TurnSolver::UnlockPayableOrder(const GameState& state, const std::vector<Ac
         && !BeastsLordReducerOrderDomain(state, *use, order)
         && !SacRitualOrderDomain(*use, order)
         && !RitualReducerOrderDomain(*use, order)
+        && !UntapSorceryOrderDomain(*use, order)
         && !FleshbagReducerOrderDomain(state, *use, order)
         && !SpellReducerOrderDomain(state, *use, order)) { return false; }
     const std::vector<int> none;
@@ -42890,6 +42908,13 @@ static bool MayPrecedeCantrip(const Action& a, const NivHoistCtx* niv_ctx = null
     // only d0 still held it): the cantrip's draw resolved before any watcher was out, and the breakpoint
     // re-solve after it cannot take that draw back.
     if (d->params.draw_trigger_damage > 0 || d->params.cast_trigger_instant_sorcery_draw > 0)
+    { return true; }
+    // A CAST PAYOFF with the payoff polarity the note above asks for (Sentinel Tower, Aetherflux Reservoir, and
+    // Stolen Identity, whose token can be a copy of either): the cantrip's own cast triggers it. And Hidden
+    // Strings, whose untap can FUND the cantrip. "Cantrip first, then decide" stays available as the plan that
+    // casts the cantrip alone and re-solves at its draw breakpoint.
+    if (d->params.instant_sorcery_cast_count_damage || d->params.cast_lifegain_per_spell_this_turn
+        || d->params.copy_token_target_artifact_creature || (d->params.cipher && d->params.etb_untap_lands > 0))
     { return true; }
     if (d->params.aura_damage_trigger_draw)
     { return niv_ctx == nullptr || CuriosityHostIsNiv(*niv_ctx, a); }
