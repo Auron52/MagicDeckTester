@@ -481,6 +481,8 @@ void Enumerate(Run& R, const GameState& a_pre, const Rec& r, bool recorded_first
 //   3. PRE-TAP + STASH: a pre-tap, then one unit of a colour it made set aside (the payer would have spent it).
 //   4. FEED + CONVERSION: a conversion source whose fed face needs a floating feed (a filter land), fed by one plain
 //      pre-tap first (Island -> Bluffs {U}{R}).
+//   5. FEED + CONVERSION + STASH: move 4, then one unit of a colour the two pre-taps made set aside.
+//   6. FEED + CONVERSION + CONVERSION: a conversion fed by another conversion's output (a Signet chain).
 // Options are deduplicated by the resulting mana board against every earlier option of the cast (both stages).
 struct FloatMove
 {
@@ -627,7 +629,9 @@ void EnumerateFloat(Run& R, const GameState& a_pre, const Rec& r, std::set<std::
             { take(std::move(x), "pretap:" + moves[i].label + "+stash:1" + kL[ci]); }
         }
     }
-    // 4. a conversion's feed, pre-tapped from one plain source first
+    // 4. a conversion's feed, pre-tapped from one plain source first; then 5. the same with one unit of a colour the
+    // two pre-taps made set aside (Sol Ring's {C} into Skycloud Expanse, the other {C} kept for a noncreature {1})
+    std::vector<std::pair<std::string, GameState>> fed_boards;
     for (std::size_t ci : needs_feed)
     {
         if (done()) { break; }
@@ -638,8 +642,45 @@ void EnumerateFloat(Run& R, const GameState& a_pre, const Rec& r, std::set<std::
             GameState x = a_pre;
             R.pretaps += 2;
             if (!ApplyEnginePreTap(x, moves[fi].tap).empty() || !ApplyEnginePreTap(x, moves[ci].tap).empty()) { continue; }
+            const std::string label = "pretap:" + moves[fi].label + ">" + moves[ci].label;
+            fed_boards.emplace_back(label, x);
             ++calls; ++R.float_calls;
-            if (Pay(x, r, R)) { take(std::move(x), "pretap:" + moves[fi].label + ">" + moves[ci].label); }
+            if (Pay(x, r, R)) { take(std::move(x), label); }
+        }
+    }
+    for (const auto& [label, xf] : fed_boards)
+    {
+        if (done()) { break; }
+        for (int c = 0; c < 6 && !done(); ++c)
+        {
+            if (PoolGet(xf.floating_mana, c) <= PoolGet(a_pre.floating_mana, c)) { continue; }
+            if (!room()) { break; }
+            ++calls; ++R.float_calls;
+            GameState x = xf;
+            if (PayStashed(x, r, R, c, 1)) { take(std::move(x), label + "+stash:1" + kL[c]); }
+        }
+    }
+    // 6. a conversion fed by ANOTHER conversion's output, that one fed by a plain pre-tap (Sol Ring -> Izzet Signet ->
+    // Izzet Signet: the third Signet tapped beyond the bill so a {U} floats)
+    for (std::size_t c2 : needs_feed)
+    {
+        if (done()) { break; }
+        for (std::size_t fi = 0; fi < moves.size() && !done(); ++fi)
+        {
+            if (moves[fi].fed || moves[fi].tap.num == moves[c2].tap.num) { continue; }
+            for (std::size_t c1 : needs_feed)
+            {
+                if (done()) { break; }
+                if (c1 == c2 || moves[c1].tap.num == moves[c2].tap.num || moves[c1].tap.num == moves[fi].tap.num) { continue; }
+                if (!room()) { break; }
+                GameState x = a_pre;
+                R.pretaps += 3;
+                if (!ApplyEnginePreTap(x, moves[fi].tap).empty() || !ApplyEnginePreTap(x, moves[c1].tap).empty()
+                    || !ApplyEnginePreTap(x, moves[c2].tap).empty())
+                { continue; }
+                ++calls; ++R.float_calls;
+                if (Pay(x, r, R)) { take(std::move(x), "pretap:" + moves[fi].label + ">" + moves[c1].label + ">" + moves[c2].label); }
+            }
         }
     }
     R.enum_trunc = R.enum_trunc || trunc;
