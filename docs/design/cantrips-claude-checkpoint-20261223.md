@@ -475,3 +475,11 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
 - analyze_deck stopped by me after the profile + cost diag (COST_NEUTRAL); discard analysis to run standalone
   (--discard-analysis) on the final source.
 - RUNNING 14:42: prune A/B + Hinata bar, prune-ab/run.sh (flock build/claude-box.lock), batch.{stdout,stderr}, DONE.
+
+## 17:00 UTC (12-24) — smoke PERSIST games all RECOVER at d8 b0; prune A/B early read
+- d8 b0 (integ/d8b0/out, integration binary): hinata smoke gi11 T7 (baseline 7; 3.97 h, 148M units),
+  worldfire gi17 T4, worldfire2hg gi17 T4 (baseline 4). The 3 searched-slower PERSIST smoke games recover.
+- Prune A/B at 1243/8300 lines (16:53): std 346 pairs ON-OFF -0.168 (CI -0.236..-0.099; better 73/worse 30);
+  2HG 120 pairs -0.258 (CI -0.384..-0.133; 33/10). ON ~2.6x cheaper excl bottoming, ~4x fewer units.
+  BAR (same batch) 1.43x Hinata excl bottoming (Hinata n=299 27.8 s, heavy tail max 1673 s; Cantrips max 2655 s)
+  -- read again on the full batch. Projected end ~09:00 UTC 12-25. Every ON-worse pair owes d8 b0 recovery.
