@@ -1,0 +1,91 @@
+// Control decks W1-4 (2026-12-24): land-entry engine fixes and the land cards of the batch.
+//   * E12: a counted landfall payload (Scute Swarm's six lands, Field of the Dead's seven names) reads the board AS THE
+//     LAND ENTERED -- before a Karoo's own bounce shrinks it, and with a fetchland cracked on play still counted.
+//   * Field of the Dead (landfall_if_distinct_land_names 7).
+#include <doctest/doctest.h>
+
+#include "mtg_test_seam.h"
+
+#include "ai/DecisionProviders.h"
+#include "ai/LandPlay.h"
+#include "cards/CardDatabase.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
+
+#include <string>
+#include <vector>
+
+namespace
+{
+const CardDefinition& LDef(const std::string& name)
+{
+    static const bool loaded = [] {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE_MESSAGE(d != nullptr, "card not in cards.json: ", name);
+    return *d;
+}
+const GenericProvider& LGen()
+{
+    static const GenericProvider p;
+    return p;
+}
+GameState LBoard()
+{
+    GameState s;
+    s.m_provider          = &LGen();
+    s.active_player_index = 0;
+    s.turn_number         = 5;
+    s.phase               = Phase::PreCombatMain;
+    s.players[0].life     = 20;
+    s.players[1].life     = 20;
+    return s;
+}
+void LPut(GameState& s, const std::string& name, int number, int controller = 0)
+{
+    Permanent p;
+    p.card = LDef(name).card;
+    p.card.m_number = number;
+    p.controller_index = p.owner_index = controller;
+    s.battlefield.push_back(p);
+}
+int LCount(const GameState& s, const std::string& name, int controller = 0)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == controller && p.card.m_name.str() == name) { ++n; } }
+    return n;
+}
+int LTokens(const GameState& s, const std::string& sub)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield) { if (p.is_token && CardHasSubtype(p.card, sub)) { ++n; } }
+    return n;
+}
+}  // namespace
+
+TEST_CASE("W1-4 E12: a Karoo entering as the sixth land makes Scute Swarm copy itself before the bounce")
+{
+    GameState s = LBoard();
+    LPut(s, "Scute Swarm", 1);
+    for (int i = 0; i < 5; ++i) { LPut(s, "Forest", 10 + i); }
+    // Gruul Turf enters (6 lands), then returns a land: the landfall trigger is ordered first (a dominance).
+    EnterLand(s, LDef("Gruul Turf"), 20, /*resolve_full_etb=*/true);
+    CHECK(LCount(s, "Scute Swarm") == 2);    // fails before E12: the bounce left 5 lands and an Insect was made
+    CHECK(LTokens(s, "Insect") == 0);
+}
+
+TEST_CASE("W1-4 E12: the entry census is per land and disarmed after use")
+{
+    GameState s = LBoard();
+    LPut(s, "Scute Swarm", 1);
+    for (int i = 0; i < 4; ++i) { LPut(s, "Forest", 10 + i); }
+    ArmLandfallEntryCensus(s, 0, 99);        // armed for a land that never fires
+    EnterLand(s, LDef("Forest"), 20);        // 5 lands, a different number: the live board, an Insect
+    CHECK(LTokens(s, "Insect") == 1);
+    CHECK(g_landfall_entry_census.land_number == 0);
+}

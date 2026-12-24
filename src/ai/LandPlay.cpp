@@ -70,6 +70,9 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
         // through PerformFetch -> EnterLand (route 2): two triggers, as in a real game. Fired before
         // the fetch because that is the order the two entries happen in. Gated per game inside, so
         // every deck without a landfall card is byte-identical.
+        // E12 (W1-4): a counted landfall payload (Scute Swarm, Field of the Dead) resolves while the fetchland is
+        // still on the battlefield -- the dominant order of a real game -- so the census counts it (a phantom here).
+        ArmLandfallEntryCensus(state, state.active_player_index, fetchland.m_number, &fetchland);
         OnLandEntered(state, state.active_player_index, fetchland.m_number);
         // WP-L item 1: a crack-on-play's searched TAPPED answer for a fetched shock rides the land-entry pin
         // (opts.rad_mode 0; a fetchland has no other pin choice). -1 / 1 = the engine rule (pay).
@@ -232,6 +235,9 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
     { perm.charge_counters = fdef.params.enters_with_mana_counters
                            << DoublerShift(state, perm.controller_index, /*for_tokens=*/false); }
     state.battlefield.push_back(perm);
+    // E12 (W1-4): the landfall census is the board AS THE LAND ENTERED -- before its own enter triggers below (a
+    // Karoo's bounce) shrink it (LandfallEntryCensus; armed only with a counted landfall watcher in play).
+    ArmLandfallEntryCensus(state, state.active_player_index, perm.card.m_number);
     // Land drops bypass FireEtbWatchers. Three Tree City's as-enters type
     // choice still needs the same human chooser and per-copy stored subtype.
     if (ChoosesCreatureTypeOnEnter(fdef.params))
@@ -338,7 +344,8 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
     // LANDFALL (route 1 of OnLandEntered's contract, core/SpellEffects.h): every PLAYED land, in all
     // three callers' worlds at once -- this is THE land drop. After the land's own enter triggers
     // (scry, Karoo bounce, lifegain, Orchard spawn, snow scry), which is a CR 603.3b ordering among
-    // simultaneous triggers that no landfall payload in the pool can observe. Keyed by the played
+    // simultaneous triggers that only a COUNTED landfall payload can observe -- and it reads the entry census armed
+    // above, i.e. the landfall-first order (E12, W1-4). Keyed by the played
     // card's NUMBER and our controller, never by slot, so a Karoo that bounced ITSELF still triggers
     // (the trigger exists from the entry). Gated per game inside -> byte-identical without landfall.
     // TEETERING PEAKS: "When this land enters, target creature gets +2/+0 until end of turn" (face definition;
