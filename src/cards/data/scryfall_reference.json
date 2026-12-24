@@ -7200,6 +7200,17 @@
     "toughness": null,
     "type_line": "Instant"
   },
+  "Shattering Spree": {
+    "cmc": 1.0,
+    "keywords": [
+      "Replicate"
+    ],
+    "mana_cost": "{R}",
+    "oracle_text": "Replicate {R} (When you cast this spell, copy it for each time you paid its replicate cost. You may choose new targets for the copies.)\nDestroy target artifact.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Sheltered Thicket": {
     "cmc": 0.0,
     "keywords": [
