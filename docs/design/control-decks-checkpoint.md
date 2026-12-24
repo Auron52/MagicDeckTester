@@ -109,3 +109,12 @@ Copy Artifact and Muddle the Mixture shared). Nine Opus research agents, by mech
 Drafts land in logs/control-decks/<Deck>/. Next: collect, then docs/design/control-decks-integration-plan.md.
 
 - USER ruling 2026-12-24 (Wizards legend rule: keep the card, not the Archmage token): see logs/control-decks/USER-RULINGS.md
+
+## Update 2026-12-24 ~12:30 UTC: all research done (18 decks, 174 drafts)
+- Batch 4 decks committed 16afec644: Arcane, Grandeur, Humility, Pinger, Reduce Cost Sorceries, Wizards.
+- All 174 drafts in logs/control-decks/<Deck>/. Scryfall check (logs/control-decks/scryfall_check.py, batch endpoint):
+  161 ok, 11 wording-only, 2 semantic (Smash: no regeneration clause; Murmuring Bosk: Treefolk reveal). Report
+  logs/control-decks/scryfall-check.md; cache scryfall-oracle.json.
+- Compact index logs/control-decks/draft-index.json; USER rulings logs/control-decks/USER-RULINGS.md.
+- Planner agent writing docs/design/control-decks-integration-plan.md (waves: 0 data-only / 1 self-contained C++ /
+  engine-fix track / 2 shared packages DAG / 3 duel architecture; consolidated USER questions).
