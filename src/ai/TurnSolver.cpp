@@ -9406,8 +9406,14 @@ struct SameTurnReducerCounts
     // amount -- a key tie falls to plan order, credited optimistically, which can only ADD plans).
     int gy_cast = 0;
     std::vector<std::pair<int, int>> gy_cast_keys;
+    // P13: imprint reducers (Semblance Anvil) cast in this plan WITH an imprint pin: the pinned hand card's card
+    // types, the per-copy amount, and the action's index (an Anvil never discounts itself). A decline pin adds
+    // nothing. Optimistic like the rest of this credit (it assumes the Anvil precedes what it discounts).
+    struct TypeRed { std::uint32_t mask = 0; int amt = 0; int j = -1; };
+    std::vector<TypeRed> type_red;
     bool Any() const
-    { return (red + white + blue + black + green) > 0 || !sub.empty() || !sub_creature.empty() || !sub_either.empty() || gy_cast > 0; }
+    { return (red + white + blue + black + green) > 0 || !sub.empty() || !sub_creature.empty() || !sub_either.empty() || gy_cast > 0
+          || !type_red.empty(); }
 };
 
 // The per-copy "{N} less from your graveyard" a plan action puts onto the battlefield: a Patrician Geist
@@ -9477,6 +9483,17 @@ static SameTurnReducerCounts CountSameTurnReducers(const GameState& state,
         const CardDefinition* d = cands[j].def;
         if (!d) { continue; }
         credit(d);
+        // P13: an Anvil cast with an imprint pin (chosen_x = the hand card's m_number) -- its imprinted card's types.
+        if (ReducesSpellByImprint(d->params) && cands[j].kind == Action::Kind::CastFromHand && cands[j].chosen_x > 0)
+        {
+            for (const Card& hc : state.players[static_cast<std::size_t>(state.active_player_index)].hand)
+            {
+                if (hc.m_number != cands[j].chosen_x) { continue; }
+                if (const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc))
+                { rc.type_red.push_back({ hd->card.m_type_mask, d->params.imprint_reduces_shared_type, j }); }
+                break;
+            }
+        }
         // A Woodland Bellower in the subset PUTS one library card as it resolves: credit every legal target's
         // reduction (the union -- see EtbPutTargetDefs; optimistic like the rest of this credit, so it only ADDS).
         if (CastHasEtbLibraryPut(*d))
@@ -9553,6 +9570,9 @@ static int SameTurnReducerDiscountFor(const GameState& state, const SameTurnRedu
     }
     for (const auto& [a, b] : rc.sub_either)
     { if (dj->card.m_subtypes.HasId(a) || dj->card.m_subtypes.HasId(b)) { ++reducers; } }
+    // P13: same-plan imprint reducers (Semblance Anvil) whose imprinted card shares a card type with this spell.
+    for (const SameTurnReducerCounts::TypeRed& tr : rc.type_red)
+    { if (tr.j != j && ImprintSharesCardType(tr.mask, dj->card)) { reducers += tr.amt; } }
     if (!dj->params.reduces_spell_subtype_also.empty()) { --reducers; }
     // A colour reducer never discounts itself (a Ruby Medallion is {2}, colourless); Warchief's
     // own subtype match is excluded above.
@@ -13972,6 +13992,13 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             if (def.params.chooses_creature_type)
             { perm.chosen_subtype_id = ResolveProvider(cp).ChosenCreatureSubtypeId(
                 cp, cp.active_player_index, def); }
+            // P13: an imprint reducer (Semblance Anvil) joins with its PINNED imprint -- the hand card chosen_x names --
+            // so the live recompute discounts the casts after it exactly as the real enter does; a decline joins bare.
+            if (HasHandImprint(def.params) && a.chosen_x > 0)
+            {
+                for (const Card& hc : cp.players[static_cast<std::size_t>(cp.active_player_index)].hand)
+                { if (hc.m_number == a.chosen_x) { perm.lens_imprinted_land = hc.m_name; break; } }
+            }
             if (def.params.land_tap_bonus > 0 && def.params.etb_choose_color)   // Gauntlet's colour
             { perm.chosen_color = static_cast<int8_t>(LandTapCastColor(cp, a)); }
             cp.battlefield.push_back(perm);
@@ -51062,6 +51089,34 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             }
             continue;
         }
+        // P13: IMPRINT FROM HAND (Semblance Anvil / Isochron Scepter): WHICH hand card to exile -- or none ("you
+        // may") -- is a SEARCHED cast axis, the Lens shape: chosen_x carries the hand card's m_number (0 = decline)
+        // down the etb_kx channel to FireOwnEtbTriggers. One variant per DISTINCT legal name (same-name copies are
+        // identical cards: a lossless fold), never the imprint permanent's own slot, never a staged (exiled) card.
+        // The provider may only ORDER (HandImprintValueBonus, the LensImprintValueBonus shape); every legal name and
+        // the decline are always emitted, autonomous and human alike. A pin whose card the same plan casts first
+        // resolves as a decline (the resolution's no-re-pick rule), so such a plan scores what really happens.
+        if (HasHandImprint(def.params))
+        {
+            { Action v = a; v.chosen_x = 0; actions.push_back(std::move(v)); }   // decline
+            const Player& imp_ap = state.ActivePlayer();
+            std::vector<InternedName> seen_imp;
+            for (int h = 0; h < static_cast<int>(imp_ap.hand.size()); ++h)
+            {
+                if (h == a.hand_index) { continue; }
+                const Card& hc = imp_ap.hand[static_cast<std::size_t>(h)];
+                if (hc.m_is_staged) { continue; }
+                const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc);
+                if (hd == nullptr || !ImprintFromHandLegal(def.params, *hd)) { continue; }
+                if (std::find(seen_imp.begin(), seen_imp.end(), hc.m_name) != seen_imp.end()) { continue; }
+                seen_imp.push_back(hc.m_name);
+                Action v = a;
+                v.chosen_x = hc.m_number;
+                v.eval += ResolveProvider(state).HandImprintValueBonus(state, def, *hd);
+                actions.push_back(std::move(v));
+            }
+            continue;
+        }
         if (def.params.etb_blink_permanent)
         {
             { Action v = a; v.chosen_x = 0; actions.push_back(std::move(v)); }   // decline
@@ -86040,6 +86095,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                         FireOwnEtbTriggers(state, state.active_player_index, bi, tutor_target,
                                            CopyFaceEtbKx(def, *edef, tutor_target,
                                            (def.params.lens_imprint_land
+                                            || HasHandImprint(def.params)   // P13: the imprint pin (0 = decline)
                                             || ((def.params.etb_choose_color
                                                  || (!def.params.etb_tap_subtype_draw.empty() && SummitPinLockstepOn()))
                                                 && chosen_x > 0))
@@ -151124,6 +151180,17 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                 const std::string xs = std::to_string(a.chosen_x);
                 const std::string xt = "X=" + xs + " (pay " + xs + " life; all creatures -" + xs + "/-" + xs + ")";
                 addSub(a.card_name + " " + xt, a.card_name + " X", xt, a.card_name.str(), "x");
+            }
+            // P13: an imprint-from-hand pin names the exiled card, never an X.
+            else if (a.kind == Action::Kind::CastFromHand && tooth_def && HasHandImprint(tooth_def->params))
+            {
+                std::string what = "imprint nothing";
+                if (a.chosen_x > 0)
+                {
+                    for (const Card& hc : state.players[static_cast<std::size_t>(state.active_player_index)].hand)
+                    { if (hc.m_number == a.chosen_x) { what = "imprint " + hc.m_name.str(); break; } }
+                }
+                addSub(a.card_name + " " + what, a.card_name + " imprint", what, a.card_name.str(), "imprint");
             }
             else if (a.chosen_x > 0 && !(tooth_def && (tooth_def->params.tooth_and_nail || tooth_def->params.lens_imprint_land)))
             { addSub(a.card_name + " X=" + std::to_string(a.chosen_x), a.card_name + " X", "X=" + std::to_string(a.chosen_x), a.card_name, "x"); }

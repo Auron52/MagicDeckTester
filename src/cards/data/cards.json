@@ -17355,6 +17355,36 @@
    }
   },
   {
+   "name": "Isochron Scepter",
+   "mana_cost": "{2}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Imprint \u2014 When this artifact enters, you may exile an instant card with mana value 2 or less from your hand.\n{2}, {T}: You may copy the exiled card. If you do, you may cast the copy without paying its mana cost. [P13 IMPRINT (etb_imprint_instant_max_mv 2): the optional ETB choice is a SEARCHED cast variant per distinct instant NAME in hand with printed mana value 2 or less (X counts as 0 in hand, CR 202.3), plus the decline (the Extraplanar Lens precedent); the card is exiled face up and its name stored on THIS Scepter (the shared per-permanent imprint slot); it stays in exile when the Scepter leaves (CR 607.2a). ACTIVATION (imprint_copy_cast_cost {2}; PermAbilityMode::ImprintCopyCast): {2},{T} casts a COPY of the imprinted card without paying its mana cost (CR 707.12): it counts as a cast and fires cast triggers, and the copy ceases to exist instead of reaching a graveyard (StackEntry::cast_copy; rollout: removed after it resolves, CR 704.5e). A noncreature artifact, so usable the turn it enters (a same-main activation opens through the breakpoint key kActImprintCopy). 'You may copy / you may cast': activating without casting has no effect and is never offered (sound fold). The copy's choices are the hand cast's own SEARCHED axes: a fixed targeted burn imprint (Lightning Bolt, Lightning Helix, Magma Jet) fans one activation variant per legal target (FixedBurnCandidates), and Magma Jet's own scry 2 is twinned like the hand cast's (scry_pin); a burn copy's target rides PushFreeCast's searched pin (E10). PARTIAL (P12 owns spell copy in general): the activation is offered ONLY for a fixed targeted burn imprint (ImprintCopyCastSupported: the class whose whole cast-time choice is the FixedBurnCandidates target, plus Magma Jet's scry); every other imprint -- Boros Charm (modes), Unexpectedly Absent (target, X), Everybody Lives!, Enlightened Tutor (a searched tutor pick), counterspells (a target spell), Orim's Chant (kicker), Dawn Charm (modes) -- is legal to imprint but its copy activation is NOT offered until P12 reuses the hand-cast variant fans (never a defaulted choice). DUEL: our own turn's activation is a searched main-phase action; the opponent's-turn responder option (DrawStep Chant, EndStep Bolt) is DEFERRED to the duel responder work (W3); a countered copy's 'cease to exist' is honoured on the graveyard and bounce paths only.]",
+   "template": "custom",
+   "parameters": {
+    "etb_imprint_instant_max_mv": 2,
+    "imprint_copy_cast_cost": "{2}"
+   }
+  },
+  {
+   "name": "Semblance Anvil",
+   "mana_cost": "{3}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Imprint \u2014 When this artifact enters, you may exile a nonland card from your hand.\nSpells you cast that share a card type with the exiled card cost {2} less to cast. [P13 IMPRINT (etb_imprint_hand_nonland): the optional ETB choice is a SEARCHED cast variant per distinct nonland card NAME in hand other than this Anvil's own slot (another Anvil is legal), plus the decline (the Extraplanar Lens precedent: the card's number rides chosen_x to the enter trigger, 0 = decline). A pinned card no longer in hand at resolution (cast earlier in the same plan) is a decline, never a re-pick; a human is re-asked on the live hand. The card is exiled face up and its name stored on THIS Anvil (the shared per-permanent imprint slot); the link ends when the Anvil leaves (CR 607.2a) and the card stays in exile. DISCOUNT (imprint_reduces_shared_type 2): each spell its controller casts whose card types intersect the imprinted card's (Land never counts) costs {2} less GENERIC, per Anvil, inside the one reducer walk (EffectiveSpellCostImpl, caster-aware), applied to the total cost after X / kicker / flashback and floored once with every other reducer (CR 601.2f); coloured pips are never reduced. A same-turn Anvil is credited to the casts after it in the plan (the same-turn reducer credit and the scratch-board join carry its pinned imprint). Not modelled: the viewer's line checker (--validate-line) does not credit a same-line Anvil (it falls back to the order-tolerant walk). No sound fold drops a useless imprint (an imprint whose types no decklist card shares only loses a card): every name is offered.]",
+   "template": "custom",
+   "parameters": {
+    "etb_imprint_hand_nonland": true,
+    "imprint_reduces_shared_type": 2
+   }
+  },
+  {
    "name": "Horn of Greed",
    "mana_cost": "{3}",
    "types": [

@@ -5636,6 +5636,22 @@ struct CardParams
     int buyback_sacrifice_islands = 0;
     std::optional<ManaCost> miracle_cost;
     bool lens_imprint_land = false;
+    // P13: IMPRINT FROM HAND -- "When this artifact enters, you may exile [a card] from your hand." The optional ETB
+    // choice is a SEARCHED cast variant per distinct legal hand-card name plus the decline (the Extraplanar Lens
+    // precedent: the card's m_number rides chosen_x -> etb_kx into FireOwnEtbTriggers, 0 = decline). The exiled
+    // card's NAME is stored on the entering permanent in Permanent::lens_imprinted_land (the shared per-permanent
+    // imprint slot, already folded into every state key / dominance / DuelWire / the viewer JSON). Two filters:
+    //   etb_imprint_hand_nonland    -- any nonland card (Semblance Anvil);
+    //   etb_imprint_instant_max_mv  -- an instant with printed mana value <= N, X counted as 0 (Isochron Scepter:
+    //                                  2); -1 = none.
+    // Both default off -> byte-identical for every other card. See HasHandImprint / ImprintFromHandLegal.
+    bool etb_imprint_hand_nonland = false;
+    int  etb_imprint_instant_max_mv = -1;
+    // P13: Isochron Scepter: "{2}, {T}: You may copy the exiled card. If you do, you may cast the copy without
+    // paying its mana cost." The activation's mana cost; PermAbilityMode::ImprintCopyCast. The copy is CAST
+    // (cast triggers, the cast count) and ceases to exist instead of reaching a graveyard (StackEntry::cast_copy,
+    // CR 707.12 / 704.5e). nullopt = no such ability.
+    std::optional<ManaCost> imprint_copy_cast_cost;
     bool horn_draw_on_land_play = false;
     bool mine_extra_draw = false;
     // Ulamog, the Ceaseless Hunger: "When you cast this spell, exile N target permanents." A MANDATORY
@@ -6900,6 +6916,18 @@ void ApplyCensusParams(CardDefinition::CensusTraits& t, const CardDefinition& de
 // "As this permanent enters, choose a creature type": the Incubator reducer form OR the Mimic /
 // Automaton "is the chosen type" form. Gates the choice at FireEtbWatchers only -- every PRICING site
 // keeps reading chooses_creature_type alone, so the Mimic family never becomes a cost reducer.
+// P13: the imprint-from-hand filters (CardParams::etb_imprint_hand_nonland / etb_imprint_instant_max_mv). `hd` is the
+// hand card's DEFINITION (printed types and cost; X counts as 0 in hand, CR 202.3). A land is never legal.
+inline bool HasHandImprint(const CardParams& p)
+{ return p.etb_imprint_hand_nonland || p.etb_imprint_instant_max_mv >= 0; }
+inline bool ImprintFromHandLegal(const CardParams& src, const CardDefinition& hd)
+{
+    if (hd.card.IsLand()) { return false; }
+    if (src.etb_imprint_hand_nonland) { return true; }
+    return src.etb_imprint_instant_max_mv >= 0 && hd.card.IsInstant()
+        && hd.card.m_mana_cost.ManaValue() <= src.etb_imprint_instant_max_mv;
+}
+
 inline bool ChoosesCreatureTypeOnEnter(const CardParams& p)
 {
     return p.chooses_creature_type || p.choose_type_on_enter || p.chosen_type_added_to_self

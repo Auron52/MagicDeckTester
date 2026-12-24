@@ -5202,6 +5202,17 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
                 if (subtype_match)
                 { ApplyColoredPipReduction(cost, pp.reduces_subtype_colored_cost.value()); }
             }
+            // (4) P13: Semblance Anvil -- "Spells you cast that share a card type with the exiled card cost {2}
+            // less to cast." N generic per such permanent, summed under the ONE floor with (1) and (2) (CR 601.2f).
+            // The imprinted card is read off the permanent's imprint slot (its NAME; the definition gives its
+            // printed card types). No imprint (declined, or the trigger's card was gone) -> no discount. The
+            // spell's printed types decide (a kicked / entwined face keeps them).
+            if (ReducesSpellByImprint(pp) && !p.lens_imprinted_land.empty())
+            {
+                const CardDefinition* imp = CardDatabase::Instance().LookupInterned(p.lens_imprinted_land);
+                if (imp != nullptr && ImprintSharesCardType(imp->card.m_type_mask, def.card))
+                { generic_reduction += pp.imprint_reduces_shared_type; }
+            }
         }
         reduce_generic(cost, generic_reduction);
     }
