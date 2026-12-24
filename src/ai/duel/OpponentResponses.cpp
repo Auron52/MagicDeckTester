@@ -1204,6 +1204,192 @@ void FirebreathOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusa
     }
 }
 
+// ---- 4b. REGENERATION (P9 / E16; CR 701.15; docs/design/control-decks-integration-plan.md P9) -------------------------
+// Our creatures' "{cost}: Regenerate" abilities -- Deathbellow Raider and Golgari Grave-Troll (this creature; the Troll
+// also removes a +1/+1 counter), Ezuri (another target Elf), Krosan Warchief (target Beast) -- used on the OTHER side's
+// turn. `resolve` sets the shield (GrantRegenShield) on our creature's projection in X's state, where X's destroy or
+// lethal damage then uses it (tapped, damage removed, out of combat: the tap crosses back through the channel's Diff;
+// the shield itself ends at X's cleanup). `pay` spends the mana (and the Troll's counter) in our own state; `pay_active`
+// taps those sources' projections (and shrinks the Troll's by -1/-1 for the turn). A searched action like every other
+// option here; the driver always offers pass, which wins ties.
+// THE PRUNES (provider restrictions, each stated):
+//   * AFTER BLOCKERS: only for a blocker of ours an attacker it blocks can kill this combat (its power reaches the
+//     blocker's remaining toughness, or its damage destroys: deathtouch). Any other shield would go unused in this
+//     combat, and the after-cast window can still buy one against a later spell: an unused shield only spends mana.
+//   * AFTER A CAST: only for a creature the spell threatens -- it targets it (SpellThreatens), or it damages every
+//     creature (Pyroclasm, Chain Reaction, Rolling Earthquake) or every creature of ours.
+//   * never a second shield on a creature that has one (one destruction uses one shield);
+//   * one option per distinct (cost, counter) among the sources (RegenerationAbilities: interchangeable sources fold).
+// Dimir House Guard's "Sacrifice a creature: Regenerate" is not offered (no parameters: a disclosed partial).
+bool SpellDamagesOurCreatures(const CardDefinition& d)
+{
+    return d.params.damage_all_creatures > 0 || d.params.damage_all_creatures_count_creatures
+        || d.params.x_damage_each_creature_and_player || d.params.damage_opp_creatures_mv_cast;
+}
+
+bool ControlsRegenSource(const GameState& own)
+{
+    for (const Permanent& p : own.battlefield)
+    {
+        if (p.controller_index != 0) { continue; }
+        const CardDefinition* d = Def(p.card);
+        if (d == nullptr) { continue; }
+        if (d->params.regenerate_other_cost.has_value()) { return true; }
+        if (d->params.regenerate_self_cost.has_value() && p.card.IsCreature()) { return true; }
+    }
+    return false;
+}
+
+// One regeneration option for our creature `num` (its number in OUR state) from source ability `r`.
+Option RegenOption(const GameState& X, const GameState& own, const std::vector<int>& unusable, int num,
+                   const ctrlblock::Regeneration& r)
+{
+    const ManaCost cost = r.cost;
+    const bool rc = r.remove_counter;
+    Option o;
+    o.label = "Regenerate " + NameOf(own, num);
+    if (r.source != num) { o.label += " (" + NameOf(own, r.source) + ")"; }
+    o.pay = [cost, unusable, rc, num](GameState& g)
+    {
+        (void)PayMana(g, unusable, cost);
+        if (!rc) { return; }
+        const int i = BfIndex(g, num);
+        if (i >= 0) { RemovePlusCounters(g.battlefield[static_cast<std::size_t>(i)], 1); }
+    };
+    GameState after = own;
+    o.pay(after);
+    const std::function<void(GameState&)> taps = TapProjections(TapsOf(own, after));
+    o.pay_active = [taps, rc, num](GameState& a)
+    {
+        taps(a);
+        if (!rc) { return; }
+        const int i = BfIndex(a, kProjBase + num);   // the projection's P/T is baked: the counter leaves as -1/-1
+        if (i < 0) { return; }
+        a.battlefield[static_cast<std::size_t>(i)].temp_power_bonus -= 1;
+        a.battlefield[static_cast<std::size_t>(i)].temp_tough_bonus -= 1;
+    };
+    o.resolve = [num](GameState& g) { (void)GrantRegenShield(g, kProjBase + num); };
+    (void)X;
+    return o;
+}
+
+void RegenOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, std::vector<Option>& out)
+{
+    if (c.window != Window::AfterBlockers && c.window != Window::AfterCast) { return; }
+    const GameState& X = *c.active;
+    const GameState& own = *c.owner;
+    if (!ControlsRegenSource(own)) { return; }
+    std::vector<int> cands;   // our creatures (numbers in our state) the prune admits
+    auto add = [&cands](int n) { if (std::find(cands.begin(), cands.end(), n) == cands.end()) { cands.push_back(n); } };
+    if (c.window == Window::AfterBlockers)
+    {
+        if (c.site == nullptr || c.site->blocks == nullptr || c.site->atk_idx == nullptr) { return; }
+        const std::vector<std::vector<int>>& rows = *c.site->blocks;
+        const std::vector<int>& atk = *c.site->atk_idx;
+        for (std::size_t k = 0; k < rows.size() && k < atk.size(); ++k)
+        {
+            const int ai = atk[k];
+            if (ai < 0 || ai >= static_cast<int>(X.battlefield.size())) { continue; }
+            const Permanent& a = X.battlefield[static_cast<std::size_t>(ai)];
+            const int apw = std::max(0, CombatPowerOf(a, X));
+            if (apw <= 0) { continue; }
+            const bool destroys = ctrlblock::KillsByDamage(X, a);
+            for (int bnum : rows[k])
+            {
+                const int bi = BfIndex(X, bnum);
+                if (bi < 0) { continue; }
+                const Permanent& b = X.battlefield[static_cast<std::size_t>(bi)];
+                if (!destroys && b.damage + apw < LethalToughness(b, X)) { continue; }
+                add(duel::OwnerNumber(bnum));
+            }
+        }
+    }
+    else
+    {
+        if (c.site == nullptr || c.site->spell == nullptr) { return; }
+        const CardDefinition* sd = Def(c.site->spell->source);
+        const bool sweep = sd != nullptr && SpellDamagesOurCreatures(*sd);
+        for (const Permanent& p : own.battlefield)
+        {
+            if (p.controller_index != 0 || !p.card.IsCreature()) { continue; }
+            if (sweep || SpellThreatens(c, p.card.m_number)) { add(p.card.m_number); }
+        }
+    }
+    const std::vector<int> gone = Gone(X, own);
+    auto is_gone = [&gone](int n) { return std::find(gone.begin(), gone.end(), n) != gone.end(); };
+    for (int num : cands)
+    {
+        const int oi = BfIndex(own, num);
+        const int xi = BfIndex(X, kProjBase + num);
+        if (oi < 0 || xi < 0 || is_gone(num)) { continue; }
+        if (X.battlefield[static_cast<std::size_t>(xi)].RegenShields() > 0) { continue; }
+        if (PermanentIndestructible(X, X.battlefield[static_cast<std::size_t>(xi)])) { continue; }   // never destroyed
+        for (const ctrlblock::Regeneration& r : ctrlblock::RegenerationAbilities(own, own.battlefield[static_cast<std::size_t>(oi)]))
+        {
+            if (is_gone(r.source) || !CanPayLive(own, unusable, r.cost)) { continue; }
+            out.push_back(RegenOption(X, own, unusable, num, r));
+        }
+    }
+}
+
+// AS THE ACTIVE SIDE (Answers): the responder's action (`answering`) would destroy, or deal lethal damage to, one of our
+// creatures that can regenerate: the shield is our answer, set before that action resolves (pay_active pays it in our
+// own state; resolve grants it). THE PRUNE (a sound dominance): the answer is offered only for a creature the action
+// would kill WITHOUT the shield and that survives WITH it -- both read by running the action's own resolution on copies
+// of our state (its closures are pure: DuelResponse.h), then the state-based actions the driver runs after it. Any
+// other shield goes unused and only spends mana. One option per distinct (cost, counter), as above.
+void RegenAnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
+{
+    if (c.active == nullptr || c.answering == nullptr) { return; }
+    const Option& y = *c.answering;
+    if (!y.resolve && !y.resolve_with_departures) { return; }
+    const GameState& act = *c.active;
+    std::vector<std::pair<int, std::vector<ctrlblock::Regeneration>>> cands;
+    const ManaPool avail = AvailableManaPool(act);
+    for (const Permanent& p : act.battlefield)
+    {
+        if (p.controller_index != 0 || !p.card.IsCreature() || p.RegenShields() > 0) { continue; }
+        std::vector<ctrlblock::Regeneration> rs = ctrlblock::RegenerationAbilities(act, p);
+        rs.erase(std::remove_if(rs.begin(), rs.end(),
+                                [&avail](const ctrlblock::Regeneration& r) { return !avail.CanPay(r.cost); }), rs.end());
+        if (!rs.empty()) { cands.emplace_back(p.card.m_number, std::move(rs)); }
+    }
+    if (cands.empty()) { return; }
+    TapSpeculationScope quiet;   // the dry runs below emit no play events
+    auto survives = [&y](GameState g, int num, bool shield)
+    {
+        if (shield) { (void)GrantRegenShield(g, num); }
+        std::vector<int> departed;
+        if (y.resolve_with_departures) { y.resolve_with_departures(g, departed); }
+        else { y.resolve(g); }
+        (void)SbaKillDeadCreatures(g, "regeneration dry run");
+        return BfIndex(g, num) >= 0;
+    };
+    const std::vector<int> none;
+    for (const auto& [num, rs] : cands)
+    {
+        if (survives(act, num, false) || !survives(act, num, true)) { continue; }
+        for (const ctrlblock::Regeneration& r : rs)
+        {
+            const ManaCost cost = r.cost;
+            const bool rc = r.remove_counter;
+            const int n = num;
+            Option o;
+            o.label = "Regenerate " + NameOf(act, num);
+            if (r.source != num) { o.label += " (" + NameOf(act, r.source) + ")"; }
+            o.pay_active = [cost, rc, n, none](GameState& g)
+            {
+                (void)PayMana(g, none, cost);
+                if (!rc) { return; }
+                const int i = BfIndex(g, n);
+                if (i >= 0) { RemovePlusCounters(g.battlefield[static_cast<std::size_t>(i)], 1); }
+            };
+            o.resolve = [n](GameState& g) { (void)GrantRegenShield(g, n); };
+            out.push_back(std::move(o));
+        }
+    }
+}
+
 // ---- 5. COUNTERSPELLS AND THEIR KIN (WP10d; duel-audit-round2.md WP10 10d, R2-15, round-1 E2) ------------------------
 // What a side may do about a SPELL of the other side. As the RESPONDER (after-cast window, the other side's spell about
 // to resolve): Counterspell, Drown in the Loch's counter mode, Remand, Sink into Stupor's spell mode, Vodalian
@@ -1580,6 +1766,7 @@ void RangerOptions(const duelresp::MenuCtx& c, const std::vector<int>& gone, std
 // The ACTIVE side's answers to the responder's SPELL (X = player 0 of `act`, the responder's projections controller 1).
 void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
 {
+    RegenAnswerOptions(c, out);   // P9 / E16: a spell's or an ability's action alike (section 4b)
     if (c.active == nullptr || c.answering == nullptr || c.answering->spell_def == nullptr) { return; }
     const GameState& act = *c.active;
     const SpellFacts f = FactsOf(c.answering->spell_def, 0);
@@ -2690,6 +2877,7 @@ unsigned Windows(const GameState& own)
     }
     for (const Card& h : me.hand) { if (IsInstantBurn(Def(h)) || IsInstantPairedBurn(Def(h))) { m |= aa | ab | es; break; } }
     for (const Card& h : me.hand) { if (IsInstantNonbasicBurn(Def(h))) { m |= es; break; } }   // Price of Progress
+    if (ControlsRegenSource(own)) { m |= ab | WindowBit(Window::AfterCast); }   // P9 / E16: regeneration (section 4b)
     return m | CounterWindows(own) | OwnActionWindows(own);   // WP10d, WP-C2
 }
 
@@ -2704,6 +2892,7 @@ void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
     NonbasicBurnOptions(c, unusable, out);   // Price of Progress (Midrange Burn duel audit)
     PingOptions(c, unusable, out);
     FirebreathOptions(c, unusable, out);
+    RegenOptions(c, unusable, out);   // P9 / E16
     CounterMenu(c, out);   // WP10d
     OwnActionOptions(c, unusable, Gone(*c.active, *c.owner), out);   // WP-C2
     // Combat on the active turn reads the responder's projected permanents (player 1 here).

@@ -8202,6 +8202,12 @@ inline bool RegenLeftCombat(int number)
     return t_regen_left_combat != nullptr
         && std::find(t_regen_left_combat->begin(), t_regen_left_combat->end(), number) != t_regen_left_combat->end();
 }
+// Record `number` as removed from the current combat (a no-op outside one). ConsumeRegenShield calls it; so does
+// ctrlblock's paid regeneration (SaveFromCombatDeath), which replaces the death without a standing shield.
+inline void RegenNoteLeftCombat(int number)
+{
+    if (t_regen_left_combat != nullptr && !RegenLeftCombat(number)) { t_regen_left_combat->push_back(number); }
+}
 
 // The RESOLUTION of a regeneration: +1 shield on the permanent numbered `card_number` (saturating at 3). False when it is
 // not on the battlefield (the target left: CR 608.2b, the ability does nothing).
@@ -8227,10 +8233,7 @@ inline bool ConsumeRegenShield(GameState& state, Permanent& q)
     q.SetRegenShields(q.RegenShields() - 1);
     q.damage = 0;
     q.tapped = true;
-    if (t_regen_left_combat != nullptr
-        && std::find(t_regen_left_combat->begin(), t_regen_left_combat->end(), q.card.m_number)
-           == t_regen_left_combat->end())
-    { t_regen_left_combat->push_back(q.card.m_number); }
+    RegenNoteLeftCombat(q.card.m_number);
     if (g_play_event_sink && !g_tap_speculating)
     { EmitPlayEvent(state.turn_number, "ability", q.card.m_name.str() + " regenerates (tapped, damage removed)"); }
     return true;
