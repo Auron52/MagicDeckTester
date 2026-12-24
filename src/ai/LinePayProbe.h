@@ -32,7 +32,7 @@ namespace linepay
 {
 inline bool ProbeOn() { static const bool v = EnvOn("MTG_LINEPAY_PROBE"); return v; }   // DEFAULT OFF; =1 enables
 // THE LINE PAYER, LIVE (MTG_LINE_PAYER, DEFAULT ON since 2026-12-24, USER adoption; =0 restores the native payer byte
-// for byte). Search and real play; the rollouts stay native (MTG_LINE_PAYER_ROLLOUT). docs/design/line-payer-plan-2026-12-24.md.
+// for byte). Search, real play and the beyond-horizon rollouts (MTG_LINE_PAYER_ROLLOUT). docs/design/line-payer-plan-2026-12-24.md.
 // When the one applier (ApplyPlanDirect) drops a cast of the plan for mana and an earlier cast of the same apply paid,
 // the line backtracker (HookA: the earlier casts' payments re-chosen, the payer's own choice first, then the generic
 // per-cast enumeration, lazily; never a permuted order) looks for payments that pay the whole line in the plan's
@@ -43,8 +43,10 @@ inline bool ProbeOn() { static const bool v = EnvOn("MTG_LINEPAY_PROBE"); return
 // payer instead (counted `stale`), and a drop that recurs runs the backtracker again on the re-apply's real records.
 // Its work is charged as the payer's other work (no observer isolation; every payer call counts workctr::kPay), and
 // its caps bind under a finite budget only (CapsOn: nothing is refused at --budget-ms 0).
-// MTG_LINE_PAYER_ROLLOUT (DEFAULT OFF; =1 enables): also in the beyond-horizon rollouts (the playout past the search's
-// horizon). Off: the search's applies and the real game's apply only, so the two arms measure apart (USER 2026-12-18).
+// MTG_LINE_PAYER_ROLLOUT (DEFAULT ON since 2026-12-24; =0 disables): also in the beyond-horizon rollouts (the playout
+// past the search's horizon). Off: the search's applies and the real game's apply only (the split the USER asked for to
+// start, 2026-12-18). Adopted on 12,000 held-out games (logs/line-payer/rollouts-report.md): every deck net <= 0 (niv -2,
+// cyclone -1), all 4 slower games recover at --depth 8 --budget-ms 0.
 // Test seam: t_live_force >= 0 pins MTG_LINE_PAYER on this thread (unit tests); -1 = the environment.
 inline thread_local int t_live_force = -1;
 // Test seam (RAII): pins MTG_LINE_PAYER on this thread for a scope, e.g. LiveForce(0) to pin a native-payer hole.
@@ -71,7 +73,7 @@ inline thread_local int t_nc_force = -1;
 // RUNG DELETIONS (step 1c C; MTG_LINE_PAYER_DROP, a bitmask, DEFAULT kDropAdopted; =0 = every rung as before). A set bit stands the rung
 // down ONLY where the line payer can repair the payment it would have protected: a payment inside a live, restartable
 // apply (or a walk's pass 2) on that board, outside the NC guard (under NC the casts before a hidden event cannot be
-// re-chosen, so the forward rungs stay). Everywhere else (rollouts with MTG_LINE_PAYER_ROLLOUT off, walk pass 1, an
+// re-chosen, so the forward rungs stay). Everywhere else (rollouts with MTG_LINE_PAYER_ROLLOUT=0, walk pass 1, an
 // apply past its restart guard) the rung runs as before. The default is the adopted set (kDropAdopted).
 enum DropBit
 {
@@ -118,7 +120,7 @@ struct BindDropScope
     BindDropScope(const BindDropScope&) = delete;
     BindDropScope& operator=(const BindDropScope&) = delete;
 };
-inline bool LiveRolloutOn() { static const bool v = EnvOn("MTG_LINE_PAYER_ROLLOUT"); return v; }   // DEFAULT OFF
+inline bool LiveRolloutOn() { static const bool v = EnvOn("MTG_LINE_PAYER_ROLLOUT", true); return v; }   // DEFAULT ON; =0 disables
 // Recording (frames, cast records) runs for either the count-only probe or the live backtracker.
 inline bool On() { return ProbeOn() || LiveOn(); }
 // > 0 while a probe or backtracker payment runs: the line-keep rung stands down (ManaPayment.cpp TapForCostSharedCore). 0 always when
