@@ -96,3 +96,11 @@ rescues today, at an acceptable cost. Probe in the applier, flag default off, li
     - a lazy enumeration (realisations cost 47 s of the 84 s hook-A time);
     - an arrival-aware flow bound;
     - then the rung deletions, one at a time, in the inventory's order.
+- 2026-12-24: step 1b IN PROGRESS (applier only; the walks are next). `MTG_LINE_PAYER` (default off) makes the line
+  backtracker live inside the one applier: an apply whose cast drops for mana while the backtracker realises the line
+  RESTARTS from its entry with the realised payments pinned (`linepay::Restart`, `LiveScope`, `PinPay`), so every
+  cast is replayed by the same applier in search and in the real game. `MTG_LINE_PAYER_ROLLOUT` adds the
+  beyond-horizon rollouts. Lazy enumeration and an arrival-aware bound landed; caps bind only under a finite budget.
+  Commit `c0bcbe4de`. Corpus (13 decks x 40): flag off and probe on byte-identical to `mtg.gen5`; live +10.3% CPU,
+  live+rollouts +16.3%. Held-out A/B (seed 8100001, 15 decks x 400) and the oracle cross-check: running, scratch
+  `build/scratch/line-payer/ab1.*`, `ok1.*`. Report to come: `logs/line-payer/step1b-report.md`.
