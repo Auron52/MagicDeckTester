@@ -1387,12 +1387,13 @@ bool PerformEtbDig(GameState& state, int controller_index,
     }
 
     return PerformLookTakeDig(state, controller_index, pp.etb_dig_count, pp.etb_dig_subtypes,
-                              /*max_mv=*/-1, self ? self->card.m_name.str() : std::string("dig"));
+                              /*max_mv=*/-1, self ? self->card.m_name.str() : std::string("dig"),
+                              /*took_number=*/nullptr, /*bottom_random=*/false, pp.etb_dig_mandatory);
 }
 
 bool PerformLookTakeDig(GameState& state, int controller_index, int count,
                         const std::vector<std::string>& types, int max_mv,
-                        const std::string& src_name, int* took_number, bool bottom_random)
+                        const std::string& src_name, int* took_number, bool bottom_random, bool mandatory)
 {
     if (count <= 0) { return false; }
     // NON-CLAIRVOYANT PLAY (BlindOutcomeChooser; null otherwise): the state before the look, so each pick can be
@@ -1432,8 +1433,15 @@ bool PerformLookTakeDig(GameState& state, int controller_index, int count,
     // WHICH match to take is provider-owned (EtbDigCandidates). The base rule is the historical
     // "first legal match in look order", so this is byte-identical; look order is library order, so
     // that rule is effectively an arbitrary pick among the matches and providers should override it.
-    const std::vector<int> ranked =
+    std::vector<int> ranked =
         ResolveProvider(state).EtbDigCandidates(state, controller_index, examined, legal);
+    // A MANDATORY take (Sea Gate Oracle): a provider may order and restrict, but "take nothing" is not a legal outcome,
+    // so an emptied ranking falls back to the legal set; then the sound same-name fold (FoldSameNameDigRanks).
+    if (mandatory)
+    {
+        if (ranked.empty()) { ranked = legal; }
+        FoldSameNameDigRanks(examined, ranked);
+    }
     int take = ranked.empty() ? -1 : ranked.front();
 
     // SEARCHED pick: a plan variant may pin an index into `ranked` (consumed by this dig). Clamped
@@ -1453,7 +1461,8 @@ bool PerformLookTakeDig(GameState& state, int controller_index, int count,
         const int r = AskBlindOutcome(*blind_pre, static_cast<int>(ranked.size()), [&](int i, GameState& c)
         {
             ScriptedEtbDig pin(i);
-            (void)PerformLookTakeDig(c, controller_index, count, types, max_mv, src_name, nullptr, bottom_random);
+            (void)PerformLookTakeDig(c, controller_index, count, types, max_mv, src_name, nullptr, bottom_random,
+                                     mandatory);
         }, {}, "look-take dig");
         if (r >= 0) { take = ranked[static_cast<std::size_t>(r)]; g_scripted_etbdig_choice = -1; }
     }
@@ -1503,8 +1512,12 @@ bool PerformLookTakeDig(GameState& state, int controller_index, int count,
     // hypothetical scoring -- only the real ETB. An out-of-range reply falls back to the heuristic.
     if (!legal.empty() && g_play_dig_chooser)
     {
+        // A MANDATORY take (Sea Gate Oracle) asks under the role "dig_take_one" (the frame's note says -1 takes the AI's
+        // pick) and never accepts -1 as "take nothing". The "may" digs are unchanged (no role, -1 declines).
+        std::optional<DigRoleScope> take_one;
+        if (mandatory) { take_one.emplace("dig_take_one"); }
         int picked = (*g_play_dig_chooser)(state, controller_index, src_name, examined, legal, take);
-        bool ok = (picked == -1);
+        bool ok = (picked == -1 && !mandatory);
         for (int li : legal) { if (li == picked) { ok = true; break; } }
         take = ok ? picked : take;
     }

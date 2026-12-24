@@ -1226,6 +1226,11 @@
                body: 'These were exiled from the top of your library. Choose one: until the end of your next turn, ' +
                      'you may play it. The other stays exiled.',
                no: "Use the AI's pick" };
+    if (role === 'dig_take_one')
+      return { shape: 'pick', title: `${src} — put one into your hand`,
+               body: `Look at the top ${pl(ex.length, 'card')} of your library. Put one into your hand (it becomes playable ` +
+                     'this turn); the other goes to the bottom. Taking one is mandatory.',
+               no: "Use the AI's pick" };
     if (role === 'reveal_top')
       return { shape: 'yesno', title: `${src} — reveal the top card?`,
                body: `The top card of your library${first ? `, ${first},` : ''} qualifies. Reveal it and put it into ` +

@@ -1682,6 +1682,14 @@ struct CardParams
     int                      etb_dig_count = 0;
     std::vector<std::string> etb_dig_subtypes;
     std::vector<std::string> etb_dig_requires_subtypes;
+    // Sea Gate Oracle: "look at the top two cards of your library. Put one of them into your hand and the other on
+    // the bottom" -- the take is MANDATORY (no "you may"). With etb_dig_subtypes ["Card"] (any card) every looked card
+    // is legal. PerformLookTakeDig then (1) never takes nothing (the human dig chooser's -1 takes the AI's pick; the
+    // frame carries role "dig_take_one"), and (2) folds same-NAME looks in the provider's ranking (keep the first): two
+    // Islands on top leave an identical hand and library whichever is taken -- a SOUND identity fold that the searched
+    // Plan::etbdig_choice axis sizes by the same list (EtbDigCandidateCountNow). false = the existing "may" digs,
+    // byte-identical.
+    bool                     etb_dig_mandatory = false;
 
     // --- Anti-Lifegain (Tainted Remedy / Aria of Flame) extensions ---
 

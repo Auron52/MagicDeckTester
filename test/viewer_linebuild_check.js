@@ -274,6 +274,8 @@ function checkDigPrompts() {
   want({ source: 'Rimefeather Owl', role: 'ice_counter', examined: ex(['Forest']) }, 'pick', 'ice counter');
   want({ source: 'Tectonic Giant', role: 'impulse_keep', examined: ex(['Mountain', 'Shock']) }, 'pick', 'end of your next turn');
   want({ source: 'Scrying Sheets', role: 'reveal_top', examined: ex(['Snow-Covered Forest']) }, 'yesno', 'Leave it on top');
+  want({ source: 'Sea Gate Oracle', role: 'dig_take_one', examined: ex(['Island', 'Counterspell']) }, 'pick',
+       'top 2 cards', 'mandatory', "AI's pick");
   // A REAL dig keeps the generic dig panel (index.html), and so does a tagged dig the page special-cases.
   if (LB.digPrompt({ source: 'Acclaimed Contender', examined: ex(['Faerie Guidemother']) }) !== null)
     fails.push('a genuine ETB dig (bare source, no role) must stay on the generic dig panel');

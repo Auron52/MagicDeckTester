@@ -11234,6 +11234,29 @@
    }
   },
   {
+   "name": "Sea Gate Oracle",
+   "mana_cost": "{2}{U}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ],
+   "keywords": [],
+   "power": 1,
+   "toughness": 3,
+   "oracle_text": "When this creature enters, look at the top two cards of your library. Put one of them into your hand and the other on the bottom of your library. [etb_dig_count 2 with etb_dig_subtypes [\"Card\"] (ANY card: CardMatchesTypeName's \"Card\" name matches every card) and etb_dig_mandatory (one of the two MUST go to hand: there is no \"you may\"). The shared look-take dig (PerformLookTakeDig) on every enter route -- a cast and an Aether Vial put, executor and rollout alike; the other card goes to the bottom. The PICK is SEARCHED on Plan::etbdig_choice (cast AND Vial put): the provider ranks the looks (EtbDigCandidates; a mandatory take falls back to every look if a provider empties it) and two looks with the same NAME fold to one option (a sound identity fold: the hand and the library end identical), so a 2-card look fans at most two variants. The dug card can be cast this turn (breakpoint site 10). Human play: the `dig` decision (role dig_take_one) offers no decline -- a -1 reply takes the AI's pick. Non-clairvoyant play (a duel) decides the pick at the reveal (AskBlindOutcome). [DEFERRED, duel architecture: a Vial put or flash entry applied inside a duel RESPONSE WINDOW has no outcome chooser installed, so the window's dig takes the provider's ranked front; the window search would need a blind outcome chooser at the reveal.]]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "etb_dig_count": 2,
+    "etb_dig_subtypes": [
+     "Card"
+    ],
+    "etb_dig_mandatory": true
+   }
+  },
+  {
    "name": "Malcolm, the Eyes",
    "mana_cost": "{U}{R}",
    "types": [

@@ -2151,6 +2151,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
         p.etb_dig_subtypes.push_back(s);
     for (const std::string& s : params.value("etb_dig_requires_subtypes", json::array()))
         p.etb_dig_requires_subtypes.push_back(s);
+    p.etb_dig_mandatory            = params.value("etb_dig_mandatory", false);
 
     // --- Anti-Lifegain (Tainted Remedy / Aria of Flame) ---
     p.lifegain_to_loss          = params.value("lifegain_to_loss", false);

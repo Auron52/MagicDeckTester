@@ -3402,6 +3402,10 @@ inline bool CardMatchesTypeName(const Card& card, const std::string& type_name)
     if (tn == "Land"sv)        { return card.IsLand(); }
     if (tn == "Instant"sv)     { return card.IsInstant(); }
     if (tn == "Sorcery"sv)     { return card.IsSorcery(); }
+    // "Card" = ANY card, no type filter (Sea Gate Oracle: "look at the top two cards of your library. Put one of them
+    // into your hand"). No card has the subtype "Card", so no existing filter reaches this; tested after the six type
+    // names, so every existing filter returns before it (byte-identical).
+    if (tn == "Card"sv)        { return true; }
     // Fallback: a SUBTYPE filter (Dragonstorm's tutor_types=["Dragon"]; also Sliver/Goblin/... tutors).
     // Reached only for names that are not one of the card TYPES above, so every existing type-name tutor
     // (Idyllic=Enchantment, Enlightened=Artifact/Enchantment) returns before here -> byte-identical.
@@ -39328,10 +39332,34 @@ bool PerformEtbDig(GameState& state, int controller_index,
 // is allowed to consider (GameState::combat_hand).
 // `bottom_random` (default false -- every pre-existing call site is byte-identical): the rest go to the bottom "in a
 // RANDOM order" through BottomInRandomOrder (Garruk's Harbinger) instead of in look order.
+// `mandatory` (default false -- every pre-existing call site is byte-identical): the take is NOT a "may" (Sea Gate
+// Oracle, CardParams::etb_dig_mandatory). Never takes nothing: an empty provider ranking falls back to the legal set,
+// the human chooser's -1 takes the AI's pick (role "dig_take_one"), and same-NAME looks fold in the ranking
+// (FoldSameNameDigRanks -- the sound identity fold the searched axis sizes by too).
 bool PerformLookTakeDig(GameState& state, int controller_index, int count,
                         const std::vector<std::string>& types, int max_mv,
                         const std::string& src_name, int* took_number = nullptr,
-                        bool bottom_random = false);
+                        bool bottom_random = false, bool mandatory = false);
+// Sea Gate Oracle's SOUND identity fold over a ranked dig list: keep the FIRST index of each card NAME. Taking either of
+// two same-name looks leaves the same hand and the same library contents (the other goes to the bottom), so the second
+// is a duplicate branch. Applied only to a MANDATORY dig (PerformLookTakeDig and the axis sizing,
+// EtbDigCandidateCountNow), so every existing "may" dig keeps its ranking byte-identical.
+inline void FoldSameNameDigRanks(const std::vector<Card>& examined, std::vector<int>& ranked)
+{
+    std::vector<int> kept;
+    kept.reserve(ranked.size());
+    for (int r : ranked)
+    {
+        bool dup = false;
+        for (int k : kept)
+        {
+            if (examined[static_cast<std::size_t>(k)].m_name == examined[static_cast<std::size_t>(r)].m_name)
+            { dup = true; break; }
+        }
+        if (!dup) { kept.push_back(r); }
+    }
+    ranked.swap(kept);
+}
 // Indices (into the top `count` of `controller`'s library, look order) of the cards a
 // PerformLookTakeDig with these filters would accept RIGHT NOW -- the SAME predicate, so an
 // enumerator sizing a searched pick axis or dropping a whiff agrees with resolution exactly.

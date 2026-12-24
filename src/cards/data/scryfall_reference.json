@@ -7065,6 +7065,15 @@
     "toughness": null,
     "type_line": "Land — Gate"
   },
+  "Sea Gate Oracle": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{U}",
+    "oracle_text": "When this creature enters, look at the top two cards of your library. Put one of them into your hand and the other on the bottom of your library.",
+    "power": "1",
+    "toughness": "3",
+    "type_line": "Creature — Human Wizard"
+  },
   "Seahunter": {
     "cmc": 4.0,
     "keywords": [],

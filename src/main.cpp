@@ -5302,6 +5302,12 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
         d.Note("reply 0 to reveal the examined top card of your library and put it into your hand, or -1 to leave "
                "it on top. Default = the AI's pick.");
     }
+    else if (role == "dig_take_one")
+    {
+        // A MANDATORY look-take (Sea Gate Oracle, CardParams::etb_dig_mandatory): one card MUST go to hand.
+        d.Note("reply an examined index to put that card into your hand; the other looked cards go to the bottom of "
+               "your library. Taking one is mandatory, so -1 takes the AI's pick. Default = the AI's pick.");
+    }
     else
     {
         d.Note("reply an examined index to put that card into your hand, or -1 to take nothing. "

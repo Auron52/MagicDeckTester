@@ -32051,7 +32051,15 @@ static std::size_t EtbDigCandidateCountNow(const GameState& state, const CardPar
     // candidates (PiratesProvider's name-dedup) sizes the axis by the list it will really index. The
     // base ranking returns `legal` unchanged, so every other deck counts exactly as before.
     if (legal.empty()) { return 0; }
-    return ResolveProvider(state).EtbDigCandidates(state, state.active_player_index, examined, legal).size();
+    std::vector<int> ranked = ResolveProvider(state).EtbDigCandidates(state, state.active_player_index, examined, legal);
+    // A MANDATORY take (Sea Gate Oracle): the same fallback + same-name fold PerformLookTakeDig applies, so the axis is
+    // sized by exactly the list the pin indexes. Param-gated: every "may" dig counts as before.
+    if (pp.etb_dig_mandatory)
+    {
+        if (ranked.empty()) { ranked = legal; }
+        FoldSameNameDigRanks(examined, ranked);
+    }
+    return ranked.size();
 }
 
 // SEARCHED GOBLIN LACKEY PUT. The put is free and lands after attackers are declared, so like the
