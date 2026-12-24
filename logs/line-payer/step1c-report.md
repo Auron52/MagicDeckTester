@@ -247,3 +247,28 @@ behaviour identical to the batch: the drop set is inert under NC). Arms: `nc2.of
 demand = the shipping config under NC), `nc2.ong0b` (the same with the NC guard lifted; measurement only, it bounds what
 rule 2 can recover). NC play is slow: about 2-3 h per arm. Results, per-deck net, slower games (to be checked at d8 b0
 WITH `MTG_NC_SEARCH=1`) and CPU go here; see `step1c-handoff.md`.
+
+## Final adoption checks (parent, 2026-12-24)
+
+Batch head `fa38573ae` (step-1c batch + float/haste fix `MTG_LINE_PAYER_HASTE`, `kDropAdopted` = 255) + unit-test pins
+`cfce72b21`. Full unit target 5407/5407 (unit8 + the two pinned blocks).
+
+**NC A/B, resized** (`MTG_NC_SEARCH=1` every arm, binary c4, seed 8400001). The 11-deck flag-off arm finished only
+bruna, elves, five_colour, selesnya and stompy (60 each) in 4.7 h: cyclone NC games take ~3.7 h each and niv,
+alchemist, walls, maze, hinata finished none. That is NC search at play settings with the line payer OFF (pre-existing).
+The A/B was cut to the five finished decks (300 games):
+
+| arm | faster | slower | net (all) |
+|---|---|---|---|
+| shipping (`onb`: line payer + demand, NC guard on) | 1 (bruna) | 0 | -0.0067 |
+| guard lifted (`ong0b`) | 1 (bruna) | 0 | -0.0067 |
+
+`onb` and `ong0b` are digest-identical per deck although the guard-lifted arm restarts past a hidden draw ~83K times:
+rule 2 (K-world choice) has nothing to recover on these decks. Not built; the guard stays.
+
+**Clairvoyant, final batch vs flag off, same binary (c10) back to back, ab5 (15 decks x 400, seed 8500001):**
+ALL 6 faster / 6 slower, net +1 game-turn of 6,000 (+0.0002); work units +0.14%; **CPU +9.15%** (elves +64.6%,
+alchemist +22.5%, sea +18.0%, others +3..+15%). Per deck: selesnya -2, five_colour -1, niv +1 (2/3), maze +1 (1/2),
+cyclone +2 (0/1, gi224 5->7), the rest 0. `fin.off` is digest-identical to `ab5off.off`.
+**All 6 slower games recover at `--depth 8 --budget-ms 0`** (niv gi94 3, gi194 4, gi220 4; maze gi194 5, gi303 5;
+cyclone gi224 5 -- each equal to the off arm's turn).
