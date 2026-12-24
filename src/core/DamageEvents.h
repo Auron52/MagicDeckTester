@@ -230,6 +230,8 @@ inline int PainForTap(const CardDefinition& def, Color col, bool has_c_mode)
 {
     if (def.params.tap_self_damage <= 0) { return 0; }
     if (def.params.tap_self_damage_any_mode) { return def.params.tap_self_damage; }
+    // W1-4 Murmuring Bosk: a colour of its separate painless ability (the intrinsic Forest {G}).
+    for (Color c : def.params.tap_painless_produces) { if (c == col) { return 0; } }
     return (col == Color::Colorless && has_c_mode) ? 0 : def.params.tap_self_damage;
 }
 // The same in a game state: 0 for a tap whose damage Blood Sun removed (City of Brass's trigger, G5).

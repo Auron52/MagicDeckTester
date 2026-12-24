@@ -1106,6 +1106,10 @@ struct CardParams
     // "{T}: Add {C}."), which is right for a painland and wrong for a land whose ONLY ability hurts.
     // false (default) = the painland reading, so every existing card is unchanged.
     bool tap_self_damage_any_mode = false;
+    // W1-4: Murmuring Bosk -- its INTRINSIC Forest ability ("({T}: Add {G}.)") is a separate, painless mana ability
+    // beside the painful "{T}: Add {W} or {B}. This land deals 1 damage to you." Colours listed here tap without the
+    // tap_self_damage (PainForTap), the coloured twin of a painland's painless {C}. Empty = none (every other land).
+    std::vector<Color> tap_painless_produces;
 
     // Cycling (e.g. Lonely Sandbar, Forgotten Cave, Remote Isle): pay this cost and
     // discard the card from hand to draw a card. Modelled as an activated ability the

@@ -31,6 +31,7 @@ inline constexpr std::string_view kManaKeys[] = {
     // painland / Ancient Tomb / Horizon-land damage is PART of the mana ability (City of Brass's is not:
     // tap_self_damage_is_trigger moves it to the Gated side, see StripsTapSelfDamage).
     "tap_self_damage", "tap_self_damage_any_mode", "tap_is_life_payment",
+    "tap_painless_produces",   // W1-4 Murmuring Bosk: which colours of the mana ability are painless
     "creature_mana_only", "mana_colors_of_controlled_subtype", "mana_colors_of_graveyard_legends",
     "mana_per_other_controlled_subtype", "mana_per_creature_feeder_generic", "mana_per_creature_subtype",
     "mana_per_devotion",  // Nykthos: the {2}, {T} mode adds mana, so Blood Sun leaves it intact

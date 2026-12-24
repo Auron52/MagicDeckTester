@@ -5820,6 +5820,15 @@
     "toughness": "2",
     "type_line": "Creature — Goblin Assassin"
   },
+  "Murmuring Bosk": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "({T}: Add {G}.)\nAs this land enters, you may reveal a Treefolk card from your hand. If you don't, this land enters tapped.\n{T}: Add {W} or {B}. This land deals 1 damage to you.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land — Forest"
+  },
   "Muscle Sliver": {
     "cmc": 2.0,
     "keywords": [],

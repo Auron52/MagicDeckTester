@@ -1654,6 +1654,33 @@
    }
   },
   {
+   "name": "Murmuring Bosk",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [
+    "Forest"
+   ],
+   "keywords": [],
+   "oracle_text": "({T}: Add {G}.)\nAs this land enters, you may reveal a Treefolk card from your hand. If you don't, this land enters tapped.\n{T}: Add {W} or {B}. This land deals 1 damage to you. [A Forest (land searches for a Forest find it). MANA: produces G/W/B with tap_self_damage 1 on W and B only -- the intrinsic {G} is a separate painless ability (tap_painless_produces [G], read by PainForTap, the one pain function the payment uses in both worlds). ENTRY: etb_untap_reveal_subtypes [Treefolk] -- the Snarl reveal-land route (enters untapped iff a Treefolk card is in hand); revealing is free, so taking the untapped entry whenever a Treefolk is held is a sound fold. KNOWN: payment-ORDER rankings that read tap_self_damage directly (not PainForTap) treat the land as painful for every colour, so it is tapped for {G} a little later than a perfect ordering would (heuristic ordering only; the life paid is exact).]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "G",
+     "W",
+     "B"
+    ],
+    "tap_self_damage": 1,
+    "tap_painless_produces": [
+     "G"
+    ],
+    "etb_untap_reveal_subtypes": [
+     "Treefolk"
+    ]
+   }
+  },
+  {
    "name": "Steam Vents",
    "mana_cost": "",
    "types": [

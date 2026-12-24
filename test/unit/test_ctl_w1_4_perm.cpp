@@ -205,3 +205,21 @@ TEST_CASE("W1-4 Alhammarret's Archive: a draw outside the draw step becomes two;
     PPut(b, "Alhammarret's Archive", 10);
     CHECK(DrawIntoHandDetailed(b, 0, 2, HandEntryReason::Draw).drawn == 4);
 }
+
+TEST_CASE("W1-4 Murmuring Bosk: the intrinsic {G} is painless, {W}/{B} deal 1; a Forest; Treefolk reveal entry")
+{
+    const CardDefinition& b = PDef("Murmuring Bosk");
+    CHECK(dmgev::PainForTap(b, Color::Green, /*has_c_mode=*/false) == 0);   // fails without tap_painless_produces
+    CHECK(dmgev::PainForTap(b, Color::White, false) == 1);
+    CHECK(dmgev::PainForTap(b, Color::Black, false) == 1);
+    CHECK(CardHasSubtype(b.card, "Forest"));
+    REQUIRE(b.params.etb_untap_reveal_subtypes.size() == 1);
+    CHECK(b.params.etb_untap_reveal_subtypes[0] == "Treefolk");
+    // A painland is unchanged: its {C} stays the painless mode and its colours hurt.
+    const CardDefinition* brush = CardDatabase::Instance().Lookup("Brushland");
+    if (brush != nullptr)
+    {
+        CHECK(dmgev::PainForTap(*brush, Color::Green, true) == 1);
+        CHECK(dmgev::PainForTap(*brush, Color::Colorless, true) == 0);
+    }
+}
