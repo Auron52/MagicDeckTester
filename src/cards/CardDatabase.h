@@ -2212,6 +2212,15 @@ struct CardParams
     // exists precisely to stop board-level walks there.
     int  equip_scale_power_per_artifact = 0;
     int  equip_scale_tough_per_artifact = 0;
+    // Lashwrithe (W1-4): "Equipped creature gets +1/+1 for each Swamp you control." The land subtype counted
+    // (CountControlledLandsWithSubtype, the Nightmare helper -- live, the equipment's controller) and the per-land
+    // power / toughness. Empty = none -> byte-identical (both readers are gated on the subtype).
+    std::string equip_scale_per_land_subtype;
+    int  equip_scale_power_per_land = 0;
+    int  equip_scale_tough_per_land = 0;
+    // Living weapon (CR 702.92a): "When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then
+    // attach this to it." Resolved in the shared own-ETB cascade (FireOwnEtbTriggersBody), both worlds.
+    bool living_weapon = false;
 
     // Umezawa's Jitte: equip_combat_damage_charges counters land on the Jitte each time the
     // equipped creature deals combat damage (collapsed to "to a player" -- approved: nothing

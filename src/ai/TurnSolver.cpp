@@ -30193,6 +30193,7 @@ static bool PowerDeltaCanPriceEquip(const CardParams& p)
     // artifact you control, >= 3 whenever metalcraft makes the equip free, and the 4 Ancient Den
     // are artifacts). Same reason the Gauntlets line above exists.
     if (p.equip_scale_power_per_artifact > 0)   { return false; }
+    if (p.equip_scale_power_per_land > 0)       { return false; }   // Lashwrithe (W1-4): +1/+1 per Swamp, grows downstream
     if (p.equip_grants_haste)                   { return false; }   // the benefit is the ATTACK
     if (p.equip_grants_lifelink)                { return false; }   // Shadowspear: not power at all
     if (p.equip_grants_shroud)                  { return false; }   // ordering / the parking dance
@@ -30301,6 +30302,7 @@ static bool FreeEquipmentCastIsDominant(const Action& a)
     if (p.equip_scale_tough_per_equipment < 0)             { return false; }
     if (p.equip_scale_power_per_artifact < 0)              { return false; }
     if (p.equip_scale_tough_per_artifact < 0)              { return false; }
+    if (p.equip_scale_power_per_land < 0 || p.equip_scale_tough_per_land < 0) { return false; }   // W1-4
     return true;
 }
 
@@ -51360,7 +51362,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // equipment deck its marginal is the board's width -- the Gauntlets case the
                     // user names. Ranked top, ahead of any flat bonus.
                     if (p.equip_scale_power_per_equipment > 0
-                        || p.equip_scale_power_per_artifact > 0) { return -1000; }
+                        || p.equip_scale_power_per_artifact > 0
+                        || p.equip_scale_power_per_land > 0) { return -1000; }   // + Lashwrithe (W1-4)
                     if (p.equip_power_bonus <= 0) { return 0; }      // shields: no threat, last
                     // Damage per mana, scaled to stay integral; cheaper equips win ties. A {0}
                     // equip cost cannot happen here (the AUTO-EQUIP collapse has already erased

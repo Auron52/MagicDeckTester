@@ -7643,6 +7643,7 @@ inline int CountAuraScaleUnits(const std::string& kind, const Permanent& aura,
 // applied unchanged. nullptr => walk the whole battlefield (original behaviour).
 inline int DynamicBasePower(const CardDefinition& def, const GameState& state, int controller_index);
 inline int DynamicBaseToughness(const CardDefinition& def, const GameState& state, int controller_index);
+inline int CountControlledLandsWithSubtype(const GameState& state, int controller, const std::string& sub);   // W1-4, defined below
 inline std::pair<int,int> AuraBonusFor(const Permanent& creature, const GameState& state,
                                        const std::vector<int>* attached_idx = nullptr)
 {
@@ -7734,6 +7735,9 @@ inline std::pair<int,int> EquipBonusFor(const Permanent& creature, const GameSta
     // LookupCached per pair, at one of the hottest helpers in the engine, on a deck that can hold
     // ~30 Equipment. Hone counters are per-PERMANENT state, so they add straight into pw.
     int pw = 0, tb = 0, k = 0, s_pw = 0, s_tb = 0, a_pw = 0, a_tb = 0;
+    // W1-4 Lashwrithe: a per-LAND-SUBTYPE scaler, counted per attached Equipment (its own subtype; gated, so no walk
+    // for any other Equipment). The count is the equipment controller's (== the host's here).
+    int l_pw = 0, l_tb = 0;
     auto consider = [&](const Permanent& e)
     {
         if (e.equipped_to != num || e.controller_index != ctrl) { return; }
@@ -7748,6 +7752,12 @@ inline std::pair<int,int> EquipBonusFor(const Permanent& creature, const GameSta
         s_tb += d->params.equip_scale_tough_per_equipment;
         a_pw += d->params.equip_scale_power_per_artifact;
         a_tb += d->params.equip_scale_tough_per_artifact;
+        if (!d->params.equip_scale_per_land_subtype.empty())
+        {
+            const int lands = CountControlledLandsWithSubtype(state, ctrl, d->params.equip_scale_per_land_subtype);
+            l_pw += d->params.equip_scale_power_per_land * lands;
+            l_tb += d->params.equip_scale_tough_per_land * lands;
+        }
     };
     if (attached_idx) { for (int i : *attached_idx) { consider(state.battlefield[i]); } }
     else              { for (const Permanent& e : state.battlefield) { consider(e); } }
@@ -7766,6 +7776,8 @@ inline std::pair<int,int> EquipBonusFor(const Permanent& creature, const GameSta
         pw += a_pw * arts;
         tb += a_tb * arts;
     }
+    pw += l_pw;
+    tb += l_tb;
     return {pw, tb};
 }
 
@@ -7820,6 +7832,13 @@ inline std::pair<int,int> EquipAttachDeltaFor(const GameState& state, int contro
         const int arts = CountControlledArtifacts(state, controller);
         pw += incoming.equip_scale_power_per_artifact * arts;
         tb += incoming.equip_scale_tough_per_artifact * arts;
+    }
+    // W1-4 Lashwrithe: the incoming card's per-land-subtype scaler (attaching changes no land count).
+    if (!incoming.equip_scale_per_land_subtype.empty())
+    {
+        const int lands = CountControlledLandsWithSubtype(state, controller, incoming.equip_scale_per_land_subtype);
+        pw += incoming.equip_scale_power_per_land * lands;
+        tb += incoming.equip_scale_tough_per_land * lands;
     }
     return {pw, tb};
 }
@@ -17293,6 +17312,28 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
         { if (state.battlefield[i].card.m_number == self_number) { entered_index = i; break; } }
         if (entered_index < 0) { return; }
+    }
+
+    // W1-4 LIVING WEAPON (Lashwrithe; CR 702.92a): "When this Equipment enters, create a 0/0 black Phyrexian Germ creature
+    // token, then attach this to it." Mandatory, no choice. The Germ's toughness is the Equipment's bonus from the moment
+    // it is attached (a 0/0 that the bonus leaves at 0 dies at the next state-based check, as in the real game).
+    if (p.living_weapon && p.is_equipment)
+    {
+        const int self_number = state.battlefield[static_cast<std::size_t>(entered_index)].card.m_number;
+        const std::size_t before = state.battlefield.size();
+        CreateTokens(state, controller, 1, 0, 0, std::vector<std::string>{ "Phyrexian", "Germ" }, "B",
+                     std::vector<std::string>(), "Phyrexian Germ");
+        entered_index = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == self_number) { entered_index = i; break; } }
+        if (entered_index < 0) { return; }
+        if (state.battlefield.size() > before)
+        {
+            const int germ = state.battlefield.back().card.m_number;
+            state.battlefield[static_cast<std::size_t>(entered_index)].equipped_to = germ;
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "token", def->card.m_name.str() + ": living weapon -- a Germ, equipped"); }
+        }
     }
 
     // Bloodghast: "This creature has haste as long as an opponent has 10 or less life." Derived at
