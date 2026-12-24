@@ -20,6 +20,7 @@
 #include "LandAbilityLoss.h"            // Blood Sun: LandNonManaAbilitiesSuppressed / EffectiveLandDef
 #include "RevelationPackages.h"         // Blood Sun step 6: Diabolic Revelation's package encoding
 #include "../cards/CardDatabase.h"
+#include "CastLock.h"                   // P11: CastLocked / CantAttackThisTurn (inert while both masks are 0)
 #include "../ai/DecisionProviders.h"   // ResolveProvider: route deck decisions through the provider
 #include "../ai/EngineFlags.h"         // FrontlineTriggerFirst: shared executor/rollout flag reader
 #include "../ai/HeuristicArm.h"        // per-job lever overrides, so ONE pooled batch runs both arms
@@ -19202,7 +19203,8 @@ inline bool TapPingerReady(const GameState& state, const Permanent& q, int activ
 inline int OpponentVisibleDamageThisTurn(const GameState& s, int attacker, int exclude_number = -1)
 {
     if (s.active_player_index != attacker) { return 0; }
-    const bool combat_ahead = s.phase == Phase::PreCombatMain && !CombatDamagePreventedNow(s);
+    const bool combat_ahead = s.phase == Phase::PreCombatMain && !CombatDamagePreventedNow(s)
+                           && !CantAttackThisTurn(s, attacker);   // P11: no attack can be declared this turn
     std::optional<HasteSources> hs;
     int dmg = 0;
     for (const Permanent& q : s.battlefield)
@@ -20940,6 +20942,10 @@ inline void ApplyGarthActivate(GameState& state, int controller, int garth_id,
 
     const CardDefinition* cd = CardDatabase::Instance().Lookup(name);
     if (!cd) { return; }
+    // P11 THE CAST LOCK: "You may cast the copy" -- a locked controller cannot, and the copy ceases to exist (CR 707.12
+    // / 704.5d). Garth stays tapped and the name stays chosen (the activation resolved). The enumeration does not offer
+    // the activation while locked (a dominated no-op); this guards a replayed or human line. Both worlds share it.
+    if (CastLocked(state, controller, *cd, CastWhen::DuringResolution)) { return; }
     // The copy is CAST: it counts toward storm-style counters and fires on-cast triggers
     // (a multicolored conjure would ping Mana Cannons -- none of the six is multicolored).
     ++state.spells_cast_this_turn;
@@ -23030,6 +23036,7 @@ inline int BeginCombatHostDamage(const GameState& state, const Permanent& host)
 inline int BeginCombatProjectedDamage(const GameState& state, int controller)
 {
     if (CombatDamagePreventedNow(state)) { return 0; }   // Kami of False Hope (unless unpreventable, E17)
+    if (CantAttackThisTurn(state, controller)) { return 0; }      // P11: no attacker can be declared (core/CastLock.h)
     int total = 0;
     for (const Permanent& p : state.battlefield)
     {
@@ -32088,6 +32095,9 @@ inline int ResolvePendingMadness(GameState& state, std::vector<MadnessPending>& 
             { opts.push_back(po); choice = 0; }
         }
         if (unpinned && payer != nullptr && d != nullptr) { opts = MadnessOptionsNow(state, pend, w, payer); }
+        // P11 THE CAST LOCK: casting it for its madness cost is a cast; a locked owner has only the decline (the card
+        // goes to the graveyard). No option is offered, so neither the default nor a human is asked. Both worlds.
+        if (d != nullptr && CastLocked(state, pend.owner, *d, CastWhen::DuringResolution)) { opts.clear(); choice = -1; }
         if (unpinned && !opts.empty() && d != nullptr)
         {
             choice = ResolveProvider(state).MadnessCastDefault(state, pend.owner, *d, opts, w);
@@ -35829,6 +35839,9 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card)
         state.players[controller].suspended_cards.push_back(std::move(declined));
     };
     if (state.casts_remaining_this_turn == 0) { strand(); return; }
+    // P11 THE CAST LOCK: the last-counter cast is a cast (CR 702.62a); a locked player cannot make it, so the card stays
+    // exiled with no time counters (CR 702.62: it is never cast later). Both worlds share this one arrival path.
+    if (CastLocked(state, controller, *def, CastWhen::DuringResolution)) { strand(); return; }
     FixedBurnPin suspended_burn_pin;
     if (def->tmpl == CardTemplate::DirectDamage)
     {
@@ -38240,6 +38253,7 @@ inline int CombatPowerOf(const Permanent& p, const GameState& state)
 inline int AttackersCombatDamage(const GameState& g, const std::vector<int>& atk_nums)
 {
     if (CombatDamagePreventedNow(g)) { return 0; }   // Kami of False Hope (unless unpreventable, E17)
+    if (CantAttackThisTurn(g, g.active_player_index)) { return 0; }   // P11: no attacker can be declared
     int dmg = 0;
     for (const int num : atk_nums)
     {
@@ -71718,6 +71732,12 @@ inline void DrainPendingEtbBounces(GameState& state)
 
 inline bool FreeCastHasLegalTargets(const GameState& s, int controller, const CardDefinition& d)
 {
+    // P11 THE CAST LOCK (core/CastLock.h): a "can't cast" beats every "may cast" (CR 101.2), so a locked player's free
+    // cast is not made and the walk files the card in its not-cast zone (cascade: the bottom; Breaching Dragonstorm:
+    // hand; suspend's walk: exile), exactly as for a spell with no legal target. Every free-cast walk of both worlds
+    // (cascade, ripple, Dragonstorm, Creative Technique, the Cyclone walk, Chandra's exile cast) reads this test, so
+    // they all obey the lock in lockstep. One mask test (0) for every game without a lock card.
+    if (AnyCastLock(s) && CastLocked(s, controller, d, CastWhen::DuringResolution)) { return false; }
     const CardParams& pp = d.params;
     // A Remand hit by a free-cast walk (cascade, Creative Technique, Breaching Dragonstorm): its only
     // legal target would be the spell that is casting it, which no walk models as a target -- so it is

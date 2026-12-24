@@ -1650,6 +1650,10 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.boros_charm_modal = params.value("boros_charm_modal", false);
     p.players_cant_gain_life_this_turn = params.value("players_cant_gain_life_this_turn", false);
     p.damage_cant_be_prevented_this_turn = params.value("damage_cant_be_prevented_this_turn", false);
+    // P11: the cast lock (core/CastLock.h).
+    p.target_player_cant_cast_spells_this_turn = params.value("target_player_cant_cast_spells_this_turn", false);
+    p.kicked_creatures_cant_attack_this_turn = params.value("kicked_creatures_cant_attack_this_turn", false);
+    p.grandeur_cant_cast_and_attack = params.value("grandeur_cant_cast_and_attack", false);
     p.attack_defending_player_reveal_land_to_hand =
         params.value("attack_defending_player_reveal_land_to_hand", false);
     p.sacrifice_land = params.value("sacrifice_land", false);

@@ -734,7 +734,10 @@ static_assert(sizeof(Player) == 224,
 // scripted_combat_dig 4 bytes out and m_provider's alignment costs +8. 1896 -> 1920 computed from the layout (the
 // MSVC CI build reported only that 1896 was wrong); confirm on GCC at the local build.
 // +16 bytes (W1-3): the two embedded Players each grew by named_recast_casts (above; folded per player).
-// PREMERGE: measure at first compile (W1-2 said 1920, W1-3 alone 1912; stacked = both deltas; larger kept)
+// +8 bytes (2026-12-24, control-deck P11): GameState::all_cast_lock_mask / cant_attack_mask (core/CastLock.h), two
+// uint8_t at the END of the struct (its tail is an 8-aligned uint64_t, so exactly +8). Turn-scoped legality: folded in
+// Build() when nonzero. INTEGRATOR: sibling batches add fields too -- re-measure after merging, never add the deltas.
+// PREMERGE: measure at first compile (W1-2 1920, W1-3 alone 1912, P11 alone 1904 -- each off 1896; larger kept)
 static_assert(sizeof(GameState) == 1920,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
@@ -1082,6 +1085,14 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     // would shift every key for every deck to record a field permanently unread for them).
     if (s.deck_reads_mv_cast) { fold(static_cast<std::uint64_t>(s.mv_cast_this_turn)); }
     fold(static_cast<std::uint64_t>(s.casts_remaining_this_turn));
+    // P11 THE CAST LOCK (core/CastLock.h): which players can't cast spells / declare attackers for the rest of the
+    // turn -- two states differing only here offer different actions. Folded only when nonzero, so every game without
+    // a lock card keeps its exact prior key.
+    if (s.all_cast_lock_mask != 0 || s.cant_attack_mask != 0)
+    {
+        fold(0xCA571Cull + (static_cast<std::uint64_t>(s.all_cast_lock_mask) << 8)
+             + static_cast<std::uint64_t>(s.cant_attack_mask));
+    }
     fold(static_cast<std::uint64_t>(s.free_casts_available));
     fold(static_cast<std::uint64_t>(s.scripted_cheat_choice));
     fold(static_cast<std::uint64_t>(s.scripted_discard_choice));

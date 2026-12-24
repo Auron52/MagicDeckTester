@@ -6363,6 +6363,28 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Orim's Chant": {
+    "cmc": 1.0,
+    "keywords": [
+      "Kicker"
+    ],
+    "mana_cost": "{W}",
+    "oracle_text": "Kicker {W} (You may pay an additional {W} as you cast this spell.)\nTarget player can't cast spells this turn. If this spell was kicked, creatures can't attack this turn.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
+  "Oriss, Samite Guardian": {
+    "cmc": 3.0,
+    "keywords": [
+      "Grandeur"
+    ],
+    "mana_cost": "{1}{W}{W}",
+    "oracle_text": "{T}: Prevent all damage that would be dealt to target creature this turn.\nGrandeur — Discard another card named Oriss, Samite Guardian: Target player can't cast spells this turn, and creatures that player controls can't attack this turn.",
+    "power": "1",
+    "toughness": "3",
+    "type_line": "Legendary Creature — Human Cleric"
+  },
   "Ornithopter of Paradise": {
     "cmc": 2.0,
     "keywords": [
