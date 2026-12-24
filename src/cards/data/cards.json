@@ -8487,6 +8487,30 @@
    }
   },
   {
+   "name": "Imperial Recruiter",
+   "mana_cost": "{2}{R}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Advisor"
+   ],
+   "keywords": [],
+   "power": 1,
+   "toughness": 1,
+   "oracle_text": "When this creature enters, search your library for a creature card with power 2 or less, reveal it, put it into your hand, then shuffle. [W1-3. ETB tutor to HAND on the Recruiter of the Guard machinery (tutor_to_hand + tutor_types + tutor_shuffle_after), narrowed by the NEW tutor_max_power filter -- PRINTED power off the CardDefinition (no continuous effect applies to a card in a library; an MDFC in the library is its front face). WHICH creature: on a cast, the searched tutor_target plan axis; on a put, the provider's front pick with the human tutor_etb chooser override. The search is mandatory; fail-to-find (CR 701.19b) is dominated (the shuffle happens regardless), so no decline arm. 'Reveal it' unobservable (nothing reads reveals, the duel opponent model included).]",
+   "template": "custom",
+   "parameters": {
+    "tutor_to_hand": true,
+    "tutor_types": [
+     "Creature"
+    ],
+    "tutor_max_power": 2,
+    "tutor_shuffle_after": true
+   }
+  },
+  {
    "name": "Ranger of Eos",
    "mana_cost": "{3}{W}",
    "types": [

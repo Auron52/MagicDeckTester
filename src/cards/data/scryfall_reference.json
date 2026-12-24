@@ -4137,6 +4137,15 @@
     "toughness": "2",
     "type_line": "Creature — Elf Shaman"
   },
+  "Imperial Recruiter": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{R}",
+    "oracle_text": "When this creature enters, search your library for a creature card with power 2 or less, reveal it, put it into your hand, then shuffle.",
+    "power": "1",
+    "toughness": "1",
+    "type_line": "Creature — Human Advisor"
+  },
   "Impolite Entrance": {
     "cmc": 1.0,
     "keywords": [],

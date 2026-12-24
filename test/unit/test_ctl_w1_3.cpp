@@ -522,3 +522,33 @@ TEST_CASE("W1-3 Approach of the Second Sun: the cast is counted, cast #1 goes 7t
     }
     CHECK(found);
 }
+
+// ================================================================================================================
+// Imperial Recruiter -- ETB tutor to hand for a creature with power 2 or less; the pick is the searched tutor axis
+// ================================================================================================================
+
+TEST_CASE("W1-3 Imperial Recruiter: power filter on printed power; the cast fans one variant per legal name")
+{
+    const CardDefinition& ir = W3Def("Imperial Recruiter");
+    CHECK(ir.params.tutor_max_power == 2);
+    CHECK(TutorNumericFilterOk(W3Def("Tukatongue Thallid").card, ir.params));      // 0/1
+    CHECK(TutorNumericFilterOk(W3Def("Recruiter of the Guard").card, ir.params));  // 1/1
+    CHECK_FALSE(TutorNumericFilterOk(W3Def("Keldon Marauders").card, ir.params));  // 3/3
+    CHECK_FALSE(TutorNumericFilterOk(W3Def("Mutilate").card, ir.params));          // no power at all
+
+    GameState s = W3Board(0);
+    const char* lib[] = { "Keldon Marauders", "Tukatongue Thallid", "Island", "Recruiter of the Guard" };
+    for (int k = 0; k < 4; ++k) { s.players[0].library.push_back(W3Card(lib[k], 900 + k)); }
+    for (int k = 0; k < 3; ++k) { W3Put(s, "Mountain", 21 + k, 0); }
+    s.players[0].hand.push_back(W3Card("Imperial Recruiter", 41));
+    std::set<std::string> picks;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
+    {
+        if (p.actions.size() != 1 || p.actions[0].card_name.str() != "Imperial Recruiter") { continue; }
+        picks.insert(p.actions[0].tutor_target.str());
+    }
+    CHECK(picks.count("Tukatongue Thallid") == 1);
+    CHECK(picks.count("Recruiter of the Guard") == 1);
+    CHECK(picks.count("Keldon Marauders") == 0);   // power 3: not a legal pick
+    CHECK(picks.count("Island") == 0);
+}
