@@ -63,6 +63,57 @@ forecast games at ~1k units/s. A census or A/B containing this matchup carries ~
 `MTG_DUEL_FC_TRACE=1` (diagnostic, default off, `src/duel/DuelRunner.cpp` PlayForecast) prints each forecast game's
 units and wall per turn and every 5 s; with `MTG_P16_TRACE=1` it attributes them to decisions and passes.
 
+## Flag 1, part 2: the missing opponent clock in the development forecast (FIXED)
+
+The USER on the explanation above (2026-12-24): *"That makes no sense that nothing kills it. With the combo active we
+should be attacking with at least Parallax Wave every turn."* Correct: the hold-back explanation was wrong.
+
+**Root cause.** The development forecast (`PlayForecast`, `src/duel/DuelRunner.cpp`) plays Merfolk's next turns with a
+COPY of Merfolk's engine on a scratch thread (`MakeForecast` / `ScratchForecast` -> `PrepareForecastThread` ->
+`InstallThreadSettings`). Merfolk's real thread searches with the race-aware lookahead armed (`RunDuel` / `SplitBegin`
+set `t_lookahead` + `duelhook::t_opp_combat = &LookaheadOpponentCombat` when `race` is on), so its rollouts let Enchanted
+Evening's creatures attack at every notional EE turn. The scratch thread never armed it: `InstallThreadSettings` does not
+touch `t_opp_combat`, so inside every forecast EE never attacked, Merfolk could not die in a rollout, and on a board where
+it could not win either (no creatures at 4 life against an animated 4/4 Wave and two 3/3 Presences) every rollout played
+on to `max_turns` with the nested per-turn searches in every step. Mechanism (a) of the brief. Mechanisms (b) and (c)
+were checked and are fine: the projection of an Opalescence-animated enchantment is a creature after `Project` /
+`DevelopTo`'s type-statics refresh (WP5d), and the hook makes every untapped projected creature with power > 0 attack;
+Merfolk's REAL search sees EE's animated attackers (the baseline AI-vs-AI `duel-cost` line: Merfolk `la=27965` combats
+with attackers in its lookahead).
+
+**Fix.** `PlayForecast` arms the race hook for the forecast's duration when the modelled side races (as on its own
+thread: its `blocks` / `respond`, unlimited iff its model budget is 0; no development forecast of the other side inside
+the forecast; the block prune off, as it needs both sides' trick lists and is default off), and restores the thread's
+previous hook afterwards. The forecast game's own top level is unchanged: the notional EE turns between Merfolk's forecast
+turns stay passive (GameEngine runs the hook in rollouts only), so the forecast still records Merfolk's development
+against EE's board as it stands. A correctness fix of the opponent model (the copy now searches as the side it models):
+no lever. It moves duel play wherever a development forecast runs (`develop` on, the default).
+
+`MTG_DUEL_FC_TRACE=1` now also prints, per forecast, whether the scratch thread had a hook before the forecast armed one,
+and per forecast turn: both life totals, the lookahead hook's calls / attacks / kills in that turn, and the other side's
+creatures as the hook reads them.
+
+**Trace evidence (the repro, 22 picks, binary bd5bfca2e, one lane slot, `MTG_DUEL_FC_TRACE=1 MTG_P16_TRACE=1`).** All 40
+forecast games print `race=1 hook_before=0 hook_now=1`: the scratch thread had no hook until this fix armed one. The
+heavy forecast of the old run (EE's forecast of Merfolk after Merfolk's T5, sample 3), per forecast turn:
+
+| forecast turn | before (3ca659ddf): wall / units | after: wall / units | after: Merfolk life, EE life | after: hook calls / attacks / kills | EE's creatures as the hook reads them |
+|---|---|---|---|---|---|
+| T6 | 66.0 s / 345,686 | 0.06 s / 941 | 11, 15 | 346 / 346 / 281 | Presence 3/3, Parallax Wave 4/4 |
+| T7 | 191.2 s / 970,520 (cumulative) | 0.08 s / 1,265 | 11, 15 | 168 / 168 / 135 | Presence 3/3, Parallax Wave 4/4 |
+| T8 | 287.9 s / 1,423,051 (cumulative) | 0.12 s / 1,589 | 11, 15 | 168 / 168 / 135 | Presence 3/3, Parallax Wave 4/4 |
+
+(Merfolk's life stays 11 at the forecast's top level because the forecast's own notional EE turns are passive, as
+designed; the kills are inside Merfolk's rollouts.) Over the whole replay: forecast wall 354 s -> 45 s over the same 40
+forecasts; units of the Merfolk model's decisions (`[p16]`, Merfolk profile) 2,248,827 -> 628,064, largest single
+decision 302,737 -> 32,194; Enchanted Evening's own decisions unchanged (1,783,674 units both). Replay wall 936 s ->
+791 s on a box at load ~40 on 24 cores (the 936 s run's load is unknown), so the wall delta understates the work removed;
+the remaining wall is EE's own decisions (unchanged) and the stateless replay of the prefix. The T6-T8 decisions that
+reached the 25x / priced ceilings (items 2 and 3 above) no longer occur in this repro: the largest Merfolk-model decision
+is now 32,194 units (1.8x its 18,000 budget), so items 2 and 3 have no instance here; they stay open as written.
+
+Test: `Duel sweep S1: the development forecast's model of the opponent is attacked by our animated enchantments`.
+
 ## Flag 3: Terastodon in the MBurn game
 
 Replaying MBurn vs Stompy (seed 9700117 / 9800118, gi 8217, the Game 2 pick CSV) with `MTG_DUEL_TERA_TRACE=1` on

@@ -21,8 +21,13 @@
 #include "duel/DuelChannel.h"
 #include "deck/DeckLoader.h"
 #include "ai/SearchBudget.h"
+#include "ai/AIEngine.h"
+#include "core/GameEngine.h"
+#include "duel/DuelRunner.h"
+#include "runner/GoldFishRunner.h"
 
 #include <algorithm>
+#include <memory>
 #include <set>
 #include <string>
 #include <utility>
@@ -355,4 +360,77 @@ TEST_CASE("Duel sweep S1: the FIT R calibration stops at the proportional overru
     CHECK(DuelSweepS1CalibrateSingleRForTest(s, kMaxTurns, &outer, u));
     CHECK(outer.Used() <= 4 * 30);
     CHECK(outer.OverrunLimit() == 30);
+}
+
+// FLAG 1, the missing opponent clock (USER 2026-12-24: "That makes no sense that nothing kills it. With the combo active we
+// should be attacking with at least Parallax Wave every turn."). Enchanted Evening's development forecast of Merfolk
+// plays Merfolk's turns with a COPY of Merfolk's engine on a scratch thread. Merfolk's own thread searches with the
+// race-aware lookahead armed (the projected opponent attacks at every notional opponent turn), but the scratch thread
+// never armed it: inside the forecast Enchanted Evening's Opalescence-animated Parallax Wave and Presence never
+// attacked, so Merfolk's rollouts could not die (and, unable to win through the animated blockers, ran to max_turns).
+// The forecast now searches as the side it models: the hook runs in its lookahead, and Merfolk at 4 life dies to the
+// 4/4 Wave + 3/3 Presence there.
+namespace duel
+{
+void DuelSweepS1PlayForecastForTest(const SideConfig& ycfg, const AIEngine& yai, const GameState& st, int turns,
+                                    std::uint64_t seed, int gi, long long out[4]);   // DuelRunner.cpp
+}
+
+TEST_CASE("Duel sweep S1: the development forecast's model of the opponent is attacked by our animated enchantments")
+{
+    (void)SDef("Opalescence");   // loads cards.json
+    const Decklist mer = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Merfolk/Merfolk.cod"));
+    const Decklist ee = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Enchanted Evening/Enchanted Evening.cod"));
+    constexpr int kGi = 7;
+    constexpr std::uint64_t kSeed = 31;
+    duel::SideConfig y;
+    y.name = "B";
+    y.deck = &mer;
+    y.profile = std::make_shared<MulliganProfile>(MulliganProfile::DefaultProfile());
+    y.depth = 1;
+    y.budget_ms = 5;
+    y.seed = kSeed;
+    y.game_index = kGi;
+    y.nc = false;
+    y.develop = false;
+
+    // Merfolk (the forecast side, player 0): its kept hand, four Islands, no creature, 4 life.
+    GameState st = GoldFishRunner::SetupGame(mer, kSeed, kGi);
+    GoldFishRunner::PopulateOpponentSpawns(st, kGi);
+    AIEngine ai(*y.profile, y.depth, y.budget_ms);
+    {
+        GameEngine eng(ai);
+        eng.BeginDuelGame(st, 15);
+    }
+    duel::PrepareDuelState(st);
+    for (int k = 0; k < 4; ++k) { SPut(st, "Island", 800 + k); }
+    st.players[0].life = 4;
+    // Enchanted Evening's board (player 1 projections): Opalescence animates the Wave (4/4) and the Presence (3/3).
+    GameState es = SFresh();
+    SPut(es, "Opalescence", 26);
+    SPut(es, "Parallax Wave", 30);
+    es.battlefield.back().fade_counters = 5;
+    SPut(es, "Enchantress's Presence", 8);
+    es.deck_has_type_statics = true;
+    RefreshTypeStatics(es);
+    ProjectInto(st, es);
+    duel::ArmCrossSide(st, ee.mainboard);
+    RefreshTypeStatics(st);
+    const Permanent* wave = SFind(st, duel::kProjBase + 30);
+    REQUIRE(wave != nullptr);
+    REQUIRE((wave->card.IsCreature() || wave->is_animated));
+    REQUIRE(CombatPowerOf(*wave, st) == 4);
+
+    long long on[4] = { 0, 0, 0, 0 }, off[4] = { 0, 0, 0, 0 };
+    y.race = true;
+    duel::DuelSweepS1PlayForecastForTest(y, ai, st, 3, 99, kGi, on);
+    y.race = false;   // the control: a side that does not race has no clock in its forecast either
+    duel::DuelSweepS1PlayForecastForTest(y, ai, st, 3, 99, kGi, off);
+    MESSAGE("race on: hook calls ", on[0], ", deaths ", on[1], ", units ", on[2], ", turns ", on[3],
+            "; race off: hook calls ", off[0], ", units ", off[2], ", turns ", off[3]);
+    CHECK(off[0] == 0);
+    CHECK(on[0] > 0);    // the lookahead's notional opponent turns ran inside the forecast
+    CHECK(on[1] > 0);    // ...and the animated Wave + Presence killed Merfolk there
+    CHECK(on[3] >= 1);
+    CHECK(on[2] < off[2]);   // dead rollouts stop early: the forecast is cheaper than with no clock
 }

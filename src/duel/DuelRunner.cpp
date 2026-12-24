@@ -3051,8 +3051,10 @@ static void ClearPrivatePins(GameState& s)
 // played by a COPY of Y's engine `yai` at Y's settings. Runs on the CALLER's thread, which must be a scratch thread
 // prepared as MakeForecast prepares one (InstallThreadSettings + the goldfish setup's side effects); its per-game
 // caches are cleared first, as at any game start. The copy's opponent (X) is passive: X's board as it stands.
+// `stats` (the S1 test entry below; null elsewhere): {lookahead hook calls, deaths in them, the game's units}.
 static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEngine& yai, GameState st, int turns,
-                                              std::uint64_t seed, long long abandon_units, int sample = 0)
+                                              std::uint64_t seed, long long abandon_units, int sample = 0,
+                                              long long* stats = nullptr)
 {
     std::vector<ForecastTurn> out;
     AIEngine ai(yai);
@@ -3097,6 +3099,35 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
             }
         });
     }
+    // THE MODEL'S OPPONENT CLOCK (duel sweep S1, Merfolk vs Enchanted Evening; USER 2026-12-24: "That makes no sense
+    // that nothing kills it. With the combo active we should be attacking with at least Parallax Wave every turn."). Y
+    // plays its real turns with the race-aware lookahead armed on its own thread (RunDuel / SplitBegin: c.race), so its
+    // searches see X's creatures attack at every notional X turn. This forecast models Y's play, so its copy of Y's
+    // engine must search the same way. It ran on a scratch thread prepared only by InstallThreadSettings, which never
+    // set duelhook::t_opp_combat: inside the forecast X's creatures never attacked, so Y's rollouts could not die, and
+    // where Y could not win either (Enchanted Evening's animated blockers) every rollout played on to max_turns, with
+    // the nested per-turn searches in every step (the 936 s Merfolk replay). Armed here as on Y's thread, with no
+    // development forecast of X (X's board as it stands attacks; a forecast inside a forecast is not modelled) and
+    // the block prune off (it needs both sides' trick lists, which this scratch thread does not hold; default off).
+    // The forecast game's own top level stays as it was: the notional X turns between Y's forecast turns are passive
+    // (GameEngine runs the hook in rollouts only), so the forecast still records Y's development against X's board as
+    // it stands. Saved and restored: the pooled scratch thread runs other work afterwards.
+    const LookaheadCfg saved_la = t_lookahead;
+    const duelhook::OppCombatFn saved_opp_combat = duelhook::t_opp_combat;
+    if (ycfg.race)
+    {
+        t_lookahead = LookaheadCfg{};
+        t_lookahead.unlimited = ycfg.ModelBudgetMs() == 0;
+        t_lookahead.blocks = ycfg.blocks;
+        t_lookahead.respond = ycfg.respond;
+        duelhook::t_opp_combat = &LookaheadOpponentCombat;
+    }
+    if (s_fc_trace)
+    {
+        std::fprintf(stderr, "[fc-trace] seed=%llu sample=%d start race=%d hook_before=%d hook_now=%d y_life=%d x_life=%d\n",
+                     static_cast<unsigned long long>(seed), sample, ycfg.race ? 1 : 0, saved_opp_combat != nullptr ? 1 : 0,
+                     duelhook::t_opp_combat != nullptr ? 1 : 0, st.players[0].life, st.players[1].life);
+    }
     Capture cap;
     ctrlblock::SetDuelBlockHook(&st, &CaptureHook, &cap);
     for (int k = 0; k < turns; ++k)
@@ -3106,13 +3137,25 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
         cap.combat_dmg = 0;
         const int life0 = st.players[1].life;
         fc_turn.store(k);
+        const long long hook0 = t_lookahead.hook_calls, atk0 = t_lookahead.calls, kill0 = t_lookahead.kills;
         eng.RunDuelTurn(st);
         if (s_fc_trace)
         {
-            std::fprintf(stderr, "[fc-trace] seed=%llu sample=%d turn %d done wall=%.2fs units=%lld\n",
+            // X's creatures as the hook reads them (the attackers of every notional X turn in this turn's lookahead).
+            std::string xa;
+            for (const Permanent& p : st.battlefield)
+            {
+                if (p.controller_index != 1 || !(p.card.IsCreature() || p.is_animated)) { continue; }
+                xa += p.card.m_name.str() + " " + std::to_string(CombatPowerOf(p, st)) + "/"
+                    + std::to_string(p.card.m_toughness.value_or(0)) + (p.card.HasKeyword(Keyword::Defender) ? " defender" : "")
+                    + "; ";
+            }
+            std::fprintf(stderr, "[fc-trace] seed=%llu sample=%d turn %d done wall=%.2fs units=%lld y_life=%d x_life=%d "
+                         "hook_calls=%lld attacks=%lld kills=%lld x_creatures=[%s]\n",
                          static_cast<unsigned long long>(seed), sample, k,
                          std::chrono::duration<double>(std::chrono::steady_clock::now() - fc_t0).count(),
-                         gamework::Used());
+                         gamework::Used(), st.players[0].life, st.players[1].life, t_lookahead.hook_calls - hook0,
+                         t_lookahead.calls - atk0, t_lookahead.kills - kill0, xa.c_str());
         }
         cap.ft = nullptr;
         ft.end = Snapshot(st);
@@ -3122,6 +3165,9 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
         if (SideLost(st) || OpponentHasLost(st) || gamework::Abandoned()) { break; }
     }
     ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
+    if (stats != nullptr) { stats[0] = t_lookahead.hook_calls; stats[1] = t_lookahead.kills; stats[2] = gamework::Used(); }
+    t_lookahead = saved_la;
+    duelhook::t_opp_combat = saved_opp_combat;
     if (s_fc_trace) { fc_done.store(true); fc_watch.join(); gamework::PublishTo(nullptr, nullptr); }
     gamework::End();
     eng.SetLogger(nullptr);
@@ -3150,6 +3196,25 @@ static void PrepareForecastThread(const SideConfig& ycfg, int gi)
     GameState scratch = GoldFishRunner::SetupGame(*ycfg.deck, ycfg.seed, sgi);
     GoldFishRunner::PopulateOpponentSpawns(scratch, sgi);
 }
+}  // namespace
+
+// TEST ENTRY (test_duel_sweep_s1.cpp): one forecast game of Y from `st`, on a fresh thread prepared as MakeForecast
+// prepares its scratch thread. `out` = {lookahead hook calls, deaths in them, the game's units, forecast turns played}.
+void DuelSweepS1PlayForecastForTest(const SideConfig& ycfg, const AIEngine& yai, const GameState& st, int turns,
+                                    std::uint64_t seed, int gi, long long out[4])
+{
+    std::thread t([&]
+    {
+        PrepareForecastThread(ycfg, gi);
+        const std::vector<ForecastTurn> f = PlayForecast(ycfg, yai, st, turns, seed, /*abandon_units=*/0, 0, out);
+        out[3] = static_cast<long long>(f.size());
+        TurnSolver::ClearPerGameCaches();
+    });
+    t.join();
+}
+
+namespace
+{
 
 // LAZY COUNTERFACTUALS (DuelChannel.h ForecastAlt; MTG_DUEL_ALT_LAZY, DEFAULT ON, =0 restores the eager loop).
 static bool AltLazyOn() { static const bool v = EnvOn("MTG_DUEL_ALT_LAZY", true); return v; }
