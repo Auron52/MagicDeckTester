@@ -1986,7 +1986,6 @@ void ResolveCipherSpellEffect(GameState& state, int controller, const CardDefini
             for (const auto& l : lands) { if (static_cast<int>(dflt.size()) < pp.etb_untap_lands) { dflt.push_back(l.second); } }
             std::sort(dflt.begin(), dflt.end());
             const std::vector<int> picked = AskCipherTargets(state, def, controller, pp.etb_untap_lands, ask, dflt);
-            if (!picked.empty()) { state.pay_ledger.NoteUntapEffect(state.TurnSeq(), state.active_player_index); }
             for (int bi : picked)
             { Permanent& p = state.battlefield[static_cast<std::size_t>(bi)]; p.tapped = !p.tapped; }
         }
