@@ -740,8 +740,10 @@ static_assert(sizeof(Player) == 224,
 // P3 (2026-12-25, control decks): GameState::turn_player_locks, one byte of this-turn locks (Everybody Lives!), folded
 // in Build() when nonzero. WRITTEN WITHOUT A BUILD: if it landed in padding the number below is unchanged; otherwise
 // it moved by 8 -- the integrator measures and updates it.
-// PREMERGE: measure at first compile (W1-2 1920, W1-3 alone 1912, P11 alone 1904, P3 alone 1896 -- each off 1896;
-// larger kept)
+// +24 bytes and any alignment (2026-12-24, control P5): GameState::flashback_grants, Snapcaster Mage's per-copy
+// flashback grants. Cleared at every cleanup (and SimulateEndAndStartNextTurn), so EMPTY at every clean boundary
+// Build() is called at: nothing to fold. (BuildSimKey folds live grants mid-turn.) P5 INTEGRATOR: set the measured size.
+// PREMERGE: measure at first compile (W1-2 1920, W1-3 alone 1912, P11 alone 1904, P3 alone 1896, P5 alone 1920 -- each off 1896; larger kept)
 static_assert(sizeof(GameState) == 1920,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
