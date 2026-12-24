@@ -1419,6 +1419,20 @@
    }
   },
   {
+   "name": "Tormod's Crypt",
+   "mana_cost": "{0}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{T}, Sacrifice this artifact: Exile target player's graveyard. [PermAbilityMode::SacExileGraveyard (tap_sac_exile_target_player_graveyard): {T}, sacrifice (the Crypt reaches OUR graveyard first), then every card in the target player's graveyard goes to exile. TARGET PLAYER searched (Action::sac_victim_id 0 = the opponent, -1 = ourselves), with one sound identity fold: both graveyards empty -> only the opponent. In a goldfish exiling the opponent's graveyard changes nothing the engine reads, so the search sees it as a free sacrifice. DEFERRED: the duel's opponent-turn (instant-speed) windows, including a response to a graveyard trigger.]",
+   "template": "custom",
+   "parameters": {
+    "tap_sac_exile_target_player_graveyard": true
+   }
+  },
+  {
    "name": "Ratchet Bomb",
    "mana_cost": "{2}",
    "types": [

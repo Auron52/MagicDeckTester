@@ -210,3 +210,53 @@ TEST_CASE("W1-4 Ratchet Bomb: X = 0 sweeps tokens; the search offers tick AND de
     CHECK(AModeActs(none, Action::AbilityMode::TapChargeSelf).empty());
     CHECK(AModeActs(none, Action::AbilityMode::SacDestroyNonlandMvCharge).empty());
 }
+
+TEST_CASE("W1-4 Tormod's Crypt: {T},sac exiles the PINNED player's graveyard; a self target exiles the Crypt too")
+{
+    GameState s = ABoard();
+    APut(s, "Tormod's Crypt", 100);
+    Card a = ADef("Lightning Bolt").card; a.m_number = 400;
+    Card b = ADef("Brainstorm").card;     b.m_number = 401;
+    s.players[1].graveyard.push_back(a);
+    s.players[0].graveyard.push_back(b);
+    {
+        GameState o = s;
+        const CounterPingTargetPinScope pin(0);
+        ApplyPermAbility(o, 0, 100, PermAbilityMode::SacExileGraveyard);
+        CHECK(o.players[1].graveyard.empty());
+        CHECK(o.players[0].graveyard.size() == 2);   // Brainstorm + the sacrificed Crypt
+        CHECK(AInGraveyard(o, 0, 100));
+        CHECK(o.exile.size() == 1);
+    }
+    {
+        GameState m = s;
+        const CounterPingTargetPinScope pin(kAbilitySelfTarget);
+        ApplyPermAbility(m, 0, 100, PermAbilityMode::SacExileGraveyard);
+        CHECK(m.players[0].graveyard.empty());        // the Crypt was already there (a cost): exiled with the rest
+        CHECK(m.players[1].graveyard.size() == 1);
+        CHECK(m.exile.size() == 2);
+    }
+}
+
+TEST_CASE("W1-4 Tormod's Crypt: one variant per target player, folded to one when both graveyards are empty")
+{
+    GameState s = ABoard();
+    APut(s, "Tormod's Crypt", 100);
+    CHECK(AModeActs(TurnSolver::CollectActionsForTest(s, true), Action::AbilityMode::SacExileGraveyard).size() == 1);
+    Card b = ADef("Brainstorm").card; b.m_number = 401;
+    s.players[1].graveyard.push_back(b);
+    const std::vector<Action> acts = AModeActs(TurnSolver::CollectActionsForTest(s, true),
+                                               Action::AbilityMode::SacExileGraveyard);
+    std::set<int> tgts;
+    for (const Action& a : acts) { tgts.insert(a.sac_victim_id); }
+    CHECK(tgts == std::set<int>{ kAbilitySelfTarget, 0 });
+    // The rollout applies the opponent variant through the same pin.
+    for (const Action& a : acts)
+    {
+        if (a.sac_victim_id != 0) { continue; }
+        GameState r = s;
+        TurnSolver::ApplyPlan(r, AOnePlan(a), true);
+        CHECK(r.players[1].graveyard.empty());
+        CHECK(AFind(r, 100) == nullptr);
+    }
+}

@@ -9181,6 +9181,15 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Tormod's Crypt": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "{0}",
+    "oracle_text": "{T}, Sacrifice this artifact: Exile target player's graveyard.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
+  },
   "Tournament Grounds": {
     "cmc": 0.0,
     "keywords": [],
