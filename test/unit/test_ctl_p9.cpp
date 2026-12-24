@@ -243,3 +243,26 @@ TEST_CASE("P9 keys: a shield distinguishes two otherwise identical boards (fold 
     REQUIRE(GrantRegenShield(s, 101));
     CHECK(RemovalSelfTargetFoldKey(s, *P9Find(s, 101)) != before);
 }
+
+TEST_CASE("P9 E17: Kami of False Hope's prevention yields to \"damage can't be prevented\" (Skullcrack; CR 615.12)")
+{
+    GameState s = P9Fresh();
+    const int a = P9Creature(s, "3/3", 3, 3, 101, 0);
+    P9Find(s, 101)->entered_this_turn = false;
+    s.combat_damage_prevented_this_turn = true;   // a Kami was sacrificed this turn
+    {
+        GameState t = s;
+        const int life = t.players[1].life;
+        CHECK(CombatDamagePreventedNow(t));
+        CHECK(ResolveCombatDamage(t, { a }, 0, false).total_damage == 0);
+        CHECK(t.players[1].life == life);
+    }
+    {
+        GameState t = s;
+        t.damage_cant_be_prevented_this_turn = true;   // Skullcrack resolved this turn
+        const int life = t.players[1].life;
+        CHECK_FALSE(CombatDamagePreventedNow(t));
+        CHECK(ResolveCombatDamage(t, { a }, 0, false).total_damage == 3);
+        CHECK(t.players[1].life == life - 3);
+    }
+}

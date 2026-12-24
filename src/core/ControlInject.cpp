@@ -1037,7 +1037,7 @@ bool WaveSeesAttacker(const Permanent& q, const GameState& g, int me, bool comba
 // (the passive opponent never blocks; harness doc section 8).
 int WaveAttackPotential(const GameState& g, int me, bool combat)
 {
-    if (g.combat_damage_prevented_this_turn) { return 0; }
+    if (CombatDamagePreventedNow(g)) { return 0; }   // Kami of False Hope (E17: unless unpreventable)
     int sum = 0;
     for (const Permanent& q : g.battlefield)
     {
