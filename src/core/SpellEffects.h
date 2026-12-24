@@ -16545,9 +16545,29 @@ inline Card CopiableCardOf(const Permanent& q)
     return c;
 }
 
+// E3 (W1-4): THE SAME-LINE COPY PICK, BY RANK. An enter-as-copy cast (Phantasmal Image, Sakashima's Protege) may copy a
+// permanent that enters EARLIER IN THE SAME PLAN -- a creature cast first, a spell cascaded off Protege itself, the free
+// cast of a Breaching Dragonstorm's walk -- which the enumeration cannot name by battlefield number. It used to ride the
+// UNPINNED cast (copy_target 0), which resolved to the highest-EffectivePower candidate: a greedy pick inside the search
+// window. A rank pin names it instead: copy_target = CopyRankPin(r) copies the r-th DISTINCT NAME among the eligible
+// permanents, newest first (battlefield order is entry order). Distinct names are a SOUND identity fold: the copy takes
+// the printed card (CopiableCardOf), so two same-name candidates give the same copy. A rank past the candidates
+// declines (a duplicate of the -1 variant, never a pick). The enumeration (CollectActions' COPY SOURCE AXIS) fans
+// r = 0..CopySameLineRankBound-1 in the decision space, and SubsetHasMissingTrickTarget admits rank r only in a subset
+// with enough other entrant-capable actions (CopySameLineEntrantCapacity) -- a lower rank can only land on a permanent
+// that was on the battlefield at enumeration, which a NAMED variant already reaches. Encoded far below every other
+// negative enchant_target code (kTrickBestOwnTarget = -2, the decline -1).
+inline constexpr int kCopyRankBase = -0x100000;
+inline constexpr int kCopyRankMax  = 64;
+inline bool CopyPinIsRank(int pin) { return pin <= kCopyRankBase && pin > kCopyRankBase - kCopyRankMax; }
+inline int  CopyPinRank(int pin)   { return kCopyRankBase - pin; }
+inline int  CopyRankPin(int r)     { return kCopyRankBase - r; }
+
 // Sakashima's Protege: choose which this-turn entrant to enter as a copy of. Priority:
-// (1) the searched/stamped copy_target (a card m_number); (2) the human chooser (real
-// resolution only -- nulled in rollouts); (3) the heuristic: the highest-EffectivePower
+// (1) the searched/stamped copy_target (a card m_number; E3: or a same-line RANK, see CopyRankPin) -- a NAMED source
+// that is gone at resolution DECLINES (deterministic in both worlds; never the heuristic below); (2) the human chooser
+// (real resolution only -- nulled in rollouts); (3) UNPINNED only (copy_target 0: the playout beyond the horizon, the
+// depth-0 runner, an unfanned put route): the highest-EffectivePower
 // entrant on EITHER side ('any permanent' includes opponent spawns that entered this turn),
 // skipping any candidate whose name matches a legendary the controller already controls (the
 // copy would immediately die to the legend rule). Returns a battlefield index, or -1 = enter
@@ -16556,7 +16576,7 @@ inline int ChooseCopyEntrantIndex(GameState& state, int controller, int copy_tar
                                   const CardDefinition& self_def)
 {
     // Searched DECLINE (plan variant enchant_target -1): enter as the printed card.
-    if (copy_target < 0) { return -1; }
+    if (copy_target < 0 && !CopyPinIsRank(copy_target)) { return -1; }
     auto eligible = [&](int bi) -> bool
     {
         const Permanent& q = state.battlefield[bi];
@@ -16587,6 +16607,21 @@ inline int ChooseCopyEntrantIndex(GameState& state, int controller, int copy_tar
         }
         return true;
     };
+    // E3 (W1-4): a same-line RANK pin -- the r-th distinct name, newest first (see CopyRankPin).
+    if (CopyPinIsRank(copy_target))
+    {
+        const int r = CopyPinRank(copy_target);
+        std::vector<InternedName> names;
+        for (int bi = static_cast<int>(state.battlefield.size()) - 1; bi >= 0; --bi)
+        {
+            if (!eligible(bi)) { continue; }
+            const InternedName nm = CopiableCardOf(state.battlefield[bi]).m_name;
+            if (std::find(names.begin(), names.end(), nm) != names.end()) { continue; }
+            if (static_cast<int>(names.size()) == r) { return bi; }
+            names.push_back(nm);
+        }
+        return -1;
+    }
     if (copy_target > 0)
     {
         for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
@@ -16594,6 +16629,10 @@ inline int ChooseCopyEntrantIndex(GameState& state, int controller, int copy_tar
             if (state.battlefield[bi].card.m_number == copy_target
                 && eligible(bi)) { return bi; }
         }
+        // E3 (W1-4): the named source left before the copy resolved (an earlier action of the same plan sacrificed
+        // it; a duel response killed it). Decline, deterministically and identically in both worlds -- the old
+        // fall-through to the power heuristic below was a pick nobody searched.
+        return -1;
     }
     int best = -1, best_pw = -1;
     for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
