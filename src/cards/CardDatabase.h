@@ -4053,6 +4053,38 @@ struct CardParams
     // source); the cast is a REAL cast through the shared cast path. Legality is ONE predicate in both
     // worlds and the viewer (SpellEffects.h GyCastPermissionLegal). 0 = no permission.
     int  gy_cast_permanent_max_mv = 0;
+    // ---- P5: GRAVEYARD CASTS (control decks 2026-12-24; one route -- docs in SpellEffects.h "P5 GRAVEYARD-CAST
+    // ROUTE"). Every default is inert, so every existing card is byte-identical. ----
+    // Snapcaster Mage: "When this creature enters, target instant or sorcery card in your graveyard gains flashback
+    // until end of turn. The flashback cost is equal to its mana cost." The ETB target is a SEARCHED cast variant
+    // (Action::tutor_target = the graveyard NAME, "#SN"); the grant is recorded on the TARGET card
+    // (GameState::flashback_grants) and cast through the graveyard-cast route under kGyFlashbackGrantSourceId.
+    bool etb_grant_flashback_instant_sorcery = false;
+    // Torrential Gearhulk: "When this creature enters, you may cast target instant card from your graveyard without
+    // paying its mana cost. If that spell would be put into your graveyard, exile it instead." WHICH instant (or
+    // decline), and that instant's own modes / targets, are SEARCHED cast variants of the Gearhulk
+    // (Action::tutor_target = EncodeGyRecastPin, "#GH"); the recast is a real free cast from the graveyard with
+    // StackEntry::exile_if_to_graveyard (a replacement on the graveyard event only: CR 614.1a).
+    bool etb_cast_instant_from_graveyard_free = false;
+    // DELVE (CR 702.66; Treasure Cruise, Dig Through Time): while casting, exile k cards from your graveyard, each
+    // paying {1} of the GENERIC part left after every reducer. k and WHICH cards are searched cast variants
+    // (Action::delve_count / Action::delve_pick, "#DV"); the exile happens at cost payment in both worlds
+    // (ApplyDelveExile). Mana value is unchanged.
+    bool delve = false;
+    // AFTERMATH (CR 702.127; Commit // Memory -- the first split card). aftermath_face_name on the physical card
+    // names the half cast ONLY from the graveyard (its own entry, never in a decklist); aftermath_parent_name on that
+    // face links back (asserted both ways at load). The face is cast through the graveyard-cast route under
+    // kGyAftermathSourceId (its own cost and timing), and the physical card is EXILED when it leaves the stack.
+    std::string aftermath_face_name;
+    std::string aftermath_parent_name;
+    // A split card's COMBINED off-stack mana value (CR 709.4: Commit // Memory = 10). 0 = not a split card. Read
+    // through ZoneManaValue (off-stack readers only; on the stack the cast half's own cost is the truth).
+    int  split_combined_mana_value = 0;
+    // Commit: "put target spell or nonland permanent into its owner's library SECOND from the top" -- a FIXED tuck
+    // depth (cards above it) for the tuck_to_library removal; 0 = the chosen X (Unexpectedly Absent, unchanged).
+    int  tuck_fixed_depth = 0;
+    // Memory: "Each player shuffles their hand and graveyard into their library, then draws N cards." 0 = none.
+    int  wheel_each_player_draw = 0;
     // Expedite: "target creature gains haste until end of turn" -> Permanent::temp_haste (read by
     // CanAttackFull / CanTapNow -- a hasted fresh dork may tap for mana; reset each cleanup).
     bool grants_temp_haste = false;

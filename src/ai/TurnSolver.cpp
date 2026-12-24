@@ -45098,6 +45098,53 @@ std::vector<std::pair<std::string, int>> TurnSolver::CallTerastodonMenu(
     const GameState& state, int controller, const CardDefinition& def)
 { return TerastodonTriggerMenu(state, controller, def); }
 
+// P5: THE GRAVEYARD-CAST VARIANT FAN (closes P4's no-greedy gap: "no default mode on any graveyard cast"). Every
+// CastFromGraveyard the enumeration emits -- printed flashback, Lurrus / Gravecrawler, a Snapcaster grant, an
+// aftermath half -- goes through here, so the card's searched cast axes are fanned EXACTLY as a hand cast's are:
+//   * MODES (CardParams::modal_modes): one variant per legal plan of EnumerateModalPlans (the same ModalCtx as the
+//     hand cast: human play gets every plan; the opponent draw target is provider-admitted). A modal card with no
+//     legal plan is not castable (CR 601.2c) -> no action. ENTWINE on a graveyard cast is NOT offered (an additional
+//     cost legal with flashback, but no graveyard-castable card carries one -- stated, not silently dropped: a future
+//     one must add the "(Entwined)" face here).
+//   * FIXED-TARGET BURN: the end-of-CollectActions burn post-pass fans the target pins of every rider-route
+//     CastFromGraveyard (gy_cast_source_id >= 0) as it does a hand cast's, so this only routes the cast there.
+// A printed flashback cast (gy_cast_source_id -1, the bare executor route) that gains a rider moves to
+// kGyFlashbackSourceId (the riders route, both worlds) under its exact graveyard copy; a card with no axis keeps its
+// base action unchanged, so every existing deck is byte-identical (no current graveyard-castable card is modal or
+// fixed-target burn). `cast_def` = the definition the cast resolves (an aftermath face; else the card).
+static void EmitGyCastVariants(const GameState& state, const CardDefinition& cast_def, Action base, int gy_number,
+                               std::vector<Action>& actions)
+{
+    const bool modal = !cast_def.params.modal_modes.empty();
+    const bool burn  = FixedTargetedBurn(cast_def) && FixedBurnSearchEnabled(state);
+    if (!modal && !burn) { actions.push_back(std::move(base)); return; }
+    if (base.gy_cast_source_id < 0)
+    {
+        if (!cast_def.params.flashback_cost.has_value()) { actions.push_back(std::move(base)); return; }   // retrace
+        base.gy_cast_source_id = static_cast<std::int16_t>(kGyFlashbackSourceId);
+        base.gy_card_number    = gy_number;
+    }
+    base.def = &cast_def;
+    if (!modal) { actions.push_back(std::move(base)); return; }   // the burn post-pass fans its targets
+    ModalCtx mctx;
+    mctx.controller = state.active_player_index;
+    mctx.human      = HumanPlayActive();
+    const int tpd   = ModalModeIndex(cast_def, ModalMode::TargetPlayerDraws);
+    mctx.opp_draw   = tpd >= 0 && (mctx.human
+        || !ResolveProvider(state).OpponentDrawCandidates(state, cast_def, 1,
+                                                          cast_def.params.modal_target_player_draws).empty());
+    std::vector<ModalPlan> plans;
+    EnumerateModalPlans(state, cast_def, mctx, plans);
+    for (const ModalPlan& mp : plans)
+    {
+        Action v  = base;
+        v.modal   = mp;
+        v.is_draw = ModalModeIndex(cast_def, ModalMode::YouDraw) >= 0 || tpd >= 0
+                    || ModalModeIndex(cast_def, ModalMode::DrawCardsLoseLife) >= 0;
+        actions.push_back(std::move(v));
+    }
+}
+
 static std::vector<Action> CollectActions(const GameState& state, bool is_pre_combat)
 {
     CollectMemoScope collect_memo_scope(state);   // per-call memo for the emission helpers (CollectMemo)
@@ -50179,7 +50226,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.card_mv               = gdef->card.m_mana_cost.ManaValue();
                 a.is_draw_until_nonland = (gdef->tmpl == CardTemplate::DrawUntilNonland);
                 a.discard_land_damage   = gdef->params.discard_land_damage;
-                actions.push_back(std::move(a));
+                EmitGyCastVariants(state, *gdef, std::move(a), gc.m_number, actions);   // P5: modes / targets
             }
         }
     }
@@ -50195,10 +50242,17 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     // cast. A card that reaches the graveyard mid-plan, or a Lurrus the plan itself casts, is offered
     // through breakpoint site 9 (the permission's activation key, CollectActivationKeys). Empty at one
     // mask test for every deck without the permission (GyR_GyCastNames).
+    // P5: the same loop casts Snapcaster GRANTS (kGyFlashbackGrantSourceId, the exact granted copy) and AFTERMATH
+    // halves (kGyAftermathSourceId; o.def is the FACE -- its timing and cost), and every option goes through
+    // EmitGyCastVariants, so its modes / targets are fanned like a hand cast's.
     for (const GyCastOption& o : GyCastOptionsNow(state, state.active_player_index))
     {
         const CardDefinition& gdef = *o.def;
         if (!(gdef.card.IsInstant() || gdef.card.HasKeyword(Keyword::Flash) || state.stack.empty())) { continue; }
+        // A flashback grant is a cast like any other: a counterspell with no spell to target, or a targeted spell with
+        // no legal target, cannot be cast (CR 601.2c; the shared free-cast test reads the same rule).
+        if (o.source_id == kGyFlashbackGrantSourceId && !FreeCastHasLegalTargets(state, state.active_player_index, gdef))
+        { continue; }
         Action a;
         a.kind              = Action::Kind::CastFromGraveyard;
         a.card_name         = o.card->m_name;
@@ -50209,7 +50263,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         a.is_noncreature    = !gdef.card.IsCreature();
         a.card_mv           = gdef.card.m_mana_cost.ManaValue();
         a.gy_cast_source_id = static_cast<std::int16_t>(o.source_id);
-        actions.push_back(std::move(a));
+        if (o.source_id == kGyFlashbackGrantSourceId) { a.gy_card_number = o.card->m_number; }
+        EmitGyCastVariants(state, gdef, std::move(a), o.card->m_number, actions);
     }
 
     // --- Suspend (Lotus Bloom "Suspend 3-{0}") ---
@@ -59968,7 +60023,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             a.card_mv               = hd->card.m_mana_cost.ManaValue();
             a.is_draw_until_nonland = (hd->tmpl == CardTemplate::DrawUntilNonland);
             a.discard_land_damage   = hd->params.discard_land_damage;
-            actions.push_back(std::move(a));
+            // P5: modes / targets fanned like the hand cast's. The copy is the HAND copy, which keeps its number in
+            // the graveyard (EffectHandler::MoveToGraveyard / the rollout's graveyard line move the cast card).
+            EmitGyCastVariants(state, *hd, std::move(a), fb_ap.hand[static_cast<std::size_t>(i)].m_number, actions);
         }
     }
 
@@ -59985,7 +60042,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     std::vector<Action> burn_targets;
     for (Action& a : actions)
     {
-        if (a.kind != Action::Kind::CastFromHand || !a.def || !FixedTargetedBurn(*a.def) || !FixedBurnSearchEnabled(state))
+        // P5: a rider-route graveyard cast (EmitGyCastVariants set def + a source) fans its target pins exactly as a
+        // hand cast does -- no graveyard cast resolves the provider's target. No existing graveyard cast reaches here.
+        const bool burn_cast = a.kind == Action::Kind::CastFromHand
+                            || (a.kind == Action::Kind::CastFromGraveyard && a.gy_cast_source_id >= 0);
+        if (!burn_cast || !a.def || !FixedTargetedBurn(*a.def) || !FixedBurnSearchEnabled(state))
         { burn_targets.push_back(std::move(a)); continue; }
         for (const FixedBurnPin& pin : FixedBurnCandidates(state, state.active_player_index, *a.def, true))
         {
@@ -60174,6 +60235,16 @@ static int ActivationFamilyKey(const Action& a)
         // second is stranded -- a no-op duplicate of its sibling, never an illegal line.) A retrace cast
         // (-1) keeps its independent bit -> byte-identical. Base -8000000 is clear of every other key space.
         case Action::Kind::CastFromGraveyard:
+            // P5 reserved sources (SpellEffects.h "P5 GRAVEYARD-CAST ROUTE") are not once-per-turn permissions: one
+            // family per CARD (a Snapcaster grant / a rider-carrying flashback: per graveyard copy; an aftermath half:
+            // per name, since GyCastOptionsNow lists one copy per name), so the card's mode / target variants are
+            // alternatives and two different cards stay castable in one plan. Key spaces clear of every other.
+            if (a.gy_cast_source_id == kGyFlashbackGrantSourceId)
+            { return -12000000 - (a.gy_card_number & 0x3FFFFF); }
+            if (a.gy_cast_source_id == kGyFlashbackSourceId)
+            { return -30000000 - (a.gy_card_number & 0x3FFFFF); }
+            if (a.gy_cast_source_id == kGyAftermathSourceId)
+            { return -20000000 - static_cast<int>(std::hash<std::string>{}(a.card_name.str()) & 0x3FFFFF); }
             return a.gy_cast_source_id >= 0 ? -8000000 - a.gy_cast_source_id : 0;
         default:
             return 0;
@@ -80325,6 +80396,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         {
             if (c->m_name != name) { continue; }
             if (rip_number != 0) { if (c->m_number == rip_number) { it = c; break; } continue; }   // ripple: that copy
+            // P5: a graveyard cast of an EXACT copy (a Snapcaster grant: only the targeted copy has flashback).
+            // Executor twin: AIEngine's cast_by_name zone pick. 0 for every other cast -> unchanged.
+            if (from_graveyard && riders.gy_card_number > 0)
+            { if (c->m_number == riders.gy_card_number) { it = c; break; } continue; }
             if (it == zone.end()) { it = c; continue; }             // first match (fallback)
             if (c->m_is_staged && (!it->m_is_staged || c->m_staged_expiry < it->m_staged_expiry))
             {
@@ -80389,6 +80464,11 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 CardDatabase::Instance().Lookup(opt->params.adventure_face_name);
             if (aopt != nullptr) { opt = aopt; }
         }
+        // P5 AFTERMATH: the same one-place def swap onto the half cast from the graveyard (Commit // Memory -> Memory):
+        // its cost, timing and resolution; the physical card keeps its number and is exiled on leaving the stack
+        // (GyCastExilesOnLeave, UnkickedSpellCard). Executor twin: AIEngine's CastSpellFromHand.
+        if (from_graveyard && riders.gy_cast_source_id == kGyAftermathSourceId)
+        { opt = &GyCastFaceOf(kGyAftermathSourceId, *opt); }
         // KICKER (CR 702.33): the same one-place def swap, and it is the ENTIRE resolution half of
         // this feature. The "(Kicked)" face carries the summed cost (CR 601.2b) and the kicked token
         // count, so the cost paid below, the text that resolves and the tokens created all read it
@@ -80424,7 +80504,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // cast: nothing paid, the card stays in the graveyard. Spent below, once the cost is paid.
         const int gy_cast_src = riders.gy_cast_source_id;
         if (gy_cast_src >= 0
-            && (!from_graveyard || !GyCastPermissionLegal(state, state.active_player_index, gy_cast_src, def)))
+            && (!from_graveyard
+                || !GyCastPermissionLegal(state, state.active_player_index, gy_cast_src, def, cast_zone_number)))
         {
             if (sink_stack.empty() && g_play_dropped_cast_sink)
             {
@@ -81005,7 +81086,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         }
         const bool remand_countered = remand_countered0 || hex_countered;
         // Lurrus: the cast is paid, so its permission is spent (the executor spends at the same point).
-        if (gy_cast_src >= 0) { ConsumeGyCastPermission(state, state.active_player_index, gy_cast_src); }
+        if (gy_cast_src >= 0) { ConsumeGyCastPermission(state, state.active_player_index, gy_cast_src, cast_zone_number); }
         if (from_top) { ap.library.DrawTop(); }
         else { zone.erase(it); }
         // "As an additional cost to cast this spell, sacrifice a creature" -- the GENERIC route
@@ -81701,7 +81782,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 // CR 702.34a), and the other side's Merfolk is sacrificed (the counter's cost).
                 Card self = def.card;
                 self.m_number = cast_number;
-                if (from_graveyard && def.params.flashback_cost) { state.exile.push_back(std::move(self)); }
+                // P5: a granted / aftermath cast is exiled too (GyCastExilesOnLeave), as its physical card; a
+                // Gearhulk recast is exiled instead of the graveyard (riders.exile_if_to_gy). Executor twins:
+                // ctrlinject::MoveCounteredSpell's cast_with_flashback / exile_if_to_graveyard branches.
+                if ((from_graveyard && (def.params.flashback_cost || GyCastExilesOnLeave(riders.gy_cast_source_id)))
+                    || riders.exile_if_to_gy)
+                { state.exile.push_back(UnkickedSpellCard(def, self)); }
                 else { ap.graveyard.push_back(UnkickedSpellCard(def, self)); }
                 const int fodder = DuelHexcatcherFodderIndex(state);
                 if (fodder >= 0) { SacrificePermanentAt(state, 1, fodder); }
@@ -83526,11 +83612,15 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // engine's castable exile, so the creature half can be cast later. Checked FIRST: an
             // adventure card is never also a self-exiler, but the adventure destination is the
             // more specific rule. Falls through to the graveyard if the link is broken.
-            if (from_graveyard && def.params.flashback_cost)
+            if ((from_graveyard && (def.params.flashback_cost || GyCastExilesOnLeave(riders.gy_cast_source_id)))
+                || riders.exile_if_to_gy)
             {
+                // P5: printed / granted flashback and aftermath exile on leaving the stack; Gearhulk's recast is
+                // exiled instead of the graveyard. The PHYSICAL card (UnkickedSpellCard: "Memory" -> "Commit //
+                // Memory"; identity for every other card). Executor twin: EffectHandler::MoveToGraveyard.
                 Card self = def.card;
                 self.m_number = cast_number;
-                state.exile.push_back(std::move(self));
+                state.exile.push_back(UnkickedSpellCard(def, self));
             }
             else if (StageAdventureParent(state, state.active_player_index, def, cast_number)) { }
             // The CAST COPY (its m_number), not the template: SpellCopyIdOn (GameLogger.h, Cyclone ledger Q53).
@@ -84222,7 +84312,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             line_order_trace("retrace", a);
             karoo_pre_hook(a);
             const bool tb = bp_truncate;
-            cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, std::string{}, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+            cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
             fire_unlock();
             slot_hook(a, tb);
         };
@@ -84522,7 +84612,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                         line_order_trace("retrace", a);
                         karoo_pre_hook(a);
                         const bool tb = bp_truncate;
-                        cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, std::string{}, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+                        cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
                         fire_unlock();
                         slot_hook(a, tb);
                     }
@@ -84964,7 +85054,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 line_order_trace("retrace", a);
                 karoo_pre_hook(a);
                 const bool tb = bp_truncate;
-                cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, std::string{}, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+                cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
                 slot_hook(a, tb);
             }
         }
@@ -88484,6 +88574,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     state.permanent_left_under_control_this_turn = false;
     state.player_dealt_damage_this_turn = {};   // Needle Drop's damaged-this-turn (lockstep w/ GameEngine::UntapStep)
     state.combat_damage_prevented_this_turn = false;   // Kami of False Hope (lockstep w/ GameEngine::UntapStep)
+    ClearFlashbackGrants(state);   // P5 Snapcaster's "until end of turn" grants (lockstep w/ GameEngine::CleanupStep)
     state.ripple_script = RippleScript{};    // the ripple chain script is turn-scoped (lockstep w/ GameEngine::UntapStep)
     state.noncombat_damage_received_this_turn = {};
     state.pending_incinerator_damage.clear();
@@ -141080,6 +141171,9 @@ static TranspositionTable::Key BuildBreakpointKey(const GameState& state, bool i
     { Fold(k, 0x484F52); Fold(k, static_cast<uint64_t>(state.scripted_upkeep_horn)); }
     if (fold_upkeep_pins && LegendKeepUpkeepPin(state) != 0)   // the next upkeep's legend keep (Boars LK3)
     { Fold(k, 0x1E6C71); Fold(k, static_cast<uint64_t>(LegendKeepUpkeepPin(state))); }
+    // P5 Snapcaster Mage: a live flashback GRANT is castable state -- two states differing only in one are not the
+    // same node. All-zero (no fold) for every deck without the grant -> byte-identical keys there.
+    for (int g : state.flashback_grants) { if (g != 0) { Fold(k, 0x46424752ull); Fold(k, static_cast<uint64_t>(g)); } }
     if (state.deck_has_miracle)
     {
         Fold(k, 0x4D4952410001ull + static_cast<uint64_t>(state.ActivePlayer().first_draw_card_number_this_turn));

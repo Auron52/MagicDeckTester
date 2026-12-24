@@ -575,6 +575,15 @@ struct Action
     // GyCastPermissionLegal before paying and spend the permission once paid. Its variants share ONE
     // activation family per source (ActivationFamilyKey), so a plan casts at most one card per permission.
     std::int16_t gy_cast_source_id = -1;
+    // P5 GRAVEYARD-CAST ROUTE (SpellEffects.h "P5 GRAVEYARD-CAST ROUTE"): the EXACT graveyard copy a cast takes
+    // (its m_number) -- set for a Snapcaster GRANT (only the targeted copy has flashback) and a rider-carrying printed
+    // flashback copy; 0 = the first copy of card_name (every other action). Rides CastRiders to both worlds' zone pick.
+    int         gy_card_number = 0;
+    // P5 DELVE (CardParams::delve): this cast exiles delve_count graveyard cards as part of its cost (the cost
+    // field is emitted ALREADY reduced by them), choosing the delve_pick-th candidate of DelveExileCandidates.
+    // -1 = not a delve cast (every other action). Keyed into every plan signature ("#DV"); rides CastRiders.
+    std::int8_t  delve_count = -1;
+    std::int16_t delve_pick  = -1;
     int         gy_exile_mode  = 0;   // GraveyardExileAbility: 1 = exile instant/sorcery -> opponent
                                        // loses N (Deathrite {B}); 2 = exile creature -> gain N ({G}).
     int         loyalty_ability = -1;  // ActivateLoyalty: index into the walker's loyalty_abilities.
@@ -1271,6 +1280,13 @@ struct CastRiders
     // Action::gy_cast_source_id (Lurrus): the cast leaves the GRAVEYARD under that permission. Both
     // worlds' cast paths re-check GyCastPermissionLegal before paying and spend it once paid.
     int      gy_cast_source_id = -1;
+    // P5: Action::gy_card_number (the exact graveyard copy; 0 = first copy by name), Action::delve_count /
+    // delve_pick (the delve exile paid at cast), and -- set only by the Torrential Gearhulk recast, never by Of() --
+    // exile_if_to_gy (the recast's "exile it instead" replacement: StackEntry::exile_if_to_graveyard's twin).
+    int          gy_card_number = 0;
+    std::int8_t  delve_count    = -1;
+    std::int16_t delve_pick     = -1;
+    bool         exile_if_to_gy = false;
     // Action::trick_redirect (Spellskite): the redirect target of a solo-target trick, 0 = none.
     int      trick_redirect    = 0;
     // Action::face_down (morph): the FACE-DOWN cast -- {3} and the "<name> (Face-down)" face.
@@ -1306,6 +1322,9 @@ struct CastRiders
         r.kick_count        = a.kick_count;
         r.trick_redirect    = a.trick_redirect;
         r.gy_cast_source_id = a.gy_cast_source_id;
+        r.gy_card_number    = a.gy_card_number;
+        r.delve_count       = a.delve_count;
+        r.delve_pick        = a.delve_pick;
         r.awaken = a.awaken;
         r.loyalty_ability = a.loyalty_ability;
         r.devour_count    = a.devour_count;

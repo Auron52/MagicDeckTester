@@ -152,6 +152,12 @@ struct StackEntry
     Card                source;
     int                 controller_index = 0;
     bool                cast_with_flashback = false; // exile if this cast leaves the stack
+    bool                exile_if_to_graveyard = false; // P5 Torrential Gearhulk's recast: "if that spell would be
+                                        // put into your graveyard, exile it instead" -- a replacement on the
+                                        // GRAVEYARD event only (CR 614.1a): resolve / counter-to-graveyard / fizzle
+                                        // exile it; a Remand (hand) or Memory Lapse (library top) does not. Read by
+                                        // EffectHandler::MoveToGraveyard and ctrlinject::MoveCounteredSpell (dest 0);
+                                        // rollout twin: CastRiders::exile_if_to_gy at apply_one's graveyard sites.
     std::vector<Target> targets;
     std::optional<int>  chosen_x;
     std::optional<int>  devour_count;          // Mycoloth (Devour 2): the SEARCHED number of creatures
@@ -738,6 +744,16 @@ struct GameState
     bool                     deck_has_empty_hand_draw_replacement = false;
     std::uint16_t            gy_self_cast_epoch = 0;
     bool                     deck_has_self_gy_cast = false;
+    // P5 SNAPCASTER MAGE'S GRANT ("target instant or sorcery card in your graveyard gains flashback until end of
+    // turn"): the granted graveyard CARDS, each encoded FlashbackGrantKey(controller, card m_number) (0 = empty slot).
+    // The grant belongs to the TARGET card (it survives Snapcaster leaving) and ends at cleanup: cleared by
+    // GameEngine::CleanupStep / UntapStep and TurnSolver::SimulateEndAndStartNextTurn (lockstep). Read by
+    // GyCastOptionsNow / GyCastPermissionLegal (kGyFlashbackGrantSourceId) and folded into BuildSimKey (two states
+    // differing only in a live grant are different states). A FIXED array, not a vector: GameState is deep-copied at
+    // every search node, and six live grants in one turn need six Snapcaster enters (four copies plus Sublime
+    // Epiphany token copies) -- AddFlashbackGrant evicts stale entries first and reports a seventh live one. All
+    // zero for every deck without etb_grant_flashback_instant_sorcery -> byte-identical keys there.
+    std::array<int, 6>       flashback_grants{};
     // -1 = unpinned playout; 0 = decline; 1 = cast if payable.
     std::int8_t              scripted_miracle_choice      = -1;
     bool                     in_extra_turn                = false;
