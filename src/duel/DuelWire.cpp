@@ -812,7 +812,8 @@ ManaPool PoolFromJson(const json& j)
     X("player_target", player_target, 0)
 #define MTG_SE_BOOLS(X) X("flashback", cast_with_flashback, false) X("from_hand", cast_from_hand, true)                \
     X("awaken", awaken, false) X("bestow", bestow, false) X("evoke", evoke, false)                                   \
-    X("face_up", face_up_on_resolve, false) X("haste_from_mana", haste_from_mana, false) X("copy", is_copy, false)
+    X("face_up", face_up_on_resolve, false) X("haste_from_mana", haste_from_mana, false) X("copy", is_copy, false)            \
+    X("cast_copy", cast_copy, false)
 
 json StackEntryToJson(const GameState& s, const StackEntry& e)
 {

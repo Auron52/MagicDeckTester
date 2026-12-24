@@ -425,6 +425,15 @@ enum class PermAbilityMode
     // repeatable, legal while summoning-sick, so in PermAbilityTaps' exclusion list. A single emission
     // (never a K block: a second activation only reaches Elves that entered since). Appended LAST.
     TeamBasePT,
+    // {2}, {T}: You may copy the exiled card. If you do, you may cast the copy without paying its mana cost
+    // (Isochron Scepter, P13; CardParams::imprint_copy_cast_cost, the imprint on Permanent::lens_imprinted_land).
+    // A {T} mode (taps by default: NOT in PermAbilityTaps' exclusion list). The cast is NOT a resolver effect:
+    // both apply worlds intercept this mode at their ApplyPermAbility call and cast the copy there (executor:
+    // EffectHandler::PushFreeCast with StackEntry::cast_copy + resolve_stack; rollout: the apply_one free-cast
+    // recursion, the copy removed after it resolves), because the cast needs each world's own cast machinery.
+    // Offered only for an imprint ImprintCopyCastSupported admits; the copy's target is the Action's searched
+    // pin (tutor_target "@burn/..", scry_pin). Appended LAST.
+    ImprintCopyCast,
 };
 // Is `m` one of the two morph turn-face-up modes?
 inline bool IsTurnFaceUpMode(PermAbilityMode m)

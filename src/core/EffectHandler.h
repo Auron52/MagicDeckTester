@@ -56,7 +56,7 @@ public:
     // suite deck's free-cast route can reach a fixed targeted burn spell (P13 audit), so they are inert.
     static bool PushFreeCast(GameState& state, const Card& card, int controller, bool push_triggers = true,
                              int sac_victim_id = 0, const std::string& tutor_target = std::string{},
-                             int scry_pin = -1);
+                             int scry_pin = -1, bool cast_copy = false);
 
 private:
     // Triggered-entry resolution (dispatched from Resolve() on EntryType::Triggered).

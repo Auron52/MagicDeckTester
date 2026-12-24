@@ -259,6 +259,8 @@ void EffectHandler::MoveToGraveyard(GameState& state, const StackEntry& entry)
     // A demonstrate COPY was never a card: it ceases to exist on resolution (CR 707.10),
     // leaving nothing in any zone.
     if (entry.is_copy) { return; }
+    // ...and so does a CAST copy (Isochron Scepter, P13; CR 707.12 + 704.5e).
+    if (entry.cast_copy) { return; }
     if (entry.cast_with_flashback)
     { state.exile.push_back(entry.source); return; }
     // "Exile Living Wish": a self-exiling spell goes to EXILE instead. LOCKSTEP with the rollout's
@@ -1432,7 +1434,7 @@ void EffectHandler::PushCastTriggers(GameState& state, const CardDefinition& def
 }
 
 bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int controller, bool push_triggers,
-                                 int sac_victim_id, const std::string& tutor_target, int scry_pin)
+                                 int sac_victim_id, const std::string& tutor_target, int scry_pin, bool cast_copy)
 {
     auto def = CardDatabase::Instance().LookupCached(card);
     if (!def) { return false; }
@@ -1477,6 +1479,7 @@ bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int control
     }
     if (!tutor_target.empty() && !burn_pinned) { e.tutor_target = tutor_target; }   // a ripple free tutor's pick
     if (scry_pin >= 0) { e.scry_pin = static_cast<std::int8_t>(scry_pin); }   // E10: a burn's own searched scry
+    e.cast_copy = cast_copy;   // P13 Isochron Scepter: a cast COPY ceases to exist off the stack (CR 704.5e)
 
     // A free cast IS a cast (CR 601.2 / 702.85a): count it and fire cast-time abilities
     // exactly as CastSpellFromHand does -- lockstep with the rollout's apply_one free-cast

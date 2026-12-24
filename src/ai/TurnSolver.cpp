@@ -7229,6 +7229,11 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
     if (sd.params.fade_exile_target_creature && src.fade_counters >= 1
         && !FadeExileAdmittedTargets(state, ctrl, src).empty())
     { bits |= 1ull << static_cast<int>(PermAbilityMode::FadeExileCreature); }
+    // Isochron Scepter (P13): the out-of-band block's conditions, mirrored (ImprintCopyCastOfferable + the {2}).
+    // See CollectActions, "ISOCHRON SCEPTER".
+    if (sd.params.imprint_copy_cast_cost.has_value() && ImprintCopyCastOfferable(state, ctrl, src, sd)
+        && pool.CanPay(EffectiveActivationCost(state, ctrl, src.card, *sd.params.imprint_copy_cast_cost)))
+    { bits |= 1ull << static_cast<int>(PermAbilityMode::ImprintCopyCast); }
     // Walking Ballista's counter ping and the Heliod loop: the out-of-band blocks' conditions, mirrored
     // (the shared CollectCounterPingOffers / PingLoopLiveNow). See CollectActions, "WALKING BALLISTA".
     if (sd.params.remove_counter_ping_damage > 0)
@@ -35942,7 +35947,11 @@ enum : uint64_t {
     kActCompanionHand = 224,
     // Parallax Wave (EE lock step 4): a fade counter and an admitted exile target -- a Wave cast this main is newly
     // activatable, which opens site 9 so the same main can exile with it.
-    kActFadeExile = 225
+    kActFadeExile = 225,
+    // Isochron Scepter (P13): an imprint whose copy activation is offerable (ImprintCopyCastOfferable) and {2}
+    // affordable -- a Scepter cast this main (its imprint chosen at the ETB) is newly activatable, which opens site 9
+    // so the same main can cast the copy.
+    kActImprintCopy = 226
 };
 inline uint64_t ActKey(int m_number, uint64_t ability)
 { return (static_cast<uint64_t>(static_cast<uint32_t>(m_number)) << 8) | ability; }
@@ -36217,6 +36226,10 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
     // Parallax Wave: presence-only, like the fade pop above (a counter and an admitted target).
     if (pp.fade_exile_target_creature && p.fade_counters >= 1 && !FadeExileAdmittedTargets(state, ctrl, p).empty())
     { out.push_back(ActKey(num, kActFadeExile)); }
+    // Isochron Scepter (P13): the copy activation, offerable and its {2} affordable (total-only, like ActAffordable).
+    if (pp.imprint_copy_cast_cost.has_value() && ImprintCopyCastOfferable(state, ctrl, p, *d)
+        && ActAffordable(state, ctrl, p.card, pp.imprint_copy_cast_cost, total_cache))
+    { out.push_back(ActKey(num, kActImprintCopy)); }
 
     // Lavamancer may gain fuel when the plan's earlier spells resolve. The graveyard signature
     // makes newly available fuel pairs visible even when an older pair was already available.
@@ -54321,6 +54334,69 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                                 a.is_noncreature = true;
                                 actions.push_back(std::move(a));
                             }
+                        }
+                    }
+                }
+            }
+
+            // ---- ISOCHRON SCEPTER (P13): "{2}, {T}: You may copy the exiled card. If you do, you may cast the copy
+            // without paying its mana cost." (PermAbilityMode::ImprintCopyCast; ImprintCopyCastOfferable.) Out of band,
+            // ONE activation family per Scepter (one {T} per plan); not activating is the empty choice ("you may copy"
+            // with nothing else to gain -- the sound fold: activating and declining the cast is never emitted). The
+            // copy's cast-time choices are SEARCHED axes of this Action, exactly the hand cast's own fans:
+            //   * the TARGET (a fixed targeted burn imprint -- ImprintCopyCastSupported): one variant per
+            //     FixedBurnCandidates pin when FixedBurnSearchEnabled (human play always), the pin riding
+            //     Action::tutor_target "@burn/.." into PushFreeCast (E10) / apply_one; off that route a single
+            //     unpinned variant, the front target -- the same provider-owned default the hand cast takes there;
+            //   * the copy's OWN SCRY (Magma Jet): twinned per disposition under the hand cast's gate (CastScrySearchOn,
+            //     never human play, never a rollout leaf), Action::scry_pin.
+            // Emitted in every main this enumerator serves (an instant's copy; the opponent's-turn window is W3's).
+            // The {2} comes from OTHER sources: the Scepter's {T} is part of the cost (it makes no mana anyway).
+            if (sd->params.imprint_copy_cast_cost.has_value()
+                && ImprintCopyCastOfferable(state, state.active_player_index, src, *sd))
+            {
+                const int me = state.active_player_index;
+                ManaPool others = turn_pool();
+                others.AddPool(state.floating_mana);
+                SubtractPoolClamped(others, PermAbilityTapDebitOf(state, turn_pool(), src.card.m_number));
+                const ManaCost icost = EffectiveActivationCost(state, me, src.card, *sd->params.imprint_copy_cast_cost);
+                const CardDefinition* cd = ImprintCopyCastDef(src, *sd);
+                if (cd != nullptr && others.CanPay(icost))
+                {
+                    std::vector<std::string> pins;
+                    if (FixedTargetedBurn(*cd) && FixedBurnSearchEnabled(state))
+                    {
+                        for (const FixedBurnPin& pin : FixedBurnCandidates(state, me, *cd, /*pending=*/true))
+                        { pins.push_back(EncodeFixedBurnPin(pin)); }
+                    }
+                    else { pins.emplace_back(); }   // unpinned: the front target (the hand cast's default off-route)
+                    int scry_alts = 0;
+                    const Player& sap = state.players[static_cast<std::size_t>(me)];
+                    if (cd->tmpl == CardTemplate::DirectDamage && cd->params.cast_scry > 0 && CastScrySearchOn()
+                        && !HumanPlayActive() && (g_search_candidate_enum || g_condemn_root_turn < 0)
+                        && !sap.library.empty())
+                    {
+                        const int look = std::min(cd->params.cast_scry, static_cast<int>(sap.library.size()));
+                        scry_alts = std::min(126, static_cast<int>(ScryLookDispositionCount(look)) - 1);
+                    }
+                    for (const std::string& pin : pins)
+                    {
+                        for (int k = 0; k <= scry_alts; ++k)
+                        {
+                            Action a;
+                            a.kind           = Action::Kind::ActivatePermAbility;
+                            a.card_name      = src.card.m_name;
+                            a.def            = sd;
+                            a.hand_index     = -1;
+                            a.sac_source_id  = src.card.m_number;
+                            a.ability_mode   = Action::AbilityMode::ImprintCopyCast;
+                            a.tutor_target   = pin;
+                            if (k > 0) { a.scry_pin = static_cast<std::int8_t>(k); }
+                            a.cost           = icost;
+                            a.is_noncreature = true;
+                            // direct_damage stays 0: its ~80 readers assume a burn CAST (a hand slot, the card's
+                            // own template); the copy's damage is scored by the apply, never by that estimate.
+                            actions.push_back(std::move(a));
                         }
                     }
                 }
@@ -85539,7 +85615,45 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     if (snow_look && TurnSolver::BreakpointHandSnapshotWanted(state))
                     { snow_hand_before = TurnSolver::HandCardNumbers(state); }
                     const ThresholdLootTargetScope _loot_target(a.draw_target);
-                    ApplyPermAbility(state, state.active_player_index, src_id, a.ability_mode);
+                    if (a.ability_mode == Action::AbilityMode::ImprintCopyCast)
+                    {
+                        // ISOCHRON SCEPTER (P13): cast a COPY of the imprint without paying its mana cost -- the
+                        // free-cast recursion every rollout walk uses (cascade, Creative Technique): the copy enters
+                        // the hand, cascade_free makes the cast free, ripple_cast_number picks THAT object (a real
+                        // copy of the same name may be in hand), the Action's searched pins ride along (the burn
+                        // target as tutor_target, PrepareFixedBurnPin in the DirectDamage branch; the copy's own scry
+                        // as the scry_pin rider), and no breakpoint record is made (the activation's own record
+                        // replays it -- the Cyclone R2 discipline). Then the copy ceases to exist (EraseCastCopy).
+                        // Executor twin: AIEngine (PushFreeCast with cast_copy + resolve_stack).
+                        const int me_ic = state.active_player_index;
+                        const CardDefinition* cd = nullptr;
+                        for (const Permanent& q : state.battlefield)
+                        {
+                            if (q.card.m_number != src_id || q.controller_index != me_ic) { continue; }
+                            cd = ImprintCopyCastDef(q, *a.def);
+                            break;
+                        }
+                        if (cd != nullptr && state.casts_remaining_this_turn != 0
+                            && FreeCastHasLegalTargets(state, me_ic, *cd))
+                        {
+                            Card copy = MintImprintCopy(state, *cd);
+                            const int copy_num = copy.m_number;
+                            const std::string cname = cd->card.m_name.str();
+                            state.players[static_cast<std::size_t>(me_ic)].hand.push_back(std::move(copy));
+                            cast_riders.scry_pin = a.scry_pin;
+                            cascade_free         = true;
+                            suppress_cast_record = true;
+                            ripple_cast_number   = copy_num;
+                            apply_one(cname, false, false, 0, false, 0, a.tutor_target.str(), 0, 0, -1, -1, 0,
+                                      std::string{}, 0, false, -1, 0, 0, 0, false, false, false);
+                            LegendRuleSbaCheckpoint(state);   // its own stack object's SBA (the cascade site's)
+                            EraseCastCopy(state, me_ic, copy_num);
+                        }
+                    }
+                    else
+                    {
+                        ApplyPermAbility(state, state.active_player_index, src_id, a.ability_mode);
+                    }
                     // Repeatable {T}-less sinks: the plan asked for K activations and only the FIRST
                     // is on the subset's books, so pay the rest here out of what the turn actually
                     // produced. Shared with the executor (SpendRepeatActivations), which also
@@ -144980,6 +145094,27 @@ static std::string LineSummaryOfPlan(const TurnSolver::Plan& p, const GameState*
                 : a.card_name + ": put " + a.tutor_target.str()
                     + " from library onto battlefield");
         }
+        // Isochron Scepter (P13): name the imprint and the copy's searched target (and its own scry pin), so the
+        // viewer's choose dialog tells the target variants apart.
+        else if (a.kind == Action::Kind::ActivatePermAbility
+                 && a.ability_mode == Action::AbilityMode::ImprintCopyCast)
+        {
+            std::string what = "copy the exiled card";
+            if (st != nullptr)
+            {
+                for (const Permanent& q : st->battlefield)
+                {
+                    if (q.card.m_number != a.sac_source_id || q.lens_imprinted_land.empty()) { continue; }
+                    what = "copy " + q.lens_imprinted_land.str();
+                    break;
+                }
+            }
+            FixedBurnPin bp;
+            if (st != nullptr && DecodeFixedBurnPin(a.tutor_target.str(), bp))
+            { what += " \xE2\x86\x92 " + FixedBurnPinLabel(*st, st->active_player_index, bp); }
+            if (a.scry_pin >= 0) { what += " [scry " + std::to_string(a.scry_pin) + "]"; }
+            cast_names.push_back(a.card_name + ": " + what + " (cast free)");
+        }
         else if (a.kind == Action::Kind::ActivatePermAbility
                  && a.ability_mode == Action::AbilityMode::TapFight)
         {
@@ -149928,7 +150063,7 @@ static const char* PlanDumpModeName(PermAbilityMode m)
         "TapSubtypeSteal", "TransformSelf", "TapTargetPump", "PayCounterSelf", "CounterPing", "PingLoop",
         "SacNamedTutorPut", "TargetPump", "UntapLand", "FigureTwo", "FigureFour", "FigureEight",
         "ThresholdLoot", "CounterDestroyArtEnch", "TurnFaceUp", "TurnFaceUpLate", "SelfBounce", "TapTutorPut", "TapTreasure",
-        "SelfPing", "TapPing", "TapFight", "SacTutorTop", "FadeExileCreature", "TeamBasePT"
+        "SelfPing", "TapPing", "TapFight", "SacTutorTop", "FadeExileCreature", "TeamBasePT", "ImprintCopyCast"
     };
     const int i = static_cast<int>(m);
     if (i >= 0 && i < static_cast<int>(sizeof(kNames) / sizeof(kNames[0]))) { return kNames[i]; }
