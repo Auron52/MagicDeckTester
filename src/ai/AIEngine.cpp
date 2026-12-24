@@ -6580,7 +6580,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // hand cast's per-cast block), so this site under-counted against it -- an executor/rollout drift
         // for every retrace / flashback cast, found by test_spirits_souls (Spirits integrator B, 2026-11-13).
         ++state.spells_cast_this_turn;
-        state.mv_cast_this_turn += def->card.m_mana_cost.ManaValue();
+        state.mv_cast_this_turn += PrintedSpellManaValue(*def);   // E19: the printed MV, as apply_one books it
         if (m_exec_post_combat) { NoteMain2StagerCast(state, *def); }
         state.stack.push_back(std::move(entry));
         FireOnCastTriggers(state, *def, effective.ManaValue());   // the retrace cost paid above
@@ -12586,7 +12586,9 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // executor's storm count matches the searched line. Read only by Dragonstorm's EffectHandler
     // resolution + folded into no state key -> byte-identical for every non-storm deck.
     ++state.spells_cast_this_turn;
-    state.mv_cast_this_turn += def->card.m_mana_cost.ManaValue();   // CFT damage accumulator (lockstep pair)
+    // E19: a kicked cast's mana value is the PRINTED card's (CR 202.3e: an additional cost never changes it), not the
+    // synthesized "(Kicked)" face's summed cost -- the rollout's apply_one books PrintedSpellManaValue (lockstep pair).
+    state.mv_cast_this_turn += PrintedSpellManaValue(*def);   // CFT damage accumulator (lockstep pair)
     // The main-2 stager stamp (GameState::m2_stage_turn; a no-op unless a stages_cards cast in the
     // post-combat main of a deck whose provider restricts main 2). Lockstep twin: TurnSolver's
     // apply_one, at the same per-cast site.
