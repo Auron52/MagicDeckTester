@@ -3896,7 +3896,8 @@ public:
             // offered when such a target can exist at the trigger -- an own nonland permanent now (an Aether Vial, a
             // Wizard to re-buy), a nonland card in hand other than this copy (the plan may land it first), or, where
             // the search reaches the opponent's side (SearchesOpposingEtbTargets, the duel), an opposing nonland
-            // permanent. In goldfish an opposing-only bounce is the sound passive-opponent fold (BounceTriggerLegal).
+            // permanent. In goldfish an opposing-only bounce is the sound passive-opponent fold (BounceTriggerLegal;
+            // the dominance argument is at EtbModalBounceMayHaveTarget). It does not apply in the duel.
             // A SUPERSET of the real legality: a pin that finds no target at resolution falls back to EtbModalDefault
             // (a duplicate variant, deduped by state, never a wrong play). [Edge, disclosed: a token a LAND makes
             // earlier in the same plan is not counted.]
@@ -4022,6 +4023,18 @@ public:
     }
     // Can Aether Channeler's "return ANOTHER target nonland permanent" have a target at the trigger? (See the
     // etb_modal_modes branch of EtbChoiceCandidates: a superset, used only to keep the mode off an empty board.)
+    // THE GOLDFISH RESTRICTION IS A SOUND DOMINANCE FOLD, which is why it may live here rather than in a deck provider
+    // (parent's W1-1 ruling on handoff Q4, 2026-12-24). Against the passive goldfish opponent (no duel class:
+    // SearchesOpposingEtbTargets() false) an OPPOSING nonland permanent is never counted, so a board where only the
+    // opponent's side holds a target offers the token and draw modes alone. The argument: the passive opponent never
+    // attacks, blocks, casts or activates (its permanents are inert spawns; BounceTriggerLegal's opponent-side fold in
+    // SpellEffects.h rests on the same fact), so returning one of them changes nothing about our turn-to-win -- the
+    // bounce is a no-op for us -- while the token mode adds a 1/1 flier and the draw mode a card, each of which we are
+    // free never to use. A no-op is weakly dominated by either, so no line is lost. [Draw can lose to an empty library;
+    // the token mode is always there, so the fold still loses nothing.] IN THE DUEL (DuelBase overrides
+    // SearchesOpposingEtbTargets() to true) every opposing nonland permanent counts, the mode is offered, and
+    // BounceTriggerLegal keeps the opponent's side in the searched target set for this MANDATORY instance: tempo
+    // removal of a real opponent's permanent is a real line there, so the fold does not apply.
     bool EtbModalBounceMayHaveTarget(const GameState& s, int controller, const CardDefinition& def) const
     {
         for (const Permanent& q : s.battlefield)
