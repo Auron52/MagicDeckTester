@@ -599,3 +599,98 @@ TEST_CASE("W1-2 Ajani: -2 deals 3 and gains 3; a target gone at resolution gains
         CHECK(W12Find(s, 30) != nullptr);                 // ours survive
     }
 }
+
+// =====================================================================================================================
+// Sorin the Mirthless -- +1 searched take/leave at a life cost, -2 Vampire, -7 13 + 13
+// =====================================================================================================================
+
+TEST_CASE("W1-2 Sorin: +1 offers BOTH take and leave; a take is a reveal (not a draw) costing life = MV; a leave keeps it on top")
+{
+    GameState s = W12Board();
+    W12Put(s, "Sorin the Mirthless", 50);
+    s.players[0].library.insert(s.players[0].library.begin(), W12Card("Ajani Vengeant", 70));   // MV 4
+    std::set<int> keeps;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        for (const Action& a : p.actions)
+        { if (a.kind == Action::Kind::ActivateLoyalty && a.loyalty_ability == 0) { keeps.insert(a.ponder_keep); } }
+    }
+    CHECK(keeps == std::set<int>{ 0, 1 });               // fails without the two-variant enumeration
+    {
+        GameState t = s;
+        const std::size_t hand0 = t.players[0].hand.size();
+        ApplyLoyaltyAbility(t, 0, 50, 0, 0, std::string(), /*cast_take=*/true);
+        CHECK(t.players[0].hand.size() == hand0 + 1);
+        CHECK(t.players[0].life == 16);
+        CHECK(t.players[0].cards_drawn_this_turn == 0);  // a reveal into hand, not a draw
+        CHECK(t.players[0].library.front().m_number == 40);
+        CHECK(W12Find(t, 50)->loyalty == 5);
+    }
+    {
+        GameState t = s;
+        ApplyLoyaltyAbility(t, 0, 50, 0, 0, std::string(), /*cast_take=*/false);
+        CHECK(t.players[0].life == 20);
+        CHECK(t.players[0].library.front().m_number == 70);
+        CHECK(W12Find(t, 50)->loyalty == 5);
+    }
+    {
+        // A land costs nothing (MV 0).
+        GameState t = W12Board();
+        W12Put(t, "Sorin the Mirthless", 50);
+        ApplyLoyaltyAbility(t, 0, 50, 0, 0, std::string(), true);
+        CHECK(t.players[0].life == 20);
+    }
+}
+
+TEST_CASE("W1-2 Sorin: the +1 take/leave resolves the same in the rollout and the executor")
+{
+    GameState s = W12Board();
+    W12Put(s, "Sorin the Mirthless", 50);
+    s.players[0].library.insert(s.players[0].library.begin(), W12Card("Ajani Vengeant", 70));
+    for (int keep : { 1, 0 })
+    {
+        const TurnSolver::Plan pick = W12Plan({ W12Loyalty("Sorin the Mirthless", 50, 0, 0, keep) });
+        GameState ro = s;
+        TurnSolver::ApplyPlan(ro, pick, true);
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+        MtgTestSeam::CommitPhasePlan(eng, pick, true);
+        GameState ex = s;
+        eng.TakeTurn(ex, true, [](GameState&) {});
+        CHECK(ro.players[0].life == (keep == 1 ? 16 : 20));
+        CHECK(W12Find(ro, 50)->loyalty == 5);
+        CHECK(W12Find(ex, 50) != nullptr);
+        CHECK(ex.players[0].life <= ro.players[0].life);   // the executor took the same +1 (it may also cast the card)
+        bool in_hand_or_cast = false;
+        for (const Card& c : ex.players[0].hand) { if (c.m_number == 70) { in_hand_or_cast = true; } }
+        if (W12Find(ex, 70) != nullptr) { in_hand_or_cast = true; }
+        CHECK(in_hand_or_cast == (keep == 1));
+    }
+}
+
+TEST_CASE("W1-2 Sorin: -2 makes a 2/3 black flying lifelink Vampire; -7 deals 13 and gains 13")
+{
+    {
+        GameState s = W12Board();
+        W12Put(s, "Sorin the Mirthless", 50);
+        const std::size_t n0 = s.battlefield.size();
+        ApplyLoyaltyAbility(s, 0, 50, 1, 0);
+        REQUIRE(s.battlefield.size() == n0 + 1);
+        const Permanent& v = s.battlefield.back();
+        CHECK(v.is_token);
+        CHECK(v.card.m_power == 2);
+        CHECK(v.card.m_toughness == 3);
+        CHECK(v.card.HasKeyword(Keyword::Flying));
+        CHECK(v.card.HasKeyword(Keyword::Lifelink));
+        CHECK(v.card.HasColor(Color::Black));
+        CHECK(W12Find(s, 50)->loyalty == 2);
+    }
+    {
+        GameState s = W12Board();
+        Permanent& so = W12Put(s, "Sorin the Mirthless", 50);
+        so.loyalty = 7;
+        for (Counter& c : so.counters) { if (c.type == Counter::Type::Loyalty) { c.count = 7; } }
+        ApplyLoyaltyAbility(s, 0, 50, 2, 0);
+        CHECK(s.players[1].life == 7);
+        CHECK(s.players[0].life == 33);
+    }
+}

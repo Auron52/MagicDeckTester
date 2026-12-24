@@ -2635,6 +2635,8 @@ def expected_for_card(card, deck_cards=None):
     loyalty_effects = {a.get("effect") for a in p.get("loyalty_abilities", [])}
     if "exile_top_cast_or_damage" in loyalty_effects:
         exp.add("free_cast")  # paid_cast=true; reuses the optional-cast protocol
+    if loyalty_effects & {"look_top_take_pay_life_mv", "look_take_dig"}:
+        exp.add("dig")   # W1-2: Sorin +1 take/leave (reveal_top role), Narset -2 dig pick
     if loyalty_effects & {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
                           # W1-2: Ajani Vengeant +1 / -2, Sorin the Mirthless -7, Ob Nixilis Reignited -3
                           "freeze_target_permanent", "damage_any_gain_life", "destroy_target_creature"}:
@@ -2732,6 +2734,9 @@ def modeled_tokens(card):
         for a in p.get("loyalty_abilities", [])
     ):
         t.add("target")
+    if any(a.get("effect") in {"look_top_take_pay_life_mv", "look_take_dig"}   # W1-2 Sorin +1 / Narset -2
+           for a in p.get("loyalty_abilities", [])):
+        t.add("dig")
     if real_target(p.get("targeting", "none")) or p.get("keranos_first_draw") or p.get("spectacle_cost") \
             or p.get("target_pump_cost") or "tap_target_pump_cost" in p or "tap_fight_cost" in p or p.get("untap_target_land") \
             or p.get("etb_modal_fight_opp_creature") or p.get("remove_counter_destroy_art_ench_cost"):
