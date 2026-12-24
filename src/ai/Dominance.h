@@ -1077,6 +1077,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         fold(0xCA571Cull + (static_cast<std::uint64_t>(s.all_cast_lock_mask) << 8)
              + static_cast<std::uint64_t>(s.cant_attack_mask));
     }
+    // E18: Ranger-Captain of Eos's noncreature lock (duel only) changes what is legal exactly as the masks above do.
+    if (s.noncreature_cast_lock) { fold(0xCA571C5ull); }
     fold(static_cast<std::uint64_t>(s.free_casts_available));
     fold(static_cast<std::uint64_t>(s.scripted_cheat_choice));
     fold(static_cast<std::uint64_t>(s.scripted_discard_choice));
