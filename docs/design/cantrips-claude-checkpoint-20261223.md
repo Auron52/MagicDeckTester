@@ -330,3 +330,24 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   for per-node waste (exceptions in hot path, CollectActions, GameState copies, BuildSimKeyBase); then the sound
   prunes: lone-window overhead, first-window endpoint dedupe, Ring identical tokens. Cost bar 0.65x is NOT met
   (0.784x); the rolled-back-pass lever is deferred (USER skeptical).
+
+## 06:40 UTC (12-24) — Donate keep table VALIDATED; per-node profile; box re-plan
+- Donate K17 `mullgen.sh validate` PASSED 06:18 (keep -0.166t, confounded bottoming -0.065t). Live (uncompressed) in the
+  Donate worktree; gz copies committed `482025c63`, pushed as `wip/donate-k17-validated-20261224` (the worktree's own
+  branch name had diverged on origin by rebase; no force push).
+- Donate chain: the queued Triple ENUM_CHARGE sweep started 06:18; its off-b20 arm hit the 17 GB RSS cap (rc 137, 122 s),
+  journald logged memory pressure. Sweep left running (USER-requested 12-21); waiter on `claude-enumcharge/DONE`.
+  `chain.sh` STOPPED by Claude before the value leaf, so heavy.lock stays free for Cantrips; relaunch the VL step later
+  (`claude-donate-vl/chain.sh`, from the valueleaf line).
+- hc-cohort moved off the 2-slot lane (70/200 done, all play-identical to A and H so far) to the full box:
+  `hc-cohort/run-full.sh` under heavy.lock (resumes from wins/), queued behind the sweep.
+- perf children (s3003 gi280, profile build): MainPreparationPlans 22.9% incl; CollectActions 13.5%; BuildBreakpointKey
+  8.7% (root key in MainPreparationPlans ~2.6-5%, PrepPriorityKey 1.5%); GameState copies ~7.6%; exception unwinding
+  ~5.7% (libgcc_s 4.2% + personality): NativeMainCompleted thrown after every native continuation, rethrown at each
+  nested continuation level (catch(...) at TurnSolver.cpp ~91725) -- a flag-return refactor of ApplyPlanDirectBody
+  (24 apply_one sites) would remove it; deferred as invasive. AddAnyCombinationRitualMana 4.2% (2.3% = GameState
+  copies); AIEngine ctor+dtor ~2% (half from MainPreparationPlans' per-child response_ai).
+- PRIVATE (uncommitted, building): (1) AddAnyCombinationRitualMana reads `state` for the first colour level instead of
+  copying it; (2) MainPreparationPlans returns before its setup when something is listed and the budget is already
+  spent (the DFS would cut before its first node). Both byte-identical by construction. Check = `pn-verify/` (V new vs
+  O old binary, the 200 A-arm games, back to back under heavy.lock): digests+units must match; wall excl bottoming.
