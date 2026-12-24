@@ -7,6 +7,7 @@
 // it: its joint prepay gives the Hub's {E} to Trace's {R/W}, the Wild Growth's {G} to Trace's {G} and the
 // Coast's own face to {U}. The per-cast walk pays Trace first, takes the Coast's painless {C} for the
 // surplus, and finds no {U} for Training Grounds -- so the payer check refused a line execution plays.
+#include "ai/LinePayProbe.h"   // linepay::LiveForce: the native payer's hole, pinned with the line payer off
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
@@ -105,11 +106,18 @@ bool CastsAe(const TurnSolver::Plan& p, const std::string& name)
 TEST_CASE("EDF d0: the Aura payer check prices the line the way the executor pays it (MTG_SOLVE_AURA_PAYER_AS_EXECUTED)")
 {
     const GameState s = Board1011();
-    const TurnSolver::Plan off = SolveAe(s, 0);
+    // The precondition is the native payer's hole: pinned with the line payer off (the line payer, default ON, walks the
+    // line with its backtracker and admits it too, checked below).
+    const TurnSolver::Plan off = [&] { linepay::LiveForce lp_off(0); return SolveAe(s, 0); }();
     const TurnSolver::Plan on  = SolveAe(s, 1);
 
     CHECK_MESSAGE(!(CastsAe(off, "Trace of Abundance") && CastsAe(off, "Training Grounds")),
                   "precondition: the per-cast walk alone refuses {Trace, Training Grounds}");
+    {
+        const TurnSolver::Plan lp = SolveAe(s, 0);   // the lever off, the line payer on: the line payer subsumes it
+        CHECK(CastsAe(lp, "Trace of Abundance"));
+        CHECK(CastsAe(lp, "Training Grounds"));
+    }
     CHECK(CastsAe(on, "Trace of Abundance"));
     CHECK(CastsAe(on, "Training Grounds"));
 

@@ -4,6 +4,7 @@
 // s1100028 gi27 T6 (reduced): three Islands, two Mountains, Izzet Signet and Generator Servant ({T}, sac:
 // {C}{C}). The model reads 6 coloured + {C}{C}; feeding one {C} into the Signet really yields 7 coloured +
 // {C}, which pays Niv-Mizzet, Parun ({U}{U}{U}{R}{R}{R}) + Brainstorm ({U}).
+#include "ai/LinePayProbe.h"   // linepay::LiveForce: the native payer's hole, pinned with the line payer off
 #include <doctest/doctest.h>
 
 #include "ai/HeuristicArm.h"
@@ -114,5 +115,10 @@ TEST_CASE("Ramp filter {C} feed: {Niv-Mizzet, Brainstorm} is offered when a {C} 
 
     // The lever off: the Signet's feed is assumed coloured, so the pool reads 6 coloured and refuses it.
     ArmPin off(heurarm::RAMP_FILTER_C_FEED, false);
-    CHECK_FALSE(OffersBoth(TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true)));
+    {
+        linepay::LiveForce lp_off(0);   // the native payer's hole, pinned with the line payer (default ON) off
+        CHECK_FALSE(OffersBoth(TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true)));
+    }
+    // The line payer's walk pays the {C} feed itself, so the lever-off board offers the line too.
+    CHECK(OffersBoth(TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true)));
 }
