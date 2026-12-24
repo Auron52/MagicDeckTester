@@ -18,12 +18,12 @@ Drafts (gitignored scratch, full JSON incl. proposed cards.json entries, C++ sit
 
 | Card | Tier | What it needs |
 |---|---|---|
-| Dismiss | 2 | hard counter + `draw: 1`; duel counter menus read draw only for Remand-style today (OpponentResponses.cpp ~901/~1089) |
-| Spell Snare | 2 | new `counter_target_spell_exact_mv`; CounterRiderCanTarget (SpellEffects.h) + CounterLegal (OpponentResponses.cpp) |
-| Miscalculation | 2 | new `CtrKind::Tax` from hand (`counter_unless_pays: 2`); cycling {2}; goldfish-inert cast |
-| Sapphire Medallion | 1 (+2 duel) | `reduces_spell_color: "U"` (Ruby's param); duel response casts price the PRINTED cost -> caster-aware `EffectiveSpellCostFor` |
-| Mystic Sanctuary | 2 | `checkland_min_count` (+4 copied sites incl. the land-sameness key) and `etb_untapped_recur_to_top_types` riding the searched land-entry pin |
-| Force of Will | 2 | generic `pitch_alt_cost_*` params; reuse the duel's searched FoV pitch (colour arg); 1 life paid once; never on a graveyard cast (CR 118.9a) |
+| Dismiss | 2 | hard counter + `draw: 1`; duel counter menus read draw only for Remand-style today (OpponentResponses.cpp ~901/~1089) -- **DONE I1** (hard counter; `draw` read for Hard in both duel counter menus, as resolution -> skipped when countered; goldfish rider already drew) |
+| Spell Snare | 2 | new `counter_target_spell_exact_mv`; CounterRiderCanTarget (SpellEffects.h) + CounterLegal (OpponentResponses.cpp) -- **DONE I1** (`counter_target_spell_exact_mv: 2` in CounterLegal + CounterRiderCanTarget, printed MV) |
+| Miscalculation | 2 | new `CtrKind::Tax` from hand (`counter_unless_pays: 2`); cycling {2}; goldfish-inert cast -- **DONE I1** (`CtrKind::Tax`, `counter_unless_pays: 2`; answer only when the responder cannot pay = USER Q1 default; cycling {2}; end-step cycling on the opponent's turn ALREADY existed via OwnActionOptions; other-window instant cycling PROVISIONAL pending WP-C4) |
+| Sapphire Medallion | 1 (+2 duel) | `reduces_spell_color: "U"` (Ruby's param); duel response casts price the PRINTED cost -> caster-aware `EffectiveSpellCostFor` -- **DONE I1** (WP-C1 `EffectiveSpellCostFor` at every duel response cast site) |
+| Mystic Sanctuary | 2 | `checkland_min_count` (+4 copied sites incl. the land-sameness key) and `etb_untapped_recur_to_top_types` riding the searched land-entry pin -- **DONE I1** (count at LandWouldEnterTapped x2, BounceReplayEntersUntapped, WfLandOf, land key `ckn`; recur-to-top fan {1..n, decline} on the land-entry pin, EnterLand + PlayLandCore; `LandEntryPinAffectsMana` keeps it out of the mana pin site) |
+| Force of Will | 2 | generic `pitch_alt_cost_*` params; reuse the duel's searched FoV pitch (colour arg); 1 life paid once; never on a graveyard cast (CR 118.9a) -- **DONE I1** (responder: separate pitch option, life in pay_active once, card via the searched PitchOp with colour U; own-turn answer: one option per blue name; never a graveyard cast) |
 | Fact or Fiction | 3 | opponent-separated piles (16 splits); our pile pick searched; reveal not draw; end-step cast |
 | Snapcaster Mage | 3 | temporary flashback GRANT; exile-by-cast-mode (~11 sites read printed flashback_cost); flash-creature response family |
 | Torrential Gearhulk | 3 | ETB free cast of a graveyard instant (searched pick + modes); exile-if-to-graveyard flag; free-cast counters legal vs a real opposing spell; "inner spell" in duel options |
@@ -53,6 +53,18 @@ Engine-level, deck-independent (the drafts each found these):
   default mode = greedy).
 - **WP-C8 duel steal message.**
 - **WP-C9 counter target ability** (activated-ability priority points).
+
+## Stage 2b: integrator I1 (2026-12-24, branch `wip/counterspells-cards`)
+
+Tier 1/2 cards + WP-C1/C2/C3 in commit ad2b0ea62 (tests `test/unit/test_counterspells_cards.cpp`, 15 cases).
+- **WP-C1** `EffectiveSpellCostFor(def, state, caster)`; every duel response cast site prices with it (affordability
+  and payment). `GraveyardCastSpellCost` colour bug fixed (the reducer read the flashback cost's colours).
+- **WP-C2** Memory Lapse: `counters_target_spell_to_library_top` -> `CtrKind::LibraryTop` (both menus).
+- **WP-C3** generalised: `Option::resolve_own` holds the responder's own-state RESOLUTION (Remand/Dismiss draw,
+  instant draws/tutors, flash creatures); the driver skips it when the active side counters (`OwnResolutionRuns`).
+- Coverage after I1: 9/15 full; missing = the six Tier 3 cards. Cost audit 748/748; fields audit hard fields clean.
+- Play moves (validate at landing): duel decks with Remand, instant draws/tutors, flash creatures (WP-C3), any
+  duel cost reducer (WP-C1), Ranger-Captain's lock now also blocks the active side's counter answers (rules-correct).
 
 ## Open USER questions (defaults taken; nothing blocks)
 1. Miscalculation (and the existing creature taxes): on our own turn the tax counter is offered against the
