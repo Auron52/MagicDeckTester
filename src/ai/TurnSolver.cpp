@@ -105711,6 +105711,51 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
     }
 
+    // W1-4 THALIA AND THE GITROG MONSTER'S ATTACK-TRIGGER VICTIM (SpellEffects.h FireAttackSacGitrog), on the fling pin
+    // (no deck holds both). MANDATORY, so no decline variant: one variant per victim CLASS (GitrogVictimClasses --
+    // every creature and land we control, the source included, identity-folded); the base plan carries the unpinned
+    // trigger, which takes the ranked front ONLY if this combat never reaches a pinned variant (the playout policy
+    // beyond the horizon). Battlefield source only: a Gitrog cast this turn cannot attack without a haste source the
+    // pool lacks (disclosed); attacking at all is the combat search's choice -- an unattacking variant spends the pin
+    // unread, which the combat-pin fold collapses.
+    if (!cont_axes_only && FlingAxisEnabled() && !HumanPlayActive() && !fling_list_dead)
+    {
+        const int me = state.active_player_index;
+        bool gitrog = false;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != me || !(p.card.IsCreature() || p.is_animated)) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d != nullptr && d->params.attack_sac_creature_or_land_draw > 0) { gitrog = true; break; }
+        }
+        const std::vector<int> cands = gitrog ? GitrogVictimClasses(state, me) : std::vector<int>{};
+        if (!cands.empty())
+        {
+            std::vector<TurnSolver::Plan> extra;
+            std::size_t n_fanned = 0;
+            for (const TurnSolver::Plan& p : all)
+            {
+                if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.etbdig_choice >= 0
+                    || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0
+                    || p.discard_choice >= 0 || p.vial_charge_choice >= 0 || p.fling_victim_choice != -1)
+                { continue; }
+                ++n_fanned;
+                for (int id : cands)
+                {
+                    TurnSolver::Plan v = p;
+                    v.fling_victim_choice = id;
+                    extra.push_back(std::move(v));
+                }
+            }
+            if (n_fanned > 0)
+            {
+                TRACE("flingaxis", "T%d gitrog: %zu plan(s) fanned -> %zu variant(s)", state.turn_number, n_fanned,
+                      extra.size());
+                all.insert(all.end(), std::make_move_iterator(extra.begin()), std::make_move_iterator(extra.end()));
+            }
+        }
+    }
+
     // SEARCHED TECTONIC GIANT MODE -- the 2-way post-dedup fan-out that keeps "choose one" a real
     // decision. Mode A is 3 to the face now; mode B is two cards deep in a deck whose entire plan
     // is resolving expensive Giants and whose only other card selection is Giant Harbinger. Which

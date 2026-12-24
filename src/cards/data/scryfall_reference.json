@@ -8962,6 +8962,18 @@
     "toughness": null,
     "type_line": "Instant"
   },
+  "Thalia and The Gitrog Monster": {
+    "cmc": 4.0,
+    "keywords": [
+      "First strike",
+      "Deathtouch"
+    ],
+    "mana_cost": "{1}{W}{B}{G}",
+    "oracle_text": "First strike, deathtouch\nYou may play an additional land on each of your turns.\nCreatures and nonbasic lands your opponents control enter tapped.\nWhenever Thalia and The Gitrog Monster attacks, sacrifice a creature or land, then draw a card.",
+    "power": "4",
+    "toughness": "4",
+    "type_line": "Legendary Creature — Human Frog Horror"
+  },
   "Thalia's Lieutenant": {
     "cmc": 2.0,
     "keywords": [],

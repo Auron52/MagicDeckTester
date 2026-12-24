@@ -27886,6 +27886,112 @@ inline std::vector<int> FlingVictimCandidates(const GameState& state, int contro
 // find_by_id): snapshot card numbers, re-derive indices by id. It also gives the
 // "a sacrificed attacker stops dealing combat damage" rule for free -- the dead id is simply not
 // found and drops out of the vector.
+// ---- W1-4: THALIA AND THE GITROG MONSTER's attack trigger ("sacrifice a creature or land, then draw a card") --------
+// MANDATORY: no decline. The VICTIM is SEARCHED on the fling pin (TurnSolver's fling fan-out, Gitrog branch: one plan
+// variant per class GitrogVictimClasses returns; no deck holds both a Flinger and a Gitrog, so the one combat pin is
+// unambiguous -- disclosed). Candidates = every creature and land we control, the source included (CR 701.17a: any
+// permanent we control of those types), folded by IDENTITY (LandfallTargetFoldKey -- the sound fold: identical basics,
+// identical tokens), ranked lands-before-creatures, then lower number (ORDER ONLY: the playout policy beyond the
+// horizon takes the front; the rank is never a pick inside the window). An unkeyable permanent is its own class.
+inline std::vector<int> GitrogVictimClasses(const GameState& state, int controller)
+{
+    std::vector<int> linked;
+    LandfallTargetLinks(state, linked);
+    std::vector<std::uint64_t> keys;
+    std::vector<std::pair<int, int>> ranked;   // (0 land / 1 creature, number)
+    for (const Permanent& v : state.battlefield)
+    {
+        if (v.controller_index != controller) { continue; }
+        const bool land = v.card.IsLand();
+        const bool creature = v.card.IsCreature() || v.is_animated;
+        if (!land && !creature) { continue; }
+        std::uint64_t k = 0;
+        if (LandfallTargetFoldKey(state, v, k, &linked))
+        {
+            if (std::find(keys.begin(), keys.end(), k) != keys.end()) { continue; }
+            keys.push_back(k);
+        }
+        ranked.push_back({ land ? 0 : 1, v.card.m_number });
+    }
+    std::sort(ranked.begin(), ranked.end());
+    std::vector<int> out;
+    for (const auto& r : ranked) { out.push_back(r.second); }
+    return out;
+}
+inline void SacrificeLandAt(GameState& state, int controller, int idx);   // defined below
+// Fire every declared attacker's Gitrog trigger, BOTH worlds (called from FireAttackSacFling, i.e. GameEngine::
+// CombatPhase and TurnSolver::SimulateCombat, before the fling triggers and before combat damage). The trigger was
+// put on the stack at declaration (CR 508.3a), so it resolves even if the source left; the pin is consumed by the
+// FIRST Gitrog trigger. `attacker_indices` is REPAIRED by card number after every sacrifice (the fling discipline): a
+// sacrificed attacker drops out and deals no combat damage.
+inline void FireAttackSacGitrog(GameState& state, int controller, std::vector<int>& attacker_indices, int declared_n)
+{
+    std::vector<int> src_ids;
+    std::vector<int> draws;
+    const int nsrc = DeclaredSpan(attacker_indices, declared_n);
+    for (int k = 0; k < nsrc; ++k)
+    {
+        const int idx = attacker_indices[static_cast<std::size_t>(k)];
+        if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { continue; }
+        const Permanent& s = state.battlefield[static_cast<std::size_t>(idx)];
+        if (s.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(s.card);
+        if (d != nullptr && d->params.attack_sac_creature_or_land_draw > 0)
+        { src_ids.push_back(s.card.m_number); draws.push_back(d->params.attack_sac_creature_or_land_draw); }
+    }
+    if (src_ids.empty()) { return; }   // gated inert -> every other deck byte-identical
+    auto find_by_id = [&state](int id) {
+        for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+        { if (state.battlefield[static_cast<std::size_t>(bi)].card.m_number == id) { return bi; } }
+        return -1;
+    };
+    for (std::size_t k = 0; k < src_ids.size(); ++k)
+    {
+        if (OpponentHasLost(state) || state.player_lost_on_draw) { return; }
+        const std::vector<int> cands = GitrogVictimClasses(state, controller);
+        int want = state.scripted_fling_victim;
+        if (want != -1) { state.scripted_fling_victim = -1; }   // consumed by the FIRST trigger
+        if (want < 0 && g_play_sacrifice_chooser != nullptr && !cands.empty())
+        {
+            // Human play: every creature and land we control (unfolded), a MANDATORY board-click `sacrifice`.
+            std::vector<int> legal;
+            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+            {
+                const Permanent& v = state.battlefield[static_cast<std::size_t>(bi)];
+                if (v.controller_index == controller && (v.card.IsLand() || v.card.IsCreature() || v.is_animated))
+                { legal.push_back(bi); }
+            }
+            const int pick = (*g_play_sacrifice_chooser)(state, controller,
+                "Thalia and The Gitrog Monster: sacrifice a creature or land", legal, 0);
+            if (pick >= 0 && pick < static_cast<int>(legal.size()))
+            { want = state.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(pick)])].card.m_number; }
+        }
+        // A pin whose permanent is gone (a stale variant) or none at all: the ranked front (the mandatory sacrifice
+        // must take something; beyond the horizon this IS the playout policy).
+        if (want < 0 || find_by_id(want) < 0) { want = cands.empty() ? -1 : cands.front(); }
+        std::vector<int> atk_ids;
+        for (int ai : attacker_indices)
+        {
+            atk_ids.push_back(ai >= 0 && ai < static_cast<int>(state.battlefield.size())
+                              ? state.battlefield[static_cast<std::size_t>(ai)].card.m_number : -1);
+        }
+        const int vi = want >= 0 ? find_by_id(want) : -1;
+        if (vi >= 0)
+        {
+            const Permanent& v = state.battlefield[static_cast<std::size_t>(vi)];
+            const std::string vname = v.card.m_name.str();
+            if (v.card.IsCreature() || v.is_animated) { SacrificePermanentAt(state, controller, vi); }
+            else { SacrificeLandAt(state, controller, vi); }
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "trigger", "Thalia and The Gitrog Monster attacks: sacrificed " + vname); }
+        }
+        // Repair the attacker positions by card number (a sacrificed attacker drops out).
+        std::vector<int> repaired;
+        for (int id : atk_ids) { if (id >= 0) { const int bi = find_by_id(id); if (bi >= 0) { repaired.push_back(bi); } } }
+        attacker_indices.swap(repaired);
+        TrickDraw(state, controller, draws[k]);   // "then draw a card" -- whether or not anything was sacrificed
+    }
+}
 inline void FireAttackSacFlingImpl(GameState& state, int controller, std::vector<int>& attacker_indices,
                                    int declared_n,
                                    const std::vector<AttackSacFlingTrigger>* captured);
@@ -27893,6 +27999,8 @@ inline void FireAttackSacFling(GameState& state, int controller,
                                std::vector<int>& attacker_indices, int declared_n = -1,
                                const std::vector<AttackSacFlingTrigger>* captured = nullptr)
 {
+    // W1-4: Thalia and The Gitrog Monster's attack trigger first (it reads the same pin; never both cards in one deck).
+    if (captured == nullptr) { FireAttackSacGitrog(state, controller, attacker_indices, declared_n); }
     FireAttackSacFlingImpl(state, controller, attacker_indices, declared_n, captured);
     // THIS combat's pin, spent whether or not a fling fired (no Flinger attacked, nothing to sacrifice): a
     // pinned variant whose fling never fired then leaves combat in its base plan's state, which is what

@@ -13,6 +13,7 @@
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 
+#include <algorithm>
 #include <set>
 #include <string>
 #include <vector>
@@ -365,4 +366,71 @@ TEST_CASE("W1-4 Atemsis: the {2}{U},{T} loot is offered only once it can tap (su
     CHECK(AModeActs(TurnSolver::CollectActionsForTest(s, true), Action::AbilityMode::TapDraw).empty());
     for (Permanent& p : s.battlefield) { if (p.card.m_number == 100) { p.entered_this_turn = false; } }
     CHECK_FALSE(AModeActs(TurnSolver::CollectActionsForTest(s, true), Action::AbilityMode::TapDraw).empty());
+}
+
+// ---- Thalia and The Gitrog Monster (W1-4): the mandatory attack-trigger sacrifice on the fling pin, then a draw.
+namespace
+{
+const std::string kGitrog = "Thalia and The Gitrog Monster";
+int AIndexOf(const GameState& s, int number)
+{
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i) { if (s.battlefield[i].card.m_number == number) { return i; } }
+    return -1;
+}
+}  // namespace
+
+TEST_CASE("W1-4 Gitrog: victim classes = every creature and land we control (itself included), identity-folded")
+{
+    GameState s = ABoard();
+    APut(s, kGitrog, 100);
+    APut(s, "Mountain", 10);
+    APut(s, "Mountain", 11);          // identical: folds with 10
+    APut(s, "Llanowar Elves", 12);
+    APut(s, kShrine, 13);             // an artifact: never a victim
+    APut(s, "Mountain", 14, 1);       // the opponent's: never a victim
+    const std::vector<int> c = GitrogVictimClasses(s, 0);
+    CHECK(c.size() == 3);             // Mountain class, Elves, Gitrog
+    CHECK(c.front() == 10);           // lands first (order only)
+    CHECK(std::find(c.begin(), c.end(), 100) != c.end());
+    CHECK(std::find(c.begin(), c.end(), 13) == c.end());
+}
+
+TEST_CASE("W1-4 Gitrog: the PINNED victim is sacrificed, then a card is drawn; attacker positions are repaired")
+{
+    GameState s = ABoard();
+    APut(s, "Mountain", 10);
+    APut(s, kGitrog, 100);
+    APut(s, "Llanowar Elves", 12);
+    {
+        GameState g = s;
+        std::vector<int> atk{ AIndexOf(g, 100), AIndexOf(g, 12) };
+        g.scripted_fling_victim = 10;
+        const std::size_t hand0 = g.players[0].hand.size();
+        FireAttackSacGitrog(g, 0, atk, 2);
+        CHECK(AFind(g, 10) == nullptr);
+        CHECK(AInGraveyard(g, 0, 10));
+        CHECK(g.players[0].hand.size() == hand0 + 1);
+        CHECK(g.scripted_fling_victim == -1);   // consumed
+        REQUIRE(atk.size() == 2);
+        CHECK(g.battlefield[static_cast<std::size_t>(atk[0])].card.m_number == 100);
+        CHECK(g.battlefield[static_cast<std::size_t>(atk[1])].card.m_number == 12);
+    }
+    {
+        GameState g = s;
+        std::vector<int> atk{ AIndexOf(g, 100), AIndexOf(g, 12) };
+        g.scripted_fling_victim = 100;   // it may sacrifice itself: it drops out of the attack
+        FireAttackSacGitrog(g, 0, atk, 2);
+        CHECK(AFind(g, 100) == nullptr);
+        REQUIRE(atk.size() == 1);
+        CHECK(g.battlefield[static_cast<std::size_t>(atk[0])].card.m_number == 12);
+    }
+    {
+        // Not attacking: nothing happens, the pin is untouched.
+        GameState g = s;
+        std::vector<int> atk{ AIndexOf(g, 12) };
+        g.scripted_fling_victim = 10;
+        FireAttackSacGitrog(g, 0, atk, 1);
+        CHECK(AFind(g, 10) != nullptr);
+        CHECK(g.scripted_fling_victim == 10);
+    }
 }

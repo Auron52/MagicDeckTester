@@ -268,6 +268,11 @@ struct CardParams
     // Non-empty = the subtype that DOUBLES the damage ("was a Giant" -- past tense, so it is
     // checked on the dead card's last-known characteristics).
     std::string attack_sac_fling_double_subtype;
+    // Thalia and The Gitrog Monster (W1-4): "Whenever this creature attacks, sacrifice a creature or land, then draw a
+    // card." The number of cards drawn per trigger (0 = no such trigger); nonzero also means ONE MANDATORY sacrifice of
+    // a creature or land we control (the source included). The victim is SEARCHED on the fling pin
+    // (Plan::fling_victim_choice -> GameState::scripted_fling_victim; SpellEffects.h FireAttackSacGitrog).
+    int         attack_sac_creature_or_land_draw = 0;
 
     // Progenitus: "If ~ would be put into a graveyard from anywhere, reveal it and shuffle it
     // into its owner's library instead." Wired at the cleanup-discard sites (executor
