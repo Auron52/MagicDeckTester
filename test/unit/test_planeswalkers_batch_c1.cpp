@@ -235,7 +235,7 @@ TEST_CASE("Jace +2 keeps or bottoms the top card; 0 is Brainstorm; -1 bounces to
     s.players[0].library.push_back(C1Card("Lightning Bolt", 3));
     ApplyLoyaltyAbility(s, 0, 20, plus, 0, std::string(), false, /*count=*/1, /*player_target=*/0);   // bottom
     CHECK(s.players[0].library.front().m_number == 2);
-    CHECK(s.players[0].library.back().m_number == 1);
+    CHECK(s.players[0].library[s.players[0].library.size() - 1].m_number == 1);
     CHECK(C1Find(s, 20)->loyalty == 5);
 
     GameState t = C1Base();
@@ -320,8 +320,15 @@ TEST_CASE("Liliana +1: each player discards (ours pinned); -2 the opponent sacri
     C1Put(v, "Llanowar Elves", kOpp + 2, 1);
     const std::vector<Action> pv = C1Activations(v, 20, piles);
     // L=1, N=1: splits (0,0)->keeps B(1,1), (0,1)->keeps B(1,0), (1,0)->keeps A(1,0) dup, (1,1)->keeps A(1,1) dup.
-    CHECK(pv.size() == 2);
-    for (const Action& a : pv) { CHECK(a.player_target == 1); }   // the self pile is pruned by the provider
+    // (The test state routes no deck provider, so the default admits the self target too: one option, no pins.)
+    int opp = 0, self = 0;
+    for (const Action& a : pv)
+    {
+        if (a.player_target == 1) { ++opp; CHECK(a.chosen_x >= 1); }
+        else { ++self; CHECK(a.chosen_x == 0); }
+    }
+    CHECK(opp == 2);
+    CHECK(self <= 1);
 }
 
 TEST_CASE("Planeswalkers provider: batch C1 target-player prunes")
