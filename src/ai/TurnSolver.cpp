@@ -45364,6 +45364,67 @@ namespace revwave
     { if (t_cont_scope != nullptr && t_cont_scope->nest == rollout_nest) { ++t_cont_scope->n; } }
 }
 
+
+// W1-3: push one graveyard cast (the retrace / flashback block, and the same-main PENDING flashback) together with its
+// SEARCHED variants, replacing the bare cast when the card has a choice made at the cast:
+//   * INCREASING AMBITION (tutor_count_if_cast_from_graveyard N, a flashback cast): one variant per multiset of
+//     min(N, library) library classes -- the Diabolic Revelation package axis with X pinned (revpkg rank-lex over the
+//     provider's RevelationClassOrder; ORDER only), the names on tutor_target, admitted through the Revelation waves
+//     (wave 0 here, `pending` for the rest; PlanMaxWave / HandHoldsPackageTutor count these), so every package is
+//     findable at an unlimited budget. An empty library keeps the bare cast (it only shuffles).
+//   * CREEPING RENAISSANCE (gy_return_all_of_chosen_type): one variant per ChosenTypePinMenu entry.
+// Human play keeps the bare Ambition cast (the cards are picked at resolution) and gets the Renaissance type variants.
+// Every other graveyard cast is pushed unchanged.
+static void PushGyCastWithVariants(const GameState& state, std::vector<Action>& actions, Action a,
+                                   const CardDefinition& gdef)
+{
+    if (gdef.params.gy_return_all_of_chosen_type)
+    {
+        for (const std::string& pin : ChosenTypePinMenu(state, state.active_player_index))
+        {
+            Action v = a;
+            v.tutor_target = pin;
+            actions.push_back(std::move(v));
+        }
+        return;
+    }
+    if (gdef.params.flashback_cost && gdef.params.tutor_count_if_cast_from_graveyard > 0 && !HumanPlayActive())
+    {
+        const Player& ap = state.ActivePlayer();
+        const int want = std::min(gdef.params.tutor_count_if_cast_from_graveyard, static_cast<int>(ap.library.size()));
+        if (want >= 1)
+        {
+            const DecisionProvider& iprov = ResolveProvider(state);
+            const std::vector<revpkg::Class> iclasses =
+                revpkg::BuildClasses(state, state.active_player_index, iprov.RevelationTwinFoldForced(state));
+            std::vector<const CardDefinition*> icdefs;
+            for (const revpkg::Class& k : iclasses) { icdefs.push_back(k.def); }
+            std::vector<int> iranked(iclasses.size());
+            for (std::size_t k = 0; k < iranked.size(); ++k) { iranked[k] = static_cast<int>(k); }
+            iprov.RevelationClassOrder(state, icdefs, iranked);
+            std::vector<int> icaps;
+            for (int r : iranked) { icaps.push_back(iclasses[static_cast<std::size_t>(r)].cap); }
+            const long long iend = revpkg::WaveEnd(revwave::g_state.wave);
+            std::vector<int> ic;
+            long long o = 0;
+            if (revpkg::FirstFill(ic, icaps, want))
+            {
+                do
+                {
+                    if (o >= iend) { revwave::g_state.pending = true; break; }
+                    Action v = a;
+                    v.tutor_target = revpkg::EncodePackage(revpkg::WaveOf(o), revpkg::PackageNames(iclasses, iranked, ic));
+                    actions.push_back(std::move(v));
+                    ++revwave::g_state.admitted;
+                    ++o;
+                } while (revpkg::NextLex(ic, icaps));
+            }
+            return;
+        }
+    }
+    actions.push_back(std::move(a));
+}
+
 // FOLD F-E1 (Blood Sun step 7, design §8; SOUND DOMINANCE, MTG_LEGEND_KEEP_OLD_FOLD, DEFAULT ON, =0 restores both
 // LEGEND-KEEP twins). Casting a `vanilla_creature` legend beside a same-name copy of ours: the LEGEND-KEEP pass twins
 // the cast, keep-oldest / keep-newest. When the two copies can differ ONLY in the new one having entered this turn,
@@ -50748,53 +50809,40 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.card_mv               = gdef->card.m_mana_cost.ManaValue();
                 a.is_draw_until_nonland = (gdef->tmpl == CardTemplate::DrawUntilNonland);
                 a.discard_land_damage   = gdef->params.discard_land_damage;
-                // INCREASING AMBITION (W1-3; tutor_count_if_cast_from_graveyard N): the flashback cast fetches a
-                // fixed-size PACKAGE of min(N, library) cards. The Diabolic Revelation axis with X pinned: one
-                // CastFromGraveyard per multiset of library classes (revpkg rank-lex over the provider's
-                // RevelationClassOrder; ORDER only), the names on tutor_target (#IA in both signatures), resolved by
-                // PerformTutorPackageToHand in both worlds. Admitted through the same budget waves (wave 0 here; the
-                // host's Revelation wave phase admits the rest: PlanMaxWave / HandHoldsPackageTutor count these), so
-                // every package is findable at an unlimited budget. Human play keeps the single cast and picks at
-                // resolution (the dragon multi-pick). An empty library keeps the base cast (it only shuffles).
-                if (gdef->params.flashback_cost && gdef->params.tutor_count_if_cast_from_graveyard > 0
-                    && !HumanPlayActive())
-                {
-                    const int want = std::min(gdef->params.tutor_count_if_cast_from_graveyard,
-                                              static_cast<int>(ap.library.size()));
-                    if (want >= 1)
-                    {
-                        const DecisionProvider& iprov = ResolveProvider(state);
-                        const std::vector<revpkg::Class> iclasses =
-                            revpkg::BuildClasses(state, state.active_player_index, iprov.RevelationTwinFoldForced(state));
-                        std::vector<const CardDefinition*> icdefs;
-                        for (const revpkg::Class& k : iclasses) { icdefs.push_back(k.def); }
-                        std::vector<int> iranked(iclasses.size());
-                        for (std::size_t k = 0; k < iranked.size(); ++k) { iranked[k] = static_cast<int>(k); }
-                        iprov.RevelationClassOrder(state, icdefs, iranked);
-                        std::vector<int> icaps;
-                        for (int r : iranked) { icaps.push_back(iclasses[static_cast<std::size_t>(r)].cap); }
-                        const long long iend = revpkg::WaveEnd(revwave::g_state.wave);
-                        std::vector<int> ic;
-                        long long o = 0;
-                        if (revpkg::FirstFill(ic, icaps, want))
-                        {
-                            do
-                            {
-                                if (o >= iend) { revwave::g_state.pending = true; break; }
-                                Action pa = a;
-                                pa.tutor_target = revpkg::EncodePackage(revpkg::WaveOf(o),
-                                                      revpkg::PackageNames(iclasses, iranked, ic));
-                                actions.push_back(std::move(pa));
-                                ++revwave::g_state.admitted;
-                                ++o;
-                            } while (revpkg::NextLex(ic, icaps));
-                        }
-                        continue;
-                    }
-                }
-                actions.push_back(std::move(a));
+                // W1-3: Increasing Ambition's package / Creeping Renaissance's type variants (PushGyCastWithVariants).
+                PushGyCastWithVariants(state, actions, std::move(a), *gdef);
             }
         }
+    }
+
+    // --- CREEPING RENAISSANCE's chosen type (W1-3; gy_return_all_of_chosen_type) ---
+    // "Choose a permanent type" is a SEARCHED axis: every hand or flashback cast of such a card is replaced by one
+    // variant per ChosenTypePinMenu entry (the owned permanent types + the folded "none"), the pin on tutor_target
+    // (#CR on a hand cast, #IA on a graveyard cast, both signatures; carried to resolution by both worlds). No base
+    // (unpinned) cast survives, so no provider default is ever the pick. Human play sees the same variants (the plan
+    // menu labels them). Empty for every deck without the card.
+    {
+        const std::size_t cr_n = actions.size();
+        std::vector<std::size_t> cr_drop;
+        for (std::size_t ai = 0; ai < cr_n; ++ai)
+        {
+            const Action& base = actions[ai];
+            // Graveyard casts were pinned at their emission (PushGyCastWithVariants).
+            if (base.kind != Action::Kind::CastFromHand || !base.tutor_target.str().empty()) { continue; }
+            const CardDefinition* cd = base.def ? base.def : CardDatabase::Instance().LookupInterned(base.card_name);
+            if (cd == nullptr || !cd->params.gy_return_all_of_chosen_type) { continue; }
+            const std::vector<std::string> menu = ChosenTypePinMenu(state, state.active_player_index);
+            if (menu.empty()) { continue; }
+            for (const std::string& pin : menu)
+            {
+                Action v = actions[ai];   // copy BEFORE push_back (reallocation)
+                v.tutor_target = pin;
+                actions.push_back(std::move(v));
+            }
+            cr_drop.push_back(ai);
+        }
+        for (std::size_t k = cr_drop.size(); k-- > 0; )
+        { actions.erase(actions.begin() + static_cast<std::ptrdiff_t>(cr_drop[k])); }
     }
 
     // --- Graveyard CAST PERMISSION (Lurrus of the Dream-Den: "Once during each of your turns, you may
@@ -60843,7 +60891,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             a.card_mv               = hd->card.m_mana_cost.ManaValue();
             a.is_draw_until_nonland = (hd->tmpl == CardTemplate::DrawUntilNonland);
             a.discard_land_damage   = hd->params.discard_land_damage;
-            actions.push_back(std::move(a));
+            PushGyCastWithVariants(state, actions, std::move(a), *hd);   // W1-3: the searched package / type variants
         }
     }
 
@@ -84511,6 +84559,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         { ResolveCalmingVerse(state, state.active_player_index, def, tutor_target); }
         if (!remand_countered && def.params.destroy_up_to_artifacts_enchantments > 0)
         { ResolveDestroyUpToArtEnch(state, state.active_player_index, def, tutor_target); }
+        // Creeping Renaissance (W1-3): the searched type pin (executor twin in EffectHandler::ResolveImpl, lockstep).
+        if (!remand_countered && def.params.gy_return_all_of_chosen_type)
+        { ResolveReturnAllOfChosenType(state, state.active_player_index, def, tutor_target); }
 
         // Approach of the Second Sun (W1-3): the win, or the card seventh from the top of its owner's library INSTEAD of
         // the graveyard (shared resolver; executor twin in EffectHandler::ResolveImpl before MoveToGraveyard, lockstep).
@@ -91379,7 +91430,7 @@ std::string TurnSolver::GyCastPackageTarget(const Action& a)
 {
     if (a.kind != Action::Kind::CastFromGraveyard) { return std::string(); }
     const std::string& t = a.tutor_target.str();
-    return revpkg::IsPackage(t) ? t : std::string();
+    return (revpkg::IsPackage(t) || IsChosenTypePin(t)) ? t : std::string();   // ...and Creeping Renaissance's type pin
 }
 
 // THE SEARCHED SINGLE TARGET of a cast (both signature builders; 2026-12-20, logs/duel/threat-tiers/e1-merfolk-flips.md
@@ -91528,6 +91579,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.etb_modal_fight_opp_creature) { w.Put("#VM"); w.Put(act.tutor_target); }   // Voracious mode
                 if (d && d->params.modal_exile_target_artifact_enchantment) { w.Put("#AX"); w.Put(act.tutor_target); }   // Archdruid's Charm mode
                 if (d && (d->params.destroy_opp_enchantments_then_own_if_untapped_land || d->params.destroy_up_to_artifacts_enchantments > 0)) { w.Put("#DV"); w.Put(act.tutor_target); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
+                if (d && d->params.gy_return_all_of_chosen_type) { w.Put("#CR"); w.Put(act.tutor_target); }   // W1-3 Creeping Renaissance's type
                 if (d && d->params.evoke_cost.has_value()) { w.Put(act.evoke ? "#E1" : "#E0"); }
                 if (d && d->params.emerge_cost.has_value()) { w.Put(act.emerge ? "#EM1" : "#EM0"); }   // Decimator (I4)
                 if (DiesTuckTagLive(p.actions, act)) { w.Put((act.dies_tuck & 1) ? "#DT1" : "#DT2"); }   // Ilharg's death (I5b)
@@ -91615,7 +91667,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (act.gy_cast_source_id >= 0) { w.Put("#LU"); w.Int(act.gy_cast_source_id); }
                 // W1-3 Increasing Ambition: a graveyard cast's package -- distinct packages are distinct plays. Keyed
                 // only when one is carried (empty for every other graveyard cast: no signature moves).
-                if (revpkg::IsPackage(act.tutor_target.str())) { w.Put("#IA"); w.Put(act.tutor_target); }
+                if (!TurnSolver::GyCastPackageTarget(act).empty()) { w.Put("#IA"); w.Put(act.tutor_target); }
                 w.End(); break;
             case Action::Kind::DiscardToLandsEdge:
                 w.Begin(kSigL); w.Put(act.card_name); w.Put('#'); w.Int(act.discard_lands); w.End(); break;
@@ -97401,6 +97453,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // Archdruid's Charm: mode 1 vs exile <target> are DISTINCT plans (the #VM precedent).
                         if (cd && cd->params.modal_exile_target_artifact_enchantment) { k += "#AX"; k += act.tutor_target.str(); }
                         if (cd && (cd->params.destroy_opp_enchantments_then_own_if_untapped_land || cd->params.destroy_up_to_artifacts_enchantments > 0)) { k += "#DV"; k += act.tutor_target.str(); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
+                        if (cd && cd->params.gy_return_all_of_chosen_type) { k += "#CR"; k += act.tutor_target.str(); }   // W1-3 Creeping Renaissance's type
                         // Evoke (Reveillark): the evoke cast and the hard cast are two different
                         // spells sharing a name (different cost, the body self-sacs) -- the
                         // bestow lesson. Gated on the param, so no existing deck moves.
@@ -97514,8 +97567,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                     ? act.card_name.str() + "#LU" + std::to_string(act.gy_cast_source_id)
                                     : std::string(act.card_name.str()))
                                 // W1-3 Increasing Ambition's package (lockstep with PlanSignatureFast's #IA).
-                                + (revpkg::IsPackage(act.tutor_target.str()) ? "#IA" + act.tutor_target.str()
-                                                                              : std::string()));
+                                + (!TurnSolver::GyCastPackageTarget(act).empty() ? "#IA" + act.tutor_target.str()
+                                                                                  : std::string()));
                     break;
                 case Action::Kind::DiscardToLandsEdge:
                     l.push_back(act.card_name + "#" + std::to_string(act.discard_lands)); break;

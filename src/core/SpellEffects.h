@@ -48836,6 +48836,87 @@ inline void ResolveDrainXEachOpponent(GameState& state, int controller, const Ca
     }
 }
 
+// W1-3: CREEPING RENAISSANCE ("Choose a permanent type. Return all cards of the chosen type from your graveyard to
+// your hand."). The six permanent types (CR 110.4), in a fixed order; the pin "CR:<Type>" names one, "CR:-" names a type
+// no card the controller owns has (every such type returns nothing: one folded option, a sound identity fold).
+inline const std::vector<std::pair<const char*, CardType>>& ChosenPermanentTypes()
+{
+    static const std::vector<std::pair<const char*, CardType>> k = {
+        { "Artifact", CardType::Artifact }, { "Battle", CardType::Battle }, { "Creature", CardType::Creature },
+        { "Enchantment", CardType::Enchantment }, { "Land", CardType::Land }, { "Planeswalker", CardType::Planeswalker },
+    };
+    return k;
+}
+inline bool ZoneCardHasType(const Card& c, CardType t)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+    return d != nullptr ? d->card.HasType(t) : c.HasType(t);
+}
+// The searched menu for one cast: every permanent type some card the controller OWNS has (library, hand, graveyard,
+// battlefield, exile -- any of them can be in the graveyard by the time the spell resolves, e.g. a land the plan
+// sacrifices first), plus "CR:-" when at least one type is absent. Restricting the menu to the owned types is the
+// identity fold above, never a judgement: a type no owned card has returns exactly what "CR:-" returns.
+inline std::vector<std::string> ChosenTypePinMenu(const GameState& s, int controller)
+{
+    const Player& p = s.players[static_cast<std::size_t>(controller)];
+    std::vector<std::string> out;
+    bool absent = false;
+    for (const auto& [name, t] : ChosenPermanentTypes())
+    {
+        bool owned = false;
+        auto scan = [&](const auto& zone) { for (const Card& c : zone) { if (ZoneCardHasType(c, t)) { owned = true; return; } } };
+        scan(p.library); if (!owned) { scan(p.hand); } if (!owned) { scan(p.graveyard); }
+        if (!owned) { for (const Permanent& q : s.battlefield) { if (q.owner_index == controller && !q.is_token && ZoneCardHasType(q.card, t)) { owned = true; break; } } }
+        if (!owned) { scan(s.exile); }
+        if (owned) { out.push_back(std::string("CR:") + name); } else { absent = true; }
+    }
+    if (absent) { out.push_back("CR:-"); }
+    return out;
+}
+inline bool IsChosenTypePin(const std::string& pin) { return pin.size() >= 3 && pin.compare(0, 3, "CR:") == 0; }
+// Resolution, both worlds (EffectHandler::ResolveImpl beside Calming Verse; apply_one beside its twin). Every graveyard
+// card whose PRINTED type line has the chosen type moves to hand (graveyard order kept), as a Recur hand entry. An
+// UNPINNED cast (no searched variant reaches here unpinned; a defensive default only) names the type returning the
+// most cards, ties in the fixed order.
+inline void ResolveReturnAllOfChosenType(GameState& state, int controller, const CardDefinition& def,
+                                         const std::string& pin)
+{
+    if (!def.params.gy_return_all_of_chosen_type || controller < 0 || controller > 1) { return; }
+    std::vector<Card>& gy = state.players[static_cast<std::size_t>(controller)].graveyard;
+    int ti = -1;   // index into ChosenPermanentTypes(); -1 = return nothing
+    if (IsChosenTypePin(pin))
+    {
+        const std::string nm = pin.substr(3);
+        for (std::size_t k = 0; k < ChosenPermanentTypes().size(); ++k)
+        { if (nm == ChosenPermanentTypes()[k].first) { ti = static_cast<int>(k); break; } }
+    }
+    else
+    {
+        std::size_t best = 0;
+        for (std::size_t k = 0; k < ChosenPermanentTypes().size(); ++k)
+        {
+            std::size_t n = 0;
+            for (const Card& c : gy) { if (ZoneCardHasType(c, ChosenPermanentTypes()[k].second)) { ++n; } }
+            if (n > best) { best = n; ti = static_cast<int>(k); }
+        }
+    }
+    if (ti < 0) { return; }
+    const CardType t = ChosenPermanentTypes()[static_cast<std::size_t>(ti)].second;
+    std::vector<Card> back;
+    for (std::size_t g = 0; g < gy.size(); )
+    {
+        if (ZoneCardHasType(gy[g], t)) { back.push_back(gy[g]); gy.erase(gy.begin() + static_cast<std::ptrdiff_t>(g)); }
+        else { ++g; }
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "trigger",
+                      def.card.m_name.str() + ": chose " + ChosenPermanentTypes()[static_cast<std::size_t>(ti)].first
+                      + " -- " + std::to_string(back.size()) + " card(s) return from the graveyard to hand");
+    }
+    for (Card& c : back) { EnterHand(state, controller, std::move(c), HandEntryReason::Recur); }
+}
+
 // "Sacrifice this <permanent>" paid as an activation COST (CR 601.2h / 602.2b) by a source that may or
 // may not be a creature right now. A CREATURE (Opalescence makes Sterling Grove a 2/2) dies through the
 // shared chokepoint (SacrificePermanentAt: dies watchers, the leave trigger). A NONCREATURE goes to its

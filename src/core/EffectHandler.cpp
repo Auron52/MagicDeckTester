@@ -903,6 +903,10 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 { ResolveCalmingVerse(state, entry.controller_index, def, entry.tutor_target); }
                 if (def.params.destroy_up_to_artifacts_enchantments > 0)
                 { ResolveDestroyUpToArtEnch(state, entry.controller_index, def, entry.tutor_target); }
+                // Creeping Renaissance (W1-3): the searched type pin on entry.tutor_target (rollout twin beside its own
+                // Calming Verse call, lockstep).
+                if (def.params.gy_return_all_of_chosen_type)
+                { ResolveReturnAllOfChosenType(state, entry.controller_index, def, entry.tutor_target); }
                 // Approach of the Second Sun (W1-3): the win, or the card seventh from the top INSTEAD of the graveyard
                 // (shared resolver; rollout twin in apply_one before its graveyard move, lockstep). False -> the usual move.
                 if (entry.is_copy
