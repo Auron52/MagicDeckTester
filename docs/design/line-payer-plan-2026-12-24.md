@@ -138,3 +138,9 @@ rescues today, at an acceptable cost. Probe in the applier, flag default off, li
   d8 b0; CPU +9.2% (elves +65% is the outlier to cut). Landed on the shared branch with smoke+regression GT.
   Next: elves CPU; rollouts arm re-measure on the landed tree (unlocks deleting line-keep and `MinimalPayments`);
   `MTG_SERVANT_HASTE_KEEP` and `RAMP_FILTER_C_FEED` stand-downs; step 2 (gates as sound relaxations).
+- 2026-12-24: hook-A verdict memo (branch `wip/line-payer-perf-20261224`, report `logs/line-payer/memo-report.md`).
+  `MTG_LINE_PAYER_MEMO` (default ON; =0 byte-identical): exhausted / capped backtrack verdicts memoised per game on an
+  exact key (interned snapshots, GameState::operator==; payer context by digest), looked up only past the root bound;
+  plus the dead-board skip. Verify mode: 0 mismatches in 1.41 M hits. Held-out 6,000 (seed 8700001): identical play
+  digests in all 15 decks (units moved by a hair in hinata, walls); backtracker time -27%, payer calls -44%, total CPU
+  within noise. Elves heavy block: Elves CPU -14%, 39% of the line payer's added CPU removed. GT is the parent's.
