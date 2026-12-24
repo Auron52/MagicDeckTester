@@ -220,3 +220,22 @@ MTG_LINE_PAYER_DEMAND=2` (11,149 user s). One arm per rung:
   rule 2.
 
 The combined arm (every adopted bit, `MTG_LINE_PAYER_DROP=223`) runs next; see "Combined" below.
+
+### Combined
+
+Every adopted bit together (`MTG_LINE_PAYER_DROP=223`, i.e. the adopted default) against base, same 6,000 games:
+**0 faster, 0 slower, net 0**; seven decks' digests move (elves, hinata, maze, niv, selesnya, cyclone, walls); CPU
++1.2% (noise).
+
+## Adoption batch (commit `57d87a322`)
+
+`MTG_LINE_PAYER` is default ON in search and real play. `MTG_LINE_PAYER_ROLLOUT` stays off. `MTG_LINE_PAYER_DEMAND`
+defaults to 2 and `MTG_LINE_PAYER_DROP` to `kDropAdopted` (every C bit except PREPAY_FLOAT_POOL). `MTG_PAY_ROLLBACK`
+is deleted. The four native-hole unit blocks now pin the line payer off (`linepay::LiveForce(0)`), because the hole
+they pin belongs to the native payer and the line payer closes it.
+
+Identity of the batch binary (c8, corpus 520 games):
+* default == c5 run with `MTG_LINE_PAYER=1 MTG_LINE_PAYER_DEMAND=2 MTG_LINE_PAYER_DROP=223` (the measured config);
+* `MTG_LINE_PAYER=0` == c3 flag off == lp2 flag off (the tree before this work).
+
+GT is NOT accepted here; the batch is a play change and the parent runs smoke and regression.
