@@ -3261,6 +3261,10 @@ struct CardParams
     // existing post-draw hand-choice fan (`put_back_from_hand`) searches which cards;
     // resolution sends them through the discard hook instead of back to the library.
     int  post_draw_discard = 0;
+    // Flow of Knowledge (W1-3): "Draw a card for each Island you control" -- the draw count is the caster's lands
+    // with this subtype AT RESOLUTION (SpellDrawCount). `draw` stays 0, so fixed-draw readers do not credit it; the
+    // put-back / discard fan sizes off SpellDrawUpperBound (the count now + the plan's land drop).
+    std::string draw_per_controlled_land_subtype;
     bool enters_with_gy_creature_counters = false; // Golgari Grave-Troll
     int  return_up_to_gy_lands = 0; // Life from the Loam
     // Flashback: alternative cost when cast from the graveyard; that cast is exiled

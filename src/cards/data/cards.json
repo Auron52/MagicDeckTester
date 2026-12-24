@@ -17136,6 +17136,22 @@
    }
   },
   {
+   "name": "Flow of Knowledge",
+   "mana_cost": "{4}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Draw a card for each Island you control, then discard two cards. [W1-3. draw_per_controlled_land_subtype \"Island\": the draw count is the lands with the Island type the CASTER controls, counted on RESOLUTION (SpellDrawCount with the caster; a nonbasic Island such as a shock or a Triome counts), executor and rollout lockstep. post_draw_discard 2 = the Careful Study shape: WHICH two is the searched put-back fan (Plan::putback_choice over PutBackCandidates, provider-ORDERED, not width-capped), its width sized off SpellDrawUpperBound (the Islands now + the plan's land drop), never under-sized; the exact-width shortcut is off for it. The land drop before or after Flow is the existing searched land_slot axis. A short library: draw what is left and lose (CR 104.3c). DEFERRED (duel): the end-step instant cast needs a SelfInstantOptions responder entry (not built) -- own main phases only.]",
+   "template": "draw_spell",
+   "parameters": {
+    "draw": 0,
+    "draw_per_controlled_land_subtype": "Island",
+    "post_draw_discard": 2
+   }
+  },
+  {
    "name": "Faithless Looting",
    "mana_cost": "{R}",
    "types": [

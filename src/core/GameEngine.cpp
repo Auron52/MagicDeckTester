@@ -2408,6 +2408,7 @@ void GameEngine::ResolveStack(GameState& state)
         // multi-watcher case (two Paladins draw two cards).
         bool is_draw_spell = (def->tmpl == CardTemplate::DrawUntilNonland
                               || def->params.draw > 0
+                              || !def->params.draw_per_controlled_land_subtype.empty()   // Flow of Knowledge
                               || def->params.etb_dig_count > 0
                               || def->params.etb_self_draw > 0   // Ice-Fang / Astrolabe ETB draw
                               || TurnSolver::EquipmentEtbDrawFires(state, *def));

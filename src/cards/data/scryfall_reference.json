@@ -2963,6 +2963,13 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Flow of Knowledge": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{4}{U}",
+    "oracle_text": "Draw a card for each Island you control, then discard two cards.",
+    "type_line": "Instant"
+  },
   "Fluctuator": {
     "cmc": 2.0,
     "keywords": [],

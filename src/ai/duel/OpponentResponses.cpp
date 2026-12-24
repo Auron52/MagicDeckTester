@@ -2148,7 +2148,7 @@ void CastOwnInstant(GameState& g, int hn, bool human)
         // The put-back: the candidates the resolution will list after its draws (PutBackCandidates, provider-ordered,
         // every distinct ordered selection), read on a copy that has drawn them.
         GameState probe = g;
-        TrickDraw(probe, 0, SpellDrawCount(probe, p));
+        TrickDraw(probe, 0, SpellDrawCount(probe, p, /*controller=*/0));
         const std::vector<std::vector<int>> cands = PutBackCandidates(probe, 0, p.put_back_from_hand);
         if (human)
         {

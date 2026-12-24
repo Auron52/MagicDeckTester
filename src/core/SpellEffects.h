@@ -694,8 +694,16 @@ inline int ResolveOpponentLibrarySpell(GameState& state, int mill_count, int exi
     return removed;
 }
 
-inline int SpellDrawCount(const GameState& state, const CardParams& params)
+inline int CountControlledLandsWithSubtype(const GameState& state, int controller, const std::string& sub);   // below
+// `controller` < 0 = the active player (the main-phase callers). Flow of Knowledge (W1-3) counts the CASTER's lands
+// of a subtype on resolution, so an off-turn resolver passes the caster.
+inline int SpellDrawCount(const GameState& state, const CardParams& params, int controller = -1)
 {
+    if (!params.draw_per_controlled_land_subtype.empty())
+    {
+        return CountControlledLandsWithSubtype(state, controller < 0 ? state.active_player_index : controller,
+                                               params.draw_per_controlled_land_subtype);
+    }
     if (params.draw_if_any_graveyard_at_least <= 0 || params.draw_instead_if_threshold <= 0)
     { return params.draw; }
     for (const Player& player : state.players)
@@ -704,6 +712,16 @@ inline int SpellDrawCount(const GameState& state, const CardParams& params)
         { return params.draw_instead_if_threshold; }
     }
     return params.draw;
+}
+
+// An UPPER BOUND on a draw spell's count at a later resolution in this turn's plan (the put-back / discard fan's
+// width must never be undersized -- a too-narrow fan makes a discard pair unfindable). A fixed draw is exact; Flow
+// of Knowledge's land count can grow by the plan's land drop (one), so it is the count now + 1. A same-plan land
+// tutor / fetch already marks the fan's prediction unsafe (PutBackPredictionUnsafe), which widens it to the library.
+inline int SpellDrawUpperBound(const GameState& state, const CardParams& params, int controller = -1)
+{
+    if (!params.draw_per_controlled_land_subtype.empty()) { return SpellDrawCount(state, params, controller) + 1; }
+    return std::max(0, params.draw);
 }
 
 inline bool CleanupDiscardIsLand(const Card& c)
