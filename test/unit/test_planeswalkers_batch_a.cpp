@@ -128,14 +128,14 @@ TEST_CASE("Doubling Season: a planeswalker ENTERS with doubled loyalty (x2 per S
     Permanent w;
     w.card = PwCard("Gideon, Ally of Zendikar", 20);
     w.controller_index = w.owner_index = 0;
-    CHECK_FALSE(s.players[0].walker_entered_this_turn);
+    CHECK_FALSE(static_cast<bool>(s.players[0].walker_entered_this_turn));
     PutEntryLoyalty(s, w, gid);
     CHECK(w.loyalty == 16);
     int mirror = -1;
     for (const Counter& c : w.counters) { if (c.type == Counter::Type::Loyalty) { mirror = c.count; } }
     CHECK(mirror == 16);
-    CHECK(s.players[0].walker_entered_this_turn);
-    CHECK_FALSE(s.players[1].walker_entered_this_turn);
+    CHECK(static_cast<bool>(s.players[0].walker_entered_this_turn));
+    CHECK_FALSE(static_cast<bool>(s.players[1].walker_entered_this_turn));
 }
 
 TEST_CASE("Doubling Season: a +N loyalty COST is not doubled")
@@ -187,7 +187,7 @@ TEST_CASE("Oath of Nissa ETB: look at three, take a creature / land / planeswalk
     GameState s = PwBase();
     s.m_provider = &g_planeswalkers_for_test();
     Library& lib = s.players[0].library;
-    lib.clear();
+    lib = Library();
     lib.push_back(PwCard("Doubling Season", 40));            // not a legal pick
     lib.push_back(PwCard("Forest", 41));                     // land
     lib.push_back(PwCard("Gideon, Ally of Zendikar", 42));   // planeswalker: ranked first
