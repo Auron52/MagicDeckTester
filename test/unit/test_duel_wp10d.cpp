@@ -162,7 +162,7 @@ TEST_CASE("Duel WP10d: Counterspell -- {U}{U} at the after-cast window only, aga
     CHECK(x2.battlefield[static_cast<std::size_t>(Find(x2, kProjBase + 20))].tapped);
     CHECK(x2.battlefield[static_cast<std::size_t>(Find(x2, kProjBase + 21))].tapped);
     GameState o2 = own;
-    o->pay(o2);
+    o->pay(o2); if (o->resolve_own) { o->resolve_own(o2); }   // WP-C3: the resolution
     CHECK(InZone(o2.players[0].graveyard, 12));
     CHECK(!InZone(o2.players[0].hand, 12));
     // "This spell can't be countered" (Hullbreaker Horror): no counter.
@@ -205,7 +205,7 @@ TEST_CASE("Duel WP10d: Remand -- {1}{U}, the spell returns to its owner's hand a
     REQUIRE(o != nullptr);
     CHECK(o->counter == Option::Counter::Hand);
     GameState o2 = own;
-    o->pay(o2);
+    o->pay(o2); if (o->resolve_own) { o->resolve_own(o2); }   // WP-C3: the resolution
     CHECK(InZone(o2.players[0].graveyard, 12));
     CHECK(InZone(o2.players[0].hand, 30));   // the draw
     GameState x2 = X;

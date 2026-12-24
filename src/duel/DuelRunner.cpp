@@ -973,7 +973,7 @@ int OwnerPick(const RespCtx& r, const GameState& st, const duelresp::OwnerChoice
 std::vector<int> PitchKey(const GameState& st, const std::vector<int>& cands);
 long long PitchRes(const GameState& g);
 RespCtx::OwnerPay FovCostOp(RespCtx& r, int card, bool pitched);
-std::vector<int> PitchCandidates(const GameState& st, const std::vector<int>& exclude);
+std::vector<int> PitchCandidates(const GameState& st, const std::vector<int>& exclude, Color color = Color::Green);
 GameState PaidOwnerState(RespCtx& r);
 
 const char* const kFovWindowName[3] = { "a cycle", "declare attackers", "the end step" };
@@ -1895,12 +1895,13 @@ void ReadResources(const GameState& st, RespCtx& r)
             if (fov_def == nullptr) { fov_def = d; }
         }
     }
-    if (fov_def != nullptr) { r.fov_cost = fov_def->card.m_mana_cost; }
+    if (fov_def != nullptr) { r.fov_cost = EffectiveSpellCostFor(*fov_def, st, 0); }   // WP-C1: Y's reducers
 }
 
-// The distinct green nonland cards of Y's hand that may pay a Force of Vigor's alternative cost: one card number per
-// NAME (identical copies are interchangeable: an identity fold), never a card in `exclude` (the Forces being cast).
-std::vector<int> PitchCandidates(const GameState& st, const std::vector<int>& exclude)
+// The distinct nonland cards of `color` in Y's hand that may pay a pitch alternative cost (Force of Vigor: green; Force
+// of Will: blue): one card number per NAME (identical copies are interchangeable: an identity fold), never a card in
+// `exclude` (the Forces being cast).
+std::vector<int> PitchCandidates(const GameState& st, const std::vector<int>& exclude, Color color)
 {
     std::vector<int> out, mv;
     std::vector<std::string> seen;
@@ -1908,7 +1909,7 @@ std::vector<int> PitchCandidates(const GameState& st, const std::vector<int>& ex
     {
         if (std::find(exclude.begin(), exclude.end(), c.m_number) != exclude.end()) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (d == nullptr || d->card.IsLand() || !d->card.HasColor(Color::Green)) { continue; }
+        if (d == nullptr || d->card.IsLand() || !d->card.HasColor(color)) { continue; }
         const std::string n = c.m_name.str();
         if (std::find(seen.begin(), seen.end(), n) != seen.end()) { continue; }
         seen.push_back(n);
@@ -1951,8 +1952,8 @@ RespCtx::OwnerPay FovCostOp(RespCtx& r, int card, bool pitched)
             if (const CardDefinition* d = CardDatabase::Instance().LookupCached(*c))
             {
                 ManaPool pool = AvailableManaPool(st);
-                TapForCostSharedOnce(st, d->card.m_mana_cost, /*for_creature=*/false, 0, &pool,
-                                     /*honor_legacy_cco=*/false);
+                TapForCostSharedOnce(st, EffectiveSpellCostFor(*d, st, 0), /*for_creature=*/false, 0, &pool,
+                                     /*honor_legacy_cco=*/false);   // WP-C1: Y's reducers
             }
             return;
         }
@@ -1969,6 +1970,51 @@ RespCtx::OwnerPay FovCostOp(RespCtx& r, int card, bool pitched)
         }
         for (Card& x : ex) { st.exile.push_back(std::move(x)); }
     };
+}
+
+// A GENERIC menu option's pitch (Option::pitch_color: Force of Will), in Y's state right after the option's `pay`: one card
+// of that colour exiled from Y's hand, WHICH one the searched pitch (`choose_pitch`: SearchPitch / FovPitch, memoised; a
+// human is asked) -- Force of Vigor's route with a colour. The cast Force already left the hand (its `pay`); a Force
+// reserved by a Force of Vigor window this turn is never pitched (FovCostOp's rule).
+RespCtx::OwnerPay PitchOp(RespCtx& r, const std::string& color)
+{
+    const Color col = color == "W" ? Color::White : color == "U" ? Color::Blue : color == "B" ? Color::Black
+                    : color == "R" ? Color::Red : Color::Green;
+    return [&r, col](GameState& st, const RespCtx::PitchChoice& choose_pitch)
+    {
+        std::vector<int> casting;
+        for (const RespCtx::Fov& f : r.fov_cast) { casting.push_back(f.card); }
+        const std::vector<int> cands = PitchCandidates(st, casting, col);
+        const int pick = cands.empty() ? 0 : (cands.size() == 1 ? cands[0] : choose_pitch(st, cands));
+        Player& me = st.players[0];
+        for (std::size_t i = 0; pick != 0 && i < me.hand.size(); ++i)
+        {
+            if (me.hand[i].m_number != pick) { continue; }
+            if (r.log)
+            {
+                Trace("[duel-resp] job=%s gi=%d pitched %s (of %zu names)\n", r.job, r.gi,
+                      me.hand[i].m_name.str().c_str(), cands.size());
+            }
+            st.exile.push_back(me.hand[i]);
+            me.hand.erase(me.hand.begin() + static_cast<std::ptrdiff_t>(i));
+            break;
+        }
+    };
+}
+
+// THE RESPONDER'S OWN-STATE OPERATIONS of one taken (option, answer) pair, in order (WP-C3, Counterspells 2026-12-24):
+// the option's cost (`pay`, paid even when answered: CR 601.2h), its pitch (PitchOp), the answer's part in Y's state
+// (Remand's return), then -- only when the answer did NOT counter it -- the option's resolution in Y's own state
+// (`resolve_own`: Remand's / Dismiss's draw, Brainstorm's draws, a flash creature entering). Every path that replays a
+// taken pair into Y's state (the window scorers' probes and the real application) builds it here, so they agree.
+std::vector<RespCtx::OwnerPay> ResponderOwnerOps(RespCtx& r, const duelresp::Option& yo, const duelresp::Option* xo)
+{
+    std::vector<RespCtx::OwnerPay> ops;
+    if (yo.pay) { ops.push_back(OwnerPayOf(yo.pay)); }
+    for (int i = 0; !yo.pitch_color.empty() && i < std::max(1, yo.pitch_count); ++i) { ops.push_back(PitchOp(r, yo.pitch_color)); }
+    if (xo != nullptr && xo->pay) { ops.push_back(OwnerPayOf(xo->pay)); }
+    if (duelresp::OwnResolutionRuns(xo) && yo.resolve_own) { ops.push_back(OwnerPayOf(yo.resolve_own)); }
+    return ops;
 }
 
 // What Y did on X's turn, applied in Y's state (Y's thread). Returns true if anything changed. `choose_pitch` is the
@@ -2574,15 +2620,11 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
                 r.probe_owner_ops.clear();
                 r.probe_after = duelhook::AfterResolve{};
                 const Option& yo = menu[static_cast<std::size_t>(hy - 1)];
-                if (yo.pay) { r.probe_owner_ops.push_back(OwnerPayOf(yo.pay)); }
                 // WP10e (cand11): an EtbTrigger option's after-resolve part, as the searched path below.
                 if (yo.after_resolve && site.spell != nullptr && site.window == duelhook::Window::EtbTrigger)
                 { r.probe_after = duelhook::AfterResolve{ site.spell->source.m_number, yo.after_resolve }; }
-                if (x > 0)
-                {
-                    const Option& xo = answers[static_cast<std::size_t>(hy - 1)][static_cast<std::size_t>(x - 1)];
-                    if (xo.pay) { r.probe_owner_ops.push_back(OwnerPayOf(xo.pay)); }
-                }
+                r.probe_owner_ops = ResponderOwnerOps(
+                    r, yo, x > 0 ? &answers[static_cast<std::size_t>(hy - 1)][static_cast<std::size_t>(x - 1)] : nullptr);
                 const FovScore f = scorer(probe, resume, /*cast=*/false, det);
                 r.probe_owner_ops.clear();
                 r.probe_after = duelhook::AfterResolve{};
@@ -2612,14 +2654,10 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
                 if (y > 0)
                 {
                     const Option& yo = menu[static_cast<std::size_t>(y - 1)];
-                    if (yo.pay) { r.probe_owner_ops.push_back(OwnerPayOf(yo.pay)); }
                     if (yo.after_resolve && site.spell != nullptr && site.window == duelhook::Window::EtbTrigger)
                     { r.probe_after = duelhook::AfterResolve{ site.spell->source.m_number, yo.after_resolve }; }
-                    if (x > 0)
-                    {
-                        const Option& xo = ans[static_cast<std::size_t>(y - 1)][static_cast<std::size_t>(x - 1)];
-                        if (xo.pay) { r.probe_owner_ops.push_back(OwnerPayOf(xo.pay)); }
-                    }
+                    r.probe_owner_ops = ResponderOwnerOps(
+                        r, yo, x > 0 ? &ans[static_cast<std::size_t>(y - 1)][static_cast<std::size_t>(x - 1)] : nullptr);
                 }
                 const FovScore f = scorer(probe, resume, /*cast=*/false, det);
                 r.probe_owner_ops.clear();
@@ -2774,13 +2812,10 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     if (!site.countered && site.spell != nullptr) { DropPinTargets(*const_cast<StackEntry*>(site.spell), drop_now); }
     const Option& yo = menu[static_cast<std::size_t>(res.y - 1)];
     if (site.window == duelhook::Window::EtbTrigger && yo.after_resolve) { site.after_resolve = yo.after_resolve; }
-    if (yo.pay) { r.owner_ops.push_back(OwnerPayOf(yo.pay)); r.owner_ops_at.push_back(r.wave_ex.size()); }
-    if (res.x > 0)
-    {
-        const Option& xo = answers[static_cast<std::size_t>(res.y - 1)][static_cast<std::size_t>(res.x - 1)];
-        if (xo.pay) { r.owner_ops.push_back(OwnerPayOf(xo.pay)); r.owner_ops_at.push_back(r.wave_ex.size()); }
-        ++r.gw_answered;
-    }
+    for (RespCtx::OwnerPay& op : ResponderOwnerOps(
+             r, yo, res.x > 0 ? &answers[static_cast<std::size_t>(res.y - 1)][static_cast<std::size_t>(res.x - 1)] : nullptr))
+    { r.owner_ops.push_back(std::move(op)); r.owner_ops_at.push_back(r.wave_ex.size()); }
+    if (res.x > 0) { ++r.gw_answered; }
     if (chain_copy)
     {
         // Who may continue the chain (PrioritySite::chain_next): the side the LAST copy hit, unless that is X, whose
@@ -5504,7 +5539,18 @@ DuelResult RunDuel(const DuelConfig& cfg)
                         // A human responder pitches the green card of its choice (no pass: the cast is committed).
                         HumanAsk a;
                         a.type = "duel_fov_pitch";
-                        a.prompt = "Force of Vigor: exile which green card from your hand?";
+                        // The pitch's colour is the candidates' (every candidate shares it): Force of Vigor's green,
+                        // Force of Will's blue (PitchOp).
+                        bool blue = false;
+                        for (const Card& h : s.players[0].hand)
+                        {
+                            if (h.m_number != cands.front()) { continue; }
+                            const CardDefinition* hd = CardDatabase::Instance().LookupCached(h);
+                            blue = hd != nullptr && hd->card.HasColor(Color::Blue) && !hd->card.HasColor(Color::Green);
+                            break;
+                        }
+                        a.prompt = blue ? "Force of Will: exile which blue card from your hand?"
+                                        : "Force of Vigor: exile which green card from your hand?";
                         for (int n : cands)
                         {
                             std::string nm = std::to_string(n);

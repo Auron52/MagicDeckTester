@@ -6809,14 +6809,17 @@ static bool BounceReplayEntersUntapped(const GameState& s, int controller, int i
     }
     if (!q.checkland_subtypes.empty())
     {
+        int matched = 0;   // checkland_min_count (Mystic Sanctuary: three or more other Islands); 1 = any one
         for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
         {
             const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
             if (i == idx || p.controller_index != controller || !p.card.IsLand()) { continue; }
             const CardDefinition* od = CardDatabase::Instance().LookupCached(p.card);
             const SubtypeSet& subs = od ? od->card.m_subtypes : p.card.m_subtypes;
+            bool hit = false;
             for (const std::string& want : q.checkland_subtypes)
-            { for (const std::string& st : subs) { if (st == want) { return true; } } }
+            { for (const std::string& st : subs) { if (st == want) { hit = true; break; } } if (hit) { break; } }
+            if (hit && ++matched >= q.checkland_min_count) { return true; }
         }
         return false;
     }
@@ -40374,12 +40377,18 @@ struct WfLand
     int  r = 0, u = 0;
     bool flex = false;
 };
-bool WfControlsSubtype(const GameState& s, int me, const std::vector<std::string>& subs)
+bool WfControlsSubtype(const GameState& s, int me, const std::vector<std::string>& subs, int min_count = 1)
 {
+    int n = 0;   // checkland_min_count (Mystic Sanctuary: three or more); 1 = any one
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != me || !p.card.IsLand()) { continue; }
-        for (const std::string& st : subs) { if (CardHasSubtype(p.card, st)) { return true; } }
+        for (const std::string& st : subs)
+        {
+            if (!CardHasSubtype(p.card, st)) { continue; }
+            if (++n >= min_count) { return true; }
+            break;
+        }
     }
     return false;
 }
@@ -40403,7 +40412,7 @@ WfLand WfLandOf(const GameState& s, int me, const CardDefinition& d)
         l.order = mtn ? 7 : 6;
     }
     else if (!p.checkland_subtypes.empty())
-    { l.order = 1; l.tapped = !WfControlsSubtype(s, me, p.checkland_subtypes); }
+    { l.order = 1; l.tapped = !WfControlsSubtype(s, me, p.checkland_subtypes, p.checkland_min_count); }
     else
     {
         l.order  = red ? 5 : 2;

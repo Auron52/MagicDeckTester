@@ -234,6 +234,11 @@ struct DigOffer
 // The Lotus lands' sacrifice-menu width for a land not yet played (LotusSacrificePickCount, core/SpellEffects.h --
 // defined in SpellEffects.cpp: this header cannot include SpellEffects.h). Read by LandEntryPinCandidates.
 int LotusSacrificePickCountFor(const GameState& s, int controller, const CardDefinition& def);
+// Mystic Sanctuary's entry pins (RecurToTopNames / ResolveRecurToTopTrigger, core/SpellEffects.h; defined in
+// SpellEffects.cpp for the same reason): {} when the land would enter tapped (no trigger) or the graveyard holds no
+// eligible card; else every distinct eligible name 1..n in graveyard order, then 0 (decline) -- "do nothing" is
+// always offered. Read by LandEntryPinCandidates.
+std::vector<int> RecurToTopPinsFor(const GameState& s, int controller, const CardDefinition& def);
 
 // THE RANKED OBJECT (MTG_RANK_OBJECT_COLORS, heurarm RANK_OBJECT_COLORS; default ON). ManaSourceRank is keyed on the
 // DEFINITION, but some sources' colours are a property of the OBJECT: an etb_choose_color permanent locks its colour
@@ -5461,6 +5466,11 @@ public:
             // LotusSacrificeRanking order, below). One option = no choice = no fan.
             const int n = LotusSacrificePickCountFor(s, controller, def);
             for (int k = 0; n > 1 && k < n; ++k) { out.push_back(k); }
+        }
+        else if (!p.etb_untapped_recur_to_top_types.empty())
+        {
+            // Mystic Sanctuary: WHICH instant / sorcery goes on top, or none (decline last: the front is the playout's).
+            out = RecurToTopPinsFor(s, controller, def);
         }
         return out;
     }

@@ -2344,6 +2344,13 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.pay_x_life_all_creatures_minus_x = params.value("pay_x_life_all_creatures_minus_x", false);   // Toxic Deluge
     p.counters_target_spell_to_hand = params.value("counters_target_spell_to_hand", false);   // Remand
     p.counters_target_spell_to_graveyard = params.value("counters_target_spell_to_graveyard", false);
+    p.counters_target_spell_to_library_top = params.value("counters_target_spell_to_library_top", false);   // Memory Lapse
+    p.counter_target_spell_exact_mv = params.value("counter_target_spell_exact_mv", -1);                   // Spell Snare
+    p.counter_unless_pays       = params.value("counter_unless_pays", 0);                                  // Miscalculation
+    p.pitch_alt_cost_color      = params.value("pitch_alt_cost_color", std::string());                     // Force of Will
+    p.pitch_alt_cost_count      = params.value("pitch_alt_cost_count", 1);
+    p.pitch_alt_cost_life       = params.value("pitch_alt_cost_life", 0);
+    p.pitch_alt_cost_not_your_turn = params.value("pitch_alt_cost_not_your_turn", false);
     p.cant_be_countered         = params.value("cant_be_countered", false);
     p.hinata_cost_reducer        = params.value("hinata_cost_reducer", false);
     p.discount_max_targets       = params.value("discount_max_targets", 0);
@@ -2804,6 +2811,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.etb_lifegain                = params.value("etb_lifegain", 0);
     for (const std::string& s : params.value("checkland_subtypes", json::array()))
         p.checkland_subtypes.push_back(s);
+    p.checkland_min_count = params.value("checkland_min_count", 1);   // Mystic Sanctuary: 3
+    for (const std::string& s : params.value("etb_untapped_recur_to_top_types", json::array()))
+        p.etb_untapped_recur_to_top_types.push_back(s);
 
     // --- StompySurprise (mono-green elf ramp) ---
     p.etb_life_floor               = params.value("etb_life_floor", 0);

@@ -162,6 +162,7 @@ bool IsInteraction(const CardDefinition& d)
     if (d.tmpl == CardTemplate::DirectDamage && p.targeting != Targeting::None && p.targeting != Targeting::Player)
     { return true; }
     if (p.modal_counter_or_destroy_by_controller_graveyard || p.bounce_target_spell
+        || p.counters_target_spell_to_library_top || p.counter_unless_pays > 0   // Memory Lapse, Miscalculation
         || p.bounce_opponent_nonland_permanent || p.destroy_target_creature_max_mv > 0)
     { return true; }
     if (IsCreatureSweeper(d) || IsExileRemoval(d)) { return true; }

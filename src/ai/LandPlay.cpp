@@ -309,6 +309,11 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
             { ResolveLotusFieldSacrifice(state, state.active_player_index, fdef, li, opts.rad_mode); break; }
         }
     }
+    // MYSTIC SANCTUARY (etb_untapped_recur_to_top_types): "When this land enters untapped, you may put target instant or
+    // sorcery card from your graveyard on top of your library." `tapped` is the ENTRY state (an Amulet's untap above
+    // does not make it "enter untapped"); the pick is the land-entry pin (opts.rad_mode). Param-gated: a no-op for every
+    // other land.
+    ResolveRecurToTopTrigger(state, state.active_player_index, fdef, tapped, opts.rad_mode);
     // "When this land enters, you gain N life" (Kazandu Refuge). Plain controller lifegain --
     // no gain-reversal enabler interaction (OpponentGainsLife is for the OPPONENT's gain).
     if (fdef.params.etb_lifegain > 0)

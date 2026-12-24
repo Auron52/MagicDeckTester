@@ -1914,7 +1914,11 @@ std::string MoveCounteredSpell(GameState& state, const StackEntry& entry, int de
         return "hand";
     }
     Library& lib = state.players[static_cast<std::size_t>(owner)].library;
-    lib.insert(lib.begin(), printed);   // a placement its owner knows (the known-top mask)
+    // A placement its owner knows (the known-top mask) -- and, countered by a duel's Memory Lapse, a card both
+    // players saw go there (public in an NC game, as a tutor_to_top reveal is).
+    Card top = printed;
+    if (duelhook::t_track_public) { top.m_public_known = true; }
+    lib.insert(lib.begin(), std::move(top));
     return "library top";
 }
 

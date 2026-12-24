@@ -72,6 +72,13 @@ struct SelfTapSrcScope
 // {X} spells apply the discount where the chosen X is known). Was a byte-identical twin pair
 // (AIEngine::EffectiveCost / TurnSolver's file-static EffectiveCost); both now delegate here.
 ManaCost EffectiveSpellCost(const CardDefinition& def, const GameState& state, int copies = 1);
+// THE CASTER-AWARE effective cost (WP-C1, Counterspells 2026-12-24): EffectiveSpellCost for a spell cast by `caster`,
+// who need not be the active player -- a duel response is cast on the OTHER side's turn, so the reducers that count are
+// the caster's ("blue spells YOU cast cost {1} less": Sapphire Medallion). Every duel response cast site (the
+// responder's menus and the active side's answers, affordability AND payment) prices through this. With caster ==
+// state.active_player_index it is EffectiveSpellCost exactly. The spell's MANA VALUE is still its printed one (a
+// counter's legality, FactsOf): never read it off this result.
+ManaCost EffectiveSpellCostFor(const CardDefinition& def, const GameState& state, int caster);
 // A Vodalian Hexcatcher card, by name: a projection is named "<name> (opp)" by DuelChannel's Snapshot.
 bool DuelIsHexcatcher(const Card& c);
 // A duel side's state shows the other side's Vodalian Hexcatcher (a controller-1 projection) on its REAL board -- not

@@ -2451,6 +2451,32 @@ struct CardParams
     // IS a plain cantrip in both worlds. See docs/design/remand-self-target.md.
     bool counters_target_spell_to_hand = false;
     bool counters_target_spell_to_graveyard = false;
+    // ---- Counterspells (2026-12-24): the duel counter kinds beyond Counterspell / Remand ----------------------------
+    // Memory Lapse: "Counter target spell. If that spell is countered this way, put it on top of its owner's library
+    // instead of into that player's graveyard." The duel's LibraryTop counter kind (OpponentResponses CtrKind::
+    // LibraryTop; the driver's Option::Counter::LibraryTop). The goldfish never casts it (goldfish_inert: its only
+    // legal target there would be our own spell, a dominated self-counter).
+    bool counters_target_spell_to_library_top = false;
+    // Spell Snare: "Counter target spell with mana value 2." -1 = any spell; N >= 0 = only a spell whose mana value ON
+    // THE STACK (X included, CR 202.3) is exactly N. Read by both counter legality predicates: CounterRiderCanTarget
+    // (the goldfish self-target rider) and OpponentResponses' CounterLegal (the duel's counter and answer menus).
+    int counter_target_spell_exact_mv = -1;
+    // Miscalculation: "Counter target spell unless its controller pays {N}." A TAX counter (CR 701.5 + the payment is
+    // chosen on resolution): the duel's CtrKind::Tax -- the responder's option carries Option::tax = N, so the active
+    // side gets the driver's searched "pay {N}" answer; as the active side's answer it is offered only when the
+    // responder cannot pay (the battlefield tax counters' stated prune). 0 = not a tax counter. Duel-only reader.
+    int counter_unless_pays = 0;
+    // A PITCH alternative cost (Force of Will: "You may pay 1 life and exile a blue card from your hand rather than
+    // pay this spell's mana cost."; CR 118.9). pitch_alt_cost_color: the colour of the exiled card ("W" "U" "B" "R"
+    // "G"; empty = no pitch cost); _count: how many such cards (this card itself never counts: it is on the stack while
+    // the cost is paid, CR 601.2h); _life: the life paid with it (life LOSS, not damage; CR 119.4: payable only with
+    // that much life -- an option that would take the caster to 0 is folded out as dominated by pass); _not_your_turn:
+    // "If it's not your turn" (the Force of Vigor family). Never combined with another alternative cost (a graveyard
+    // cast, CR 118.9a). Read by the duel's counter menus (OpponentResponses); the goldfish rider pays the mana cost.
+    std::string pitch_alt_cost_color;
+    int pitch_alt_cost_count = 1;
+    int pitch_alt_cost_life = 0;
+    bool pitch_alt_cost_not_your_turn = false;
     // "This spell can't be countered." (Niv-Mizzet, Parun; Emrakul, the Aeons Torn). A Remand
     // aimed at such a spell still resolves: the counter does nothing (CR 701.5a needs the spell to
     // be countered), the spell stays on the stack and resolves normally, and Remand still draws --
@@ -4157,6 +4183,18 @@ struct CardParams
     // subtypes (the fastland precedent: the shared predicate keeps enumeration pricing and the real
     // drop in lockstep). enters_tapped stays false on the entry (the static flag would double-tap).
     std::vector<std::string> checkland_subtypes;
+    // How many such lands (Mystic Sanctuary: "unless you control THREE or more other Islands"). Untapped iff the
+    // entering land's controller controls at least this many OTHER lands carrying any of checkland_subtypes. Default 1
+    // = every existing check land ("a Mountain or a Forest"), byte-identical. Every reader of checkland_subtypes
+    // honours it (LandWouldEnterTapped, the opponent-head mirror, BounceReplayEntersUntapped, WfLandOf) and the land
+    // signature keys it (TurnSolver's land-identity string).
+    int checkland_min_count = 1;
+    // Mystic Sanctuary: "When this land enters untapped, you may put target instant or sorcery card from your graveyard
+    // on top of your library." The card types eligible (read off the DEFINITION). Fires only when the land ENTERED
+    // untapped (its entry state, before an Amulet's untap) and its abilities are not removed (Blood Sun). WHICH card --
+    // or none -- is the land-entry pin (SpellEffects.h ResolveRecurToTopTrigger): 0 = decline, k >= 1 = the k-th
+    // distinct eligible name in graveyard order (clamped), -1 = the provider's front (LandEntryPinCandidates).
+    std::vector<std::string> etb_untapped_recur_to_top_types;
     int landfall_mill_opponent = 0;
     bool landfall_mill_target_player = false;
 

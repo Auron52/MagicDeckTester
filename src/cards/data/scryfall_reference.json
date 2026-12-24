@@ -2045,6 +2045,15 @@
     "toughness": null,
     "type_line": "Instant"
   },
+  "Dismiss": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{2}{U}{U}",
+    "oracle_text": "Counter target spell.\nDraw a card.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Distorting Wake": {
     "cmc": 3.0,
     "keywords": [],
@@ -2843,6 +2852,15 @@
     "keywords": [],
     "mana_cost": "{2}{G}{G}",
     "oracle_text": "If it's not your turn, you may exile a green card from your hand rather than pay this spell's mana cost.\nDestroy up to two target artifacts and/or enchantments.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
+  "Force of Will": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{3}{U}{U}",
+    "oracle_text": "You may pay 1 life and exile a blue card from your hand rather than pay this spell's mana cost.\nCounter target spell.",
     "power": null,
     "toughness": null,
     "type_line": "Instant"
@@ -5330,6 +5348,17 @@
     "toughness": "5",
     "type_line": "Creature — Dragon"
   },
+  "Miscalculation": {
+    "cmc": 2.0,
+    "keywords": [
+      "Cycling"
+    ],
+    "mana_cost": "{1}{U}",
+    "oracle_text": "Counter target spell unless its controller pays {2}.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Mistrise Village": {
     "cmc": 0.0,
     "keywords": [],
@@ -5534,6 +5563,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Sorcery"
+  },
+  "Mystic Sanctuary": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "({T}: Add {U}.)\nThis land enters tapped unless you control three or more other Islands.\nWhen this land enters untapped, you may put target instant or sorcery card from your graveyard on top of your library.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land — Island"
   },
   "Mystical Tutor": {
     "cmc": 1.0,
@@ -6779,6 +6817,15 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Sapphire Medallion": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{2}",
+    "oracle_text": "Blue spells you cast cost {1} less to cast.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
+  },
   "Saprazzan Skerry": {
     "cmc": 0.0,
     "keywords": [],
@@ -7557,6 +7604,15 @@
     "toughness": "1",
     "type_line": "Creature — Human Cleric"
   },
+  "Spell Snare": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{U}",
+    "oracle_text": "Counter target spell with mana value 2.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Spellshock": {
     "cmc": 3.0,
     "keywords": [],
@@ -8140,6 +8196,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Land"
+  },
+  "Telepathy": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{U}",
+    "oracle_text": "Your opponents play with their hands revealed.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
   },
   "Temple Garden": {
     "cmc": 0.0,
