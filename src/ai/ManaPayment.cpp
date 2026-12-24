@@ -20343,6 +20343,16 @@ bool OracleOptionConsumesEarlyCrackPin(const GameState& state, const std::vector
 
 std::string ApplyHumanPreTap(GameState& state, const TurnSolver::PreTap& t)  { return ApplyPreTapImpl(state, t, true); }
 std::string ApplyEnginePreTap(GameState& state, const TurnSolver::PreTap& t) { return ApplyPreTapImpl(state, t, false); }
+// The offer ApplyEnginePreTap enforces for `p` (ApplyPreTapImpl's own choice: the engine untapper projection for a
+// targeted land untapper, the manual offer otherwise) -- the faces an engine caller may pre-tap. Read-only; called by
+// the line-payer probe (MTG_LINEPAY_PROBE, LinePayProbe.cpp) only.
+HumanPreTapOffer EnginePreTapOfferFor(const GameState& state, const Permanent& p)
+{
+    const CardDefinition* actual_def = CardDatabase::Instance().LookupCached(p.card);
+    if (actual_def != nullptr && actual_def->params.untap_target_land)
+    { return ManaTapOfferFor(state, p, false, nullptr, true); }
+    return HumanPreTapOfferFor(state, p);
+}
 
 namespace {
 // FORBIDDEN ORCHARD IN THE GOLDFISH (USER 2026-12-18: "Yes, orchard should definitely not be searched in goldfishing
