@@ -31,7 +31,8 @@ struct Card;
 namespace linepay
 {
 inline bool ProbeOn() { static const bool v = EnvOn("MTG_LINEPAY_PROBE"); return v; }   // DEFAULT OFF; =1 enables
-// LINE-PAYER STEP 1b, LIVE (MTG_LINE_PAYER, DEFAULT OFF while measured; =1 enables). docs/design/line-payer-plan-2026-12-24.md.
+// THE LINE PAYER, LIVE (MTG_LINE_PAYER, DEFAULT ON since 2026-12-24, USER adoption; =0 restores the native payer byte
+// for byte). Search and real play; the rollouts stay native (MTG_LINE_PAYER_ROLLOUT). docs/design/line-payer-plan-2026-12-24.md.
 // When the one applier (ApplyPlanDirect) drops a cast of the plan for mana and an earlier cast of the same apply paid,
 // the line backtracker (HookA: the earlier casts' payments re-chosen, the payer's own choice first, then the generic
 // per-cast enumeration, lazily; never a permuted order) looks for payments that pay the whole line in the plan's
@@ -46,9 +47,18 @@ inline bool ProbeOn() { static const bool v = EnvOn("MTG_LINEPAY_PROBE"); return
 // horizon). Off: the search's applies and the real game's apply only, so the two arms measure apart (USER 2026-12-18).
 // Test seam: t_live_force >= 0 pins MTG_LINE_PAYER on this thread (unit tests); -1 = the environment.
 inline thread_local int t_live_force = -1;
+// Test seam (RAII): pins MTG_LINE_PAYER on this thread for a scope, e.g. LiveForce(0) to pin a native-payer hole.
+struct LiveForce
+{
+    int saved;
+    explicit LiveForce(int v) : saved(t_live_force) { t_live_force = v; }
+    ~LiveForce() { t_live_force = saved; }
+    LiveForce(const LiveForce&) = delete;
+    LiveForce& operator=(const LiveForce&) = delete;
+};
 inline bool LiveOn()
 {
-    static const bool v = EnvOn("MTG_LINE_PAYER");   // DEFAULT OFF; =1 enables
+    static const bool v = EnvOn("MTG_LINE_PAYER", true);   // DEFAULT ON; =0 disables
     return t_live_force >= 0 ? t_live_force != 0 : v;
 }
 // HIDDEN-INFORMATION EVENTS THE BOARD DOES NOT SHOW (the NC guard, LinePayProbe.cpp HiddenKinds). A library draw, look,
@@ -58,11 +68,11 @@ inline thread_local unsigned long long t_hidden_epoch = 0;
 inline void NoteHiddenEvent() { ++t_hidden_epoch; }
 // Test seam: t_nc_force >= 0 pins the non-clairvoyant guard (MTG_NC_SEARCH / human play) on this thread; -1 = as run.
 inline thread_local int t_nc_force = -1;
-// RUNG DELETIONS (step 1c C; MTG_LINE_PAYER_DROP, a bitmask, DEFAULT 0 = every rung as before). A set bit stands the rung
+// RUNG DELETIONS (step 1c C; MTG_LINE_PAYER_DROP, a bitmask, DEFAULT kDropAdopted; =0 = every rung as before). A set bit stands the rung
 // down ONLY where the line payer can repair the payment it would have protected: a payment inside a live, restartable
 // apply (or a walk's pass 2) on that board, outside the NC guard (under NC the casts before a hidden event cannot be
 // re-chosen, so the forward rungs stay). Everywhere else (rollouts with MTG_LINE_PAYER_ROLLOUT off, walk pass 1, an
-// apply past its restart guard) the rung runs as before. Measurement lever: the adopted bits become unconditional.
+// apply past its restart guard) the rung runs as before. The default is the adopted set (kDropAdopted).
 enum DropBit
 {
     kDropCrit = 1,        // MTG_LINE_KEEP_CRIT (bind: the line is not crit-bound)
@@ -73,6 +83,9 @@ enum DropBit
     kDropFloatPool = 32,  // MTG_PREPAY_FLOAT_POOL (the apply's whole-turn prepay)
     kDropRampFeed = 64,   // MTG_RAMP_FEED_ROUTE (per payment)
     kDropLineKeep = 128,  // the whole line-keep rung (LineReducerKeepHold, per payment)
+    // Adopted 2026-12-24 (logs/line-payer/step1c-report.md, section C: no slower game on 6,000 held-out games each).
+    // NOT kDropFloatPool: niv s8500105 gi104 stays a turn slower at d8 b0 with the whole-turn float prepay down.
+    kDropAdopted = kDropCrit | kDropCritMulti | kDropRock | kDropSeqWalk | kDropSpareTight | kDropRampFeed | kDropLineKeep,
 };
 int DropMask();
 // CastPre..CastPost of a payment the line payer can repair (set only when DropMask() != 0).
@@ -245,8 +258,8 @@ template <class F> bool WalkLinePay(F&& walk, bool native_failed = false)
 // sequential walk pays the rest from the live board, recorded; when it strands and the backtracker realises the
 // whole line (the apply's paid casts, the opener, the rest), the apply restarts with the apply's casts pinned. With
 // no known rest, or nothing realisable, the payer's own payment stands (as today). At most one demand restart per
-// apply. MTG_LINE_PAYER_DEMAND (value-carrying mode, read only with MTG_LINE_PAYER on): 2 (default) live; 1 count
-// only; 0 off.
+// apply. MTG_LINE_PAYER_DEMAND (value-carrying mode, read only with MTG_LINE_PAYER on): 2 live; 1 count
+// only; 0 off. Default 2 since 2026-12-24 (adoption batch; outcome-neutral on 6,000 held-out games).
 int DemandMode();
 // Registered by TurnSolver.cpp: on the live board `s` right after a cast's payment, false when the cast does not open a
 // breakpoint or the line has no known rest; otherwise opens a DemandScope, runs the sequential walk of the rest from `s`

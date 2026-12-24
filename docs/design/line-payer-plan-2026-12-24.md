@@ -108,3 +108,20 @@ rescues today, at an acceptable cost. Probe in the applier, flag default off, li
   `logs/line-payer/step1b-handoff.md`. Search-only arm meets the bar on 12,000 held-out games (no deck net > 0;
   APPLY-DROP 43 -> 15; CPU about +5..+8%); rollouts arm has niv net +2 (all slower games recover at d8 b0), keep it off.
   Next: USER adoption call; the payability walks and `BindContinuationLineSeeds`; then delete rungs one at a time.
+- 2026-12-24: step 1c DONE (report `logs/line-payer/step1c-report.md`, branch `wip/line-payer-20261224`).
+  - A: the payability walks run the line backtracker (pass 2 only after a repairable native failure). 26,151 walk
+    refusals the applier would have realised are gone; oracle classes unchanged. Held-out 6,000: 2 faster, 5 slower,
+    every slower game recovers at d8 b0. CPU +7%.
+  - Overhead: frames, records and the rewind snapshot are pooled. Held-out flag-on overhead goes from +4.9% to +3.7%,
+    byte-identical.
+  - B: the known rest of a line is carried across a breakpoint opener (`MTG_LINE_PAYER_DEMAND`). Outcome-neutral on
+    6,000 held-out games; NC-safe by construction.
+  - NC: restarts past a hidden event are 45% of search restarts and 8 real ones in 6,000 games, so the class is not
+    ~0. Guard = rule 1 + native before the event (fixed prefix), with a unit test for library-order independence.
+    Rule 2 (K-world up-front choice) and the 1v1 sampler interface are designed in the report but not built.
+  - C: seven rungs stand down inside live frames (`MTG_LINE_PAYER_DROP`, adopted set): crit, crit-multi, rock,
+    seq-walk, spare-tight, ramp-feed and the whole line-keep rung, each with 0 slower games. PREPAY_FLOAT_POOL stays:
+    niv gi104 is unrecovered at d8 b0.
+  - `MTG_PAY_ROLLBACK` deleted (byte-identical).
+  - Adoption batch: `MTG_LINE_PAYER` default ON (search + real), rollouts off, demand on, the adopted drop set. GT is
+    the parent's.

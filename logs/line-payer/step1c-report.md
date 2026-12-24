@@ -55,8 +55,16 @@ Both are byte-identical by construction; measured:
 (Corpus CPU noise is about +-7% run to run, so the held-out figure below is the one to read.)
 
 Held-out (ab3, 6,000 games): c3 walks-off flag-on reproduces c2's digests exactly; CPU c2 9,847 -> c3 9,925 user s
-(both binaries already pool, so this is noise). The lp2-binary held-out pair (`ab3lp2.{off,on}`) is queued in chain C
-to give the before/after on the same games.
+(both binaries already pool, so this is noise). Before/after on the same 6,000 held-out games (MTG_PGO=0, 32 threads,
+one process at a time; lp2 flag-on and c3 walks-off flag-on are digest-identical):
+
+| binary | flag off | flag on (walks off) | overhead |
+|---|---|---|---|
+| lp2 (before) | 9,570 user s | 10,042 | +4.9% |
+| c3 (after) | (= lp2 off) | 9,925 | **+3.7%** |
+
+So pooling removes about a quarter of the fixed per-apply cost (1.2 of 4.9 points). What remains is mostly the
+recording itself (SnapCopy of the pre/post boards per cast in restartable frames). Walks on add +6% more (A above).
 
 ## B. Demand across a breakpoint (`MTG_LINE_PAYER_DEMAND`)
 
@@ -110,3 +118,105 @@ all but the last step when NO event had happened (the cap `min(k, size-1)`); the
 
 Oracle cross-check with demand live (`oc3.d2`, 6x20): classes identical to walks-on (APPLY-DROP 15, APPLY-DROP-ORDER
 47, PHANTOM 302, ENUM-GAP 10, CONTINUATION-DIFFERS 118, DROP-COVERED 284); game digests identical.
+
+### Rule 2 (the up-front K-world choice) and the 1v1 sampler interface: designed, not built
+
+The class is not ~0, so rule 2 is the next NC step if the NC A/B shows the guard costing games (the `ong0` arm, guard
+lifted, bounds what rule 2 can recover). Shape, per the USER rulings:
+
+* **Trigger (computable before any reveal):** at an NC apply's entry, the plan has a paid cast, then an action that
+  opens hidden information (`CastOpensUnseen`, a draw, an opponent's window in 1v1), then another paid cast. Read off
+  the plan and the entry board only.
+* **Choice:** for worlds k = 1..K from the sampler, apply the plan on world k's board with the line payer unguarded
+  inside that world, and record the pre-event casts' payments of each realised line. Pin, for the real apply's
+  pre-event casts, the payment vector realised in the most worlds (ties: the native payment). The real world is never
+  one of the K and nothing seen in the real apply filters or weights them. After the event the ordinary guarded
+  restart applies.
+* **Budget:** the K world applies are charged as payer work; K shrinks only under a finite budget (`CapsOn()`), never at
+  `--budget-ms 0`.
+* **Interface the 1v1 branch plugs into (`origin/feature/control-mode` must supply the implementation):**
+
+```cpp
+namespace linepay {
+struct WorldSampler {
+    virtual ~WorldSampler() = default;
+    // K for this board under the current budget (0: no sampler -> rule 1 + native before an event).
+    virtual int Worlds(const GameState& s) const = 0;
+    // World k: a copy of s whose hidden information (our library below anything known, opponents' hands and
+    // libraries, an opponent's pending decisions) is redrawn from the information set ALONE. Must not read the
+    // real order of any hidden zone; deterministic in (information set, k).
+    virtual void Sample(const GameState& s, int k, GameState& out) const = 0;
+};
+void SetWorldSampler(const WorldSampler* w);
+}
+```
+
+  On this branch the only hidden zone is our library, and NC search's own resampling (`ReshuffleAvgChoosePlan`'s
+  reshuffled worlds) is the natural goldfish sampler. The 1v1 branch must supply: a sampler for the opponent's hidden
+  zones and decisions, and a call to `linepay::NoteHiddenEvent()` wherever an opponent decision or response that the
+  board does not show is applied (so a restart never crosses it).
+* **Library-order independence:** the existing unit test generalises: two boards identical but for the hidden order
+  must give identical pinned pre-event payments (the sampler never sees the real order).
+
+### MTG_PAY_ROLLBACK: deleted
+
+Read `docs/design/mana-payment-rollback.md` first. The lever was default OFF. Its dig-reveal site re-paid an earlier
+pip after seeing the dug card, and its "dominant swap" test only required that the freed source B cannot make the
+needed colour, not that A pays every cost B could. So a later card that needs B's colour turns the swap into a loss,
+and the swap is not dominant in every world. The every-world dominance case (A's units pay a superset of B's costs in
+this deck) would be the first-class NC case. It is not cheap: it needs a production-dominance predicate over the
+backtracker's recorded snapshots, enumeration at the fixed steps, and its own NC A/B. I did not build it. Its value is
+bounded by the `ong0` gap below.
+
+Deleted: `PayRollback.h`, `PayLedger.h` (the `MTG_PAY_ROLLBACK_AUDIT` instrument), `GameState::pay_ledger` (-104 bytes,
+`Dominance.h` size assert 2088 -> 1984), its 14 untap-effect stamps in `SpellEffects.h`, the combo route signature's
+ledger elements (`RouteSig`), the payer snapshots' ledger copies, the mana oracle's forced-on rescue probe (one fewer
+engine apply per oracle census), the heurarm slot, the viewer's "would recover it" line, the oracle report's `rescued`
+column, `test/mana_tap_order_ab.sh`'s rollback arms, and three unit assertions on `pay_ledger.untap_effect`. The doc
+now opens with a status banner pointing to the line payer.
+
+Identity of the deletion (c7 = the deletion + the default flip, corpus 520 games): `MTG_LINE_PAYER=0` == c3 flag off,
+digests identical, so the deleted ledger was dead state in play. (A first build, "c6", failed on `main.cpp`'s oracle JSON
+field and left the old binary in place, so its "identical" reading proved nothing; c7 is the real check.)
+
+## C. Rung deletions (`MTG_LINE_PAYER_DROP`)
+
+A set bit stands a rung down ONLY where the line payer can repair the payment it protected: inside a live, restartable
+apply (or a walk's pass 2) on that board, outside the NC guard. Everywhere else the rung runs as before: rollouts (the
+line payer stays off there), walk pass 1, an apply past its restart guard, and NC play, where the casts before a hidden
+event cannot be re-chosen, so the forward rungs stay. Bind-time bits (crit, rock) read through `BindDropScope` at the
+apply's and the sequential walk's line-keep bind; the others are read per payment (`t_cast_live`, set in CastPre). With
+the mask 0 the corpus digests are identical to c3.
+
+Held-out ab5 (15 decks x 400, seed 8500001, play settings, binary c5). Base = `MTG_LINE_PAYER=1
+MTG_LINE_PAYER_DEMAND=2` (11,149 user s). One arm per rung:
+
+| bit | rung | decks moved (digest) | faster | slower | net | d8 b0 recoveries | CPU vs base |
+|---|---|---|---|---|---|---|---|
+| 1 | LINE_KEEP_CRIT | hinata, selesnya, cyclone, walls | 0 | 0 | 0 | - | +1.0% |
+| 2 | LINE_KEEP_CRIT_MULTI | selesnya | 0 | 0 | 0 | - | -1.8% |
+| 4 | LINE_KEEP_ROCK | none (no rock line in these decks) | 0 | 0 | 0 | - | -2.1% |
+| 8 | LINE_KEEP_SEQ_WALK | none | 0 | 0 | 0 | - | -1.8% |
+| 16 | LINE_SPARE_TIGHT | elves, maze | 0 | 0 | 0 | - | -2.4% |
+| 32 | PREPAY_FLOAT_POOL | maze, niv | 0 | **2 (niv)** | **+2** | **1 of 2** | -2.3% |
+| 64 | RAMP_FEED_ROUTE | none | 0 | 0 | 0 | - | -2.0% |
+| 128 | the whole line-keep rung | hinata, niv, selesnya, cyclone | 0 | 0 | 0 | - | -1.9% |
+
+(Run-to-run CPU noise is about +-3% here. Every arm reads slightly cheaper than base, which ran first.)
+
+* **Adopt:** crit, crit-multi, rock, seq-walk, spare-tight, ramp-feed and the whole line-keep rung. None slows a game
+  on 6,000 held-out games, and the unit evidence agrees. With the line payer on, the four PINNED-DEFECT blocks that
+  pin these rungs off (`test_angels_cast_order` spare-tight/rock/crit, `test_mana_oracle` crit, `test_niv_payment_holes`
+  crit-multi/filter and ramp-feed/rock/seq-walk) see the hole closed by the backtracker (step 1b "Tests"). Rock and
+  ramp-feed do not occur in these 15 decks; only the unit tests cover them.
+* **Do NOT adopt PREPAY_FLOAT_POOL.** niv gi104 (`--seed 8500105 --game-index 104`) is slower at play settings and stays
+  slower at d8 b0: T5 with the rung down against T4 for base at d8 b0. gi220 recovers (T4). The whole-turn prepay from a
+  floating pool finds a joint allocation that the per-cast line backtracker misses. The likely cause is float
+  allocation across casts, the area step 0 flagged. It stays a rung until the backtracker covers it (kill-criterion
+  count: 1).
+* The whole line-keep rung (bit 128) standing down with no slower game is the point of B: line-keep's role (protect
+  the known line) is now the line payer's. `MinimalPayments` (the oracle-code use) is still reached by line-keep in
+  the rollouts and in NC play, so it cannot be deleted from the tree until the rollouts run the line payer and NC has
+  rule 2.
+
+The combined arm (every adopted bit, `MTG_LINE_PAYER_DROP=223`) runs next; see "Combined" below.

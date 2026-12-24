@@ -1950,7 +1950,8 @@ void DemandCheck(Frame& f, const GameState& s)
 }   // namespace
 int DropMask()
 {
-    static const int v = EnvInt("MTG_LINE_PAYER_DROP", 0);   // value-carrying bitmask (LinePayProbe.h DropBit); 0 default
+    // value-carrying bitmask (LinePayProbe.h DropBit). Default kDropAdopted (step 1c C); 0 restores every rung.
+    static const int v = EnvInt("MTG_LINE_PAYER_DROP", kDropAdopted);
     return v;
 }
 int LiveFrameDrop(const GameState& s)
@@ -1962,7 +1963,7 @@ int LiveFrameDrop(const GameState& s)
 }
 int DemandMode()
 {
-    static const int v = EnvInt("MTG_LINE_PAYER_DEMAND", 0);   // value-carrying mode: 2 live, 1 count, 0 off (default)
+    static const int v = EnvInt("MTG_LINE_PAYER_DEMAND", 2);   // value-carrying mode: 2 live (default), 1 count, 0 off
     return v;
 }
 void SetDemandWalk(DemandWalkFn fn) { g_demand_walk = fn; }
