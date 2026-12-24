@@ -1262,6 +1262,10 @@ struct CardParams
     // the toughness SBA -- which is load-bearing, because printed */* is 0/0 and the SBA reads
     // DynamicBaseToughness.
     std::vector<std::string> pt_equals_creatures_you_control_subtypes;
+    // W1-4: Nightmare -- "power and toughness are each equal to the number of Swamps you control": a LAND-subtype
+    // count (CountControlledLandsWithSubtype -> LandHasSubtypeNow: a Swamp turned into an Island does not count) on
+    // BOTH axes through DynamicBasePower / DynamicBaseToughness. Does not count itself. Empty = off.
+    std::string pt_equals_lands_you_control_subtype;
 
     // --- Snow (the Snow deck, 2026-09-06: first engine readers of Supertype::Snow) ------------
     // Snow-ness is decided by the shared IsSnowPermanent/SnowPermanentCount helpers in

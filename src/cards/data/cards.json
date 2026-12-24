@@ -9381,6 +9381,27 @@
    }
   },
   {
+   "name": "Nightmare",
+   "mana_cost": "{5}{B}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Nightmare",
+    "Horse"
+   ],
+   "keywords": [
+    "Flying"
+   ],
+   "power": 0,
+   "toughness": 0,
+   "oracle_text": "Flying (This creature can't be blocked except by creatures with flying or reach.)\nNightmare's power and toughness are each equal to the number of Swamps you control. [Printed */* modelled as pt_equals_lands_you_control_subtype \"Swamp\": base 0/0 + a LIVE CountControlledLandsWithSubtype on BOTH axes through DynamicBasePower / DynamicBaseToughness (the Abominable Treefolk CDA pattern, CR 604.3 / 613.4a). Counts every land you control with the Swamp subtype NOW (LandHasSubtypeNow: a Swamp turned into an Island does not count). It does not count itself, so with no Swamps it is a 0/0 and dies to the toughness SBA (rules-correct). Flying is read by the duel / control-mode blocker; inert in goldfish.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "pt_equals_lands_you_control_subtype": "Swamp"
+   }
+  },
+  {
    "name": "Arcum's Astrolabe",
    "mana_cost": "{S}",
    "types": [
