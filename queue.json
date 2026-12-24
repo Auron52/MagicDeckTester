@@ -2,11 +2,10 @@
  "entries": [
   {
    "branch": "phase-1-2-deck-analyzer",
-   "head_since": "2026-12-24T00:29:15Z",
-   "heartbeat": "2026-12-24T00:45:25Z",
+   "head_since": "2026-12-24T00:45:57Z",
    "host": "a7c2d36c718e",
    "id": "a7c2d36c718e:phase-1-2-deck-analyzer",
-   "joined": "2026-12-23T23:25:02Z",
+   "joined": "2026-12-24T00:45:57Z",
    "note": "Firebreathing viewer and regression cost gate"
   }
  ]
