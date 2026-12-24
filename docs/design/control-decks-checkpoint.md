@@ -259,3 +259,20 @@ Plan:
   logs/control-decks/write-ahead-brief.md; handoffs logs/control-decks/<batch>-handoff.md.
 - W1-1 agent #2 at 252K: asked to hand off after validation v1 (handoff logs/control-decks/w1-1-handoff-3.md); r2
   rebuild stays queued in the lane for a fresh agent.
+
+## Update 2026-12-24 22:30 UTC: cast-order drafts done (all 16); second write-ahead wave; routing fix
+- **Cast-order drafts DONE** (USER review owed): `wip/castorder-a` da428e64d (Counterspells, Crucible, Atemsis, Boros),
+  `-b` 3cf0b1626 (Swamps, Isochron, Madness, Blue Lifegain), `-c` f68a88939 (AD, RLD, Arcane, Grandeur), `-d` 4a0de6da1
+  (Wizards, Pinger, Humility, RCS). Files docs/design/cast-order-drafts-2026-12-24/<Deck>.md + README-batch-*.md.
+  Cross-cutting findings:
+  - PROVIDER MISROUTING (static read): Humility -> EnchantedEveningProvider; RCS, Crucible, Boros -> AntiLifegainProvider;
+    Pinger -> CreatureBurnProvider. Routing agent on `wip/ctl-routing` confirms with the W1 binary and gives every new
+    deck its own provider (handoff logs/control-decks/routing-handoff.md).
+  - A cast order cannot hold up counters/instants: that is WP-C6 hold-vs-deploy + the end-step window.
+  - Wizards, Pinger, Humility, RCS have no main 2 (DeckUsesSecondMain false, duel copies it).
+  - Ancestral Vision is SIDEBOARD-only (Blue Lifegain zone "side"); Worldfire in Swamps has no red source (USER Q).
+- **Second write-ahead wave:** `wip/ctl-p2` (sweepers), `wip/ctl-p9` (regeneration + E16, E17), `wip/ctl-p11`
+  (cast-lock + E18, E19), `wip/ctl-p20` (opponent discard). All off 39638cb25, uncompiled.
+- **Integration order (proposed):** W1-1 validated tip -> routing -> W1-2 -> W1-3 -> W1-4 -> P1a -> P9 -> P2 -> P11 ->
+  P20, each cherry-picked into control-w0 and built incrementally (10-job burst builds under the box locks when the box
+  allows; the lane at 2 jobs is ~12 h per full build).
