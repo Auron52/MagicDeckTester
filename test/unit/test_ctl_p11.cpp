@@ -374,7 +374,7 @@ TEST_CASE("P11 executor: a locked player's hand cast is refused at the execution
     s.players[0].hand.push_back(PZone("Llanowar Elves", 60));
     ApplyCastLock(s, 0, false, false);
     AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
-    ManaPool avail = AvailableManaPool(s);
+    ManaPool avail = AvailableManaPool(s, nullptr);
     MtgTestSeam::CastSpellFromHand(eng, s, s.players[0].hand.back(), avail, 0);
     CHECK(s.stack.empty());
     CHECK(s.players[0].hand.size() == 1u);
