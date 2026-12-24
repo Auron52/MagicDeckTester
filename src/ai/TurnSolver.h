@@ -561,7 +561,10 @@ struct Action
     // ScryVerdict does not prune; a stale width clamps at resolution (a duplicate line, never a lost one). Rides
     // CastRiders into both worlds' resolution (a ScriptedTopChoice over ResolveSoloTargetTrick) and the executor's
     // StackEntry; folded into plan_signature / ActionFoldSig / the effect signature only when set.
-    std::int8_t scry_pin           = -1;
+    // W1-1 (A): also a nonland creature's own-ETB look on its cast / Aether Vial put; W1-1 E (Naban, Archmage of Echoes):
+    // one DIGIT per own-ETB look instance (PER-INSTANCE ETB PINS, SpellEffects.h) -- hence int16 (a one-instance pin is
+    // the same small value it always was).
+    std::int16_t scry_pin          = -1;
     // LURRUS OF THE DREAM-DEN (CardParams::gy_cast_permanent_max_mv, 2026-11-10): a CastFromGraveyard
     // cast made under a graveyard CAST PERMISSION -- the permission source's card.m_number (a deck card
     // number, so it fits). -1 for every other action, including a retrace cast (which carries
@@ -1282,7 +1285,7 @@ struct CastRiders
     std::int8_t legend_keep    = 0;
     // Action::scry_pin (a spell's own searched scry, Loran's Escape): installed as a ScriptedTopChoice over the
     // trick's resolution by both worlds (rollout apply_one; executor StackEntry -> EffectHandler). -1 = unpinned.
-    std::int8_t scry_pin       = -1;
+    std::int16_t scry_pin      = -1;   // int16: per-instance own-ETB look digits (W1-1 E)
 
     static CastRiders Of(const Action& a)
     {

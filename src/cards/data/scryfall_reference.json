@@ -5714,6 +5714,15 @@
     "toughness": null,
     "type_line": "Enchantment — Aura"
   },
+  "Naban, Dean of Iteration": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{U}",
+    "oracle_text": "If a Wizard you control entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.",
+    "power": "2",
+    "toughness": "1",
+    "type_line": "Legendary Creature — Human Wizard"
+  },
   "Natural Order": {
     "cmc": 4.0,
     "keywords": [],

@@ -1206,6 +1206,7 @@ INERT_PARAMS = {
     "etb_devotion_look_win_if_ge_library": "Thassa's Oracle -- the mandatory win check (X >= library size), no choice",
     "upkeep_win_exact_hand_size": "Triskaidekaphile -- the mandatory upkeep win check (exactly N cards in hand), no choice",
     "nonbasic_lands_are_islands": "Harbinger of the Seas -- a static type-changing effect on every nonbasic land, no choice",
+    "etb_trigger_doubler_subtype": "Naban, Dean of Iteration -- a static trigger multiplier (a Wizard entering makes our triggers it causes trigger an additional time), no choice of its own; each repeated instance asks its card's own decision (scry / reorder / dig / attack_mode / target) again",
     # Elves (2026-11-26) -- payloads and magnitudes of choices classified in MANIFEST.
     "multikick_enter_counters": "Joraga Warcaller -- enters with K +1/+1 counters, K fixed by the kick count already chosen (multikicker_cost -> main_phase), no choice of its own",
     "lord_per_own_plus_counter": "Joraga Warcaller -- a static lord whose bonus scales with the counters on it, no choice",

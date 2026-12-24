@@ -277,7 +277,7 @@
     "Flying",
     "Ward"
    ],
-   "oracle_text": "Flying, ward {2}\nWhenever you cast a Faerie or Wizard permanent spell, copy it. (The copy becomes a token.) [CAST COPY: cast_copy_permanent_spell_subtypes [Faerie, Wizard], resolved in the shared FireOnCastTriggers (every cast site, executor and rollout, lockstep), one copy per Archmage we control at the cast, BEFORE the original resolves (the trigger sits above the spell, CR 707.10): a token copy of the spell (copiable values, CR 707.2 -- so its mana cost counts toward devotion) enters through the FULL enter cascade (CreateTokenCopyOfSpellEntering: the enter watchers, its own ETB -- Thassa's Oracle's look, a scry -- and the legend rule), doubled by a token doubler. Not on puts (Aether Vial) or cycling; never on an instant or sorcery; a copy never triggers for the spell it copies. LEGEND RULE: a copied legendary (Azami) makes a legend rule with no same-name permanent out -- the cast is twinned like any legend-rule cast (legend_keep: keep the oldest = the token copy / keep the newest = the card); the WIZARDS provider prunes keep-the-token (USER 2026-12-24) and answers the human legend prompt itself (keep the card); every other deck keeps both. PARTIAL: a second ETB choice in the same apply (the copy's AND the original's Thassa look) -- only the FIRST is searched (the shared dig pin is consumed once), the second takes the provider's ranked default, the dig axis's existing one-dig-per-variant limit. FLYING: goldfish-inert (the opponent never blocks); live in duel combat. WARD {2}: goldfish-inert (the passive opponent never targets); DEFERRED in the duel -- ward is modelled nowhere in the engine yet (a cross-deck duel gap: an opponent's spell targeting Archmage is not taxed {2}).]",
+   "oracle_text": "Flying, ward {2}\nWhenever you cast a Faerie or Wizard permanent spell, copy it. (The copy becomes a token.) [CAST COPY: cast_copy_permanent_spell_subtypes [Faerie, Wizard], resolved in the shared FireOnCastTriggers (every cast site, executor and rollout, lockstep), one copy per Archmage we control at the cast, BEFORE the original resolves (the trigger sits above the spell, CR 707.10): a token copy of the spell (copiable values, CR 707.2 -- so its mana cost counts toward devotion) enters through the FULL enter cascade (CreateTokenCopyOfSpellEntering: the enter watchers, its own ETB -- Thassa's Oracle's look, a scry -- and the legend rule), doubled by a token doubler. Not on puts (Aether Vial) or cycling; never on an instant or sorcery; a copy never triggers for the spell it copies. LEGEND RULE: a copied legendary (Azami) makes a legend rule with no same-name permanent out -- the cast is twinned like any legend-rule cast (legend_keep: keep the oldest = the token copy / keep the newest = the card); the WIZARDS provider prunes keep-the-token (USER 2026-12-24) and answers the human legend prompt itself (keep the card); every other deck keeps both. THE COPY'S CHOICES ARE SEARCHED (W1-1 E): the cast carries the copy's pins too -- its look on its own digit group of Action::scry_pin, its mode on its own digit group of chosen_x (CastCopyEtbPinScope over FireOnCastTriggers, both worlds), and its dig / devotion keep as the FIRST entries of the etb-dig pin queue (it resolves before the spell); a copy's dig (Sea Gate Oracle) now fires, and its enter bounce resolves above the spell. Under Naban the copy's own triggers repeat like the card's. FLYING: goldfish-inert (the opponent never blocks); live in duel combat. WARD {2}: goldfish-inert (the passive opponent never targets); DEFERRED in the duel -- ward is modelled nowhere in the engine yet (a cross-deck duel gap: an opponent's spell targeting Archmage is not taxed {2}).]",
    "template": "vanilla_creature",
    "parameters": {
     "cast_copy_permanent_spell_subtypes": [
@@ -367,6 +367,28 @@
    "parameters": {},
    "power": 0,
    "toughness": 2
+  },
+  {
+   "name": "Naban, Dean of Iteration",
+   "mana_cost": "{1}{U}",
+   "types": [
+    "Creature"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ],
+   "keywords": [],
+   "oracle_text": "If a Wizard you control entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time. [etb_trigger_doubler_subtype Wizard: EtbTriggerReps(controller, entrant) = 1 + our permanents carrying the param whose subtype the entrant has, read at the entry (before any instance resolves), on EVERY enter route (a cast, an Aether Vial put, an Archmage of Echoes token copy, any put). (1) The entrant's OWN enter triggers repeat (FireOwnEtbTriggers -> FireOwnEtbTriggerRepeat, the audited TRIGGERED clauses: the modal ETB, self lifegain, self draw, the nonland scry / reorder look, Thassa's Oracle's devotion look; PerformEtbDig repeats a dig) -- each instance its OWN choice, SEARCHED in the window: a look on its own digit of Action::scry_pin, a mode on its own digit of chosen_x, a bounce target on its own cast-trigger target digit, a dig / devotion keep on its own entry of the etb-dig pin queue (PER-INSTANCE ETB PINS), executor and rollout alike; the human is asked once per instance. As-enters replacements and statics (enters-with counters, a chosen colour / player, daybound, Saga lore, haste derivation) are applied ONCE (CR 614: Naban multiplies triggers only). (2) Our creature-enter WATCHERS caused by a Wizard entering repeat too (FireCreatureEnterWatchers' watcher loop, the optional Emiel payment, the self-inclusive tail; FireOtherSubtypeEnterDraws); an opponent's watcher never does. Cast triggers (Archmage of Echoes' 'whenever you cast') are not caused by entering and do not repeat. SELF-GUARD: a doubler list holding a Wizard with an enter trigger the repeat does not re-run (NabanUnrepeatedEtbTrigger) refuses to start (exit 3). NOT DOUBLED (no Wizard reaches them in any list): the snow-enter scry, landfall, Dragon-subtype and graveyard-enter watchers of FireEtbWatchers. DEFERRED (duel architecture): a Vial put inside a duel RESPONSE WINDOW fans one ETB-choice value (VialPutEtbKxs), so its Naban repeat takes the provider's pick there.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "etb_trigger_doubler_subtype": "Wizard"
+   },
+   "power": 2,
+   "toughness": 1
   },
   {
    "name": "Patron Wizard",

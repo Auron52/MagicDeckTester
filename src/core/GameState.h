@@ -191,6 +191,12 @@ struct StackEntry
                                         // (vs off another Apex's staged exile)? Stamped = !hand_card.m_is_staged
                                         // at the cast site; Apex adds its 10-of-one-colour float ONLY when
                                         // true. True/unused for every non-impulse spell.
+    std::int16_t        scry_pin       = -1;        // a spell's own searched scry (Action::scry_pin via CastRiders;
+                                        // Loran's Escape): EffectHandler installs a ScriptedTopChoice over the
+                                        // solo-target trick's resolution. -1 = unpinned (the provider's pick).
+                                        // W1-1 E: also the cast creature's own-ETB look, one digit per instance
+                                        // (PER-INSTANCE ETB PINS, SpellEffects.h) -- hence int16, placed in the
+                                        // padding after cast_from_hand so sizeof(StackEntry) is unchanged.
     int                 enchant_target = 0;         // Aura cast: the card.m_number of the creature this Aura
     bool                awaken = false; // cast for awaken alternative cost; enchant_target is its land.
                                         // enters attached to (a SEARCH decision -- one plan variant per legal
@@ -234,9 +240,8 @@ struct StackEntry
                                         // I5b item 4): 0 unpinned, 1 keep the oldest copy, 2 keep the newest.
                                         // EffectHandler::Resolve installs it (LegendKeepPinScope) for the
                                         // resolution; the rollout twin is apply_one's scope.
-    std::int8_t         scry_pin       = -1;        // a spell's own searched scry (Action::scry_pin via CastRiders;
-                                        // Loran's Escape): EffectHandler installs a ScriptedTopChoice over the
-                                        // solo-target trick's resolution. -1 = unpinned (the provider's pick).
+    // (scry_pin moved up beside cast_from_hand by W1-1 E when it widened to int16: it fills the hole there, so
+    // sizeof(StackEntry) stays 384 -- DuelWire.cpp's static_assert.)
     std::int8_t         browbeat_flip = 0;   // Browbeat's searched pre-ping sub-decision (Action::browbeat_flip via
                                         // the CastRiders rider), read by EffectHandler::ResolveDrawSpell.
     int                 modal_opp_draw_picks = 0;   // Unite the Coalition: how many of the split's "target
@@ -1571,6 +1576,12 @@ struct GameState
     // unstamped state counts nothing (a unit test sets it). Never folded (deck constant); the count it arms
     // is folded wherever Moraug's already is (BuildSimKey, dominance::Build, the fungibility keys).
     bool                     deck_has_attack_count : 1       = false;
+    // NABAN, DEAN OF ITERATION (W1-1 E, 2026-12-24), a BITFIELD in the same byte (sizeof(GameState) unchanged): the
+    // mainboard or sideboard holds a card with CardParams::etb_trigger_doubler_subtype. DECK CONSTANT (StampDeckTraits,
+    // Garth holds it open), never folded; gates EtbTriggerReps' battlefield walk (SpellEffects.h), so a clear bit PROVES
+    // every enter fires its triggers once and every other deck pays one bool test per enter. DEFAULT TRUE: an unstamped
+    // state (a unit test, the scenario harness) walks, which finds a doubler only where one is.
+    bool                     deck_has_etb_doubler : 1        = true;
     // Does the deck hold an upkeep SAC-TUTOR (CardParams::upkeep_sac_tutor_creatures: Defense of the Heart)?
     // DECK CONSTANT, stamped by StampDeckTraits (mainboard + sideboard, Garth holding it open); gates the
     // searched put-list fan (MTG_DOTH_AXIS) so every deck without one never walks its battlefield for a

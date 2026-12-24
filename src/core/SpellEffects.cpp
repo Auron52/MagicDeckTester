@@ -1359,8 +1359,25 @@ void PerformReplenish(GameState& state, int controller, const std::string& sourc
 // unobservable in a goldfish). Returns true if a card was put into hand. Used identically
 // by the real game (EffectHandler at resolution) and the rollout (ApplyPlanDirect) so both
 // reach the same hand/library state; the dug card is cast on a later turn (no re-solve).
+static bool PerformEtbDigOnce(GameState& state, int controller_index, const CardParams& pp, const Permanent* self);
+
+// NABAN (W1-1 E): the dig is the entrant's own enter TRIGGER, so under Naban (a Wizard entrant: Sea Gate Oracle) it
+// triggers EtbTriggerReps times -- each instance its own look and its own pick (the next entry of the etb-dig pin queue,
+// TakeEtbDigPin). Every caller (the cast resolution, both worlds' Vial puts, the rollout's cast, an Archmage token copy,
+// the duel window's put) shares this, so the repeat is lockstep by construction. `self` (the entrant) is read before
+// the first look; a dig moves library cards only, so the pointer stays valid across the instances. 1 instance for every
+// deck without a doubler (one bool test).
 bool PerformEtbDig(GameState& state, int controller_index,
                           const CardParams& pp, const Permanent* self)
+{
+    if (pp.etb_dig_count <= 0) { return false; }
+    const int reps = self != nullptr ? EtbTriggerReps(state, controller_index, *self) : 1;
+    bool took = PerformEtbDigOnce(state, controller_index, pp, self);
+    for (int r = 1; r < reps; ++r) { took = PerformEtbDigOnce(state, controller_index, pp, self) || took; }
+    return took;
+}
+
+static bool PerformEtbDigOnce(GameState& state, int controller_index, const CardParams& pp, const Permanent* self)
 {
     if (pp.etb_dig_count <= 0) { return false; }
 
@@ -1449,9 +1466,13 @@ bool PerformLookTakeDig(GameState& state, int controller_index, int count,
     // enumeration time -- an earlier cantrip in the same plan can shift the top N, leaving a pinned
     // index past the end. Clamping makes that variant a duplicate of the last one (identical state
     // -> the search tie-breaks to the first, which is the heuristic) instead of a silent no-dig.
-    if (g_scripted_etbdig_choice >= 0 && !ranked.empty())
+    // W1-1 E: the pin may be a QUEUE (TakeEtbDigPin, SpellEffects.h): this dig takes the front, the rest stays for the
+    // next instance (a Naban repeat, the spell behind its Archmage token copy). A one-instance pin leaves -1 behind.
+    const int pin_front = g_scripted_etbdig_choice >= 0 ? (g_scripted_etbdig_choice & 0xFF) : -1;
+    const int pin_rest  = EtbDigPinRest(g_scripted_etbdig_choice);
+    if (pin_front >= 0 && !ranked.empty())
     {
-        const int k = g_scripted_etbdig_choice;
+        const int k = pin_front;
         take = ranked[std::min<std::size_t>(static_cast<std::size_t>(k), ranked.size() - 1)];
     }
     // NON-CLAIRVOYANT PLAY: the plan's pin was chosen against a sampled library; the pick is searched at the reveal
@@ -1464,10 +1485,10 @@ bool PerformLookTakeDig(GameState& state, int controller_index, int count,
             (void)PerformLookTakeDig(c, controller_index, count, types, max_mv, src_name, nullptr, bottom_random,
                                      mandatory);
         }, {}, "look-take dig");
-        if (r >= 0) { take = ranked[static_cast<std::size_t>(r)]; g_scripted_etbdig_choice = -1; }
+        if (r >= 0) { take = ranked[static_cast<std::size_t>(r)]; g_scripted_etbdig_choice = pin_rest; }
     }
-    const int pin_seen = g_scripted_etbdig_choice;   // MTG_ETBDIG_CENSUS reads it below
-    g_scripted_etbdig_choice = -1;   // consumed by this dig (see the header note)
+    const int pin_seen = g_scripted_etbdig_choice >= 0 ? (g_scripted_etbdig_choice & 0xFF) : -1;   // MTG_ETBDIG_CENSUS
+    g_scripted_etbdig_choice = pin_rest;   // consumed by this dig (see the header note); the queue's rest stays
 
     // MTG_ETBDIG_TRACE: DIAGNOSTIC (no play change). Sizes the decision -- how many legal matches the
     // dig actually chooses among. One match is forced (no decision to make); the arbitrary-pick

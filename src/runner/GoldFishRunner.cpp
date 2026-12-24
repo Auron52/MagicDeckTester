@@ -1937,6 +1937,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // land-Aura readers, so such a card stamps BOTH bits.
         bool land_tap_bonus = false;
         bool islandize = false;
+        bool etb_doubler = false;   // GameState::deck_has_etb_doubler (Naban, Dean of Iteration)
         bool chosen_color_pump = false;   // GameState::deck_has_chosen_color_pump (Gauntlet of Power)
         // The landfall dispatch and land-drop position gate: landfall triggers
         // plus Horn's land-play draw, whose cast-before-land order matters.
@@ -2053,6 +2054,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (d->params.land_aura_sets_island || d->params.kicked_etb_target_land_island
                     || d->params.tap_target_pump_sets_island
                     || d->params.nonbasic_lands_are_islands) { islandize = true; }   // Harbinger of the Seas
+                if (!d->params.etb_trigger_doubler_subtype.empty()) { etb_doubler = true; }   // Naban
                 if (d->params.chosen_color_pump_power != 0
                     || d->params.chosen_color_pump_tough != 0) { chosen_color_pump = true; }
                 // Horn watches the land PLAY, so casting it before the drop is
@@ -2199,6 +2201,49 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         state.deck_has_land_aura         = garth || land_aura;
         state.deck_has_land_tap_bonus    = garth || land_tap_bonus;
         state.deck_has_islandize         = garth || islandize;
+        // Same reasoning, no lever: a clear bit PROVES no ETB trigger doubler (Naban) can be on the battlefield, so
+        // EtbTriggerReps is 1 without a walk at every enter (the hottest cascade in the engine).
+        state.deck_has_etb_doubler       = garth || etb_doubler;
+        // NABAN SELF-GUARD (W1-1 E): a doubler list must not hold a card of the doubled subtype whose own enter trigger
+        // the Naban repeat does not re-run (NabanUnrepeatedEtbTrigger) -- it would silently trigger once. Loud, at
+        // setup, before any game (the Blood Sun self-guard's shape): the fix is to add the clause to
+        // FireOwnEtbTriggerRepeat, never to play on.
+        if (etb_doubler)
+        {
+            std::vector<std::string> subs;
+            auto collect = [&](const std::vector<Card>& zone)
+            {
+                for (const Card& c : zone)
+                {
+                    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                    if (d != nullptr && !d->params.etb_trigger_doubler_subtype.empty())
+                    { subs.push_back(d->params.etb_trigger_doubler_subtype); }
+                }
+            };
+            collect(deck.mainboard);
+            collect(deck.sideboard);
+            auto check = [&](const std::vector<Card>& zone)
+            {
+                for (const Card& c : zone)
+                {
+                    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                    if (d == nullptr) { continue; }
+                    bool match = false;
+                    for (const std::string& sub : subs) { if (CardHasSubtype(d->card, sub)) { match = true; break; } }
+                    if (!match) { continue; }
+                    if (const char* why = NabanUnrepeatedEtbTrigger(d->params))
+                    {
+                        std::fprintf(stderr, "[naban self-guard] %s has an enter trigger (%s) that the ETB doubler's "
+                                     "repeat does not re-run (FireOwnEtbTriggerRepeat) -- refusing to play it single-fired\n",
+                                     d->card.m_name.c_str(), why);
+                        std::fflush(stderr);
+                        std::exit(3);
+                    }
+                }
+            };
+            check(deck.mainboard);
+            check(deck.sideboard);
+        }
         // Same reasoning, no lever: a clear bit PROVES no Blood Sun can be on the battlefield, so every
         // LandNonManaAbilitiesSuppressed walk is dead code for that deck (core/LandAbilityLoss.h).
         state.deck_has_land_ability_loss = garth || land_ability_loss;

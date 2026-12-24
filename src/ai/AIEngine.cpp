@@ -6016,7 +6016,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     FireEtbWatchers(state, state.active_player_index, slot);
                 }
                 // W1-1: the put's own-ETB look pin, read only by this entrant (lockstep: TurnSolver apply_vial).
-                const EtbLookPinScope _elp(state.battlefield[static_cast<std::size_t>(slot)].card.m_number, look_pin);
+                const EtbLookPinScope _elp(state.battlefield[static_cast<std::size_t>(slot)].card.m_number, copt->params, look_pin);
                 // White Orchid Phantom's searched own-land pin rides the put (Action::tutor_target);
                 // only that card reads it, so every other Vial put passes the empty default.
                 FireOwnEtbTriggers(state, state.active_player_index, slot,
@@ -12591,7 +12591,12 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // trigger or spell can resolve. The paid cast remains committed on the stack.
     if (state.own_death_live && SelfHasLost(state)) { return; }
     // On-cast triggers fire when the spell is cast (CR 603.3), before it resolves.
-    FireOnCastTriggers(state, *def, cast_mana_spent);
+    {
+        // W1-1 E: an Archmage of Echoes token copy of this spell takes its own ETB choices from this cast's packed pins
+        // (CreateTokenCopyOfSpellEntering reads its digit group). Lockstep twin: apply_one's FireOnCastTriggers.
+        const CastCopyEtbPinScope _ccp(def, riders.scry_pin, chosen_x);
+        FireOnCastTriggers(state, *def, cast_mana_spent);
+    }
     FireProwess(state, *def);
     // Real-stack cast triggers (cascade instances, demonstrate): pushed ABOVE the spell entry
     // so they -- and the free casts they make -- resolve BEFORE the spell itself (CR 601.2i /

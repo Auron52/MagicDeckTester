@@ -4756,6 +4756,13 @@ struct CardParams
     std::string etb_devotion_look_color;
     int         etb_devotion_look_keep_top_max   = 0;
     bool        etb_devotion_look_win_if_ge_library = false;
+    // Naban, Dean of Iteration: "If a Wizard you control entering causes a triggered ability of a permanent you
+    // control to trigger, that ability triggers an additional time." The subtype the entrant must have ("Wizard").
+    // EtbTriggerReps (SpellEffects.h) = 1 + our permanents carrying this whose subtype the entrant has, read at the
+    // entry: the entrant's own enter TRIGGERS repeat (FireOwnEtbTriggers' audited repeat, PerformEtbDig), and so do our
+    // creature-enter WATCHERS (FireCreatureEnterWatchers, FireOtherSubtypeEnterDraws); as-enters replacements and
+    // statics never repeat. Gated per game by GameState::deck_has_etb_doubler. Empty = none.
+    std::string etb_trigger_doubler_subtype;
     bool empty_hand_draw_two_lose_one = false; // Blood Scrivener replacement
 
     // Ragemonger: "Minotaur spells you cast cost {B}{R} less to cast. This effect reduces only the

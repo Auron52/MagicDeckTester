@@ -1580,18 +1580,98 @@ inline void ReturnChampionedCard(GameState& state, const Card& left);
 //
 // PER-INSTANCE BY DESIGN (Naban, Dean of Iteration, a later W1-1 agent: "if a Wizard entering causes a triggered
 // ability of a permanent you control to trigger, that ability triggers an additional time"). Every look INSTANCE
-// takes the NEXT pin (TakeEtbLookPin advances `taken`): today a cast / put carries only pins[0] (Action::scry_pin), so
-// a second instance takes -1 (the provider default). A doubled ETB rides a second pin by adding a second Action
-// carrier (e.g. Action::scry_pin2, plus its CastRiders / StackEntry / plan-key fields and a twin fan in the CollectActions
-// pass) and passing it as `pin1` to the two scopes (EffectHandler::EnterBattlefield, apply_one's creature branch, both
-// Vial deploys). The second scry of Serum Visionary sees the post-first-scry top, so its pin is a real second axis;
-// two consecutive Sage reorders of an unchanged top four make the first redundant (fan only the last -- a sound fold
-// for Naban's agent). Nothing here assumes one look per entry.
-struct EtbLookPin { int entrant = 0; std::int8_t pins[2] = { -1, -1 }; int taken = 0; };
+// takes the NEXT pin (TakeEtbLookPin advances `taken`). W1-1 E (Naban) DONE: Action::scry_pin (int16) carries one
+// digit per instance (PER-INSTANCE ETB PINS below), split into pins[0] / pins[1] by the (entrant, params, packed)
+// scope at every install site (EffectHandler::EnterBattlefield, apply_one's creature branch, both Vial deploys, and an
+// Archmage token copy's entry). The second scry of Serum Visionary sees the post-first-scry top, so its pin is a real
+// second axis; two consecutive Sage reorders of an unchanged top four make the earlier redundant, so only the LAST is
+// fanned (a sound fold: the last reorder reaches every order of the same four cards).
+//
+// NABAN, DEAN OF ITERATION (W1-1 E) -- "If a Wizard you control entering causes a triggered ability of a permanent you
+// control to trigger, that ability triggers an additional time." EtbTriggerReps is the one reader (both worlds): how
+// many times a trigger CAUSED BY `entrant` entering triggers for `controller` -- 1 + our permanents carrying
+// CardParams::etb_trigger_doubler_subtype whose subtype the entrant has. Each additional instance is a separate
+// trigger (CR 603.2) with its own choices. 1 when the entrant is not `controller`'s, and with no walk at all for a
+// deck stamped clear (GameState::deck_has_etb_doubler). Read at the entry, before any instance resolves: an instance
+// that removes the doubler cannot take back a trigger that already triggered. Defined with FireOwnEtbTriggers.
+inline int EtbTriggerReps(const GameState& state, int controller, const Permanent& entrant);
+//
+// PER-INSTANCE ETB PINS (W1-1 E). One cast or put can make SEVERAL own-ETB trigger instances of one card: Naban
+// repeats a Wizard's own enter triggers, and an Archmage of Echoes token copy of a cast Wizard spell enters (before the
+// spell resolves) with its own triggers, repeated too under Naban. Each instance makes its OWN choice, and each is a
+// SEARCHED axis. The ACTION-level carriers -- Action::scry_pin for an own-ETB look, chosen_x -> etb_kx for a modal ETB
+// (Aether Channeler) -- hold one DIGIT per instance in a fixed per-card RADIX (counts only: OwnEtbLookRadix for a look,
+// 1 + the mode count for a modal), laid out by GROUP: group 0 = the permanent the action itself makes (digits
+// 0 .. kEtbInstMaxReps-1: its first instance, then its Naban repeat), group g >= 1 = the g-th token copy (digits
+// g * kEtbInstMaxReps ..). A one-instance pin is digit 0 alone -- exactly the value it always was, so every deck without
+// Naban / Archmage is byte-identical. A copy's site hands its group's digits down by shifting (EtbPinGroup), so every
+// consumer reads digit `instance` of the value it is given. The PLAN-level dig pin (Plan::etbdig_choice: Sea Gate
+// Oracle's dig, Thassa's Oracle's keep) is a QUEUE in resolution order instead (TakeEtbDigPin). The search fans the
+// tuples in TurnSolver (EtbInstanceLayoutFor / the twin passes), executor and rollout consume them identically.
+constexpr int kEtbInstMaxReps   = 2;   // pinned instances per entrant (Naban is legendary: two never coexist)
+constexpr int kEtbInstMaxGroups = 3;   // the entrant + up to two token copies (two Archmages of Echoes)
+// Digit `digit` (radix `radix`) of a packed pin; -1 when unpinned (packed < 0) or the radix is degenerate.
+inline int EtbPinDigit(int packed, int radix, int digit)
+{
+    if (packed < 0 || radix < 2 || digit < 0) { return -1; }
+    long long v = packed;
+    for (int i = 0; i < digit && v > 0; ++i) { v /= radix; }
+    return static_cast<int>(v % radix);
+}
+// What group `group`'s consumers are handed: the earlier groups' digits shifted out (-1 stays -1; group 0 = as is).
+inline int EtbPinGroup(int packed, int radix, int group)
+{
+    if (packed < 0 || radix < 2 || group <= 0) { return packed; }
+    long long v = packed;
+    for (int i = 0; i < group * kEtbInstMaxReps && v > 0; ++i) { v /= radix; }
+    return static_cast<int>(v);
+}
+// A nonland creature's own-ETB look's digit radix: EVERY disposition of the full printed look (no library clamp, so the
+// encoder in CollectActions and every decoder agree): a scry of n = the ordered subsets kept on top, a no-shuffle
+// reorder of n = n!. Capped at 127 (a digit is an int8 pin, EtbLookPin::pins). 0 for a card with no such look.
+inline int OwnEtbLookRadix(const CardParams& p)
+{
+    const int n = p.etb_scry > 0 ? p.etb_scry : p.etb_self_reorder;
+    if (n <= 0) { return 0; }
+    long long r = 0;
+    if (p.etb_scry > 0)
+    {
+        for (int j = 0; j <= n && r < 127; ++j)
+        {
+            long long perm = 1;
+            for (int f = n - j + 1; f <= n; ++f) { perm *= f; }
+            r += perm;
+        }
+    }
+    else
+    {
+        r = 1;
+        for (int f = 2; f <= n && r < 127; ++f) { r *= f; }
+    }
+    return static_cast<int>(std::min<long long>(r, 127));
+}
+// Instance `rep`'s look pin out of a group's packed value. A card without a look radix keeps the pre-Naban reading
+// (the raw value on the first instance), so no other card's pin moves.
+inline int EtbLookPinDigitOf(const CardParams& p, int packed, int rep)
+{
+    const int r = OwnEtbLookRadix(p);
+    if (packed < 0) { return -1; }
+    if (r < 2) { return rep == 0 ? packed : -1; }
+    return EtbPinDigit(packed, r, rep);
+}
+// The modal ETB's (etb_modal_modes) digit radix: 0 = unpinned, 1..n = the mode position + 1.
+inline int EtbModalPinRadix(const CardParams& p)
+{
+    return p.etb_modal_modes.empty() ? 0 : 1 + std::min<int>(static_cast<int>(p.etb_modal_modes.size()), 8);
+}
+struct EtbLookPin { int entrant = 0; std::int8_t pins[kEtbInstMaxReps] = { -1, -1 }; int taken = 0; };
 inline thread_local EtbLookPin g_etb_look_pin;
 struct EtbLookPinScope
 {
     EtbLookPin prev;
+    // W1-1 E: a GROUP's packed look pin (see PER-INSTANCE ETB PINS above), split into its per-instance digits.
+    EtbLookPinScope(int entrant, const CardParams& p, int packed)
+        : EtbLookPinScope(entrant, EtbLookPinDigitOf(p, packed, 0), EtbLookPinDigitOf(p, packed, 1)) {}
     // Installs only when a pin is set: an unpinned cast leaves any OUTER entrant's pin in place (it is keyed on that
     // entrant's number, so this entrant cannot take it), and restores exactly on exit either way.
     EtbLookPinScope(int entrant, int pin0, int pin1 = -1) : prev(g_etb_look_pin)
@@ -1612,7 +1692,7 @@ struct EtbLookPinScope
 inline int TakeEtbLookPin(int entrant)
 {
     EtbLookPin& e = g_etb_look_pin;
-    if (entrant == 0 || e.entrant != entrant || e.taken >= 2) { return -1; }
+    if (entrant == 0 || e.entrant != entrant || e.taken >= kEtbInstMaxReps) { return -1; }
     return e.pins[e.taken++];
 }
 // The look itself (defined after ReorderTopNoShuffle, which it needs): scry etb_scry, else reorder etb_self_reorder,
@@ -9460,7 +9540,7 @@ inline int CastCopySourceCount(const GameState& state, int controller, const Car
 }
 // The copy's resolution: a token copy of the spell enters through the FULL enter cascade (defined below, beside
 // CreateTokenCopyOfCard, which fires only the enter watchers).
-inline void CreateTokenCopyOfSpellEntering(GameState& state, int controller, const Card& spell_card);
+inline void CreateTokenCopyOfSpellEntering(GameState& state, int controller, const Card& spell_card, int group);
 
 inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def, int mana_spent)
 {
@@ -9922,7 +10002,7 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
     // Every cast site of both worlds reaches here, so executor and rollout make the same copies (lockstep).
     for (int k = 0; k < cast_copies; ++k)
     {
-        CreateTokenCopyOfSpellEntering(state, active, cast_def.card);
+        CreateTokenCopyOfSpellEntering(state, active, cast_def.card, /*group=*/k + 1);
         if (state.own_death_live && SelfHasLost(state)) { return; }
     }
     // Every cast trigger above has resolved (they sit above the spell); the draw triggers of any card
@@ -11726,6 +11806,13 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
     const int n = state.deck_has_creature_enter_watcher
                 ? static_cast<int>(state.battlefield.size())
                 : 0;
+    // NABAN, DEAN OF ITERATION (W1-1 E): a trigger of a permanent the ENTRANT'S controller controls, caused by this
+    // entry, triggers once more per matching doubler (EtbTriggerReps; 1 -- no walk -- for every deck stamped clear).
+    // Every clause of the watcher loop, the optional Emiel payment and the self-inclusive tail below is a TRIGGERED
+    // ability ("whenever ... enters"), so each runs `reps` times for our own watchers; an opponent's watcher never
+    // repeats (Naban: "a triggered ability of a permanent YOU control").
+    const int own_reps =
+        EtbTriggerReps(state, entered_controller, state.battlefield[static_cast<std::size_t>(entered_index)]);
     for (int i = 0; i < n; ++i)
     {
         if (i == entered_index) { continue; }   // "another creature"
@@ -11745,6 +11832,9 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
                                           state.battlefield[static_cast<std::size_t>(entered_index)].card.m_number))
         { continue; }
         const CardParams& wp = wd->params;
+        const int wreps = w.controller_index == entered_controller ? own_reps : 1;   // Naban (see own_reps)
+        for (int wrep = 0; wrep < wreps; ++wrep)
+        {   // (body deliberately not re-indented: one repeat per Naban instance, identical clauses)
         // Surrak and Goreclaw changes the ENTRANT, not the watcher. The outer
         // loop already excludes the entrant as its own watcher. This trigger
         // also sees a simultaneous co-entrant once the batch is placed.
@@ -11955,6 +12045,7 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
             { state.opponent_lost_life_this_turn = true; }
             if (log) { note(entered_controller, w.card.m_name.str()); }
         }
+        }   // the Naban repeat loop (wrep)
     }
 
     // Emiel the Blessed: "Whenever ANOTHER creature you control enters, you may pay {G/W}. If you
@@ -12006,6 +12097,8 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
         if (!wd || !wd->params.other_creature_etb_counter_cost.has_value()
             || wd->params.other_creature_etb_counters <= 0) { continue; }
         const ManaCost c = wd->params.other_creature_etb_counter_cost.value();
+        for (int wrep = 0; wrep < own_reps; ++wrep)   // Naban: each instance asks and pays on its own (see own_reps)
+        {   // (body deliberately not re-indented)
         // WHETHER to pay is the PROVIDER's call (DecisionProvider::PaysOptionalEtbCounter), unless a
         // caller owns this payment through its own payer scope (the EDF blink loop).
         // A searched plan's pin (Plan::etbcounter_choice) outranks the provider's default.
@@ -12035,11 +12128,13 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
                           + std::to_string(n) + "/+" + std::to_string(n) + " counter on "
                           + state.battlefield[entered_index].card.m_name.str());
         }
+        }   // the Naban repeat loop (wrep)
     }
 
     // Self-inclusive watcher (Vaultborn Tyrant: "Whenever THIS creature or another creature you
     // control with power 4 or greater enters ..."): the entering permanent's OWN params fire for
     // its own enter. Gated on creature_enters_includes_self -> byte-identical elsewhere.
+    for (int wrep = 0; wrep < own_reps; ++wrep)   // Naban: the entrant's own "this creature enters" half repeats too
     {
         const Permanent& e = state.battlefield[entered_index];
         const CardDefinition* ed = CardDatabase::Instance().LookupCached(e.card);
@@ -13273,10 +13368,49 @@ inline void CreateTokenCopyOfCard(GameState& state, int controller, const Card& 
 // the copy's own ETB triggers (FireOwnEtbTriggers: Thassa's Oracle, a scry, a dig), and the legend rule (CR 704.5j;
 // the keep is LegendKeepPick: the cast's searched legend_keep pin, else the turn pin, else the provider). The slot is
 // re-found by card number after each step (an enter watcher may remove an earlier permanent).
+//
+// THE COPY'S OWN CHOICES ARE SEARCHED (W1-1 E). The copy enters BEFORE the spell resolves, so the spell's own pins
+// (installed at its resolution) cannot reach it: both worlds' cast sites install a CastCopyEtbPinScope over
+// FireOnCastTriggers carrying the CAST action's packed pins (Action::scry_pin, chosen_x), and copy number `group`
+// (1-based, the k-th Archmage trigger) reads its own digit group (EtbPinGroup; PER-INSTANCE ETB PINS): its look through
+// an EtbLookPinScope keyed on the token's number, its modal mode through etb_kx. A dig (Sea Gate Oracle) or a devotion
+// look (Thassa's Oracle) of the copy pops the plan's etb-dig queue first (resolution order). Its enter bounce (Aether
+// Channeler's bounce mode) resolves right after the copy entered, before the spell (the real stack order). With no
+// scope installed (a free cast, the duel's windows, human play) the copy takes -1: the provider beyond the horizon, the
+// viewer's ask in human play.
+struct CastCopyEtbPins { const CardDefinition* def = nullptr; int look = -1; int kx = -1; };
+inline thread_local CastCopyEtbPins g_cast_copy_etb_pins;
+struct CastCopyEtbPinScope
+{
+    CastCopyEtbPins prev;
+    CastCopyEtbPinScope(const CardDefinition* def, int look, int kx) : prev(g_cast_copy_etb_pins)
+    { g_cast_copy_etb_pins = CastCopyEtbPins{ def, look, kx }; }
+    ~CastCopyEtbPinScope() { g_cast_copy_etb_pins = prev; }
+    CastCopyEtbPinScope(const CastCopyEtbPinScope&) = delete;
+    CastCopyEtbPinScope& operator=(const CastCopyEtbPinScope&) = delete;
+};
+bool PerformEtbDig(GameState& state, int controller_index, const CardParams& pp, const Permanent* self);   // .cpp
+inline void DrainPendingEtbBounces(GameState& state);   // defined below
 inline void EnforceLegendRule(GameState& state, int controller_index);   // defined below
-inline void CreateTokenCopyOfSpellEntering(GameState& state, int controller, const Card& spell_card)
+inline void CreateTokenCopyOfSpellEntering(GameState& state, int controller, const Card& spell_card, int group)
 {
     const int reps = 1 << DoublerShift(state, controller, /*for_tokens=*/true);
+    const CardDefinition* sd = CardDatabase::Instance().LookupCached(spell_card);
+    // This copy's pins (W1-1 E): only when the installed scope is this spell's (a nested cast cannot read an outer one).
+    int look0 = -1, look1 = -1, kx_g = -1;
+    if (sd != nullptr && g_cast_copy_etb_pins.def != nullptr
+        && g_cast_copy_etb_pins.def->card.m_name == sd->card.m_name && group >= 1 && group < kEtbInstMaxGroups)
+    {
+        const int lr = OwnEtbLookRadix(sd->params);
+        if (lr >= 2)
+        {
+            const int look_g = EtbPinGroup(g_cast_copy_etb_pins.look, lr, group);
+            look0 = EtbPinDigit(look_g, lr, 0);
+            look1 = EtbPinDigit(look_g, lr, 1);
+        }
+        if (!sd->params.etb_modal_modes.empty())
+        { kx_g = EtbPinGroup(g_cast_copy_etb_pins.kx, EtbModalPinRadix(sd->params), group); }
+    }
     for (int i = 0; i < reps; ++i)
     {
         Permanent token;
@@ -13298,8 +13432,24 @@ inline void CreateTokenCopyOfSpellEntering(GameState& state, int controller, con
         }
         FireEtbWatchers(state, controller, slot);
         slot = RefindPermanentByNumber(state, controller, num, slot);
-        if (slot >= 0) { FireOwnEtbTriggers(state, controller, slot, std::string(), -1); }   // defaults declared below
+        if (slot >= 0)
+        {
+            // A token doubler's extra copies (i >= 1) take no pins: no list holds Archmage beside a token doubler.
+            const EtbLookPinScope _elp(num, i == 0 ? look0 : -1, i == 0 ? look1 : -1);
+            FireOwnEtbTriggers(state, controller, slot, std::string(), i == 0 ? kx_g : -1);   // defaults declared below
+        }
+        // The copy's own dig (Sea Gate Oracle), as the spell's resolution does after its enter (EffectHandler /
+        // apply_one): every own ETB of the copy fires (W1-1 E; it used to be skipped for a token copy).
+        if (sd != nullptr && sd->params.etb_dig_count > 0)
+        {
+            slot = RefindPermanentByNumber(state, controller, num, slot);
+            PerformEtbDig(state, controller, sd->params,
+                          slot >= 0 ? &state.battlefield[static_cast<std::size_t>(slot)] : nullptr);
+        }
         if (legendary) { EnforceLegendRule(state, controller); }
+        // The copy's recorded enter bounce resolves now, above the spell (CR 608.3f: the copy is a resolved permanent;
+        // the spell is still on the stack). FireOnCastTriggers' callers hold no battlefield index (see its bounces).
+        DrainPendingEtbBounces(state);
         if (state.own_death_live && SelfHasLost(state)) { return; }
     }
 }
@@ -13792,10 +13942,13 @@ inline thread_local std::vector<PendingSelfBounce> g_pending_self_bounces;
 // Aether Channeler's bounce MODE (W1-1 B) rides the same record: `mandatory` (a chosen mode's target is not optional --
 // no DECLINE option, the human target chooser asks for exactly one) and `exclude_source` ("ANOTHER target nonland
 // permanent": the entrant itself is not a legal target). Both default false = Brinelin's "you may ... target".
+// `instance` (W1-1 E, Naban): which trigger INSTANCE of the entry recorded it -- a Naban repeat of a Channeler's bounce
+// mode is a second, legitimate record from the same source (0 for every first instance, i.e. Brinelin always).
 struct PendingEtbBounce
 {
     int controller; int src_number; const CardDefinition* src;
     bool mandatory = false; bool exclude_source = false;
+    int instance = 0;
 };
 inline thread_local std::vector<PendingEtbBounce> g_pending_etb_bounces;
 // The human target ask's extra constraints for ONE bounce-trigger instance (set by FireBounceTriggerInstance around
@@ -14618,6 +14771,9 @@ inline void FireOtherSubtypeEnterDraws(GameState& state, int entered_index)
         }
         if (match) { fire_idx.push_back(i); }
     }
+    // NABAN (W1-1 E): a watcher of the entrant's controller triggers once more per matching doubler (every watcher in
+    // fire_idx is the entrant controller's). Read before any draw resolves. 1 for every deck stamped clear.
+    const int reps = fire_idx.empty() ? 1 : EtbTriggerReps(state, nctrl2, entrant);
     for (int i : fire_idx)
     {
         if (i >= static_cast<int>(state.battlefield.size())) { continue; }
@@ -14628,7 +14784,7 @@ inline void FireOtherSubtypeEnterDraws(GameState& state, int entered_index)
         if (wd->params.draw_on_other_subtype_enter_once_each_turn)
         { w.storied_draw_used_this_turn = true; }
         // The draw itself waits for a search-put's "then shuffle" (TriggeredDraw, CR 603.3).
-        TriggeredDraw(state, nctrl2, 1, /*sink_skips_speculation=*/false);
+        for (int r = 0; r < reps; ++r) { TriggeredDraw(state, nctrl2, 1, /*sink_skips_speculation=*/false); }
     }
 }
 
@@ -16695,6 +16851,40 @@ inline std::string GhaltaPutChoicePin(const std::string& carrier, int hold_mask,
 // keyed order, lockstep). The win check reads X of THIS instance against the library AFTER the look (the looked cards
 // are back in it, so the size is unchanged); only the active player wins in this engine (the Maze's End precedent).
 extern thread_local int g_scripted_etbdig_choice;   // declared with its note further down
+// THE ETB-DIG PIN QUEUE (W1-1 E: Naban repeats, Archmage of Echoes token copies). Plan::etbdig_choice may pin SEVERAL
+// consecutive dig-or-look instances of one entry, in RESOLUTION order (a token copy's instances before the spell's,
+// each entrant's Naban repeat right behind its first): bits 0-7 = the FIRST instance's pick k0 -- exactly the value a
+// one-instance pin always was -- and each further 7-bit field i >= 1 (bits 8+7(i-1)..) = k_i + 1 (0 = no further pin;
+// a later instance pinned behind an earlier default carries an explicit k = 0, never a hole). TakeEtbDigPin returns
+// the front pick and leaves the REST installed for the next instance; a one-instance value leaves -1 behind, i.e.
+// exactly the old "consumed" state (byte-identical). Encoded by EtbDigPinPack (TurnSolver's etb-dig axis).
+constexpr int kEtbDigQueueSlots = 4;   // the front + three more (two groups x two instances)
+inline int EtbDigPinRest(int v)
+{
+    if (v < 0) { return -1; }
+    const int rest = v >> 8;
+    if (rest == 0) { return -1; }
+    const int next = (rest & 0x7F) - 1;
+    return next | ((rest >> 7) << 8);
+}
+inline int TakeEtbDigPin()
+{
+    const int v = g_scripted_etbdig_choice;
+    if (v < 0) { return -1; }
+    g_scripted_etbdig_choice = EtbDigPinRest(v);
+    return v & 0xFF;
+}
+// picks[0] < 256, picks[i >= 1] < 127; at most kEtbDigQueueSlots. All-zero picks -> -1 (the base plan).
+inline int EtbDigPinPack(const std::vector<int>& picks)
+{
+    bool any = false;
+    for (int k : picks) { if (k != 0) { any = true; } }
+    if (!any || picks.empty()) { return -1; }
+    int v = picks[0] & 0xFF;
+    for (std::size_t i = 1; i < picks.size() && i < static_cast<std::size_t>(kEtbDigQueueSlots); ++i)
+    { v |= ((std::min(picks[i], 126) + 1) & 0x7F) << (8 + 7 * static_cast<int>(i - 1)); }
+    return v;
+}
 inline void BottomInRandomOrder(GameState& state, int controller, std::vector<Card>&& cards);   // defined below
 inline std::vector<int> DevotionLookKeepCandidates(const GameState& state, int controller,
                                                    const std::vector<Card>& examined, int keep_top_max)
@@ -16734,12 +16924,12 @@ inline void ResolveEtbDevotionLook(GameState& state, int controller, const CardP
     const std::vector<int> cands = DevotionLookKeepCandidates(state, controller, examined,
                                                               pp.etb_devotion_look_keep_top_max);
     int keep = cands.front();
-    if (g_scripted_etbdig_choice >= 0)
+    const int pin = TakeEtbDigPin();   // this instance's pick; the queue's rest stays for the next (W1-1 E)
+    if (pin >= 0)
     {
-        const std::size_t k = static_cast<std::size_t>(g_scripted_etbdig_choice);
+        const std::size_t k = static_cast<std::size_t>(pin);
         keep = cands[std::min(k, cands.size() - 1)];
     }
-    g_scripted_etbdig_choice = -1;   // consumed by this look (the dig axis's consumed-once contract)
     if (g_play_dig_chooser != nullptr && !examined.empty() && pp.etb_devotion_look_keep_top_max > 0)
     {
         std::vector<int> legal(examined.size());
@@ -16777,6 +16967,100 @@ inline void ResolveEtbDevotionLook(GameState& state, int controller, const CardP
                           "\xF0\x9F\x8F\x86 " + src_name + ": devotion " + std::to_string(x)
                           + " >= library " + std::to_string(pl.library.size()) + " -- you win the game");
         }
+    }
+}
+
+// The NONLAND own-ETB look, ONE INSTANCE (W1-1 A's block, split out by W1-1 E so a Naban repeat runs the same code):
+// takes the entrant's NEXT look pin (TakeEtbLookPin) and resolves -- or, inside a search-put's "then shuffle", queues
+// right behind its draw. Caller tests the params.
+inline void FireOwnEtbLookInstance(GameState& state, int controller, int self_number, const CardDefinition& d)
+{
+    const int look_pin = TakeEtbLookPin(self_number);
+    if (g_triggered_draw_deferral != nullptr && g_triggered_draw_deferral->state == &state)
+    {
+        PendingTriggeredDraw q{ controller, 0, true };
+        q.look_def = &d;
+        q.look_pin = look_pin;
+        g_triggered_draw_deferral->pending.push_back(q);
+    }
+    else { ResolveOwnEtbLook(state, controller, d, look_pin); }
+}
+
+// AETHER CHANNELER's modal ENTER trigger, ONE INSTANCE (W1-1 B; split out by W1-1 E so a Naban repeat resolves the
+// same block). See the note at its call in FireOwnEtbTriggersBody for the modes, the legality rule and the pins.
+// `etb_kx` = the group's packed pin (PER-INSTANCE ETB PINS): instance `instance` reads its own digit, so each
+// instance's mode is its own searched choice, and a bounce instance's TARGET is its own digit of the cast-trigger
+// target rank (FireBounceTriggerInstance's ordinal), recorded per instance.
+inline void ResolveEtbModalModesInstance(GameState& state, int controller, int self_number,
+                                         const CardDefinition& def_ref, int etb_kx, int instance)
+{
+    const CardDefinition* def = &def_ref;
+    const CardParams& p = def->params;
+    {
+        using M = CardParams::EtbModalMode;
+        const int n_modes = std::min<int>(static_cast<int>(p.etb_modal_modes.size()), 8);
+        bool bounce_legal = false;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.card.m_number == self_number || q.card.IsLand() || DoomedEntrant(q, state)) { continue; }
+            if (SpellCanTargetPermanent(state, controller, q)) { bounce_legal = true; break; }
+        }
+        std::uint8_t legal = 0;
+        for (int i = 0; i < n_modes; ++i)
+        {
+            if (p.etb_modal_modes[static_cast<std::size_t>(i)] != M::BounceOtherNonland || bounce_legal)
+            { legal = static_cast<std::uint8_t>(legal | (1u << i)); }
+        }
+        auto is_legal = [&](int m) { return m >= 0 && m < n_modes && (legal & (1u << m)) != 0; };
+        // This instance's digit of the packed pin (a one-instance cast: digit 0 == etb_kx itself, as before).
+        const int pin = EtbPinDigit(etb_kx, EtbModalPinRadix(p), instance);
+        int mode = (pin >= 1 && pin <= n_modes) ? pin - 1 : -1;
+        if (!is_legal(mode)) { mode = ResolveProvider(state).EtbModalDefault(state, controller, *def); }
+        if (!is_legal(mode))
+        {
+            mode = 0;
+            for (int i = 0; i < n_modes; ++i) { if (is_legal(i)) { mode = i; break; } }
+        }
+        if (g_play_attack_mode_chooser != nullptr && !g_tap_speculating)   // real human resolution only
+        {
+            g_etb_modal_legal_mask = legal;
+            const int human = (*g_play_attack_mode_chooser)(state, controller, def->card.m_name.str(), mode);
+            g_etb_modal_legal_mask = 0;
+            if (is_legal(human)) { mode = human; }
+        }
+        std::string what;
+        switch (is_legal(mode) ? p.etb_modal_modes[static_cast<std::size_t>(mode)] : M::Draw)
+        {
+        case M::Token:
+        {
+            std::vector<std::string> kws = HasteKeywords(p.created_token_haste);
+            for (const std::string& kw : p.etb_created_token_keywords) { kws.push_back(kw); }
+            CreateToken(state, controller, p.etb_created_token_power, p.etb_created_token_toughness,
+                        p.etb_created_token_subtypes, p.created_token_color, kws);
+            what = "create a " + std::to_string(p.etb_created_token_power) + "/"
+                 + std::to_string(p.etb_created_token_toughness) + " token";
+            break;
+        }
+        case M::BounceOtherNonland:
+        {
+            PendingEtbBounce b{ controller, self_number, def };
+            b.mandatory = true;
+            b.exclude_source = true;
+            b.instance = instance;   // W1-1 E: a Naban repeat's bounce is its own record (DrainPendingEtbBounces)
+            g_pending_etb_bounces.push_back(b);
+            what = "return another target nonland permanent to its owner's hand";
+            break;
+        }
+        case M::Draw:
+            if (is_legal(mode))
+            {
+                TriggeredDraw(state, controller, p.etb_modal_draw, /*sink_skips_speculation=*/true);
+                what = "draw " + std::to_string(p.etb_modal_draw);
+            }
+            break;
+        }
+        if (g_play_event_sink && !g_tap_speculating && !what.empty())
+        { EmitPlayEvent(state.turn_number, "etb_mode", def->card.m_name.str() + " -- chose: " + what); }
     }
 }
 
@@ -16992,76 +17276,14 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     //             the legend rule (DrainPendingEtbBounces -> FireBounceTriggerInstance: the per-instance searched target
     //             digit, Plan::cast_trigger_target_choice; the Brinelin body);
     //   draw   -> TriggeredDraw(etb_modal_draw) (site 10 re-plans the rest of the phase).
-    // NABAN (a later agent; not implemented): a doubled ETB is a SECOND instance of this block in the same cascade, and
-    // etb_kx is ONE value -- so a per-instance pin must be packed (e.g. etb_kx = m1 + 4 * m2, decoded per instance
-    // by an ordinal the cascade bumps, the CastTargetTriggerRankFor shape) and the bounce instance's target already has
-    // its own digit (the ordinal is shared). DrainPendingEtbBounces drops a SECOND record from the same source number
-    // (Brinelin's duplicate guard); a doubled Channeler bounce needs that guard keyed per instance.
+    // NABAN (W1-1 E): each instance of this trigger is ResolveEtbModalModesInstance with its own instance digit (the
+    // body is instance 0; FireOwnEtbTriggerRepeat makes the rest); see PER-INSTANCE ETB PINS.
     // Param-gated -> byte-identical for every other card.
     if (!p.etb_modal_modes.empty())
     {
-        using M = CardParams::EtbModalMode;
-        const int n_modes = std::min<int>(static_cast<int>(p.etb_modal_modes.size()), 8);
-        const int self_number = state.battlefield[static_cast<std::size_t>(entered_index)].card.m_number;
-        bool bounce_legal = false;
-        for (const Permanent& q : state.battlefield)
-        {
-            if (q.card.m_number == self_number || q.card.IsLand() || DoomedEntrant(q, state)) { continue; }
-            if (SpellCanTargetPermanent(state, controller, q)) { bounce_legal = true; break; }
-        }
-        std::uint8_t legal = 0;
-        for (int i = 0; i < n_modes; ++i)
-        {
-            if (p.etb_modal_modes[static_cast<std::size_t>(i)] != M::BounceOtherNonland || bounce_legal)
-            { legal = static_cast<std::uint8_t>(legal | (1u << i)); }
-        }
-        auto is_legal = [&](int m) { return m >= 0 && m < n_modes && (legal & (1u << m)) != 0; };
-        int mode = (etb_kx >= 1 && etb_kx <= n_modes) ? etb_kx - 1 : -1;
-        if (!is_legal(mode)) { mode = ResolveProvider(state).EtbModalDefault(state, controller, *def); }
-        if (!is_legal(mode))
-        {
-            mode = 0;
-            for (int i = 0; i < n_modes; ++i) { if (is_legal(i)) { mode = i; break; } }
-        }
-        if (g_play_attack_mode_chooser != nullptr && !g_tap_speculating)   // real human resolution only
-        {
-            g_etb_modal_legal_mask = legal;
-            const int human = (*g_play_attack_mode_chooser)(state, controller, def->card.m_name.str(), mode);
-            g_etb_modal_legal_mask = 0;
-            if (is_legal(human)) { mode = human; }
-        }
-        std::string what;
-        switch (is_legal(mode) ? p.etb_modal_modes[static_cast<std::size_t>(mode)] : M::Draw)
-        {
-        case M::Token:
-        {
-            std::vector<std::string> kws = HasteKeywords(p.created_token_haste);
-            for (const std::string& kw : p.etb_created_token_keywords) { kws.push_back(kw); }
-            CreateToken(state, controller, p.etb_created_token_power, p.etb_created_token_toughness,
-                        p.etb_created_token_subtypes, p.created_token_color, kws);
-            what = "create a " + std::to_string(p.etb_created_token_power) + "/"
-                 + std::to_string(p.etb_created_token_toughness) + " token";
-            break;
-        }
-        case M::BounceOtherNonland:
-        {
-            PendingEtbBounce b{ controller, self_number, def };
-            b.mandatory = true;
-            b.exclude_source = true;
-            g_pending_etb_bounces.push_back(b);
-            what = "return another target nonland permanent to its owner's hand";
-            break;
-        }
-        case M::Draw:
-            if (is_legal(mode))
-            {
-                TriggeredDraw(state, controller, p.etb_modal_draw, /*sink_skips_speculation=*/true);
-                what = "draw " + std::to_string(p.etb_modal_draw);
-            }
-            break;
-        }
-        if (g_play_event_sink && !g_tap_speculating && !what.empty())
-        { EmitPlayEvent(state.turn_number, "etb_mode", def->card.m_name.str() + " -- chose: " + what); }
+        ResolveEtbModalModesInstance(state, controller,
+                                     state.battlefield[static_cast<std::size_t>(entered_index)].card.m_number, *def,
+                                     etb_kx, /*instance=*/0);
     }
 
     // GUILD SUMMIT: "When Guild Summit enters, you may tap any number of untapped Gates you control. Draw a
@@ -17314,15 +17536,8 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // Param-gated: no existing nonland card carries either param, so every other deck is byte-identical.
     if ((p.etb_scry > 0 || p.etb_self_reorder > 0) && !def->card.IsLand())
     {
-        const int look_pin = TakeEtbLookPin(state.battlefield[static_cast<std::size_t>(entered_index)].card.m_number);
-        if (g_triggered_draw_deferral != nullptr && g_triggered_draw_deferral->state == &state)
-        {
-            PendingTriggeredDraw q{ controller, 0, true };
-            q.look_def = def;
-            q.look_pin = look_pin;
-            g_triggered_draw_deferral->pending.push_back(q);
-        }
-        else { ResolveOwnEtbLook(state, controller, *def, look_pin); }
+        FireOwnEtbLookInstance(state, controller,
+                               state.battlefield[static_cast<std::size_t>(entered_index)].card.m_number, *def);
     }
 
     // Ghalta, Stampede Tyrant: "When this creature enters, put any number of creature cards from
@@ -18692,6 +18907,91 @@ inline bool ResolveDamageInsteadOfDraw(GameState& state, int controller, const C
     return true;
 }
 
+// NABAN, DEAN OF ITERATION (W1-1 E): see the declaration's note (EtbTriggerReps, beside EtbLookPin).
+inline int EtbTriggerReps(const GameState& state, int controller, const Permanent& entrant)
+{
+    if (!state.deck_has_etb_doubler || entrant.controller_index != controller) { return 1; }
+    int reps = 1;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != controller || q.def_absent) { continue; }
+        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+        if (qd == nullptr || qd->params.etb_trigger_doubler_subtype.empty()) { continue; }
+        if (CardHasSubtype(entrant.card, qd->params.etb_trigger_doubler_subtype)) { ++reps; }
+    }
+    return reps;
+}
+
+// The own-ETB trigger params a Naban repeat does NOT re-run (FireOwnEtbTriggerRepeat runs exactly the AUDITED set:
+// etb_modal_modes, etb_self_lifegain, etb_self_draw, the nonland look etb_scry / etb_self_reorder,
+// etb_devotion_look_color; PerformEtbDig repeats etb_dig_count itself). Returns the first such TRIGGER param the card
+// carries, or nullptr. As-enters replacements and statics (etb_choose_*, saga lore, enters-with counters, haste
+// derivation) are deliberately absent: they never repeat (CR 614 -- Naban multiplies TRIGGERS only). Read by the deck
+// stamp (StampDeckTraits), which warns loudly when a doubler list holds a matching card with one of these, so a
+// future card cannot silently single-fire under Naban.
+inline const char* NabanUnrepeatedEtbTrigger(const CardParams& p)
+{
+    if (!p.champion_subtype.empty() || p.champion_merfolk)       { return "champion"; }
+    if (p.etb_bounce_nonland)                                    { return "etb_bounce_nonland"; }
+    if (p.etb_modal_self_counters > 0 || p.etb_modal_double_self_counters || p.etb_modal_fight_opp_creature)
+    { return "etb_modal_*"; }
+    if (!p.etb_tap_subtype_draw.empty())                         { return "etb_tap_subtype_draw"; }
+    if (p.etb_fight_up_to_one_opp_creature)                      { return "etb_fight_up_to_one_opp_creature"; }
+    if (p.etb_exile_until_nonland || p.etb_exile_nonland_until_leaves || p.etb_exile_opp_nonland_nontoken_max_mv >= 0
+        || p.etb_or_transform_exile_opp_creature_until_leaves || p.etb_exile_library_lands_set_base_pt)
+    { return "etb_exile_*"; }
+    if (p.etb_untap_lands > 0)                                   { return "etb_untap_lands"; }
+    if (p.etb_put_creature_cards_from_hand)                      { return "etb_put_creature_cards_from_hand"; }
+    if (p.etb_team_pump_per_creature || p.etb_other_creatures_pump_power != 0 || p.etb_other_creatures_pump_tough != 0)
+    { return "etb_*_pump"; }
+    if (p.etb_destroy_own_noncreature_max > 0 || p.etb_destroy_opp_creature || p.etb_destroy_nonartifact_nonblack
+        || p.etb_destroy_artifact_enchantment_land || p.etb_destroy_artifact_enchantment_optional
+        || p.etb_destroy_nonbasic_land_optional)
+    { return "etb_destroy_*"; }
+    if (p.etb_tokens_per_land > 0 || !p.etb_tokens_per_devotion_color.empty() || p.etb_creates_treasures > 0
+        || p.etb_investigate > 0 || p.etb_self_creates_tokens > 0 || p.etb_treasurify_each_player)
+    { return "etb tokens"; }
+    if (p.etb_opp_creatures_debuff > 0 || p.etb_tap_target_permanent || p.etb_tap_opp_creature)
+    { return "etb_opp_*"; }
+    if (!p.etb_drain_devotion_color.empty() || !p.etb_damage_devotion_color.empty() || p.etb_damage_any > 0
+        || p.etb_damage_each_opponent > 0 || p.etb_damage_divided_creatures > 0
+        || p.etb_damage_each_player_per_nonbasic_land > 0)
+    { return "etb damage / drain"; }
+    if (p.etb_tutor_hand_count > 0 || p.etb_reveal_count > 0 || p.etb_return_gy_to_hand
+        || p.etb_return_equipment_from_gy || p.etb_discard_any_number || p.land_search_on_enter_or_attack)
+    { return "etb tutor / return / reveal"; }
+    if (p.etb_blink_permanent || p.lens_imprint_land || p.etb_life_floor > 0 || p.hone_counters_on_enter_or_attack > 0)
+    { return "etb (other)"; }
+    if (p.etb_opp_may_take_damage_to_sac > 0 || p.etb_each_player_sacrifice_creature) { return "etb sacrifice"; }
+    return nullptr;
+}
+
+// ONE ADDITIONAL INSTANCE of the entrant's own enter triggers (W1-1 E, Naban; FireOwnEtbTriggers calls it reps-1 times
+// after the body). Runs ONLY the audited TRIGGERED clauses, in the body's order -- the modal ETB, the self lifegain,
+// the self draw, the nonland look, Thassa's devotion look -- each with its OWN choice: the modal reads its own digit of
+// etb_kx, the look takes the entrant's next look pin, the devotion look pops the next etb-dig queue entry and reads X
+// and the library afresh. The as-enters replacements / statics at the top of the body (daybound face, haste
+// derivation, chosen colour / player / keywords, Saga lore, champion re-find) are NOT re-run: they are not triggered
+// abilities. Every other trigger param is NabanUnrepeatedEtbTrigger's list (warned at the deck stamp). The entrant may
+// have left by now; each clause resolves anyway (it triggered on entering, CR 603.6a / 608.2b), keyed on its number.
+inline void FireOwnEtbTriggerRepeat(GameState& state, int controller, int self_number, const CardDefinition& d,
+                                    int etb_kx, int instance)
+{
+    const CardParams& p = d.params;
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "trigger",
+                      d.card.m_name.str() + " -- its enters trigger triggers an additional time (Naban, Dean of Iteration)");
+    }
+    if (!p.etb_modal_modes.empty())
+    { ResolveEtbModalModesInstance(state, controller, self_number, d, etb_kx, instance); }
+    if (p.etb_self_lifegain > 0) { GainLife(state, controller, p.etb_self_lifegain); }
+    if (p.etb_self_draw > 0) { TriggeredDraw(state, controller, p.etb_self_draw, /*sink_skips_speculation=*/true); }
+    if ((p.etb_scry > 0 || p.etb_self_reorder > 0) && !d.card.IsLand())
+    { FireOwnEtbLookInstance(state, controller, self_number, d); }
+    if (!p.etb_devotion_look_color.empty()) { ResolveEtbDevotionLook(state, controller, p, d.card.m_name.str()); }
+}
+
 // THE ENTRANT'S OWN ETB TRIGGERS, then -- at the OUTERMOST exit only -- the LOOK-TOP queue (Risen
 // Reef; see LOOK-TOP WATCHERS). Every full enter site calls FireEtbWatchers (which RECORDS the
 // look-top triggers) and then this, so draining here resolves them on every such route with no
@@ -18715,10 +19015,20 @@ inline void FireOwnEtbTriggers(GameState& state, int controller, int entered_ind
     int devil_number = 0;
     bool fleshbag_etb = false;
     int fleshbag_number = 0;
+    // NABAN (W1-1 E): how many instances the entrant's own enter triggers make (EtbTriggerReps, read at the entry --
+    // before any instance resolves). 1 for every deck without a doubler (one bool test).
+    int reps = 1;
+    int rep_number = 0;
+    const CardDefinition* rep_def = nullptr;
     if (entered_index >= 0 && entered_index < static_cast<int>(state.battlefield.size()))
     {
         const Permanent& ep = state.battlefield[static_cast<std::size_t>(entered_index)];
         const CardDefinition* ed = ep.def_absent ? nullptr : CardDatabase::Instance().LookupCached(ep.card);
+        if (ed != nullptr && state.deck_has_etb_doubler)
+        {
+            reps = EtbTriggerReps(state, controller, ep);
+            if (reps > 1) { rep_def = ed; rep_number = ep.card.m_number; }
+        }
         if (ed != nullptr && !ed->params.champion_subtype.empty()) { champ_def = ed; champ_number = ep.card.m_number; }
         if (ed != nullptr && ed->params.etb_opp_may_take_damage_to_sac > 0
             && ep.controller_index == controller) { devil_def = ed; devil_number = ep.card.m_number; }
@@ -18727,6 +19037,13 @@ inline void FireOwnEtbTriggers(GameState& state, int controller, int entered_ind
     }
     ++g_own_etb_depth;
     FireOwnEtbTriggersBody(state, controller, entered_index, chosen_tutor, etb_kx);
+    // The additional instances (Naban), right behind the first: identical triggers the controller orders (CR 603.3b),
+    // so back-to-back is an identity fold of the order; each makes its own choices.
+    for (int r = 1; r < reps && rep_def != nullptr; ++r)
+    {
+        if (state.won_by_effect) { break; }   // Thassa's Oracle's first look already won
+        FireOwnEtbTriggerRepeat(state, controller, rep_number, *rep_def, etb_kx, r);
+    }
     if (champ_def != nullptr) { ResolveChampionEtb(state, controller, champ_number, *champ_def); }
     if (devil_def != nullptr) { ResolveVexingDevilEtb(state, controller, devil_number, *devil_def); }
     if (fleshbag_etb)
@@ -68097,16 +68414,18 @@ inline void FireBounceTriggerInstance(GameState& state, int controller, const Ca
 // (executor: EffectHandler::Resolve's tail; rollout: apply_one right after its EnforceLegendRule; both turn-start
 // safety nets). A record resolves when its source is on the battlefield or -- removed by the legend rule -- in its
 // controller's graveyard (it triggered on entering, CR 603.6a); any other record is stale (a projection that never
-// drained) and is dropped. One instance per source per drain (a duplicate record is dropped).
+// drained) and is dropped. One record per (source, trigger instance) per drain (a duplicate record is dropped; W1-1 E:
+// a Naban repeat records instance 1, so the guard is keyed per instance and the repeat resolves its own target).
 inline void DrainPendingEtbBounces(GameState& state)
 {
     if (g_pending_etb_bounces.empty()) { return; }
     std::vector<PendingEtbBounce> pend;
     pend.swap(g_pending_etb_bounces);
-    std::vector<int> done;
+    std::vector<std::pair<int, int>> done;   // (source number, instance)
     for (const PendingEtbBounce& b : pend)
     {
-        if (b.src == nullptr || std::find(done.begin(), done.end(), b.src_number) != done.end()) { continue; }
+        if (b.src == nullptr
+            || std::find(done.begin(), done.end(), std::make_pair(b.src_number, b.instance)) != done.end()) { continue; }
         bool live = false;
         for (const Permanent& q : state.battlefield) { if (q.card.m_number == b.src_number) { live = true; break; } }
         if (!live && b.controller >= 0 && b.controller < static_cast<int>(state.players.size()))
@@ -68115,7 +68434,7 @@ inline void DrainPendingEtbBounces(GameState& state)
             { if (c.m_number == b.src_number) { live = true; break; } }
         }
         if (!live) { continue; }
-        done.push_back(b.src_number);
+        done.emplace_back(b.src_number, b.instance);
         FireBounceTriggerInstance(state, b.controller, *b.src, "enters", b.mandatory,
                                   b.exclude_source ? b.src_number : -1);
     }

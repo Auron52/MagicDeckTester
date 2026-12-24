@@ -441,6 +441,9 @@ Given Project(GameState& s, const PublicView& v)
         const CardDefinition* projected_def = CardDatabase::Instance().LookupCached(pp.perm.card);
         // Harbinger of the Seas on the other side makes OUR nonbasic lands Islands too (a stamp: true is always sound).
         if (projected_def != nullptr && projected_def->params.nonbasic_lands_are_islands) { s.deck_has_islandize = true; }
+        // Naban on the other side doubles only ITS controller's triggers, but a stamp: true is always sound.
+        if (projected_def != nullptr && !projected_def->params.etb_trigger_doubler_subtype.empty())
+        { s.deck_has_etb_doubler = true; }
         if (projected_def != nullptr && projected_def->params.incinerator_damage_trigger)
         { s.deck_tracks_noncombat_damage = true; }
         // WP9 (R2-23): a devotion god's live twin needs RefreshDevotionCreatures here (the stamp's default is true).

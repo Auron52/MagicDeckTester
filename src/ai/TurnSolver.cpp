@@ -6349,11 +6349,22 @@ static long long RaggaUntapPumpAxisWidth(const GameState& state, const TurnSolve
 // instance exists, so every deck without the card keeps its width. DUEL: where the provider searches opposing ETB
 // targets (SearchesOpposingEtbTargets) BounceTriggerLegal keeps the opponent's nonland permanents, so they widen the
 // bound too (a goldfish never reads them: byte-identical there).
-static bool ActionFiresModalEtbBounce(const CardDefinition& d, int chosen_x)
+// W1-1 E: how many of the packed pin's instance digits (PER-INSTANCE ETB PINS: a Naban repeat, an Archmage token copy)
+// pick the bounce mode -- each is its own MANDATORY instance with its own target digit. A one-instance pin is digit 0
+// alone: exactly the old 0 / 1 answer.
+static int ModalEtbBounceInstances(const CardDefinition& d, int chosen_x)
 {
     const auto& m = d.params.etb_modal_modes;
-    return chosen_x >= 1 && chosen_x <= static_cast<int>(m.size())
-        && m[static_cast<std::size_t>(chosen_x - 1)] == CardParams::EtbModalMode::BounceOtherNonland;
+    const int radix = EtbModalPinRadix(d.params);
+    if (chosen_x < 1 || radix < 2) { return 0; }
+    int n = 0;
+    for (int pos = 0; pos < kEtbInstMaxReps * kEtbInstMaxGroups; ++pos)
+    {
+        const int dg = EtbPinDigit(chosen_x, radix, pos);
+        if (dg >= 1 && dg <= static_cast<int>(m.size())
+            && m[static_cast<std::size_t>(dg - 1)] == CardParams::EtbModalMode::BounceOtherNonland) { ++n; }
+    }
+    return n;
 }
 static long long BounceTriggerAxisWidth(const GameState& state, const TurnSolver::Plan& p, int* instances = nullptr)
 {
@@ -6382,13 +6393,13 @@ static long long BounceTriggerAxisWidth(const GameState& state, const TurnSolver
             const CardDefinition* vd = CardDatabase::Instance().LookupInterned(a.card_name);
             if (vd == nullptr) { continue; }
             vial_added += 2;
-            if (ActionFiresModalEtbBounce(*vd, a.chosen_x)) { ++inst; modal = true; any = true; }
+            if (const int mb = ModalEtbBounceInstances(*vd, a.chosen_x)) { inst += mb; modal = true; any = true; }
             continue;
         }
         if (a.kind != Action::Kind::CastFromHand) { continue; }
         const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
         if (d == nullptr) { continue; }
-        if (ActionFiresModalEtbBounce(*d, a.chosen_x)) { ++inst; modal = true; }
+        if (const int mb = ModalEtbBounceInstances(*d, a.chosen_x)) { inst += mb; modal = true; }
         const int mv = d->card.m_mana_cost.ManaValue();
         for (const int g : gates) { if (mv >= g) { ++inst; } }
         if (d->card.IsPermanentCard() && !d->card.IsLand()) { added += 2; }
@@ -31435,6 +31446,106 @@ static int OwnEtbLookAlternatives(const CardDefinition& d, std::size_t library_s
     std::size_t orders = 1;
     for (int f = 2; f <= look && orders <= 127; ++f) { orders *= static_cast<std::size_t>(f); }
     return std::min(126, static_cast<int>(orders) - 1);
+}
+
+// W1-1 E -- PER-INSTANCE OWN-ETB PINS (Naban, Dean of Iteration; Archmage of Echoes token copies; see PER-INSTANCE ETB
+// PINS in SpellEffects.h for the digit layout both worlds decode). How many own-ETB trigger instances ONE entry of `d`
+// can make, COUNTS ONLY: `reps` = 1 + our etb_trigger_doubler_subtype permanents whose subtype `d` has, `copies` = our
+// cast-copy watchers matching `d` (a CAST only -- a put is not cast). Counted on the battlefield plus, for an
+// action-level fan (`plan_before` null), our HAND (a doubler or Archmage in hand may be cast earlier in the same plan;
+// an upper bound: a digit no instance reads only duplicates its variant, which the post-apply state dedup folds), or,
+// for a plan-level fan, the plan's EARLIER casts / puts (exact). Capped at the pinned layout (kEtbInstMaxReps per
+// entrant, kEtbInstMaxGroups - 1 copies); an instance past the cap -- unreachable with today's cards (Naban is
+// legendary; three Archmages) -- takes the provider's pick. {1, 0} without a doubler or a copier (every other deck).
+struct EtbInstanceLayout { int reps = 1; int copies = 0; int Groups() const { return 1 + copies; } };
+static EtbInstanceLayout EtbInstanceLayoutFor(const GameState& state, const CardDefinition& d, bool cast,
+                                              const std::vector<Action>* plan_before = nullptr,
+                                              std::size_t plan_upto = 0)
+{
+    EtbInstanceLayout L;
+    const int me = state.active_player_index;
+    int doublers = 0, copiers = 0;
+    auto consider = [&](const CardDefinition* q)
+    {
+        if (q == nullptr) { return; }
+        if (state.deck_has_etb_doubler && !q->params.etb_trigger_doubler_subtype.empty()
+            && CardHasSubtype(d.card, q->params.etb_trigger_doubler_subtype)) { ++doublers; }
+        if (cast && CastCopyWatcherMatches(q->params, d.card)) { ++copiers; }
+    };
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != me || q.def_absent) { continue; }
+        consider(CardDatabase::Instance().LookupCached(q.card));
+    }
+    if (plan_before == nullptr)
+    {
+        for (const Card& c : state.players[static_cast<std::size_t>(me)].hand)
+        {
+            if (c.m_name == d.card.m_name) { continue; }   // the card being cast is not its own doubler / copier
+            consider(CardDatabase::Instance().LookupCached(c));
+        }
+    }
+    else
+    {
+        for (std::size_t bi = 0; bi < plan_upto && bi < plan_before->size(); ++bi)
+        {
+            const Action& b = (*plan_before)[bi];
+            if (b.kind != Action::Kind::CastFromHand && b.kind != Action::Kind::ActivateVial) { continue; }
+            const CardDefinition* bd = b.def != nullptr ? b.def : CardDatabase::Instance().LookupInterned(b.card_name);
+            consider(bd);   // cast OR put: on the battlefield either way by the time the later entry comes
+        }
+    }
+    L.reps   = std::min(1 + doublers, kEtbInstMaxReps);
+    L.copies = std::min(copiers, kEtbInstMaxGroups - 1);
+    return L;
+}
+// The variant TUPLES over per-instance widths `w` (each instance's option count, >= 1): every tuple but the all-zero
+// one (the base action / plan, the provider's candidate 0 everywhere), the FULL cross product when it is at most
+// kEtbInstFanCap, else each instance varied ALONE with the rest at 0 -- independent axes in the existing one-axis-at-a-
+// time style (a joint deviation of two instances is then not offered: disclosed, and reachable only when four
+// instances are live, i.e. Archmage AND Naban both out). One instance = exactly the old 1..w-1 list, in that order.
+constexpr long long kEtbInstFanCap = 128;
+static std::vector<std::vector<int>> EtbInstanceTuples(const std::vector<int>& w)
+{
+    std::vector<std::vector<int>> out;
+    if (w.empty()) { return out; }
+    long long prod = 1;
+    for (int x : w) { prod *= std::max(1, x); if (prod > kEtbInstFanCap) { break; } }
+    if (prod <= kEtbInstFanCap)
+    {
+        std::vector<int> t(w.size(), 0);
+        for (;;)
+        {
+            std::size_t j = 0;
+            while (j < t.size() && ++t[j] >= std::max(1, w[j])) { t[j] = 0; ++j; }
+            if (j == t.size()) { break; }
+            out.push_back(t);
+        }
+        return out;
+    }
+    for (std::size_t j = 0; j < w.size(); ++j)
+    {
+        for (int k = 1; k < w[j]; ++k)
+        {
+            std::vector<int> t(w.size(), 0);
+            t[j] = k;
+            out.push_back(std::move(t));
+        }
+    }
+    return out;
+}
+// Pack per-instance digits at layout positions `pos` in radix `radix`; -1 when it does not fit `limit`.
+static long long EtbInstancePack(const std::vector<int>& digits, const std::vector<int>& pos, int radix, long long limit)
+{
+    long long v = 0;
+    for (std::size_t i = 0; i < digits.size(); ++i)
+    {
+        long long term = digits[i];
+        for (int k = 0; k < pos[i]; ++k) { term *= radix; if (term > limit) { return -1; } }
+        v += term;
+        if (v > limit) { return -1; }
+    }
+    return v;
 }
 
 // THE NON-CLAIRVOYANT ENUMERATION SCOPE (Stuffy E-fixes, 2026-11-18). MTG_NC_SEARCH's ReshuffleAvgChoosePlan
@@ -59957,6 +60068,41 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 v.rock_mana.AddPool(SamePlanLandTapBonusCredit(state, state.active_player_index, *v.def,
                                                                v.chosen_x - 1));
             };
+            // W1-1 E: a MODAL ETB (Aether Channeler) with SEVERAL instances -- a Naban repeat, an Archmage of Echoes
+            // token copy (a cast only) and its repeat. Every instance chooses its own mode, so each is a digit of the
+            // packed chosen_x (PER-INSTANCE ETB PINS: radix 1 + modes, digit = the admitted value), every instance
+            // pinned (never left to EtbModalDefault): the cross product of the admitted values (EtbInstanceTuples;
+            // independent axes past the cap). One instance keeps the loop below, byte-identical.
+            if (!ecd->params.etb_modal_modes.empty())
+            {
+                const EtbInstanceLayout L = EtbInstanceLayoutFor(state, *ecd, !vial_put);
+                if (L.reps > 1 || L.copies > 0)
+                {
+                    const int radix = EtbModalPinRadix(ecd->params);
+                    std::vector<int> pos, w;
+                    for (int g = 0; g < L.Groups(); ++g)
+                    {
+                        for (int r = 0; r < L.reps; ++r)
+                        { pos.push_back(g * kEtbInstMaxReps + r); w.push_back(static_cast<int>(vals.size())); }
+                    }
+                    auto pack = [&](const std::vector<int>& t) -> int
+                    {
+                        std::vector<int> dg(t.size());
+                        for (std::size_t q = 0; q < t.size(); ++q) { dg[q] = vals[static_cast<std::size_t>(t[q])]; }
+                        return static_cast<int>(EtbInstancePack(dg, pos, radix, 2147483647LL));
+                    };
+                    for (const std::vector<int>& t : EtbInstanceTuples(w))
+                    {
+                        Action v = actions[i];               // copy BEFORE push_back (reallocation)
+                        v.chosen_x = pack(t);
+                        stamp(v);
+                        actions.push_back(std::move(v));
+                    }
+                    actions[i].chosen_x = pack(std::vector<int>(w.size(), 0));
+                    stamp(actions[i]);
+                    continue;
+                }
+            }
             for (std::size_t k = 1; k < vals.size(); ++k)
             {
                 Action v = actions[i];               // copy BEFORE push_back (reallocation)
@@ -60186,7 +60332,48 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     const int look = std::min(d->params.cast_scry, static_cast<int>(ap.library.size()));
                     alts = std::min(126, static_cast<int>(ScryLookDispositionCount(look)) - 1);
                 }
-                else { alts = OwnEtbLookAlternatives(*d, ap.library.size()); }
+                else
+                {
+                    alts = OwnEtbLookAlternatives(*d, ap.library.size());
+                    // W1-1 E: SEVERAL look instances (a Naban repeat, an Archmage token copy and its repeat) -- one
+                    // digit each (PER-INSTANCE ETB PINS), every instance searched. Instance widths are off the look
+                    // count and the library left after the earlier instances' draws (counts only). A REORDER (Sage of
+                    // Epityr) re-reads the same top four on every instance, so only the LAST one in resolution order
+                    // (the spell's own last repeat, digit reps-1) is fanned: a sound fold, the last reorder reaching
+                    // every order. One instance keeps the loop below, byte-identical.
+                    const EtbInstanceLayout L = alts > 0 ? EtbInstanceLayoutFor(state, *d, cast) : EtbInstanceLayout{};
+                    if (alts > 0 && (L.reps > 1 || L.copies > 0))
+                    {
+                        const int radix = OwnEtbLookRadix(d->params);
+                        std::vector<int> pos, w;
+                        int order = 0;   // resolution order: copies first (group 1..), then the spell (group 0)
+                        for (int g = L.copies; g >= 0; --g)
+                        {
+                            for (int r = 0; r < L.reps; ++r, ++order)
+                            {
+                                const std::size_t lib_left = ap.library.size()
+                                    - std::min<std::size_t>(ap.library.size(),
+                                                            static_cast<std::size_t>(order * std::max(0, d->params.etb_self_draw)));
+                                const bool last = g == 0 && r == L.reps - 1;
+                                const int wi = (d->params.etb_self_reorder > 0 && !last)
+                                             ? 1 : OwnEtbLookAlternatives(*d, lib_left) + 1;
+                                pos.push_back(g * kEtbInstMaxReps + r);
+                                w.push_back(std::max(1, wi));
+                            }
+                        }
+                        const Action base = a;
+                        scry_twins.push_back(std::move(a));
+                        for (const std::vector<int>& t : EtbInstanceTuples(w))
+                        {
+                            const long long packed = EtbInstancePack(t, pos, radix, 32767);
+                            if (packed <= 0) { continue; }   // past the int16 carrier: no modelled card reaches it
+                            Action v = base;
+                            v.scry_pin = static_cast<std::int16_t>(packed);
+                            scry_twins.push_back(std::move(v));
+                        }
+                        continue;
+                    }
+                }
             }
             if (alts <= 0) { scry_twins.push_back(std::move(a)); continue; }
             const Action base = a;
@@ -79337,7 +79524,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     FireEtbWatchers(state, state.active_player_index, slot);
                 }
                 // W1-1: the put's own-ETB look pin, read only by this entrant (lockstep: AIEngine deploy_via_vial).
-                const EtbLookPinScope _elp(state.battlefield[static_cast<std::size_t>(slot)].card.m_number, look_pin);
+                const EtbLookPinScope _elp(state.battlefield[static_cast<std::size_t>(slot)].card.m_number, copt->params, look_pin);
                 // White Orchid Phantom's searched own-land pin rides the put (Action::tutor_target);
                 // only that card reads it, so every other Vial put passes the empty default.
                 FireOwnEtbTriggers(state, state.active_player_index, slot,
@@ -79384,7 +79571,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 rec.kind      = Action::Kind::ActivateVial;
                 rec.card_name = name;
                 if (copt->params.etb_destroy_nonbasic_land_optional) { rec.tutor_target = etb_pin; }
-                rec.scry_pin  = static_cast<std::int8_t>(look_pin);   // W1-1: the replay looks the same way
+                rec.scry_pin  = static_cast<std::int16_t>(look_pin);   // W1-1: the replay looks the same way
                 rec.chosen_x = vial_kx;   // E5: the replay hands the same ETB-choice pin (0 for every other put)
                 sink_stack.back()->push_back(rec);
             }
@@ -81695,6 +81882,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         if (state.own_death_live && SelfHasLost(state)) { return; }
         if (!rip_precast)   // a ripple cast fired these at its cast (the handler; PushFreeCast's order)
         {
+            // W1-1 E: an Archmage of Echoes token copy's own ETB pins (lockstep: AIEngine::CastSpellFromHand).
+            const CastCopyEtbPinScope _ccp(&def, riders.scry_pin, chosen_x);
             FireOnCastTriggers(state, def, cast_mana_spent);
             FireProwess(state, def);
             FlushNoncombatTriggersAtPriorityBoundary(state);
@@ -82361,7 +82550,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             const ChampionPinScope _champ(cast_number, def.params.champion_subtype.empty() ? 0 : enchant_target);
             // W1-1: the entrant's own-ETB look pin (Action::scry_pin; Faerie Seer / Serum Visionary / Sage of Epityr),
             // read only by this entrant's own look -- lockstep with EffectHandler::EnterBattlefield. -1 elsewhere.
-            const EtbLookPinScope _elp(cast_number, riders.scry_pin);
+            const EtbLookPinScope _elp(cast_number, copy_face_def->params, riders.scry_pin);   // per-instance digits (W1-1 E)
             FireOwnEtbTriggers(state, state.active_player_index,
                            static_cast<int>(state.battlefield.size()) - 1, tutor_target,
                            CopyFaceEtbKx(def, *copy_face_def, tutor_target, chosen_x));
@@ -104097,6 +104286,24 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     for (int i = 0; i < nl; ++i) { examined.push_back(lap.library.RawAt(static_cast<std::size_t>(i))); }
                     const std::size_t k = DevotionLookKeepCandidates(state, me, examined,
                                                                      d->params.etb_devotion_look_keep_top_max).size();
+                    // W1-1 E: SEVERAL looks from this one entry (an Archmage token copy's, then the spell's; each
+                    // repeated under Naban) -- each its own keep, a queue entry of the pin in resolution order
+                    // (TakeEtbDigPin). Every look takes the same upper-bound width (X can only grow between them).
+                    const EtbInstanceLayout L = EtbInstanceLayoutFor(state, *d, act.kind == Action::Kind::CastFromHand,
+                                                                     &p.actions,
+                                                                     static_cast<std::size_t>(&act - p.actions.data()));
+                    const int n_inst = std::min(L.Groups() * L.reps, kEtbDigQueueSlots);
+                    if (n_inst > 1)
+                    {
+                        const std::vector<int> w(static_cast<std::size_t>(n_inst), static_cast<int>(k));
+                        for (const std::vector<int>& t : EtbInstanceTuples(w))
+                        {
+                            TurnSolver::Plan v = p;
+                            v.etbdig_choice = EtbDigPinPack(t);
+                            extra.push_back(std::move(v));
+                        }
+                        break;   // vary ONE dig ACTION per variant (all its instances)
+                    }
                     for (std::size_t c = 1; c < k; ++c)
                     {
                         TurnSolver::Plan v = p;
@@ -104110,6 +104317,31 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 const std::size_t k = std::min(cands_now, EtbDigAxisWidth(state));
                 TRACE("etbdig", "T%d %s cands_now=%zu -> %zu variants",
                       state.turn_number, act.card_name.c_str(), cands_now, k > 0 ? k - 1 : 0);
+                // W1-1 E: SEVERAL digs from this one entry (Sea Gate Oracle under Naban; an Archmage token copy's dig
+                // before the spell's) -- each its own pick, a queue entry of the pin in resolution order
+                // (TakeEtbDigPin). The first look's width is the one above; each later look sees cards nobody has
+                // looked at yet, so its width is the look COUNT (no clairvoyance), capped like the first.
+                {
+                    const EtbInstanceLayout L = EtbInstanceLayoutFor(state, *d, act.kind == Action::Kind::CastFromHand,
+                                                                     &p.actions,
+                                                                     static_cast<std::size_t>(&act - p.actions.data()));
+                    const int n_inst = std::min(L.Groups() * L.reps, kEtbDigQueueSlots);
+                    if (n_inst > 1)
+                    {
+                        std::vector<int> w(static_cast<std::size_t>(n_inst),
+                                           static_cast<int>(std::min<std::size_t>(
+                                               static_cast<std::size_t>(std::max(1, d->params.etb_dig_count)),
+                                               EtbDigAxisWidth(state))));
+                        w[0] = static_cast<int>(std::max<std::size_t>(1, k));
+                        for (const std::vector<int>& t : EtbInstanceTuples(w))
+                        {
+                            TurnSolver::Plan v = p;
+                            v.etbdig_choice = EtbDigPinPack(t);
+                            extra.push_back(std::move(v));
+                        }
+                        break;   // vary ONE dig ACTION per variant (all its instances)
+                    }
+                }
                 for (std::size_t c = 1; c < k; ++c)
                 {
                     TurnSolver::Plan v = p;

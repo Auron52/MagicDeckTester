@@ -3008,6 +3008,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.etb_devotion_look_color             = params.value("etb_devotion_look_color", std::string{});
     p.etb_devotion_look_keep_top_max      = params.value("etb_devotion_look_keep_top_max", 0);
     p.etb_devotion_look_win_if_ge_library = params.value("etb_devotion_look_win_if_ge_library", false);
+    p.etb_trigger_doubler_subtype         = params.value("etb_trigger_doubler_subtype", std::string{});
     p.empty_hand_draw_two_lose_one   = params.value("empty_hand_draw_two_lose_one", false);
     p.reduces_subtype_colored_subtype = params.value("reduces_subtype_colored_subtype", std::string{});
     if (params.contains("reduces_subtype_colored_cost"))
