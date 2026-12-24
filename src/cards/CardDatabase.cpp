@@ -3531,7 +3531,8 @@ bool IsBlockingOnlyParamKey(const std::string& k)
         "trick_grants_evasion", "trick_grants_evasion_ferocious", "team_pump_grants_evasion",
         "etb_other_creatures_grant_evasion", "etb_team_pump_grants_evasion", "attack_team_pump_grants_evasion",
         "attack_with_n_team_pump_evasion", "saga_ch3_grants_evasion",
-        // combat text (the keyword audit, 2026-12-04): read only by ctrlblock
+        // combat text (the keyword audit, 2026-12-04): read only by ctrlblock -- and (P9 / E16) the regenerate_* keys
+        // also by the duel response menus (opresp section 4b), which are duel-only, so no goldfish fold is affected
         "lure", "aura_grants_lure", "equip_removes_flying", "lord_grants_indestructible",
         "combat_damage_destroys_creature", "regenerate_self_cost", "regenerate_remove_counter", "regenerate_other_cost",
         "regenerate_other_subtype", "regenerate_other_excludes_self", "deathtouch_min_other_snow",

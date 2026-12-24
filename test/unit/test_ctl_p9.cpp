@@ -6,10 +6,14 @@
 #include <doctest/doctest.h>
 #include "ai/Blocking.h"
 #include "ai/Combat.h"
+#include "ai/duel/DuelResponse.h"
+#include "ai/duel/OpponentResponses.h"
 #include "cards/CardDatabase.h"
 #include "core/ControlInject.h"
+#include "core/DuelResponseHooks.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
+#include "duel/DuelChannel.h"
 #include "runner/GoldFishRunner.h"
 
 #include <initializer_list>
@@ -265,4 +269,232 @@ TEST_CASE("P9 E17: Kami of False Hope's prevention yields to \"damage can't be p
         CHECK(ResolveCombatDamage(t, { a }, 0, false).total_damage == 3);
         CHECK(t.players[1].life == life - 3);
     }
+}
+
+// ==== E16: regeneration for BOTH players, in and out of combat (the duel response menus; the combat removal) =========
+namespace {
+using duel::kProjBase;
+using duelhook::Window;
+using duelhook::WindowBit;
+using duelresp::Option;
+
+GameState P9Duel()
+{
+    P9LoadDb();
+    GameState s;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    s.turn_number = 3;
+    duel::PrepareDuelState(s);
+    return s;
+}
+
+int P9Idx(const GameState& s, int number)
+{
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == number) { return i; } }
+    return -1;
+}
+
+Card P9RealCard(const std::string& name, int number)
+{
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE_MESSAGE(d != nullptr, "not in cards.json: ", name);
+    Card c = d->card;
+    c.m_number = number;
+    return c;
+}
+
+// A permanent of the responder (player 0 of `own`) and its projection in X's state (controller 1).
+void P9Ours(GameState& own, GameState& X, const std::string& name, int number)
+{
+    Permanent p;
+    p.card = P9RealCard(name, number);
+    p.controller_index = 0;
+    p.owner_index = 0;
+    own.battlefield.push_back(p);
+    const duel::PublicView v = duel::Snapshot(own);
+    for (const duel::PubPerm& pp : v.perms)
+    { if (pp.perm.card.m_number == kProjBase + number) { X.battlefield.push_back(pp.perm); } }
+}
+
+void P9Theirs(GameState& X, const std::string& name, int number, int power, int toughness)
+{
+    Permanent p;
+    p.card.m_name = name;
+    p.card.RehashName();
+    p.card.AddType(CardType::Creature);
+    p.card.m_power = power;
+    p.card.m_toughness = toughness;
+    p.card.m_number = number;
+    p.def_absent = true;
+    p.controller_index = 0;
+    p.owner_index = 0;
+    X.battlefield.push_back(p);
+}
+
+std::vector<Option> P9Menu(const GameState& X, const GameState& own, const duelhook::PrioritySite& site)
+{
+    duelresp::MenuCtx c;
+    c.window = site.window;
+    c.active = &X;
+    c.owner = &own;
+    c.site = &site;
+    std::vector<Option> out;
+    opresp::Menu(c, out);
+    return out;
+}
+
+const Option* P9Labelled(const std::vector<Option>& m, const std::string& label)
+{
+    for (const Option& o : m) { if (o.label == label) { return &o; } }
+    return nullptr;
+}
+}  // namespace
+
+TEST_CASE("P9 E16: RegenerationAbilities serves either player; RegenerationFor stays the active player's")
+{
+    GameState s = P9Fresh(kP9Rule);
+    s.active_player_index = 0;
+    Permanent e; e.card = P9RealCard("Ezuri, Renegade Leader", 301); e.controller_index = 1; e.owner_index = 1;
+    Permanent l; l.card = P9RealCard("Llanowar Elves", 302); l.controller_index = 1; l.owner_index = 1;
+    s.battlefield.push_back(e);
+    s.battlefield.push_back(l);
+    const Permanent& elf = s.battlefield[static_cast<std::size_t>(P9Idx(s, 302))];
+    CHECK_FALSE(ctrlblock::RegenerationFor(s, elf).found);   // the defender's: the active-player test (unchanged)
+    const std::vector<ctrlblock::Regeneration> rs = ctrlblock::RegenerationAbilities(s, elf);
+    REQUIRE(rs.size() == 1u);
+    CHECK(rs[0].source == 301);
+    CHECK(ctrlblock::RegenerationAbilities(s, s.battlefield[static_cast<std::size_t>(P9Idx(s, 301))]).empty());   // another
+    // two Krosan Warchiefs: interchangeable, one entry
+    GameState w = P9Fresh(kP9Rule);
+    Permanent k1; k1.card = P9RealCard("Krosan Warchief", 401); k1.controller_index = 1; k1.owner_index = 1;
+    Permanent k2 = k1; k2.card.m_number = 402;
+    w.battlefield.push_back(k1);
+    w.battlefield.push_back(k2);
+    CHECK(ctrlblock::RegenerationAbilities(w, w.battlefield[0]).size() == 1u);
+}
+
+TEST_CASE("P9 E16: a regeneration bought in combat removes the attacker from combat (no regular-step damage)")
+{
+    GameState s = P9Fresh(kP9Rule);
+    Permanent r; r.card = P9RealCard("Deathbellow Raider", 101); r.controller_index = 0; r.owner_index = 0;   // 2/3
+    s.battlefield.push_back(r);
+    for (int n : { 401, 402, 403 })
+    {
+        Permanent sw; sw.card = P9RealCard("Swamp", n); sw.controller_index = 0; sw.owner_index = 0;
+        s.battlefield.push_back(sw);
+    }
+    P9Creature(s, "3/3 first strike", 3, 3, 201, 1, { Keyword::FirstStrike });
+    P9Combat(s, { P9Idx(s, 101) }, { { 201 } });
+    REQUIRE(P9Find(s, 101) != nullptr);   // regenerated in the first-strike step
+    CHECK(P9Find(s, 101)->tapped);
+    REQUIRE(P9Find(s, 201) != nullptr);
+    CHECK(P9Find(s, 201)->damage == 0);   // ...and out of combat: its 2 regular-step damage is never dealt
+}
+
+TEST_CASE("P9 E16: duel, after blockers -- our blocker an attacker can kill is offered a regeneration")
+{
+    GameState own = P9Duel(), X = P9Duel();
+    P9Ours(own, X, "Deathbellow Raider", 7);   // 2/3, {2}{B}
+    P9Ours(own, X, "Swamp", 1);
+    P9Ours(own, X, "Swamp", 2);
+    P9Ours(own, X, "Swamp", 3);
+    CHECK((opresp::Windows(own) & WindowBit(Window::AfterBlockers)) != 0u);
+    P9Theirs(X, "Attacker", 50, 4, 4);
+    const std::vector<int> atk{ P9Idx(X, 50) };
+    const std::vector<std::vector<int>> blocks{ { kProjBase + 7 } };
+    duelhook::PrioritySite site;
+    site.window = Window::AfterBlockers;
+    site.atk_idx = &atk;
+    site.blocks = &blocks;
+    const std::vector<Option> m = P9Menu(X, own, site);
+    const Option* o = P9Labelled(m, "Regenerate Deathbellow Raider");
+    REQUIRE(o != nullptr);
+    GameState x2 = X, own2 = own;
+    if (o->pay_active) { o->pay_active(x2); }
+    if (o->resolve) { o->resolve(x2); }
+    if (o->pay) { o->pay(own2); }
+    CHECK(x2.battlefield[static_cast<std::size_t>(P9Idx(x2, kProjBase + 7))].RegenShields() == 1);
+    int tapped = 0;
+    for (int n : { 1, 2, 3 }) { if (own2.battlefield[static_cast<std::size_t>(P9Idx(own2, n))].tapped) { ++tapped; } }
+    CHECK(tapped == 3);
+    // a 1/1 attacker cannot kill it: not offered (the after-blockers prune)
+    GameState X1 = P9Duel(), own1 = P9Duel();
+    P9Ours(own1, X1, "Deathbellow Raider", 7);
+    P9Ours(own1, X1, "Swamp", 1);
+    P9Ours(own1, X1, "Swamp", 2);
+    P9Ours(own1, X1, "Swamp", 3);
+    P9Theirs(X1, "Small", 50, 1, 1);
+    const std::vector<int> atk1{ P9Idx(X1, 50) };
+    site.atk_idx = &atk1;
+    CHECK(P9Labelled(P9Menu(X1, own1, site), "Regenerate Deathbellow Raider") == nullptr);
+}
+
+TEST_CASE("P9 E16: duel, after a cast -- a sweeper that damages our creatures opens a regeneration")
+{
+    GameState own = P9Duel(), X = P9Duel();
+    P9Ours(own, X, "Deathbellow Raider", 7);
+    P9Ours(own, X, "Swamp", 1);
+    P9Ours(own, X, "Swamp", 2);
+    P9Ours(own, X, "Swamp", 3);
+    StackEntry e;
+    e.type = StackEntry::EntryType::Spell;
+    e.source = P9RealCard("Blasphemous Act", 60);
+    duelhook::PrioritySite site;
+    site.window = Window::AfterCast;
+    site.spell = &e;
+    CHECK(P9Labelled(P9Menu(X, own, site), "Regenerate Deathbellow Raider") != nullptr);
+    StackEntry quiet;   // a spell that touches no creature: nothing to regenerate against
+    quiet.type = StackEntry::EntryType::Spell;
+    quiet.source = P9RealCard("Swamp", 61);
+    site.spell = &quiet;
+    CHECK(P9Labelled(P9Menu(X, own, site), "Regenerate Deathbellow Raider") == nullptr);
+}
+
+TEST_CASE("P9 E16: as the active side, a regeneration answers a destroy aimed at our creature, never an exile")
+{
+    GameState X = P9Duel();
+    Permanent r; r.card = P9RealCard("Deathbellow Raider", 7); r.controller_index = 0; r.owner_index = 0;
+    X.battlefield.push_back(r);
+    for (int n : { 1, 2, 3 })
+    {
+        Permanent sw; sw.card = P9RealCard("Swamp", n); sw.controller_index = 0; sw.owner_index = 0;
+        X.battlefield.push_back(sw);
+    }
+    Option destroy;
+    destroy.label = "a destroy";
+    destroy.resolve = [](GameState& g)
+    {
+        std::vector<DestroyedTogether> gone;
+        std::vector<Permanent> ul;
+        DestroyRemoveTogether(g, { 7 }, "unit", gone, ul);
+        DestroyFireTogether(g, 1, gone, ul);
+    };
+    duelresp::CounterCtx cc;
+    cc.window = Window::EndStep;
+    cc.active = &X;
+    cc.answering = &destroy;
+    std::vector<Option> a;
+    opresp::Answers(cc, a);
+    const Option* o = P9Labelled(a, "Regenerate Deathbellow Raider");
+    REQUIRE(o != nullptr);
+    GameState x2 = X;
+    if (o->pay_active) { o->pay_active(x2); }
+    if (o->resolve) { o->resolve(x2); }
+    destroy.resolve(x2);
+    (void)SbaKillDeadCreatures(x2, "unit");
+    REQUIRE(P9Idx(x2, 7) >= 0);   // it regenerated
+    CHECK(x2.battlefield[static_cast<std::size_t>(P9Idx(x2, 7))].tapped);
+    Option exile;
+    exile.label = "an exile";
+    exile.resolve = [](GameState& g)
+    {
+        const int i = P9Idx(g, 7);
+        if (i >= 0) { g.battlefield.erase(g.battlefield.begin() + i); }
+    };
+    cc.answering = &exile;
+    a.clear();
+    opresp::Answers(cc, a);
+    CHECK(P9Labelled(a, "Regenerate Deathbellow Raider") == nullptr);   // a shield cannot save it: not offered
 }

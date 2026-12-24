@@ -536,6 +536,46 @@ Regeneration RegenerationFor(const GameState& s, const Permanent& p)
     return r;
 }
 
+std::vector<Regeneration> RegenerationAbilities(const GameState& s, const Permanent& p)
+{
+    std::vector<Regeneration> out;
+    auto add = [&out](const Regeneration& r)
+    {
+        for (const Regeneration& o : out)
+        { if (o.cost == r.cost && o.remove_counter == r.remove_counter) { return; } }   // interchangeable sources
+        out.push_back(r);
+    };
+    if (!p.card.IsCreature() && !p.is_animated) { return out; }
+    if (const CardDefinition* d = DefOf(p); d != nullptr && d->params.regenerate_self_cost.has_value())
+    {
+        int plus = 0;
+        for (const Counter& c : p.counters) { if (c.type == Counter::Type::PlusOnePlusOne) { plus += c.count; } }
+        if (!d->params.regenerate_remove_counter || plus > 0)
+        {
+            Regeneration r;
+            r.found = true;
+            r.source = p.card.m_number;
+            r.cost = *d->params.regenerate_self_cost;
+            r.remove_counter = d->params.regenerate_remove_counter;
+            add(r);
+        }
+    }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != p.controller_index) { continue; }
+        const CardDefinition* d = DefOf(q);
+        if (d == nullptr || !d->params.regenerate_other_cost.has_value()) { continue; }
+        if (d->params.regenerate_other_excludes_self && q.card.m_number == p.card.m_number) { continue; }
+        if (!d->params.regenerate_other_subtype.empty() && !HasType(p, { d->params.regenerate_other_subtype })) { continue; }
+        Regeneration r;
+        r.found = true;
+        r.source = q.card.m_number;
+        r.cost = *d->params.regenerate_other_cost;
+        add(r);
+    }
+    return out;
+}
+
 int UmbraArmorOn(const GameState& s, const Permanent& p)
 {
     for (const Permanent& a : s.battlefield)
@@ -631,8 +671,9 @@ void SaveFromCombatDeath(GameState& s)
                 i = FindByNumber(s, num);
                 if (i < 0) { continue; }
                 Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
-                q.damage = 0;   // CR 701.19a: remove all damage, tap it (removed from combat: not modelled, see audit)
+                q.damage = 0;   // CR 701.15a: remove all damage, tap it
                 q.tapped = true;
+                RegenNoteLeftCombat(num);   // E16: and remove it from combat (701.15b; a two-step combat reads it)
                 if (r.remove_counter)
                 {
                     for (Counter& c : q.counters)

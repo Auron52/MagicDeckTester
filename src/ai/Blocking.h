@@ -169,6 +169,11 @@ struct Regeneration
     bool remove_counter = false;
 };
 Regeneration RegenerationFor(const GameState& s, const Permanent& p);
+// E16 (P9): EVERY regeneration `p`'s controller has for it, for EITHER player (no active-player test): its own ability
+// and each other permanent's "Regenerate [another] target <subtype>", one entry per distinct (cost, counter) -- two
+// sources with the same cost are interchangeable (an identity fold). Read by the duel response menus, which offer each
+// as a searched action whose resolution is GrantRegenShield (SpellEffects.h). Never Dimir House Guard's sacrifice cost.
+std::vector<Regeneration> RegenerationAbilities(const GameState& s, const Permanent& p);
 // The Aura with umbra armor attached to `p` (its card number), or 0.
 int UmbraArmorOn(const GameState& s, const Permanent& p);
 // LURE (CR 509.1c): "All creatures able to block this creature do so" -- printed (Taunting Elf, `lure`) or granted by
@@ -179,7 +184,8 @@ bool HasLure(const GameState& s, const Permanent& p);
 // a "can't be blocked by more than one creature" lure attacker that is already blocked).
 bool LureObeyed(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan);
 // Before the state-based actions of a block step: the replacements that keep a creature dealt lethal (or destroying)
-// damage alive -- a regeneration shield (paid; the creature is tapped and its damage removed), umbra armor (the Aura is
+// damage alive -- a regeneration shield (paid; the creature is tapped, its damage removed and it leaves combat, P9/E16;
+// a shield already up -- either player's -- is used by the SBA instead, never bought twice), umbra armor (the Aura is
 // destroyed, the damage removed). An indestructible creature (printed or a lord's grant) needs none: the SBA reads
 // PermanentIndestructible itself, and its damage stays marked.
 void SaveFromCombatDeath(GameState& s);

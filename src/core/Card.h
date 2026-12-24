@@ -86,13 +86,16 @@ enum class Keyword
     // structurally via CardParams::metalcraft_equip_zero_artifacts (EquipCostGenericNow). Kept
     // only so the Scryfall keywords field stays faithful; no engine code reads it.
     Metalcraft,
-    // Regenerate (Deathbellow Raider's "{2}{B}: Regenerate this creature"): an INERT keyword-ability
-    // tag. Regeneration is a replacement effect for DESTRUCTION, and nothing the OPPONENT does
-    // destroys our creatures (it never blocks, casts, or removes -- see Combat.cpp, which has no
-    // blocker path at all). Kept only so the Scryfall keywords field ["Regenerate"] stays faithful;
-    // no engine code reads it. Disclosed deferral D8. (Prevent Damage, 2026-09-27: our OWN
-    // Pyrohemia / Rolling Earthquake / Shriekmaw CAN destroy Dimir House Guard, so its regeneration
-    // is not inert there -- a PROVISIONAL deferral recorded on that card and in its ledger.)
+    // Regenerate (Deathbellow Raider's "{2}{B}: Regenerate this creature"): a keyword-ability TAG
+    // that no engine code reads -- the abilities are the regenerate_* params. Regeneration itself
+    // (P9, CR 701.15) is the shield state Permanent::RegenShields, granted by GrantRegenShield and
+    // used at every destroy / lethal-damage chokepoint (SpellEffects.h). Who grants it today: the
+    // control-mode / duel combat core (ctrlblock::SaveFromCombatDeath, the attacker's paid
+    // regeneration) and the duel response menus (opresp section 4b: a blocker, a creature a spell
+    // threatens, and the active side's answer to a destroy). In goldfish play nothing destroys our
+    // creatures, so it stays inert there. Our OWN-turn activation (against our own Pyrohemia /
+    // Rolling Earthquake / a fight) is not offered yet: a deferral, see the cards' oracle brackets.
+    // Dimir House Guard's "Sacrifice a creature: Regenerate" has no params (PROVISIONAL deferral).
     Regenerate,
     // Bestow (Gnarled Scarhide): an INERT keyword-ability TAG -- the mechanic itself is fully modelled
     // structurally via CardParams::bestow_cost + Action::bestow + the DB's synthesized
