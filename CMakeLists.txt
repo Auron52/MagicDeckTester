@@ -479,6 +479,7 @@ add_executable(mtg-test
     test/unit/test_duel_wp10c.cpp
     test/unit/test_duel_wp10d.cpp
     test/unit/test_counterspells_cards.cpp
+    test/unit/test_ctl_w1_5.cpp
     test/unit/test_duel_wpc2.cpp
     test/unit/test_duel_vial_q9.cpp
     test/unit/test_duel_wp10e.cpp
