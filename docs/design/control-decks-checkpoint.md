@@ -163,3 +163,18 @@ Plan:
 - **How to pause:** SIGTERM the mtg.kab batch (its loop exits on a non-134/139 rc and releases both locks).
 - **Then:** the census goes ahead of the queued jobs. After the census, relaunch
   `build/scratch/duel/int/kab/kab_resume.sh` (it re-copies manifest.json -> manifest_work.json and resumes from logs/).
+
+## Update 2026-12-24 15:57 UTC: K A/B now runs at 12 threads; lane unblocked
+- **Why the lane was stalled:** the K A/B (24 threads, 18.5 GB RSS) left ~6 GB available. Every queued lane job needs
+  slots*cap+2 >= 8 GB; Wave 0's chain needs 14 GB and the combined branch's unit tests need 18 GB.
+- **The combined branch built cleanly:** `build/scratch/final/build.rc` = 0 at 14:17. Its mtg-test is queued in the
+  lane (gate.sh PID 68507), and `gate.DONE`/`test.rc` follow.
+- **K A/B paused and resumed (USER OK):** SIGTERM at 303/600 (rc=143; marker kept as batch.DONE.paused-24t). Resumed
+  at once as `kab_resume12.sh` (NT=12, PID file resume12.pid), on the same frozen binary with --resume. Available
+  memory went 6 -> 27 GB.
+- **Cancelled lock waiters (nothing had run):**
+  - Terastodon r6 A/B: its smoke had passed (rc=0); it was waiting for step 2, the A/B.
+  - horizon stage 2 resume: 206/312 done.
+  - Their exact commands are in terastodon/r6/ab_requeue_{cmd,env,cwd}.txt and horizon/hz_requeue_{cmd,env,cwd}.txt
+    (under build/scratch/duel/).
+  - Re-queue both after the K A/B and the combined-branch census.
