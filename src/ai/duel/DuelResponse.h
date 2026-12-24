@@ -81,6 +81,11 @@ struct Option
     // flash Hexcatcher cast-and-sacrifice). Read only by DropLockedCasts. Null for abilities, puts, special actions and
     // copies (a copy is not cast, CR 707.10).
     const CardDefinition* cast_def = nullptr;
+    // E25 (W1-5): the X chosen for this spell (CR 107.3: X is its chosen value on the stack, so its mana value counts it,
+    // CR 202.3e). Read by the active side's answer menu (AnswerOptions -> FactsOf) so an exact-mana-value counter
+    // (Spell Snare) sees the spell's real stack mana value. 0 = no X, or X chosen as 0 -- every responder spell cast
+    // today (no response menu casts an X spell above 0), so setting it is the job of the first menu that does.
+    int spell_x = 0;
     // ORDERING ONLY (E1 with the USER's Q4 amendments, DuelBase::OrderBounceOptions): the opposing permanent this option
     // answers, as its card number in the ACTIVE side's state, and whether the answer is temporary (a bounce). 0 = none.
     // Never read by the driver: the menu stays searched in full.
