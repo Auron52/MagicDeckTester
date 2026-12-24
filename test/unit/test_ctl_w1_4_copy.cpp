@@ -199,3 +199,114 @@ TEST_CASE("W1-4 copy plumbing: CopySourceEligible -- creature, type filter on th
     CardParams none;
     CHECK_FALSE(none.EntersAsCopy());
 }
+
+namespace
+{
+// The one-action plan casting `card` with copy pin `pin` (named m_number, -1 decline), or null.
+const TurnSolver::Plan* CopyPlan(const std::vector<TurnSolver::Plan>& plans, const std::string& card, int pin)
+{
+    for (const TurnSolver::Plan& p : plans)
+    {
+        if (p.actions.size() == 1 && p.actions[0].kind == Action::Kind::CastFromHand
+            && p.actions[0].card_name == card && p.actions[0].enchant_target == pin
+            && p.actions[0].remand_by.empty())
+        { return &p; }
+    }
+    return nullptr;
+}
+GameState CopyArtifactBoard()
+{
+    GameState s = CBoard();
+    CPut(s, "Island", 1); CPut(s, "Island", 2); CPut(s, "Island", 3);
+    CPut(s, "Sol Ring", 10, /*controller=*/1);    // an OPPOSING artifact: "any artifact on the battlefield"
+    CPut(s, "Lord of Atlantis", 11);              // not an artifact: no variant
+    s.players[0].hand.push_back(CCard("Copy Artifact", 20));
+    return s;
+}
+}  // namespace
+
+TEST_CASE("W1-4 Copy Artifact: the cast fans one variant per artifact on either side, the decline and ranks; no unpinned")
+{
+    GameState s = CopyArtifactBoard();
+    const std::vector<Action> casts = CastsOf(TurnSolver::CollectActionsForTest(s, true), "Copy Artifact");
+    REQUIRE_FALSE(casts.empty());
+    int sol = 0, lord = 0, decline = 0, unpinned = 0;
+    for (const Action& a : casts)
+    {
+        if (!a.remand_by.empty()) { continue; }
+        if (a.enchant_target == 10) { ++sol; }
+        else if (a.enchant_target == 11) { ++lord; }
+        else if (a.enchant_target == -1) { ++decline; }
+        else if (a.enchant_target == 0) { ++unpinned; }
+    }
+    CHECK(sol == 1);
+    CHECK(lord == 0);        // the type filter (CopySourceEligible)
+    CHECK(decline == 1);
+    CHECK(unpinned == 0);    // E3: the decision space holds no unpinned copy pick
+}
+
+TEST_CASE("W1-4 Copy Artifact: executor and rollout make the same copy -- Sol Ring, an Enchantment too, taps for CC")
+{
+    const GameState s = CopyArtifactBoard();
+    // Executor.
+    GameState ex = s;
+    ResolveCopy(ex, "Copy Artifact", 20, 10);
+    const Permanent* ec = CFind(ex, 20);
+    REQUIRE(ec != nullptr);
+    CHECK(ec->card.m_name == "Sol Ring");
+    CHECK(ec->card.HasType(CardType::Artifact));
+    CHECK(ec->card.IsEnchantment());                 // copy_adds_types (CR 707.9b)
+    CHECK(ec->controller_index == 0);
+    CHECK_FALSE(ec->tapped);
+    const CardDefinition* ecd = CardDatabase::Instance().LookupCached(ec->card);
+    REQUIRE(ecd != nullptr);
+    CHECK(ecd->params.produces_amount == 2);
+    // Rollout (apply_one's NONCREATURE enter branch -- the half that had no swap before W1-4).
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const TurnSolver::Plan* p = CopyPlan(plans, "Copy Artifact", 10);
+    REQUIRE(p != nullptr);
+    GameState ro = s;
+    TurnSolver::ApplyPlan(ro, *p, true);
+    const Permanent* rc = CFind(ro, 20);
+    REQUIRE(rc != nullptr);
+    CHECK(rc->card.m_name == "Sol Ring");            // fails before the noncreature-branch swap: "Copy Artifact"
+    CHECK(rc->card.HasType(CardType::Artifact));
+    CHECK(rc->card.IsEnchantment());
+    CHECK(rc->controller_index == 0);
+}
+
+TEST_CASE("W1-4 Copy Artifact: the decline enters as the printed enchantment in both worlds")
+{
+    const GameState s = CopyArtifactBoard();
+    GameState ex = s;
+    ResolveCopy(ex, "Copy Artifact", 20, -1);
+    REQUIRE(CFind(ex, 20) != nullptr);
+    CHECK(CFind(ex, 20)->card.m_name == "Copy Artifact");
+    CHECK_FALSE(CFind(ex, 20)->card.HasType(CardType::Artifact));
+    const TurnSolver::Plan* p = CopyPlan(TurnSolver::EnumerateMainPlans(s, true), "Copy Artifact", -1);
+    REQUIRE(p != nullptr);
+    GameState ro = s;
+    TurnSolver::ApplyPlan(ro, *p, true);
+    REQUIRE(CFind(ro, 20) != nullptr);
+    CHECK(CFind(ro, 20)->card.m_name == "Copy Artifact");
+}
+
+TEST_CASE("W1-4 Sculpting Steel: a copy of a Copy-Artifact copy keeps the enchantment exception (CR 707.3, 707.9b)")
+{
+    GameState s = CBoard();
+    CPut(s, "Sol Ring", 10);
+    ResolveCopy(s, "Copy Artifact", 20, 10);
+    REQUIRE(CFind(s, 20) != nullptr);
+    REQUIRE(CFind(s, 20)->card.IsEnchantment());
+    ResolveCopy(s, "Sculpting Steel", 21, 20);       // copy the COPY
+    const Permanent* st = CFind(s, 21);
+    REQUIRE(st != nullptr);
+    CHECK(st->card.m_name == "Sol Ring");
+    CHECK(st->card.IsEnchantment());                 // what the copy copied includes the exception
+    CHECK(st->card.HasType(CardType::Artifact));
+    // Sculpting Steel copying the plain Sol Ring adds nothing.
+    ResolveCopy(s, "Sculpting Steel", 22, 10);
+    REQUIRE(CFind(s, 22) != nullptr);
+    CHECK(CFind(s, 22)->card.m_name == "Sol Ring");
+    CHECK_FALSE(CFind(s, 22)->card.IsEnchantment());
+}

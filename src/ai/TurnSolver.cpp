@@ -83849,17 +83849,34 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             perm.controller_index  = state.active_player_index;
             perm.owner_index       = state.active_player_index;
             perm.entered_this_turn = true;
+            // W1-4: Copy Artifact / Sculpting Steel ("You may have this enchantment/artifact enter as a copy of any
+            // artifact"): the same swap the creature branch above and EffectHandler::EnterBattlefield make, read off
+            // the cast's searched pick (enchant_target: a source m_number, -1 the decline, a CopyRankPin same-line
+            // rank). The COPIED definition (edef) then drives enters-tapped / loyalty / fading and the own-ETB
+            // cascade below, exactly as the executor's edef does. edef == &def for every other noncreature
+            // permanent (EntersAsCopy() is false), so nothing else moves.
+            const CardDefinition* edef = &def;
+            if (def.params.EntersAsCopy())
+            {
+                const int src_bi = ChooseCopyEntrantIndex(state, state.active_player_index, enchant_target, def);
+                if (src_bi >= 0)
+                {
+                    ApplyEnterAsCopySwap(perm, state.battlefield[src_bi], def, cast_number, state.turn_number);
+                    const CardDefinition* cd = CardDatabase::Instance().LookupCached(perm.card);
+                    if (cd) { edef = cd; }
+                }
+            }
             // Fire Diamond: "This artifact enters tapped." enters_tapped used to be honored ONLY on
             // the land-drop path, so a cast permanent carrying it entered untapped and could be
             // tapped for mana the same turn -- a full turn of free acceleration the card does not
             // have. Lands never reach this branch (they are played, not cast), so this cannot
             // double-apply. Lockstep with EffectHandler::EnterBattlefield.
-            if (def.params.enters_tapped) { perm.tapped = true; }
+            if (edef->params.enters_tapped) { perm.tapped = true; }
             // Planeswalker: starting loyalty + display-mirror counter (lockstep w/ EffectHandler).
-            if (def.params.loyalty_start > 0)
+            if (edef->params.loyalty_start > 0)
             {
-                perm.loyalty = def.params.loyalty_start;
-                perm.counters.Add(Counter{Counter::Type::Loyalty, def.params.loyalty_start});
+                perm.loyalty = edef->params.loyalty_start;
+                perm.counters.Add(Counter{Counter::Type::Loyalty, edef->params.loyalty_start});
             }
             // FADING (CR 702.32, Saproling Burst): "this enchantment enters with seven fade
             // counters on it." An ENTERS-WITH replacement, so it belongs in this pre-push window
@@ -83867,8 +83884,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // it (CR 121.6 / 614.1c, the same rule devour's counters already ride). Under one
             // Season the Burst enters with fourteen, which is twice the activations AND twice the
             // size of every token it will make.
-            if (def.params.fading_counters > 0)
-            { PutFadeCounters(state, perm, def.params.fading_counters); }
+            if (edef->params.fading_counters > 0)
+            { PutFadeCounters(state, perm, edef->params.fading_counters); }
             state.battlefield.push_back(perm);
             // Aura (Bogles): attach to the searched creature (enchant_target), then fire Light-Paws.
             // Set aura_attached_to BEFORE PerformLightPawsAttach push_backs the fetched aura. Lockstep
@@ -83961,12 +83978,15 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                         // EffectHandler passes it on) tapped the pinned N: the count axis (decline / tap
                         // all) was unfindable at any budget, and each clone re-scored its unpinned twin
                         // (Maze's End s3 T4: 426 of 1,100 la_cand candidates).
+                        // W1-4: an enter-as-copy routes the kx through CopyFaceEtbKx exactly as the executor does
+                        // (identity for every non-copy card: &def == edef).
                         FireOwnEtbTriggers(state, state.active_player_index, bi, tutor_target,
+                                           CopyFaceEtbKx(def, *edef, tutor_target,
                                            (def.params.lens_imprint_land
                                             || ((def.params.etb_choose_color
                                                  || (!def.params.etb_tap_subtype_draw.empty() && SummitPinLockstepOn()))
                                                 && chosen_x > 0))
-                                               ? chosen_x : -1);
+                                               ? chosen_x : -1));
                         break;
                     }
                 }
@@ -84062,7 +84082,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // post-dispatch site (EffectHandler::Resolve). No legendary non-creature permanent
             // exists in any deck today, so this is inert -- it is here so the two sides cannot
             // silently disagree the day one is added.
-            if (def.card.HasSupertype(Supertype::Legendary) || def.card.HasSupertype(Supertype::World))
+            // W1-4: ...or a Copy Artifact / Sculpting Steel that ENTERED as a legendary artifact (The One Ring,
+            // Alhammarret's Archive) -- the executor's Resolve() gates on EntersAsCopy() too.
+            if (def.card.HasSupertype(Supertype::Legendary) || def.card.HasSupertype(Supertype::World)
+                || def.params.EntersAsCopy())
             {
                 EnforceLegendRule(state, state.active_player_index);
             }

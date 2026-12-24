@@ -16134,6 +16134,41 @@
    }
   },
   {
+   "name": "Copy Artifact",
+   "mana_cost": "{1}{U}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "You may have this enchantment enter as a copy of any artifact on the battlefield, except it's an enchantment in addition to its other types. [ENTER-AS-COPY (enter_as_copy_of_types [Artifact], copy_adds_types [Enchantment]): the Phantasmal Image machinery with a TYPE filter (CopySourceEligible) -- every artifact on the battlefield on EITHER side by its CURRENT types (a granted Artifact type counts). SEARCHED: one cast variant per artifact on the battlefield at enumeration (enchant_target = its m_number), the DECLINE (-1: enters as a plain enchantment with no abilities, Scryfall ruling), and same-line RANK variants (E3: an artifact cast earlier in the same plan); no unpinned pick in the search window. Executor (EffectHandler::EnterBattlefield) and rollout (apply_one's noncreature branch) make the same swap (ApplyEnterAsCopySwap). COPIABLE VALUES (CR 707.2): the source's printed card, or what IT copies (CR 707.3), without layer-4 grants (E24) and without counters / attachments / tapped state; the enchantment exception is part of the copy's copiable values (CR 707.9b), so a later copy of this copy keeps it. The copied definition drives enters-tapped, loyalty, fading and its own enter triggers. A legendary copy goes to the legend rule. KNOWN GAPS: imprint/naming 'as enters' choices of cards not in cards.json (Isochron Scepter, Pithing Needle) are not modelled; the One Ring's 'if you cast it' rider is not modelled.]",
+   "template": "custom",
+   "parameters": {
+    "enter_as_copy_of_types": [
+     "Artifact"
+    ],
+    "copy_adds_types": [
+     "Enchantment"
+    ]
+   }
+  },
+  {
+   "name": "Sculpting Steel",
+   "mana_cost": "{3}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "You may have this artifact enter as a copy of any artifact on the battlefield. [ENTER-AS-COPY (enter_as_copy_of_types [Artifact]): Copy Artifact without the enchantment exception -- one searched cast variant per artifact on either side by CURRENT types, the decline (-1: a {3} artifact with no abilities), and the E3 same-line rank variants; the same swap in executor and rollout (ApplyEnterAsCopySwap). Copiable values only (CR 707.2, Scryfall rulings): not tapped state, counters, attachments or effects; a copy of a copy is what that copied, including Copy Artifact's enchantment exception (CR 707.9b). The copied card's own enter triggers fire; a legendary copy goes to the legend rule.]",
+   "template": "custom",
+   "parameters": {
+    "enter_as_copy_of_types": [
+     "Artifact"
+    ]
+   }
+  },
+  {
    "name": "Tide Shaper",
    "mana_cost": "{U}",
    "types": [

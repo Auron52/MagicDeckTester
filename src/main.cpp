@@ -8411,7 +8411,9 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             const std::string copy_desc = def.params.enter_as_copy_of_creature
                 ? std::string("enters as a copy of the chosen creature")
                 : !def.params.enter_as_copy_of_types.empty()
-                ? std::string("enters as a copy of the chosen ") + def.params.enter_as_copy_of_types.front()
+                ? std::string("enters as a copy of the chosen ")
+                      + static_cast<char>(std::tolower(static_cast<unsigned char>(def.params.enter_as_copy_of_types.front()[0])))
+                      + def.params.enter_as_copy_of_types.front().substr(1)
                 : copy_entrant ? std::string("enters as a copy of the chosen this-turn entrant")
                                : std::string();
             // "TARGET PLAYER gains N life" (Heroes' Reunion, Rest for the Weary; ApplyCastLifegain asks
