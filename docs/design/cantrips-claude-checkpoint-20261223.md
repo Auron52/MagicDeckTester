@@ -438,3 +438,6 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   ONE pooled batch of 4,000 pairs (2,000 std + 2,000 2HG, arms innermost, prefix-balanced), read at ~1,000 pairs for
   variance; target 95% CI on mean per-pair win-turn delta within +/-0.02 turn, extend toward 11,200 pairs if not
   met; per-prune fire counts reported; every slower game -> d8 b0 recovery.
+- 11:55 USER: "I don't think we need as many 2HG games as duels. Feel free to rebalance that more toward the duels."
+  -> split 3:1: 3,000 std + 1,000 2HG pairs (extension keeps 3:1); precision target read on std, 2HG reported
+  alongside and must be net <= 0 too.
