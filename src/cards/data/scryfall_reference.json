@@ -1644,6 +1644,15 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Copy Artifact": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{U}",
+    "oracle_text": "You may have this enchantment enter as a copy of any artifact on the battlefield, except it's an enchantment in addition to its other types.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
+  },
   "Corsair Captain": {
     "cmc": 3.0,
     "keywords": [
@@ -7350,6 +7359,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Snow Land"
+  },
+  "Sculpting Steel": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{3}",
+    "oracle_text": "You may have this artifact enter as a copy of any artifact on the battlefield.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
   },
   "Scute Swarm": {
     "cmc": 3.0,
