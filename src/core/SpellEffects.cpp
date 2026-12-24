@@ -5554,6 +5554,36 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
     static const bool s_generic_surplus = EnvOn("MTG_BT_GENERIC_SURPLUS", true);
     bool generic_covered = s_generic_surplus && cost.twobrid_count == 0 && cost.snow_pips == 0
                         && floating.Total() >= cost.ManaValue();
+    // NO TREASURE CRACKED FOR A COLOUR THE BILL CANNOT USE (MTG_BT_GENERIC_EXCESS, sound fold, DEFAULT ON; =0 the
+    // total test alone). "Total >= MV" is a sufficient test for "every generic pip is covered", not the exact one: the
+    // generic is covered once the units the coloured / {C} pips do NOT need number at least `generic`. The total test
+    // waits until the pool ALSO holds every coloured pip's worth of units, so until then the DFS takes the colour
+    // collapse's generic-only representative (White, for a Treasure) once per coloured pip still missing, and its first
+    // success carries those units as surplus. Mirrorwing Dragon s7 gi6 T4 (USER viewer report, 2026-12-24): the
+    // whole-turn prepay's joint {G}{G} (Oracle's Restoration + Fortifying Draught) on five Treasures cracked FOUR --
+    // W, W, then G, G -- and the two white floated where nothing in hand could spend them. The prepay's give-back
+    // (MTG_PREPAY_SHRINK) finds an over-tap by the permanents the solve left TAPPED, index for index against the
+    // pre-solve board; a cracked Treasure has left the battlefield, so the give-back never saw these four.
+    // Proof (a FLAT cost, no wild units): a pool X pays it iff X_c >= need_c for every colour c (WUBRG + {C}) and
+    // sum_c max(0, X_c - need_c) >= generic; with the second clause already true, adding a unit of a colour c with
+    // X_c >= need_c changes neither clause for any later X, so its subtree pays exactly when the subtree without it does.
+    // Limited to (a) flat costs: a hybrid pip's unit is counted in one colour but may be paid by the other; (b) wild-free
+    // pools: a wild unit may be the one a deficit needs; (c) boards with no untapped float consumer (below), which could
+    // convert a surplus unit into a missing colour and so UN-cover the generic; (d) PAY-SAC sources. (d) is deliberate:
+    // every colour of a Treasure is free, while another source's generic-only representative is often its CHEAP mode
+    // (Aether Hub's {C} before its energy {U}, a painland's {C}), and the DFS reaching a second source for the colour
+    // after taking that cheap mode -- then the give-back returning the first -- is how those preferences are realised
+    // (test_vampires_payer "payer energy (backtracker)"). A land tapped for nothing is given back; a Treasure is not.
+    static const bool s_generic_excess = EnvOn("MTG_BT_GENERIC_EXCESS", true);
+    bool excess_covered = false;
+    if (s_generic_surplus && s_generic_excess && !generic_covered && cost.IsFlat() && floating.wild == 0)
+    {
+        const int excess = std::max(0, floating.white - cost.white) + std::max(0, floating.blue - cost.blue)
+                         + std::max(0, floating.black - cost.black) + std::max(0, floating.red - cost.red)
+                         + std::max(0, floating.green - cost.green)
+                         + std::max(0, floating.colorless - cost.colorless);
+        excess_covered = excess >= cost.generic;
+    }
     // FLOAT CONSUMERS. A source still untapped at this node that SPENDS floating mana (the ConsumeFloating sites in
     // this worker: filter, ramp filter, any-colour filter, untap burst, fed scaled land) can turn a unit of a colour
     // the cost does not name into the colour it lacks, so that unit is not surplus. 2026-12-10, Windows CI red:
@@ -5569,7 +5599,7 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
     //    Coin Flip's Cascade Bluffs keeps U/R one unit deeper and leaves the 300-Treasure W/B/G/C branches pruned.
     int bt_feed_any = 0;
     int bt_feed_col[6] = { 0, 0, 0, 0, 0, 0 };   // indexed by Color
-    if (generic_covered)
+    if (generic_covered || excess_covered)
     {
         for (const auto& cand : cands)
         {
@@ -5577,7 +5607,7 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             if (state.battlefield[i].tapped || (reserved_mask & (1ull << i))) { continue; }
             const CardParams& cp = cand.second->params;
             if (IsScaledManaLand(*cand.second) && cp.mana_per_creature_feeder_generic > 0)
-            { generic_covered = false; break; }
+            { generic_covered = false; excess_covered = false; break; }
             if (cp.is_filter)
             {
                 if (FilterFeedStrictOn())
@@ -5593,6 +5623,12 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                 const std::optional<Color> feed = UntapBurstFeedColor(*cand.second);
                 if (feed.has_value()) { ++bt_feed_col[static_cast<int>(*feed)]; } else { ++bt_feed_any; }
             }
+        }
+        if (excess_covered)   // (c) above: any untapped consumer stands the excess test down
+        {
+            int feeds = bt_feed_any;
+            for (int fc : bt_feed_col) { feeds += fc; }
+            if (feeds > 0) { excess_covered = false; }
         }
     }
     auto bt_colour_still_helps = [&](Color c) -> bool
@@ -6405,7 +6441,7 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                 // activate() adds a land-aura bonus, lens mana or an untap-land host's mana on top, and that
                 // extra unit may be the colour the cost still lacks (Mariposa Military Base under Fertile
                 // Ground: its {C} branch carries the aura's {U}; test_mana_oracle "Fertile Ground host").
-                const bool plain_yield = generic_covered
+                const bool plain_yield = (generic_covered || (excess_covered && IsPaySacSource(*def)))
                     && LandAuraBonus(state, state.battlefield[i]) == 0
                     && LensBonusCount(state, state.battlefield[i]) == 0
                     && (state.battlefield[i].card.IsLand() || UntapLandHostCount(state, state.battlefield[i]) == 0);

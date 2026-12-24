@@ -810,6 +810,65 @@ TEST_CASE("backtracker: a Treasure pays a coloured pip, and lands pay before Tre
     }
 }
 
+// NO TREASURE CRACKED FOR A COLOUR THE BILL CANNOT USE (MTG_BT_GENERIC_EXCESS). Mirrorwing Dragon s7 gi6 T4 (USER
+// viewer report, 2026-12-24): the whole-turn prepay's joint {G}{G} (Oracle's Restoration + Fortifying Draught) on
+// Game Trail (tapped), Ignoble Hierarch (tapped), Ignoble Hierarch (summoning sick) and five Treasures cracked FOUR
+// Treasures, two of them for white that nothing could spend. The backtracker took the colour collapse's generic-only
+// representative (White) once per missing {G} before the total-based generic-surplus prune armed, and its first
+// success kept that surplus; a sacrificed Treasure cannot be given back. Pinned, in every surfaced-pool mode of the
+// backtracker: (1) that board's {G}{G} cracks exactly two Treasures, both green, nothing floats; (2) a {G} on it
+// cracks exactly one. (3) The per-cast payer pays a {G} with the second Hierarch UNTAPPED off exactly one source
+// and floats nothing.
+TEST_CASE("backtracker: a coloured bill cracks only the Treasures it needs and floats no unneeded colour")
+{
+    EnsureCards();
+    ManaCacheClearPerGame();
+    auto reference_board = []()
+    {
+        GameState s = MakeBoard({ "Game Trail", "Ignoble Hierarch", "Ignoble Hierarch", "Treasure Token",
+                                  "Treasure Token", "Treasure Token", "Treasure Token", "Treasure Token" });
+        s.battlefield[0].tapped = true;
+        s.battlefield[1].tapped = true;
+        s.battlefield[2].entered_this_turn = true;   // summoning sick: cannot tap for mana
+        for (std::size_t i = 3; i < s.battlefield.size(); ++i) { s.battlefield[i].is_token = true; }
+        return s;
+    };
+    auto treasures = [](const GameState& s)
+    {
+        int n = 0;
+        for (const Permanent& p : s.battlefield) { if (p.card.m_name == "Treasure Token") { ++n; } }
+        return n;
+    };
+    for (int mode = 0; mode < 3; ++mode)   // 0: no surfaced pool (colour collapse on), 1: out_leftover, 2: out_full_pool
+    {
+        for (int greens : { 2, 1 })
+        {
+            CAPTURE(mode);
+            CAPTURE(greens);
+            GameState s = reference_board();
+            ManaPool leftover, full;
+            REQUIRE(TapForCostBacktrack(s, Cost(0, 0, 0, 0, 0, /*g=*/greens), false, ManaPool{}, nullptr, nullptr,
+                                        mode == 1 ? &leftover : nullptr, 0, -1, 0, mode == 2 ? &full : nullptr));
+            CHECK(treasures(s) == 5 - greens);
+            CHECK_FALSE(s.battlefield[2].tapped);   // the sick Hierarch
+            if (mode == 1) { CHECK(leftover.Total() == 0); }
+            if (mode == 2) { CHECK(full.green == greens); CHECK(full.Total() == greens); }
+            ManaCacheClearPerGame();
+        }
+    }
+    {
+        GameState s = reference_board();
+        s.battlefield[2].entered_this_turn = false;   // the second Hierarch can tap
+        REQUIRE(TapForCostDirect(s, Cost(0, 0, 0, 0, 0, /*g=*/1), /*for_creature=*/false));
+        // Which one source pays is the payer's policy (a Treasure ahead of an attacker: the measured Mirrorwing
+        // ruling, docs/design/mw-treasure-vs-dork-generalisation.md); that it is exactly ONE, and nothing floats, is not.
+        INFO("treasures=" << treasures(s) << " hierarch_tapped=" << s.battlefield[2].tapped);
+        CHECK((5 - treasures(s)) + (s.battlefield[2].tapped ? 1 : 0) == 1);
+        CHECK(s.floating_mana.Total() == 0);
+    }
+    ManaCacheClearPerGame();
+}
+
 TEST_CASE("storage land backtracker releases every counter and caches the full burst")
 {
     EnsureCards();
