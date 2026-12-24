@@ -15,6 +15,7 @@
 #include "../../core/EffectHandler.h"
 #include "../../core/EnvFlags.h"
 #include "../../core/SpellEffects.h"
+#include "../../core/ModalSpell.h"   // P4: EnumerateModalPlans / ResolveModalSpell (section 7)
 #include "../../duel/DuelChannel.h"
 #include "../DecisionProviders.h"
 #include "../ManaPayment.h"
@@ -3101,6 +3102,256 @@ unsigned CounterWindows(const GameState& own)
     return m;
 }
 
+// ---- 7. MODAL SPELLS (P4 = R6; docs/design/duel-control-response-architecture.md section 8) --------------------------
+// Cryptic Command, Archmage's Charm, Sublime Epiphany, Dawn Charm: every legal PLAN (core/ModalSpell.h
+// EnumerateModalPlans: subset x per-mode target, sound folds only) is its own searched option; the driver offers pass
+// beside them and pass wins ties. One shared enumerator with the own-turn search (TurnSolver CollectActions).
+// THE WINDOWS (design 8.4): AfterCast -- every plan, the counter subsets included (the window's spell is the counter
+// target); the draw step, beginning of combat, after attackers, after blockers and the end step -- the non-counter
+// plans. Dawn Charm's fog only before combat damage (the four pre-damage windows and an after-cast window before
+// combat); after combat damage it prevents nothing.
+// THE SPLIT OF ONE PLAN across the two states: the counter is Option::counter (the driver moves the spell); the
+// bounce of an opposing permanent, the tap, the fog -> `resolve` (active state, the shared resolver with the responder
+// as player 1); our draw and our token copy -> `resolve_own` (our state) plus the copy's projection in `resolve`.
+// STATED PARTIALS (each a later package, never a silent gap): bouncing OUR OWN permanent (an own-state rebuy, P5/R7),
+// the opponent as the draw target (R4's window_x_op: the active library is a scratch sample in the split), the steal
+// (C8: a control change does not cross the channel), a token copy's own enter trigger (P5 pins Gearhulk/Snapcaster),
+// and "counter target spell that targets you" as our own turn's ANSWER (the answered Option carries no player
+// targets yet). At cap 2 nothing acts between the cast and the resolution but a counter, so 608.2b across the two
+// states needs no cross-check.
+bool IsModalCard(const CardDefinition* d) { return d != nullptr && !d->params.modal_modes.empty() && d->card.IsInstant(); }
+
+// Does the stack entry `e` target player `player` (an index of the state it lives in)? Its Target list, or a fixed
+// burn pin's first target (0 = the caster's opponent, -1 = the caster).
+bool SpellTargetsPlayer(const StackEntry& e, int player)
+{
+    for (const Target& t : e.targets) { if (t.type == Target::Type::Player && t.player_index == player) { return true; } }
+    FixedBurnPin pin;
+    if (DecodeFixedBurnPin(e.tutor_target, pin))
+    {
+        if (pin.first == 0 && player != e.controller_index) { return true; }
+        if (pin.first == -1 && player == e.controller_index) { return true; }
+    }
+    return false;
+}
+
+bool ModalFogLive(const duelresp::MenuCtx& c)
+{
+    switch (c.window)
+    {
+        case Window::DrawStep:
+        case Window::BeginCombat:
+        case Window::AfterAttackers:
+        case Window::AfterBlockers: return true;
+        // An after-cast window in the second main phase / the end: combat damage is over. Unknown phase -> offered.
+        case Window::AfterCast:
+            return c.active != nullptr && c.active->phase != Phase::PostCombatMain && c.active->phase != Phase::Ending;
+        default: return false;
+    }
+}
+
+void ModalOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, const std::vector<int>& gone,
+                  std::vector<Option>& out)
+{
+    const GameState& X = *c.active;
+    const GameState& own = *c.owner;
+    const bool after_cast = c.window == Window::AfterCast && c.site != nullptr && c.site->spell != nullptr;
+    SpellFacts f;
+    if (after_cast)
+    {
+        const StackEntry& e = *c.site->spell;
+        f = FactsOf(Def(e.source), e.chosen_x.value_or(0));
+    }
+    const bool fog_live = ModalFogLive(c);
+    std::vector<std::string> names;
+    for (const Card& h : own.players[0].hand)
+    {
+        const CardDefinition* d = Def(h);
+        if (!IsModalCard(d)) { continue; }
+        if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }   // copies: identical
+        names.push_back(h.m_name.str());
+        const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);   // WP-C1: our reducers
+        if (!CanPayLive(own, unusable, cost)) { continue; }
+        ModalCtx mc;
+        mc.controller = 1;                  // we are player 1 of the active state
+        mc.human = c.human;
+        mc.opp_draw = false;                // stated partial (R4)
+        mc.bounce_sides = 2;                // opposing permanents only (own-permanent rebuy: stated partial)
+        mc.allow_steal = false;             // C8
+        mc.spell_target = after_cast && f.def != nullptr;
+        mc.spell_uncounterable = mc.spell_target && f.uncounterable;
+        mc.spell_targets_caster = mc.spell_target && SpellTargetsPlayer(*c.site->spell, 1);
+        std::vector<ModalPlan> plans;
+        EnumerateModalPlans(X, *d, mc, plans);
+        const int hn = h.m_number;
+        const CardDefinition* dd = d;
+        for (const ModalPlan& mp : plans)
+        {
+            unsigned x_modes = 0, own_modes = 0;
+            bool counter = false, fog = false, copy = false;
+            int copy_own = 0;
+            for (std::size_t i = 0; i < d->params.modal_modes.size(); ++i)
+            {
+                if (!mp.Has(static_cast<int>(i))) { continue; }
+                const ModalMode m = d->params.modal_modes[i];
+                if (ModalModeCounters(m)) { counter = true; continue; }
+                if (m == ModalMode::YouDraw || m == ModalMode::TargetPlayerDraws) { own_modes |= 1u << i; continue; }
+                if (m == ModalMode::TokenCopyOwnCreature)
+                {
+                    copy = true;
+                    copy_own = mp.tgt[i] - kProjBase;
+                    if (std::find(gone.begin(), gone.end(), copy_own) != gone.end()) { copy_own = 0; }
+                    continue;
+                }
+                if (m == ModalMode::PreventAllCombatDamage) { fog = true; }
+                x_modes |= 1u << i;
+            }
+            if (counter && !after_cast) { continue; }
+            if (fog && !fog_live) { continue; }   // a fog after combat damage prevents nothing
+            if (copy && copy_own <= 0) { continue; }
+            Option o;
+            o.label = h.m_name.str() + " (" + ModalPlanLabel(X, *d, mp, 1) + ")"
+                    + (counter ? " -> " + SpellLabel(f) : std::string());
+            o.spell_def = d;
+            o.spell_number = hn;
+            if (counter) { o.counter = Option::Counter::Graveyard; }
+            o.pay = [hn, cost, unusable, dd](GameState& g)
+            {
+                std::vector<Card> gy;
+                if (!TakeFromHand(g, hn, gy)) { return; }
+                (void)PayMana(g, unusable, cost);
+                for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+                FireOnCastTriggers(g, *dd, cost.ManaValue());
+            };
+            GameState after = own;
+            o.pay(after);
+            o.pay_active = TapProjections(TapsOf(own, after));
+            // Our own-state part: the draw(s) and the token copy (a copy of OUR permanent, in our state).
+            const int you_draw = (own_modes != 0)
+                ? [&]() { int k = 0;
+                          for (std::size_t i = 0; i < d->params.modal_modes.size(); ++i)
+                          {
+                              if ((own_modes & (1u << i)) == 0) { continue; }
+                              k += d->params.modal_modes[i] == ModalMode::YouDraw ? d->params.modal_you_draw
+                                                                                   : d->params.modal_target_player_draws;
+                          }
+                          return k; }()
+                : 0;
+            if (you_draw > 0 || copy)
+            {
+                o.resolve_own = [you_draw, copy_own](GameState& g)
+                {
+                    if (copy_own > 0)
+                    {
+                        const int i2 = BfIndex(g, copy_own);
+                        if (i2 >= 0) { const Card src = g.battlefield[static_cast<std::size_t>(i2)].card; CreateTokenCopyOfCard(g, 0, src); }
+                    }
+                    if (you_draw > 0) { TrickDraw(g, 0, you_draw); }
+                };
+            }
+            // The active-state part: the opposing bounce, the tap, the fog (the shared resolver, we are player 1), and
+            // the token copy's projection.
+            std::function<void(GameState&)> project;
+            if (copy)
+            {
+                GameState with_copy = own;
+                const int i2 = BfIndex(with_copy, copy_own);
+                if (i2 >= 0) { const Card src = with_copy.battlefield[static_cast<std::size_t>(i2)].card; CreateTokenCopyOfCard(with_copy, 0, src); }
+                project = PutResolve(own, with_copy, -1, false);
+            }
+            if (x_modes != 0 || project)
+            {
+                const ModalPlan plan = mp;
+                o.resolve = [dd, plan, x_modes, project](GameState& g)
+                {
+                    if (x_modes != 0) { ResolveModalSpell(g, 1, *dd, plan, dd->card.m_name.str(), x_modes); }
+                    if (project) { project(g); }
+                    if (g.deck_has_type_statics) { (void)RefreshTypeStatics(g); }
+                };
+                o.remap_spell_targets = true;
+            }
+            out.push_back(std::move(o));
+        }
+    }
+}
+
+// The windows a modal card in hand needs (design 8.4).
+unsigned ModalWindows(const GameState& own)
+{
+    unsigned m = 0;
+    for (const Card& h : own.players[0].hand)
+    {
+        const CardDefinition* d = Def(h);
+        if (!IsModalCard(d)) { continue; }
+        bool counter = false, other = false;
+        for (ModalMode mm : d->params.modal_modes) { (ModalModeCounters(mm) ? counter : other) = true; }
+        if (counter || other) { m |= WindowBit(Window::AfterCast); }
+        if (other)
+        {
+            m |= WindowBit(Window::DrawStep) | WindowBit(Window::BeginCombat) | WindowBit(Window::AfterAttackers)
+               | WindowBit(Window::AfterBlockers) | WindowBit(Window::EndStep);
+        }
+    }
+    return m;
+}
+
+// As the ACTIVE side (our own turn): a modal counter answering the responder's spell -- every plan with a counter mode
+// (the other modes resolve in our own state, the active one: the shared resolver, we are player 0). Dawn Charm's
+// "targets you" counter is not offered here (stated partial: the answered Option carries no player targets).
+void ModalAnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
+{
+    if (c.active == nullptr || c.answering == nullptr || c.answering->spell_def == nullptr) { return; }
+    const GameState& act = *c.active;
+    const SpellFacts f = FactsOf(c.answering->spell_def, 0);
+    const std::vector<int> none;
+    std::vector<std::string> names;
+    for (const Card& h : act.players[0].hand)
+    {
+        const CardDefinition* d = Def(h);
+        if (!IsModalCard(d)) { continue; }
+        if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }
+        names.push_back(h.m_name.str());
+        const ManaCost cost = EffectiveSpellCostFor(*d, act, 0);
+        if (!AvailableManaPool(act).CanPay(cost)) { continue; }
+        ModalCtx mc;
+        mc.controller = 0;
+        mc.opp_draw = false;
+        mc.bounce_sides = 3;
+        mc.allow_steal = false;  // C8: a control change of the responder's projection does not cross the channel yet
+        mc.spell_target = true;
+        mc.spell_uncounterable = f.uncounterable;
+        std::vector<ModalPlan> plans;
+        EnumerateModalPlans(act, *d, mc, plans);
+        const int hn = h.m_number;
+        const CardDefinition* dd = d;
+        for (const ModalPlan& mp : plans)
+        {
+            bool counter = false;
+            for (std::size_t i = 0; i < d->params.modal_modes.size(); ++i)
+            { if (mp.Has(static_cast<int>(i)) && ModalModeCounters(d->params.modal_modes[i])) { counter = true; } }
+            if (!counter) { continue; }   // a non-counter cast is not an answer (our own main phase casts it)
+            Option o;
+            o.label = h.m_name.str() + " (" + ModalPlanLabel(act, *d, mp, 0) + ") -> " + SpellLabel(f);
+            o.counters_answered = !f.uncounterable;
+            o.pay_active = [hn, cost, none, dd](GameState& g)
+            {
+                std::vector<Card> gy;
+                if (!TakeFromHand(g, hn, gy)) { return; }
+                (void)PayMana(g, none, cost);
+                for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+                FireOnCastTriggers(g, *dd, cost.ManaValue());
+            };
+            const ModalPlan plan = mp;
+            o.resolve = [dd, plan](GameState& g)
+            {
+                ResolveModalSpell(g, 0, *dd, plan, dd->card.m_name.str());
+                if (g.deck_has_type_statics) { (void)RefreshTypeStatics(g); }
+            };
+            out.push_back(std::move(o));
+        }
+    }
+}
+
 // A response that damages X can create Incinerator triggers after the spell resolves.
 // Their legal targets depend on earlier hits (Blaze may kill one creature first, and
 // an earlier Incinerator may kill another), so replay each target prefix on a copy.
@@ -3323,7 +3574,7 @@ unsigned Windows(const GameState& own)
         if (d != nullptr && d->params.grandeur_cant_cast_and_attack && GrandeurHandCopies(own, 0, p.card.m_name) >= 1)
         { m |= WindowBit(Window::DrawStep) | WindowBit(Window::BeginCombat) | WindowBit(Window::AfterCast) | aa | ab; break; }
     }
-    return m | CounterWindows(own) | OwnActionWindows(own);   // WP10d, WP-C2
+    return m | CounterWindows(own) | OwnActionWindows(own) | ModalWindows(own);   // WP10d, WP-C2, P4
 }
 
 void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
@@ -3342,6 +3593,7 @@ void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
     ChantOptions(c, unusable, out);   // P11: Orim's Chant locks the active side
     GrandeurLockOptions(c, Gone(*c.active, *c.owner), out);   // P10: Oriss's grandeur locks the active side
     OwnActionOptions(c, unusable, Gone(*c.active, *c.owner), out);   // WP-C2
+    ModalOptions(c, unusable, Gone(*c.active, *c.owner), out);   // P4: the modal spells (section 7)
     // Combat on the active turn reads the responder's projected permanents (player 1 here).
     // The responder's own state replays costs AFTER that turn, so an until-end-of-turn bonus there
     // would survive into its next turn. Prowess belongs on the live projection at CAST time, even
@@ -3500,7 +3752,11 @@ bool VialPut(GameState& own, int vial, int card)
     return true;
 }
 
-void Answers(const duelresp::CounterCtx& c, std::vector<Option>& out) { AnswerOptions(c, out); }
+void Answers(const duelresp::CounterCtx& c, std::vector<Option>& out)
+{
+    AnswerOptions(c, out);
+    ModalAnswerOptions(c, out);   // P4: the modal counters as our own turn's answers
+}
 
 bool CanPayGeneric(const GameState& active, const GameState& own, int n)
 {
