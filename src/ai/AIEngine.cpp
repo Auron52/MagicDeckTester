@@ -12,6 +12,7 @@
 #include "Dominance.h"   // ModelFeatureMask (stamped onto GameState::m_model_feat_mask)
 #include "ManaPayment.h"
 #include "MainSetupPayment.h"
+#include "LinePayProbe.h"
 #include "ManaOracle.h"   // MTG_MANA_ORACLE: the real-decision audit hook
 #include "PayRollback.h"   // MTG_PAY_ROLLBACK: the dig-gate rescue (lockstep with TurnSolver's twin)
 #include "LandPlay.h"
@@ -4305,6 +4306,9 @@ try
     // before anything moves -- on copies, under a RevealLogPause, so play itself is untouched.
     if (manaoracle::On() && g_real_resolution && !m_in_rollout && !HumanPlayActive())
     { manaoracle::AuditDecision(state, is_pre_combat_main); }
+    // MTG_LINEPAY_PROBE (LinePayProbe.h, diagnostic, default off): mark this decision's board so the probe's frames on
+    // it count as REAL (the executor's apply) or TRIAL (a rollout game's executor). One bool test when off.
+    linepay::CtxScope _linepay_ctx(state, (g_real_resolution && !m_in_rollout && m_shared_tt == nullptr) ? 2 : 1);
     // MTG_POST_APPLY_ORACLE (PostApplyOracle.h, diagnostic, default off): record every outermost payment this TakeTurn
     // makes on the REAL board, and audit them with the mana oracle's own tables when it returns -- AFTER the apply,
     // the one applier's (TurnSolver::ApplyPlanLive).

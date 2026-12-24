@@ -24,7 +24,30 @@ def i(r, k):
     except ValueError:
         return 0
 def main():
-    rows = parse(sys.argv[1])
+    allrows = parse(sys.argv[1])
+    # Jobs are keyed <deck>@<ctx> (ctx: real / trial / search). argv[2] (optional): a ctx to keep, or "sum" (default)
+    # to add the contexts per deck; argv[2]="ctx" prints one row per context summed over decks.
+    mode = sys.argv[2] if len(sys.argv) > 2 else "sum"
+    rows = {}
+    for job, r in allrows.items():
+        deck, _, ctx = job.partition("@")
+        key = ctx if mode == "ctx" else deck
+        if mode not in ("sum", "ctx") and ctx != mode:
+            continue
+        acc = rows.setdefault(key, {"job": key})
+        for k, v in r.items():
+            if k == "job":
+                continue
+            if k.endswith("max_us"):
+                acc[k] = str(max(i(acc, k), int(v)))
+            elif "hist" in k:
+                old = [int(x) for x in acc.get(k, "0/0/0/0/0/0/0/0").split("/")]
+                acc[k] = "/".join(str(a + int(b)) for a, b in zip(old, v.split("/")))
+            else:
+                try:
+                    acc[k] = str(i(acc, k) + int(v))
+                except ValueError:
+                    acc[k] = v
     tot = {}
     print("### Hook A (applier mana drops)\n")
     print("| deck | applies | casts | drops | per 1k applies | single | unmodeled | root-infeasible | realised | exhausted | capped | err | payer calls | ms | max ms |")

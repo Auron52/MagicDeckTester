@@ -44,12 +44,12 @@ struct Stats
     // hook A
     std::atomic<long long> drops{0}, drops_unrec{0}, a_single{0}, a_after_drop{0}, a_unmodeled{0}, a_root_inf{0},
         a_realised{0}, a_exhausted{0}, a_capped{0}, a_error{0}, a_nodes{0}, a_us{0}, a_conflicts{0}, a_bound_prunes{0},
-        a_realised_nodes{0}, a_realised_us{0}, a_max_us{0}, a_float_line{0}, a_float_pre{0};
+        a_realised_nodes{0}, a_realised_us{0}, a_max_us{0}, a_float_line{0}, a_float_pre{0}, a_prefix_inf{0}, a_prefix_inf_real{0}, a_prefix_inf_exh{0}, a_enum_trunc{0};
     std::atomic<long long> a_hist_real[kHist]{}, a_hist_fail[kHist]{};
     // hook B
     std::atomic<long long> lrk_fires_all{0}, lrk_fires_cast{0}, b_frames{0}, b_last{0}, b_unmodeled{0},
         b_greedy_ok{0}, b_greedy_strands{0}, b_realised{0}, b_exhausted{0}, b_capped{0}, b_error{0}, b_nodes{0},
-        b_us{0}, b_max_us{0};
+        b_us{0}, b_max_us{0}, b_same_end{0};
     std::atomic<long long> b_hist[kHist]{};
     std::atomic<long long> lines_logged{0};
 };
@@ -60,15 +60,19 @@ std::map<std::string, std::unique_ptr<Stats>>& Table()
     static auto* t = new std::map<std::string, std::unique_ptr<Stats>>();
     return *t;
 }
+thread_local int t_cur_ctx = 0;   // the innermost frame's context (0 search, 1 trial, 2 real)
+const char* CtxName(int c) { return c == 3 ? "oracle" : c == 2 ? "real" : c == 1 ? "trial" : "search"; }
 Stats& S()
 {
     thread_local std::string last;
+    thread_local int last_ctx = -1;
     thread_local Stats* st = nullptr;
     const char* j = escstats::t_job != nullptr ? escstats::t_job : "-";
-    if (st == nullptr || last != j)
+    if (st == nullptr || last_ctx != t_cur_ctx || last != j)
     {
         std::lock_guard<std::mutex> lk(g_mu);
-        auto& p = Table()[j];
+        auto& p = Table()[std::string(j) + "@" + CtxName(t_cur_ctx)];
+        last_ctx = t_cur_ctx;
         if (!p) { p = std::make_unique<Stats>(); }
         st = p.get();
         last = j;
@@ -123,19 +127,19 @@ struct Report
             std::fprintf(stderr,
                 "[linepay] job=%s applies=%lld frames_rec=%lld casts=%lld cast_unmod=%lld | A drops=%lld unrec=%lld "
                 "single=%lld after_drop=%lld unmod=%lld root_inf=%lld realised=%lld exhausted=%lld capped=%lld err=%lld "
-                "nodes=%lld us=%lld max_us=%lld conflicts=%lld bound_prunes=%lld real_nodes=%lld real_us=%lld float_line=%lld float_pre=%lld "
+                "nodes=%lld us=%lld max_us=%lld conflicts=%lld bound_prunes=%lld real_nodes=%lld real_us=%lld float_line=%lld float_pre=%lld prefix_inf=%lld prefix_inf_real=%lld prefix_inf_exh=%lld enum_trunc=%lld "
                 "hist_real=%s hist_fail=%s | B lrk_all=%lld lrk_cast=%lld frames=%lld last=%lld unmod=%lld greedy_ok=%lld "
                 "greedy_strands=%lld realised=%lld exhausted=%lld capped=%lld err=%lld nodes=%lld us=%lld max_us=%lld "
-                "hist=%s\n",
+                "same_end=%lld hist=%s\n",
                 job.c_str(), s.applies.load(), s.frames_rec.load(), s.casts.load(), s.cast_unmodeled.load(),
                 s.drops.load(), s.drops_unrec.load(), s.a_single.load(), s.a_after_drop.load(), s.a_unmodeled.load(),
                 s.a_root_inf.load(), s.a_realised.load(), s.a_exhausted.load(), s.a_capped.load(), s.a_error.load(),
                 s.a_nodes.load(), s.a_us.load(), s.a_max_us.load(), s.a_conflicts.load(), s.a_bound_prunes.load(),
-                s.a_realised_nodes.load(), s.a_realised_us.load(), s.a_float_line.load(), s.a_float_pre.load(), h(s.a_hist_real).c_str(), h(s.a_hist_fail).c_str(),
+                s.a_realised_nodes.load(), s.a_realised_us.load(), s.a_float_line.load(), s.a_float_pre.load(), s.a_prefix_inf.load(), s.a_prefix_inf_real.load(), s.a_prefix_inf_exh.load(), s.a_enum_trunc.load(), h(s.a_hist_real).c_str(), h(s.a_hist_fail).c_str(),
                 s.lrk_fires_all.load(), s.lrk_fires_cast.load(), s.b_frames.load(), s.b_last.load(),
                 s.b_unmodeled.load(), s.b_greedy_ok.load(), s.b_greedy_strands.load(), s.b_realised.load(),
                 s.b_exhausted.load(), s.b_capped.load(), s.b_error.load(), s.b_nodes.load(), s.b_us.load(),
-                s.b_max_us.load(), h(s.b_hist).c_str());
+                s.b_max_us.load(), s.b_same_end.load(), h(s.b_hist).c_str());
         }
         if (Out() != nullptr) { std::fflush(Out()); }
     }
@@ -161,6 +165,7 @@ struct Frame
     std::deque<Rec> recs;   // stable addresses
     bool pending = false;
     int uncaught = 0;
+    int ctx = 0, saved_ctx = 0;
 };
 thread_local std::vector<std::unique_ptr<Frame>> t_frames;
 thread_local int t_busy = 0;
@@ -232,7 +237,19 @@ bool PoolShift(ManaPool& out, const ManaPool& base, const ManaPool& a, const Man
     out.wild = r[6]; out.wild_c = r[7]; out.wild_phantom = r[8]; out.wild_conv = r[9]; out.snow_units = r[10];
     return true;
 }
-// The mana-relevant board: the active player's permanents (number, tapped, storage), the floats, life, energy.
+// The first Depletion counter entry's count (Remote Farm, Peat Bog), -1 when there is none -- the same field the
+// payer's own pay snapshot (ManaPayment.cpp SnapPayFields) treats as a payment field.
+int Depl(const Permanent& p)
+{
+    for (const Counter& c : p.counters) { if (c.type == Counter::Type::Depletion) { return c.count; } }
+    return -1;
+}
+void SetDepl(Permanent& p, int v)
+{
+    for (Counter& c : p.counters) { if (c.type == Counter::Type::Depletion) { c.count = v; return; } }
+}
+// The mana-relevant board: the active player's permanents (number, tapped, storage, charge, depletion), the floats,
+// life, energy.
 std::vector<int> Key(const GameState& s)
 {
     std::vector<int> k;
@@ -241,6 +258,7 @@ std::vector<int> Key(const GameState& s)
     {
         if (p.controller_index != s.active_player_index) { continue; }
         k.push_back(p.card.m_number); k.push_back(p.tapped ? 1 : 0); k.push_back(p.storage_counters);
+        k.push_back(p.charge_counters); k.push_back(Depl(p));
     }
     k.push_back(-1);
     int v[11];
@@ -275,7 +293,9 @@ Tx Transfer(const GameState& a_post, const GameState& n_post, const GameState& n
         Permanent a2 = a;
         a2.tapped = n.tapped; a2.storage_counters = n.storage_counters; a2.mana_flex = n.mana_flex;
         a2.mana_tap_mark = n.mana_tap_mark; a2.pay_sac_eaten = n.pay_sac_eaten;
-        a2.mana_tap_life_loss = n.mana_tap_life_loss;
+        a2.mana_tap_life_loss = n.mana_tap_life_loss; a2.charge_counters = n.charge_counters;
+        const int a_dep = Depl(a), n_dep = Depl(n);
+        if ((a_dep < 0) == (n_dep < 0)) { SetDepl(a2, n_dep); }   // the payer's payment fields (SnapPayFields)
         if (!(a2 == n))
         {
             if (why != nullptr) { *why = "perm-field:" + a.card.m_name.str(); }
@@ -288,6 +308,14 @@ Tx Transfer(const GameState& a_post, const GameState& n_post, const GameState& n
         else { r.tapped = a.tapped; }
         r.storage_counters += a.storage_counters - n.storage_counters;
         if (r.storage_counters < 0) { return Tx::Conflict; }
+        r.charge_counters += a.charge_counters - n.charge_counters;
+        if (r.charge_counters < 0) { return Tx::Conflict; }
+        if (a_dep != n_dep)
+        {
+            const int r_dep = Depl(r);
+            if (r_dep < 0 || r_dep + a_dep - n_dep < 0) { return Tx::Conflict; }
+            SetDepl(r, r_dep + a_dep - n_dep);
+        }
     }
     for (auto it = erase_idx.rbegin(); it != erase_idx.rend(); ++it) { out.battlefield.erase(out.battlefield.begin() + *it); }
     for (const Permanent& a : a_post.battlefield)
@@ -318,10 +346,11 @@ constexpr int kMaxEnumCalls = 48;      // payer calls per cast's enumeration
 struct Run
 {
     int calls = 0, cap = 3000, conflicts = 0, unmod = 0, bound_prunes = 0, memo_hits = 0;
-    bool capped = false, error = false;
+    bool capped = false, error = false, enum_trunc = false;
     std::string unmod_why;
     std::vector<std::string> alt_taps;   // the realised path's taps, per line step
     std::vector<int> choice;             // the realised path's option index, per line step
+    std::vector<int> final_key;          // the realised path's board after the last cast (Key)
     std::set<std::pair<std::size_t, std::vector<int>>> dead;   // (step, board) proven to fail
 };
 
@@ -379,6 +408,7 @@ void Enumerate(Run& R, const GameState& a_pre, const Rec& r, bool recorded_first
         }
         out.push_back(std::move(x));
     }
+    if (!q.empty()) { R.enum_trunc = true; }   // a cap (options, calls, node cap) cut the hold-out enumeration short
 }
 
 // The relaxed rest-of-line bound: carry `x` (the board before line[from]) through the native world to the line's last
@@ -401,6 +431,35 @@ bool RestBound(Run& R, const std::vector<const Rec*>& line, std::size_t from, co
     catch (...) { R.error = true; return true; }
 }
 
+// The PREFIX bound (diagnostic): the summed bound checked at EVERY later cast, not just the last. For each m in
+// (from, last], the summed bill of line[from..m] must be payable from the board before line[m] with nothing paid.
+// A sequential payment can only use sources present by the time it pays, so a source that arrives later in the line
+// (Sol Ring, a dork) cannot fund an earlier cast -- which the last-cast summed bound lets it do. Still a relaxation
+// unless a source LEAVES between casts (the summed bound shares that caveat); the probe checks it against the DFS.
+bool PrefixBound(Run& R, const std::vector<const Rec*>& line, std::size_t from, const GameState& x)
+{
+    GameState cur = x;
+    ManaCost sum{};
+    bool fc = false;
+    for (std::size_t m = from; m < line.size(); ++m)
+    {
+        if (m > from)
+        {
+            GameState nx;
+            if (Transfer(cur, line[m - 1]->post, line[m]->pre, nx, nullptr) != Tx::Ok) { return true; }   // no proof
+            cur = std::move(nx);
+        }
+        AddManaCost(sum, line[m]->bill);
+        fc = fc || line[m]->for_creature;
+        if (m == from) { continue; }
+        ++R.calls;
+        GameState probe = cur;
+        try { if (!TapForCostDirect(probe, sum, fc)) { return false; } }
+        catch (...) { R.error = true; return true; }
+    }
+    return true;
+}
+
 bool Dfs(Run& R, const std::vector<const Rec*>& line, std::size_t t, const GameState& a_pre, bool native_path,
          bool use_recorded, bool native_only)
 {
@@ -410,7 +469,7 @@ bool Dfs(Run& R, const std::vector<const Rec*>& line, std::size_t t, const GameS
     {
         GameState x = a_pre;
         const bool ok = Pay(x, r, R);
-        if (ok) { R.alt_taps[t] = TapNames(a_pre, x); }
+        if (ok) { R.alt_taps[t] = TapNames(a_pre, x); R.final_key = Key(x); }
         return ok;
     }
     std::pair<std::size_t, std::vector<int>> memo{ t, Key(a_pre) };
@@ -459,7 +518,7 @@ void Log(Stats& st, const char* ev, const Frame& f, const std::vector<const Rec*
     if (st.lines_logged.fetch_add(1, std::memory_order_relaxed) >= 4000) { return; }
     const GameState& s = line.empty() ? *f.s : line.back()->pre;
     std::string j = std::string("{\"ev\":\"") + ev + "\",\"job\":" + JStr(escstats::t_job ? escstats::t_job : "-")
-                  + ",\"gi\":" + std::to_string(escstats::t_gi) + ",\"seed\":" + std::to_string(s.game_seed)
+                  + ",\"ctx\":\"" + CtxName(f.ctx) + "\",\"gi\":" + std::to_string(escstats::t_gi) + ",\"seed\":" + std::to_string(s.game_seed)
                   + ",\"turn\":" + std::to_string(s.turn_number) + ",\"phase\":\"" + (f.pre_combat ? "m1" : "m2")
                   + "\",\"res\":\"" + res + "\",\"nodes\":" + std::to_string(R.calls) + ",\"us\":" + std::to_string(us)
                   + ",\"conflicts\":" + std::to_string(R.conflicts) + ",\"bound_prunes\":" + std::to_string(R.bound_prunes)
@@ -539,12 +598,16 @@ void HookA(Frame& f, Rec& dropped)
     }
     const auto t0 = std::chrono::steady_clock::now();
     const char* res = nullptr;
-    bool ok = false;
+    bool ok = false, prefix_inf = false;
+    int prefix_calls = 0;
     {
         ProbeScope scope;
         if (!RestBound(R, line, 0, line[0]->pre)) { res = "root-infeasible"; }
         else
         {
+            Run P;
+            prefix_inf = !PrefixBound(P, line, 0, line[0]->pre);
+            prefix_calls = P.calls;
             ok = Dfs(R, line, 0, line[0]->pre, /*native_path=*/true, /*use_recorded=*/true, /*native_only=*/false);
             res = ok ? "realised" : R.error ? "error" : R.capped ? "capped" : "exhausted";
         }
@@ -570,8 +633,17 @@ void HookA(Frame& f, Rec& dropped)
         else if (R.capped) { st.a_capped.fetch_add(1, std::memory_order_relaxed); }
         else { st.a_exhausted.fetch_add(1, std::memory_order_relaxed); }
     }
+    if (prefix_inf)
+    {
+        st.a_prefix_inf.fetch_add(1, std::memory_order_relaxed);
+        if (ok) { st.a_prefix_inf_real.fetch_add(1, std::memory_order_relaxed); }   // must stay 0 (soundness check)
+        else if (!R.capped && !R.error) { st.a_prefix_inf_exh.fetch_add(1, std::memory_order_relaxed); }
+    }
+    if (!ok && R.enum_trunc) { st.a_enum_trunc.fetch_add(1, std::memory_order_relaxed); }
     Log(st, "A", f, line, res, R, us,
-        std::string(after_drop ? ",\"after_drop\":1" : "") + ",\"memo_hits\":" + std::to_string(R.memo_hits)
+        std::string(prefix_inf ? ",\"prefix_inf\":1,\"prefix_calls\":" + std::to_string(prefix_calls) : "")
+        + (R.enum_trunc ? ",\"enum_trunc\":1" : "")
+        + std::string(after_drop ? ",\"after_drop\":1" : "") + ",\"memo_hits\":" + std::to_string(R.memo_hits)
         + ",\"unmod_skips\":" + std::to_string(R.unmod) + fx);
 }
 
@@ -641,18 +713,24 @@ void HookB(Frame& f)
     MaxInto(st.b_max_us, us);
     st.b_hist[Bucket(R.calls)].fetch_add(1, std::memory_order_relaxed);
     const std::string r(res);
+    bool same_end = false;
     if (r == "unmodeled") { st.b_unmodeled.fetch_add(1, std::memory_order_relaxed); }
     else if (r == "error") { st.b_error.fetch_add(1, std::memory_order_relaxed); }
     else if (r == "greedy-ok") { st.b_greedy_ok.fetch_add(1, std::memory_order_relaxed); }
     else
     {
         st.b_greedy_strands.fetch_add(1, std::memory_order_relaxed);
-        if (r == "realised") { st.b_realised.fetch_add(1, std::memory_order_relaxed); }
+        if (r == "realised")
+        {
+            st.b_realised.fetch_add(1, std::memory_order_relaxed);
+            same_end = R.final_key == Key(line.back()->post);
+            if (same_end) { st.b_same_end.fetch_add(1, std::memory_order_relaxed); }
+        }
         else if (r == "capped") { st.b_capped.fetch_add(1, std::memory_order_relaxed); }
         else { st.b_exhausted.fetch_add(1, std::memory_order_relaxed); }
     }
     Log(st, "B", f, line, res, R, us,
-        ",\"fired\":" + std::to_string(fired) + (greedy_taps.empty() ? std::string() : ",\"greedy\":" + JStr(greedy_taps)));
+        ",\"fired\":" + std::to_string(fired) + (same_end ? ",\"same_end\":1" : "") + (greedy_taps.empty() ? std::string() : ",\"greedy\":" + JStr(greedy_taps)));
 }
 }   // namespace
 
@@ -660,8 +738,11 @@ FrameScope::FrameScope(GameState& s, bool is_pre_combat, const void*)
 {
     if (!On() || t_busy != 0 || manaoracle::t_hook != nullptr) { return; }
     armed = true;
-    S().applies.fetch_add(1, std::memory_order_relaxed);
     auto f = std::make_unique<Frame>();
+    f->ctx = (&s == t_ctx_state) ? t_ctx_kind : 0;
+    f->saved_ctx = t_cur_ctx;
+    t_cur_ctx = f->ctx;
+    S().applies.fetch_add(1, std::memory_order_relaxed);
     f->s = &s;
     f->pre_combat = is_pre_combat;
     f->uncaught = std::uncaught_exceptions();
@@ -673,6 +754,7 @@ FrameScope::~FrameScope()
     if (!armed) { return; }
     std::unique_ptr<Frame> f = std::move(t_frames.back());
     t_frames.pop_back();
+    struct Restore { int v; ~Restore() { t_cur_ctx = v; } } restore{ f->saved_ctx };
     if (std::uncaught_exceptions() > f->uncaught) { return; }   // an aborted apply: nothing settled
     if (!f->recs.empty()) { S().frames_rec.fetch_add(1, std::memory_order_relaxed); }
     try { HookB(*f); } catch (...) { S().b_error.fetch_add(1, std::memory_order_relaxed); }
