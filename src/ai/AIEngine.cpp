@@ -5570,10 +5570,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // uses. Clairvoyant play (NoReplay false) is untouched. DEFAULT ON (a non-clairvoyance fix);
                     // MTG_NC_BP_RESOLVE=0 restores the replay (A/B and identity checks only).
                     {
-                        static const bool s_nc_bp_resolve = EnvOn("MTG_NC_BP_RESOLVE", true);
-                        bool has_rec = !plan.breakpoint_actions.empty();
-                        for (const Action& pa : plan.actions) { has_rec = has_rec || !pa.breakpoint_casts.empty(); }
-                        if (s_nc_bp_resolve && has_rec && blindsearch::NoReplay())
+                        if (!CommittedPlanReplaysRecords(plan))
                         {
                             fd_plan_committed = false;
                             if (s_fd_trace)
@@ -11298,6 +11295,15 @@ void AIEngine::LandDrawCensusAfterDig(const GameState& state, bool drew_land, in
     { t = ldcensus::Turn{}; t.seed = state.game_seed; t.turn = state.turn_number; }
     if (drew_land && ap.lands_played_this_turn < ap.LandDropsAvailable()) { t.lands.push_back(drawn_num); }
     ldcensus::CheckEnabling(state);
+}
+
+bool AIEngine::CommittedPlanReplaysRecords(const TurnSolver::Plan& plan)
+{
+    static const bool s_nc_bp_resolve = EnvOn("MTG_NC_BP_RESOLVE", true);   // DEFAULT ON (a non-clairvoyance fix)
+    if (!s_nc_bp_resolve || !blindsearch::NoReplay()) { return true; }
+    bool has_rec = !plan.breakpoint_actions.empty();
+    for (const Action& pa : plan.actions) { has_rec = has_rec || !pa.breakpoint_casts.empty(); }
+    return !has_rec;
 }
 
 void AIEngine::LandDrawCensusBeginTurn()
