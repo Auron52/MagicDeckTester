@@ -131,3 +131,10 @@ rescues today, at an acceptable cost. Probe in the applier, flag default off, li
   ran. `MTG_LINE_PAYER_HASTE` (default ON) makes such a haste strand run the backtracker (demand: take a tagged `{C}`,
   then pay the rest) and makes the enumeration's set-aside keep the tag. Held-out 6,000 (223 vs 255): every deck net 0,
   the one slower game (niv gi220) recovers at d8 b0; `kDropAdopted` now includes `kDropFloatPool`. GT is the parent's.
+- 2026-12-24 ~16:30Z: ADOPTION (USER: "If we address these issues and it still seems to be working well then let's go
+  with it."). NC: resized A/B (5 decks x 60; the other 6 are intractable under NC at play settings even flag off) 1
+  faster / 0 slower; guard-lifted arm digest-identical, so rule 2 is not built. Clairvoyant final batch vs flag off
+  (6,000): 6/6, net +1 game-turn, niv +1, maze +1, cyclone +2, selesnya -2, five_colour -1; all 6 slower games recover at
+  d8 b0; CPU +9.2% (elves +65% is the outlier to cut). Landed on the shared branch with smoke+regression GT.
+  Next: elves CPU; rollouts arm re-measure on the landed tree (unlocks deleting line-keep and `MinimalPayments`);
+  `MTG_SERVANT_HASTE_KEEP` and `RAMP_FILTER_C_FEED` stand-downs; step 2 (gates as sound relaxations).
