@@ -83,6 +83,11 @@ enum DropBit
     kDropFloatPool = 32,  // MTG_PREPAY_FLOAT_POOL (the apply's whole-turn prepay)
     kDropRampFeed = 64,   // MTG_RAMP_FEED_ROUTE (per payment)
     kDropLineKeep = 128,  // the whole line-keep rung (LineReducerKeepHold, per payment)
+    // MEASUREMENT (not in kDropAdopted): with the rollouts live (MTG_LINE_PAYER_ROLLOUT), the whole line-keep rung
+    // stands down EVERYWHERE inside a beyond-horizon playout (TurnSolver::InRolloutPlayout), not only in a live frame:
+    // the frames the line payer cannot restart there (a one-cast plan, a payment outside any apply, a counting walk)
+    // pay as the payer chooses. Never under the NC guard. RolloutRungDropped.
+    kDropRolloutLineKeep = 256,
     // Adopted 2026-12-24 (logs/line-payer/step1c-report.md, section C: no slower game on 6,000 held-out games each).
     // kDropFloatPool adopted 2026-12-24 too (logs/line-payer/float-report.md): the niv s8500105 gi104 turn it cost was
     // a lost Generator Servant haste, which the line payer now realises itself (MTG_LINE_PAYER_HASTE).
@@ -95,6 +100,14 @@ inline thread_local bool t_cast_live = false;
 inline bool RungDropped(int bit) { return t_cast_live && (DropMask() & bit) != 0; }
 // DropMask() when the innermost frame on `s` is a live restartable apply or walk pass 2 (not under the NC guard), else 0.
 int LiveFrameDrop(const GameState& s);
+// kDropRolloutLineKeep (a measurement bit): true inside a beyond-horizon playout when the rollouts are live, the bit is
+// set and the NC guard is off.
+bool RolloutRungDropped(int bit);
+// Diagnostic (MTG_LINE_REDUCER_KEEP_STATS's per-context split): why LiveFrameDrop(s) is 0 -- 0 it is not (a live
+// restartable frame), 1 line payer off, 2 backtracker busy, 3 no frame, 4 the innermost frame is another board's,
+// 5 frame disabled (records nothing), 6 the frame's apply was ineligible (no live scope), 7 restart not allowed,
+// 8 a counting walk / demand walk, 9 the NC guard.
+int LiveFrameWhy(const GameState& s);
 // The line-keep bind (LineKeepBound) of an apply / walk on `s`: kDropCrit / kDropRock read through t_bind_drop.
 inline thread_local int t_bind_drop = 0;
 struct BindDropScope
