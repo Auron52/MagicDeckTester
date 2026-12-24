@@ -891,6 +891,11 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 { ResolveCalmingVerse(state, entry.controller_index, def, entry.tutor_target); }
                 if (def.params.destroy_up_to_artifacts_enchantments > 0)
                 { ResolveDestroyUpToArtEnch(state, entry.controller_index, def, entry.tutor_target); }
+                // P2 destroy all (Wrath of God, Day of Judgment, Jokulhaups, Ruination): the shared resolver with the
+                // cast's pre-float pin ("DF"/"DN" on entry.tutor_target). Rollout twin in apply_one beside its Calming
+                // Verse call (lockstep). One param test else.
+                if (def.params.destroy_all_type_mask != 0)
+                { ResolveDestroyAll(state, entry.controller_index, def, entry.tutor_target); }
                 MoveToGraveyard(state, entry);
             }
             return true;

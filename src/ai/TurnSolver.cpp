@@ -25621,7 +25621,8 @@ static bool OrderingPlacesSweeperBeforeGrant(const std::vector<Action>& acts)
         if (d == nullptr) { continue; }
         if (d->params.grants_temp_indestructible) { if (swept) { return true; } continue; }
         if (d->params.damage_all_creatures > 0 || d->params.damage_all_creatures_count_creatures
-            || d->params.x_damage_each_creature_and_player)
+            || d->params.x_damage_each_creature_and_player
+            || d->params.destroy_all_type_mask != 0)   // P2 destroy all (Wrath, Jokulhaups, ...)
         { swept = true; }
     }
     return false;
@@ -50405,6 +50406,23 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // entered this turn, so CanAttackFull correctly refuses the attack (CR 302.6) and
                     // animating him on the cast turn is worth exactly nothing. Falling through to the
                     // `continue` below is the right answer, not an omission.
+                    else if (ab.effect == "soldier_tokens_11")           { extra = ab.amount * DMG; }   // Elspeth +1 (P2)
+                    else if (ab.effect == "destroy_all_creatures_min_power")
+                    {
+                        // Elspeth -3 the turn she lands (P2; target-free, payable from loyalty 4). The same sound fold as
+                        // the on-board enumeration: nothing of power >= amount on either side -> no variant (the plain
+                        // cast covers it). Ordered by the opposing power removed less our own (floor 1).
+                        const std::vector<int> doomed = CreaturesWithPowerAtLeast(state, ab.amount);
+                        if (doomed.empty()) { continue; }
+                        int net = 0;
+                        for (const Permanent& q : state.battlefield)
+                        {
+                            if (std::find(doomed.begin(), doomed.end(), q.card.m_number) == doomed.end()) { continue; }
+                            const int pw = std::max(0, CombatPowerOf(q, state));
+                            net += q.controller_index == state.active_player_index ? -pw : pw;
+                        }
+                        extra = std::max(1, net * DMG);
+                    }
                     else if (ab.effect == "emblem_team_pump")
                     {
                         // Gideon, Ally of Zendikar -4. The only entry in this table that is NOT a
@@ -52669,6 +52687,44 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // under-ranks the ability slightly and never over-ranks it.
                     ev = 2 * DMG * std::max(0, ExpectedAttacks(state) - 1);
                     if (ev <= 0) { ev = 1; }   // still legal, still leaves the walker at full loyalty
+                }
+                else if (ab.effect == "soldier_tokens_11")
+                {
+                    // Elspeth, Sun's Champion +1 (P2): three 1/1 Soldiers, priced on the knight_ally_token_22 scale (their
+                    // damage over the remaining attack steps less the one they enter sick for). ORDERING only.
+                    ev = ab.amount * DMG * std::max(0, ExpectedAttacks(state) - 1);
+                    if (ev <= 0) { ev = 1; }   // still legal, still banks loyalty
+                }
+                else if (ab.effect == "destroy_all_creatures_min_power")
+                {
+                    // Elspeth -3 (P2): "Destroy all creatures with power 4 or greater." SOUND DOMINANCE FOLD (default ON,
+                    // no lever): with NO creature of power >= amount on either side the ability destroys nothing, so it
+                    // only spends 3 loyalty (and can kill her) -- weakly dominated by not activating, which the plan menu
+                    // always offers. Human play keeps it (never narrow a legal choice). Otherwise ordered by the opposing
+                    // power it removes less our own (floor 1); the rollout prices the real board either way.
+                    const std::vector<int> doomed = CreaturesWithPowerAtLeast(state, ab.amount);
+                    if (doomed.empty() && !HumanPlayActive()) { continue; }
+                    int net = 0;
+                    for (const Permanent& q : state.battlefield)
+                    {
+                        if (std::find(doomed.begin(), doomed.end(), q.card.m_number) == doomed.end()) { continue; }
+                        const int pw = std::max(0, CombatPowerOf(q, state));
+                        net += q.controller_index == state.active_player_index ? -pw : pw;
+                    }
+                    ev = std::max(1, net * DMG);
+                }
+                else if (ab.effect == "emblem_team_pump_flying")
+                {
+                    // Elspeth -7 (P2): the +amount/+amount emblem anthem (the flying half is deferred, see
+                    // ApplyLoyaltyAbility), priced exactly as emblem_team_pump below.
+                    int bodies = 0;
+                    for (const Permanent& q : state.battlefield)
+                    {
+                        if (q.controller_index != state.active_player_index) { continue; }
+                        if (q.card.IsCreature() || q.is_animated)           { ++bodies; }
+                    }
+                    ev = ab.amount * DMG * bodies * std::max(0, ExpectedAttacks(state));
+                    if (ev <= 0) { ev = 1; }
                 }
                 else if (ab.effect == "emblem_team_pump")
                 {
@@ -59868,9 +59924,28 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             const CardParams& pp = actions[i].def->params;
             const bool verse = pp.destroy_opp_enchantments_then_own_if_untapped_land;
             const bool fov   = pp.destroy_up_to_artifacts_enchantments > 0;
-            if (!verse && !fov) { continue; }
+            const bool dall  = pp.destroy_all_type_mask != 0;   // P2 destroy all: the pre-float axis
+            if (!verse && !fov && !dall) { continue; }
             if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty()
                 && !pp.cant_be_countered) { continue; }
+            if (dall)
+            {
+                // P2 (Wrath of God, Day of Judgment, Jokulhaups, Ruination): FLOAT "DF" (every untapped doomed mana
+                // source of ours taps into the float before the destroy) and NO-FLOAT "DN", both whenever such a
+                // source exists at emission (SpellEffects.h, "THE PRE-FLOAT AXIS": the sound all-or-none fold of the
+                // 2^n tap subsets). A source a later cast of the line taps leaves FLOAT == NO-FLOAT on that line,
+                // which the post-apply dedup drops. Beyond the horizon the unpinned base floats (the playout policy).
+                if (!dv_space) { continue; }
+                const bool doomed = !DestroyAllDoomedOwnSources(state, me, pp.destroy_all_type_mask).empty();
+                actions[i].tutor_target = std::string("DF");
+                if (doomed)
+                {
+                    Action v = actions[i];               // copy BEFORE push_back (reallocation)
+                    v.tutor_target = std::string("DN");
+                    actions.push_back(std::move(v));
+                }
+                continue;
+            }
             if (verse) { ++dv_verse_base; } else { ++dv_fov_base; }
             if (verse)
             {
@@ -84133,6 +84208,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         { ResolveCalmingVerse(state, state.active_player_index, def, tutor_target); }
         if (!remand_countered && def.params.destroy_up_to_artifacts_enchantments > 0)
         { ResolveDestroyUpToArtEnch(state, state.active_player_index, def, tutor_target); }
+        // P2 destroy all (Wrath of God, Day of Judgment, Jokulhaups, Ruination): executor twin in EffectHandler::ResolveImpl
+        // beside its Force of Vigor call (lockstep); the pre-float pin rides tutor_target ("DF"/"DN").
+        if (!remand_countered && def.params.destroy_all_type_mask != 0)
+        { ResolveDestroyAll(state, state.active_player_index, def, tutor_target); }
 
         // A resolved instant or sorcery goes to the graveyard (mirrors the real game's
         // MoveToGraveyard). This makes a retrace card recur and keeps the inline
@@ -91129,7 +91208,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.enters_with_x_plus_counters) { w.Put("#BX"); w.Int(act.chosen_x); }   // Walking Ballista's X
                 if (d && d->params.etb_modal_fight_opp_creature) { w.Put("#VM"); w.Put(act.tutor_target); }   // Voracious mode
                 if (d && d->params.modal_exile_target_artifact_enchantment) { w.Put("#AX"); w.Put(act.tutor_target); }   // Archdruid's Charm mode
-                if (d && (d->params.destroy_opp_enchantments_then_own_if_untapped_land || d->params.destroy_up_to_artifacts_enchantments > 0)) { w.Put("#DV"); w.Put(act.tutor_target); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
+                if (d && (d->params.destroy_opp_enchantments_then_own_if_untapped_land || d->params.destroy_up_to_artifacts_enchantments > 0 || d->params.destroy_all_type_mask != 0)) { w.Put("#DV"); w.Put(act.tutor_target); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
                 if (d && d->params.evoke_cost.has_value()) { w.Put(act.evoke ? "#E1" : "#E0"); }
                 if (d && d->params.emerge_cost.has_value()) { w.Put(act.emerge ? "#EM1" : "#EM0"); }   // Decimator (I4)
                 if (DiesTuckTagLive(p.actions, act)) { w.Put((act.dies_tuck & 1) ? "#DT1" : "#DT2"); }   // Ilharg's death (I5b)
@@ -96997,7 +97076,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         if (cd && cd->params.etb_modal_fight_opp_creature) { k += "#VM"; k += act.tutor_target.str(); }
                         // Archdruid's Charm: mode 1 vs exile <target> are DISTINCT plans (the #VM precedent).
                         if (cd && cd->params.modal_exile_target_artifact_enchantment) { k += "#AX"; k += act.tutor_target.str(); }
-                        if (cd && (cd->params.destroy_opp_enchantments_then_own_if_untapped_land || cd->params.destroy_up_to_artifacts_enchantments > 0)) { k += "#DV"; k += act.tutor_target.str(); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
+                        if (cd && (cd->params.destroy_opp_enchantments_then_own_if_untapped_land || cd->params.destroy_up_to_artifacts_enchantments > 0 || cd->params.destroy_all_type_mask != 0)) { k += "#DV"; k += act.tutor_target.str(); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
                         // Evoke (Reveillark): the evoke cast and the hard cast are two different
                         // spells sharing a name (different cost, the body self-sacs) -- the
                         // bestow lesson. Gated on the param, so no existing deck moves.
@@ -98526,9 +98605,16 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
             if (d == nullptr) { continue; }
             if (d->params.grants_temp_indestructible && fix_grant) { continue; }
-            if (d->params.grants_temp_indestructible || d->params.aura_host_damage_back) { setup = true; }
+            // P2 (Boros Control): Boros Charm's mode 2 ("permanents you control gain indestructible until end of turn",
+            // the chosen_x == 2 cast variant) is a setup for a sweep as much as Loran's Escape: cast first it keeps our
+            // board through Wrath of God / Day of Judgment / Jokulhaups (destroy) and through Pyroclasm (lethal damage
+            // does not destroy an indestructible creature). Inert for every existing deck: the only other list with
+            // Boros Charm (Modern RW Burn) holds no sweep, and a plan needs both to expand.
+            if (d->params.grants_temp_indestructible || d->params.aura_host_damage_back
+                || (d->params.boros_charm_modal && a.chosen_x == 2)) { setup = true; }
             else if (d->params.damage_all_creatures > 0 || d->params.damage_all_creatures_count_creatures
-                     || d->params.x_damage_each_creature_and_player) { sweep = true; }
+                     || d->params.x_damage_each_creature_and_player
+                     || d->params.destroy_all_type_mask != 0) { sweep = true; }
         }
         return setup && sweep;
     };

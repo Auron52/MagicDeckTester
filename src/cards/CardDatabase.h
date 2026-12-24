@@ -5698,6 +5698,24 @@ struct CardParams
     // opponent's hexproof honoured) is a searched cast axis pinned on tutor_target "FV<n>[,<m>]". The off-turn pitch
     // (clause 1) is a separate later param.
     int                      destroy_up_to_artifacts_enchantments = 0;
+    // P2: DESTROY ALL (control-deck package P2, 2026-12-24; ResolveDestroyAll / DestroyAllTogether in SpellEffects.h).
+    // Wrath of God / Day of Judgment ("Destroy all creatures"), Jokulhaups ("... artifacts, creatures, and lands"),
+    // Ruination ("Destroy all nonbasic lands"). cards.json "destroy_all_types": a list of Artifact / Creature /
+    // Enchantment / Land / NonbasicLand / Planeswalker (an unknown name is a load error), parsed into this mask. Matched
+    // on each permanent's LIVE type as the spell resolves, both controllers (DestroyAllMatches). Its own key, never
+    // destroy_all_enchantments (ManaPayment's wipe recheck and Reverent Silence's readers key on that one). 0 = none.
+    static constexpr std::uint8_t kDestroyAllArtifact = 1, kDestroyAllCreature = 2, kDestroyAllEnchantment = 4,
+                                  kDestroyAllLand = 8, kDestroyAllNonbasicLand = 16, kDestroyAllPlaneswalker = 32;
+    std::uint8_t             destroy_all_type_mask = 0;
+    // "They / It can't be regenerated" (Wrath, Jokulhaups, Porphyry Nodes). Carried for P9's out-of-combat regeneration
+    // shield (the hook in DestroyAllTogether); INERT until then -- no non-combat destroy consults a shield.
+    bool                     destroy_all_cant_regenerate = false;
+    // Porphyry Nodes: "At the beginning of your upkeep, destroy the creature with the least power. It can't be
+    // regenerated. If two or more creatures are tied for least power, you choose one of them." P2 builds the DESTROY
+    // (LeastPowerDestroyClasses / ResolveLeastPowerDestroy, the tie a searched class pick); the upkeep fire site and
+    // its pin are P17's, the "no creatures: sacrifice" state trigger is not built. Until then the param is read by
+    // nothing at upkeep (the card is a blank enchantment; its oracle bracket says so).
+    bool                     upkeep_destroy_least_power_creature = false;
     // Parallax Wave (lock cluster step 4; PermAbilityMode::FadeExileCreature, ResolveFadeExileCreature in SpellEffects.h):
     // "Remove a fade counter from this enchantment: Exile target creature. When this enchantment leaves the battlefield,
     // each player returns to the battlefield all cards they own exiled with it." The fade counters are fading_counters'
