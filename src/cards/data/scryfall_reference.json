@@ -171,6 +171,15 @@
     "toughness": "4",
     "type_line": "Creature — Elemental"
   },
+  "Ajani Vengeant": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{2}{R}{W}",
+    "oracle_text": "+1: Target permanent doesn't untap during its controller's next untap step.\n−2: Ajani deals 3 damage to any target and you gain 3 life.\n−7: Destroy all lands target player controls.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Ajani"
+  },
   "Ajani's Pridemate": {
     "cmc": 2.0,
     "keywords": [],
@@ -1508,6 +1517,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Enchantment"
+  },
+  "Chandra Nalaar": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{3}{R}{R}",
+    "oracle_text": "+1: Chandra Nalaar deals 1 damage to target player or planeswalker.\n−X: Chandra Nalaar deals X damage to target creature.\n−8: Chandra Nalaar deals 10 damage to target player or planeswalker and each creature that player or that planeswalker's controller controls.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Chandra"
   },
   "Chandra's Incinerator": {
     "cmc": 6.0,
@@ -7302,6 +7320,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Land — Gate"
+  },
+  "Ral Zarek": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{2}{U}{R}",
+    "oracle_text": "+1: Tap target permanent, then untap another target permanent.\n−2: Ral Zarek deals 3 damage to any target.\n−7: Flip five coins. Take an extra turn after this one for each coin that comes up heads.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Ral"
   },
   "Rampaging Baloths": {
     "cmc": 6.0,
