@@ -2118,6 +2118,12 @@ struct CardParams
     // equipment arm (the one deathtouch oracle: combat, blocking, fight, the sim key, the duel projection) and so by
     // the sourced ability damage (AbilityDamageSource::deathtouch, captured at activation -- last-known information).
     bool equip_grants_deathtouch = false;
+    // W1-2 Goblin Sharpshooter: "This creature doesn't untap during your untap step." (SkipsUntapStep, both worlds'
+    // untap loops, lockstep; gated on GameState::deck_has_tap_ping -- reuse with a non-pinger needs its own stamp) and
+    // "Whenever a creature dies, untap this creature." (UntapOnAnyCreatureDies, from OnCreatureDies -- the hub every
+    // creature death reaches, either controller, tokens included).
+    bool doesnt_untap_in_untap_step      = false;
+    bool untap_self_on_any_creature_dies = false;
     // Cathar's Shield / Accorder's Shield ("equipped creature gets +0/+3 and has vigilance").
     // Read by CreatureHasVigilance (SpellEffects.h), consumed at the ONE shared site that reads
     // vigilance at all: Combat.cpp's attack-tap. Deliberately IMPLEMENTED rather than deferred --

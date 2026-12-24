@@ -749,7 +749,8 @@ void GameEngine::UntapStep(GameState& state)
             if (p.etb_tap_pending) { p.tapped = true; p.etb_tap_pending = false; }
             const bool exert_holds = p.skip_next_untap;
             p.skip_next_untap = false;
-            if (!exert_holds && !(ice_locks && p.ice_counters > 0 && p.card.IsCreature()))
+            if (!exert_holds && !(ice_locks && p.ice_counters > 0 && p.card.IsCreature())
+                && !SkipsUntapStep(state, p))   // W1-2: Goblin Sharpshooter (lockstep pair)
             { p.tapped = false; }
             p.entered_this_turn = false;
             p.fresh_hold_exempt = false;   // meaningful only with entered_this_turn (Permanent.h)
