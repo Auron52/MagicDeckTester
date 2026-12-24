@@ -50830,9 +50830,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // Graveyard casts were pinned at their emission (PushGyCastWithVariants).
             if (base.kind != Action::Kind::CastFromHand || !base.tutor_target.str().empty()) { continue; }
             const CardDefinition* cd = base.def ? base.def : CardDatabase::Instance().LookupInterned(base.card_name);
-            if (cd == nullptr || !cd->params.gy_return_all_of_chosen_type) { continue; }
-            const std::vector<std::string> menu = ChosenTypePinMenu(state, state.active_player_index);
-            if (menu.empty()) { continue; }
+            if (cd == nullptr
+                || !(cd->params.gy_return_all_of_chosen_type || cd->params.tutor_same_name_as_target_count > 0)) { continue; }
+            // ...and PACK HUNT's target (one pin per creature name class, PackHuntTargetPins). No creature on the
+            // battlefield = no legal target: the cast is withdrawn (an empty menu drops the base below).
+            const std::vector<std::string> menu = cd->params.gy_return_all_of_chosen_type
+                ? ChosenTypePinMenu(state, state.active_player_index)
+                : PackHuntTargetPins(state);
+            if (menu.empty() && cd->params.gy_return_all_of_chosen_type) { continue; }
             for (const std::string& pin : menu)
             {
                 Action v = actions[ai];   // copy BEFORE push_back (reallocation)
@@ -84562,6 +84567,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // Creeping Renaissance (W1-3): the searched type pin (executor twin in EffectHandler::ResolveImpl, lockstep).
         if (!remand_countered && def.params.gy_return_all_of_chosen_type)
         { ResolveReturnAllOfChosenType(state, state.active_player_index, def, tutor_target); }
+        // Pack Hunt (W1-3): the searched target pin (executor twin in EffectHandler::ResolveImpl, lockstep).
+        if (!remand_countered && def.params.tutor_same_name_as_target_count > 0)
+        { ResolvePackHunt(state, state.active_player_index, def, tutor_target); }
 
         // Approach of the Second Sun (W1-3): the win, or the card seventh from the top of its owner's library INSTEAD of
         // the graveyard (shared resolver; executor twin in EffectHandler::ResolveImpl before MoveToGraveyard, lockstep).
@@ -91580,6 +91588,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.modal_exile_target_artifact_enchantment) { w.Put("#AX"); w.Put(act.tutor_target); }   // Archdruid's Charm mode
                 if (d && (d->params.destroy_opp_enchantments_then_own_if_untapped_land || d->params.destroy_up_to_artifacts_enchantments > 0)) { w.Put("#DV"); w.Put(act.tutor_target); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
                 if (d && d->params.gy_return_all_of_chosen_type) { w.Put("#CR"); w.Put(act.tutor_target); }   // W1-3 Creeping Renaissance's type
+                if (d && d->params.tutor_same_name_as_target_count > 0) { w.Put("#PH"); w.Put(act.tutor_target); }   // W1-3 Pack Hunt's target
                 if (d && d->params.evoke_cost.has_value()) { w.Put(act.evoke ? "#E1" : "#E0"); }
                 if (d && d->params.emerge_cost.has_value()) { w.Put(act.emerge ? "#EM1" : "#EM0"); }   // Decimator (I4)
                 if (DiesTuckTagLive(p.actions, act)) { w.Put((act.dies_tuck & 1) ? "#DT1" : "#DT2"); }   // Ilharg's death (I5b)
@@ -97454,6 +97463,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         if (cd && cd->params.modal_exile_target_artifact_enchantment) { k += "#AX"; k += act.tutor_target.str(); }
                         if (cd && (cd->params.destroy_opp_enchantments_then_own_if_untapped_land || cd->params.destroy_up_to_artifacts_enchantments > 0)) { k += "#DV"; k += act.tutor_target.str(); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
                         if (cd && cd->params.gy_return_all_of_chosen_type) { k += "#CR"; k += act.tutor_target.str(); }   // W1-3 Creeping Renaissance's type
+                        if (cd && cd->params.tutor_same_name_as_target_count > 0) { k += "#PH"; k += act.tutor_target.str(); }   // W1-3 Pack Hunt's target
                         // Evoke (Reveillark): the evoke cast and the hard cast are two different
                         // spells sharing a name (different cost, the body self-sacs) -- the
                         // bestow lesson. Gated on the param, so no existing deck moves.

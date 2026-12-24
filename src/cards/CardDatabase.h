@@ -3918,6 +3918,11 @@ struct CardParams
     // type no card of ours has = return nothing), one cast variant per type (ChosenTypePinMenu); resolved by the shared
     // ResolveReturnAllOfChosenType in both worlds off the LIVE graveyard. false = not such a spell.
     bool                     gy_return_all_of_chosen_type = false;
+    // Pack Hunt (W1-3): "Search your library for up to N cards with the same name as target creature, reveal them, put
+    // them into your hand, then shuffle." The TARGET is a searched cast pin (tutor_target "PH<card number>"), one cast
+    // variant per creature NAME class on the battlefield (either side; PackHuntTargetPins); resolved by the shared
+    // ResolvePackHunt in both worlds (target gone -> the spell does nothing, CR 608.2b). 0 = not such a spell.
+    int                      tutor_same_name_as_target_count = 0;
 
     // BRIGHTCAP BADGER's static grant: "Each Fungus and Saproling you control has '{T}: Add {G}'."
     // A layer-6 ability grant (CR 611), NOT an ability of the granter -- the Badger may be tapped
