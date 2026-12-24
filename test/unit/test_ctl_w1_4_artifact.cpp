@@ -289,6 +289,8 @@ TEST_CASE("W1-4 Aetherflux Reservoir: pay 50 life for 50 damage -- payable only 
         CHECK_FALSE(PermAbilitySourceLive(s, 0, 100, PermAbilityMode::PayLifeDamage, nullptr));
     }
     CHECK(AModeActs(TurnSolver::CollectActionsForTest(s, true), Action::AbilityMode::PayLifeDamage).empty());
+    s.players[0].life = 50;   // legal, but paying to 0 is a self-kill: never offered (the dominance fold)
+    CHECK(AModeActs(TurnSolver::CollectActionsForTest(s, true), Action::AbilityMode::PayLifeDamage).empty());
     s.players[0].life = 60;
     const std::vector<Action> acts = AModeActs(TurnSolver::CollectActionsForTest(s, true),
                                                Action::AbilityMode::PayLifeDamage);
