@@ -239,3 +239,11 @@ Identity of the batch binary (c8, corpus 520 games):
 * `MTG_LINE_PAYER=0` == c3 flag off == lp2 flag off (the tree before this work).
 
 GT is NOT accepted here; the batch is a play change and the parent runs smoke and regression.
+
+## NC A/B (`MTG_NC_SEARCH=1` on every arm): RUNNING at handoff
+
+11 decks x 60 games (seed 8400001; burn, jumbo, sea, shades left out because they make no restarts), binary c4 (NC
+behaviour identical to the batch: the drop set is inert under NC). Arms: `nc2.off` (flag off), `nc2.onb` (line payer +
+demand = the shipping config under NC), `nc2.ong0b` (the same with the NC guard lifted; measurement only, it bounds what
+rule 2 can recover). NC play is slow: about 2-3 h per arm. Results, per-deck net, slower games (to be checked at d8 b0
+WITH `MTG_NC_SEARCH=1`) and CPU go here; see `step1c-handoff.md`.
