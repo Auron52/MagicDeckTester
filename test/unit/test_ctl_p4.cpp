@@ -546,7 +546,8 @@ TEST_CASE("P4 search: the executor's cast (CastRiders::modal -> StackEntry::moda
     REQUIRE(plans.size() == 7);   // bounce: Island (ours), Elves (theirs), Fyndhorn (ours)
     for (const ModalPlan& mp : plans)
     {
-        CAPTURE(ModalPlanKey(mp));
+        const std::string plan_key = ModalPlanKey(mp);
+        CAPTURE(plan_key);
         GameState ex = board();
         AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
         ManaPool avail = AvailableManaPool(ex);
