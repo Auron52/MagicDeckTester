@@ -31,6 +31,22 @@
 - An encoded creature that leaves and is recast before the next encode keeps its old link (`PruneCipherLinks` runs only when encoding).
 - A non-draw cipher card cast from the graveyard resolves its effect in the executor but not in the rollout.
 
+## Claude-play sweep
+
+- commit: `51610e525` play code (binary frozen as `build/Release/mtg.sweep`); fixes in the commit after it
+- seeds: 910001..910016 (one game each, several opponent boards), d5 b20
+- games: 16
+- driver: four Opus agents, four games each
+- flags: 0 unresolved
+  - RESOLVED: "Growth Chamber, Hidden Strings untapping it, Sentinel Tower" was never listed at any budget, because a bounce land's casts were enumerated on the board without it. `add_karoo_first_untap_plans` adds those lines. Pinned by three `cipher_strings_*_new_chamber*` scenarios.
+  - RESOLVED: the opponent's untap step ignored the Hands of Binding freeze (no win turn depends on it). Unit test added.
+  - RESOLVED (human play): a held fetchland was tapped for mana to fund Hidden Strings. Unit test added.
+  - RESOLVED (viewer): the Stolen Identity prompt defaulted to the first permanent, not the provider's pick.
+- Known, not fixed: after a held, enchanted fetchland is cracked, Wild Growth stays on the board unattached until combat (human play only, cosmetic). Copy prompts still appear once the opponent is dead, and a card drawn by a combat copy is missing from the "drew" list.
+- Uncertain: on 910007 a plan "Island, Ledgewalker, Wild Growth" lost Wild Growth because Ledgewalker's payment used the green; a sibling plan reaches the same board.
+
+All 16 games won. 13 matched the search's win turn, 2 were a turn slower (910001, 910003) and 1 a turn faster (910014 game index 3, turn 4 against 5: the missing Growth Chamber lines). Not exercised: four or more Stolen Identity copies in one combat, an encoded creature leaving play, declining to encode.
+
 ## Status
 
 Checkpoint 2026-12-24. Worktree `.claude/worktrees/cipher`, branch `cipher-analysis`, local commits only (not pushed).
@@ -45,10 +61,11 @@ Checkpoint 2026-12-24. Worktree `.claude/worktrees/cipher`, branch `cipher-analy
 - 70 of 70 unit cases (`cipher-unit`: cipher, mana payment, pirates provider) and all eight `cipher_*` scenarios pass.
 
 **Running (2026-12-24 13:30 UTC; user: "Please continue autonomously overnight.")**
-- `profile2.sh`: profile file written; last stage (discard analysis, one core by design) still running. Ends `PROFILE2_EXIT n`.
-- Budget-0 screen on the spare cores (`screen.log`, `screen_b0.out`); `screen_cut.sh` ends it after the d5 half and runs d3 on the four cheapest clean blocks (`screen_cut.log`).
-- Play sweep: 16 games, seeds 910001-910016, four Opus agents, frozen binary `build/Release/mtg.sweep`, scratch `logs/cipher/sweep/`.
-- `fb_build.sh`: Release build of the Firebreathing repair, starts when profile and screen are done.
+- `logs/cipher/build4.sh` (log `build4.log`): Release build with the sweep fixes, unit cases, all 11 `cipher_*` scenarios, then the Firebreathing repair's Release build (`FB_BUILD_EXIT n`).
+- The profile from `profile2.sh` predates the sweep fixes: regenerate it on this build.
+
+**Budget-0 screen, before the sweep fixes (redo it: the enumeration changed)**
+- Heavy tail; many blocks hit the 2,000,000-unit ceiling. Clean d5 blocks of five games: 30021 (104 CPU-s), 30091 (160), 30151 (701), 30081 (882). None meets the slowest-game guide, so re-screen blocks of 2-3 games.
 
 **Cost check**
 - d3 b10 games average about 58 CPU-s, up to 444 s (seed 910204, game index 4). The turn census puts that game at 82 decisions with fewer than five candidates per list: it mulliganed to five, and each candidate bottom is played out as a full game. No branching defect found; a keep table would remove most of that cost.
