@@ -1291,6 +1291,7 @@ enum Slot : int
     CANTRIPS_REORDER_PRUNE,   // MTG_CANTRIPS_REORDER_PRUNE: own Ponder/Portent whole-choice prune, DEFAULT ON (USER 2026-12-23)
     CANTRIPS_RESPONSE_PRUNE,  // MTG_CANTRIPS_RESPONSE_PRUNE: instants only in an empty-stack main phase (no upkeep / in-response casts). LOSSY, DEFAULT OFF pending its A/B and the USER
     CANTRIPS_PREP_CAST_PRUNE, // MTG_CANTRIPS_PREP_CAST_PRUNE: no instant casts in the owned priority window at all (main-phase casts come from the plan enumerator, which already casts instants with draw breakpoints). LOSSY until measured, DEFAULT OFF pending its A/B and the USER
+    NATIVE_WINDOW_PASS_FIDELITY, // MTG_NATIVE_WINDOW_PASS_FIDELITY: a native priority window met while a lookahead pass applies a candidate is searched at THAT pass's fidelity (sub_depth+1), not the host's full depth. A budget re-price (the final pass is unchanged), DEFAULT OFF while measured
     COUNT
 };
 
@@ -2526,6 +2527,7 @@ inline const char* Name(int slot)
         "MTG_CANTRIPS_REORDER_PRUNE",
         "MTG_CANTRIPS_RESPONSE_PRUNE",
         "MTG_CANTRIPS_PREP_CAST_PRUNE",
+        "MTG_NATIVE_WINDOW_PASS_FIDELITY",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
