@@ -25600,6 +25600,40 @@ inline int ResolveLeastPowerDestroy(GameState& state, int controller, const std:
     if (std::find(reps.begin(), reps.end(), pick) != reps.end()) { num = pick; }
     return DestroyAllTogether(state, controller, { num }, src, cant_regenerate, "creature(s)");
 }
+// FAREWELL's effect bodies (P2 write-ahead for package P4; NOT wired: Farewell has no cards.json entry yet). "Choose one
+// or more -- Exile all artifacts. / Exile all creatures. / Exile all enchantments. / Exile all graveyards." The MODE
+// MASK is P4's (the shared modal mode-mask: a searched cast axis, chosen as cast, CR 700.2); this is only what a chosen
+// mask does on resolution, in PRINTED order, each mode reading the board as it stands after the one before (an artifact
+// creature exiled by the artifact mode is gone for the creature mode). Live types (DestroyAllMatches: an animated
+// land is a creature, under Enchanted Evening every permanent is an enchantment), both controllers. Exile, so
+// indestructible, regeneration and umbra armor do not help and nothing "dies"; tokens cease to exist; every leave
+// goes through ResolveCastTriggerTargets' exile route (leave triggers: an Oblivion Ring returns its card). The
+// graveyard mode moves every card of both graveyards to exile (the DESCEND snapshot clamped, as Worldfire does).
+// DUEL (deferred with P4 / W3): the opponent's graveyard is not projected, so that mode needs a channel verb.
+inline constexpr std::uint8_t kExileAllArtifacts = 1, kExileAllCreatures = 2, kExileAllEnchantments = 4,
+                              kExileAllGraveyards = 8;
+inline void ResolveExileAllModes(GameState& state, int controller, const std::string& src, std::uint8_t modes)
+{
+    const std::uint8_t kinds[3][2] = { { kExileAllArtifacts, CardParams::kDestroyAllArtifact },
+                                       { kExileAllCreatures, CardParams::kDestroyAllCreature },
+                                       { kExileAllEnchantments, CardParams::kDestroyAllEnchantment } };
+    for (const auto& k : kinds)
+    {
+        if ((modes & k[0]) == 0) { continue; }
+        std::vector<int> nums;
+        for (const Permanent& p : state.battlefield) { if (DestroyAllMatches(state, p, k[1])) { nums.push_back(p.card.m_number); } }
+        if (!nums.empty()) { ResolveCastTriggerTargets(state, controller, src, nums, /*destroy=*/false); }
+    }
+    if ((modes & kExileAllGraveyards) != 0)
+    {
+        for (Player& pl : state.players)
+        {
+            for (Card& c : pl.graveyard) { state.exile.push_back(std::move(c)); }
+            pl.graveyard.clear();
+            pl.gy_size_at_turn_start = 0;   // DESCEND's snapshot cannot point past the emptied zone
+        }
+    }
+}
 
 // ---- FORCE OF VIGOR clause 2 (lock cluster step 5; design §4.5) ----------------------------------------------
 // "Destroy up to two target artifacts and/or enchantments." Targets are chosen as it is CAST (CR 601.2c), 0..N
