@@ -92673,6 +92673,10 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.buyback_sacrifice_islands > 0)
                 { w.Put("#BB"); w.Put(act.tutor_target); }
                 if (act.player_target != 0) { w.Put("#PT"); w.Int(act.player_target); }   // target player
+                // P20 reveal-and-choose PICK (Thoughtseize / Inquisition of Kozilek; oppdiscard::PickPin in tutor_target): one
+                // variant per distinct eligible name, so distinct plans (the #VM precedent). Without it the name-keyed dedup
+                // kept the first pick only -- a greedy pick of which card to take. Gated on the param.
+                if (d && oppdiscard::IsRevealPick(d->params)) { w.Put("#OD"); w.Put(act.tutor_target); }
                 if (d && (d->params.convoke || d->params.tutor_mv_max_is_x))
                 {
                     w.Put("#X"); w.Int(act.chosen_x); w.Put("#T"); w.Put(act.tutor_target);
@@ -98463,6 +98467,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // the enumeration emitted would never be weighed. VALUE-gated (only the
                         // opponent variant carries it), so the self cast keeps the bare-name signature.
                         if (act.player_target != 0) { k += "#PT"; k += std::to_string(act.player_target); }
+                        // P20 reveal-and-choose PICK (lockstep with PlanSignatureFast's #OD): distinct picks are distinct plans.
+                        if (cd && oppdiscard::IsRevealPick(cd->params)) { k += "#OD"; k += act.tutor_target.str(); }
                         // Chord of Calling: X, the fetch target AND the convoke tap counts are all
                         // real decisions (core invariant; the MTG_SIG_X_AUDIT class -- without the
                         // gate the autonomous dedup collapses the X axis). Gated on the params so
