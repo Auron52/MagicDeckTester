@@ -56,6 +56,19 @@ inline thread_local long long t_limit     = 0;      // 0 == disarmed
 inline thread_local bool      t_abandoned = false;
 inline thread_local Cause     t_cause     = Cause::kNone;
 
+// ---------------------------------------------------------------- MULLIGAN-BOTTOM COST (print-only)
+// The work a game spends INSIDE AIEngine::BottomCards: wall nanoseconds (the same steady clock the
+// batch's per-game `ms=` reads) and budget units (the same currency as `units=`). For a deck with no
+// keep table this is the lookahead bottomer's full trial games, which can be most of a game's cost;
+// for a deck with one it is a table lookup, ~0. The suite cost gate subtracts it on both sides (USER
+// 2026-12-23: the bar is Hinata's cost "ignoring bottoming costs"; scripts/suite_gate.py).
+// Accumulated by the OUTERMOST BottomCards scope only (t_bottom_nest), so a trial that bottoms inside
+// a trial is not counted twice. Reset per game by Begin(); read before the next Begin. Nothing in play
+// reads these, so a game's decisions, digest and units are unchanged by them.
+inline thread_local long long t_bottom_ns    = 0;
+inline thread_local long long t_bottom_units = 0;
+inline thread_local int       t_bottom_nest  = 0;
+
 // ---------------------------------------------------------------- CALIBRATION-WINDOW PUBLICATION
 // A game whose cell is still CALIBRATING its relative ceiling (BatchRunner's CellCeiling) has no
 // ceiling of its own yet -- that is what the calibration sample is for -- so before these existed it
@@ -168,6 +181,8 @@ inline const GapStats& Gaps() { return t_gap; }
 inline void Begin(long long limit_units)
 {
     t_used = 0;
+    t_bottom_ns = 0;      // not t_bottom_nest: it is owned by BottomCards' RAII scope
+    t_bottom_units = 0;
     t_limit = limit_units > 0 ? limit_units : 0;
     t_abandoned = false;
     t_cause = Cause::kNone;

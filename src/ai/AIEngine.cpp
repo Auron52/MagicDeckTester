@@ -22,6 +22,7 @@
 #include "TurnSolver.h"
 #include "TranspositionTable.h"
 #include "SearchBudget.h"
+#include "GameWorkMeter.h"   // gamework::t_bottom_* (BottomCostScope)
 #include "TurnCensus.h"   // per-decision census: the `site` tag for the executor's RE-SOLVE roots
 #include "Profiler.h"
 #include "PostApplyOracle.h"  // MTG_POST_APPLY_ORACLE: the post-apply payment audit (diagnostic, default off)
@@ -99,17 +100,39 @@ static bool BottomCostStatsOn()
 
 // RAII because BottomCards has nine returns; a scope guard cannot miss one the way a hand-placed
 // stop at the bottom of the function would.
+//
+// ALWAYS ON, in addition: the OUTERMOST scope adds its wall time and budget units to the per-game
+// gamework::t_bottom_ns / t_bottom_units, which BatchRunner prints as `bottom_msec=` / `bottom_work=`
+// on the per-job line (the suite cost gate's "ignoring bottoming costs", USER 2026-12-23). One clock
+// read pair per OUTER bottoming decision (once per game at most) and a units read; nothing in play
+// reads either, so play is byte-identical. The nest counter is what keeps a bottoming that runs inside
+// a bottoming trial from being counted twice.
 struct BottomCostScope
 {
     std::chrono::steady_clock::time_point t0;
     int                                   cards;
     bool                                  on;
-    explicit BottomCostScope(int n) : cards(n), on(BottomCostStatsOn())
-    { if (on) { t0 = std::chrono::steady_clock::now(); } }
+    bool                                  outer;
+    long long                             u0 = 0;
+    explicit BottomCostScope(int n)
+        : cards(n), on(BottomCostStatsOn()), outer(gamework::t_bottom_nest++ == 0)
+    {
+        if (on || outer) { t0 = std::chrono::steady_clock::now(); }
+        if (outer) { u0 = gamework::Used(); }
+    }
     ~BottomCostScope()
     {
-        if (!on) { return; }
+        --gamework::t_bottom_nest;
+        if (!on && !outer) { return; }
         const auto dt = std::chrono::steady_clock::now() - t0;
+        if (outer)
+        {
+            gamework::t_bottom_ns += static_cast<long long>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(dt).count());
+            const long long du = gamework::Used() - u0;
+            gamework::t_bottom_units += du > 0 ? du : 0;   // a Begin() inside the scope would reset Used()
+        }
+        if (!on) { return; }
         g_bottom_ns.fetch_add(
             static_cast<unsigned long long>(
                 std::chrono::duration_cast<std::chrono::nanoseconds>(dt).count()),

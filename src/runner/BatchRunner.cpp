@@ -1632,6 +1632,12 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
     std::vector<std::atomic<long long>> job_ms(jobs.size());
     std::vector<std::atomic<long long>> job_cpu_us(jobs.size());   // thread CPU (see BatchJobResult::cpu_ms)
     for (std::atomic<long long>& a : job_ms) { a.store(0, std::memory_order_relaxed); }
+    // Mulligan-bottom cost, print-only (BatchJobResult::bottom_ms / bottom_units). The ms is summed over the
+    // same games as job_ms; the units per game, so reduce_job can sum them over the same counted set as
+    // units_total. A game reused from a resume partial adds 0 to both (not persisted, like cpu_ms).
+    std::vector<std::atomic<long long>> job_bottom_ms(jobs.size());
+    for (std::atomic<long long>& a : job_bottom_ms) { a.store(0, std::memory_order_relaxed); }
+    std::vector<std::vector<long long>> bottom_units(jobs.size());
     for (std::size_t j = 0; j < jobs.size(); ++j)
     {
         win_turns[j].assign(jobs[j].games, -1);
@@ -1640,6 +1646,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
         extra_n[j].assign(static_cast<std::size_t>(std::max(0, jobs[j].games)), 0);
         abandoned_at[j].assign(jobs[j].games, 0);
         units[j].assign(jobs[j].games, 0);
+        bottom_units[j].assign(static_cast<std::size_t>(std::max(0, jobs[j].games)), 0);
     }
 
     // PER-GAME PARTIAL RESULTS (runner/BatchPartial.h). On --resume, every game a partial file already
@@ -2182,6 +2189,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
             dg_played.push_back(digests[j][i]);
             gi_played.push_back(gidx);
             r.units_total += units[j][i];
+            r.bottom_units += bottom_units[j][i];
             r.free_turns_total  += free_n[j][i];
             r.extra_turns_total += extra_n[j][i];
             if (s_dump_units) { r.units.push_back(units[j][i]); }
@@ -2200,6 +2208,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
         r.case_digest = batchpartial::FoldCaseDigest(dg_played);
         r.elapsed_ms  = job_ms[j].load(std::memory_order_relaxed);
         r.cpu_ms      = job_cpu_us[j].load(std::memory_order_relaxed) / 1000;
+        r.bottom_ms   = job_bottom_ms[j].load(std::memory_order_relaxed);
         return r;
     };
 
@@ -2680,6 +2689,9 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                                  static_cast<int>(state.opponent_slot), state.deck_has_free_turn ? 1 : 0);
                 }
                 const long long g_units = gamework::Used();
+                // Read with Used(): the next game's Begin() resets them (see gamework::t_bottom_ns).
+                const long long g_bottom_ms    = gamework::t_bottom_ns / 1000000;
+                const long long g_bottom_units = gamework::t_bottom_units;
                 // MTG_PUTBACK_PRICE_LOG (diagnostic, default off): the units this game's put-back price
                 // charged, so a price A/B can report units NET of the price (the work actually done).
                 static const bool s_pbp_log = EnvOn("MTG_PUTBACK_PRICE_LOG");
@@ -2905,6 +2917,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     std::chrono::steady_clock::now() - g_t0).count();
                 job_ms[wi.job].fetch_add(g_ms, std::memory_order_relaxed);
                 job_cpu_us[wi.job].fetch_add(ThreadCpuUs() - g_cpu0, std::memory_order_relaxed);
+                job_bottom_ms[wi.job].fetch_add(g_bottom_ms, std::memory_order_relaxed);
+                bottom_units[wi.job][wi.game] = g_bottom_units;
                 hb.Finished(job.name, global_gi, g_ms);
                 hb.ClearRunning(slot);
 

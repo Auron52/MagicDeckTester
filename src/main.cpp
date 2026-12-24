@@ -13766,6 +13766,14 @@ int main(int argc, char* argv[])
                                   static_cast<double>(r.extra_turns_total) / n);
                     std::cout << ftbuf;
                 }
+                // MULLIGAN-BOTTOM COST (print-only; BatchJobResult::bottom_ms / bottom_units): the part of ms= and
+                // units= spent inside AIEngine::BottomCards. scripts/suite_gate.py gates on ms minus this (USER
+                // 2026-12-23: the bar is Hinata's cost "ignoring bottoming costs"). ALWAYS printed, so a reader can
+                // tell "no bottoming cost" (0) from "a binary that predates the field" (absent). Appended LAST, and
+                // deliberately NAMED so neither field contains the substring `ms=` or `units=`: greedy readers
+                // (deck_compare.py's `.*ms=(\d+)`, label_cost_vs_value.py's `.*units=(\d+)`) would otherwise latch
+                // onto the last match on the line instead of the job's real totals.
+                std::cout << " bottom_msec=" << r.bottom_ms << " bottom_work=" << r.bottom_units;
                 std::cout << "\n" << std::flush;
             };
             // Per-game partial results go beside the .wins (BatchRunner::PersistOptions). The binary

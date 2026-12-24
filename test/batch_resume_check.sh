@@ -55,7 +55,7 @@ run() {  # run <label> <manifest> [extra args...]
         > "$OUT/$label/out" 2> "$OUT/$label/err"
 }
 games_done() { grep -c '^\[gdg\]' "$1" 2>/dev/null || true; }
-lines() { grep -E '^[^ ]+: played=' "$1" | sed -E 's/ ms=[0-9]+//' | sort; }
+lines() { grep -E '^[^ ]+: played=' "$1" | sed -E 's/ (ms|cpu|bottom_msec|bottom_work)=[0-9]+//g' | sort; }   # wall/CPU and bottom cost are not restored on resume
 
 echo "== FULL"
 run full "$OUT/full.json" || { echo "FULL failed"; exit 1; }

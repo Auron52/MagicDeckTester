@@ -60,6 +60,12 @@ struct BatchJobResult
     // SUM of this job's per-game THREAD CPU, in ms (Linux CLOCK_THREAD_CPUTIME_ID; 0 elsewhere). Unlike elapsed_ms it
     // does not move with the pool's contention mix. Not restored from a partials file (a resumed game adds 0).
     long long             cpu_ms      = 0;
+    // MULLIGAN-BOTTOM COST, print-only: the part of elapsed_ms (same games, same clock) and of units_total (same
+    // counted games, same currency) spent inside AIEngine::BottomCards -- for a deck with no keep table, the
+    // lookahead bottomer's trial games. The suite cost gate subtracts it (USER 2026-12-23: "ignoring bottoming
+    // costs"; scripts/suite_gate.py). Not restored from a partials file (a resumed game adds 0), like cpu_ms.
+    long long             bottom_ms    = 0;
+    long long             bottom_units = 0;
 };
 
 // Runs a whole manifest of goldfish jobs (different decks / seeds / depths /
