@@ -82604,11 +82604,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             {
                 dmg = def.params.landfall_damage;
             }
-            // Skred: damage = the live snow-permanent count on RESOLUTION (CR 608.2b) --
-            // lockstep with EffectHandler::ResolveDirectDamage and CreatureBurnDamage.
-            if (def.params.damage_equals_snow_permanents)
+            // Skred (and every dynamic-amount burn): the live count for the CASTER on RESOLUTION (CR 608.2b) --
+            // THE shared DynamicBurnAmount, lockstep with EffectHandler::ResolveDirectDamage (E9). apply_one
+            // casts for the active player.
             {
-                dmg = SnowPermanentCount(state, state.active_player_index);
+                const int dyn = DynamicBurnAmount(def, state, state.active_player_index);
+                if (dyn >= 0) { dmg = dyn; }
             }
             // Soulfire Eruption: bounded multi-target dig (exile + stage top N; face = max MV,
             // self = min MV). Mirrors EffectHandler so the rollout matches the executor (lockstep).

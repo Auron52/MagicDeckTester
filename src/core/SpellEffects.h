@@ -7317,13 +7317,26 @@ inline bool HandReadsLandEnteredThisTurn(const Player& p)
     return false;
 }
 
-inline int CreatureBurnDamage(const CardDefinition& def, const GameState& state)
+// ---- DYNAMIC BURN AMOUNT (E9, W1-3 2026-12-24) ---------------------------------------------------------
+// The resolution-time count a variable-amount burn reads (CR 608.2b), for the CASTER -- never the active player.
+// Skred counts the snow permanents ITS CONTROLLER controls; on the other side's turn (a duel instant) the active
+// player is the opponent, so a reader keyed on state.active_player_index counted the wrong side's permanents.
+// ONE helper for the executor (EffectHandler::ResolveDirectDamage, entry.controller_index), the rollout
+// (apply_one's DirectDamage branch) and the estimators (CreatureBurnDamage). -1 = a fixed-amount burn.
+inline int DynamicBurnAmount(const CardDefinition& def, const GameState& state, int caster)
 {
+    if (def.params.damage_equals_snow_permanents) { return SnowPermanentCount(state, caster); }
+    return -1;
+}
+// `caster` < 0 = the active player (every main-phase caller, where the two are the same).
+inline int CreatureBurnDamage(const CardDefinition& def, const GameState& state, int caster = -1)
+{
+    if (caster < 0) { caster = state.active_player_index; }
     if (def.params.landfall_damage > 0
-        && LandEnteredUnderControlThisTurn(state, state.active_player_index))
+        && LandEnteredUnderControlThisTurn(state, caster))
     { return def.params.landfall_damage; }
-    if (def.params.damage_equals_snow_permanents)
-    { return SnowPermanentCount(state, state.active_player_index); }
+    const int dyn = DynamicBurnAmount(def, state, caster);
+    if (dyn >= 0) { return dyn; }
     return def.params.damage;
 }
 

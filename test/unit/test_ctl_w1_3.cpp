@@ -121,3 +121,37 @@ TEST_CASE("W1-3 E15: Swords to Plowshares exiling a creature fires its leave tri
     CHECK_FALSE(s.creature_died_this_turn);              // exiled, not dead
     CHECK(s.players[0].life == 20 + 3);                  // Swords' rider: its controller (us) gains its power
 }
+
+// ================================================================================================================
+// E9 -- a dynamic burn amount counts the CASTER's permanents, not the active player's
+// ================================================================================================================
+
+TEST_CASE("W1-3 E9: Skred cast on the other side's turn counts its CASTER's snow permanents")
+{
+    GameState s = W3Board();
+    s.active_player_index = 1;                           // the opponent's turn: we cast Skred at instant speed
+    W3Put(s, "Snow-Covered Island", 21, 0);
+    W3Put(s, "Snow-Covered Island", 22, 0);
+    W3Put(s, "Snow-Covered Mountain", 23, 0);
+    W3Put(s, "Snow-Covered Forest", 24, 1);              // the opponent's single snow land
+    const CardDefinition& skred = W3Def("Skred");
+    CHECK(DynamicBurnAmount(skred, s, 0) == 3);
+    CHECK(DynamicBurnAmount(skred, s, 1) == 1);
+    CHECK(CreatureBurnDamage(skred, s, 0) == 3);
+    CHECK(CreatureBurnDamage(skred, s) == 1);            // the default caster is the active player
+    CHECK(DynamicBurnAmount(W3Def("Lightning Bolt"), s, 0) == -1);   // a fixed-amount burn
+
+    // The executor resolves the amount for entry.controller_index: 3 damage kills a 3-toughness creature.
+    W3Put(s, "Keldon Marauders", 31, 1);                 // 3/3 under the opponent
+    StackEntry e;
+    e.type             = StackEntry::EntryType::Spell;
+    e.source           = W3Card("Skred", 41);
+    e.controller_index = 0;
+    Target t;
+    t.type            = Target::Type::Permanent;
+    t.permanent_index = W3Index(s, 31);
+    e.targets.push_back(t);
+    EffectHandler::Resolve(s, e, skred);
+    const int bi = W3Index(s, 31);
+    CHECK((bi < 0 || s.battlefield[static_cast<std::size_t>(bi)].damage == 3));
+}

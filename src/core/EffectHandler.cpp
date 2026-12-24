@@ -941,11 +941,11 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
         {
             damage = def.params.landfall_damage;
         }
-        // Skred: damage = the live snow-permanent count, computed on RESOLUTION (CR 608.2b).
-        // Lockstep with CreatureBurnDamage (the rollout's amount).
-        if (def.params.damage_equals_snow_permanents)
+        // Skred (and every dynamic-amount burn): the live count for the CASTER, computed on RESOLUTION
+        // (CR 608.2b). THE shared DynamicBurnAmount -- lockstep with the rollout's amount (E9).
         {
-            damage = SnowPermanentCount(state, entry.controller_index);
+            const int dyn = DynamicBurnAmount(def, state, entry.controller_index);
+            if (dyn >= 0) { damage = dyn; }
         }
         // Soulfire Eruption: bounded multi-target dig. Exile + STAGE the top N cards (opponent +
         // opp creatures + self-if-safe), the face takes the highest MV, the controller the lowest.
