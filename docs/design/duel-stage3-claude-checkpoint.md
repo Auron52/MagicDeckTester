@@ -151,3 +151,17 @@ Open USER questions: none waiting on input right now (Q2-Q6, Q9-Q15 answered; WP
 - Both are correctness fixes (no levers); fold into the combine step and the pooled census A/B.
 - K A/B (int/kab, ~98/600 at 06:15) runs on a binary WITHOUT the forecast fix -> USER question whether to restart it
   on the combined tip.
+
+## Checkpoint 2026-12-24 ~11:00 UTC (pre-compaction #2)
+- s4 DONE: wip/duel-sweep-s4 d11cce008 (flag 15 test fail-off/pass-on; full mtg-test 4980/4980); CI s1+s4 green.
+- Combine agent: `.claude/worktrees/duel-stage3-final`, branch wip/duel-stage3-final local tip 2fb1076b4 (chain + s1..s4
+  replayed onto de7092348, WAVE_MODEL=0 deleted, b_flags unified); build + full mtg-test gate running in the lane; not
+  pushed yet. Handoff if it stops: logs/duel/final-handoff.md in that worktree.
+- Wave agent #2: `.claude/worktrees/duel-wave-attack` (wip/duel-wave-attack 210101077 never compiled) -> compile, tests,
+  split route wiring, sound-or-removed menu prune; handoff logs/duel/wave2-handoff.md (+ build/scratch/wave/).
+- Scratch-race agent: `.claude/worktrees/duel-scratch-race` (wip/duel-scratch-race), ~245K, will self-hand-off to
+  logs/duel/srace-handoff.md.
+- Terastodon widths 4/6/8: 0 winner/digest changes over 20 games, work differs by 158 units of 101M (width_comparison.md);
+  caps 3/2 replays queued (lower_comparison.md). rg restored to /usr/local/bin (VS Code copy) after the reboot.
+- K A/B ~136/600 at 08:13 on a pre-forecast-fix binary; USER asked whether to stop it (no answer yet).
+- Control-deck work in parallel: docs/design/control-decks-checkpoint.md.
