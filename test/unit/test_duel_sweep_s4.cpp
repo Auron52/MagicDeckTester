@@ -227,6 +227,20 @@ TEST_CASE("Duel sweep 15: a life payment that kills us this turn ranks below a l
         const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true);
         bool offered = false, other = false;
         for (const TurnSolver::Plan& q : plans) { if (CracksHeath(q)) { offered = true; } else { other = true; } }
+        auto desc = [](const std::vector<TurnSolver::Plan>& ps)
+        {
+            std::string d;
+            for (const TurnSolver::Plan& q : ps)
+            {
+                d += "[land=" + q.land_to_play + (q.land_decided ? "" : "(defer)") + " fetch=" + q.fetch_target + " :";
+                for (const Action& a : q.actions)
+                { d += " k" + std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name.str(); }
+                d += "] ";
+            }
+            return d;
+        };
+        INFO("life 1 plans: " << desc(plans));
+        INFO("life 2 plans: " << desc(TurnSolver::EnumerateMainPlans(HeldHeathAt(2), /*is_pre_combat=*/true)));
         REQUIRE(offered);
         REQUIRE(other);   // "do nothing more" (and anything else) stays a plan
     }
