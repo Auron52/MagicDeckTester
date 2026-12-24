@@ -155,3 +155,50 @@ TEST_CASE("W1-3 E9: Skred cast on the other side's turn counts its CASTER's snow
     const int bi = W3Index(s, 31);
     CHECK((bi < 0 || s.battlefield[static_cast<std::size_t>(bi)].damage == 3));
 }
+
+// ================================================================================================================
+// E8 -- Skred's target is a searched fixed-burn pin (one plan variant per legal creature, either side)
+// ================================================================================================================
+
+TEST_CASE("W1-3 E8: Skred fans one plan variant per legal creature; no player pin; resolution hits the pinned one")
+{
+    GameState s = W3Board();
+    W3Put(s, "Snow-Covered Mountain", 21, 0);
+    W3Put(s, "Snow-Covered Island", 22, 0, /*tapped=*/true);
+    W3Put(s, "Keldon Marauders", 31, 1);
+    W3Put(s, "Tukatongue Thallid", 32, 1);
+    W3Put(s, "Tukatongue Thallid", 33, 0);
+    s.players[0].hand.push_back(W3Card("Skred", 41));
+    const CardDefinition& skred = W3Def("Skred");
+    CHECK(CreatureOnlyDynamicBurn(skred));
+    CHECK(FixedTargetedBurn(skred));
+    CHECK(FixedBurnSearchEnabled(s, skred));             // never provider-gated
+
+    const std::vector<FixedBurnPin> legal = FixedBurnCandidates(s, 0, skred);
+    std::set<int> firsts;
+    for (const FixedBurnPin& p : legal) { firsts.insert(p.first); CHECK(p.second == -2); }
+    CHECK(firsts == std::set<int>{ 31, 32, 33 });        // no 0 (opponent) / -1 (self) player pin
+
+    std::set<int> planned;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
+    {
+        for (const Action& a : p.actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand || a.card_name.str() != "Skred") { continue; }
+            FixedBurnPin bp;
+            REQUIRE(DecodeFixedBurnPin(a.tutor_target.str(), bp));
+            planned.insert(bp.first);
+        }
+    }
+    CHECK(planned == std::set<int>{ 31, 32, 33 });
+
+    // Resolution (the shared ResolveFixedBurnPin both worlds call): 2 snow permanents -> 2 damage to the pin.
+    GameState r = s;
+    const FixedBurnPin to_marauders{ 31, -2, -1 };
+    CHECK(ResolveFixedBurnPin(r, 0, skred, to_marauders, DynamicBurnAmount(skred, r, 0)));
+    CHECK(r.battlefield[static_cast<std::size_t>(W3Index(r, 31))].damage == 2);
+    // A player pin is not a legal Skred target.
+    GameState r2 = s;
+    CHECK_FALSE(ResolveFixedBurnPin(r2, 0, skred, FixedBurnPin{ 0, -2, -1 }, 2));
+    CHECK(r2.players[1].life == 20);
+}

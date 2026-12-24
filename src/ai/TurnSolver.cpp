@@ -46222,7 +46222,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             }
         }
         else if ((t == Targeting::Creature || t == Targeting::Multi
-                  || t == Targeting::NonlandPermanent) && !(FixedTargetedBurn(def) && FixedBurnSearchEnabled(state)) && !has_creature_target
+                  || t == Targeting::NonlandPermanent) && !(FixedTargetedBurn(def) && FixedBurnSearchEnabled(state, def)) && !has_creature_target
                  && !(IsSingleTargetBounceSpell(def.params)
                       && (BounceTargetIndex(state, state.active_player_index, 0, BounceScopeOf(def.params)) >= 0
                           || (def.params.bounce_target_spell && FirstTargetSpellIndex(state) >= 0)))
@@ -60764,7 +60764,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     std::vector<Action> burn_targets;
     for (Action& a : actions)
     {
-        if (a.kind != Action::Kind::CastFromHand || !a.def || !FixedTargetedBurn(*a.def) || !FixedBurnSearchEnabled(state))
+        if (a.kind != Action::Kind::CastFromHand || !a.def || !FixedTargetedBurn(*a.def) || !FixedBurnSearchEnabled(state, *a.def))
         { burn_targets.push_back(std::move(a)); continue; }
         for (const FixedBurnPin& pin : FixedBurnCandidates(state, state.active_player_index, *a.def, true))
         {
@@ -81335,7 +81335,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // without a max_casts_after card. See GameState::casts_remaining_this_turn.
         if (!rip_precast && state.casts_remaining_this_turn == 0) { return; }   // budget spent: this cast is illegal
         FixedBurnPin fixed_burn_pin;
-        const bool fixed_burn_targeted = FixedTargetedBurn(def) && FixedBurnSearchEnabled(state);
+        const bool fixed_burn_targeted = FixedTargetedBurn(def) && FixedBurnSearchEnabled(state, def);
         if (fixed_burn_targeted
             && !PrepareFixedBurnPin(state, state.active_player_index, def, tutor_target, fixed_burn_pin)) { return; }
 
@@ -82794,12 +82794,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 {
                     ci = FindBurnKillTarget(state, state.active_player_index, def.params.damage);
                 }
-                else if (def.params.damage_equals_snow_permanents)
-                {
-                    // Skred: dynamic amount (already in dmg) -- pick a creature it actually
-                    // kills via the shared provider ranking, so the resulting board is faithful.
-                    ci = FindBurnKillTarget(state, state.active_player_index, dmg);
-                }
+                // (Skred's dynamic-amount target is the searched fixed-burn pin since E8 -- fixed_burn_targeted.)
                 else
                 {
                     ci = -1;

@@ -22634,12 +22634,40 @@ inline bool FixedBurnSearchEnabled(const GameState& s)
     return HumanPlayActive() || DecisionUnpruned(UnprunedGate::FixedBurnTarget)
         || ResolveProvider(s).SearchesFixedBurnTargets();
 }
+// ---- E8 (W1-3, 2026-12-24): a CREATURE-ONLY burn with a resolution-time amount (Skred) rides the fixed-burn
+// pin axis, ALWAYS searched. Its target used to be FindBurnKillTarget's pick (the provider's kill ranking) in both
+// worlds -- a heuristic choice inside the search window. Now every legal creature (either side, the same
+// BurnPermanentTargetLegal the pin route uses) is its own plan variant, keyed #BT in the plan signatures, resolved
+// through ResolveFixedBurnPin in both worlds. Not provider-gated: the face-only provider restriction
+// (SearchesFixedBurnTargets false) has nothing to restrict here (no player target), and the provider's
+// PrunesOwnFixedBurnTargets still applies when a deck opts in. Fixed-amount creature burns (Searing Blood's death
+// rider, WP12b) keep their own route.
+inline bool BurnAmountIsDynamic(const CardDefinition& d)
+{
+    return d.params.damage_equals_snow_permanents;
+}
+inline bool CreatureOnlyDynamicBurn(const CardDefinition& d)
+{
+    return d.tmpl == CardTemplate::DirectDamage && !d.card.m_mana_cost.has_x
+        && !d.params.damage_divided && !d.params.damage_equals_top_mv
+        && d.params.targeting == Targeting::Creature && BurnAmountIsDynamic(d);
+}
+// The per-spell form every cast / enumeration site reads (the plain form stays for the state-only callers).
+inline bool FixedBurnSearchEnabled(const GameState& s, const CardDefinition& d)
+{
+    return CreatureOnlyDynamicBurn(d) || FixedBurnSearchEnabled(s);
+}
 inline bool FixedTargetedBurn(const CardDefinition& d)
 {
     return d.tmpl == CardTemplate::DirectDamage && !d.card.m_mana_cost.has_x
         && !d.params.damage_divided && !d.params.damage_equals_top_mv
         && (d.params.targeting == Targeting::Any || d.params.targeting == Targeting::Multi
-            || d.params.targeting == Targeting::Player);
+            || d.params.targeting == Targeting::Player || CreatureOnlyDynamicBurn(d));
+}
+// No player can be this burn's target (E8: Skred's "target creature").
+inline bool FixedBurnCreatureOnly(const CardDefinition& d)
+{
+    return CreatureOnlyDynamicBurn(d);
 }
 struct FixedBurnPin { int first = 0; int second = -2; int paired_controller = -1; };
 inline thread_local int g_paired_burn_stage = 0;
@@ -22746,7 +22774,7 @@ inline bool DamagedThisTurnTargetExists(const GameState& s, int caster)
 inline bool DamagedTargetCastLegal(const GameState& s, int caster, const CardDefinition& d)
 {
     if (!d.params.target_dealt_damage_this_turn) { return true; }
-    if (FixedTargetedBurn(d) && FixedBurnSearchEnabled(s)) { return true; }
+    if (FixedTargetedBurn(d) && FixedBurnSearchEnabled(s, d)) { return true; }
     return DamagedThisTurnPinLegal(s, caster, 0);
 }
 inline std::vector<FixedBurnPin> FixedBurnCandidates(const GameState& s, int caster,
@@ -22781,6 +22809,11 @@ inline std::vector<FixedBurnPin> FixedBurnCandidates(const GameState& s, int cas
             for (const auto& w : walkers)
             { if (w.second == c.second) { out.push_back({w.first, c.first, c.second}); } }
         }
+    }
+    else if (FixedBurnCreatureOnly(d))
+    {
+        // "Target creature" (E8): every legal creature, either side; no player, no noncreature walker.
+        for (const auto& c : creatures) { out.push_back({c.first, -2, -1}); }
     }
     else
     {
@@ -22947,9 +22980,9 @@ inline bool PrepareFixedBurnPin(const GameState& s, int caster, const CardDefini
         g_paired_burn_stage = d.params.targeting == Targeting::Multi ? 1 : 0;
         // Searing Blaze's landfall amount is already fixed at this cast. Show
         // that amount in both target prompts, rather than its printed base 1.
-        const int prompt_damage = d.params.landfall_damage > 0
-            && LandEnteredUnderControlThisTurn(s, caster)
-            ? d.params.landfall_damage : d.params.damage;
+        // A dynamic-amount burn (Skred) shows its live count for the caster (CreatureBurnDamage: the same
+        // landfall rule as before, then DynamicBurnAmount, else the printed damage).
+        const int prompt_damage = CreatureBurnDamage(d, s, caster);
         auto got = (*g_play_target_chooser)(s, d, caster, 1, prompt_damage,
                                           {BurnChoiceForPin(s, caster, selected.first)});
         if (!got.empty()) { selected.first = BurnPinForChoice(s, caster, got.front()); }
@@ -22986,7 +23019,7 @@ inline bool ResolveFixedBurnPin(GameState& s, int caster, const CardDefinition& 
             && !DamagedThisTurnPinLegal(s, caster, target)) { return false; }
         if (target <= 0)
         {
-            if (!creature_only && (target == 0 || target == -1))
+            if (!creature_only && !FixedBurnCreatureOnly(d) && (target == 0 || target == -1))
             { DealPermanentAbilityDamage(s, caster, d, damage, target, false); return true; }
             return false;
         }
@@ -22999,6 +23032,9 @@ inline bool ResolveFixedBurnPin(GameState& s, int caster, const CardDefinition& 
             if (!creature_only && (d.params.targeting == Targeting::Multi
                                    || d.params.targeting == Targeting::Player)
                 && !q.card.HasType(CardType::Planeswalker)) { return false; }
+            // "Target creature" (E8): re-checked on resolution (CR 608.2b) -- a creature no longer is no target.
+            if (d.params.targeting == Targeting::Creature && FixedBurnCreatureOnly(d)
+                && !q.card.IsCreature() && !q.is_animated) { return false; }
             DealPermanentAbilityDamage(s, caster, d, damage, target, false, defer_sba);
             return true;
         }
