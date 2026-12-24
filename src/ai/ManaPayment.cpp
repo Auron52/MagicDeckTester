@@ -21285,14 +21285,20 @@ void AddAnyCombinationRitualMana(GameState& state, const CardDefinition& def, in
     {
         RevealLogPause quiet;
         std::array<int,5> reserve{};
+        std::array<int,5> reserve_castable{};   // pips of the hand spells this turn's mana can still cast
+        const int turn_mana = AvailableManaPool(state).Total() + count;
         for (const Card& card : state.ActivePlayer().hand)
         {
             const auto* d = CardDatabase::Instance().LookupCached(card);
             if (!d || d->card.IsLand()) { continue; }
             const ManaCost& c = d->card.m_mana_cost;
             const std::array<int,5> pips{c.white,c.blue,c.black,c.red,c.green};
+            const bool castable_now = c.ManaValue() <= turn_mana;
             for (int color = 0; color != 5; ++color)
-            { reserve[color] = std::max(reserve[color], pips[color]); }
+            {
+                reserve[color] = std::max(reserve[color], pips[color]);
+                if (castable_now) { reserve_castable[color] = std::max(reserve_castable[color], pips[color]); }
+            }
         }
         // HOLD BLUE (MTG_MANAMORPHOSE_HOLD_BLUE, DEFAULT ON). USER 2026-12-24: "The one thing I recommend is holding
         // blue if you don't immediately need the red." Only the hand's BLUE pips reserve a colour; red (or any other
@@ -21300,8 +21306,19 @@ void AddAnyCombinationRitualMana(GameState& state, const CardDefinition& def, in
         // prices (a pair that pays g_line_unpaid_cost). Payment allocation only, never a search axis.
         {
             static const bool hold_blue = EnvOn("MTG_MANAMORPHOSE_HOLD_BLUE", true);   // DEFAULT ON; =0 reserves every colour
+            // ...AND "IMMEDIATELY NEED" COUNTS THIS TURN'S HAND (MTG_MANAMORPHOSE_HOLD_CASTABLE, DEFAULT OFF while
+            // measured). The bill-only reading above floats blue when a red spell already in hand is cast AFTER
+            // Manamorphose's draw (a breakpoint, so never on the bill): s2002 gi475 / s3003 gi465 / s2002 gi470 lost the
+            // Guttersnipe-first line that way (2026-12-24 fold cohort, A worse 5 vs free colours). Under this arm a
+            // non-blue colour is still reserved for a hand spell whose mana value this turn's mana (untapped sources,
+            // the float, and these `count` units) can still reach; blue stays the default float otherwise.
+            static const bool hold_castable = EnvOn("MTG_MANAMORPHOSE_HOLD_CASTABLE");   // DEFAULT OFF; =1 enables
             if (heurarm::Flag(heurarm::MANAMORPHOSE_HOLD_BLUE, hold_blue))
-            { for (int color = 0; color != 5; ++color) { if (color != 1) { reserve[color] = 0; } } }
+            {
+                const bool keep_castable = heurarm::Flag(heurarm::MANAMORPHOSE_HOLD_CASTABLE, hold_castable);
+                for (int color = 0; color != 5; ++color)
+                { if (color != 1) { reserve[color] = keep_castable ? reserve_castable[color] : 0; } }
+            }
         }
         GameState entry = state;
         while (static_cast<int>(colors.size()) < count)
