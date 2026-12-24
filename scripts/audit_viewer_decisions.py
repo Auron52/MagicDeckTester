@@ -1214,6 +1214,7 @@ def _cost_mv(card, cost_from):
 # ---------------------------------------------------------------------------
 INERT_PARAMS = {
     # Control decks W1-4 (2026-12-24).
+    "pt_equals_lands_you_control_subtype": "Nightmare -- characteristic-defining P/T (live Swamp count) -- automatic",
     "landfall_if_distinct_land_names": "Field of the Dead -- the intervening-if count (lands with different names) on its mandatory landfall token, no choice",
     "copy_adds_types": "Copy Artifact -- the copy's printed exception type (Enchantment), part of the copiable values; the copy SOURCE is the enter_as_copy_of_types decision",
     # Wizards (W1-1, 2026-12-24).

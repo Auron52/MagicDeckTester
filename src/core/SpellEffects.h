@@ -36722,6 +36722,8 @@ inline int DynamicBasePower(const CardDefinition& def, const GameState& state, i
     if (!def.params.pt_equals_creatures_you_control_subtypes.empty())   // The Mycotyrant
     { return CreatureSubtypeCount(state, controller_index,
                                   def.params.pt_equals_creatures_you_control_subtypes); }
+    if (!def.params.pt_equals_lands_you_control_subtype.empty())        // W1-4 Nightmare: Swamps you control
+    { return CountControlledLandsWithSubtype(state, controller_index, def.params.pt_equals_lands_you_control_subtype); }
     return 0;
 }
 
@@ -36741,6 +36743,8 @@ inline int DynamicBaseToughness(const CardDefinition& def, const GameState& stat
     if (!def.params.pt_equals_creatures_you_control_subtypes.empty())   // The Mycotyrant
     { return CreatureSubtypeCount(state, controller_index,
                                   def.params.pt_equals_creatures_you_control_subtypes); }
+    if (!def.params.pt_equals_lands_you_control_subtype.empty())        // W1-4 Nightmare: Swamps you control
+    { return CountControlledLandsWithSubtype(state, controller_index, def.params.pt_equals_lands_you_control_subtype); }
     return 0;
 }
 

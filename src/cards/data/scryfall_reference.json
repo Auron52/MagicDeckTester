@@ -5818,6 +5818,17 @@
     "toughness": null,
     "type_line": "Legendary Planeswalker — Bolas"
   },
+  "Nightmare": {
+    "cmc": 6.0,
+    "keywords": [
+      "Flying"
+    ],
+    "mana_cost": "{5}{B}",
+    "oracle_text": "Flying (This creature can't be blocked except by creatures with flying or reach.)\nNightmare's power and toughness are each equal to the number of Swamps you control.",
+    "power": "*",
+    "toughness": "*",
+    "type_line": "Creature — Nightmare Horse"
+  },
   "Nissa, Who Shakes the World": {
     "cmc": 5.0,
     "keywords": [],

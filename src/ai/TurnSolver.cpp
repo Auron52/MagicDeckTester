@@ -18084,7 +18084,11 @@ static int EvalCard(const CardDefinition& def, const GameState& state, int chose
                   : def.params.pt_equals_snow_permanents_you_control
                   ? SnowPermanentCount(state, state.active_player_index) + 1
                   : def.params.pt_equals_snow_permanents_on_battlefield
-                  ? SnowPermanentCount(state, -1) + 1 : 0;
+                  ? SnowPermanentCount(state, -1) + 1
+                  // W1-4 Nightmare: the Swamps already in play (it is not one itself, so no +1).
+                  : !def.params.pt_equals_lands_you_control_subtype.empty()
+                  ? CountControlledLandsWithSubtype(state, state.active_player_index,
+                                                    def.params.pt_equals_lands_you_control_subtype) : 0;
         // "This creature enters with N +1/+1 counters on it" (Mossborn Hydra, a printed 0/0): price
         // the body it IS the instant it resolves (doubler-aware, exactly what PutPlusCounters will
         // put), or a 0/0 scores 0 here and the greedy leaf never deploys it. Its landfall doubling is

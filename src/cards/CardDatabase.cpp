@@ -2023,6 +2023,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     // The Mycotyrant's subtype-filtered CDA (see CardParams). Empty = off.
     for (const std::string& s : params.value("pt_equals_creatures_you_control_subtypes", json::array()))
         p.pt_equals_creatures_you_control_subtypes.push_back(s);
+    p.pt_equals_lands_you_control_subtype = params.value("pt_equals_lands_you_control_subtype", std::string());   // W1-4 Nightmare
 
     // --- Snow (see the CardParams snow block) ---
     p.pt_equals_snow_permanents_you_control   = params.value("pt_equals_snow_permanents_you_control", false);
