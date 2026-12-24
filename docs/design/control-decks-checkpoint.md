@@ -1,0 +1,79 @@
+# Control decks: analysis checkpoint (2026-12-24, pre-compaction)
+
+USER request (2026-12-24): load new control decks, "at least do some of the heavy inference parts" while usage is
+plentiful (~21 h). USER concern: integration is hard without the goldfish steps. Answer given: research scales freely;
+implementation by MECHANIC package on one integration branch; validation duel-based (unit/scenario tests, duels vs the
+small set both seats, duel Claude-play sweep, USER refs); duel census rows instead of goldfish GT (a standing duel
+regression tier is a design decision to write up for the USER).
+
+## Decks (all committed in the primary checkout on feature/control-mode, local commits; backup branch pushed)
+- Counterspells (ledger `docs/design/analysis-Counterspells.md`; 12 missing; research DONE)
+- Atemsis, Boros Control, Crucible, Swamps (added by USER 2026-12-24; research fan-out mostly DONE)
+- Isochron, Madness, Blue Lifegain (added by USER 2026-12-24 just before compaction; coverage run, research NOT started)
+  Missing: see `logs/control-decks/coverage-batch2.txt`.
+  - Isochron: Isochron Scepter, Muddle the Mixture, Copy Artifact, Dawn Charm, Orim's Chant, Boomerang, Raugrin Triome
+    (Scepter + Orim's Chant already researched under Boros Control)
+  - Madness: Jaya Ballard Task Mage, Imperial Recruiter, Chandra Ablaze, Fiery Temper, Violent Eruption, Squee Goblin
+    Nabob, Rings of Brighthearth, Plargg Dean of Chaos, Monument to Endurance
+  - Blue Lifegain: Ivory Tower, Well of Lost Dreams, Paradox Haze, Dimir Aqueduct, Fabricate, Foil, Trinket Mage, Land
+    Tax, Scroll Rack, Venser's Journal, Porphyry Nodes, Aetherflux Reservoir, Copy Artifact, The One Ring, Academy
+    Ruins, Alhammarret's Archive
+
+## Research drafts
+`logs/control-decks/<Deck>/<card>.json` (gitignored scratch; brief `logs/control-decks/research-brief.md`).
+Done: all 12 Counterspells; Atemsis (Atemsis, Treasure Cruise, Dig, Teferi, Narset, Lórien, Jwari); Boros (Jokulhaups,
+Farewell, Wrath, DoJ, Ajani, Elspeth, Assemble, Rugged Prairie, Everybody Lives!); Crucible (Crucible, Azusa,
+Icetill, Urborg, Yavimaya, Indatha, Field of the Dead, Thalia&Gitrog, Maelstrom Pulse, Abrupt Decay); Swamps (Hymn,
+Mind Twist, Nightmare, Korlash, Consuming Corruption, Arena, Go for the Throat, Mutilate, Lashwrithe, Witch's Cottage,
+Sorin, Ob Nixilis, Inquisition, Thoughtseize, Maze of Ith, Karakas). Still running at compaction: Commit//Memory; Slip/Silundi/Flow; Isochron Scepter+Orim's Chant; Strip
+Mine+Wasteland.
+
+## Design docs (uncommitted in primary checkout docs/design/)
+- `duel-control-response-architecture.md` (R0-R10; counter wars; 4 existing bugs)
+- `duel-hold-vs-deploy.md` (H0-H6 reaction fan)
+
+## Cross-cutting findings (engine-level packages)
+- Duel response menu gaps: end-step own-effect instants, flash creatures, graveyard-source casts, modal kinds,
+  instant REMOVAL (Go for the Throat, Decay, Swords...), counter wars, active-side combat priority (no deck can cast an
+  instant in its own combat).
+- Planeswalkers in duel: no attacks on walkers, loyalty not projected (loyalty 0 on the other side); fixes live on
+  wip/duel-midburn-integrated / wip/duel-int-stage3 (c112ce19c, 90e560156, 07b639a00 ...), not on feature/control-mode.
+  `MTG_DUEL_PW_LEAF` off by default (USER call).
+- Existing bugs: countered responses still apply effects (Remand draw, Brainstorm, flash creature); Toxic Deluge
+  goldfish_inert also makes it uncastable in duels; creature-only burn (Skred) target is a heuristic pick (no-greedy
+  violation); Swamp-count damage reads the wrong player's lands on the opponent's turn; fetch played+cracked misses
+  landfall name count; bounce-land returns before landfall triggers (Scute Swarm too); extra-land-drop re-solve cap of 4
+  passes unless Fastbond; position key omits graveyard land names; Fatal Push family resolver skips dies/LTB triggers;
+  regeneration only in combat and only for the active player.
+- Hidden info: discard needs opponent hand count + random discard over real hand + chance node over samples.
+- Big shared mechanics: modal mode-mask; graveyard casting (flashback grant, delve, aftermath, Crucible land play);
+  type-granting lands; no central LoseLife (92 raw sites); destroy-all / -N/-N sweep helpers; living weapon,
+  Phyrexian equip.
+
+## Integrator I1 (running)
+Worktree `.claude/worktrees/counterspells-cards`, branch wip/counterspells-cards (base 2fb1076b4): WP-C1 caster-aware
+cost, WP-C3 countered-response effects, WP-C2 Memory Lapse duel counter, Medallion, Dismiss, Spell Snare,
+Miscalculation, Mystic Sanctuary, Force of Will. Handoff file if it stops: logs/cs/integrator-handoff.md.
+
+## Open USER questions from the control-deck research (defaults taken)
+See `docs/design/analysis-Counterspells.md` (Q1-Q7) plus:
+- Atemsis: searched cycling decisions (default yes); Atemsis flash only at AfterAttackers/EndStep under Teferi (prune;
+  needs USER); discard buckets (draft: dupes of a MV first); delve lands-first prune (default no).
+- Boros: never-cast sweepers in goldfish (Wrath/DoJ/Jokulhaups/Farewell; default no prune); Jokulhaups pre-tap all/none
+  only (default two options); out-of-combat regeneration now (recommend yes, Korlash needs it).
+- Swamps: Consuming Corruption own-target prune/never-cast in goldfish (default no prune); Witch's Cottage fallback order
+  Korlash > Nightmare > decline (review).
+- Crucible: own cast order needed (USER-owned).
+- Decay: active-side priority in its own combat: in scope? (default: record as a known gap in the duel stack design).
+- Response design: U1-U4 (see the architecture doc); hold-vs-deploy Q1/Q2.
+
+## Next steps
+1. Collect the 7 running research drafts; launch research for Isochron / Madness / Blue Lifegain (dedupe vs existing
+   drafts: Scepter, Orim's Chant, Copy Artifact shared).
+2. Write `docs/design/control-decks-integration-plan.md`: mechanic packages in dependency order across all decks, the
+   duel-validation route, and the duel-census-as-regression proposal for the USER.
+3. Commit the design docs + ledger (primary checkout, local feature/control-mode commits ride along at landing).
+
+Late additions: Ob Nixilis −3 own-target prune (USER call, default none); discard free-turn veto when the stripped hand
+held a castable permanent (default yes, Sire precedent) and discard on the free-turn lock list (default yes); Kami of
+False Hope ignores "can't be prevented" (existing bug); Ob's −8 is the first emblem given to an opponent.
