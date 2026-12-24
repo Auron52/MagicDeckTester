@@ -341,6 +341,9 @@ struct CardParams
     // on; a copy made while a SIMULTANEOUS land entry resolves did not exist when those lands entered and
     // does not trigger for them (LandfallSimultaneousScope). 0 = never a copy.
     int                      landfall_copy_self_at_lands = 0;
+    // W1-4: Field of the Dead's INTERVENING IF on its landfall token -- "if you control N or more lands with different
+    // names" (the entering land and the Field included; FireLandfallTriggers, read off the E12 entry census). 0 = none.
+    int                      landfall_if_distinct_land_names = 0;
     // "you may put a +1/+1 counter on each <subtype> creature you control" (Avenger of Zendikar:
     // 1 on each Plant). The set is read at RESOLUTION (CR 608.2), so Plants made earlier in the same
     // cascade receive it. The "may" is resolved as YES by a dominance argument stated at the

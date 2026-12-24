@@ -14486,9 +14486,87 @@ inline void ResolveLandfallTargetCounters(GameState& state, int controller, cons
 
 // The dispatch: every landfall watcher `controller` controls fires once for this land entry. Called
 // ONLY through OnLandEntered (the gate lives there).
+// E12 (W1-4): THE LANDFALL ENTRY CENSUS. A land's own enter triggers and its landfall triggers are simultaneous; the
+// controller orders them (CR 603.3b). Both entry routes resolve the land's own extras FIRST (a Karoo's bounce: the land
+// drop in LandPlay.cpp, EnterLand's ResolveLandEnterEtbExtras), and the fetch crack-on-play collapses the fetchland's
+// battlefield stay to nothing before its own landfall. Neither order is observable by most payloads -- but a COUNTED
+// one is: Scute Swarm's "six or more lands" and Field of the Dead's "seven or more lands with different names" read a
+// board the bounce (or the collapse) already shrank. Ordering the counted landfall trigger FIRST is a DOMINANCE (the
+// bounce / the crack happens anyway afterwards; doing it first can only lower the count), so the census a counted
+// payload reads is the board AS THE LAND ENTERED: armed right after the entry (with the fetchland as a phantom when its
+// stay was collapsed), read once by FireLandfallTriggers for that land number and disarmed there. Armed only when a
+// counted watcher of the controller is on the battlefield, so every other board is byte-identical. A route that does
+// not arm it reads the live board, as before (a simultaneous multi-put other than Manabond's: disclosed).
+struct LandfallEntryCensus
+{
+    int land_number = 0;                 // 0 = not armed
+    int controller  = -1;
+    int lands       = 0;                 // lands the controller controlled as the land entered (the entrant included)
+    std::vector<InternedName> names;     // their distinct names
+};
+inline thread_local LandfallEntryCensus g_landfall_entry_census;
+
+inline bool LandfallCountWatcherPresent(const GameState& state, int controller)
+{
+    if (controller == 0 && !state.deck_has_landfall) { return false; }
+    for (const Permanent& w : state.battlefield)
+    {
+        if (w.controller_index != controller || w.def_absent) { continue; }
+        const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
+        if (wd != nullptr && wd->landfall_watcher
+            && (wd->params.landfall_copy_self_at_lands > 0 || wd->params.landfall_if_distinct_land_names > 0))
+        { return true; }
+    }
+    return false;
+}
+
+// "Lands with different names" with no subtype filter (Field of the Dead): distinct interned names among the lands
+// `controller` controls; stops early at `stop_at` (> 0). The live-board reading for a route that armed no census.
+inline int CountDistinctNamedLands(const GameState& state, int controller, int stop_at = 0)
+{
+    std::vector<InternedName> names;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || !p.card.IsLand()) { continue; }
+        if (std::find(names.begin(), names.end(), p.card.m_name) != names.end()) { continue; }
+        names.push_back(p.card.m_name);
+        if (stop_at > 0 && static_cast<int>(names.size()) >= stop_at) { break; }
+    }
+    return static_cast<int>(names.size());
+}
+
+// Arm the census for `land_number` from the current board, plus `phantom` (a fetchland cracked on play: it entered,
+// then the engine skipped its stay) when given.
+inline void ArmLandfallEntryCensus(const GameState& state, int controller, int land_number,
+                                   const Card* phantom = nullptr)
+{
+    g_landfall_entry_census = LandfallEntryCensus{};
+    if (!LandfallCountWatcherPresent(state, controller)) { return; }
+    LandfallEntryCensus c;
+    c.land_number = land_number;
+    c.controller  = controller;
+    auto add = [&c](const Card& k)
+    {
+        ++c.lands;
+        if (std::find(c.names.begin(), c.names.end(), k.m_name) == c.names.end()) { c.names.push_back(k.m_name); }
+    };
+    for (const Permanent& q : state.battlefield)
+    { if (q.controller_index == controller && q.card.IsLand()) { add(q.card); } }
+    if (phantom != nullptr) { add(*phantom); }
+    g_landfall_entry_census = std::move(c);
+}
+
 inline void FireLandfallTriggers(GameState& state, int controller, int land_number,
                                  const std::vector<int>* target_snapshot)
 {
+    // E12 (W1-4): the entry census armed for THIS land (see LandfallEntryCensus), copied and disarmed at once so a
+    // nested land entry inside the cascade can neither read nor clobber it.
+    LandfallEntryCensus entry_census;
+    if (g_landfall_entry_census.land_number != 0 && g_landfall_entry_census.land_number == land_number
+        && g_landfall_entry_census.controller == controller)
+    { entry_census = g_landfall_entry_census; }
+    g_landfall_entry_census = LandfallEntryCensus{};
+    const bool have_census = entry_census.land_number != 0;
     // SNAPSHOT the watchers by per-copy number BEFORE resolving any: a token payload appends to the
     // battlefield (reallocating it) and a watcher must not be found twice or skipped. Battlefield order
     // is the CR 603.3b order (the controller orders their own simultaneous triggers; the house
@@ -14612,11 +14690,30 @@ inline void FireLandfallTriggers(GameState& state, int controller, int land_numb
         const bool copy_self = wp.landfall_creates_tokens > 0 && wp.landfall_copy_self_at_lands > 0
             && [&]
                {
+                   if (have_census) { return entry_census.lands >= wp.landfall_copy_self_at_lands; }   // E12
                    int lands = 0;
                    for (const Permanent& q : state.battlefield)
                    { if (q.controller_index == controller && q.card.IsLand()) { ++lands; } }
                    return lands >= wp.landfall_copy_self_at_lands;
                }();
+        // FIELD OF THE DEAD (landfall_if_distinct_land_names, W1-4): "if you control seven or more lands with different
+        // names" -- an INTERVENING IF (CR 603.4) on the token payload: lands we control, duplicates once, the entering
+        // land and the Field itself included (Scryfall 2019-07-12). No priority window exists for landfall here, so
+        // the trigger-time and the resolution-time checks coincide; the entry census (E12) is the board the trigger
+        // saw. Tokens are not lands, so two Fields read the same count.
+        bool names_short = false;
+        if (wp.landfall_if_distinct_land_names > 0)
+        {
+            const int have = have_census ? static_cast<int>(entry_census.names.size())
+                                         : CountDistinctNamedLands(state, controller, wp.landfall_if_distinct_land_names);
+            names_short = have < wp.landfall_if_distinct_land_names;
+            if (names_short && log)
+            {
+                EmitPlayEvent(state.turn_number, "trigger",
+                              wname + " (landfall: " + land_name + "): " + std::to_string(have)
+                              + " land names < " + std::to_string(wp.landfall_if_distinct_land_names) + ", no token");
+            }
+        }
         if (copy_self)
         {
             const Card src = state.battlefield[static_cast<std::size_t>(wi)].card;
@@ -14628,7 +14725,7 @@ inline void FireLandfallTriggers(GameState& state, int controller, int land_numb
                               + "): create a token copy of " + src.m_name.str());
             }
         }
-        else if (wp.landfall_creates_tokens > 0)
+        else if (wp.landfall_creates_tokens > 0 && !names_short)
         {
             CreateTokens(state, controller, wp.landfall_creates_tokens, wp.landfall_token_power,
                          wp.landfall_token_toughness, wp.landfall_token_subtypes,
@@ -64695,6 +64792,9 @@ inline void EnterLand(GameState& state, const CardDefinition& def_in, int card_n
     // grow it.
     if (def.params.etb_energy > 0)
     { state.players[static_cast<std::size_t>(ctrl)].energy_counters += def.params.etb_energy; }
+    // E12 (W1-4): the landfall census of a single put is the board as the land entered, before its extras (a Karoo's
+    // bounce) shrink it -- see LandfallEntryCensus.
+    if (fire_landfall) { ArmLandfallEntryCensus(state, perm.controller_index, perm.card.m_number); }
     if (resolve_full_etb)
     {
         ResolveLandEnterEtbExtras(state, def, static_cast<int>(state.battlefield.size()) - 1, entry_pin);
@@ -65523,6 +65623,7 @@ inline void PerformEndStepManabond(GameState& state)
             for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
             { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == pt.card.m_number) { idx = i; break; } }
             if (idx < 0) { continue; }
+            ArmLandfallEntryCensus(state, me, pt.card.m_number);   // E12 (W1-4): before this land's extras
             ResolveLandEnterEtbExtras(state, *pt.def, idx);
             if (pt.def->params.etb_sacrifice_unless_pay.has_value())
             { (void)ResolveEtbSacUnlessPay(state, me, pt.card.m_number, pt.pin); }
