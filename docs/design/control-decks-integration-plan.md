@@ -429,3 +429,10 @@ d8 b0 / DPE check, then your agreement:
 **For your review (ORDER only; nothing removed):**
 * Witch's Cottage target order: Korlash > Nightmare > decline;
 * Crucible LD target order under small budgets: colour source > utility lands > untapped first.
+
+## Addendum 2026-12-24 (parent): engine-fix items found during W1-1
+| ID | Defect | No-greedy? | Moves | Found by |
+|---|---|---|---|---|
+| E32 | Kitesail Larcenist's Vial put still takes the provider's treasure-target pick (the same in-window greedy pick shape E5 removed for ETB choices) | **YES** | Pirates | W1-1 |
+| E33 | Duel: the passive-opponent bounce fold also applies in duels, so Brinelin / Hullbreaker (Sea Creatures) can never bounce an opposing permanent there (W1-1 re-gated the lift to Aether Channeler only) | completeness | Sea Creatures duels | W1-1 |
+| E5b | A Vial put inside a DUEL response window still resolves the provider default for an ETB look/dig | **YES** | Vial decks in duels | W1-1 |
