@@ -18,11 +18,14 @@ Never push `phase-1-2-deck-analyzer` (the parent lands). Scratch: `/workspaces/M
   `nc2.onb` (NC + line payer + demand = the shipping config under NC; drops are inert under NC) and `nc2.ong0b`
   (same, guard lifted: bounds what rule 2 can recover), then `ab5off` (clairvoyant flag-off on ab5, so the full
   adoption arm `ab5.all` can be compared with flag off). Marker chain_nc3.DONE. NC is SLOW (~1-2 h per arm).
-- mtg-test build in the lane (`build_t8.log`, -j2); `scen8_off.log` (scenarios with MTG_LINE_PAYER=0) in the lane.
+- mtg-test build in the lane (`build_t8.log`, -j2, slow under the 32-thread NC run); `run_unit8.sh` then runs the full
+  unit target on it -> `unit8.log` (+ `unit8.DONE`). Scenarios on the batch binary: 796/796 default, 796/796 with
+  MTG_LINE_PAYER=0 (`scen8_def.log`, `scen8_off.log`).
+- NC speed: 11 decks x 60 games take ~2-3 h per arm at 32 threads (five_colour games run near an hour each under NC).
 
 ## Remaining, in order
-1. When mtg-test is built: run the full unit target (`build/Release/mtg-test`, lane, 1-2 slots); fix failures (the
-   four native-hole blocks already pin `linepay::LiveForce(0)`).
+1. Read `unit8.log` (full unit target, adoption-batch tree); fix failures (the four native-hole blocks already pin
+   `linepay::LiveForce(0)`; any other block asserting a native drop needs the same pin).
 2. NC A/B: `ab_compare.py $S/nc2.off $S/nc2.onb --moved ...` (net per deck, slower games, CPU); slower games at d8 b0
    WITH MTG_NC_SEARCH=1 (make_recovery_manifest.py + run_rec1.sh, binary mtg.c8, env MTG_NC_SEARCH=1). ong0b vs onb =
    the guard's cost (rule-2 value). Write the report's "NC A/B" section.
