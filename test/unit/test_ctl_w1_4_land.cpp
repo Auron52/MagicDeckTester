@@ -105,3 +105,48 @@ TEST_CASE("W1-4 E13: the drop re-arm cap is lifted while a drop is open, not onl
     s.deck_has_static_land_drops = false;
     CHECK_FALSE(TurnSolver::DropRearmUnbounded(s));
 }
+
+TEST_CASE("W1-4 Field of the Dead: a Zombie only with seven or more land NAMES, the entering land and the Field counted")
+{
+    GameState s = LBoard();
+    LPut(s, "Field of the Dead", 1);
+    const char* basics[] = { "Plains", "Island", "Swamp", "Mountain", "Forest" };
+    for (int i = 0; i < 5; ++i) { LPut(s, basics[i], 10 + i); }
+    EnterLand(s, LDef("Plains"), 20);                  // a duplicate name: 6 names among 7 lands
+    CHECK(LTokens(s, "Zombie") == 0);
+    EnterLand(s, LDef("Gruul Turf"), 21);              // the 7th name (no bounce on this route): one Zombie
+    CHECK(LTokens(s, "Zombie") == 1);
+    for (const Permanent& p : s.battlefield)
+    { if (p.is_token) { CHECK(p.entered_this_turn); CHECK(p.card.m_power.value_or(0) == 2); } }
+}
+
+TEST_CASE("W1-4 Field of the Dead: entering as the seventh name, it triggers for itself; two Fields make two")
+{
+    GameState s = LBoard();
+    const char* names[] = { "Plains", "Island", "Swamp", "Mountain", "Forest", "Gruul Turf" };
+    for (int i = 0; i < 6; ++i) { LPut(s, names[i], 10 + i); }
+    EnterLand(s, LDef("Field of the Dead"), 30);
+    CHECK(LTokens(s, "Zombie") == 1);
+    EnterLand(s, LDef("Field of the Dead"), 31);       // both Fields trigger for the second one
+    CHECK(LTokens(s, "Zombie") == 3);
+}
+
+TEST_CASE("W1-4 Field of the Dead: the opponent's lands never count, and their land drops do not trigger ours")
+{
+    GameState s = LBoard();
+    LPut(s, "Field of the Dead", 1);
+    const char* names[] = { "Plains", "Island", "Swamp", "Mountain", "Forest", "Gruul Turf" };
+    for (int i = 0; i < 6; ++i) { LPut(s, names[i], 10 + i, /*controller=*/1); }
+    EnterLand(s, LDef("Plains"), 20);                   // ours: 2 names
+    CHECK(LTokens(s, "Zombie") == 0);
+}
+
+TEST_CASE("W1-4 E12 + Field: a Karoo as the seventh name makes a Zombie before it bounces a land")
+{
+    GameState s = LBoard();
+    LPut(s, "Field of the Dead", 1);
+    const char* basics[] = { "Plains", "Island", "Swamp", "Mountain", "Forest" };
+    for (int i = 0; i < 5; ++i) { LPut(s, basics[i], 10 + i); }
+    EnterLand(s, LDef("Gruul Turf"), 20, /*resolve_full_etb=*/true);
+    CHECK(LTokens(s, "Zombie") == 1);                  // the census is the board as the Turf entered (7 names)
+}
