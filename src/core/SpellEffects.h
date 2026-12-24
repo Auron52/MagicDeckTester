@@ -6419,6 +6419,15 @@ inline void PutHoneCounters(GameState& state, Permanent& p, int n)
     p.hone_counters += n << DoublerShift(state, p.controller_index, /*for_tokens=*/false);
 }
 
+// CHARGE counters put by a W1-4 card (Shrine of Burning Rage's upkeep / red-cast triggers, Ratchet Bomb's {T}). Through
+// the doubling chokepoint like every other counter put (CR 614: Doubling Season doubles them). Aether Vial's own
+// upkeep put is NOT routed here (it predates this helper and stays byte-identical).
+inline void PutChargeCounters(GameState& state, Permanent& p, int n)
+{
+    if (n <= 0) { return; }
+    p.charge_counters += n << DoublerShift(state, p.controller_index, /*for_tokens=*/false);
+}
+
 inline void PutDepletionCounters(GameState& state, Permanent& p, int n)
 {
     if (n <= 0) { return; }
@@ -9828,6 +9837,27 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
                               + std::to_string(dmg) + " to opponent (" + std::to_string(before)
                               + "\xE2\x86\x92" + std::to_string(before - dmg) + ")");
             }
+        }
+
+        // W1-4 SHRINE OF BURNING RAGE: "whenever you cast a red spell, put a charge counter on this artifact" -- our own
+        // casts (the trigger resolves before the spell; copies are not cast). A put (doubler-aware), not damage.
+        if (p.controller_index == active && def->params.cast_color_charge_counter.has_value()
+            && cast_def.card.HasColor(*def->params.cast_color_charge_counter))
+        {
+            PutChargeCounters(state, state.battlefield[static_cast<std::size_t>(i)], 1);
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "counter", p.card.m_name.str() + ": charge counter ("
+                              + std::to_string(state.battlefield[static_cast<std::size_t>(i)].charge_counters) + ")");
+            }
+        }
+        // W1-4 AETHERFLUX RESERVOIR: "Whenever you cast a spell, you gain 1 life for each spell you've cast this turn."
+        // The storm count was ++'d at THIS cast's site before we were called (see the nth-spell note above), so it
+        // already includes the triggering spell. ONE GainLife event per Reservoir (Archive / Faithmender replacements
+        // and the lifegain watchers see one gain). The Reservoir's own cast never sees itself (it is on the stack).
+        if (p.controller_index == active && def->params.cast_lifegain_per_spell_this_turn > 0)
+        {
+            GainLife(state, active, def->params.cast_lifegain_per_spell_this_turn * state.spells_cast_this_turn);
         }
 
         // Herald of Ilharg: "Whenever you cast a creature spell, put two +1/+1 counters on this creature. If that
@@ -36245,6 +36275,20 @@ inline bool PerformUpkeepDrawLossAndSelfReturn(GameState& state)
 {
     const int me = state.active_player_index;
     Player& ap = state.players[static_cast<std::size_t>(me)];
+    // Shrine of Burning Rage (W1-4): "At the beginning of your upkeep ... put a charge counter on this artifact."
+    // MANDATORY, once per copy, doubler-aware. Order against the triggers below is inert (nothing here reads charge).
+    for (Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !d->params.upkeep_charge_counter) { continue; }
+        PutChargeCounters(state, p, 1);
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "counter", p.card.m_name.str() + " (upkeep): charge counter ("
+                          + std::to_string(p.charge_counters) + ")");
+        }
+    }
     // Squee: graveyard -> hand. Scan first, move after (EnterHand never touches the graveyard).
     std::vector<int> back;
     for (const Card& c : ap.graveyard)
@@ -48301,6 +48345,94 @@ inline bool TapBounceLegendTargetLive(const GameState& state, int controller, in
 // first legal one -- the playout policy only) to its owner's hand. True when something was returned.
 inline bool ResolveTapBounceLegend(GameState& state, int controller, const std::string& src_name, int want);
 
+// ---- W1-4: THE TARGET SETS of the batch's targeted artifact activations (one function per kind, shared by the
+// emission -- TurnSolver CollectActions -- the breakpoint availability bits, site 9's keys and the liveness check
+// below, so they cannot drift). Pins as DealPermanentAbilityDamage reads them: 0 = the opponent (its face / its
+// graveyard), kAbilitySelfTarget (-1) = ourselves, > 0 = a permanent's m_number.
+//
+// "ANY TARGET" DAMAGE (Shrine of Burning Rage's sacrifice, Aetherflux Reservoir's 50). The ENGINE applies only SOUND
+// folds; everything else is searched:
+//   * the opponent's face: always.
+//   * every OPPOSING creature / planeswalker we can target (SpellCanTargetPermanent: shroud / hexproof), one per
+//     identity class (LandfallTargetFoldKey -- the sound identity fold; an unkeyable one is its own class). In a
+//     goldfish there are none.
+//   * an OWN creature only when its death pays (SelfSacHasDeathPayoff -- the CounterPing rule) and it is not
+//     indestructible: any other hit on our own creature is weakly dominated by the same damage at the opponent's face.
+//     Our own face never (dominated the same way).
+// `fold` = false (human play) keeps every legal target unfolded.
+inline void W14AnyTargetDamageTargets(const GameState& state, int controller, int source_id, bool fold,
+                                      std::vector<int>& out)
+{
+    out.clear();
+    out.push_back(0);
+    std::vector<int> linked;
+    if (fold) { LandfallTargetLinks(state, linked); }
+    std::vector<std::uint64_t> keys;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.card.m_number == source_id) { continue; }
+        const bool creature = q.card.IsCreature() || q.is_animated;
+        const bool walker   = q.card.HasType(CardType::Planeswalker);
+        if (!creature && !walker) { continue; }
+        if (!SpellCanTargetPermanent(state, controller, q)) { continue; }
+        if (q.controller_index == controller
+            && (!creature || PermanentIndestructible(state, q)
+                || !SelfSacHasDeathPayoff(state, controller, q.card.m_number))) { continue; }
+        if (fold)
+        {
+            std::uint64_t k = 0;
+            if (LandfallTargetFoldKey(state, q, k, &linked))
+            {
+                k ^= q.controller_index == controller ? 0x51ED270B27C3A1F5ull : 0;
+                if (std::find(keys.begin(), keys.end(), k) != keys.end()) { continue; }
+                keys.push_back(k);
+            }
+        }
+        out.push_back(q.card.m_number);
+    }
+}
+// Is the pinned damage target still legal (CR 602.2b: chosen on activation; a stale plan is a clean no-op)?
+inline bool W14AnyTargetDamageTargetLive(const GameState& state, int controller, int pin)
+{
+    if (pin == 0 || pin == kAbilitySelfTarget) { return true; }
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.card.m_number != pin) { continue; }
+        const bool creature = q.card.IsCreature() || q.is_animated;
+        return (creature || q.card.HasType(CardType::Planeswalker)) && SpellCanTargetPermanent(state, controller, q);
+    }
+    return false;
+}
+// TORMOD'S CRYPT's target player: the opponent always (its graveyard may feed its own cards in a duel; in a goldfish
+// exiling it is inert, which the search prices), ourselves too -- EXCEPT the one SOUND identity fold: when OUR
+// graveyard is empty and the opponent's is empty as well, the two targets do exactly the same thing (sacrifice the
+// Crypt, exile nothing), so only the opponent remains.
+inline void W14CryptTargets(const GameState& state, int controller, std::vector<int>& out)
+{
+    out.clear();
+    out.push_back(0);
+    const bool mine_empty = state.players[static_cast<std::size_t>(controller)].graveyard.empty();
+    const bool theirs_empty = state.players[static_cast<std::size_t>(1 - controller)].graveyard.empty();
+    if (!(mine_empty && theirs_empty)) { out.push_back(kAbilitySelfTarget); }
+}
+// RATCHET BOMB's X and its destroy set: the mana value of a permanent on the battlefield (a face-down permanent is 0,
+// CR 708.2b; a token is its copiable cost's -- 0 for every token this engine creates without one; a copy is the
+// copied card's, CR 707.2).
+inline int W14PermanentManaValue(const Permanent& q)
+{
+    if (FaceDownRealDef(q) != nullptr) { return 0; }
+    return q.card.m_mana_cost.ManaValue();
+}
+inline void W14RatchetDestroySet(const GameState& state, int source_id, int x, std::vector<int>& out)
+{
+    out.clear();
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.card.m_number == source_id || q.card.IsLand()) { continue; }
+        if (W14PermanentManaValue(q) == x) { out.push_back(q.card.m_number); }
+    }
+}
+
 // Is an ActivatePermAbility's source still there and still activatable? Checked BEFORE paying in
 // both worlds, so a stranded activation (its source left, or it got tapped earlier in the same
 // plan) is a clean no-op rather than a paid one -- the UntapCreature discipline.
@@ -48501,6 +48633,29 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
         {
             const CardDefinition* ad = CardDatabase::Instance().LookupCached(p.card);
             if (ad == nullptr || !ad->params.pay_draw_cost.has_value()) { return false; }
+        }
+        // W1-4: the batch's artifact activations. Each checks its own param (a mode emitted for one card is never live
+        // on another), the cost it cannot pay without (Aetherflux's life: CR 119.4 -- payable only with life >= N),
+        // and the pinned target (g_counter_ping_target_pin, installed for IsW14TargetedMode by both trailing passes).
+        if (mode == PermAbilityMode::SacCounterDamage || mode == PermAbilityMode::TapChargeSelf
+            || mode == PermAbilityMode::SacDestroyNonlandMvCharge || mode == PermAbilityMode::SacExileGraveyard
+            || mode == PermAbilityMode::PayLifeDamage)
+        {
+            const CardDefinition* wd = CardDatabase::Instance().LookupCached(p.card);
+            if (wd == nullptr) { return false; }
+            const CardParams& wp = wd->params;
+            if (mode == PermAbilityMode::SacCounterDamage
+                && (!wp.sac_counter_damage_cost.has_value()
+                    || !W14AnyTargetDamageTargetLive(state, controller, g_counter_ping_target_pin))) { return false; }
+            if (mode == PermAbilityMode::TapChargeSelf && !wp.tap_add_charge_self) { return false; }
+            if (mode == PermAbilityMode::SacDestroyNonlandMvCharge && !wp.tap_sac_destroy_nonland_mv_eq_charge)
+            { return false; }
+            if (mode == PermAbilityMode::SacExileGraveyard && !wp.tap_sac_exile_target_player_graveyard)
+            { return false; }
+            if (mode == PermAbilityMode::PayLifeDamage
+                && (wp.pay_life_damage <= 0
+                    || state.players[static_cast<std::size_t>(controller)].life < wp.pay_life_damage_cost
+                    || !W14AnyTargetDamageTargetLive(state, controller, g_counter_ping_target_pin))) { return false; }
         }
         // Karakas (W1-1 F): the source carries the bounce, and the pinned TARGET (TapTargetPumpPinScope's target) is
         // still a legal legendary creature (CR 602.2b: a target is chosen on activation; a stale plan -- the legend
@@ -48767,6 +48922,12 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::TapSubtypeDraw: return "tap an untapped Wizard you control: draw a card";
         case PermAbilityMode::PayDraw:        return "draw a card";
         case PermAbilityMode::TapBounceLegend: return "return target legendary creature to its owner's hand";
+        case PermAbilityMode::SacCounterDamage: return "sacrifice it: damage equal to its charge counters to any target";
+        case PermAbilityMode::TapChargeSelf:    return "put a charge counter on it";
+        case PermAbilityMode::SacDestroyNonlandMvCharge:
+                                                return "sacrifice it: destroy each nonland permanent with mana value = its charge counters";
+        case PermAbilityMode::SacExileGraveyard: return "sacrifice it: exile target player's graveyard";
+        case PermAbilityMode::PayLifeDamage:    return "pay 50 life: 50 damage to any target";
         case PermAbilityMode::PingLoop:       return "Heliod loop: ping until the opponent is dead";
         case PermAbilityMode::SacNamedTutorPut:
                                               return "sacrifice six of them: search for a Demon, put it onto the battlefield";
@@ -49359,6 +49520,82 @@ inline std::vector<int> LifelinkGrantUsefulTargets(const GameState& state, int c
     cands.reserve(ranked.size());
     for (const auto& r : ranked) { cands.push_back(r.second); }
     return cands;
+}
+
+// ---- W1-4 RESOLVERS (the ONE resolution both worlds reach through ApplyPermAbility). The {T} and any mana were paid
+// by the caller; the SACRIFICE half of each cost is paid here first (SacrificeSourceAsCost: graveyard, sacrifice
+// watchers, leave triggers), reading what the effect needs from the source BEFORE it leaves (last-known information,
+// CR 608.2h). The target pin is g_counter_ping_target_pin (IsW14TargetedMode), CONSUMED by the caller's scope.
+// Human play: the board-click `target` prompt inside DealPermanentAbilityDamage (null chooser autonomously).
+inline void ResolveSacCounterDamage(GameState& state, int controller, int idx, const CardDefinition& d, int pin)
+{
+    const int dmg = state.battlefield[static_cast<std::size_t>(idx)].charge_counters;
+    const std::string nm = d.card.m_name.str();
+    SacrificeSourceAsCost(state, controller, idx);
+    if (dmg <= 0)
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "ability", nm + ": sacrificed with no charge counters -- no damage"); }
+        return;
+    }
+    if (!W14AnyTargetDamageTargetLive(state, controller, pin)) { return; }   // the target left (CR 608.2b)
+    const bool dealt = DealPermanentAbilityDamage(state, controller, d, dmg, pin, /*ask_human=*/true);
+    if (dealt && g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "damage", "\xF0\x9F\x94\xA5 " + nm + ": " + std::to_string(dmg)
+                      + " damage (charge counters)" + (pin == 0 ? " to the opponent ("
+                      + std::to_string(state.players[static_cast<std::size_t>(1 - controller)].life) + " left)"
+                      : std::string()));
+    }
+}
+inline void ResolvePayLifeDamage(GameState& state, int controller, const CardDefinition& d, int pin)
+{
+    // The life is the COST (paid on activation, CR 602.2b / 119.4): a life PAYMENT, not damage or loss-triggered
+    // lifelink. Paying to 0 loses at the next state-based check before the damage resolves (CR 704.5a) -- our own
+    // death is read by the callers' SelfHasLost checks, so a 50-at-50 activation never kills.
+    state.players[static_cast<std::size_t>(controller)].life -= d.params.pay_life_damage_cost;
+    if (state.own_death_live && SelfHasLost(state)) { return; }
+    if (!W14AnyTargetDamageTargetLive(state, controller, pin)) { return; }
+    const bool dealt = DealPermanentAbilityDamage(state, controller, d, d.params.pay_life_damage, pin, /*ask_human=*/true);
+    if (dealt && g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "damage", "\xF0\x9F\x94\xA5 " + d.card.m_name.str() + ": paid "
+                      + std::to_string(d.params.pay_life_damage_cost) + " life, "
+                      + std::to_string(d.params.pay_life_damage) + " damage");
+    }
+}
+inline void ResolveRatchetDetonate(GameState& state, int controller, int idx, const CardDefinition& d)
+{
+    const int x = state.battlefield[static_cast<std::size_t>(idx)].charge_counters;   // LKI as the sacrifice is paid
+    const int src = state.battlefield[static_cast<std::size_t>(idx)].card.m_number;
+    const std::string nm = d.card.m_name.str();
+    SacrificeSourceAsCost(state, controller, idx);
+    std::vector<int> victims;
+    W14RatchetDestroySet(state, src, x, victims);   // read ON RESOLUTION (CR 608.2h)
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "ability", "\xF0\x9F\x92\xA3 " + nm + ": destroy each nonland permanent with mana value "
+                      + std::to_string(x) + " (" + std::to_string(victims.size()) + ")");
+    }
+    if (victims.empty()) { return; }
+    std::vector<DestroyedTogether> gone;
+    std::vector<Permanent> unearth_left;
+    DestroyRemoveTogether(state, victims, nm, gone, unearth_left);
+    DestroyFireTogether(state, controller, gone, unearth_left);
+}
+inline void ResolveSacExileGraveyard(GameState& state, int controller, int idx, const CardDefinition& d, int pin)
+{
+    SacrificeSourceAsCost(state, controller, idx);   // the Crypt is in OUR graveyard before the exile resolves
+    const int who = pin == kAbilitySelfTarget ? controller : 1 - controller;
+    auto& gy = state.players[static_cast<std::size_t>(who)].graveyard;
+    const std::size_t n = gy.size();
+    for (const Card& c : gy) { state.exile.push_back(c); }
+    gy.clear();
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "ability", d.card.m_name.str() + ": exiled " + std::to_string(n)
+                      + (who == controller ? " card(s) from your graveyard" : " card(s) from the opponent's graveyard"));
+    }
 }
 
 inline void ApplyPermAbility(GameState& state, int controller, int source_id, PermAbilityMode mode)
@@ -50259,6 +50496,26 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             TrickDraw(state, controller, 1);
             break;
         }
+        case PermAbilityMode::SacCounterDamage:   // Shrine of Burning Rage (W1-4)
+            ResolveSacCounterDamage(state, controller, idx, *d, g_counter_ping_target_pin);
+            break;
+        case PermAbilityMode::TapChargeSelf:      // Ratchet Bomb's tick (W1-4)
+            PutChargeCounters(state, state.battlefield[static_cast<std::size_t>(idx)], 1);
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "counter", src_name + ": charge counter ("
+                              + std::to_string(state.battlefield[static_cast<std::size_t>(idx)].charge_counters) + ")");
+            }
+            break;
+        case PermAbilityMode::SacDestroyNonlandMvCharge:   // Ratchet Bomb's detonation (W1-4)
+            ResolveRatchetDetonate(state, controller, idx, *d);
+            break;
+        case PermAbilityMode::SacExileGraveyard:  // Tormod's Crypt (W1-4)
+            ResolveSacExileGraveyard(state, controller, idx, *d, g_counter_ping_target_pin);
+            break;
+        case PermAbilityMode::PayLifeDamage:      // Aetherflux Reservoir (W1-4)
+            ResolvePayLifeDamage(state, controller, *d, g_counter_ping_target_pin);
+            break;
         case PermAbilityMode::TapBounceLegend:
         {
             // Karakas: "{T}: Return target legendary creature to its owner's hand." The {T} was paid by the caller.

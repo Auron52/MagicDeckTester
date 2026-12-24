@@ -3203,6 +3203,18 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     if (params.contains("pay_draw_cost"))
         p.pay_draw_cost = ManaCostFromString(params["pay_draw_cost"].get<std::string>());
     p.tap_subtype_draw_subtype      = params.value("tap_subtype_draw_subtype", std::string());
+    // W1-4: artifact activations (Shrine of Burning Rage, Ratchet Bomb, Tormod's Crypt, Aetherflux Reservoir).
+    p.upkeep_charge_counter         = params.value("upkeep_charge_counter", false);
+    if (params.contains("cast_color_charge_counter"))
+        p.cast_color_charge_counter = ColorFromString(params["cast_color_charge_counter"].get<std::string>());
+    if (params.contains("sac_counter_damage_cost"))
+        p.sac_counter_damage_cost = ManaCostFromString(params["sac_counter_damage_cost"].get<std::string>());
+    p.tap_add_charge_self           = params.value("tap_add_charge_self", false);
+    p.tap_sac_destroy_nonland_mv_eq_charge = params.value("tap_sac_destroy_nonland_mv_eq_charge", false);
+    p.tap_sac_exile_target_player_graveyard = params.value("tap_sac_exile_target_player_graveyard", false);
+    p.cast_lifegain_per_spell_this_turn = params.value("cast_lifegain_per_spell_this_turn", 0);
+    p.pay_life_damage               = params.value("pay_life_damage", 0);
+    p.pay_life_damage_cost          = params.value("pay_life_damage_cost", p.pay_life_damage);
     if (params.contains("drain_cost"))
         p.drain_cost = ManaCostFromString(params["drain_cost"].get<std::string>());
     p.drain_amount                  = params.value("drain_amount", 0);

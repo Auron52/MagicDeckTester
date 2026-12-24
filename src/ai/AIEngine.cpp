@@ -8575,7 +8575,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             const TapFightPinScope _tfight_pin(tfight ? a.sac_victim_id : 0, tfight ? a.enchant_target : 0);
             // Walking Ballista's searched ping TARGET (0 = the opponent's face); twin in the other world.
             const CounterPingTargetPinScope _cp_pin(
-                a.ability_mode == Action::AbilityMode::CounterPing ? a.sac_victim_id : 0);
+                (a.ability_mode == Action::AbilityMode::CounterPing || IsW14TargetedMode(a.ability_mode))   // + W1-4
+                    ? a.sac_victim_id : 0);
             // W1-2 E1: a tap pinger's searched ping TARGET (0 = the opponent's face); twin in the other world.
             const TapPingTargetPinScope _tp_pin(
                 a.ability_mode == Action::AbilityMode::TapPing ? a.sac_victim_id : 0);

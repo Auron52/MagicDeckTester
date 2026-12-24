@@ -5604,6 +5604,28 @@ struct CardParams
     // permanent the cost taps (PermAbilityMode::TapSubtypeDraw; one body per activation, the source itself and
     // summoning-sick bodies included -- no {T} symbol, CR 302.6). Empty = no such ability -> byte-identical.
     std::string             tap_subtype_draw_subtype;
+    // ---- W1-4 (control-deck write-ahead): artifact activations + their counter / cast triggers. All default
+    // off / empty / 0 -> byte-identical for every card that does not set them.
+    // Shrine of Burning Rage: "At the beginning of your upkeep ... put a charge counter on this artifact" (MANDATORY,
+    // our upkeep, both worlds: PerformUpkeepDrawLossAndSelfReturn) ...
+    bool                    upkeep_charge_counter = false;
+    // ... "and whenever you cast a <colour> spell" (FireOnCastTriggers; our own casts; copies are not cast).
+    std::optional<Color>    cast_color_charge_counter;
+    // ... "{3}, {T}, Sacrifice this artifact: It deals damage equal to the number of charge counters on it to any
+    // target" (PermAbilityMode::SacCounterDamage). nullopt = no such ability.
+    std::optional<ManaCost> sac_counter_damage_cost;
+    // Ratchet Bomb: "{T}: Put a charge counter on this" (PermAbilityMode::TapChargeSelf) and "{T}, Sacrifice: Destroy
+    // each nonland permanent with mana value equal to the number of charge counters" (SacDestroyNonlandMvCharge).
+    bool                    tap_add_charge_self = false;
+    bool                    tap_sac_destroy_nonland_mv_eq_charge = false;
+    // Tormod's Crypt: "{T}, Sacrifice: Exile all cards from target player's graveyard" (SacExileGraveyard).
+    bool                    tap_sac_exile_target_player_graveyard = false;
+    // Aetherflux Reservoir: "Whenever you cast a spell, you gain 1 life for each spell you've cast this turn" (the
+    // per-spell gain; 0 = none) and "Pay 50 life: This artifact deals 50 damage to any target" (PermAbilityMode::
+    // PayLifeDamage: pay_life_damage = the damage, pay_life_damage_cost = the life paid; 0 = no such ability).
+    int                     cast_lifegain_per_spell_this_turn = 0;
+    int                     pay_life_damage = 0;
+    int                     pay_life_damage_cost = 0;
     int                     etb_optional_tapped_rad    = 0;
     // Scrying Sheets "{1}{S}, {T}: Look at the top card of your library. If that card is snow,
     // you may reveal it and put it into your hand" / Frost Augur "{S}, {T}: <same>". Rides

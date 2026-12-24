@@ -1378,6 +1378,12 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                     if (a.ability_mode == Action::AbilityMode::TargetPump && a.chosen_x > 1)
                     { tag += " x" + std::to_string(a.chosen_x); }
                 }
+                // W1-4: Tormod's Crypt's target PLAYER is the decision; the damage abilities (Shrine, Aetherflux) are one
+                // unpinned entry in human play (the board-click target at resolution), so only a pinned one is labelled.
+                if (a.ability_mode == Action::AbilityMode::SacExileGraveyard)
+                { tag += a.sac_victim_id == kAbilitySelfTarget ? " \xE2\x86\x92 your graveyard" : " \xE2\x86\x92 the opponent's graveyard"; }
+                else if (IsW14TargetedMode(a.ability_mode) && a.sac_victim_id > 0)
+                { tag += " \xE2\x86\x92 " + EnchantTargetName(s, a.sac_victim_id); }
                 break;
             // Birthing Pod: the VICTIM and the FETCH are the whole decision (the blink lesson
             // above) -- without both, every Pod variant renders identically.
@@ -3943,6 +3949,14 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             {
                 os << ", \"exile_target\": " << ac.sac_victim_id
                    << ", \"exile_target_name\": "; JsonStr(os, EnchantTargetName(s, ac.sac_victim_id));
+            }
+            if (ac.kind == Action::Kind::ActivatePermAbility && IsW14TargetedMode(ac.ability_mode))   // W1-4
+            {
+                os << ", \"w14_target\": " << ac.sac_victim_id
+                   << ", \"w14_target_name\": ";
+                JsonStr(os, ac.sac_victim_id == 0 ? std::string("opponent")
+                          : ac.sac_victim_id == kAbilitySelfTarget ? std::string("you")
+                          : EnchantTargetName(s, ac.sac_victim_id));
             }
             if (ac.kind == Action::Kind::ActivatePermAbility
                 && ac.ability_mode == Action::AbilityMode::TapBounceLegend)     // Karakas (W1-1 F)

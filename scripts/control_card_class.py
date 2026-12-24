@@ -113,6 +113,12 @@ PARAM_RULES = [
     # Karakas (W1-1 F): "{T}: Return target legendary creature to its owner's hand" -- an activated bounce on a land.
     (r"^tap_bounce_legendary_creature$", TRUTHY, "removal", "bounce", "primary",
      "{T}: return target legendary creature to hand (Karakas)"),
+    # W1-4 artifact activations: Shrine of Burning Rage / Aetherflux Reservoir (any-target damage), Ratchet Bomb (destroy
+    # each nonland permanent with MV = its charge counters).
+    (r"^sac_counter_damage_cost$|^pay_life_damage$", TRUTHY, "removal", "", "primary",
+     "activated damage to any target (Shrine of Burning Rage, Aetherflux Reservoir)"),
+    (r"^tap_sac_destroy_nonland_mv_eq_charge$", TRUTHY, "sweeper", "", "primary",
+     "destroy each nonland permanent with MV = charge counters (Ratchet Bomb)"),
     # Aether Channeler (W1-1 B): a modal ETB whose menu holds "return another target nonland permanent".
     (r"^etb_modal_modes$", lambda v: isinstance(v, list) and "bounce_other_nonland" in v, "removal", "bounce",
      "trigger", "modal ETB: return another nonland permanent to hand"),
