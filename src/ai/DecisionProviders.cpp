@@ -89580,10 +89580,18 @@ std::vector<int> PlaneswalkersProvider::EtbDigCandidates(const GameState& s, int
 bool PlaneswalkersProvider::OffersLoyaltyTargetPlayer(const GameState& s, const CardDefinition& walker,
                                                       int ability_index, int player_target) const
 {
-    (void)s;
-    if (player_target != 0) { return true; }   // the opponent is always searched
     if (ability_index < 0 || ability_index >= static_cast<int>(walker.params.loyalty_abilities.size())) { return true; }
     const std::string& eff = walker.params.loyalty_abilities[static_cast<std::size_t>(ability_index)].effect;
+    // BATCH C1 PRUNE OF THE OPPONENT (the only one): Jace, the Mind Sculptor +2 at the opponent is dropped unless the
+    // free-turn rule is armed (freeturn::RuleArmed). Without it the opponent never draws and nothing reads the order of
+    // its library, so looking at / bottoming its top card resolves exactly like keeping our own top card on top (+2
+    // loyalty, nothing else) -- the self line's "keep" variant covers it. Under the rule the opponent's draws decide the
+    // lock (a land or a creature off its top breaks it), so the opponent line is searched.
+    if (player_target != 0)
+    {
+        if (eff == "look_top_target_player_may_bottom") { return freeturn::RuleArmed(s); }
+        return true;   // every other opponent line is searched
+    }
     // BATCH B1 PRUNE: the SELF target of a damage / land-destruction ability is dropped -- Ajani Vengeant -2 and Ral
     // Zarek -2 (3 damage to us; Ajani's +3 life comes either way), Ajani -7 (destroy all OUR lands), Chandra Nalaar +1
     // (1 damage to us) and -8 (10 damage to us and each of our creatures). Each self line is the opponent line with a
@@ -89595,6 +89603,17 @@ bool PlaneswalkersProvider::OffersLoyaltyTargetPlayer(const GameState& s, const 
     // trigger, a land-recursion engine, a dies-trigger creature worth killing) makes it UNSOUND -- drop the prune then.
     if (eff == "damage_any_target_gain_life" || eff == "damage_any_target" || eff == "destroy_all_lands_target_player"
         || eff == "damage_target_player" || eff == "damage_target_player_and_creatures")
+    { return false; }
+    // BATCH C1 PRUNE (2026-12-24), the SELF target of: Karn Liberated +4 (we exile a card from our own hand), Kaya -5 (N
+    // damage to us and N life back: a no-op for -5 loyalty, while the opponent line deals N), Jace -12 (we exile our
+    // own library: we lose at our next draw), Liliana -2 (we sacrifice our own creature), Liliana -6 (our own piles;
+    // it resolves as nothing, the ability's loyalty for no effect). Each self line is a pure loss beside the opponent
+    // line or beside not activating. SOUND WHILE the same conditions as the B1 prune hold (no payoff for our cards
+    // leaving the hand / library, our creatures dying or our permanents being sacrificed -- checked 2026-12-24 against
+    // decks/Planeswalkers; no madness / "exiled from hand" / death / sacrifice watcher). Jace +2 at us is searched.
+    if (eff == "target_player_exiles_hand_card" || eff == "damage_target_player_owned_exile_gain"
+        || eff == "exile_library_shuffle_hand_in" || eff == "target_player_sacrifices_creature"
+        || eff == "separate_piles_target_player_sacrifices")
     { return false; }
     return true;
 }

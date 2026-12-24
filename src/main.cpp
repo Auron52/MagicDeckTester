@@ -5552,6 +5552,19 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
                "play until the end of your next turn (the other stays exiled). -1 takes the AI's pick. Default = "
                "the AI's pick.");
     }
+    else if (role == "exile_from_hand")
+    {
+        // Karn Liberated +4 targeting you (Planeswalkers batch C1): the card is exiled, never put into the hand.
+        d.Note("the examined cards are your hand: reply the index of the card to EXILE (it is not put into your hand). "
+               "-1 takes the AI's pick. Default = the AI's pick.");
+    }
+    else if (role == "exile_from_graveyard")
+    {
+        // Kaya, Orzhov Usurper +1 (Planeswalkers batch C1): up to two cards, one pick at a time.
+        d.Note("the examined cards are the chosen graveyard's cards: reply an index to EXILE that card (you gain 2 life "
+               "if at least one exiled card is a creature card), or -1 to stop exiling. Asked once per card, up to the "
+               "ability's maximum. Default = the AI's pick.");
+    }
     else if (role == "reveal_top")
     {
         d.Note("reply 0 to reveal the examined top card of your library and put it into your hand, or -1 to leave "

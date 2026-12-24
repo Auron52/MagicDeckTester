@@ -69,13 +69,13 @@ not enumerated autonomously (Oko -5 precedent); needs USER sign-off.
 | | -3 destroy target nonland permanent | not-enum (PROVISIONAL) |
 | | -7 three 1/1 black Assassins "combat dmg to a player -> that player loses the game" | impl (token + trigger -> won_by_effect; doubled by DS) |
 | Karn Liberated L6 | +4 target player exiles a card from their hand | impl (target-player axis; opponent's choice of card; feeds Kaya -5 and FREE TURNS) |
-| | -3 exile target permanent | not-enum (PROVISIONAL) |
-| | -14 restart the game | Tier 4 (PROVISIONAL deferral): a restart resets the opponent to 20 life, never earlier win |
+| | -3 exile target permanent | impl (batch C1): ENUMERATED at every opponent permanent (identity-folded) under the free-turn lens; own permanents human-only (PROVISIONAL) |
+| | -14 restart the game | Tier 4 (PROVISIONAL deferral, batch C1 `restart_game_unmodelled`): a restart resets the opponent to 20 life, never earlier win; never enumerated, never resolves |
 | Nissa, Voice of Zendikar L3 | +1 0/1 green Plant | impl |
 | | -2 +1/+1 counter on each creature you control | impl (PutPlusCounters, doubled by DS) |
 | | -7 gain X life, draw X, X = lands you control | impl |
 | Kaya, Orzhov Usurper L3 | +1 exile up to two target cards from a single graveyard; gain 2 if a creature card | impl (graveyard choice: opponent's (feeds -5) / ours) |
-| | -1 exile target nonland permanent MV<=1 | not-enum (PROVISIONAL) |
+| | -1 exile target nonland permanent MV<=1 | impl (batch C1): ENUMERATED at every legal opponent permanent under the free-turn lens; own human-only (PROVISIONAL) |
 | | -5 dmg to target player = cards they own in exile; gain that much | impl (target-player axis) |
 | Narset, Parter of Veils L5 | static: opponents draw max one per turn | inert |
 | | -2 look at top 4, may take a noncreature nonland card, rest bottom random order | impl (dig) |
@@ -90,11 +90,11 @@ not enumerated autonomously (Oko -5 precedent); needs USER sign-off.
 | | -7 emblem: creatures +2/+2 and flying | impl (Gideon's `emblem_team_pump`, amount 2; flying inert vs no blockers) |
 | Jace, the Mind Sculptor L3 | +2 look at top card of target player's library, may bottom it | impl (target-player axis; self = a scry-1 keep/bottom choice) |
 | | 0 draw three, put two back in any order | impl (Brainstorm `put_back_from_hand` machinery) |
-| | -1 return target creature to owner's hand | not-enum (PROVISIONAL) |
+| | -1 return target creature to owner's hand | impl (batch C1): ENUMERATED at every opponent creature under the free-turn lens; own human-only (PROVISIONAL) |
 | | -12 exile target player's library; they shuffle hand into library | impl (target-player axis) |
 | Liliana of the Veil L3 | +1 each player discards a card | impl (our discard = existing discard decision; opponent discards its choice) |
-| | -2 target player sacrifices a creature | not-enum (PROVISIONAL) |
-| | -6 piles | not-enum (PROVISIONAL): kills her (6 from 6) for half the opponent's lands |
+| | -2 target player sacrifices a creature | impl (batch C1, target-player axis; the opponent picks its lowest toughness; provider prunes self) |
+| | -6 piles | impl (batch C1): split variants deduplicated by outcome; the opponent keeps the pile with more lands, then more nonlands (AGENT DEFAULT, USER question); self = sacrifice nothing |
 | Nicol Bolas, Dragon-God L4 | static: has all loyalty abilities of all other planeswalkers on the battlefield | impl (THE deck's engine: borrowed abilities enumerated on Bolas; still one activation per turn per walker; self-references resolve on Bolas) |
 | | +1 draw a card; each opponent exiles a card from hand or a permanent | impl |
 | | -3 destroy target creature or planeswalker | not-enum (PROVISIONAL) |

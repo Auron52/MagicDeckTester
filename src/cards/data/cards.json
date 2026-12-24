@@ -22504,6 +22504,79 @@
    "parameters": {
     "combat_damage_player_loses_game": true
    }
+  },
+  {
+   "name": "Karn Liberated",
+   "mana_cost": "{7}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Karn"],
+   "keywords": [],
+   "oracle_text": "+4: Target player exiles a card from their hand.\n−3: Exile target permanent.\n−14: Restart the game, leaving in exile all non-Aura permanent cards exiled with Karn. Then put those cards onto the battlefield under your control. [Planeswalkers batch C1, 2026-12-24. Enters L6. +4 = target_player_exiles_hand_card (target_player): the TARGETED player picks the card. At the opponent its pick is the passive-opponent default for an effect-forced hand loss -- the USER 2a cleanup rule (opponentdeck::CleanupShedIndex: the more common kind over hand+field, a tie sheds a land; oldest-first when free turns are not armed) -- an AGENT DEFAULT, raised as a USER question (docs/design/analysis-Planeswalkers.md). At us the card is OURS: one searched variant per distinct hand name (human: the dig chooser, role exile_from_hand); the provider prunes the self target (a pure loss). The card goes to exile under its own number (Kaya -5 reads owned exile). -3 = exile_target_permanent: ANY permanent. ENUMERATED at every OPPONENT permanent (identity-folded) under the free-turn lens -- the lock needs (no land OR no nonland in hand) AND no creature, so exiling an opponent land or creature is not dominated; our own permanents are HUMAN PLAY ONLY (PROVISIONAL, a pure loss in this list). A token ceases to exist; a card goes to exile with its leave triggers (FadeExilePermanent). -14 = restart_game_unmodelled: NOT MODELLED -- PROVISIONAL Tier-4 deferral: restarting the game (new opening hands, life 20, Karn's exiled cards returned) has no representation in a goldfish game's state, and at L6 (+4 a turn) it is a fifth-turn-after-landing line at best; it is never enumerated (human play does not see it either).]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 6,
+    "loyalty_abilities": [
+     {"delta": 4, "effect": "target_player_exiles_hand_card", "target_player": true},
+     {"delta": -3, "effect": "exile_target_permanent"},
+     {"delta": -14, "effect": "restart_game_unmodelled"}
+    ]
+   }
+  },
+  {
+   "name": "Kaya, Orzhov Usurper",
+   "mana_cost": "{1}{W}{B}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Kaya"],
+   "keywords": [],
+   "oracle_text": "+1: Exile up to two target cards from a single graveyard. You gain 2 life if at least one creature card was exiled this way.\n−1: Exile target nonland permanent with mana value 1 or less.\n−5: Kaya deals damage to target player equal to the number of cards that player owns in exile and you gain that much life. [Planeswalkers batch C1, 2026-12-24. Enters L3. +1 = exile_from_single_graveyard_gain_if_creature (amount 2): the GRAVEYARD is a searched choice (player_target = whose graveyard) and the count is searched (chosen_x = 1 + count). Within one graveyard only SOUND folds: tokens are not cards; one card per class (creature / noncreature) since only the creature bit (the life) and the owned-exile count (Kaya -5) are ever read; at the opponent as many cards as allowed plus the one-card count when every card is a creature; at us exactly one creature card (nothing in the list reads our graveyard); 'no targets' only when nothing else exists. Human play is asked the cards at resolution (the dig chooser, role exile_from_graveyard, stop at any point). -1 = exile_target_nonland_permanent_mv_le (amount 1): ENUMERATED at every legal OPPONENT permanent under the free-turn lens (a 0/1 spawn is a creature: the lock needs no creature); ours are human-only (PROVISIONAL). -5 = damage_target_player_owned_exile_gain (target_player): N = cards the target OWNS in the shared exile zone (the number band decides ownership: ours 1..999 and the wish/companion bands, the opponent's 100000+; tokens never count), read at resolution; N damage (ability damage, a source Kaya) and N life. The provider prunes the self target (N damage to us and N life back for -5 loyalty).]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 3,
+    "loyalty_abilities": [
+     {"delta": 1, "effect": "exile_from_single_graveyard_gain_if_creature", "amount": 2},
+     {"delta": -1, "effect": "exile_target_nonland_permanent_mv_le", "amount": 1},
+     {"delta": -5, "effect": "damage_target_player_owned_exile_gain", "target_player": true}
+    ]
+   }
+  },
+  {
+   "name": "Jace, the Mind Sculptor",
+   "mana_cost": "{2}{U}{U}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Jace"],
+   "keywords": [],
+   "oracle_text": "+2: Look at the top card of target player's library. You may put that card on the bottom of that player's library.\n0: Draw three cards, then put two cards from your hand on top of your library in any order.\n−1: Return target creature to its owner's hand.\n−12: Exile all cards from target player's library, then that player shuffles their hand into their library. [Planeswalkers batch C1, 2026-12-24. Enters L3. +2 = look_top_target_player_may_bottom (target_player): the disposition is SEARCHED (chosen_x 1 keep / 2 bottom; one disposition when the library holds fewer than two cards); human play is asked through the scry chooser. The provider prunes the OPPONENT target unless the free-turn rule is armed (without it the opponent never draws and nothing reads its library order, so the opponent line equals our keep line). -- 0 = draw_put_back_from_hand (amount 3): Brainstorm's machinery -- TrickDraw(3), then ResolvePutBackFromHand(2) -- and the SAME searched put-back axis (Plan::putback_choice) and viewer decision. -1 = bounce_target_creature: ENUMERATED at every OPPONENT creature (identity-folded; the free-turn lens: the lock needs no creature), returned to its owner's hand (a spawn token ceases to exist); our own creatures are human-only (PROVISIONAL: a pure loss, no ETB to reuse in this list). -12 = exile_library_shuffle_hand_in (target_player): the target's whole library is exiled, then its hand is shuffled in; an opponent left with an empty library loses at its next draw (opponent_decked, the projected deck-out the other mill effects use). The provider prunes the self target.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 3,
+    "loyalty_abilities": [
+     {"delta": 2, "effect": "look_top_target_player_may_bottom", "target_player": true},
+     {"delta": 0, "effect": "draw_put_back_from_hand", "amount": 3},
+     {"delta": -1, "effect": "bounce_target_creature"},
+     {"delta": -12, "effect": "exile_library_shuffle_hand_in", "target_player": true}
+    ]
+   }
+  },
+  {
+   "name": "Liliana of the Veil",
+   "mana_cost": "{1}{B}{B}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Liliana"],
+   "keywords": [],
+   "oracle_text": "+1: Each player discards a card.\n−2: Target player sacrifices a creature.\n−6: Separate all permanents target player controls into two piles. That player sacrifices all permanents in the pile of their choice. [Planeswalkers batch C1, 2026-12-24. Enters L3. +1 = each_player_discards_one: OUR discard is a real choice -- one searched variant per distinct hand name, the non-cleanup discard route (human: the discard chooser); the opponent discards by its own choice (the USER 2a cleanup rule, an AGENT DEFAULT raised as a USER question); a 2HG game's second head discards too. -2 = target_player_sacrifices_creature (target_player): the sacrificing player chooses -- the opponent its lowest-toughness creature (ResolveTargetPlayerSacrificeCreature); the provider prunes the self target. -6 = separate_piles_target_player_sacrifices (target_player): WE separate, the target chooses. Modelled at the opponent (head 1): every pile split by (lands, nonland permanents) in pile A is a searched variant, identity-folded by OUTCOME; the opponent keeps the pile with more lands, then more nonland permanents, then pile A (an AGENT DEFAULT for an adversarial choice, raised as a USER question) and sacrifices the other. At us: resolves as sacrificing NOTHING (we would put everything in one pile and choose the empty one) -- the human cannot make a worse split (a disclosed limit); the provider prunes the self target. 2HG: the -6 reads head 1's permanents only (PROVISIONAL).]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 3,
+    "loyalty_abilities": [
+     {"delta": 1, "effect": "each_player_discards_one"},
+     {"delta": -2, "effect": "target_player_sacrifices_creature", "target_player": true},
+     {"delta": -6, "effect": "separate_piles_target_player_sacrifices", "target_player": true}
+    ]
+   }
   }
 ]
 }

@@ -20243,6 +20243,35 @@ inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
         ab.effect == "destroy_target_nonland_permanent" ? "destroy target nonland permanent" :
         ab.effect == "assassin_tokens"         ? ("create " + std::to_string(ab.amount) + " 1/1 black Assassins with "
                                                   "\"combat damage to a player: that player loses the game\"") :
+        // Planeswalkers batch C1 (2026-12-24)
+        ab.effect == "target_player_exiles_hand_card" ? "target player exiles a card from their hand" :
+        ab.effect == "exile_target_permanent"  ? "exile target permanent" :
+        ab.effect == "restart_game_unmodelled" ? "restart the game, leaving in exile all non-Aura permanent cards exiled "
+                                                 "with Karn; then put those cards onto the battlefield under your control "
+                                                 "[not modelled]" :
+        ab.effect == "exile_from_single_graveyard_gain_if_creature"
+                                               ? ("exile up to " + std::to_string(std::max(1, ab.amount)) + " target cards "
+                                                  "from a single graveyard; gain 2 life if a creature card was exiled") :
+        ab.effect == "exile_target_nonland_permanent_mv_le"
+                                               ? ("exile target nonland permanent with mana value "
+                                                  + std::to_string(ab.amount) + " or less") :
+        ab.effect == "damage_target_player_owned_exile_gain"
+                                               ? "deal damage to target player equal to the cards that player owns in "
+                                                 "exile, and gain that much life" :
+        ab.effect == "look_top_target_player_may_bottom"
+                                               ? "look at the top card of target player's library; you may put it on "
+                                                 "the bottom" :
+        ab.effect == "draw_put_back_from_hand" ? ("draw " + std::to_string(std::max(1, ab.amount)) + " cards, then put two "
+                                                  "cards from your hand on top of your library in any order") :
+        ab.effect == "bounce_target_creature"  ? "return target creature to its owner's hand" :
+        ab.effect == "exile_library_shuffle_hand_in"
+                                               ? "exile all cards from target player's library, then that player "
+                                                 "shuffles their hand into their library" :
+        ab.effect == "each_player_discards_one" ? "each player discards a card" :
+        ab.effect == "target_player_sacrifices_creature" ? "target player sacrifices a creature" :
+        ab.effect == "separate_piles_target_player_sacrifices"
+                                               ? "separate all permanents target player controls into two piles; that "
+                                                 "player sacrifices the pile of their choice" :
                                                  ab.effect;
     // Chandra Nalaar's / Sorin, Grim Nemesis's -X: the printed sign is "-X", not the stored delta (0; the X is paid in
     // ApplyLoyaltyAbility).
@@ -20259,6 +20288,15 @@ inline std::string LoyaltyChoiceSuffix(const CardParams::LoyaltyAbilityParam& ab
     if (ab.effect == "swamps_pump_or_shrink_target") { return chosen_x == 2 ? " -- -X/-X" : " -- +X/+X"; }
     if (ab.effect == "search_swamp_to_hand") { return " -- pick " + std::to_string(chosen_x - 1); }
     if (LoyaltyEffectHasXCost(ab.effect)) { return " -- X=" + std::to_string(chosen_x - 1); }
+    // Planeswalkers batch C1 searched sub-choices (chosen_x = count + 1).
+    if (ab.effect == "exile_from_single_graveyard_gain_if_creature")
+    { return " -- exile " + std::to_string(chosen_x - 1) + " card" + (chosen_x == 2 ? "" : "s"); }
+    if (ab.effect == "look_top_target_player_may_bottom") { return chosen_x == 2 ? " -- bottom it" : " -- keep it on top"; }
+    if (ab.effect == "separate_piles_target_player_sacrifices")
+    {
+        const int c = chosen_x - 1;
+        return " -- pile A: " + std::to_string(c / 64) + " land(s) + " + std::to_string(c % 64) + " other";
+    }
     return " -- " + std::to_string(chosen_x - 1) + " Forest(s)";   // Nissa -8 (the only other pinned count)
 }
 // The plan-summary form: Liliana's choices read as above; every other pinned count keeps its historic " (n)".
@@ -20266,7 +20304,8 @@ inline std::string LoyaltySummaryChoiceSuffix(const CardParams::LoyaltyAbilityPa
 {
     if (chosen_x <= 0) { return std::string(); }
     if (ab.effect == "swamps_pump_or_shrink_target" || ab.effect == "search_swamp_to_hand"
-        || LoyaltyEffectHasXCost(ab.effect))
+        || LoyaltyEffectHasXCost(ab.effect) || ab.effect == "exile_from_single_graveyard_gain_if_creature"
+        || ab.effect == "look_top_target_player_may_bottom" || ab.effect == "separate_piles_target_player_sacrifices")
     { return LoyaltyChoiceSuffix(ab, chosen_x); }
     return " (" + std::to_string(chosen_x - 1) + ")";
 }
@@ -20275,6 +20314,10 @@ inline std::string LoyaltySummaryChoiceSuffix(const CardParams::LoyaltyAbilityPa
 // the plan summary and the game log, so the dedup cannot fold two put cards onto one. Empty for every other ability.
 inline std::string LoyaltyPutPickSuffix(const CardParams::LoyaltyAbilityParam& ab, const std::string& pick)
 {
+    // Planeswalkers batch C1: the searched NAME pin of our own hand card (Karn Liberated +4 at ourselves; Liliana of the
+    // Veil +1's discard). Distinct names are distinct decisions.
+    if (ab.effect == "target_player_exiles_hand_card" && !pick.empty()) { return " -- exile " + pick; }
+    if (ab.effect == "each_player_discards_one" && !pick.empty()) { return " -- discard " + pick; }
     if (ab.effect != "put_green_creature_from_hand") { return std::string(); }
     if (pick.empty()) { return " -- put nothing"; }
     const std::size_t bar = pick.find('|');
@@ -20311,6 +20354,30 @@ inline int  ResolveRevealTopOppLosesMv(GameState& s, int controller, const std::
 inline int  ResolveDestroyPermanentsTogether(GameState& s, int controller, const std::vector<int>& numbers,
                                              const std::string& src_name);
 inline int  ResolveFetchForestsTapped(GameState& s, int controller, int count);
+// Planeswalkers batch C1 resolvers (defined beside the B2 resolvers, where every primitive they use is in scope): Karn
+// Liberated +4 / -3, Kaya, Orzhov Usurper +1 / -1 / -5, Jace, the Mind Sculptor +2 / 0 / -1 / -12, Liliana of the Veil
+// +1 / -6. Each is documented at its definition.
+inline int  OwnedExileCount(const GameState& s, int player);
+inline bool LoyaltyExileNonlandMvTargetLegal(const GameState& s, const Permanent& q, int max_mv);
+inline void ResolveTargetPlayerExilesHandCard(GameState& s, int controller, int target_player, const std::string& pin,
+                                              const std::string& src_name);
+inline int  ResolveKayaGraveyardExile(GameState& s, int controller, int target_player, int count, int max_cards,
+                                      const std::string& src_name);
+inline void ResolveLookTopMayBottom(GameState& s, int controller, int target_player, int count,
+                                    const std::string& src_name);
+inline void ResolveExileLibraryShuffleHandIn(GameState& s, int controller, int target_player,
+                                             const std::string& src_name);
+inline void ResolveEachPlayerDiscardsOne(GameState& s, int controller, const std::string& pin,
+                                         const std::string& src_name);
+inline void ResolveSeparatePilesSacrifice(GameState& s, int controller, int target_player, int count,
+                                          const std::string& src_name);
+inline int  OpponentChoiceHandIndex(const GameState& s, const std::vector<Card>& hand, int head);
+inline bool FadeExilePermanent(GameState& state, int controller, int source_number, const std::string& src_name,
+                               int target_number, bool linked);   // defined below (Saproling Burst's fade exile)
+inline bool ReturnPermanentToOwnersHand(GameState& state, int bi, const std::string& src_name);   // defined below
+inline int  SweepOrphanedAuras(GameState& state);   // defined below
+inline void ResolvePutBackFromHand(GameState& state, int controller, int n, const std::string& source,
+                                   bool discard_instead, int* discarded_mv);   // defined below (Brainstorm; defaults there)
 inline int  GreatestPowerAmongOwnCreatures(const GameState& s, int controller);
 inline int  SweepZeroToughnessSba(GameState& state, const char* why);   // defined below (default arg there)
 inline void EnforceLegendRule(GameState& state, int controller_index);   // defined below
@@ -20429,6 +20496,23 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
     // Sorin, Grim Nemesis's "-X" (batch B2): the same X cost. "Target creature or planeswalker" always has a legal
     // target -- Sorin himself is one (he is on the battlefield while the ability is activated, CR 601.2c).
     if (ab.effect == "damage_x_creature_or_walker_gain_life") { x_cost = std::max(0, count); }
+    // Planeswalkers batch C1 activation legality (CR 601.2c: a targeted ability needs a legal target to be activated).
+    // Karn Liberated -14 ("restart the game") is NOT MODELLED (Tier 4, PROVISIONAL deferral; see the card note): never
+    // activated. Kaya -1 needs a nonland permanent with mana value <= amount; Jace -1 needs a creature.
+    if (ab.effect == "restart_game_unmodelled") { return; }
+    if (ab.effect == "exile_target_nonland_permanent_mv_le")
+    {
+        bool legal = false;
+        for (const Permanent& q : state.battlefield)
+        { if (LoyaltyExileNonlandMvTargetLegal(state, q, ab.amount)) { legal = true; break; } }
+        if (!legal) { return; }
+    }
+    if (ab.effect == "bounce_target_creature")
+    {
+        bool legal = false;
+        for (const Permanent& q : state.battlefield) { if (q.card.IsCreature() || q.is_animated) { legal = true; break; } }
+        if (!legal) { return; }
+    }
     if (ab.delta < 0 && w.loyalty < -ab.delta) { return; }   // can't pay the cost
     if (w.loyalty < x_cost) { return; }
     w.loyalty += ab.delta - x_cost;
@@ -21402,6 +21486,135 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         // enter summoning-sick (CreateTokenFromProto), so they connect from the NEXT turn.
         CreateTokens(state, controller, std::max(1, ab.amount), 1, 1, {"Assassin"}, "B");
     }
+    // ---- Planeswalkers batch C1 (2026-12-24) ------------------------------------------------------------------------
+    // The searched pins: `elk_target` = a target permanent's m_number, `cast_option` = a hand card NAME, `count` =
+    // chosen_x - 1 (a count / mode), `player_target` = the player (or, for Kaya +1, whose graveyard). Every pin is only
+    // the default in human play: the person is asked at resolution over the full rules-legal set.
+    else if (ab.effect == "target_player_exiles_hand_card")
+    {
+        // Karn Liberated +4: "Target player exiles a card from their hand." (target-player axis)
+        ResolveTargetPlayerExilesHandCard(state, controller, target_player_index, cast_option,
+                                          d->card.m_name.str() + " " + ab_sign);
+    }
+    else if (ab.effect == "exile_target_permanent" || ab.effect == "exile_target_nonland_permanent_mv_le")
+    {
+        // Karn Liberated -3: "Exile target permanent." (Karn himself is always legal.) / Kaya, Orzhov Usurper -1: "Exile
+        // target nonland permanent with mana value 1 or less." The autonomous target is the searched pin (one action per
+        // OPPONENT permanent identity class; own-side targets are human-play only -- see the enumerator); human play asks
+        // over the full legal set (both sides). FadeExilePermanent: a token ceases to exist (an opponent spawn too), a card
+        // goes to the shared exile zone under its own number -- which is what OwnedExileCount (Kaya -5) reads -- and the
+        // leave-the-battlefield chokepoints fire.
+        const bool kaya = ab.effect == "exile_target_nonland_permanent_mv_le";
+        auto legal_pred = [&](const Permanent& q) {
+            return kaya ? LoyaltyExileNonlandMvTargetLegal(state, q, ab.amount) : true;
+        };
+        int pick = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (elk_target != 0 && q.card.m_number == elk_target && legal_pred(q)) { pick = i; break; }
+        }
+        if (pick < 0)   // unpinned (or a stale pin): the first legal OPPONENT permanent, else the first legal one
+        {
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            {
+                const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+                if (!legal_pred(q)) { continue; }
+                if (pick < 0) { pick = i; }
+                if (q.controller_index != controller) { pick = i; break; }
+            }
+        }
+        pick = human_target(ab_sign, "exiled", legal_pred, pick);
+        if (pick >= 0)
+        {
+            FadeExilePermanent(state, controller, walker_id, d->card.m_name.str() + " " + ab_sign,
+                               state.battlefield[static_cast<std::size_t>(pick)].card.m_number, /*linked=*/false);
+        }
+    }
+    else if (ab.effect == "exile_from_single_graveyard_gain_if_creature")
+    {
+        // Kaya, Orzhov Usurper +1: "Exile up to two target cards from a single graveyard. You gain 2 life if at least one
+        // creature card was exiled this way." player_target picks the graveyard (1 = the opponent's, 0 = ours); `count`
+        // is the searched number of cards (see ResolveKayaGraveyardExile for the identity fold of WHICH cards).
+        ResolveKayaGraveyardExile(state, controller, target_player_index, count, std::max(1, ab.amount),
+                                  d->card.m_name.str() + " " + ab_sign);
+    }
+    else if (ab.effect == "damage_target_player_owned_exile_gain")
+    {
+        // Kaya, Orzhov Usurper -5: "Kaya deals damage to target player equal to the number of cards that player owns in
+        // exile and you gain that much life." N read at resolution (OwnedExileCount: tokens are not cards; 2HG -- the
+        // targeted head's own band). N = 0 deals no damage and gains nothing (no zero-amount events).
+        const int n = OwnedExileCount(state, target_player_index);
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability", d->card.m_name.str() + " " + ab_sign + ": "
+                          + (target_player_index == controller ? std::string("you own ") : std::string("the opponent owns "))
+                          + std::to_string(n) + " card" + (n == 1 ? "" : "s") + " in exile");
+        }
+        if (n > 0)
+        {
+            const int tgt = target_player_index == controller ? kAbilitySelfTarget : 0;
+            DealPermanentAbilityDamage(state, controller, *d, n, tgt, /*ask_human=*/false);
+            GainLife(state, controller, n);
+        }
+    }
+    else if (ab.effect == "look_top_target_player_may_bottom")
+    {
+        // Jace, the Mind Sculptor +2: "Look at the top card of target player's library. You may put that card on the
+        // bottom of that player's library." (target-player axis; `count` 0 = keep, 1 = bottom -- searched).
+        ResolveLookTopMayBottom(state, controller, target_player_index, count, d->card.m_name.str() + " " + ab_sign);
+    }
+    else if (ab.effect == "draw_put_back_from_hand")
+    {
+        // Jace, the Mind Sculptor 0: "Draw three cards, then put two cards from your hand on top of your library in any
+        // order." Brainstorm's machinery exactly: real CR 121 draws (TrickDraw), then ResolvePutBackFromHand (n = 2) --
+        // WHICH two and in what order is the SEARCHED put-back axis (Plan::putback_choice; the put-back fan recognises
+        // this activation and the cast variant that carries it), the provider only ordering the candidates; human play
+        // answers the `dig` (put back: top / second) frames.
+        TrickDraw(state, controller, std::max(1, ab.amount));
+        ResolvePutBackFromHand(state, controller, 2, d->card.m_name.str(), /*discard_instead=*/false, nullptr);
+    }
+    else if (ab.effect == "bounce_target_creature")
+    {
+        // Jace, the Mind Sculptor -1: "Return target creature to its owner's hand." Searched pin (one action per OPPONENT
+        // creature identity class; own creatures are human-play only); human play asks over every creature. A token
+        // (an opponent spawn too) ceases to exist; a card goes to its OWNER's hand (ReturnPermanentToOwnersHand).
+        int pick = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (!(q.card.IsCreature() || q.is_animated)) { continue; }
+            if (elk_target != 0 && q.card.m_number == elk_target) { pick = i; break; }
+            if (elk_target == 0 && (pick < 0 || q.controller_index != controller)) { pick = i; }
+        }
+        pick = human_target(ab_sign, "returned to its owner's hand",
+                            [](const Permanent& q) { return q.card.IsCreature() || q.is_animated; }, pick);
+        if (pick >= 0 && ReturnPermanentToOwnersHand(state, pick, d->card.m_name.str() + " " + ab_sign))
+        { SweepOrphanedAuras(state); }
+    }
+    else if (ab.effect == "exile_library_shuffle_hand_in")
+    {
+        // Jace, the Mind Sculptor -12 (target-player axis).
+        ResolveExileLibraryShuffleHandIn(state, controller, target_player_index, d->card.m_name.str() + " " + ab_sign);
+    }
+    else if (ab.effect == "each_player_discards_one")
+    {
+        // Liliana of the Veil +1: "Each player discards a card." Our card is the searched NAME pin (cast_option); the
+        // opponent's is ITS choice (OpponentChoiceHandIndex).
+        ResolveEachPlayerDiscardsOne(state, controller, cast_option, d->card.m_name.str() + " " + ab_sign);
+    }
+    else if (ab.effect == "target_player_sacrifices_creature")
+    {
+        // Liliana of the Veil -2: "Target player sacrifices a creature." The Consuming Vapors resolution (its choice: ours
+        // = the searched victim pin `elk_target` / the human's `sacrifice` click; the opponent's = its lowest-toughness
+        // creature, the documented adversarial default). Liliana's card carries no gain_life_sacrificed_toughness.
+        ResolveTargetPlayerSacrificeCreature(state, controller, target_player_index, elk_target, *d);
+    }
+    else if (ab.effect == "separate_piles_target_player_sacrifices")
+    {
+        // Liliana of the Veil -6 (target-player axis; `count` = the searched separation).
+        ResolveSeparatePilesSacrifice(state, controller, target_player_index, count, d->card.m_name.str() + " " + ab_sign);
+    }
     else if (ab.effect == "face_damage")
     {
         // Bolas -9: 7 damage to the opponent's face (the discard-7 / sacrifice-7 riders are
@@ -21506,8 +21719,32 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
 // activation goes to that surviving copy when it can still activate (the player's real option).
 // `player_target`: the cast variant's TARGET-PLAYER pin (Action::player_target; Planeswalkers batch B1) for an ability
 // with LoyaltyAbilityParam::target_player -- 0 (the controller) for every other ability, as before.
+// THE CAST VARIANT'S SUB-CHOICE PIN (Planeswalkers batch C1): a cast + activate variant of an ability with a searched
+// sub-choice (a target permanent, a hand card name, a count / mode) carries it in the cast action's tutor_target as
+// "LP|<target number>|<chosen_x>|<name>" -- a walker cast reads tutor_target for nothing else (the Walk the Aeons
+// "buyback:" precedent for a free-form cast rider). Encode / decode are the only two readers.
+struct CastLoyaltyPin { int target = 0; int chosen_x = 0; std::string name; };
+inline std::string EncodeCastLoyaltyPin(int target, int chosen_x, const std::string& name)
+{
+    if (target == 0 && chosen_x == 0 && name.empty()) { return std::string(); }
+    return "LP|" + std::to_string(target) + "|" + std::to_string(chosen_x) + "|" + name;
+}
+inline CastLoyaltyPin DecodeCastLoyaltyPin(const std::string& s)
+{
+    CastLoyaltyPin out;
+    if (s.size() < 3 || s.compare(0, 3, "LP|") != 0) { return out; }
+    const std::size_t a = s.find('|', 3);
+    if (a == std::string::npos) { return out; }
+    const std::size_t b = s.find('|', a + 1);
+    if (b == std::string::npos) { return out; }
+    out.target   = std::atoi(s.substr(3, a - 3).c_str());
+    out.chosen_x = std::atoi(s.substr(a + 1, b - a - 1).c_str());
+    out.name     = s.substr(b + 1);
+    return out;
+}
 inline void ApplyCastLoyaltyActivation(GameState& state, int controller, int cast_number,
-                                       const std::string& name, int ability_index, int player_target = 0)
+                                       const std::string& name, int ability_index, int player_target = 0,
+                                       const std::string& pin = std::string())
 {
     if (ability_index < 0) { return; }
     int walker_id = -1;
@@ -21525,7 +21762,9 @@ inline void ApplyCastLoyaltyActivation(GameState& state, int controller, int cas
         }
     }
     if (walker_id < 0) { return; }
-    ApplyLoyaltyAbility(state, controller, walker_id, ability_index, 0, std::string(), false, -1, player_target);
+    const CastLoyaltyPin lp = DecodeCastLoyaltyPin(pin);
+    ApplyLoyaltyAbility(state, controller, walker_id, ability_index, lp.target, lp.name, false, lp.chosen_x - 1,
+                        player_target);
 }
 
 // THE END-OF-TURN LOYALTY FOLD (DecisionProvider::EndOfTurnLoyaltyFold; Shades' Liliana, USER 2026-12-15). Called at the
@@ -70518,6 +70757,395 @@ inline int ResolveRevealTopOppLosesMv(GameState& s, int controller, const std::s
                       + ") -- opponents lose " + std::to_string(lost) + " life");
     }
     return lost;
+}
+
+// ==== Planeswalkers batch C1 resolvers (2026-12-24): Karn Liberated, Kaya, Orzhov Usurper, Jace, the Mind Sculptor,
+// Liliana of the Veil. Shared by both worlds through ApplyLoyaltyAbility (the one loyalty apply site). ================
+
+// THE CARDS A PLAYER OWNS IN EXILE (Kaya -5). Exile is ONE shared zone (GameState::exile); ownership is the card's
+// number band, fixed at the deal and kept through every zone change: ours = the deck's 1..N (< kFirstTokenNumber) and the
+// wish pool / companion bands (>= 200000, below the opponent spawns); the opponent's = its head-1 band [kNumberBase,
+// kNumberBase2) -- players[1] is the head every opponent-zone effect addresses (2HG: the targeted head's own cards only;
+// the second head's band is not counted). TOKENS are not cards (CR 111.7 -- and a token leaving the battlefield ceases to
+// exist, so FadeExilePermanent never files one): our tokens 1000.., the opponent spawns 500000.., never counted. A staged
+// card (Light Up the Stage, an impulse exile) is a card in exile and counts. Every route that exiles an opponent card
+// files it under its own number: Karn +4 / -3, Kaya +1 / -1, Jace -12 (and TakeFromTop's library exiles).
+inline int OwnedExileCount(const GameState& s, int player)
+{
+    int n = 0;
+    for (const Card& c : s.exile)
+    {
+        const int num = c.m_number;
+        if (player == 0)
+        {
+            if ((num > 0 && num < GameState::kFirstTokenNumber)
+                || (num >= 200000 && num < GameState::kFirstOppSpawnNumber)) { ++n; }
+        }
+        else if (num >= opponentdeck::kNumberBase && num < opponentdeck::kNumberBase2) { ++n; }
+    }
+    return n;
+}
+
+// Kaya -1's target: "target nonland permanent with mana value 1 or less" -- the permanent's mana value (a token's is
+// 0 unless it copies a card, CR 202.3; a card's off its definition, the printed cost: X = 0 on the battlefield).
+inline bool LoyaltyExileNonlandMvTargetLegal(const GameState& s, const Permanent& q, int max_mv)
+{
+    (void)s;
+    if (q.card.IsLand()) { return false; }
+    const bool token = q.is_token || q.card.m_number >= GameState::kFirstOppSpawnNumber
+                    || (q.card.m_number >= GameState::kFirstTokenNumber && q.card.m_number < opponentdeck::kNumberBase);
+    int mv = 0;
+    if (!token)
+    {
+        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+        mv = qd != nullptr ? qd->card.m_mana_cost.ManaValue() : q.card.m_mana_cost.ManaValue();
+    }
+    return mv <= max_mv;
+}
+
+// THE OPPONENT'S CHOICE of a card from its hand for an effect that makes it discard / exile one (Karn +4 at the
+// opponent, Liliana +1). The passive opponent has exactly one documented hand-choice rule, its cleanup's (USER 2a,
+// 2026-11-22: "The opponent should discard whichever is more common between lands and nonlands including hand and field
+// ... we will try to keep the thing we might be missing"; a tie sheds a land): opponentdeck::CleanupShedIndex, armed
+// with the free-turn hurdles on a lock-trait deck (as EndOfTurnCleanup arms it), oldest-first otherwise. AGENT DEFAULT
+// (batch C1, surfaced to the USER): the same rule governs a discard / exile an EFFECT forces, so the opponent never
+// gives up the kind it is short of -- exactly the shape the free-turn lock tests. -1 = empty hand.
+inline int OpponentChoiceHandIndex(const GameState& s, const std::vector<Card>& hand, int head)
+{
+    if (hand.empty()) { return -1; }
+    return opponentdeck::CleanupShedIndex(s, hand, head, FreeTurnHurdlesOn() && s.deck_has_free_turn);
+}
+
+// Karn Liberated +4: "Target player exiles a card from their hand." THE OPPONENT chooses (OpponentChoiceHandIndex) from
+// players[1]'s hand (2HG: the targeted head). US: our choice -- the searched NAME pin `pin` (one variant per distinct
+// non-staged name; identical copies are interchangeable), the human's `dig` pick over the hand (mandatory: -1 takes
+// the default), else the provider's cleanup ranking front (ChooseNonCleanupDiscardIndex's autonomous pick: the deck's own
+// "least wanted card" doctrine). Exiled under its own number (OwnedExileCount). An empty hand exiles nothing.
+inline void ResolveTargetPlayerExilesHandCard(GameState& s, int controller, int target_player, const std::string& pin,
+                                              const std::string& src_name)
+{
+    Player& pl = s.players[static_cast<std::size_t>(target_player)];
+    int at = -1;
+    if (target_player != controller) { at = OpponentChoiceHandIndex(s, pl.hand, 1); }
+    else
+    {
+        if (!pin.empty()) { at = PinnedDiscardIndex(s, controller, pin); }
+        if (at < 0)
+        {
+            const std::vector<int> rank = ResolveProvider(s).CleanupDiscardCandidates(s, nullptr);
+            for (int r : rank)
+            {
+                if (r >= 0 && r < static_cast<int>(pl.hand.size()) && !pl.hand[static_cast<std::size_t>(r)].m_is_staged)
+                { at = r; break; }
+            }
+            if (at < 0)
+            {
+                for (int i = 0; i < static_cast<int>(pl.hand.size()); ++i)
+                { if (!pl.hand[static_cast<std::size_t>(i)].m_is_staged) { at = i; break; } }
+            }
+        }
+        if (at >= 0 && pin.empty() && g_play_dig_chooser != nullptr && !g_tap_speculating && !OpponentHasLost(s))
+        {
+            std::vector<Card> examined;
+            std::vector<int> hand_of, legal;
+            int dflt = 0;
+            for (int i = 0; i < static_cast<int>(pl.hand.size()); ++i)
+            {
+                if (pl.hand[static_cast<std::size_t>(i)].m_is_staged) { continue; }
+                if (i == at) { dflt = static_cast<int>(examined.size()); }
+                legal.push_back(static_cast<int>(examined.size()));
+                examined.push_back(pl.hand[static_cast<std::size_t>(i)]);
+                hand_of.push_back(i);
+            }
+            const DigRoleScope role("exile_from_hand");
+            const int r = (*g_play_dig_chooser)(s, controller, src_name + " (exile a card from your hand)", examined,
+                                                legal, dflt);
+            if (r >= 0 && r < static_cast<int>(hand_of.size())) { at = hand_of[static_cast<std::size_t>(r)]; }
+        }
+    }
+    if (at < 0 || at >= static_cast<int>(pl.hand.size()))
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(s.turn_number, "ability", src_name + ": an empty hand -- nothing is exiled"); }
+        return;
+    }
+    Card gone = pl.hand[static_cast<std::size_t>(at)];
+    pl.hand.erase(pl.hand.begin() + at);
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(s.turn_number, "ability", src_name + ": " + (target_player == controller ? "you exile "
+                      : "the opponent exiles ") + gone.m_name.str() + " from hand");
+    }
+    gone.m_is_staged = false;
+    gone.m_staged_expiry = 0;
+    s.exile.push_back(RevealedCard(gone));
+}
+
+// Kaya, Orzhov Usurper +1: "Exile up to two target cards from a single graveyard. You gain 2 life if at least one
+// creature card was exiled this way." `target_player` = whose graveyard (players[1]'s = the targeted opponent head's;
+// 2HG's second head has no modelled graveyard to target). `count` = the SEARCHED number of cards (0..max_cards; < 0 =
+// as many as possible). WHICH cards is an EXACT IDENTITY FOLD, not a choice: in this list nothing reads a graveyard
+// card's identity -- the only graveyard / exile readers are this ability (a CREATURE card or not, for the life) and
+// Kaya -5 (how many cards a player OWNS in exile, a count) -- so the cards of one class (creature / noncreature) are
+// interchangeable, and the pick takes, in order: one creature card (the life), then noncreature cards, then creature
+// cards (a creature left behind can pay a LATER +1's life; the enumerator also offers the one-card count exactly where
+// that trade exists). Tokens in a graveyard vector are not cards and are never targets. HUMAN PLAY: the `dig` chooser
+// over the graveyard's cards, one pick at a time up to two, -1 = stop ("up to"). Returns the number exiled.
+inline int ResolveKayaGraveyardExile(GameState& s, int controller, int target_player, int count, int max_cards,
+                                     const std::string& src_name)
+{
+    std::vector<Card>& gy = s.players[static_cast<std::size_t>(target_player)].graveyard;
+    auto is_card = [](const Card& c) {
+        return !((c.m_number >= GameState::kFirstTokenNumber && c.m_number < opponentdeck::kNumberBase)
+                 || c.m_number >= GameState::kFirstOppSpawnNumber);
+    };
+    auto is_creature_card = [](const Card& c) {
+        const CardDefinition* cd = CardDatabase::Instance().LookupCached(c);
+        return cd != nullptr ? cd->card.IsCreature() : c.IsCreature();
+    };
+    std::vector<int> chosen;   // graveyard indices
+    const bool human = g_play_dig_chooser != nullptr && !g_tap_speculating && !OpponentHasLost(s);
+    const int want = count < 0 ? max_cards : std::min(count, max_cards);
+    if (human)
+    {
+        for (int slot = 0; slot < max_cards; ++slot)
+        {
+            std::vector<Card> examined;
+            std::vector<int> gy_of, legal;
+            for (int i = 0; i < static_cast<int>(gy.size()); ++i)
+            {
+                if (!is_card(gy[static_cast<std::size_t>(i)])) { continue; }
+                if (std::find(chosen.begin(), chosen.end(), i) != chosen.end()) { continue; }
+                legal.push_back(static_cast<int>(examined.size()));
+                examined.push_back(gy[static_cast<std::size_t>(i)]);
+                gy_of.push_back(i);
+            }
+            if (examined.empty()) { break; }
+            const DigRoleScope role("exile_from_graveyard");
+            const int r = (*g_play_dig_chooser)(s, controller, src_name + " (exile up to " + std::to_string(max_cards)
+                                                + " from " + (target_player == controller ? "your" : "the opponent's")
+                                                + " graveyard: pick " + std::to_string(slot + 1) + ")",
+                                                examined, legal, slot < want ? 0 : -1);
+            if (r < 0 || r >= static_cast<int>(gy_of.size())) { break; }
+            chosen.push_back(gy_of[static_cast<std::size_t>(r)]);
+        }
+    }
+    else
+    {
+        bool took_creature = false;
+        for (int pass = 0; pass < 3 && static_cast<int>(chosen.size()) < want; ++pass)
+        {
+            for (int i = 0; i < static_cast<int>(gy.size()) && static_cast<int>(chosen.size()) < want; ++i)
+            {
+                const Card& c = gy[static_cast<std::size_t>(i)];
+                if (!is_card(c) || std::find(chosen.begin(), chosen.end(), i) != chosen.end()) { continue; }
+                const bool cr = is_creature_card(c);
+                if (pass == 0 && (!cr || took_creature)) { continue; }
+                if (pass == 1 && cr) { continue; }
+                chosen.push_back(i);
+                if (cr) { took_creature = true; }
+            }
+        }
+    }
+    bool any_creature = false;
+    std::string names;
+    std::sort(chosen.begin(), chosen.end());
+    for (auto it = chosen.rbegin(); it != chosen.rend(); ++it)
+    {
+        Card c = gy[static_cast<std::size_t>(*it)];
+        gy.erase(gy.begin() + *it);
+        if (is_creature_card(c)) { any_creature = true; }
+        if (!names.empty()) { names += ", "; }
+        names += c.m_name.str();
+        s.exile.push_back(RevealedCard(c));
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(s.turn_number, "ability", src_name + ": exiles " + (names.empty() ? std::string("nothing") : names)
+                      + " from " + (target_player == controller ? "your" : "the opponent's") + " graveyard"
+                      + (any_creature ? " -- gain 2 life" : ""));
+    }
+    if (any_creature) { GainLife(s, controller, 2); }
+    return static_cast<int>(chosen.size());
+}
+
+// Jace, the Mind Sculptor +2: "Look at the top card of target player's library. You may put that card on the bottom of
+// that player's library." `count` = the SEARCHED disposition (0 keep, 1 bottom; < 0 = keep). HUMAN PLAY: the `scry`
+// frame (g_play_top_chooser, LookKind::Scry over the one card -- a keep / bottom choice whichever library it is). An
+// empty library: nothing to look at. A one-card library: bottom IS top (the enumerator offers one option).
+inline void ResolveLookTopMayBottom(GameState& s, int controller, int target_player, int count,
+                                    const std::string& src_name)
+{
+    Library& lib = s.players[static_cast<std::size_t>(target_player)].library;
+    if (lib.empty()) { return; }
+    bool bottom = count == 1;
+    if (g_play_top_chooser != nullptr && !g_tap_speculating && !OpponentHasLost(s))
+    {
+        const std::vector<Card> looked{ lib.front() };
+        const TopDisposition disp = (*g_play_top_chooser)(s, src_name + (target_player == controller ? std::string()
+                                                          : std::string(" (the opponent's library)")), looked,
+                                                          LookKind::Scry);
+        bottom = std::find(disp.top_order.begin(), disp.top_order.end(), 0) == disp.top_order.end();
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(s.turn_number, "ability", src_name + ": looks at " + lib.front().m_name.str() + " on top of "
+                      + (target_player == controller ? "your" : "the opponent's") + " library -- "
+                      + (bottom ? "puts it on the bottom" : "leaves it on top"));
+    }
+    if (!bottom || lib.size() < 2) { return; }
+    Card c = lib.front();
+    lib.erase(lib.begin());
+    lib.push_back(std::move(c));
+}
+
+// Jace, the Mind Sculptor -12: "Exile all cards from target player's library, then that player shuffles their hand into
+// their library." Every library card goes to the shared exile under its own number (OwnedExileCount: Kaya -5 counts
+// them); then the hand (non-staged cards: a staged card is in exile, not the hand) goes into the library, which is
+// shuffled on that player's own ordinal (ShuffleAfterSearch: the opponent's own salt). NOT TakeFromTop: emptying the
+// library there projects a deck-out, but the hand refills it here, so the projection is applied only to what is LEFT --
+// an empty hand leaves an empty library, and the opponent's next draw fails (opponent_decked, same model as a mill;
+// opponent_library_dealt gates it). At us (a legal target the provider prunes): our next draws come from our old hand.
+inline void ResolveExileLibraryShuffleHandIn(GameState& s, int controller, int target_player,
+                                             const std::string& src_name)
+{
+    if (target_player != controller && !s.opponent_library_dealt) { return; }
+    Player& pl = s.players[static_cast<std::size_t>(target_player)];
+    const int exiled = static_cast<int>(pl.library.size());
+    while (!pl.library.empty())
+    {
+        s.exile.push_back(pl.library.front());
+        pl.library.erase(pl.library.begin());
+    }
+    int shuffled = 0;
+    for (std::size_t i = 0; i < pl.hand.size();)
+    {
+        if (pl.hand[i].m_is_staged) { ++i; continue; }
+        pl.library.push_back(pl.hand[i]);
+        pl.hand.erase(pl.hand.begin() + static_cast<std::ptrdiff_t>(i));
+        ++shuffled;
+    }
+    if (shuffled > 0) { ShuffleAfterSearch(s, target_player); }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(s.turn_number, "ability", src_name + ": exiles " + std::to_string(exiled) + " card"
+                      + (exiled == 1 ? "" : "s") + " from " + (target_player == controller ? "your" : "the opponent's")
+                      + " library; " + std::to_string(shuffled) + " hand card" + (shuffled == 1 ? "" : "s")
+                      + " shuffled in");
+    }
+    if (target_player != controller && pl.library.empty() && opponentdeck::ProjectsEmptyLibraryLoss(s))
+    { s.opponent_decked = true; }
+}
+
+// Liliana of the Veil +1: "Each player discards a card." APNAP: we choose first, then the opponent, then the discards
+// happen (no trigger in this list observes the order). OURS: the searched NAME pin (one variant per distinct non-staged
+// name in hand: identical copies are interchangeable); unpinned / stale -> ChooseNonCleanupDiscardIndex (human play: the
+// shared `discard` decision; autonomous: the provider's cleanup ranking front). THE OPPONENT'S: its choice
+// (OpponentChoiceHandIndex), players[1] through the shared DiscardCardFromHand (graveyard + opponent-discard watchers);
+// 2HG's second head discards too ("each player"), into its unmodelled zone, with the watchers. An empty hand discards
+// nothing.
+inline void ResolveEachPlayerDiscardsOne(GameState& s, int controller, const std::string& pin,
+                                         const std::string& src_name)
+{
+    int mine = -1;
+    if (!pin.empty()) { mine = PinnedDiscardIndex(s, controller, pin); }
+    if (mine < 0)
+    {
+        NonCleanupDiscardIsEffect() = true;
+        mine = ChooseNonCleanupDiscardIndex(s, controller, src_name);
+        NonCleanupDiscardIsEffect() = false;
+        if (mine >= 0 && s.players[static_cast<std::size_t>(controller)].hand[static_cast<std::size_t>(mine)].m_is_staged)
+        {
+            mine = -1;
+            const std::vector<Card>& h = s.players[static_cast<std::size_t>(controller)].hand;
+            for (int i = 0; i < static_cast<int>(h.size()); ++i) { if (!h[static_cast<std::size_t>(i)].m_is_staged) { mine = i; break; } }
+        }
+    }
+    const int opp = 1 - controller;
+    std::string mine_name;
+    if (mine >= 0 && mine < static_cast<int>(s.players[static_cast<std::size_t>(controller)].hand.size()))
+    {
+        mine_name = s.players[static_cast<std::size_t>(controller)].hand[static_cast<std::size_t>(mine)].m_name.str();
+        DiscardCardFromHand(s, controller, mine, nullptr, src_name);
+    }
+    std::string their_name;
+    if (opp == 1)
+    {
+        const int at = OpponentChoiceHandIndex(s, s.players[1].hand, 1);
+        if (at >= 0)
+        {
+            their_name = s.players[1].hand[static_cast<std::size_t>(at)].m_name.str();
+            DiscardCardFromHand(s, 1, at, nullptr, src_name);
+        }
+        const int at2 = OpponentChoiceHandIndex(s, s.opponent2_hand, 2);
+        if (at2 >= 0)
+        {
+            Card card = s.opponent2_hand[static_cast<std::size_t>(at2)];
+            s.opponent2_hand.erase(s.opponent2_hand.begin() + at2);
+            EnterCardOwnersGraveyard(s, 2, std::move(card));
+            FireOpponentDiscardWatchers(s, 1, 1);
+        }
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(s.turn_number, "discard", src_name + ": you discard " + (mine_name.empty() ? "nothing" : mine_name)
+                      + "; the opponent discards " + (their_name.empty() ? "nothing" : their_name));
+    }
+}
+
+// Liliana of the Veil -6: "Separate all permanents target player controls into two piles. That player sacrifices all
+// permanents in the pile of their choice."
+//   * AT THE OPPONENT (players[1]; 2HG: the targeted head's permanents, HeadControls): WE separate -- the SEARCHED split
+//     `count` = lA * 64 + nA (pile A = its first lA lands and first nA nonland permanents in battlefield order; the
+//     enumerator offers one split per distinct outcome). Which lands / which nonlands is an identity fold: nothing in
+//     this list reads an opponent permanent's identity beyond land / nonland (and the creature-ness the free-turn lock
+//     tests -- the passive opponent's nonland permanents are its creature spawns). THE OPPONENT CHOOSES, adversarially,
+//     by the documented AGENT DEFAULT (batch C1, surfaced to the USER -- the cleanup rule's spirit, "keep the thing we
+//     might be missing"): it KEEPS the pile with more lands (its development, and the half of the lock it can rebuild
+//     slowest), a tie -> the pile with more nonland permanents, a tie -> pile A; it sacrifices the other pile.
+//   * AT US: we separate AND we choose, so any subset of our permanents can be the sacrificed pile, the empty one
+//     included. The resolution sacrifices NOTHING -- a sound dominance fold while nothing in the list rewards our own
+//     sacrifices (the B1 self-target prune's condition). Human play is resolved the same way (DISCLOSED LIMIT: no
+//     multi-select pile prompt exists; the human's only other choices are dominated).
+inline void ResolveSeparatePilesSacrifice(GameState& s, int controller, int target_player, int count,
+                                          const std::string& src_name)
+{
+    if (target_player == controller)
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(s.turn_number, "ability", src_name + ": you separate your permanents and sacrifice the empty pile"); }
+        return;
+    }
+    std::vector<int> lands, others;   // m_numbers in battlefield order
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != target_player || !opponentdeck::HeadControls(q, 1)) { continue; }
+        (q.card.IsLand() ? lands : others).push_back(q.card.m_number);
+    }
+    const int L = static_cast<int>(lands.size()), N = static_cast<int>(others.size());
+    int la = L, na = 0;   // unpinned: every land in pile A
+    if (count >= 0) { la = std::min(L, count / 64); na = std::min(N, count % 64); }
+    const int lb = L - la, nb = N - na;
+    const bool keep_a = la != lb ? la > lb : (na != nb ? na > nb : true);
+    std::vector<int> sac;
+    for (int i = 0; i < L; ++i) { if ((i < la) != keep_a) { sac.push_back(lands[static_cast<std::size_t>(i)]); } }
+    for (int i = 0; i < N; ++i) { if ((i < na) != keep_a) { sac.push_back(others[static_cast<std::size_t>(i)]); } }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(s.turn_number, "ability", src_name + ": piles A " + std::to_string(la) + " land(s) + "
+                      + std::to_string(na) + " other / B " + std::to_string(lb) + " + " + std::to_string(nb)
+                      + " -- the opponent keeps pile " + (keep_a ? "A" : "B") + ", sacrifices "
+                      + std::to_string(sac.size()));
+    }
+    for (int num : sac)
+    {
+        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+        {
+            if (s.battlefield[static_cast<std::size_t>(i)].card.m_number != num) { continue; }
+            SacrificePermanentAt(s, target_player, i);
+            break;
+        }
+    }
 }
 
 // Nissa -8's search: "any number of Forest cards" ("Forest card" = a card with the Forest land subtype,

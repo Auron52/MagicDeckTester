@@ -5265,8 +5265,10 @@ public:
     // finding). Not a narrowing: the plain cast stays a variant beside every cast+activate one.
     bool SearchesWalkerCastActivation() const override { return true; }
     // TARGET-PLAYER loyalty abilities (LoyaltyAbilityParam::target_player): a per-EFFECT prune of the SELF target
-    // (batch B1: the damage and land-destruction abilities -> the opponent only), with, at the prune, the condition
-    // under which it stops being sound. Every other target_player ability is searched at both players.
+    // (batch B1: the damage and land-destruction abilities -> the opponent only; batch C1: Karn +4, Kaya -5, Jace -12,
+    // Liliana -2 / -6 -> the opponent only), plus ONE opponent prune (batch C1: Jace +2 at the opponent only while the
+    // free-turn rule is armed), each with, at the prune, the condition under which it stops being sound. Every other
+    // target_player ability is searched at both players.
     bool OffersLoyaltyTargetPlayer(const GameState& s, const CardDefinition& walker, int ability_index,
                                    int player_target) const override;
 };

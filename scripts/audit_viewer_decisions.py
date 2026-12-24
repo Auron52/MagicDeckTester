@@ -2861,6 +2861,23 @@ def expected_for_card(card, deck_cards=None):
         exp.add("bottom_order")
     if "emblem_creature_cast_tutor_put" in loyalty_effects:
         exp.add("tutor_etb")
+    # Planeswalkers batch C1 (2026-12-24). Karn Liberated -3 / Kaya -1 / Jace -1: the permanent is the `target` board
+    # click at resolution (B1_TARGET_LOYALTY_EFFECTS); Liliana -2 at us: the `sacrifice` dialog
+    # (ResolveTargetPlayerSacrificeCreature); Liliana +1: our card is the `discard` decision (ChooseNonCleanupDiscardIndex);
+    # Karn +4 at us and Kaya +1: the `dig` chooser (roles exile_from_hand / exile_from_graveyard); Jace 0: Brainstorm's
+    # put-back `dig`; Jace +2: the `scry` dialog (g_play_top_chooser, LookKind::Scry); Liliana -6: the pile split rides
+    # main_phase plan variants. Karn -14 is not modelled (no decision).
+    if "target_player_sacrifices_creature" in loyalty_effects:
+        exp.add("sacrifice")
+    if "each_player_discards_one" in loyalty_effects:
+        exp.add("discard")
+    if loyalty_effects & {"target_player_exiles_hand_card", "exile_from_single_graveyard_gain_if_creature",
+                          "draw_put_back_from_hand"}:
+        exp.add("dig")
+    if "look_top_target_player_may_bottom" in loyalty_effects:
+        exp.add("scry")
+    if "separate_piles_target_player_sacrifices" in loyalty_effects:
+        exp.add("main_phase")
     # X spells: {X} in the mana cost -> chosen_x plan variant (rides main_phase)
     if "{X}" in (card.get("mana_cost") or ""):
         exp.add("main_phase")
@@ -2953,7 +2970,11 @@ B1_TARGET_LOYALTY_EFFECTS = {"damage_any_target_gain_life", "damage_any_target",
                              # board click at resolution (g_play_loyalty_chooser over the full legal set): Sorin, Grim
                              # Nemesis -X (target creature or planeswalker; X rides main_phase plan variants) and Vraska
                              # the Unseen -3 (target nonland permanent).
-                             "damage_x_creature_or_walker_gain_life", "destroy_target_nonland_permanent"}
+                             "damage_x_creature_or_walker_gain_life", "destroy_target_nonland_permanent",
+                             # Planeswalkers batch C1 (2026-12-24): Karn Liberated -3, Kaya -1, Jace -1 -- the board
+                             # click at resolution over the full legal set (the searched opponent target preselected).
+                             "exile_target_permanent", "exile_target_nonland_permanent_mv_le",
+                             "bounce_target_creature"}
 
 
 def _state_gate_key(params, key):

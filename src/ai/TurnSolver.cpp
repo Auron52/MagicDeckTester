@@ -34836,6 +34836,21 @@ static bool PonderSetIsMixed(const GameState& state, int n)
 // provider-ORDERED (DecisionProvider::PutBackRanking), identity-folded and NOT width-capped. Candidate 0
 // is the base plan. DEFAULT ON; MTG_PUTBACK_AXIS=0 leaves every put-back at the provider's default (an
 // A/B lever only -- shipping it off would be a greedy pick inside the window).
+// Planeswalkers batch C1 (2026-12-24): Jace, the Mind Sculptor's 0 ("Draw three cards, then put two cards from your
+// hand on top of your library in any order") is a put-back source on this axis too -- an ActivateLoyalty of a walker
+// whose ability is draw_put_back_from_hand, or a walker CAST variant carrying that ability (loyalty_ability). Its
+// resolution (ApplyLoyaltyAbility -> ResolvePutBackFromHand(n=2)) consumes the same ScriptedPutBack pin. Returns
+// the ability (amount = the draw count), or null. KNOWN LIMIT: a plan holding BOTH a Brainstorm-type card and
+// Jace 0 varies only the first put-back source in plan order and the second takes the provider default -- the
+// axis's own "vary ONE put-back per variant" rule; with the base plan's pin unset both resolve at candidate 0.
+static const CardParams::LoyaltyAbilityParam* LoyaltyPutBackAbility(const Action& act, const CardDefinition* d)
+{
+    if (d == nullptr || act.loyalty_ability < 0
+        || act.loyalty_ability >= static_cast<int>(d->params.loyalty_abilities.size())) { return nullptr; }
+    if (act.kind != Action::Kind::ActivateLoyalty && act.kind != Action::Kind::CastFromHand) { return nullptr; }
+    const CardParams::LoyaltyAbilityParam& ab = d->params.loyalty_abilities[static_cast<std::size_t>(act.loyalty_ability)];
+    return ab.effect == "draw_put_back_from_hand" ? &ab : nullptr;
+}
 static bool PutBackAxisEnabled()
 {
     static const bool on = EnvOn("MTG_PUTBACK_AXIS", true);
@@ -34885,7 +34900,9 @@ static int PutBackAxisWidthUncapped(const GameState& state, const TurnSolver::Pl
     const bool threshold_loot = cast.kind == Action::Kind::ActivatePermAbility
                              && cast.ability_mode == Action::AbilityMode::ThresholdLoot
                              && cast.draw_target == 0;
-    int window = (tap_loot ? bd.params.tap_draw_count : threshold_loot ? 3 : std::max(0, bd.params.draw)) + 1;
+    const CardParams::LoyaltyAbilityParam* pw_pb = LoyaltyPutBackAbility(cast, &bd);   // Jace 0 (batch C1)
+    int window = (tap_loot ? bd.params.tap_draw_count : threshold_loot ? 3
+                  : pw_pb != nullptr ? std::max(1, pw_pb->amount) : std::max(0, bd.params.draw)) + 1;
     bool unsafe = !p.fetch_target.empty();
     for (std::size_t j = 0; j < p.actions.size(); ++j)
     {
@@ -34900,7 +34917,8 @@ static int PutBackAxisWidthUncapped(const GameState& state, const TurnSolver::Pl
         else if (d->tmpl == CardTemplate::DrawX || d->tmpl == CardTemplate::DrawUntilNonland) { unsafe = true; }
         if (PutBackPredictionUnsafe(*d)) { unsafe = true; }
     }
-    const int k = tap_loot ? bd.params.tap_post_draw_discard : threshold_loot ? 3 : bd.params.put_back_from_hand;
+    const int k = tap_loot ? bd.params.tap_post_draw_discard : threshold_loot ? 3
+                : pw_pb != nullptr ? 2 : bd.params.put_back_from_hand;
     // The multisets below are counted incrementally over card references (PutBackClassCounter: the
     // same class key and the same count PutBackCandidateCount gives over a copied vector).
     static thread_local PutBackClassCounter cc;
@@ -49841,6 +49859,201 @@ static std::vector<Action> CollectBankManaActions(const GameState& state, bool i
     return actions;
 }
 
+// ---- PLANESWALKERS BATCH C1 (2026-12-24): the SEARCHED OPTIONS of the loyalty abilities with a sub-choice ----------------
+// One list per (walker definition, ability), read by BOTH emission sites -- the on-board ActivateLoyalty emission and the
+// cast + activate variant table (SearchesWalkerCastActivation) -- so a walker activated the turn it lands offers exactly
+// the choices it offers from the battlefield. An option = (player_target, target permanent number, chosen_x, name pin,
+// ordering score); the ev is an ORDERING score only (the rollout prices every line). The engine prunes nothing
+// heuristically here: the player axis is restricted only by DecisionProvider::OffersLoyaltyTargetPlayer (never in human
+// play, never under MTG_UNPRUNED), and every other reduction is an identity fold or a sound dominance fold, each named:
+//   * OPPONENT-SIDE TARGETS ARE ENUMERATED (the free-turn lens, docs/design/opponent-lockdown-free-turns.md): under the
+//     lock trait (GoldFishRunner::DeckMayLockOpponent) removing an opponent creature, land or hand card is NOT
+//     automatically dominated -- the lock needs (no land OR no nonland in hand) AND no creature. Identity fold only:
+//     RemovalSelfTargetFoldKey (every per-permanent field) plus the 2HG head that owns it.
+//   * OWN-SIDE PERMANENT TARGETS of Karn -3 / Kaya -1 / Jace -1 are HUMAN PLAY ONLY (PROVISIONAL, the Oko -5 precedent):
+//     exiling / bouncing our own permanent is strictly harmful in this list (no ETB / leave / recast payoff to reuse).
+//   * HUMAN PLAY gets one action per admitted player (or one action) and is asked every sub-choice at RESOLUTION over
+//     the full rules-legal set (ApplyLoyaltyAbility's resolvers); Liliana -6's split rides plan variants (no pile prompt).
+struct C1LoyaltyOpt { std::int8_t pt = 0; int target = 0; int x = 0; std::string pin; int ev = 1; };
+static bool C1LoyaltyOwnOptions(const std::string& e)
+{
+    return e == "target_player_exiles_hand_card" || e == "exile_target_permanent" || e == "restart_game_unmodelled"
+        || e == "exile_from_single_graveyard_gain_if_creature" || e == "exile_target_nonland_permanent_mv_le"
+        || e == "look_top_target_player_may_bottom" || e == "bounce_target_creature"
+        || e == "each_player_discards_one" || e == "target_player_sacrifices_creature"
+        || e == "separate_piles_target_player_sacrifices";
+}
+// cast_number: the walker's own hand card when the options are read for a CAST variant (it leaves the hand before the
+// activation, so it is never a hand pick); 0 on the battlefield.
+static void C1LoyaltyOptions(const GameState& state, const CardDefinition& wdef, int li, std::vector<C1LoyaltyOpt>& out,
+                             int cast_number = 0)
+{
+    constexpr int DMG = 100;
+    out.clear();
+    const CardParams::LoyaltyAbilityParam& ab = wdef.params.loyalty_abilities[static_cast<std::size_t>(li)];
+    const std::string& e = ab.effect;
+    const int me = state.active_player_index;
+    const bool human = HumanPlayActive();
+    const DecisionProvider& prov = ResolveProvider(state);
+    auto admitted = [&](int pt) {
+        return human || DecisionUnpruned() || prov.OffersLoyaltyTargetPlayer(state, wdef, li, pt);
+    };
+    auto push = [&](int pt, int target, int x, std::string pin, int ev) {
+        C1LoyaltyOpt o; o.pt = static_cast<std::int8_t>(pt); o.target = target; o.x = x; o.pin = std::move(pin);
+        o.ev = std::max(1, ev); out.push_back(std::move(o));
+    };
+    // Our hand's distinct non-staged names: copies of one name are the same card (the Vampires outlet fold).
+    auto own_hand_names = [&]() {
+        std::vector<std::string> names;
+        for (const Card& c : state.players[static_cast<std::size_t>(me)].hand)
+        {
+            if (c.m_is_staged || (cast_number != 0 && c.m_number == cast_number)) { continue; }
+            std::string n = c.m_name.str();
+            if (std::find(names.begin(), names.end(), n) == names.end()) { names.push_back(std::move(n)); }
+        }
+        return names;
+    };
+    if (e == "restart_game_unmodelled") { return; }   // Karn -14: Tier 4, not modelled (the card note)
+    if (e == "target_player_exiles_hand_card" || e == "each_player_discards_one")
+    {
+        // Karn +4 (target player; the opponent chooses its own card) / Liliana +1 (each player; our card is ours).
+        const bool karn = e == "target_player_exiles_hand_card";
+        if (karn && admitted(1)) { push(1, 0, 0, std::string(), DMG / 2); }
+        if (karn && !admitted(0)) { return; }
+        const int pt = 0;
+        const std::vector<std::string> names = human ? std::vector<std::string>{} : own_hand_names();
+        if (names.empty()) { push(pt, 0, 0, std::string(), karn ? 1 : DMG / 4); return; }
+        for (const std::string& n : names) { push(pt, 0, 0, n, karn ? 1 : DMG / 4); }
+        return;
+    }
+    if (e == "exile_target_permanent" || e == "exile_target_nonland_permanent_mv_le" || e == "bounce_target_creature")
+    {
+        auto legal = [&](const Permanent& q) {
+            if (e == "exile_target_nonland_permanent_mv_le") { return LoyaltyExileNonlandMvTargetLegal(state, q, ab.amount); }
+            if (e == "bounce_target_creature") { return q.card.IsCreature() || q.is_animated; }
+            return true;
+        };
+        if (human)
+        {
+            for (const Permanent& q : state.battlefield) { if (legal(q)) { push(0, 0, 0, std::string(), 1); break; } }
+            return;
+        }
+        std::vector<std::string> seen;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index == me || !legal(q)) { continue; }
+            std::string k = std::to_string(opponentdeck::HeadOfNumber(q.card.m_number)) + "#" + RemovalSelfTargetFoldKey(state, q);
+            if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
+            seen.push_back(std::move(k));
+            push(0, q.card.m_number, 0, std::string(), q.card.IsLand() ? 2 * DMG : DMG);
+        }
+        return;
+    }
+    if (e == "exile_from_single_graveyard_gain_if_creature")
+    {
+        // Kaya +1. player_target = WHOSE graveyard; chosen_x = 1 + the number of cards. Folds (both SOUND):
+        //   * opponent's graveyard: as many cards as allowed (more owned-exile cards for Kaya -5, the life either way),
+        //     plus the one-card count exactly when every eligible card is a creature (a creature left behind pays a LATER
+        //     +1's life -- a real trade against one more exiled card);
+        //   * our graveyard: exactly one creature card when there is one (nothing in the list reads our graveyard, and our
+        //     own exiled cards count only for a self-targeted Kaya -5, which is never better than not activating), else
+        //     nothing;
+        //   * "no targets" only when neither of those exists (dominated by either: more owned exile / more life).
+        const int max_cards = std::max(1, ab.amount);
+        if (human) { push(1, 0, 0, std::string(), DMG / 2); push(0, 0, 0, std::string(), 1); return; }
+        auto counts = [&](int who, int& cr, int& nc) {
+            cr = nc = 0;
+            for (const Card& c : state.players[static_cast<std::size_t>(who)].graveyard)
+            {
+                if ((c.m_number >= GameState::kFirstTokenNumber && c.m_number < opponentdeck::kNumberBase)
+                    || c.m_number >= GameState::kFirstOppSpawnNumber) { continue; }
+                const CardDefinition* cd = CardDatabase::Instance().LookupCached(c);
+                ((cd != nullptr ? cd->card.IsCreature() : c.IsCreature()) ? cr : nc) += 1;
+            }
+        };
+        int ocr = 0, onc = 0, mcr = 0, mnc = 0;
+        counts(1 - me, ocr, onc);
+        counts(me, mcr, mnc);
+        const int ok = std::min(max_cards, ocr + onc);
+        if (ok > 0) { push(1, 0, ok + 1, std::string(), ok * DMG / 2 + (ocr > 0 ? DMG / 4 : 0)); }
+        if (ok > 1 && onc == 0) { push(1, 0, 2, std::string(), DMG / 2 + DMG / 4); }
+        if (mcr > 0) { push(0, 0, 2, std::string(), DMG / 4); }
+        if (out.empty()) { push(0, 0, 1, std::string(), 1); }
+        return;
+    }
+    if (e == "look_top_target_player_may_bottom")
+    {
+        // Jace +2: per admitted player, keep (chosen_x 1) / bottom (2); a library of fewer than two cards has one
+        // disposition (bottom IS top) -- an identity fold.
+        for (int pt : { 1, 0 })
+        {
+            if (!admitted(pt)) { continue; }
+            if (human) { push(pt, 0, 0, std::string(), DMG / 4); continue; }
+            const int who = pt != 0 ? 1 - me : me;
+            push(pt, 0, 1, std::string(), DMG / 4);
+            if (state.players[static_cast<std::size_t>(who)].library.size() >= 2) { push(pt, 0, 2, std::string(), DMG / 4); }
+        }
+        return;
+    }
+    if (e == "target_player_sacrifices_creature")
+    {
+        // Liliana -2: the opponent sacrifices its own choice (one option); at us, one option per identity class of our
+        // creatures (the victim pin), or one when we have none.
+        if (admitted(1))
+        {
+            bool any = false;
+            for (const Permanent& q : state.battlefield)
+            { if (q.controller_index != me && (q.card.IsCreature() || q.is_animated)) { any = true; break; } }
+            push(1, 0, 0, std::string(), any ? DMG : 1);
+        }
+        if (!admitted(0)) { return; }
+        if (human) { push(0, 0, 0, std::string(), 1); return; }
+        std::vector<std::string> seen;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != me || !(q.card.IsCreature() || q.is_animated)) { continue; }
+            std::string k = RemovalSelfTargetFoldKey(state, q);
+            if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
+            seen.push_back(std::move(k));
+            push(0, q.card.m_number, 0, std::string(), 1);
+        }
+        if (seen.empty()) { push(0, 0, 0, std::string(), 1); }
+        return;
+    }
+    if (e == "separate_piles_target_player_sacrifices")
+    {
+        // Liliana -6. At the opponent: one option per distinct OUTCOME of a split (pile A = lA lands + nA nonland
+        // permanents; the opponent keeps per ResolveSeparatePilesSacrifice's documented rule) -- two splits that leave
+        // the same kept (lands, nonlands) are the same board up to the identity of interchangeable opponent permanents.
+        // Human play gets the same split variants (no pile prompt). At us: one option (we sacrifice the empty pile).
+        if (admitted(1))
+        {
+            int L = 0, N = 0;
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.controller_index == me || !opponentdeck::HeadControls(q, 1)) { continue; }
+                ++(q.card.IsLand() ? L : N);
+            }
+            std::vector<int> outcomes;
+            for (int la = 0; la <= L; ++la)
+            {
+                for (int na = 0; na <= N; ++na)
+                {
+                    const int lb = L - la, nb = N - na;
+                    const bool keep_a = la != lb ? la > lb : (na != nb ? na > nb : true);
+                    const int kept = keep_a ? la * 64 + na : lb * 64 + nb;
+                    if (std::find(outcomes.begin(), outcomes.end(), kept) != outcomes.end()) { continue; }
+                    outcomes.push_back(kept);
+                    const int lost_l = keep_a ? lb : la, lost_n = keep_a ? nb : na;
+                    push(1, 0, la * 64 + na + 1, std::string(), lost_l * 2 * DMG + lost_n * DMG);
+                }
+            }
+        }
+        if (admitted(0)) { push(0, 0, 0, std::string(), 1); }
+        return;
+    }
+}
+
 // Explicit collection mode. Nested/default collectors always see their own board;
 // a tail already collected after a real prefix cannot add another uncollected tap.
 // Temporary paid-exile adapters may ask for hand-source emission only. Their staged
@@ -55239,6 +55452,28 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // Can-pay test against the loyalty the walker will ENTER with (EntryLoyalty: Doubling
                     // Season doubles it), the same count the enter site uses.
                     if (ab.delta < 0 && EntryLoyalty(state, state.active_player_index, def) < -ab.delta) { continue; }
+                    // Planeswalkers batch C1 (2026-12-24): the abilities with their own sub-choice read the SAME option
+                    // list as the on-board emission (C1LoyaltyOptions); the pins ride tutor_target (EncodeCastLoyaltyPin,
+                    // decoded by ApplyCastLoyaltyActivation).
+                    if (C1LoyaltyOwnOptions(ab.effect))
+                    {
+                        std::vector<C1LoyaltyOpt> opts;
+                        C1LoyaltyOptions(state, def, li, opts,
+                                         (base.hand_index >= 0
+                                          && base.hand_index < static_cast<int>(state.players[state.active_player_index].hand.size()))
+                                             ? state.players[state.active_player_index].hand[static_cast<std::size_t>(base.hand_index)].m_number
+                                             : 0);
+                        for (const C1LoyaltyOpt& o : opts)
+                        {
+                            Action v = base;
+                            v.loyalty_ability = li;
+                            v.eval            = base.eval + o.ev;
+                            v.player_target   = o.pt;
+                            v.tutor_target    = EncodeCastLoyaltyPin(o.target, o.x, o.pin);
+                            actions.push_back(std::move(v));
+                        }
+                        continue;
+                    }
                     int extra = 0;
                     if      (ab.effect == "kavu_token")                     { extra = 3 * DMG; }
                     else if (ab.effect == "food_token")                     { extra = DMG / 3; }
@@ -55307,6 +55542,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         extra = n * DMG;
                     }
                     else if (ab.effect == "assassin_tokens")                { extra = state.Opponent().life * DMG; }
+                    // Planeswalkers batch C1: the generic-axis C1 abilities (target player only, or no choice at all).
+                    else if (ab.effect == "damage_target_player_owned_exile_gain") { extra = DMG; }
+                    else if (ab.effect == "draw_put_back_from_hand")        { extra = DMG / 2; }
+                    else if (ab.effect == "exile_library_shuffle_hand_in")  { extra = 5 * DMG; }
                     else { continue; }   // targeted / value-gated abilities: not a cast variant
                     Action v = base;
                     v.loyalty_ability = li;
@@ -57147,7 +57386,39 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 const CardParams::LoyaltyAbilityParam& ab = pd->params.loyalty_abilities[li];
                 if (ab.delta < 0 && p.loyalty < -ab.delta) { continue; }   // cost unpayable
+                // Planeswalkers batch C1 (2026-12-24): the abilities with their own sub-choice emit from the shared option
+                // list (C1LoyaltyOptions -- the cast-variant table reads the same one). Pins: enchant_target = the
+                // permanent, chosen_x = 1 + the count / split, tutor_target = the hand-card name.
+                if (C1LoyaltyOwnOptions(ab.effect))
+                {
+                    std::vector<C1LoyaltyOpt> opts;
+                    C1LoyaltyOptions(state, *pd, li, opts);
+                    for (const C1LoyaltyOpt& o : opts)
+                    {
+                        Action ca;
+                        ca.kind            = Action::Kind::ActivateLoyalty;
+                        ca.card_name       = p.card.m_name;
+                        ca.hand_index      = -1;
+                        ca.cost            = ManaCost{};
+                        ca.sac_source_id   = p.card.m_number;
+                        ca.loyalty_ability = li;
+                        ca.enchant_target  = o.target;
+                        ca.chosen_x        = o.x;
+                        ca.tutor_target    = o.pin;
+                        ca.player_target   = o.pt;
+                        ca.eval            = o.ev;
+                        ca.is_noncreature  = true;
+                        actions.push_back(std::move(ca));
+                    }
+                    continue;
+                }
+                // The generic-axis C1 abilities start from their ordering score (no branch of the chain below matches
+                // them): Kaya -5 (the owned-exile count at the opponent), Jace 0, Jace -12.
                 int ev = 1;
+                if (ab.effect == "damage_target_player_owned_exile_gain")
+                { ev = std::max(1, OwnedExileCount(state, 1 - state.active_player_index) * DMG); }
+                else if (ab.effect == "draw_put_back_from_hand") { ev = DMG / 2; }
+                else if (ab.effect == "exile_library_shuffle_hand_in") { ev = 5 * DMG; }
                 int steal_target = 0;   // steal_creature: the searched victim (0 = n/a)
                 if (ab.effect == "kavu_token") { ev = 3 * DMG; }
                 else if (ab.effect == "counters_up_to_two")
@@ -92013,7 +92284,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             {
                 const ApplyLogWalker log_walker = ApplyLogWalkerBefore(state, 0, def.card.m_name.str());   // ONE-APPLIER LOG
                 ApplyCastLoyaltyActivation(state, state.active_player_index, cast_number,
-                                           def.card.m_name.str(), cast_loyalty, cast_player_target);
+                                           def.card.m_name.str(), cast_loyalty, cast_player_target,
+                                           tutor_target);   // batch C1: the ability's own pins (EncodeCastLoyaltyPin)
                 ApplyLogLoyaltyIfFired(state, log_walker, cast_loyalty);
             }
         }
@@ -117502,7 +117774,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                                && ((act.ability_mode == Action::AbilityMode::TapDraw
                                     && d != nullptr && d->params.tap_post_draw_discard > 0)
                                    || (act.ability_mode == Action::AbilityMode::ThresholdLoot && act.draw_target == 0));
-                if (loot) { return true; }
+                if (loot || LoyaltyPutBackAbility(act, d) != nullptr) { return true; }
                 if (act.kind != Action::Kind::CastFromHand
                     && !(act.kind == Action::Kind::CastFromGraveyard && d != nullptr && d->params.post_draw_discard > 0))
                 { continue; }
@@ -117541,11 +117813,12 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 const bool threshold_loot = act.kind == Action::Kind::ActivatePermAbility
                                           && act.ability_mode == Action::AbilityMode::ThresholdLoot
                                           && act.draw_target == 0;
-                if (act.kind != Action::Kind::CastFromHand && !tap_loot && !threshold_loot
+                const bool pw_pb = LoyaltyPutBackAbility(act, d) != nullptr;   // Jace 0 (batch C1)
+                if (act.kind != Action::Kind::CastFromHand && !tap_loot && !threshold_loot && !pw_pb
                     && !(act.kind == Action::Kind::CastFromGraveyard && d != nullptr
                          && d->params.post_draw_discard > 0)) { continue; }
                 // (Dig Through Time, dig_take > 0, is NOT on this axis: its own look-take axis follows.)
-                if (d == nullptr || (!tap_loot && !threshold_loot && d->params.put_back_from_hand <= 0)) { continue; }
+                if (d == nullptr || (!tap_loot && !threshold_loot && !pw_pb && d->params.put_back_from_hand <= 0)) { continue; }
                 // F2 (MTG_PB_EXACT_WIDTH, see PutBackExactWidth): the resolution's exact count when it is
                 // predictable, else the upper bound.
                 bool w_is_exact = false;   // false: a tight upper bound (a ritual ahead of it may be dropped)
