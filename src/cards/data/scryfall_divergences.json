@@ -64,5 +64,14 @@
  "Battle Display": {
   "mana_cost": "The ADVENTURE HALF of Embereth Shieldbreaker // Battle Display -- see the Embereth Shieldbreaker entry. Scryfall's combined mana_cost is '{1}{R} // {R}'; the sorcery half is {R} and this entry models that half.",
   "P/T": "A Sorcery has no power or toughness. Scryfall reports 2/1 because it describes the COMBINED card, whose creature face is the 2/1 Embereth Shieldbreaker (the Fungus Frolic precedent)."
+ },
+ "Oriss, Samite Guardian": {
+  "keywords": "'Grandeur' is an ability word (CR 207.2c) that Scryfall lists in keywords; it has no Keyword enum entry (the cards.json loader rejects an unknown keyword string) and the audit's in-code ability-word strip does not cover it. The grandeur ability is FULLY MODELLED via its CardParam (PermAbilityMode::Grandeur / GrandeurLandSearch, PayGrandeurCost) -- the modelled-by-param case, like Mycoloth's devour. Param: grandeur_cant_cast_and_attack."
+ },
+ "Linessa, Zephyr Mage": {
+  "keywords": "'Grandeur' is an ability word (CR 207.2c) that Scryfall lists in keywords; it has no Keyword enum entry (the cards.json loader rejects an unknown keyword string) and the audit's in-code ability-word strip does not cover it. The grandeur ability is FULLY MODELLED via its CardParam (PermAbilityMode::Grandeur / GrandeurLandSearch, PayGrandeurCost) -- the modelled-by-param case, like Mycoloth's devour. Param: grandeur_bounce_each_type."
+ },
+ "Korlash, Heir to Blackblade": {
+  "keywords": "'Grandeur' is an ability word (CR 207.2c) that Scryfall lists in keywords; it has no Keyword enum entry (the cards.json loader rejects an unknown keyword string) and the audit's in-code ability-word strip does not cover it. The grandeur ability is FULLY MODELLED via its CardParam (PermAbilityMode::Grandeur / GrandeurLandSearch, PayGrandeurCost) -- the modelled-by-param case, like Mycoloth's devour. Params: grandeur_land_search_count / grandeur_land_search_subtype. 'Regenerate' IS listed (the inert tag; regeneration itself is regenerate_self_cost)."
  }
 }

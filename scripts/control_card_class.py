@@ -133,6 +133,12 @@ PARAM_RULES = [
      "activated damage to any target (Shrine of Burning Rage, Aetherflux Reservoir)"),
     (r"^tap_sac_destroy_nonland_mv_eq_charge$", TRUTHY, "sweeper", "", "primary",
      "destroy each nonland permanent with MV = charge counters (Ratchet Bomb)"),
+    # Linessa, Zephyr Mage (P10): "{X}{U}{U}, {T}: return target creature with MV X" and her grandeur (the target
+    # player returns a creature, an artifact, an enchantment and a land -- their choice).
+    (r"^tap_bounce_creature_mv_x_cost$", TRUTHY, "removal", "bounce", "primary",
+     "{X}{U}{U}, {T}: return target creature with mana value X to hand (Linessa)"),
+    (r"^grandeur_bounce_each_type$", TRUTHY, "removal", "bounce", "primary",
+     "grandeur: target player returns a creature, artifact, enchantment and land (Linessa)"),
     # Aether Channeler (W1-1 B): a modal ETB whose menu holds "return another target nonland permanent".
     (r"^etb_modal_modes$", lambda v: isinstance(v, list) and "bounce_other_nonland" in v, "removal", "bounce",
      "trigger", "modal ETB: return another nonland permanent to hand"),

@@ -4943,6 +4943,18 @@
     "toughness": "2",
     "type_line": "Creature — Kor Wizard"
   },
+  "Korlash, Heir to Blackblade": {
+    "cmc": 4.0,
+    "keywords": [
+      "Grandeur",
+      "Regenerate"
+    ],
+    "mana_cost": "{2}{B}{B}",
+    "oracle_text": "Korlash's power and toughness are each equal to the number of Swamps you control.\n{1}{B}: Regenerate Korlash.\nGrandeur — Discard another card named Korlash, Heir to Blackblade: Search your library for up to two Swamp cards, put them onto the battlefield tapped, then shuffle.",
+    "power": "*",
+    "toughness": "*",
+    "type_line": "Legendary Creature — Zombie Warrior"
+  },
   "Kragma Warcaller": {
     "cmc": 5.0,
     "keywords": [],
@@ -5173,6 +5185,17 @@
     "power": "2",
     "toughness": "1",
     "type_line": "Creature — Angel Wizard"
+  },
+  "Linessa, Zephyr Mage": {
+    "cmc": 4.0,
+    "keywords": [
+      "Grandeur"
+    ],
+    "mana_cost": "{3}{U}",
+    "oracle_text": "{X}{U}{U}, {T}: Return target creature with mana value X to its owner's hand.\nGrandeur — Discard another card named Linessa, Zephyr Mage: Target player returns a creature they control to its owner's hand, then repeats this process for an artifact, an enchantment, and a land.",
+    "power": "3",
+    "toughness": "3",
+    "type_line": "Legendary Creature — Human Wizard"
   },
   "Lingering Souls": {
     "cmc": 3.0,
