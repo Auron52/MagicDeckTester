@@ -35453,9 +35453,7 @@ std::vector<int> MirrorwingProvider::CleanupDiscardCandidates(
 // param-keyed classifier should check its field's DEFAULT before trusting a `> 0` test.
 inline bool IsSubtypeCostReducer(const CardDefinition& d)
 {
-    return !d.params.reduces_spell_subtype.empty()
-        || d.params.chooses_creature_type
-        || !d.params.reduces_subtype_colored_subtype.empty();
+    return ReducesSpellBySubtype(d.params) || !d.params.reduces_subtype_colored_subtype.empty();   // P13 family
 }
 
 // ---- MinotaurProvider::CleanupDiscardCandidates -----------------------------
@@ -74891,7 +74889,7 @@ bool MazeNoNetManaPositiveCards(const GameState& s, int me)
         const CardParams& pp = d->params;
         return d->tmpl == CardTemplate::ManaDork || pp.mana_rock || pp.ritual_floating_mana > 0
             || !pp.sac_outlet_add_mana_color.empty() || pp.sac_outlet_add_mana_any_color
-            || !pp.reduces_spell_color.empty() || !pp.reduces_spell_subtype.empty()
+            || ReducesSpellByColor(pp) || ReducesSpellByPrintedSubtype(pp) || ReducesSpellByImprint(pp)   // P13
             || !pp.reduces_subtype_colored_subtype.empty() || pp.hinata_cost_reducer
             || pp.reduces_graveyard_cast_generic > 0 || pp.reduces_creature_activation > 0;
     };

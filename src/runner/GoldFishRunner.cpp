@@ -2560,14 +2560,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
     // scanning their 60 makes the gate true by construction instead of by that argument. Garth
     // One-Eye materialises cards from outside every decklist, so he holds the gate open.
     {
-        auto reduces = [](const CardParams& p)
-        {
-            return !p.reduces_spell_color.empty()
-                || !p.reduces_spell_subtype.empty()
-                || p.chooses_creature_type
-                || (!p.reduces_subtype_colored_subtype.empty()
-                    && p.reduces_subtype_colored_cost.has_value());
-        };
+        // P13: THE class predicate (CardDatabase.h), the walk's four clauses -- never a narrower copy.
+        auto reduces = [](const CardParams& p) { return IsSpellCostReducer(p); };
         bool any = false;
         for (const std::vector<Card>* zone : { &deck.mainboard, &deck.sideboard })
         {

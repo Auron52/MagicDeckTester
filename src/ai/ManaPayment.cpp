@@ -5153,7 +5153,7 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
             // red spells relative to the planner/rollout, so a committed Medallion-funded combo line
             // (T3 Dragonstorm) was unpayable at execution -> fd-diverge. (Same-turn-cast Medallions
             // are handled by ManaPruneBound's bail.)
-            if (!pp.reduces_spell_color.empty())
+            if (ReducesSpellByColor(pp))   // P13 family, clause (1)
             {
                 const std::string& rc = pp.reduces_spell_color;
                 const ManaCost&    mc = def.card.m_mana_cost;   // printed pips (colour unchanged by discounts)
@@ -5170,7 +5170,7 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
             //
             // Urza's Incubator discounts only CREATURE spells of the chosen type; Goblin Warchief
             // and Dragonspeaker Shaman discount any spell carrying the subtype.
-            if (subtyped && (!pp.reduces_spell_subtype.empty() || pp.chooses_creature_type)
+            if (subtyped && ReducesSpellBySubtype(pp)   // P13 family, clause (2)
                 && !(pp.reduces_spell_subtype_creature_only && !def.card.IsCreature()))
             {
                 // The chosen type (Incubator) or the printed one (Warchief/Dragonspeaker).
@@ -5194,8 +5194,7 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
             // pip first and only falls back to retiring a hybrid entry, which is also the strictly
             // better choice for the player: {R}{R/W} minus one red should leave the FLEXIBLE {R/W},
             // not the rigid {R}.
-            if (subtyped && !pp.reduces_subtype_colored_subtype.empty()
-                && pp.reduces_subtype_colored_cost.has_value())
+            if (subtyped && ReducesSpellColoredPips(pp))   // P13 family, clause (3)
             {
                 bool subtype_match = false;
                 for (const std::string& cs : def.card.m_subtypes)

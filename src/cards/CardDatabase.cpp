@@ -2848,6 +2848,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
         params.value("reduces_graveyard_cast_generic", 0);   // Patrician Geist
     p.chooses_creature_type     = params.value("chooses_creature_type", false);
     p.choose_type_on_enter      = params.value("choose_type_on_enter", false);
+    p.imprint_reduces_shared_type = params.value("imprint_reduces_shared_type", 0);   // P13: Semblance Anvil
     p.upkeep_look_top_chosen_type_to_hand = params.value("upkeep_look_top_chosen_type_to_hand", false);
     p.chosen_type_added_to_self = params.value("chosen_type_added_to_self", false);
     p.own_creature_enters_opp_life_loss = params.value("own_creature_enters_opp_life_loss", 0);

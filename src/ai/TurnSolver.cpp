@@ -8811,7 +8811,7 @@ static void EtbPutTargetDefs(const GameState& state, const CardDefinition& d, st
 }
 // A put target that discounts LATER spells (the reducer class every mana gate bails or credits on).
 static bool EtbPutTargetReducesSpells(const CardDefinition& t)
-{ return !t.params.reduces_spell_subtype.empty() || t.params.chooses_creature_type || !t.params.reduces_spell_color.empty(); }
+{ return IsGenericSpellCostReducer(t.params); }   // P13: clauses (1) (2) (4)
 // The most generic {N} one put target's reducer can take off ONE later cast, for the gates that price reducers by an
 // amount; 0 when no legal target reduces. `st` null (a gate with no state) -> a large ceiling (the gate stays open).
 static int EtbPutReducerAmount(const GameState* st, const Action& a)
@@ -8824,9 +8824,7 @@ static int EtbPutReducerAmount(const GameState* st, const Action& a)
     for (const CardDefinition* t : tg)
     {
         if (!EtbPutTargetReducesSpells(*t)) { continue; }
-        const int amt = (t->params.reduces_spell_color.empty() ? 0 : 1)
-                      + ((!t->params.reduces_spell_subtype.empty() || t->params.chooses_creature_type)
-                         ? std::max(1, t->params.reduces_spell_subtype_amount) : 0);
+        const int amt = GenericSpellReductionCeiling(t->params);   // P13: the walk's per-clause steps
         best = std::max(best, amt);
     }
     return best;
@@ -8845,8 +8843,10 @@ static void PushEtbPutPhantoms(GameState& cp, const GameState& lib_state, const 
     const bool devotion = LiveDevotionLands(cp) > 0;
     for (const CardDefinition* t : tg)
     {
-        const bool reduces = with_reducers && (!t->params.reduces_spell_subtype.empty()
-                                               || !t->params.reduces_spell_color.empty());
+        // P13: printed-subtype and colour reducers only, as before -- a chosen-type (Incubator) or imprint (Anvil)
+        // phantom has made no as-enters choice, so it discounts nothing.
+        const bool reduces = with_reducers && (ReducesSpellByPrintedSubtype(t->params)
+                                               || ReducesSpellByColor(t->params));
         if (!reduces && !(devotion && CastGrowsDevotion(*t))) { continue; }
         Permanent ph;
         ph.card              = t->card;
@@ -9441,7 +9441,7 @@ static SameTurnReducerCounts CountSameTurnReducers(const GameState& state,
     uint16_t chosen = SubtypeRegistry::kNone;   // lazily resolved; deck-constant
     auto credit = [&](const CardDefinition* d)
     {
-        if (!d->params.reduces_spell_subtype.empty() || d->params.chooses_creature_type)
+        if (ReducesSpellBySubtype(d->params))
         {
             uint16_t id;
             if (d->params.chooses_creature_type)
@@ -9464,7 +9464,7 @@ static SameTurnReducerCounts CountSameTurnReducers(const GameState& state,
                 else                                                    { rc.sub[id] += amt; }
             }
         }
-        if (d->params.reduces_spell_color.empty()) { return; }
+        if (!ReducesSpellByColor(d->params)) { return; }
         const std::string& c = d->params.reduces_spell_color;
         if      (c == "R") { ++rc.red; }   else if (c == "W") { ++rc.white; }
         else if (c == "U") { ++rc.blue; }  else if (c == "B") { ++rc.black; }
@@ -10932,8 +10932,9 @@ static bool SacFodderBoardShort(const std::vector<Action>& cands, const std::vec
         if (c.def != nullptr)
         {
             const CardParams& cp = c.def->params;
+            // P13: + the imprint reducer (Anvil); no chosen-type term, as before (see the P13 site list).
             if (cp.etb_untap_lands > 0 || cp.untap_x_mana_sources
-                || !cp.reduces_spell_subtype.empty() || !cp.reduces_spell_color.empty())
+                || ReducesSpellByPrintedSubtype(cp) || ReducesSpellByColor(cp) || ReducesSpellByImprint(cp))
             { return false; }
             if (cp.is_land_aura) { supply += std::max(0, cp.land_aura_extra_mana); }
         }
@@ -13941,9 +13942,7 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
         const bool joins_for_mana = (def.params.mana_rock && !def.card.IsCreature()
                                      && !def.params.lens_imprint_land)
                                  || def.params.hinata_cost_reducer
-                                 || !def.params.reduces_spell_subtype.empty()
-                                 || def.params.chooses_creature_type
-                                 || !def.params.reduces_spell_color.empty()
+                                 || IsGenericSpellCostReducer(def.params)   // P13: (1) (2) (4)
                                  // Thalia's tax: a taxer cast earlier in the walk must be on the
                                  // board so the live recompute taxes the noncreature casts after it.
                                  || def.params.noncreature_spell_tax > 0
@@ -14883,8 +14882,7 @@ static bool UnlockOrderDfsEligible(const std::vector<Action>& acts, const std::v
         const Action& a = acts[static_cast<std::size_t>(j)];
         if (ActionGyCastReducerAmount(a) > 0) { return false; }
         const CardDefinition* d = a.def;
-        if (d != nullptr && (!d->params.reduces_spell_subtype.empty() || d->params.chooses_creature_type
-                             || !d->params.reduces_spell_color.empty())) { return false; }
+        if (d != nullptr && IsGenericSpellCostReducer(d->params)) { return false; }   // P13
     }
     return true;
 }
@@ -19272,7 +19270,7 @@ static bool SubsetWastesAccelerant(const std::vector<Action>& cands, const std::
         {
             has_payoff = true;
         }
-        else if (reducer_pays && !d->params.reduces_spell_color.empty() && !d->card.IsLand())
+        else if (reducer_pays && ReducesSpellByColor(d->params) && !d->card.IsLand())   // P13: colour only, by design
         {
             has_reducer = true;
         }
@@ -39859,8 +39857,10 @@ static bool MayPrecedeCantrip(const Action& a, const NivHoistCtx* niv_ctx = null
     if (a.kind == Action::Kind::SacForMana)  { return true; }   // Lotus Bloom sac
     const CardDefinition* d = a.def;
     if (d == nullptr) { return false; }
-    if (!d->params.reduces_spell_color.empty())   { return true; }   // cost reduction (Medallions)
-    if (!d->params.reduces_spell_subtype.empty()) { return true; }   // (Goblin Warchief)
+    // Cost reduction: Medallions (1), Goblin Warchief (2, printed), Semblance Anvil (4). P13: no chosen-type term,
+    // as before (see the P13 site list).
+    if (ReducesSpellByColor(d->params) || ReducesSpellByPrintedSubtype(d->params) || ReducesSpellByImprint(d->params))
+    { return true; }
     // Per-TARGET cost reduction (Hinata). Her param is hinata_cost_reducer, NOT
     // reduces_spell_color -- the line above never matched her, so the collapse hoisted the
     // cantrips over her and every pre-breakpoint cast paid full price. gi=22 s6600023 T4
@@ -41577,8 +41577,8 @@ static int OptimisticTurnMana(const GameState& state)
             && !(outlet_not_growth && IsDiscardSacOutlet(d.params) && !IsSacManaOutlet(d.params));
         return d.params.ritual_floating_mana > 0
             || growth_outlet                  || d.params.hinata_cost_reducer
-            || CostFallsAsCreaturesEnter(d.params) || !d.params.reduces_spell_color.empty()
-            || !d.params.reduces_spell_subtype.empty()
+            || CostFallsAsCreaturesEnter(d.params) || ReducesSpellByColor(d.params)
+            || ReducesSpellByPrintedSubtype(d.params) || ReducesSpellByImprint(d.params)   // P13
             || d.params.alt_lifegain_cost > 0 || !d.params.alt_cost_requires_subtype.empty()
             || d.params.suspend_time_counters > 0;
     };
@@ -64558,7 +64558,8 @@ static int ManaPruneBound(const ManaPool& pool, const std::vector<Action>& cands
     // A Medallion cast THIS turn discounts later same-colour spells in the subset -- a reduction the
     // scalar bound cannot see (like a same-turn affinity enabler), so bail when one is among the cands.
     for (const Action& a : cands)
-    { if (a.def && !a.def->params.reduces_spell_color.empty()) { return std::numeric_limits<int>::max(); } }
+    { if (a.def && (ReducesSpellByColor(a.def->params) || ReducesSpellByImprint(a.def->params)))   // P13: + Anvil
+      { return std::numeric_limits<int>::max(); } }
     // ...and the SUBTYPE reducers (Dragonspeaker's reduces_spell_subtype, Incubator's
     // chooses_creature_type form) -- the credit CountSameTurnReducers grants in consider() that
     // this bound cannot see. MISSING BAIL FOUND 2026-09-04 (the maintenance breadcrumb's exact
@@ -64569,8 +64570,7 @@ static int ManaPruneBound(const ManaPool& pool, const std::vector<Action>& cands
     if (s_subred_bail)
     {
         for (const Action& a : cands)
-        { if (a.def && (!a.def->params.reduces_spell_subtype.empty()
-                        || a.def->params.chooses_creature_type))
+        { if (a.def && ReducesSpellBySubtype(a.def->params))
           { return std::numeric_limits<int>::max(); } }
     }
     // ...and a reducer a cast's own ETB can PUT from the library (Woodland Bellower -> Krosan Warchief): the same
@@ -64688,7 +64688,7 @@ static int ManaPruneBound(const ManaPool& pool, const std::vector<Action>& cands
 static bool GateSubredOn() { static const bool on = EnvOn("MTG_GATE_SUBRED", true); return on; }
 static inline bool SubtypeReducerAction(const Action& a)
 {
-    return a.def != nullptr && (!a.def->params.reduces_spell_subtype.empty() || a.def->params.chooses_creature_type);
+    return a.def != nullptr && ReducesSpellBySubtype(a.def->params);
 }
 
 struct ManaGateTerm
@@ -64769,11 +64769,9 @@ static inline bool ManaGateWouldHelp(const std::vector<Action>& cands, const Gam
         if (a.ritual_float > 0 || a.rock_mana.Total() > 0
             || a.mint_gain > 0   // MTG_MINT_CREDIT_EXACT (0 off)
             || (a.def && (CostFallsAsCreaturesEnter(a.def->params)
-                          || !a.def->params.reduces_spell_color.empty()
-                          // Subtype reducers (Dragonspeaker / Incubator) -- the missing-bail fix,
-                          // see ManaPruneBound (MTG_SUBRED_BAIL).
-                          || !a.def->params.reduces_spell_subtype.empty()
-                          || a.def->params.chooses_creature_type))
+                          // The generic reducers (P13: Medallion, the subtype reducers -- the missing-bail
+                          // fix, see ManaPruneBound (MTG_SUBRED_BAIL) -- and the imprint reducer).
+                          || IsGenericSpellCostReducer(a.def->params)))
             || ActionGyCastReducerAmount(a) > 0   // Patrician Geist (soft term, below)
             || EtbPutReducerAmount(lib_state, a) > 0   // a reducer the cast's ETB puts (Bellower -> Warchief)
             || EtbUntapBoundCredit(etb_state, a) > 0
@@ -64846,18 +64844,17 @@ static bool BuildManaGateIndex(const ManaPool& pool, const std::vector<Action>& 
         t.gain += ApexPairGateCredit(etb_state, a);
         t.gy   = (a.def && a.def->params.ritual_float_gy_self_bonus) ? 1 : 0;
         t.block = ((a.def && (CostFallsAsCreaturesEnter(a.def->params)
-                              || !a.def->params.reduces_spell_color.empty()
-                              // Subtype reducers -- the missing-bail fix (MTG_SUBRED_BAIL note
-                              // at ManaPruneBound); selecting one disables the gate exactly like
-                              // a Medallion, since consider() credits what this term cannot.
-                              || !a.def->params.reduces_spell_subtype.empty()
+                              // The generic reducers (P13 family: colour, subtype printed or chosen,
+                              // imprint) -- the missing-bail fix (MTG_SUBRED_BAIL note at ManaPruneBound);
+                              // selecting one disables the gate exactly like a Medallion, since consider()
+                              // credits what this term cannot.
+                              || IsGenericSpellCostReducer(a.def->params)
                               // Hollow One: the discount grows WITHIN the turn as the dig loop
                               // cycles, so the cost baked into a.cost at enumeration time is stale
                               // (printed {5} for a card that will be free after three cycles).
                               // Same treatment as ManaPruneBound's bail.
                               || (a.def->params.cost_less_per_cycle_or_discard > 0
-                               || a.def->params.cost_less_per_opponent_noncombat_damage)
-                              || a.def->params.chooses_creature_type))
+                               || a.def->params.cost_less_per_opponent_noncombat_damage)))
                    || ActionColoredReducerDef(a) != nullptr      // Ragemonger pip credit
                    || ActionGyCastReducerAmount(a) > 0           // Patrician Geist (graveyard casts)
                    || EtbPutReducerAmount(lib_state, a) > 0) ? 1 : 0; // a put reducer (Bellower -> Warchief)
@@ -64877,9 +64874,7 @@ static bool BuildManaGateIndex(const ManaPool& pool, const std::vector<Action>& 
             // discount is one of them: it lowers only a graveyard cast's generic, by its own step, so
             // counting it against every selected cast keeps SelGateExactRefuses an upper bound.
             t.soft = 1;
-            t.red  = (a.def->params.reduces_spell_color.empty() ? 0 : 1)
-                   + ((!a.def->params.reduces_spell_subtype.empty() || a.def->params.chooses_creature_type)
-                      ? std::max(1, a.def->params.reduces_spell_subtype_amount) : 0)
+            t.red  = GenericSpellReductionCeiling(a.def->params)   // P13: (1) (2) (4) steps
                    + ActionGyCastReducerAmount(a)
                    + EtbPutReducerAmount(lib_state, a);   // the put target's own reduction (0 elsewhere)
         }
@@ -67534,7 +67529,7 @@ static void DropRitualGroupsIfNoPayoff(const GameState& state, const ManaPool& p
         const CardDefinition* d = a.def;
         if (!d) { continue; }
         if (CostFallsAsCreaturesEnter(d->params))    { return; }
-        if (!d->params.reduces_spell_color.empty())  { return; }
+        if (ReducesSpellByColor(d->params) || ReducesSpellByImprint(d->params)) { return; }   // P13: + Anvil
         if (d->params.ritual_float_gy_self_bonus)    { ++gy_self; }   // Rite of Flame graveyard escalation
         if (d->params.tutor_to_battlefield || d->params.impulse_exile > 0 || d->card.IsCreature())
         { cheapest_payoff = std::min<long long>(cheapest_payoff, cost); }
@@ -70197,7 +70192,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     // Same-turn cost reducer (Ruby Medallion) among the candidates -- gates the OPT-IN leaf credit
     // below (MTG_LEAF_REDUCER_CREDIT). Inert for every deck without one.
     bool any_reducer = false;
-    for (const Action& ra : cands) { if (ra.def && !ra.def->params.reduces_spell_color.empty()) { any_reducer = true; break; } }
+    for (const Action& ra : cands) { if (ra.def && ReducesSpellByColor(ra.def->params)) { any_reducer = true; break; } }   // P13: colour only (opt-in credit)
     // Same-subset reveal-or-pay additional cost (Daring Buccaneer) among the candidates -- gates the
     // per-subset SameSubsetRevealSurcharge debit. Inert for every deck without one.
     const bool any_reveal_cost = AnyRevealCostCand(cands);
@@ -72543,7 +72538,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
             && (cands[j].ritual_float > 0 || cands[j].rock_mana.Total() > 0
                 || cands[j].mint_gain > 0   // MTG_MINT_CREDIT_EXACT (0 off)
                 || (cands[j].def && (CostFallsAsCreaturesEnter(cands[j].def->params)
-                                     || !cands[j].def->params.reduces_spell_color.empty()))
+                                     || ReducesSpellByColor(cands[j].def->params)
+                                     || ReducesSpellByImprint(cands[j].def->params)))   // P13: + Anvil
                 || (GateSubredOn() && SubtypeReducerAction(cands[j]))))   // see EnumeratePlans' twin
         { gate_relevant = true; }
         // The group key: hand slot / free-cast bank slot / mutually-exclusive activation or
@@ -75758,9 +75754,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                 if (&r == &a) { break; }
                 if (r.kind != Action::Kind::CastFromHand || r.def == nullptr) { continue; }
                 const CardParams& rp = r.def->params;
-                if (rp.reduces_spell_color.empty() && rp.reduces_spell_subtype.empty()
-                    && !rp.chooses_creature_type && rp.reduces_graveyard_cast_generic <= 0)
-                { continue; }
+                if (!IsGenericSpellCostReducer(rp) && rp.reduces_graveyard_cast_generic <= 0) { continue; }   // P13
                 bool still_in_hand = false;
                 for (const Card& hc : state.players[active].hand)
                 { if (hc.m_name == r.card_name) { still_in_hand = true; break; } }
@@ -78519,9 +78513,7 @@ int LineReducerCredit(const GameState& state, const std::vector<Action>& cands, 
         const Action& a = cands[j];
         if (ActionGyCastReducerAmount(a) > 0) { any_reducer = true; break; }
         const CardDefinition* d = a.def;
-        if (d != nullptr && (!d->params.reduces_spell_subtype.empty() || d->params.chooses_creature_type
-                             || !d->params.reduces_spell_color.empty()))
-        { any_reducer = true; break; }
+        if (d != nullptr && IsGenericSpellCostReducer(d->params)) { any_reducer = true; break; }   // P13
     }
     if (!any_reducer) { return 0; }
     const SameTurnReducerCounts rc = CountSameTurnReducers(state, cands, sel);
@@ -94822,10 +94814,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     bool any_reducer = false;
     for (const Action& ra : cands)
     {
-        if (ra.def && (!ra.def->params.reduces_spell_color.empty()
-                       || !ra.def->params.reduces_spell_subtype.empty()
-                       || ra.def->params.chooses_creature_type))
-        { any_reducer = true; break; }
+        if (ra.def && IsGenericSpellCostReducer(ra.def->params)) { any_reducer = true; break; }   // P13
     }
     // ...and Patrician Geist (cast or Vial-put) beside a graveyard cast it would discount.
     if (!any_reducer && AnyGyCastReducerWithGyCast(cands)) { any_reducer = true; }
@@ -95036,7 +95025,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             && (cands[j].ritual_float > 0 || cands[j].rock_mana.Total() > 0
                 || cands[j].mint_gain > 0   // MTG_MINT_CREDIT_EXACT (0 off)
                 || (cands[j].def && (CostFallsAsCreaturesEnter(cands[j].def->params)
-                                     || !cands[j].def->params.reduces_spell_color.empty()))
+                                     || ReducesSpellByColor(cands[j].def->params)
+                                     || ReducesSpellByImprint(cands[j].def->params)))   // P13: + Anvil
                 // ...and a SUBTYPE reducer (Gargos, Dragonspeaker, Warchief; Incubator's chosen type). The
                 // legacy scalar bound BAILS on one (MTG_SUBRED_BAIL: ManaPruneBound returns unbounded), so a
                 // hand holding Gargos and no rock pruned NOTHING: every Hydra X combination reached the body
@@ -96876,8 +96866,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 // and rejects the pair at 7). The walk's live cost recompute prices casts AFTER
                 // the reducer resolves on the scratch state, so admitting the subset is enough --
                 // rescue-only, same soundness argument as the ritual/rock classes.
-                if (ef_on && c.def && (!c.def->params.reduces_spell_subtype.empty()
-                                       || !c.def->params.reduces_spell_color.empty()
+                // P13: + the imprint reducer; Herald's Horn (chosen type, any spell) stays out, as before.
+                if (ef_on && c.def && (ReducesSpellByPrintedSubtype(c.def->params)
+                                       || ReducesSpellByColor(c.def->params)
+                                       || ReducesSpellByImprint(c.def->params)
                                        || (c.def->params.chooses_creature_type
                                            && c.def->params.reduces_spell_subtype_creature_only)))
                 { interacts = true; other_inter = true; }
@@ -97115,9 +97107,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 const Action& c = cands[j];
                 if (c.ritual_float > 0 || c.rock_mana.Total() > 0
                     || (c.def && CostFallsAsCreaturesEnter(c.def->params))
-                    || (c.def && (!c.def->params.reduces_spell_color.empty()
-                                  || !c.def->params.reduces_spell_subtype.empty()
-                                  || c.def->params.chooses_creature_type))
+                    || (c.def && IsGenericSpellCostReducer(c.def->params))   // P13
                     || ActionColoredReducerDef(c) != nullptr
                     || ActionGyCastReducerAmount(c) > 0) { interacts = true; break; }
             }
