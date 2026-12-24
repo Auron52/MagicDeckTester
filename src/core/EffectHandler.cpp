@@ -144,12 +144,9 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
     // Lockstep with TurnSolver's rollout non-creature enter branch.
     if (edef->params.enters_tapped) { perm.tapped = true; }
     // Planeswalker: enters with its starting loyalty (dedicated int + a display-mirror counter
-    // the existing viewer badge code picks up). Mirrors the rollout's non-creature enter branch.
-    if (edef->params.loyalty_start > 0)
-    {
-        perm.loyalty = edef->params.loyalty_start;
-        perm.counters.Add(Counter{Counter::Type::Loyalty, edef->params.loyalty_start});
-    }
+    // the existing viewer badge code picks up), DOUBLED per Doubling Season (PutEntryLoyalty: an
+    // as-enters put, Scryfall ruling 2024-11-08). Mirrors the rollout's non-creature enter branch.
+    if (edef->params.loyalty_start > 0) { PutEntryLoyalty(state, perm, *edef); }
     // FADING (CR 702.32, Saproling Burst): an ENTERS-WITH replacement, so it sits in this pre-push
     // window beside loyalty_start, and it goes through PutFadeCounters so Doubling Season doubles
     // it -- the same CR 121.6 / 614.1c rule devour relies on two clauses below. Lockstep with

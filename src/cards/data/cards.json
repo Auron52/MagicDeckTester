@@ -22332,6 +22332,38 @@
    "oracle_text": "Cumulative upkeep—Add {R}. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.) [Each upkeep adds one age counter, then pays by adding one red mana per age counter to the upkeep pool. The existing searched upkeep priority window lets an instant such as Comet Storm spend it before the pool empties. The never-pay/sacrifice choice is dominated in this deck: it has no enchantment-death payoff and no cost to retaining Braid. Its trigger resolves after echo obligations in the shared upkeep path; this deck has no echo cards.]",
    "template": "custom",
    "parameters": {"cumulative_upkeep_add_red": 1}
+  },
+  {
+   "name": "Oath of Nissa",
+   "mana_cost": "{G}",
+   "types": ["Enchantment"],
+   "supertypes": ["Legendary"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "When Oath of Nissa enters, look at the top three cards of your library. You may reveal a creature, land, or planeswalker card from among them and put it into your hand. Put the rest on the bottom of your library in any order.\nYou may spend mana as though it were mana of any color to cast planeswalker spells. [Planeswalkers batch A, 2026-12-24. ETB: etb_dig_count 3 + etb_dig_subtypes (Creature, Land, Planeswalker), each matched by CardMatchesTypeName on the PRINTED card; fired for this NONCREATURE entrant at the shared own-ETB cascade (FireOwnEtbTriggersBody) in both worlds -- cast and any other enter route. WHICH match is taken is the provider's EtbDigCandidates ranking (PlaneswalkersProvider: planeswalker > land while short of lands > creature) and a SEARCHED axis (the ETB-dig pick axis keys on etb_dig_count); human play gets the `dig` decision, including taking nothing ('you may'). Autonomous play always takes a match when one exists: a card in hand is never worse than one on the bottom for a goldfish (no hand-size payoff here). 'Reveal' is inert vs a passive opponent. 'Any order' to the bottom is modelled as look order (the etb_dig convention): unobservable until the library is drawn out. STATIC: walker_spells_any_color_mana -- a MANA-SOLVER rule, never a search branch (USER 2026-12-16): while we control an Oath, a planeswalker spell's coloured pips are paid as generic (WalkerAnyColorCost, applied last in EffectiveSpellCost; mana value unchanged), and a subset that casts the Oath ahead of walkers is credited the same way by the flat gate (SameTurnWalkerAnyColorCredit; the provider casts the Oath first). Legendary: the shared legend rule.]",
+   "template": "custom",
+   "parameters": {"etb_dig_count": 3, "etb_dig_subtypes": ["Creature", "Land", "Planeswalker"], "walker_spells_any_color_mana": true}
+  },
+  {
+   "name": "Oath of Liliana",
+   "mana_cost": "{2}{B}",
+   "types": ["Enchantment"],
+   "supertypes": ["Legendary"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "When Oath of Liliana enters, each opponent sacrifices a creature of their choice.\nAt the beginning of each end step, if a planeswalker entered the battlefield under your control this turn, create a 2/2 black Zombie creature token. [Planeswalkers batch A, 2026-12-24. ETB: etb_each_opponent_sacrifices_creature -- the shared edict (ResolveTargetPlayerSacrificeCreature on the opponent; its adversarial choice = lowest toughness), once per opponent head (2HG: each of two opponents). Against the goldfish only the scheduled spawn creatures can die, and they never attack or block, so the kill is observable only by effects that count the opponent's creatures. END STEP: endstep_walker_entered_zombie -- Player::walker_entered_this_turn is set at both planeswalker enter sites (PutEntryLoyalty) and reset for BOTH players at both untap sites ('this turn'); PerformEndStepWalkerZombies runs beside the end-step token triggers in both worlds and makes one 2/2 black Zombie per Oath through the shared CreateToken (Doubling Season doubles it). The bit is folded into the sim key and the dominance key when set. Intervening-if read once (monotone within the turn). Legendary: the shared legend rule.]",
+   "template": "custom",
+   "parameters": {"etb_each_opponent_sacrifices_creature": true, "endstep_walker_entered_zombie": true}
+  },
+  {
+   "name": "Interplanar Beacon",
+   "mana_cost": "",
+   "types": ["Land"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Whenever you cast a planeswalker spell, you gain 1 life.\n{T}: Add {C}.\n{1}, {T}: Add two mana of different colors. Spend this mana only to cast planeswalker spells. [Planeswalkers batch A, 2026-12-24. {T}: {C} -- produces C, UNRESTRICTED (pays Doubling Season, Oath of Liliana). LIFEGAIN: cast_planeswalker_gain_life 1, fired from the shared FireOnCastTriggers in both worlds through GainLife (Sorin, Grim Nemesis -9 reads the highest life total), controller-checked. FED MODE ({1},{T}: two mana of different colours, planeswalker spells only): mana-NEUTRAL against the free mode (the feeder's unit plus Beacon's {C} is two units either way), so it is pure colour fixing for planeswalker spells -- see the ledger docs/design/analysis-Planeswalkers.md for its model status.]",
+   "template": "basic_land",
+   "parameters": {"produces": ["C"], "cast_planeswalker_gain_life": 1}
   }
 ]
 }

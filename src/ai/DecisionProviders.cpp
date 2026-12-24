@@ -33969,6 +33969,7 @@ namespace
     const BuybackProvider        g_buyback;
     const ShadesProvider         g_shades;
     const GreenStompyProvider    g_green_stompy;
+    const PlaneswalkersProvider  g_planeswalkers;
 }
 
 // Buyback's card names, interned ONCE per site (perf part 3, 2026-12-13): InternedName("literal") interns through the
@@ -39762,6 +39763,12 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // (etb_destroy_artifact_enchantment) -- three cards, all new params carried by no other deck. Must beat `hydras`
     // (Primordial Hydra), `stompy` (Arbor Elf) and `melira_pod` (Kitchen Finks), so it routes FIRST.
     bool green_stompy = false;
+    // PLANESWALKERS (2026-12-24). Signature = gated params carried by no other card, OR'd across THREE cards (Oath of
+    // Nissa's walker_spells_any_color_mana, Oath of Liliana's etb_each_opponent_sacrifices_creature /
+    // endstep_walker_entered_zombie, Interplanar Beacon's cast_planeswalker_gain_life); batch D adds Nicol Bolas,
+    // Dragon-God's. NOT keyed on loyalty_start / Doubling Season / Birds (shared with FiveColour, Fungus, Hydras...).
+    // Routes FIRST: the list holds Garruk, Primal Hunter (draw_greatest_power -> `hydras`) and Oko (FiveColour).
+    bool planeswalkers = false;
     bool modern_rw_burn = false;
     bool goblin = false, gift = false, fivec = false, mirrorwing = false, equipment = false;
     bool stompy = false;   // StompySurprise (elf ramp) -- routes to Generic BEFORE the anti check
@@ -40342,6 +40349,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         // + Forgotten Ancient (any-spell cast counter, upkeep move), Garruk, Caller of Beasts (his -3 / -7 effects) and
         // Mosswort Bridge (the hideaway power threshold) -- each carried by no other card in cards.json (checked
         // 2026-12-20), so no other deck's routing moves.
+        if (p.walker_spells_any_color_mana || p.etb_each_opponent_sacrifices_creature
+            || p.endstep_walker_entered_zombie || p.cast_planeswalker_gain_life > 0)
+        { planeswalkers = true; }
         if (!p.pt_equals_devotion_color.empty() || p.resolve_team_pump_greatest_power
             || p.etb_destroy_artifact_enchantment
             || p.any_spell_cast_self_plus_counters > 0 || p.upkeep_move_self_plus_counters
@@ -40873,6 +40883,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Power's land_tap_bonus) and `anti` (the tutors).
     // Green Stompy: FIRST -- its signature is carried by no other deck (see the flag); it must beat `hydras`
     // (Primordial Hydra), `stompy` (Arbor Elf) and `melira_pod` (Kitchen Finks' persist).
+    // Planeswalkers: FIRST -- its signature is carried by no other deck (see the flag); it must beat `hydras` (Garruk,
+    // Primal Hunter's draw_greatest_power) and FiveColour (Oko).
+    if (planeswalkers) { return g_planeswalkers; }
     if (green_stompy) { return g_green_stompy; }
     if (shades) { return g_shades; }
     if (triple_triad) { return g_triple_triad; } // before shared ramp/tutor signatures
@@ -89528,4 +89541,45 @@ bool DonateProvider::EchoInvertOffered(const GameState& s, const CardDefinition&
     (void)s;
     return donatebuckets::IllusionsDeclineOffered(d, age_at_upkeep, hand_copies_after,
                                                   donatebuckets::IllusionsDeclineFirstOn());
+}
+
+// ---- PlaneswalkersProvider -----------------------------------------------------------------------------------------
+std::vector<int> PlaneswalkersProvider::EtbDigCandidates(const GameState& s, int controller,
+                                                         const std::vector<Card>& examined,
+                                                         const std::vector<int>& legal) const
+{
+    // Lands we already have (battlefield + hand): "short" below 5 -- the list's walkers cost 3-7, Karn 7. An ORDER only;
+    // every legal name stays in the list, so the searched axis still reaches each.
+    int lands = 0;
+    for (const Permanent& q : s.battlefield)
+    { if (q.controller_index == controller && q.card.IsLand()) { ++lands; } }
+    if (controller >= 0 && controller < static_cast<int>(s.players.size()))
+    { for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand) { if (c.IsLand()) { ++lands; } } }
+    const bool short_lands = lands < 5;
+    auto rank = [&](int i) -> int
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(examined[static_cast<std::size_t>(i)]);
+        const Card& c = d ? d->card : examined[static_cast<std::size_t>(i)];
+        if (c.HasType(CardType::Planeswalker)) { return 0; }
+        if (c.IsLand())                        { return short_lands ? 1 : 3; }
+        return 2;   // creature (Birds of Paradise)
+    };
+    std::vector<int> out;
+    for (int i : legal)
+    {
+        if (i < 0 || i >= static_cast<int>(examined.size())) { continue; }
+        bool seen = false;
+        for (int j : out)
+        { if (examined[static_cast<std::size_t>(j)].m_name == examined[static_cast<std::size_t>(i)].m_name) { seen = true; break; } }
+        if (!seen) { out.push_back(i); }
+    }
+    std::stable_sort(out.begin(), out.end(), [&](int a, int b) { return rank(a) < rank(b); });
+    return out;
+}
+
+bool PlaneswalkersProvider::OffersLoyaltyTargetPlayer(const GameState& s, const CardDefinition& walker,
+                                                      int ability_index, int player_target) const
+{
+    (void)s; (void)walker; (void)ability_index; (void)player_target;
+    return true;   // batch A: no prune yet (see the declaration)
 }

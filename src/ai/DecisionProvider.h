@@ -2764,6 +2764,18 @@ public:
     virtual bool SearchesWalkerCastActivation() const
     { return EnvOn("MTG_WALKER_CAST_ACTIVATE"); }
 
+    // OffersLoyaltyTargetPlayer -- the TARGET-PLAYER axis of a loyalty ability (CardParams::LoyaltyAbilityParam::
+    // target_player; Planeswalkers batch A, 2026-12-24). The ENGINE offers BOTH players for such an ability as
+    // separate ActivateLoyalty actions (Action::player_target: 0 = the walker's controller, 1 = the opponent),
+    // folded into every plan / dedup / fold key and resolved by ApplyLoyaltyAbility against that player. USER
+    // 2026-10-22 / 2026-12-20: "target player" effects enumerate both players in the engine; ONLY a provider may
+    // prune. This hook RESTRICTS that set: return false to drop the (walker, ability, player_target) option.
+    // DEFAULT true (both searched). Never consulted in human play (the person is offered both) or under
+    // MTG_UNPRUNED. An override must name, at the override, when its prune stops being sound.
+    virtual bool OffersLoyaltyTargetPlayer(const GameState& s, const CardDefinition& walker, int ability_index,
+                                           int player_target) const
+    { (void)s; (void)walker; (void)ability_index; (void)player_target; return true; }
+
     // LandAuraHostCandidates -- which LANDS an "Enchant land" Aura may be cast onto, as m_numbers.
     // Empty means "no narrowing" (every land the controller has). Generic returns empty; only a
     // deck that actually plays land auras has a reason to narrow, and it must justify it, because

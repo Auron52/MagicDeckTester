@@ -1104,6 +1104,14 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                     }
                 }
                 if (a.enchant_target > 0) { tag += " \xE2\x86\x92 " + EnchantTargetName(s, a.enchant_target); }
+                {
+                    // Target-player axis (LoyaltyAbilityParam::target_player): name the player, the human sees both.
+                    const CardDefinition* ld = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
+                    if (ld != nullptr && a.loyalty_ability >= 0
+                        && a.loyalty_ability < static_cast<int>(ld->params.loyalty_abilities.size())
+                        && ld->params.loyalty_abilities[static_cast<std::size_t>(a.loyalty_ability)].target_player)
+                    { tag += a.player_target != 0 ? " \xE2\x86\x92 opponent" : " \xE2\x86\x92 you"; }
+                }
                 if (a.card_name == "Chandra, Torch of Defiance" && a.loyalty_ability == 0)
                 {
                     if (a.ponder_keep == 0) { tag += " (decline cast; deal 2)"; }
@@ -12035,6 +12043,8 @@ static int RunScenario(const std::filesystem::path& scenario_path)
     // energy-gated colour mode would otherwise be unreachable from a fixture -- and unreachable
     // code is untested code.
     state.players[0].energy_counters = j.value("energy_counters", 0);
+    // Oath of Liliana's "a planeswalker entered under your control this turn" bit, for a mid-turn fixture.
+    state.players[0].walker_entered_this_turn = j.value("walker_entered_this_turn", false);
     // Stage the turn's LAND DROP as already made ("lands_played_this_turn": 1, with "resume_at"). A
     // mid-turn frame whose drop is spent is exactly the board on which a main with nothing to cast
     // enumerates ZERO plans (the drop-open path always offers its no-land pass), so the host-appended

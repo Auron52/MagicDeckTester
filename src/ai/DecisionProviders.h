@@ -5230,6 +5230,47 @@ public:
     std::vector<int> EtbChoiceCandidates(const GameState& s, int controller, const CardDefinition& def) const override;
 };
 
+// PLANESWALKERS (onboarding 2026-12-24, batch A). The deck the engine would otherwise mis-route: Garruk, Primal Hunter's
+// draw_greatest_power trips the Hydras signature, Oko's params FiveColour's. Derives from DeckProvider (== Generic
+// behaviour) -- every judgement hook it does not override is the generic one byte-for-byte. Routed FIRST (see
+// DetectDecisionProvider) on params carried by no other card: the two Oaths' walker_spells_any_color_mana /
+// etb_each_opponent_sacrifices_creature / endstep_walker_entered_zombie and Interplanar Beacon's
+// cast_planeswalker_gain_life (batch D adds Nicol Bolas, Dragon-God's borrowed-abilities static).
+class PlaneswalkersProvider : public DeckProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. A winless-this-turn proof must bound every planeswalker that can enter AND activate this "
+               "turn (SearchesWalkerCastActivation: a walker activates the turn it lands), Doubling Season's doubled "
+               "entry loyalty (Nicol Bolas, Dragon-God enters at 8 under one Season and -8s on the spot: each opponent "
+               "without a legendary creature or planeswalker LOSES THE GAME), the borrowed abilities Bolas gains from "
+               "every other walker, the direct-damage abilities (Ajani / Chandra / Ral / Kaya), Vraska's Assassins, "
+               "token makers with haste-free attacks, and the Oath of Nissa / Teferi / Narset / Jace digs that can find "
+               "any of them within the turn. Until each of those is priced, no line can be certified winless." }; }
+    const char* Name() const override { return "Planeswalkers"; }
+    // "A provider heuristic is EXPECTED" (ProviderHeuristicRequired.h): Oath of Nissa's dig ranking is this deck's policy.
+    bool ImplementsRequiredHeuristic(RequiredHeuristic h) const override
+    { return h == RequiredHeuristic::EtbDigPick; }
+    // Oath of Nissa's "creature, land, or planeswalker card": an ORDER over every legal match (name-deduplicated -- two
+    // copies of one card are one choice: the same card enters hand and the same names go to the bottom), never a
+    // restriction: planeswalker > land while we are short of lands > creature > land. The pick stays SEARCHED (the
+    // ETB-dig axis scores every entry: at most three cards are looked at, and EtbDigSearchWidth is 3).
+    std::vector<int> EtbDigCandidates(const GameState& s, int controller, const std::vector<Card>& examined,
+                                      const std::vector<int>& legal) const override;
+    int EtbDigSearchWidth() const override { return 3; }
+    // Cast a walker AND activate it the turn it lands (cast variants, ApplyCastLoyaltyActivation). This deck's whole
+    // plan is walkers that act on arrival (Bolas -8 under Doubling Season, Elspeth +1 tokens, Sorin +1, Nissa +1) --
+    // without it the autonomous search can only activate a walker from the NEXT turn on (the CritterLifegain 5d
+    // finding). Not a narrowing: the plain cast stays a variant beside every cast+activate one.
+    bool SearchesWalkerCastActivation() const override { return true; }
+    // TARGET-PLAYER loyalty abilities (LoyaltyAbilityParam::target_player): batch A ships the axis with no prune --
+    // every target_player ability is searched at both players. Batches B/C add a per-EFFECT prune here (e.g. damage
+    // to target player -> the opponent only) with, at the prune, the condition under which it stops being sound.
+    bool OffersLoyaltyTargetPlayer(const GameState& s, const CardDefinition& walker, int ability_index,
+                                   int player_target) const override;
+};
+
 class CycloneProvider : public DeckProvider
 {
 public:

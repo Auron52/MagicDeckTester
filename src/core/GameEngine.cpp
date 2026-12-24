@@ -542,6 +542,7 @@ void GameEngine::UntapStep(GameState& state)
     state.draw_trigger_mark      = 0;   // ...and the Niv draw-trigger watermark with it (same lockstep)
     ap.life_gained_this_turn     = 0;   // Fortifying Draught lifegain-count resets each turn (same lockstep)
     ap.cards_cycled_or_discarded_this_turn = 0;   // Hollow One cycle/discard count (same lockstep)
+    for (Player& pl : state.players) { pl.walker_entered_this_turn = false; }   // Oath of Liliana's bit: per TURN, both players (same lockstep)
     ap.equip_activated_this_turn = false;         // Kili's waiver is per TURN (same lockstep)
     ap.land_entered_this_turn    = false;         // Rest for the Weary's landfall history (same lockstep)
     state.hedron_mill_trigger_ordinal = 0;
@@ -2200,6 +2201,7 @@ void GameEngine::EndStep(GameState& state)
     // the exile sweep above, which is the other beginning-of-end-step effect. Param-gated ->
     // no-op for every deck without such a card.
     PerformEndStepLifegainTokens(state);
+    PerformEndStepWalkerZombies(state);   // Oath of Liliana (lockstep twin of the other world's call)
     // Pyrohemia's "if no creatures are on the battlefield, sacrifice this" (lockstep twin in
     // TurnSolver::SimulateEndAndStartNextTurn). After the token trigger: a token it makes is a
     // creature on the battlefield by the time this checks (both are beginning-of-end-step triggers

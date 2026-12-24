@@ -1770,6 +1770,26 @@ struct CardParams
     std::vector<std::string> etb_dig_subtypes;
     std::vector<std::string> etb_dig_requires_subtypes;
 
+    // ---- Planeswalkers deck (batch A, 2026-12-24) ----------------------------------------------------------
+    // OATH OF NISSA's static: "You may spend mana as though it were mana of any color to cast planeswalker
+    // spells." A MANA-SOLVER rule, never a search branch (USER 2026-12-16): while the caster controls a
+    // permanent with this flag, a planeswalker spell's coloured pips are priced as generic
+    // (WalkerAnyColorCost, applied last in EffectiveSpellCost -- after every reduction, so a reduction never
+    // eats a coloured pip; mana value unchanged). Its ETB dig rides etb_dig_count / etb_dig_subtypes
+    // (Creature / Land / Planeswalker), fired for a NONCREATURE entrant at the shared own-ETB cascade.
+    bool walker_spells_any_color_mana = false;
+    // OATH OF LILIANA: "When Oath of Liliana enters, each opponent sacrifices a creature of their choice."
+    // (ResolveTargetPlayerSacrificeCreature on the opponent: its adversarial choice, one per opponent head.)
+    bool etb_each_opponent_sacrifices_creature = false;
+    // OATH OF LILIANA: "At the beginning of each end step, if a planeswalker entered the battlefield under your
+    // control this turn, create a 2/2 black Zombie creature token." Reads Player::walker_entered_this_turn
+    // (set at both walker enter sites, PutEntryLoyalty; reset for BOTH players at both untap sites); the token
+    // goes through the shared CreateToken (Doubling Season doubles it). PerformEndStepWalkerZombies, both worlds.
+    bool endstep_walker_entered_zombie = false;
+    // INTERPLANAR BEACON: "Whenever you cast a planeswalker spell, you gain 1 life." -- N life per Beacon we
+    // control, fired from the shared FireOnCastTriggers (executor and rollout) through GainLife.
+    int  cast_planeswalker_gain_life = 0;
+
     // --- Anti-Lifegain (Tainted Remedy / Aria of Flame) extensions ---
 
     // Static replacement (Tainted Remedy; Plague Drone's "Rot Fly"): while the controller
@@ -2091,6 +2111,14 @@ struct CardParams
         std::string effect;       // kavu_token | counters_up_to_two | regrow_multicolored |
                                   // destroy_own_noncreature | face_damage | food_token | elk_transform
         int         amount = 0;   // effect-specific magnitude (face_damage 7, counters cap 2, ...)
+        // "TARGET PLAYER" (Planeswalkers batch A, 2026-12-24): the ability targets a player. The ENGINE offers BOTH
+        // players as separate ActivateLoyalty actions (Action::player_target: 0 = the walker's controller, 1 = the
+        // opponent; USER 2026-10-22 / 2026-12-20: "target player" enumerates both, only a provider prunes), folded
+        // into every plan / dedup / fold key, and ApplyLoyaltyAbility resolves the effect against that player
+        // (LoyaltyTargetPlayerIndex). The provider may RESTRICT the set via
+        // DecisionProvider::OffersLoyaltyTargetPlayer; human play is always offered both. false for every
+        // pre-existing ability -> byte-identical.
+        bool        target_player = false;
     };
     std::vector<LoyaltyAbilityParam> loyalty_abilities;
 

@@ -1474,6 +1474,7 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
             fold(0x4D4952410002ull + static_cast<std::uint64_t>(p.pending_miracle_card_number));
         }
         fold(static_cast<std::uint64_t>(p.life_gained_this_turn));
+        if (p.walker_entered_this_turn) { fold(0x0A7E0001ull); }   // Oath of Liliana's end-step bit (only when set)
         // The city's blessing (ascend, Ocelot Pride). NOT a per-turn counter like its neighbours:
         // it is a monotone designation held for the rest of the game, so two states that differ in
         // it have different futures (one doubles its end-step tokens, the other does not) and must

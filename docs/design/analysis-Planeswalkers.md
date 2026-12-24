@@ -16,7 +16,7 @@ the game (`analyze_deck.py --coverage-only`: `sideboard.reachable = false`). Not
 | 1 coverage | done: 21 missing (below); sideboard unreachable |
 | 2/3 implement + review | in progress (batches A-D below) |
 | 4 baseline profile | pending |
-| 4a provider | pending (new `PlaneswalkersProvider`; the deck would otherwise mis-route -- Garruk Primal Hunter's `draw_greatest_power` trips the Hydras signature) |
+| 4a provider | `PlaneswalkersProvider` (batch A, below); routed FIRST |
 | 4-bis / 5j suite | parent session plans the cost gate |
 | 5 verify | pending |
 
@@ -99,6 +99,64 @@ not enumerated autonomously (Oko -5 precedent); needs USER sign-off.
 | | +1 draw a card; each opponent exiles a card from hand or a permanent | impl |
 | | -3 destroy target creature or planeswalker | not-enum (PROVISIONAL) |
 | | -8 each opponent without a legendary creature or planeswalker loses the game | impl -> won_by_effect (the DS line: Bolas enters at 8 and -8s the turn he lands) |
+
+## Batch A -- foundation (2026-12-24, wip/planeswalkers-20261224-claude)
+
+| item | status |
+|---|---|
+| Doubling Season x walker entry loyalty | **implemented + unit-tested**. `EntryLoyalty` / `PutEntryLoyalty` (SpellEffects.h): `loyalty_start << DoublerShift(counters)`, at BOTH enter sites (EffectHandler::EnterBattlefield, TurnSolver apply_one non-creature branch) and the cast-variant can-pay test (`SearchesWalkerCastActivation` table). The `+N` cost in ApplyLoyaltyAbility is untouched (undoubled, ruling). `Counter{Loyalty}` mirror set in step. Other `loyalty_start` readers only test walker-ness. **Inert for every committed deck**: the only list holding a counter doubler (Doubling Season / Primal Vigor) AND a walker is Planeswalkers. (Primal Vigor's `doubles_counters` is known-too-broad -- it would double loyalty too; it is in no deck and already carries a FIX-BEFORE-PLAY note.) |
+| Interplanar Beacon | **partial**: `{T}: {C}` (unrestricted) + `cast_planeswalker_gain_life` (FireOnCastTriggers, both worlds, controller-checked, through GainLife) implemented + unit-tested. **The fed mode `{1},{T}` (two different colours, planeswalker spells only) is NOT yet modelled -- PROVISIONAL, owed by the follow-up (design below).** It is mana-NEUTRAL against the free mode (feeder unit + Beacon {C} = two units either way), so the gap is colour fixing for walker spells only, and it vanishes whenever an Oath of Nissa is in play. |
+| Oath of Nissa | **implemented + unit-tested**. ETB dig: `etb_dig_count 3` + `etb_dig_subtypes [Creature, Land, Planeswalker]` (CardMatchesTypeName learned `Planeswalker` as a TYPE); fired for a NONCREATURE entrant in the shared own-ETB cascade (`FireOwnEtbTriggersBody`, both worlds; creatures keep their dedicated sites). Searched pick axis + human `dig` decision reused (bucket A). Static: `walker_spells_any_color_mana` -> `WalkerAnyColorCost` applied LAST in `EffectiveSpellCostImpl` (coloured pips -> generic, MV unchanged; a mana-solver rule, no search branch). Same-turn "Oath then walker": the flat gate credits it (`SameTurnWalkerAnyColorCredit`) and the payable-order rescue domain (`SpellReducerOrderDomain`) includes the Oath, so the rescue can find the Oath-first order when the rank order does not pay -- rescue-only, the cast ORDER is unchanged (USER-owned). |
+| Oath of Liliana | **implemented + unit-tested**. ETB edict `etb_each_opponent_sacrifices_creature` (ResolveTargetPlayerSacrificeCreature on the opponent, once per head). End step: `Player::walker_entered_this_turn` (set in PutEntryLoyalty, reset for BOTH players at both untap sites, folded into the sim key and Dominance when set) + `PerformEndStepWalkerZombies` beside PerformEndStepLifegainTokens in both worlds; token via CreateToken (doubled by DS). |
+| Target-player axis | **implemented (plumbing); first user is batch B** -- API below. |
+| `PlaneswalkersProvider` | **implemented**: derives `DeckProvider`; routed FIRST (above green_stompy/shades/hydras) on `walker_spells_any_color_mana` / `etb_each_opponent_sacrifices_creature` / `endstep_walker_entered_zombie` / `cast_planeswalker_gain_life` (three cards; batch D should OR in Bolas, Dragon-God's new param). Certificate = NotAssessed (reason in code). EtbDigPick policy: name-dedup + order planeswalker > land (<5 lands on bf+hand) > creature; width 3 (= everything a 3-card look can show). `SearchesWalkerCastActivation() = true` (see decisions). |
+
+### Decisions taken (batch A)
+
+* **SearchesWalkerCastActivation = ON** for this provider. It emits "cast walker + activate ability k" CastFromHand
+  variants beside the plain cast (no narrowing). Without it the autonomous search cannot activate a walker the turn it
+  lands (the CritterLifegain 5d finding) -- in this deck that would forbid the DS-Bolas -8 turn. NOTE for batch B: only
+  effects listed in the cast-variant table (TurnSolver.cpp `SearchesWalkerCastActivation` block, ~55170, the `extra`
+  ladder) become cast variants; an unlisted effect `continue`s. Each new walker effect must be ADDED there (with its
+  ordering score), and a `target_player` ability needs its player axis on the cast variant too (not built yet).
+* Oath of Nissa dig: autonomous play always takes a match when one exists ("you may" -- a card in hand is never worse in
+  a goldfish); human play may decline.
+* Oath of Liliana's edict: implemented (cheap: the Consuming Vapors primitive), not bracket-noted.
+* Cast order: **not changed** (USER-owned). The Oath-before-walker sequencing is reached by the payable-order RESCUE only.
+
+### Target-player axis API (for batches B-D)
+
+* cards.json: a loyalty ability entry gets `"target_player": true` (`LoyaltyAbilityParam::target_player`).
+* Enumerator (TurnSolver CollectActions, the generic ActivateLoyalty emission): one action per admitted player,
+  `Action::player_target` 1 (opponent) first, then 0 (controller). Folded into the plan signature (`p<pt>` in `PW#`),
+  the dedup key, ActSig and ActionFoldSig (generic `player_target` folds). Viewer label appends "-> opponent" / "-> you".
+* Provider prune: `DecisionProvider::OffersLoyaltyTargetPlayer(state, walker_def, ability_index, player_target)` --
+  default true; `PlaneswalkersProvider` overrides it (currently prunes nothing). Never consulted in human play or under
+  `MTG_UNPRUNED`. A prune must name, at the override, when it stops being sound.
+* Resolution: `ApplyLoyaltyAbility(..., count, player_target)` (new last arg; the rollout passes `a.player_target`); an
+  effect reads `target_player_index` (= `LoyaltyTargetPlayerIndex(controller, player_target)`, defined at the top of
+  ApplyLoyaltyAbility). Special-cased enumerator branches (`exile_top_cast_or_damage`, elk targets...) emit their own
+  actions and do NOT get the axis automatically. Cast+activate variants (ApplyCastLoyaltyActivation) pass no
+  player_target -- extend them if a target_player ability should be a cast variant.
+
+### Owed: Interplanar Beacon's fed mode (design, from a read-only Plan review 2026-12-24)
+
+Recommended model: Cavern-shaped -- `produces [C,W,U,B,R,G]`, `colored_creature_only: true` (so every "not a plain
+source" guard stays conservative) + a new selector `colored_mana_planeswalker_only` that swaps the restriction predicate
+from "creature spell" to "the paying spell is a planeswalker" (`PayingSpellCard()`; a new `WalkerManaBatchState`
+twin of `BigSpellBatchState` for the batch prepay; NO paying spell = NO). Amount-exact; colour approximate (does not
+recolour the feeder; can make UU, which the real card cannot). Sites: `CcoColoursUsable` (SpellEffects.h, covers
+ProducesForPayment / CcoAuditTap / flow probe / backtracker / ManaPayment spare checks); direct `for_creature` readers
+that must call the predicate -- ManaOracle.cpp ~1816 (restricted faces only for creatures) and ~119-130
+(OracleCreatureTap: route Beacon units into the restricted reserve `floating_bigspell_mana`, Giada's shape),
+`RestrictedFloatUsableNow/MayBeUsable` (walker branch there, NOT in RestrictedManaUsable, which would block the free
+{C}), ManaPayment.cpp ~7062-7130 `ExactOrderWalkOnce`, TurnSolver.cpp ~166958 `CheckLine`, ManaOracle.cpp ~4097
+refine-memo key (one bit: PayContextDigest does not include the paying spell); ordering-only sites (ManaPayment.cpp
+~316, ~3374-3593 CCO line reserve, ~11039, ~11103, TurnSolver.cpp ~81131) should skip Beacon. Batch prepay: decline
+(`PP_WALKER_MANA` beside `PP_CCO_TYPE_MIXED`) whenever an untapped Beacon is up and the batch casts a walker, else a
+`WalkerManaBatchScope(0)` (Beacon = plain {C}); leftovers must never reach `floating_cco_wild` with creature meaning.
+Register the new key in CardDatabase.cpp (~841, ~1982), LandAbilityClasses.h (Mana class) and the land-play signature
+(TurnSolver.cpp ~125619). Reflecting Pool would reflect Beacon's colours unrestricted -- check its ruling.
 
 ## Implementation batches (serial; one integrator at a time on this branch)
 

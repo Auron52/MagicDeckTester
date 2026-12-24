@@ -5063,10 +5063,30 @@ static int NoncreatureSpellTax(const CardDefinition& def, const GameState& state
 // 601.2f applies a cost reduction to the TOTAL cost, X included, so that excess still comes off the X
 // part once X is chosen -- see XSpellUnabsorbedReduction. Summing each floored step's own excess is
 // exact: for a, b >= 0, max(0, a - g) + max(0, b - max(0, g - a)) == max(0, a + b - g).
+static ManaCost EffectiveSpellCostImplRaw(const CardDefinition& def, const GameState& state, int copies,
+                                          const ManaCost* alternate_base, int* x_excess,
+                                          bool apply_delve, int soulfire_targets, bool mana_x_zero,
+                                          int announced_number);
+// Every EffectiveSpellCost route lands here. OATH OF NISSA ("You may spend mana as though it were mana of any color
+// to cast planeswalker spells") is applied LAST, after every reduction / delve / alternative-cost return of the raw
+// body: it is a payment permission, not a cost change, so a generic reduction must never eat a coloured pip first.
+// Mana value is unchanged; only the PAYMENT reads the result. A mana-solver rule -- no search branch (USER
+// 2026-12-16). Inert (one type test) for every non-planeswalker spell.
 static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameState& state, int copies,
                                        const ManaCost* alternate_base, int* x_excess = nullptr,
                                        bool apply_delve = true, int soulfire_targets = -1, bool mana_x_zero = false,
                                        int announced_number = -1)
+{
+    ManaCost c = EffectiveSpellCostImplRaw(def, state, copies, alternate_base, x_excess, apply_delve,
+                                           soulfire_targets, mana_x_zero, announced_number);
+    if (def.card.HasType(CardType::Planeswalker) && WalkerAnyColorManaActive(state, state.active_player_index))
+    { WalkerAnyColorCost(c); }
+    return c;
+}
+static ManaCost EffectiveSpellCostImplRaw(const CardDefinition& def, const GameState& state, int copies,
+                                          const ManaCost* alternate_base, int* x_excess,
+                                          bool apply_delve, int soulfire_targets, bool mana_x_zero,
+                                          int announced_number)
 {
     // One floored generic reduction, recording what the floor discarded (the X-site excess).
     auto reduce_generic = [&](ManaCost& c, int r) {

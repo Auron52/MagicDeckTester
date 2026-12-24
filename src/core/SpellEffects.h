@@ -3165,6 +3165,9 @@ inline bool CardMatchesTypeName(const Card& card, const std::string& type_name)
     if (tn == "Land"sv)        { return card.IsLand(); }
     if (tn == "Instant"sv)     { return card.IsInstant(); }
     if (tn == "Sorcery"sv)     { return card.IsSorcery(); }
+    // Oath of Nissa's "creature, land, or planeswalker card" (2026-12-24). The only earlier filter naming it (a
+    // Merfolk-required tutor_types list) also requires the Merfolk subtype, which no planeswalker has -> inert there.
+    if (tn == "Planeswalker"sv) { return card.HasType(CardType::Planeswalker); }
     // Fallback: a SUBTYPE filter (Dragonstorm's tutor_types=["Dragon"]; also Sliver/Goblin/... tutors).
     // Reached only for names that are not one of the card TYPES above, so every existing type-name tutor
     // (Idyllic=Enchantment, Enlightened=Artifact/Enchantment) returns before here -> byte-identical.
@@ -6057,6 +6060,56 @@ inline void PutFadeCounters(GameState& state, Permanent& p, int n)
 {
     if (n <= 0) { return; }
     p.fade_counters += n << DoublerShift(state, p.controller_index, /*for_tokens=*/false);
+}
+
+// OATH OF NISSA (CardParams::walker_spells_any_color_mana): does `controller` control a permanent that lets them
+// "spend mana as though it were mana of any color to cast planeswalker spells"?
+inline bool WalkerAnyColorManaActive(const GameState& state, int controller)
+{
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.walker_spells_any_color_mana) { return true; }
+    }
+    return false;
+}
+// The payment-side form of that permission: any mana pays any coloured pip <=> every plain coloured pip is payable
+// as generic. Hybrid / Phyrexian / twobrid / {C} pips are left alone (no planeswalker in the pool has one, and {C}
+// is not a colour). Mana value is unchanged.
+inline void WalkerAnyColorCost(ManaCost& c)
+{
+    c.generic += c.white + c.blue + c.black + c.red + c.green;
+    c.white = c.blue = c.black = c.red = c.green = 0;
+}
+
+// PLANESWALKER ENTRY LOYALTY. A walker "enters with" its printed loyalty -- an AS-ENTERS replacement
+// (CR 306.5b / 614.1c), i.e. counters PUT on the permanent, so Doubling Season doubles them (Scryfall
+// ruling 2024-11-08: "Planeswalkers will enter with double the normal number of loyalty counters. However,
+// if you activate an ability whose cost has you put loyalty counters on a planeswalker, the number you put on
+// isn't doubled."). N Seasons -> x2^N (DoublerShift). The "+N" loyalty COST in ApplyLoyaltyAbility is a cost,
+// not this, and stays undoubled. ONE count for every reader that PREDICTS entry loyalty (the cast-variant
+// table's can-pay test) and for both enter sites, so the prediction cannot drift from the entry. DoublerShift
+// walks the board BEFORE the walker is pushed (both enter sites call this in the pre-push window), and a walker
+// is never itself a doubler. Inert for every committed deck but Planeswalkers: no other deck holds both a counter
+// doubler and a walker (checked 2026-12-24).
+inline int EntryLoyalty(const GameState& state, int controller, const CardDefinition& def)
+{
+    if (def.params.loyalty_start <= 0) { return 0; }
+    return def.params.loyalty_start << DoublerShift(state, controller, /*for_tokens=*/false);
+}
+// Sets a freshly built walker's loyalty and its viewer display-mirror counter (Counter{Loyalty}) in step.
+// Lockstep: EffectHandler::EnterBattlefield and TurnSolver's apply_one non-creature enter branch.
+// Also records "a planeswalker entered the battlefield under your control this turn" (Player::
+// walker_entered_this_turn, Oath of Liliana's end-step intervening-if) -- both walker enter sites come here.
+inline void PutEntryLoyalty(GameState& state, Permanent& p, const CardDefinition& def)
+{
+    const int n = EntryLoyalty(state, p.controller_index, def);
+    if (n <= 0) { return; }
+    p.loyalty = n;
+    p.counters.Add(Counter{Counter::Type::Loyalty, n});
+    if (p.controller_index >= 0 && p.controller_index < static_cast<int>(state.players.size()))
+    { state.players[static_cast<std::size_t>(p.controller_index)].walker_entered_this_turn = true; }
 }
 
 // HONE counters (Dwalin, Weaponmaster). Routed through the same doubling chokepoint as every other
@@ -9270,6 +9323,21 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
         {
             state.battlefield[i].colored_cast_lifegain_used_this_turn = true;
             GainLife(state, active, cast_def.card.ColorCount());   // one gain event (fires watchers)
+        }
+
+        // Interplanar Beacon: "Whenever you cast a planeswalker spell, you gain 1 life." Each Beacon its
+        // controller holds is its own trigger; through the shared GainLife (lifegain watchers fire; Sorin, Grim
+        // Nemesis -9 reads the life total). Controller-checked: the opponent's Beacon would not trigger on our cast.
+        if (def->params.cast_planeswalker_gain_life > 0 && p.controller_index == active
+            && cast_def.card.HasType(CardType::Planeswalker))
+        {
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "lifegain",
+                              "\xE2\x9D\xA4\xEF\xB8\x8F " + def->card.m_name.str() + " -- a planeswalker spell was cast: gain "
+                              + std::to_string(def->params.cast_planeswalker_gain_life) + " life");
+            }
+            GainLife(state, active, def->params.cast_planeswalker_gain_life);
         }
 
         // Pyromancer Ascension's first trigger checks the graveyard at cast time. A card with
@@ -13588,6 +13656,36 @@ inline void PerformEndStepLifegainTokens(GameState& state)
 // GameEngine::EndStep (executor) and TurnSolver::SimulateEndAndStartNextTurn (rollout), beside
 // PerformEndStepLifegainTokens. Cost for every other deck: one IsCreature bitmask walk that returns
 // at the first creature, and a param scan only on a creature-less board.
+// OATH OF LILIANA (2026-12-24): "At the beginning of each end step, if a planeswalker entered the battlefield under
+// your control this turn, create a 2/2 black Zombie creature token." EACH end step, so every Oath controller is
+// asked, not only the active player -- but the bit is per TURN (reset for both players at every untap), so on the
+// opponent's turn it is false and nothing fires. Intervening-if (CR 603.4): the bit is monotone within the turn and
+// nothing a Zombie does can set it, so one read is faithful. One token per Oath (a second Oath is a second trigger;
+// the legend rule keeps it to one per player in practice), through the shared CreateToken (Doubling Season doubles
+// it). Called beside PerformEndStepLifegainTokens in BOTH worlds (GameEngine::EndStep and TurnSolver's
+// SimulateEndAndStartNextTurn). Two cheap early-outs: no bit set, then no Oath -- byte-identical for every deck
+// that casts no planeswalker.
+inline void PerformEndStepWalkerZombies(GameState& state)
+{
+    bool any = false;
+    for (const Player& pl : state.players) { if (pl.walker_entered_this_turn) { any = true; break; } }
+    if (!any) { return; }
+    std::vector<int> fire;   // one controller index per Oath, snapshot before any token is pushed
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index < 0 || p.controller_index >= static_cast<int>(state.players.size())) { continue; }
+        if (!state.players[static_cast<std::size_t>(p.controller_index)].walker_entered_this_turn) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.endstep_walker_entered_zombie) { fire.push_back(p.controller_index); }
+    }
+    for (int c : fire)
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "trigger", "Oath of Liliana: a planeswalker entered this turn -- create a 2/2 black Zombie"); }
+        CreateToken(state, c, 2, 2, {"Zombie"}, "B", {});
+    }
+}
+
 inline void PerformEndStepNoCreatureSacrifice(GameState& state)
 {
     for (const Permanent& q : state.battlefield) { if (q.card.IsCreature() || q.is_animated) { return; } }
@@ -16681,6 +16779,9 @@ inline std::optional<Card> ScepterImprintedCard(const GameState& state, const Pe
     return std::nullopt;
 }
 
+bool PerformEtbDig(GameState& state, int controller_index, const CardParams& pp, const Permanent* self);   // SpellEffects.cpp
+inline int ResolveTargetPlayerSacrificeCreature(GameState& state, int caster, int target_player, int victim,
+                                                const CardDefinition& def);   // defined below (Consuming Vapors)
 inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered_index,
                                    const std::string& chosen_tutor, int etb_kx)
 {
@@ -18270,6 +18371,15 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // provider's FlickerTarget resolves it (human `flicker` chooser overrides -- viewer pass).
     // The return is a NEW OBJECT: a persisted Kitchen Finks comes back clean, a flickered
     // Reveillark fires its LTB on the exile half, a tapped Birthing Pod / land returns UNTAPPED.
+    // NONCREATURE ETB DIG (Oath of Nissa, 2026-12-24: "look at the top three cards of your library. You may reveal
+    // a creature, land, or planeswalker card from among them and put it into your hand. Put the rest on the bottom
+    // of your library in any order."). The shared look-and-take resolver -- the provider's EtbDigCandidates ranking,
+    // the searched pick pin (the ETB-dig axis keys on etb_dig_count of the cast card, so it reaches this entrant
+    // too) and the human `dig` chooser. CREATURES keep their dedicated dig sites (ResolveVanillaCreature / the
+    // rollout's creature-enter branch), so this is gated to noncreatures and nothing fires twice. "Any order" to
+    // the bottom is look order -- only observable once the library is drawn out (the etb_dig convention).
+    if (p.etb_dig_count > 0 && !def->card.IsCreature())
+    { PerformEtbDig(state, controller, p, &state.battlefield[static_cast<std::size_t>(entered_index)]); }
     // LAST in this cascade, deliberately: ApplyBlink erases + re-pushes a permanent, which can
     // shift entered_index -- nothing may read it after this block.
     if (p.etb_blink_permanent)
@@ -18312,6 +18422,16 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
             ApplyBlink(state, controller, self_num, tgt,
                        /*returns_tapped=*/false, /*permanents_ok=*/true);
         }
+    }
+    // OATH OF LILIANA: "When Oath of Liliana enters, each opponent sacrifices a creature of their choice." The
+    // shared edict resolution (ResolveTargetPlayerSacrificeCreature: the opponent's adversarial lowest-toughness
+    // pick, through SacrificePermanentAt), once per opponent head (2HG: two opponents, each sacrifices one). It
+    // reads no slot index, so it sits after the blink block. Against the goldfish's spawn creatures (which never
+    // attack or block) the kill is observable only by effects that count the opponent's creatures.
+    if (p.etb_each_opponent_sacrifices_creature)
+    {
+        for (int h = 0; h < gamesetup::OpponentHeads(); ++h)
+        { ResolveTargetPlayerSacrificeCreature(state, controller, 1 - controller, 0, *def); }
     }
 }
 
@@ -20195,10 +20315,19 @@ inline LandSearchSpec SwampToHandSearchSpec()
 // `count` (default -1 = every legal card): the searched COUNT of an "any number" ability (Nissa's -8:
 // Forests to put). Both callers pass Action::chosen_x - 1, so an action with no pinned count (chosen_x 0)
 // reads -1 and every other ability ignores it.
+// The player a TARGET-PLAYER loyalty ability (LoyaltyAbilityParam::target_player) resolves against:
+// Action::player_target 0 = the walker's controller, 1 = the opponent. ONE mapping for every effect batch B/C/D adds.
+inline int LoyaltyTargetPlayerIndex(int controller, int player_target)
+{ return player_target != 0 ? 1 - controller : controller; }
+
+// `player_target`: the searched TARGET-PLAYER pin (Action::player_target; 0 for every ability without the axis). An
+// effect with LoyaltyAbilityParam::target_player reads LoyaltyTargetPlayerIndex(controller, player_target).
 inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id, int ability_index,
                                 int elk_target = 0, const std::string& cast_option = std::string(), bool cast_take = false,
-                                int count = -1)
+                                int count = -1, int player_target = 0)
 {
+    const int target_player_index = LoyaltyTargetPlayerIndex(controller, player_target);
+    (void)target_player_index;   // read by the target_player effects (Planeswalkers batches B-D)
     NoncombatTriggerScope noncombat_triggers(state);
     DrawTriggerFlushScope _dtf(state);   // the Niv loop: this effect's draws ping AFTER it resolves
     int wi = -1;

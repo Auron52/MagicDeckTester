@@ -10672,6 +10672,20 @@ static bool SpellReducerOrderDomain(const GameState& state, const std::vector<Ac
     for (std::size_t i = 1; i < order.size(); ++i)
     {
         const Action& r = acts[static_cast<std::size_t>(order[i])];
+        // OATH OF NISSA (2026-12-24) joins the domain the same way: a planeswalker cast placed BEFORE an Oath cast is
+        // an inversion of the flat gate's credit (SameTurnWalkerAnyColorCredit), so the rescue may look for the
+        // Oath-first order when the rank order does not pay. Rescue-only, like the reducers: the (USER-owned) cast
+        // order is kept whenever it pays.
+        if (r.kind == Action::Kind::CastFromHand && r.def != nullptr && r.def->params.walker_spells_any_color_mana)
+        {
+            for (std::size_t k = 0; k < i; ++k)
+            {
+                const Action& w = acts[static_cast<std::size_t>(order[k])];
+                if (w.kind == Action::Kind::CastFromHand && w.def != nullptr && w.def->card.HasType(CardType::Planeswalker))
+                { return true; }
+            }
+            continue;
+        }
         if (r.kind != Action::Kind::CastFromHand || r.def == nullptr || !IsSpellReducerDef(*r.def)) { continue; }
         const std::vector<int> one{ order[i] };
         const SameTurnReducerCounts rc = CountSameTurnReducers(state, acts, one);
@@ -10695,7 +10709,8 @@ static bool SpellReducerOrderDomainSel(const GameState& state, const std::vector
     for (int j : sel)
     {
         const Action& a = cands[static_cast<std::size_t>(j)];
-        if (a.kind == Action::Kind::CastFromHand && a.def != nullptr && IsSpellReducerDef(*a.def)) { any = true; break; }
+        if (a.kind == Action::Kind::CastFromHand && a.def != nullptr
+            && (IsSpellReducerDef(*a.def) || a.def->params.walker_spells_any_color_mana)) { any = true; break; }
     }
     if (!any) { return false; }
     std::vector<int> ord;
@@ -10797,6 +10812,39 @@ static void SubtractPipCredit(ManaCost& bill, const ManaCost& credit)
     bill.black = std::max(0, bill.black - credit.black);
     bill.red   = std::max(0, bill.red   - credit.red);
     bill.green = std::max(0, bill.green - credit.green);
+}
+
+// SAME-SUBSET OATH OF NISSA (2026-12-24). A subset that CASTS a walker_spells_any_color_mana permanent next to
+// planeswalker casts pays those walkers "as though any mana were any colour" once it has resolved -- the cost
+// transform EffectiveSpellCost applies (WalkerAnyColorCost) is invisible to the walkers' enumerated a.cost, which was
+// priced before the Oath was in play. Without this the flat gate refuses "Oath, then a walker the Oath alone makes
+// payable" -- a completeness hole. Returned: the walkers' coloured pips, which the caller converts to generic
+// (amount unchanged). Sound in the same way as the reducer credits: the Oath is cast FIRST (the provider's
+// CastOrderRank puts it ahead of every walker) and each apply re-prices on the live board, so the credit is realised
+// or the apply refuses the cast; never stranded mana. Empty unless the subset casts an Oath -> every other deck is
+// unchanged.
+static ManaCost SameTurnWalkerAnyColorCredit(const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    ManaCost cred;
+    bool oath = false;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::CastFromHand) { continue; }
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d != nullptr && d->params.walker_spells_any_color_mana) { oath = true; break; }
+    }
+    if (!oath) { return cred; }
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::CastFromHand) { continue; }
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d == nullptr || !d->card.HasType(CardType::Planeswalker)) { continue; }
+        cred.white += a.cost.white; cred.blue += a.cost.blue; cred.black += a.cost.black;
+        cred.red   += a.cost.red;   cred.green += a.cost.green;
+    }
+    return cred;
 }
 
 // SAME-SUBSET HINATA CREDIT (MTG_HINATA_SUBSET_CREDIT; the rationale and the soundness argument
@@ -55175,7 +55223,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 for (int li = 0; li < static_cast<int>(def.params.loyalty_abilities.size()); ++li)
                 {
                     const CardParams::LoyaltyAbilityParam& ab = def.params.loyalty_abilities[li];
-                    if (ab.delta < 0 && def.params.loyalty_start < -ab.delta) { continue; }
+                    // Can-pay test against the loyalty the walker will ENTER with (EntryLoyalty: Doubling
+                    // Season doubles it), the same count the enter site uses.
+                    if (ab.delta < 0 && EntryLoyalty(state, state.active_player_index, def) < -ab.delta) { continue; }
                     int extra = 0;
                     if      (ab.effect == "kavu_token")                     { extra = 3 * DMG; }
                     else if (ab.effect == "food_token")                     { extra = DMG / 3; }
@@ -57699,6 +57749,23 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.enchant_target  = steal_target;   // 0 for every ability that takes no target
                 a.eval            = ev;
                 a.is_noncreature  = true;
+                // THE TARGET-PLAYER AXIS (LoyaltyAbilityParam::target_player; batch A 2026-12-24): one action per
+                // admitted player -- the opponent (player_target 1) first, then the controller (0). The engine offers
+                // both; DecisionProvider::OffersLoyaltyTargetPlayer may only RESTRICT (never in human play, never under
+                // MTG_UNPRUNED). A provider that drops both leaves no action, like any other refused option.
+                if (ab.target_player)
+                {
+                    const DecisionProvider& tprov = ResolveProvider(state);
+                    for (int pt : { 1, 0 })
+                    {
+                        if (!HumanPlayActive() && !DecisionUnpruned()
+                            && !tprov.OffersLoyaltyTargetPlayer(state, *pd, li, pt)) { continue; }
+                        Action t = a;
+                        t.player_target = static_cast<std::int8_t>(pt);
+                        actions.push_back(std::move(t));
+                    }
+                    continue;
+                }
                 actions.push_back(std::move(a));
             }
         }
@@ -91546,12 +91613,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // have. Lands never reach this branch (they are played, not cast), so this cannot
             // double-apply. Lockstep with EffectHandler::EnterBattlefield.
             if (def.params.enters_tapped) { perm.tapped = true; }
-            // Planeswalker: starting loyalty + display-mirror counter (lockstep w/ EffectHandler).
-            if (def.params.loyalty_start > 0)
-            {
-                perm.loyalty = def.params.loyalty_start;
-                perm.counters.Add(Counter{Counter::Type::Loyalty, def.params.loyalty_start});
-            }
+            // Planeswalker: starting loyalty + display-mirror counter, doubled per Doubling Season
+            // (PutEntryLoyalty; lockstep w/ EffectHandler).
+            if (def.params.loyalty_start > 0) { PutEntryLoyalty(state, perm, def); }
             // FADING (CR 702.32, Saproling Burst): "this enchantment enters with seven fade
             // counters on it." An ENTERS-WITH replacement, so it belongs in this pre-push window
             // beside loyalty_start -- and routed through PutFadeCounters so Doubling Season doubles
@@ -95130,7 +95194,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             const PaidExileCastScope chandra_host(&chandra_cast);
             const ApplyLogWalker log_walker = ApplyLogWalkerBefore(state, a.sac_source_id, "");   // ONE-APPLIER LOG
             ApplyLoyaltyAbility(state, state.active_player_index, a.sac_source_id, a.loyalty_ability,
-                                a.enchant_target, a.tutor_target, a.ponder_keep == 1, a.chosen_x - 1);
+                                a.enchant_target, a.tutor_target, a.ponder_keep == 1, a.chosen_x - 1, a.player_target);
             ApplyLogLoyaltyIfFired(state, log_walker, a.loyalty_ability, a.chosen_x, a.tutor_target.str());
         }
         else if (a.kind == Action::Kind::GarthActivate)
@@ -97383,6 +97447,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state,
         // actually grows every turn, i.e. a systematic fd-diverge. Param-gated -> byte-identical for
         // every deck without such a card.
         PerformEndStepLifegainTokens(state);
+        PerformEndStepWalkerZombies(state);   // Oath of Liliana (lockstep twin of the other world's call)
         // Pyrohemia's no-creatures end-step sacrifice (lockstep twin of GameEngine::EndStep).
         PerformEndStepNoCreatureSacrifice(state);
         // Abiding Grace's end-step "choose one" (lockstep twin of GameEngine::EndStep, same position: last).
@@ -97755,6 +97820,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state,
     state.draw_trigger_mark       = 0;             // ...and the Niv draw-trigger watermark with it (same lockstep)
     ap.life_gained_this_turn      = 0;             // Fortifying Draught lifegain-count resets each turn (same lockstep)
     ap.cards_cycled_or_discarded_this_turn = 0;    // Hollow One cycle/discard count (same lockstep)
+    for (Player& pl : state.players) { pl.walker_entered_this_turn = false; }   // Oath of Liliana's bit: per TURN, both players (same lockstep)
     ap.equip_activated_this_turn = false;          // Kili's waiver is per TURN (same lockstep)
     ap.land_entered_this_turn    = false;          // Rest for the Weary's landfall history (same lockstep)
     state.hedron_mill_trigger_ordinal = 0;
@@ -99868,6 +99934,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
             case Action::Kind::ActivateLoyalty:
                 w.Begin(kSigM); w.Put("PW#"); w.Int(act.sac_source_id); w.Put('a'); w.Int(act.loyalty_ability);
                 w.Put('t'); w.Int(act.enchant_target);
+                if (act.player_target != 0) { w.Put('p'); w.Int(act.player_target); }   // target-player axis (opponent)
                 if (act.chosen_x > 0) { w.Put('x'); w.Int(act.chosen_x); }   // Nissa -8's count (0 elsewhere)
                 if (act.ponder_keep >= 0) { w.Put('c'); w.Put(act.tutor_target); w.Put('k'); w.Int(act.ponder_keep); }
                 // Garruk, Caller of Beasts -3's put card (and a put Indrik's DA<n> pin): distinct decisions.
@@ -103121,6 +103188,17 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             const ManaCost ccred = SameTurnColoredReducerPipCredit(cands, sel);
             SubtractPipCredit(combined, ccred);
             SubtractPipCredit(noncreature_combined, ccred);
+        }
+        // Same-subset OATH OF NISSA: the subset's walker casts pay their coloured pips with any mana once the Oath
+        // has resolved (SameTurnWalkerAnyColorCredit) -- pips become generic, amount unchanged.
+        {
+            const ManaCost wcred = SameTurnWalkerAnyColorCredit(cands, sel);
+            const int wpips = wcred.white + wcred.blue + wcred.black + wcred.red + wcred.green;
+            if (wpips > 0)
+            {
+                SubtractPipCredit(combined, wcred);             combined.generic             += wpips;
+                SubtractPipCredit(noncreature_combined, wcred); noncreature_combined.generic += wpips;
+            }
         }
         // Same-subset HINATA discount (MTG_HINATA_SUBSET_CREDIT): a subset that casts her gets
         // each other cast's would-be per-target discount. Same soundness shape as metalcraft
@@ -107267,6 +107345,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                     msf.push_back("PW#" + std::to_string(act.sac_source_id)
                                   + "a" + std::to_string(act.loyalty_ability)
                                   + "t" + std::to_string(act.enchant_target)
+                                  + (act.player_target != 0 ? "p" + std::to_string(act.player_target) : std::string())
                                   + (act.chosen_x > 0 ? "x" + std::to_string(act.chosen_x) : std::string())
                                   + (act.ponder_keep >= 0 ? "c" + act.tutor_target.str() + "k" + std::to_string(act.ponder_keep)
                                      // Garruk, Caller of Beasts -3's put card: lockstep with PlanSignatureFast.
@@ -132294,6 +132373,9 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
             if (reads_lifegain)
             { Fold(k, 0x1F5E); Fold(k, static_cast<uint64_t>(p.life_gained_this_turn)); }
         }
+        // Oath of Liliana's end-step intervening-if: a walker entered under this player's control this turn decides
+        // whether the turn ends with a Zombie. Folded only when set -> byte-identical for every deck casting no walker.
+        if (p.walker_entered_this_turn) { Fold(k, 0x0A7E); }
         // Ocelot Pride's end-step trigger reads life_gained_this_turn at the END of the turn, which
         // makes the counter future-determining in a way the two folds above are not: they matter
         // only to a SAME-TURN cast that reads them, whereas this one decides whether the turn ends

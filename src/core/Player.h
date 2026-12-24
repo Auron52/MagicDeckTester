@@ -167,6 +167,12 @@ struct Player
     // is unreachable (disclosed in the card note). A third 1-bit field in the byte the two above share, so
     // sizeof(Player) stays 232 (Dominance.h's tripwire). Folded into the state keys only when true.
     bool emblem_creature_cast_tutor : 1 = false;
+    // A PLANESWALKER ENTERED THE BATTLEFIELD UNDER THIS PLAYER'S CONTROL THIS TURN (Oath of Liliana's end-step
+    // intervening-if; Planeswalkers 2026-12-24). Set at both walker enter sites (PutEntryLoyalty), reset for BOTH
+    // players at both untap sites ("this turn" is the turn, not this player's turn cycle), folded into the sim key
+    // and the dominance key only when true -- so false forever, and byte-identical, for every deck that casts no
+    // planeswalker. A fourth 1-bit field in the byte the three above share, so sizeof(Player) stays 232.
+    bool walker_entered_this_turn  : 1 = false;
     // EMBLEMS granting "Creatures you control get +1/+1" (CR 114; Gideon, Ally of Zendikar -4).
     // Held as a COUNT of stacked emblems rather than a bool: two Gideons each ultimating give
     // +2/+2, and CR 114.3 makes an emblem a permanent-for-the-rest-of-the-game object with no
