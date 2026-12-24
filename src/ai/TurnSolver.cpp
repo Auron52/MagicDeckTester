@@ -97732,6 +97732,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 return r;
             }
             void push_back(const std::string& x) { next().assign(x); }
+            std::string& back() { return buf[n - 1]; }   // the last pushed member (P1a's #DV suffix); n > 0
             std::string* begin() { return buf.data(); }
             std::string* end()   { return buf.data() + n; }
         };
