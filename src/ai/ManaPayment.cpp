@@ -21294,6 +21294,15 @@ void AddAnyCombinationRitualMana(GameState& state, const CardDefinition& def, in
             for (int color = 0; color != 5; ++color)
             { reserve[color] = std::max(reserve[color], pips[color]); }
         }
+        // HOLD BLUE (MTG_MANAMORPHOSE_HOLD_BLUE, DEFAULT ON). USER 2026-12-24: "The one thing I recommend is holding
+        // blue if you don't immediately need the red." Only the hand's BLUE pips reserve a colour; red (or any other
+        // colour) is floated only when the current line's bill needs it now, which the release ladder below already
+        // prices (a pair that pays g_line_unpaid_cost). Payment allocation only, never a search axis.
+        {
+            static const bool hold_blue = EnvOn("MTG_MANAMORPHOSE_HOLD_BLUE", true);   // DEFAULT ON; =0 reserves every colour
+            if (heurarm::Flag(heurarm::MANAMORPHOSE_HOLD_BLUE, hold_blue))
+            { for (int color = 0; color != 5; ++color) { if (color != 1) { reserve[color] = 0; } } }
+        }
         GameState entry = state;
         while (static_cast<int>(colors.size()) < count)
         {

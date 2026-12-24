@@ -89946,9 +89946,24 @@ bool CantripsProvider::OffersOpponentLookTarget(const GameState&, const CardDefi
 {
     return DecisionUnpruned() || !def.params.cast_reorder_target_player;
 }
+// GITAXIAN PROBE IS PAID WITH LIFE (MTG_CANTRIPS_PROBE_LIFE, heurarm CANTRIPS_PROBE_LIFE, DEFAULT ON; =0 restores the
+// engine's {U}/life twins). USER 2026-12-16: "we should not be branching on mana. Handling any complexity this brings
+// is the mana solver's job"; USER 2026-12-23: every cantrip gets a prune. The engine otherwise fans the Phyrexian pip
+// into a {U} cast and a 2-life cast (TurnSolver's phyrexian post-pass), and MTG_PHY_DOMPRUNE then keeps the {U} cast
+// whenever the pool can pay it. For this goldfish deck life buys nothing (no life costs beyond Steam Vents, nothing
+// that pays or profits from life, a passive opponent) while the untapped Island is live for the card Probe draws:
+// the re-solve after that draw sees one more mana. The engine already guards life (life > 2 x pips, else the {U}
+// cast stays). Human play and MTG_UNPRUNED keep both costs (the hook's callers gate both).
+bool CantripsProvider::LifeOnlyPhyrexianCast(const GameState&, const CardDefinition&) const
+{
+    static const bool on = EnvOn("MTG_CANTRIPS_PROBE_LIFE", true); // DEFAULT ON; =0 keeps the {U}/life twins
+    return !DecisionUnpruned() && heurarm::Flag(heurarm::CANTRIPS_PROBE_LIFE,on);
+}
 
-// INSTANTS ONLY IN AN EMPTY-STACK MAIN PHASE (MTG_CANTRIPS_RESPONSE_PRUNE, LOSSY, DEFAULT OFF pending its A/B and the
-// USER). The owned-stack priority host otherwise offers Brainstorm / Opt / Manamorphose / Lightning Bolt in every upkeep
+// INSTANTS ONLY IN AN EMPTY-STACK MAIN PHASE (MTG_CANTRIPS_RESPONSE_PRUNE, DEFAULT ON, USER 2026-12-24: "We don't need
+// to respond in this deck unless we were playing 1v1 against an opponent. So this mean we don't need to search any
+// such cases."). Goldfish-only: a mode with an acting opponent (feature/control-mode) must turn this and
+// MTG_CANTRIPS_PREP_CAST_PRUNE off. The owned-stack priority host otherwise offers Brainstorm / Opt / Manamorphose / Lightning Bolt in every upkeep
 // and in response to each of our own spells and cast triggers, so a chain of k cantrips fans every interleaving. Against
 // the passive goldfish opponent most of those lines equal casting the same spell after the stack resolves. NOT a
 // dominance: docs/design/cantrips-response-prune-review-20261222-codex.md has concrete counterexamples (Opt above a
@@ -89957,14 +89972,14 @@ bool CantripsProvider::OffersOpponentLookTarget(const GameState&, const CardDefi
 // is narrowed. Human play and MTG_UNPRUNED keep the full menu (the host gates both).
 bool CantripsProvider::OffersPriorityInstantCast(const GameState& s, const Action&) const
 {
-    static const bool on = EnvOn("MTG_CANTRIPS_RESPONSE_PRUNE"); // DEFAULT OFF (lossy arm); =1 enables
-    // MTG_CANTRIPS_PREP_CAST_PRUNE (DEFAULT OFF, lossy until measured): the empty-stack main window's instant
+    static const bool on = EnvOn("MTG_CANTRIPS_RESPONSE_PRUNE", true); // DEFAULT ON (USER 2026-12-24); =0 restores the full menu
+    // MTG_CANTRIPS_PREP_CAST_PRUNE (DEFAULT ON, USER 2026-12-24, same ruling): the empty-stack main window's instant
     // casts are a second route to lines the main plan enumerator already reaches (it casts the same instants,
     // with a breakpoint re-solve after each draw), and every such cast completes a preparation endpoint that
     // re-runs the whole base enumeration: k instants in hand open up to sum k!/(k-j)! endpoints. Census
     // 2026-12-23 (s2002 gi45/gi115, arm B): the window's crossings were 83-87% of the units of the 16
     // decisions that ran 135-190x their budget to the 45 s priced backstop (70% of both games' units).
-    static const bool prep = EnvOn("MTG_CANTRIPS_PREP_CAST_PRUNE"); // DEFAULT OFF; =1 enables
+    static const bool prep = EnvOn("MTG_CANTRIPS_PREP_CAST_PRUNE", true); // DEFAULT ON (USER 2026-12-24); =0 disables
     if (heurarm::Flag(heurarm::CANTRIPS_PREP_CAST_PRUNE,prep)) { return false; }
     if (!heurarm::Flag(heurarm::CANTRIPS_RESPONSE_PRUNE,on)) { return true; }
     const bool main = s.phase == Phase::PreCombatMain || s.phase == Phase::PostCombatMain;
