@@ -1849,6 +1849,9 @@ inline void ResolveEtbTapMandatory(GameState& state, int controller, int source_
 inline void ResolveEtbDividedCreatureDamage(GameState& state, int controller, const CardDefinition& def);
 inline void ResolveEtbReturnGyToHand(GameState& state, int controller, const std::string& chosen,
                                      const std::string& source_name);
+// P5 Snapcaster Mage's ETB grant (defined in the "P5 GRAVEYARD-CAST ROUTE" block).
+inline void ResolveEtbGrantFlashback(GameState& state, int controller, const std::string& chosen,
+                                     const std::string& source_name);
 // Forge Anew's ETB ("return target Equipment card from your graveyard to the battlefield"), defined
 // below beside the Witness resolver.
 inline void ResolveEtbReturnGyEquipment(GameState& state, int controller, const std::string& chosen,
@@ -15971,7 +15974,17 @@ inline std::vector<std::string> WalkedNonHitNames(const std::vector<int>& seen_n
 // drains immediately after its enter site -- the executor into Triggered{EtbExileFreeCast}
 // stack entries (EffectHandler::Resolve), the rollout inline (apply_one). Draining at every
 // enter site keeps the queue empty across games by construction.
-struct PendingEtbFreeCast { int controller; Card source; };
+struct PendingEtbFreeCast
+{
+    // kind 0 = Breaching Dragonstorm's exile-until-nonland (every existing record: the aggregate's trailing fields
+    // default, so those push sites are unchanged); kGyRecast = Torrential Gearhulk's graveyard recast (P5), whose
+    // searched pin (EncodeGyRecastPin) rides `pin`.
+    static constexpr int kGyRecast = 1;
+    int controller;
+    Card source;
+    int kind = 0;
+    std::string pin;
+};
 inline thread_local std::vector<PendingEtbFreeCast> g_pending_etb_free_casts;
 
 // Pending SAGA enters (CR 714.2a: a Saga enters with a lore counter, so chapter I resolves on the
@@ -16913,6 +16926,14 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // too (Sakashima's Protege entering as it), since this is the universal enter path.
     if (p.etb_exile_until_nonland)
     { g_pending_etb_free_casts.push_back({ controller, state.battlefield[entered_index].card }); }
+    // P5 Torrential Gearhulk: RECORDED the same way (the free cast is world-specific: executor = a
+    // Triggered{EtbGyFreeCast} stack entry resolved by EffectHandler::ResolveEtbGyFreeCast; rollout = inline in
+    // apply_one's drain), carrying the cast's searched recast pin (`chosen_tutor`, EncodeGyRecastPin).
+    if (p.etb_cast_instant_from_graveyard_free)
+    {
+        g_pending_etb_free_casts.push_back({ controller, state.battlefield[entered_index].card,
+                                             PendingEtbFreeCast::kGyRecast, chosen_tutor });
+    }
 
     // Peregrine Drake / Cloud of Faeries: "When this creature enters, untap up to N lands." FIRST,
     // ahead of every other own-ETB effect, because it is a MANA effect and a later trigger in the
@@ -17749,6 +17770,13 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     if (p.etb_return_gy_to_hand)
     {
         ResolveEtbReturnGyToHand(state, controller, chosen_tutor,
+                                 state.battlefield[entered_index].card.m_name.str());
+    }
+    // P5 Snapcaster Mage: the grant (same carriage as the Witness: `chosen_tutor` = the cast's searched graveyard
+    // NAME; empty = the unpinned base / a put path -> the most recent arrival, the human's dig chooser).
+    if (p.etb_grant_flashback_instant_sorcery)
+    {
+        ResolveEtbGrantFlashback(state, controller, chosen_tutor,
                                  state.battlefield[entered_index].card.m_name.str());
     }
     // Forge Anew: "return target Equipment card from your graveyard to the battlefield." Same
@@ -22416,6 +22444,114 @@ inline void EraseFlashbackGrant(GameState& s, int controller, int number)
     for (int& g : s.flashback_grants) { if (g == k) { g = 0; } }
 }
 inline void ClearFlashbackGrants(GameState& s) { s.flashback_grants.fill(0); }
+
+// An instant or sorcery CARD in a graveyard (read off the definition: zone copies carry empty type masks). A split
+// card's physical entry (Commit // Memory) is an Instant, so it qualifies.
+inline bool GyCardIsInstantOrSorcery(const Card& gc)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(gc);
+    return d != nullptr && (d->card.IsInstant() || d->card.IsSorcery());
+}
+
+// SNAPCASTER MAGE's ETB (CardParams::etb_grant_flashback_instant_sorcery): "target instant or sorcery card in your
+// graveyard gains flashback until end of turn". `chosen` = the cast's SEARCHED pick (a graveyard NAME; one plan variant
+// per distinct name, TurnSolver's Snapcaster post-pass, "#SN"); identical copies are the same target (a sound identity
+// fold -- an ungranted copy is preferred, so a second Snapcaster on the same name grants the second copy). Empty =
+// the unpinned base variant, which exists for a card that reaches the graveyard EARLIER IN THE SAME PLAN (the Timeless
+// Witness convention): the most recent arrival (the playout policy); human play asks the dig chooser off the live
+// graveyard. No legal target -> the trigger is removed (CR 603.3d) and Snapcaster is a vanilla 2/1. Both worlds reach
+// this through FireOwnEtbTriggers (every enter route: cast, a Sublime Epiphany token copy, a flicker).
+inline void ResolveEtbGrantFlashback(GameState& state, int controller, const std::string& chosen,
+                                     const std::string& source_name)
+{
+    const std::vector<Card>& gy = state.players[static_cast<std::size_t>(controller)].graveyard;
+    std::vector<int> legal;
+    for (int g = 0; g < static_cast<int>(gy.size()); ++g)
+    { if (GyCardIsInstantOrSorcery(gy[static_cast<std::size_t>(g)])) { legal.push_back(g); } }
+    if (legal.empty()) { return; }   // CR 603.3d: no legal target, the trigger never goes on the stack
+    int pick = -1;
+    if (!chosen.empty())
+    {
+        for (auto it = legal.rbegin(); it != legal.rend(); ++it)
+        {
+            const Card& gc = gy[static_cast<std::size_t>(*it)];
+            if (gc.m_name.str() != chosen) { continue; }
+            if (pick < 0) { pick = *it; }
+            if (!HasFlashbackGrant(state, controller, gc.m_number)) { pick = *it; break; }
+        }
+    }
+    if (pick < 0)
+    {
+        pick = legal.back();
+        if (g_play_dig_chooser && chosen.empty() && !g_tap_speculating)
+        {
+            std::vector<Card> examined;
+            for (const Card& gc : gy) { examined.push_back(ZoneCard(gc)); }
+            const int c = (*g_play_dig_chooser)(state, controller, source_name + " (grant flashback)",
+                                                examined, legal, pick);
+            if (std::find(legal.begin(), legal.end(), c) != legal.end()) { pick = c; }
+        }
+    }
+    const Card& target = gy[static_cast<std::size_t>(pick)];
+    const bool ok = AddFlashbackGrant(state, controller, target.m_number);
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "trigger", source_name + ": " + target.m_name.str()
+                      + (ok ? " gains flashback until end of turn"
+                            : " -- grant NOT recorded (six live grants this turn; see GameState::flashback_grants)"));
+    }
+}
+
+// TORRENTIAL GEARHULK's recast pin (CardParams::etb_cast_instant_from_graveyard_free). It rides the Gearhulk cast's
+// tutor_target (StackEntry::tutor_target -> FireOwnEtbTriggers' chosen_tutor) so the executor and the rollout resolve
+// the SAME searched choice: "GH|<instant name>|<mask>,<t0>,..,<t5>" = cast that instant with that modal plan (mask 0 =
+// a non-modal instant); "GH||" = decline the "may". Empty = the unpinned base (the playout policy; see
+// ResolveGyRecastPick). Lossless round trip of every ModalPlan field.
+inline std::string EncodeGyRecastPin(const std::string& name, const ModalPlan& mp)
+{
+    std::string s = "GH|" + name + "|" + std::to_string(static_cast<int>(mp.mask));
+    for (int t : mp.tgt) { s += "," + std::to_string(t); }
+    return s;
+}
+inline bool DecodeGyRecastPin(const std::string& pin, std::string& name, ModalPlan& mp)
+{
+    name.clear();
+    mp = ModalPlan{};
+    if (pin.size() < 4 || pin.compare(0, 3, "GH|") != 0) { return false; }
+    const std::size_t bar = pin.find('|', 3);
+    if (bar == std::string::npos) { return false; }
+    name = pin.substr(3, bar - 3);
+    std::vector<int> nums;
+    std::size_t at = bar + 1;
+    while (at < pin.size())
+    {
+        std::size_t comma = pin.find(',', at);
+        if (comma == std::string::npos) { comma = pin.size(); }
+        nums.push_back(std::atoi(pin.substr(at, comma - at).c_str()));
+        at = comma + 1;
+    }
+    if (!nums.empty()) { mp.mask = static_cast<std::uint8_t>(nums[0]); }
+    for (std::size_t i = 1; i < nums.size() && i - 1 < mp.tgt.size(); ++i) { mp.tgt[i - 1] = nums[i]; }
+    return true;
+}
+// The graveyard copies Gearhulk's trigger may recast NOW: instant cards (not sorceries) that can be cast without a
+// target problem (CR 601.2c; the shared FreeCastHasLegalTargets -- counterspells have no spell to target in goldfish).
+// A modal instant additionally needs a legal plan: the callers (TurnSolver's post-pass, both resolutions) check that
+// with EnumerateModalPlans (ModalSpell.h sits above this header). Graveyard indices, graveyard order.
+inline bool FreeCastHasLegalTargets(const GameState& s, int controller, const CardDefinition& d);   // defined below
+inline std::vector<int> GyRecastCandidates(const GameState& state, int controller)
+{
+    std::vector<int> out;
+    const std::vector<Card>& gy = state.players[static_cast<std::size_t>(controller)].graveyard;
+    for (int g = 0; g < static_cast<int>(gy.size()); ++g)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(gy[static_cast<std::size_t>(g)]);
+        if (d == nullptr || !d->card.IsInstant() || d->card.m_mana_cost.has_x) { continue; }
+        if (!FreeCastHasLegalTargets(state, controller, *d)) { continue; }
+        out.push_back(g);
+    }
+    return out;
+}
 inline bool GySelfCastLegal(const GameState& state, int controller, const CardDefinition& spell)
 {
     const std::string& subtype = spell.params.gy_self_cast_requires_control_subtype;
@@ -67630,6 +67766,9 @@ inline bool FreeCastHasLegalTargets(const GameState& s, int controller, const Ca
     // not cast, exactly as an Aura with no host. [Disclosed gap: "cascade into Remand on the cascading
     // spell" is a legal line this engine cannot express; no Remand deck runs a free-cast walk.]
     if (pp.counters_target_spell_to_hand || pp.counters_target_spell_to_graveyard) { return false; }
+    // P5: the I1 duel counters (Memory Lapse's library-top counter, Miscalculation's tax counter) need a spell to
+    // target too -- reached now by Snapcaster's grant and Gearhulk's recast. Only those two cards carry the params.
+    if (pp.counters_target_spell_to_library_top || pp.counter_unless_pays > 0) { return false; }
     if (pp.is_aura) { return !LegalEnchantTargets(s, controller, pp).empty(); }
     if (pp.attach_target_equipment) { return AttachSpellCastLegal(s, controller); }
     if (pp.bounce_opponent_nonland_permanent)
