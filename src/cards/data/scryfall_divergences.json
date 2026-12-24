@@ -57,5 +57,12 @@
  },
  "Bloated Contaminator": {
   "keywords": "Toxic and Proliferate are not engine keywords (the loader has no tag for either): toxic 1 is the toxic param (ApplyToxicPoison, both combat damage-step shapes) and the proliferate is combat_damage_self_proliferate (FireCombatDamageProliferate, a searched subset). Trample is tagged (inert vs the goldfish, which never blocks). Reviewed 2026-11-22 (Beasts G)."
+ },
+ "Embereth Shieldbreaker": {
+  "mana_cost": "ADVENTURE CARD (CR 715), authored as TWO entries -- 'Embereth Shieldbreaker' (the {1}{R} 2/1 creature face) and 'Battle Display' (the {R} sorcery half). Scryfall reports the COMBINED card, so its mana_cost is the pair '{1}{R} // {R}'. This entry models the creature face alone and is correct at {1}{R} (the Brightcap Badger precedent). P1a, 2026-12-24."
+ },
+ "Battle Display": {
+  "mana_cost": "The ADVENTURE HALF of Embereth Shieldbreaker // Battle Display -- see the Embereth Shieldbreaker entry. Scryfall's combined mana_cost is '{1}{R} // {R}'; the sorcery half is {R} and this entry models that half.",
+  "P/T": "A Sorcery has no power or toughness. Scryfall reports 2/1 because it describes the COMBINED card, whose creature face is the 2/1 Embereth Shieldbreaker (the Fungus Frolic precedent)."
  }
 }

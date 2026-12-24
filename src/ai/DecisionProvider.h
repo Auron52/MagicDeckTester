@@ -5170,6 +5170,26 @@ public:
         return best;
     }
 
+    // P1a: THE TYPED DESTROY-TARGET ROUTE (SpellEffects.h DestroyTargetSpec; Ancient Grudge, Smash, Shattering Pulse,
+    // Battle Display, Stone Rain, Molten Rain, Pillage, Roiling Terrain, Maelstrom Pulse, Abrupt Decay). The single
+    // target of an EXACT spec is a SEARCHED cast axis: TurnSolver's typed-destroy fan emits one cast variant per class
+    // in `reps` (battlefield indices, one representative per identity class of legal target, both sides, ordered by
+    // CastTriggerTargetOrder), pinned "FV<n>"; an empty list drops the cast (not casting covers it). RESTRICT / ORDER
+    // only (an index not in the list is ignored). Never consulted in human play (the human is offered every class).
+    // Root (DecisionProviders.cpp): the USER's S13 own-target prune (2026-11-29, control-searched-decisions.md: *"Hitting
+    // our own stuff is useless in most decks, so the default prune should be to treat it as not cast"*) -- our own
+    // permanents are withdrawn unless MTG_UNPRUNE=counterdestroy; then, for a LAND target, the plan §8 ORDER (USER
+    // review item, an order and never a pick): the opponent's only source of a colour > a nonbasic > untapped first;
+    // then control mode's opponent-value order (CtrlOrderOppTargets).
+    virtual void DestroyTargetOptions(const GameState& s, int controller, const CardDefinition& def,
+                                      std::vector<int>& reps) const;
+    // ...and the target of an UNPINNED cast (a rollout leaf beyond the horizon, the d0 runner): an index into `reps`
+    // (the admitted classes, already in DestroyTargetOptions' order), or -1 for none (the cast is then not offered
+    // beyond the horizon, and a resolution without a target does not resolve). A beyond-horizon order, never a pick
+    // inside the search window. Root: the first opponent class; none -> -1.
+    virtual int DestroyTargetPick(const GameState& s, int controller, const CardDefinition& def,
+                                  const std::vector<int>& reps) const;
+
     // FadeExileCreatureTargets -- the exile targets the SEARCH is offered for Parallax Wave's "Remove a fade counter
     // from this enchantment: Exile target creature" (lock cluster step 4; one activation action per returned target).
     // `legal` = battlefield indices of one representative per identity class of legal target, both sides, the Wave

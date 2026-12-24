@@ -26152,6 +26152,181 @@ inline void ResolveCalmingVerse(GameState& state, int controller, const CardDefi
     DestroyFireTogether(state, controller, gone, unearth_left);
 }
 
+// ---- P1a: THE TYPED DESTROY-TARGET ROUTE (control decks, docs/design/control-decks-integration-plan.md §5 P1) ----
+// ONE spec for every "destroy target <kind>" in the pool, generalising Force of Vigor's machinery below:
+//   * Force of Vigor          {artifact|enchantment, n_max 2, up_to}   (destroy_up_to_artifacts_enchantments)
+//   * Ancient Grudge, Smash, Shattering Pulse, Battle Display  {artifact, exact 1}   (destroy_target_types)
+//   * Stone Rain, Molten Rain, Roiling Terrain  {land, exact 1};  Pillage {artifact|land, exact 1}
+//   * Maelstrom Pulse {nonland, exact 1} + the same-name sweep;  Abrupt Decay {nonland, max_mv 3, exact 1}
+// LEGALITY (DestroyTargetLegal) reads the permanent's CURRENT characteristics (an artifact land, a Liquimetal-coated
+// permanent, an animated land is a land), then shroud (binds us too), an opponent's hexproof and protection from the
+// spell's colours -- the predicate Force of Vigor always used, which now delegates here. EXACT specs (one required
+// target): the target is a SEARCHED cast axis -- TurnSolver's typed-destroy fan (FanTypedDestroyTargets) emits one
+// cast variant per identity class (DestroyTargetClassReps), pinned "FV<n>" (DestroyUpToArtEnchPin, one pin format),
+// restricted / ordered only by DecisionProvider::DestroyTargetOptions; no legal target -> no cast (CR 601.2c). The
+// resolver (ResolveDestroyTarget, both worlds) returns whether the spell RESOLVED -- the "did it resolve" signal the
+// riders, the buyback return and the adventure staging read (CR 608.2b, 702.27a, 715.4).
+// P1b HOOKS (land abilities / activations / combat triggers -- not built here): `nonbasic_only` is Wasteland's and
+// Fulminator Mage's "nonbasic land", `noncreature` Gorilla Shaman's "noncreature artifact" (its "mana value X" is an
+// exact-MV test P1b adds beside max_mv); an activation or trigger builds its spec explicitly (not from a spell's
+// params) and calls DestroyTargetClassReps / DestroyTargetLegal / ResolveDestroyTargetSpec with its own pin field.
+struct DestroyTargetSpec
+{
+    std::uint8_t type_mask     = 0;      // kDestroyType* bits; ignored when `nonland`
+    bool         nonland       = false;  // "target nonland permanent" (any type but land)
+    bool         nonbasic_only = false;  // P1b: "target nonbasic land"
+    bool         noncreature   = false;  // P1b: "target noncreature artifact"
+    int          max_mv        = -1;     // "with mana value N or less"; -1 = no cap
+    int          n_max         = 0;      // how many targets (0 = no spec)
+    bool         up_to         = false;  // "up to N" (the empty set is legal) vs exactly N (a required target)
+    bool Active() const { return n_max > 0; }
+    bool Exact()  const { return n_max > 0 && !up_to; }
+};
+// The EXACT single-target spells (P1a): one param test, for hot paths (plan signatures, the fan's gate).
+inline bool HasExactDestroyTarget(const CardParams& p)
+{ return p.destroy_target_type_mask != 0 || p.destroy_target_nonland_permanent; }
+inline DestroyTargetSpec DestroyTargetSpecOf(const CardParams& p)
+{
+    DestroyTargetSpec s;
+    if (p.destroy_up_to_artifacts_enchantments > 0)
+    {
+        s.type_mask = kDestroyTypeArtifact | kDestroyTypeEnchantment;
+        s.n_max     = p.destroy_up_to_artifacts_enchantments;
+        s.up_to     = true;
+        return s;
+    }
+    if (!HasExactDestroyTarget(p)) { return s; }
+    s.type_mask = p.destroy_target_type_mask;
+    s.nonland   = p.destroy_target_nonland_permanent;
+    s.max_mv    = p.destroy_target_max_mv;
+    s.n_max     = 1;
+    return s;
+}
+// Can a spell of colours `src_colors` cast by `controller` TARGET `q` under `spec`? Enumeration, the unpinned pick,
+// the resolution re-check and the human menu all read this one predicate. MV: the permanent's own mana cost as it is
+// (a non-copy token 0, a copy token the copied cost, X = 0 -- CR 202.3b / 107.3m).
+inline bool DestroyTargetLegal(const GameState& state, int controller, const Permanent& q,
+                               const DestroyTargetSpec& spec, std::uint32_t src_colors)
+{
+    if (spec.nonland)
+    {
+        if (q.card.IsLand()) { return false; }
+    }
+    else
+    {
+        const bool art  = (spec.type_mask & kDestroyTypeArtifact) != 0 && q.card.HasType(CardType::Artifact);
+        const bool ench = (spec.type_mask & kDestroyTypeEnchantment) != 0 && q.card.IsEnchantment();
+        const bool land = (spec.type_mask & kDestroyTypeLand) != 0 && q.card.IsLand();
+        if (!(art || ench || land)) { return false; }
+    }
+    if (spec.nonbasic_only && (!q.card.IsLand() || IsBasicLandCard(q.card))) { return false; }
+    if (spec.noncreature && (q.card.IsCreature() || q.is_animated)) { return false; }
+    if (spec.max_mv >= 0 && q.card.m_mana_cost.ManaValue() > spec.max_mv) { return false; }
+    if (PermanentHasShroud(q, state)) { return false; }
+    if (OpposingHexproof(state, q, controller)) { return false; }
+    if (ProtectedFromSource(q, src_colors, /*is_spell=*/true)) { return false; }
+    return true;
+}
+// THE RULES NAME for "permanents with the same name" (Maelstrom Pulse): the card name with a duel projection's
+// " (opp)" suffix stripped (so our Lord and the opponent's "Lord (opp)" share a name). EMPTY = nameless, which matches
+// nothing: a face-down permanent (CR 708.2: no name) -- our own "(Face-down)" face, the public "Face-down creature"
+// projection, or a public-known face-down projection carrying its real name.
+inline std::string SameNameKey(const Permanent& q)
+{
+    std::string n = q.card.m_name.str();
+    if (n.size() > 6 && n.compare(n.size() - 6, 6, " (opp)") == 0) { n.resize(n.size() - 6); }
+    if (n == "Face-down creature") { return std::string(); }
+    if (q.card.m_public_known && q.card.m_number >= GameState::kDuelProjectionBase) { return std::string(); }
+    const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+    if (d != nullptr && !d->params.face_down_real_name.empty()) { return std::string(); }
+    return n;
+}
+inline bool DestroyTargetingObserved(const GameState& state, const Permanent& q);   // defined below
+// The legal targets of an EXACT spec folded into identity classes and ORDERED (the provider's CastTriggerTargetOrder,
+// destroy) -- one battlefield index per class, the class representative. Identity classes are Force of Vigor's
+// (CastTriggerTargetFoldKey: two untapped Forests of one controller are one target). `same_name` (Maelstrom Pulse)
+// folds by NAME instead -- any member of a name class destroys the same set, so which member is targeted is no
+// decision (a sound identity fold, default ON) -- except a member whose targeting is observable
+// (DestroyTargetingObserved: a Phantasmal Image copy, ward, a target watcher) or a nameless one, each its own class;
+// a name class's representative is an OPPOSING member when one exists, so the provider sees it as an opponent target.
+// NO spared-target fold here (unlike "up to N"): an exact spell aimed at an indestructible target still resolves --
+// Smash still draws, Molten Rain still deals its damage, a cast trigger (Shrine of Burning Rage) still counts it.
+inline std::vector<int> DestroyTargetClassReps(const GameState& state, int controller, const DestroyTargetSpec& spec,
+                                               std::uint32_t src_colors, bool same_name)
+{
+    std::vector<std::vector<int>> classes;
+    std::vector<std::uint64_t> keys;
+    std::vector<int> linked;
+    LandfallTargetLinks(state, linked);
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (!DestroyTargetLegal(state, controller, q, spec, src_colors)) { continue; }
+        std::uint64_t k = 0;
+        bool foldable = false;
+        if (same_name)
+        {
+            const std::string nm = SameNameKey(q);
+            if (!nm.empty() && !DestroyTargetingObserved(state, q))
+            {
+                k = (static_cast<std::uint64_t>(std::hash<std::string>{}(nm)) | 1ull) * 0x9E3779B97F4A7C15ull;
+                foldable = k != 0;
+            }
+        }
+        else { foldable = CastTriggerTargetFoldKey(state, q, k, &linked) && k != 0; }
+        bool placed = false;
+        if (foldable)
+        {
+            for (std::size_t c = 0; c < classes.size(); ++c)
+            { if (keys[c] == k) { classes[c].push_back(i); placed = true; break; } }
+        }
+        if (!placed) { classes.push_back({ i }); keys.push_back(foldable ? k : 0); }
+    }
+    std::vector<int> reps;
+    for (const std::vector<int>& c : classes)
+    {
+        int r = c.front();
+        if (same_name)
+        {
+            for (int m : c)
+            {
+                if (state.battlefield[static_cast<std::size_t>(m)].controller_index != controller) { r = m; break; }
+            }
+        }
+        reps.push_back(r);
+    }
+    if (reps.size() >= 2)
+    {
+        std::vector<int> ordered = reps;
+        ResolveProvider(state).CastTriggerTargetOrder(state, controller, /*destroy=*/true, ordered);
+        std::vector<int> a = reps, b = ordered;
+        std::sort(a.begin(), a.end());
+        std::sort(b.begin(), b.end());
+        if (a == b) { reps.swap(ordered); }   // a provider must not add / drop
+    }
+    return reps;
+}
+// The class representatives the SEARCH is offered for `def`'s exact spec: every class in human play (the human owns the
+// target), else the provider's DestroyTargetOptions restriction / order -- restrict-only enforced (an index the legal
+// list does not hold, or a duplicate, is ignored).
+inline std::vector<int> DestroyTargetSearchReps(const GameState& state, int controller, const CardDefinition& def)
+{
+    const DestroyTargetSpec spec = DestroyTargetSpecOf(def.params);
+    const std::vector<int> legal
+        = DestroyTargetClassReps(state, controller, spec, def.card.m_color_mask, def.params.destroy_same_name_as_target);
+    if (HumanPlayActive() || legal.empty()) { return legal; }
+    std::vector<int> offered = legal;
+    ResolveProvider(state).DestroyTargetOptions(state, controller, def, offered);
+    std::vector<int> out;
+    for (int bi : offered)
+    {
+        if (std::find(legal.begin(), legal.end(), bi) == legal.end()) { continue; }   // restrict only
+        if (std::find(out.begin(), out.end(), bi) != out.end()) { continue; }
+        out.push_back(bi);
+    }
+    return out;
+}
+
 // ---- FORCE OF VIGOR clause 2 (lock cluster step 5; design §4.5) ----------------------------------------------
 // "Destroy up to two target artifacts and/or enchantments." Targets are chosen as it is CAST (CR 601.2c), 0..N
 // DISTINCT permanents (CR 115.3), either side, each an artifact or an enchantment on its copy (under Enchanted
@@ -26174,11 +26349,13 @@ inline void ResolveCalmingVerse(GameState& state, int controller, const CardDefi
 inline bool DestroyUpToArtEnchTargetLegal(const GameState& state, int controller, const Permanent& q,
                                           std::uint32_t src_colors)
 {
-    if (!(q.card.HasType(CardType::Artifact) || q.card.IsEnchantment())) { return false; }
-    if (PermanentHasShroud(q, state)) { return false; }
-    if (OpposingHexproof(state, q, controller)) { return false; }
-    if (ProtectedFromSource(q, src_colors, /*is_spell=*/true)) { return false; }
-    return true;
+    // P1a: the shared typed-destroy predicate with Force of Vigor's spec (artifact|enchantment, no other filter) --
+    // the same four tests in the same order, so byte-identical.
+    DestroyTargetSpec spec;
+    spec.type_mask = kDestroyTypeArtifact | kDestroyTypeEnchantment;
+    spec.n_max     = 2;
+    spec.up_to     = true;
+    return DestroyTargetLegal(state, controller, q, spec, src_colors);
 }
 // CY2 / CL3 (docs/design/duel-threat-tiers-draft.md): THE SPARED-TARGET FOLD, a SOUND identity fold (default ON, no
 // lever: CLAUDE.md "collapse wasted search"). A target the destroy leaves in place (DestroyLeavesInPlace: both Ulamogs,
@@ -46736,6 +46913,208 @@ inline void ChooseTapFightTargetsAtActivation(const GameState& state, int contro
 // CounterPingSbaDead / OnCreatureDies / SweepOrphanedAuras / FireOppCreatureDies above. Inert unless
 // GameState::reflect_armed -- see the header.
 #include "DamageReflection.h"
+
+// ==== P1a: THE TYPED DESTROY-TARGET RESOLVER (spec + "did it resolve") ============================================
+// THE one resolution for an EXACT DestroyTargetSpec (see DestroyTargetSpec above), shared by the executor
+// (EffectHandler's custom spell branch) and the rollout (apply_one), so the two worlds cannot drift.
+//   * TARGET: the pin ("FV<n>", DestroyUpToArtEnchPin's format -- the cast variant the search scored, or the human's
+//     choice). UNPINNED (a beyond-horizon cast, the d0 runner): the provider's DestroyTargetPick over the classes
+//     DestroyTargetOptions admits -- an order beyond the horizon, never a pick inside the search window.
+//   * CR 608.2b: the single target is re-checked on resolution (DestroyTargetLegal on the live board). Gone, or no
+//     longer legal (it lost the type, gained shroud / protection, an Image copy sacrificed itself to the targeting)
+//     -> the spell DOES NOT RESOLVE: nothing happens, no rider, and the caller files the card as a non-resolved spell
+//     (graveyard, not the buyback hand or the adventure exile: CR 702.27a / 715.4). Returns false.
+//   * Otherwise it RESOLVES (returns true) even when the destroy does nothing -- an indestructible target stays
+//     (CR 702.12b) and the riders still happen (Smash still draws, Molten Rain still deals its damage).
+// `out_lki` (optional): the target's last known information -- its controller and whether it was a basic land / a land.
+struct DestroyTargetLki
+{
+    int  number     = 0;
+    int  controller = -1;
+    bool land       = false;
+    bool basic      = false;
+};
+// The CORE, spec-explicit (P1b's activations / triggers call this with their own spec, source and pin): resolves the
+// destroy and its same-name sweep, no riders. `same_name` = Maelstrom Pulse's "and all other permanents with the same
+// name as that permanent" (not targeted: shroud / hexproof / protection do not stop the sweep; indestructible does).
+inline bool ResolveDestroyTargetSpec(GameState& state, int controller, const CardDefinition& def,
+                                     const DestroyTargetSpec& spec, std::uint32_t src_colors, bool same_name,
+                                     const std::string& pin, std::vector<int>* departed = nullptr,
+                                     DestroyTargetLki* out_lki = nullptr)
+{
+    if (departed != nullptr) { departed->clear(); }
+    const std::string src = def.card.m_name.str();
+    int target = 0;
+    std::vector<int> pinned;
+    if (DestroyUpToArtEnchPinTargets(pin, pinned) && !pinned.empty()) { target = pinned.front(); }
+    else
+    {
+        // Unpinned: the provider's beyond-horizon pick over the admitted classes (restrict-only enforced).
+        DecisionProvider const& prov = ResolveProvider(state);
+        const std::vector<int> legal = DestroyTargetClassReps(state, controller, spec, src_colors, same_name);
+        std::vector<int> offered = legal;
+        if (!HumanPlayActive() && !offered.empty()) { prov.DestroyTargetOptions(state, controller, def, offered); }
+        std::vector<int> admitted;
+        for (int bi : offered)
+        {
+            if (std::find(legal.begin(), legal.end(), bi) != legal.end()
+                && std::find(admitted.begin(), admitted.end(), bi) == admitted.end())
+            { admitted.push_back(bi); }
+        }
+        const int k = admitted.empty() ? -1 : prov.DestroyTargetPick(state, controller, def, admitted);
+        if (k >= 0 && k < static_cast<int>(admitted.size()))
+        { target = state.battlefield[static_cast<std::size_t>(admitted[static_cast<std::size_t>(k)])].card.m_number; }
+    }
+    int bi = -1;
+    for (int i = 0; target != 0 && i < static_cast<int>(state.battlefield.size()); ++i)
+    { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == target) { bi = i; break; } }
+    const bool legal_now = bi >= 0
+        && DestroyTargetLegal(state, controller, state.battlefield[static_cast<std::size_t>(bi)], spec, src_colors);
+    auto fizzle = [&](const char* why)
+    {
+        if (departed != nullptr && target != 0 && bi < 0) { departed->push_back(target); }
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "removal", "\xE2\x9C\x96 " + src + ": " + why + " -- it does not resolve"); }
+        return false;
+    };
+    if (!legal_now) { return fizzle(target == 0 ? "no target" : "its target is gone or no longer legal"); }
+    // WP6 (R2-29): a targeted Phantasmal Image copy is sacrificed by its trigger before the spell resolves -- the only
+    // target is then illegal, so the spell does not resolve (CR 608.2b).
+    if (SacrificeTargetedImageCopy(state, target))
+    {
+        bi = -1;   // gone: fizzle records the departure
+        return fizzle("its target (a Phantasmal Image copy) was sacrificed");
+    }
+    const Permanent& t = state.battlefield[static_cast<std::size_t>(bi)];
+    DestroyTargetLki lki;
+    lki.number     = target;
+    lki.controller = t.controller_index;
+    lki.land       = t.card.IsLand();
+    lki.basic      = lki.land && IsBasicLandCard(t.card);
+    if (out_lki != nullptr) { *out_lki = lki; }
+    std::vector<int> nums{ target };
+    if (same_name)
+    {
+        const std::string nm = SameNameKey(t);
+        if (!nm.empty())
+        {
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.card.m_number != target && SameNameKey(q) == nm) { nums.push_back(q.card.m_number); }
+            }
+        }
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        std::string names;
+        for (int num : nums)
+        {
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.card.m_number != num) { continue; }
+                if (!names.empty()) { names += ", "; }
+                names += (q.controller_index == controller ? "your " : "the opponent's ") + q.card.m_name.str();
+                break;
+            }
+        }
+        EmitPlayEvent(state.turn_number, "removal", "\xF0\x9F\x92\x80 " + src + ": destroys " + names);
+    }
+    // P9 HOOK (regeneration shield, not built here): Pillage's "It can't be regenerated" is
+    // def.params.destroy_target_no_regenerate -- when P9 adds a regeneration replacement to DestroyRemoveTogether it
+    // must take a no-regenerate argument and this call passes it. Inert today: the engine has no regeneration.
+    std::vector<DestroyedTogether> gone;
+    std::vector<Permanent> unearth_left;
+    DestroyRemoveTogether(state, nums, src, gone, unearth_left);
+    if (departed != nullptr)
+    {
+        for (int n : nums)
+        {
+            if (std::none_of(state.battlefield.begin(), state.battlefield.end(),
+                             [n](const Permanent& p) { return p.card.m_number == n; }))
+            { departed->push_back(n); }
+        }
+    }
+    DestroyFireTogether(state, controller, gone, unearth_left);
+    return true;
+}
+// The SPELL resolver: the core above with the card's own spec, then the card's riders, which happen only when the
+// spell resolves (CR 608.2b), in printed order after the destroy:
+//   * destroy_target_nonbasic_damage_controller (Molten Rain): "If that land was nonbasic, ~ deals N damage to the
+//     land's controller" -- the LKI controller and basic-ness (CR 608.2h), so it is dealt whether or not the land was
+//     destroyed (an indestructible Dryad Arbor still counts).
+//   * destroy_target_damage_controller_gy_lands (Roiling Terrain): "then ~ deals damage to that land's controller equal
+//     to the number of land cards in that player's graveyard" -- counted AFTER the destroy, so the land itself counts
+//     (Scryfall ruling 2010-03-01).
+//   * destroy_then_draw (Smash): "Draw a card." (TrickDraw: a real CR 121 draw, viewer sink + saved log).
+inline bool ResolveDestroyTarget(GameState& state, int controller, const CardDefinition& def, const std::string& pin,
+                                 std::vector<int>* departed = nullptr)
+{
+    const CardParams& p = def.params;
+    DestroyTargetLki lki;
+    if (!ResolveDestroyTargetSpec(state, controller, def, DestroyTargetSpecOf(p), def.card.m_color_mask,
+                                  p.destroy_same_name_as_target, pin, departed, &lki))
+    { return false; }
+    const dmgrx::SourceRef srcref{ def.card, controller, false };
+    if (p.destroy_target_nonbasic_damage_controller > 0 && lki.land && !lki.basic && lki.controller >= 0)
+    {
+        dmgrx::ApplyDamageToPlayer(state, srcref, lki.controller, p.destroy_target_nonbasic_damage_controller,
+                                   /*combat=*/false);
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "damage",
+                          "\xF0\x9F\x94\xA5 " + def.card.m_name.str() + ": "
+                          + std::to_string(p.destroy_target_nonbasic_damage_controller) + " to "
+                          + (lki.controller == controller ? "you" : "the opponent") + " (nonbasic land)");
+        }
+    }
+    if (p.destroy_target_damage_controller_gy_lands && lki.controller >= 0)
+    {
+        const int n = GraveyardLandFuel(state, lki.controller);
+        if (n > 0)
+        {
+            dmgrx::ApplyDamageToPlayer(state, srcref, lki.controller, n, /*combat=*/false);
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "damage",
+                              "\xF0\x9F\x94\xA5 " + def.card.m_name.str() + ": " + std::to_string(n) + " to "
+                              + (lki.controller == controller ? "you" : "the opponent")
+                              + " (land cards in that graveyard)");
+            }
+        }
+    }
+    if (p.destroy_then_draw > 0) { TrickDraw(state, controller, p.destroy_then_draw); }
+    return true;
+}
+// MANA BUYBACK (CR 702.27; Shattering Pulse "Buyback {3}"), modelled with the kicker face trick: kicker_cost "{3}" +
+// kicker_is_buyback synthesise the "(Kicked)" face that carries the summed cost, and a resolved kicked face goes to
+// its owner's HAND instead of the graveyard. IsBuybackResolved generalises Walk the Aeons' IsWalkBuyback (the
+// sacrifice-three-Islands buyback): ONE destination test the executor (EffectHandler::MoveToGraveyard) and the
+// rollout (apply_one's tail) both read. Only on RESOLUTION: a non-resolved spell is filed by the callers'
+// fizzle path (graveyard), never here (CR 702.27a: "put into its owner's hand instead of into that player's graveyard
+// as it resolves").
+inline bool IsManaBuybackFace(const CardDefinition& def)
+{ return def.params.kicker_is_buyback && !def.params.kicked_base_name.empty(); }
+inline bool IsBuybackResolved(const CardDefinition& def, const std::string& pin)
+{ return IsWalkBuyback(def, pin) || IsManaBuybackFace(def); }
+// The card a NON-RESOLVED spell files into its owner's graveyard (CR 608.2b): the printed card -- an adventure face's
+// parent creature card (CR 715.4: "If an Adventure spell is countered or otherwise leaves the stack without
+// resolving, it goes to the graveyard"), the printed card for a kicked / buyback face -- with the cast copy's number
+// (one physical card).
+inline Card FizzledSpellCard(const CardDefinition& def, const Card& resolved)
+{
+    if (!def.params.adventure_parent_name.empty())
+    {
+        const CardDefinition* pdef = CardDatabase::Instance().Lookup(def.params.adventure_parent_name);
+        if (pdef != nullptr)
+        {
+            Card c     = pdef->card;
+            c.m_number = resolved.m_number;
+            c.RehashName();
+            return c;
+        }
+    }
+    return UnkickedSpellCard(def, resolved);
+}
 
 // ==== GRAVEYARD -> BATTLEFIELD SINGLE-TARGET RETURN: the shared helper set ===========================
 // Abiding Grace's end-step mode 2 ("return target creature card with mana value 1 from your graveyard

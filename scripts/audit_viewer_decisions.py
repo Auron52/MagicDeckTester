@@ -695,6 +695,12 @@ MANIFEST = {
     # lock step 7, will add its own end-step decision.)
     "destroy_opp_enchantments_then_own_if_untapped_land": ("main_phase", truthy),
     "destroy_up_to_artifacts_enchantments": ("main_phase", truthy),
+    # ---- P1a typed destroy-target route (control decks, 2026-12-24) ----
+    # Ancient Grudge, Smash, Shattering Pulse, Battle Display, Stone Rain, Molten Rain, Pillage, Roiling Terrain,
+    # Maelstrom Pulse, Abrupt Decay: one cast variant per legal target class (tutor_target "FV<n>", the Force of Vigor
+    # pin), every class in human play's main_phase menu (a flashback cast likewise, labelled "(destroy ...)").
+    "destroy_target_types":             ("main_phase", truthy),
+    "destroy_target_nonland_permanent": ("main_phase", truthy),
     # Parallax Wave (lock step 4): "Remove a fade counter: exile target creature" -- one main_phase plan variant per
     # legal target under human play (`exile_target` on the action; the Steelbane shape). The opponent-end-step sweep
     # (USER ruling 7, the deck default) gets its decline entry in lock step 9's end-step decision.
@@ -1265,6 +1271,15 @@ INERT_PARAMS = {
     "pt_equals_lands_you_control_subtype": "Nightmare -- characteristic-defining P/T (live Swamp count) -- automatic",
     "landfall_if_distinct_land_names": "Field of the Dead -- the intervening-if count (lands with different names) on its mandatory landfall token, no choice",
     "copy_adds_types": "Copy Artifact -- the copy's printed exception type (Enchantment), part of the copiable values; the copy SOURCE is the enter_as_copy_of_types decision",
+    # P1a typed destroy-target route (2026-12-24) -- payloads / filters of the target choice classified in MANIFEST
+    # (destroy_target_types / destroy_target_nonland_permanent -> main_phase).
+    "destroy_target_max_mv": "Abrupt Decay -- 'mana value 3 or less', a legality filter on the searched target (main_phase), no choice of its own",
+    "destroy_same_name_as_target": "Maelstrom Pulse -- 'and all other permanents with the same name', mandatory and untargeted, fixed by the chosen target (main_phase)",
+    "destroy_then_draw": "Smash -- the mandatory 'Draw a card' on resolution, no choice",
+    "destroy_target_nonbasic_damage_controller": "Molten Rain -- the mandatory 2 damage to a nonbasic land's controller, no choice",
+    "destroy_target_damage_controller_gy_lands": "Roiling Terrain -- the mandatory damage to the land's controller, fixed by its graveyard, no choice",
+    "destroy_target_no_regenerate": "Pillage -- 'It can't be regenerated', a rules property (inert until the P9 regeneration shield), no choice",
+    "kicker_is_buyback": "Shattering Pulse -- marks the kicker face as a buyback (the card returns to hand on resolution); WHETHER to pay it is kicker_cost's main_phase variant, no choice of its own",
     # Wizards (W1-1, 2026-12-24).
     "cast_copy_permanent_spell_subtypes": "Archmage of Echoes -- the mandatory cast copy (no 'may', no target); a copied legend's keep is the `legend_keep` decision (LegendKeepPick), the copy's own ETB choices are that card's",
     "etb_devotion_look_color": "Thassa's Oracle -- the devotion colour X counts, a printed constant (the keep-on-top choice rides etb_devotion_look_keep_top_max -> dig)",

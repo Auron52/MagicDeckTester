@@ -21426,6 +21426,195 @@
    }
   },
   {
+   "name": "Ancient Grudge",
+   "mana_cost": "{1}{R}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy target artifact.\nFlashback {G} (You may cast this card from your graveyard for its flashback cost. Then exile it.) [P1a TYPED DESTROY-TARGET ROUTE (SpellEffects.h DestroyTargetSpec / ResolveDestroyTarget, both worlds): the single target is a SEARCHED cast axis -- one cast variant per identity class of legal target, either side, pinned FV<n> (TurnSolver's typed-destroy fan); the provider may only restrict / order it (root: the USER's S13 own-target prune, MTG_UNPRUNE=counterdestroy restores our own targets; human play is offered every class); no legal target -> not castable. Legality reads the permanent's current types, then shroud, an opponent's hexproof and protection from the spell's colours. CR 608.2b: the target is re-checked on resolution; gone or illegal -> the spell does not resolve (no rider, graveyard). An indestructible target stays and the spell still resolves. A beyond-horizon cast takes the provider's order (the first opponent class) and is not made when there is none. FLASHBACK: flashback_cost {G} -> a CastFromGraveyard action fanned per target like the hand cast (the pin rides AIEngine's graveyard StackEntry and apply_one's graveyard call sites; the flashback copy run keys on name + pin so each target is findable); exiled on leaving the stack whether or not it resolves (CR 702.34a). Same-main 'cast it, then flash it back' is the existing pending-flashback candidate, also fanned. DUEL: own-turn casts reach the same resolver (AIEngine / EffectHandler / apply_one). DEFERRED (W3 off-turn instant removal, plan §6): casting it on the OPPONENT's turn or in response (an instant's off-turn windows) -- the duel responder has no typed-destroy window yet.]",
+   "template": "custom",
+   "parameters": {
+    "destroy_target_types": [
+     "Artifact"
+    ],
+    "flashback_cost": "{G}"
+   }
+  },
+  {
+   "name": "Smash",
+   "mana_cost": "{2}{R}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy target artifact.\nDraw a card. [P1a TYPED DESTROY-TARGET ROUTE (SpellEffects.h DestroyTargetSpec / ResolveDestroyTarget, both worlds): the single target is a SEARCHED cast axis -- one cast variant per identity class of legal target, either side, pinned FV<n> (TurnSolver's typed-destroy fan); the provider may only restrict / order it (root: the USER's S13 own-target prune, MTG_UNPRUNE=counterdestroy restores our own targets; human play is offered every class); no legal target -> not castable. Legality reads the permanent's current types, then shroud, an opponent's hexproof and protection from the spell's colours. CR 608.2b: the target is re-checked on resolution; gone or illegal -> the spell does not resolve (no rider, graveyard). An indestructible target stays and the spell still resolves. A beyond-horizon cast takes the provider's order (the first opponent class) and is not made when there is none. DRAW: destroy_then_draw 1, a real draw on resolution only (TrickDraw), after the destroy; a site-10 breakpoint route (PlanOpensBreakpoint) so the rest of the main can cast the drawn card. (Scryfall's current text has no 'can't be regenerated' clause.) NOTE: the S13 own-target prune also withholds a Smash aimed at our own artifact just to cycle it (a USER question). DUEL: own-turn casts reach the same resolver (AIEngine / EffectHandler / apply_one). DEFERRED (W3 off-turn instant removal, plan §6): casting it on the OPPONENT's turn or in response (an instant's off-turn windows) -- the duel responder has no typed-destroy window yet.]",
+   "template": "custom",
+   "parameters": {
+    "destroy_target_types": [
+     "Artifact"
+    ],
+    "destroy_then_draw": 1
+   }
+  },
+  {
+   "name": "Shattering Pulse",
+   "mana_cost": "{1}{R}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Buyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)\nDestroy target artifact. [P1a TYPED DESTROY-TARGET ROUTE (SpellEffects.h DestroyTargetSpec / ResolveDestroyTarget, both worlds): the single target is a SEARCHED cast axis -- one cast variant per identity class of legal target, either side, pinned FV<n> (TurnSolver's typed-destroy fan); the provider may only restrict / order it (root: the USER's S13 own-target prune, MTG_UNPRUNE=counterdestroy restores our own targets; human play is offered every class); no legal target -> not castable. Legality reads the permanent's current types, then shroud, an opponent's hexproof and protection from the spell's colours. CR 608.2b: the target is re-checked on resolution; gone or illegal -> the spell does not resolve (no rider, graveyard). An indestructible target stays and the spell still resolves. A beyond-horizon cast takes the provider's order (the first opponent class) and is not made when there is none. BUYBACK: modelled with the kicker face trick (kicker_cost {3} + kicker_is_buyback): the DB-synthesised 'Shattering Pulse (Kicked)' face carries the summed {4}{R}... cost, and a RESOLVED buyback face returns the printed card to its owner's hand (IsBuybackResolved, the generalised Walk the Aeons destination, both worlds); a buyback cast that does not resolve goes to the graveyard (CR 702.27a). Both casts are searched variants of one hand slot (the viewer shows the kicker badge; the plan JSON verb is 'buyback'). Buyback is not kicker: nothing in the pool reads 'kicked' on this card. DUEL: own-turn casts reach the same resolver (AIEngine / EffectHandler / apply_one). DEFERRED (W3 off-turn instant removal, plan §6): casting it on the OPPONENT's turn or in response (an instant's off-turn windows) -- the duel responder has no typed-destroy window yet.]",
+   "template": "custom",
+   "parameters": {
+    "destroy_target_types": [
+     "Artifact"
+    ],
+    "kicker_cost": "{3}",
+    "kicker_is_buyback": true
+   }
+  },
+  {
+   "name": "Embereth Shieldbreaker",
+   "mana_cost": "{1}{R}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Knight"
+   ],
+   "keywords": [],
+   "power": 2,
+   "toughness": 1,
+   "oracle_text": "[THE FRONT FACE of the adventure card Embereth Shieldbreaker // Battle Display (CR 715): a vanilla 2/1 Human Knight. The adventure half is its own entry ('Battle Display'), linked by adventure_face_name; only this name appears in a decklist. Casting it in adventure mode is an extra CastFromHand variant sharing the hand slot (the Brightcap Badger idiom); the adventure face's target is fanned like every typed destroy (P1a).]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "adventure_face_name": "Battle Display"
+   }
+  },
+  {
+   "name": "Battle Display",
+   "mana_cost": "{R}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [
+    "Adventure"
+   ],
+   "keywords": [],
+   "oracle_text": "Destroy target artifact. (Then exile this card. You may cast the creature later from exile.) [P1a TYPED DESTROY-TARGET ROUTE (SpellEffects.h DestroyTargetSpec / ResolveDestroyTarget, both worlds): the single target is a SEARCHED cast axis -- one cast variant per identity class of legal target, either side, pinned FV<n> (TurnSolver's typed-destroy fan); the provider may only restrict / order it (root: the USER's S13 own-target prune, MTG_UNPRUNE=counterdestroy restores our own targets; human play is offered every class); no legal target -> not castable. Legality reads the permanent's current types, then shroud, an opponent's hexproof and protection from the spell's colours. CR 608.2b: the target is re-checked on resolution; gone or illegal -> the spell does not resolve (no rider, graveyard). An indestructible target stays and the spell still resolves. A beyond-horizon cast takes the provider's order (the first opponent class) and is not made when there is none. ADVENTURE (CR 715): the adventure half of Embereth Shieldbreaker, never in a decklist. Resolved -> the card is exiled on an adventure (StageAdventureParent: the Shieldbreaker becomes castable from exile); NOT resolved (its target gone or illegal) -> it goes to the graveyard as the Shieldbreaker card (CR 715.4; FizzledSpellCard), both worlds. Sorcery: own main phase only, so the duel deferral does not apply.]",
+   "template": "custom",
+   "parameters": {
+    "adventure_parent_name": "Embereth Shieldbreaker",
+    "destroy_target_types": [
+     "Artifact"
+    ]
+   }
+  },
+  {
+   "name": "Stone Rain",
+   "mana_cost": "{2}{R}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy target land. [P1a TYPED DESTROY-TARGET ROUTE (SpellEffects.h DestroyTargetSpec / ResolveDestroyTarget, both worlds): the single target is a SEARCHED cast axis -- one cast variant per identity class of legal target, either side, pinned FV<n> (TurnSolver's typed-destroy fan); the provider may only restrict / order it (root: the USER's S13 own-target prune, MTG_UNPRUNE=counterdestroy restores our own targets; human play is offered every class); no legal target -> not castable. Legality reads the permanent's current types, then shroud, an opponent's hexproof and protection from the spell's colours. CR 608.2b: the target is re-checked on resolution; gone or illegal -> the spell does not resolve (no rider, graveyard). An indestructible target stays and the spell still resolves. A beyond-horizon cast takes the provider's order (the first opponent class) and is not made when there is none. GOLDFISH: the passive opponent has real lands (USER 2026-11-17), so its lands are the targets; this card puts the deck in the free-turn lock trait (DeckMayLockOpponent). LAND ORDER (root provider, ORDER only, a USER review item from plan §8): the opponent's only source of a colour > a nonbasic > untapped. DEFERRED (plan §6 LD-F): the duel forecast (ForecastAlt / DefenderLeaf) prices creatures only, so land destruction scores as nothing in the duel search; and the opponent cannot crack a fetchland in response.]",
+   "template": "custom",
+   "parameters": {
+    "destroy_target_types": [
+     "Land"
+    ]
+   }
+  },
+  {
+   "name": "Molten Rain",
+   "mana_cost": "{1}{R}{R}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy target land. If that land was nonbasic, Molten Rain deals 2 damage to the land's controller. [P1a TYPED DESTROY-TARGET ROUTE (SpellEffects.h DestroyTargetSpec / ResolveDestroyTarget, both worlds): the single target is a SEARCHED cast axis -- one cast variant per identity class of legal target, either side, pinned FV<n> (TurnSolver's typed-destroy fan); the provider may only restrict / order it (root: the USER's S13 own-target prune, MTG_UNPRUNE=counterdestroy restores our own targets; human play is offered every class); no legal target -> not castable. Legality reads the permanent's current types, then shroud, an opponent's hexproof and protection from the spell's colours. CR 608.2b: the target is re-checked on resolution; gone or illegal -> the spell does not resolve (no rider, graveyard). An indestructible target stays and the spell still resolves. A beyond-horizon cast takes the provider's order (the first opponent class) and is not made when there is none. DAMAGE: destroy_target_nonbasic_damage_controller 2, read off the land's last known information (its controller and basic-ness) and dealt even when the land survived (indestructible); through the shared player-damage step (dmgrx::ApplyDamageToPlayer). GOLDFISH: in the lock trait; same LAND ORDER as Stone Rain. DEFERRED (plan §6 LD-F): the duel forecast (ForecastAlt / DefenderLeaf) prices creatures only, so land destruction scores as nothing in the duel search; and the opponent cannot crack a fetchland in response.]",
+   "template": "custom",
+   "parameters": {
+    "destroy_target_types": [
+     "Land"
+    ],
+    "destroy_target_nonbasic_damage_controller": 2
+   }
+  },
+  {
+   "name": "Pillage",
+   "mana_cost": "{1}{R}{R}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy target artifact or land. It can't be regenerated. [P1a TYPED DESTROY-TARGET ROUTE (SpellEffects.h DestroyTargetSpec / ResolveDestroyTarget, both worlds): the single target is a SEARCHED cast axis -- one cast variant per identity class of legal target, either side, pinned FV<n> (TurnSolver's typed-destroy fan); the provider may only restrict / order it (root: the USER's S13 own-target prune, MTG_UNPRUNE=counterdestroy restores our own targets; human play is offered every class); no legal target -> not castable. Legality reads the permanent's current types, then shroud, an opponent's hexproof and protection from the spell's colours. CR 608.2b: the target is re-checked on resolution; gone or illegal -> the spell does not resolve (no rider, graveyard). An indestructible target stays and the spell still resolves. A beyond-horizon cast takes the provider's order (the first opponent class) and is not made when there is none. 'Can't be regenerated': destroy_target_no_regenerate, INERT until the P9 regeneration shield lands (the engine has no regeneration today; P9's hook is marked in ResolveDestroyTargetSpec). GOLDFISH: in the lock trait; same LAND ORDER as Stone Rain for land targets. DEFERRED (plan §6 LD-F): the duel forecast (ForecastAlt / DefenderLeaf) prices creatures only, so land destruction scores as nothing in the duel search; and the opponent cannot crack a fetchland in response.]",
+   "template": "custom",
+   "parameters": {
+    "destroy_target_types": [
+     "Artifact",
+     "Land"
+    ],
+    "destroy_target_no_regenerate": true
+   }
+  },
+  {
+   "name": "Roiling Terrain",
+   "mana_cost": "{2}{R}{R}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy target land, then Roiling Terrain deals damage to that land's controller equal to the number of land cards in that player's graveyard. [P1a TYPED DESTROY-TARGET ROUTE (SpellEffects.h DestroyTargetSpec / ResolveDestroyTarget, both worlds): the single target is a SEARCHED cast axis -- one cast variant per identity class of legal target, either side, pinned FV<n> (TurnSolver's typed-destroy fan); the provider may only restrict / order it (root: the USER's S13 own-target prune, MTG_UNPRUNE=counterdestroy restores our own targets; human play is offered every class); no legal target -> not castable. Legality reads the permanent's current types, then shroud, an opponent's hexproof and protection from the spell's colours. CR 608.2b: the target is re-checked on resolution; gone or illegal -> the spell does not resolve (no rider, graveyard). An indestructible target stays and the spell still resolves. A beyond-horizon cast takes the provider's order (the first opponent class) and is not made when there is none. DAMAGE: destroy_target_damage_controller_gy_lands, counted AFTER the destroy (the destroyed land counts, ruling 2010-03-01; GraveyardLandFuel reads each card's definition), to the land's last-known controller. GOLDFISH: in the lock trait; the passive opponent's graveyard holds the lands destroyed so far. DEFERRED (plan §6 LD-F): the duel forecast (ForecastAlt / DefenderLeaf) prices creatures only, so land destruction scores as nothing in the duel search; and the opponent cannot crack a fetchland in response.]",
+   "template": "custom",
+   "parameters": {
+    "destroy_target_types": [
+     "Land"
+    ],
+    "destroy_target_damage_controller_gy_lands": true
+   }
+  },
+  {
+   "name": "Maelstrom Pulse",
+   "mana_cost": "{1}{B}{G}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy target nonland permanent and all other permanents with the same name as that permanent. [P1a TYPED DESTROY-TARGET ROUTE (SpellEffects.h DestroyTargetSpec / ResolveDestroyTarget, both worlds): the single target is a SEARCHED cast axis -- one cast variant per identity class of legal target, either side, pinned FV<n> (TurnSolver's typed-destroy fan); the provider may only restrict / order it (root: the USER's S13 own-target prune, MTG_UNPRUNE=counterdestroy restores our own targets; human play is offered every class); no legal target -> not castable. Legality reads the permanent's current types, then shroud, an opponent's hexproof and protection from the spell's colours. CR 608.2b: the target is re-checked on resolution; gone or illegal -> the spell does not resolve (no rider, graveyard). An indestructible target stays and the spell still resolves. A beyond-horizon cast takes the provider's order (the first opponent class) and is not made when there is none. SAME NAME: destroy_same_name_as_target -- every other permanent sharing the target's name, either side, is destroyed in the same event (not targeted: shroud / hexproof / protection do not stop it; indestructible does). A duel projection's ' (opp)' suffix is not part of the name; a face-down permanent has no name. The target classes fold BY NAME (any member destroys the same set; a sound identity fold), except a member whose targeting is observable (ward, a Phantasmal Image copy, a target watcher).]",
+   "template": "custom",
+   "parameters": {
+    "destroy_target_nonland_permanent": true,
+    "destroy_same_name_as_target": true
+   }
+  },
+  {
+   "name": "Abrupt Decay",
+   "mana_cost": "{B}{G}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This spell can't be countered.\nDestroy target nonland permanent with mana value 3 or less. [P1a TYPED DESTROY-TARGET ROUTE (SpellEffects.h DestroyTargetSpec / ResolveDestroyTarget, both worlds): the single target is a SEARCHED cast axis -- one cast variant per identity class of legal target, either side, pinned FV<n> (TurnSolver's typed-destroy fan); the provider may only restrict / order it (root: the USER's S13 own-target prune, MTG_UNPRUNE=counterdestroy restores our own targets; human play is offered every class); no legal target -> not castable. Legality reads the permanent's current types, then shroud, an opponent's hexproof and protection from the spell's colours. CR 608.2b: the target is re-checked on resolution; gone or illegal -> the spell does not resolve (no rider, graveyard). An indestructible target stays and the spell still resolves. A beyond-horizon cast takes the provider's order (the first opponent class) and is not made when there is none. MV CAP: destroy_target_max_mv 3, the permanent's own mana cost as it is (a token 0 unless it copies a card; X = 0). Can't be countered: cant_be_countered (a Remand / counter cannot stop it). DUEL: own-turn casts reach the same resolver (AIEngine / EffectHandler / apply_one). DEFERRED (W3 off-turn instant removal, plan §6): casting it on the OPPONENT's turn or in response (an instant's off-turn windows) -- the duel responder has no typed-destroy window yet.]",
+   "template": "custom",
+   "parameters": {
+    "destroy_target_nonland_permanent": true,
+    "destroy_target_max_mv": 3,
+    "cant_be_countered": true
+   }
+  },
+  {
    "name": "Parallax Wave",
    "mana_cost": "{2}{W}{W}",
    "types": [

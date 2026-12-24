@@ -6481,7 +6481,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // resolution EffectHandler::MoveToGraveyard returns it (Retrace does not exile),
     // so it remains available to retrace again on a later turn.
     auto cast_from_graveyard = [&](const std::string& name, int discard_lands,
-                                   const std::string& gy_tutor_target = std::string())   // W1-3 Ambition package
+                                   const std::string& gy_tutor_target = std::string(),   // W1-3 Ambition package
+                                   const std::string& pin = std::string())               // P1a typed-destroy pin
     {
         Player& ap = state.ActivePlayer();
         // Same pre-cast snapshot cast_by_name takes -- without it a later put_in_hand_armed()
@@ -6568,6 +6569,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         if (!gy_tutor_target.empty()) { entry.tutor_target = gy_tutor_target; }   // W1-3: a graveyard-cast package
         // Retrace cards in this set (Throes of Chaos) target nothing; if a future
         // retrace card needs targets, mirror CastSpellFromHand's targeting switch here.
+        // P1a: a typed-destroy flashback (Ancient Grudge) carries its searched target pin ("FV<n>") as a hand cast
+        // does -- EffectHandler's custom-spell branch reads entry.tutor_target. Empty for every other card.
+        if (HasExactDestroyTarget(def->params)) { entry.tutor_target = pin; }
 
         if (m_logger) { m_logger->LogCastSpell(number, name, effective.ToString() + (flashback ? " (flashback)" : " (retrace)")); }
         // A graveyard cast IS a cast: the storm / mana-value counters and the main-2 stager stamp, exactly as
@@ -6603,7 +6607,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                          a.phyrexian_life, a.evoke, a.adventure, a.kicked);
             return;
         }
-        cast_from_graveyard(a.card_name, a.discard_lands, TurnSolver::GyCastPackageTarget(a));   // W1-3
+        cast_from_graveyard(a.card_name, a.discard_lands, TurnSolver::GyCastPackageTarget(a),   // W1-3
+                            a.tutor_target.str());                                                // P1a FV pin
     };
 
     // Note whether an action casts a draw-engine spell (DrawUntilNonland / cascade /
