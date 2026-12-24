@@ -11,7 +11,9 @@
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/EffectHandler.h"
+#include "core/DamageEvents.h"
 #include "core/GameState.h"
+#include "core/HandEntry.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 
@@ -175,4 +177,31 @@ TEST_CASE("W1-4 Assemble the Legion: a muster counter each upkeep, then one hast
     REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(d));
     CHECK(PFind(d, 10)->age_counters == 2);
     CHECK(PTokens(d, 0) == 4);                       // 2 counters -> 2 tokens, doubled
+}
+
+TEST_CASE("W1-4 Alhammarret's Archive: a draw outside the draw step becomes two; the draw step's is exempt; life doubles")
+{
+    GameState s = PBoard();
+    s.dmg_events_armed = true;                       // the deck stamp the Archive's lifegain_multiplier sets
+    PPut(s, "Alhammarret's Archive", 10);
+    const DrawAttemptResult r = AttemptDrawIntoHand(s, 0, HandEntryReason::Draw);
+    CHECK(r.satisfied);
+    CHECK(r.drawn_count == 2);                       // fails without the doubler
+    CHECK(s.players[0].hand.size() == 2);
+    const DrawAttemptResult st = AttemptDrawIntoHand(s, 0, HandEntryReason::DrawStep);
+    CHECK(st.drawn_count == 1);                      // "except the first one you draw in each of your draw steps"
+    CHECK(s.players[0].hand.size() == 3);
+    CHECK(ApplyLifegainReplacements(s, 0, 3) == 6);
+    // The opponent's draws are not ours to double.
+    PPut(s, "Island", 11, /*controller=*/1);
+    CHECK(DrawDoublersOf(s, 1) == 0);
+    // Unarmed (no lifegain-replacement card in the deck): the gate keeps the single draw.
+    GameState u = PBoard();
+    PPut(u, "Alhammarret's Archive", 10);
+    CHECK(AttemptDrawIntoHand(u, 0, HandEntryReason::Draw).drawn_count == 1);
+    // A two-card draw through the batch primitive reads four.
+    GameState b = PBoard();
+    b.dmg_events_armed = true;
+    PPut(b, "Alhammarret's Archive", 10);
+    CHECK(DrawIntoHandDetailed(b, 0, 2, HandEntryReason::Draw).drawn == 4);
 }

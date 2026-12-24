@@ -572,6 +572,63 @@ inline DrawAttemptResult AttemptDrawReplacementChain(GameState& state, int playe
     return one;
 }
 
+// W1-4 ALHAMMARRET'S ARCHIVE (CardParams::draw_doubler): "If you would draw a card except the first one you draw in
+// each of your draw steps, draw two cards instead." A replacement (CR 614.11): the draw becomes TWO new draw events,
+// each of which another Archive may replace in turn (CR 616.1 -- the Scrivener chain's shape; the legend rule keeps one
+// per controller anyway). Applies to HandEntryReason::Draw only: the draw step's draws (DrawStep) are exempt -- exact for
+// the draw step's single draw, and a disclosed simplification for an extra draw-step draw (no list holds one beside an
+// Archive). Gated on dmg_events_armed (the Archive's lifegain_multiplier arms it), so every deck without a
+// lifegain-replacement / damage-event card pays one bool test, and a deck that has one but no Archive is byte-identical.
+inline int DrawDoublersOf(const GameState& state, int player_index)
+{
+    if (!state.dmg_events_armed) { return 0; }
+    int n = 0;
+    for (const Permanent& permanent : state.battlefield)
+    {
+        if (permanent.controller_index != player_index || permanent.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(permanent.card);
+        if (d && d->params.draw_doubler) { ++n; }
+    }
+    return n;
+}
+inline DrawAttemptResult AttemptDrawDoubledChain(GameState& state, int player_index, HandEntryReason why,
+                                                 int prior_batch_draws, int remaining_doublers)
+{
+    if (remaining_doublers > 0 && !drawcap::Blocks(state, player_index, prior_batch_draws))
+    {
+        DrawAttemptResult out;
+        out.satisfied = true;
+        for (int i = 0; i < 2; ++i)
+        {
+            DrawAttemptResult part = AttemptDrawDoubledChain(state, player_index, why,
+                                                             prior_batch_draws + out.drawn_count, remaining_doublers - 1);
+            out.satisfied = out.satisfied && part.satisfied;
+            if (part.drew && !out.drew)
+            {
+                out.drew = true;
+                out.card_number = part.card_number;
+                out.card_name = part.card_name;
+                out.card_is_land = part.card_is_land;
+            }
+            out.drawn_count += part.drawn_count;
+            if (part.replacement_draws.empty())
+            {
+                if (part.drew)
+                { out.replacement_draws.push_back({part.card_number, part.card_name, part.card_is_land}); }
+            }
+            else
+            {
+                out.replacement_draws.insert(out.replacement_draws.end(),
+                    part.replacement_draws.begin(), part.replacement_draws.end());
+            }
+        }
+        return out;
+    }
+    DrawAttemptResult one = AttemptOneDrawIntoHand(state, player_index, why, prior_batch_draws);
+    one.drawn_count = one.drew ? 1 : 0;
+    return one;
+}
+
 inline DrawAttemptResult AttemptDrawIntoHand(GameState& state, int player_index,
                                              HandEntryReason why, int prior_batch_draws = 0)
 {
@@ -589,6 +646,11 @@ inline DrawAttemptResult AttemptDrawIntoHand(GameState& state, int player_index,
         }
         if (scriveners > 0)
         { return AttemptDrawReplacementChain(state, player_index, why, prior_batch_draws, scriveners); }
+    }
+    if (why == HandEntryReason::Draw)   // W1-4 Alhammarret's Archive (see DrawDoublersOf)
+    {
+        const int doublers = DrawDoublersOf(state, player_index);
+        if (doublers > 0) { return AttemptDrawDoubledChain(state, player_index, why, prior_batch_draws, doublers); }
     }
     DrawAttemptResult one = AttemptOneDrawIntoHand(state, player_index, why, prior_batch_draws);
     one.drawn_count = one.drew ? 1 : 0;

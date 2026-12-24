@@ -11773,6 +11773,24 @@
    }
   },
   {
+   "name": "Alhammarret's Archive",
+   "mana_cost": "{5}",
+   "types": [
+    "Artifact"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "If you would gain life, you gain twice that much life instead.\nIf you would draw a card except the first one you draw in each of your draw steps, draw two cards instead. [CLAUSE 1 = lifegain_multiplier 2 (the Rhox Faithmender replacement, ApplyLifegainReplacements; it also arms dmg_events_armed). CLAUSE 2 = draw_doubler: a replacement inside the one draw primitive (AttemptDrawIntoHand -> AttemptDrawDoubledChain), so every draw route of both worlds doubles: each draw becomes two new draw events (a second Archive would replace each again, CR 616.1; the legend rule keeps one per controller). Applies to draws outside the draw step (HandEntryReason::Draw); the draw step's draw is exempt. KNOWN GAPS: an EXTRA draw-step draw (none in any list beside an Archive) is also exempt; plan valuations that PREDICT a draw count without drawing read the undoubled count (an under-estimate; the real draw is exact in both worlds). Legendary: the legend rule applies.]",
+   "template": "custom",
+   "parameters": {
+    "lifegain_multiplier": 2,
+    "draw_doubler": true
+   }
+  },
+  {
    "name": "Vito, Thorn of the Dusk Rose",
    "mana_cost": "{2}{B}",
    "types": [

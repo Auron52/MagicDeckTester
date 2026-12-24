@@ -2828,6 +2828,10 @@ struct CardParams
     int  land_tap_damage_each_player         = 0;
     bool prevent_noncombat_to_self_gain      = false;
     int  lifegain_multiplier                 = 1;
+    // W1-4: Alhammarret's Archive -- "If you would draw a card except the first one you draw in each of your draw
+    // steps, draw two cards instead" (DrawDoublersOf / AttemptDrawDoubledChain in HandEntry.h; HandEntryReason::Draw
+    // only). Clause 1 is lifegain_multiplier 2, which also arms dmg_events_armed, the doubler's gate.
+    bool draw_doubler = false;
     int  lifegain_plus                       = 0;
     bool lifegain_target_opp_loses_that_much = false;
     int  lifegain_each_opp_loses             = 0;
