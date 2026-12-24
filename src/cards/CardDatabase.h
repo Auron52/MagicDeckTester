@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <atomic>
 #include "../core/Card.h"
 #include "CardTemplate.h"
@@ -3366,6 +3367,12 @@ struct CardParams
     bool chooses_creature_type = false;
     // Type choice without a spell-cost discount (Three Tree City).
     bool choose_type_on_enter = false;
+    // P13: Semblance Anvil: "Spells you cast that share a card type with the exiled card cost {N} less to cast."
+    // N generic per permanent you control carrying it, against the CARD TYPES of the card its imprint exiled
+    // (Permanent::lens_imprinted_land, the shared per-permanent imprint name; Land never counts -- the imprint is
+    // a nonland card). Applied in EffectiveSpellCostImpl's reducer walk under the one floor (CR 601.2f). One of
+    // the spell-cost reducer predicates below (ReducesSpellByImprint). 0 = not a reducer (every other card).
+    int imprint_reduces_shared_type = 0;
     // Herald's Horn: "At the beginning of your upkeep, look at the top card of your library. If it's a
     // creature card of the chosen type, you may reveal it and put it into your hand." The chosen type is
     // this permanent's chosen_subtype_id (chooses_creature_type). Resolved by PerformUpkeepHornReveal at both
@@ -5950,6 +5957,44 @@ bool IsBlockingOnlyParamKey(const std::string& k);
 // every card without the Act's param.
 inline bool CostFallsAsCreaturesEnter(const CardParams& p)
 { return p.affinity_for_subtype || p.cost_less_per_creature_on_battlefield; }
+
+// ---- P13: THE SPELL-COST REDUCER PREDICATES ---------------------------------------------------------------------
+// "Spells you cast [that X] cost {N} less": the permanents EffectiveSpellCostImpl's reducer walk (ManaPayment.cpp)
+// reads, by clause. Before P13 the class was open-coded at ~25 search sites (bails, gates, same-turn credits, the
+// deck stamp), each with its own subset of the clauses, so a new reducer meant another hunt (and the dragons gi431
+// leak was exactly one missed site). Every site now names its clauses through these; the clause SUBSET each site
+// reads is unchanged (a byte-identity hold), and the sites that read a narrower subset than the full class say so.
+//   (1) colour   -- Ruby Medallion: a spell with a pip of the colour, {1} generic per copy.
+//   (2) subtype  -- Goblin Warchief / Dragonspeaker (printed) or Urza's Incubator / Herald's Horn (chosen as it
+//                   enters, chooses_creature_type): a spell with the subtype, reduces_spell_subtype_amount generic.
+//   (3) pips     -- Ragemonger: coloured pips off a spell with the subtype (never generic).
+//   (4) imprint  -- Semblance Anvil: a spell sharing a card type with the imprinted card, N generic.
+inline bool ReducesSpellByColor(const CardParams& p)          { return !p.reduces_spell_color.empty(); }
+inline bool ReducesSpellByPrintedSubtype(const CardParams& p) { return !p.reduces_spell_subtype.empty(); }
+inline bool ReducesSpellBySubtype(const CardParams& p)
+{ return ReducesSpellByPrintedSubtype(p) || p.chooses_creature_type; }
+inline bool ReducesSpellColoredPips(const CardParams& p)
+{ return !p.reduces_subtype_colored_subtype.empty() && p.reduces_subtype_colored_cost.has_value(); }
+inline bool ReducesSpellByImprint(const CardParams& p)        { return p.imprint_reduces_shared_type > 0; }
+// The GENERIC reducers (clauses 1, 2 and 4): what every same-turn generic credit, bail and gate keys on.
+inline bool IsGenericSpellCostReducer(const CardParams& p)
+{ return ReducesSpellByColor(p) || ReducesSpellBySubtype(p) || ReducesSpellByImprint(p); }
+// The whole class (all four clauses): the deck stamp (GameState::deck_has_cost_reducer) MUST read this one --
+// a stamp narrower than the walk silently undercharges a spell.
+inline bool IsSpellCostReducer(const CardParams& p)
+{ return IsGenericSpellCostReducer(p) || ReducesSpellColoredPips(p); }
+// The most generic ONE such permanent can take off ONE later spell (the walk's own per-clause steps): colour 1,
+// subtype max(1, amount), imprint N. An upper bound -- each clause still needs its match.
+inline int GenericSpellReductionCeiling(const CardParams& p)
+{
+    return (ReducesSpellByColor(p) ? 1 : 0)
+         + (ReducesSpellBySubtype(p) ? std::max(1, p.reduces_spell_subtype_amount) : 0)
+         + std::max(0, p.imprint_reduces_shared_type);
+}
+// Clause (4)'s match: the imprinted card's CARD TYPES (Land excluded: "nonland card", and a land is never cast)
+// intersect the spell's. `imprinted_types` is that card's Card::m_type_mask.
+inline bool ImprintSharesCardType(std::uint32_t imprinted_types, const Card& spell)
+{ return (imprinted_types & spell.m_type_mask & ~Card::Bit(CardType::Land)) != 0; }
 
 // Rick's chosen-keyword bits (Permanent::chosen_keyword_mask).
 constexpr std::uint8_t kChosenKwFirstStrike = 1u << 0;
