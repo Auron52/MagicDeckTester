@@ -89985,6 +89985,11 @@ bool CantripsProvider::OffersPriorityInstantCast(const GameState& s, const Actio
     const bool main = s.phase == Phase::PreCombatMain || s.phase == Phase::PostCombatMain;
     return main && s.stack.empty() && s.waiting_declared_attack_triggers.empty();
 }
+// The answer above never reads the action, so the board's one answer is the answer for every action.
+bool CantripsProvider::OffersAnyPriorityInstantCast(const GameState& s) const
+{
+    return OffersPriorityInstantCast(s, Action{});
+}
 
 TopDisposition CantripsProvider::TopDispositionPick(const GameState& s, const std::vector<Card>& looked,
                                                    LookKind kind, int keep_decision) const

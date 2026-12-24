@@ -487,6 +487,7 @@ public:
     bool OffersOpponentLookTarget(const GameState&, const CardDefinition&) const override;
     bool LifeOnlyPhyrexianCast(const GameState&, const CardDefinition&) const override;
     bool OffersPriorityInstantCast(const GameState&, const Action&) const override;
+    bool OffersAnyPriorityInstantCast(const GameState&) const override;
     CertStance Certificate() const override
     { return {CertState::NotAssessed,
         "Cast damage, token production, mana bursts and Ring combat require a reachable-state bound."}; }
