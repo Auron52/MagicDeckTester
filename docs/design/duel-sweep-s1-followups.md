@@ -89,6 +89,14 @@ turns stay passive (GameEngine runs the hook in rollouts only), so the forecast 
 against EE's board as it stands. A correctness fix of the opponent model (the copy now searches as the side it models):
 no lever. It moves duel play wherever a development forecast runs (`develop` on, the default).
 
+Same class, NOT changed here (open): the other scratch-thread engine copies -- the FoV / generic-window scorer
+(`FovForecast`), the searched variant choice (`SearchVariants`) and the boundary scorer (`SearchBoundary`) -- also run
+their copies' searches with no race hook armed (the last arms only the land / fetch / tutor switches, and plays the
+opponent's combat through its own `between`). `FovForecast` plays both sides' real turns, so its top level has a clock;
+only the searches inside it lack one. Arming them changes their scores and needs its own measurement. The forecast
+copy also still lacks the side's other duel switches (`t_land_life`, `t_fetch_mode`, `t_ee_tutor`, ...), which
+`AgreeProbe` already installs for its probe; noted, not changed.
+
 `MTG_DUEL_FC_TRACE=1` now also prints, per forecast, whether the scratch thread had a hook before the forecast armed one,
 and per forecast turn: both life totals, the lookahead hook's calls / attacks / kills in that turn, and the other side's
 creatures as the hook reads them.
@@ -112,7 +120,53 @@ the remaining wall is EE's own decisions (unchanged) and the stateless replay of
 reached the 25x / priced ceilings (items 2 and 3 above) no longer occur in this repro: the largest Merfolk-model decision
 is now 32,194 units (1.8x its 18,000 budget), so items 2 and 3 have no instance here; they stay open as written.
 
+**AI-vs-AI on the same cell does not move.** The two-job batch (`build/scratch/s1/aivai.json`, 2 lane slots, with replay
+records): before (931489663 binary) 2,699 s / 2,863 s wall, 1,719 / 1,852 s CPU; after (bd5bfca2e) 3,119 s / 3,320 s wall,
+1,758 / 1,927 s CPU, on a box at load ~40. Both games are byte-identical before and after (digests 39f23f683ada7605 /
+12c444b4d568ebf9, Merfolk wins in round 5 both ways). In these games EE never casts Opalescence (it holds it from T2;
+it casts Presences, Wild Growths and the Wave), so there is no animated attacker, and Merfolk is the side winning, so
+EE's forecast of Merfolk is cheap anyway (`duel-cost` `dev`: ~1.3k for EE's 32 forecasts). The AI-vs-AI cost is the
+sides' OWN searches: EE's `fresh` = 4 turns, 5,213,265 units, ~838 s CPU, and its response windows `rsp` ~390 s
+(EE-vs-Merfolk job); Merfolk's `fresh` 4,687,268 units, ~545 s (Merfolk-vs-EE job, where EE is B). About 1.3M units per
+EE turn at a 100 ms turn budget: that is the open items 2 / 3 territory (ceilings binding at 25x) or a new
+one, not the forecast; not investigated here.
+
 Test: `Duel sweep S1: the development forecast's model of the opponent is attacked by our animated enchantments`.
+
+### EE's REAL attacks with the animated Wave in this cell
+
+USER (2026-12-24): *"there is no disadvantage to attacking with Parallax Wave unless there is an untargetable creature
+that can attack or block or some other way we get punished. Most opponents don't have anything like that."* and *"There
+are none in Merfolk. The troublesome case would be one of the aura decks with a hexproof creature out or a spell
+permanent that, for example, allows the opponent to kill Parallax Wave when it attacks. That said, many of the latter
+would be enchantments we can just kill with the combo, so the Hexproof creatures seem like the easiest counterexample."*
+
+* **The repro game (Merfolk human, EE AI), extended past pick 22 with passes** (bd5bfca2e, `build/scratch/s1/h30.*`):
+  EE has Opalescence from round 4 and the Wave from round 3; on its T6 it attacks with the animated Wave (4/4, tapped
+  afterwards, fade 5 -> 3) and a Presence (3/3, tapped), 7 damage, Merfolk 4 -> -3, game over. Merfolk had no creature,
+  so nothing threatened the Wave and it attacked. (EE also cast a second Wave and exiled its own other Presence with the
+  first Wave that turn; not examined.)
+* **The AI-vs-AI pair:** EE never casts Opalescence (held from T2 to the end), so it never has an animated attacker; the
+  Wave cannot attack there at all. Why EE holds Opalescence (it had the mana from T3; Merfolk had a Vodalian Hexcatcher
+  out) was not examined.
+* **Where a hold WOULD come from (code, not yet seen in a game of this cell):** EE's attackers go through the control-mode
+  hold-back (`DecisionProvider::AttackWith` -> `ctrlblock::HoldBackAttacker` / `TeamHeld` / `RuleKills`,
+  `src/ai/Blocking.cpp`): an attacker the defender's rule declaration would kill (a single blocker that kills and
+  survives, or a gang) stays home unless the clock projection pays. Nothing there knows that the attacker's controller can
+  answer the block with the Wave: and the engine gives the ATTACKING side no such answer at all. The active side's only
+  after-blockers priority is `ActiveAfterBlockersPut` (`src/duel/DuelRunner.cpp`, Q9 (a): Aether Vial puts only); the Wave
+  responses (`EnchantedEveningDuel` window menu) are offered only to the side that is NOT active, and the attacker's
+  lookahead combat (RulePlan blocks, `ResolveCombatDamage`) has no Wave response either. So against a board of
+  targetable Merfolk that can gang-kill a 4/4, the engine-as-modelled really would lose the Wave by attacking, and the
+  hold-back is consistent with that model. Per the USER's ruling the defect is the MISSING OPTION: on its own turn, after
+  blockers, EE may remove fade counters to exile the (targetable) blockers of its attacking Wave (CR 509.6 / 117.3b; the
+  attacker stays blocked and deals no damage unless it tramples, but survives; with the loop live the exiles are
+  permanent at the end-step sweep). A completeness fix would need (1) an active-side Wave option at the real
+  after-blockers window (beside the Vial puts, searched, pass first), (2) the same answer in the attacker's lookahead
+  combat and in `RuleKills` (a killed attacker whose blockers the attacker's Wave counters can all exile is not
+  threatened; an untargetable blocker -- hexproof / shroud / protection, the USER's counterexample -- still counts), and
+  (3) the human chooser offered the same option. Not built here (scope); it changes duel play wherever EE attacks into
+  blockers, so it needs the usual held-out A/B on the EE cells.
 
 ## Flag 3: Terastodon in the MBurn game
 
