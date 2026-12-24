@@ -1568,6 +1568,56 @@ struct ChampionPinScope
 };
 inline void ResolveChampionEtb(GameState& state, int controller, int champion_number, const CardDefinition& def);
 inline void ReturnChampionedCard(GameState& state, const Card& left);
+// THE OWN-ETB LOOK PIN (W1-1: Faerie Seer / Serum Visionary's nonland etb_scry, Sage of Epityr's etb_self_reorder).
+// A nonland permanent's own enter-the-battlefield look is a SEARCHED decision (no greedy pick in the window): the
+// cast (Action::scry_pin via CastRiders -> StackEntry::scry_pin) and the Aether Vial put (Action::scry_pin, passed by
+// both worlds' Vial deploy) carry the index of the disposition into TopDispositionCandidates, and the cast / put site
+// of BOTH worlds installs it here around the enter cascade, keyed on the entrant's card.m_number. Only the matching
+// entrant's own look (ResolveOwnEtbLook, called from FireOwnEtbTriggersBody) takes it, so a nested entry (a token a
+// watcher makes, another put) can never consume it, and an outer land-drop / burn pin (g_scripted_top_choice) can
+// never be eaten by this look either: the look runs under its OWN ScriptedTopChoice (-1 when unpinned = the human
+// chooser in human play, else the provider's disposition -- beyond the horizon only, the permitted playout policy).
+//
+// PER-INSTANCE BY DESIGN (Naban, Dean of Iteration, a later W1-1 agent: "if a Wizard entering causes a triggered
+// ability of a permanent you control to trigger, that ability triggers an additional time"). Every look INSTANCE
+// takes the NEXT pin (TakeEtbLookPin advances `taken`): today a cast / put carries only pins[0] (Action::scry_pin), so
+// a second instance takes -1 (the provider default). A doubled ETB rides a second pin by adding a second Action
+// carrier (e.g. Action::scry_pin2, plus its CastRiders / StackEntry / plan-key fields and a twin fan in the CollectActions
+// pass) and passing it as `pin1` to the two scopes (EffectHandler::EnterBattlefield, apply_one's creature branch, both
+// Vial deploys). The second scry of Serum Visionary sees the post-first-scry top, so its pin is a real second axis;
+// two consecutive Sage reorders of an unchanged top four make the first redundant (fan only the last -- a sound fold
+// for Naban's agent). Nothing here assumes one look per entry.
+struct EtbLookPin { int entrant = 0; std::int8_t pins[2] = { -1, -1 }; int taken = 0; };
+inline thread_local EtbLookPin g_etb_look_pin;
+struct EtbLookPinScope
+{
+    EtbLookPin prev;
+    // Installs only when a pin is set: an unpinned cast leaves any OUTER entrant's pin in place (it is keyed on that
+    // entrant's number, so this entrant cannot take it), and restores exactly on exit either way.
+    EtbLookPinScope(int entrant, int pin0, int pin1 = -1) : prev(g_etb_look_pin)
+    {
+        if (entrant != 0 && (pin0 >= 0 || pin1 >= 0))
+        {
+            g_etb_look_pin = EtbLookPin{};
+            g_etb_look_pin.entrant = entrant;
+            g_etb_look_pin.pins[0] = static_cast<std::int8_t>(pin0 >= 0 ? pin0 : -1);
+            g_etb_look_pin.pins[1] = static_cast<std::int8_t>(pin1 >= 0 ? pin1 : -1);
+        }
+    }
+    ~EtbLookPinScope() { g_etb_look_pin = prev; }
+    EtbLookPinScope(const EtbLookPinScope&) = delete;
+    EtbLookPinScope& operator=(const EtbLookPinScope&) = delete;
+};
+// The pin for the NEXT own-ETB look instance of `entrant` (a card.m_number; a token's 0 never matches), or -1.
+inline int TakeEtbLookPin(int entrant)
+{
+    EtbLookPin& e = g_etb_look_pin;
+    if (entrant == 0 || e.entrant != entrant || e.taken >= 2) { return -1; }
+    return e.pins[e.taken++];
+}
+// The look itself (defined after ReorderTopNoShuffle, which it needs): scry etb_scry, else reorder etb_self_reorder,
+// for `controller`, under ScriptedTopChoice(pin). Called from FireOwnEtbTriggersBody, right after etb_self_draw.
+inline void ResolveOwnEtbLook(GameState& state, int controller, const CardDefinition& def, int pin);
 // "At the beginning of the end step" triggers all trigger when the step BEGINS (CR 603.2): a card that
 // returns to the battlefield DURING our end-step sweeps (a champion sacrificed by its delayed trigger
 // returns the card it exiled) is a NEW object that was not there, so no beginning-of-end-step trigger
@@ -3610,7 +3660,11 @@ inline void ShuffleAfterSearch(GameState& state, int controller_index)
 // queues for the state it was opened on, so a provider's search on a clone draws as before. A trigger's
 // "once each turn" latch is still set when it TRIGGERS (the caller's job), only the draw waits. Shared by
 // the executor and the rollout (the routes are), so lockstep by construction. A correctness fix: no lever.
-struct PendingTriggeredDraw { int player; int n; bool sink_skips_speculation; };
+// `look_def` (W1-1): a NONLAND entrant's own-ETB look (ResolveOwnEtbLook) queued in the same order as its draw
+// (Serum Visionary: "draw a card, then scry 2"), so a search-put entrant scries the SHUFFLED library after its draw
+// rather than the pre-shuffle top. `look_pin` is the look's own pin, taken when the trigger fired. Null for a draw.
+struct PendingTriggeredDraw { int player; int n; bool sink_skips_speculation;
+                              const CardDefinition* look_def = nullptr; int look_pin = -1; };
 struct TriggeredDrawDeferral
 {
     const GameState* state = nullptr;
@@ -3678,7 +3732,10 @@ public:
         if (!owner_) { return; }
         g_triggered_draw_deferral = prev_;
         for (const PendingTriggeredDraw& p : d_.pending)
-        { DrawTriggeredNow(state_, p.player, p.n, p.sink_skips_speculation); }
+        {
+            if (p.look_def != nullptr) { ResolveOwnEtbLook(state_, p.player, *p.look_def, p.look_pin); continue; }
+            DrawTriggeredNow(state_, p.player, p.n, p.sink_skips_speculation);
+        }
     }
     SearchPutTriggerScope(const SearchPutTriggerScope&) = delete;
     SearchPutTriggerScope& operator=(const SearchPutTriggerScope&) = delete;
@@ -16917,6 +16974,28 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // Deferred past a search-put's "then shuffle" (TriggeredDraw, CR 603.3: Seahunter -> Silvergill Adept).
     if (p.etb_self_draw > 0)
     { TriggeredDraw(state, controller, p.etb_self_draw, /*sink_skips_speculation=*/true); }
+
+    // W1-1: a NONLAND permanent's own-ETB LOOK -- Faerie Seer's "scry 2" (etb_scry), Serum Visionary's "draw a card,
+    // THEN scry 2" (etb_self_draw above + etb_scry: ONE trigger, the scry placed right after the draw so it sees the
+    // post-draw top two), Sage of Epityr's "look at the top four, put them back in any order" (etb_self_reorder). A
+    // LAND never fires here (its etb_scry is LandPlay's / EnterLand's -- this guard is what keeps a Temple to one
+    // scry). Every enter route reaches it (a cast, an Aether Vial put, a copy / token of the card). The disposition is
+    // SEARCHED (TakeEtbLookPin: the cast / put's Action::scry_pin, see EtbLookPin above); the look resolves inside this
+    // same enter, so the pin is consumed before any breakpoint after the action (site 10 after Visionary's draw) can
+    // re-solve. Inside a search-put's "then shuffle" (SearchPutTriggerScope) it is queued right behind its draw.
+    // Param-gated: no existing nonland card carries either param, so every other deck is byte-identical.
+    if ((p.etb_scry > 0 || p.etb_self_reorder > 0) && !def->card.IsLand())
+    {
+        const int look_pin = TakeEtbLookPin(state.battlefield[static_cast<std::size_t>(entered_index)].card.m_number);
+        if (g_triggered_draw_deferral != nullptr && g_triggered_draw_deferral->state == &state)
+        {
+            PendingTriggeredDraw q{ controller, 0, true };
+            q.look_def = def;
+            q.look_pin = look_pin;
+            g_triggered_draw_deferral->pending.push_back(q);
+        }
+        else { ResolveOwnEtbLook(state, controller, *def, look_pin); }
+    }
 
     // Ghalta, Stampede Tyrant: "When this creature enters, put any number of creature cards from
     // your hand onto the battlefield."
@@ -59065,8 +59144,11 @@ inline TopDisposition ChooseTopDisposition(const GameState& state, const std::st
     // NON-CLAIRVOYANT PLAY (BlindOutcomeChooser; null otherwise): a scry / surveil is decided at the reveal, every
     // disposition searched from the state it leaves (the looked cards known where they were put, the rest sampled).
     // The plan's pin, chosen against a sampled library, is consumed and ignored. Reorder is the put-back / Ponder
-    // chooser's (BlindDrawSpellChooser).
-    if (g_blind_outcome_chooser != nullptr && (kind == LookKind::Scry || kind == LookKind::Surveil))
+    // chooser's (BlindDrawSpellChooser). ReorderNoShuffle (W1-1: Sage of Epityr's own-ETB look -- the only caller that
+    // routes that kind through here; Mirri's Guile's upkeep reorder does not) is decided here too, every candidate
+    // order searched from the state it leaves: its plan pin was likewise chosen against a sampled library.
+    if (g_blind_outcome_chooser != nullptr
+        && (kind == LookKind::Scry || kind == LookKind::Surveil || kind == LookKind::ReorderNoShuffle))
     {
         const int look = static_cast<int>(looked.size());
         const Library& lib = state.ActivePlayer().library;
@@ -59083,7 +59165,7 @@ inline TopDisposition ChooseTopDisposition(const GameState& state, const std::st
                     std::vector<Card> lk;
                     for (int j = 0; j < look; ++j) { lk.push_back(cl.front()); cl.erase(cl.begin()); }
                     ApplyTopDisposition(c, lk, cands[static_cast<std::size_t>(i)], kind);
-                }, after, kind == LookKind::Scry ? "scry" : "surveil");
+                }, after, kind == LookKind::Scry ? "scry" : kind == LookKind::Surveil ? "surveil" : "reorder");
             if (r >= 0)
             {
                 g_scripted_top_choice = -1;
@@ -59385,8 +59467,13 @@ inline std::vector<TopDisposition> TopDispositionCandidates(const GameState& sta
     // and "both on top" in either order one more. EnumerateTopDispositions works on look INDICES, so those duplicates
     // were separate candidates; with the fan open (no width cap, USER 2026-11-22) each would be its own searched twin.
     // Only the alternatives fold (candidate 0 is untouched; the first index-order representative of a name pattern
-    // stays). Not for a reorder (the Ponder axes index that list; it is out of this change's scope).
-    const bool fold_names = (kind == LookKind::Scry || kind == LookKind::Surveil);
+    // stays). Not for a Ponder reorder (the Ponder axes index that list; it is out of this change's scope).
+    // ReorderNoShuffle (W1-1, Sage of Epityr's searched own-ETB look; Mirri's Guile never builds this list) folds too:
+    // two permutations with the same NAME sequence leave an identical library (24 orders of four cards -> 12 with one
+    // duplicated name, 4 with three Islands, 1 with four). Every looked card stays on top (ApplyTopDisposition), so its
+    // key is the full top sequence with any card the order did not name appended in look order -- exactly the placement.
+    const bool no_shuffle_reorder = (kind == LookKind::ReorderNoShuffle);
+    const bool fold_names = (kind == LookKind::Scry || kind == LookKind::Surveil || no_shuffle_reorder);
     std::vector<std::vector<const void*>> seen_names;
     auto name_key = [&](const TopDisposition& d) -> std::vector<const void*>
     {
@@ -59399,6 +59486,12 @@ inline std::vector<TopDisposition> TopDispositionCandidates(const GameState& sta
             top[static_cast<std::size_t>(idx)] = 1;
             key.push_back(&looked[static_cast<std::size_t>(idx)].m_name.str());
         }
+        if (no_shuffle_reorder)
+        {
+            for (int i = 0; i < m; ++i)
+            { if (!top[static_cast<std::size_t>(i)]) { key.push_back(&looked[static_cast<std::size_t>(i)].m_name.str()); } }
+            return key;
+        }
         key.push_back(nullptr);   // separator: top sequence | away sequence (look order, as ApplyTopDisposition places it)
         for (int i = 0; i < m; ++i)
         { if (!top[static_cast<std::size_t>(i)]) { key.push_back(&looked[static_cast<std::size_t>(i)].m_name.str()); } }
@@ -59406,8 +59499,9 @@ inline std::vector<TopDisposition> TopDispositionCandidates(const GameState& sta
     };
     if (fold_names) { seen_names.push_back(name_key(h)); }
     // THE ORDER PRUNE (DecisionProvider::ScryKeptOrder; scry / surveil only): of the alternatives keeping one SET of
-    // two or more cards, only the provider's order of that set is offered. Default: no order is firm.
-    const DecisionProvider* order_prov = fold_names ? &ResolveProvider(state) : nullptr;
+    // two or more cards, only the provider's order of that set is offered. Default: no order is firm. NOT for a
+    // reorder: there the kept set is always every card, so a firm order would collapse the whole decision.
+    const DecisionProvider* order_prov = (fold_names && !no_shuffle_reorder) ? &ResolveProvider(state) : nullptr;
     for (const TopOption& o : EnumerateTopDispositions(kind, looked))
     {
         if (o.disp.shuffle == h.shuffle && o.disp.top_order == h.top_order) { continue; }
@@ -59866,7 +59960,12 @@ inline void LookTopExileReorder(GameState& state, int target_player, int n, cons
 // "May" always taken (free information + ordering is weakly dominant with the wanted-first
 // heuristic). Human play routes through the same top chooser as scry/reorder; the scripted search
 // pin is deliberately NOT consulted (this fires at the turn transition, outside plan applies).
-inline void ReorderTopNoShuffle(GameState& state, int n, const std::string& source)
+// `searched` (W1-1, Sage of Epityr's own-ETB look, ResolveOwnEtbLook): the look happens INSIDE the search window, so it
+// resolves through ChooseTopDisposition like every other searched look -- the blind outcome chooser in non-clairvoyant
+// play, else the scripted pin (the cast / put's Action::scry_pin, installed by ResolveOwnEtbLook), else the human
+// chooser, else the provider's wanted-first order (candidate 0 = HeuristicTopDisposition, so an unpinned look is the
+// same order as before). Mirri's Guile's upkeep call passes false and is byte-identical.
+inline void ReorderTopNoShuffle(GameState& state, int n, const std::string& source, bool searched = false)
 {
     Player& ap = state.ActivePlayer();
     const int look = std::min(n, static_cast<int>(ap.library.size()));
@@ -59874,7 +59973,9 @@ inline void ReorderTopNoShuffle(GameState& state, int n, const std::string& sour
     std::vector<Card> looked(ap.library.begin(), ap.library.begin() + look);
 
     TopDisposition disp;
-    if (g_play_top_chooser)
+    if (searched)
+    { disp = ChooseTopDisposition(state, source, looked, LookKind::ReorderNoShuffle); }
+    else if (g_play_top_chooser)
     { disp = (*g_play_top_chooser)(state, source, looked, LookKind::ReorderNoShuffle); }
     else
     { disp = HeuristicTopDisposition(state, looked, LookKind::ReorderNoShuffle); }
@@ -59894,6 +59995,34 @@ inline void ReorderTopNoShuffle(GameState& state, int n, const std::string& sour
 
     for (int _e = 0; _e < look; ++_e) { ap.library.erase(ap.library.begin()); }
     ApplyTopDisposition(state, looked, disp, LookKind::ReorderNoShuffle);
+}
+
+// W1-1: the NONLAND own-ETB look (declared beside EtbLookPin; see the FireOwnEtbTriggersBody call site). ONE look per
+// call: the scry (etb_scry: Faerie Seer, Serum Visionary -- the draw already happened) or the no-shuffle reorder
+// (etb_self_reorder: Sage of Epityr). A card carrying both is not modelled (none exists); the scry would take the pin.
+// Runs under its OWN ScriptedTopChoice(pin): -1 isolates it from any outer pending pin (a land drop's Plan::scry_choice
+// is scoped to the drop, a burn's to its ScryTop -- but nothing outer may ever reach this look), k >= 0 is the
+// searched disposition, clamped at resolution to the surviving candidates (ChooseTopDisposition). Executor and rollout
+// both reach it through FireOwnEtbTriggers with the same pin (LOCKSTEP by construction).
+// The look is `controller`'s: an off-turn entry (a duel Vial put / flash in the opponent's turn) looks at ITS OWNER'S
+// library, so the active index is pointed at the controller for the look's duration (ScryTop / ChooseTopDisposition /
+// ApplyTopDisposition all address ActivePlayer()). Restored on exit; never moves on the controller's own turn.
+inline void ResolveOwnEtbLook(GameState& state, int controller, const CardDefinition& def, int pin)
+{
+    const CardParams& p = def.params;
+    if (p.etb_scry <= 0 && p.etb_self_reorder <= 0) { return; }
+    struct LookAs
+    {
+        GameState& s; int saved; bool moved;
+        LookAs(GameState& st, int c) : s(st), saved(st.active_player_index), moved(c >= 0 && c <= 1 && c != st.active_player_index)
+        { if (moved) { s.active_player_index = c; } }
+        ~LookAs() { if (moved) { s.active_player_index = saved; } }
+        LookAs(const LookAs&) = delete;
+        LookAs& operator=(const LookAs&) = delete;
+    } look_as(state, controller);
+    const ScriptedTopChoice stc(pin);
+    if (p.etb_scry > 0) { ScryTop(state, p.etb_scry, def.card.m_name.str()); }
+    else                { ReorderTopNoShuffle(state, p.etb_self_reorder, def.card.m_name.str(), /*searched=*/true); }
 }
 
 // ==== BRAINSTORM: "Draw three cards, then put two cards from your hand on top of your library in any

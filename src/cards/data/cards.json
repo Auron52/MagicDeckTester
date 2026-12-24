@@ -9203,6 +9203,66 @@
    }
   },
   {
+   "name": "Faerie Seer",
+   "mana_cost": "{U}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Faerie",
+    "Wizard"
+   ],
+   "keywords": [
+    "Flying"
+   ],
+   "power": 1,
+   "toughness": 1,
+   "oracle_text": "Flying\nWhen this creature enters, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.) [etb_scry 2 on a NONLAND permanent: fired from FireOwnEtbTriggersBody (ResolveOwnEtbLook) on every enter route (cast, Aether Vial put, a copy), through ScryTop -> ChooseTopDisposition; a land's etb_scry keeps its LandPlay / EnterLand sites. The DISPOSITION is SEARCHED: the cast and an Aether Vial put are twinned per disposition on Action::scry_pin (CollectActions' cast-scry twin pass, sized off the look COUNT only, no clairvoyance), the pin installed in both worlds around the enter cascade (EtbLookPinScope) and taken only by this entrant's own look; candidate 0 = the provider's disposition (beyond the horizon only), same-name dispositions folded and firm ScryVerdict prunes honoured at resolution. Non-clairvoyant (duel) play decides it at the reveal (BlindOutcomeChooser). Human play: the `scry` decision at resolution. DUEL GAP (deferred, shared with Sea Gate Oracle / Aether Channeler): an entry inside a duel RESPONSE WINDOW (a Vial put at the opponent's end step) has no outcome chooser installed, so that real application takes the provider's look; the look is the controller's own library even off-turn. Flying is inert against the goldfish (no blockers) and live under control-mode / duel blocking.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "etb_scry": 2
+   }
+  },
+  {
+   "name": "Serum Visionary",
+   "mana_cost": "{2}{U}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Vedalken",
+    "Wizard"
+   ],
+   "keywords": [],
+   "power": 2,
+   "toughness": 2,
+   "oracle_text": "When this creature enters, draw a card, then scry 2. [etb_self_draw 1 + etb_scry 2 on a NONLAND permanent, ONE trigger resolved in printed order: the draw (TriggeredDraw) THEN the scry (ResolveOwnEtbLook -> ScryTop), so the scry sees the post-draw top two; inside a search-put's \"then shuffle\" both wait for the shuffle, the scry queued behind the draw. Every enter route (cast, Aether Vial put, a copy). The draw opens breakpoint site 10 (the drawn card is playable this turn); the scry resolves inside the same enter, before that re-solve. The DISPOSITION is SEARCHED: the cast and an Aether Vial put are twinned per disposition on Action::scry_pin (CollectActions' cast-scry twin pass, sized off the look COUNT only, no clairvoyance), the pin installed in both worlds around the enter cascade (EtbLookPinScope) and taken only by this entrant's own look; candidate 0 = the provider's disposition (beyond the horizon only), same-name dispositions folded and firm ScryVerdict prunes honoured at resolution. Non-clairvoyant (duel) play decides it at the reveal (BlindOutcomeChooser). Human play: the `scry` decision at resolution. DUEL GAP (deferred, shared with Sea Gate Oracle / Aether Channeler): an entry inside a duel RESPONSE WINDOW (a Vial put at the opponent's end step) has no outcome chooser installed, so that real application takes the provider's look; the look is the controller's own library even off-turn.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "etb_self_draw": 1,
+    "etb_scry": 2
+   }
+  },
+  {
+   "name": "Sage of Epityr",
+   "mana_cost": "{U}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ],
+   "keywords": [],
+   "power": 1,
+   "toughness": 1,
+   "oracle_text": "When this creature enters, look at the top four cards of your library, then put them back in any order. [etb_self_reorder 4: an own-ETB look (FireOwnEtbTriggersBody -> ResolveOwnEtbLook, every enter route: cast, Aether Vial put, a copy) resolved by ReorderTopNoShuffle(searched) through ChooseTopDisposition with LookKind::ReorderNoShuffle -- NO bottoming, NO shuffle (the Mirri's Guile kind). The ORDER is SEARCHED: the cast and an Aether Vial put are twinned per order on Action::scry_pin (4! = 24 orders, sized off the look COUNT only), candidate 0 = the provider's wanted-first order, same-NAME orders folded at resolution (identical libraries). Non-clairvoyant (duel) play decides the order at the reveal (BlindOutcomeChooser) and the four placed cards become known positions. Human play: the `reorder` decision at resolution (no shuffle option). DUEL GAP (deferred, shared with Sea Gate Oracle / Aether Channeler): an entry inside a duel RESPONSE WINDOW (a Vial put at the opponent's end step) has no outcome chooser installed, so that real application takes the provider's look; the look is the controller's own library even off-turn.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "etb_self_reorder": 4
+   }
+  },
+  {
    "name": "Jorn, God of Winter",
    "mana_cost": "{2}{G}",
    "types": [

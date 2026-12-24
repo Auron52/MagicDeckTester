@@ -1953,6 +1953,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     for (const std::string& s : params.value("etb_untap_reveal_subtypes", json::array()))
         p.etb_untap_reveal_subtypes.push_back(s);
     p.etb_scry         = params.value("etb_scry", 0);
+    p.etb_self_reorder = params.value("etb_self_reorder", 0);
     p.etb_surveil      = params.value("etb_surveil", 0);
     p.scry_reveal_land_to_battlefield = params.value("scry_reveal_land_to_battlefield", false);
     p.tap_self_damage  = params.value("tap_self_damage", 0);

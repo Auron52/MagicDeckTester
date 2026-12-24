@@ -5944,7 +5944,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     }
 
     // Deploy a creature from hand via Aether Vial (lords boost subsequent spell evals).
-    auto deploy_via_vial = [&](const std::string& name, const std::string& etb_pin = std::string())
+    // `look_pin` (W1-1): the put's Action::scry_pin -- the entrant's searched own-ETB look (Faerie Seer / Serum
+    // Visionary scry, Sage of Epityr reorder), installed around the enter cascade (EtbLookPinScope). -1 = unpinned.
+    auto deploy_via_vial = [&](const std::string& name, const std::string& etb_pin = std::string(), int look_pin = -1)
     {
         const CardDefinition* copt = CardDatabase::Instance().Lookup(name);
         if (!copt || !copt->card.IsCreature()) { return; }
@@ -6005,6 +6007,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             {
                 const int slot = entrant_slot;
                 FireEtbWatchers(state, state.active_player_index, slot);
+                // W1-1: the put's own-ETB look pin, read only by this entrant (lockstep: TurnSolver apply_vial).
+                const EtbLookPinScope _elp(state.battlefield[static_cast<std::size_t>(slot)].card.m_number, look_pin);
                 // White Orchid Phantom's searched own-land pin rides the put (Action::tutor_target);
                 // only that card reads it, so every other Vial put passes the empty default.
                 FireOwnEtbTriggers(state, state.active_player_index, slot,
@@ -7039,7 +7043,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
               TryPlaySpecificLand(state, a.card_name, a.land_fetch_target.str(),
                                   a.land_face.str(), a.land_rad_mode, a.land_from_top); }
             else if (a.kind == Action::Kind::ActivateVial)
-            { deploy_via_vial(a.card_name, a.tutor_target.str()); resolve_now(); }
+            { deploy_via_vial(a.card_name, a.tutor_target.str(), a.scry_pin); resolve_now(); }
             else if (a.kind == Action::Kind::CastFromHand)
             { if (a.convoke_green > 0 || a.convoke_other > 0)
               { ApplyConvokeTapsForCard(state, state.active_player_index, ActionCastDef(a), a.convoke_green, a.convoke_other); }
@@ -7726,7 +7730,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             const int ci = cont_order[cpos];
             const Action& a = extra.actions[ci];
             if (a.kind == Action::Kind::ActivateVial)
-            { deploy_via_vial(a.card_name, a.tutor_target.str()); resolve_now(); cont_unlock->Fire(&cont_unlock_fired);
+            { deploy_via_vial(a.card_name, a.tutor_target.str(), a.scry_pin); resolve_now(); cont_unlock->Fire(&cont_unlock_fired);
               exec_cont_land_hook(rdb_land, a); continue; }
             if (a.kind == Action::Kind::CastFromGraveyard)   // at its rank (GyCastRidesCastSequence)
             { cast_gy_action(a); resolve_now(); cont_unlock->Fire(&cont_unlock_fired);
@@ -8353,7 +8357,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     {
                         const Action& ca = extra.actions[ci];
                         if (ca.kind == Action::Kind::ActivateVial)
-                        { deploy_via_vial(ca.card_name, ca.tutor_target.str()); resolve_now(); pod_unlock->Fire();
+                        { deploy_via_vial(ca.card_name, ca.tutor_target.str(), ca.scry_pin); resolve_now(); pod_unlock->Fire();
                           exec_cont_land_hook(pod_land, ca); continue; }
                         if (ca.kind == Action::Kind::CastFromGraveyard)   // at its rank (GyCastRidesCastSequence)
                         { cast_gy_action(ca); resolve_now(); pod_unlock->Fire(); exec_cont_land_hook(pod_land, ca); continue; }
@@ -9714,7 +9718,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         }
         for (const Action& a : plan.actions)
         {
-            if (is_put(a)) { exec_karoo_pre_hook(a); deploy_via_vial(a.card_name, a.tutor_target.str()); resolve_now(); fire_unlock(); exec_slot_hook(a); continue; }
+            if (is_put(a)) { exec_karoo_pre_hook(a); deploy_via_vial(a.card_name, a.tutor_target.str(), a.scry_pin); resolve_now(); fire_unlock(); exec_slot_hook(a); continue; }
             if (a.kind == Action::Kind::ActivatePermAbility
                 && a.ability_mode == Action::AbilityMode::TapTutorPut
                 && a.tutor_target == "Emperor Mihail II"
@@ -9908,7 +9912,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         const Action& a = plan.actions[oi];
         if (exec_lead_seq && TurnSolver::IsSacTutorTopLead(a))   // the Grove lead at its rank (ApplyPlanDirect twin)
         { TurnSolver::ApplySacTutorTopLeadActs(state, std::vector<Action>{ a }, m_logger); continue; }
-        if (is_put(a)) { exec_karoo_pre_hook(a); deploy_via_vial(a.card_name, a.tutor_target.str()); resolve_now(); fire_unlock(); exec_slot_hook(a); continue; }
+        if (is_put(a)) { exec_karoo_pre_hook(a); deploy_via_vial(a.card_name, a.tutor_target.str(), a.scry_pin); resolve_now(); fire_unlock(); exec_slot_hook(a); continue; }
         if (a.kind == Action::Kind::CastFromGraveyard) { exec_gy_in_seq_cast(oi); continue; }
         if (a.kind == Action::Kind::GarthActivate)   // only present under MTG_GARTH_ORDERED
         {
@@ -10027,7 +10031,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         const Action& a = plan.actions[oi];
         if (exec_lead_seq && TurnSolver::IsSacTutorTopLead(a))   // the Grove lead at its rank (ApplyPlanDirect twin)
         { TurnSolver::ApplySacTutorTopLeadActs(state, std::vector<Action>{ a }, m_logger); continue; }
-        if (is_put(a)) { exec_karoo_pre_hook(a); deploy_via_vial(a.card_name, a.tutor_target.str()); resolve_now(); fire_unlock(); exec_slot_hook(a); continue; }
+        if (is_put(a)) { exec_karoo_pre_hook(a); deploy_via_vial(a.card_name, a.tutor_target.str(), a.scry_pin); resolve_now(); fire_unlock(); exec_slot_hook(a); continue; }
         if (a.kind == Action::Kind::CastFromGraveyard) { exec_gy_in_seq_cast(oi); continue; }
         if (a.kind == Action::Kind::GarthActivate)   // only present under MTG_GARTH_ORDERED
         {
@@ -10486,7 +10490,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 for (int ci : pe_cont_order)
                 {
                     if (extra.actions[ci].kind == Action::Kind::ActivateVial)
-                    { deploy_via_vial(extra.actions[ci].card_name, extra.actions[ci].tutor_target.str()); resolve_now(); pe_unlock->Fire();
+                    { deploy_via_vial(extra.actions[ci].card_name, extra.actions[ci].tutor_target.str(), extra.actions[ci].scry_pin); resolve_now(); pe_unlock->Fire();
                       exec_cont_land_hook(pe_land, extra.actions[ci]); continue; }
                     if (extra.actions[ci].kind == Action::Kind::CastFromGraveyard)   // at its rank (GyCastRidesCastSequence)
                     { cast_gy_action(extra.actions[ci]); resolve_now(); pe_unlock->Fire();

@@ -1009,7 +1009,16 @@ struct CardParams
 
     // ETB scry (e.g. Temple of Epiphany: scry 1). When > 0, look at the top N cards on
     // ETB and bottom the unwanted ones via a deck-aware heuristic (see ScryTop).
+    // On a NONLAND permanent (Faerie Seer: scry 2; Serum Visionary: draw a card, THEN scry 2 -- one trigger, after
+    // etb_self_draw) it fires from FireOwnEtbTriggersBody on every enter route (ResolveOwnEtbLook, core/SpellEffects.h);
+    // a land keeps its LandPlay / EnterLand sites. The disposition is SEARCHED: the cast and the Aether Vial put are
+    // twinned per disposition on Action::scry_pin (CollectActions' cast-scry twin pass, TurnSolver.cpp).
     int etb_scry = 0;
+    // Sage of Epityr: "When this creature enters, look at the top N cards of your library, then put them back in any
+    // order." NO bottoming, NO shuffle (LookKind::ReorderNoShuffle, the Mirri's Guile kind). A nonland own-ETB look
+    // resolved like the nonland etb_scry above (ResolveOwnEtbLook -> ReorderTopNoShuffle(searched) ->
+    // ChooseTopDisposition), the ORDER searched on Action::scry_pin. 0 for every other card.
+    int etb_self_reorder = 0;
 
     // ETB surveil (e.g. Thundering Falls: surveil 1). Like etb_scry but unwanted cards go
     // to the GRAVEYARD instead of the library bottom (true deck thinning). Same keep/bin

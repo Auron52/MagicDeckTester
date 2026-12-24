@@ -2601,6 +2601,18 @@
     "toughness": "0",
     "type_line": "Creature — Treefolk Druid"
   },
+  "Faerie Seer": {
+    "cmc": 1.0,
+    "keywords": [
+      "Flying",
+      "Scry"
+    ],
+    "mana_cost": "{U}",
+    "oracle_text": "Flying\nWhen this creature enters, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)",
+    "power": "1",
+    "toughness": "1",
+    "type_line": "Creature — Faerie Wizard"
+  },
   "Faithless Looting": {
     "cmc": 1.0,
     "keywords": [
@@ -6872,6 +6884,15 @@
     "toughness": null,
     "type_line": "Land — Mountain Plains"
   },
+  "Sage of Epityr": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{U}",
+    "oracle_text": "When this creature enters, look at the top four cards of your library, then put them back in any order.",
+    "power": "1",
+    "toughness": "1",
+    "type_line": "Creature — Human Wizard"
+  },
   "Sakashima's Protege": {
     "cmc": 6.0,
     "keywords": [
@@ -7175,6 +7196,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Legendary Planeswalker — Serra"
+  },
+  "Serum Visionary": {
+    "cmc": 3.0,
+    "keywords": [
+      "Scry"
+    ],
+    "mana_cost": "{2}{U}",
+    "oracle_text": "When this creature enters, draw a card, then scry 2.",
+    "power": "2",
+    "toughness": "2",
+    "type_line": "Creature — Vedalken Wizard"
   },
   "Sethron, Hurloon General": {
     "cmc": 5.0,

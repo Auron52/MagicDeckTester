@@ -31367,6 +31367,8 @@ static int LandDropTriggeredScry(const GameState& state, const CardDefinition& l
 // MTG_CAST_SCRY_SEARCH (default ON; per-job lever heurarm::CAST_SCRY_SEARCH): a DirectDamage spell's own scry
 // (Magma Jet's cast_scry) is a SEARCHED axis -- see the CollectActions post-pass that twins each cast per
 // alternative disposition. =0 -> the provider's single in-window pick, byte-identical to before.
+// The same pass (and so this lever) also twins a nonland creature's own-ETB look on its cast and its Aether Vial put
+// (W1-1: Faerie Seer, Serum Visionary, Sage of Epityr).
 static bool CastScrySearchOn()
 {
     static const bool s_on = EnvOn("MTG_CAST_SCRY_SEARCH", true);
@@ -31385,6 +31387,32 @@ static std::size_t ScryLookDispositionCount(int look)
         disp += perm;
     }
     return disp;
+}
+
+// W1-1: how many ALTERNATIVE dispositions (beyond candidate 0, the provider's) a NONLAND CREATURE's own-ETB look has
+// -- Faerie Seer / Serum Visionary's etb_scry, Sage of Epityr's etb_self_reorder -- SIZED OFF THE LOOK COUNT ALONE (no
+// clairvoyance about the cards; the disposition and its folds are read at RESOLUTION, where a pin past the survivors
+// clamps to the last one). The look follows the entrant's own etb_self_draw (Serum Visionary draws first), so the
+// count is off the library left after that draw. A scry of `look` cards: every ordered subset kept on top; a no-shuffle
+// reorder: look! orders (none below two cards -- ReorderTopNoShuffle returns there). Capped at 126 only because the pin
+// is an int8 (a reorder of six or more cards; no modelled card -- Sage looks at four, 23 alternatives). Creatures only:
+// the pin rides the creature-enter branches of both worlds and both Vial deploys (a noncreature permanent's rollout
+// enter branch carries no EtbLookPinScope). 0 for every other card.
+static int OwnEtbLookAlternatives(const CardDefinition& d, std::size_t library_size)
+{
+    const CardParams& p = d.params;
+    if (d.card.IsLand() || !d.card.IsCreature() || (p.etb_scry <= 0 && p.etb_self_reorder <= 0)) { return 0; }
+    const int left = std::max(0, static_cast<int>(library_size) - std::max(0, p.etb_self_draw));
+    if (p.etb_scry > 0)
+    {
+        const int look = std::min(p.etb_scry, left);
+        return look <= 0 ? 0 : std::min(126, static_cast<int>(ScryLookDispositionCount(look)) - 1);
+    }
+    const int look = std::min(p.etb_self_reorder, left);
+    if (look <= 1) { return 0; }
+    std::size_t orders = 1;
+    for (int f = 2; f <= look && orders <= 127; ++f) { orders *= static_cast<std::size_t>(f); }
+    return std::min(126, static_cast<int>(orders) - 1);
 }
 
 // THE NON-CLAIRVOYANT ENUMERATION SCOPE (Stuffy E-fixes, 2026-11-18). MTG_NC_SEARCH's ReshuffleAvgChoosePlan
@@ -59950,6 +59978,17 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     // waste is a duplicate apply that the post-apply state dedups can drop.
     // A ROLLOUT LEAF emits only the base (beyond the horizon the permitted playout policy is the provider's
     // default). Never under human play (the viewer asks the scry at resolution).
+    // ONE PASS FOR EVERY CAST-LEVEL LOOK (W1-1). The same twin, the same sizing and the same consumers also cover a
+    // NONLAND CREATURE'S OWN-ETB LOOK on its CAST and on its AETHER VIAL PUT -- Faerie Seer's scry 2, Serum Visionary's
+    // draw-then-scry 2, Sage of Epityr's look-at-four-and-reorder (OwnEtbLookAlternatives). Until these cards the
+    // only nonland own-ETB look was none, and a Vial put carried no pin at all, so the look would have been the
+    // provider's single pick at every node: a greedy pick in the window. The pin rides Action::scry_pin into both
+    // worlds: the cast through CastRiders (rollout apply_one's creature branch; executor StackEntry::scry_pin ->
+    // EffectHandler::EnterBattlefield), the put through both Vial deploys' look_pin; each installs EtbLookPinScope
+    // around the enter cascade, and only the entrant's own look (ResolveOwnEtbLook) takes it. The look resolves inside
+    // the same enter, so a breakpoint after the action (site 10 after Serum Visionary's draw) never sees the pin.
+    // Non-clairvoyant play decides the look at its reveal (ChooseTopDisposition's blind branch consumes and ignores the
+    // pin), exactly as for Magma Jet.
     if (CastScrySearchOn() && !HumanPlayActive() && (g_search_candidate_enum || g_condemn_root_turn < 0)
         && !ap.library.empty())
     {
@@ -59957,12 +59996,21 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         scry_twins.reserve(actions.size());
         for (Action& a : actions)
         {
-            const CardDefinition* d = (a.kind == Action::Kind::CastFromHand)
+            const bool cast = a.kind == Action::Kind::CastFromHand;
+            const bool put  = a.kind == Action::Kind::ActivateVial;
+            const CardDefinition* d = (cast || put)
                 ? (a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name)) : nullptr;
-            if (d == nullptr || d->tmpl != CardTemplate::DirectDamage || d->params.cast_scry <= 0 || a.scry_pin >= 0)
-            { scry_twins.push_back(std::move(a)); continue; }
-            const int look = std::min(d->params.cast_scry, static_cast<int>(ap.library.size()));
-            const int alts = std::min(126, static_cast<int>(ScryLookDispositionCount(look)) - 1);
+            int alts = 0;
+            if (d != nullptr && a.scry_pin < 0)
+            {
+                if (cast && d->tmpl == CardTemplate::DirectDamage && d->params.cast_scry > 0)
+                {
+                    const int look = std::min(d->params.cast_scry, static_cast<int>(ap.library.size()));
+                    alts = std::min(126, static_cast<int>(ScryLookDispositionCount(look)) - 1);
+                }
+                else { alts = OwnEtbLookAlternatives(*d, ap.library.size()); }
+            }
+            if (alts <= 0) { scry_twins.push_back(std::move(a)); continue; }
             const Action base = a;
             scry_twins.push_back(std::move(a));
             for (int k = 1; k <= alts; ++k)
@@ -79038,7 +79086,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     }
 
     // Deploy creatures via Aether Vial before casting spells so lord effects are live.
-    auto apply_vial = [&](const std::string& name, const std::string& etb_pin = std::string())
+    // `look_pin` (W1-1): the put's Action::scry_pin, the entrant's searched own-ETB look (EtbLookPinScope); -1 unpinned.
+    auto apply_vial = [&](const std::string& name, const std::string& etb_pin = std::string(), int look_pin = -1)
     {
         // A put rides the cast sequence now, so a PARTITION truncation (bp_truncate) ends it like a
         // cast: the continuation already decided the rest (AIEngine::TakeTurn breaks its loop).
@@ -79094,6 +79143,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             {
                 const int slot = entrant_slot;
                 FireEtbWatchers(state, state.active_player_index, slot);
+                // W1-1: the put's own-ETB look pin, read only by this entrant (lockstep: AIEngine deploy_via_vial).
+                const EtbLookPinScope _elp(state.battlefield[static_cast<std::size_t>(slot)].card.m_number, look_pin);
                 // White Orchid Phantom's searched own-land pin rides the put (Action::tutor_target);
                 // only that card reads it, so every other Vial put passes the empty default.
                 FireOwnEtbTriggers(state, state.active_player_index, slot,
@@ -79136,6 +79187,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 rec.kind      = Action::Kind::ActivateVial;
                 rec.card_name = name;
                 if (copt->params.etb_destroy_nonbasic_land_optional) { rec.tutor_target = etb_pin; }
+                rec.scry_pin  = static_cast<std::int8_t>(look_pin);   // W1-1: the replay looks the same way
                 sink_stack.back()->push_back(rec);
             }
             return;
@@ -82109,6 +82161,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // non-Goblin creature -> other decks byte-identical.
             // CHAMPION's searched exile pick (enchant_target; lockstep with EffectHandler::EnterBattlefield).
             const ChampionPinScope _champ(cast_number, def.params.champion_subtype.empty() ? 0 : enchant_target);
+            // W1-1: the entrant's own-ETB look pin (Action::scry_pin; Faerie Seer / Serum Visionary / Sage of Epityr),
+            // read only by this entrant's own look -- lockstep with EffectHandler::EnterBattlefield. -1 elsewhere.
+            const EtbLookPinScope _elp(cast_number, riders.scry_pin);
             FireOwnEtbTriggers(state, state.active_player_index,
                            static_cast<int>(state.battlefield.size()) - 1, tutor_target,
                            CopyFaceEtbKx(def, *copy_face_def, tutor_target, chosen_x));
@@ -84407,7 +84462,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                         line_order_trace("vial", a);
                         karoo_pre_hook(a);
                         const bool tb = bp_truncate;
-                        apply_vial(a.card_name, a.tutor_target.str());
+                        apply_vial(a.card_name, a.tutor_target.str(), a.scry_pin);
                         fire_unlock();
                         slot_hook(a, tb);
                     }
@@ -84528,7 +84583,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     line_order_trace("vial", a);
                     karoo_pre_hook(a);
                     const bool tb = bp_truncate;
-                    apply_vial(a.card_name, a.tutor_target.str());
+                    apply_vial(a.card_name, a.tutor_target.str(), a.scry_pin);
                     fire_unlock();
                     slot_hook(a, tb);
                 }
@@ -84790,7 +84845,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     line_order_trace(is_put(a) ? "vial" : a.sacrifice_land ? "sacland" : "cast", a);
                     karoo_pre_hook(a);
                     const bool tb = bp_truncate;
-                    if (is_put(a)) { apply_vial(a.card_name, a.tutor_target.str()); fire_unlock(); slot_hook(a, tb); continue; }
+                    if (is_put(a)) { apply_vial(a.card_name, a.tutor_target.str(), a.scry_pin); fire_unlock(); slot_hook(a, tb); continue; }
                     const int dbg_before = dbg_count(a);
                     // BREAKPOINT LEFTOVERS (see lo_pending): this list's remaining casts.
                     {
@@ -84856,7 +84911,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     line_order_trace(is_put(a) ? "vial" : a.sacrifice_land ? "sacland" : "cast", a);
                     karoo_pre_hook(a);
                     const bool tb = bp_truncate;
-                    if (is_put(a)) { apply_vial(a.card_name, a.tutor_target.str()); fire_unlock(); slot_hook(a, tb); continue; }
+                    if (is_put(a)) { apply_vial(a.card_name, a.tutor_target.str(), a.scry_pin); fire_unlock(); slot_hook(a, tb); continue; }
                     if (a.sacrifice_land) { spec_hoisted_sac.insert(static_cast<size_t>(i)); }   // cast here, not in the trailing pass
                     cast_riders = CastRiders::Of(a); apply_one(a.card_name, a.sacrifice_land, false, 0, a.alt_cost, a.alt_lifegain, a.tutor_target, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
                     fire_unlock();
@@ -90289,6 +90344,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 // White Orchid Phantom's own-land pin rides a Vial put too (gated on the param).
                 const CardDefinition* vd = act.def ? act.def : CardDatabase::Instance().LookupInterned(act.card_name);
                 if (vd && vd->params.etb_destroy_nonbasic_land_optional) { w.Put("#WO"); w.Put(act.tutor_target); }
+                // W1-1: the put's searched own-ETB look (Faerie Seer / Sage of Epityr) -- distinct plays. Set-gated.
+                if (act.scry_pin >= 0) { w.Put("#SC"); w.Int(act.scry_pin); }
                 w.End(); break;
             }
             case Action::Kind::CastFromHand:
@@ -95987,8 +96044,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                     // White Orchid Phantom's own-land pin rides a Vial put too -- distinct plans (#WO,
                     // the #G precedent). Gated on the param, so no other deck's signature moves.
                     const CardDefinition* vd = act.def ? act.def : CardDatabase::Instance().LookupInterned(act.card_name);
+                    // W1-1: a put's searched own-ETB look rides after it (#SC; lockstep with PlanSignatureFast). Set-gated.
+                    const std::string sc = act.scry_pin >= 0 ? "#SC" + std::to_string(act.scry_pin) : std::string();
                     if (vd && vd->params.etb_destroy_nonbasic_land_optional)
-                    { v.push_back(act.card_name.str() + "#WO" + act.tutor_target.str()); }
+                    { v.push_back(act.card_name.str() + "#WO" + act.tutor_target.str() + sc); }
+                    else if (!sc.empty()) { v.push_back(act.card_name.str() + sc); }
                     else { v.push_back(act.card_name); }
                     break;
                 }
@@ -98515,6 +98575,9 @@ static bool ActionReadsLibraryTop(const Action& a)
     // Trench Gorger (Sea Creatures I6): its ETB exiles library lands and shuffles -- a crack after an exile-all
     // whiffs, one before it finds a land and the Gorger is a land smaller.
     if (p.etb_exile_library_lands_set_base_pt) { return true; }
+    // W1-1: a NONLAND entrant's own-ETB look (Faerie Seer's scry, Sage of Epityr's reorder) arranges the top -- a crack
+    // AFTER it shuffles the arrangement away, one before it lets the look arrange the shuffled top.
+    if (!d->card.IsLand() && (p.etb_scry > 0 || p.etb_self_reorder > 0)) { return true; }
     if (cast && (d->tmpl == CardTemplate::DrawSpell || d->tmpl == CardTemplate::DrawUntilNonland
                  || p.draw > 0 || p.cast_draw > 0)) { return true; }
     return false;

@@ -792,6 +792,7 @@ add_executable(mtg-test
     test/unit/test_owner_graveyard.cpp
     test/unit/test_nc_scry_unseen.cpp
     test/unit/test_cast_scry_search.cpp
+    test/unit/test_wizards_w1a.cpp
     test/unit/test_burn_scry.cpp
     test/unit/test_izzet_mana_fidelity.cpp
     test/unit/test_depletion_hold.cpp

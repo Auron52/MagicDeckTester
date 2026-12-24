@@ -791,6 +791,10 @@ MANIFEST = {
     "untap_creature_cost":    ("main_phase",          truthy),
     # Mirri's Guile: upkeep arrange-top-3 fires the shared reorder decision (ReorderNoShuffle).
     "upkeep_reorder":         ("reorder",             positive),
+    # Sage of Epityr (W1-1): its own-ETB look-4-put-back-in-any-order asks the shared reorder decision
+    # (ChooseTopDisposition, LookKind::ReorderNoShuffle) at resolution. A nonland etb_scry (Faerie Seer, Serum
+    # Visionary) is the `scry` decision through the existing etb_scry row above.
+    "etb_self_reorder":       ("reorder",             positive),
     # Terastodon: destroy-count K = chosen_x plan variants (main_phase), and WHICH permanents is the
     # `target` board-pick at resolution (AskHumanEtbDestroyVictims, SpellEffects.h; one pick per target,
     # every noncreature permanent either side, default = the user's Forests-first rule). The old

@@ -206,6 +206,11 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
     // StackEntry::enchant_target into ResolveChampionEtb (lockstep twin: apply_one). 0 for every other card.
     const ChampionPinScope _champ(entry.source.m_number,
                                   edef->params.champion_subtype.empty() ? 0 : entry.enchant_target);
+    // W1-1: the entrant's own-ETB look pin (Faerie Seer / Serum Visionary scry, Sage of Epityr reorder): the cast's
+    // Action::scry_pin, stamped on the entry by AIEngine::CastSpellFromHand, read ONLY by this entrant's own look
+    // (ResolveOwnEtbLook). -1 on every other permanent spell (the twin pass sets it only for such a look) -> inert.
+    // Lockstep twin: apply_one's creature-enter branch.
+    const EtbLookPinScope _elp(entry.source.m_number, entry.scry_pin);
     FireOwnEtbTriggers(state, entry.controller_index, static_cast<int>(state.battlefield.size()) - 1,
                    entry.tutor_target,
                    CopyFaceEtbKx(def, *edef, entry.tutor_target, entry.chosen_x.value_or(-1)));
