@@ -1011,8 +1011,8 @@ struct Permanent
     // effect applying TO it. 0 = unstamped. Stamped lazily by the refresh -- only while a 1/1-kind source or a Karn
     // animation is on the battlefield, so a game with Opalescence alone never writes one -- from
     // NextTypeStaticStamp: turn_number * 256 + a per-turn sequence above every live stamp, so within one process a
-    // later entry is a larger stamp. In the 4-byte pad after time_counters (sizeof unchanged -- INTEGRATOR: confirm
-    // with the Dominance.h static_assert). NOT FOLDED into any key: it only orders 7b sets, whose result is the
+    // later entry is a larger stamp. After time_counters (no pad was left there: sizeof 336 -> 344, see the
+    // Dominance.h note). NOT FOLDED into any key: it only orders 7b sets, whose result is the
     // card's P/T, which every key already folds (disclosed: two boards equal in P/T but with the opposite order of an
     // Opalescence and a Humility would merge, and diverge only when the newer one leaves).
     std::uint16_t ts_stamp         = 0;
