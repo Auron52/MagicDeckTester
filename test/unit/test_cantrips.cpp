@@ -73,6 +73,20 @@ struct CBArm
     }
     ~CBArm() { heurarm::t_arm = old; }
 };
+// The two Cantrips response prunes ship DEFAULT ON (USER 2026-12-24: "We don't need to respond in this deck unless we
+// were playing 1v1 against an opponent."). Tests of the owned priority host's own capability (upkeep / in-response /
+// native-window instant casts) pin both off, as MTG_UNPRUNED or a control mode would: the host must still find those
+// lines when a mode asks for them.
+struct NoResponsePrune
+{
+    heurarm::Arm old = heurarm::t_arm;
+    NoResponsePrune()
+    {
+        heurarm::t_arm[heurarm::CANTRIPS_RESPONSE_PRUNE] = 0;
+        heurarm::t_arm[heurarm::CANTRIPS_PREP_CAST_PRUNE] = 0;
+    }
+    ~NoResponsePrune() { heurarm::t_arm = old; }
+};
 // The shipped CantripsProvider never aims Portent at the opponent's library (USER 2026-12-23). The vector/lazy
 // sequence-binding tests still need a provider that offers that target, as MTG_UNPRUNED does.
 struct OpponentPortentProvider : CantripsProvider
@@ -323,14 +337,15 @@ TEST_CASE("Portent: goldfish play never offers the opponent's library (USER 2026
     CHECK(s.m_provider->OffersOpponentLookTarget(s,CD("Ponder")));
 }
 
-TEST_CASE("Cantrips response prune: instants only in an empty-stack main phase, default off")
+TEST_CASE("Cantrips response prune: instants only in an empty-stack main phase, default on")
 {
     auto s=CS(); Action a;
     for (int on : {-1,0,1})
     {
         heurarm::Arm saved=heurarm::t_arm;
         heurarm::t_arm[heurarm::CANTRIPS_RESPONSE_PRUNE]=static_cast<std::int8_t>(on);
-        const bool pruned = on==1;   // -1 = the env default, OFF
+        heurarm::t_arm[heurarm::CANTRIPS_PREP_CAST_PRUNE]=0;   // isolate this arm
+        const bool pruned = on!=0;   // -1 = the env default, ON (USER 2026-12-24)
         s.phase=Phase::PreCombatMain; s.stack.clear();
         CHECK(s.m_provider->OffersPriorityInstantCast(s,a));
         StackEntry e; e.source=CC("Brainstorm",50); e.controller_index=0; s.stack.push_back(e);
@@ -341,7 +356,7 @@ TEST_CASE("Cantrips response prune: instants only in an empty-stack main phase, 
     }
 }
 
-TEST_CASE("Cantrips prep-cast prune: no instant casts in any owned priority window, default off")
+TEST_CASE("Cantrips prep-cast prune: no instant casts in any owned priority window, default on")
 {
     auto s=CS(); Action a;
     for (int on : {-1,0,1})
@@ -349,7 +364,7 @@ TEST_CASE("Cantrips prep-cast prune: no instant casts in any owned priority wind
         heurarm::Arm saved=heurarm::t_arm;
         heurarm::t_arm[heurarm::CANTRIPS_PREP_CAST_PRUNE]=static_cast<std::int8_t>(on);
         heurarm::t_arm[heurarm::CANTRIPS_RESPONSE_PRUNE]=0;   // isolate this arm
-        const bool pruned = on==1;   // -1 = the env default, OFF
+        const bool pruned = on!=0;   // -1 = the env default, ON (USER 2026-12-24)
         s.phase=Phase::PreCombatMain; s.stack.clear();
         CHECK(s.m_provider->OffersPriorityInstantCast(s,a)==!pruned);
         StackEntry e; e.source=CC("Brainstorm",50); e.controller_index=0; s.stack.push_back(e);
@@ -552,6 +567,7 @@ TEST_CASE("Repeated cantrips: actual solves search fresh resolution receipts and
 
 TEST_CASE("Cantrips upkeep: lethal instants precede natural and delayed draws in both hosts")
 {
+    const NoResponsePrune unpruned_host;   // exercises the owned host's response windows
     for (const char* spell : {"Lightning Bolt","Manamorphose"})
     for (bool delayed : {false,true})
     for (bool rollout : {false,true})
@@ -613,6 +629,7 @@ TEST_CASE("Cast damage: animated source classification and LKI do not gain Taman
 
 TEST_CASE("Ring priority: Opt creates a fresh legal bearer before the ETB resolves")
 {
+    const NoResponsePrune unpruned_host;   // exercises the owned host's response windows
     auto s=CS();s.stack_rules_observable=true;CP(s,"Talrand, Sky Summoner",1);
     CP(s,"Island",2);CP(s,"Cascade Bluffs",3);CP(s,"Mountain",4);
     s.players[0].hand={CC("Opt",11)};CL(s.players[0].library,{CC("Island",21),CC("Mountain",22)});
@@ -938,6 +955,7 @@ TEST_CASE("Cantrips upkeep: inactive non-owned libraries do not admit a new nume
 
 TEST_CASE("Cantrips upkeep: actual searched ownership resolves lethal before drawing in both hosts")
 {
+    const NoResponsePrune unpruned_host;   // exercises the owned host's response windows
     for(const char* spell : {"Opt","Lightning Bolt","Manamorphose"})
     for(bool delayed : {false,true})
     for(bool native_trial : {false,true})
@@ -1612,6 +1630,7 @@ TEST_CASE("Cantrips buckets: free cantrips require upfront payment and Probe lif
 
 TEST_CASE("Cantrips buckets: lethal singleton Bolt survives and the live owned host wins this turn")
 {
+    const NoResponsePrune unpruned_host;   // exercises the owned host's response windows
     CBArm arm;
     auto s = CBOnline(); s.stack_rules_observable = true; s.players[1].life = 5;
     CBHand(s,{"Lightning Bolt","Ponder","Island","Guttersnipe"});
@@ -1789,6 +1808,7 @@ TEST_CASE("Discard order pooled lever: baseline and legacy CSV arms restore inde
 
 TEST_CASE("Cantrips buckets: singleton Bolt recognises lethal each-opponent triggers in 2HG")
 {
+    const NoResponsePrune unpruned_host;   // exercises the owned host's response windows
     CBArm arm;
     struct RestoreSetup { gamesetup::Setup old = gamesetup::t_setup; ~RestoreSetup() { gamesetup::t_setup = old; } } restore;
     gamesetup::t_setup.opponent_heads = 2;
@@ -1908,6 +1928,7 @@ TEST_CASE("Cantrips buckets: a held primary retains an offered red fixer beyond 
 
 TEST_CASE("Cantrips buckets OPEN: strict three-mana floor excludes an immediate lethal at two board mana")
 {
+    const NoResponsePrune unpruned_host;   // exercises the owned host's response windows
     // Structural reproducer of the unchanged failing Ring-combat regression.
     // No lethal exception is authorized yet: this deliberately certifies the
     // unadopted arm's loss and the baseline's reachable kill, not policy quality.
@@ -2605,6 +2626,7 @@ TEST_CASE("Cantrips reorder followup: legacy unpruned overrides an enabled Niv s
 
 TEST_CASE("Cantrips response safety: Opt above paid Brainstorm reaches a Bolt that resolving first cannot")
 {
+    const NoResponsePrune unpruned_host;   // exercises the owned host's response windows
     if (HumanPlayActive()) { return; } // This fixture executes autonomous paid announcements.
     using Kind = UpkeepResponseChoice::Kind;
     const auto control = UpkeepResponseScript::Control::PaymentOwned;
@@ -2702,6 +2724,7 @@ TEST_CASE("Cantrips response safety: Opt above paid Brainstorm reaches a Bolt th
 // No execution or claim of an observed engine failure until compiled/qualified.
 TEST_CASE("Cantrips buckets: a Bolt pair must fit the actual one-card Brainstorm retention")
 {
+    const NoResponsePrune unpruned_host;   // exercises the owned host's response windows
     if (HumanPlayActive() || DecisionUnpruned()) { return; }
     using Kind = UpkeepResponseChoice::Kind;
     const auto control = UpkeepResponseScript::Control::PaymentOwned;
@@ -2811,6 +2834,7 @@ TEST_CASE("Cantrips buckets: a Bolt pair must fit the actual one-card Brainstorm
 
 TEST_CASE("Cantrips buckets: a retained Bolt package also needs current red mana")
 {
+    const NoResponsePrune unpruned_host;   // exercises the owned host's response windows
     if (HumanPlayActive() || DecisionUnpruned()) { return; }
     using Kind = UpkeepResponseChoice::Kind;
     const auto control = UpkeepResponseScript::Control::PaymentOwned;
@@ -2936,6 +2960,7 @@ TEST_CASE("Cantrips buckets: a retained Bolt package also needs current red mana
 
 TEST_CASE("Cantrips buckets: two retained and jointly payable Bolts execute the same-turn kill")
 {
+    const NoResponsePrune unpruned_host;   // exercises the owned host's response windows
     if (HumanPlayActive() || DecisionUnpruned()) { return; }
     using Kind=UpkeepResponseChoice::Kind;
     const auto control=UpkeepResponseScript::Control::PaymentOwned;
@@ -2999,6 +3024,7 @@ TEST_CASE("Cantrips buckets: two retained and jointly payable Bolts execute the 
 
 TEST_CASE("Cantrips buckets: Sleight values fixed Bolt companions against their whole current bill")
 {
+    const NoResponsePrune unpruned_host;   // exercises the owned host's response windows
     if (HumanPlayActive() || DecisionUnpruned()) { return; }
     using Kind=UpkeepResponseChoice::Kind;
     const auto control=UpkeepResponseScript::Control::PaymentOwned;
@@ -3114,6 +3140,7 @@ TEST_CASE("Cantrips buckets: Sleight values fixed Bolt companions against their 
 
 TEST_CASE("Cantrips buckets: paid Sleight retains next-turn Manamorphose only after current mana is exhausted")
 {
+    const NoResponsePrune unpruned_host;   // exercises the owned host's response windows
     if (HumanPlayActive() || DecisionUnpruned()) { return; }
     using Kind=UpkeepResponseChoice::Kind;
     const auto control=UpkeepResponseScript::Control::PaymentOwned;
@@ -3247,6 +3274,7 @@ TEST_CASE("Cantrips buckets: paid Sleight retains next-turn Manamorphose only af
 
 TEST_CASE("Cantrips response safety: firm Sleight selection can require the held Bolt response")
 {
+    const NoResponsePrune unpruned_host;   // exercises the owned host's response windows
     if (HumanPlayActive() || DecisionUnpruned()) { return; }
     using Kind=UpkeepResponseChoice::Kind;
     const auto control=UpkeepResponseScript::Control::PaymentOwned;
@@ -3639,6 +3667,7 @@ TEST_CASE("Cantrips main singleton draft: exact current receipt and drawn transi
 
 TEST_CASE("Cantrips main singleton draft: a forced revealing resolution opens the actual wider menu")
 {
+    const NoResponsePrune unpruned_host;   // exercises the owned host's response windows
     HumanPlaySuppress autonomous;CBArm arm(true,true,true,true);
     auto s=CMSPaidSpell(false,0,"Gitaxian Probe");
     CL(s.players[0].library,{CC("Lightning Bolt",601)});
@@ -3674,6 +3703,7 @@ TEST_CASE("Cantrips main singleton draft: empty-stack pass does not suppress ord
 
 TEST_CASE("Cantrips main singleton draft: full cardinality, script owners and live surfaces retain their host")
 {
+    const NoResponsePrune unpruned_host;   // exercises the owned host's response windows
     HumanPlaySuppress autonomous;CBArm arm(true,true,true,true);
     auto s=CMSPaidSpell(false);s.players[0].hand={CC("Lightning Bolt",502)};
     AIEngine ai(MulliganProfile::DefaultProfile(),1,0);ai.SetSearchPostCombat(true);
@@ -4097,6 +4127,7 @@ TEST_CASE("Cantrips OLD forecast oracle: original full TakeTurn versus shortcut 
 
 TEST_CASE("Cantrips OLD forecast oracle: negative full preflight has its own deterministic accounting control")
 {
+    const NoResponsePrune unpruned_host;   // exercises the owned host's response windows
     if(HumanPlayActive()||DecisionUnpruned()){return;}
     HumanPlaySuppress autonomous;CBArm arm(true,true,true,true);
     for(bool pre:{false,true})

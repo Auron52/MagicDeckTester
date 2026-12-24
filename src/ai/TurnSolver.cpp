@@ -65306,6 +65306,15 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     if (CastScrySearchOn() && !HumanPlayActive() && (g_search_candidate_enum || g_condemn_root_turn < 0)
         && !ap.library.empty())
     {
+        // ONE SURVIVING DISPOSITION -> NO TWINS (MTG_SCRY_TWIN_SINGLE_FOLD, heurarm SCRY_TWIN_SINGLE_FOLD, DEFAULT ON;
+        // =0 restores the twins). When the provider's ScrySingleCandidate holds, TopDispositionCandidates returns the
+        // provider's ONE pick at resolution, so every pin k >= 1 clamps to that same survivor (the comment above):
+        // each twin is an exact duplicate of the base, applied and scored again. A SOUND identity fold (the verdict is
+        // read through the same provider hook and gates the resolution identically); MTG_UNPRUNED keeps the twins.
+        // Census 2026-12-24 (Cantrips, all levers): Preordain's 5 twins + Opt's 2 were 46% of gi280's final plans.
+        static const bool s_single_fold_env = EnvOn("MTG_SCRY_TWIN_SINGLE_FOLD", true);
+        const bool scry_single = heurarm::Flag(heurarm::SCRY_TWIN_SINGLE_FOLD, s_single_fold_env)
+            && !DecisionUnpruned() && ResolveProvider(state).ScrySingleCandidate(state);
         std::vector<Action> scry_twins;
         scry_twins.reserve(actions.size());
         for (Action& a : actions)
@@ -65322,7 +65331,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 { if (p.controller_index == state.active_player_index) { inspect(p.card); } }
                 for (const Card& card : ap.hand) { inspect(card); }
             }
-            if (d == nullptr || scry_count <= 0 || a.scry_pin >= 0)
+            if (d == nullptr || scry_count <= 0 || a.scry_pin >= 0 || scry_single)
             { scry_twins.push_back(std::move(a)); continue; }
             const int look = std::min(scry_count, static_cast<int>(ap.library.size()));
             const int alts = std::min(126, static_cast<int>(ScryLookDispositionCount(look)) - 1);
