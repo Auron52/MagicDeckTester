@@ -988,6 +988,9 @@ const char* const kFovWindowName[3] = { "a cycle", "declare attackers", "the end
 bool FovPayable(RespCtx& r, bool& pitched)
 {
     if (r.owner == nullptr || r.real == nullptr) { return false; }
+    // P11 THE CAST LOCK: Force of Vigor is a spell; a responder locked this turn (bit 1 of X's real state, the active
+    // side's own-turn Orim's Chant) cannot cast it, pitched or paid.
+    if (AllSpellsCastLocked(*r.real, 1)) { return false; }
     // The initial hand list is only an identity/order cache. A generic response may have spent a
     // Force or a green pitch since then; replay all earlier costs before testing this window.
     GameState paid = PaidOwnerState(r);
@@ -1223,6 +1226,7 @@ FovCounterResult FovCounterStep(GameState& s, RespCtx& r, const FovSearchResult&
         have_answers = true;
         if (r.x_hand) { r.x_hand(s); }
         r.x_menu->DuelCounterMenu(cc, out.answers);
+        duelresp::DropLockedCasts(s, 0, out.answers);   // P11: a cast-locked active side has no spell answer
     };
     if (!y_blind || !r.x_hand) { real_answers(); }
     GameState xd;
@@ -1233,6 +1237,7 @@ FovCounterResult FovCounterStep(GameState& s, RespCtx& r, const FovSearchResult&
         duelresp::CounterCtx mc = cc;
         mc.active = &xd;
         r.x_menu->DuelCounterMenu(mc, model);
+        duelresp::DropLockedCasts(xd, 0, model);   // P11 (the lock is public: the model's state carries it)
     }
     // (The split, nc on: with no answer in Y's model Y casts the Force, so the real hand may be fetched here.)
     if (y_blind && model.empty()) { real_answers(); }
@@ -2120,6 +2125,10 @@ void BuildWindowMenu(RespCtx& r, const GameState& s, const duelhook::PrioritySit
         return;
     }
     r.y_menu->DuelResponseMenu(mc, menu);
+    // P11 THE CAST LOCK: a responder locked by the active side's own-turn Orim's Chant (bit 1 of X's state: the
+    // responder is player 1 here) casts no spell this turn -- its abilities, puts and tax payments stay. Central, so
+    // every deck's menu obeys it (duelresp::DropLockedCasts).
+    duelresp::DropLockedCasts(s, 1, menu);
 }
 
 static void ClearPrivatePins(GameState& s);
@@ -2312,6 +2321,7 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
                     return opresp::CanPayGeneric(*X0, o, n);
                 };
                 r.x_menu->DuelCounterMenu(cc, answers[y]);
+                duelresp::DropLockedCasts(cast, 0, answers[y]);   // P11: a cast-locked active side answers with no spell
             }
         }
         // WP10d: Y's TAX COUNTER on X's spell ("unless its controller pays {N}"): X may pay. A searched answer like any
