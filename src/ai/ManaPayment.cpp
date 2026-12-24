@@ -1292,7 +1292,7 @@ static std::uint64_t LineSpareSourceMask(const GameState& state, int active, boo
     // Valkyrie {2}{W} ahead of Lightstall Inquisitor {W} off Remote Farm ({W}{W}) + Sol Ring ({C}{C}) --
     // the Farm's second {W} paid Righteous's generic, Sol Ring's {C} floated, and Lightstall was dropped
     // (strict `>` read owed 1 vs supply 1 as not short).
-    const bool tight = LineSpareTightOn();
+    const bool tight = LineSpareTightOn() && !linepay::RungDropped(linepay::kDropSpareTight);
     if (depletion_tier)
     {
         // The tier spends a COUNTER, so it is taken only when it RESCUES the line on this count: no colour is
@@ -12875,7 +12875,7 @@ static bool LineKeepCritGate(const GameState& s, const ManaCost& cost_in, const 
     // one source, and the largest source is always taken first, so this only passes MORE payments to the exact judge.
     // Worldfire {Seething Song + Brainstorm}: Song's {2}{R} took Steam Vents (1) + Saprazzan Skerry (2) and Brainstorm's
     // {U} had nothing left; neither source alone was the last {U}.
-    if (LineKeepCritMultiOn() && n_src > 1)
+    if (LineKeepCritMultiOn() && n_src > 1 && !linepay::RungDropped(linepay::kDropCritMulti))
     {
         for (int ci = 0; ci < 5; ++ci)
         {
@@ -13277,7 +13277,7 @@ static LineKeepPlan LineReducerKeepHold(const GameState& state, const ManaCost& 
     // Only a line that MAKES mana in the walk from this cast on (a ritual, an impulse float, a noncreature artifact
     // entering) can pay in order where a summed test refused: without one the walk is at least as strict as the summed
     // bill, so the rung keeps its cheap refusal (LineSeqRestMakesMana; the walk's trial boards are the lever's CPU cost).
-    int seq_at = LineKeepSeqWalkOn() ? LineSeqPayingIndex(cost_in) : -1;
+    int seq_at = LineKeepSeqWalkOn() && !linepay::RungDropped(linepay::kDropSeqWalk) ? LineSeqPayingIndex(cost_in) : -1;
     if (seq_at >= 0 && !LineSeqRestMakesMana(seq_at)) { seq_at = -1; }
     // MTG_LINE_KEEP_SEQ_WALK_BOUND (above): before the walk judges anything, its in-order AMOUNT bound -- a
     // necessary condition of every walk from every board this payment can leave (LineSeqRestAmountBound). A refusal
@@ -14723,7 +14723,7 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
     // MTG_RAMP_FEED_ROUTE (see RampFeedRouteRepay): the outermost payment of an applying line, decided
     // before it is made. Off, outside a line, or with no ramp filter up: a board scan and out.
     std::optional<RampRouteScope> _ramp_route;
-    if (t_pay_nest == 1 && !t_ramp_route && RampFeedRouteOn()
+    if (t_pay_nest == 1 && !t_ramp_route && RampFeedRouteOn() && !linepay::RungDropped(linepay::kDropRampFeed)
         && RampFeedRouteRepay(state, cost_in, for_creature, available, honor_legacy_cco))
     { _ramp_route.emplace(); }
     // MTG_SERVANT_HASTE_KEEP (see HasteKeepUnits): a noncreature payment of an applying line leaves the tagged
@@ -14786,7 +14786,8 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
     if (t_pay_nest == 1 && t_lrk_depth == 0 && !_ramp_route && haste_keep == 0 && afr_held == 0 && !phu_engaged
         && !fed_over && (g_line_reducer_credit > 0 ? LineReducerKeepOn() : g_line_keep_bound != 0)
         && !state.dmg_events_armed && !manaoracle::t_float_only
-        && linepay::t_suppress_lrk == 0)   // MTG_LINEPAY_PROBE's own payments only (always 0 with the probe off)
+        && linepay::t_suppress_lrk == 0    // MTG_LINEPAY_PROBE's own payments only (always 0 with the probe off)
+        && !linepay::RungDropped(linepay::kDropLineKeep))   // MTG_LINE_PAYER_DROP: the line payer repairs it
     { lrk = LineReducerKeepHold(state, cost_in, for_creature, available, honor_legacy_cco); }
     std::optional<PayRefineSnap> refine_pre;
     if (refine || exact_float || scaled_fed) { refine_pre.emplace(); refine_pre->Take(state, available); }
