@@ -2629,6 +2629,15 @@
     "toughness": "3",
     "type_line": "Creature — Eldrazi"
   },
+  "Elspeth, Sun's Champion": {
+    "cmc": 6.0,
+    "keywords": [],
+    "mana_cost": "{4}{W}{W}",
+    "oracle_text": "+1: Create three 1/1 white Soldier creature tokens.\n−3: Destroy all creatures with power 4 or greater.\n−7: You get an emblem with \"Creatures you control get +2/+2 and have flying.\"",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Elspeth"
+  },
   "Elvish Archdruid": {
     "cmc": 3.0,
     "keywords": [],
@@ -6470,6 +6479,15 @@
     "toughness": "4",
     "type_line": "Creature — Vampire Shade"
   },
+  "Nissa, Voice of Zendikar": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{G}{G}",
+    "oracle_text": "+1: Create a 0/1 green Plant creature token.\n−2: Put a +1/+1 counter on each creature you control.\n−7: You gain X life and draw X cards, where X is the number of lands you control.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Nissa"
+  },
   "Nissa, Who Shakes the World": {
     "cmc": 5.0,
     "keywords": [],
@@ -8639,6 +8657,15 @@
     "toughness": "1",
     "type_line": "Creature — Human Druid"
   },
+  "Sorin, Grim Nemesis": {
+    "cmc": 6.0,
+    "keywords": [],
+    "mana_cost": "{4}{W}{B}",
+    "oracle_text": "+1: Reveal the top card of your library and put that card into your hand. Each opponent loses life equal to its mana value.\n−X: Sorin deals X damage to target creature or planeswalker and you gain X life.\n−9: Create a number of 1/1 black Vampire Knight creature tokens with lifelink equal to the highest life total among all players.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Sorin"
+  },
   "Soul Warden": {
     "cmc": 1.0,
     "keywords": [],
@@ -10402,6 +10429,15 @@
     "power": "1",
     "toughness": "2",
     "type_line": "Creature — Satyr Druid"
+  },
+  "Vraska the Unseen": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{3}{B}{G}",
+    "oracle_text": "+1: Until your next turn, whenever a creature deals combat damage to Vraska, destroy that creature.\n−3: Destroy target nonland permanent.\n−7: Create three 1/1 black Assassin creature tokens with \"Whenever this token deals combat damage to a player, that player loses the game.\"",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Vraska"
   },
   "Vulshok Sorcerer": {
     "cmc": 3.0,

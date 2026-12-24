@@ -229,6 +229,13 @@ Register the new key in CardDatabase.cpp (~841, ~1982), LandAbilityClasses.h (Ma
 * Elspeth -7's flying grant not modelled (inert: no blocker, no flying reader in the list).
 * Vraska +1 loyalty-only (inert: the opponent never attacks).
 
+### Validation (batch B2)
+
+* Release build rc 0; `audit_card_costs.py` rc 0 (870 costs match Scryfall); `audit_card_fields.py --update` + offline diff: the four B2 walkers added to `scryfall_reference.json` (360 pre-existing cards hit HTTP 429 and kept their stored entries; no entry dropped); offline diff rc 0, the only new divergences are the four B2 oracle texts, low similarity because of the appended bracket notes (as for B1); `audit_viewer_decisions.py --no-sweep`: no new advisory (only the pre-existing Oko +1 `target`); `analyze_deck.py --coverage-only`: the four B2 walkers no longer missing, gaps [].
+* Scenarios (new, both PASS at d3 b50): `planeswalkers_vraska_assassins_win.json` (T7 win with the opponent at 14 life, i.e. by the Assassins' combat damage), `planeswalkers_sorin_vampire_knights.json` (T7).
+* Unit tests: UNIT_RESULT
+* Sanity (d3 b20, seed 11, 8 games): 7/7 finished games won T6-T8; Nissa +1/-2 and Elspeth +1 seen in play; no Sorin / Vraska activations in that sample. Game 0 (seed 11) ran past 18 min and was killed (own probe). It is NOT a B2 effect: the same game seed 11 was the 624 s game of the B1 sanity run (`mtg-b1`, before B2). `MTG_DECISION_PROGRESS` shows the time is in the pre-keep-table BOTTOMING playouts: a single turn-6 decision took 26-56 s (226K-450K units) at `--budget-ms 20`. Tractability is a deck-cost item for after batch D (3x cost gate), not a B2 defect.
+
 ## Implementation batches (serial; one integrator at a time on this branch)
 
 * **A -- foundation:** DS entry loyalty; Interplanar Beacon; Oath of Nissa; Oath of Liliana; the shared
