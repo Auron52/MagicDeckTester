@@ -16,8 +16,6 @@
 #include "ManaPayment.h"
 #include "LinePayProbe.h"           // MTG_LINEPAY_PROBE: the line-payer step-0 probe (count-only)
 #include "ManaOracle.h"             // MTG_MANA_ORACLE: the batch prepay stands down on the oracle's copy
-#include "PayLedger.h"   // MTG_PAY_ROLLBACK_AUDIT: the dig-gate half of the count-only instrument
-#include "PayRollback.h" // MTG_PAY_ROLLBACK: the dig-gate rescue (lockstep with AIEngine's twin)
 #include "PlanContext.h"
 #include "MainSetupPayment.h"
 #include "LandPlay.h"
@@ -16398,7 +16396,7 @@ static bool SpsCrossEnumMemo(const GameState& state, const std::vector<Action>& 
     std::unordered_map<spsx::K, spsx::Entry, spsx::KH>& table = spsx::t_table;
     // The per-job lever arm is not in the key: a verdict walked under one arm is never served under another. In
     // play the arm changes only at a job switch (a new decision epoch anyway); a scoped override inside a decision
-    // (ManaOracle's PAY_ROLLBACK probe) and the unit tests that flip levers between enumerations of ONE board with
+    // (the mana oracle's former MTG_PAY_ROLLBACK probe) and the unit tests that flip levers between enumerations of ONE board with
     // no decision root in between (test_jumbo_cactuar's PO_UNLOCK_ORDER / SEQ_TRAILING_EQUIP
     // cases) used to read a stale verdict.
     heurarm::Arm& arm_seen = spsx::t_arm_seen;
@@ -39063,15 +39061,6 @@ static bool SnowLookColorGateOn()
 // site 8 exists because the found card must be playable this turn (USER 2026-09-06, "we need to be
 // able to play it"), and anything else the continuation could cast was already available to the base
 // plan. This tightens the existing question; it does not change which question is asked.
-bool TurnSolver::SnowLookFoundColorShort(const GameState& state, const CardDefinition& fd)
-{
-    if (fd.card.IsLand()) { return false; }
-    ManaPool have = AvailableManaPool(state);
-    if (!FloatLeftoverManaEnabled()) { have.AddPool(state.floating_mana); }   // the pool already credits the float
-    if (static_cast<int>(have.Total()) < fd.card.m_mana_cost.ManaValue()) { return false; }
-    return !have.CanPay(EffectiveCost(fd, state));
-}
-
 bool TurnSolver::SnowLookFoundPlayable(const GameState& state, const CardDefinition& fd)
 {
     const Player& lap = state.players[state.active_player_index];
@@ -39091,10 +39080,6 @@ bool TurnSolver::SnowLookFoundPlayable(const GameState& state, const CardDefinit
     const bool color_ok = have.CanPay(EffectiveCost(fd, state));
     if (!color_ok && census)
     { g_snow_look_color_fail.fetch_add(1, std::memory_order_relaxed); }
-    // Rollback audit (count-only, real play): the find has the mana but not the colour -- would a
-    // same-turn re-pay of the dig's own payment have freed it? (Snow s4_gi3's class.)
-    if (!color_ok && payledger::On() && g_real_resolution)
-    { payledger::NoteLookDeclined(state, EffectiveCost(fd, state), fd.card.m_name.str().c_str()); }
     return SnowLookColorGateOn() ? color_ok : true;
 }
 
@@ -94665,10 +94650,6 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                         const Player& lap = state.players[state.active_player_index];
                         const CardDefinition* fd =
                             CardDatabase::Instance().LookupCached(lap.hand.back());
-                        // MANA-PAYMENT ROLLBACK (MTG_PAY_ROLLBACK; lockstep with the executor twin):
-                        // a colour-short find gets one same-turn re-pay BEFORE the gate is asked.
-                        if (fd && PayRollbackOn() && TurnSolver::SnowLookFoundColorShort(state, *fd))
-                        { payroll::TryRescue(state, EffectiveCost(*fd, state), fd->card.m_name.str().c_str()); }
                         // SHARED with the executor twin -- see TurnSolver::SnowLookFoundPlayable.
                         if (fd) { snow_look_worth = TurnSolver::SnowLookFoundPlayable(state, *fd); }
                     }

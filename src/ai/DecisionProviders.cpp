@@ -57986,12 +57986,6 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         v.push_back(static_cast<long long>(p.suspended_cards.size()));
         for (const SuspendedCard& c : p.suspended_cards) { v.push_back(c.card.m_number); v.push_back(c.arrive_turn); }
     }
-    {
-        const PayRollbackLedger& l = s.pay_ledger;
-        v.push_back(l.n); v.push_back(l.player); v.push_back(l.rollbacks); v.push_back(l.untap_effect); v.push_back(l.turn);
-        for (int i = 0; i < l.n && i < PayRollbackLedger::kMax; ++i)
-        { v.push_back(l.e[i].source_num); v.push_back(l.e[i].produced); v.push_back(l.e[i].generic); }
-    }
     v.push_back(s.active_player_index); v.push_back(s.priority_player_index);
     v.push_back(static_cast<int>(s.phase)); v.push_back(static_cast<int>(s.step));
     v.push_back(static_cast<long long>(s.stack.size()));
@@ -58099,18 +58093,17 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
 //   * the permanent: `tapped`, its first Depletion counter's count (DecrementDepletionOnTap edits an
 //     existing entry, never adds or removes one), `storage_counters` (a storage burst);
 //   * the float (`floating` is cx.s.floating_mana here: the land's mana and its land Auras' bonus);
-//   * our life (painland damage), our energy (Aether Hub's coloured mode), the pay_ledger
-//     (MTG_PAY_ROLLBACK);
+//   * our life (painland damage), our energy (Aether Hub's coloured mode);
 //   * and three that this undo does NOT cover, so their presence falls back to the whole copy: the
 //     opponent's life (a Grove-class `tap_opponent_lifegain` land), our graveyard (Deathrite's
 //     `gy_land_exile_mana`) and the armed damage-event model (`dmg_events_armed`: a pain tap is an
 //     event recorded beside the permanent).
 // Its other effects are process globals that the whole-copy rollback never restored either
-// (g_paysac_cracked, the payledger audit, the CCO audit), so the two paths agree on them too. Pay's own
+// (g_paysac_cracked, the CCO audit), so the two paths agree on them too. Pay's own
 // float arithmetic (PayFromFloat) writes the float only on success, which is never rolled back. So the
 // narrow undo -- those fields of every battlefield entry (the battlefield's size and order cannot change
 // between the take and the restore: nothing on these paths adds, removes or moves a permanent), the
-// float, our life and energy, and the ledger -- restores exactly the state the copy restored. This is the
+// float, our life and energy -- restores exactly the state the copy restored. This is the
 // payer's own compact snapshot (ManaPayment.cpp, PermPaySnap) applied to the route's two rollbacks.
 // MTG_EDF_ROUTE_NARROW_UNDO_VERIFY=1 takes the whole copy as well, compares the two restored states with
 // RouteSig and counts any difference (reported at exit; the run then continues from the whole copy).
@@ -58167,7 +58160,6 @@ public:
         m_float  = s.floating_mana;
         m_life   = s.players[cx.me].life;
         m_energy = s.players[cx.me].energy_counters;
-        m_ledger = s.pay_ledger;
     }
     void Restore(Ctx& cx) const
     {
@@ -58186,7 +58178,6 @@ public:
         s.floating_mana                    = m_float;
         s.players[cx.me].life             = m_life;
         s.players[cx.me].energy_counters  = m_energy;
-        s.pay_ledger                       = m_ledger;
         if (m_verify)
         {
             g_nu_restores.fetch_add(1, std::memory_order_relaxed);
@@ -58222,7 +58213,6 @@ private:
     P                        m_p[kMax];
     ManaPool                 m_float;
     int                      m_life = 0, m_energy = 0;
-    PayRollbackLedger        m_ledger;
     std::optional<GameState> m_full;
 };
 

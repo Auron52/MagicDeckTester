@@ -451,7 +451,6 @@ namespace manaoracle
         int         keep = -1;            // keep the engine's first `keep` mana decisions, re-make the rest
         int         failed = -1;          // decision #failed+1 is the engine payment that failed
         bool        later = false;        // a lost cast is not one the plan declared (a continuation's)
-        bool        pay_rollback = false; // MTG_PAY_ROLLBACK (forced on) recovers it
         std::string partial;              // non-empty: no verdict (capped / a choice the oracle does not drive)
     };
     // `menu` (optional): the frame's menu, for the same-actions sibling check; `plan` may be one of its

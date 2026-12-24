@@ -16,8 +16,7 @@
 #
 # ARMSET selects the arm set (see ARMSETS below):
 #   levers   (default) base / needs / attack / both          -- the two tap-order levers
-#   rollback           base / rollback / all3                -- the payment rollback alone and on top
-#   all                base / needs / attack / both / rollback / all3   (930 jobs on the regression tier)
+#   all                base / needs / attack / both
 #   onedropburn        base / draft                  -- 1 Drop Burn's draft cast order (MTG_ONEDROPBURN_ORDER)
 #   burnorders         base / on                     -- + Midrange Burn's Fireblast rank (MTG_MIDRANGE_FIREBLAST_ORDER)
 #   shedworst          base / worst / ncworst        -- 5i discard bound: shed ranking vs its inverse (cleanup / cost-trigger)
@@ -73,20 +72,12 @@ ARMSETS = {
         "attack": {"MTG_NEEDS_TAP_ORDER": False, "MTG_ATTACK_BODY_TAP_ORDER": True},
         "both":   {"MTG_NEEDS_TAP_ORDER": True,  "MTG_ATTACK_BODY_TAP_ORDER": True},
     },
-    # the mana-payment ROLLBACK (src/ai/PayRollback.h), alone and on top of both levers
-    "rollback": {
-        "base":     {"MTG_NEEDS_TAP_ORDER": False, "MTG_ATTACK_BODY_TAP_ORDER": False, "MTG_PAY_ROLLBACK": False},
-        "rollback": {"MTG_NEEDS_TAP_ORDER": False, "MTG_ATTACK_BODY_TAP_ORDER": False, "MTG_PAY_ROLLBACK": True},
-        "all3":     {"MTG_NEEDS_TAP_ORDER": True,  "MTG_ATTACK_BODY_TAP_ORDER": True,  "MTG_PAY_ROLLBACK": True},
-    },
-    # every arm in ONE pool: the two levers singly and jointly, the rollback alone, all three
+    # every arm in ONE pool: the two levers singly and jointly (MTG_PAY_ROLLBACK deleted 2026-12-24; the line payer)
     "all": {
-        "base":     {"MTG_NEEDS_TAP_ORDER": False, "MTG_ATTACK_BODY_TAP_ORDER": False, "MTG_PAY_ROLLBACK": False},
-        "needs":    {"MTG_NEEDS_TAP_ORDER": True,  "MTG_ATTACK_BODY_TAP_ORDER": False, "MTG_PAY_ROLLBACK": False},
-        "attack":   {"MTG_NEEDS_TAP_ORDER": False, "MTG_ATTACK_BODY_TAP_ORDER": True,  "MTG_PAY_ROLLBACK": False},
-        "both":     {"MTG_NEEDS_TAP_ORDER": True,  "MTG_ATTACK_BODY_TAP_ORDER": True,  "MTG_PAY_ROLLBACK": False},
-        "rollback": {"MTG_NEEDS_TAP_ORDER": False, "MTG_ATTACK_BODY_TAP_ORDER": False, "MTG_PAY_ROLLBACK": True},
-        "all3":     {"MTG_NEEDS_TAP_ORDER": True,  "MTG_ATTACK_BODY_TAP_ORDER": True,  "MTG_PAY_ROLLBACK": True},
+        "base":     {"MTG_NEEDS_TAP_ORDER": False, "MTG_ATTACK_BODY_TAP_ORDER": False},
+        "needs":    {"MTG_NEEDS_TAP_ORDER": True,  "MTG_ATTACK_BODY_TAP_ORDER": False},
+        "attack":   {"MTG_NEEDS_TAP_ORDER": False, "MTG_ATTACK_BODY_TAP_ORDER": True},
+        "both":     {"MTG_NEEDS_TAP_ORDER": True,  "MTG_ATTACK_BODY_TAP_ORDER": True},
     },
 }
 # 1 Drop Burn's DRAFT cast order (USER review 2026-11-17): generic-ish shipped order vs the draft

@@ -17,6 +17,7 @@
 
 #include "ai/DecisionProviders.h"
 #include "ai/HeuristicArm.h"
+#include "ai/LinePayProbe.h"   // linepay::LiveForce: the native payer's hole, pinned with the line payer off
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
@@ -343,6 +344,7 @@ TEST_CASE("Payer: MTG_LINE_SPARE_TIGHT keeps Remote Farm's second {W} for the li
         heurarm::t_arm[heurarm::LINE_KEEP_ROCK] = static_cast<std::int8_t>(tight == 2 ? 1 : 0);
         // MTG_LINE_KEEP_CRIT (default ON) repairs it too (the Farm is the last {W} source for Lightstall): pinned OFF.
         heurarm::t_arm[heurarm::LINE_KEEP_CRIT] = 0;
+        linepay::LiveForce lp_off(0);   // the line payer (default ON) repairs it too: the native hole, pinned
         const std::vector<std::string> hand = {"Lightstall Inquisitor", "Righteous Valkyrie", "Sol Ring"};
         GameState s = BoardAO(0, hand, {"Seraph Sanctuary"});
         PutAO(s, "Remote Farm", 9);

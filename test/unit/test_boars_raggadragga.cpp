@@ -155,7 +155,6 @@ TEST_CASE("Raggadragga: DECLARED attackers with a mana ability untap after comba
     CHECK_FALSE(RNum(s, 10).tapped);   // the Druid untapped
     CHECK(RNum(s, 11).tapped);         // the Boar has no mana ability
     CHECK(RNum(s, 12).tapped);         // the put Birds never attacked
-    CHECK(s.pay_ledger.untap_effect);
     CHECK(s.players[1].life == 20 - 3 - 2 - 2);   // the 1/1 Druid and 0/1 Birds are 3/3 and 2/3; the 2/2 Boar
 
     s.phase = Phase::PostCombatMain;
@@ -197,7 +196,6 @@ TEST_CASE("Raggadragga: the cast trigger reads the mana SPENT (intervening if) a
         CHECK(RNum(s, 11).temp_power_bonus == 7);
         CHECK(RNum(s, 11).temp_tough_bonus == 7);
         CHECK(s.cast_untap_refunds == 1);
-        CHECK(s.pay_ledger.untap_effect);
     }
     SUBCASE("the searched rank reaches the other classes (Boar, Raggadragga itself)")
     {

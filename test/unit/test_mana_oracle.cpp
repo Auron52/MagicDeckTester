@@ -11,6 +11,7 @@
 #include "ai/DecisionProviders.h"
 #include "ai/HeuristicArm.h"
 #include "ai/ManaOracle.h"
+#include "ai/LinePayProbe.h"   // linepay::LiveForce: the native payer's hole, pinned with the line payer off
 #include "ai/TurnSolver.h"
 #include "ai/ManaPayment.h"
 #include "cards/CardDatabase.h"
@@ -304,7 +305,9 @@ TEST_CASE("viewer line check: the search's payment drops a cast the board pays f
     heurarm::t_arm[heurarm::PREPAY_COLOURS] = 0;
     heurarm::t_arm[heurarm::PAY_REFINE]     = 0;
     heurarm::t_arm[heurarm::LINE_KEEP_CRIT] = 0;   // MTG_LINE_KEEP_CRIT (default ON) keeps the Displacer too
-    const manaoracle::LineAudit a = manaoracle::AuditLine(s, /*pre=*/true, plan);
+    // The line payer (MTG_LINE_PAYER, default ON) re-chooses the Training Grounds payment and keeps the Displacer: the
+    // native payer's hole is what this audit pins, so the line payer is off for it.
+    const manaoracle::LineAudit a = [&] { linepay::LiveForce lp(0); return manaoracle::AuditLine(s, /*pre=*/true, plan); }();
     heurarm::t_arm[heurarm::PAY_SHRINK]     = saved;
     heurarm::t_arm[heurarm::PREPAY_COLOURS] = saved_pc;
     heurarm::t_arm[heurarm::PAY_REFINE]     = saved_rf;

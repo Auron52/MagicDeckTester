@@ -25112,7 +25112,6 @@ inline void ResolveUntapPumpTarget(GameState& state, int controller, const std::
         const bool was_tapped = q.tapped;
         if (was_tapped)
         {
-            state.pay_ledger.NoteUntapEffect(state.TurnSeq(), state.active_player_index);
             q.tapped = false;
             if (q.controller_index == controller && CreatureHasManaAbility(state, &q, q.card)
                 && CanTapNow(q, state.battlefield))
@@ -27802,9 +27801,6 @@ inline int UntapCreatureDeadReason(const GameState& state, int controller, int s
 inline void ApplyUntapCreature(GameState& state, int controller, int source_id,
                                const std::string& subtype)
 {
-    // Mana-payment rollback (src/ai/PayRollback.h): an untap EFFECT fired this turn, so a
-    // retroactive re-pay can no longer assume "untapped now" means "untapped then".
-    state.pay_ledger.NoteUntapEffect(state.TurnSeq(), state.active_player_index);
     int src = -1, best = -1, best_yield = -1;
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
@@ -27866,7 +27862,6 @@ inline bool CanApplyUntapCreatureRetoken(const GameState& state, int controller,
 // the caller first). Lockstep both worlds.
 inline void ApplyUntapCreatureTarget(GameState& state, int controller, int source_id, int target_id)
 {
-    state.pay_ledger.NoteUntapEffect(state.TurnSeq(), state.active_player_index);
     int src = -1, tgt = -1;
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
@@ -35163,9 +35158,6 @@ inline bool AttackUntapSnowFires(const GameState& state, int controller,
 
 inline void UntapSnowPermanents(GameState& state, int controller)
 {
-    // Mana-payment rollback (src/ai/PayRollback.h): an untap EFFECT fired this turn, so a
-    // retroactive re-pay can no longer assume "untapped now" means "untapped then".
-    state.pay_ledger.NoteUntapEffect(state.TurnSeq(), state.active_player_index);
     const bool ice_grants = AnyIceCounters(state) && IceGrantsSnow(state);
     for (Permanent& p : state.battlefield)
     {
@@ -35227,8 +35219,6 @@ inline std::vector<int> AttackUntapManaAttackers(const GameState& state, int con
 inline void UntapManaAttackers(GameState& state, int controller, const std::vector<int>& numbers)
 {
     if (numbers.empty()) { return; }
-    // Mana-payment rollback (PayRollback.h): an untap EFFECT fired this turn (UntapSnowPermanents' note).
-    state.pay_ledger.NoteUntapEffect(state.TurnSeq(), state.active_player_index);
     for (Permanent& p : state.battlefield)
     {
         if (p.controller_index != controller || !p.tapped) { continue; }
@@ -35249,7 +35239,6 @@ inline void UntapManaAttackers(GameState& state, int controller, const std::vect
 // cannot attack); an animated land is a creature. An untap EFFECT for the payment-rollback ledger.
 inline void UntapOwnCreaturesForCombat(GameState& state, int controller)
 {
-    state.pay_ledger.NoteUntapEffect(state.TurnSeq(), state.active_player_index);
     for (Permanent& p : state.battlefield)
     {
         if (p.controller_index != controller || !p.tapped) { continue; }
@@ -40703,8 +40692,6 @@ inline bool ResolveLiteralUntapLand(GameState& state, int controller,
     {
         if (target.card.m_number != target_number
             || !LiteralUntapLandTargetLegal(state, target, controller, source)) { continue; }
-        if (target.tapped)
-        { state.pay_ledger.NoteUntapEffect(state.TurnSeq(), state.active_player_index); }
         target.tapped = false;
         if (g_play_event_sink && !g_tap_speculating)
         { EmitPlayEvent(state.turn_number, "ability", source.card.m_name.str()
@@ -42255,9 +42242,6 @@ inline SoulfireResult SoulfireDig(GameState& state, int controller, int own_targ
 // (lowest battlefield index first) so the rollout and executor agree.
 inline void UntapManaSources(GameState& state, int count)
 {
-    // Mana-payment rollback (src/ai/PayRollback.h): an untap EFFECT fired this turn, so a
-    // retroactive re-pay can no longer assume "untapped now" means "untapped then".
-    state.pay_ledger.NoteUntapEffect(state.TurnSeq(), state.active_player_index);
     const int active = state.active_player_index;
     auto is_src = [&](const Permanent& p)
     {
@@ -42528,9 +42512,6 @@ inline bool FeedFilterFirstOn()
 // of the X).
 inline void RitualUntapSources(GameState& state, int count)
 {
-    // Mana-payment rollback (src/ai/PayRollback.h): an untap EFFECT fired this turn, so a
-    // retroactive re-pay can no longer assume "untapped now" means "untapped then".
-    state.pay_ledger.NoteUntapEffect(state.TurnSeq(), state.active_player_index);
     if (count <= 0) { return; }
     const int active = state.active_player_index;
     std::vector<std::pair<int, int>> tapped;   // (per-tap output, battlefield index)
@@ -50644,7 +50625,6 @@ inline int SpendSelfUntapRepeats(GameState& state, int controller, int source_id
             state.battlefield[static_cast<std::size_t>(si)].tapped = was_tapped;
             break;
         }
-        if (was_tapped) { state.pay_ledger.NoteUntapEffect(state.TurnSeq(), state.active_player_index); }
         ApplyPermAbility(state, controller, source_id, mode);
         ++fired;
     }
@@ -51983,9 +51963,6 @@ inline ManaCost EffectiveActivationCost(const GameState& state, int controller,
 // the default.
 inline void EtbUntapLands(GameState& state, int controller, int count, bool log_ledger)
 {
-    // Mana-payment rollback (src/ai/PayRollback.h): an untap EFFECT fired this turn, so a
-    // retroactive re-pay can no longer assume "untapped now" means "untapped then".
-    state.pay_ledger.NoteUntapEffect(state.TurnSeq(), state.active_player_index);
     if (count <= 0) { return; }
     // Computed ONCE per untap, not per land: the sink is a property of the board, and the scan is
     // O(battlefield). HumanPlayActive() first, so an autonomous game pays a single bool. See the
@@ -56177,7 +56154,6 @@ inline int ApplyActivatedUntap(GameState& state, int ctrl, int shape, int source
         ti = find_num(target_id, false);
         if (ti < 0) { break; }
         Permanent& t = state.battlefield[static_cast<std::size_t>(ti)];
-        state.pay_ledger.NoteUntapEffect(state.TurnSeq(), state.active_player_index);
         t.tapped = false;
         if (shape == kUntapPumpTarget)
         {
@@ -57130,7 +57106,6 @@ inline int ApplyUntapLoop(GameState& state, int ctrl, int shape, int source_id, 
             if (sd && sd->params.self_untap_cost && pay_from_surplus(su))
             {
                 state.battlefield[static_cast<std::size_t>(si)].tapped = false;
-                state.pay_ledger.NoteUntapEffect(state.TurnSeq(), state.active_player_index);
             }
         }
     }
@@ -69823,8 +69798,6 @@ inline void ResolveUntapLandAnimate(GameState& s, int controller, int target_num
     if (i < 0) { return; }
     Permanent& t = s.battlefield[static_cast<std::size_t>(i)];
     PutPlusCounters(s, t, counters);
-    // Mana-payment rollback (src/ai/PayRollback.h): an untap EFFECT fired this turn.
-    s.pay_ledger.NoteUntapEffect(s.TurnSeq(), s.active_player_index);
     t.tapped = false;
     t.card.AddType(CardType::Creature);
     t.card.m_power = 0;
