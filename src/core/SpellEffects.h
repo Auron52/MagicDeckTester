@@ -11451,13 +11451,18 @@ inline bool LandTapSick(const GameState& state, const Permanent& p)
 //   4. The shared activation helpers outside CollectActions (standing exemptions / engine-collapsed activations): combat
 //      firebreathing (ApplyFirebreathing, both loops), Umezawa's Jitte's combat counter spend (Combat.cpp, both sites),
 //      the fetchland crack-on-play (FetchCrackBlocked: our land drop in LandPlay.cpp, the passive opponent's in
-//      PlayLeftmostLandFrom and its legacy twin). (Mutavault / Sliver Hive's greedy sinks were deleted 2026-09-30; the
-//      auto-equip collapse takes CollectActions' Equip actions, so site 1 covers it.)
+//      PlayLeftmostLandFrom and its legacy twin), Enchanted Evening's engine-run Wave + Opalescence loop
+//      (PerformWaveOpalSweep). (Mutavault / Sliver Hive's greedy sinks were deleted 2026-09-30; the auto-equip
+//      collapse takes CollectActions' Equip actions, so site 1 covers it.)
 //      DISCLOSED estimate-only readers that do not ask: TurnSolver's combat-damage ORDERING estimates (Jitte pump,
 //      firebreathing reach) -- an over-estimate on a prohibited source; the applied combat refuses it.
-//   5. The duel response menus (opresp::Menu's Vial / Soulstoke puts, pings, firebreathing blockers, sacrifice counters,
-//      Ranger-Captain, own cycling / Horizon-land draws, the active side's Vial puts) and the deck classes' own
-//      activation menus (Enchanted Evening's Parallax Wave fade / Sterling Grove).
+//   5. The duel response menus (opresp RespActBlocked / RespHandActBlocked: PutOptions' Vial and putters, PingOptions'
+//      Pyrohemia / Lavamancer, FirebreathOptions, CounterOptions' Hexcatcher (board, flash, Vial) and Mausoleum
+//      Wanderer, RangerOptions, OwnActionOptions' cycling / Horizon-land draw / Azami + Triskaidekaphile draws; the
+//      active side's ActivePuts; ShuffleWatcherPuts and its VialPut apply) and Enchanted Evening's duel menus
+//      (EnchantedEveningDuel OwnActBlocked: LiveOwnWaves, the loop's Wave, GroveReady). These read BOTH the responder's
+//      state and the active side's (a prohibitor put down this turn crosses at the turn's end); ShuffleWatcherPuts /
+//      VialPut read the responder's alone (disclosed).
 // Every reader is behind GameState::deck_act_statics (0 for a list with no prohibition card): one byte test elsewhere.
 // (ActKind is declared beside ActStaticBits, above.)
 // The prohibitions on the battlefield right now, gathered once for a batch of tests (CollectActions' post-filter).
@@ -27254,6 +27259,7 @@ inline int PerformWaveOpalSweep(GameState& state, const char* when)
             if (w.controller_index != me || w.def_absent) { continue; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(w.card);
             if (!d || !d->params.fade_exile_target_creature) { continue; }
+            if (ActivationBlockedPerm(state, w)) { continue; }   // P16 (site 1c): a Needle on "Parallax Wave" stops the loop
             if (opp.empty())
             {
                 // The top-up: below the fading count, nothing linked, nothing attached to it. RELEASE (duel forensics
