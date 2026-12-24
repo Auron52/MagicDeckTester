@@ -8,6 +8,7 @@
 //   7. Force of Vigor: a lock-entrant target set names an illegal target on a board without the entrant.
 #include <doctest/doctest.h>
 
+#include "ai/DecisionProviders.h"
 #include "ai/MulliganProfile.h"
 #include "ai/duel/DuelResponse.h"
 #include "ai/duel/OpponentResponses.h"
@@ -213,11 +214,68 @@ TEST_CASE("Duel sweep S2 flag 4: a human's end-step Long-Term Plans asks ONCE (t
     }
 }
 
+TEST_CASE("Duel sweep S2 flag 4: a human's end-step Brainstorm asks its put-back over EVERY legal choice, past the "
+          "provider's plan filter, and puts back the picked cards")
+{
+    Load();
+    // The sweep's game (PLAY__Cyclone__EE, opp T4 end step): Unpredictable Cyclone's put-back plans (CantripPlanFilter)
+    // narrowed the provider's list to ONE candidate, so the owner choice never asked and the AI's put-back stood.
+    static const CycloneProvider cyclone;
+    GameState own = Fresh(), X = Fresh();
+    own.m_provider = &cyclone;
+    Ours(own, X, "Island", 20);
+    own.players[0].hand.push_back(Real("Brainstorm", 12));
+    own.players[0].hand.push_back(Real("Remand", 13));
+    own.players[0].hand.push_back(Real("Curator of Mysteries", 14));
+    own.players[0].hand.push_back(Real("Curator of Mysteries", 15));
+    own.players[0].hand.push_back(Real("Street Wraith", 16));
+    own.players[0].library.push_back(Real("Street Wraith", 30));
+    own.players[0].library.push_back(Real("Blood Crypt", 31));
+    own.players[0].library.push_back(Real("Curator of Mysteries", 32));
+    own.players[0].library.push_back(Real("Emrakul, the Aeons Torn", 33));
+    own.players[0].library.push_back(Real("Island", 34));
+    int engine_n = 0;
+    for (const bool human : { false, true })
+    {
+        CAPTURE(human);
+        const std::vector<Option> menu = MenuAt(X, own, Window::EndStep, human);
+        INFO(Labels(menu));
+        const Option* o = Labelled(menu, "Brainstorm");
+        REQUIRE(o != nullptr);
+        int owner_asks = 0, n = 0;
+        std::string what, last;
+        duelresp::OwnerChooser fn = [&](const GameState&, const duelresp::OwnerChoice& c)
+        {
+            ++owner_asks;
+            n = c.n;
+            what = c.what;
+            last = c.describe(c.n - 1);
+            return c.n - 1;   // the last candidate: not the provider's default
+        };
+        GameState g = own;
+        {
+            const duelresp::OwnerChooserScope scope(&fn);
+            o->pay(g);
+        }
+        REQUIRE(g.players[0].hand.size() == 5u);   // 5 - Brainstorm + 3 drawn - 2 put back
+        if (!human) { engine_n = owner_asks == 0 ? 1 : n; continue; }
+        CHECK(owner_asks == 1);
+        CHECK(what == "Brainstorm put-back");
+        // Four classes after the draws (Remand, Curator x3, Street Wraith x2, Blood Crypt): the 12 ordered pairs of
+        // distinct classes, plus Curator twice and Street Wraith twice.
+        CHECK(n > engine_n);
+        CHECK(n == 14);
+        REQUIRE(g.players[0].library.size() == 4u);
+        CHECK(last == "put back " + g.players[0].library[0].m_name.str() + ", " + g.players[0].library[1].m_name.str()
+                      + " (first on top)");
+    }
+}
+
 TEST_CASE("Duel sweep S2 flag 4: a human defender chooses its own annihilator sacrifices (one frame per sacrifice)")
 {
     Load();
     const Decklist ee = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Enchanted Evening/Enchanted Evening.cod"));
-    const Decklist opp = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Stompy Surprise/Stompy Surprise.cod"));
+    const Decklist opp = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Unpredictable Cyclone/Unpredictable Cyclone.cod"));
     auto prof = std::make_shared<const MulliganProfile>(MulliganProfile::DefaultProfile());
     RecordingHuman h;
     duel::DuelConfig c;
@@ -230,7 +288,10 @@ TEST_CASE("Duel sweep S2 flag 4: a human defender chooses its own annihilator sa
     c.job = "unit-duel-sweep-s2-annihilator";
     c.a.start_perms = { "Forest", "Forest", "Forest", "Forest", "Plains", "Plains", "Plains", "Plains" };
     c.b.start_perms = { "Emrakul, the Aeons Torn" };
-    (void)duel::RunDuel(c);
+    const duel::DuelResult res = duel::RunDuel(c);
+    std::string asked;
+    for (std::size_t i = 0; i < h.asked.size(); ++i) { asked += h.asked[i] + "(" + std::to_string(h.sizes[i]) + ") "; }
+    INFO("asked: " << asked << " a_on_play=" << res.a_on_play << " round=" << res.round);
     int frames = 0;
     for (std::size_t i = 0; i < h.asked.size(); ++i)
     {

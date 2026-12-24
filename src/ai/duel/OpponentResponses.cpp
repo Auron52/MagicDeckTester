@@ -1956,6 +1956,109 @@ void CastOwnInstant(GameState& g, int hn, const ManaCost& cost, const std::vecto
         GameState probe = g;
         TrickDraw(probe, 0, SpellDrawCount(probe, p));
         const std::vector<std::vector<int>> cands = PutBackCandidates(probe, 0, p.put_back_from_hand);
+        if (human)
+        {
+            // A HUMAN responder (WP-S2, duel Claude-play sweep flag 4): EVERY legal put-back, as its main-phase
+            // Brainstorm offers (ResolvePutBackFromHand's dig frames: any eligible card, top first). PutBackCandidates
+            // is the provider's list, and a provider's plan-level admission (CantripPlanFilter: Unpredictable
+            // Cyclone's put-back plans) narrows it -- to ONE candidate in the sweep's game, so OwnerChoose (n <= 1)
+            // never asked and the AI's put-back was taken for the human. Identical cards are one choice (the class
+            // fold); the provider's candidates come first, so the default (0) is unchanged.
+            const Player& hp = probe.players[0];
+            std::vector<std::uint64_t> keys;
+            std::vector<std::vector<int>> members;
+            int eligible = 0;
+            for (int i = 0; i < static_cast<int>(hp.hand.size()); ++i)
+            {
+                const Card& hc = hp.hand[static_cast<std::size_t>(i)];
+                if (!PutBackEligible(hc)) { continue; }
+                ++eligible;
+                const std::uint64_t k = PutBackClassKey(probe, hc);
+                const auto it = std::find(keys.begin(), keys.end(), k);
+                if (it == keys.end()) { keys.push_back(k); members.push_back({ i }); }
+                else { members[static_cast<std::size_t>(it - keys.begin())].push_back(i); }
+            }
+            const int take = std::min(p.put_back_from_hand, eligible);
+            auto class_of = [&](int hi)
+            {
+                for (std::size_t ci = 0; ci < members.size(); ++ci)
+                { if (std::find(members[ci].begin(), members[ci].end(), hi) != members[ci].end()) { return static_cast<int>(ci); } }
+                return -1;
+            };
+            auto class_seq = [&](const std::vector<int>& sel)
+            {
+                std::vector<int> cs;
+                for (int hi : sel) { cs.push_back(class_of(hi)); }
+                return cs;
+            };
+            std::vector<std::vector<int>> all = cands;   // hand indices of the probe, top first
+            std::vector<std::vector<int>> seen;
+            for (const std::vector<int>& c0 : cands) { seen.push_back(class_seq(c0)); }
+            std::vector<int> used(members.size(), 0), cur;
+            std::function<void()> rec = [&]()
+            {
+                if (static_cast<int>(cur.size()) == take)
+                {
+                    if (std::find(seen.begin(), seen.end(), cur) != seen.end()) { return; }
+                    seen.push_back(cur);
+                    std::vector<int> sel, taken(members.size(), 0);
+                    for (int ci : cur)
+                    { sel.push_back(members[static_cast<std::size_t>(ci)][static_cast<std::size_t>(taken[static_cast<std::size_t>(ci)]++)]); }
+                    all.push_back(std::move(sel));
+                    return;
+                }
+                for (std::size_t ci = 0; ci < members.size(); ++ci)
+                {
+                    if (used[ci] >= static_cast<int>(members[ci].size())) { continue; }
+                    ++used[ci]; cur.push_back(static_cast<int>(ci));
+                    rec();
+                    cur.pop_back(); --used[ci];
+                }
+            };
+            if (take > 0) { rec(); }
+            // The chosen cards by number (the resolution's hand is the probe's: the same draws).
+            std::vector<std::vector<int>> nums;
+            for (const std::vector<int>& sel : all)
+            {
+                std::vector<int> v;
+                for (int hi : sel) { v.push_back(hp.hand[static_cast<std::size_t>(hi)].m_number); }
+                nums.push_back(std::move(v));
+            }
+            // The resolution puts back exactly these cards: its human-play put-back frames (the dig chooser), answered.
+            auto resolve_with = [e, d](GameState& h, const std::vector<int>& want)
+            {
+                std::size_t slot = 0;
+                DigChooser pin = [&want, &slot](const GameState&, int, const std::string&, const std::vector<Card>& ex,
+                                                const std::vector<int>&, int def)
+                {
+                    const int w = slot < want.size() ? want[slot] : -1;
+                    ++slot;
+                    for (std::size_t k = 0; k < ex.size(); ++k) { if (ex[k].m_number == w) { return static_cast<int>(k); } }
+                    return def;
+                };
+                DigChooser* const saved = g_play_dig_chooser;
+                const int saved_pin = g_scripted_putback_choice;
+                g_play_dig_chooser = &pin;
+                g_scripted_putback_choice = -1;
+                (void)EffectHandler::Resolve(h, e, *d);
+                g_play_dig_chooser = saved;
+                g_scripted_putback_choice = saved_pin;
+            };
+            duelresp::OwnerChoice oc;
+            oc.what = d->card.m_name.str() + " put-back";
+            oc.n = static_cast<int>(all.size());
+            oc.apply = [resolve_with, nums](GameState& h, int i) { resolve_with(h, nums[static_cast<std::size_t>(i)]); };
+            oc.describe = [all, probe](int i)
+            {
+                std::string s;
+                for (int k : all[static_cast<std::size_t>(i)])
+                { s += (s.empty() ? "" : ", ") + probe.players[0].hand[static_cast<std::size_t>(k)].m_name.str(); }
+                return "put back " + s + " (first on top)";
+            };
+            if (all.empty()) { (void)EffectHandler::Resolve(g, e, *d); return; }
+            resolve_with(g, nums[static_cast<std::size_t>(duelresp::OwnerChoose(g, oc))]);
+            return;
+        }
         duelresp::OwnerChoice oc;
         oc.what = d->card.m_name.str() + " put-back";
         oc.n = static_cast<int>(cands.size());
