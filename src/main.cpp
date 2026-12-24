@@ -868,7 +868,7 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                 // creature, and a seeming duplicate of the named ones beside them.
                 else if (const CardDefinition* cd = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
                          a.enchant_target == -1 && cd
-                         && (cd->params.enter_as_copy_of_creature || cd->params.enter_as_copy_of_entrant))
+                         && (cd->params.EntersAsCopy()))
                 { tag += " (no copy: enters as itself)"; }
                 // The no-own-creature "cash the cantrip off their body" variant (kTrickOpponentTarget).
                 else if (a.enchant_target == kTrickOpponentTarget)
@@ -8407,10 +8407,11 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             // land entrant is legal too) -- plus DECLINE (min 0: enter as the printed 3/1). The
             // 5d sweep found the old fall-through to CollectDamageTargets offered faces + stale
             // creatures (silent no-ops) while hiding the real noncreature entrants.
-            const bool copy_entrant = def.params.enter_as_copy_of_entrant
-                                   || def.params.enter_as_copy_of_creature;
+            const bool copy_entrant = def.params.EntersAsCopy();
             const std::string copy_desc = def.params.enter_as_copy_of_creature
                 ? std::string("enters as a copy of the chosen creature")
+                : !def.params.enter_as_copy_of_types.empty()
+                ? std::string("enters as a copy of the chosen ") + def.params.enter_as_copy_of_types.front()
                 : copy_entrant ? std::string("enters as a copy of the chosen this-turn entrant")
                                : std::string();
             // "TARGET PLAYER gains N life" (Heroes' Reunion, Rest for the Weary; ApplyCastLifegain asks
@@ -8502,9 +8503,7 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
                 for (int bi = 0; bi < static_cast<int>(s.battlefield.size()); ++bi)
                 {
                     const Permanent& p = s.battlefield[bi];
-                    if (def.params.enter_as_copy_of_creature)
-                    { if (!p.card.IsCreature()) { continue; } }
-                    else if (!p.entered_this_turn) { continue; }
+                    if (!CopySourceEligible(p, def.params)) { continue; }   // W1-4: + Copy Artifact's type filter
                     // Legend-rule self-destruction warning (user's s3 game, 2026-09-04: both
                     // Protegés copied the Maelstrom Wanderer already in play and silently died).
                     // The choice is LEGAL (CR 704.5j resolves it), so it stays offered -- but the

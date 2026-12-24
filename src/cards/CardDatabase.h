@@ -914,6 +914,16 @@ struct CardParams
     // (the entered-and-left set is provably empty in this deck -- see the bracket note).
     bool enter_as_copy_of_entrant = false;
     bool enter_as_copy_of_creature = false; // Phantasmal Image: any battlefield creature
+    // W1-4: Copy Artifact / Sculpting Steel -- "You may have this <type> enter as a copy of any ARTIFACT on the
+    // battlefield": the Image machinery with a TYPE filter (CopySourceEligible: any listed type, matched on the
+    // permanent's CURRENT card, either side, so a Mycosynth Lattice / Liquimetal grant counts). Empty = none.
+    std::vector<std::string> enter_as_copy_of_types;
+    // ...and the copy's EXCEPTION types (Copy Artifact: "except it's an enchantment in addition to its other types"),
+    // part of the copiable values (CR 707.9b), added by ApplyEnterAsCopySwap. Empty = none.
+    std::vector<CardType>    copy_adds_types;
+    // Any enter-as-copy replacement (the three params above): the gate every copy site tests.
+    bool EntersAsCopy() const
+    { return enter_as_copy_of_entrant || enter_as_copy_of_creature || !enter_as_copy_of_types.empty(); }
 
     // Call Forth the Tempest clause 2: "deals damage to each creature your opponents control
     // equal to the total mana value of OTHER spells you've cast this turn." Damage source =

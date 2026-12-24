@@ -102,7 +102,7 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
     // triggers -- so a copy of Breaching Dragonstorm re-fires its exile trigger. Lockstep twin:
     // apply_one's creature-enter branch makes the identical swap.
     const CardDefinition* edef = &def;
-    if (def.params.enter_as_copy_of_entrant || def.params.enter_as_copy_of_creature)
+    if (def.params.EntersAsCopy())
     {
         // The searched pick rides entry.enchant_target (reused as the copy-source m_number, the
         // aura/trick precedent; -1 = searched decline, 0 = heuristic).
@@ -354,7 +354,7 @@ bool EffectHandler::Resolve(GameState& state, const StackEntry& entry, const Car
         // ...or the spell may have ENTERED as a legendary (Sakashima's Protege copying
         // Maelstrom Wanderer): the entering card is the copy's, not def's, so gate on the
         // param too. EnforceLegendRule is a no-op without a duplicate.
-        || def.params.enter_as_copy_of_entrant || def.params.enter_as_copy_of_creature)
+        || def.params.EntersAsCopy())
     {
         EnforceLegendRule(state, entry.controller_index);
     }
