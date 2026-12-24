@@ -20860,6 +20860,47 @@
    "parameters": {
     "opponents_play_with_hands_revealed": true
    }
+  },
+  {
+   "name": "Basilisk Collar",
+   "mana_cost": "{1}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [
+    "Equipment"
+   ],
+   "keywords": [
+    "Equip"
+   ],
+   "oracle_text": "Equipped creature has deathtouch and lifelink. (Any amount of damage it deals to a creature is enough to destroy it. Damage dealt by this creature also causes you to gain that much life.)\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.) [FULLY MODELED (W1-2 PG5, 2026-12-24). Equipment subsystem (Permanent::equipped_to + Action::Kind::Equip: sorcery-speed, one SEARCHED action per (Equipment, controlled creature); a Lightning Greaves'd creature has shroud and is not a legal equip target). DEATHTOUCH: equip_grants_deathtouch -> CreatureHasDeathtouch, the one oracle every combat site, the blocking AI, fight, the sim key and the duel projection read; the sourced ability damage (DealPermanentAbilityDamage's AbilityDamageSource, captured at activation -- last-known information, CR 113.7a) applies it to NONCOMBAT damage too: any nonzero damage the equipped creature's {T} ping deals to a creature destroys it (CR 702.2b / 704.5h; indestructible survives). LIFELINK: equip_grants_lifelink -> CreatureHasLifelink, combat AND a sourced ping (CR 702.15b: the controller gains the damage dealt, any target). Falls off a dead host (SBA), never sacrificed. Goldfish: deathtouch inert (no opposing creature); lifelink is read only by life-paying costs. DUEL: an equip is not yet a priority point the opponent can respond to (duel-stack-priority.md row 3, a stated gap of the duel layer, not of this card).]",
+   "template": "custom",
+   "parameters": {
+    "is_equipment": true,
+    "equip_cost_generic": 2,
+    "equip_grants_deathtouch": true,
+    "equip_grants_lifelink": true
+   }
+  },
+  {
+   "name": "Gorgon's Head",
+   "mana_cost": "{1}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [
+    "Equipment"
+   ],
+   "keywords": [
+    "Equip"
+   ],
+   "oracle_text": "Equipped creature has deathtouch.\nEquip {2} [FULLY MODELED (W1-2 PG5, 2026-12-24): Basilisk Collar's shape without lifelink. equip_grants_deathtouch -> CreatureHasDeathtouch (every combat site, the blocking AI, fight, the duel projection) and the sourced ability damage, so any nonzero damage the equipped creature deals to a creature -- combat or a {T} ping -- destroys it (CR 702.2b / 704.5h; indestructible survives). Equip is the searched per-(Equipment, creature) action; a Lightning Greaves'd creature (shroud) is not a legal target. Goldfish: inert (no opposing creature).]",
+   "template": "custom",
+   "parameters": {
+    "is_equipment": true,
+    "equip_cost_generic": 2,
+    "equip_grants_deathtouch": true
+   }
   }
 ]
 }

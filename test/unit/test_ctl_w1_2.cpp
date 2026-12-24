@@ -273,3 +273,77 @@ TEST_CASE("W1-2 PG3: the end-step sweep taps a pinger vs the goldfish, never vs 
         CHECK(s.players[1].life == (live == 0 ? 19 : 20));
     }
 }
+
+// =====================================================================================================================
+// Basilisk Collar / Gorgon's Head -- PG5 equip_grants_deathtouch (+ the sourced ping, E2)
+// =====================================================================================================================
+
+TEST_CASE("W1-2 PG5: Basilisk Collar / Gorgon's Head carry their params; the equipped creature has deathtouch")
+{
+    const CardDefinition& c = W12Def("Basilisk Collar");
+    CHECK(c.params.is_equipment);
+    CHECK(c.params.equip_grants_deathtouch);
+    CHECK(c.params.equip_grants_lifelink);
+    const CardDefinition& g = W12Def("Gorgon's Head");
+    CHECK(g.params.equip_grants_deathtouch);
+    CHECK_FALSE(g.params.equip_grants_lifelink);
+    GameState s = W12Board();
+    W12Put(s, "Razorfin Hunter", 11);
+    W12Put(s, "Gorgon's Head", 12);
+    CHECK_FALSE(CreatureHasDeathtouch(*W12Find(s, 11), s));
+    s.battlefield[static_cast<std::size_t>(W12Index(s, 12))].equipped_to = 11;
+    CHECK(CreatureHasDeathtouch(*W12Find(s, 11), s));    // fails without PG5
+    CHECK_FALSE(CreatureHasLifelink(*W12Find(s, 11), s));
+}
+
+TEST_CASE("W1-2 PG5: a Collar'd pinger's ping kills any creature and gains 1; Gorgon's kills without life; indestructible survives")
+{
+    {
+        GameState s = W12Board();
+        W12Put(s, "Razorfin Hunter", 11);
+        W12Put(s, "Basilisk Collar", 12).equipped_to = 11;
+        W12Put(s, "Gray Merchant of Asphodel", 90, 1);
+        ResolveTapPing(s, 0, static_cast<std::size_t>(W12Index(s, 11)), W12Def("Razorfin Hunter"), false, 90);
+        CHECK(W12Find(s, 90) == nullptr);                // fails without PG5 (1 damage to a 2/4)
+        CHECK(s.players[0].life == 21);
+    }
+    {
+        GameState s = W12Board();
+        W12Put(s, "Razorfin Hunter", 11);
+        W12Put(s, "Gorgon's Head", 12).equipped_to = 11;
+        W12Put(s, "Gray Merchant of Asphodel", 90, 1);
+        ResolveTapPing(s, 0, static_cast<std::size_t>(W12Index(s, 11)), W12Def("Razorfin Hunter"), false, 90);
+        CHECK(W12Find(s, 90) == nullptr);
+        CHECK(s.players[0].life == 20);
+    }
+    {
+        GameState s = W12Board();
+        W12Put(s, "Razorfin Hunter", 11);
+        W12Put(s, "Gorgon's Head", 12).equipped_to = 11;
+        W12Put(s, "Ulamog, the Ceaseless Hunger", 90, 1);
+        ResolveTapPing(s, 0, static_cast<std::size_t>(W12Index(s, 11)), W12Def("Razorfin Hunter"), false, 90);
+        REQUIRE(W12Find(s, 90) != nullptr);              // indestructible: deathtouch's destroy does nothing
+        CHECK(W12Find(s, 90)->damage == 1);
+    }
+}
+
+TEST_CASE("W1-2 PG5: a deathtouch equip is offered onto every host vs a live opponent, and not vs the goldfish")
+{
+    for (const int live : { 0, 1 })
+    {
+        GameState s = W12Board();
+        s.ctrl_block = static_cast<std::uint8_t>(live);
+        for (int k = 0; k < 3; ++k) { W12Put(s, "Mountain", 30 + k); }
+        W12Put(s, "Razorfin Hunter", 11);
+        W12Put(s, "Goblin Fireslinger", 13);
+        W12Put(s, "Gorgon's Head", 12);
+        std::set<int> hosts;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            for (const Action& a : p.actions)
+            { if (a.kind == Action::Kind::Equip && a.sac_source_id == 12) { hosts.insert(a.sac_victim_id); } }
+        }
+        if (live) { CHECK(hosts == std::set<int>{ 11, 13 }); }   // fails without PG5 (rider delta 0: never offered)
+        else      { CHECK(hosts.empty()); }                      // goldfish: no reader, byte-identical
+    }
+}
