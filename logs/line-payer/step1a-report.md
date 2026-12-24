@@ -138,6 +138,10 @@ The generic search covers both without a dedicated move.
 The box's speed varied between runs, so the flag-off arm moved from 544 s to 636 s across the day. Compare each arm
 against its own off arm.
 
+The cleaned binary (`c1g`, `mtg.gen5`, generators deleted) reproduces `c1f` exactly: the same counts, payer calls and
+realisations, with 589.9 s off and 746.9 s on, i.e. +26.6%. Run-to-run noise on the overhead is therefore about +/-1.5
+points, so the generic and per-pattern arms cost the same.
+
 **Proving lines unpayable, the main step-1b risk.** There are 745,612 drops in search:
 - 34.6% need no work: there is no earlier cast;
 - 34.0% are refused by the summed bound in one payer call;
@@ -154,7 +158,32 @@ The generic search is cheaper at proofs because of dominance and board dedupe. T
 
 ## Oracle cross-check (6 decks x 20 games, `MTG_MANA_ORACLE=2`, probe on; `c1f.oracle.*`)
 
-ORACLE_XCHECK_PLACEHOLDER
+137 probe events on oracle applies, 119 paired with an oracle flag (`oracle_xcheck.py c1f.oracle.err c1f.oracle.jsonl`).
+**No contradictions.**
+
+| probe \ oracle (pure classes) | APPLY-DROP | APPLY-DROP-ORDER | PHANTOM | DROP-COVERED |
+|---|---:|---:|---:|---:|
+| realised | **2** | 0 | **0** | 0 |
+| exhausted | **0** | 9 | 28 | 7 |
+| root-infeasible | 0 | 0 | 12 | 2 |
+| single | 2 | 0 | 3 | 0 |
+
+- **Realised against a pure PHANTOM: 0.** The probe never realises a line that the oracle says no order or payment
+  pays.
+- **Realised against a pure APPLY-DROP: 2 of 2.** These are five_colour gi6 (Mana Cannons > Maelstrom Archangel) and
+  stompy gi1 (Llanowar Elves > Natural Order > World War Hulk, via the bound's restore and a pre-tap of the Natural
+  Order victim).
+- **Exhausted against a pure APPLY-DROP: 0.** Every exhausted line is PHANTOM-type, covered by another menu entry, or
+  payable only in another order (APPLY-DROP-ORDER: 9 pure, 12 mixed with PHANTOM). Under the USER ruling the order is
+  not searched.
+- **The 2 singles against APPLY-DROP** are the step-0 cases, unchanged:
+  - five_colour gi17: the payer refuses a payable single cast (Deathrite), which is plan item 2;
+  - bruna gi1: an auraswap activation that is not in the line.
+- **Mixed classes** come from sibling plans that pair with the same decision:
+  - elves gi16 (APPLY-DROP/DROP-COVERED/PHANTOM): realised, as in step 0, where it paired as a pure APPLY-DROP;
+  - elves gi6 (APPLY-DROP/APPLY-DROP-ORDER): realised;
+  - shades gi13 (APPLY-DROP-ORDER/PHANTOM): realised; see the next section;
+  - elves gi1 (CONTINUATION-DIFFERS): realised. The oracle could not compare these.
 
 ## Extra-search sites (USER asked for every one, with its firing rate and cost)
 
@@ -170,7 +199,18 @@ Not extra search: in the common case (native's first choice pays the whole line)
 
 ## Mixed shades case
 
-SHADES_PLACEHOLDER
+shades gi13, T5 m1. The oracle's plan is `Swamp + Exsanguinate(x7) + Phyrexian Arena + Gauntlet of Power(x3)`,
+flagged APPLY-DROP-ORDER/PHANTOM. The oracle says only the order Gauntlet > Exsanguinate > Arena pays it, because
+Gauntlet's extra {B} per Swamp funds X=7. The probe realised `Exsanguinate{X}{4}{B}{B} > Gauntlet of Power{5} >
+Phyrexian Arena{1}{B}{B}`, which has X=4 in the engine's own order:
+- three Swamps, doubled by Crypt Ghast, pay Exsanguinate;
+- Myriad Landscape and two Swamps pay Gauntlet;
+- one Swamp pays Arena, which is now worth {B}{B}{B} with Ghast and Gauntlet.
+
+**The probe's line is a sibling plan with a smaller X, not the x7 plan the oracle judged.** The pairing script matches
+plans by decision and card names, and X is not part of the match. That is why the classes look mixed. It is not a
+contradiction: the x7 plan needs Gauntlet first (order-needed), and the x4 plan is payable in the given order, which is
+exactly what the probe found. To make this case unambiguous, `oracle_xcheck.py` should pair on X as well (small, owed).
 
 ## Step 1b inventory
 

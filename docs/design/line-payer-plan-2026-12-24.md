@@ -79,3 +79,20 @@ rescues today, at an acceptable cost. Probe in the applier, flag default off, li
   strands 72% of firings; the backtracker reproduces 80.5% (same end board in 99%), the rest need float allocation
   (unspent float, filter-land output, over-tap). Step 1 needs: float-aware per-cast enumeration before deleting
   line-keep, a summed bound that restores sources removed mid-line (Natural Order sac), mana-only snapshots.
+- 2026-12-24: step 1a DONE. Report: `logs/line-payer/step1a-report.md`; step-1b inventory:
+  `logs/line-payer/step1b-inventory.md`.
+  - **What replaced the per-pattern generators.** One GENERIC per-cast enumeration in the payer's own mechanics
+    (`EnumerateGeneric`, a best-first state search over pre-taps, hold-outs and set-aside units, with board dedupe and a
+    sound dominance prune). It replaced step 0's hold-outs and the float moves 1-6, which are deleted.
+  - **Results on 13 decks x 40 games:**
+    - hook-B misses 0 of 15,965 (per-pattern: 44);
+    - hook A realised 68,727 search drops and 3 real (per-pattern: 69,184 and 2; the gap comes from the caps);
+    - byte-identity PASS;
+    - CPU +24.1% (per-pattern +25.6%).
+  - **Oracle cross-check: no contradictions.** The shades gi13 "mixed" case is a sibling plan with a smaller X.
+  - **Step 1b needs:**
+    - the backtracker in the walks and continuations as well as the applier;
+    - real replay in place of the probe's delta model;
+    - a lazy enumeration (realisations cost 47 s of the 84 s hook-A time);
+    - an arrival-aware flow bound;
+    - then the rung deletions, one at a time, in the inventory's order.
