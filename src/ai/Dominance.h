@@ -719,6 +719,9 @@ static_assert(sizeof(Player) == 216,
 // control game. Not folded.
 // +40 bytes (2026-12-22, duel suspended burn): target ranks, their consumed cursor, and alignment. Unconsumed
 // ranks are future determining and folded in Build(); consumed ranks expire at this upkeep.
+// +24 bytes and any alignment (2026-12-24, control P5): GameState::flashback_grants, Snapcaster Mage's per-copy
+// flashback grants. Cleared at every cleanup (and SimulateEndAndStartNextTurn), so EMPTY at every clean boundary
+// Build() is called at: nothing to fold. (BuildSimKey folds live grants mid-turn.) P5 INTEGRATOR: set the measured size.
 static_assert(sizeof(GameState) == 1896,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
