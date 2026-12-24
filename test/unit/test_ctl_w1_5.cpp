@@ -303,7 +303,15 @@ TEST_CASE("W1-5 Foil: the discard pitch -- one option per legal card set (an Isl
     REQUIRE(o != nullptr);
     CHECK(o->counter == Option::Counter::Graveyard);
     CHECK(o->pitch_color.empty());   // not the driver's exile pitch: the set IS the option
-    CHECK(!o->pay_active);           // no mana, no life: nothing changes in X's view
+    // No mana, no life: nothing changes in X's view. (Menu wraps every noncreature spell's pay_active with the prowess
+    // hook, so the closure exists; applying it must leave X's view of us untouched.)
+    {
+        GameState xv = X;
+        if (o->pay_active) { o->pay_active(xv); }
+        CHECK(xv.players[1].life == X.players[1].life);
+        CHECK(xv.battlefield.size() == X.battlefield.size());
+        for (const Permanent& p : xv.battlefield) { CHECK(!p.tapped); }
+    }
     GameState g = own;
     o->pay(g);
     CHECK(g.players[0].hand.empty());
@@ -386,14 +394,21 @@ TEST_CASE("W1-5 Jwari Disruption: a hand tax counter of 1 ({1}); as the answer o
 {
     GameState own = Fresh(), X = Fresh();
     Ours(own, X, "Island", 20);
+    Ours(own, X, "Island", 21);   // {1}{U}
     own.players[0].hand.push_back(Real("Jwari Disruption", 12));
     const StackEntry opal = SpellOf("Opalescence", 50);
     const Option* o = Labelled(MenuAt(X, own, Window::AfterCast, &opal), "Jwari Disruption");
     REQUIRE(o != nullptr);
     CHECK(o->tax == 1);
     CHECK(o->counter == Option::Counter::Graveyard);
+    // One Island: not castable ({1}{U}).
+    GameState own1 = Fresh(), X1 = Fresh();
+    Ours(own1, X1, "Island", 20);
+    own1.players[0].hand.push_back(Real("Jwari Disruption", 12));
+    CHECK(Labelled(MenuAt(X1, own1, Window::AfterCast, &opal), "Jwari Disruption") == nullptr);
     GameState A = Fresh();
     Put(A, "Island", 2);
+    Put(A, "Island", 3);
     A.players[0].hand.push_back(Real("Jwari Disruption", 4));
     CHECK(Labelled(AnswersTo(A, "Counterspell", 77, /*payer_can_pay=*/true), "Jwari Disruption") == nullptr);
     CHECK(Labelled(AnswersTo(A, "Counterspell", 77, /*payer_can_pay=*/false), "Jwari Disruption") != nullptr);
