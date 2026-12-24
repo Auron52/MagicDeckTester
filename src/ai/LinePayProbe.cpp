@@ -393,15 +393,6 @@ Tx Transfer(const GameState& a_post, const GameState& n_post, const GameState& n
 }
 
 // ---- the line backtracker --------------------------------------------------------------------------------------
-constexpr std::size_t kMaxOpts = 16;   // distinct payments per cast (the hold-out stage)
-constexpr std::size_t kMaxHold = 3;    // sources held out at once
-constexpr int kMaxEnumCalls = 48;      // payer calls per cast's hold-out enumeration
-constexpr std::size_t kMaxFloatOpts = 24;   // distinct payments per cast (the float stage)
-constexpr int kMaxFloatCalls = 64;          // payer calls per cast's float enumeration
-
-// MTG_LINEPAY_PROBE_FLOAT (DEFAULT ON with the probe; =0 -> step 0's hold-out-only enumeration, for comparison).
-bool FloatOn() { static const bool v = EnvOn("MTG_LINEPAY_PROBE_FLOAT", true); return v; }
-
 struct Run
 {
     int calls = 0, cap = 3000, conflicts = 0, unmod = 0, bound_prunes = 0, memo_hits = 0, float_calls = 0,
@@ -425,75 +416,17 @@ bool Pay(GameState& s, const Rec& r, Run& R)
     catch (...) { R.error = true; return false; }
 }
 
-// The cast's distinct payments on `a_pre`, the payer's own first: the payer's choice (or the recorded native payment),
-// then the payer with one, two, three of the sources it spent held out (breadth-first), deduplicated by the board.
-void Enumerate(Run& R, const GameState& a_pre, const Rec& r, bool recorded_first, bool native_only,
-               std::vector<GameState>& out, std::set<std::vector<int>>& keys)
+// The cast's first payment on `a_pre`: the recorded native payment, or the payer's own choice. Every other payment
+// comes from EnumerateGeneric.
+void PayerFirst(Run& R, const GameState& a_pre, const Rec& r, bool recorded_first, std::vector<GameState>& out)
 {
     GameState o0;
     if (recorded_first) { o0 = r.post; }
     else { o0 = a_pre; if (!Pay(o0, r, R)) { return; } }
-    keys.insert(Key(o0));
     out.push_back(std::move(o0));
-    if (native_only) { return; }
-    std::deque<std::vector<int>> q;
-    std::set<std::vector<int>> seen;
-    for (int t : TappedBy(a_pre, out[0])) { std::vector<int> h{ t }; seen.insert(h); q.push_back(h); }
-    int calls = 0;
-    while (!q.empty() && out.size() < kMaxOpts && calls < kMaxEnumCalls && R.calls < R.cap)
-    {
-        const std::vector<int> h = q.front();
-        q.pop_front();
-        GameState x = a_pre;
-        std::vector<int> held;
-        for (int n : h)
-        {
-            const int i = Find(x, n);
-            if (i >= 0 && !x.battlefield[i].tapped) { x.battlefield[i].tapped = true; held.push_back(n); }
-        }
-        if (held.empty()) { continue; }
-        ++calls;
-        if (!Pay(x, r, R)) { continue; }
-        for (int n : held) { const int i = Find(x, n); if (i >= 0) { x.battlefield[i].tapped = false; } }
-        if (!keys.insert(Key(x)).second) { continue; }
-        if (h.size() < kMaxHold)
-        {
-            for (int t : TappedBy(a_pre, x))
-            {
-                if (std::find(h.begin(), h.end(), t) != h.end()) { continue; }
-                std::vector<int> h2 = h;
-                h2.push_back(t);
-                std::sort(h2.begin(), h2.end());
-                if (seen.insert(h2).second) { q.push_back(std::move(h2)); }
-            }
-        }
-        out.push_back(std::move(x));
-    }
-    if (!q.empty()) { R.enum_trunc = true; }   // a cap (options, calls, node cap) cut the hold-out enumeration short
 }
 
-// ---- THE FLOAT STAGE: payments a source hold-out cannot express ---------------------------------------------------
-// Every move goes through the PAYER's own mechanics, never the mana oracle's: a pre-tap is ApplyEnginePreTap (the one
-// mechanic the payer and the executor use per source, legality from EnginePreTapOfferFor), a set-aside float unit is
-// MakeLineKeepOption's own stash arithmetic, and the bill is then paid by the payer (TapForCostDirect) from the board
-// and the float as it stands. The moves, in order (payer-native first: the stage runs only after every hold-out failed):
-//   1. STASH: set aside floating units of one colour (one, or all of them) for the span of the payment -- the payer
-//      cannot spend them, they stay floating for a later cast (Remote Farm's second {W}).
-//   2. PRE-TAP: tap one untapped source into the float for one of its faces first -- an any-colour source's colour, a
-//      filter's output (Cascade Bluffs' {U}{R}), a big tap whose excess floats (Accomplished Alchemist's X, Arbor
-//      Elf's untap) -- then the payer pays from float and board.
-//   3. PRE-TAP + STASH: a pre-tap, then one unit of a colour it made set aside (the payer would have spent it).
-//   4. FEED + CONVERSION: a conversion source whose fed face needs a floating feed (a filter land), fed by one plain
-//      pre-tap first (Island -> Bluffs {U}{R}).
-//   5. FEED + CONVERSION + STASH: move 4, then one unit of a colour the two pre-taps made set aside.
-//   6. FEED + CONVERSION + CONVERSION: a conversion fed by another conversion's output (a Signet chain).
-// Options are deduplicated by the resulting mana board against every earlier option of the cast (both stages).
-struct FloatMove
-{
-    TurnSolver::PreTap tap;
-    bool fed = false;
-    std::string label;
-};
+// ---- helpers of the generic enumeration ------------------------------------------------------------------------
 std::string FaceLabel(const TurnSolver::PreTap& t)
 {
     static const char kL[] = "WUBRGC";
@@ -507,40 +440,6 @@ int LetterColor(char ch)
     static const char kL[] = "WUBRGC";
     for (int i = 0; i < 6; ++i) { if (kL[i] == ch) { return i; } }
     return -1;
-}
-// The pre-tap moves on `s`: every untapped source of ours the engine may pre-tap, every face (free faces first, then
-// fed faces not spelled like a free one). No sacrifice-action source (Generator Servant, Lotus): no payer cracks one
-// mid-payment (MTG_LKR_NO_SAC_ACTION's rule; the search branches on that sacrifice).
-std::vector<FloatMove> PreTapMoves(const GameState& s)
-{
-    std::vector<FloatMove> mv;
-    for (const Permanent& p : s.battlefield)
-    {
-        if (p.controller_index != s.active_player_index || p.tapped) { continue; }
-        const HumanPreTapOffer o = EnginePreTapOfferFor(s, p);
-        if (o.route == HumanPreTapOffer::Route::None || o.route == HumanPreTapOffer::Route::SacAction) { continue; }
-        for (char ch : o.free_faces)
-        {
-            const int c = LetterColor(ch);
-            if (c < 0) { continue; }
-            FloatMove m;
-            m.tap.name = p.card.m_name.str(); m.tap.num = p.card.m_number; m.tap.color = c;
-            m.label = FaceLabel(m.tap);
-            mv.push_back(std::move(m));
-        }
-        for (const std::string& f : o.fed_faces)
-        {
-            if (f.size() == 1 && o.free_faces.find(f[0]) != std::string::npos) { continue; }   // the free face wins
-            FloatMove m;
-            m.tap.name = p.card.m_name.str(); m.tap.num = p.card.m_number; m.fed = true;
-            if (f.size() == 1) { m.tap.color = LetterColor(f[0]); }
-            else { for (char ch : f) { const int c = LetterColor(ch); if (c >= 0) { m.tap.combo.push_back(c); } } }
-            if (m.tap.color < 0 && m.tap.combo.empty()) { continue; }
-            m.label = FaceLabel(m.tap);
-            mv.push_back(std::move(m));
-        }
-    }
-    return mv;
 }
 int* PoolField(ManaPool& f, int ci)
 {
@@ -558,165 +457,33 @@ int PoolGet(const ManaPool& f, int ci)
         case 3: return f.red;   case 4: return f.green; default: return f.colorless;
     }
 }
-// Pay `r` on `x` with `k` floating units of colour `ci` set aside (MakeLineKeepOption's stash arithmetic).
-bool PayStashed(GameState& x, const Rec& r, Run& R, int ci, int k)
-{
-    ManaPool& f = x.floating_mana;
-    int* fld = PoolField(f, ci);
-    if (*fld < k) { return false; }
-    *fld -= k;
-    f.snow_units = std::min(f.snow_units, f.Total());
-    const bool ok = Pay(x, r, R);
-    fld = PoolField(x.floating_mana, ci);
-    *fld += k;
-    return ok;
-}
-void EnumerateFloat(Run& R, const GameState& a_pre, const Rec& r, std::set<std::vector<int>>& keys,
-                    std::vector<GameState>& out, std::vector<std::string>& how, bool first_only)
-{
-    int calls = 0;
-    bool trunc = false;
-    auto room = [&]() -> bool
-    {
-        if (calls >= kMaxFloatCalls || out.size() >= kMaxFloatOpts || R.calls >= R.cap) { trunc = true; return false; }
-        return true;
-    };
-    auto take = [&](GameState&& x, std::string label) -> bool
-    {
-        if (!keys.insert(Key(x)).second) { return false; }
-        out.push_back(std::move(x));
-        how.push_back(std::move(label));
-        ++R.float_opts;
-        return true;
-    };
-    auto done = [&]() { return first_only && !out.empty(); };
-    static const char kL[] = "WUBRGC";
-    // 1. stash
-    for (int ci = 0; ci < 6 && !done(); ++ci)
-    {
-        const int n = PoolGet(a_pre.floating_mana, ci);
-        for (int k = 1; k <= n && !done(); k = (k == n ? n + 1 : n))   // one unit, then all of them
-        {
-            if (!room()) { break; }
-            ++calls; ++R.float_calls;
-            GameState x = a_pre;
-            if (PayStashed(x, r, R, ci, k)) { take(std::move(x), std::string("stash:") + std::to_string(k) + kL[ci]); }
-        }
-    }
-    if (done() || !room()) { R.enum_trunc = R.enum_trunc || trunc; return; }
-    // 2. pre-tap, then the payer
-    const std::vector<FloatMove> moves = PreTapMoves(a_pre);
-    std::vector<std::pair<std::size_t, GameState>> tapped;   // (move, the pre-tapped board) for move 3
-    std::vector<std::size_t> needs_feed;
-    for (std::size_t i = 0; i < moves.size() && !done(); ++i)
-    {
-        if (!room()) { break; }
-        GameState x = a_pre;
-        ++R.pretaps;
-        if (!ApplyEnginePreTap(x, moves[i].tap).empty()) { if (moves[i].fed) { needs_feed.push_back(i); } continue; }
-        GameState xt = x;
-        ++calls; ++R.float_calls;
-        if (Pay(x, r, R)) { take(std::move(x), "pretap:" + moves[i].label); }
-        tapped.emplace_back(i, std::move(xt));
-    }
-    // 3. pre-tap + stash one unit of a colour the pre-tap made
-    for (const auto& [i, xt] : tapped)
-    {
-        if (done()) { break; }
-        for (int ci = 0; ci < 6 && !done(); ++ci)
-        {
-            if (PoolGet(xt.floating_mana, ci) <= PoolGet(a_pre.floating_mana, ci)) { continue; }
-            if (!room()) { break; }
-            ++calls; ++R.float_calls;
-            GameState x = xt;
-            if (PayStashed(x, r, R, ci, 1))
-            { take(std::move(x), "pretap:" + moves[i].label + "+stash:1" + kL[ci]); }
-        }
-    }
-    // 4. a conversion's feed, pre-tapped from one plain source first; then 5. the same with one unit of a colour the
-    // two pre-taps made set aside (Sol Ring's {C} into Skycloud Expanse, the other {C} kept for a noncreature {1})
-    std::vector<std::pair<std::string, GameState>> fed_boards;
-    for (std::size_t ci : needs_feed)
-    {
-        if (done()) { break; }
-        for (std::size_t fi = 0; fi < moves.size() && !done(); ++fi)
-        {
-            if (moves[fi].fed || moves[fi].tap.num == moves[ci].tap.num) { continue; }
-            if (!room()) { break; }
-            GameState x = a_pre;
-            R.pretaps += 2;
-            if (!ApplyEnginePreTap(x, moves[fi].tap).empty() || !ApplyEnginePreTap(x, moves[ci].tap).empty()) { continue; }
-            const std::string label = "pretap:" + moves[fi].label + ">" + moves[ci].label;
-            fed_boards.emplace_back(label, x);
-            ++calls; ++R.float_calls;
-            if (Pay(x, r, R)) { take(std::move(x), label); }
-        }
-    }
-    for (const auto& [label, xf] : fed_boards)
-    {
-        if (done()) { break; }
-        for (int c = 0; c < 6 && !done(); ++c)
-        {
-            if (PoolGet(xf.floating_mana, c) <= PoolGet(a_pre.floating_mana, c)) { continue; }
-            if (!room()) { break; }
-            ++calls; ++R.float_calls;
-            GameState x = xf;
-            if (PayStashed(x, r, R, c, 1)) { take(std::move(x), label + "+stash:1" + kL[c]); }
-        }
-    }
-    // 6. a conversion fed by ANOTHER conversion's output, that one fed by a plain pre-tap (Sol Ring -> Izzet Signet ->
-    // Izzet Signet: the third Signet tapped beyond the bill so a {U} floats)
-    for (std::size_t c2 : needs_feed)
-    {
-        if (done()) { break; }
-        for (std::size_t fi = 0; fi < moves.size() && !done(); ++fi)
-        {
-            if (moves[fi].fed || moves[fi].tap.num == moves[c2].tap.num) { continue; }
-            for (std::size_t c1 : needs_feed)
-            {
-                if (done()) { break; }
-                if (c1 == c2 || moves[c1].tap.num == moves[c2].tap.num || moves[c1].tap.num == moves[fi].tap.num) { continue; }
-                if (!room()) { break; }
-                GameState x = a_pre;
-                R.pretaps += 3;
-                if (!ApplyEnginePreTap(x, moves[fi].tap).empty() || !ApplyEnginePreTap(x, moves[c1].tap).empty()
-                    || !ApplyEnginePreTap(x, moves[c2].tap).empty())
-                { continue; }
-                ++calls; ++R.float_calls;
-                if (Pay(x, r, R)) { take(std::move(x), "pretap:" + moves[fi].label + ">" + moves[c1].label + ">" + moves[c2].label); }
-            }
-        }
-    }
-    R.enum_trunc = R.enum_trunc || trunc;
-}
-
-// ---- THE GENERIC PER-CAST ENUMERATION (MTG_LINEPAY_PROBE_GENERIC, DEFAULT ON with the probe) ----------------------
+// ---- THE GENERIC PER-CAST ENUMERATION -------------------------------------------------------------------------------
 // One cast's payments over the PAYER's own model, complete by construction for what that model holds, instead of one
-// move per miss pattern (the hold-out stage + float moves 1-6 above, kept for the GENERIC=0 comparison arm only).
-// A payment is: which of our sources tap, with which output, and which produced units stay floating. Split by what the
-// choice can change on the board the next cast sees:
-//   * ACTIVATED sources (the set M): a source whose output face matters after the payment -- a multi-unit face (Sol
+// move per miss pattern (step 0's hold-out stage and step 1a's float moves 1-6, deleted after it matched them: step-1a
+// report).
+// A payment is: which of our sources tap, with which output, and which produced units stay floating.
+//   * PRE-TAPPED sources (the set M): a source whose output face can matter after the payment -- a multi-unit face (Sol
 //     Ring {C}{C}, a filter's {U}{R}, Gilded Lotus, an enchanted land, Alchemist's X: part may be spent, part floats),
-//     a FED face (a filter land, a Signet: its feed comes from the float, or from a plain pre-tap of one other source),
-//     and a source that LEAVES before the next cast (the cast's own sacrifice, a permanent gone on the next native
-//     board: floating its mana first is worth something). Each M source is either held out or activated for one of its
-//     faces (ApplyEnginePreTap, the payer's per-source mechanic; legality from EnginePreTapOfferFor). These profiles are
-//     enumerated in order of fewest activations, identical sources folded into multisets.
-//   * Every OTHER source is left to the payer (TapForCostDirect): a one-unit source's face never matters once its unit
-//     is spent, so only WHETHER it taps is a choice -- the hold-out move below. This also keeps the payer's own handling
-//     of what it cannot pre-tap (restricted creature / big-spell mana) inside the enumeration.
-//   * After a profile, a breadth-first closure over two moves, from the payer's own payment: HOLD OUT one source the
-//     payer tapped (by symmetry class), and SET ASIDE one floating unit of a colour the payer spent. Every minimal spend
-//     of the profile's pool and every subset of tapped left-to-payer sources is reachable this way (each step removes
-//     one unit or source the last payment used but the target does not), so the closure is complete up to the payer's
-//     own completeness on a restricted board.
-// Pruning, both sound: (1) monotone -- a failed payment has no children (more held out / set aside only makes it
-// harder); (2) dominance -- an outcome whose floating remainder still holds the WHOLE output of one activation of a
-// source that stays is dropped: the same spend without that activation leaves the source untapped instead, and the
-// untapped source can make that output later. Deduplicated by the symmetry-folded mana board (CKey).
+//     a FED face (a filter land, a Signet: its feed paid from the float -- per floating colour, the other colours set
+//     aside for the activation -- or from a plain pre-tap of one other source), and a source that LEAVES before the
+//     next cast (the cast's own sacrifice, a permanent gone on the next native board). A pre-tap is ApplyEnginePreTap
+//     (the payer's per-source mechanic; legality from EnginePreTapOfferFor).
+//   * A one-unit source's face never matters once its unit is spent, so for it only WHETHER it taps is a choice: the
+//     payer (TapForCostDirect) taps it, and the hold-out move controls that. This also keeps the payer's own handling of
+//     what it cannot pre-tap (restricted creature / big-spell mana) inside the enumeration. M sources not pre-tapped
+//     are left to the payer too.
+//   * One best-first search over states (the board after the pre-taps so far, the sources held out by class, the units
+//     set aside), cheapest first, each state's bill paid by the payer. Children: PRE-TAP one more M source (only before
+//     any hold-out or set-aside: one canonical order); HOLD OUT one more source the payer used; SET ASIDE one more unit
+//     of a colour it spent. Every minimal spend and every subset of payer-tapped sources is reachable (each step removes
+//     one unit or source the last payment used but the target does not), so the search is complete up to the payer's
+//     own completeness on a restricted board, and up to the caps below (counted as `enum_trunc`).
+// Pruning, both sound: (1) monotone -- a failed payment has no hold-out / set-aside children; (2) dominance -- an outcome
+// whose floating remainder still holds the WHOLE gross output of one pre-tap of a source that stays is dropped: the same
+// spend without that pre-tap leaves the source untapped instead, and it can make that output later. Boards and outcomes
+// are deduplicated by the symmetry-folded mana board (CKey).
 // What it does NOT model (a miss there is a payer-model gap, fixed in one place): pre-tapping restricted mana (no payer
 // mechanic exists), sacrifice-action sources (MTG_LKR_NO_SAC_ACTION's rule), setting aside restricted floating units.
-bool GenericOn() { static const bool v = EnvOn("MTG_LINEPAY_PROBE_GENERIC", true); return v; }
 constexpr int kMaxGenCalls = 256;             // payer calls per cast enumeration
 constexpr std::size_t kMaxGenBoards = 96;     // distinct pre-tapped boards per cast
 constexpr std::size_t kMaxGenOpts = 48;       // distinct payments per cast
@@ -1129,14 +896,13 @@ bool Dfs(Run& R, const std::vector<const Rec*>& line, std::size_t t, const GameS
         bool ok = Pay(x, r, R);
         R.stage[t] = 0;
         R.how[t].clear();
-        if (!ok && !native_only && FloatOn())
+        if (!ok && !native_only)
         {
-            // The last cast: any float-stage payment that pays it (the first one found).
+            // The last cast: any enumerated payment that pays it (the first one found).
             std::set<std::vector<int>> keys;
             std::vector<GameState> fo;
             std::vector<std::string> fh;
-            if (GenericOn()) { EnumerateGeneric(R, a_pre, r, nullptr, /*first_only=*/true, fo, fh, keys); }
-            else { EnumerateFloat(R, a_pre, r, keys, fo, fh, /*first_only=*/true); }
+            EnumerateGeneric(R, a_pre, r, nullptr, /*first_only=*/true, fo, fh, keys);
             if (!fo.empty()) { ok = true; x = std::move(fo[0]); R.stage[t] = 1; R.how[t] = fh[0]; R.last_float = true; }
         }
         if (ok) { R.alt_taps[t] = TapNames(a_pre, x); R.final_key = Key(x); }
@@ -1146,22 +912,18 @@ bool Dfs(Run& R, const std::vector<const Rec*>& line, std::size_t t, const GameS
     if (!native_only && R.dead.count(memo) != 0) { ++R.memo_hits; return false; }
     std::set<std::vector<int>> keys;
     int idx = 0;
-    const bool generic = GenericOn() && !native_only;
-    for (int stage = 0; stage < (native_only || (!FloatOn() && !generic) ? 1 : 2); ++stage)
+    const bool generic = !native_only;
+    for (int stage = 0; stage < (native_only ? 1 : 2); ++stage)
     {
         std::vector<GameState> opts;
         std::vector<std::string> how;
-        if (stage == 0 && generic)
+        if (stage == 0)
         {
             // the payer's own choice (or the recorded native payment) first, then the generic enumeration
-            std::set<std::vector<int>> k0;
-            Enumerate(R, a_pre, r, native_path && use_recorded, /*native_only=*/true, opts, k0);
+            PayerFirst(R, a_pre, r, native_path && use_recorded, opts);
             if (!opts.empty()) { keys.insert(CKey(opts[0])); }
         }
-        else if (stage == 1 && generic)
-        { EnumerateGeneric(R, a_pre, r, line[t + 1]->pre.battlefield.empty() ? nullptr : &line[t + 1]->pre, false, opts, how, keys); }
-        else if (stage == 0) { Enumerate(R, a_pre, r, native_path && use_recorded, native_only, opts, keys); }
-        else { EnumerateFloat(R, a_pre, r, keys, opts, how, /*first_only=*/false); }
+        else { EnumerateGeneric(R, a_pre, r, &line[t + 1]->pre, false, opts, how, keys); }
         for (std::size_t o = 0; o < opts.size(); ++o, ++idx)
         {
             const bool nat = stage == 0 && native_path && use_recorded && o == 0;
@@ -1376,20 +1138,10 @@ int GapAt(const std::vector<const Rec*>& line, std::string& detail)
         std::set<std::vector<int>> keys;
         std::vector<GameState> opts;
         std::vector<std::string> how;
-        if (GenericOn())
-        {
-            std::set<std::vector<int>> k0;
-            Enumerate(E, r.pre, r, false, true, opts, k0);
-            if (!opts.empty()) { keys.insert(CKey(opts[0])); }
-            EnumerateGeneric(E, r.pre, r, i + 1 < line.size() ? &line[i + 1]->pre : nullptr, false, opts, how, keys);
-            if (keys.count(CKey(r.post)) != 0) { continue; }
-        }
-        else
-        {
-            Enumerate(E, r.pre, r, false, false, opts, keys);
-            if (FloatOn()) { EnumerateFloat(E, r.pre, r, keys, opts, how, false); }
-            if (keys.count(Key(r.post)) != 0) { continue; }
-        }
+        PayerFirst(E, r.pre, r, false, opts);
+        if (!opts.empty()) { keys.insert(CKey(opts[0])); }
+        EnumerateGeneric(E, r.pre, r, i + 1 < line.size() ? &line[i + 1]->pre : nullptr, false, opts, how, keys);
+        if (keys.count(CKey(r.post)) != 0) { continue; }
         GameState g = r.pre;
         Run G;
         InitRun(G, 1);
