@@ -367,3 +367,24 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   must be identical, wall excl bottoming (clean bar read vs 43.0 s); ring-check R vs V (play changes = equivalent-twin
   reorderings expected; per-game diff, units). Then: relaunch Donate VL (`claude-donate-vl/chain.sh` valueleaf step).
   recover-n (NWF d8b0, lane) still running.
+
+## 09:25 UTC (12-24) — USER: Cantrips first; checks done; same-run bar read running
+- USER 12-24: "We should be finishing [Cantrips] first ... not starting on Triple Triad." The Triple ENUM_CHARGE on-b50
+  arm (pid 49921, started by the Donate chain) was SIGSTOPped (not killed) while Cantrips checks ran; it resumes
+  automatically at the end of `bar-read/run.sh` (SIGCONT 49921 + lane job 8230).
+- hc-cohort DONE: HOLD_CASTABLE vs HOLD_BLUE better 2 / worse 4 (turn-sum +2); vs A 2/2 (+0). Own lever -> REVERTED
+  on PRIVATE `0bc3673ec` (pushed; not yet built). HOLD_BLUE stays.
+- pn-verify DONE: `08c6482cb` vs fold-cohort binary 200/200 digests+units IDENTICAL. Wall excl bottoming 26.5 s (V)
+  / 26.2 s (O) on today's box: the fold cohort's 51.9 s for the SAME binary+games was contention (Donate gen).
+  So the 66.2 s Hinata denominator (b454 x 1.081, conditions unknown) cannot be paired with it.
+- ring-check DONE: R vs V 1/200 digest differs (s2002 gi375, same turn), units -0.2%.
+- census-v2 (6 heavy games, 64c49936f): units 33.0M -> 16.7M vs census-n; turns 34 -> 33. 22/158 decisions still at
+  the 25x ceiling = 60% units / 56% wall. Remaining branching = main-phase cast-subset odometer (2^k optional casts,
+  83M positions -> 2.2M scored plans), spread over all cards; plans are scored as whole commitments, so a
+  first-draw-prefix fold would be LOSSY (A/B, USER call), not an identity fold.
+- RUNNING: `bar-read/` = Hinata d5 b30 300 games (s2002/s3003 gi0-149) + the 200 Cantrips games, interleaved, ONE
+  batch, ring-check binary, Triple + lane paused (bg bnfer5sq2). THIS is the bar verdict.
+- NOTE: every Cantrips measurement so far ran with NO Cantrips.profile.json (manifest names it; file absent ->
+  default profile). The card-score profile will move play; re-read cost after it.
+- NEXT: bar verdict -> build PRIVATE (revert) -> `analyze_deck.py decks/Cantrips/Cantrips.cod --no-rebuild` under
+  heavy.lock (card-score profile) -> suite admission (suite_gate --cost) -> Stage 5 -> integrate -> viewer -> tell USER.
