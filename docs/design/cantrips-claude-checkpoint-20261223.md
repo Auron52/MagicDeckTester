@@ -197,3 +197,15 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   Also RUNNING: `recover-c/d8b0.*` (C d8 b0 on the 4 C-slower games, bg bu5i3mal8).
 - NEXT: if NWF cuts the tail, run the 200-job cohort (C+NWF vs C, Donate paused via run.sh trap), paired quality,
   slower-game recovery; then Triple Triad check; then surface adoption to USER.
+
+## 00:15 UTC (12-24) — NWF tail result; C vs C+NWF cohort running
+- `nwf-tail/` (Profile binary, 2 threads): s2002 gi45 C 15.3M units / 1114 s -> N 6.65M / 427 s, SAME digest, T6;
+  s3003 gi420 C 35.6M / 2076 s -> N 12.0M / 677 s, T7 both (digest differs: earlier-pass candidate order).
+- Re-price check by code: prepplymemo key folds depth; TranspositionTable memoizes SimulateToEnd(state, depth).
+  Last pass keeps full depth, so unlimited budget finds the same lines (only tie-break order can move).
+- PRIVATE `594c8a68c`: NWF lever committed (default OFF), trace prints stripped. Pushed.
+- d8b0 so far: s2002 C gi65 T5 (recovers). gi15 (the T4 question) still running.
+- RUNNING: `prune-cost-n/` = prune-cost-c's 200 jobs x {C, N}, arms innermost, 400 jobs, Release @594c8a68c,
+  Donate SIGSTOPped by trap. C arm must reproduce prune-cost-c digests+units (binary identity check).
+- NEXT: wall/CPU excl bottoming C vs N (66.2 s Hinata denominator), paired turns, slower-game b200/d8b0; then check
+  Triple Triad (the only other owned-stack deck in the suite) under N.
