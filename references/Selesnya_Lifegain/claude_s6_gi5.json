@@ -1,0 +1,281 @@
+{
+  "seed": 6, "game_index": 5, "win_turn": 4, "won": true,
+  "mulligan": { "count": 0, "bottom": [] }, "karoo_float": 1, "fetch_activation": 1, "opponent_land_model": 1, "opponent_land_entry": 1, "free_turns": 1, "opponent_spawn_land": 1, "opponent_bounce_opening": 1, "opponent_shuffle_ordinal": 1, "fetch_on_play": 1, "combat_damage_steps": 1, "orchard_tap_trigger": 1, "pain_defer": 1, "gsz_copy_id": 1, "spell_copy_id": 1, "cavern_type": 1, "magus_upkeep_prompt": 1,
+  "decisions": [
+    { "chosen": 1, "decision": {
+  "decision_index": 0,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 0,
+  "on_the_play": true,
+  "to_bottom": 0,
+  "hand": [{ "num": 9, "name": "Blossoming Bogbeast" }, { "num": 13, "name": "Branchloft Pathway" }, { "num": 44, "name": "Llanowar Elves" }, { "num": 42, "name": "Horizon Canopy" }, { "num": 5, "name": "Blighted Steppe" }, { "num": 36, "name": "Fyndhorn Elves" }, { "num": 10, "name": "Blossoming Bogbeast" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 0 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 3, "cast_order": ["**", "land=Branchloft Pathway", "cast=Fyndhorn Elves"], "decision": {
+  "decision_index": 1,
+  "main_ordinal": 0,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": ["Boulderloft Pathway"],
+  "me": { "life": 20, "battlefield": [], "vial_counters": [], "hand": [{ "num": 5, "name": "Blighted Steppe", "cost": "", "mv": 0, "kind": "land" }, { "num": 9, "name": "Blossoming Bogbeast", "cost": "{4}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 10, "name": "Blossoming Bogbeast", "cost": "{4}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 13, "name": "Branchloft Pathway", "cost": "", "mv": 0, "kind": "land" }, { "num": 36, "name": "Fyndhorn Elves", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 42, "name": "Horizon Canopy", "cost": "", "mv": 0, "kind": "land" }, { "num": 44, "name": "Llanowar Elves", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 53, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Horizon Canopy; cast: Llanowar Elves", "declared_order_payability": "not_verified", "land": "Horizon Canopy", "casts": ["Llanowar Elves"], "actions": [{ "card": "Llanowar Elves" }] },
+    { "index": 1, "summary": "land=Horizon Canopy; cast: Fyndhorn Elves", "declared_order_payability": "not_verified", "land": "Horizon Canopy", "casts": ["Fyndhorn Elves"], "actions": [{ "card": "Fyndhorn Elves" }] },
+    { "index": 2, "summary": "land=Branchloft Pathway; cast: Llanowar Elves", "declared_order_payability": "not_verified", "land": "Branchloft Pathway", "casts": ["Llanowar Elves"], "actions": [{ "card": "Llanowar Elves" }] },
+    { "index": 3, "summary": "land=Branchloft Pathway; cast: Fyndhorn Elves", "declared_order_payability": "not_verified", "land": "Branchloft Pathway", "casts": ["Fyndhorn Elves"], "actions": [{ "card": "Fyndhorn Elves" }] },
+    { "index": 4, "summary": "land=Horizon Canopy; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Horizon Canopy", "casts": [], "actions": [] },
+    { "index": 5, "summary": "land=Branchloft Pathway; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Branchloft Pathway", "casts": [], "actions": [] },
+    { "index": 6, "summary": "land=Branchloft Pathway -> Boulderloft Pathway (back face); cast: (nothing)", "declared_order_payability": "not_verified", "land": "Branchloft Pathway", "casts": [], "actions": [] },
+    { "index": 7, "summary": "land=Blighted Steppe; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Blighted Steppe", "casts": [], "actions": [] },
+    { "index": 8, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 18,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 2,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": ["Boulderloft Pathway"],
+  "me": { "life": 20, "battlefield": [{ "name": "Branchloft Pathway", "idx": 1, "num": 13, "tapped": true, "is_land": true }, { "name": "Fyndhorn Elves", "idx": 2, "num": 36, "sick": true, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 5, "name": "Blighted Steppe", "cost": "", "mv": 0, "kind": "land" }, { "num": 9, "name": "Blossoming Bogbeast", "cost": "{4}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 10, "name": "Blossoming Bogbeast", "cost": "{4}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 42, "name": "Horizon Canopy", "cost": "", "mv": 0, "kind": "land" }, { "num": 44, "name": "Llanowar Elves", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 53, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 3,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": ["Boulderloft Pathway"],
+  "me": { "life": 20, "battlefield": [{ "name": "Branchloft Pathway", "idx": 1, "num": 13, "tapped": true, "is_land": true }, { "name": "Fyndhorn Elves", "idx": 2, "num": 36, "sick": true, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 5, "name": "Blighted Steppe", "cost": "", "mv": 0, "kind": "land" }, { "num": 9, "name": "Blossoming Bogbeast", "cost": "{4}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 10, "name": "Blossoming Bogbeast", "cost": "{4}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 42, "name": "Horizon Canopy", "cost": "", "mv": 0, "kind": "land" }, { "num": 44, "name": "Llanowar Elves", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 53, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Horizon Canopy", "cast=Llanowar Elves", "cast=Llanowar Elves"], "decision": {
+  "decision_index": 4,
+  "main_ordinal": 1,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 2, "card": "Llanowar Elves" }],
+  "events": [{ "turn": 1, "kind": "land", "text": "opponent plays Plains" }],
+  "mdfc_backs": ["Boulderloft Pathway"],
+  "me": { "life": 20, "battlefield": [{ "name": "Branchloft Pathway", "idx": 2, "num": 13, "is_land": true, "taps": "G" }, { "name": "Fyndhorn Elves", "idx": 3, "num": 36, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 5, "name": "Blighted Steppe", "cost": "", "mv": 0, "kind": "land" }, { "num": 9, "name": "Blossoming Bogbeast", "cost": "{4}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 10, "name": "Blossoming Bogbeast", "cost": "{4}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 42, "name": "Horizon Canopy", "cost": "", "mv": 0, "kind": "land" }, { "num": 44, "name": "Llanowar Elves", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 45, "name": "Llanowar Elves", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 52, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Plains", "idx": 1, "num": 100052, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Horizon Canopy; cast: Llanowar Elves, Llanowar Elves", "declared_order_payability": "not_verified", "land": "Horizon Canopy", "casts": ["Llanowar Elves", "Llanowar Elves"], "cast_order_canonical": ["Llanowar Elves", "Llanowar Elves"], "actions": [{ "card": "Llanowar Elves" }, { "card": "Llanowar Elves" }] },
+    { "index": 1, "summary": "land=Blighted Steppe; cast: Llanowar Elves, Llanowar Elves", "declared_order_payability": "not_verified", "land": "Blighted Steppe", "casts": ["Llanowar Elves", "Llanowar Elves"], "cast_order_canonical": ["Llanowar Elves", "Llanowar Elves"], "actions": [{ "card": "Llanowar Elves" }, { "card": "Llanowar Elves" }] },
+    { "index": 2, "summary": "land=none; cast: Llanowar Elves, Llanowar Elves", "declared_order_payability": "not_verified", "land": null, "casts": ["Llanowar Elves", "Llanowar Elves"], "cast_order_canonical": ["Llanowar Elves", "Llanowar Elves"], "actions": [{ "card": "Llanowar Elves" }, { "card": "Llanowar Elves" }] },
+    { "index": 3, "summary": "land=Horizon Canopy; cast: Llanowar Elves", "declared_order_payability": "not_verified", "land": "Horizon Canopy", "casts": ["Llanowar Elves"], "actions": [{ "card": "Llanowar Elves" }] },
+    { "index": 4, "summary": "land=Blighted Steppe; cast: Llanowar Elves", "declared_order_payability": "not_verified", "land": "Blighted Steppe", "casts": ["Llanowar Elves"], "actions": [{ "card": "Llanowar Elves" }] },
+    { "index": 5, "summary": "land=none; cast: Llanowar Elves", "declared_order_payability": "not_verified", "land": null, "casts": ["Llanowar Elves"], "actions": [{ "card": "Llanowar Elves" }] },
+    { "index": 6, "summary": "land=Horizon Canopy; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Horizon Canopy", "casts": [], "actions": [] },
+    { "index": 7, "summary": "land=Blighted Steppe; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Blighted Steppe", "casts": [], "actions": [] },
+    { "index": 8, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 18,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 5,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": ["Boulderloft Pathway"],
+  "me": { "life": 19, "battlefield": [{ "name": "Branchloft Pathway", "idx": 2, "num": 13, "tapped": true, "is_land": true }, { "name": "Fyndhorn Elves", "idx": 3, "num": 36, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Horizon Canopy", "idx": 4, "num": 42, "tapped": true, "is_land": true }, { "name": "Llanowar Elves", "idx": 5, "num": 44, "sick": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Llanowar Elves", "idx": 6, "num": 45, "sick": true, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 5, "name": "Blighted Steppe", "cost": "", "mv": 0, "kind": "land" }, { "num": 9, "name": "Blossoming Bogbeast", "cost": "{4}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 10, "name": "Blossoming Bogbeast", "cost": "{4}{G}", "mv": 5, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Plains", "idx": 1, "num": 100052, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 6,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 2, "kind": "combat", "text": "⚔ attacked: Fyndhorn Elves (1) — 1 to opponent (20→19)" }],
+  "mdfc_backs": ["Boulderloft Pathway"],
+  "me": { "life": 19, "battlefield": [{ "name": "Branchloft Pathway", "idx": 2, "num": 13, "tapped": true, "is_land": true }, { "name": "Fyndhorn Elves", "idx": 3, "num": 36, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Horizon Canopy", "idx": 4, "num": 42, "tapped": true, "is_land": true }, { "name": "Llanowar Elves", "idx": 5, "num": 44, "sick": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Llanowar Elves", "idx": 6, "num": 45, "sick": true, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 5, "name": "Blighted Steppe", "cost": "", "mv": 0, "kind": "land" }, { "num": 9, "name": "Blossoming Bogbeast", "cost": "{4}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 10, "name": "Blossoming Bogbeast", "cost": "{4}{G}", "mv": 5, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Plains", "idx": 1, "num": 100052, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Razorverge Thicket", "cast=Blossoming Bogbeast"], "decision": {
+  "decision_index": 7,
+  "main_ordinal": 2,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 3, "card": "Razorverge Thicket" }],
+  "events": [{ "turn": 2, "kind": "land", "text": "opponent plays Plains" }],
+  "mdfc_backs": ["Boulderloft Pathway"],
+  "me": { "life": 19, "battlefield": [{ "name": "Branchloft Pathway", "idx": 3, "num": 13, "is_land": true, "taps": "G" }, { "name": "Fyndhorn Elves", "idx": 4, "num": 36, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Horizon Canopy", "idx": 5, "num": 42, "is_land": true, "taps": "GW" }, { "name": "Llanowar Elves", "idx": 6, "num": 44, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Llanowar Elves", "idx": 7, "num": 45, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 5, "name": "Blighted Steppe", "cost": "", "mv": 0, "kind": "land" }, { "num": 9, "name": "Blossoming Bogbeast", "cost": "{4}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 10, "name": "Blossoming Bogbeast", "cost": "{4}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 56, "name": "Razorverge Thicket", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Plains", "idx": 1, "num": 100052, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100054, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Razorverge Thicket; cast: Blossoming Bogbeast", "declared_order_payability": "not_verified", "land": "Razorverge Thicket", "casts": ["Blossoming Bogbeast"], "actions": [{ "card": "Blossoming Bogbeast" }] },
+    { "index": 1, "summary": "land=Blighted Steppe; cast: Blossoming Bogbeast", "declared_order_payability": "not_verified", "land": "Blighted Steppe", "casts": ["Blossoming Bogbeast"], "actions": [{ "card": "Blossoming Bogbeast" }] },
+    { "index": 2, "summary": "land=none; cast: Blossoming Bogbeast", "declared_order_payability": "not_verified", "land": null, "casts": ["Blossoming Bogbeast"], "actions": [{ "card": "Blossoming Bogbeast" }] },
+    { "index": 3, "summary": "land=Blighted Steppe; cast: Blighted Steppe: sacrifice it: gain 2 life for each creature you control", "declared_order_payability": "not_verified", "land": "Blighted Steppe", "casts": ["Blighted Steppe"], "actions": [{ "card": "Blighted Steppe", "src_num": 5, "activate": true, "cost_pips": "W", "activation_cost": "{3}{W}", "act_label": "sacrifice it: gain 2 life for each creature you control", "x": 1 }] },
+    { "index": 4, "summary": "land=Razorverge Thicket; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Razorverge Thicket", "casts": [], "actions": [] },
+    { "index": 5, "summary": "land=Blighted Steppe; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Blighted Steppe", "casts": [], "actions": [] },
+    { "index": 6, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] },
+    { "index": 7, "summary": "sacrifice Horizon Canopy to draw", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [{ "card": "Horizon Canopy", "dig": true, "dig_sacrifice": true }] }
+  ],
+  "plans_hidden": 48,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 8,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": ["Boulderloft Pathway"],
+  "me": { "life": 18, "battlefield": [{ "name": "Blossoming Bogbeast", "idx": 9, "num": 9, "sick": true, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Branchloft Pathway", "idx": 3, "num": 13, "tapped": true, "is_land": true }, { "name": "Fyndhorn Elves", "idx": 4, "num": 36, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Horizon Canopy", "idx": 5, "num": 42, "tapped": true, "is_land": true }, { "name": "Llanowar Elves", "idx": 6, "num": 44, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Llanowar Elves", "idx": 7, "num": 45, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Razorverge Thicket", "idx": 8, "num": 56, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 5, "name": "Blighted Steppe", "cost": "", "mv": 0, "kind": "land" }, { "num": 10, "name": "Blossoming Bogbeast", "cost": "{4}{G}", "mv": 5, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Plains", "idx": 1, "num": 100052, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100054, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 9,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 3, "kind": "combat", "text": "⚔ attacked: Llanowar Elves (1) — 1 to opponent (19→18)" }],
+  "mdfc_backs": ["Boulderloft Pathway"],
+  "me": { "life": 18, "battlefield": [{ "name": "Blossoming Bogbeast", "idx": 9, "num": 9, "sick": true, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Branchloft Pathway", "idx": 3, "num": 13, "tapped": true, "is_land": true }, { "name": "Fyndhorn Elves", "idx": 4, "num": 36, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Horizon Canopy", "idx": 5, "num": 42, "tapped": true, "is_land": true }, { "name": "Llanowar Elves", "idx": 6, "num": 44, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Llanowar Elves", "idx": 7, "num": 45, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Razorverge Thicket", "idx": 8, "num": 56, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 5, "name": "Blighted Steppe", "cost": "", "mv": 0, "kind": "land" }, { "num": 10, "name": "Blossoming Bogbeast", "cost": "{4}{G}", "mv": 5, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Plains", "idx": 1, "num": 100052, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100054, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 1, "cast_order": ["**", "land=Blighted Steppe", "cast=Heroes' Reunion"], "decision": {
+  "decision_index": 10,
+  "main_ordinal": 3,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Heroes' Reunion" }],
+  "events": [{ "turn": 3, "kind": "land", "text": "opponent plays Plains" }],
+  "mdfc_backs": ["Boulderloft Pathway"],
+  "me": { "life": 18, "battlefield": [{ "name": "Blossoming Bogbeast", "idx": 10, "num": 9, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Branchloft Pathway", "idx": 4, "num": 13, "is_land": true, "taps": "G" }, { "name": "Fyndhorn Elves", "idx": 5, "num": 36, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Horizon Canopy", "idx": 6, "num": 42, "is_land": true, "taps": "GW" }, { "name": "Llanowar Elves", "idx": 7, "num": 44, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Llanowar Elves", "idx": 8, "num": 45, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Razorverge Thicket", "idx": 9, "num": 56, "is_land": true, "taps": "GW" }], "vial_counters": [], "hand": [{ "num": 5, "name": "Blighted Steppe", "cost": "", "mv": 0, "kind": "land" }, { "num": 10, "name": "Blossoming Bogbeast", "cost": "{4}{G}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 40, "name": "Heroes' Reunion", "cost": "{W}{G}", "mv": 2, "kind": "nonpermanent" }], "graveyard": [], "library_size": 50, "land_drops_left": 1 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Plains", "idx": 1, "num": 100052, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100054, "is_land": true }, { "name": "Plains", "idx": 3, "num": 100048, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Blighted Steppe; cast: Heroes' Reunion, Blighted Steppe: sacrifice it: gain 2 life for each creature you control", "declared_order_payability": "not_verified", "land": "Blighted Steppe", "casts": ["Heroes' Reunion", "Blighted Steppe"], "actions": [{ "card": "Heroes' Reunion" }, { "card": "Blighted Steppe", "src_num": 5, "activate": true, "cost_pips": "W", "activation_cost": "{3}{W}", "act_label": "sacrifice it: gain 2 life for each creature you control", "x": 1 }] },
+    { "index": 1, "summary": "land=Blighted Steppe; cast: Heroes' Reunion", "declared_order_payability": "not_verified", "land": "Blighted Steppe", "casts": ["Heroes' Reunion"], "actions": [{ "card": "Heroes' Reunion" }] },
+    { "index": 2, "summary": "land=none; cast: Heroes' Reunion", "declared_order_payability": "not_verified", "land": null, "casts": ["Heroes' Reunion"], "actions": [{ "card": "Heroes' Reunion" }] },
+    { "index": 3, "summary": "land=Blighted Steppe; cast: Blighted Steppe: sacrifice it: gain 2 life for each creature you control", "declared_order_payability": "not_verified", "land": "Blighted Steppe", "casts": ["Blighted Steppe"], "actions": [{ "card": "Blighted Steppe", "src_num": 5, "activate": true, "cost_pips": "W", "activation_cost": "{3}{W}", "act_label": "sacrifice it: gain 2 life for each creature you control", "x": 1 }] },
+    { "index": 4, "summary": "land=Blighted Steppe; cast: Blossoming Bogbeast, Heroes' Reunion", "declared_order_payability": "not_verified", "land": "Blighted Steppe", "casts": ["Blossoming Bogbeast", "Heroes' Reunion"], "cast_order_canonical": ["Blossoming Bogbeast", "Heroes' Reunion"], "actions": [{ "card": "Blossoming Bogbeast" }, { "card": "Heroes' Reunion" }] },
+    { "index": 5, "summary": "land=Blighted Steppe; cast: Blossoming Bogbeast", "declared_order_payability": "not_verified", "land": "Blighted Steppe", "casts": ["Blossoming Bogbeast"], "actions": [{ "card": "Blossoming Bogbeast" }] },
+    { "index": 6, "summary": "land=none; cast: Blossoming Bogbeast", "declared_order_payability": "not_verified", "land": null, "casts": ["Blossoming Bogbeast"], "actions": [{ "card": "Blossoming Bogbeast" }] },
+    { "index": 7, "summary": "land=Blighted Steppe; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Blighted Steppe", "casts": [], "actions": [] },
+    { "index": 8, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] },
+    { "index": 9, "summary": "sacrifice Horizon Canopy to draw", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [{ "card": "Horizon Canopy", "dig": true, "dig_sacrifice": true }] }
+  ],
+  "plans_hidden": 60,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 11,
+  "type": "target",
+  "source": "Heroes' Reunion",
+  "turn": 4,
+  "lifegain": "gains 7 life",
+  "per_target_damage": 7, "max_targets": 1, "min_targets": 1,
+  "mdfc_backs": ["Boulderloft Pathway"],
+  "me": { "life": 18, "battlefield": [{ "name": "Blighted Steppe", "idx": 11, "num": 5, "is_land": true, "taps": "C" }, { "name": "Blossoming Bogbeast", "idx": 10, "num": 9, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Branchloft Pathway", "idx": 4, "num": 13, "tapped": true, "is_land": true }, { "name": "Fyndhorn Elves", "idx": 5, "num": 36, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Horizon Canopy", "idx": 6, "num": 42, "is_land": true, "taps": "GW" }, { "name": "Llanowar Elves", "idx": 7, "num": 44, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Llanowar Elves", "idx": 8, "num": 45, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Razorverge Thicket", "idx": 9, "num": 56, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 10, "name": "Blossoming Bogbeast", "cost": "{4}{G}", "mv": 5, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 50, "land_drops_left": 0 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Plains", "idx": 1, "num": 100052, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100054, "is_land": true }, { "name": "Plains", "idx": 3, "num": 100048, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "legal_targets": [{ "kind": "player", "index": 0, "label": "You (self)" }, { "kind": "player", "index": 1, "label": "Opponent" }],
+  "heuristic_default": 0,
+  "options": [{ "index": 0, "label": "You (self)", "targets": [{ "kind": "player", "index": 0 }] }, { "index": 1, "label": "Opponent", "targets": [{ "kind": "player", "index": 1 }] }],
+  "note": "reply an option index (options[].index, NOT legal_targets[].index -- that is the game-object index) -- the PLAYER who gains 7 life (no damage is dealt). Default = the AI's pick (heuristic_default)."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 12,
+  "main_ordinal": 4,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 4, "kind": "lifegain", "text": "❤️ Heroes' Reunion -- gain 7 life" }],
+  "mdfc_backs": ["Boulderloft Pathway"],
+  "me": { "life": 25, "battlefield": [{ "name": "Blighted Steppe", "idx": 11, "num": 5, "is_land": true, "taps": "C" }, { "name": "Blossoming Bogbeast", "idx": 10, "num": 9, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Branchloft Pathway", "idx": 4, "num": 13, "tapped": true, "is_land": true }, { "name": "Fyndhorn Elves", "idx": 5, "num": 36, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Horizon Canopy", "idx": 6, "num": 42, "is_land": true, "taps": "GW" }, { "name": "Llanowar Elves", "idx": 7, "num": 44, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Llanowar Elves", "idx": 8, "num": 45, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Razorverge Thicket", "idx": 9, "num": 56, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 10, "name": "Blossoming Bogbeast", "cost": "{4}{G}", "mv": 5, "kind": "permanent", "is_creature": true }], "graveyard": ["Heroes' Reunion"], "library_size": 50, "land_drops_left": 0, "life_gained_this_turn": 7 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "2/2 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 2, "toughness": 2 }, { "name": "Plains", "idx": 1, "num": 100052, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100054, "is_land": true }, { "name": "Plains", "idx": 3, "num": 100048, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Blighted Steppe: sacrifice it: gain 2 life for each creature you control", "declared_order_payability": "not_verified", "land": null, "casts": ["Blighted Steppe"], "actions": [{ "card": "Blighted Steppe", "src_num": 5, "activate": true, "cost_pips": "W", "activation_cost": "{3}{W}", "act_label": "sacrifice it: gain 2 life for each creature you control", "x": 1 }] },
+    { "index": 1, "summary": "land=none; cast: Blossoming Bogbeast", "declared_order_payability": "not_verified", "land": null, "casts": ["Blossoming Bogbeast"], "actions": [{ "card": "Blossoming Bogbeast" }] },
+    { "index": 2, "summary": "sacrifice Horizon Canopy to draw", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [{ "card": "Horizon Canopy", "dig": true, "dig_sacrifice": true }] }
+  ],
+  "plans_hidden": 18,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+}
+  ],
+  "final_events": [
+    { "turn": 4, "kind": "lifegain", "text": "❤️ Blossoming Bogbeast attack trigger: gain 2 life" },
+    { "turn": 4, "kind": "pump", "text": "⚡ Blossoming Bogbeast: creatures you control get +9/+9 (life gained)" },
+    { "turn": 4, "kind": "combat", "text": "⚔ attacked: Fyndhorn Elves (10), Llanowar Elves (10), Llanowar Elves (10), Blossoming Bogbeast (12) — 42 to opponent (18→-24)" }
+  ]
+}
