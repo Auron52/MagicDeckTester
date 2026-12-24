@@ -69817,10 +69817,22 @@ inline void ResolveCreatureRemovalAt(GameState& state, int bi, const CardDefinit
     // exile branch already exiles -- nothing to replace). It left without dying: its leave triggers fire.
     const bool unearth_exile = leaving.unearthed && def.params.damage <= 0;
     if (unearth_exile) { EmitUnearthReplaced(state, leaving, "destroyed"); }
-    if (def.params.damage > 0 || unearth_exile) { state.exile.push_back(RevealedCard(target)); }   // exile
+    const bool exiled = def.params.damage > 0 || unearth_exile;
+    // E15 (W1-3, 2026-12-24): a DESTROYED creature DIES (CR 700.4), so its dies cascade runs -- the same
+    // OnCreatureDies every other destroy site calls (ResolveEtbDestroyMandatory, the sweepers): LTB triggers,
+    // morbid, the dies watchers (Daxos, Millicent, Massacre Wurm via FireOppCreatureDies), persist, Worldspine,
+    // Purity. Before this fix Fatal Push / Drown in the Loch put the card in the graveyard and fired NOTHING.
+    // An EXILED creature (Swords / Path, or the unearth replacement) does not die, but it does LEAVE: its
+    // leave-the-battlefield triggers fire (an exiled Oblivion Ring / Parallax Wave host returns its card).
+    // Before the fix only the unearth exile fired them. Counters are read before the erase (persist, Sin).
+    const int  dead_minus   = MinusCountersOn(target);
+    const int  dead_total   = DyingCountersTotal(target);
+    const bool dead_token   = target.is_token;
+    const int  dead_owner   = target.owner_index;
+    if (exiled) { state.exile.push_back(RevealedCard(target)); }   // exile
     else { state.players[static_cast<std::size_t>(target.owner_index)].graveyard.push_back(RevealedCard(target)); }
     state.battlefield.erase(state.battlefield.begin() + bi);
-    if (def.params.damage > 0 || unearth_exile) { ResolveAthreosExile(state, leaving); }
+    if (exiled) { ResolveAthreosExile(state, leaving); }
     RefreshDevotionCreatures(state);   // an own white permanent leaving lowers devotion (Heliod)
     RefreshTypeStatics(state);   // Enchanted Evening / Opalescence (layer 4 / 7b; retypes only)
     for (Permanent& e : state.battlefield)
@@ -69828,7 +69840,13 @@ inline void ResolveCreatureRemovalAt(GameState& state, int bi, const CardDefinit
         if (e.equipped_to      == dead_num) { e.equipped_to      = 0; }
         if (e.aura_attached_to == dead_num) { e.aura_attached_to = 0; }
     }
-    if (unearth_exile) { FireLeavesBattlefieldTriggers(state, leaving.controller_index, leaving.card); }
+    if (exiled) { FireLeavesBattlefieldTriggers(state, leaving.controller_index, leaving.card); }
+    else
+    {
+        // The dies cascade (it also fires the LTB triggers and refreshes devotion / type statics / reconfigure).
+        OnCreatureDies(state, tgt_controller, leaving.card, dead_token, dead_minus, nullptr, dead_total, dead_owner);
+        if (tgt_controller != caster) { FireOppCreatureDies(state, tgt_controller); }
+    }
     // Reconfigure (Lizard Blades): a piece freed by the detach above is a creature again. After the
     // detach, not before, so the refresh sees the host link already cleared.
     RefreshReconfigureCreatures(state);
