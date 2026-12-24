@@ -34076,6 +34076,74 @@ struct CondemnSuppressGuard   // save/restore, so nested guards cannot clear an 
 // clone block lazily. nullptr everywhere else.
 struct PbLazyLayout;
 struct NativeMainCompleted {};
+
+// MTG_PREP_REPLAY_AUDIT=1 (diagnostic, default off; see KEPT ENDPOINT BOARDS in MainPreparationPlans): does a script
+// replay move any budget, work or witness counter, i.e. anything that skipping it would not repeat? Snapshots them
+// around the replay and prints, at exit, how many replays moved each one, per site ("prep" = a deferred endpoint's
+// steps, "cont" = a native continuation's ApplyMainPreparation on the real board). 2026-12-24, 8 Cantrips games:
+// 196k replays at each site, none moved anything.
+namespace prepreplayaudit
+{
+struct Snap
+{
+    std::array<long long, workctr::kKinds> n{}, replayed{};
+    long long priced = 0, game_units = 0, budget_used = 0, trunc = 0;
+    unsigned long long reads = 0, preads = 0, binds = 0, combat_reads = 0, tutor_reads = 0;
+};
+inline Snap Take(const SearchBudget* budget, unsigned long long trunc_events)   // trunc_events = g_fs_trunc_events
+{
+    Snap s;
+    for (int k = 0; k != workctr::kKinds; ++k) { s.n[k] = workctr::t_n[k]; s.replayed[k] = workctr::t_replayed[k]; }
+    s.priced = workctr::t_priced; s.game_units = gamework::t_used; s.budget_used = budget ? budget->Used() : 0;
+    s.trunc = static_cast<long long>(trunc_events);
+    s.reads = budgetbind::t_reads; s.preads = budgetbind::t_preads; s.binds = budgetbind::t_binds;
+    s.combat_reads = combatpin::t_reads; s.tutor_reads = static_cast<unsigned long long>(tutorpin::t_reads);
+    return s;
+}
+inline bool On() { static const bool v = EnvOn("MTG_PREP_REPLAY_AUDIT"); return v; }
+struct Totals
+{
+    const char* tag;
+    std::mutex mu;
+    unsigned long long replays = 0, steps = 0, moved = 0;
+    std::map<std::string, unsigned long long> by_field;
+    explicit Totals(const char* t) : tag(t) {}
+    ~Totals()
+    {
+        std::fprintf(stderr, "[prep-replay-audit] %s replays=%llu steps=%llu moved=%llu", tag, replays, steps, moved);
+        for (const auto& [f, c] : by_field) { std::fprintf(stderr, " %s=%llu", f.c_str(), c); }
+        std::fprintf(stderr, "\n");
+    }
+};
+inline Totals& All(bool cont)
+{
+    static Totals prep("prep"), continuation("cont");
+    return cont ? continuation : prep;
+}
+inline void Note(const Snap& a, const Snap& b, std::size_t steps, bool cont = false)
+{
+    std::vector<std::string> moved;
+    for (int k = 0; k != workctr::kKinds; ++k)
+    {
+        if (a.n[k] != b.n[k]) { moved.push_back(std::string("n_") + workctr::KindName(k)); }
+        if (a.replayed[k] != b.replayed[k]) { moved.push_back(std::string("replayed_") + workctr::KindName(k)); }
+    }
+    if (a.priced != b.priced) { moved.push_back("priced"); }
+    if (a.game_units != b.game_units) { moved.push_back("game_units"); }
+    if (a.budget_used != b.budget_used) { moved.push_back("budget_used"); }
+    if (a.trunc != b.trunc) { moved.push_back("trunc"); }
+    if (a.reads != b.reads) { moved.push_back("budget_reads"); }
+    if (a.preads != b.preads) { moved.push_back("priced_reads"); }
+    if (a.binds != b.binds) { moved.push_back("binds"); }
+    if (a.combat_reads != b.combat_reads) { moved.push_back("combat_reads"); }
+    if (a.tutor_reads != b.tutor_reads) { moved.push_back("tutor_reads"); }
+    Totals& t = All(cont);
+    std::lock_guard<std::mutex> lock(t.mu);
+    ++t.replays; t.steps += steps; t.moved += moved.empty() ? 0 : 1;
+    for (const auto& f : moved) { ++t.by_field[f]; }
+}
+}
+
 static bool NativeMainPriorityRequired(const GameState& state)
 {
     return state.HasOwnedStackRules()
@@ -86116,7 +86184,16 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     auto apply_continuation_preparation = [&](const TurnSolver::Plan& cp, std::vector<Action>* sink)
     {
         if (!cp.main_preparation) { return; }
-        if (!TurnSolver::ApplyMainPreparation(state, cp, is_pre_combat))
+        if (prepreplayaudit::On())
+        {
+            SearchBudget* const audit_budget = TurnSolver::DecisionBudget();
+            const auto audit0 = prepreplayaudit::Take(audit_budget, g_fs_trunc_events);
+            if (!TurnSolver::ApplyMainPreparation(state, cp, is_pre_combat))
+            { throw std::logic_error("invalid continuation main preparation"); }
+            prepreplayaudit::Note(audit0, prepreplayaudit::Take(audit_budget, g_fs_trunc_events),
+                                  cp.main_preparation->choices.size(), true);
+        }
+        else if (!TurnSolver::ApplyMainPreparation(state, cp, is_pre_combat))
         { throw std::logic_error("invalid continuation main preparation"); }
         if (out_breakpoint && sink)
         {
@@ -91708,7 +91785,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         if (HumanPlayActive()) { throw HumanMainPriorityBoundary{std::nullopt,requested_suffix}; }
         const bool recording = out_breakpoint && response_sink;
         if (recording) { bp_sink_push(response_sink); }
-        try
+        const auto run_continuation = [&]
         {
             RunNativeMainContinuation(state,is_pre_combat,[&](const TurnSolver::Plan& continuation_in)
             {
@@ -91721,9 +91798,19 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 apply_continuation_plan(continuation);
                 apply_continuation_activations(continuation,recording);
             });
+        };
+        // The handler exists only to pop the recording sink. Without a recording there is nothing to pop, and a
+        // catch-and-rethrow here re-ran the unwinder's search phase once per nested continuation: the inner
+        // continuation's NativeMainCompleted passes through every enclosing cast's frame on its way to
+        // ApplyPlanDirect (Cantrips: one cast per window, several windows per main). Identity: the same
+        // destructors run in the same order, and the same handler catches it.
+        if (recording)
+        {
+            try { run_continuation(); }
+            catch (...) { bp_sink_pop(); throw; }
+            bp_sink_pop();
         }
-        catch (...) { if (recording) { bp_sink_pop(); } throw; }
-        if (recording) { bp_sink_pop(); }
+        else { run_continuation(); }
         throw NativeMainCompleted{};
     };
 
@@ -95604,10 +95691,18 @@ struct CombatStagedOutScope
     CombatStagedOutScope& operator=(const CombatStagedOutScope&) = delete;
 };
 
+// The default plan whose payment pins (tapmode/freshmode at their shipped values) MainPreparationContextScope installs.
+// One shared, never-mutated instance: the scope only reads those two fields at construction, and it is built several
+// times per main-preparation child (menu, step, key, replay), so a fresh default Plan (~30 owning members) each time was
+// measurable per-node overhead. Identity: the pins installed are the same values.
+static const TurnSolver::Plan& MainPreparationNeutralPlan()
+{
+    static const TurnSolver::Plan neutral;
+    return neutral;
+}
 struct MainPreparationContextScope
 {
     const std::vector<int> empty;
-    const TurnSolver::Plan neutral;
     PlanContextScope context{nullptr};
     PlanTraitsScope traits{nullptr};
     PlanSourceReserveScope sources{std::vector<int>{}};
@@ -95615,7 +95710,7 @@ struct MainPreparationContextScope
     LineOpensUnseenScope unseen{false};
     LineHasteTakersScope haste{0};
     TapKeepLastScope keep{0};
-    PlanPaymentPinScope payment{neutral};
+    PlanPaymentPinScope payment{MainPreparationNeutralPlan()};
     PlanPutBackKeepScope putback_keep{empty};
     ScriptedEtbDig etbdig{-1};
     ScriptedSagaCh1 saga{-1};
@@ -129619,16 +129714,17 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
     static const bool s_unspent_fold_env = EnvOn("MTG_PREP_UNSPENT_TAP_FOLD", true);
     const bool s_unspent_fold = t_prep_unspent_fold_override >= 0 ? t_prep_unspent_fold_override != 0
                                                                    : s_unspent_fold_env;
-    const auto pool_spent = [](const GameState& before, const GameState& after)
+    const auto pool_spent_from = [](const ManaPool& floating, const ManaPool& creature, const GameState& after)
     {
         const auto lower = [](const ManaPool& a, const ManaPool& b)
         {
             return b.white < a.white || b.blue < a.blue || b.black < a.black || b.red < a.red
                 || b.green < a.green || b.colorless < a.colorless || b.wild < a.wild || b.Total() < a.Total();
         };
-        return lower(before.floating_mana, after.floating_mana)
-            || lower(before.floating_creature_mana, after.floating_creature_mana);
+        return lower(floating, after.floating_mana) || lower(creature, after.floating_creature_mana);
     };
+    const auto pool_spent = [&](const GameState& before, const GameState& after)
+    { return pool_spent_from(before.floating_mana, before.floating_creature_mana, after); };
     const auto pool_total = [](const GameState& board)
     { return board.floating_mana.Total() + board.floating_creature_mana.Total(); };
     // A node's script is a shared parent-linked prefix: each child adds one link instead of copying
@@ -129692,6 +129788,9 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         std::vector<int> run_sources;     // sorted sources tapped in the current run
         std::shared_ptr<const GameState> run_start;   // the board before the run's first tap
         std::vector<UpkeepResponseChoice> run_taps;   // the run's taps, in order
+        // The board is the root's copy with every step since applied IN PLACE (each child took its parent's board,
+        // MTG_PREP_STEAL_LAST_CHILD), i.e. the replay's own board, capacities included (see KEPT ENDPOINT BOARDS).
+        bool chain_moved = false;
     };
     struct Explored { std::vector<int> outstanding; int run_last; std::vector<int> run_sources; };
     // Does an explored entry `a` allow every child (and complete every endpoint) a new arrival `b` would?
@@ -129739,7 +129838,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         all_plain_memo.emplace(std::move(numbers), plain_board);
         return plain_board;
     };
-    std::vector<Node> pending{{state, nullptr, {}, -1, {}, nullptr, {}}};
+    std::vector<Node> pending{{state, nullptr, {}, -1, {}, nullptr, {}, true}};
     std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> completed;
     std::unordered_map<TranspositionTable::Key, std::vector<Explored>, TranspositionTable::KeyHash> visited;
     visited[root_key].push_back({{}, -1, {}});
@@ -129806,10 +129905,26 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         GameState copy = b; copy.floating_mana = ManaPool{}; copy.floating_creature_mana = ManaPool{};
         return priority_key(copy);
     };
+    // KEPT ENDPOINT BOARDS (MTG_PREP_KEEP_ENDPOINT_BOARD, DEFAULT ON; =0 replays every survivor). The first
+    // kKeptBoards deferred endpoints whose board is the root's copy with every step applied in place (Node::
+    // chain_moved: each child took its parent's board) keep it, and the emission below uses it instead of replaying
+    // the script from the root onto a fresh copy of the root. Identity: the replay applies the same choices to the
+    // same board (each step's own fresh AIEngine, `last` = true, the same context scope) with the same capacity
+    // history, which the endpoint enumeration reads (ApproxStateKb meters the prefix-resume caches by capacity, so a
+    // board that was copied midway, with its capacities trimmed, measured different units on 2026-12-24). The
+    // recorded key is still rebuilt and checked on the board that is emitted. Bounded so a Triple Triad call with
+    // thousands of endpoints holds the memory the replay design avoided only for a handful of boards. Nearly every
+    // Cantrips walk completes ONE endpoint (a lone native priority window), where the replay doubled the walk.
+    // MTG_PREP_REPLAY_AUDIT=1 (diagnostic, default off): always replay, and report any replay whose steps moved a
+    // budget, work or witness counter (which keeping the board would not repeat).
+    static const bool s_keep_board = EnvOn("MTG_PREP_KEEP_ENDPOINT_BOARD", true);
+    const bool s_replay_audit = prepreplayaudit::On();
+    constexpr std::size_t kKeptBoards = 8;
     struct Deferred
     {
         std::shared_ptr<const ScriptLink> tail; TranspositionTable::Key key, free_key;
         PoolVec pool; PoolNotes notes;
+        std::unique_ptr<GameState> board;   // the DFS's endpoint board (KEPT ENDPOINT BOARDS), else null
     };
     std::vector<Deferred> deferred;
     std::size_t next_emit_trace = 100000;
@@ -130209,8 +130324,27 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
             // and endpoint handling identical; only changing steps own a child.
             const bool borrowed = t_prep_pass_copy_override == 1
                 && it->kind == RKind::Pass && node.state.stack.empty();
+            // THE LAST CHILD TAKES THE NODE'S BOARD (MTG_PREP_STEAL_LAST_CHILD, DEFAULT ON; =0 copies it). The menu is
+            // walked once, so after its last entry the node's board is never read again except for its two pools
+            // (pool_spent / pool_total below), which are kept aside. Not for a plain tap (its run may need the board
+            // as a run start) nor under the census (which prints the node's board). Identity: the child starts as the
+            // same board, moved instead of copied; a lone window's walk (one child per node) copied every node. Only
+            // the board's CAPACITIES differ (a copy trims them), and nothing a step does reads them (a replay moves
+            // no counter: MTG_PREP_REPLAY_AUDIT); an endpoint enumeration does, so a taken board is emitted only
+            // when its capacities are the replay's (chain_moved) or after rebuilding the copying walk's board.
+            static const bool s_steal_last = EnvOn("MTG_PREP_STEAL_LAST_CHILD", true);
+            const bool steal = s_steal_last && !borrowed && !plain_tap && std::next(it) == menu.rend()
+                && prepcensus::Level() == 0;
+            ManaPool stolen_floating, stolen_creature;
             std::optional<GameState> owned_child;
-            if (!borrowed) { owned_child.emplace(node.state); }
+            if (steal)
+            {
+                stolen_floating = node.state.floating_mana; stolen_creature = node.state.floating_creature_mana;
+                owned_child.emplace(std::move(node.state));
+            }
+            else if (!borrowed) { owned_child.emplace(node.state); }
+            const ManaPool& node_floating = steal ? stolen_floating : node.state.floating_mana;
+            const ManaPool& node_creature = steal ? stolen_creature : node.state.floating_creature_mana;
             GameState& child = borrowed ? node.state : *owned_child;
             if (borrowed) { ++t_prep_pass_borrows; }
             AIEngine response_ai(MulliganProfile::DefaultProfile(), 1);
@@ -130310,9 +130444,9 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                 // clearing keeps more endpoints, never fewer).
                 const bool paid = it->kind == UpkeepResponseChoice::Kind::Spell
                     || (it->kind == UpkeepResponseChoice::Kind::Activation && !(it->action.cost == ManaCost{}));
-                if (paid || pool_spent(node.state, child)) { outstanding.clear(); }
+                if (paid || pool_spent_from(node_floating, node_creature, child)) { outstanding.clear(); }
                 else if (it->kind == UpkeepResponseChoice::Kind::Mana
-                         && pool_total(child) > pool_total(node.state) && it->mana.num > 0
+                         && pool_total(child) > node_floating.Total() + node_creature.Total() && it->mana.num > 0
                          && !it->mana.sac_crack && !it->mana.sac_fodder)
                 { outstanding.insert(std::lower_bound(outstanding.begin(), outstanding.end(), it->mana.num),
                                      it->mana.num); }
@@ -130354,10 +130488,50 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                 {
                     // Deferred (POOL DOMINANCE, below): the base runs once every endpoint is known.
                     if (!child.stack.empty()) { throw std::logic_error("incomplete main preparation"); }
-                    deferred.push_back({link(), key, pool_free_key(child), pool_vector(child), pool_notes(child)});
+                    const PoolVec pool = pool_vector(child);
+                    const PoolNotes notes = pool_notes(child);
+                    TranspositionTable::Key free_key;
+                    if (owned_child)
+                    {
+                        // The pool-free key on the owned child itself (pools zeroed, keyed, restored) rather than on
+                        // a copy of it: the same board content, so the same key. Identity.
+                        const ManaPool floating = child.floating_mana, creature = child.floating_creature_mana;
+                        child.floating_mana = ManaPool{}; child.floating_creature_mana = ManaPool{};
+                        free_key = priority_key(child);
+                        child.floating_mana = floating; child.floating_creature_mana = creature;
+                    }
+                    else { free_key = pool_free_key(child); }
+                    std::unique_ptr<GameState> board;
+                    if (s_keep_board && !s_replay_audit && steal && node.chain_moved && deferred.size() < kKeptBoards)
+                    { board = std::make_unique<GameState>(std::move(child)); }
+                    deferred.push_back({link(), key, free_key, pool, notes, std::move(board)});
                     has_complete = true;
                 }
-                else { emit_point(child, link()); }
+                else if (!steal) { emit_point(child, link()); }
+                else
+                {
+                    // A taken board's capacities are the chain's, not a copy's: emit the board the copying walk
+                    // would have (every step on a fresh copy of the previous board; an endpoint enumeration meters
+                    // its caches by capacity, ApproxStateKb). Rare: a decided game, or MTG_PREP_POOL_FOLD=0.
+                    const auto end_link = link();
+                    const auto script = materialise(end_link);
+                    GameState board = state;
+                    UpkeepResponseResult r = UpkeepResponseResult::Invalid;
+                    for (const auto& choice : script.choices)
+                    {
+                        GameState next = board;
+                        AIEngine replay_ai(MulliganProfile::DefaultProfile(), 1);
+                        GameEngine replay_game(replay_ai);
+                        MainPreparationContextScope context;
+                        r = ApplyUpkeepResponseStep(next, replay_game, choice, true, control);
+                        board = std::move(next);
+                        if (r != UpkeepResponseResult::NeedChoice) { break; }
+                    }
+                    // Not re-keyed: the copying walk keyed this board once (`key`), and a key is priced work.
+                    if (r != UpkeepResponseResult::Complete)
+                    { throw std::logic_error("main preparation endpoint rebuild diverged"); }
+                    emit_point(board, end_link);
+                }
             }
             else
             {
@@ -130391,7 +130565,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                     }
                     pending.push_back({std::move(child), link(), std::move(arrival.outstanding),
                                        arrival.run_last, std::move(arrival.run_sources),
-                                       std::move(run_start), std::move(run_taps)});
+                                       std::move(run_start), std::move(run_taps), steal && node.chain_moved});
                 }
                 else { ++census.visited_dup; }
             }
@@ -130471,9 +130645,21 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
             if (s_emit_cut && budget && (!plans.empty() || lazy_entries() > 0)
                 && (budget->Exhausted() || budget->Overrun()))
             { ++g_fs_trunc_events; ++census.emit_cut; continue; }
+            if (deferred[i].board)
+            {
+                // KEPT ENDPOINT BOARDS: the DFS's own board; the recorded key is rebuilt and checked as after a replay.
+                const GameState& kept = *deferred[i].board;
+                if (!(priority_key(kept) == deferred[i].key))
+                { throw std::logic_error("main preparation kept endpoint diverged"); }
+                emit_point(kept, deferred[i].tail);
+                deferred[i].board.reset();
+                continue;
+            }
             GameState child = state;
             const auto script = materialise(deferred[i].tail);
             UpkeepResponseResult r = UpkeepResponseResult::Invalid;
+            prepreplayaudit::Snap audit0;
+            if (s_replay_audit) { audit0 = prepreplayaudit::Take(budget, g_fs_trunc_events); }
             for (const auto& choice : script.choices)
             {
                 AIEngine replay_ai(MulliganProfile::DefaultProfile(), 1);
@@ -130482,6 +130668,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                 r = ApplyUpkeepResponseStep(child, replay_game, choice, true, control);
                 if (r != UpkeepResponseResult::NeedChoice) { break; }
             }
+            if (s_replay_audit) { prepreplayaudit::Note(audit0, prepreplayaudit::Take(budget, g_fs_trunc_events), script.choices.size()); }
             if (r != UpkeepResponseResult::Complete || !(priority_key(child) == deferred[i].key))
             { throw std::logic_error("main preparation endpoint replay diverged"); }
             emit_point(child, deferred[i].tail);
