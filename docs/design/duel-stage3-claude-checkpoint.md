@@ -134,3 +134,20 @@ Open USER questions: none waiting on input right now (Q2-Q6, Q9-Q15 answered; WP
   replay_lower.sh. Stale lane tickets cleared.
 * Queued after the agents: goldfish Chandra +1 top-card leak fix (s3 note) with a reference-replay check of Midrange Burn
   s5_gi4 / s8_gi7; seed-202 in-process vs split divergence (B's T2 attack); FIT items from s1 (followups doc).
+
+## Checkpoint 2026-12-24 06:50 UTC
+
+- **s1b DONE:** forecast opponent clock fixed, `wip/duel-sweep-s1` 616fcb272 (+ followups doc f920a9e41). PlayForecast's
+  scratch thread never armed `duelhook::t_opp_combat`; forecast now arms it when the modelled side races. Full mtg-test
+  4984/4984. Repro forecast time 354 s -> 45 s. AI-vs-AI pair byte-identical (forecast was not their cost).
+- **s4 handed off at 327K** (s4b-handoff.md, branch tip 1086d6e2b); flag 16 done, flag 15 test still not fail-off/pass-on.
+  New agent s4c continuing (run8 killed by the TaskStop; s4c reruns it).
+- **New agents off f920a9e41:**
+  - `wip/duel-wave-attack` (`.claude/worktrees/duel-wave-attack`): searched active-side Parallax Wave exile at
+    after-blockers + RuleKills/HoldBackAttacker/lookahead awareness + why EE holds Opalescence vs Merfolk. USER ruling:
+    EE should attack with the animated Wave every turn unless hexproof creatures / a punisher.
+  - `wip/duel-scratch-race` (`.claude/worktrees/duel-scratch-race`): race hook + per-side duel switches in FovForecast,
+    SearchVariants, SearchBoundary and any other scratch-thread copy.
+- Both are correctness fixes (no levers); fold into the combine step and the pooled census A/B.
+- K A/B (int/kab, ~98/600 at 06:15) runs on a binary WITHOUT the forecast fix -> USER question whether to restart it
+  on the combined tip.
