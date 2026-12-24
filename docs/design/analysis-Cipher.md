@@ -25,5 +25,21 @@
 
 ## Status
 
-- 2026-12-24: engine code, card data, provider, viewer prompts and `test/unit/test_cipher.cpp` written; first build running (`logs/cipher/build1.log`).
-- Next: unit tests, coverage-only, cost and field audits, provider audit, profile, regression rows, Stage 5 verification, landing.
+Checkpoint 2026-12-24. Worktree `.claude/worktrees/cipher`, branch `cipher-analysis`, local commits only (not pushed).
+
+**Done**
+- Engine code, card data, provider, viewer prompts and `test/unit/test_cipher.cpp` written.
+- First build passed. It predates the `Cipher` keyword tag (`c8b3f58f6`), so it could only run on a scratch `cards.json` with that keyword removed.
+- `audit_card_costs.py` and `audit_card_fields.py`: exit 0.
+- 40 games, seed 1, budget 20 ms, on the first build: average win turn 8.65 at d0, 5.775 at d3, 5.775 at d5. d3 and d5 agree in every game. No `[nonconv]` or `[fd-diverge]` lines. CPU about 46 s per game at d3 and 51 s at d5, on a shared box, so not a clean cost figure.
+
+**Running**
+- `logs/cipher/build2.sh` (output `logs/cipher/build2.log`): rebuild with the keyword tag, then hand-link `build/Release/cipher-unit` and run the cipher and pirates-provider cases. Ends with `BUILD_FAILED`, `TEST_COMPILE_FAILED`, `LINK_FAILED` or `UNIT_EXIT <n>`.
+
+**Next, in order**
+1. Read the unit result and fix failures.
+2. Coverage-only on the new binary (read all of it), rules review, `audit_viewer_decisions.py`.
+3. Baseline profile, `provider_audit.py --check`.
+4. Rows and accepted GT in all three tiers, `check_gt_logs.py`, `suite_gate.py --cost` with Hinata timed in the same run (limit 3x).
+5. `verify_deck.py`, budget-starvation check, `leaf_tiebreak_check.py`, claude-play sweep, fetch-hold review, discard-bucket proposal for the user.
+6. Land through the push queue, watch CI, final report with the disclosures.
