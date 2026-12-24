@@ -59349,9 +59349,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     // ORDERED, never narrowed). A target whose hand holds nothing the spell can take gets no variant (the sound no-op fold;
     // in a duel side's state the opponent's hand is not projected -- the W3 deferral). Syphon Mind
     // (each_other_player_discards) has no axis: its base cast is kept while an opponent holds a card. Mind Twist's
-    // variants come from the X branch above (it sets its own target) and pass through untouched. Human play keeps the
-    // base cast (the target and the pick are asked at resolution). Rebuilt only when such a cast exists, so every other
-    // deck's enumeration is untouched.
+    // variants come from the X branch above (it sets its own target) and pass through untouched. Human play: the plan
+    // targets the opponent (asked again at resolution over both players) and a reveal card carries one named variant per
+    // eligible opposing card (re-asked at resolution). Rebuilt only when such a cast exists, so every other deck's
+    // enumeration is untouched.
     {
         bool any = false;
         for (const Action& a : actions)
