@@ -45318,6 +45318,12 @@ namespace revwave
             const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
             if (d != nullptr && d->params.tutor_up_to_x) { return true; }
         }
+        // W1-3 Increasing Ambition: a flashback package tutor in the GRAVEYARD enumerates packages too.
+        for (const Card& c : state.ActivePlayer().graveyard)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d != nullptr && d->params.tutor_count_if_cast_from_graveyard > 0 && d->params.flashback_cost) { return true; }
+        }
         return false;
     }
     // The highest package wave among a plan's Revelation casts (-1: none). A wave-k tranche keeps exactly the plans
@@ -45327,7 +45333,9 @@ namespace revwave
         int w = -1;
         for (const Action& a : v.actions)
         {
-            if (a.kind != Action::Kind::CastFromHand || !revpkg::IsPackage(a.tutor_target.str())) { continue; }
+            // W1-3: Increasing Ambition's graveyard-cast packages ride the same waves.
+            if ((a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard)
+                || !revpkg::IsPackage(a.tutor_target.str())) { continue; }
             w = std::max(w, revpkg::PackageWave(a.tutor_target.str()));
         }
         return w;
@@ -50740,6 +50748,50 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.card_mv               = gdef->card.m_mana_cost.ManaValue();
                 a.is_draw_until_nonland = (gdef->tmpl == CardTemplate::DrawUntilNonland);
                 a.discard_land_damage   = gdef->params.discard_land_damage;
+                // INCREASING AMBITION (W1-3; tutor_count_if_cast_from_graveyard N): the flashback cast fetches a
+                // fixed-size PACKAGE of min(N, library) cards. The Diabolic Revelation axis with X pinned: one
+                // CastFromGraveyard per multiset of library classes (revpkg rank-lex over the provider's
+                // RevelationClassOrder; ORDER only), the names on tutor_target (#IA in both signatures), resolved by
+                // PerformTutorPackageToHand in both worlds. Admitted through the same budget waves (wave 0 here; the
+                // host's Revelation wave phase admits the rest: PlanMaxWave / HandHoldsPackageTutor count these), so
+                // every package is findable at an unlimited budget. Human play keeps the single cast and picks at
+                // resolution (the dragon multi-pick). An empty library keeps the base cast (it only shuffles).
+                if (gdef->params.flashback_cost && gdef->params.tutor_count_if_cast_from_graveyard > 0
+                    && !HumanPlayActive())
+                {
+                    const int want = std::min(gdef->params.tutor_count_if_cast_from_graveyard,
+                                              static_cast<int>(ap.library.size()));
+                    if (want >= 1)
+                    {
+                        const DecisionProvider& iprov = ResolveProvider(state);
+                        const std::vector<revpkg::Class> iclasses =
+                            revpkg::BuildClasses(state, state.active_player_index, iprov.RevelationTwinFoldForced(state));
+                        std::vector<const CardDefinition*> icdefs;
+                        for (const revpkg::Class& k : iclasses) { icdefs.push_back(k.def); }
+                        std::vector<int> iranked(iclasses.size());
+                        for (std::size_t k = 0; k < iranked.size(); ++k) { iranked[k] = static_cast<int>(k); }
+                        iprov.RevelationClassOrder(state, icdefs, iranked);
+                        std::vector<int> icaps;
+                        for (int r : iranked) { icaps.push_back(iclasses[static_cast<std::size_t>(r)].cap); }
+                        const long long iend = revpkg::WaveEnd(revwave::g_state.wave);
+                        std::vector<int> ic;
+                        long long o = 0;
+                        if (revpkg::FirstFill(ic, icaps, want))
+                        {
+                            do
+                            {
+                                if (o >= iend) { revwave::g_state.pending = true; break; }
+                                Action pa = a;
+                                pa.tutor_target = revpkg::EncodePackage(revpkg::WaveOf(o),
+                                                      revpkg::PackageNames(iclasses, iranked, ic));
+                                actions.push_back(std::move(pa));
+                                ++revwave::g_state.admitted;
+                                ++o;
+                            } while (revpkg::NextLex(ic, icaps));
+                        }
+                        continue;
+                    }
+                }
                 actions.push_back(std::move(a));
             }
         }
@@ -83825,6 +83877,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // EffectHandler; Blood Sun step 6). Param-gated: every other tutor is PerformTutor, unchanged.
             if (def.params.tutor_up_to_x)
             { PerformTutorPackageToHand(state, state.active_player_index, def, chosen_x, tutor_target); }
+            // Increasing Ambition (W1-3): a graveyard cast fetches its fixed-size package (lockstep with EffectHandler).
+            else if (from_graveyard && def.params.tutor_count_if_cast_from_graveyard > 0)
+            {
+                PerformTutorPackageToHand(state, state.active_player_index, def,
+                                          def.params.tutor_count_if_cast_from_graveyard, tutor_target);
+            }
             else
             PerformTutor(state, state.active_player_index, def.params, tutor_target, def.card.m_name,
                          /*human_repick=*/true);
@@ -85186,7 +85244,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             line_order_trace("retrace", a);
             karoo_pre_hook(a);
             const bool tb = bp_truncate;
-            cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, std::string{}, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+            cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, TurnSolver::GyCastPackageTarget(a), a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
             fire_unlock();
             slot_hook(a, tb);
         };
@@ -85486,7 +85544,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                         line_order_trace("retrace", a);
                         karoo_pre_hook(a);
                         const bool tb = bp_truncate;
-                        cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, std::string{}, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+                        cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, TurnSolver::GyCastPackageTarget(a), a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
                         fire_unlock();
                         slot_hook(a, tb);
                     }
@@ -85928,7 +85986,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 line_order_trace("retrace", a);
                 karoo_pre_hook(a);
                 const bool tb = bp_truncate;
-                cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, std::string{}, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+                cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, TurnSolver::GyCastPackageTarget(a), a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
                 slot_hook(a, tb);
             }
         }
@@ -91313,6 +91371,17 @@ static bool TapTutorPutTargetTagged(const Action& act)
 // is an equality partition, so a redundant token splits no class and moves nothing. A completeness fix, no flag.
 static bool CastKeysX(const CardDefinition* d) { return d != nullptr && d->card.m_mana_cost.has_x; }
 
+// W1-3 (Increasing Ambition): the tutor_target a graveyard cast carries into resolution -- a fixed-size package
+// (revpkg::EncodePackage) emitted for a tutor_count_if_cast_from_graveyard card, and nothing else. Every other
+// CastFromGraveyard keeps passing an empty target exactly as before (both worlds: apply_one's graveyard call sites
+// and AIEngine's cast_from_graveyard), so no existing deck's graveyard cast moves.
+std::string TurnSolver::GyCastPackageTarget(const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromGraveyard) { return std::string(); }
+    const std::string& t = a.tutor_target.str();
+    return revpkg::IsPackage(t) ? t : std::string();
+}
+
 // THE SEARCHED SINGLE TARGET of a cast (both signature builders; 2026-12-20, logs/duel/threat-tiers/e1-merfolk-flips.md
 // fix 1). CollectActions emits one cast variant per target identity class (FoldedTargetNumbers) for each family
 // below, but the signatures keyed only the name, so every "Sink into Stupor -> X" of one cast set shared a signature
@@ -91544,6 +91613,9 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
             case Action::Kind::CastFromGraveyard:
                 w.Begin(kSigG); w.Put(act.card_name);
                 if (act.gy_cast_source_id >= 0) { w.Put("#LU"); w.Int(act.gy_cast_source_id); }
+                // W1-3 Increasing Ambition: a graveyard cast's package -- distinct packages are distinct plays. Keyed
+                // only when one is carried (empty for every other graveyard cast: no signature moves).
+                if (revpkg::IsPackage(act.tutor_target.str())) { w.Put("#IA"); w.Put(act.tutor_target); }
                 w.End(); break;
             case Action::Kind::DiscardToLandsEdge:
                 w.Begin(kSigL); w.Put(act.card_name); w.Put('#'); w.Int(act.discard_lands); w.End(); break;
@@ -97438,9 +97510,12 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                     } break;
                 // A Lurrus cast carries its permission source (gated on set -> no other key moves).
                 case Action::Kind::CastFromGraveyard:
-                    g.push_back(act.gy_cast_source_id >= 0
+                    g.push_back((act.gy_cast_source_id >= 0
                                     ? act.card_name.str() + "#LU" + std::to_string(act.gy_cast_source_id)
-                                    : std::string(act.card_name.str()));
+                                    : std::string(act.card_name.str()))
+                                // W1-3 Increasing Ambition's package (lockstep with PlanSignatureFast's #IA).
+                                + (revpkg::IsPackage(act.tutor_target.str()) ? "#IA" + act.tutor_target.str()
+                                                                              : std::string()));
                     break;
                 case Action::Kind::DiscardToLandsEdge:
                     l.push_back(act.card_name + "#" + std::to_string(act.discard_lands)); break;

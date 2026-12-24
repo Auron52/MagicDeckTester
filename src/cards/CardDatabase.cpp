@@ -2690,6 +2690,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.win_on_named_recast_from_hand  = params.value("win_on_named_recast_from_hand", false);   // W1-3 Approach
     p.library_position_on_resolve    = params.value("library_position_on_resolve", 0);
     p.drain_x_each_opponent_multiplier = params.value("drain_x_each_opponent_multiplier", 0);   // W1-3 Debt
+    p.tutor_count_if_cast_from_graveyard = params.value("tutor_count_if_cast_from_graveyard", 0);   // W1-3 Ambition
     if (params.contains("kicker_cost"))
         p.kicker_cost = ManaCostFromString(params["kicker_cost"].get<std::string>());
     // Multikicker / squad / Elves params (2026-11-26) -- see CardParams.

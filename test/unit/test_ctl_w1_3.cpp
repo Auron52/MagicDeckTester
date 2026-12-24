@@ -12,6 +12,7 @@
 #include "core/EffectHandler.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
+#include "core/RevelationPackages.h"
 #include "core/SpellEffects.h"
 
 #include <algorithm>
@@ -602,4 +603,65 @@ TEST_CASE("W1-3 Debt to the Deathless: each opponent loses 2X, we gain it; every
         }
     }
     CHECK(seen == std::set<int>{ 1, 2, 3 });
+}
+
+// ================================================================================================================
+// Increasing Ambition -- one card from hand; a flashback cast fetches a searched two-card package
+// ================================================================================================================
+
+TEST_CASE("W1-3 Increasing Ambition: the flashback cast fans one variant per two-card package and fetches it")
+{
+    const CardDefinition& ia = W3Def("Increasing Ambition");
+    CHECK(ia.params.tutor_count_if_cast_from_graveyard == 2);
+    auto in_hand = [](const GameState& g, const std::string& nm)
+    {
+        for (const Card& c : g.players[0].hand) { if (c.m_name.str() == nm) { return true; } }
+        return false;
+    };
+    auto in_exile = [](const GameState& g, int num)
+    {
+        for (const Card& c : g.exile) { if (c.m_number == num) { return true; } }
+        return false;
+    };
+    GameState s = W3Board(0);
+    const char* lib[] = { "Mutilate", "Keldon Marauders", "Tukatongue Thallid" };
+    for (int k = 0; k < 3; ++k) { s.players[0].library.push_back(W3Card(lib[k], 900 + k)); }
+
+    // Executor: a flashback-cast entry carrying a package fetches both, then the spell is exiled.
+    {
+        GameState g = s;
+        StackEntry e;
+        e.type                = StackEntry::EntryType::Spell;
+        e.source              = W3Card("Increasing Ambition", 41);
+        e.controller_index    = 0;
+        e.cast_with_flashback = true;
+        e.tutor_target        = revpkg::EncodePackage(0, { "Keldon Marauders", "Mutilate" });
+        EffectHandler::Resolve(g, e, ia);
+        CHECK(in_hand(g, "Keldon Marauders"));
+        CHECK(in_hand(g, "Mutilate"));
+        CHECK_FALSE(in_hand(g, "Tukatongue Thallid"));
+        CHECK(g.players[0].library.size() == 1);
+        CHECK(in_exile(g, 41));
+    }
+
+    // Rollout: the graveyard cast fans every 2-multiset of the three classes (3), each fetching its package.
+    GameState r = s;
+    for (int k = 0; k < 8; ++k) { W3Put(r, "Swamp", 21 + k, 0); }   // {7}{B}
+    r.players[0].graveyard.push_back(W3Card("Increasing Ambition", 41));
+    std::set<std::string> pkgs;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(r, /*is_pre_combat=*/true))
+    {
+        if (p.actions.size() != 1 || p.actions[0].kind != Action::Kind::CastFromGraveyard) { continue; }
+        const std::string enc = p.actions[0].tutor_target.str();
+        REQUIRE(revpkg::IsPackage(enc));
+        pkgs.insert(enc);
+        const std::vector<std::string> names = revpkg::DecodePackage(enc);
+        REQUIRE(names.size() == 2);
+        GameState ro = r;
+        TurnSolver::ApplyPlan(ro, p, /*is_pre_combat=*/true);
+        CHECK(in_hand(ro, names[0]));
+        CHECK(in_hand(ro, names[1]));
+        CHECK(in_exile(ro, 41));
+    }
+    CHECK(pkgs.size() == 3);
 }

@@ -609,6 +609,12 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                         PerformTutorPackageToHand(state, entry.controller_index, def, entry.chosen_x.value_or(0),
                                                   entry.tutor_target);
                     }
+                    // Increasing Ambition (W1-3): cast from a graveyard -> the fixed-size package (lockstep with apply_one).
+                    else if (entry.cast_with_flashback && def.params.tutor_count_if_cast_from_graveyard > 0)
+                    {
+                        PerformTutorPackageToHand(state, entry.controller_index, def,
+                                                  def.params.tutor_count_if_cast_from_graveyard, entry.tutor_target);
+                    }
                     else
                     PerformTutor(state, entry.controller_index, def.params, entry.tutor_target,
                                  def.card.m_name, /*human_repick=*/true);

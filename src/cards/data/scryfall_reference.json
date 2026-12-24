@@ -4240,6 +4240,13 @@
     "toughness": "2",
     "type_line": "Creature — Elemental Shaman"
   },
+  "Increasing Ambition": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{4}{B}",
+    "oracle_text": "Search your library for a card and put that card into your hand. If this spell was cast from a graveyard, instead search your library for two cards and put those cards into your hand. Then shuffle.\nFlashback {7}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+    "type_line": "Sorcery"
+  },
   "Indatha Triome": {
     "cmc": 0.0,
     "keywords": [

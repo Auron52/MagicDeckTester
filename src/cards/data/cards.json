@@ -18021,6 +18021,24 @@
    }
   },
   {
+   "name": "Increasing Ambition",
+   "mana_cost": "{4}{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Search your library for a card and put that card into your hand. If this spell was cast from a graveyard, instead search your library for two cards and put those cards into your hand. Then shuffle.\nFlashback {7}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.) [W1-3. HAND CAST: tutor_to_hand for ANY card (no type filter) then ONE shuffle -- the Grim Tutor path without the life loss; the target is SEARCHED over every distinct library name (generic tutor axis; human: the tutor chooser at resolution, mandatory pick). GRAVEYARD CAST (flashback_cost {7}{B}, the existing graveyard-cast route; exiled as it leaves the stack, also when countered): tutor_count_if_cast_from_graveyard 2 -> a fixed-size PACKAGE of exactly two library cards (fewer if the library holds fewer), one CastFromGraveyard variant per multiset of two library classes (core/RevelationPackages.h rank-lex enumeration over the provider's RevelationClassOrder, admitted through the Revelation budget waves: PlanMaxWave / HandHoldsPackageTutor count graveyard packages), keyed #IA, resolved by PerformTutorPackageToHand (both worlds), ONE shuffle. Human: the generic multi-pick (dragon chooser) at resolution -- it allows stopping early (an 'up to 2' simplification of 'two cards'; picking fewer is never better). Semblance Anvil discounts both costs by {2} (CR 601.2f).]",
+   "template": "custom",
+   "parameters": {
+    "tutor_to_hand": true,
+    "tutor_types": [],
+    "tutor_shuffle_after": true,
+    "flashback_cost": "{7}{B}",
+    "tutor_count_if_cast_from_graveyard": 2
+   }
+  },
+  {
    "name": "Patrician Geist",
    "mana_cost": "{2}{U}",
    "types": [
