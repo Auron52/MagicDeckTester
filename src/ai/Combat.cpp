@@ -40,7 +40,7 @@ static int AttackerDamageLowerBound(const GameState& state, const Permanent& p, 
 
 int AskHumanAttackHolds(GameState& state)
 {
-    if (g_play_dig_chooser == nullptr || !state.reflect_armed) { return 0; }
+    if (g_play_dig_chooser == nullptr || (!state.reflect_armed && !state.deck_has_attack_alone)) { return 0; }   // W1-2: Master
     const int active = state.active_player_index;
     if (active != 0) { return 0; }   // the human's deck is player 0 under --claude-play
     const DecisionProvider& provider = ResolveProvider(state);
@@ -527,6 +527,75 @@ static bool JornKeepsUntapped(const Permanent& p, const std::vector<int>* nums)
         && std::find(nums->begin(), nums->end(), p.card.m_number) != nums->end();
 }
 
+// W1-2 MASTER OF CRUELTIES -- "Whenever this creature attacks a player and isn't blocked, that player's life total
+// becomes N. This creature assigns no combat damage this combat." (CardParams::unblocked_attack_sets_life.) Resolved once
+// the blocks are declared (the declare-blockers step: every goldfish combat has none, so it is always unblocked there),
+// before any damage step: the defending player's life (the team pool in 2HG) becomes N if above it -- life LOSS, not
+// damage (no lifelink, no Spitfire pump, no Curiosity draw) -- and the creature leaves the damage list (it is tapped
+// here as declared, CR 508.1f, unless vigilant). An attacker sent at a planeswalker (dmgrx::AttackPwTarget) does not
+// trigger. Returns true and fills `out` (atk minus the triggered creatures; `bc`'s rows and `declared_n` re-aligned)
+// when one fired; otherwise false and nothing changes. Shared by the executor and the rollout (one combat module).
+static bool ResolveUnblockedSetLife(GameState& state, const std::vector<int>& atk, BlockCtx& bc, int& declared_n,
+                                    std::vector<int>& out)
+{
+    const int opp_idx = 1 - state.active_player_index;
+    std::vector<std::size_t> fired;
+    for (std::size_t k = 0; k < atk.size(); ++k)
+    {
+        if (atk[k] < 0) { continue; }
+        Permanent& p = state.battlefield[static_cast<std::size_t>(atk[k])];
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.unblocked_attack_sets_life <= 0) { continue; }
+        const bool blocked = bc.on && k < bc.plan.by_atk.size() && !bc.plan.by_atk[k].empty();
+        if (blocked || dmgrx::AttackPwTarget(state, p.card.m_number) != 0) { continue; }
+        fired.push_back(k);
+        if (!CreatureHasVigilance(p, state, nullptr)) { p.tapped = true; }
+        const int n = d->params.unblocked_attack_sets_life;
+        Player& def = state.players[static_cast<std::size_t>(opp_idx)];
+        if (def.life > n)
+        {
+            const int lost = def.life - n;
+            def.life = n;
+            state.opponent_lost_life_this_turn = true;
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "lifeloss", p.card.m_name.str() + " is unblocked: the opponent's life becomes "
+                              + std::to_string(n) + " (loses " + std::to_string(lost) + ")");
+            }
+        }
+    }
+    if (fired.empty()) { return false; }
+    out.clear();
+    for (std::size_t k = 0; k < atk.size(); ++k)
+    {
+        if (std::find(fired.begin(), fired.end(), k) != fired.end()) { continue; }
+        out.push_back(atk[k]);
+    }
+    if (declared_n >= 0)   // < 0 = every attacker was declared (DeclaredSpan)
+    {
+        int removed_declared = 0;
+        for (std::size_t k : fired) { if (static_cast<int>(k) < declared_n) { ++removed_declared; } }
+        declared_n -= removed_declared;
+    }
+    if (bc.on)
+    {
+        // The fired attackers are unblocked: their rows are empty, so no blocker points at them; re-index the others.
+        for (std::size_t j = 0; j < bc.blk_atk.size(); ++j)
+        {
+            int shift = 0;
+            for (std::size_t k : fired) { if (static_cast<int>(k) < bc.blk_atk[j]) { ++shift; } }
+            bc.blk_atk[j] -= shift;
+        }
+        for (std::size_t r = fired.size(); r-- > 0; )
+        {
+            const std::size_t k = fired[r];
+            if (k < bc.plan.by_atk.size()) { bc.plan.by_atk.erase(bc.plan.by_atk.begin() + static_cast<std::ptrdiff_t>(k)); }
+            if (k < bc.atk_num.size()) { bc.atk_num.erase(bc.atk_num.begin() + static_cast<std::ptrdiff_t>(k)); }
+        }
+    }
+    return true;
+}
+
 static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std::vector<int>& atk_idx,
                                                      int exalted_bonus, bool collect_descs, int declared_n,
                                                      const BoardSources& bs_in,
@@ -859,7 +928,13 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
                           && AfterBlockersWindow(state, atk_idx_in, declared_n, exalted_bonus, bc, atk_after);
     // ...and a response that ended the game (CR 704.5a: duelhook::TurnOver) leaves no combat damage to deal.
     if (atk_refound && duelhook::TurnOver()) { return out; }
-    const std::vector<int>& atk_idx = atk_refound ? atk_after : atk_idx_in;
+    const std::vector<int>& atk_idx_b = atk_refound ? atk_after : atk_idx_in;
+    // W1-2 Master of Cruelties: its unblocked trigger resolves here, after the blocks (and the after-blockers window),
+    // before any damage step; a fired attacker leaves the damage list (ResolveUnblockedSetLife). Deck-gated.
+    std::vector<int> atk_mc;
+    const bool mc_fired = state.deck_has_attack_alone && !atk_idx_b.empty()
+                       && ResolveUnblockedSetLife(state, atk_idx_b, bc, declared_n, atk_mc);
+    const std::vector<int>& atk_idx = mc_fired ? atk_mc : atk_idx_b;
     // MTG_COMBAT_STABLE_SOURCES: each connector's card number, aligned with damaging_idx, so the hooks after the Lackey
     // put re-find their sources by identity (RefindCombatSources) -- a put's enter cascade can remove a permanent.
     // Forced on for a combat with blocks, whose deaths remove permanents.

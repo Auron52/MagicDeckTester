@@ -9086,7 +9086,46 @@ bool DecisionProvider::AttackWith(const GameState& s, const Permanent& attacker)
         // would exile this attacker for good (ai/DuelDefenderModel.h LoopHoldsAttacker).
         if (dueldef::LoopHoldsAttacker(s, attacker)) { return false; }
     }
+    // W1-2 MASTER OF CRUELTIES -- "This creature can only attack alone" (CR 508.1c), a RESTRICTION on the attack SET, so
+    // it binds every declaration and projection through this one gate: an attacks-alone creature stays home whenever any
+    // OTHER creature of its controller would attack (the others decided without this rule, so two such creatures both
+    // stay home). That is the DEFAULT set; the alternative -- it alone, the others held -- is a SEARCHED plan variant
+    // (TurnSolver's attack-alone fan, on hold codes that AttackWith already refuses above). Deck-gated.
+    if (s.deck_has_attack_alone) { return ShouldAttackWith(s, attacker) && !AttackAloneBlocked(s, attacker); }
     return ShouldAttackWith(s, attacker);
+}
+
+bool DecisionProvider::MayDeclineAttack(const GameState& s, const Permanent& attacker) const
+{
+    if (!s.deck_has_attack_alone) { return false; }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != attacker.controller_index || !CanAttackFull(q, s.battlefield, q.controller_index)) { continue; }
+        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+        if (qd != nullptr && qd->params.attacks_alone_only) { return true; }
+    }
+    return false;
+}
+
+// W1-2: the attack-alone test (see AttackWith). A thread-local guard keeps the probe of the OTHER creatures from
+// re-entering the rule (each is asked whether it would attack, rule aside).
+bool DecisionProvider::AttackAloneBlocked(const GameState& s, const Permanent& attacker) const
+{
+    static thread_local bool t_probe = false;
+    if (t_probe) { return false; }
+    const CardDefinition* ad = CardDatabase::Instance().LookupCached(attacker.card);
+    if (ad == nullptr || !ad->params.attacks_alone_only) { return false; }
+    t_probe = true;
+    bool blocked = false;
+    const int ctrl = attacker.controller_index;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != ctrl || q.card.m_number == attacker.card.m_number) { continue; }
+        if (!CanAttackFull(q, s.battlefield, ctrl)) { continue; }
+        if (AttackWith(s, q)) { blocked = true; break; }
+    }
+    t_probe = false;
+    return blocked;
 }
 
 // Searched dork attack/hold -- the CONTESTED test (MTG_DORK_ATK_SEARCH, EngineFlags.h; USER

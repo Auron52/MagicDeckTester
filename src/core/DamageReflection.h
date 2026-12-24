@@ -904,7 +904,9 @@ inline int AttackPwTarget(const GameState& s, int number)
 // no hold code is ever written there, so the wider gate reads nothing new.
 inline bool AttackHeld(const GameState& s, int number)
 {
-    if ((!s.reflect_armed && !s.duel_hex_search) || s.scripted_combat_reflect.empty() || number <= 0 || number >= (1 << 27)) { return false; }
+    // W1-2: a deck with an attacks-alone creature (Master of Cruelties) uses the hold codes for its attack-set fan.
+    if ((!s.reflect_armed && !s.duel_hex_search && !s.deck_has_attack_alone) || s.scripted_combat_reflect.empty()
+        || number <= 0 || number >= (1 << 27)) { return false; }
     const int code = kAttackHoldPinBase - number;
     for (int v : s.scripted_combat_reflect)
     {

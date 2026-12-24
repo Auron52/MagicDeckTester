@@ -1972,6 +1972,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         bool counter_ping = false;
         // Creature Burn's tap pingers (GameState::deck_has_tap_ping): Fireslinger / Vulshok / Pyromancer.
         bool tap_ping = false;
+        // W1-2 Master of Cruelties (GameState::deck_has_attack_alone).
+        bool attack_alone = false;
         // Teetering Peaks' targeted land-ETB pump (GameState::deck_has_land_etb_target).
         bool land_etb_target = false;
         // Abiding Grace's end-step mode/return (GameState::deck_has_endstep_reanimate).
@@ -2097,6 +2099,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (d->params.attack_attach_equipment)        { attack_attach = true; }
                 if (d->params.remove_counter_ping_damage > 0) { counter_ping = true; }
                 if (d->params.tap_ping_damage > 0) { tap_ping = true; }
+                if (d->params.attacks_alone_only || d->params.unblocked_attack_sets_life > 0) { attack_alone = true; }   // W1-2
                 if (d->params.etb_target_creature_pump_power > 0 || d->params.etb_target_creature_pump_toughness > 0)
                 { land_etb_target = true; }
                 if (d->params.endstep_modal_reanimate_mv >= 0) { endstep_reanimate = true; }
@@ -2311,6 +2314,9 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // Same reasoning, no lever: a clear bit proves no tap pinger can exist, so the Browbeat pre-ping
         // variant is never emitted and the opt-ping record is never written.
         state.deck_has_tap_ping            = garth || tap_ping;
+        // Same reasoning, no lever: a clear bit proves no attacks-alone creature can exist (W1-2 Master of Cruelties),
+        // so the attack-alone rule, its fan and the hold-code admission are dead code for that deck.
+        state.deck_has_attack_alone        = garth || attack_alone;
         // Same reasoning, no lever: a clear bit proves no targeted land-ETB pump can exist, so its target axis
         // and its land-position variant are never emitted.
         state.deck_has_land_etb_target     = garth || land_etb_target;

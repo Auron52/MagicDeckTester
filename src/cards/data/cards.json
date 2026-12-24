@@ -20836,6 +20836,28 @@
    "parameters": {
     "opp_noncombat_damage_self_pump_power": 3
    }
+  },
+  {
+   "name": "Master of Cruelties",
+   "mana_cost": "{3}{B}{R}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Demon"
+   ],
+   "keywords": [
+    "First strike",
+    "Deathtouch"
+   ],
+   "power": 1,
+   "toughness": 4,
+   "oracle_text": "First strike, deathtouch\nThis creature can only attack alone.\nWhenever this creature attacks a player and isn't blocked, that player's life total becomes 1. This creature assigns no combat damage this combat. [W1-2, 2026-12-24. First strike and deathtouch are Keyword::FirstStrike / Keyword::Deathtouch (combat, blocking). attacks_alone_only (CR 508.1c): a restriction on the attack SET, enforced in the one gate every declaration and projection calls (DecisionProvider::AttackWith): the DEFAULT set keeps it home whenever any other creature of ours would attack; the alternative -- it ALONE, every other would-attack creature held -- is a SEARCHED plan variant (TurnSolver's attack-alone fan, on the combat suffix's hold codes), so both legal sets are findable at every budget and the executor declares the one the committed plan carries. unblocked_attack_sets_life 1: once blocks are declared (always unblocked vs the never-blocking goldfish), the defending player's life (the team pool in 2HG) becomes 1 if above it -- life LOSS, not damage (no lifelink, no Chandra's Spitfire pump, no Curiosity draw) -- and it leaves the damage list (Combat.cpp ResolveUnblockedSetLife, shared by both worlds); an attack at a planeswalker does not trigger. The attack projection (PendingAttackDamage) counts it as the life it takes; the block AI (UnblockedDamage) as damage-through, so a blocking opponent chump-blocks it. HUMAN PLAY: the '(may attack)' yes/no is asked for each would-attack creature while it can attack (hold the others to send it in alone). NOT MODELLED: the trigger is resolved at once (an opponent's response to it, e.g. countering it, is not offered -- duel layer); a would-attack TOKEN with no stable number cannot be held, so no alone variant is offered on such a board.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "attacks_alone_only": true,
+    "unblocked_attack_sets_life": 1
+   }
   }
 ]
 }

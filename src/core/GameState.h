@@ -2298,6 +2298,12 @@ struct GameState
     // neighbours -- because a clear bit only withholds a variant: an unstamped state (the scenario harness)
     // plays exactly as before. A deck constant: never folded.
     bool                     deck_has_tap_ping                 = false;
+    // ...and an ATTACKS-ALONE creature (CardParams::attacks_alone_only: Master of Cruelties; W1-2 2026-12-24), same padding
+    // if it fits (else Dominance.h's sizeof(GameState) tripwire moves: a deck constant, never folded). Gates the CR 508.1c
+    // attack-alone rule in DecisionProvider::AttackWith, the searched attack-set fan (TurnSolver, the Master-alone
+    // variants on hold codes -- dmgrx::AttackHeld admits them), and the unblocked set-life trigger (Combat.cpp). DEFAULT
+    // FALSE: an unstamped state plays exactly as before.
+    bool                     deck_has_attack_alone             = false;
     // ...and a LAND WITH A TARGETED ETB PUMP (CardParams::etb_target_creature_pump_power: Teetering Peaks; Creature
     // Burn batch 3, 2026-11-20), same padding: gates the Peaks target axis (Plan::landfall_target_choice reused,
     // AppendSubdecisionAxes) and the land-POSITION emission for such a land (Plan::land_slot 1, after the first

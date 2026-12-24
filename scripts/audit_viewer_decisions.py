@@ -122,6 +122,10 @@ MANIFEST = {
     # in practice a GC-enchanted reflector in the event (no GC: the F2 folds make every trigger face-only or the
     # canonical order provably inert; see design 4.7). Mapped here, on the card whose presence makes it reachable.
     "aura_host_damage_back": ("dig",                truthy),
+    # Master of Cruelties (W1-2, 2026-12-24): "can only attack alone" -- the same `dig` yes/no "(may attack)" at the
+    # declaration (AskHumanAttackHolds; the base DecisionProvider::MayDeclineAttack names every creature of a player
+    # with an attack-ready attacks-alone creature), so a human holds the others to send it in alone.
+    "attacks_alone_only":    ("dig",                truthy),
     "cast_reorder":          ("reorder",              positive),
     # Dimir Machinations (Blood Sun step 5): "Look at the top three cards of target player's library. Exile any number
     # of those cards, then put the rest back in any order." -- the `exile_reorder` look decision (LookTopExileReorder,
@@ -2164,6 +2168,7 @@ INERT_PARAMS = {
     "doesnt_untap_in_untap_step": "Goblin Sharpshooter: a static untap-step skip (W1-2), no choice",
     "untap_self_on_any_creature_dies": "Goblin Sharpshooter: a mandatory untap trigger on any creature death (W1-2), no choice; the next ping is the tap_ping_damage `target` decision",
     "opp_noncombat_damage_self_pump_power": "Chandra's Spitfire: a mandatory +3/+0 trigger per noncombat damage event to an opponent (W1-2), no choice",
+    "unblocked_attack_sets_life": "Master of Cruelties: a mandatory life-becomes-N trigger when unblocked (W1-2), no choice; the attack set is attacks_alone_only's",
     "equip_min_power": "equip legality gate (O-Naginata power>=3); narrows is_equipment host variants, no extra choice",
     "equip_sacrifices_prior_host": "mandatory unattach-sac trigger (Grafted Wargear), no choice",
     "metalcraft_equip_zero_artifacts": "static conditional cost modifier (Puresteel metalcraft), no choice",

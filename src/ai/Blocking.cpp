@@ -438,6 +438,15 @@ struct BlkInfo { int num; int value; };
 
 int UnblockedDamage(const GameState& s, const Permanent& attacker)
 {
+    // W1-2 Master of Cruelties (CardParams::unblocked_attack_sets_life N): unblocked, it takes the defender's life down
+    // to N and assigns no combat damage -- what reaches the defender is that life, so the block AI chump-blocks it when
+    // it can (MC3). Read off the card (a duel projection carries no deck stamp); only blocking games reach here.
+    if (const CardDefinition* ad = CardDatabase::Instance().LookupCached(attacker.card);
+        ad != nullptr && !attacker.def_absent && ad->params.unblocked_attack_sets_life > 0)
+    {
+        const int def_life = s.players[static_cast<std::size_t>(1 - attacker.controller_index)].life;
+        return std::max(0, def_life - ad->params.unblocked_attack_sets_life);
+    }
     return std::max(0, CombatPowerOf(attacker, s)) * (CreatureHasDoubleStrike(attacker, s) ? 2 : 1);
 }
 

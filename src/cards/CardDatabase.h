@@ -2128,6 +2128,12 @@ struct CardParams
     // turn." One pump per noncombat damage EVENT to one of its controller's opponents, any source
     // (RecordNoncombatDamageToPlayer, one call per event); the deck stamp deck_tracks_noncombat_damage turns it on.
     int  opp_noncombat_damage_self_pump_power = 0;
+    // W1-2 Master of Cruelties: "This creature can only attack alone." (CR 508.1c; DecisionProvider::AttackWith +
+    // the searched attack-set fan) and "Whenever this creature attacks a player and isn't blocked, that player's life
+    // total becomes N. This creature assigns no combat damage this combat." (Combat.cpp ResolveUnblockedSetLife;
+    // 0 = no such trigger).
+    bool attacks_alone_only         = false;
+    int  unblocked_attack_sets_life = 0;
     // Cathar's Shield / Accorder's Shield ("equipped creature gets +0/+3 and has vigilance").
     // Read by CreatureHasVigilance (SpellEffects.h), consumed at the ONE shared site that reads
     // vigilance at all: Combat.cpp's attack-tap. Deliberately IMPLEMENTED rather than deferred --
