@@ -178,3 +178,15 @@ Plan:
   - Their exact commands are in terastodon/r6/ab_requeue_{cmd,env,cwd}.txt and horizon/hz_requeue_{cmd,env,cwd}.txt
     (under build/scratch/duel/).
   - Re-queue both after the K A/B and the combined-branch census.
+
+## Update 2026-12-24 19:00 UTC: W0 done, W1-1 launched
+- **W0 DONE:** 14 cards on `wip/control-w0` acdce2a69 (pushed).
+  - W0a: 12 lands and spells. W0b: Razorfin Hunter and Azusa, as data with their E1/E13 notes.
+  - Identity: 10 goldfish games and 2 duels byte-identical before/after. Filtered units 212/212.
+  - Probes: 28 pooled games, clean. Rugged Prairie's filter colour is only partly confirmed in the logs.
+  - Handoff: the agent's final report.
+- **Ancestral Vision is NOT data-only:** CastOffSuspend resolves only damage, land search and tutor-to-hand, so a
+  suspended draw_spell would draw nothing. Moved to **W1-3** (spell resolvers). Its oracle was verified against
+  Scryfall 2026-12-24 (exact match) and added to the cache.
+- **W1-1 integrator launched:** worktree `.claude/worktrees/control-w0`, branch `wip/ctl-w1` (off acdce2a69); scratch
+  `build/scratch/ctl-w1/`; handoff `logs/control-decks/w1-1-handoff.md`. Its first build in that worktree is full.
