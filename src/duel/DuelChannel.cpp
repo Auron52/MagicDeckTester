@@ -118,6 +118,11 @@ bool CrossSideCard(const CardDefinition& d)
     const CardParams& p = d.params;
     return p.on_cast_trigger_damage > 0 || p.land_tap_damage_each_player > 0 || p.each_player_draw_cap_per_turn > 0
         || p.static_all_permanents_enchantments || p.static_animate_other_nonaura_enchantments_mv   // WP5
+        // P14: an "Enchant player" Aura keeps its definition in the other state, attached to the mapped player
+        // (Snapshot), so Curse of Death's Hold's -1/-1 applies there to the creatures that side really controls (and
+        // Splendor / Haze reach their P15 / P16 / P17 readers there). Its own-controller triggers never run on a
+        // projection (PerformUpkeepCursePuts skips a projected Misfortunes).
+        || p.enchant_player
         || d.duel_cross_side;   // WP6 (G7): the param-key scan (CardDefinition::duel_cross_side)
 }
 
@@ -134,6 +139,7 @@ void ArmCrossSide(GameState& s, const std::vector<Card>& other_mainboard)
         if (CrossSideCard(*d) && d->enter_watcher) { s.deck_has_creature_enter_watcher = true; }
         if (d->params.static_all_permanents_enchantments || d->params.static_animate_other_nonaura_enchantments_mv)
         { s.deck_has_type_statics = true; }
+        if (d->params.enchant_player) { s.deck_has_player_auras = true; }   // P14: the other side's Curses
     }
 }
 
@@ -287,8 +293,13 @@ PublicView Snapshot(const GameState& s)
             {
                 const int live_power = pump_on ? twin->params.life_threshold_pump_power : 0;
                 // A twin may bake below 1 (Daxos's printed toughness is 0): the other state's live part keeps it alive.
-                const int lethal_t = twin != nullptr ? std::max(0, LethalToughness(p, s))
-                                                     : std::max(1, LethalToughness(p, s));
+                // P14: a Curse on this creature's controller (Curse of Death's Hold, PlayerCursePT) is re-applied LIVE
+                // by the Curse's own projection in the receiving state (CrossSideCard keeps its definition), so it is
+                // taken back OUT of the baked P/T here -- the live twin's / type statics' rule -- or the receiving
+                // state would count it twice. {0, 0} for every deck without a player Aura.
+                const std::pair<int, int> curse = PlayerCursePT(s, p.controller_index);
+                const int lethal_t = twin != nullptr ? std::max(0, LethalToughness(p, s) - curse.second)
+                                                     : std::max(1, LethalToughness(p, s) - curse.second);
                 if (s.deck_has_type_statics)
                 {
                     if (p.is_animated) { c.AddType(CardType::Creature); }
@@ -306,8 +317,8 @@ PublicView Snapshot(const GameState& s)
                     // Those pumps (prowess, firebreathing, Giant Growth: the owner's temp_*_bonus) DO end at a
                     // cleanup, so they -- and only they -- travel in the projection's temp fields. A live twin's
                     // live part (WP9) is left out of the modifiers too.
-                    const int mod_p = std::max(0, CombatPowerOf(p, s)) - p.card.m_power.value_or(0) - p.temp_power_bonus
-                                    - live_power;
+                    const int mod_p = std::max(0, CombatPowerOf(p, s) - curse.first) - p.card.m_power.value_or(0)
+                                    - p.temp_power_bonus - live_power;
                     const int mod_t = lethal_t - p.card.m_toughness.value_or(0) - p.temp_tough_bonus - live_tough;
                     if (base->m_power.has_value() || mod_p != 0)     { c.m_power = base->m_power.value_or(0) + mod_p; }
                     if (base->m_toughness.has_value() || mod_t != 0) { c.m_toughness = base->m_toughness.value_or(0) + mod_t; }
@@ -317,7 +328,7 @@ PublicView Snapshot(const GameState& s)
                 else
                 {
                     c.AddType(CardType::Creature);
-                    c.m_power     = std::max(0, CombatPowerOf(p, s) - live_power);
+                    c.m_power     = std::max(0, CombatPowerOf(p, s) - curse.first - live_power);
                     c.m_toughness = twin != nullptr ? std::max(0, lethal_t - live_tough) : lethal_t;
                 }
                 bool flying = ctrlblock::HasFlying(p, s);
@@ -398,6 +409,12 @@ PublicView Snapshot(const GameState& s)
                     if (ad != nullptr && ad->params.land_aura_sets_island) { q.islandize_target = q.aura_attached_to; }
                 }
             }
+        }
+        // P14: an "Enchant player" Aura's attached player, mapped into the receiving state's numbering: the owner
+        // (`me`, the projection's controller there) becomes player 1, the other side player 0.
+        {
+            const int ep = EnchantedPlayerOf(p);
+            if (ep >= 0) { q.chosen_player = static_cast<int8_t>(ep == me ? 1 : 0); }
         }
         v.perms.push_back(std::move(pp));
     }

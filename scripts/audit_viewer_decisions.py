@@ -998,6 +998,12 @@ MANIFEST = {
     "saga_ch2_counters_on_target":        ("target",    positive),
     "saga_ch3_double_pt_target":          ("target",    truthy),
     "saga_ch3_gain_control_opp_permanent": ("target",   truthy),
+    # P14 (control decks, 2026-12-24): "Enchant player" Auras. The cast's player is the players-only `target` board
+    # click, asked at the resolution in apply_one (HumanEnchantPlayerTarget, the Dimir Machinations shape); Curse of
+    # Misfortunes' upkeep "may" is the shared `dig` prompt over the eligible Curses (-1 = decline;
+    # PerformUpkeepCursePuts).
+    "enchant_player":                        ("target", truthy),
+    "upkeep_put_curse_attached_same_player": ("dig",    truthy),
     # Soulfire own-target selection is name/logic-driven (no param); handled by NAME_CHOICES.
 }
 
@@ -1212,6 +1218,13 @@ def _cost_mv(card, cost_from):
 # one dangerous error; under-listing just yields a longer, safe review list.
 # ---------------------------------------------------------------------------
 INERT_PARAMS = {
+    # P14 (control decks, 2026-12-24): "Enchant player" Aura statics -- continuous, no choice (the player is the
+    # Aura's already-mapped `target` decision, enchant_player).
+    "curse_enchanted_player_creatures_power": "Curse of Death's Hold -- the static -1/-1 on the enchanted player's creatures, no choice",
+    "curse_enchanted_player_creatures_toughness": "Curse of Death's Hold -- the static -1/-1 (toughness half), no choice",
+    "curse_enchanted_player_creatures_humility": "Overwhelming Splendor -- static ability loss + base 1/1 on the enchanted player's creatures (P15 hook), no choice",
+    "curse_enchanted_player_activation_lock": "Overwhelming Splendor -- static activation lock on the enchanted player (P16 hook), no choice",
+    "extra_upkeep_steps_for_enchanted_player": "Paradox Haze -- the mandatory additional upkeep step (P17 hook); decisions inside the step are the existing upkeep prompts",
     # Wizards (W1-1, 2026-12-24).
     "cast_copy_permanent_spell_subtypes": "Archmage of Echoes -- the mandatory cast copy (no 'may', no target); a copied legend's keep is the `legend_keep` decision (LegendKeepPick), the copy's own ETB choices are that card's",
     "etb_devotion_look_color": "Thassa's Oracle -- the devotion colour X counts, a printed constant (the keep-on-top choice rides etb_devotion_look_keep_top_max -> dig)",

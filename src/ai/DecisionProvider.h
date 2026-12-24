@@ -5735,6 +5735,34 @@ public:
     // inert); false RESTRICTS it to the self target (Blood Sun step 6e, USER B5). Default true -> byte-identical. Never
     // consulted in human play (the target is the person's board click).
     virtual bool OffersOpponentLookTarget(const GameState&, const CardDefinition&) const { return true; }
+    // EnchantPlayerOpponentFirst -- P14, "Enchant player" Auras (CardParams::enchant_player). The ENGINE offers BOTH
+    // players as the Aura's target (one cast variant each, Action::player_target; neither is pruned -- the plan's
+    // Humility question "Curse opponent-only prune?" is default OFF); this hook only ORDERS them: true puts the
+    // OPPONENT variant first (the enumeration's base slot, the greedy runner's / provider-first tie winner) and the
+    // self variant after it with the lowest eval; false the reverse. It also picks the human prompt's DEFAULT. Default:
+    // a Curse (a card that harms the enchanted player: any curse_* param, or the Curse subtype) goes to the opponent
+    // first; any other player Aura (Paradox Haze) to its caster first.
+    virtual bool EnchantPlayerOpponentFirst(const GameState&, const CardDefinition& def) const
+    {
+        const CardParams& p = def.params;
+        if (p.curse_enchanted_player_creatures_power < 0 || p.curse_enchanted_player_creatures_toughness < 0
+            || p.curse_enchanted_player_creatures_humility || p.curse_enchanted_player_activation_lock
+            || p.upkeep_put_curse_attached_same_player)
+        { return true; }
+        for (const std::string& st : def.card.m_subtypes) { if (st == "Curse") { return true; } }
+        return false;
+    }
+    // UpkeepCursePutOptions -- P14, Curse of Misfortunes' searched upkeep "may" (PerformUpkeepCursePuts,
+    // SpellEffects.h). `names` arrives as the ENGINE's full legal menu: "" (decline: no search, no shuffle) first, then
+    // every distinct Curse name in the controller's library not already attached to `enchanted_player`, in library
+    // order. The provider may only REORDER it (entry 0 is the playout's pick beyond the horizon and the human prompt's
+    // default); an override must keep every entry (the engine re-adds anything dropped, at the end). Default: the
+    // first eligible Curse (take it), then the rest, decline last -- a put is free and thins the library.
+    virtual void UpkeepCursePutOptions(const GameState&, int /*controller*/, int /*enchanted_player*/,
+                                       std::vector<std::string>& names) const
+    {
+        if (names.size() > 1 && names.front().empty()) { std::rotate(names.begin(), names.begin() + 1, names.end()); }
+    }
     // SearchesShockLandPay -- does the autonomous land DROP search a shock land's "As this land enters, you may pay N
     // life. If you don't, it enters tapped." (etb_pay_life_to_untap) as two land options, pay / tapped (the land-entry
     // pin, LandShockPayPinned in SpellEffects.h), instead of the engine rule "pay whenever life stays above 0"?

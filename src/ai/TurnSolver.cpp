@@ -59295,6 +59295,32 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
     }
 
+    // P14: "ENCHANT PLAYER" AURAS (CardParams::enchant_player: Curse of Death's Hold, Curse of Misfortunes, Overwhelming
+    // Splendor, Paradox Haze). An Aura spell with "Enchant player" targets a player as it is cast (CR 303.4a), and
+    // both players are legal: one cast variant per player on Action::player_target (0 = us, 1 = the opponent), resolved
+    // identically in both worlds (EffectHandler::EnterBattlefield / apply_one's enter branch, through CastRiders and
+    // StackEntry::player_target). The ENGINE prunes neither (cursing ourselves is legal and is NOT pruned: the plan's
+    // Humility question "Curse opponent-only prune?" is default OFF, a USER call); the provider only ORDERS them
+    // (EnchantPlayerOpponentFirst): its first player takes the base slot, the other is appended with the lowest eval,
+    // the Dimir Machinations shape. HUMAN PLAY: no variant -- the base cast carries the provider's first player and the
+    // person is asked at the resolution (HumanEnchantPlayerTarget). No other card sets the param -> no other deck's
+    // enumeration moves.
+    {
+        const std::size_t ep_n = actions.size();
+        for (std::size_t i = 0; i < ep_n; ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
+                || !actions[i].def->params.enchant_player || actions[i].player_target != 0) { continue; }
+            const bool opp_first = ResolveProvider(state).EnchantPlayerOpponentFirst(state, *actions[i].def);
+            if (opp_first) { actions[i].player_target = 1; }
+            if (HumanPlayActive()) { continue; }
+            Action v = actions[i];                   // copy BEFORE push_back (reallocation)
+            v.player_target = static_cast<std::int8_t>(opp_first ? 0 : 1);
+            v.eval          = std::min(v.eval, 0);
+            actions.push_back(std::move(v));
+        }
+    }
+
     // REMAND post-pass (CardParams::counters_target_spell_to_hand; Remand -- Hinata2, Unpredictable
     // Cyclone, NivMizzetCombo). Remand's only legal target is one of OUR OWN spells on the stack (the
     // passive opponent never casts; CR 115.1), so it has no cast of its own (the hand loop skips it,
@@ -83799,6 +83825,16 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // size of every token it will make.
             if (def.params.fading_counters > 0)
             { PutFadeCounters(state, perm, def.params.fading_counters); }
+            // P14: an "Enchant player" Aura enters ATTACHED to the cast's searched target player (Action::player_target
+            // via CastRiders; 0 = us, 1 = the opponent), set before the push like EffectHandler::EnterBattlefield (the
+            // lockstep twin). Human play is asked the player here (HumanEnchantPlayerTarget: the viewer's plan carries
+            // one cast, its target the provider's first). Inert for every other permanent.
+            if (def.params.enchant_player)
+            {
+                const int me_idx  = state.active_player_index;
+                const int planned = EnchantPlayerIndexForCast(me_idx, cast_player_target);
+                perm.chosen_player = static_cast<int8_t>(HumanEnchantPlayerTarget(state, def, me_idx, planned));
+            }
             state.battlefield.push_back(perm);
             // Aura (Bogles): attach to the searched creature (enchant_target), then fire Light-Paws.
             // Set aura_attached_to BEFORE PerformLightPawsAttach push_backs the fetched aura. Lockstep

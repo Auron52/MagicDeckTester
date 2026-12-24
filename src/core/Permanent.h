@@ -836,6 +836,16 @@ struct Permanent
     // nothing, which is every other permanent -> byte-identical. Sits in the pad byte after
     // chosen_keyword_mask, so sizeof(Permanent) does not move. Exact-match per-object state: folded
     // into the sim / dominance keys only when >= 0.
+    // ALSO THE ENCHANTED PLAYER of an "Enchant player" Aura (P14, CardParams::enchant_player: Curse of Death's Hold,
+    // Curse of Misfortunes, Overwhelming Splendor, Paradox Haze; CR 303.4a / 702.5a): the PLAYER INDEX the Aura is
+    // attached to, set in the pre-push window of every enter path that can bring one (the cast resolution in both
+    // worlds, the Misfortunes put) and never changed while it stays on the battlefield (a player does not leave a
+    // two-player game short of losing it, so CR 303.4d / 704.5m never detach it here). The same exact-match
+    // per-object player index as the Doll's, so it rides EVERY fold the Doll's already has (dominance::Build, the sim /
+    // dedup / signature keys, the duel wire's "chosen_player"); no card is both, and every Doll reader is gated on the
+    // Doll's own reflect params. Read through EnchantedPlayerOf (SpellEffects.h), which also checks the definition.
+    // DUEL: an absolute index in ITS state, so the projection into the other side's state flips it
+    // (DuelChannel.cpp Snapshot, beside the land-Aura host mapping).
     int8_t    chosen_player        = -1;
     // "As this permanent enters, choose a creature type" (Urza's Incubator). The chosen type is
     // carried here as an INTERNED SUBTYPE ID (SubtypeRegistry), fixed at ETB and never changed, so

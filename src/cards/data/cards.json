@@ -20655,6 +20655,87 @@
    }
   },
   {
+   "name": "Curse of Death's Hold",
+   "mana_cost": "{3}{B}{B}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura",
+    "Curse"
+   ],
+   "keywords": [
+    "Enchant"
+   ],
+   "oracle_text": "Enchant player\nCreatures enchanted player controls get -1/-1. [ENCHANT PLAYER (P14; enchant_player -- NOT is_aura, so no creature/land host reader sees it; IsAuraDef answers the rules-level 'is it an Aura' for Opalescence's non-Aura clause): cast targeting a player, a SEARCHED cast variant per player (Action::player_target; the opponent first by DecisionProvider::EnchantPlayerOpponentFirst, ourselves after it with the lowest eval -- cursing ourselves is legal and is NOT pruned); the Aura is ours, attached to that player (Permanent::chosen_player), and never falls off in a two-player game (CR 303.4d / 704.5m have no live case). Human play: the players-only `target` click at resolution. STATIC 7c (curse_enchanted_player_creatures_power/_toughness -1/-1; PlayerCursePT inside ComputeLordBonus, so every combat / evaluation / SBA reader sees it): every creature the enchanted player controls gets -1/-1 -- printed creatures, tokens, the goldfish opponent's spawn bodies; two Holds stack. A creature at 0 toughness dies at the shared SBA checkpoint (TypeStaticsSbaCheckpoint, and the executor's toughness SBA, both widened for a negative static), now and as it enters. DUEL: the Curse crosses with its definition (CrossSideCard), attached to the mapped player, and applies live in both states; opposing projections are baked without it (no double count). With Humility / Overwhelming Splendor (base 1/1, P15) every such creature is 0/0; with Living Plane (P15) every such land. Enchantress's Presence draws on the CAST (an enchantment spell), never on a Curse of Misfortunes PUT. Goldfish: shrinks / kills the passive opponent's never-blocking spawn bodies -- inert for the clock. NOT MODELLED: player hexproof (no such permanent in the pool); the control-score 'shrink' inject kind.]",
+   "template": "custom",
+   "parameters": {
+    "enchant_player": true,
+    "curse_enchanted_player_creatures_power": -1,
+    "curse_enchanted_player_creatures_toughness": -1
+   }
+  },
+  {
+   "name": "Curse of Misfortunes",
+   "mana_cost": "{4}{B}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura",
+    "Curse"
+   ],
+   "keywords": [
+    "Enchant"
+   ],
+   "oracle_text": "Enchant player\nAt the beginning of your upkeep, you may search your library for a Curse card that doesn't have the same name as a Curse attached to enchanted player, put it onto the battlefield attached to that player, then shuffle. [ENCHANT PLAYER (P14; enchant_player, see Curse of Death's Hold): cast targeting a player, a searched cast variant per player, the opponent first. UPKEEP PUT (upkeep_put_curse_attached_same_player; PerformUpkeepCursePuts, SpellEffects.h, called at the end of the shared upkeep sac-tutor pass by GameEngine::UpkeepTail and the rollout's SimulateEndAndStartNextTurn -- lockstep): at the beginning of OUR upkeep, one trigger per Misfortunes we control, each with its own enchanted player. The 'may' is SEARCHED on the Defense of the Heart boundary axis (a rank per trigger ordinal in GameState::scripted_doth_put, after any sac-tutor's ordinals; the fan learns the menu width per crossing): the menu is DECLINE plus every distinct Curse NAME in our library that is not the name of a Curse attached to the enchanted player (any controller; recomputed per trigger, so a second Misfortunes sees the first one's put), ordered by DecisionProvider::UpkeepCursePutOptions (default: take the first eligible Curse, decline last) -- entry 0 is the playout's pick beyond the horizon only. The found Curse is PUT onto the battlefield attached to the SAME player (not cast: no Enchantress's Presence draw, no target), its enter cascade fires, then the library shuffles and the SBA checkpoint runs (a put Death's Hold kills at once). Declining skips the search and the shuffle. 'Search and fail to find' (a shuffle and nothing else) is NOT offered (an omission, disclosed). Up to four upkeep ordinals are searched (kDothPinMaxOrd; this list runs three copies). Human play: the shared `dig` prompt over the eligible Curses (-1 = decline). In the duel a PROJECTED Misfortunes never triggers in the other side's state. Goldfish: mainly library thinning; the put Curses are inert for the clock.]",
+   "template": "custom",
+   "parameters": {
+    "enchant_player": true,
+    "upkeep_put_curse_attached_same_player": true
+   }
+  },
+  {
+   "name": "Overwhelming Splendor",
+   "mana_cost": "{6}{W}{W}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura",
+    "Curse"
+   ],
+   "keywords": [
+    "Enchant"
+   ],
+   "oracle_text": "Enchant player\nCreatures enchanted player controls lose all abilities and have base power and toughness 1/1.\nEnchanted player can't activate abilities that aren't mana abilities or loyalty abilities. [ENCHANT PLAYER (P14; enchant_player, see Curse of Death's Hold): cast targeting a player, a searched cast variant per player, the opponent first; a Curse of Misfortunes put target. [PARTIAL, PENDING P15: clause 2 (curse_enchanted_player_creatures_humility) is parsed and exposed as PlayerHasCreatureHumilityCurse(state, controller) for P15's layer-6 / 7b pass (RefreshTypeStatics: ability loss + base 1/1, by the Aura's timestamp, on every creature the enchanted player controls -- Living Plane's lands included); until P15 wires it the clause is INERT.] [PARTIAL, PENDING P16: clause 3 (curse_enchanted_player_activation_lock) is parsed and exposed as PlayerActivationLocked(state, activator) for P16's single ActivationBlocked predicate (every non-mana, non-loyalty activation of the enchanted player, any zone: cycling and channel from hand, fetchland cracks incl. the passive opponent's land-drop crack, equip, Aether Vial, Parallax Wave's fade exile, Sterling Grove's sacrifice); until P16 wires it the clause is INERT.] Goldfish: the passive opponent's spawn bodies and fetchland cracks -- inert for the clock either way.]",
+   "template": "custom",
+   "parameters": {
+    "enchant_player": true,
+    "curse_enchanted_player_creatures_humility": true,
+    "curse_enchanted_player_activation_lock": true
+   }
+  },
+  {
+   "name": "Paradox Haze",
+   "mana_cost": "{2}{U}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura"
+   ],
+   "keywords": [
+    "Enchant"
+   ],
+   "oracle_text": "Enchant player\nAt the beginning of enchanted player's first upkeep each turn, that player gets an additional upkeep step after this step. [ENCHANT PLAYER (P14; enchant_player, see Curse of Death's Hold): cast targeting a player, a searched cast variant per player, OURSELVES first (DecisionProvider::EnchantPlayerOpponentFirst is false for a non-Curse), the opponent after it with the lowest eval -- not pruned. [PARTIAL, PENDING P17: the additional upkeep STEP (extra_upkeep_steps_for_enchanted_player 1) is parsed and exposed as ExtraUpkeepStepsFor(state, player) for P17's upkeep loop (snapshot at the start of the enchanted player's FIRST upkeep; one extra full upkeep step per Haze, both worlds, per-step pins, mana emptied between steps, never a cascade); until P17 wires it the Haze is an attached blank -- it still counts as an enchantment spell cast (Aetherflux Reservoir, Enchantress's Presence).] Not a Curse: Curse of Misfortunes cannot put it.]",
+   "template": "custom",
+   "parameters": {
+    "enchant_player": true,
+    "extra_upkeep_steps_for_enchanted_player": 1
+   }
+  },
+  {
    "name": "Sterling Grove",
    "mana_cost": "{G}{W}",
    "types": [

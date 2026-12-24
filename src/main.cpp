@@ -334,6 +334,16 @@ static void JsonBattlefield(std::ostream& os, const GameState& s, int controller
                 { os << ", \"attached_to_idx\": " << hi; break; }
             }
         }
+        // P14: an "Enchant player" Aura (a Curse, Paradox Haze) is attached to a PLAYER, not a permanent: the
+        // additive display field `enchanted_player` ("you" = player 0, the viewer's side; "opponent"). Absent for
+        // every other permanent.
+        for (const Permanent& ep_q : s.battlefield)
+        {
+            if (ep_q.card.m_number != rows[i].num) { continue; }
+            const int ep = EnchantedPlayerOf(ep_q);
+            if (ep >= 0) { os << ", \"enchanted_player\": \"" << (ep == 0 ? "you" : "opponent") << "\""; }
+            break;
+        }
         if (!rows[i].imprinted_land.empty())
         { os << ", \"imprinted_land\": "; JsonStr(os, rows[i].imprinted_land); }
         // Copy-entrant provenance (Sakashima's Protege): the row's `name` is the COPIED card

@@ -3202,6 +3202,42 @@ struct CardParams
     int  aura_power_bonus = 0;   // flat +P granted to the enchanted creature (Rancor +2, Daybreak +3)
     int  aura_tough_bonus = 0;   // flat +T (stored but currently INERT vs the passive goldfish opponent
                                  // -- nothing damages our creatures; kept for future life-total fidelity)
+    // P14: "ENCHANT PLAYER" AURAS (CR 303.4a / 702.5a; control decks 2026-12-24: Curse of Death's Hold, Curse of
+    // Misfortunes, Overwhelming Splendor, Paradox Haze). An Aura whose enchant target is a PLAYER. DELIBERATELY NOT
+    // is_aura: every is_aura reader (LegalEnchantTargets, AuraBonusFor, the host walks, the Bogles injectors) is a
+    // creature / land HOST reader and must never see one. The rules-level "is this an Aura" question (Opalescence's
+    // "non-Aura", the control lock's Aura exemption) asks IsAuraDef below, which covers both. The cast targets a
+    // player -- a SEARCHED cast variant per player (Action::player_target, 0 = the caster, 1 = the opponent; the
+    // enumeration's post-pass, TurnSolver.cpp, ordered by DecisionProvider::EnchantPlayerOpponentFirst) -- and the
+    // permanent records it in Permanent::chosen_player (see the note there). false => not this mechanic.
+    bool enchant_player = false;
+    // "Creatures enchanted player controls get +P/+T" (Curse of Death's Hold: -1/-1). A layer-7c static, summed per
+    // CONTROLLER over every enchant_player Aura attached to that player (PlayerCursePT, SpellEffects.h) inside
+    // ComputeLordBonus, so every combat / eval / SBA reader sees it. Negative values are why the toughness SBA's
+    // "a static bonus is never negative" fast path is widened under GameState::deck_has_player_auras.
+    int  curse_enchanted_player_creatures_power     = 0;
+    int  curse_enchanted_player_creatures_toughness = 0;
+    // Curse of Misfortunes: "At the beginning of your upkeep, you may search your library for a Curse card that
+    // doesn't have the same name as a Curse attached to enchanted player, put it onto the battlefield attached to that
+    // player, then shuffle." The put is a SEARCHED upkeep choice (decline, or one distinct eligible Curse name) riding
+    // the Defense of the Heart boundary axis (GameState::scripted_doth_put ordinals after the sac-tutors';
+    // PerformUpkeepCursePuts, SpellEffects.h; menu = DecisionProvider::UpkeepCursePutOptions). Stamps
+    // GameState::deck_has_sac_tutor (the axis's gate).
+    bool upkeep_put_curse_attached_same_player = false;
+    // Overwhelming Splendor, clause 2: "Creatures enchanted player controls lose all abilities and have base power
+    // and toughness 1/1." HOOK FOR P15 (layers 6 / 7b): parsed and stamped here; NOT YET APPLIED -- P15's
+    // RefreshTypeStatics pass reads PlayerHasCreatureHumilityCurse(state, controller) (SpellEffects.h) for a creature's
+    // controller and treats it like Humility for that creature only.
+    bool curse_enchanted_player_creatures_humility = false;
+    // Overwhelming Splendor, clause 3: "Enchanted player can't activate abilities that aren't mana abilities or
+    // loyalty abilities." HOOK FOR P16 (the single ActivationBlocked predicate): parsed here; NOT YET APPLIED -- P16's
+    // ActivationBlocked adds the player branch PlayerActivationLocked(state, activator) (SpellEffects.h).
+    bool curse_enchanted_player_activation_lock = false;
+    // Paradox Haze: "At the beginning of enchanted player's first upkeep each turn, that player gets an additional
+    // upkeep step after this step." HOOK FOR P17 (the additional upkeep STEP): parsed here; NOT YET APPLIED -- P17's
+    // upkeep loop runs 1 + ExtraUpkeepStepsFor(state, active) steps (SpellEffects.h), snapshotted at the start of the
+    // first upkeep. The value is the number of extra steps one copy grants (1).
+    int  extra_upkeep_steps_for_enchanted_player = 0;
     // Lifelink grant (MODELED, per user 2026-07-22: life-total decks are coming). When true the enchanted
     // creature has lifelink -- combat damage it deals also gains its controller that much life (applied at
     // the combat sites). Daybreak Coronet, Armadillo Cloak ("deals damage -> gain that much life"), Spirit
@@ -6074,6 +6110,12 @@ inline bool SacCreatureCostLegacyRoute(const CardParams& p)
 
 inline bool IsLibraryTutor(const CardParams& p)
 { return p.tutor_to_hand || p.tutor_to_top || p.tutor_library_position > 1; }
+
+// P14: is this definition an AURA in the rules sense (CR 303.4) -- a creature / land Aura (is_aura) OR an "Enchant
+// player" Aura (enchant_player, which is deliberately not is_aura: see CardParams::enchant_player)? For the
+// rules-level readers only (Opalescence's "each other non-Aura enchantment", the control lock's Aura exemption);
+// every HOST reader keeps reading is_aura.
+inline bool IsAuraDef(const CardParams& p) { return p.is_aura || p.enchant_player; }
 
 // "As this permanent enters, choose a color" on a permanent that is NOT a mana source of its own: the
 // colour rides OTHER sources' taps (Utopia Sprawl: its host's; Gauntlet of Power: every basic land's).
