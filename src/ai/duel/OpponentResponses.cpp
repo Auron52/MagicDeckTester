@@ -92,7 +92,7 @@ bool PutUnsupported(const CardDefinition& d)
     const CardParams& p = d.params;
     return p.etb_exile_opp_nonland_nontoken_max_mv > 0 || p.etb_destroy_nonbasic_land_optional
         || p.etb_destroy_artifact_enchantment_optional || p.etb_damage_divided_creatures > 0
-        || p.enter_as_copy_of_creature || p.enter_as_copy_of_entrant;
+        || p.EntersAsCopy();
 }
 
 // These printed shapes have a faithful two-state Image put. The two template exceptions need a separate option axis

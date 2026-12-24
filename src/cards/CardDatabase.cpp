@@ -1923,6 +1923,11 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.demonstrate                = params.value("demonstrate",                false);
     p.enter_as_copy_of_entrant   = params.value("enter_as_copy_of_entrant",   false);
     p.enter_as_copy_of_creature  = params.value("enter_as_copy_of_creature",  false);
+    // W1-4: Copy Artifact / Sculpting Steel (type-filtered enter-as-copy + the copy's exception types).
+    for (const std::string& t : params.value("enter_as_copy_of_types", json::array()))
+    { p.enter_as_copy_of_types.push_back(t); }
+    for (const std::string& t : params.value("copy_adds_types", json::array()))
+    { p.copy_adds_types.push_back(CardTypeFromString(t)); }
     p.damage_opp_creatures_mv_cast = params.value("damage_opp_creatures_mv_cast", false);
     p.damage_all_creatures       = params.value("damage_all_creatures", 0);
     // Whelming Wave (Sea Creatures I2): the mass bounce; a non-empty except list implies the bool.

@@ -181,3 +181,21 @@ TEST_CASE("W1-4 E24: an enter-as-copy does not copy the source's layer-4 type-st
     RefreshTypeStatics(s);
     CHECK(CFind(s, 12)->card.IsEnchantment());
 }
+
+TEST_CASE("W1-4 copy plumbing: CopySourceEligible -- creature, type filter on the CURRENT card, this-turn entrant")
+{
+    GameState s = CBoard();
+    CPut(s, "Sol Ring", 10, /*controller=*/1);     // an opposing artifact: either side
+    CPut(s, "Lord of Atlantis", 11);
+    CardParams art;
+    art.enter_as_copy_of_types = {"Artifact"};
+    CHECK(art.EntersAsCopy());
+    CHECK(CopySourceEligible(s.battlefield[0], art));
+    CHECK_FALSE(CopySourceEligible(s.battlefield[1], art));
+    s.battlefield[1].card.AddType(CardType::Artifact);   // a granted type (Lattice / Coating) counts
+    CHECK(CopySourceEligible(s.battlefield[1], art));
+    CHECK(CopySourceEligible(s.battlefield[1], CDef("Phantasmal Image").params));
+    CHECK_FALSE(CopySourceEligible(s.battlefield[0], CDef("Phantasmal Image").params));
+    CardParams none;
+    CHECK_FALSE(none.EntersAsCopy());
+}

@@ -45515,7 +45515,7 @@ static bool LegendKeepOldDominates(const GameState& state, int me, const CardDef
         || np.enters_with_gy_creature_counters || !np.enters_with_plus_counters_per_other_subtype.empty()
         || np.as_enters_harvest_counters != 0 || np.etb_modal_self_counters != 0 || np.etb_modal_double_self_counters
         || np.devour != 0 || np.choose_type_on_enter || np.chooses_creature_type || np.etb_choose_keyword_count != 0
-        || np.enter_as_copy_of_entrant || np.enter_as_copy_of_creature || np.soulbond || np.attach_equipment_on_etb
+        || np.EntersAsCopy() || np.soulbond || np.attach_equipment_on_etb
         || np.etb_return_equipment_from_gy || np.enters_tapped || np.is_equipment || np.is_aura)
     { return false; }
     int old_idx = -1;
@@ -48723,14 +48723,12 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // enumeration time (a Wanderer cast earlier in this very plan) via the apply-time
         // heuristic. The plan signature folds enchant_target, so the dedup keeps every variant
         // distinct (lossless -- core invariant).
-        if (def.params.enter_as_copy_of_entrant || def.params.enter_as_copy_of_creature)
+        if (def.params.EntersAsCopy())
         {
             std::vector<int> copy_targets;
             for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
             {
-                if (def.params.enter_as_copy_of_creature)
-                { if (!state.battlefield[bi].card.IsCreature()) { continue; } }
-                else if (!state.battlefield[bi].entered_this_turn) { continue; }
+                if (!CopySourceEligible(state.battlefield[bi], def.params)) { continue; }   // W1-4: + the type filter
                 copy_targets.push_back(state.battlefield[bi].card.m_number);
             }
             if (def.params.enter_as_copy_of_creature && state.m_provider)
@@ -60725,7 +60723,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         {
             if (actions[i].kind != Action::Kind::CastFromHand || actions[i].enchant_target != 0) { continue; }
             const CardDefinition* cpd = actions[i].def;
-            if (cpd == nullptr || !(cpd->params.enter_as_copy_of_creature || cpd->params.enter_as_copy_of_entrant))
+            if (cpd == nullptr || !(cpd->params.EntersAsCopy()))
             { continue; }
             if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty() && !cpd->params.cant_be_countered)
             { continue; }
@@ -80224,7 +80222,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             perm.entered_this_turn = true;
             // Lockstep with AIEngine's Vial put: the copy replacement applies to
             // a put as well as to a cast, before the new permanent enters.
-            if (copt->params.enter_as_copy_of_entrant || copt->params.enter_as_copy_of_creature)
+            if (copt->params.EntersAsCopy())
             {
                 const int src_bi = ChooseCopyEntrantIndex(state, state.active_player_index, 0, *copt);
                 if (src_bi >= 0)
@@ -83180,7 +83178,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // and, below, the enter triggers (a copy of Breaching Dragonstorm re-fires its
             // exile trigger through FireOwnEtbTriggers).
             const CardDefinition* copy_face_def = &def;   // the copied face (CopyFaceEtbKx, below)
-            if (def.params.enter_as_copy_of_entrant || def.params.enter_as_copy_of_creature)
+            if (def.params.EntersAsCopy())
             {
                 const int src_bi = ChooseCopyEntrantIndex(state, state.active_player_index,
                                                           enchant_target, def);
@@ -83342,7 +83340,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // too: a Sakashima's Protege may have ENTERED as a legendary (Maelstrom Wanderer)
             // even though def.card is not -- mirror of the executor's Resolve() gate.
             if (def.card.HasSupertype(Supertype::Legendary) || def.card.HasSupertype(Supertype::World)
-                || def.params.enter_as_copy_of_entrant || def.params.enter_as_copy_of_creature)
+                || def.params.EntersAsCopy())
             {
                 EnforceLegendRule(state, state.active_player_index);
             }
@@ -91632,7 +91630,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && CastCarriesEtbChoice(*d)) { w.Put("#EC"); w.Int(act.chosen_x); }
                 // An Image/Protege cast may copy a creature that entered earlier in this plan.
                 // Preserve its explicit source or decline (-1); zero keeps the apply-time pick.
-                if (d && (d->params.enter_as_copy_of_creature || d->params.enter_as_copy_of_entrant)
+                if (d && (d->params.EntersAsCopy())
                     && act.enchant_target != 0)
                 { w.Put("#CP"); w.Int(act.enchant_target); }
                 if (d && d->params.etb_treasurify_each_player) { w.Put("#L"); w.Int(act.chosen_x); }
@@ -97412,7 +97410,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // without the key the dedup keeps one and the rest are unfindable. Gated on
                         // the params (CastCarriesEtbChoice), so no other deck's signature moves.
                         if (cd && CastCarriesEtbChoice(*cd)) { k += "#EC"; k += std::to_string(act.chosen_x); }
-                        if (cd && (cd->params.enter_as_copy_of_creature || cd->params.enter_as_copy_of_entrant)
+                        if (cd && (cd->params.EntersAsCopy())
                             && act.enchant_target != 0)
                         { k += "#CP"; k += std::to_string(act.enchant_target); }
                         // Kitesail Larcenist: distinct Treasure targets (and "none", and the
@@ -103845,7 +103843,7 @@ static bool LegendEntryRouteParams(const CardParams& q)
 }
 static bool LegendCopyRouteParams(const CardParams& q)
 {
-    return q.token_copy_of_target || q.enter_as_copy_of_entrant || q.enter_as_copy_of_creature;
+    return q.token_copy_of_target || q.EntersAsCopy();
 }
 struct LegendKeepTurnZones
 {

@@ -16668,6 +16668,20 @@ inline bool CopyPinIsRank(int pin) { return pin <= kCopyRankBase && pin > kCopyR
 inline int  CopyPinRank(int pin)   { return kCopyRankBase - pin; }
 inline int  CopyRankPin(int r)     { return kCopyRankBase - r; }
 
+// WHICH permanents an enter-as-copy may copy (one predicate for the enumeration, the resolution and the viewer):
+// Phantasmal Image any creature; Copy Artifact / Sculpting Steel any permanent whose CURRENT card has a listed type
+// (enter_as_copy_of_types; either side; a Lattice / Coating grant counts); Sakashima's Protege a this-turn entrant.
+inline bool CopySourceEligible(const Permanent& q, const CardParams& p)
+{
+    if (p.enter_as_copy_of_creature) { return q.card.IsCreature(); }
+    if (!p.enter_as_copy_of_types.empty())
+    {
+        for (const std::string& t : p.enter_as_copy_of_types) { if (CardMatchesTypeName(q.card, t)) { return true; } }
+        return false;
+    }
+    return q.entered_this_turn;
+}
+
 // Sakashima's Protege: choose which this-turn entrant to enter as a copy of. Priority:
 // (1) the searched/stamped copy_target (a card m_number; E3: or a same-line RANK, see CopyRankPin) -- a NAMED source
 // that is gone at resolution DECLINES (deterministic in both worlds; never the heuristic below); (2) the human chooser
@@ -16684,11 +16698,7 @@ inline int ChooseCopyEntrantIndex(GameState& state, int controller, int copy_tar
     if (copy_target < 0 && !CopyPinIsRank(copy_target)) { return -1; }
     auto eligible = [&](int bi) -> bool
     {
-        const Permanent& q = state.battlefield[bi];
-        if (self_def.params.enter_as_copy_of_creature)
-        { if (!q.card.IsCreature()) { return false; } }
-        else if (!q.entered_this_turn) { return false; }
-        return true;
+        return CopySourceEligible(state.battlefield[bi], self_def.params);
     };
     auto legal = [&](int bi) -> bool
     {
@@ -16790,6 +16800,9 @@ inline void ApplyEnterAsCopySwap(Permanent& perm, const Permanent& src, const Ca
     RestoreTypeStatics(perm.card);     // E24: not the source's layer-4 grants
     perm.card.m_number = number;
     if (def.params.enter_as_copy_of_creature) { perm.card.m_subtypes.push_back("Illusion"); }
+    // Copy Artifact's "except it's an enchantment in addition to its other types" (W1-4): part of the copiable values
+    // (CR 707.9b), so a later copy of this copy keeps it -- and it is NOT a type-static bit (no m_ts_mask).
+    for (CardType t : def.params.copy_adds_types) { if (!perm.card.HasType(t)) { perm.card.AddType(t); } }
     perm.copy_printed_name = def.card.m_name;
     EmitPlayEvent(turn, "copy", "\xF0\x9F\xAA\x9E " + def.card.m_name.str() + " enters as a copy of "
                                 + perm.card.m_name.str());
@@ -16804,7 +16817,7 @@ inline void ApplyEnterAsCopySwap(Permanent& perm, const Permanent& src, const Ca
 // TurnSolver's apply_one creature-enter branch.
 inline int CopyFaceEtbKx(const CardDefinition& printed, const CardDefinition& face, const std::string& tutor, int etb_kx)
 {
-    if (&printed == &face || !(printed.params.enter_as_copy_of_creature || printed.params.enter_as_copy_of_entrant))
+    if (&printed == &face || !(printed.params.EntersAsCopy()))
     { return etb_kx; }
     if (face.params.etb_destroy_own_noncreature_max > 0 && tutor.empty() && etb_kx <= 0) { return kEtbKxHeuristic; }
     return etb_kx;

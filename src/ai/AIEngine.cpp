@@ -5979,7 +5979,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             // A Vial put still enters through Image's copy replacement.  Choose before
             // inserting the new permanent, just as a cast Image does; the play chooser
             // remains available here for a human to pick any battlefield creature.
-            if (copt->params.enter_as_copy_of_entrant || copt->params.enter_as_copy_of_creature)
+            if (copt->params.EntersAsCopy())
             {
                 const int src_bi = ChooseCopyEntrantIndex(state, state.active_player_index, 0, *copt);
                 if (src_bi >= 0)
