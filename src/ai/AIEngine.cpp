@@ -9159,14 +9159,19 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             const bool equip_payable =
                 !EquipPayGuardEnabled()
                 || CanAttachEquip(state, state.active_player_index, a.sac_source_id, a.sac_victim_id);
+            // W1-4 Lashwrithe: a Phyrexian twin pays its life-paid pips with life (EquipPhyrexianPayment; lockstep
+            // twin in TurnSolver's trailing pass), gated life > the payment first (the Pod executor's rule).
+            int eq_life = 0;
+            const ManaCost eq_pay = EquipPhyrexianPayment(
+                StoriedWaivedCost(state, state.active_player_index, a.sac_source_id, a.cost, a.sac_victim_id,
+                                  _storied_waived),
+                a.phyrexian_life, eq_life);
             if (equip_payable
                 && !EquipmentAttachedTo(state, state.active_player_index, a.sac_source_id, a.sac_victim_id)
-                && TapForCost(state,
-                              StoriedWaivedCost(state, state.active_player_index,
-                                                a.sac_source_id, a.cost, a.sac_victim_id,
-                                                _storied_waived),
-                              avail, /*for_creature=*/false))
+                && (eq_life == 0 || state.players[state.active_player_index].life > eq_life)
+                && TapForCost(state, eq_pay, avail, /*for_creature=*/false))
             {
+                if (eq_life > 0) { state.players[state.active_player_index].life -= eq_life; }
                 // Under MTG_EQUIP_LOG_TRUTH, decide BEFORE the apply whether it will attach, so the
                 // log describes what happened rather than what was paid for (see EngineFlags.h).
                 const bool will_attach =
@@ -9178,7 +9183,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 if (!reconf) { state.players[state.active_player_index].equip_activated_this_turn = true; }
                 if (m_logger && will_attach)
                 { m_logger->LogAbility(a.sac_source_id, a.card_name.str(),
-                                       attach_verb + bf_name(a.sac_victim_id)); }
+                                       attach_verb + bf_name(a.sac_victim_id)
+                                       + (eq_life > 0 ? " (paid " + std::to_string(eq_life) + " life)"
+                                                      : std::string())); }
             }
         }
         else if (a.kind == Action::Kind::ActivateLoyalty)

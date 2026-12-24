@@ -10338,6 +10338,10 @@ int TurnSolver::StoriedWaivedEquipId(const GameState& state, const std::vector<A
         if (IsReconfigureAttach(state, controller, a.sac_source_id)) { continue; }
         const int c = EquipActionCostNow(state, controller, a.sac_source_id, a.cost,
                                          a.sac_victim_id).generic;
+        // W1-4: a FULL (coloured / Phyrexian) equip cost (Lashwrithe) reads its GENERIC part here -- {B/P}{B/P} reads
+        // 0, so it is never the waived equip (a conservative under-credit, as SameTurnMetalcraftEquipCredit's generic
+        // read is). The max-cost dominance proof above needs pure-generic costs; no list holds a waiver (Kili / Forge
+        // Anew) and a coloured-equip card, and one that does needs a cost order that is not an int.
         if (c <= 0) { continue; }                     // already free: the waiver would be wasted
         if (c > best_cost || (c == best_cost && a.sac_source_id < best_id))
         { best_cost = c; best_id = a.sac_source_id; }
@@ -13988,8 +13992,11 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
         }
         for (const Action* ta : trailing)
         {
-            const ManaCost ec = EquipActionCostNow(cp, cp.active_player_index, ta->sac_source_id, ta->cost,
-                                                   ta->sac_victim_id);
+            // W1-4: a Phyrexian twin's life-paid pips are not part of the MANA sequencing (the apply pays the life).
+            int eq_life = 0;
+            const ManaCost ec = EquipPhyrexianPayment(
+                EquipActionCostNow(cp, cp.active_player_index, ta->sac_source_id, ta->cost, ta->sac_victim_id),
+                ta->phyrexian_life, eq_life);
             if (ec.ManaValue() > 0 && !TapForCostDirect(cp, ec, /*for_creature=*/false)) { return false; }
         }
         return true;
@@ -21923,10 +21930,13 @@ int TurnSolver::ApplyManaUnlockEquips(GameState& state, const std::vector<Action
             if (from <= 0 || from == a.sac_victim_id || !have_dest) { continue; }
             if (!PlanHasPendingAuraOn(state, acts, from)) { continue; }
             if (PlanHasPendingAuraOn(state, acts, a.sac_victim_id)) { continue; }
-            if (!TapForCostDirect(state,
-                                  EquipActionCostNow(state, active, a.sac_source_id, a.cost,
-                                                     a.sac_victim_id),
-                                  /*for_creature=*/false)) { continue; }
+            // W1-4: a Phyrexian twin pays its life here too (the trailing pass will skip the attached pair).
+            int eq_life = 0;
+            const ManaCost eq_pay = EquipPhyrexianPayment(
+                EquipActionCostNow(state, active, a.sac_source_id, a.cost, a.sac_victim_id), a.phyrexian_life, eq_life);
+            if (eq_life > 0 && state.players[active].life <= eq_life) { continue; }
+            if (!TapForCostDirect(state, eq_pay, /*for_creature=*/false)) { continue; }
+            if (eq_life > 0) { state.players[active].life -= eq_life; }
             DrainOutgoingHasteHost(state, acts, static_cast<std::size_t>(&a - acts.data()));
             ApplyEquip(state, active, a.sac_source_id, a.sac_victim_id);
             if (fired_out != nullptr) { fired_out->push_back(a); }
@@ -21968,10 +21978,12 @@ int TurnSolver::ApplyManaUnlockEquips(GameState& state, const std::vector<Action
         ManaPool add, add_nc;
         HasteUnlockedManaOf(state, a.sac_victim_id, add, add_nc);
         if (add.Total() <= 0) { continue; }
-        if (!TapForCostDirect(state,
-                              EquipActionCostNow(state, active, a.sac_source_id, a.cost,
-                                                 a.sac_victim_id),
-                              /*for_creature=*/false)) { continue; }
+        int eq_life = 0;   // W1-4: a Phyrexian twin pays its life here too
+        const ManaCost eq_pay = EquipPhyrexianPayment(
+            EquipActionCostNow(state, active, a.sac_source_id, a.cost, a.sac_victim_id), a.phyrexian_life, eq_life);
+        if (eq_life > 0 && state.players[active].life <= eq_life) { continue; }
+        if (!TapForCostDirect(state, eq_pay, /*for_creature=*/false)) { continue; }
+        if (eq_life > 0) { state.players[active].life -= eq_life; }
         DrainOutgoingHasteHost(state, acts, static_cast<std::size_t>(&a - acts.data()));
         ApplyEquip(state, active, a.sac_source_id, a.sac_victim_id);
         if (fired_out != nullptr) { fired_out->push_back(a); }
@@ -25463,6 +25475,10 @@ static bool SubsetPhyrexianDominated(const GameState& state,
         const Action& a = cands[j];
         if (a.kind == Action::Kind::CastFromHand && !a.free_cast && a.def != nullptr
             && a.def->params.pod_activation_cost) { return false; }
+        // W1-4 Lashwrithe: the same hole for an EQUIP cost -- casting an Equipment whose equip carries Phyrexian pips
+        // ("cast Lashwrithe, keep the black source for the 2-life equip next main"): its Equip is not in cands either.
+        if (a.kind == Action::Kind::CastFromHand && !a.free_cast && a.def != nullptr
+            && a.def->params.equip_cost.has_value() && a.def->params.equip_cost->phyrexian_count > 0) { return false; }
     }
     ManaCost combined;
     for (int j : sel)
@@ -25476,7 +25492,9 @@ static bool SubsetPhyrexianDominated(const GameState& state,
             // them highest-slot-first; the colours are what matter, not the slots).
             ManaCost mc =
                 (a.kind == Action::Kind::ActivatePod && a.def->params.pod_activation_cost)
-                    ? *a.def->params.pod_activation_cost : a.def->card.m_mana_cost;
+                    ? *a.def->params.pod_activation_cost
+                    // W1-4 Lashwrithe: an Equip twin's pips come from the printed EQUIP cost, not the cast cost.
+                    : (a.kind == Action::Kind::Equip ? EquipPrintedCost(*a.def) : a.def->card.m_mana_cost);
             // Spellskite's redirect pip ({U/P}, AddSpellRedirectPip) is not in the printed cost: restore it too,
             // or a life-paid redirect twin reads as payable in mana (it is not without blue) and was pruned as
             // dominated -- every life-paid redirect, i.e. every redirect in a deck with no blue (Morph INT-8).
@@ -30194,6 +30212,10 @@ static bool PowerDeltaCanPriceEquip(const CardParams& p)
     // are artifacts). Same reason the Gauntlets line above exists.
     if (p.equip_scale_power_per_artifact > 0)   { return false; }
     if (p.equip_scale_power_per_land > 0)       { return false; }   // Lashwrithe (W1-4): +1/+1 per Swamp, grows downstream
+    // A FULL (coloured / Phyrexian) equip cost (W1-4 Lashwrithe): the EQCOST/PARETO fold compares equip costs as ints
+    // (EquipCostGenericNow = the mana value), and {B/P}{B/P} is not "the same cost" as {2} -- one spends black sources
+    // or life, the other any two. No sound cost comparison exists, so no judgement on its delta is made either.
+    if (p.equip_cost.has_value())               { return false; }
     if (p.equip_grants_haste)                   { return false; }   // the benefit is the ATTACK
     if (p.equip_grants_lifelink)                { return false; }   // Shadowspear: not power at all
     if (p.equip_grants_shroud)                  { return false; }   // ordering / the parking dance
@@ -51368,7 +51390,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // Damage per mana, scaled to stay integral; cheaper equips win ties. A {0}
                     // equip cost cannot happen here (the AUTO-EQUIP collapse has already erased
                     // the free groups), but guard it anyway rather than divide by zero.
-                    const int cost = p.equip_cost_generic > 0 ? p.equip_cost_generic : 1;
+                    const int printed = p.equip_cost.has_value() ? p.equip_cost->ManaValue()   // W1-4: full cost's MV
+                                                                 : p.equip_cost_generic;
+                    const int cost = printed > 0 ? printed : 1;
                     return -(p.equip_power_bonus * 16) / cost;
                 };
                 for (int pass = 0; pass < 3; ++pass)
@@ -52276,8 +52300,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         {
                             Action probe;
                             probe.kind          = Action::Kind::Equip;
-                            probe.cost          = ManaCost{};
-                            probe.cost.generic  = EquipCostGenericNow(state,
+                            probe.cost          = EquipCostNow(state,   // W1-4: the full cost (Lashwrithe)
                                                       state.active_player_index, *ed, h.id);
                             probe.sac_source_id = equips[e].second->m_number;
                             probe.sac_victim_id = h.id;
@@ -52297,13 +52320,13 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     a.kind           = Action::Kind::Equip;
                     a.card_name      = equips[e].second->m_name;
                     a.hand_index     = -1;
-                    a.cost           = ManaCost{};
                     // Metalcraft (Puresteel Paladin): the cost IN EFFECT now. Conservative on a
                     // same-turn flip (a plan casting artifact #3 still sees the printed cost at
                     // enumeration); the apply sites recompute, so payment is never wrong -- only
                     // cheaper. Disclosed 6a as a known conservative bound.
-                    a.cost.generic   = EquipCostGenericNow(state, state.active_player_index, *ed,
-                                                          h.id);
+                    // W1-4: the FULL cost (EquipCostNow) -- Lashwrithe's {B/P}{B/P} keeps its Phyrexian pips,
+                    // which the PHYREXIAN post-pass fans into pay-life twins; {generic} for every other card.
+                    a.cost           = EquipCostNow(state, state.active_player_index, *ed, h.id);
                     a.sac_source_id  = equips[e].second->m_number;
                     a.sac_victim_id  = h.id;
                     // Haste onto a fresh creature enables a whole attack; a rider attach is worth
@@ -52357,8 +52380,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                             a.kind           = Action::Kind::Equip;
                             a.card_name      = equips[e].second->m_name;
                             a.hand_index     = -1;
-                            a.cost           = ManaCost{};
-                            a.cost.generic   = EquipCostGenericNow(state, state.active_player_index, *ed, id);
+                            a.cost           = EquipCostNow(state, state.active_player_index, *ed, id);   // W1-4
                             a.sac_source_id  = equips[e].second->m_number;
                             a.sac_victim_id  = id;
                             a.eval           = DMG;
@@ -58923,8 +58945,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         {
             if (actions[i].cost.phyrexian_count == 0
                 || actions[i].free_cast || actions[i].alt_cost) { continue; }
+            // W1-4 Lashwrithe: an EQUIP whose cost in effect carries Phyrexian pips ({B/P}{B/P}) fans exactly as
+            // Birthing Pod's activation does -- the ActivatePod rules below (full fan in the decision space; a
+            // rollout leaf gets the twin only when the full bill is unpayable). The life twins share the Equip's
+            // group key (one per Equipment), so they stay mutually exclusive; plan signatures carry #P. A
+            // metalcraft {0} or a generic equip has phyrexian_count 0 and never reaches here.
             if (actions[i].kind != Action::Kind::CastFromHand
-                && actions[i].kind != Action::Kind::ActivatePod) { continue; }
+                && actions[i].kind != Action::Kind::ActivatePod
+                && actions[i].kind != Action::Kind::Equip) { continue; }
             const int pips = actions[i].cost.phyrexian_count;
             if (actions[i].kind == Action::Kind::CastFromHand && actions[i].def != nullptr
                 && !HumanPlayActive() && life_now > 2 * pips
@@ -87100,15 +87128,20 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 continue;
             }
             const bool reconf = IsReconfigureAttach(state, state.active_player_index, a.sac_source_id);
+            // W1-4 Lashwrithe: a Phyrexian twin pays its life-paid pips with life (EquipPhyrexianPayment; lockstep
+            // twin in AIEngine's Equip branch), gated life > the payment first (the Pod executor's rule).
+            int eq_life = 0;
+            const ManaCost eq_pay = EquipPhyrexianPayment(
+                StoriedWaivedCost(state, state.active_player_index, a.sac_source_id, a.cost, a.sac_victim_id,
+                                  _storied_waived),
+                a.phyrexian_life, eq_life);
             if ((!EquipPayGuardEnabled()
                  || CanAttachEquip(state, state.active_player_index, a.sac_source_id, a.sac_victim_id))
                 && !EquipmentAttachedTo(state, state.active_player_index, a.sac_source_id, a.sac_victim_id)
-                && TapForCostDirect(state,
-                                    StoriedWaivedCost(state, state.active_player_index,
-                                                      a.sac_source_id, a.cost, a.sac_victim_id,
-                                                      _storied_waived),
-                                    /*for_creature=*/false))
+                && (eq_life == 0 || state.players[state.active_player_index].life > eq_life)
+                && TapForCostDirect(state, eq_pay, /*for_creature=*/false))
             {
+                if (eq_life > 0) { state.players[state.active_player_index].life -= eq_life; }
                 ApplyEquip(state, state.active_player_index, a.sac_source_id, a.sac_victim_id);
                 // The turn's first equip is now spent, whichever one it was (lockstep twin in
                 // AIEngine). Set unconditionally: the waiver is "the FIRST equip you activate",
@@ -91500,6 +91533,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 w.End(); break;
             case Action::Kind::Equip:
                 w.Begin(kSigM); w.Put("EQ#"); w.Int(act.sac_source_id); w.Put('>'); w.Int(act.sac_victim_id);
+                if (act.phyrexian_life > 0) { w.Put("#P"); w.Int(act.phyrexian_life); }   // W1-4 Lashwrithe's life twin
                 w.End(); break;
             case Action::Kind::ActivateLoyalty:
                 w.Begin(kSigM); w.Put("PW#"); w.Int(act.sac_source_id); w.Put('a'); w.Int(act.loyalty_ability);
@@ -97415,7 +97449,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 // Equip: which Equipment AND which host are distinct decisions (core invariant).
                 case Action::Kind::Equip:
                     msf.push_back("EQ#" + std::to_string(act.sac_source_id)
-                                  + ">" + std::to_string(act.sac_victim_id)); break;
+                                  + ">" + std::to_string(act.sac_victim_id)
+                                  // W1-4 Lashwrithe: mana vs life equip are distinct plans (gated on the field).
+                                  + (act.phyrexian_life > 0
+                                     ? ("#P" + std::to_string(act.phyrexian_life)) : "")); break;
                 // Planeswalker: which walker AND which ability are distinct decisions.
                 case Action::Kind::ActivateLoyalty:
                     // ...and WHICH target for a targeted ability (Oko +1 elk_transform):
@@ -148103,7 +148140,10 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                           && phd->card.m_mana_cost.phyrexian_count > 0)
                          || (a.kind == Action::Kind::ActivatePod
                              && phd->params.pod_activation_cost.has_value()
-                             && phd->params.pod_activation_cost->phyrexian_count > 0));
+                             && phd->params.pod_activation_cost->phyrexian_count > 0)
+                         || (a.kind == Action::Kind::Equip   // W1-4 Lashwrithe's {B/P}{B/P} equip
+                             && phd->params.equip_cost.has_value()
+                             && phd->params.equip_cost->phyrexian_count > 0));
                     if (has_phy)
                     {
                         const std::string mode = a.phyrexian_life > 0

@@ -4802,6 +4802,18 @@
     "toughness": null,
     "type_line": "World Enchantment"
   },
+  "Lashwrithe": {
+    "cmc": 4.0,
+    "keywords": [
+      "Living weapon",
+      "Equip"
+    ],
+    "mana_cost": "{4}",
+    "oracle_text": "Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this to it.)\nEquipped creature gets +1/+1 for each Swamp you control.\nEquip {B/P}{B/P} ({B/P} can be paid with either {B} or 2 life.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact — Equipment"
+  },
   "Lathliss, Dragon Queen": {
     "cmc": 6.0,
     "keywords": [

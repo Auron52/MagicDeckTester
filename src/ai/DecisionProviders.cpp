@@ -25206,7 +25206,8 @@ static std::array<bool, 6> FiveColourRule6Steps(const GameState& s, int controll
         for (int i = 0; i < 5; ++i) { if (p.card.HasColor(static_cast<Color>(i))) { dom |= 1 << i; } }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d == nullptr) { continue; }
-        if (d->params.equip_grants_haste && d->params.equip_cost_generic == 0) { haste = true; }
+        if (d->params.equip_grants_haste && d->params.equip_cost_generic == 0
+            && !d->params.equip_cost.has_value()) { haste = true; }   // W1-4: a full equip cost is never free
         if (p.tapped || !CanTapNow(p, s.battlefield)) { continue; }
         if (d->params.domain_mana && d->tmpl == CardTemplate::ManaDork) { ++ndom; }
         if (d->params.gy_land_exile_mana) { ++n_dr; }

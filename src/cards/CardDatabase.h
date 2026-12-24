@@ -2134,6 +2134,12 @@ struct CardParams
     // target and stay legal. MTG_LEGACY_SHROUD=1 restores the old unenforced behavior.
     bool is_equipment       = false;
     int  equip_cost_generic = 0;
+    // W1-4 Lashwrithe: a FULL printed equip cost ("{B/P}{B/P}"), for an Equipment whose equip is not pure generic.
+    // Set -> it replaces equip_cost_generic (a load error if both are set). Read ONLY through EquipCostNow /
+    // EquipPrintedCost (SpellEffects.h); the int readers see its mana value through EquipCostGenericNow. A Phyrexian
+    // pip fans the pay-life twins in CollectActions' PHYREXIAN post-pass (Action::Kind::Equip), searched like Birthing
+    // Pod's activation. Unset for every existing card -> byte-identical.
+    std::optional<ManaCost> equip_cost;
     bool equip_grants_haste = false;
     bool equip_grants_shroud = false;
     bool equip_grants_first_strike = false;
