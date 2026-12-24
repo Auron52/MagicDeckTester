@@ -1,0 +1,40 @@
+{
+ "_comment": [
+  "Five lands, six mana of spells and no Hidden Strings: Wild Growth has to come before Reservoir so that Ponder is the third spell (48 + 3 = 51). Reservoir first leaves one spell uncast and stops at 50."
+ ],
+ "deck": "decks/Cipher/Cipher.cod",
+ "turn": 5,
+ "on_the_play": true,
+ "active_life": 48,
+ "opponent_life": 20,
+ "opponent_library_size": 30,
+ "resume_at": "main1",
+ "library_filler": "Stolen Identity",
+ "library_size": 30,
+ "depth": 2,
+ "budget_ms": 0,
+ "max_turns": 7,
+ "expect_win_turn": 5,
+ "battlefield": [
+  {
+   "name": "Forest"
+  },
+  {
+   "name": "Island"
+  },
+  {
+   "name": "Island"
+  },
+  {
+   "name": "Island"
+  },
+  {
+   "name": "Island"
+  }
+ ],
+ "hand": [
+  "Aetherflux Reservoir",
+  "Ponder",
+  "Wild Growth"
+ ]
+}

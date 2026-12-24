@@ -39189,7 +39189,7 @@ int DecisionProvider::CipherHost(const GameState& s, int controller) const
 //   -> Stolen Identity -> Hidden Strings -> Ponder -> Last Thoughts -> Hands of Binding
 // Creatures go cheapest first, then by name. Hidden Strings leads the plain sorceries because its untap can pay for the
 // draws after it. When Wild Growth's mana is what pays for the Reservoir, the payable-order search casts it first
-// (LandAuraOrderDomain); when only Hidden Strings' untap pays for an earlier card, the payable-order search still moves it ahead
+// (RampAuraAfterPayoffDomain); when only Hidden Strings' untap pays for an earlier card, the payable-order search still moves it ahead
 // (UntapSorceryOrderDomain). The order binds in plans that hold a draw too (OrderOpaqueCastsByRank).
 static bool CipherOrderOn() { static const bool on = EnvOn("MTG_CIPHER_ORDER", true); return on; }
 
