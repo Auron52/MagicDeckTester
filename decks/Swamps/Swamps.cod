@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <lastLoadedTimestamp>Thu Dec 24 02:42:02 2026</lastLoadedTimestamp>
+    <deckname></deckname>
+    <format></format>
+    <bannerCard providerId=""></bannerCard>
+    <comments></comments>
+    <tags/>
+    <zone name="main">
+        <card number="1" name="Nightmare"/>
+        <card number="4" name="Consuming Corruption"/>
+        <card number="21" name="Swamp"/>
+        <card number="3" name="Phyrexian Arena"/>
+        <card number="4" name="Korlash, Heir to Blackblade"/>
+        <card number="4" name="Hymn to Tourach"/>
+        <card number="2" name="Loxodon Warhammer"/>
+        <card number="1" name="Go for the Throat"/>
+        <card number="1" name="Mind Twist"/>
+        <card number="2" name="Toxic Deluge"/>
+        <card number="4" name="Inquisition of Kozilek"/>
+        <card number="4" name="Lashwrithe"/>
+        <card number="3" name="Witch's Cottage"/>
+        <card number="1" name="Sol Ring"/>
+        <card number="1" name="Ob Nixilis Reignited"/>
+        <card number="1" name="Mutilate"/>
+        <card number="1" name="Sorin the Mirthless"/>
+        <card number="1" name="Thoughtseize"/>
+        <card number="1" name="Worldfire"/>
+    </zone>
+</cockatrice_deck>

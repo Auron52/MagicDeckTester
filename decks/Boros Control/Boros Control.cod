@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <deckname></deckname>
+    <comments></comments>
+    <zone name="main">
+        <card number="1" name="Sol Ring"/>
+        <card number="2" name="Jokulhaups"/>
+        <card number="4" name="Isochron Scepter"/>
+        <card number="2" name="Pyroclasm"/>
+        <card number="2" name="Mountain"/>
+        <card number="4" name="Clifftop Retreat"/>
+        <card number="4" name="Boros Garrison"/>
+        <card number="4" name="Plains"/>
+        <card number="2" name="Ajani Vengeant"/>
+        <card number="1" name="Elspeth, Sun's Champion"/>
+        <card number="4" name="Lightning Helix"/>
+        <card number="4" name="Lightning Bolt"/>
+        <card number="2" name="Magma Jet"/>
+        <card number="1" name="Wrath of God"/>
+        <card number="1" name="Day of Judgment"/>
+        <card number="3" name="Assemble the Legion"/>
+        <card number="1" name="Farewell"/>
+        <card number="4" name="Unexpectedly Absent"/>
+        <card number="4" name="Rugged Prairie"/>
+        <card number="2" name="Orim's Chant"/>
+        <card number="1" name="Everybody Lives!"/>
+        <card number="4" name="Sacred Foundry"/>
+        <card number="1" name="Boros Charm"/>
+        <card number="2" name="Arid Mesa"/>
+    </zone>
+</cockatrice_deck>
