@@ -121,7 +121,7 @@ TEST_CASE("P8 params: Intuition, Gifts Ungiven and Fact or Fiction load their op
     const CardParams& ff = DefP8("Fact or Fiction").params;
     CHECK(ff.opp_separates_piles == 5);
     CHECK(ff.draw == 0);
-    CHECK(DefP8("Fact or Fiction").tmpl == CardTemplate::Custom);
+    CHECK(DefP8("Fact or Fiction").tmpl == CardTemplate::None);   // "custom": not the draw path
     CHECK(oppchoice::IsOppChoiceSpell(in));
     CHECK(oppchoice::IsOppChoiceSpell(gu));
     CHECK(oppchoice::IsOppChoiceSpell(ff));
