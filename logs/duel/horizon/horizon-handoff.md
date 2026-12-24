@@ -33,6 +33,41 @@ Branch `wip/duel-horizon` (worktree `.claude/worktrees/duel-horizon`), based on 
 to `wip/duel-int`; never push the shared branches. Task design: `docs/design/duel-horizon-and-win-probability.md`
 (sections 0-3; section 0 is the USER's two-prong direction).
 
+## HANDOFF 2026-12-24 ~02:10Z (second agent, ~195K, stopping before the ~10 h resume wait)
+
+**Done by the second agent (commits on wip/duel-horizon, all pushed):** cdf766d25 (Part 2 reshaped: Fd/Fdb arms, 416
+jobs, fcost probe), 0ac2e32a5 (census 1d: Midrange Burn + int-census static rows, `fix_sentinel.py`), 636bb92eb
+(forecast cost probe: symmetric depth ~+1% total / ~+8% per round on 8 deals; lever byte-identity PASS), 9f45a964c
+(leaf cost probe: two-sided d0 playout ~0.5-1.3 ms per side-turn, root-level only), bdd94f3e2 (Part 2 interim,
+`hz_read.py`). recommendation.md is restructured (1 symmetric depth, 2 cost [measured], 3 prunes + design options
+P6/P7, 4 gaps G1/G2 [G2 general to burn opponents], 5 leaf [D: cost measured], 6 per-matchup detail, E order).
+
+**Running:** Part 2 resume `run_hz_resume.sh` (NOT started by me -- queued 01:52Z by the parent/another session; PID
+2540017, waiting for both box locks behind another session's smoke), 16 threads, cap 20 GB, `--resume` on the same
+416-job `hz_manifest.json`; marker **`hz/hz2.DONE`** (NOT hz.DONE; attempt 1's is `hz/hz.DONE.rsscap1`, rc=137 = the
+RSS-cap self-abort at 01:51Z, 206/416 streamed). My own resume script is `run_hz2.sh.unused` (never run; do not run).
+Check its heartbeat in the first 10 min after `hz/locks.HELD` is rewritten.
+
+**Remaining, in order (next agent):**
+1. Wait on `hz/hz2.DONE` (`until [ -e $H/hz/hz2.DONE ]; do sleep 120; done`, run_in_background). If rc != 0 with an
+   `EXCEEDS the cap` line after the resume start: resume again with fewer threads (12) or cap 24 (box 47 GB), record why.
+2. Readout: `python3 $H/hz_read.py $H/hz/batch.err $H/hz_manifest_picked.json` (per-deal arm table, class counts in
+   S2 < Fd < B4 < D8 < F8 < C, Fd x B4, Fdb balance, loser's first all-nw decision) and
+   `python3 $H/fc_cost_read.py $H/hz/batch.err $H/hz_manifest.json S Fd Fdb` (forecast cost at 52 deals). Note the
+   `[duel]` lines of the jobs lost in attempt 1 appear once (from the resume); `--resume` skips finished ones.
+3. Class (e) from traces of S and flipped arms (`build/scratch/duel/lossrc/summ.py`), set 2 vs set 1, repro names.
+4. Write census.md Part 2 (replace the INTERIM paragraph), finalise recommendation.md: lead with symmetric depth
+   (Fd/Fdb result + cost), then prunes, then G1/G2, then the leaf. If Fd recovers ~nothing (interim 0/23) say so
+   plainly: the sampled losses are mostly lost in every arm (deal-decided at this sample size, or a defect class none
+   of the arms touches); forecast length's value would then show as Fdb's matchup balance, not as recovered losses.
+5. Commit `logs/duel/horizon/*` (git add -f), push wip/duel-horizon only.
+
+**Measurements (second agent):** forecast cost (8 deals): HF3 9,881 CPU-s / 47 rounds vs HFd 10,016 / 44; per-forecast
+of EE x1.30 Burn, x1.36 Stompy, x1.01 Merfolk, x1.07 Cyclone; 1/8 winner flip (cyclone__27 EE loss -> win). Leaf
+playout: P0 0.9-2.6 CPU-ms per round, goldfish d0 0.16-0.70 ms per turn. Midrange Burn as killer: burn under-forecast
+42/152 (28%). Part 2 interim (206/416): Fd 0/23, B4 2/22, D8 2/22, C 2/22, S2 0/23; 18/22 lost in every arm.
+USER quotes: unchanged (top of this file and the second-agent section).
+
 ## Status 2026-12-23 06:45Z (second agent, still active)
 
 * build.DONE rc=0, dry.DONE rc=0 at 06:29Z (the lane took ~25 h): **832 `[play]` lines, 416 jobs, 0 games**; depths
