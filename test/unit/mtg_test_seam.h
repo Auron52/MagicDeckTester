@@ -29,6 +29,17 @@ struct MtgTestSeam
                             false, false, -1, 0, 0, 0, false, false, false, riders);
     }
 
+    // P12: the executor's hand cast with a PINNED spell-replicate count and its target pin (Shattering Spree) --
+    // exactly what cast_by_name passes for an Action with replicate_count k and tutor_target "FV<a>,<b>,...". Pushes
+    // the original and its k copies (PushSpellCopies); the caller resolves them.
+    static void CastReplicatedFromHand(AIEngine& e, GameState& s, Card& hand_card, ManaPool& avail,
+                                       const std::string& pin, int replicate_count)
+    {
+        const CastRiders riders = e.m_cast_riders.Take();
+        e.CastSpellFromHand(s, hand_card, avail, 0, pin, 0, 0, -1, -1, 0, std::string(), 0,
+                            false, false, replicate_count, 0, 0, 0, false, false, false, riders);
+    }
+
     // The executor's hand cast carrying Browbeat's PRE-PING sub-decision (CastRiders::browbeat_flip = 1) --
     // exactly what cast_by_name passes for an Action::browbeat_flip variant. Pushes the StackEntry; the caller
     // resolves it (EffectHandler::Resolve -> ResolveDrawSpell -> ResolveDamageInsteadOfDraw's flip).
