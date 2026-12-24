@@ -50509,6 +50509,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     else if (ab.effect == "pridemate_token")                { extra = 2 * DMG; }
                     else if (ab.effect == "knight_ally_token_22")           { extra = 2 * DMG; }
                     else if (ab.effect == "vampire_token_23_flying_lifelink") { extra = 2 * DMG; }   // W1-2 Sorin -2
+                    else if (ab.effect == "draw_lose_life")                 { extra = DMG / 2; }    // W1-2 Ob +1
                     // W1-2: Sorin's +1 (look_top_take_pay_life_mv) is deliberately ABSENT: its take/leave pin has no
                     // cast-rider field (ApplyCastLoyaltyActivation passes no cast_take), and a leave-only variant would be
                     // a one-sided pick. The +1 stays reachable on the cast turn from the next main phase's loyalty menu.
@@ -52996,6 +52997,53 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         actions.push_back(std::move(a));
                     }
                     continue;
+                }
+                else if (ab.effect == "draw_lose_life")
+                {
+                    // W1-2 OB NIXILIS +1. SOUND DOMINANCE (autonomous only; the CastLoseLifeWouldKill twin): with own
+                    // death live, a loss that takes us to 0 loses the game, so "do nothing" dominates -- unless the
+                    // opponent holds a draw emblem (our draw could drain it first), where the line is left to search.
+                    const int n = std::max(1, ab.amount);
+                    if (!HumanPlayActive() && state.own_death_live && ap.life - n <= 0
+                        && state.players[static_cast<std::size_t>(1 - state.active_player_index)].emblem_draw_life_loss == 0)
+                    { continue; }
+                    ev = std::max(1, DMG / 2);
+                }
+                else if (ab.effect == "destroy_target_creature")
+                {
+                    // W1-2 OB NIXILIS -3: one action per legal creature TARGET (either side: an own creature's death
+                    // can pay, e.g. a death trigger), identical copies folded (LegendCopiesInterchangeable: same name,
+                    // controller, no counters / damage / attachments). An indestructible target is skipped (the
+                    // activation would be a pure loyalty loss: dominated by not activating); the human gets the full
+                    // legal set from the resolution's board click either way.
+                    std::vector<int> kept;
+                    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+                    {
+                        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+                        if ((!q.card.IsCreature() && !q.is_animated) || q.card.m_number == 0) { continue; }
+                        if (OpposingUntargetable(state, q, state.active_player_index)) { continue; }
+                        if (!HumanPlayActive() && PermanentIndestructible(state, q)) { continue; }
+                        bool dup = false;
+                        for (int k : kept)
+                        {
+                            const Permanent& r = state.battlefield[static_cast<std::size_t>(k)];
+                            if (r.card.m_name != q.card.m_name || r.controller_index != q.controller_index) { continue; }
+                            if (LegendCopiesInterchangeable(state, std::vector<int>{ k, i })) { dup = true; break; }
+                        }
+                        if (dup) { continue; }
+                        kept.push_back(i);
+                        Action a; a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number; a.loyalty_ability = li;
+                        a.enchant_target = q.card.m_number; a.is_noncreature = true;
+                        a.eval = q.controller_index == state.active_player_index ? 1 : std::max(1, q.EffectivePower() * DMG);
+                        actions.push_back(std::move(a));
+                    }
+                    continue;
+                }
+                else if (ab.effect == "emblem_draws_lose_life")
+                {
+                    // W1-2 OB NIXILIS -8: priced as one draw per remaining turn by each side (ordering only).
+                    ev = std::max(1, ab.amount * DMG * 2 * std::max(1, ExpectedAttacks(state)));
                 }
                 else if (ab.effect == "look_top_take_pay_life_mv")
                 {
@@ -100037,6 +100085,7 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
                 // Jared Carthalion's -6 (regrow_multicolored: a multicolored card back to hand, plus a draw
                 // when it was all five colours) is the same class: a trailing activation that puts cards in hand.
                 if ((eff == "draw_greatest_power" || eff == "regrow_multicolored"
+                     || eff == "draw_lose_life"                                       // W1-2 Ob +1
                      || (eff == "look_top_take_pay_life_mv" && a.ponder_keep == 1))   // W1-2 Sorin +1 take
                     && BpPutInHandEnabled() && BpHandEntryEnabled()) { mask |= 1 << 10; }
             }
@@ -117637,6 +117686,8 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         { Fold(k, 0xC4AD2); Fold(k, static_cast<uint64_t>(p.emblem_spell_cast_damage)); }
         if (p.emblem_team_pump > 0)
         { Fold(k, 0xE3B1E); Fold(k, static_cast<uint64_t>(p.emblem_team_pump)); }
+        if (p.emblem_draw_life_loss > 0)   // W1-2 Ob Nixilis -8 emblem: every later draw drains its holder
+        { Fold(k, 0x0B8E1); Fold(k, static_cast<uint64_t>(p.emblem_draw_life_loss)); }
         // Hollow One cycle/discard-count: identical shape and reasoning again -- future-determining
         // only for a SAME-TURN cast that reads it, gated on the hand actually holding a
         // cost_less_per_cycle_or_discard card AND the count being nonzero, so every deck without

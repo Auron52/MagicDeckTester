@@ -21034,6 +21034,41 @@
      }
     ]
    }
+  },
+  {
+   "name": "Ob Nixilis Reignited",
+   "mana_cost": "{3}{B}{B}",
+   "types": [
+    "Planeswalker"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Nixilis"
+   ],
+   "keywords": [],
+   "oracle_text": "+1: You draw a card and you lose 1 life.\n−3: Destroy target creature.\n−8: Target opponent gets an emblem with \"Whenever a player draws a card, you lose 2 life.\" [W1-2, 2026-12-24. Enters with loyalty 5; one loyalty ability per turn; legend rule engine-enforced. +1 draw_lose_life: a real draw (count, draw watchers, deck-out; opens the hand-entry breakpoint so the card can be played that main) then 1 LIFE LOSS (own death armed by this effect); not offered when the loss would kill us (sound: do nothing dominates) unless the opponent holds a draw emblem; also a cast-turn variant under SearchesWalkerCastActivation. -3 destroy_target_creature: target SEARCHED over every targetable creature on either side (identical copies folded; an indestructible target skipped autonomously as a pure loyalty loss), destroyed through the shared simultaneous-destroy path (death triggers, detach, Unearth); a target gone at resolution: nothing, the loyalty stays paid. -8 emblem_draws_lose_life: the opponent's Player::emblem_draw_life_loss += 2, applied at every ACTUAL draw by either player (our draw step and cantrips included -- so it is live in the goldfish -- and the passive opponent's notional draw, for which the deck now deals the opponent a library); life loss, applied at the draw rather than after the enclosing resolution. HUMAN PLAY: the -3 target is a board click. DUEL: the emblem lives in the active side's state only (no emblem message crosses the channel yet), so our draws drain the opponent through the Life message but the opponent's own draws in its real state do not; an opponent cannot attack Ob until the walker-combat work lands.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 5,
+    "loyalty_abilities": [
+     {
+      "delta": 1,
+      "effect": "draw_lose_life",
+      "amount": 1
+     },
+     {
+      "delta": -3,
+      "effect": "destroy_target_creature"
+     },
+     {
+      "delta": -8,
+      "effect": "emblem_draws_lose_life",
+      "amount": 2
+     }
+    ]
+   }
   }
 ]
 }

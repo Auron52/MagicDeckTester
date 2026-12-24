@@ -677,6 +677,10 @@ bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck)
             // Dimir Machinations may target the opponent: its look reads and exiles the opponent library's top
             // cards card by card (Blood Sun step 5).
             if (def->params.look_top_target_player_exile_reorder > 0) { return true; }
+            // W1-2 Ob Nixilis Reignited -8: the emblem drains the opponent on ITS draws too, so its notional turn must
+            // really draw (opponentdeck::EndOfTurnDraw needs a dealt library).
+            for (const CardParams::LoyaltyAbilityParam& ab : def->params.loyalty_abilities)
+            { if (ab.effect == "emblem_draws_lose_life") { return true; } }
             if (def->params.spell_mill_opponent > 0
                 || def->params.spell_exile_opponent_until_mv > 0
                 || def->params.landfall_mill_opponent > 0
@@ -2473,7 +2477,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (d)
                 {
                     for (const CardParams::LoyaltyAbilityParam& ab : d->params.loyalty_abilities)
-                    { if (ab.effect == "look_top_take_pay_life_mv") { return true; } }
+                    { if (ab.effect == "look_top_take_pay_life_mv" || ab.effect == "draw_lose_life") { return true; } }
                 }
             }
             return false;

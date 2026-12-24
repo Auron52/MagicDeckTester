@@ -518,7 +518,10 @@ inline DrawAttemptResult AttemptOneDrawIntoHand(GameState& state, int player_ind
     const bool is_land = drawn_def ? drawn_def->card.IsLand() : drawn.IsLand();
     EnterHand(state, player_index, std::move(drawn), why);
     if (why == HandEntryReason::Draw || why == HandEntryReason::DrawStep)
-    { QueueKeranosActualDraw(state, player_index, is_land); }
+    {
+        QueueKeranosActualDraw(state, player_index, is_land);
+        drawemblem::OnActualDraw(state);   // W1-2 Ob Nixilis -8 emblem (no-op without one)
+    }
     if ((why == HandEntryReason::Draw || why == HandEntryReason::DrawStep)
         && g_actual_draw_observer != nullptr)
     { g_actual_draw_observer->OnActualDraw(state, player_index, p.hand.back(),
