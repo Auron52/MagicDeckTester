@@ -31008,12 +31008,15 @@ bool JumboCactuarProvider::ToothAndNailCandidateOk(
 
 // ---- CONTROL DECKS: name-keyed routing (control-deck project, routing write-ahead 2026-12-24) ----------------------
 //
-// The sixteen new control decks rode OTHER decks' providers through the param signatures below (the before/after table
-// is pinned in test/unit/test_ctl_routing.cpp): Humility on EnchantedEvening (Sterling Grove's enchantment shroud
-// grant, Enchantress's Presence's draw_on_cast_types; EE's tutor list then never fetches a Curse, Humility or Living
-// Plane), Pinger on CreatureBurn (Goblin Fireslinger / Vulshok Sorcerer's tap_ping_damage; its goldfish ping folds are
-// wrong for a deck holding pings in a duel), and the fetchland / tutor lists on AntiLifegain and its neighbours.
-// Wizards already routes to WizardsProvider (W1-1, the `wizards` flag) and is not listed here.
+// The sixteen new control decks rode OTHER decks' providers through the param signatures below: Humility on
+// EnchantedEvening (Sterling Grove's enchantment shroud grant, Enchantress's Presence's draw_on_cast_types; EE's tutor
+// list then never fetches a Curse, Humility or Living Plane), Pinger on CreatureBurn (Goblin Fireslinger / Vulshok
+// Sorcerer's tap_ping_damage; its goldfish ping folds are wrong for a deck holding pings in a duel), Swamps on Worldfire
+// (its one Worldfire's exile_all_permanents_hands_graveyards), Crucible on ShadowbornApostle (Profane Tutor's suspended
+// tutor_to_hand), Boros Control on ModernRwBurn (Arid Mesa's fetch_land_types + the NAME Boros Charm), six fetchland /
+// tutor lists on AntiLifegain (Isochron, Blue Lifegain, Artifact Destruction, Arcane, Grandeur, Reduce Cost
+// Sorceries) and the other four on Generic. Wizards already routes to WizardsProvider (W1-1, the `wizards` flag) and is
+// not listed here. test/unit/test_ctl_routing.cpp pins the result.
 //
 // WHY NAMES, NOT PARAMS. Many of these decks' cards have no cards.json entry yet (their batches are still being
 // written), and most that do carry archetype-NEUTRAL params (counters, wraths, discard, fetchlands, tutors) -- the

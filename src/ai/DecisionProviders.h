@@ -5483,8 +5483,10 @@ public:
 // OR-ed across cards no other list under decks/ holds, so no existing deck's routing moves. Before this they rode
 // OTHER decks' providers by accident -- Humility on EnchantedEvening (Sterling Grove / Enchantress's Presence), whose
 // tutor list refuses every Curse / Humility / Living Plane; Pinger on CreatureBurn (the tap pingers); Swamps on
-// Worldfire (its one Worldfire); Crucible on ShadowbornApostle (Profane Tutor); several on AntiLifegain (fetchlands /
-// tutors) -- see test/unit/test_ctl_routing.cpp for the measured before/after. Wizards (W1-1) keeps WizardsProvider.
+// Worldfire (its one Worldfire); Crucible on ShadowbornApostle (Profane Tutor); Boros Control on ModernRwBurn (Arid
+// Mesa + the name Boros Charm); Isochron, Blue Lifegain, Artifact Destruction, Arcane, Grandeur and Reduce Cost
+// Sorceries on AntiLifegain (fetchlands / tutors); Counterspells, Atemsis, Madness and Red Land Destruction on Generic.
+// Wizards (W1-1) keeps WizardsProvider. test/unit/test_ctl_routing.cpp pins the result.
 // =====================================================================================================================
 class CounterspellsProvider : public DeckProvider
 {
