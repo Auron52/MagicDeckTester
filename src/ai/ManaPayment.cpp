@@ -12445,9 +12445,12 @@ static void LkxBump(int phase, const GameState& state)
     if (s_trace && phase == 2)
     {
         const Card* pc = PayingSpellCard();
-        std::fprintf(stderr, "[lkx] fired ctx=%d why=%d real_t=%d t=%d spell=%s line_unpaid=%s\n", ctx, why,
+        std::fprintf(stderr, "[lkx] fired ctx=%d why=%d real_t=%d t=%d spell=%s line_unpaid=%s has_acts=%d"
+                     " opens_unseen=%d unseen_carried=%d reducer_credit=%d bound=%d\n", ctx, why,
                      linepay::t_ctx_state != nullptr ? linepay::t_ctx_state->turn_number : -1, state.turn_number,
-                     pc != nullptr ? pc->m_name.str().c_str() : "-", g_line_unpaid_cost.ToString().c_str());
+                     pc != nullptr ? pc->m_name.str().c_str() : "-", g_line_unpaid_cost.ToString().c_str(),
+                     g_line_hold_has_acts ? 1 : 0, g_line_opens_unseen ? 1 : 0, g_line_unseen_carried ? 1 : 0,
+                     g_line_reducer_credit, g_line_keep_bound);
     }
 }
 struct LineReducerKeepStats
