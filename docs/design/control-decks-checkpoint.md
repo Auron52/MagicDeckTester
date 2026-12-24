@@ -308,3 +308,9 @@ Plan:
     graveyard routes; free casts need the same fan).
   - Keep ONE copy of Farewell's exile bodies (P2 ResolveExileAllModes vs P4 ModalExileAllOfType).
   Running: w1-4 #4 (Lashwrithe + E3b), p8, p13, p15. The W1-1 #2 handoff is still pending (its v1 validation in lane).
+- 23:40 UTC: **wip/ctl-w1-4 DONE** (tip 1eadb0654; E3b moves Merfolk suite + duel). **wip/ctl-p8 done** (Intuition, Gifts,
+  FoF; adversarial opponent choice via one function `oppchoice::OpponentChooses`, static card values; R8 duel pick
+  hook). **wip/ctl-p15 done** (Humility, Living Plane, Lattice (colourless reader owed), Coating, Torque, Urborg,
+  Yavimaya; CR 613.7 timestamps). P15 touches RefreshTypeStatics: **EE duel games must be byte-identical** (EE is the
+  duel small set's key deck, not a suite deck) -- check with a duel digest, not just smoke.
+  Running: p13, p10 (P11 replayed onto P9 first; conflict notes coming), p5 (closes P4's ModalDefaultPlan gap), p14.
