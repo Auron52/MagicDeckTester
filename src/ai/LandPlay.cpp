@@ -55,7 +55,10 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
     // played as a permanent and PlayLandFromHand's SBA checkpoint (LegendRuleSbaCheckpoint ->
     // TypeStaticsSbaCheckpoint) puts it into the graveyard. A no-op without deck_has_type_statics.
     // The same for an opponent's lock (ctrl_inject's zero_toughness, CtrlZtKillsLandDef; false at ctrl_zt == 0).
+    // P16: a prohibition on the fetch's activation (a Pithing Needle naming it, an opposing Karn over a Lattice'd land, an
+    // Overwhelming Splendor on us) leaves it uncracked: it enters as a permanent below. One byte test elsewhere.
     if (!LandDiesToTypeStatics(state, def) && !CtrlZtKillsLandDef(state, def, state.active_player_index)
+        && !FetchCrackBlocked(state, card, state.active_player_index)
         && ((FetchResolvesOnPlay(state, def) && opts.fetch_target != kFetchHoldTarget)
             || FetchCrackOnPlayPinned(state, def, opts.fetch_target)))
     {

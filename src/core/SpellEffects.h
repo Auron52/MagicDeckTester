@@ -1438,8 +1438,35 @@ inline std::uint8_t CtlLayerBits(const CardParams& q)
     { b |= GameState::kCtlLayerArtifact; }
     if (!q.all_lands_gain_basic_land_type.empty())      { b |= GameState::kCtlLayerLandTypes; }
     if (q.static_spend_mana_any_color || q.static_all_cards_colorless) { b |= GameState::kCtlLayerAnyColor; }
+    // P16: Karn, the Great Creator's +1 (ApplyMvAnimationUntilNextTurn: layer 4 Creature + 7b P/T = mana value) needs the
+    // P15 refresh and its 7b ordering.
+    for (const CardParams::LoyaltyAbilityParam& ab : q.loyalty_abilities)
+    { if (ab.effect == "animate_target_noncreature_artifact_mv") { b |= GameState::kCtlLayerArtifact; } }
     return b;
 }
+// P16: the GameState::kActStatic* bits a card's params bring into a game (the per-game stamp deck_act_statics, from both
+// lists, main + sideboard; the duel's other list through duel::ArmCrossSide). A Karn also brings the name bit: its -2
+// wishes an artifact from the sideboard (a Pithing Needle), and the duel's ArmCrossSide reads only the other MAINBOARD.
+// 0 for every pre-P16 card.
+inline std::uint8_t ActStaticBits(const CardParams& q)
+{
+    std::uint8_t b = 0;
+    if (q.static_named_activations_blocked) { b |= GameState::kActStaticName; }
+    if (q.static_opp_artifact_abilities_cant_activate) { b |= GameState::kActStaticOppArtifacts; }
+    for (const CardParams::LoyaltyAbilityParam& ab : q.loyalty_abilities)
+    { if (ab.effect == "wish_artifact_or_own_exile") { b |= GameState::kActStaticName; } }
+    return b;
+}
+// P16: the kind of ability an activation is (ActivationBlocked, defined beside LandTapSick below): a MANA ability
+// (exempt from Pithing Needle and Overwhelming Splendor, not from Karn), a LOYALTY ability (exempt from Splendor only), or
+// any OTHER activated ability.
+enum class ActKind : std::uint8_t { Mana, Loyalty, Other };
+inline bool ActivationBlocked(const GameState& s, const Card& source, const Permanent* src_perm, int activator,
+                              ActKind kind);
+// A fetchland's crack as it is played (the engine's crack-on-play collapses its battlefield stay): its "{T}, Pay 1 life,
+// Sacrifice" search is an activated ability of the land, so a prohibition naming it -- or an opposing Karn over a
+// Mycosynth Lattice'd land -- leaves it uncracked on the battlefield. Defined beside ActivationBlocked.
+inline bool FetchCrackBlocked(const GameState& s, const Card& land, int controller);
 // P15: the REAL definition of a card whose Card::m_def may point at its Humility twin (CardDefinition::ability_loss_twin;
 // the refresh sets it while Card::kTsAbilitiesLost is on). The source-counting walks read through this: an Opalescence,
 // Humility or Living Plane that is itself a creature under Humility loses its ability yet keeps applying (CR 613.6).
@@ -4447,7 +4474,8 @@ inline LandPlayResult PlayLeftmostLandFromLegacy(GameState& state, std::vector<C
     const int life_cost = typed_fetch
         ? std::max(1, def->params.land_search_activation_life_cost)
         : def->params.land_search_activation_life_cost;
-    if ((!typed_fetch && !basic_fetch) || opp.life <= life_cost)
+    if ((!typed_fetch && !basic_fetch) || opp.life <= life_cost
+        || ::FetchCrackBlocked(state, card, 1))   // P16: a Pithing Needle naming it / Overwhelming Splendor on them
     {
         enter(card, *def, false);
         return result;
@@ -4511,7 +4539,8 @@ inline LandPlayResult PlayLeftmostLandFrom(GameState& state, std::vector<Card>& 
     // before the opponent receives priority (CR 117.5 / 704.3), so its fetch can never be activated: it enters (and
     // ResolvePassiveOpponentLandTurn's type-statics checkpoint puts it into the graveyard).
     if ((!typed_fetch && !basic_fetch) || opp.life <= life_cost || LandNonManaAbilitiesSuppressed(state)
-        || LandDiesToTypeStatics(state, *face))
+        || LandDiesToTypeStatics(state, *face)
+        || ::FetchCrackBlocked(state, card, 1))   // P16: a Pithing Needle naming it / Overwhelming Splendor on them
     {
         OpponentLandEnters(state, card, *face, false, head, hand, graveyard, result.notes, result.life_gains);
         return result;
@@ -11391,6 +11420,235 @@ inline bool LandTapSick(const GameState& state, const Permanent& p)
     if ((state.deck_ctl_layers & GameState::kCtlLayerLandCreature) == 0) { return false; }
     if (!p.card.IsLand() || !p.card.IsCreature()) { return false; }
     return !CanTapNow(p, state.battlefield);
+}
+
+// ===== P16: THE ONE ACTIVATION PROHIBITION PREDICATE (control decks 2026-12-24) ==================================
+// Three statics say an activated ability "can't be activated" (CR 602.5 / 101.2: a prohibition, checked when the
+// ability would be activated, CR 602.2):
+//   * Pithing Needle (static_named_activations_blocked): "Activated abilities of sources with the chosen name can't be
+//     activated unless they're mana abilities." The name is the Needle object's Permanent::lens_imprinted_land (the
+//     as-enters choice; empty = the inert class, blocks nothing). ANY zone: a card in hand with that name cannot cycle
+//     or channel, one in the graveyard cannot unearth / eternalize. Loyalty abilities are blocked (never mana
+//     abilities, CR 605.1a). Both players' sources (naming a card we also hold stops ours too).
+//   * Karn, the Great Creator (static_opp_artifact_abilities_cant_activate): "Activated abilities of artifacts your
+//     opponents control can't be activated." BATTLEFIELD sources only, controlled by an opponent of Karn's controller,
+//     that are artifacts NOW (Mycosynth Lattice / Liquimetal: Card types after the type-statics refresh). MANA ABILITIES
+//     INCLUDED (Karn ruling) -- ManaAbilityBlocked below, read by the mana chokepoints.
+//   * Overwhelming Splendor (P14, curse_enchanted_player_activation_lock): "Enchanted player can't activate abilities
+//     that aren't mana abilities or loyalty abilities." Any zone; keyed on the ACTIVATOR. (Wired by the P14 x P16 glue
+//     commit: PlayerActivationLocked.)
+// NOT activations (never asked here): casting a spell (flashback, retrace, adventure, madness), special actions
+// (morph / disguise face-up CR 116.2b, suspend CR 116.2f, a companion to hand CR 116.2g, playing a land), triggered
+// and static abilities (Aether Vial's upkeep counter, Parallax Wave's Fading, Sterling Grove's shroud).
+// THE SITE LIST (every one consults this predicate or ActionActivationBlocked, which classifies an Action::Kind):
+//   1. TurnSolver CollectActions -- ONE post-filter over every enumerated action (ActionActivationBlocked, the
+//      Kind table in TurnSolver.cpp). The search, the playout beyond the horizon, the D0 runner, the human menu and the
+//      duel opponent's own turn all enumerate through it.
+//   2. Both worlds' TRAILING activation passes (the rollout's ApplyPlanDirect and AIEngine's executor pass): the same
+//      test at apply, so an activation a mid-plan cast made illegal (a Lattice under an opposing Karn, a Splendor on
+//      ourselves) is skipped identically in both worlds.
+//   3. The mana chokepoints (Karn only): ManaDefOf, the payer's usable(), PayRollback / PayLedger IsLiveSource.
+//   4. The shared activation helpers outside CollectActions (standing exemptions / engine-collapsed activations): combat
+//      firebreathing (ApplyFirebreathing, both loops), Umezawa's Jitte's combat counter spend (Combat.cpp, both sites),
+//      the fetchland crack-on-play (FetchCrackBlocked: our land drop in LandPlay.cpp, the passive opponent's in
+//      PlayLeftmostLandFrom and its legacy twin). (Mutavault / Sliver Hive's greedy sinks were deleted 2026-09-30; the
+//      auto-equip collapse takes CollectActions' Equip actions, so site 1 covers it.)
+//      DISCLOSED estimate-only readers that do not ask: TurnSolver's combat-damage ORDERING estimates (Jitte pump,
+//      firebreathing reach) -- an over-estimate on a prohibited source; the applied combat refuses it.
+//   5. The duel response menus (opresp::Menu's Vial / Soulstoke puts, pings, firebreathing blockers, sacrifice counters,
+//      Ranger-Captain, own cycling / Horizon-land draws, the active side's Vial puts) and the deck classes' own
+//      activation menus (Enchanted Evening's Parallax Wave fade / Sterling Grove).
+// Every reader is behind GameState::deck_act_statics (0 for a list with no prohibition card): one byte test elsewhere.
+// (ActKind is declared beside ActStaticBits, above.)
+// The prohibitions on the battlefield right now, gathered once for a batch of tests (CollectActions' post-filter).
+struct ActProhibitors
+{
+    std::vector<InternedName> needle_names;   // the chosen names of every Needle (empty names skipped)
+    std::uint8_t karn_ctrl_mask = 0;          // bit c = a Karn static controlled by player c
+    std::uint8_t locked_players = 0;          // bit p = player p is activation-locked (Splendor; P14 glue)
+    bool Any() const { return !needle_names.empty() || karn_ctrl_mask != 0 || locked_players != 0; }
+};
+inline ActProhibitors GatherActProhibitors(const GameState& s)
+{
+    ActProhibitors out;
+    if (s.deck_act_statics == 0) { return out; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.def_absent) { continue; }
+        // LookupCached: a prohibitor that is itself a creature under Humility reads its vanilla twin (P15) and so stops
+        // applying -- right, it lost its abilities (CR 613.1f).
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (d->params.static_named_activations_blocked && !p.lens_imprinted_land.empty())
+        {
+            if (std::find(out.needle_names.begin(), out.needle_names.end(), p.lens_imprinted_land)
+                == out.needle_names.end())
+            { out.needle_names.push_back(p.lens_imprinted_land); }
+        }
+        if (d->params.static_opp_artifact_abilities_cant_activate && p.controller_index >= 0 && p.controller_index < 8)
+        { out.karn_ctrl_mask |= static_cast<std::uint8_t>(1u << p.controller_index); }
+    }
+    return out;
+}
+// The test against a gathered set. `source` is the card whose ability it is (in any zone); `src_perm` its battlefield
+// permanent (nullptr for a card in hand / graveyard / exile); `activator` the player activating (the permanent's
+// controller, or the card's owner for a hand / graveyard ability).
+inline bool ActivationBlockedBy(const ActProhibitors& pr, const Card& source, const Permanent* src_perm, int activator,
+                                ActKind kind)
+{
+    (void)activator;
+    if (kind != ActKind::Mana)
+    {
+        for (const InternedName& n : pr.needle_names) { if (source.m_name == n) { return true; } }
+    }
+    if (pr.karn_ctrl_mask != 0 && src_perm != nullptr && src_perm->card.HasType(CardType::Artifact))
+    {
+        const int c = src_perm->controller_index;
+        const std::uint8_t others = static_cast<std::uint8_t>(pr.karn_ctrl_mask & ~(c >= 0 && c < 8 ? (1u << c) : 0u));
+        if (others != 0) { return true; }   // a Karn controlled by an opponent of the source's controller
+    }
+    if (pr.locked_players != 0 && kind == ActKind::Other && activator >= 0 && activator < 8
+        && (pr.locked_players & (1u << activator)) != 0)
+    { return true; }
+    return false;
+}
+inline bool ActivationBlocked(const GameState& s, const Card& source, const Permanent* src_perm, int activator,
+                              ActKind kind)
+{
+    if (s.deck_act_statics == 0) { return false; }
+    if (kind == ActKind::Mana && (s.deck_act_statics & GameState::kActStaticOppArtifacts) == 0) { return false; }
+    const ActProhibitors pr = GatherActProhibitors(s);
+    return pr.Any() && ActivationBlockedBy(pr, source, src_perm, activator, kind);
+}
+inline bool FetchCrackBlocked(const GameState& s, const Card& land, int controller)
+{
+    if (s.deck_act_statics == 0) { return false; }
+    Permanent tmp;   // the land as it would sit on the battlefield, under `controller`, typed by the layer statics
+    tmp.card = land;
+    tmp.controller_index = controller;
+    tmp.owner_index = controller;
+    if (TypeStaticsOnBattlefield(s).lattice) { tmp.card.AddType(CardType::Artifact); }
+    return ActivationBlocked(s, tmp.card, &tmp, controller, ActKind::Other);
+}
+// A battlefield permanent's ability (the common case).
+inline bool ActivationBlockedPerm(const GameState& s, const Permanent& p, ActKind kind = ActKind::Other)
+{ return ActivationBlocked(s, p.card, &p, p.controller_index, kind); }
+// Karn's half for a MANA ability: cheap first (one byte, then the source's artifact type) because the mana chokepoints
+// are the hottest code in the engine.
+inline bool ManaAbilityBlocked(const GameState& s, const Permanent& p)
+{
+    if ((s.deck_act_statics & GameState::kActStaticOppArtifacts) == 0) { return false; }
+    if (!p.card.HasType(CardType::Artifact)) { return false; }
+    for (const Permanent& k : s.battlefield)
+    {
+        if (k.def_absent || k.controller_index == p.controller_index) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(k.card);
+        if (d != nullptr && d->params.static_opp_artifact_abilities_cant_activate) { return true; }
+    }
+    return false;
+}
+
+// ---- P16 PITHING NEEDLE'S NAME (CardParams::as_enters_choose_card_name) ----------------------------------------
+// THE MENU (a searched axis: one CastFromHand variant per entry, Action::tutor_target "NAME:<name>"). Built from what
+// `controller`'s state can see:
+//   * the INERT CLASS "" -- blocks nothing. It stands for every name nothing in the game activates AND for every name
+//     only `controller` holds: an activated ability is never mandatory, so being unable to activate one of our own can
+//     never help us (a sound dominance fold, CLAUDE.md "sound folds default ON"). Always present.
+//   * every distinct name with a NON-MANA activated ability (CardDefinition::nonmana_activation) among the OPPONENT's
+//     cards: permanents it controls, its graveyard, hand and library as far as this state holds them (the goldfish
+//     passive opponent's dealt cards; a duel side's hidden zones hold no definitions and add nothing). A name both
+//     sides hold is one entry (naming it stops ours too -- the search prices that).
+//   * the provider's additions and order (DecisionProvider::NeedleNameCandidates: the duel's matchup names).
+// Engine order before the provider: the opponent's battlefield names, then the inert class, then the rest -- so the
+// unpinned front (a put; the playout beyond the horizon) names a live activator when there is one.
+// DISCLOSED: exiled cards are not read (no card in the pools activates from exile).
+inline std::vector<std::string> NeedleNameMenu(const GameState& s, int controller)
+{
+    std::vector<std::string> board, rest;
+    auto add = [](std::vector<std::string>& into, const Card& c)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || !d->nonmana_activation) { return; }
+        const std::string& n = d->card.m_name.str();
+        if (std::find(into.begin(), into.end(), n) == into.end()) { into.push_back(n); }
+    };
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index != controller && !p.def_absent) { add(board, p.card); } }
+    if (controller >= 0 && controller < static_cast<int>(s.players.size()) && s.players.size() >= 2)
+    {
+        const Player& opp = s.players[static_cast<std::size_t>(1 - controller)];
+        for (const Card& c : opp.graveyard) { add(rest, c); }
+        for (const Card& c : opp.hand)      { add(rest, c); }
+        for (const Card& c : opp.library)   { add(rest, c); }
+    }
+    std::vector<std::string> menu = board;
+    menu.push_back(std::string());   // the inert class
+    for (const std::string& n : rest)
+    { if (std::find(menu.begin(), menu.end(), n) == menu.end()) { menu.push_back(n); } }
+    menu = ResolveProvider(s).NeedleNameCandidates(s, controller, std::move(menu));
+    if (std::find(menu.begin(), menu.end(), std::string()) == menu.end()) { menu.push_back(std::string()); }
+    return menu;
+}
+// HUMAN PLAY's menu: the inert class, then every distinct card name in the game this state holds (both sides,
+// battlefield, hands, graveyards, libraries, exile, sideboards) plus the autonomous menu's names (the matchup names) --
+// the rules let a player name any card; a name outside the game is the inert class.
+inline std::vector<std::string> HumanNeedleNameMenu(const GameState& s, int controller)
+{
+    std::vector<std::string> menu = NeedleNameMenu(s, controller);
+    auto add = [&](const Card& c)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { return; }
+        const std::string& n = d->card.m_name.str();
+        if (!n.empty() && std::find(menu.begin(), menu.end(), n) == menu.end()) { menu.push_back(n); }
+    };
+    for (const Permanent& p : s.battlefield) { if (!p.def_absent) { add(p.card); } }
+    for (const Player& pl : s.players)
+    {
+        for (const Card& c : pl.hand) { add(c); }
+        for (const Card& c : pl.graveyard) { add(c); }
+        for (const Card& c : pl.library) { add(c); }
+        for (const Card& c : pl.sideboard) { add(c); }
+    }
+    for (const Card& c : s.exile) { add(c); }
+    return menu;
+}
+// The pin carrier: Action::tutor_target / StackEntry::tutor_target "NAME:<name>" ("NAME:" alone = the inert class).
+inline std::string NeedleNamePin(const std::string& name) { return "NAME:" + name; }
+inline bool NeedleNameFromPin(const std::string& pin, std::string& name_out)
+{
+    if (pin.size() < 5 || pin.compare(0, 5, "NAME:") != 0) { return false; }
+    name_out = pin.substr(5);
+    return true;
+}
+// Set the entering Needle's name (both worlds, from FireOwnEtbTriggers): the searched pin when the cast carries one,
+// else -- a put, a copy, the playout beyond the horizon -- the menu's front. Human play asks (the choose_card_name list,
+// the autonomous pick preselected); the chooser is null in every search scope and skipped while speculating.
+inline void ResolveNeedleName(GameState& s, int controller, int entered_index, const std::string& pin)
+{
+    if (entered_index < 0 || entered_index >= static_cast<int>(s.battlefield.size())) { return; }
+    std::string name;
+    if (!NeedleNameFromPin(pin, name))
+    {
+        const std::vector<std::string> menu = NeedleNameMenu(s, controller);
+        name = menu.empty() ? std::string() : menu.front();
+    }
+    if (g_play_card_name_chooser != nullptr && !g_tap_speculating)
+    {
+        const std::vector<std::string> menu = HumanNeedleNameMenu(s, controller);
+        int dflt = 0;
+        for (std::size_t k = 0; k < menu.size(); ++k) { if (menu[k] == name) { dflt = static_cast<int>(k); break; } }
+        const std::string src = s.battlefield[static_cast<std::size_t>(entered_index)].card.m_name.str();
+        const int pick = (*g_play_card_name_chooser)(s, controller, src, menu, dflt);
+        if (pick >= 0 && pick < static_cast<int>(menu.size())) { name = menu[static_cast<std::size_t>(pick)]; }
+    }
+    s.battlefield[static_cast<std::size_t>(entered_index)].lens_imprinted_land = name;
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(s.turn_number, "ability",
+                      s.battlefield[static_cast<std::size_t>(entered_index)].card.m_name.str() + ": named "
+                      + (name.empty() ? std::string("nothing (no activated ability is stopped)") : name));
+    }
 }
 
 // THE ONE LEGALITY PREDICATE for a "{cost}, {T}: create a token" activation (CardParams::
@@ -19337,6 +19595,12 @@ inline void FireOwnEtbTriggers(GameState& state, int controller, int entered_ind
     {
         const Permanent& ep = state.battlefield[static_cast<std::size_t>(entered_index)];
         const CardDefinition* ed = ep.def_absent ? nullptr : CardDatabase::Instance().LookupCached(ep.card);
+        // P16 PITHING NEEDLE: "As this artifact enters, choose a card name" -- the searched pin rides the cast's
+        // tutor_target ("NAME:<n>") into this call in both worlds (EffectHandler::EnterBattlefield / apply_one); every
+        // other entry takes the menu's front (ResolveNeedleName). An as-enters choice, so before the entrant's triggers.
+        // One param test for every other entrant.
+        if (ed != nullptr && ed->params.as_enters_choose_card_name && ep.lens_imprinted_land.empty())
+        { ResolveNeedleName(state, controller, entered_index, chosen_tutor); }
         if (ed != nullptr && state.deck_has_etb_doubler)
         {
             reps = EtbTriggerReps(state, controller, ep);
@@ -34164,6 +34428,7 @@ inline int ApplyFirebreathing(GameState& state, int controller,
             { continue; }
             const ManaCost& c = d->params.firebreathing_cost.value();
             if (!pool.CanPay(c)) { continue; }
+            if (ActivationBlockedPerm(state, p)) { continue; }   // P16: a prohibition (one byte test elsewhere)
             double ratio = static_cast<double>(d->params.firebreathing_power)
                          / std::max(1, c.ManaValue());
             if (ratio > best_ratio + 1e-9)
@@ -34181,6 +34446,7 @@ inline int ApplyFirebreathing(GameState& state, int controller,
             const CardDefinition* d = CardDatabase::Instance().LookupCached(src.card);
             if (!d || !d->params.team_pump_cost.has_value() || d->params.team_pump_power <= 0)
             { continue; }
+            if (ActivationBlockedPerm(state, src)) { continue; }   // P16: a prohibition (one byte test elsewhere)
             // "{5}, {T}: ..." (Fortified Beachhead): the source TAPS as part of the cost, so a tapped
             // copy has no activation left, and its own mana -- which the leftover pool counts while
             // it is untapped -- cannot pay for its own activation: require one generic more.
@@ -52130,6 +52396,7 @@ inline const CardDefinition* ManaDefOf(const GameState& state, const Permanent& 
     const CardDefinition* d = p.def_absent ? nullptr
                                            : CardDatabase::Instance().LookupCached(p.card);
     if (d != nullptr && d->card.IsLand() && LandTapSick(state, p)) { return nullptr; }   // P15: Living Plane (CR 302.6)
+    if (ManaAbilityBlocked(state, p)) { return nullptr; }   // P16: an opposing Karn, the Great Creator (mana abilities incl.)
     if (d != nullptr && IsBaselineManaSource(*d)) { return d; }
     if (GrantReaches(g, p) && GrantedBodyCanTap(g, p, state.battlefield)) { return &GrantFaceFor(g, p); }
     return d;

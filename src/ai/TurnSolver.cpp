@@ -45581,6 +45581,75 @@ std::vector<std::pair<std::string, int>> TurnSolver::CallTerastodonMenu(
     const GameState& state, int controller, const CardDefinition& def)
 { return TerastodonTriggerMenu(state, controller, def); }
 
+// P16: the battlefield permanent with card number `num` (nullptr for 0 / gone).
+static const Permanent* P16PermByNumber(const GameState& s, int num)
+{
+    if (num == 0) { return nullptr; }
+    for (const Permanent& p : s.battlefield) { if (p.card.m_number == num) { return &p; } }
+    return nullptr;
+}
+// P16: is the activated ability `a` stands for forbidden by the gathered prohibitions? (The Kind table is
+// TurnSolver::ActivationClassOfKind; the per-action resolution of each class's SOURCE is here.)
+static bool P16ActionBlocked(const ActProhibitors& pr, const GameState& s, const Action& a)
+{
+    const int me = s.active_player_index;
+    // The battlefield source: the action's source number, else (Aether Vial) its enumeration-time slot, else the first
+    // permanent of ours with the action's card name.
+    auto bf_source = [&]() -> const Permanent*
+    {
+        if (const Permanent* p = P16PermByNumber(s, a.sac_source_id)) { return p; }
+        if (a.kind == Action::Kind::ActivateVial && a.vial_bf_index >= 0
+            && a.vial_bf_index < static_cast<int>(s.battlefield.size()))
+        { return &s.battlefield[static_cast<std::size_t>(a.vial_bf_index)]; }
+        for (const Permanent& p : s.battlefield)
+        { if (p.controller_index == me && p.card.m_name == a.card_name) { return &p; } }
+        return nullptr;
+    };
+    auto perm_blocked = [&](const Permanent* p, ActKind k)
+    { return p != nullptr && ActivationBlockedBy(pr, p->card, p, p->controller_index, k); };
+    // A card in hand / graveyard: only its name and its activator matter to the three prohibitions.
+    auto zone_blocked = [&](ActKind k)
+    {
+        Card c;
+        c.m_name = a.card_name;
+        return ActivationBlockedBy(pr, c, nullptr, me, k);
+    };
+    switch (TurnSolver::ActivationClassOfKind(a.kind))
+    {
+        case TurnSolver::kActNot:             return false;
+        case TurnSolver::kActBattlefield:     return perm_blocked(bf_source(), ActKind::Other);
+        case TurnSolver::kActManaBattlefield: return perm_blocked(bf_source(), ActKind::Mana);
+        case TurnSolver::kActLoyalty:         return perm_blocked(bf_source(), ActKind::Loyalty);
+        case TurnSolver::kActHand:            return zone_blocked(ActKind::Other);
+        case TurnSolver::kActGraveyard:       return zone_blocked(ActKind::Other);
+        case TurnSolver::kActComposite:
+            switch (a.kind)
+            {
+                case Action::Kind::DigDraw:   // cycling from HAND, or a battlefield land's "{cost}, {T}, Sacrifice"
+                    return a.dig_sacrifice ? perm_blocked(bf_source(), ActKind::Other) : zone_blocked(ActKind::Other);
+                case Action::Kind::SacCreatureOutlet:   // Skirk Prospector's "Sacrifice a Goblin: Add {R}" is a mana ability
+                {
+                    const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+                    return perm_blocked(bf_source(), (d != nullptr && IsSacManaOutlet(d->params)) ? ActKind::Mana
+                                                                                                 : ActKind::Other);
+                }
+                case Action::Kind::ActivatePermAbility:   // turning a face-down permanent face up is a special action
+                    return !IsTurnFaceUpMode(a.ability_mode) && perm_blocked(bf_source(), ActKind::Other);
+                case Action::Kind::AttachAllFreeEquipment:   // N equip activations: refused when any free piece is blocked
+                    for (const Permanent& p : s.battlefield)
+                    {
+                        if (p.controller_index != me || p.equipped_to != 0 || p.def_absent) { continue; }
+                        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+                        if (d != nullptr && d->params.is_equipment && perm_blocked(&p, ActKind::Other)) { return true; }
+                    }
+                    return false;
+                default:   // ComboRoute: a composite trial route, not classified (DISCLOSED: no pool combo deck meets a
+                    return false;   // prohibition in the goldfish; in a duel its activations are its own apply's)
+            }
+        default: return false;
+    }
+}
+
 static std::vector<Action> CollectActions(const GameState& state, bool is_pre_combat)
 {
     CollectMemoScope collect_memo_scope(state);   // per-call memo for the emission helpers (CollectMemo)
@@ -60675,6 +60744,55 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             return real != nullptr && real->params.endstep_sacrifice_self && prov.EndStepSacFaceUpDeadAfterCombat(state, *real);
         };
         actions.erase(std::remove_if(actions.begin(), actions.end(), dead), actions.end());
+    }
+    // P16 PITHING NEEDLE'S NAME AXIS (CardParams::as_enters_choose_card_name): each Needle cast becomes one variant per
+    // entry of NeedleNameMenu (the inert class included), the name pinned on tutor_target "NAME:<n>" and read at the
+    // enter cascade in both worlds -- a searched choice, never the provider's pick inside the window. Variants share the
+    // hand slot, so they are mutually exclusive. HUMAN PLAY keeps ONE unpinned cast: the name is asked at resolution
+    // over the full list (ResolveNeedleName). Behind the per-game stamp -> no-op for every other deck.
+    if ((state.deck_act_statics & GameState::kActStaticName) != 0 && !HumanPlayActive())
+    {
+        bool any = false;
+        for (const Action& a : actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand || !a.tutor_target.empty()) { continue; }
+            const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+            if (d != nullptr && d->params.as_enters_choose_card_name) { any = true; break; }
+        }
+        if (any)
+        {
+            const std::vector<std::string> menu = NeedleNameMenu(state, state.active_player_index);
+            std::vector<Action> fanned;
+            fanned.reserve(actions.size() + menu.size());
+            for (Action& a : actions)
+            {
+                const CardDefinition* d = (a.kind == Action::Kind::CastFromHand && a.tutor_target.empty())
+                    ? (a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name)) : nullptr;
+                if (d == nullptr || !d->params.as_enters_choose_card_name) { fanned.push_back(std::move(a)); continue; }
+                for (const std::string& n : menu)
+                {
+                    Action v = a;
+                    v.tutor_target = NeedleNamePin(n);
+                    fanned.push_back(std::move(v));
+                }
+            }
+            actions.swap(fanned);
+        }
+    }
+    // P16 THE ACTIVATION PROHIBITIONS (Pithing Needle, Karn, the Great Creator, Overwhelming Splendor): ONE post-filter
+    // over every enumerated action -- each Action::Kind is classified by TurnSolver::ActivationClassOfKind, and an
+    // activation whose source a prohibition on this board forbids is not offered (to the search, the playout, the D0
+    // runner, the human menu or a duel side's own turn alike). "Do nothing more" is not an action and is untouched.
+    // Behind the per-game stamp -> no-op for every other deck.
+    if (state.deck_act_statics != 0 && !actions.empty())
+    {
+        const ActProhibitors pr = GatherActProhibitors(state);
+        if (pr.Any())
+        {
+            actions.erase(std::remove_if(actions.begin(), actions.end(),
+                                         [&](const Action& a) { return P16ActionBlocked(pr, state, a); }),
+                          actions.end());
+        }
     }
     actions.insert(actions.end(), companion_actions.begin(), companion_actions.end());
     FinalizeFoldTags(state, actions);
@@ -77047,6 +77165,78 @@ bool TurnSolver::IsTrailingActivation(Action::Kind k)
     }
 }
 
+// P16 THE ACTIVATION KIND TABLE (see TurnSolver.h). Every Kind has a verdict; a new Kind fails -Wswitch here and the
+// "P16 every Action::Kind has a verdict" unit test.
+int TurnSolver::ActivationClassOfKind(Action::Kind k)
+{
+    switch (k)
+    {
+        // Not activations: casting (CR 601), playing a land (CR 116.2a / 305), special actions (suspend CR 116.2f, a
+        // companion to hand CR 116.2g).
+        case Action::Kind::CastFromHand:
+        case Action::Kind::CastFromGraveyard:
+        case Action::Kind::PlayLand:
+        case Action::Kind::Suspend:
+        case Action::Kind::CompanionToHand:
+            return kActNot;
+        // Mana abilities of a battlefield source (CR 605.1a): only Karn's prohibition reaches them.
+        case Action::Kind::SacForMana:
+        case Action::Kind::BankManaTap:
+            return kActManaBattlefield;
+        case Action::Kind::ActivateLoyalty:
+            return kActLoyalty;
+        // Abilities activated from the HAND (channel) or the GRAVEYARD (eternalize, unearth).
+        case Action::Kind::Channel:
+            return kActHand;
+        case Action::Kind::Eternalize:
+        case Action::Kind::Unearth:
+            return kActGraveyard;
+        // Classified per action (P16ActionBlocked): cycling vs a land's sacrifice-draw, a mana sac outlet, a morph
+        // face-up mode, N equips at once, the combo route.
+        case Action::Kind::DigDraw:
+        case Action::Kind::SacCreatureOutlet:
+        case Action::Kind::ActivatePermAbility:
+        case Action::Kind::AttachAllFreeEquipment:
+        case Action::Kind::ComboRoute:
+            return kActComposite;
+        // Non-mana activated abilities of a battlefield source (a granted ability's source is the permanent that has it).
+        case Action::Kind::ActivateVial:
+        case Action::Kind::DiscardToLandsEdge:
+        case Action::Kind::TapForTokens:
+        case Action::Kind::TapMillToughness:
+        case Action::Kind::PharikaExile:
+        case Action::Kind::BronzePut:
+        case Action::Kind::GarthActivate:
+        case Action::Kind::Equip:
+        case Action::Kind::GraveyardReturnAbility:
+        case Action::Kind::GraveyardPlayAbility:
+        case Action::Kind::GraveyardExileAbility:
+        case Action::Kind::AttachAllEquipment:
+        case Action::Kind::PutFromHandAbility:
+        case Action::Kind::JitteModeAbility:
+        case Action::Kind::ActivateRevealTop:
+        case Action::Kind::ActivatePump:
+        case Action::Kind::AnimateLand:
+        case Action::Kind::TapForTokenPay:
+        case Action::Kind::UntapCreature:
+        case Action::Kind::ActivateBlink:
+        case Action::Kind::ActivatePod:
+        case Action::Kind::GraveyardExileGrow:
+        case Action::Kind::AuraSwap:
+        case Action::Kind::ActivateUntap:
+            return kActBattlefield;
+    }
+    return kActUnknown;
+}
+
+bool TurnSolver::ActionActivationBlocked(const GameState& state, const Action& a)
+{
+    if (state.deck_act_statics == 0) { return false; }
+    if (ActivationClassOfKind(a.kind) == kActNot) { return false; }
+    const ActProhibitors pr = GatherActProhibitors(state);
+    return pr.Any() && P16ActionBlocked(pr, state, a);
+}
+
 bool TurnSolver::TrailingForcedLast(const Action& a)
 {
     return a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TapTargetPump
@@ -85858,6 +86048,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     int _storied_waived = TurnSolver::StoriedWaivedEquipId(state, trailing_acts);
     for (const Action& a : trailing_acts)
     {
+        // P16: an activation a prohibition forbids NOW (one a mid-plan cast made illegal: a Mycosynth Lattice under an
+        // opposing Karn, an Overwhelming Splendor on ourselves) is skipped, unpaid -- the executor's twin pass
+        // (AIEngine) skips the same one. One byte test for every deck without a prohibition card.
+        if (state.deck_act_statics != 0 && TurnSolver::ActionActivationBlocked(state, a)) { continue; }
         // The line-order note for every board activation, at the point it is DISPATCHED (in the
         // provider's order, or as one step of the human's sequence) -- one site for every route.
         // A LEAD flip off the human sequence that already ran (and was noted) before the casts

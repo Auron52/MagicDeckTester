@@ -45,6 +45,7 @@ thread_local LifegainCountersChooser* g_play_lifegain_counters_chooser = nullptr
 thread_local BounceChooser*  g_play_fling_chooser  = nullptr;
 thread_local EtbColorChooser* g_play_etb_color_chooser = nullptr;
 thread_local EtbTypeChooser* g_play_etb_type_chooser = nullptr;
+thread_local EtbTypeChooser* g_play_card_name_chooser = nullptr;   // P16 Pithing Needle
 thread_local EtbKeywordsChooser* g_play_etb_keywords_chooser = nullptr;
 thread_local CreatureTypeChooser* g_play_creature_type_chooser = nullptr;
 thread_local DiscardChooser* g_play_discard_chooser = nullptr;

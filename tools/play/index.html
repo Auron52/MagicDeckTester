@@ -2626,7 +2626,7 @@ function legendKeepLabel(o){
   if (Array.isArray(o.attached) && o.attached.length) bits.push('with '+o.attached.join(', '));
   return bits.join(' · ');
 }
-const SUBDECISIONS = ['scry','reorder','surveil','exile_reorder','target','vial_charge','bounce','sacrifice','legend_keep','dig','discard','dredge','divide','expressive_iteration','retrace_discard','replicate','mulligan','bottom','dragon','lightpaws','firebreathe','storage_hold','lackey_put','free_cast','demonstrate','echo','land_entry','tutor_etb','sac_tutor','revive','rummage','attach_host','flicker','champion','face_up','treasurify','jitte','choose_color','choose_creature_type','choose_abilities','creature_type','attack_mode','lifegain_counters','madness','x_value','gy_return_one','eot_put','duel_block','duel_wave','duel_fov','duel_fov_second','duel_fov_pitch','duel_devil','duel_fetch_crack','duel_sweep','duel_window','duel_answer','duel_owner_choice','duel_annihilator'];
+const SUBDECISIONS = ['scry','reorder','surveil','exile_reorder','target','vial_charge','bounce','sacrifice','legend_keep','dig','discard','dredge','divide','expressive_iteration','retrace_discard','replicate','mulligan','bottom','dragon','lightpaws','firebreathe','storage_hold','lackey_put','free_cast','demonstrate','echo','land_entry','tutor_etb','sac_tutor','revive','rummage','attach_host','flicker','champion','face_up','treasurify','jitte','choose_color','choose_creature_type','choose_card_name','choose_abilities','creature_type','attack_mode','lifegain_counters','madness','x_value','gy_return_one','eot_put','duel_block','duel_wave','duel_fov','duel_fov_second','duel_fov_pitch','duel_devil','duel_fetch_crack','duel_sweep','duel_window','duel_answer','duel_owner_choice','duel_annihilator'];
 // The plan the engine flagged as a go-off, or null.
 //
 // TWO STRENGTHS, and the button says which (USER 2026-09-10: *"we require a much more aggressive,
@@ -4919,7 +4919,7 @@ function renderDecisionPanel(d, dec){
   const isLook = dec==='scry'||dec==='surveil'||dec==='reorder'||dec==='exile_reorder';
   const isModal = isLook || dec==='dig' || dec==='discard' || dec==='dredge' || dec==='expressive_iteration' || dec==='retrace_discard'
                 || dec==='replicate' || dec==='mulligan' || dec==='bottom' || dec==='land_entry' || dec==='dragon' || dec==='sac_tutor' || dec==='revive' || dec==='rummage'
-                || dec==='lightpaws' || dec==='firebreathe' || dec==='storage_hold' || dec==='jitte' || dec==='choose_color' || dec==='choose_creature_type' || dec==='choose_abilities' || dec==='creature_type'
+                || dec==='lightpaws' || dec==='firebreathe' || dec==='storage_hold' || dec==='jitte' || dec==='choose_color' || dec==='choose_creature_type' || dec==='choose_card_name' || dec==='choose_abilities' || dec==='creature_type'
                 || dec==='lackey_put' || dec==='demonstrate' || dec==='echo' || dec==='tutor_etb' // centered card-image modals
                 || dec==='attack_mode'   // Tectonic Giant's modal attack trigger -- centred, like demonstrate
                 || dec==='lifegain_counters'   // Nykthos Paragon's once-each-turn team wave -- same shape
@@ -4965,7 +4965,7 @@ function renderDecisionPanel(d, dec){
                   : dec==='jitte' ? jittePanelHtml(d)
                   : dec==='storage_hold' ? storageHoldPanelHtml(d)
                   : dec==='choose_color' ? chooseColorPanelHtml(d)
-                  : dec==='choose_creature_type' ? chooseCreatureTypePanelHtml(d)
+                  : (dec==='choose_creature_type' || dec==='choose_card_name') ? chooseCreatureTypePanelHtml(d)
                   : dec==='choose_abilities' ? chooseAbilitiesPanelHtml(d)
                   : dec==='creature_type' ? creatureTypePanelHtml(d)
                   : dec.indexOf('duel_')===0 ? duelPanelHtml(d)   // DUEL: a bottom prompt, the board stays visible
@@ -6379,7 +6379,7 @@ function wireDecisionPanel(d, dec){
     panel.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>commitStorageHold(d, +b.dataset.opt));
   else if (dec==='choose_color')
     panel.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>commitChooseColor(d, +b.dataset.col));
-  else if (dec==='choose_creature_type'){
+  else if (dec==='choose_creature_type' || dec==='choose_card_name'){   // P16: the card-name list shares the panel
     panel.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>commitChooseCreatureType(d, +b.dataset.type));
     const filter=panel.querySelector('#creaturetypefilter');
     if (filter) filter.oninput=()=>{
@@ -7134,11 +7134,13 @@ function chooseColorPanelHtml(d){
 function chooseCreatureTypePanelHtml(d){
   const src=d.source||'this permanent', ai=(d.heuristic_default===undefined?-1:d.heuristic_default);
   const recommended=(d.options||[]).find(o=>o.index===ai);
-  let h=`<h3>${esc(src)} — choose a creature type</h3>`;
-  h+=`<div class="sub">This choice is locked to this permanent. Its scaled mana ability counts your creatures of the chosen type.</div>`;
+  const isName=d.type==='choose_card_name';   // P16 Pithing Needle: the same list panel over card names
+  let h=`<h3>${esc(src)} — ${isName?'choose a card name':'choose a creature type'}</h3>`;
+  h+=isName ? `<div class="sub">This choice is locked to this permanent. Activated abilities of sources with the chosen name can't be activated unless they're mana abilities.</div>`
+            : `<div class="sub">This choice is locked to this permanent. Its scaled mana ability counts your creatures of the chosen type.</div>`;
   h+=`<div class="tutgrid">`+cardMini(src)+`</div>`;
   if (recommended) h+=`<div class="pbtns" style="margin-top:10px"><button class="primary" data-type="${recommended.index}">Recommended: ${esc(recommended.name)}</button></div>`;
-  h+=`<input id="creaturetypefilter" type="search" placeholder="Find a creature type" style="width:100%;margin:10px 0"/>`;
+  h+=`<input id="creaturetypefilter" type="search" placeholder="${isName?'Find a card name':'Find a creature type'}" style="width:100%;margin:10px 0"/>`;
   h+=`<div class="pbtns" style="max-height:42vh;overflow:auto;justify-content:flex-start">`;
   for (const o of (d.options||[])){
     if (o.index===ai) continue; // the recommended type is pinned above the long catalog

@@ -2012,6 +2012,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         bool gift_creature = false;       // control-mode blocking (GameState::deck_may_gift_creature)
         bool type_statics = false;        // Enchanted Evening / Opalescence (GameState::deck_has_type_statics)
         std::uint8_t ctl_layers = 0;      // P15 layers 4 / 6 / 7b (GameState::deck_ctl_layers)
+        std::uint8_t act_statics = 0;     // P16 activation prohibitions (GameState::deck_act_statics)
         auto scan = [&](const std::vector<Card>& zone)
         {
             for (const Card& c : zone)
@@ -2032,6 +2033,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (d->params.static_all_permanents_enchantments
                     || d->params.static_animate_other_nonaura_enchantments_mv) { type_statics = true; }
                 if (const std::uint8_t cb = CtlLayerBits(d->params); cb != 0) { ctl_layers |= cb; type_statics = true; }   // P15
+                act_statics |= ActStaticBits(d->params);   // P16
                 if (d->params.dragon_ping_on_enter)           { dragon_ping = true; }
                 if (IsSacManaOutlet(d->params))               { sac_mana_outlet = true; }
                 if (!d->params.granted_tap_mana_subtypes.empty()) { mana_grant = true; }
@@ -2139,6 +2141,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // the battlefield, so RefreshTypeStatics and TypeStaticsSbaCheckpoint are dead code for that deck.
         state.deck_has_type_statics      = garth || type_statics;
         state.deck_ctl_layers            = garth ? std::uint8_t{0xFF} : ctl_layers;   // P15: which new statics can appear
+        state.deck_act_statics           = act_statics;   // P16: which activation prohibitions can appear (0 elsewhere)
         // The lock pre-float's dual colour (GameState::deck_float_wild_exact; design §4.2): floating a multi-colour
         // land as `wild` is exact when every coloured pip of the list is a colour every such land makes (a hybrid
         // pip: either half). Phyrexian / twobrid pips are baked into the flat colours, so they count as required

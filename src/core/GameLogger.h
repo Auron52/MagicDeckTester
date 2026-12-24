@@ -562,6 +562,10 @@ using EtbTypeChooser = std::function<int(const GameState& state, int controller,
                                          const std::vector<std::string>& menu,
                                          int heuristic_index)>;
 extern thread_local EtbTypeChooser* g_play_etb_type_chooser;
+// P16 Pithing Needle: "As this artifact enters, choose a card name." Same reply contract as the creature-type choice (an
+// option index into `menu`; `heuristic_index` = the autonomous front), decision type `choose_card_name`. Asked at the
+// universal enter cascade (FireOwnEtbTriggers -> ResolveNeedleName); paused in every search scope like the others.
+extern thread_local EtbTypeChooser* g_play_card_name_chooser;
 
 // ---- Human-play "as this enters, choose two abilities" chooser (Rick, Steadfast Leader) --------
 // CardParams::etb_choose_keyword_count/_menu. The chooser receives the entering card's name, the
@@ -1238,6 +1242,7 @@ inline bool AllPlayHooksNull()
         && g_play_lifegain_counters_chooser == nullptr
         && g_play_fling_chooser == nullptr
         && g_play_etb_color_chooser == nullptr && g_play_etb_type_chooser == nullptr
+        && g_play_card_name_chooser == nullptr   // P16
         && g_play_etb_keywords_chooser == nullptr && g_play_creature_type_chooser == nullptr
         && g_play_madness_chooser == nullptr
         && g_play_gy_return_one_chooser == nullptr;
@@ -1308,6 +1313,7 @@ struct RevealLogPause
     // (USER 2026-10-06: "I hadn't even cast him yet").
     EtbColorChooser*    saved_etbcolchooser = nullptr;
     EtbTypeChooser*     saved_etbtypechooser = nullptr;
+    EtbTypeChooser*     saved_cardnamechooser = nullptr;   // P16 Pithing Needle
     EtbKeywordsChooser* saved_etbkwchooser = nullptr;
     CreatureTypeChooser* saved_ctchooser = nullptr;
     MadnessChooser*     saved_madchooser = nullptr;   // Vampires A1 madness (fires from ResolvePendingMadness)
@@ -1371,6 +1377,7 @@ struct RevealLogPause
         saved_loychooser = g_play_loyalty_chooser;
         saved_etbcolchooser = g_play_etb_color_chooser;
         saved_etbtypechooser = g_play_etb_type_chooser;
+        saved_cardnamechooser = g_play_card_name_chooser;   // P16
         saved_etbkwchooser = g_play_etb_keywords_chooser;
         saved_ctchooser = g_play_creature_type_chooser;
         saved_madchooser = g_play_madness_chooser;
@@ -1403,6 +1410,7 @@ struct RevealLogPause
         g_play_attackers_chooser = nullptr; g_play_tap_pref_chooser = nullptr;
         g_play_loyalty_chooser = nullptr;
         g_play_etb_color_chooser = nullptr; g_play_etb_type_chooser = nullptr;
+        g_play_card_name_chooser = nullptr;   // P16
         g_play_etb_keywords_chooser = nullptr; g_play_creature_type_chooser = nullptr;
         g_play_madness_chooser = nullptr;
     }
@@ -1446,6 +1454,7 @@ struct RevealLogPause
                         g_play_loyalty_chooser = saved_loychooser;
                         g_play_etb_color_chooser = saved_etbcolchooser;
                         g_play_etb_type_chooser = saved_etbtypechooser;
+                        g_play_card_name_chooser = saved_cardnamechooser;   // P16
                         g_play_etb_keywords_chooser = saved_etbkwchooser;
                         g_play_creature_type_chooser = saved_ctchooser;
                         g_play_madness_chooser = saved_madchooser; }
@@ -1490,6 +1499,7 @@ struct ComboOffApplyPause
     LifegainCountersChooser* c31;
     EtbColorChooser* c32; EtbKeywordsChooser* c33;
     EtbTypeChooser* c37; CreatureTypeChooser* c_ct;
+    EtbTypeChooser* c_cn;   // P16 Pithing Needle's card-name chooser
     MadnessChooser* c34;
     XValueChooser* c35;
     GyReturnOneChooser* c36;
@@ -1515,6 +1525,7 @@ struct ComboOffApplyPause
         c31 = g_play_lifegain_counters_chooser;
         c32 = g_play_etb_color_chooser; c33 = g_play_etb_keywords_chooser;
         c37 = g_play_etb_type_chooser; c_ct = g_play_creature_type_chooser;
+        c_cn = g_play_card_name_chooser;   // P16
         c34 = g_play_madness_chooser;
         c35 = g_play_x_value_chooser;
         c36 = g_play_gy_return_one_chooser;
@@ -1537,6 +1548,7 @@ struct ComboOffApplyPause
         g_play_treasurify_chooser = nullptr;
         g_play_lifegain_counters_chooser = nullptr;
         g_play_etb_color_chooser = nullptr; g_play_etb_type_chooser = nullptr;
+        g_play_card_name_chooser = nullptr;   // P16
         g_play_etb_keywords_chooser = nullptr; g_play_creature_type_chooser = nullptr;
         g_play_madness_chooser = nullptr;
         g_play_x_value_chooser = nullptr;
@@ -1564,6 +1576,7 @@ struct ComboOffApplyPause
         g_play_lifegain_counters_chooser = c31;
         g_play_etb_color_chooser = c32; g_play_etb_keywords_chooser = c33;
         g_play_etb_type_chooser = c37; g_play_creature_type_chooser = c_ct;
+        g_play_card_name_chooser = c_cn;   // P16
         g_play_madness_chooser = c34;
         g_play_x_value_chooser = c35;
         g_play_gy_return_one_chooser = c36;

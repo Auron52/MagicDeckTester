@@ -85,6 +85,7 @@ inline bool IsLiveSource(const GameState& s, int active, const Permanent& p, con
 {
     if (p.controller_index != active || p.tapped) { return false; }
     if (LandTapSick(s, p)) { return false; }   // P15: Living Plane (CR 302.6)
+    if (ManaAbilityBlocked(s, p)) { return false; }   // P16: an opposing Karn, the Great Creator
     const bool dork = d.tmpl == CardTemplate::ManaDork && CanTapNow(p, s.battlefield)
                    && GraveyardFuelLive(s, active, d);
     return dork || p.card.IsLand() || d.params.mana_rock;

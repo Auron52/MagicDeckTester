@@ -5379,6 +5379,24 @@ static void WriteEtbTypeDecisionJson(std::ostream& os, const GameState& s,
     d.Note("Reply with the index of any creature type. The chosen type is locked to this permanent.");
 }
 
+// P16 Pithing Needle: "As this artifact enters, choose a card name." The same option-list contract as
+// choose_creature_type (the viewer shares its panel); option 0 may be the inert class ("(no name)").
+static void WriteCardNameDecisionJson(std::ostream& os, const GameState& s,
+                                      const std::string& source, const std::vector<std::string>& menu,
+                                      int heuristic_default, int decision_index)
+{
+    DecisionJson d(os, decision_index);
+    d.Type("choose_card_name").Source(source).Turn(s).Board(s).HeuristicDefault(heuristic_default);
+    d.Array("options", menu.size(), [&](std::size_t i)
+    {
+        os << "{ \"index\": " << i << ", \"name\": ";
+        JsonStr(os, menu[i].empty() ? std::string("(no name -- blocks nothing)") : menu[i]);
+        os << " }";
+    });
+    d.Note("Reply with the index of a card name. Activated abilities of sources with that name can't be activated "
+           "unless they're mana abilities. The name is locked to this permanent.");
+}
+
 // Herald's Horn and other type choices with a deck-based creature-type menu.
 static void WriteCreatureTypeDecisionJson(std::ostream& os, const GameState& s,
                                           const std::string& source, const std::vector<std::string>& menu,
@@ -7044,6 +7062,7 @@ g_play_sacrifice_chooser = nullptr;
 g_play_dig_chooser = nullptr;
 g_play_etb_color_chooser = nullptr;
 g_play_etb_type_chooser = nullptr;
+g_play_card_name_chooser = nullptr;   // P16
 g_play_etb_keywords_chooser = nullptr;
 g_play_creature_type_chooser = nullptr;
 g_play_discard_chooser = nullptr;
@@ -7431,6 +7450,7 @@ struct ClaudePlayHarness
     DigChooser            dig_chooser;
     EtbColorChooser       etb_color_chooser;
     EtbTypeChooser        etb_type_chooser;
+    EtbTypeChooser        card_name_chooser;   // P16 Pithing Needle
     EtbKeywordsChooser    etb_keywords_chooser;
     CreatureTypeChooser   creature_type_chooser;
     LightPawsChooser      lightpaws_chooser;
@@ -8998,6 +9018,39 @@ void ClaudePlayHarness::InstallCardChoosers(AIEngine& ai)
             std::exit(70);
         };
     g_play_etb_type_chooser = &etb_type_chooser;
+
+    // P16 Pithing Needle's card name (the etb_type_chooser shape; decision type `choose_card_name`).
+    card_name_chooser =
+        [this](const GameState& s, int controller, const std::string& source,
+               const std::vector<std::string>& menu, int heuristic_index) -> int
+        {
+            (void)controller;
+            const int di = static_cast<int>(cursor);
+        claude_retry_cardname:  // --interactive: new picks arrived on stdin; re-test the consume branch
+            if (cursor < choices.size())
+            {
+                int chosen = choices[cursor++];
+                ++decisions_made;
+                if (chosen < 0 || chosen >= static_cast<int>(menu.size()))
+                { chosen = heuristic_index; }
+                if (!log_dir.empty())
+                {
+                    std::ostringstream ss;
+                    ss << "{ \"chosen\": " << chosen << ", \"decision\": ";
+                    WriteCardNameDecisionJson(ss, s, source, menu, heuristic_index, di);
+                    ss << "}";
+                    trace.push_back(ss.str());
+                }
+                return chosen;
+            }
+            std::cout << "<<<CLAUDE_DECISION>>>\n";
+            WriteCardNameDecisionJson(std::cout, s, source, menu, heuristic_index, di);
+            std::cout << "<<<END_DECISION>>>\n";
+            std::cout.flush();
+            if (AwaitMoreChoices()) { goto claude_retry_cardname; }
+            std::exit(70);
+        };
+    g_play_card_name_chooser = &card_name_chooser;
 
     // "As this enters, choose two abilities" (Rick, Steadfast Leader). Shares the --choices stream;
     // the reply is an OPTION INDEX into the enumerated pairs, anything out of range keeps the
