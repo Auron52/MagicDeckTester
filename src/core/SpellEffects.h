@@ -21350,8 +21350,8 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
             {
                 DealPermanentAbilityDamage(state, controller, *d, x_cost,
                                            state.battlefield[static_cast<std::size_t>(pick)].card.m_number, false);
+                GainLife(state, controller, x_cost);   // X = 0 gains nothing: no life-gain event (CR 119.10)
             }
-            GainLife(state, controller, x_cost);
         }
     }
     else if (ab.effect == "vampire_knight_tokens_highest_life")
