@@ -3,7 +3,7 @@
 //     Parallax Wave projection: one exile per fade counter, the defender's best response (the creature whose leaving
 //     removes the most damage: a lord first), counters spent. A "kill" the Wave breaks is no kill.
 //   * With the Wave + Opalescence loop live on the defender's side every attacker is exiled and no counter is spent.
-//   * Inert outside a duel side's state (goldfish byte-identity) and with the control arm (MTG_DUEL_WAVE_MODEL=0).
+//   * Inert outside a duel side's state (goldfish byte-identity).
 //   * MTG_DUEL_HEX_TAX_ORDER: a plan that taps out into a public Vodalian Hexcatcher is ordered after its peers.
 #include <doctest/doctest.h>
 
@@ -121,7 +121,7 @@ TEST_CASE("Duel WP-A: the defender's public Parallax Wave exiles the attackers t
     CHECK(s.players[1].life == 18);   // one 2/1 Adept connects
 }
 
-TEST_CASE("Duel WP-A: a this-turn kill the Wave breaks is no kill; the control arm and a goldfish state keep the old combat")
+TEST_CASE("Duel WP-A: a this-turn kill the Wave breaks is no kill; a goldfish state keeps the old combat")
 {
     {
         GameState s = WaFresh(true);
@@ -132,17 +132,6 @@ TEST_CASE("Duel WP-A: a this-turn kill the Wave breaks is no kill; the control a
         CHECK(Exiled(s, 11));
         CHECK(s.players[1].life == 4);
         CHECK(!s.players[1].HasLost());
-    }
-    {
-        ArmScope off(heurarm::DUEL_WAVE_MODEL, 0);   // the A/B control arm: the projection has no abilities
-        GameState s = WaFresh(true);
-        MerfolkAttack(s);
-        Theirs(s, "Parallax Wave", 50, /*fade=*/5);
-        s.players[1].life = 8;
-        RolloutSimulateCombat(s);
-        CHECK(s.exile.empty());
-        CHECK(WaveCounters(s) == 5);
-        CHECK(s.players[1].life <= 0);
     }
     {
         GameState s = WaFresh(false);   // not a duel side's state: byte-identical goldfish combat

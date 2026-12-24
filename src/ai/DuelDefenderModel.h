@@ -51,10 +51,8 @@ ExileAnswer DefenderAttackerExile(const GameState& s);
 // which applies ApplyDefenderAttackerExile, so a kill is only reported when it survives the answer.
 inline bool DefenderShowsAnswer(const GameState& s) { return DefenderAttackerExile(s).capacity > 0; }
 
-// MTG_DUEL_WAVE_MODEL (heurarm DUEL_WAVE_MODEL; DEFAULT ON -- a modelling capability the USER ruled for, 2026-12-13;
-// =0 is the control arm of its paired A/B only, to be deleted once the A/B is recorded: "delete, don't lever").
-bool WaveModelOn();
-
+// Unconditional on a duel side (the USER ruled for the model 2026-12-13). Its old MTG_DUEL_WAVE_MODEL=0 control arm
+// was deleted once the paired A/B was recorded (within noise): "delete, don't lever".
 // The defender's after-attackers exile (see the header comment), applied to the rollout combat. `atk_idx` /
 // `declared_n` are repaired (an exiled attacker leaves; order kept). Returns how many creatures were exiled.
 int ApplyDefenderAttackerExile(GameState& s, std::vector<int>& atk_idx, int& declared_n);

@@ -1177,7 +1177,6 @@ enum Slot : int
     DUEL_MER2,                // MTG_DUEL_MER2             duel MER2: Merfolk's islandwalk lords (and the Island-maker) lift to T0 while the remover controls an Island and such a lord is out. ORDER only (read through E1). Default OFF (measurement)
     DUEL_MER3,                // MTG_DUEL_MER3             duel MER3 (PRUNE): while the owner declares an answer-first permanent (Merfolk: a lord, an Image copying one, the Island-maker), Oblivion Ring's and Parallax Wave's single-target OPPOSING targets are restricted to that class (own targets and the loop sweep untouched). Default OFF (measurement)
     DUEL_MER4,                // MTG_DUEL_MER4             duel MER4 (Merfolk's own side): islandize-target ORDER (Spreading Seas host, kicked Tide Shaper): an opposing land enchanted by Utopia Sprawl first, then an opposing W-producing dual, then the rest. ORDER only. DEFAULT ON (USER Q5 2026-12-22: "That sounds good to me."); =0 -> the engine's host order
-    DUEL_WAVE_MODEL,          // MTG_DUEL_WAVE_MODEL  duel review set 1 WP-A (ai/DuelDefenderModel.h): the active side's rollout combat applies the defending side's public Parallax Wave (fade_exile_target_creature on a projection: one exile per counter, the defender's best response; the Wave + Opalescence loop exiles every attacker). USER 2026-12-13 "Yes, it should." DEFAULT ON (a modelling capability); =0 is the paired A/B's control arm only, deleted once the A/B is recorded
     DUEL_HEX_TAX_ORDER,       // MTG_DUEL_HEX_TAX_ORDER  duel review set 1 WP-A (merfolk audit F2b / G6): a plan that taps out into the other side's public Vodalian Hexcatcher (casts a counterable noncreature spell with no {1} left for the tax) is tried AFTER its peers (DuelBase::PlanMoveOrderBack). ORDER only, nothing removed at any budget. DEFAULT OFF until its A/B
     DUEL_WAVE_LOOP_HOLD,      // MTG_DUEL_WAVE_LOOP_HOLD  duel review set 1 WP-A: while the DEFENDING side's public Parallax Wave + Opalescence loop is live (ai/DuelDefenderModel.h), an attacker the loop can target stays home (the loop exiles every attacker for good and refunds its counters). Read through DecisionProvider::AttackWith beside the control-mode hold-back, so the executor and every projection hold alike; an attacker with attack-trigger value still attacks. A standing-attack-policy change: DEFAULT OFF until its A/B
     MIDBURN_DUEL_GENERIC_DISCARD, // MTG_MIDBURN_DUEL_GENERIC_DISCARD  Midrange Burn in a DUEL only (MidrangeBurnDuel): the cleanup discard uses the generic searched ranking (DeckProvider::CleanupDiscardCandidates) instead of the goldfish bucket (MTG_MIDRANGE_BUCKET_DISCARD), whose premise -- burn is face damage only, our creatures are never blocked, our life never matters -- does not hold against a creature deck. The bucket is the USER's policy, so DEFAULT OFF (USER-owned)
@@ -2312,7 +2311,6 @@ inline const char* Name(int slot)
         "MTG_DUEL_MER2",
         "MTG_DUEL_MER3",
         "MTG_DUEL_MER4",
-        "MTG_DUEL_WAVE_MODEL",
         "MTG_DUEL_HEX_TAX_ORDER",
         "MTG_DUEL_WAVE_LOOP_HOLD",
         "MTG_MIDBURN_DUEL_GENERIC_DISCARD",

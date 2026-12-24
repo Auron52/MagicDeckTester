@@ -26,12 +26,6 @@ const CardDefinition* ProjectionBaseDef(const Permanent& p)
     return CardDatabase::Instance().Lookup(n.substr(0, n.size() - kSuffix.size()));
 }
 
-bool WaveModelOn()
-{
-    static const bool env = EnvOn("MTG_DUEL_WAVE_MODEL", true);   // DEFAULT ON; =0 = the A/B control arm only
-    return heurarm::Flag(heurarm::DUEL_WAVE_MODEL, env);
-}
-
 bool HexTaxOrderOn()
 {
     static const bool env = EnvOn("MTG_DUEL_HEX_TAX_ORDER");   // DEFAULT OFF (a heuristic order, for its A/B)
@@ -126,7 +120,7 @@ int IncomingDamage(const GameState& s, const std::vector<int>& nums)
 
 int ApplyDefenderAttackerExile(GameState& s, std::vector<int>& atk_idx, int& declared_n)
 {
-    if (atk_idx.empty() || !s.duel_hex_search || !WaveModelOn()) { return 0; }
+    if (atk_idx.empty() || !s.duel_hex_search) { return 0; }
     const ExileAnswer ans = DefenderAttackerExile(s);
     if (ans.capacity <= 0) { return 0; }
     const int def = 1 - s.active_player_index;
