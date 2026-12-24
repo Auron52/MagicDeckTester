@@ -5067,6 +5067,14 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
                "(Arcanum Wings returns to your hand; the {2}{U} is paid now), or -1 for no swap. "
                "Default = the AI's pick (the damage-max Aura).");
     }
+    else if (source.find("(put up to one on top of your library; the rest on the bottom)") != std::string::npos)
+    {
+        // Thassa's Oracle (SpellEffects.h ResolveEtbDevotionLook): `examined` = the top X cards (X = devotion to
+        // blue); the pick stays on TOP of the library (it is not drawn), the rest go to the bottom in a random order.
+        d.Note("reply an examined index to put that card back on TOP of your library, or -1 to put none on top; "
+               "the rest go to the bottom in a random order. Then, if X was at least your library size, you win. "
+               "Default = the AI's pick.");
+    }
     else if (source.find("(put)") != std::string::npos)
     {
         d.Note("reply an examined index to put that card onto the battlefield, or -1 to put "

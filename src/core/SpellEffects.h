@@ -3074,12 +3074,31 @@ inline Color DripLandAnyPipColor(const GameState& state, int active,
 inline bool LandTypeChangedToIsland(const GameState& state, const Permanent& land)
 {
     if (!state.deck_has_islandize || !land.card.IsLand()) { return false; }
+    // Harbinger of the Seas ("Nonbasic lands are Islands", CardParams::nonbasic_lands_are_islands): every land without
+    // the Basic supertype, either player's, while one is on the battlefield (either controller). Read off the land's
+    // printed definition where it has one (a duel projection may carry a def-less card; then its own supertypes).
+    // Decided lazily: the land's basic-ness is read only once a Harbinger is found.
+    int nonbasic = -1;   // -1 not yet read, 0 basic, 1 nonbasic
+    auto land_nonbasic = [&]() -> bool
+    {
+        if (nonbasic < 0)
+        {
+            const CardDefinition* ld = land.def_absent ? nullptr : CardDatabase::Instance().LookupCached(land.card);
+            nonbasic = (ld != nullptr ? ld->card : land.card).HasSupertype(Supertype::Basic) ? 0 : 1;
+        }
+        return nonbasic == 1;
+    };
     for (const Permanent& p : state.battlefield)
     {
         if (p.islandize_target != 0 && p.islandize_target == land.card.m_number)
         { return true; }
         if (p.aura_attached_to == 0 || p.aura_attached_to != land.card.m_number)
-        { continue; }
+        {
+            if (p.def_absent || !p.card.IsCreature()) { continue; }
+            const CardDefinition* hd = CardDatabase::Instance().LookupCached(p.card);
+            if (hd != nullptr && hd->params.nonbasic_lands_are_islands && land_nonbasic()) { return true; }
+            continue;
+        }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d && d->params.land_aura_sets_island) { return true; }
     }
@@ -9413,6 +9432,35 @@ inline bool PayDrawPlayoutSpare(const GameState& state, int controller, const Ma
     }
     return true;
 }
+// ARCHMAGE OF ECHOES (CardParams::cast_copy_permanent_spell_subtypes): "Whenever you cast a Faerie or Wizard
+// permanent spell, copy it. (The copy becomes a token.)" Does the watcher `wp` (a permanent the caster controls) copy
+// the spell `cast_def`? A PERMANENT spell (never an instant or sorcery) carrying one of the watched subtypes. Shared by
+// FireOnCastTriggers (the copies) and the search's legend-keep pass (CastCopySourceCount), so the two cannot disagree.
+inline bool CastCopyWatcherMatches(const CardParams& wp, const Card& cast_card)
+{
+    if (wp.cast_copy_permanent_spell_subtypes.empty()) { return false; }
+    if (!cast_card.IsPermanentCard() || cast_card.IsInstant() || cast_card.IsSorcery()) { return false; }
+    for (const std::string& want : wp.cast_copy_permanent_spell_subtypes)
+    { if (CardHasSubtype(cast_card, want)) { return true; } }
+    return false;
+}
+// How many cast-copy triggers casting `cast_def` would put on the stack for `controller` right now (one per source).
+// 0 for every deck without a cast-copy card (one cached lookup per own permanent, only where a caller asks).
+inline int CastCopySourceCount(const GameState& state, int controller, const CardDefinition& cast_def)
+{
+    int n = 0;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != controller || q.def_absent) { continue; }
+        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+        if (qd != nullptr && CastCopyWatcherMatches(qd->params, cast_def.card)) { ++n; }
+    }
+    return n;
+}
+// The copy's resolution: a token copy of the spell enters through the FULL enter cascade (defined below, beside
+// CreateTokenCopyOfCard, which fires only the enter watchers).
+inline void CreateTokenCopyOfSpellEntering(GameState& state, int controller, const Card& spell_card);
+
 inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def, int mana_spent)
 {
     g_cast_trigger_mana_spent_probe = mana_spent;
@@ -9470,6 +9518,9 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
     // a battlefield permanent. One entry per source permanent whose trigger fires.
     std::vector<const CardDefinition*> bounces;
     bool cast_untap_self = false;   // a Cinder Pyromancer of ours sees this cast
+    // Archmage of Echoes: the cast-copy triggers this cast put on the stack (one per source on the battlefield AT the
+    // cast -- a copy made below never triggers for the spell it copies). Resolved after the loop.
+    int cast_copies = 0;
 
     int bf_size = static_cast<int>(state.battlefield.size());
     for (int i = 0; i < bf_size; ++i)
@@ -9477,6 +9528,7 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
         const Permanent& p = state.battlefield[i];
         const CardDefinition* def = CardDatabase::Instance().LookupCached(p.card);
         if (!def) { continue; }
+        if (p.controller_index == active && CastCopyWatcherMatches(def->params, cast_def.card)) { ++cast_copies; }
 
         // Malcolm, the Eyes: "Whenever you cast your SECOND spell each turn, investigate." Every
         // cast site increments spells_cast_this_turn BEFORE calling here, so == N is exact; it
@@ -9862,6 +9914,16 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
     // Cinder Pyromancer's untap (and the ping in response to it), after the other cast triggers: the order of
     // simultaneous cast triggers is the controller's (CR 603.3b) and inert here (no list holds both kinds).
     if (cast_untap_self) { TapPingCastUntap(state, active, cast_def); }
+    // Archmage of Echoes' copies, after the other cast triggers (the controller orders its own simultaneous triggers,
+    // CR 603.3b; no list holds another kind beside it). Each copy resolves before the spell (it sits above it, CR
+    // 707.10): a token copy enters through the full enter cascade -- its own ETB (Thassa's Oracle's look, a scry), the
+    // enter watchers, and the legend rule (a copy of Azami; the keep is the searched legend_keep pin / the provider).
+    // Every cast site of both worlds reaches here, so executor and rollout make the same copies (lockstep).
+    for (int k = 0; k < cast_copies; ++k)
+    {
+        CreateTokenCopyOfSpellEntering(state, active, cast_def.card);
+        if (state.own_death_live && SelfHasLost(state)) { return; }
+    }
     // Every cast trigger above has resolved (they sit above the spell); the draw triggers of any card
     // one of them drew (Parun, Kor Spiritdancer, Sram) resolve now, still before the spell -- the Niv
     // loop. One bool test for every deck without it. Shared by every cast site in both worlds.
@@ -12325,16 +12387,34 @@ inline int LegendKeepPick(const GameState& state, int controller, const std::vec
         for (int idx : dup)
         { if (state.battlefield[static_cast<std::size_t>(idx)].card.m_number == asked.keep_num) { return idx; } }
     }
-    if (!LegendCopiesInterchangeable(state, dup))
+    // THE PROVIDER'S TOKEN PRUNE (DecisionProvider::LegendKeepCardOverTokenCopy; Wizards, USER 2026-12-24): the
+    // tokens in the group are not offered. One card left -> it is kept, unasked; several -> the human picks among
+    // the cards. Every other provider: `offer` is the whole group, exactly as before.
+    std::vector<int> offer = dup;
     {
-        auto it = std::find(dup.begin(), dup.end(), keep);
-        const int default_option = it == dup.end() ? 0 : static_cast<int>(it - dup.begin());
+        bool has_token = false;
+        std::vector<int> cards;
+        for (int idx : dup)
+        {
+            if (state.battlefield[static_cast<std::size_t>(idx)].is_token) { has_token = true; }
+            else { cards.push_back(idx); }
+        }
+        if (has_token && !cards.empty() && ResolveProvider(state).LegendKeepCardOverTokenCopy(state, controller))
+        {
+            offer = std::move(cards);
+            if (std::find(offer.begin(), offer.end(), keep) == offer.end()) { keep = offer.front(); }
+        }
+    }
+    if (offer.size() >= 2 && !LegendCopiesInterchangeable(state, offer))
+    {
+        auto it = std::find(offer.begin(), offer.end(), keep);
+        const int default_option = it == offer.end() ? 0 : static_cast<int>(it - offer.begin());
         // "Chandra, Torch of Defiance" -> "Chandra": the card's short name, as a player says it.
         const std::size_t comma = name.find(',');
         const std::string shortname = comma == std::string::npos ? name : name.substr(0, comma);
         const int chosen = (*g_play_sacrifice_chooser)(state, controller,
-            "Legend rule: choose " + shortname + " to keep", dup, default_option);
-        if (chosen >= 0 && chosen < static_cast<int>(dup.size())) { keep = dup[static_cast<std::size_t>(chosen)]; }
+            "Legend rule: choose " + shortname + " to keep", offer, default_option);
+        if (chosen >= 0 && chosen < static_cast<int>(offer.size())) { keep = offer[static_cast<std::size_t>(chosen)]; }
     }
     asked.controller = controller;
     asked.turn       = state.turn_number;
@@ -13182,6 +13262,44 @@ inline void CreateTokenCopyOfCard(GameState& state, int controller, const Card& 
         token.is_token          = true;
         state.battlefield.push_back(token);
         FireEtbWatchers(state, controller, static_cast<int>(state.battlefield.size()) - 1);
+    }
+}
+
+// A token COPY OF A PERMANENT SPELL entering (Archmage of Echoes: "copy it. (The copy becomes a token.)", CR 707.10 /
+// 608.3f): the copiable values of the spell (Card), a fresh token number, summoning sick, doubled by a token doubler
+// like every token funnel. Unlike CreateTokenCopyOfCard (which fires only the enter watchers -- its callers' copies
+// have no ETB worth firing) this runs the WHOLE enter cascade a resolving permanent spell gets: the enter watchers,
+// the copy's own ETB triggers (FireOwnEtbTriggers: Thassa's Oracle, a scry, a dig), and the legend rule (CR 704.5j;
+// the keep is LegendKeepPick: the cast's searched legend_keep pin, else the turn pin, else the provider). The slot is
+// re-found by card number after each step (an enter watcher may remove an earlier permanent).
+inline void EnforceLegendRule(GameState& state, int controller_index);   // defined below
+inline void CreateTokenCopyOfSpellEntering(GameState& state, int controller, const Card& spell_card)
+{
+    const int reps = 1 << DoublerShift(state, controller, /*for_tokens=*/true);
+    for (int i = 0; i < reps; ++i)
+    {
+        Permanent token;
+        token.card              = spell_card;
+        token.card.m_def        = nullptr;                       // re-resolve by name (same def)
+        token.card.m_number     = state.next_token_number++;     // fresh per-copy id
+        token.controller_index  = controller;
+        token.owner_index       = controller;
+        token.entered_this_turn = true;
+        token.is_token          = true;
+        const int num = token.card.m_number;
+        const bool legendary = token.card.HasSupertype(Supertype::Legendary);
+        state.battlefield.push_back(token);
+        int slot = static_cast<int>(state.battlefield.size()) - 1;
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger",
+                          spell_card.m_name.str() + " (copied on cast): a token copy enters");
+        }
+        FireEtbWatchers(state, controller, slot);
+        slot = RefindPermanentByNumber(state, controller, num, slot);
+        if (slot >= 0) { FireOwnEtbTriggers(state, controller, slot, std::string(), -1); }   // defaults declared below
+        if (legendary) { EnforceLegendRule(state, controller); }
+        if (state.own_death_live && SelfHasLost(state)) { return; }
     }
 }
 
@@ -16541,6 +16659,109 @@ inline std::string GhaltaPutChoicePin(const std::string& carrier, int hold_mask,
     return pin;
 }
 
+// THASSA'S ORACLE (CardParams::etb_devotion_look_*): "When this creature enters, look at the top X cards of your
+// library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom
+// of your library in a random order. If X is greater than or equal to the number of cards in your library, you win the
+// game." One trigger INSTANCE per call (the own-ETB cascade: a cast, a Vial put, an Archmage token copy -- each its
+// own instance). X is read AFTER the entrant is on the battlefield (its own {U}{U} counts, CR 700.5 / 603.6a; a token
+// copy's mana cost counts too, CR 707.2).
+//
+// THE KEEP-ON-TOP CHOICE IS SEARCHED, on the ETB-dig axis (Plan::etbdig_choice -> g_scripted_etbdig_choice, consumed
+// by the first dig-or-look of the apply, both worlds -- the executor installs the same pin, AIEngine ScriptedEtbDig):
+// candidate 0 = the provider's top-ranked looked card (EtbDigCandidates over every looked card: "which card do you
+// want next" is the dig's question), then every other looked NAME in that rank order, then look order (an identity
+// fold: two copies of one name are the same choice), and LAST "none on top" (keep_top_max 0 offers only that).
+// AppendSubdecisionAxes sizes the fan off an upper bound of X (TurnSolver, the etbdig axis). Unpinned (beyond the
+// horizon, the d0 runner) = candidate 0, the permitted playout policy. Human play: the `dig` decision (examined = the
+// looked cards, legal = all, -1 = none on top). The rest go to the bottom through BottomInRandomOrder (the shared
+// keyed order, lockstep). The win check reads X of THIS instance against the library AFTER the look (the looked cards
+// are back in it, so the size is unchanged); only the active player wins in this engine (the Maze's End precedent).
+extern thread_local int g_scripted_etbdig_choice;   // declared with its note further down
+inline void BottomInRandomOrder(GameState& state, int controller, std::vector<Card>&& cards);   // defined below
+inline std::vector<int> DevotionLookKeepCandidates(const GameState& state, int controller,
+                                                   const std::vector<Card>& examined, int keep_top_max)
+{
+    std::vector<int> cands;
+    if (keep_top_max > 0 && !examined.empty())
+    {
+        std::vector<int> legal(examined.size());
+        for (std::size_t i = 0; i < examined.size(); ++i) { legal[i] = static_cast<int>(i); }
+        std::vector<int> order = ResolveProvider(state).EtbDigCandidates(state, controller, examined, legal);
+        order.insert(order.end(), legal.begin(), legal.end());   // every looked card represented
+        for (int i : order)
+        {
+            if (i < 0 || i >= static_cast<int>(examined.size())) { continue; }
+            bool seen = false;
+            for (int c : cands)
+            { if (examined[static_cast<std::size_t>(c)].m_name == examined[static_cast<std::size_t>(i)].m_name) { seen = true; break; } }
+            if (!seen) { cands.push_back(i); }
+        }
+    }
+    cands.push_back(-1);   // none on top
+    return cands;
+}
+inline void ResolveEtbDevotionLook(GameState& state, int controller, const CardParams& pp, const std::string& src_name)
+{
+    if (pp.etb_devotion_look_color.empty()) { return; }
+    const int x = std::max(0, DevotionTo(state, controller, pp.etb_devotion_look_color));
+    Player& pl = state.players[static_cast<std::size_t>(controller)];
+    const int n = std::min(x, static_cast<int>(pl.library.size()));
+    std::vector<Card> examined;
+    examined.reserve(static_cast<std::size_t>(n));
+    for (int i = 0; i < n; ++i)
+    {
+        examined.push_back(pl.library.front());
+        pl.library.erase(pl.library.begin());
+    }
+    const std::vector<int> cands = DevotionLookKeepCandidates(state, controller, examined,
+                                                              pp.etb_devotion_look_keep_top_max);
+    int keep = cands.front();
+    if (g_scripted_etbdig_choice >= 0)
+    {
+        const std::size_t k = static_cast<std::size_t>(g_scripted_etbdig_choice);
+        keep = cands[std::min(k, cands.size() - 1)];
+    }
+    g_scripted_etbdig_choice = -1;   // consumed by this look (the dig axis's consumed-once contract)
+    if (g_play_dig_chooser != nullptr && !examined.empty() && pp.etb_devotion_look_keep_top_max > 0)
+    {
+        std::vector<int> legal(examined.size());
+        for (std::size_t i = 0; i < examined.size(); ++i) { legal[i] = static_cast<int>(i); }
+        const int picked = (*g_play_dig_chooser)(state, controller,
+            src_name + " (put up to one on top of your library; the rest on the bottom)", examined, legal, keep);
+        if (picked == -1 || (picked >= 0 && picked < static_cast<int>(examined.size()))) { keep = picked; }
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "trigger",
+                      src_name + " (devotion to " + pp.etb_devotion_look_color + " = " + std::to_string(x)
+                      + "): looks at " + std::to_string(n) + ", "
+                      + (keep >= 0 ? examined[static_cast<std::size_t>(keep)].m_name.str() + " on top" : "none on top")
+                      + ", the rest to the bottom");
+    }
+    Card kept;
+    const bool has_kept = keep >= 0;
+    std::vector<Card> rest;
+    rest.reserve(examined.size());
+    for (int i = 0; i < static_cast<int>(examined.size()); ++i)
+    {
+        if (i == keep) { kept = std::move(examined[static_cast<std::size_t>(i)]); }
+        else           { rest.push_back(std::move(examined[static_cast<std::size_t>(i)])); }
+    }
+    BottomInRandomOrder(state, controller, std::move(rest));
+    if (has_kept) { pl.library.insert(pl.library.begin(), std::move(kept)); }
+    if (pp.etb_devotion_look_win_if_ge_library && !state.won_by_effect
+        && x >= static_cast<int>(pl.library.size()) && controller == state.active_player_index)
+    {
+        state.won_by_effect = true;
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "win",
+                          "\xF0\x9F\x8F\x86 " + src_name + ": devotion " + std::to_string(x)
+                          + " >= library " + std::to_string(pl.library.size()) + " -- you win the game");
+        }
+    }
+}
+
 inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered_index,
                                    const std::string& chosen_tutor, int etb_kx)
 {
@@ -17600,6 +17821,11 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                           + "): opponents lose " + std::to_string(lost)
                           + " life; you gain " + std::to_string(lost));
         }
+    }
+    // Thassa's Oracle's look and alternate win (one instance per cascade call; see ResolveEtbDevotionLook).
+    if (!p.etb_devotion_look_color.empty())
+    {
+        ResolveEtbDevotionLook(state, controller, p, def->card.m_name.str());
     }
     // Murderous Redcap ("damage equal to its power"): substitute the entering permanent's LIVE
     // EffectivePower() for the printed etb_damage_any value -- a persisted 1/1 Redcap deals 1,
@@ -35374,6 +35600,36 @@ inline void PerformUpkeepCumulativeGifts(GameState& state)
 // held land would have stayed held for every later simulated turn. Now both worlds call THIS at the same point of
 // the upkeep (first thing after the Vial charges: GameEngine::UpkeepTail, the rollout's SimulateEndAndStartNextTurn),
 // and both untap steps clear the flag. Byte-identical while no provider holds: nothing sets the flag.
+// TRISKAIDEKAPHILE (CardParams::upkeep_win_exact_hand_size): "At the beginning of your upkeep, if you have exactly
+// thirteen cards in your hand, you win the game." An INTERVENING-IF trigger (CR 603.4): checked as the upkeep begins
+// and again on resolution -- nothing resolves between the two here (it is resolved first among the controller's own
+// upkeep triggers, the controller's order, CR 603.3b; winning first dominates). Sets GameState::won_by_effect, which
+// every win reader sees (OpponentHasLost), credited to this turn. Called at the SAME point in both worlds (the top of
+// GameEngine::UpkeepTail / the rollout's upkeep in SimulateEndAndStartNextTurn, right after the storage holds) --
+// lockstep. One cached lookup per own permanent; a no-op for every deck without the card.
+inline void ResolveUpkeepWinExactHand(GameState& state)
+{
+    const int me = state.active_player_index;
+    if (state.won_by_effect) { return; }
+    const int hand = static_cast<int>(state.players[me].hand.size());
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.upkeep_win_exact_hand_size <= 0
+            || hand != d->params.upkeep_win_exact_hand_size) { continue; }
+        state.won_by_effect = true;
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "win",
+                          "\xF0\x9F\x8F\x86 " + p.card.m_name.str() + ": exactly "
+                          + std::to_string(d->params.upkeep_win_exact_hand_size)
+                          + " cards in hand at the beginning of your upkeep -- you win the game");
+        }
+        return;
+    }
+}
+
 inline void PerformUpkeepStorageHolds(GameState& state)
 {
     for (Permanent& p : state.battlefield)

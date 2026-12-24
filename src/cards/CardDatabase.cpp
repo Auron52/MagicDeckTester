@@ -1795,6 +1795,11 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     }
     p.has_replicate                  = params.value("has_replicate", false);
     p.grants_replicate_to_subtypes   = params.value("grants_replicate_to_subtypes", false);
+    if (params.contains("cast_copy_permanent_spell_subtypes"))
+    {
+        p.cast_copy_permanent_spell_subtypes =
+            params["cast_copy_permanent_spell_subtypes"].get<std::vector<std::string>>();
+    }
     p.creature_mana_only             = params.value("creature_mana_only", false);
     p.mana_only_subtype              = params.value("mana_only_subtype", std::string());
     p.mana_only_spell_min_mv         = params.value("mana_only_spell_min_mv", 0);
@@ -1893,6 +1898,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.enters_tapped       = params.value("enters_tapped",       false);
     p.fastland_max_other_lands = params.value("fastland_max_other_lands", -1);
     p.no_max_hand_size    = params.value("no_max_hand_size",    false);
+    p.upkeep_win_exact_hand_size = params.value("upkeep_win_exact_hand_size", 0);
     p.xenagos_combat_pump = params.value("xenagos_combat_pump", false);
     p.iroas_combat_guard = params.value("iroas_combat_guard", false);
     p.karametra_cast_land_search = params.value("karametra_cast_land_search", false);
@@ -2999,6 +3005,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     // ---- Minotaur tribal (see CardParams' block comment for each field's semantics) ----
     p.etb_damage_devotion_color       = params.value("etb_damage_devotion_color", std::string{});
     p.etb_drain_devotion_color        = params.value("etb_drain_devotion_color", std::string{});
+    p.etb_devotion_look_color             = params.value("etb_devotion_look_color", std::string{});
+    p.etb_devotion_look_keep_top_max      = params.value("etb_devotion_look_keep_top_max", 0);
+    p.etb_devotion_look_win_if_ge_library = params.value("etb_devotion_look_win_if_ge_library", false);
     p.empty_hand_draw_two_lose_one   = params.value("empty_hand_draw_two_lose_one", false);
     p.reduces_subtype_colored_subtype = params.value("reduces_subtype_colored_subtype", std::string{});
     if (params.contains("reduces_subtype_colored_cost"))
@@ -3043,6 +3052,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.is_land_aura                  = params.value("is_land_aura", false);
     p.land_aura_can_target_opponent = params.value("land_aura_can_target_opponent", false);
     p.land_aura_sets_island         = params.value("land_aura_sets_island", false);
+    p.nonbasic_lands_are_islands    = params.value("nonbasic_lands_are_islands", false);
     p.land_aura_extra_mana          = params.value("land_aura_extra_mana", 0);
     p.land_aura_grants_shroud       = params.value("land_aura_grants_shroud", false);
     p.land_aura_host_subtype        = params.value("land_aura_host_subtype", std::string());

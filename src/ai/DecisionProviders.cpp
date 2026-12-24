@@ -28284,6 +28284,7 @@ namespace
     const MazesEndProvider       g_mazes_end;
     const WorldfireProvider      g_worldfire;
     const EnchantedEveningProvider g_enchanted_evening;
+    const WizardsProvider        g_wizards;
 }
 
 const std::vector<const DecisionProvider*>& AllDecisionProviderInstances()
@@ -28359,8 +28360,19 @@ const std::vector<const DecisionProvider*>& AllDecisionProviderInstances()
         &g_mazes_end,
         &g_worldfire,
         &g_enchanted_evening,
+        &g_wizards,
     };
     return v;
+}
+
+int WizardsProvider::LegendKeepIndex(const GameState& s, int controller, const std::vector<int>& duplicates) const
+{
+    for (int idx : duplicates)
+    {
+        if (idx >= 0 && idx < static_cast<int>(s.battlefield.size())
+            && !s.battlefield[static_cast<std::size_t>(idx)].is_token) { return idx; }
+    }
+    return DeckProvider::LegendKeepIndex(s, controller, duplicates);
 }
 
 // Our own damage is useful whenever a gain engine is on the board (see the class comment). Rules
@@ -31265,6 +31277,13 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Utopia Sprawl / Wild Growth (AccomplishedAlchemist / Auras), the fetchlands, Idyllic Tutor
     // (Anti-Lifegain), Exploration (Maze's End). Returns FIRST: the fetchlands set `anti` alone.
     bool enchanted_evening = false;
+    // WIZARDS (control-deck W1-1, 2026-12-24): OR of params no other card carries -- Archmage of Echoes' cast copy
+    // (cast_copy_permanent_spell_subtypes), Thassa's Oracle's devotion look (etb_devotion_look_color),
+    // and Triskaidekaphile's upkeep win (upkeep_win_exact_hand_size): three cards, so one cut cannot lose the routing.
+    // EXCLUDED: Aether Vial (`vial`), Stonybrook Banneret's reduces_spell_subtype (`goblin`), Cavern of Souls -- tribal
+    // staples -- and Harbinger of the Seas (a Merfolk Wizard a Merfolk list may add). Returns FIRST: the Vial and the
+    // Banneret set other signatures alone.
+    bool wizards = false;
     // SPIRITS (W/U(/b) Spirit tribal on Aether Vial; onboarding 2026-11-13). MUST return ABOVE `anti`
     // (Flooded Strand's fetch_land_types), `goblin` (a Spirit dies-watcher such as Millicent's) and
     // `vial && slivers` (Millicent's affinity_for_subtype) -- the archetype-neutral misroute class
@@ -31312,6 +31331,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
             || !p.damage_all_creatures_x_per_subtype.empty()) { mazes_end = true; }
         if (p.exile_all_permanents_hands_graveyards || p.each_player_life_becomes >= 0
             || (def->card.IsCreature() && p.suspend_time_counters > 0)) { worldfire = true; }
+        if (!p.cast_copy_permanent_spell_subtypes.empty() || !p.etb_devotion_look_color.empty()
+            || p.upkeep_win_exact_hand_size > 0)
+        { wizards = true; }
         if (p.grants_other_enchantments_shroud || !p.draw_on_cast_types.empty()
             || p.static_all_permanents_enchantments || p.static_animate_other_nonaura_enchantments_mv
             || p.destroy_opp_enchantments_then_own_if_untapped_land || p.destroy_up_to_artifacts_enchantments > 0
@@ -31958,6 +31980,8 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Maze's End: FIRST -- its signature is carried by no other deck, so the position is free.
     // Worldfire: FIRST -- its signature is carried by no other deck, so the position is free.
     // Enchanted Evening: FIRST -- its signature is carried by no other deck, so the position is free.
+    // Wizards: FIRST -- its signature is carried by no other deck, so the position is free.
+    if (wizards)     { return g_wizards; }
     if (enchanted_evening) { return g_enchanted_evening; }
     if (worldfire)   { return g_worldfire; }
     if (mazes_end)   { return g_mazes_end; }

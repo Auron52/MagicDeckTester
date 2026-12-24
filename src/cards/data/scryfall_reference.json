@@ -382,6 +382,18 @@
     "toughness": null,
     "type_line": "Instant — Trap"
   },
+  "Archmage of Echoes": {
+    "cmc": 5.0,
+    "keywords": [
+      "Flying",
+      "Ward"
+    ],
+    "mana_cost": "{4}{U}",
+    "oracle_text": "Flying, ward {2}\nWhenever you cast a Faerie or Wizard permanent spell, copy it. (The copy becomes a token.)",
+    "power": "4",
+    "toughness": "4",
+    "type_line": "Creature — Faerie Wizard"
+  },
   "Arcum's Astrolabe": {
     "cmc": 1.0,
     "keywords": [],
@@ -538,6 +550,15 @@
     "power": "5",
     "toughness": "5",
     "type_line": "Creature — Elemental"
+  },
+  "Azami, Lady of Scrolls": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{2}{U}{U}{U}",
+    "oracle_text": "Tap an untapped Wizard you control: Draw a card.",
+    "power": "0",
+    "toughness": "2",
+    "type_line": "Legendary Creature — Human Wizard"
   },
   "Azorius Chancery": {
     "cmc": 0.0,
@@ -3727,6 +3748,15 @@
     "toughness": "2",
     "type_line": "Legendary Creature — Human Soldier"
   },
+  "Harbinger of the Seas": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{U}{U}",
+    "oracle_text": "Nonbasic lands are Islands.",
+    "power": "2",
+    "toughness": "2",
+    "type_line": "Creature — Merfolk Wizard"
+  },
   "Harrow": {
     "cmc": 3.0,
     "keywords": [],
@@ -6061,6 +6091,15 @@
     "power": "2",
     "toughness": "2",
     "type_line": "Creature — Spirit Knight"
+  },
+  "Patron Wizard": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{U}{U}{U}",
+    "oracle_text": "Tap an untapped Wizard you control: Counter target spell unless its controller pays {1}.",
+    "power": "2",
+    "toughness": "2",
+    "type_line": "Creature — Human Wizard"
   },
   "Peat Bog": {
     "cmc": 0.0,
@@ -8567,6 +8606,15 @@
     "toughness": "5",
     "type_line": "Creature — Fungus"
   },
+  "Thassa's Oracle": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{U}{U}",
+    "oracle_text": "When this creature enters, look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a random order. If X is greater than or equal to the number of cards in your library, you win the game. (Each {U} in the mana costs of permanents you control counts toward your devotion to blue.)",
+    "power": "1",
+    "toughness": "3",
+    "type_line": "Creature — Merfolk Wizard"
+  },
   "The Black Gate": {
     "cmc": 0.0,
     "keywords": [],
@@ -8824,6 +8872,15 @@
     "oracle_text": "When this creature enters, you may search your library for an artifact card with mana value 1 or less, reveal that card, put it into your hand, then shuffle.",
     "power": "2",
     "toughness": "2",
+    "type_line": "Creature — Human Wizard"
+  },
+  "Triskaidekaphile": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{U}",
+    "oracle_text": "You have no maximum hand size.\nAt the beginning of your upkeep, if you have exactly thirteen cards in your hand, you win the game.\n{3}{U}: Draw a card.",
+    "power": "1",
+    "toughness": "3",
     "type_line": "Creature — Human Wizard"
   },
   "Troyan, Gutsy Explorer": {

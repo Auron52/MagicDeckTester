@@ -264,6 +264,128 @@
    "toughness": 1
   },
   {
+   "name": "Archmage of Echoes",
+   "mana_cost": "{4}{U}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Faerie",
+    "Wizard"
+   ],
+   "keywords": [
+    "Flying",
+    "Ward"
+   ],
+   "oracle_text": "Flying, ward {2}\nWhenever you cast a Faerie or Wizard permanent spell, copy it. (The copy becomes a token.) [CAST COPY: cast_copy_permanent_spell_subtypes [Faerie, Wizard], resolved in the shared FireOnCastTriggers (every cast site, executor and rollout, lockstep), one copy per Archmage we control at the cast, BEFORE the original resolves (the trigger sits above the spell, CR 707.10): a token copy of the spell (copiable values, CR 707.2 -- so its mana cost counts toward devotion) enters through the FULL enter cascade (CreateTokenCopyOfSpellEntering: the enter watchers, its own ETB -- Thassa's Oracle's look, a scry -- and the legend rule), doubled by a token doubler. Not on puts (Aether Vial) or cycling; never on an instant or sorcery; a copy never triggers for the spell it copies. LEGEND RULE: a copied legendary (Azami) makes a legend rule with no same-name permanent out -- the cast is twinned like any legend-rule cast (legend_keep: keep the oldest = the token copy / keep the newest = the card); the WIZARDS provider prunes keep-the-token (USER 2026-12-24) and answers the human legend prompt itself (keep the card); every other deck keeps both. PARTIAL: a second ETB choice in the same apply (the copy's AND the original's Thassa look) -- only the FIRST is searched (the shared dig pin is consumed once), the second takes the provider's ranked default, the dig axis's existing one-dig-per-variant limit. FLYING: goldfish-inert (the opponent never blocks); live in duel combat. WARD {2}: goldfish-inert (the passive opponent never targets); DEFERRED in the duel -- ward is modelled nowhere in the engine yet (a cross-deck duel gap: an opponent's spell targeting Archmage is not taxed {2}).]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "cast_copy_permanent_spell_subtypes": [
+     "Faerie",
+     "Wizard"
+    ]
+   },
+   "power": 4,
+   "toughness": 4
+  },
+  {
+   "name": "Thassa's Oracle",
+   "mana_cost": "{U}{U}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Merfolk",
+    "Wizard"
+   ],
+   "keywords": [],
+   "oracle_text": "When this creature enters, look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a random order. If X is greater than or equal to the number of cards in your library, you win the game. (Each {U} in the mana costs of permanents you control counts toward your devotion to blue.) [ETB in the universal own-ETB cascade (every enter route: cast, Aether Vial put, an Archmage of Echoes token copy), one instance per trigger: ResolveEtbDevotionLook. X = DevotionTo(controller, U) read AFTER it entered (its own {U}{U} counts, CR 700.5 / 603.6a; a token copy's mana cost counts, CR 707.2). Looks at min(X, library). KEEP-ON-TOP is SEARCHED on the ETB-dig axis (Plan::etbdig_choice, consumed by the look; executor and rollout install the same pin): candidate 0 = the provider's top-ranked looked card (EtbDigCandidates), then every other looked NAME (identity fold), then 'none on top'; the fan is sized off an upper bound of X. Human play: the `dig` decision (-1 = none on top). The rest go to the bottom in a random order (BottomInRandomOrder, the shared keyed order). Then, if X >= the library size, the controller wins (GameState::won_by_effect; the active player only -- the Maze's End precedent). An empty library always wins (X >= 2). Stonybrook Banneret does not discount {U}{U} (it reduces only generic).]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "etb_devotion_look_color": "U",
+    "etb_devotion_look_keep_top_max": 1,
+    "etb_devotion_look_win_if_ge_library": true
+   },
+   "power": 1,
+   "toughness": 3
+  },
+  {
+   "name": "Triskaidekaphile",
+   "mana_cost": "{1}{U}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ],
+   "keywords": [],
+   "oracle_text": "You have no maximum hand size.\nAt the beginning of your upkeep, if you have exactly thirteen cards in your hand, you win the game.\n{3}{U}: Draw a card. [NO MAXIMUM HAND SIZE: no_max_hand_size (the shared cleanup readers scan any permanent of the active player, creatures included). UPKEEP WIN: upkeep_win_exact_hand_size 13, an intervening-if checked at the beginning of the controller's upkeep in BOTH worlds at the same point (ResolveUpkeepWinExactHand: GameEngine::UpkeepTail / the rollout's SimulateEndAndStartNextTurn, after the storage holds), resolved first among our upkeep triggers (winning first dominates); sets won_by_effect, credited to that turn. DEFERRED: '{3}{U}: Draw a card' -- a new repeatable no-{T} mana activation (a PayDraw PermAbilityMode on the Drain / PayToken shape, enrolled in every ModeSpec table, plus the opponent's-end-step draw crossing shared with Azami) needs a build-and-test loop; until then the ability is not offered (the deck under-draws; a disclosed gap). Stonybrook Banneret discounts the CAST to {U}.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "no_max_hand_size": true,
+    "upkeep_win_exact_hand_size": 13
+   },
+   "power": 1,
+   "toughness": 3
+  },
+  {
+   "name": "Harbinger of the Seas",
+   "mana_cost": "{1}{U}{U}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Merfolk",
+    "Wizard"
+   ],
+   "keywords": [],
+   "oracle_text": "Nonbasic lands are Islands. [nonbasic_lands_are_islands: while a permanent with it is on the battlefield (either controller), every land WITHOUT the Basic supertype, both players', is an Island -- LandTypeChangedToIsland returns true for it, so every islandize reader sees it (it taps for {U} only; it has the Island subtype for islandwalk -- Stonybrook Banneret becomes unblockable against an opponent with a nonbasic land; a Seas'd fetchland cannot be cracked). Stamps deck_has_islandize (GoldFishRunner; the duel projection of an opposing Harbinger stamps the receiving state). Goldfish: only our Cavern of Souls is affected ({U} for anything). PARTIAL: the rest of CR 305.7's ability loss is the islandize readers' (mana and land type), not the Blood Sun entry-time pipeline -- a shock / enters-tapped land entering under Harbinger still enters as printed, and Cavern of Souls' as-enters creature-type choice is still made (both inert in this goldfish; the duel opponents' shocks are the open part). Not retroactive. Stonybrook Banneret discounts it to {U}{U}.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "nonbasic_lands_are_islands": true
+   },
+   "power": 2,
+   "toughness": 2
+  },
+  {
+   "name": "Azami, Lady of Scrolls",
+   "mana_cost": "{2}{U}{U}{U}",
+   "types": [
+    "Creature"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ],
+   "keywords": [],
+   "oracle_text": "Tap an untapped Wizard you control: Draw a card. [BODY: a 0/2 legendary Human Wizard (vanilla_creature); a Wizard for the other Wizards' costs; Archmage of Echoes copies it (the legend rule: the Wizards provider keeps the card, USER 2026-12-24). DEFERRED: the activated draw ('Tap an untapped Wizard you control: Draw a card' -- NO {T} on Azami, so the cost may tap Azami herself and summoning-sick Wizards, CR 302.6) needs a new PermAbilityMode (TapSubtypeDraw, on Captivating Vampire's tap-subtype cost shape: PayTapSubtypeCost with n = 1, repeatable, searched body classes) enrolled in every ModeSpec table, plus the opponent's-end-step draw crossing (a searched count K, 0 always offered) and a duel EndStep responder option; not safely writable without a build-and-test loop. Until then the ability is not offered: the deck's draw engine is missing (a disclosed gap, the Wizards deck's first follow-up). Stonybrook Banneret discounts the CAST to {1}{U}{U}{U}.]",
+   "template": "vanilla_creature",
+   "parameters": {},
+   "power": 0,
+   "toughness": 2
+  },
+  {
+   "name": "Patron Wizard",
+   "mana_cost": "{U}{U}{U}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ],
+   "keywords": [],
+   "oracle_text": "Tap an untapped Wizard you control: Counter target spell unless its controller pays {1}. [BODY: a 2/2 Human Wizard (vanilla_creature); Stonybrook Banneret reduces only generic, so no discount on {U}{U}{U}. ABILITY, GOLDFISH: never offered -- a DOMINANCE, not a deferral: the passive opponent casts no spell, so the only legal targets are our own spells, and countering our own spell unless we pay {1} is dominated by not activating (nothing in the list profits from a countered spell or a tapped Wizard). ABILITY, DUEL: DEFERRED -- the WP10d tax-counter path recognises its sources (Vodalian Hexcatcher, Mausoleum Wanderer) by name inside OpponentResponses' responder / answer menus; a TAP-cost source (tap N untapped Wizards, aggregate tax N, bodies summoning-sick or not, CR 302.6) is a new responder option family with its own window gating and an Aether Vial composite, which needs the duel build-and-test loop. Until then Patron is a 2/2 body in the duel too.]",
+   "template": "vanilla_creature",
+   "parameters": {},
+   "power": 2,
+   "toughness": 2
+  },
+  {
    "name": "Silvergill Douser",
    "mana_cost": "{1}{U}",
    "types": [

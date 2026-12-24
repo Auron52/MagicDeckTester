@@ -58257,6 +58257,13 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         {
             const Action& a = actions[i];
             bool twin = false;
+            // ARCHMAGE OF ECHOES (cast_copy_permanent_spell_subtypes): a legendary permanent spell a cast-copy source
+            // copies makes a legend rule with NO same-name permanent on the battlefield -- the token copy enters
+            // first (its trigger sits above the spell), then the card. Twinned the same way: keep the oldest (the
+            // token copy) / keep the newest (the card). `oldest_token` = the copy that keep-oldest would keep is a
+            // token, which is the one case DecisionProvider::LegendKeepCardOverTokenCopy may prune.
+            bool copy_only = false;
+            bool oldest_token = false;
             if (a.kind == Action::Kind::CastFromHand && a.legend_keep == 0 && a.face_down == 0)
             {
                 const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
@@ -58265,8 +58272,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     for (const Permanent& q : state.battlefield)
                     {
                         if (q.controller_index == me && q.card.HasSupertype(Supertype::Legendary)
-                            && q.card.m_name == a.card_name) { twin = true; break; }
+                            && q.card.m_name == a.card_name) { twin = true; oldest_token = q.is_token; break; }
                     }
+                    if (!twin && CastCopySourceCount(state, me, *d) > 0) { twin = copy_only = oldest_token = true; }
                 }
             }
             if (!twin)
@@ -58280,12 +58288,21 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 out.reserve(actions.size() + 4);
                 for (std::size_t k = 0; k < i; ++k) { out.push_back(actions[k]); }
             }
-            Action o = a;
-            o.legend_keep = 1;   // keep the oldest
-            out.push_back(std::move(o));
+            // THE WIZARDS PRUNE (USER 2026-12-24, a USER-agreed one-option restriction): a provider that keeps the CARD
+            // over a token copy of it drops keep-oldest when the oldest copy is a token. Keep-newest keeps the cast
+            // card, so the cast is still offered. Every other provider answers false: both answers stay searched.
+            const bool drop_oldest = oldest_token && !DecisionUnpruned()
+                                  && ResolveProvider(state).LegendKeepCardOverTokenCopy(state, me);
+            if (!drop_oldest)
+            {
+                Action o = a;
+                o.legend_keep = 1;   // keep the oldest
+                out.push_back(std::move(o));
+            }
             // FOLD F-E1 (LegendKeepOldDominates above): the copies can differ only in age -> keep-newest is dominated.
+            // Not for a copy-only group: there the oldest copy is a token the cast makes, not an old permanent.
             const CardDefinition* fd = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
-            if (fd != nullptr && LegendKeepOldDominates(state, me, *fd)) { continue; }
+            if (!copy_only && !drop_oldest && fd != nullptr && LegendKeepOldDominates(state, me, *fd)) { continue; }
             Action n = a;
             n.legend_keep = 2;   // keep the newest (the cast copy)
             out.push_back(std::move(n));
@@ -88820,6 +88837,8 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     // Dwarven Hold's upkeep hold -- the SAME function GameEngine::UpkeepTail calls first, at the same point
     // (after the Vial charges, before the other upkeep triggers). See PerformUpkeepStorageHolds.
     PerformUpkeepStorageHolds(state);
+    // Triskaidekaphile's upkeep win (intervening if, CR 603.4) -- the SAME call as GameEngine::UpkeepTail's, same point.
+    ResolveUpkeepWinExactHand(state);
     // Emeria, the Sky Ruin: its intervening if and legal targets are fixed as the beginning-of-upkeep
     // triggers go on the stack -- BEFORE any of the upkeep triggers below resolves (CR 603.3d / 603.4).
     // Lockstep twin at the top of GameEngine::UpkeepTail; empty for every deck without the card.
@@ -102917,6 +102936,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::ActivateVial) { continue; }
                 const CardDefinition* dl = CardDatabase::Instance().Lookup(a.card_name);
                 if (dl != nullptr && dl->params.etb_dig_count > 0) { t |= kTrDig; }
+                // Thassa's Oracle's keep-on-top choice rides the same axis (ResolveEtbDevotionLook).
+                if (dl != nullptr && dl->params.etb_devotion_look_keep_top_max > 0) { t |= kTrDig; }
                 if (a.kind != Action::Kind::CastFromHand) { continue; }
                 if (dl != nullptr && (dl->params.cast_reorder > 0
                                       || dl->params.look_top_target_player_exile_reorder > 0)) { t |= kTrPonder; }
@@ -103905,6 +103926,46 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 if (act.kind != Action::Kind::CastFromHand
                     && act.kind != Action::Kind::ActivateVial) { continue; }
                 const CardDefinition* d = CardDatabase::Instance().LookupInterned(act.card_name);
+                // THASSA'S ORACLE (etb_devotion_look_*): its keep-on-top choice shares the dig pin
+                // (ResolveEtbDevotionLook consumes g_scripted_etbdig_choice). EVERY candidate is fanned (no provider
+                // width: the no-greedy rule), sized off an UPPER BOUND of X at resolution -- today's devotion plus the
+                // mana value of every permanent this plan casts or puts (MV >= its pips), times the Archmage-of-Echoes
+                // copies it can make -- over the library as it stands. Overcounting only adds clamped duplicates of
+                // the last candidate ("none on top"); undercounting would make a card unfindable, which this cannot.
+                if (d != nullptr && d->params.etb_devotion_look_keep_top_max > 0)
+                {
+                    const int me = state.active_player_index;
+                    int copy_mult = 1;
+                    for (const Permanent& q : state.battlefield)
+                    {
+                        if (q.controller_index != me || q.def_absent) { continue; }
+                        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+                        if (qd != nullptr && !qd->params.cast_copy_permanent_spell_subtypes.empty()) { ++copy_mult; }
+                    }
+                    int plan_mv = 0;
+                    for (const Action& b : p.actions)
+                    {
+                        if (b.kind != Action::Kind::CastFromHand && b.kind != Action::Kind::ActivateVial) { continue; }
+                        const CardDefinition* bd = CardDatabase::Instance().LookupInterned(b.card_name);
+                        if (bd == nullptr || !bd->card.IsPermanentCard()) { continue; }
+                        plan_mv += bd->card.m_mana_cost.ManaValue();
+                        if (!bd->params.cast_copy_permanent_spell_subtypes.empty()) { ++copy_mult; }
+                    }
+                    const Player& lap = state.players[static_cast<std::size_t>(me)];
+                    const int x_ub = DevotionTo(state, me, d->params.etb_devotion_look_color) + plan_mv * copy_mult;
+                    const int nl = std::min(x_ub, static_cast<int>(lap.library.size()));
+                    std::vector<Card> examined;
+                    for (int i = 0; i < nl; ++i) { examined.push_back(lap.library.RawAt(static_cast<std::size_t>(i))); }
+                    const std::size_t k = DevotionLookKeepCandidates(state, me, examined,
+                                                                     d->params.etb_devotion_look_keep_top_max).size();
+                    for (std::size_t c = 1; c < k; ++c)
+                    {
+                        TurnSolver::Plan v = p;
+                        v.etbdig_choice = static_cast<int>(c);
+                        extra.push_back(std::move(v));
+                    }
+                    break;   // vary ONE dig per variant
+                }
                 if (d == nullptr || d->params.etb_dig_count <= 0) { continue; }
                 const std::size_t cands_now = EtbDigCandidateCountNow(state, d->params);
                 const std::size_t k = std::min(cands_now, EtbDigAxisWidth(state));

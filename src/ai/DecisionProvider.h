@@ -4814,6 +4814,16 @@ public:
         return duplicates.empty() ? -1 : duplicates.front();
     }
 
+    // LegendKeepCardOverTokenCopy -- a PRUNE of the searched legend-rule keep (CR 704.5j), never a forced engine
+    // decision: on a legend rule between a CARD and a TOKEN copy of it (Archmage of Echoes copies a cast Azami), is
+    // the option that keeps the token dropped? The engine offers both answers (CollectActions' LEGEND-KEEP pass twins
+    // the cast; human play asks at the legend rule); a provider answering true removes keep-the-token from the
+    // search and, in human play, answers that group itself (no prompt) by keeping the card. Base: false -- every deck
+    // keeps both, since another deck could have a reason to keep the token (USER 2026-12-24: "Technically that
+    // should probably be a provider prune rather than a forced decision, though, since it is possible some other
+    // deck could have a reason to keep the token."). WizardsProvider answers true (the USER's ruling for that deck).
+    virtual bool LegendKeepCardOverTokenCopy(const GameState& /*s*/, int /*controller*/) const { return false; }
+
     // PutCreaturesFromLibraryPicks -- Bilbo, Birthday Celebrant's "Search your library for ANY NUMBER
     // of creature cards, put them onto the battlefield" (PermAbilityMode::LifeGatedPutCreatures).
     // Returns the names to put, one entry per copy. "Any number" is a real choice, not "all": the

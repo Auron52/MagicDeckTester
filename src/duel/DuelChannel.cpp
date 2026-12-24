@@ -439,6 +439,8 @@ Given Project(GameState& s, const PublicView& v)
         // An Image can copy Incinerator even when the opponent's deck has no printed copy.
         // Its projected trigger needs damage history on this active side.
         const CardDefinition* projected_def = CardDatabase::Instance().LookupCached(pp.perm.card);
+        // Harbinger of the Seas on the other side makes OUR nonbasic lands Islands too (a stamp: true is always sound).
+        if (projected_def != nullptr && projected_def->params.nonbasic_lands_are_islands) { s.deck_has_islandize = true; }
         if (projected_def != nullptr && projected_def->params.incinerator_damage_trigger)
         { s.deck_tracks_noncombat_damage = true; }
         // WP9 (R2-23): a devotion god's live twin needs RefreshDevotionCreatures here (the stamp's default is true).

@@ -507,6 +507,13 @@ struct CardParams
     // a new matching creature is cast.
     bool grants_replicate_to_subtypes = false;
 
+    // Archmage of Echoes: "Whenever you cast a Faerie or Wizard permanent spell, copy it. (The copy becomes a
+    // token.)" The subtypes the cast trigger watches (any one matches; a changeling has every creature type).
+    // Resolved in the shared FireOnCastTriggers (every cast site of both worlds, before the original resolves):
+    // one token copy per such permanent we control, entering through the full enter cascade (ResolveCastCopies).
+    // Empty = no such trigger (every pre-existing card: byte-identical).
+    std::vector<std::string> cast_copy_permanent_spell_subtypes;
+
     // Creature-only mana: if true, mana from this land may only be spent to cast creature
     // spells (e.g. Ancient Ziggurat). Enforced at payment time and in solver pool checks.
     bool creature_mana_only = false;
@@ -812,6 +819,10 @@ struct CardParams
     // No maximum hand size (e.g. Reliquary Tower). If true, the cleanup-step discard
     // to 7 is skipped while this permanent is on the battlefield.
     bool no_max_hand_size = false;
+    // Triskaidekaphile: "At the beginning of your upkeep, if you have exactly N cards in your hand, you win the
+    // game." An intervening-if upkeep trigger (CR 603.4), checked at both worlds' upkeep (ResolveUpkeepWinExactHand)
+    // and setting GameState::won_by_effect. 0 = none.
+    int  upkeep_win_exact_hand_size = 0;
     // Gods deck: combat, creature-cast, and death/leave triggers.
     bool xenagos_combat_pump = false;
     bool iroas_combat_guard = false;
@@ -4724,6 +4735,13 @@ struct CardParams
     // Gray Merchant of Asphodel: life loss (not damage) for each opponent, then
     // one life-gain event equal to the total life actually lost this way.
     std::string etb_drain_devotion_color;
+    // Thassa's Oracle: "When this creature enters, look at the top X cards of your library, where X is your
+    // devotion to <colour>. Put up to <keep_top_max> of them on top of your library and the rest on the bottom of
+    // your library in a random order. If X is greater than or equal to the number of cards in your library, you win
+    // the game." Resolved per trigger instance in the own-ETB cascade (ResolveEtbDevotionLook). Empty colour = none.
+    std::string etb_devotion_look_color;
+    int         etb_devotion_look_keep_top_max   = 0;
+    bool        etb_devotion_look_win_if_ge_library = false;
     bool empty_hand_draw_two_lose_one = false; // Blood Scrivener replacement
 
     // Ragemonger: "Minotaur spells you cast cost {B}{R} less to cast. This effect reduces only the
@@ -5079,6 +5097,11 @@ struct CardParams
     bool               is_land_aura         = false;
     bool               land_aura_can_target_opponent = false;
     bool               land_aura_sets_island = false;
+    // Harbinger of the Seas: "Nonbasic lands are Islands." While a permanent with this is on the battlefield (either
+    // controller), every land WITHOUT the Basic supertype, both players', is an Island: LandTypeChangedToIsland
+    // returns true for it (so every islandize reader -- mana {U} only, islandwalk -- sees it). Stamps
+    // deck_has_islandize. false = none.
+    bool               nonbasic_lands_are_islands = false;
     int                land_aura_extra_mana = 0;
     std::vector<Color> land_aura_produces;
     // "Enchanted land has shroud" (Trace of Abundance). NOT cosmetic, and not inert just because the

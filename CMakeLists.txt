@@ -239,6 +239,7 @@ add_library(mtg-core STATIC
     src/ai/duel/VialDuel.cpp
     src/ai/duel/WhiteKnightsDuel.cpp
     src/ai/duel/WorldfireDuel.cpp
+    src/ai/duel/WizardsDuel.cpp
     src/ai/duel/ZombiesDuel.cpp
     src/cards/CardDatabase.cpp
     src/core/NameRegistry.cpp

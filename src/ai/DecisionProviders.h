@@ -5450,6 +5450,30 @@ bool GrovePrelockException(const GameState& s, int controller);
 bool SecondOpalExtension(const GameState& s, int controller);
 }
 
+// WIZARDS (mono-blue Wizard tribal on Aether Vial: Azami / Patron Wizard / Archmage of Echoes / Thassa's Oracle /
+// Triskaidekaphile; control-deck project W1-1, 2026-12-24). A DeckProvider (Generic surface) holding ONE judgement:
+// the USER's legend-rule ruling for Archmage of Echoes' token copies. Routed FIRST by params no other card carries
+// (see the `wizards` flag in DetectDecisionProvider). Extend it here when another Wizards card needs a hook.
+class WizardsProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "Wizards"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed, "NOT ASSESSED. Two alternate wins (Thassa's Oracle's devotion >= library, "
+               "Triskaidekaphile's exactly-13 upkeep) and Aether Vial puts at instant speed must be priced before a "
+               "winless-this-turn bound is sound." }; }
+    // USER 2026-12-24 (verbatim): "Yeah, I think it's fine to just keep the card when you have a legend. I don't
+    // think there is any benefit to keeping the token in the deck." and "Technically that should probably be a
+    // provider prune rather than a forced decision, though, since it is possible some other deck could have a reason
+    // to keep the token." So: a USER-agreed one-option prune -- on a legend rule between a card and a token copy of
+    // it (Archmage of Echoes copying Azami / Naban), keep the card; no viewer prompt for that case. The engine still
+    // offers both answers to every other deck.
+    bool LegendKeepCardOverTokenCopy(const GameState&, int) const override { return true; }
+    // The playout policy's keep (beyond the horizon, the d0 runner, an unpinned route): the oldest NONTOKEN copy,
+    // else the base rule (the oldest copy). Same ruling as above.
+    int LegendKeepIndex(const GameState& s, int controller, const std::vector<int>& duplicates) const override;
+};
+
 class WorldfireProvider : public DeckProvider
 {
 public:

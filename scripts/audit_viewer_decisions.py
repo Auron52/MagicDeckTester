@@ -141,6 +141,9 @@ MANIFEST = {
     # (DECISIONS.md row). Its BOARD_ACTIVATIONS row covers the board verb; this is the decision-manifest row.
     "self_haste_cost":       ("main_phase",           truthy),
     "etb_dig_count":         ("dig",                  positive),
+    # Thassa's Oracle (W1-1, 2026-12-24): which looked card (if any) stays on top -- the `dig` decision at the ETB
+    # (ResolveEtbDevotionLook; -1 = none on top). The colour and the win flag ride it (INERT_PARAMS).
+    "etb_devotion_look_keep_top_max": ("dig",         positive),
     "upkeep_adds_charge":    ("vial_charge",          truthy),
     "retrace":               ("retrace_discard",      truthy),
     # Lurrus of the Dream-Den (2026-11-10): WHICH graveyard permanent to cast under the once-each-turn
@@ -1191,6 +1194,12 @@ def _cost_mv(card, cost_from):
 # one dangerous error; under-listing just yields a longer, safe review list.
 # ---------------------------------------------------------------------------
 INERT_PARAMS = {
+    # Wizards (W1-1, 2026-12-24).
+    "cast_copy_permanent_spell_subtypes": "Archmage of Echoes -- the mandatory cast copy (no 'may', no target); a copied legend's keep is the `legend_keep` decision (LegendKeepPick), the copy's own ETB choices are that card's",
+    "etb_devotion_look_color": "Thassa's Oracle -- the devotion colour X counts, a printed constant (the keep-on-top choice rides etb_devotion_look_keep_top_max -> dig)",
+    "etb_devotion_look_win_if_ge_library": "Thassa's Oracle -- the mandatory win check (X >= library size), no choice",
+    "upkeep_win_exact_hand_size": "Triskaidekaphile -- the mandatory upkeep win check (exactly N cards in hand), no choice",
+    "nonbasic_lands_are_islands": "Harbinger of the Seas -- a static type-changing effect on every nonbasic land, no choice",
     # Elves (2026-11-26) -- payloads and magnitudes of choices classified in MANIFEST.
     "multikick_enter_counters": "Joraga Warcaller -- enters with K +1/+1 counters, K fixed by the kick count already chosen (multikicker_cost -> main_phase), no choice of its own",
     "lord_per_own_plus_counter": "Joraga Warcaller -- a static lord whose bonus scales with the counters on it, no choice",

@@ -980,6 +980,8 @@ void GameEngine::UpkeepTail(GameState& state)
     // SimulateEndAndStartNextTurn asks the same question at the same point, so a provider that
     // overrides StorageLandHold cannot split the executor from the search.
     PerformUpkeepStorageHolds(state);
+    // Triskaidekaphile's upkeep win (intervening if, CR 603.4). Lockstep twin in SimulateEndAndStartNextTurn.
+    ResolveUpkeepWinExactHand(state);
 
     // Emeria, the Sky Ruin: its intervening if and legal targets are fixed as the beginning-of-upkeep
     // triggers go on the stack -- BEFORE any of the upkeep triggers below resolves (CR 603.3d / 603.4).

@@ -67,6 +67,7 @@
 #include "VialDuel.h"
 #include "WhiteKnightsDuel.h"
 #include "WorldfireDuel.h"
+#include "WizardsDuel.h"
 #include "ZombiesDuel.h"
 #include "../HeuristicArm.h"
 #include "../../cards/CardDatabase.h"
@@ -253,6 +254,7 @@ const std::vector<Reg>& Registry()
         { typeid(VialProvider),                  &Make<VialDuel> },
         { typeid(WhiteKnightsProvider),          &Make<WhiteKnightsDuel> },
         { typeid(WorldfireProvider),             &Make<WorldfireDuel> },
+        { typeid(WizardsProvider),               &Make<WizardsDuel> },
         { typeid(ZombiesProvider),               &Make<ZombiesDuel> },
     };
     return r;
