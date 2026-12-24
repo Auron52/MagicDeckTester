@@ -16302,7 +16302,8 @@ static int PendingAttackDamageImpl(const GameState& state)
     // Kami of False Hope: this turn's COMBAT damage is prevented, so only the noncombat attack-trigger
     // addends reach the opponent -- exactly what ResolveCombatDamage will deal. Every lethal check
     // that reads this projection (BoardLethalAsIs, the lethal cuts) inherits it.
-    if (state.combat_damage_prevented_this_turn) { return trig_life_loss + trig_damage_any + trig_modal; }
+    // E17: "damage can't be prevented" (Skullcrack, Sunspine Lynx) overrides the Kami (CombatDamagePreventedNow).
+    if (CombatDamagePreventedNow(state)) { return trig_life_loss + trig_damage_any + trig_modal; }
     return dmg;
 }
 

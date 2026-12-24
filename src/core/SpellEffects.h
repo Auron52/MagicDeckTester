@@ -2834,6 +2834,13 @@ inline bool PlayersCantGainLifeNow(const GameState& state)
 { return state.players_cant_gain_life_this_turn || StaticLifeLockOnBattlefield(state, true); }
 inline bool DamageCantBePreventedNow(const GameState& state)
 { return state.damage_cant_be_prevented_this_turn || StaticLifeLockOnBattlefield(state, false); }
+// E17: Kami of False Hope's "Prevent all combat damage that would be dealt this turn" (GameState::
+// combat_damage_prevented_this_turn) is a PREVENTION effect, so "damage can't be prevented" (Skullcrack this turn,
+// Sunspine Lynx's static) overrides it (CR 615.12): the combat damage is dealt after all. THE reader of the Kami flag
+// for every site that decides whether combat damage happens; the key folds keep reading the raw flag (the override's
+// inputs are folded on their own). Identical to the raw flag in every game without both cards.
+inline bool CombatDamagePreventedNow(const GameState& state)
+{ return state.combat_damage_prevented_this_turn && !DamageCantBePreventedNow(state); }
 
 // Damage events / own death / lifegain replacement (Prevent Damage). Included HERE, mid-header, on
 // purpose: it needs TapSpeculatingNow() above and must precede the first pain site below
@@ -18785,7 +18792,7 @@ inline bool TapPingerReady(const GameState& state, const Permanent& q, int activ
 inline int OpponentVisibleDamageThisTurn(const GameState& s, int attacker, int exclude_number = -1)
 {
     if (s.active_player_index != attacker) { return 0; }
-    const bool combat_ahead = s.phase == Phase::PreCombatMain && !s.combat_damage_prevented_this_turn;
+    const bool combat_ahead = s.phase == Phase::PreCombatMain && !CombatDamagePreventedNow(s);
     std::optional<HasteSources> hs;
     int dmg = 0;
     for (const Permanent& q : s.battlefield)
@@ -22257,7 +22264,7 @@ inline int BeginCombatHostDamage(const GameState& state, const Permanent& host)
 // Sum of BeginCombatHostDamage over every creature `controller` controls.
 inline int BeginCombatProjectedDamage(const GameState& state, int controller)
 {
-    if (state.combat_damage_prevented_this_turn) { return 0; }   // Kami of False Hope
+    if (CombatDamagePreventedNow(state)) { return 0; }   // Kami of False Hope (unless unpreventable, E17)
     int total = 0;
     for (const Permanent& p : state.battlefield)
     {
@@ -36721,7 +36728,7 @@ inline int CombatPowerOf(const Permanent& p, const GameState& state)
 // projection addend (CountAttackAttachPump) -- ONE function, so the two cannot disagree.
 inline int AttackersCombatDamage(const GameState& g, const std::vector<int>& atk_nums)
 {
-    if (g.combat_damage_prevented_this_turn) { return 0; }   // Kami of False Hope
+    if (CombatDamagePreventedNow(g)) { return 0; }   // Kami of False Hope (unless unpreventable, E17)
     int dmg = 0;
     for (const int num : atk_nums)
     {

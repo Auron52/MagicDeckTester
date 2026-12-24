@@ -427,7 +427,7 @@ static int SplitAttackerDamage(const GameState& s, BlockCtx& bc, std::size_t k, 
 static void FinishBlockStep(GameState& s, BlockCtx& bc, bool two_step, bool first_step)
 {
     std::vector<int> lifelink;
-    if (!s.combat_damage_prevented_this_turn)   // Kami of False Hope prevents the blockers' damage too
+    if (!CombatDamagePreventedNow(s))   // Kami of False Hope prevents the blockers' damage too (E17: unless unpreventable)
     {
         for (std::size_t j = 0; j < bc.blk_num.size(); ++j)
         {
@@ -656,7 +656,7 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
             // combat-damage triggers) do not happen. Attacking (and its tap) still did.
             // P9: an attacker a regeneration removed from combat (CR 701.15b; e.g. in the first damage step) deals
             // nothing in this step, exactly as if its damage were prevented.
-            const bool prevented = state.combat_damage_prevented_this_turn || RegenLeftCombat(p.card.m_number);
+            const bool prevented = CombatDamagePreventedNow(state) || RegenLeftCombat(p.card.m_number);   // E17 / P9
             const int jitte_bf = prevented ? -1 : FindAttachedChargeEquip(state, p, &bs.attached);
             if (prevented) { power = 0; }
             if (jitte_bf >= 0)
@@ -970,7 +970,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
         // lifelink, Lackey / Shroofus / draw grants, the free-cast bank) is skipped. The attack
         // itself (tap, attack triggers' life loss, Utvara tokens) still happens.
         // P9: an attacker a regeneration removed from combat (CR 701.15b; in the after-blockers window) deals nothing.
-        const bool prevented = state.combat_damage_prevented_this_turn || RegenLeftCombat(p.card.m_number);
+        const bool prevented = CombatDamagePreventedNow(state) || RegenLeftCombat(p.card.m_number);   // E17 / P9
         if (prevented) { power = 0; }
         const int jitte_bf = prevented ? -1 : FindAttachedChargeEquip(state, p, &bs.attached);
         if (jitte_bf >= 0)
