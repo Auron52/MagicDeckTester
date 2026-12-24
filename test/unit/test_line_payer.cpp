@@ -5,6 +5,7 @@
 #include "ai/DecisionProviders.h"
 #include "ai/HeuristicArm.h"
 #include "ai/LinePayProbe.h"
+#include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
