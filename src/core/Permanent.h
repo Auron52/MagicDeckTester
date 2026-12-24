@@ -520,6 +520,12 @@ enum class PermAbilityMode
     // Offered only for an imprint ImprintCopyCastSupported admits; the copy's target is the Action's searched
     // pin (tutor_target "@burn/..", scry_pin). Appended LAST.
     ImprintCopyCast,
+    // {T}: Target [nonland] permanent becomes an artifact in addition to its other types until end of turn  (Liquimetal
+    // Coating "any", Liquimetal Torque "nonland"; CardParams::tap_grant_artifact_type_target; P15). A {T}-only ability
+    // (the Karakas shape; Torque shares its {T} with its mana ability), target SEARCHED (one action per identity class of
+    // legal target, either side, carried in Action::sac_victim_id). Resolution sets Permanent::coated_artifact_eot and
+    // refreshes the type statics (layer 4). Appended LAST.
+    TapGrantArtifact,
 };
 // P1b: is `m` one of the typed destroy-target ACTIVATIONS (its target rides Action::sac_victim_id)? One predicate for
 // every pin / signature / label site that lists the target-carrying modes.

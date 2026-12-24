@@ -7055,7 +7055,7 @@ static std::vector<int> FadeExileAdmittedTargets(const GameState& state, int ctr
     }
     return out;
 }
-static_assert(static_cast<int>(PermAbilityMode::ImprintCopyCast) < 64, "PermAbilityMode availability bits are a uint64");
+static_assert(static_cast<int>(PermAbilityMode::TapGrantArtifact) < 64, "PermAbilityMode availability bits are a uint64");
 
 // W1-4: is one of the batch's artifact activations available on `src` right now (ignoring mana: the caller prices
 // the cost)? The ONE predicate behind the breakpoint availability bits, site 9's activation keys and the emission
@@ -7399,6 +7399,10 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
             if (pool.CanPay(c)) { bits |= 1ull << static_cast<int>(PermAbilityMode::TapBounceMvX); break; }
         }
     }
+    // P15: Liquimetal Coating / Torque's artifact grant (untapped, able to tap, a legal target). EmitTapGrantArtifactVariants.
+    if (!sd.params.tap_grant_artifact_type_target.empty() && !src.tapped && CanTapNow(src, state.battlefield)
+        && TapGrantArtifactTargetLive(state, ctrl, sd, 0))
+    { bits |= 1ull << static_cast<int>(PermAbilityMode::TapGrantArtifact); }
     return bits;
 }
 
@@ -22231,6 +22235,7 @@ std::vector<int> TurnSolver::ActivationTapReserve(const GameState& state,
             && a.ability_mode != Action::AbilityMode::TapFight      // Contested Cliffs: a {C} land, same hold
             && a.ability_mode != Action::AbilityMode::TapBounceLegend   // Karakas: a {W} land, same hold (W1-1 F)
             && a.ability_mode != Action::AbilityMode::SacDestroyLand    // Strip Mine / Wasteland: {C} lands (P1b)
+            && a.ability_mode != Action::AbilityMode::TapGrantArtifact  // Liquimetal Torque: a {C} rock, same hold (P15)
             && !maze_hold) { continue; }
         for (const Permanent& p : state.battlefield)
         {
@@ -36478,6 +36483,9 @@ enum : uint64_t {
     // affordable -- a Scepter cast this main (its imprint chosen at the ETB) is newly activatable, which opens site 9
     // so the same main can cast the copy. PREMERGE: P13 wrote 226 (W1-1's kActTapSubtypeDraw); renumbered 238.
     kActImprintCopy = 238,
+    // P15: Liquimetal Coating / Torque's artifact grant is live (untapped, able to tap, a legal target).
+    // PREMERGE: P15 wrote 228 (W1-4's kActW14SacCounterDamage); renumbered 239.
+    kActTapGrantArtifact = 239,
     // W1-2 E1: a tap pinger's searched ping is live (CollectTapPingTargets non-empty) -- a hasty Vulshok Sorcerer the
     // plan CAST, or a Lightning Greaves equip, makes a ping newly available, which opens site 9 so the same main can
     // aim it. (Numbered apart from the other write-ahead batches' additions to keep the cherry-pick conflict-free.)
@@ -36881,6 +36889,10 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
     if (pp.tap_bounce_creature_mv_x_cost.has_value() && !p.tapped && CanTapNow(p, state.battlefield)
         && TapBounceMvXTargetLive(state, ctrl, 0, -1))
     { out.push_back(ActKey(num, kActTapBounceMvX)); }
+    // P15: Liquimetal Coating / Torque -- untapped, able to tap, and a legal target.
+    if (!pp.tap_grant_artifact_type_target.empty() && !p.tapped && CanTapNow(p, state.battlefield)
+        && d != nullptr && TapGrantArtifactTargetLive(state, ctrl, *d, 0))
+    { out.push_back(ActKey(num, kActTapGrantArtifact)); }
     // Khalni Heart Expedition (QuestSacLandSearch): the same counter-gated shape as the spore clause.
     // A mid-plan landfall that brings the Expedition to its count makes the crack newly activatable,
     // and without this key the site-9 breakpoint never opens for it -- the crack would wait a turn
@@ -44044,6 +44056,65 @@ static void EmitTapBounceMvXVariants(const GameState& state, const Permanent& sr
         a.cost.generic  += x;
         a.is_noncreature = true;
         a.eval           = t.controller_index != me ? 2 : 1;   // order only: an opposing creature first
+        actions.push_back(std::move(a));
+    }
+}
+
+// LIQUIMETAL COATING / TORQUE: "{T}: Target [nonland] permanent becomes an artifact in addition to its other types until
+// end of turn." (PermAbilityMode::TapGrantArtifact; P15; resolver: SpellEffects.h ResolveTapGrantArtifact.) The Karakas
+// shape: a {T}-only ability (Torque shares the {T} with its mana ability -- the payment hold above keeps it back when a
+// plan carries the grant), the TARGET SEARCHED: one variant per identity class of legal target (LandfallTargetFoldKey,
+// the sound identity fold; an unkeyable target is its own class), EITHER side. Whether to activate is the empty choice
+// (never activating is always in the menu). An artifact target is excluded as a dominated no-op (see the resolver's
+// note). No provider prune: in goldfish a grant with no reader this turn only spends the {T}, and the search sees
+// that; a reader-gated provider restriction (offer a grant only while an artifact reader is reachable) is a lossy
+// prune by the 2026-12-22 rule and is NOT built (USER question in the P15 report). HUMAN PLAY: every legal target is a
+// plan variant (no fold), shown with its target (main.cpp).
+static void EmitTapGrantArtifactVariants(const GameState& state, const Permanent& src, const CardDefinition* sd,
+                                         std::vector<Action>& actions)
+{
+    const int me = state.active_player_index;
+    if (sd->params.tap_grant_artifact_type_target.empty() || src.tapped || !CanTapNow(src, state.battlefield)) { return; }
+    std::vector<int> legal;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        if (TapGrantArtifactTargetLegal(state, me, *sd, state.battlefield[static_cast<std::size_t>(i)]))
+        { legal.push_back(i); }
+    }
+    if (legal.empty()) { return; }
+    if (!HumanPlayActive())
+    {
+        std::vector<int> linked;
+        LandfallTargetLinks(state, linked);
+        std::vector<std::uint64_t> keys;
+        std::vector<int> kept;
+        for (int i : legal)
+        {
+            std::uint64_t k = 0;
+            if (LandfallTargetFoldKey(state, state.battlefield[static_cast<std::size_t>(i)], k, &linked))
+            {
+                if (std::find(keys.begin(), keys.end(), k) != keys.end()) { continue; }
+                keys.push_back(k);
+            }
+            kept.push_back(i);
+        }
+        legal.swap(kept);
+    }
+    for (int i : legal)
+    {
+        const Permanent& t = state.battlefield[static_cast<std::size_t>(i)];
+        Action a;
+        a.kind           = Action::Kind::ActivatePermAbility;
+        a.card_name      = src.card.m_name;
+        a.def            = sd;
+        a.hand_index     = -1;
+        a.sac_source_id  = src.card.m_number;
+        a.sac_victim_id  = t.card.m_number;
+        a.ability_mode   = Action::AbilityMode::TapGrantArtifact;
+        a.chosen_x       = 1;
+        a.cost           = ManaCost{};
+        a.is_noncreature = true;
+        a.eval           = t.controller_index != me ? 2 : 1;   // order only: an opposing target first
         actions.push_back(std::move(a));
     }
 }
@@ -56732,6 +56803,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // EmitTapBounceMvXVariants). Out of band: one activation family per source per plan.
             if (CardHasGrandeur(sd->params)) { EmitGrandeurVariants(state, src, sd, actions); }
             if (sd->params.tap_bounce_creature_mv_x_cost.has_value()) { EmitTapBounceMvXVariants(state, src, sd, actions); }
+            // ---- P15: Liquimetal Coating / Torque's artifact grant (EmitTapGrantArtifactVariants). Out of band too.
+            if (!sd->params.tap_grant_artifact_type_target.empty())
+            { EmitTapGrantArtifactVariants(state, src, sd, actions); }
 
             // ---- Voldaren Estate: "{5}, {T}: Create a Blood token. This ability costs {1} less to
             // activate for each Vampire you control." (PermAbilityMode::TapBlood; Vampires A2.) NOT in
@@ -88688,6 +88762,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                                   || a.ability_mode == Action::AbilityMode::FadeExileCreature       // Parallax Wave's
                                   || a.ability_mode == Action::AbilityMode::TapBounceLegend         // Karakas's (W1-1 F)
                                   || IsTypedDestroyAbilityMode(a.ability_mode)                      // P1b destroy targets
+                                  || a.ability_mode == Action::AbilityMode::TapGrantArtifact        // Liquimetal's (P15)
                                   || a.ability_mode == Action::AbilityMode::GrantLifelink;          // Heliod's (duel, R2-64)
             const bool untap_land = a.ability_mode == Action::AbilityMode::UntapLand;
             // P10 Linessa's X-bounce: the searched target AND its X (the target's mana value, chosen_x). Twin in the other
@@ -94187,7 +94262,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                     || act.ability_mode == Action::AbilityMode::TapBounceLegend    // Karakas's target (W1-1 F)
                     || act.ability_mode == Action::AbilityMode::TapBounceMvX       // Linessa's target (P10; X = 'x')
                     || IsW14TargetedMode(act.ability_mode)    // Shrine / Crypt / Aetherflux targets (W1-4)
-                    || IsTypedDestroyAbilityMode(act.ability_mode))                 // P1b destroy targets
+                    || IsTypedDestroyAbilityMode(act.ability_mode)                  // P1b destroy targets
+                    || act.ability_mode == Action::AbilityMode::TapGrantArtifact)  // Liquimetal's target (P15)
                 { w.Put("#P"); w.Int(act.sac_victim_id); }
                 // P10 grandeur: WHICH player is the target (Oriss's lock / Linessa's bounce). Lockstep with the legacy
                 // builder. Every other ability: no tag.
@@ -100196,7 +100272,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                       && act.ability_mode != Action::AbilityMode::TapBounceLegend
                                       && act.ability_mode != Action::AbilityMode::TapBounceMvX   // P10 Linessa
                                       && !IsW14TargetedMode(act.ability_mode)
-                                      && !IsTypedDestroyAbilityMode(act.ability_mode))   // P1b destroy targets
+                                      && !IsTypedDestroyAbilityMode(act.ability_mode)   // P1b destroy targets
+                                      && act.ability_mode != Action::AbilityMode::TapGrantArtifact)   // P15
                                      ? std::string() : "#P" + std::to_string(act.sac_victim_id))
                                   // P10 grandeur's target player (writer twin).
                                   + (act.ability_mode != Action::AbilityMode::Grandeur ? std::string()
@@ -115386,7 +115463,8 @@ static std::string PlanDomKey(const Action& a)
             || a.ability_mode == Action::AbilityMode::TapBounceLegend     // Karakas (W1-1 F)
             || a.ability_mode == Action::AbilityMode::TapBounceMvX        // Linessa's X-bounce (P10)
             || IsW14TargetedMode(a.ability_mode)                          // Shrine / Crypt / Aetherflux (W1-4)
-            || IsTypedDestroyAbilityMode(a.ability_mode)))                // P1b destroy targets
+            || IsTypedDestroyAbilityMode(a.ability_mode)                  // P1b destroy targets
+            || a.ability_mode == Action::AbilityMode::TapGrantArtifact))  // Liquimetal (P15)
     { k += "|T"; k += std::to_string(a.sac_victim_id); }   // Kessig Wolf Run: the pump's target
     if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::Grandeur)
     { k += "|G"; k += std::to_string(a.draw_target); }   // P10 grandeur: the target player
@@ -154296,7 +154374,8 @@ static const char* PlanDumpModeName(PermAbilityMode m)
         "SacDestroyLand", "SacDestroyTarget", "DestroyArtifactMvX",   // P1b
         "Grandeur", "GrandeurLandSearch", "TapBounceMvX",             // P10
         "TapGyToTop",                                                 // W1-5
-        "ImprintCopyCast"                                             // P13
+        "ImprintCopyCast",                                            // P13
+        "TapGrantArtifact"                                            // P15
     };
     const int i = static_cast<int>(m);
     if (i >= 0 && i < static_cast<int>(sizeof(kNames) / sizeof(kNames[0]))) { return kNames[i]; }

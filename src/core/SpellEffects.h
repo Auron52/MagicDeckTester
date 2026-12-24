@@ -51716,6 +51716,15 @@ inline std::vector<int> ReplicateClassMembers(const GameState& state, int rep_nu
     return out;
 }
 
+// Liquimetal Coating / Torque (PermAbilityMode::TapGrantArtifact; P15) -- defined beside Karakas's resolver: is `want`
+// (> 0) still a legal target for `src`'s grant, or (0) is there any? And the resolution (0 = unpinned: the board-click
+// target in human play, else the first legal one -- the playout policy only). True when a grant was made.
+inline bool TapGrantArtifactTargetLegal(const GameState& state, int controller, const CardDefinition& src,
+                                        const Permanent& t);
+inline bool TapGrantArtifactTargetLive(const GameState& state, int controller, const CardDefinition& src, int want);
+inline bool ResolveTapGrantArtifact(GameState& state, int controller, const CardDefinition& src,
+                                    const std::string& src_name, int want);
+
 // Is an ActivatePermAbility's source still there and still activatable? Checked BEFORE paying in
 // both worlds, so a stranded activation (its source left, or it got tapped earlier in the same
 // plan) is a clean no-op rather than a paid one -- the UntapCreature discipline.
@@ -51958,6 +51967,14 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
         // Karakas (W1-1 F): the source carries the bounce, and the pinned TARGET (TapTargetPumpPinScope's target) is
         // still a legal legendary creature (CR 602.2b: a target is chosen on activation; a stale plan -- the legend
         // left, or became untargetable -- is a clean no-op, nothing tapped). Unpinned (human play): any legal target.
+        // Liquimetal Coating / Torque (P15): the source carries the grant and the pinned TARGET is still legal (CR 602.2b;
+        // a stale plan is a clean no-op, nothing tapped). Unpinned (human play): any legal target.
+        if (mode == PermAbilityMode::TapGrantArtifact)
+        {
+            const CardDefinition* ad = CardDatabase::Instance().LookupCached(p.card);
+            if (ad == nullptr || ad->params.tap_grant_artifact_type_target.empty()) { return false; }
+            if (!TapGrantArtifactTargetLive(state, controller, *ad, g_tap_target_pump_pin.target)) { return false; }
+        }
         if (mode == PermAbilityMode::TapBounceLegend)
         {
             const CardDefinition* ad = CardDatabase::Instance().LookupCached(p.card);
@@ -52270,6 +52287,7 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::GrandeurLandSearch: return "grandeur (discard another copy): search for lands";
         case PermAbilityMode::TapBounceMvX:    return "return target creature with mana value X to its owner's hand";
         case PermAbilityMode::TapGyToTop:     return "put target card from your graveyard on top of your library";
+        case PermAbilityMode::TapGrantArtifact: return "target permanent becomes an artifact until end of turn";
         case PermAbilityMode::PingLoop:       return "Heliod loop: ping until the opponent is dead";
         case PermAbilityMode::SacNamedTutorPut:
                                               return "sacrifice six of them: search for a Demon, put it onto the battlefield";
@@ -53954,6 +53972,17 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             const int want = g_tap_target_pump_pin.target;
             g_tap_target_pump_pin.target = 0;
             (void)ResolveTapBounceLegend(state, controller, src_name, want);
+            break;
+        }
+        case PermAbilityMode::TapGrantArtifact:
+        {
+            // Liquimetal Coating / Torque (P15): "{T}: Target [nonland] permanent becomes an artifact in addition to its
+            // other types until end of turn." The {T} was paid by the caller; the target is the searched pin, CONSUMED
+            // here; the shared resolver re-checks legality (CR 608.2b).
+            const int want = g_tap_target_pump_pin.target;
+            g_tap_target_pump_pin.target = 0;
+            const CardDefinition* gd = CardDatabase::Instance().Lookup(src_name);
+            if (gd != nullptr) { (void)ResolveTapGrantArtifact(state, controller, *gd, src_name, want); }
             break;
         }
         case PermAbilityMode::SacNamedTutorPut:
@@ -73462,6 +73491,56 @@ inline bool ResolveTapBounceMvX(GameState& state, int controller, const std::str
     if (idx < 0) { return false; }
     if (!ReturnPermanentToOwnersHand(state, idx, src_name)) { return false; }
     SweepOrphanedAuras(state);
+    return true;
+}
+
+// LIQUIMETAL COATING / TORQUE (PermAbilityMode::TapGrantArtifact; P15). "{T}: Target permanent (Coating) / nonland
+// permanent (Torque) becomes an artifact in addition to its other types until end of turn." Either side; the ability
+// targets, so shroud / hexproof against the other side apply (SpellCanTargetPermanent, the Karakas rule). A permanent
+// that is ALREADY an artifact is a legal target, but the grant changes nothing (no type, no colour -- Scryfall ruling),
+// so activating on it is strictly dominated by not activating (Torque: by tapping for mana): a SOUND dominance fold,
+// it is never a legal target here. The grant is Permanent::coated_artifact_eot (a per-object bit: CR 400.7, a new object
+// if it changes zones), applied as layer 4 by the refresh and cleared at both cleanup sites.
+inline bool TapGrantArtifactTargetLegal(const GameState& state, int controller, const CardDefinition& src,
+                                        const Permanent& t)
+{
+    if (src.params.tap_grant_artifact_type_target.empty()) { return false; }
+    if (src.params.tap_grant_artifact_type_target == "nonland" && t.card.IsLand()) { return false; }
+    if (t.card.HasType(CardType::Artifact) || t.coated_artifact_eot) { return false; }
+    return SpellCanTargetPermanent(state, controller, t);
+}
+inline bool TapGrantArtifactTargetLive(const GameState& state, int controller, const CardDefinition& src, int want)
+{
+    for (const Permanent& t : state.battlefield)
+    {
+        if (want > 0 && t.card.m_number != want) { continue; }
+        if (TapGrantArtifactTargetLegal(state, controller, src, t)) { return true; }
+    }
+    return false;
+}
+inline bool ResolveTapGrantArtifact(GameState& state, int controller, const CardDefinition& src,
+                                    const std::string& src_name, int want)
+{
+    std::vector<int> legal;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& t = state.battlefield[static_cast<std::size_t>(i)];
+        if (want > 0 && t.card.m_number != want) { continue; }
+        if (TapGrantArtifactTargetLegal(state, controller, src, t)) { legal.push_back(i); }
+    }
+    if (legal.empty()) { return false; }
+    int pick = 0;
+    if (want <= 0 && g_play_loyalty_chooser != nullptr && !g_tap_speculating && legal.size() > 1)
+    {
+        const int c = (*g_play_loyalty_chooser)(state, controller, src_name,
+                                                 "becomes an artifact until end of turn (target permanent)", legal, 0);
+        if (c >= 0 && c < static_cast<int>(legal.size())) { pick = c; }
+    }
+    Permanent& t = state.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(pick)])];
+    t.coated_artifact_eot = true;
+    EmitPlayEvent(state.turn_number, "ability",
+                  src_name + ": " + t.card.m_name.str() + " becomes an artifact until end of turn");
+    RefreshTypeStatics(state);
     return true;
 }
 
