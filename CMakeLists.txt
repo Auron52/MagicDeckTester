@@ -498,6 +498,7 @@ add_executable(mtg-test
     test/unit/test_duel_wpc2.cpp
     test/unit/test_duel_vial_q9.cpp
     test/unit/test_duel_wp10e.cpp
+    test/unit/test_ctl_p11.cpp   # P11: control-deck cast lock (Orim's Chant) + E18 + E19
     test/unit/test_duel_census.cpp
     test/unit/test_duel_sweep_s2.cpp
     test/unit/test_dup_action_fold.cpp
