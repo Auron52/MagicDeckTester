@@ -344,3 +344,8 @@ Plan:
 - 01:00 UTC: **wip/ctl-p12 done** (generic Isochron cast-a-copy for every imprint (Chant/Dawn Charm/Boomerang once their
   packages land; counters need the W3 opponent-turn window), spell replicate + Shattering Spree (destroy via P1a), fixed
   a P13 bug: Scepter target/scry pins missing from both plan signatures). Added to CI-fix group D after p13.
+- 01:10 UTC: **wip/ctl-p16 done** (Pithing Needle searched name; Karn static/+1/-2 wish (sideboard toolbox default);
+  one ActivationBlocked predicate at every site, gated by `deck_act_statics`). Glue commit 56d4efa4e needs P14: CI-fix
+  group E keeps it on wip/ctl-p16-p14-glue and reverts it on p16 until P14+P16 are stacked.
+  **All write-ahead batches now written**: routing, W1-2..W1-5, P1a, P2, P4, P5, P8..P16, P20. Not started: P1b,
+  P3, P6, P7, P17, P18, P19, and W3 duel architecture.
