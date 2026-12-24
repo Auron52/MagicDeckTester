@@ -387,3 +387,40 @@ TEST_CASE("W1-3 Flow of Knowledge: draws one per Island the CASTER controls, the
     }
     CHECK(choices.size() > 1);
 }
+
+// ================================================================================================================
+// Timely Reinforcements -- two independent resolution-time conditions
+// ================================================================================================================
+
+TEST_CASE("W1-3 Timely Reinforcements: life only when behind on life, Soldiers only when behind on creatures")
+{
+    const CardDefinition& tr = W3Def("Timely Reinforcements");
+    auto resolve = [&](GameState g)
+    {
+        StackEntry e;
+        e.type             = StackEntry::EntryType::Spell;
+        e.source           = W3Card("Timely Reinforcements", 41);
+        e.controller_index = 0;
+        EffectHandler::Resolve(g, e, tr);
+        return g;
+    };
+    GameState s = W3Board();
+    s.players[0].life = 12;
+    W3Put(s, "Keldon Marauders", 31, 1);                 // they have 1 creature, we have 0
+    GameState a = resolve(s);
+    CHECK(a.players[0].life == 18);
+    CHECK(W3CountSubtype(a, "Soldier") == 3);
+
+    GameState even = s;
+    even.players[0].life = 20;                           // equal life: no gain
+    W3Put(even, "Tukatongue Thallid", 32, 0);            // equal creatures: no tokens
+    GameState b = resolve(even);
+    CHECK(b.players[0].life == 20);
+    CHECK(W3CountSubtype(b, "Soldier") == 0);
+
+    // The rollout's helper is the same function: ApplyCastCreatesTokens.
+    GameState c = s;
+    ApplyCastCreatesTokens(c, 0, tr);
+    CHECK(c.players[0].life == 18);
+    CHECK(W3CountSubtype(c, "Soldier") == 3);
+}

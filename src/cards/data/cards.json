@@ -17944,6 +17944,28 @@
    }
   },
   {
+   "name": "Timely Reinforcements",
+   "mana_cost": "{2}{W}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "If you have less life than an opponent, you gain 6 life. If you control fewer creatures than an opponent, create three 1/1 white Soldier creature tokens. [W1-3. Two independent intervening conditions, each read AS IT RESOLVES (CR 608.2c) inside the shared ApplyCastCreatesTokens (EffectHandler and apply_one, lockstep): cast_lifegain_if_less_life 6 (our life < the opponent's -> GainLife 6, the lifegain chokepoint), then cast_tokens_if_fewer_creatures + cast_creates_tokens 3 (our creature count < the opponent's -> three 1/1 white Soldiers through CreateToken: doubled by Doubling Season, seen by every ETB watcher). Either, both or neither may happen; casting it anyway is legal (no target). GOLDFISH: the passive opponent's life usually exceeds ours only late and its spawns rarely outnumber our creatures, so the card is mostly blank there -- faithful. No choices.]",
+   "template": "custom",
+   "parameters": {
+    "cast_lifegain_if_less_life": 6,
+    "cast_tokens_if_fewer_creatures": true,
+    "cast_creates_tokens": 3,
+    "cast_created_token_power": 1,
+    "cast_created_token_toughness": 1,
+    "cast_created_token_subtypes": [
+     "Soldier"
+    ],
+    "cast_created_token_color": "W"
+   }
+  },
+  {
    "name": "Patrician Geist",
    "mana_cost": "{2}{U}",
    "types": [

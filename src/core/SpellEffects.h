@@ -6081,9 +6081,17 @@ inline void PutOilCounters(GameState& state, Permanent& p, int n)
 // rollout's apply_one -- so the executor and the search cannot drift. Tokens go through the shared
 // CreateToken cascade, so Doubling Season doubles them and every ETB watcher sees them, exactly as
 // for a token made by a permanent. Inert (loop runs zero times) for every card without the param.
+inline int CreatureCount(const GameState& state, int controller_index);   // defined below
 inline void ApplyCastCreatesTokens(GameState& state, int controller, const CardDefinition& def)
 {
     const CardParams& p = def.params;
+    // Timely Reinforcements (W1-3): each clause checks its own condition AS IT RESOLVES, life first (printed order).
+    // "an opponent" = the other player (goldfish: the passive opponent's life and spawns; duel: the real opponent).
+    const int opp = 1 - controller;
+    if (p.cast_lifegain_if_less_life > 0
+        && state.players[static_cast<std::size_t>(controller)].life < state.players[static_cast<std::size_t>(opp)].life)
+    { GainLife(state, controller, p.cast_lifegain_if_less_life); }
+    if (p.cast_tokens_if_fewer_creatures && CreatureCount(state, controller) >= CreatureCount(state, opp)) { return; }
     for (int k = 0; k < p.cast_creates_tokens; ++k)
     {
         CreateToken(state, controller, p.cast_created_token_power,

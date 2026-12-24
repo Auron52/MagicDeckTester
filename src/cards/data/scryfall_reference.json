@@ -8847,6 +8847,13 @@
     "toughness": "1",
     "type_line": "Creature — Human Shaman"
   },
+  "Timely Reinforcements": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{W}",
+    "oracle_text": "If you have less life than an opponent, you gain 6 life. If you control fewer creatures than an opponent, create three 1/1 white Soldier creature tokens.",
+    "type_line": "Sorcery"
+  },
   "Tooth and Nail": {
     "cmc": 7.0,
     "keywords": [
