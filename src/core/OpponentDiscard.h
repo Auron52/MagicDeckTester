@@ -37,6 +37,7 @@
 // (Card::m_public_known) on a non-clairvoyant duel side (duelhook::t_track_public), the NC model's existing hook.
 #include "SpellEffects.h"
 #include <algorithm>
+#include <functional>   // std::greater
 #include <string>
 #include <vector>
 
