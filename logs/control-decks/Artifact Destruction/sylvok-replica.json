@@ -1,0 +1,108 @@
+{
+  "name": "Sylvok Replica",
+  "scryfall": {
+    "mana_cost": "{3}",
+    "type_line": "Artifact Creature -- Shaman",
+    "oracle_text": "{G}, Sacrifice this creature: Destroy target artifact or enchantment.",
+    "pt": "1/3",
+    "verification": "From the local Scryfall cache logs/scryfall_cache/Sylvok_Replica.json (verified)."
+  },
+  "tier": "Tier 2: a new PermAbilityMode (SacDestroyArtEnch: '{cost}, Sacrifice this: destroy target artifact or enchantment', no {T}, sacrifices self as a COST) built on the Steelbane Hydra shape (PermAbilityMode::CounterDestroyArtEnch: one searched activation per ADMITTED target, CounterDestroyAdmittedTargets / DecisionProvider::CounterDestroyArtEnchTargets) and resolved by the shared destroy-spec resolver with the artifact-OR-enchantment exact spec (ancient-grudge.json). NOT the Curious Farm Animals route: that one is 'up to one' and resolves on EtbOptionalDestroyTargetPick, a provider PICK -- inside the search window with several opposing targets (a duel) that is a greedy pick. Duel instant-speed activation = the generic destroy response family with an ACTIVATED source. Nothing Tier 4.",
+  "goldfish_behaviour": "SIDEBOARD card: reachable in goldfish only through Karn, the Great Creator's -2 ('reveal an artifact card you own from outside the game ... put it into your hand') if the Karn draft models the wishboard. When cast it is a 1/3 attacker for {3} (one damage a turn; colourless, no synergies in the list). The activation has no useful target: the passive opponent holds no artifact or enchantment, and our own artifacts (Liquimetal Coating, Liquimetal Torque, Copy Artifact, the Replica itself) are worthless to destroy -- withheld autonomously (USER S13 own-target prune; the Steelbane/Migloz CounterDestroyArtEnchTargets precedent), offered in human play.",
+  "duel_behaviour": "The deck's only ENCHANTMENT answer besides Boseiju's channel, and a repeatable-by-Karn artifact answer. Targets: Enchanted Evening's whole lock -- Parallax Wave (destroying it returns every card it exiled, the E10 / ReturnExiledUntilLeaves link), Opalescence, Enchanted Evening, Oblivion Ring (returns our exiled card), Utopia Sprawl / Wild Growth (mana), Exploration, Enchantress's Presence, Sterling Grove (note: Grove gives OTHER enchantments shroud, so Grove is the only legal enchantment target while it lives -- the legality predicate's PermanentHasShroud handles it); Merfolk's Aether Vial and Spreading Seas (an Aura enchantment on our land); Stompy's Sol Ring and Vaultborn's artifact token; anything Liquimetal Coating / Torque / Mycosynth Lattice made an artifact (lands = land destruction). The body: a 1/3 blocker that walls Merfolk's 1/1-2/2 lords' team and Stompy's mana elves. ACTIVATION: {G} + sacrifice (no {T}, so usable the turn it enters and at INSTANT speed): our mains (a plan action per admitted target) and the opponent's windows (upkeep/draw: kill Sprawl / Wild Growth / Vial / a Coating'd land before their main; combat; end step; and IN RESPONSE when Parallax Wave's fade ability targets the Replica itself -- sacrifice it to destroy the Wave, which also fizzles the exile; that needs a response window on an opponent ABILITY targeting our creature, see risks). The sacrifice is a cost: the Replica is gone even if the target becomes illegal. Being an artifact creature it is itself a target for EE's Force of Vigor (also an answer in response: sacrifice it to kill an enchantment before Force resolves).",
+  "cards_json_entry": {
+    "name": "Sylvok Replica",
+    "mana_cost": "{3}",
+    "types": ["Artifact", "Creature"],
+    "subtypes": ["Shaman"],
+    "keywords": [],
+    "power": 1,
+    "toughness": 3,
+    "oracle_text": "{G}, Sacrifice this creature: Destroy target artifact or enchantment. [ACTIVATION (sac_self_destroy_art_ench_cost {G}, PermAbilityMode::SacDestroyArtEnch): no {T}, so legal the turn it enters (CR 302.6) and at instant speed; the sacrifice and {G} are COSTS (CR 602.2b) -- the target is chosen first, then the Replica is sacrificed (its dies triggers, if any watcher exists, fire), and the destroy resolves only if the target is still legal (CR 608.2b). Legality = the shared artifact-or-enchantment spec on CURRENT types (Liquimetal Coating / Torque / Mycosynth Lattice-made artifacts, lands included; under Enchanted Evening every permanent is an enchantment), shroud (Sterling Grove's grant) and an opponent's hexproof honoured. The target is SEARCHED: one activation per admitted target class (the Steelbane Hydra CounterDestroyArtEnchTargets shape); own targets withheld autonomously (USER S13; targeting itself is dominated -- the sacrifice makes it fizzle), every legal target in human play. Duel: the opponent's-turn windows through the generic destroy response family with an activated source. SIDEBOARD card, reachable through Karn, the Great Creator's -2. GOLDFISH: a 1/3 body; the activation has no useful target.]",
+    "template": "vanilla_creature",
+    "parameters": {
+      "sac_self_destroy_art_ench_cost": "{G}"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams::sac_self_destroy_art_ench_cost (std::optional<ManaCost>)",
+      "what": "New param parsed with ManaCostFromString. Presence = the activated ability. Implies the exact {artifact, enchantment, n=1} DestroyTargetSpec for its resolution (destroy_target_artifact_or_enchantment is the spell-side name of the same spec).",
+      "why": "Curious Farm Animals' sac_outlet_destroy_artifact_enchantment_optional is 'up to one' + a provider pick; Steelbane's remove_counter_destroy_art_ench_cost costs a counter, not the creature."
+    },
+    {
+      "file": "src/core/Permanent.h",
+      "function_or_struct": "enum class PermAbilityMode",
+      "what": "Append SacDestroyArtEnch LAST (table slots are indices). PermAbilityTaps = false; PermAbilitySacrificesSelf = true.",
+      "why": "The ActivatePermAbility route (Steelbane CounterDestroyArtEnch / Strip Mine draft SacDestroyLand)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp CollectActions (beside CounterDestroyArtEnch ~6962/7207) + breakpoint availability bits + ActKey liveness",
+      "function_or_struct": "SacDestroyAdmittedTargets (the CounterDestroyAdmittedTargets shape)",
+      "what": "One ActivatePermAbility/SacDestroyArtEnch action per admitted target (full legal set in human play, else identity-folded and provider-restricted via a spec-aware CounterDestroyArtEnchTargets or a sibling hook), pinned on tutor_target 'FV<n>'; payable test for the {G}; the same availability mask for the breakpoint bits. Exclude the source itself from autonomous targets (self-target = sacrificed by the cost, fizzles: dominated).",
+      "why": "A searched target per activation (NO-GREEDY)."
+    },
+    {
+      "file": "src/core/SpellEffects.h ApplyPermAbility + the rollout twin",
+      "function_or_struct": "case SacDestroyArtEnch",
+      "what": "Read the pin (target fixed before costs), pay {G}, sacrifice the source (SacrificePermanentAt: dies triggers, NoteDuelLeave(Sacrifice) for a projection), then run the shared destroy-spec resolver on the pinned target (CR 608.2b re-check; Phantasmal Image copy sacrifice; DestroyRemoveTogether). Unpinned inside the search window: count it (must read 0), the Strip Mine draft's audit shape.",
+      "why": "Lockstep executor/rollout."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "DestroyOptions (ancient-grudge.json) with an ACTIVATED source",
+      "what": "For each of our untapped-or-not Replicas (no {T}) not in unusable/gone with {G} payable: one Option per opposing legal target class; pay = PayMana + SacrificeOwn(replica); pay_active = the projection leaves the active state (NoteDuelLeave Sacrifice); resolve = the spec resolver on the active state. Windows: DrawStep, BeginCombat, AfterAttackers, AfterBlockers, EndStep, AfterCast (Force of Vigor / an Aura on our creature: kill the target-relevant permanent first), and -- if it exists or is built -- the window where an opponent ABILITY targets our permanent (Parallax Wave fade: sacrifice the targeted Replica to destroy the Wave). Not a spell: no spell_def, uncounterable by Counterspell-type answers.",
+      "why": "An instant-speed sacrifice ability in a control deck; main-phase-only would be a partial implementation."
+    },
+    {
+      "file": "src/ai/duel/EnchantedEveningDuel.cpp / the Parallax Wave activation path",
+      "function_or_struct": "the opponent's Wave activation targeting our creature",
+      "what": "Check whether the EE side's Wave activation opens a response window for the non-active side; if not, add the hook so 'sacrifice the targeted Replica to destroy the Wave' (and the generic 'respond to a targeted ability') is offered.",
+      "why": "The single most valuable Replica play against EE; without the window it is unfindable in the duel."
+    },
+    {
+      "file": "src/cards/LandAbilityClasses.h / scripts/control_card_class.py / audit MANIFEST",
+      "function_or_struct": "classifiers",
+      "what": "control_card_class.py PARAM_RULES: sac_self_destroy_art_ench_cost -> removal/art_ench ('trigger' role: a creature's rider). Viewer MANIFEST: activation -> main_phase variant + duel window.",
+      "why": "Classification and the viewer audit."
+    },
+    {
+      "file": "src/main.cpp viewer",
+      "function_or_struct": "plan label / claude-play note",
+      "what": "'Sylvok Replica: {G}, sacrifice -> destroy <name>'.",
+      "why": "Clarity."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "activate or not, and when", "bucket": "A -- main_phase plan action (ActivatePermAbility) / duel window menu", "wiring": "new mode label"},
+    {"choice": "which artifact or enchantment to destroy (either side)", "bucket": "A -- plan variants per target (the Steelbane precedent) / target decision", "wiring": "human play: full legal set"}
+  ],
+  "search_decisions": [
+    {"decision": "activate now vs keep the body (do nothing offered)", "how searched": "plan action; the body's blocking/attacking value is priced by the search."},
+    {"decision": "target", "how searched": "one activation per admitted target class; USER S13 own-target prune; provider order."},
+    {"decision": "opponent-turn window", "how searched": "response menu per window, pass always offered."}
+  ],
+  "tests": [
+    {"what": "Duel vs EE: Parallax Wave holding two of our creatures; Replica activation destroys the Wave and both creatures return; Replica in our graveyard.", "fails_without": "SacDestroyArtEnch + the shared resolver's leave hook path"},
+    {"what": "Sterling Grove + Opalescence on the opponent's side: only the Grove is a legal enchantment target (shroud).", "fails_without": "shroud in the spec predicate"},
+    {"what": "Activation the turn the Replica enters (summoning sick) is offered.", "fails_without": "PermAbilityTaps = false"},
+    {"what": "Target becomes illegal before resolution: Replica is still sacrificed, nothing destroyed.", "fails_without": "cost-before-resolution order"},
+    {"what": "Goldfish: no activation emitted autonomously with only own artifacts; human play offers them.", "fails_without": "own-target prune in the admitted-target hook"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Ancient Grudge, Shattering Pulse, Smash, Shattering Spree, Embereth Shieldbreaker // Battle Display (this deck): the destroy-spec resolver",
+    "Steelbane Hydra / Migloz (existing): CounterDestroyArtEnch searched-target activation shape",
+    "Karn, the Great Creator (this deck; other agent): the -2 wishboard is how a sideboard Replica is reached",
+    "Copy Artifact / Sculpting Steel (this deck; other agent): may copy a Replica",
+    "Gorilla Shaman, Ratchet Bomb, Trygon Predator (this deck; other agent): other permanent-sourced artifact removal -- same admitted-target / resolver pieces",
+    "Crucible Strip Mine draft: the SacDestroy* PermAbilityMode and duel activated-source response shape",
+    "Boseiju, Who Endures (this deck): its channel (artifact, enchantment, or nonbasic land an OPPONENT controls) is the other enchantment answer -- deferred as goldfish-inert today; in the duel it becomes live and should reuse this spec resolver"
+  ],
+  "risks": [
+    "Responding to an opponent's TARGETED ABILITY (Wave's fade exile) may have no duel window today; the best anti-EE line is then unfindable.",
+    "Curious Farm Animals' EtbOptionalDestroyTargetPick route must not be reused: in the duel it is a greedy pick among opposing targets.",
+    "Sideboard reachability depends on the Karn draft modelling the wishboard (outside-the-game zone) in goldfish and the duel."
+  ]
+}

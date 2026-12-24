@@ -1,0 +1,98 @@
+{
+  "name": "Animate Dead",
+  "scryfall": {
+    "mana_cost": "{1}{B}",
+    "type_line": "Enchantment — Aura",
+    "oracle_text": "Enchant creature card in a graveyard\nWhen this Aura enters, if it's on the battlefield, it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura.\" Return enchanted creature card to the battlefield under your control and attach this Aura to it. When this Aura leaves the battlefield, that creature's controller sacrifices it.\nEnchanted creature gets -1/-0.",
+    "pt": null
+  },
+  "tier": "Tier 3: a REANIMATION AURA. Existing aura machinery (is_aura, aura_attached_to, AuraBonusFor, SweepOrphanedAuras CR 704.5m) only attaches to a battlefield creature (Action::enchant_target); here the Aura spell TARGETS a creature card in a graveyard, enters unattached, and its ETB trigger returns the card and attaches. New: graveyard enchant target (the Reanimate pin, reanimate.json), the enter-then-return-and-attach resolution, and 'when this Aura leaves, sacrifice the creature' (no aura LTB-sacrifice exists).",
+  "goldfish_behaviour": "A second Reanimate without the life loss: {1}{B} returns Soul of Innistrad as a 5/6 deathtouch (or Linessa 2/3, Oriss 0/3). Target searched exactly as Reanimate's. The Aura is an enchantment we control (counts for anything reading enchantments; Linessa's grandeur targeting ourselves would bounce it, which sacrifices the creature -- never useful, but legal and searched only as a target-player choice of Linessa's own draft). Goldfish never removes it.",
+  "duel_behaviour": "Removal of either half matters: creature dies -> Animate Dead is orphaned -> graveyard (existing SBA); Aura removed/bounced -> sacrifice trigger. EE: Parallax Wave can exile the reanimated creature (Animate Dead orphans to the graveyard; the creature returns later under its OWNER's control as a new object WITHOUT the Aura -- for our own creature that is strictly fine); Enchanted Evening makes every permanent an enchantment (no effect on the Aura's text). Midrange Burn: the -1/-0 does not change toughness, so burn math is unchanged. Opponent-graveyard targets need the duel cross-side package (reanimate.json). The ETB is a TRIGGER: in paper an opponent can respond to it (Tormod's Crypt exiling the target leaves the Aura on the battlefield attached to nothing -> SBA graveyard); the duel has no trigger-response window (known gap, shared with the Tormod's Crypt draft).",
+  "cards_json_entry": {
+    "name": "Animate Dead",
+    "mana_cost": "{1}{B}",
+    "types": ["Enchantment"],
+    "subtypes": ["Aura"],
+    "keywords": ["Enchant"],
+    "oracle_text": "Enchant creature card in a graveyard\nWhen this Aura enters, if it's on the battlefield, it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura.\" Return enchanted creature card to the battlefield under your control and attach this Aura to it. When this Aura leaves the battlefield, that creature's controller sacrifices it.\nEnchanted creature gets -1/-0. [REANIMATION AURA (aura_reanimate). The cast TARGETS a creature card in either graveyard: the SAME searched rank pin as Reanimate (reanimate.json), NOT the battlefield enchant_target fan; with no legal target it cannot be cast (CR 601.2c, 303.4a). Resolution (both worlds, one helper): the target is rechecked (gone -> the Aura spell does not resolve and goes to the graveyard, CR 608.2b); the Aura enters, then its ETB returns the card under our control via ResolveGyReanimate (enter cascade, legend rule) and sets aura_attached_to to it, atomically (no orphan sweep in between). -1/-0 via aura_power_bonus. LEAVES: aura_ltb_sacrifice_host -- when the Aura leaves the battlefield its host is sacrificed (a pending-sacrifice drained at the next safe checkpoint, never inline in an index-holding loop). Host leaves first -> the existing orphan SBA puts the Aura in the graveyard. Opponent-graveyard targets in the duel: cross-side package (reanimate.json); own graveyard only until it lands (disclosed).]",
+    "template": "custom",
+    "parameters": {
+      "is_aura": true,
+      "aura_reanimate": true,
+      "reanimate_any_graveyard": true,
+      "aura_power_bonus": -1,
+      "aura_tough_bonus": 0,
+      "aura_ltb_sacrifice_host": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams",
+      "what": "New bool aura_reanimate (the Aura's cast targets a graveyard creature card; resolution = enter + return + attach) and bool aura_ltb_sacrifice_host. Loader: aura_reanimate requires is_aura; reuses reanimate_any_graveyard / reanimate_tapped from reanimate.json.",
+      "why": "Data hooks; byte-identical elsewhere."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (aura enchant_target fan) + AIEngine cast path",
+      "function_or_struct": "aura cast enumeration",
+      "what": "An aura_reanimate Aura is EXCLUDED from the battlefield enchant_target fan and FoldInterchangeableCreatureAuraHosts; instead it takes the reanimate rank pin (Plan::reanimate_choice) with the same upper-bound rule. Cast gate = HasReanimateTarget.",
+      "why": "Its enchant target is a graveyard card; attaching it to a battlefield creature would be illegal."
+    },
+    {
+      "file": "src/core/SpellEffects.h + EffectHandler.cpp + TurnSolver apply_one",
+      "function_or_struct": "new ResolveReanimationAura(state, controller, aura_card, target_number, owner)",
+      "what": "Recheck target (608.2b; gone -> Aura to graveyard, return false). Push the Aura permanent (unattached), FireEtbWatchers for the Aura (it is an enchantment entering), then ResolveGyReanimate(owner, tapped = reanimate_tapped) and set the Aura's aura_attached_to = the returned m_number. Legend rule: if the returned legend is the one sacrificed by the legend rule, the Aura orphans -> SBA. Lockstep both worlds.",
+      "why": "One helper; the trigger's intervening 'if it's on the battlefield' is always true in this engine's atomic resolution (no flicker in between)."
+    },
+    {
+      "file": "src/core/SpellEffects.h (FireLeavesBattlefieldTriggers / DestroyAllEnchantments / bounce / exile sites) + GameEngine + TurnSolver checkpoint",
+      "function_or_struct": "aura_ltb_sacrifice_host -> GameState::pending_host_sacrifice (vector of m_numbers) + DrainPendingHostSacrifices(state)",
+      "what": "When a permanent with aura_ltb_sacrifice_host leaves (any cause), queue its aura_attached_to number; drain at the same checkpoints as DrainPendingZeroToughness / SweepOrphanedAuras (and right after the leaving effect's resolution), sacrificing the host if still on the battlefield (its controller sacrifices: dies triggers, owner's graveyard, sacrifice watchers). In the duel the sacrifice is a Sacrifice leave cause (existing DuelLeave::Sacrifice message).",
+      "why": "Avoid the index-shift crash class (the orphan-sweep note); fire everywhere the Aura can leave."
+    },
+    {
+      "file": "src/core/SpellEffects.h AuraBonusFor",
+      "function_or_struct": "negative aura_power_bonus",
+      "what": "Verify negative values sum correctly and clamp power at 0 for damage (CR 510.1a: a creature with power <= 0 deals no combat damage). Add the -1 to the attack projection and the blocker read in the duel.",
+      "why": "First negative aura P bonus in the pool (Oriss would be 0/3)."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which graveyard creature card to animate",
+      "bucket": "A (reuse gy_return_one, mandatory, asked at CAST; owner named for opponent cards)",
+      "wiring": "Same site as Reanimate; MANIFEST row aura_reanimate -> gy_return_one."
+    },
+    {
+      "choice": "Legend-rule keep",
+      "bucket": "A (existing)",
+      "wiring": "Unchanged."
+    }
+  ],
+  "search_decisions": [
+    {"decision": "Cast or not, main 1 vs main 2 (idle pass kept)", "how searched": "CastFromHand."},
+    {"decision": "Target", "how searched": "Plan::reanimate_choice rank fan (shared with Reanimate)."}
+  ],
+  "tests": [
+    {"what": "Animate Dead on a binned Soul -> Soul 5/6 deathtouch, Aura attached (aura_attached_to = Soul's number)", "fails_without": "ResolveReanimationAura"},
+    {"what": "Destroy/bounce the Aura -> Soul sacrificed (goes to graveyard, dies triggers fire)", "fails_without": "aura_ltb_sacrifice_host drain"},
+    {"what": "Kill the Soul -> Animate Dead goes to graveyard at the next SBA checkpoint", "fails_without": "existing SweepOrphanedAuras (regression)"},
+    {"what": "Target removed before resolution -> Aura in graveyard, nothing returned", "fails_without": "608.2b recheck"},
+    {"what": "Animate Dead is never offered as a battlefield enchant on a live creature", "fails_without": "exclusion from the enchant_target fan"},
+    {"what": "Oriss reanimated is 0/3 and deals no combat damage", "fails_without": "negative bonus handling"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Reanimate (this deck): the target pin, filter, resolver, duel cross-side package",
+    "Dance of the Dead (this deck): same aura route with tapped entry, +1/+1, untap lock",
+    "Unburial Rites (this deck): same pin",
+    "Gryff's Boon / Bruna (existing): auras entering from the graveyard attached -- the attach plumbing",
+    "Tormod's Crypt (Artifact Destruction): the trigger-response window gap"
+  ],
+  "risks": [
+    "Auras with an aura_attached_to on a card that changes zones: CR 400.7 new-object rule -- a flickered host is a new object and must NOT keep the Aura (the orphan sweep keys on m_number; verify flicker paths assign a new number or clear the link).",
+    "EE's Parallax Wave on a reanimated OPPONENT creature returns it under its owner's control: the cross-side package must route that.",
+    "Sacrifice-on-leave must also fire when the Aura is exiled by a 'destroy all enchantments' sweep and when the legend rule kills the host first (no double sacrifice)."
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "name": "Mind Twist",
+  "scryfall": {
+    "mana_cost": "{X}{B}",
+    "type_line": "Sorcery",
+    "oracle_text": "Target player discards X cards at random.",
+    "pt": null
+  },
+  "tier": "Tier 3, riding the SAME new mechanic as Hymn to Tourach (logs/control-decks/Swamps/hymn-to-tourach.json: opponent random discard, the owner op, the chance node over the K hidden-hand samples, the discard counterfactual forecast). Mind Twist adds only the X axis (opp_discard_random_x) and its candidate set; build both cards in one change.",
+  "goldfish_behaviour": "A faithful dead card, exactly as Hymn: the passive opponent's hand is irrelevant to the metric (and empty in a pure goldfish), so no X is offered while the target's hand count is 0 (sound no-op fold; nothing in Swamps reads spells cast or mana spent). Not goldfish_inert (that flag bars the card in the duel too: CastableOnItsOwn). Shed first at cleanup in goldfish.",
+  "duel_behaviour": "Sorcery-speed, our main phases. Target = the opponent (self pruned in the provider). X is chosen at cast (CR 107.3, 601.2b) and paid; at resolution the opponent discards min(X, its REAL hand size at resolution) cards uniformly at random from the real hand -- the same resolver, canonical card-number order and seed rule as Hymn (target side's game seed, turn, per-game discard event count, hand size). X >= hand size empties the hand (deterministic: no chance node). The search sees only the PUBLIC hand count (PublicView.hand_size -> GameState::duel_opp_hand): X > that count is the same effect for more mana. In X's search the discard is recorded as duel_opp_discard_n += min(X, duel_opp_hand) and valued through the lazy discard counterfactual forecast on each joint sample k (one seeded subset per sample shared by every candidate; all C(h, X) subsets at unlimited budget; X = h is a single deterministic alt). The real resolution re-makes the turn's K forecasts. In this list the X sinks are Swamps, Sol Ring and Witch's Cottage; a turn-4 Mind Twist for 3 after Hymn / Inquisition is the classic line, so the X axis matters.",
+  "cards_json_entry": {
+    "name": "Mind Twist",
+    "mana_cost": "{X}{B}",
+    "types": ["Sorcery"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Target player discards X cards at random. [MODELLED in full (Tier 3, 2026-12), Hymn to Tourach's mechanic with N = X: opp_discard_random_x + discard_target_player, ONE shared resolver ResolveTargetPlayerDiscardRandom (SpellEffects.h) for executor and rollout. X IS SEARCHED: one cast variant per candidate X from DecisionProvider::OppDiscardXCandidates, by default every X in 1..min(target's public hand count, max affordable) -- X greater than the hand is FOLDED to X = hand (sound: identical effect, more mana, and nothing in this list reads mana spent), X = 0 is dominated by not casting (no cast-count payoff); MTG_UNPRUNED re-opens 0..max. GOLDFISH: no X offered while the target's hand is empty (always, in a pure goldfish) -- a faithful dead card, shed first at cleanup; deliberately NOT goldfish_inert. DUEL: min(X, real hand at resolution) cards discarded uniformly at random from the opponent's REAL hand (canonical card-number order, deterministic seed: target side's game seed, turn, per-game discard event count, hand size), through the owner's own DiscardCardFromHand (its watchers and madness fire there); X >= hand empties it. Our search never holds the hand: the discard is a chance event over the K joint samples of the hidden hand, valued by a lazy counterfactual forecast of the opponent's development without those cards; a real resolution re-makes the turn's forecasts. 'Target player' searched, self pruned (OffersDiscardSelfTarget). Human play: the cast, the `x_value` decision (every legal X), then `target` (default opponent); the discarded cards are random (no pick).]",
+    "template": "custom",
+    "parameters": {
+      "opp_discard_random_x": true,
+      "discard_target_player": true
+    }
+  },
+  "cpp_changes": [
+    {"file": "(all of hymn-to-tourach.json's cpp_changes)", "function_or_struct": "opp random discard mechanic", "what": "Shared; land together.", "why": "One mechanic."},
+    {"file": "src/ai/DecisionProvider.h / DecisionProviders.cpp", "function_or_struct": "new virtual std::vector<int> OppDiscardXCandidates(const GameState& s, const CardDefinition& def, bool target_opponent, int max_affordable) const", "what": "Default: opponent target -> every X in 1..min(hand count, max_affordable) where hand count = duel_opp_hand in a duel, players[1].hand.size() otherwise (empty -> not offered); self target -> empty unless OffersDiscardSelfTarget; MTG_UNPRUNED(XSpell) -> 0..max_affordable. HUMAN PLAY: one representative per target (X = min(hand, max)), the real X asked in the follow-up x_value decision (g_play_x_value_chooser), every legal value 0..max. The DrawXCandidates shape (Stroke of Genius).", "why": "The X axis is searched (completeness); the only reductions are the sound folds X > hand -> hand and X = 0 -> no cast."},
+    {"file": "src/ai/TurnSolver.cpp", "function_or_struct": "CollectActions", "what": "Emit one cast variant per (target, X) pair from OppDiscardXCandidates; the variants share hand_index; the signature keys both axes (the draw_x / Stroke branch shape). The X is carried on the Action's x_value to both resolution sites.", "why": "Search picks X and target."},
+    {"file": "src/core/SpellEffects.h", "function_or_struct": "ResolveTargetPlayerDiscardRandom", "what": "n = opp_discard_random_x ? x_value : opp_discard_random; at resolution n_eff = min(n, real/known hand). For X >= sampled hand the forecast alt is the single empty-hand alternative.", "why": "One resolver for both cards."}
+  ],
+  "viewer_decisions": [
+    {"choice": "cast Mind Twist (when, which main)", "bucket": "main_phase", "wiring": "ordinary plan cast"},
+    {"choice": "X", "bucket": "x_value", "wiring": "g_play_x_value_chooser at the cast, every legal X 0..max affordable (never pruned for a human; the public hand count shown as a hint)"},
+    {"choice": "target player", "bucket": "target", "wiring": "resolution-time `target` prompt (the Hymn / Heroes' Reunion shape), default the opponent"},
+    {"choice": "which cards", "bucket": "none (random)", "wiring": "no prompt; logged (opp_discard=@random). A human Y gets no pick; a madness card discarded asks the human Y its madness cast in its own state."}
+  ],
+  "search_decisions": [
+    {"decision": "cast or not / when", "how searched": "ordinary searched cast, 'do nothing' always on the menu"},
+    {"decision": "X", "how searched": "one variant per X in 1..min(public hand count, affordable); X > hand folded to X = hand (sound identity: same discard, more mana; Swamps has no mana-spent reader); X = 0 dominated by not casting. Larger X ordered first in the provider (ordering only). MTG_UNPRUNED opens 0..max."},
+    {"decision": "target player", "how searched": "both targets enumerated; self pruned by OffersDiscardSelfTarget (default false); MTG_UNPRUNED re-opens"},
+    {"decision": "which cards", "how searched": "chance node, not a decision: one seeded subset per joint sample (CRN across candidates), all C(h, X) subsets at unlimited budget, R per sample growing with budget below it; X >= h is deterministic (one alt)"}
+  ],
+  "tests": [
+    {"what": "duel: Y hand 4, X = 2 -> exactly 2 leave the real hand, identical for the same seed under a permuted hand vector; X = 6 -> the whole hand, 1 mana per unused X still paid", "fails_without": "canonical order + min(X, hand)"},
+    {"what": "candidates: public hand 3, 7 mana -> X in {1,2,3} offered, never 4..6 (fold) and never 0; MTG_UNPRUNED -> 0..6; human -> every X 0..6", "fails_without": "OppDiscardXCandidates"},
+    {"what": "Y responds to Mind Twist by casting an instant (hand shrinks from 3 to 2): resolution discards min(X, 2) from the paid hand", "fails_without": "resolving against PaidOwnerState at resolution, not the cast-time count"},
+    {"what": "goldfish: no Mind Twist variant offered", "fails_without": "the hand-count gate"},
+    {"what": "lookahead: X = h reads the empty-hand alt (no chance node); X < h reads per-sample seeded subsets, identical across candidates", "fails_without": "the discard counterfactual forecast keyed on n"},
+    {"what": "split == in-process for a Mind Twist duel (same victims, zero patch gap)", "fails_without": "x_opp_discard nested request carrying n"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Hymn to Tourach (the whole mechanic; see its draft)",
+    "Thoughtseize, Inquisition of Kozilek (owner-op / reads_hand / re-forecast infrastructure; chosen not random)",
+    "Stroke of Genius (DrawXCandidates: the X x target-player candidate shape)",
+    "Neheb, the Worthy D10 (opponent discard half)"
+  ],
+  "risks": [
+    "X > public hand fold relies on nothing in the list reading mana spent or X; re-check if the list gains such a card (the fold is a deck-trait-conditioned sound fold).",
+    "The public hand count can be stale mid-turn if Y casts responses: the count in X's state must be decremented by every Y response cast (owner_ops replay) or the fold could hide the X that equals the REAL post-response hand (harmless: X larger than the hand still empties it, so the fold only ever removes dominated X).",
+    "Mind Twist for X >= hand makes the forecast deterministic (empty hand), so this is cheap; X < h at unlimited budget costs C(h, X) alts per sample (35 at h=7, X=3). Price, do not gate.",
+    "A goldfish-generated keep table / value leaf values Mind Twist and Hymn as blanks: the duel mulligan policy for this deck is a USER decision."
+  ]
+}

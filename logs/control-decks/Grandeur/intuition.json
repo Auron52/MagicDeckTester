@@ -1,0 +1,159 @@
+{
+  "name": "Intuition",
+  "scryfall": {
+    "mana_cost": "{2}{U}",
+    "type_line": "Instant",
+    "oracle_text": "Search your library for three cards and reveal them. Target opponent chooses one of them. Put that card into your hand and the rest into your graveyard. Then shuffle.",
+    "pt": null,
+    "keywords": [],
+    "source": "NOT re-fetched: Scryfall rate-limited this IP for this whole session (shared with the other agents; HTTP 429 on 5 attempts, stopped to avoid a network block). Text is the current Oracle wording from memory; the INTEGRATOR MUST VERIFY it against Scryfall before applying."
+  },
+  "tier": "Tier 3. Three mechanics: (1) a multi-card library search with a PACKAGE choice, reusing the Diabolic Revelation package infrastructure (src/core/RevelationPackages.h: identity classes, the provider's class ORDER, complete rank-lex enumeration, budget waves priced by ChargeDecisionUnits). Intuition generalises it to a FIXED size of 3 (multisets: duplicates allowed) and splits the destination; (2) the OPPONENT picks 1 of the 3 for our hand, the other 2 go to our graveyard. This is a new opponent-owned resolution choice, the FoF opponent-separates-piles precedent; (3) the duel's own-state instant at the other side's EndStep (SelfInstantOptions, proposed by the FoF draft). Nothing is Tier 4.",
+  "goldfish_behaviour": "A live card: it is the deck's best enabler. Canonical packages: (a) three copies of one name (Oriss x3, Linessa x3, Soul of Innistrad x3): the opponent's choice is MOOT (identity fold to one outcome). One copy goes to hand, two to the graveyard, where Soul of Innistrad / Creeping Renaissance return them, or Reanimate / Animate Dead / Dance of the Dead / Unburial Rites target a Soul. (b) A reanimation package, e.g. {Soul, Soul, Reanimate} or {Soul, Animate Dead, Reanimate}: every outcome leaves a reanimation line. Cast in OUR main phases in goldfish (the Brainstorm / FoF PROVISIONAL fold: against a passive opponent an end-step cast equals an end-of-own-turn cast except for one cleanup hand-size check; disclosed). WHO CHOOSES in goldfish: the passive opponent's pick is an ENVIRONMENT model (the Vexing Devil / Browbeat / FoF precedent), never our option, and it is a USER-OWNED policy (question below). Proposed default W0: worst case for us. Over the distinct-name outcomes of the revealed package (at most 3 after the identity fold), the opponent gives us the card whose resolved state scores LOWEST by the search's leaf evaluator at the resolution point (value leaf where adopted, else the horizon playout). Then the executor and the search re-decide the rest of the turn after the real pick (a breakpoint re-solve, like a mid-turn draw). Exact, cheap (<= 3 leaf evaluations per cast), and robust: a package the search picks under W0 is good against ANY opponent pick. Alternative S0: a public static rule (give the card with the lowest public 'in-hand minus in-graveyard' value, the FoF S0 shape). It is cheaper and consistent with FoF if the USER rules S0 there, but it misjudges this deck, where a creature in the graveyard is often worth MORE than in hand.",
+  "duel_behaviour": "Canonical timing: the opponent's EndStep (hold mana, then dig): a new own-state instant option family (SelfInstantOptions, the FoF draft's cpp change #6), whose `pay` closure runs the search + resolution on Y's (the caster's) own state, reading the library from the state it is HANDED. The opponent's pick is THE OPPONENT'S DECISION: (a) on the REAL resolution, the opponent side decides by its own searched choice over the <= 3 distinct outcomes, scored by its DefenderLeaf / forecast (the Annihilator / Vexing Devil kill_choice precedent: a hook duelhook::t_opp_pick installed for the real state only). A human opponent gets a prompt; (b) in every COPY (our own lookahead, the window scorer, rollouts) the pick is the PREDICTION W0 (worst case for us under our own evaluator), with S0 as the alternative. Since the opponent's real choice minimises ITS loss, which is roughly our gain in a duel, W0 is the natural prediction; the residual mismatch is the accepted Devil/FoF gap. The revealed cards are PUBLIC: the hand card enters with HandEntryReason::Reveal (m_public_known under duelhook::t_track_public), and the graveyard is public. NC: our own library contents are KNOWN to us when we search (we look at it), so package enumeration is legal under NC. Only the post-shuffle order is hidden (sampled). The active side may counter Intuition (it is a spell: Option::spell_def set; Merfolk / Counterspells answers). Also castable in our own main phase (finding the Reanimate/Soul this turn) and at other windows. The EndStep-only placement on the opponent's turn is a provider RESTRICTION (disclosed; FoF precedent). Against the small set: Intuition at the opponent's end step for {Oriss x3} sets up the next turn's lock; against Burn / Stompy a reanimated Soul of Innistrad (6/6 deathtouch) is the wall/clock.",
+  "cards_json_entry": {
+    "name": "Intuition",
+    "mana_cost": "{2}{U}",
+    "types": [
+      "Instant"
+    ],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Search your library for three cards and reveal them. Target opponent chooses one of them. Put that card into your hand and the rest into your graveyard. Then shuffle. [PACKAGE TUTOR (tutor_package_count 3, tutor_package_exact true): the cast carries its whole package, a MULTISET of 3 library identity classes (duplicates allowed; Action::tutor_target encoded names + chosen_x = 3, the Revelation package shape, core/RevelationPackages.h), enumerated completely in the provider's class order with budget waves (inert at unlimited budget). 'Three cards' has no stated quality, so the search MUST find three when the library has three (CR 701.19b); fewer only when the library is shorter (then all of them). OPPONENT CHOICE (opp_choice_count 1, opp_choice_to \"hand\", unchosen_to \"graveyard\"): the TARGET OPPONENT picks one revealed card for our hand; the other two go to our graveyard; then ONE shuffle (ShuffleAfterSearch). The pick is the opponent's decision: real duel resolution = the opponent side's searched choice (or a human prompt); every copy and the passive goldfish opponent = the prediction rule W0 (worst case for us under the search's leaf evaluator over the distinct-name outcomes; USER-owned, see the question). Outcomes are folded by NAME (identical copies = one outcome). The hand card enters as HandEntryReason::Reveal (public-known); not a draw. Instant: main phases in goldfish (Brainstorm provisional fold); in the duel also the other side's EndStep window (SelfInstantOptions) and own main phases. Human play: package pick (multi-pick of 3 library copies) and, when a human is the opponent, `opp_pick` (one of the revealed cards).]",
+    "template": "custom",
+    "parameters": {
+      "tutor_package_count": 3,
+      "tutor_package_exact": true,
+      "tutor_types": [],
+      "opp_choice_count": 1,
+      "opp_choice_to": "hand",
+      "unchosen_to": "graveyard",
+      "tutor_shuffle_after": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams: tutor_package_count (int, 0 off), tutor_package_exact (bool), tutor_package_distinct_names (bool, Gifts), opp_choice_count (int, 0 off), opp_choice_to / unchosen_to (enum Hand | Graveyard)",
+      "what": "New params, loader validation: opp_choice_count < tutor_package_count; tutor_package_count excludes tutor_to_hand/_top/_battlefield/tutor_up_to_x (so the single-target tutor axes Plan::tutor_choice and the cast-time named axis skip it, as they skip Revelation). Param-gated: every other deck byte-identical. Consider whether Buried Alive (other agent) should be tutor_package_count 3 + unchosen_to graveyard with no opponent choice ('up to three creature cards'): one infrastructure for all three. NAMING: the Buried Alive draft (logs/control-decks/Grandeur/buried-alive.json) proposes tutor_up_to_count + tutor_to_graveyard on the same generalised Revelation enumerator; the integrator should unify the names (e.g. tutor_package_count = Buried Alive's tutor_up_to_count, with tutor_package_exact / tutor_package_distinct_names as modifiers and the destination split by opp_choice_to / unchosen_to) so ONE enumerator and ONE resolver serve Buried Alive, Intuition and Gifts.",
+      "why": "Data hooks; one package mechanism for Intuition, Gifts and Buried Alive."
+    },
+    {
+      "file": "src/core/RevelationPackages.h",
+      "function_or_struct": "the package enumerator (rank-lex multisets, WaveOf/WaveEnd)",
+      "what": "Generalise from 'size X, X chosen' to a size SET: Intuition = exactly min(3, library) (multisets, duplicates allowed); Gifts = sizes 1..min(4, distinct names) with DISTINCT classes only (sets). Keep the identity classes (F-R1: copies of a name are interchangeable up to the post-shuffle order; F-R2 the land behaviour-identity fold where it applies) and the class ORDER from the provider (DecisionProvider::RevelationClassOrder -> a renamed PackageClassOrder). Waves: wave 0 = the first K0 packages per size; later waves admitted by the host wave phase and priced by ChargeDecisionUnits, so unlimited budget enumerates every package (completeness invariant).",
+      "why": "C(classes+2,3) multisets (~1,500 for ~20 classes) is too wide to fan flat; waves order without making any package unfindable."
+    },
+    {
+      "file": "src/core/SpellEffects.h (new) + EffectHandler.cpp + TurnSolver.cpp apply_one",
+      "function_or_struct": "ResolvePackageWithOpponentChoice(state, caster, def, package) + OpponentPicksFromRevealed(state, caster, revealed, k, policy)",
+      "what": "Resolution: re-check each package name is still in the library (a card may have left since the plan was built; take what is there, in package order), move the revealed cards out, ask the picker (duel hook t_opp_pick when `real`; human chooser if installed; else the prediction policy), move the chosen card(s) to opp_choice_to and the rest to unchosen_to (graveyard via the shared to-graveyard path so graveyard watchers fire; hand via EnterHand(HandEntryReason::Reveal)), ShuffleAfterSearch ONCE. Emit a reveal event for the log/viewer. The SAME helper serves Gifts and, with policy=FoF piles, could serve FoF's separation (shared opponent-choice module).",
+      "why": "Lockstep by construction; one opponent-choice module."
+    },
+    {
+      "file": "src/core/SpellEffects.h / src/ai/TurnSolver.cpp",
+      "function_or_struct": "prediction policy W0 (worst case) and the breakpoint after resolution",
+      "what": "W0: for each distinct-name outcome (<= 3 for Intuition, <= 6 for Gifts), apply it to a scratch copy and score it with the search's leaf evaluator (value leaf where adopted, else the existing horizon playout); pick the MINIMUM (ties: lowest card number). Deterministic and a function of the state alone, so executor, rollout and copies agree. The cast then becomes a mid-turn BREAKPOINT (the acquisition re-solve used for tutors / mid-turn draws), so the rest of the turn is re-decided with the actual hand. S0 (public static rule) is implemented behind the same interface so the USER's choice is one switch (an env flag via EnvOn, e.g. MTG_OPP_PICK_POLICY, during measurement only).",
+      "why": "The opponent's choice must be modelled, not taken as our best case (that would be a clairvoyant-friendly bias toward greedy packages)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp + src/duel/DuelRunner.cpp + src/core/DuelHooks.h",
+      "function_or_struct": "SelfInstantOptions (FoF draft) + duelhook::t_opp_pick + OppPickHook / SearchOppPick",
+      "what": "(a) The caster's instant at the other side's EndStep (and own main phases): one option per admitted package (waves as above), `pay` closure resolves on the state handed to it. (b) The real opponent's pick: SearchOppPick scores each distinct outcome with the picker's DefenderLeaf on the caster's projected state and takes ITS best (the Annihilator / DevilKillChoice shape), CPU booked to the picker. Human picker: HumanAsk `duel_opp_pick`.",
+      "why": "Duel use is end-of-turn; the pick belongs to the opponent."
+    },
+    {
+      "file": "src/ai/AIEngine.cpp, KeepModel.cpp, TurnSolver.h IsPlainCantripDef and the other expressive_iteration / tutor classification sites",
+      "function_or_struct": "classification",
+      "what": "Intuition is a tutor (not a draw, not a cantrip); not counted in cards_drawn_this_turn; IsLibraryTutor-style readers must not route it into PerformTutor.",
+      "why": "A misclassified tutor resolves through the wrong path."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Cast Intuition (when; at the opponent's end step in the duel)",
+      "bucket": "A (main_phase plan / duel_window option)",
+      "wiring": "plan variant per package; idle pass always present"
+    },
+    {
+      "choice": "Which three cards to search for",
+      "bucket": "B (new type `package_pick`, or the existing sac_tutor multi-pick chooser g_play_sac_tutor_chooser reused with want=3 and duplicates allowed: Bucket A if reused)",
+      "wiring": "chooser at the SHARED resolution site (or cast time, the human_repick frame), candidates = every library copy, mandatory exactly 3 when the library has 3; human play never narrows"
+    },
+    {
+      "choice": "Which revealed card the OPPONENT gives us (a HUMAN is the opponent of an AI Intuition)",
+      "bucket": "B (new type `opp_pick`; duel prompt `duel_opp_pick`)",
+      "wiring": "card-image dialog of the revealed cards, pick exactly opp_choice_count; in goldfish the passive opponent never asks; registry row + audit_viewer_decisions.py MANIFEST row for opp_choice_count"
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast now or not",
+      "how searched": "ordinary cast action; idle pass present; in the duel also the EndStep window menu with pass"
+    },
+    {
+      "decision": "Which package",
+      "how searched": "plan variants over identity-class multisets in the provider's class order, complete across budget waves (Revelation shape). Sound folds: F-R1 copy identity; outcomes folded by name. No other narrowing; a provider may ORDER (e.g. three-of-a-kind Grandeur packages and Soul+reanimation packages first)"
+    },
+    {
+      "decision": "Opponent's pick",
+      "how searched": "not ours: W0 prediction in copies/goldfish; the opponent side's own searched choice on the real duel resolution"
+    },
+    {
+      "decision": "The rest of the turn after resolution",
+      "how searched": "breakpoint re-solve with the actual hand/graveyard"
+    }
+  ],
+  "tests": [
+    {
+      "what": "Resolution: package {A,A,B} with picker -> B: B in hand, two A in graveyard, library shuffled once (search_count +1)",
+      "fails_without": "ResolvePackageWithOpponentChoice"
+    },
+    {
+      "what": "Library of 2: both revealed, picker chooses 1 of them; library of 0: legal cast, nothing happens, still shuffles",
+      "fails_without": "the min(3, library) rule"
+    },
+    {
+      "what": "Three of one name: exactly one outcome evaluated (identity fold)",
+      "fails_without": "the outcome fold"
+    },
+    {
+      "what": "W0 determinism: same state -> same pick in executor and apply_one; the pick never reads the opponent's hidden information",
+      "fails_without": "a state-only policy"
+    },
+    {
+      "what": "Search reaches a non-wave-0 package at unlimited budget (completeness), and a scenario whose only win needs {Soul, Soul, Reanimate} finds it",
+      "fails_without": "complete waves"
+    },
+    {
+      "what": "Not a draw: cards_drawn_this_turn unchanged; hand card public-known under t_track_public",
+      "fails_without": "EnterHand(HandEntryReason::Reveal)"
+    },
+    {
+      "what": "Duel: at the opponent's EndStep Intuition is on Y's menu with pass; the active side's Counterspell answer is offered; the real pick calls the hook, copies do not",
+      "fails_without": "SelfInstantOptions + t_opp_pick"
+    },
+    {
+      "what": "Viewer: package_pick and opp_pick surface in claude-play / a human-opponent duel; no SELF-GUARD failure",
+      "fails_without": "bucket-B wiring"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Gifts Ungiven (same package + opponent-choice module; distinct-name sets, opponent picks 2 to graveyard)",
+    "Fact or Fiction (Counterspells draft: opponent-separated piles, S0 policy, SelfInstantOptions at EndStep; the same USER policy question)",
+    "Diabolic Revelation (RevelationPackages.h package infrastructure)",
+    "Buried Alive (other Grandeur agent: an up-to-3 creature package to the graveyard, the same enumerator with no opponent choice)",
+    "Soul of Innistrad, Creeping Renaissance, Reanimate, Animate Dead, Dance of the Dead, Unburial Rites (the graveyard half of every package)",
+    "Linessa / Oriss (three-of-a-kind Grandeur packages)",
+    "Annihilator / Vexing Devil (real-resolution opponent hooks)"
+  ],
+  "risks": [
+    "USER-OWNED opponent policy (W0 worst case vs S0 public rule) for the passive goldfish opponent and for the duel prediction in copies; must be ONE ruling shared with FoF so the deck pool is consistent.",
+    "W0 cost: up to 3 leaf evaluations per Intuition resolution inside the search (6 for Gifts). If the leaf is the horizon playout this multiplies rollout cost at those nodes; measure in the census. Never budget-gate the policy itself (that would change the opponent model with budget).",
+    "Package width: ~1,500 multisets per cast for a 20-class library; wave 0 must hold the right packages or small budgets play badly. That is the provider ORDER's job (the Revelation K0 = 4 per size precedent); measure on held-out seeds.",
+    "Wrong-pick bias: if W0 is replaced by 'best for us' anywhere (a rollout shortcut), the search over-values greedy packages: an opponent model must never be our max.",
+    "Instant timing in goldfish (Brainstorm provisional fold) loses the end-step hand-size nuance; disclosed.",
+    "Oracle text not re-verified from Scryfall this session (429s): integrator must check."
+  ]
+}

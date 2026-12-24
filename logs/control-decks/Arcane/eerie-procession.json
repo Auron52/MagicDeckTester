@@ -1,0 +1,96 @@
+{
+  "name": "Eerie Procession",
+  "scryfall": {
+    "mana_cost": "{2}{U}",
+    "type_line": "Sorcery \u2014 Arcane",
+    "oracle_text": "Search your library for an Arcane card, reveal that card, put it into your hand, then shuffle.",
+    "pt": null
+  },
+  "tier": "Tier 1 (data only): tutor_to_hand + tutor_types [\"Arcane\"] + tutor_shuffle_after, the Open the Armory precedent (tutor_types [\"Aura\",\"Equipment\"] -- subtype names fall through CardMatchesTypeName's subtype scan, SpellEffects.h ~3095). The target is the existing searched tutor axis (Plan::tutor_choice, provider TutorCandidates, human `tutor` chooser). Its splice-host role is the splice agent's infrastructure.",
+  "goldfish_behaviour": "A 3-mana sorcery that fetches any Arcane card: the deck's way to find the missing piece -- Glacial Ray (the reusable splice damage), Ire of Kaminari (finisher once the graveyard holds Arcane cards), Peer/Reach (more hosts), Evermind (uncastable; only ever a splice card), or a second copy of a name already in the graveyard to set up Pyromancer Ascension's quest counter. It is also itself an Arcane host (splice Glacial Ray onto it), Ascension fuel (3 copies), and +1 Arcane in the graveyard for Ire. Which card to fetch is SEARCHED over every distinct Arcane name in the library (no greedy pick).",
+  "duel_behaviour": "Same as goldfish (sorcery: own main phases only). In the non-clairvoyant duel the tutor picks by NAME from the known decklist minus seen cards, so it is unaffected by hidden library order; the shuffle re-randomises the unknown library (any known-top positions from Peer Through Depths are cleared by the shuffle -- Library::m_known_top must reset on ShuffleAfterSearch; verify). The reveal is public (the opponent learns the fetched card: HandEntryReason::Reveal / the duel public-known marker). Counterable by Remand / Hexcatcher like any spell; the tutor only happens on resolution.",
+  "cards_json_entry": {
+    "name": "Eerie Procession",
+    "mana_cost": "{2}{U}",
+    "types": [
+      "Sorcery"
+    ],
+    "subtypes": [
+      "Arcane"
+    ],
+    "keywords": [],
+    "oracle_text": "Search your library for an Arcane card, reveal that card, put it into your hand, then shuffle. [tutor_to_hand + tutor_types [\"Arcane\"] (a SUBTYPE name: CardMatchesTypeName's subtype fallback, the Open the Armory precedent) + tutor_shuffle_after. WHICH Arcane card is SEARCHED on the shared tutor axis (Plan::tutor_choice; the provider's TutorCandidates must return EVERY distinct Arcane name in the library, including Evermind -- uncastable, mana cost none, fetched only to splice -- and a duplicate of a graveyard name for Pyromancer Ascension). Human play: the `tutor` chooser lists every legal name. The fetched card is REVEALED (public in the duel non-clairvoyant model). A failed search (no Arcane card left) still shuffles. As an Arcane sorcery it is a splice host, Pyromancer Ascension fuel (copied: a second tutor) and counts for Ire of Kaminari. Nothing deferred.]",
+    "template": "custom",
+    "parameters": {
+      "tutor_to_hand": true,
+      "tutor_types": [
+        "Arcane"
+      ],
+      "tutor_shuffle_after": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/ai/DecisionProviders.cpp (GenericProvider::TutorCandidates) / the Arcane deck provider if one is created",
+      "function_or_struct": "TutorCandidates",
+      "what": "VERIFY (no change expected): a tutor_types entry that is a SUBTYPE name returns every library card with that subtype (Open the Armory proves Aura/Equipment). Confirm Evermind (no mana cost) is not filtered out by any castability gate in the candidate list: it is a legal and often correct fetch (splice-only card).",
+      "why": "Evermind has no mana cost; a 'can I cast it' filter would silently drop a legal, relevant target (a lossy prune)."
+    },
+    {
+      "file": "src/core/SpellEffects.h (PerformTutor) + Library.h",
+      "function_or_struct": "ShuffleAfterSearch / Library::m_known_top",
+      "what": "VERIFY: the post-search shuffle clears known-top positions (Peer Through Depths leaves up to 4 known cards on top).",
+      "why": "Non-clairvoyant duel: a known top that survives a shuffle is clairvoyance."
+    },
+    {
+      "file": "src/core/SpellEffects.h (PerformTutor / hand entry)",
+      "function_or_struct": "tutor hand entry reason",
+      "what": "Use HandEntryReason::Reveal (or the revealed flag proposed in Atemsis/silundi-vision.json) so the duel marks the fetched card public-known.",
+      "why": "'reveal that card' is real information for the opponent's model in the duel."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which Arcane card to fetch",
+      "bucket": "A (existing `tutor` decision via the tutor plan axis)",
+      "wiring": "Plan::tutor_choice variants; human play runs MTG_UNPRUNED so TutorCandidates returns every legal name."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast Eerie Procession (which main) or not",
+      "how searched": "Ordinary CastFromHand; idle pass always present."
+    },
+    {
+      "decision": "Which Arcane card",
+      "how searched": "Plan::tutor_choice fan, one variant per distinct legal name (provider may ORDER, never drop); beyond the horizon the provider's front."
+    },
+    {
+      "decision": "Splices onto it",
+      "how searched": "Splice agent's cast-variant axis."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Scenario: library holds Glacial Ray, Ire of Kaminari, Evermind, Island; cast Eerie Procession: the tutor candidates are exactly {Glacial Ray, Ire of Kaminari, Evermind} (Island excluded, Evermind included).",
+      "fails_without": "subtype tutor_types / an Evermind castability filter would fail it"
+    },
+    {
+      "what": "Executor/rollout lockstep: same seed, Eerie Procession fetching Glacial Ray yields the same post-shuffle library in both worlds.",
+      "fails_without": "tutor_shuffle_after"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "glacial-ray.json (splice agent, SHARED SPLICE CORE): CardDefinition::is_arcane, SplicePack on Action/StackEntry, ResolveSplicedParts after the host's effect, duel ArcaneOptions responder menu, viewer `splice` decision -- this card is an Arcane HOST of that core; the tutor resolves before the spliced parts",
+    "Splice package agent (Glacial Ray, Psychic Puppetry, Evermind, Wear Away, Kodama's Reach): Eerie Procession is an Arcane splice host and fetches splice cards (Evermind is fetch-only)",
+    "Pyromancer Ascension: same-name trigger; a copy of Eerie Procession is a second tutor",
+    "Ire of Kaminari: Arcane-in-graveyard count",
+    "Peer Through Depths: known-top cards must be cleared by the tutor's shuffle",
+    "Open the Armory / Steelshaper's Gift / Idyllic Tutor: existing to-hand tutor machinery"
+  ],
+  "risks": [
+    "Provider TutorCandidates for a generic provider may rank by castability; must not DROP Evermind.",
+    "The reveal: if PerformTutor enters the card as a plain tutor (not public), the duel opponent model is slightly clairvoyance-free in our favour."
+  ]
+}

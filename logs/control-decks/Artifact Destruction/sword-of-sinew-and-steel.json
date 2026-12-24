@@ -1,0 +1,59 @@
+{
+  "name": "Sword of Sinew and Steel",
+  "scryfall": {
+    "mana_cost": "{3}",
+    "type_line": "Artifact — Equipment",
+    "oracle_text": "Equipped creature gets +2/+2 and has protection from black and from red.\nWhenever equipped creature deals combat damage to a player, destroy up to one target planeswalker and up to one target artifact.\nEquip {2}",
+    "pt": null
+  },
+  "tier": "Tier 3. The Equipment body (+2/+2, Equip {2}, host enumeration, falls off a host that leaves / when the Sword itself becomes a creature) is Tier 1 on the existing equipment params. New: (1) an EQUIPMENT-GRANTED protection from colours, with ALL FOUR halves of protection (CR 702.16: damage prevention, no Auras/Equipment of those colours, can't be blocked by creatures of those colours, can't be targeted) -- today protection_from_colors is read only from the permanent's OWN definition and only for targeting ('combat halves NOT modelled', CardDatabase.h ~259-265); Midrange Burn (all red) reaches every half; (2) a combat-damage-to-a-PLAYER trigger with TWO independent 'up to one' targets (a planeswalker and an artifact), searched. SIDEBOARD-ONLY in Artifact Destruction (1 copy), reached only by Karn, the Great Creator's -2.",
+  "goldfish_behaviour": "A +2/+2 for the deck's few bodies: Birds of Paradise (2/3 flier), Gorilla Shaman (3/3), Trygon Predator (4/5 flier), Embereth Shieldbreaker (4/3), Sylvok Replica (3/5), a Karn-animated artifact (Coating 4/4, Lattice 8/8). Equip {2} at sorcery speed; the host choice is searched (existing equip host enumeration). Protection is goldfish-inert (the passive opponent never targets, blocks or damages). The trigger is goldfish-inert: the opponent has no planeswalker or artifact; our own artifacts/walkers are legal targets but destroying them gains nothing in this deck (no dies/LTB payoff among our cards), so the zero-target choice is the sound dominance fold IN THIS POOL (a deck-scoped assumption to re-check if a sacrifice/death payoff is added). Reached only by Karn -2; worth fetching in goldfish only when a carrier exists.",
+  "duel_behaviour": "MIDRANGE BURN (mono red): the equipped creature cannot be targeted by Lightning Bolt / Chain Lightning / Magma Jet / Searing Blaze / Grim Lavamancer / Chandra's -3 / Skewer the Critics, cannot be blocked by Monastery Swiftspear / Chandra's Incinerator / Grim Lavamancer, and damage from red sources to it is prevented (blocking a red attacker survives; Fireblast can't target it). On combat damage to the player: destroy Chandra, Torch of Defiance (planeswalker) -- and an artifact (none in Burn unless coated/Lattice). Against STOMPY: destroy Sol Ring; protection inert (green). MERFOLK: destroy Aether Vial; protection inert (blue). CYCLONE: black (Toxic Deluge is -X/-X, not damage/targeting -> protection does NOT save it; Watery Grave/Blood Crypt colourless lands irrelevant). EE: inert protection (G/W); the artifact target can be a COATED land/enchantment (Liquimetal Coating activated before combat damage) or anything under Mycosynth Lattice -> land destruction / Parallax Wave kill on each hit. Under Lattice everything is colourless: the protection does nothing (anti-synergy the search must see). The trigger uses the stack: the opponent may respond (e.g. sacrifice/activate the targeted artifact; under Karn they cannot activate artifacts). Second-main relevant: equip in main 1 to attack; a post-combat equip moves the Sword to a blocker for their turn (protection from red on a blocker vs Burn).",
+  "cards_json_entry": {
+    "name": "Sword of Sinew and Steel",
+    "mana_cost": "{3}",
+    "types": ["Artifact"],
+    "subtypes": ["Equipment"],
+    "keywords": ["Equip"],
+    "oracle_text": "Equipped creature gets +2/+2 and has protection from black and from red.\nWhenever equipped creature deals combat damage to a player, destroy up to one target planeswalker and up to one target artifact.\nEquip {2} [EQUIPMENT (is_equipment, equip_cost_generic 2, +2/+2). PROTECTION GRANT (equip_grants_protection_from_colors [B, R]): all four halves of CR 702.16 for the host -- not targetable by black/red spells or abilities (ProtectedFromSource reads attached grants), not blockable by black/red creatures, damage from black/red sources prevented, no black/red Auras/Equipment attach -- moot under Mycosynth Lattice (everything colourless). COMBAT TRIGGER (equip_combat_damage_player_destroy_pw_artifact): whenever the host deals combat damage to a PLAYER, two independent up-to-one targets (a planeswalker; an artifact by CURRENT type -- a Liquimetal Coating'd or Lattice'd permanent counts), each searched incl. none; destroy (indestructible survives). Goldfish: the opponent has neither, and destroying our own is dominated in this pool (no death payoff) -> zero targets. SIDEBOARD card (1), reached only by Karn's -2.]",
+    "template": "custom",
+    "parameters": {
+      "is_equipment": true,
+      "equip_cost_generic": 2,
+      "equip_power_bonus": 2,
+      "equip_tough_bonus": 2,
+      "equip_grants_protection_from_colors": ["B", "R"],
+      "equip_combat_damage_player_destroy_pw_artifact": true
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/cards/CardDatabase.h/.cpp", "function_or_struct": "CardParams", "what": "`std::uint32_t equip_grants_protection_from_colors` (parse like protection_from_colors) and `bool equip_combat_damage_player_destroy_pw_artifact`.", "why": "Data hooks."},
+    {"file": "src/core/SpellEffects.h", "function_or_struct": "ProtectedFromSource + new `PermanentProtectionColors(state, q)`", "what": "Protection colours = own definition's protection_from_colors | every attached Equipment's equip_grants_protection_from_colors (| aura grants if ever); source colours read as 0 under Mycosynth Lattice (AllColorless). ProtectedFromSource needs `state` to see attachments -- change its signature and the two duel call sites (SearchFov, WaveTargetable) plus EVERY opponent targeting site in the duel (burn targeting enumeration in the opponent's engine: BurnPermanentTargetLegal / damage_target_creature / Grim Lavamancer / Searing Blaze / Chandra -3).", "why": "Today only the duel's two sites read protection, and only from the printed definition."},
+    {"file": "src/ai/Blocking.cpp + the opponent's blocker enumeration", "function_or_struct": "block legality", "what": "A creature with protection from colour C cannot be blocked by a creature of colour C (CR 702.16f). Read PermanentProtectionColors on the attacker and the blocker's current colours.", "why": "Midrange Burn's red creatures must not block the Sword carrier."},
+    {"file": "src/core/SpellEffects.h (damage application: combat damage + DealPermanentAbilityDamage + burn spell damage)", "function_or_struct": "damage prevention", "what": "Damage from a source of a protected colour to the protected permanent is prevented (CR 702.16e): in combat damage assignment/resolution (both worlds, PendingAttackDamage) and noncombat damage to creatures. The source colour is the source's current colour (a red creature, a red spell).", "why": "When the carrier BLOCKS a red attacker (or takes non-targeted red damage) the damage must be prevented; without it the Sword is under-valued vs Midrange Burn (the carrier dies to damage it should ignore)."},
+    {"file": "src/core/SpellEffects.h + TurnSolver combat-damage trigger site (the Jitte equip_combat_damage_charges / Trygon Predator site)", "function_or_struct": "new trigger", "what": "On combat damage to a player by the host: targets (pw_target, art_target), each 0 = none; legal = a planeswalker / an artifact (current type) not OpposingUntargetable; resolve: destroy each still-legal target (DestroyRemoveTogether, indestructible survives -- The One Ring-type indestructible artifacts). Searched: the combat-damage trigger's target pair is a breakpoint/searched choice like Trygon Predator's (reuse its target axis). Human play: a two-step target chooser (pw, then artifact; each with '(no target)').", "why": "No greedy pick; two independent up-to-one targets."},
+    {"file": "src/ai/TurnSolver.cpp (equip host enumeration)", "function_or_struct": "equip hosts", "what": "Existing; confirm a Karn-animated artifact creature is a legal host and the Sword itself cannot equip while it is a creature (CR 301.5c).", "why": "Karn interaction."}
+  ],
+  "viewer_decisions": [
+    {"choice": "Equip host / whether to equip", "bucket": "A (existing equip)", "wiring": "Existing."},
+    {"choice": "Trigger targets: planeswalker (or none) and artifact (or none)", "bucket": "B unless the Trygon Predator target chooser already supports an optional target; two optional targets need a two-step chooser", "wiring": "New `target` decision with min_targets 0 per slot; manifest row for equip_combat_damage_player_destroy_pw_artifact."}
+  ],
+  "search_decisions": [
+    {"decision": "Host choice (and moving the Sword post-combat for a blocker)", "how searched": "Existing equip actions in both mains."},
+    {"decision": "Trigger targets", "how searched": "Variants over (pw or none) x (artifact or none) at the trigger; the goldfish zero-target fold is sound only while no own permanent has a death payoff -- assert that with a deck-scope check, not a silent drop."}
+  ],
+  "tests": [
+    {"what": "Duel unit: Sword on Birds vs Midrange Burn -> Lightning Bolt has no legal target on Birds; Monastery Swiftspear cannot block it; a red attacker blocked by it deals 0 damage to it.", "fails_without": "equipment-granted protection, all halves"},
+    {"what": "Unit: equipped creature deals combat damage to the opponent who controls Chandra and Sol Ring -> both destroyed (searched pair), and a 'none' variant exists.", "fails_without": "new trigger with two optional targets"},
+    {"what": "Unit: Coating an opponent land in declare-blockers, then the Sword trigger destroys it.", "fails_without": "trigger reading current artifact type"},
+    {"what": "Unit: under Mycosynth Lattice, Lightning Bolt CAN target the equipped creature.", "fails_without": "AllColorless at ProtectedFromSource"},
+    {"what": "Unit: Karn +1 on the Sword while it is attached -> the Sword unattaches (CR 704.5n) and is a 3/3.", "fails_without": "unattach on an Equipment that becomes a creature"}
+  ],
+  "deferrals": [],
+  "shared_with": ["Auriok Champion / Goblin Piledriver / Emrakul (protection apparatus: the combat halves are shared infrastructure)", "Trygon Predator (combat-damage destroy trigger target axis)", "Liquimetal Coating / Mycosynth Lattice (artifact targets; Lattice moots protection)", "Karn, the Great Creator (wish source; animated hosts; unattach)"],
+  "risks": [
+    "Protection's combat halves are new engine-wide behaviour; byte-identity for other decks holds only if no other card grants protection that an opponent reaches today (Auriok Champion: B/R -- re-measure any duel deck that runs it).",
+    "Only reachable via Karn -2 (USER sideboard question in the Karn draft).",
+    "Destroy-own-target fold in goldfish is deck-scoped: state it as such so a later deck change does not silently inherit it."
+  ]
+}

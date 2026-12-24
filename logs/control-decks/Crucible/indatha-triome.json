@@ -1,0 +1,72 @@
+{
+  "name": "Indatha Triome",
+  "scryfall": {
+    "mana_cost": "",
+    "type_line": "Land — Plains Swamp Forest",
+    "oracle_text": "({T}: Add {W}, {B}, or {G}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+    "pt": null
+  },
+  "tier": 1,
+  "tier_reason": "Data only: the exact shape of Zagoth Triome / Jetmir's Garden / Xander's Lounge already in cards.json (template basic_land, three printed basic land types, produces, enters_tapped, cycling_cost {3}). Every clause reuses existing code: mana by produces, enters_tapped through LandWouldEnterTapped (fetch puts included), cycling as the existing hand ability, fetchability by PRINTED subtype in the library search (SpellEffects.h ~3933 compares fetch_land_types against land->card.m_subtypes).",
+  "rules_notes": [
+    "Printed basic land types Plains, Swamp, Forest: it is a Plains/Swamp/Forest card in EVERY zone, so Verdant Catacombs (Swamp or Forest) and Windswept Heath (Forest or Plains) can both fetch it; it enters tapped when fetched or Crop Rotated in.",
+    "It is NOT a basic land (no Basic supertype): Wasteland / Strip Mine can destroy it; 'basic land card' searches cannot find it.",
+    "The mana ability is intrinsic to its types (CR 305.6); it is not a separate printed ability.",
+    "Cycling {3} is an activated ability from HAND (instant speed); Blood Sun does not touch it (hand ability, cycling_cost is a Mana-class key in LandAbilityClasses.h).",
+    "Under Urborg / Yavimaya it is unchanged (already a Swamp and a Forest).",
+    "Deck role: its {W} is one of the few W sources for Thalia and The Gitrog Monster ({1}{G}{W}{B}) alongside Karakas, Temple Garden and fetched Plains-typed lands."
+  ],
+  "goldfish_behaviour": "A tapped tri-land: the land drop that fixes W/B/G, or {3} to cycle when the deck has enough lands (with Crucible of Worlds / Icetill Explorer recursion of lands, a cycled Triome can even be replayed from the graveyard as a land). Fetch target for both fetchland families.",
+  "duel_behaviour": "Same as goldfish for the land and the main-phase cycle. Cycling is an instant-speed hand ability: the natural control line is to cycle at the opponent's end step with mana held for interaction (draw-go). The duel today offers cycling only in our own main phases (docs/design/duel-stack-priority.md rank 14 'draw-go: unspent mana into instant draws or cycling at the opponent's end step' is an open M1 item), so the EOT cycle is not yet reachable. Recommend it joins the shared own-state instant family (SelfInstantOptions at duelhook::Window::EndStep) the Counterspells drafts already require for Fact or Fiction / Cryptic Command / Archmage's Charm; it is a capability of the duel framework rather than of this card, and this deck has no counterspells, so the held-mana cost is low (Abrupt Decay is its only instant). Opponent counter-play: cycling is an ability, not a spell, so counterspells cannot answer it.",
+  "cards_json_entry": {
+    "name": "Indatha Triome",
+    "mana_cost": "",
+    "types": ["Land"],
+    "subtypes": ["Plains", "Swamp", "Forest"],
+    "keywords": [],
+    "oracle_text": "({T}: Add {W}, {B}, or {G}.) This land enters tapped. Cycling {3} ({3}, Discard this card: Draw a card.) [Tapped Triome, the Zagoth Triome shape; all clauses modelled, nothing deferred. Mana: produces W/B/G (the intrinsic ability of its printed basic types, CR 305.6). Enters tapped: enters_tapped, also when fetched (Verdant Catacombs, Windswept Heath both find it by PRINTED subtype) or put by Crop Rotation. Cycling {3}: the existing hand ability (cycling_cost), searched against playing it as the land drop; in the duel it is main-phase only until the shared end-step own-instant window lands.]",
+    "template": "basic_land",
+    "parameters": {
+      "produces": ["W", "B", "G"],
+      "enters_tapped": true,
+      "cycling_cost": "{3}"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp / src/duel/DuelRunner.cpp (shared, NOT card-specific)",
+      "function_or_struct": "the own-state instant option family at the opponent's EndStep (SelfInstantOptions, proposed by the Counterspells drafts)",
+      "what": "Include payable HAND abilities (cycling; DuelCensus already counts them as 'payable hand abilities') among the own-side options offered at the opponent's end step, with 'pass' always a candidate.",
+      "why": "Cycling is instant-speed; holding mana and cycling at EOT is the real control line. Not required for the card to be correct in goldfish, and the card's main-phase cycle is already modelled; listed so the integrator folds it into the shared window work rather than a per-card hack."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Play Indatha Triome as the land drop vs cycle it for {3}", "bucket": "A", "wiring": "Existing land-play and cycling actions (Zagoth Triome precedent)."},
+    {"choice": "Fetch target: Indatha Triome vs Overgrown Tomb / Temple Garden / basic Forest / Swamp via Verdant Catacombs or Windswept Heath", "bucket": "A", "wiring": "Existing fetch-target candidates; human play is unpruned, so the Triome must appear in the candidate list for both fetch families (printed subtypes)."},
+    {"choice": "Which colour to tap it for", "bucket": "A", "wiring": "Existing manual tap surface (produces W/B/G)."},
+    {"choice": "Crop Rotation / Sylvan Scrying target", "bucket": "A", "wiring": "Existing land-tutor candidates."}
+  ],
+  "search_decisions": [
+    {"decision": "Land drop (tapped Triome now vs an untapped land) vs cycle {3}", "how searched": "Existing searched land-drop menu + cycling action; the provider may only order."},
+    {"decision": "Fetch target choice (Triome enters tapped but is the only W/B/G source; shock lands cost 2 life untapped)", "how searched": "Existing fetch target candidates (test_boars_fetch_rank precedent ranks/orders; must keep every legal target branchable)."},
+    {"decision": "Duel: cycle at the opponent's end step vs keep mana open / do nothing", "how searched": "Pending the shared EndStep own-instant window; 'pass' always offered."}
+  ],
+  "tests": [
+    {"what": "Windswept Heath AND Verdant Catacombs each list Indatha Triome as a fetch candidate; it enters tapped when fetched.", "fails_without": "the printed Plains/Swamp/Forest subtypes and enters_tapped"},
+    {"what": "Triome on battlefield pays a {W} pip (Thalia and The Gitrog Monster), a {B} pip and a {G} pip.", "fails_without": "produces W/B/G"},
+    {"what": "Cycling from hand with 3 mana: discards it and draws one; offered as a searched action alongside playing it.", "fails_without": "cycling_cost {3}"},
+    {"what": "Wasteland can target it (nonbasic).", "fails_without": "a wrongly added Basic supertype"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Zagoth Triome / Jetmir's Garden / Xander's Lounge (identical data shape, already in cards.json)",
+    "Verdant Catacombs / Windswept Heath (fetch targets by printed subtype)",
+    "Overgrown Tomb / Temple Garden (competing fetch targets)",
+    "Crucible of Worlds / Icetill Explorer (a cycled Triome can be replayed from the graveyard as a land)",
+    "Counterspells deck drafts' EndStep own-instant window (Fact or Fiction, Cryptic Command, Archmage's Charm): EOT cycling belongs to the same family"
+  ],
+  "risks": [
+    "Duel EOT cycling is not reachable until the shared EndStep own-instant window exists; until then the duel plays the card slightly below its real strength (main-phase cycling only).",
+    "Fetch-target ranking in the provider (Boars fetch-rank precedent) must keep the Triome as a branchable option even when an untapped shock land is ranked higher; ordering only."
+  ]
+}

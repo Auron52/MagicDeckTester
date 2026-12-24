@@ -1,0 +1,102 @@
+{
+  "name": "Witch's Cottage",
+  "scryfall": {
+    "mana_cost": "",
+    "type_line": "Land \u2014 Swamp",
+    "oracle_text": "({T}: Add {B}.)\nThis land enters tapped unless you control three or more other Swamps.\nWhen this land enters untapped, you may put target creature card from your graveyard on top of your library.",
+    "pt": null
+  },
+  "tier": "Tier 1 ON TOP OF the Mystic Sanctuary Tier-2 infrastructure (logs/control-decks/Counterspells/mystic-sanctuary.json). Witch's Cottage is the black/creature twin of Mystic Sanctuary: identical shape, different subtype (Swamp) and different eligible type (Creature). If Sanctuary's two params (checkland_min_count, etb_untapped_recur_to_top_types) land first, this card is pure data. If Swamps is integrated before Counterspells, this card carries the Tier-2 work itself, exactly as specified in the Sanctuary draft -- do NOT build a second mechanism.",
+  "goldfish_behaviour": "Mana: a Swamp that taps for {B}; enters untapped only with >= 3 OTHER Swamp-subtype lands on our battlefield (basic Swamps AND other Witch's Cottages -- it has the Swamp subtype). So turns 1-3 it is a tapland and the land-choice search must prefer basics early. It counts as a Swamp for every Swamp reader in this deck (Lashwrithe, Korlash, Nightmare, Consuming Corruption, Mutilate) via LandHasSubtypeNow. Trigger: graveyard creature CARDS in goldfish arrive mainly from Korlash's grandeur (discard another Korlash -> a Korlash card in the graveyard) and from our own sweepers (Toxic Deluge / Mutilate killing our Nightmare / Korlash). Germ and Vampire tokens are not cards and are never eligible. Putting Korlash/Nightmare on top replaces the next unknown draw with a known threat; declining is legal and is right when we want a fresh card (e.g. flooding on threats, or needing a land). Searched, not picked.",
+  "duel_behaviour": "Same land drop. In the duel creatures die to the opponent's removal and blocks, so the trigger is a real rebuy of Nightmare / Korlash after a trade or a removal spell. The placed card is PUBLIC (targeted in a public zone): m_public_known + the library's known-top bit (Library::insert), so the NC (non-clairvoyant) opponent model knows our next draw. The trigger resolves inline like every land enter trigger (duel-stack-priority.md G2/G3, engine-wide: no priority window). Competes with Phyrexian Arena / Sorin draws only in the sense that it fixes the top card; the search weighs 'known threat on top' vs 'random card'.",
+  "cards_json_entry": {
+    "name": "Witch's Cottage",
+    "mana_cost": "",
+    "types": ["Land"],
+    "subtypes": ["Swamp"],
+    "keywords": [],
+    "oracle_text": "({T}: Add {B}.)\nThis land enters tapped unless you control three or more other Swamps.\nWhen this land enters untapped, you may put target creature card from your graveyard on top of your library. [All clauses modelled (the Mystic Sanctuary machinery, same params). (1) Swamp subtype + produces B: counts as a Swamp for its siblings and for every Swamp count (Lashwrithe, Korlash, Nightmare, Consuming Corruption, Mutilate). (2) Enters-tapped: a COUNTED check land (checkland_subtypes [Swamp] + checkland_min_count 3) in the shared LandWouldEnterTapped predicate -- untapped iff its controller controls >= 3 OTHER lands with the Swamp subtype. (3) Enter trigger (etb_untapped_recur_to_top_types [Creature]): fires ONLY when the land actually entered untapped (not when put onto the battlefield tapped by Korlash's grandeur, not under Blood Sun, not when an Amulet untaps a tapped entry). Optional and targeted: WHICH distinct creature-card name (or none) is the SEARCHED land-entry pin (0 = decline); the human picks through the tutor decision with a decline. Tokens are not cards and are never eligible. The card goes on top KNOWN (m_public_known in a duel NC game) and sets the deliberate-top-stack marker. Resolves inline like every land enter trigger (engine-wide, duel-stack-priority.md G2/G3).]",
+    "template": "basic_land",
+    "parameters": {
+      "produces": ["B"],
+      "checkland_subtypes": ["Swamp"],
+      "checkland_min_count": 3,
+      "etb_untapped_recur_to_top_types": ["Creature"]
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "(all of logs/control-decks/Counterspells/mystic-sanctuary.json cpp_changes)",
+      "function_or_struct": "CardParams::checkland_min_count, CardParams::etb_untapped_recur_to_top_types, LandWouldEnterTapped, LandHasEntryPinChoice, LandEntryPinCandidates, ResolveRecurToTopTrigger, land identity signature, kGatedKeys, checkland mirrors",
+      "what": "No Cottage-specific code. Implement once with the Sanctuary draft; keep every piece TYPE-GENERIC: the eligible-card test must read the graveyard card's DEFINITION types against the param list (Creature here, Instant/Sorcery for Sanctuary) -- never hard-code instant/sorcery. The trigger's log/viewer source name must be the land's own name, not 'Mystic Sanctuary'.",
+      "why": "One mechanism, two cards. A Sanctuary-specific implementation (hard-coded types or name) would silently make Cottage's trigger whiff."
+    },
+    {
+      "file": "src/core/SpellEffects.h (the put-onto-battlefield land routes: Korlash grandeur's 'put onto the battlefield tapped', EnterLand)",
+      "function_or_struct": "ResolveRecurToTopTrigger call gate",
+      "what": "Verify the trigger is gated on the ACTUAL entry tapped-state, so a land a spell/ability explicitly puts onto the battlefield TAPPED (Korlash, Heir to Blackblade's grandeur: 'search for up to two Swamp cards, put them onto the battlefield tapped') never fires it even with >= 3 other Swamps. If the put route calls LandWouldEnterTapped and then forces tapped, the trigger must read the forced state.",
+      "why": "Korlash is in THIS deck and Witch's Cottage is a legal Swamp-card target for its grandeur; the Sanctuary draft only had to consider play-from-hand."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which land to play (Cottage tapped early vs a basic Swamp)",
+      "bucket": "A",
+      "wiring": "Existing main_phase land options; requires the land signature to distinguish Cottage from Swamp (Sanctuary draft)."
+    },
+    {
+      "choice": "Cottage trigger: which creature card to put on top, or none ('you may')",
+      "bucket": "A (reused decision type, the Sanctuary call site)",
+      "wiring": "g_play_tutor_chooser(state, ctrl, \"Witch's Cottage\", distinct eligible creature names, heuristic front, {}); answer < 0 = decline. Same call site as Mystic Sanctuary."
+    },
+    {
+      "choice": "Korlash grandeur: Witch's Cottage vs basic Swamp as a fetch target",
+      "bucket": "A (Korlash's own tutor decision; noted here because Cottage makes the choice non-trivial)",
+      "wiring": "Korlash's research agent; a Cottage put tapped by grandeur has no trigger, so the choice is about thinning which land type remains in the library."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Play Witch's Cottage vs a basic Swamp this turn",
+      "how searched": "Existing land-option enumeration priced by the shared LandWouldEnterTapped; the land identity signature must key the count and the trigger so Cottage is never folded into Swamp."
+    },
+    {
+      "decision": "Trigger target: each distinct eligible creature-card name in our graveyard, plus decline",
+      "how searched": "Land-entry pin fanned by LandEntryPinCandidates (one land option per pin), decline always offered; duplicate names folded (identity). Beyond the horizon / d0 runner: the provider's front. Base front order for this deck (agent draft for USER review, an ORDER only): Korlash, Nightmare, then decline -- input to the USER, not a decision."
+    }
+  ],
+  "tests": [
+    {
+      "what": "LandWouldEnterTapped(Cottage): 2 Swamps -> tapped; 3 Swamps -> untapped; 2 Swamps + 1 Witch's Cottage -> untapped; 3 Islands -> tapped; opponent's Swamps never count.",
+      "fails_without": "checkland_min_count with the Swamp subtype list."
+    },
+    {
+      "what": "Untapped entry with graveyard [Korlash, Hymn to Tourach, Nightmare]: pin naming Nightmare puts Nightmare on top (KnownAt(0)), graveyard loses only Nightmare; Hymn is never offered (not a creature); pin 0 moves nothing.",
+      "fails_without": "Type-generic eligibility (a Sanctuary-only instant/sorcery filter would offer Hymn and never Nightmare)."
+    },
+    {
+      "what": "Korlash grandeur fetching Witch's Cottage with 3+ Swamps already out: Cottage enters TAPPED and NO trigger fires even with a creature card in the graveyard.",
+      "fails_without": "Gating the trigger on the actual (forced-tapped) entry state on the put route."
+    },
+    {
+      "what": "Enumeration: Cottage in hand, 3 Swamps out, graveyard with Korlash + Nightmare + a Sorin Vampire token having died (token, not a card): exactly 3 Cottage land options (2 names + decline).",
+      "fails_without": "LandEntryPinCandidates support for the Creature list; tokens never reach a graveyard as cards."
+    },
+    {
+      "what": "Lashwrithe on a Germ with 3 Swamps, then play an untapped Witch's Cottage: the equipped creature's P/T rises by 1 (Cottage counted as a Swamp).",
+      "fails_without": "Cottage's Swamp subtype reaching the per-Swamp count (shared with lashwrithe.json)."
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Mystic Sanctuary (Counterspells) -- SAME mechanism and params; implement once",
+    "Lashwrithe, Korlash Heir to Blackblade, Nightmare, Consuming Corruption, Mutilate -- all count Swamps; Cottage must count via LandHasSubtypeNow (CountControlledLandsWithSubtype)",
+    "Korlash's grandeur (puts Swamp cards onto the battlefield tapped; Cottage is a legal target and must not trigger)"
+  ],
+  "risks": [
+    "If Counterspells' Sanctuary integration hard-codes Instant/Sorcery or the card name anywhere (eligibility, viewer prompt, log text), Cottage silently whiffs. The integrator should implement both cards in one change.",
+    "Engine-wide G2/G3 gap: land enter triggers resolve inline with no priority window, so an opponent's graveyard hate in response (e.g. Merfolk's Surgical Extraction) cannot fizzle it. Record against G2/G3, not as a card deferral.",
+    "Pin = index into a live name list: a deferred/breakpoint drop whose graveyard changed between enumeration and apply could remap k; clamp (Lotus convention) or carry the name, as the Sanctuary draft says.",
+    "Base front order (Korlash, Nightmare, decline) is an agent draft for the USER's review, not a decision."
+  ]
+}

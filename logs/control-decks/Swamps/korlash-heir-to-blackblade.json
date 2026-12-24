@@ -1,0 +1,178 @@
+{
+  "name": "Korlash, Heir to Blackblade",
+  "scryfall": {
+    "mana_cost": "{2}{B}{B}",
+    "type_line": "Legendary Creature — Zombie Warrior",
+    "oracle_text": "Korlash's power and toughness are each equal to the number of Swamps you control.\n{1}{B}: Regenerate Korlash.\nGrandeur — Discard another card named Korlash, Heir to Blackblade: Search your library for up to two Swamp cards, put them onto the battlefield tapped, then shuffle.",
+    "pt": "*/*"
+  },
+  "tier": "Tier 3. Three clauses: (1) the CDA P/T is Tier 2 and SHARED with Nightmare (pt_equals_lands_you_control_subtype); (2) GRANDEUR is a new activated-ability shape -- a land search (existing LandSearch.h machinery, land_search_subtype Swamp, count 2, tapped) whose COST is discarding another same-named card from hand (no {T}, no sacrifice, no mana), i.e. a new PermAbilityMode beside SacLandSearch / QuestSacLandSearch; (3) REGENERATION exists only for the ACTIVE player in control-mode combat (ctrlblock::RegenerationFor returns nothing for a non-active controller, and only combat deaths are saved). In a 1v1 control deck Korlash mostly BLOCKS on the opponent's turn and faces Day of Judgment / Maelstrom Pulse / Abrupt Decay / burn, so the defender-side and noncombat-destroy halves of regeneration must be built (Tier 3). Nothing is Tier 4.",
+  "goldfish_behaviour": "A 4-mana X/X (X = Swamps we control, incl. Witch's Cottage), live. Regeneration is INERT in goldfish by construction: nothing blocks and nothing destroys our creatures. Grandeur is LIVE and strong in goldfish: with Korlash on the battlefield, each extra Korlash in hand can be discarded (no mana, no tap, usable while summoning sick, instant speed) for two tapped Swamps -- ramp (+2 lands toward Nightmare/Ob Nixilis/Sorin/Worldfire, Lashwrithe equips, Consuming Corruption X), +2/+2 on every Swamp-counter (Korlash, Nightmare, the Lashwrithe germ), and library thinning. The legend rule makes a second cast Korlash nearly worthless (only a replacement), so grandeur is the main use of copies 2-4. The two Swamps enter TAPPED, so they do not add mana this turn.",
+  "duel_behaviour": "Live CDA on both axes (shrinks to the opponent's Spreading Seas / Tide Shaper islandize, Strip Mine / Wasteland on a Witch's Cottage; our own Mutilate always kills it unless pumped; our Toxic Deluge kills it at X >= Swamps). Regeneration {1}{B} is the card's main defensive text in the duel: (a) as an ATTACKER on our turn it already works (ctrlblock buys the shield when it would die to a block and {1}{B} is available); (b) as a BLOCKER on the opponent's turn it currently does NOT (RegenerationFor bails on controller != active_player), so the opponent's attack AI wrongly treats a Korlash block as lethal-for-Korlash and our block search under-values Korlash as a repeat blocker; (c) against noncombat destruction -- Boros Control's Day of Judgment (regenerable; Wrath of God and Jokulhaups say 'can't be regenerated'), Lightning Bolt / Helix / Boros Charm / Pyroclasm / Magma Jet lethal damage, Midrange Burn's burn, Crucible's Maelstrom Pulse / Abrupt Decay -- regeneration is not modelled at all. Exile (Farewell), bounce, -X/-X and 'sacrifice' are correctly NOT saved. Holding {1}{B} open for the shield competes with Go for the Throat / Consuming Corruption and with tapping out on our own turn -- a hold-vs-deploy question (docs/design/duel-hold-vs-deploy.md). Grandeur at instant speed also matters in the duel: e.g. in response to a removal spell on Korlash, discard the spare Korlash for two Swamps (sorcery-speed would lose that), or at the opponent's end step.",
+  "cards_json_entry": {
+    "name": "Korlash, Heir to Blackblade",
+    "mana_cost": "{2}{B}{B}",
+    "types": ["Creature"],
+    "supertypes": ["Legendary"],
+    "subtypes": ["Zombie", "Warrior"],
+    "keywords": ["Regenerate", "Grandeur"],
+    "power": 0,
+    "toughness": 0,
+    "oracle_text": "Korlash's power and toughness are each equal to the number of Swamps you control.\n{1}{B}: Regenerate Korlash.\nGrandeur — Discard another card named Korlash, Heir to Blackblade: Search your library for up to two Swamp cards, put them onto the battlefield tapped, then shuffle. [CDA: pt_equals_lands_you_control_subtype \"Swamp\" -- base 0/0 + LIVE CountControlledLandsWithSubtype on both axes via DynamicBasePower/DynamicBaseToughness (Nightmare's model): basic Swamps and Witch's Cottage count, an islandized Swamp does not, Korlash does not count itself (0 Swamps = 0/0, dies to the SBA). REGENERATE: regenerate_self_cost {1}{B} -- control-mode/duel combat (ctrlblock RegenerationFor/SaveFromCombatDeath) for EITHER player's creature (the defending player's own untapped mana), and a regeneration SHIELD (Permanent::regen_shields, CR 701.19, expires at cleanup) bought in the duel response window against a noncombat destroy / lethal damage; spells that say 'can't be regenerated' (cant_be_regenerated) ignore it; -X/-X, exile, bounce and sacrifice are never saved. Inert in goldfish (nothing destroys or blocks). GRANDEUR: PermAbilityMode::GrandeurLandSearch (grandeur_land_search) -- cost = discard ANOTHER card with this name from HAND (no {T}, no mana: usable while summoning sick and at instant speed); effect = the shared land search (land_search_count 2, land_search_subtype Swamp -- basic or nonbasic Swamp cards, so Witch's Cottage qualifies -- land_search_tapped, ONE shuffle) through PerformLandSearch / the in-plan land-search pin. Each copy in hand is a separate activation; which identical copy is discarded is folded (identity). The Swamps enter FORCED tapped (a Cottage's untapped ETB trigger cannot fire).]",
+    "template": "vanilla_creature",
+    "parameters": {
+      "pt_equals_lands_you_control_subtype": "Swamp",
+      "regenerate_self_cost": "{1}{B}",
+      "grandeur_land_search": true,
+      "land_search_count": 2,
+      "land_search_subtype": "Swamp",
+      "land_search_tapped": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h/.cpp, src/core/SpellEffects.h, TurnSolver/GoldFishRunner predicate lists",
+      "function_or_struct": "pt_equals_lands_you_control_subtype(_id), CountControlledLandsWithSubtype, DynamicBasePower/DynamicBaseToughness",
+      "what": "Exactly the Nightmare draft's changes (logs/control-decks/Swamps/nightmare.json). Build once, shared.",
+      "why": "CDA P/T = Swamps you control."
+    },
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams: `bool grandeur_land_search = false;` + loader",
+      "what": "New flag arming a grandeur-costed activated land search that reuses the existing land_search_count / _subtype / _tapped / _allow_partial spec. Loader: validate that it is only set together with land_search_count > 0 and is NOT combined with land_search_activation_cost (a different ability shape).",
+      "why": "Grandeur's cost (discard another same-named card from hand) has no existing representation; the search half is the existing LandSearch.h machinery."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (+ TurnSolver.h Action::AbilityMode / PermAbilityMode enums and their name tables ~148058)",
+      "function_or_struct": "PermAbilityMode::GrandeurLandSearch: the mode-mask builder (~7092/7169), CollectActions' activation block (beside the QuestSacLandSearch block ~54010), IsLandSearchActivation (~15542, 107422, 144625), the land-search pin plumbing (TurnSolver.h ~1939/4374 'landsearch=<source>')",
+      "what": "Enumerate one activation per legal source (Korlash on the battlefield we control, any tapped/sick state) while hand holds ANOTHER card named this (hand count of the name >= 1, the source is on the battlefield so any hand copy is 'another'). Repeatable K times (K <= copies in hand), each a separate action so the plan can interleave it with casts; identical hand copies are a sound identity fold (one action per activation, never one per copy). Route through the same land-search pin enumeration as SacLandSearch so WHICH Swamps (basic vs Witch's Cottage) is searched.",
+      "why": "Searched, never greedy: activate / how many / when (main 1 before combat pumps every Swamp-counter; holding a spare copy as a backup Korlash against removal is a real alternative in the duel) / which Swamps."
+    },
+    {
+      "file": "src/core/LandSearch.h",
+      "function_or_struct": "new ApplyGrandeurLandSearch (sibling of ApplyLandSearchActivationPinned ~1325)",
+      "what": "Pay the cost first (CR 602.2b): move one hand card with the source's name to the graveyard as a DISCARD (fire discard watchers / madness-style hooks the engine has; log it), then PerformLandSearch with the pin (count 2, subtype Swamp, forced tapped, one shuffle; each land through EnterLand = a landfall). Stale plan (no copy in hand / source gone) = no-op. Shared executor + rollout body.",
+      "why": "One resolution body in both worlds (executor/rollout lockstep)."
+    },
+    {
+      "file": "src/ai/Blocking.cpp / Blocking.h",
+      "function_or_struct": "RegenerationFor, SurvivesCombatDeath, SaveFromCombatDeath",
+      "what": "Drop the `p.controller_index != s.active_player_index` bail-out: price and pay the shield from the CONTROLLER's own available mana (a per-player AvailableManaPool/TapForCostShared variant -- the current helpers read the active player). The DEFENDER's shield is the defending player's choice: with a duel, offer it as a searched option in the block-step / combat-damage response window (or, minimally and disclosed, keep the existing 'bought whenever it would die and mana is there' assumption for BOTH sides -- currently documented as an assumed choice for the attacker).",
+      "why": "Korlash is a control deck's blocker; on the opponent's turn regeneration is currently dead and the opponent's attack projection (SurvivesCombatDeath) wrongly thinks its attacker trades with / kills Korlash."
+    },
+    {
+      "file": "src/core/GameState.h (Permanent), src/core/SpellEffects.h (DestroyRemoveTogether, the lethal-damage SBA), cleanup step",
+      "function_or_struct": "Permanent::regen_shields (uint8), consulted by non-SBA destroys and the lethal-damage SBA; cleared at cleanup",
+      "what": "CR 701.19a: the next time the creature would be destroyed this turn, instead tap it, remove all damage, remove it from combat. A destroy spell / lethal damage consumes a shield; 'can't be regenerated' (new cant_be_regenerated param on Wrath of God, Jokulhaups, Terror-likes -- other agents' cards) skips it; toughness <= 0 (OwnerOp::Dies / -X/-X) never consults it (ControlInject.cpp ~2192 is already right). The duel response window (docs/design/duel-control-response-architecture.md §3.4 menus / §3.9 other response sites) gets an activated-ability response 'regenerate <creature> ({1}{B})' whenever an opponent's spell/ability on the stack could destroy it; the hold-vs-deploy forecast (duel-hold-vs-deploy.md) values keeping {1}{B} open.",
+      "why": "Day of Judgment, Maelstrom Pulse, Abrupt Decay and burn in the duel opponents (Boros Control, Crucible, Midrange Burn) are answered by regeneration; without it Korlash's duel value is badly under-rated."
+    },
+    {
+      "file": "src/core/Card.h",
+      "function_or_struct": "Keyword::Regenerate comment; add Keyword::Grandeur (tag only) if the keyword parser rejects unknown keywords",
+      "what": "Update the stale 'INERT keyword-ability tag' comment (regeneration is now honoured in control mode / duel). Add Grandeur to the keyword list (and DuelWire.cpp's keyword name table ~25) so Scryfall keywords stay faithful.",
+      "why": "Keep the card faithful to Scryfall's keywords field and the wire protocol in step."
+    },
+    {
+      "file": "src/main.cpp (claude-play / viewer)",
+      "function_or_struct": "land-search pin surfacing (~3488 checks SacLandSearch/QuestSacLandSearch)",
+      "what": "Add GrandeurLandSearch to the same mode checks so the human sees the Swamp picks (tutor_etb) like Myriad/Khalni.",
+      "why": "Viewer bucket A only if this site is extended; otherwise the Swamp pick is silently heuristic."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Activate grandeur (discard a spare Korlash) -- whether, how many times, and when",
+      "bucket": "A (main_phase plan variants: the activation is an Action in the plan, like Khalni Heart Expedition's crack)",
+      "wiring": "New PermAbilityMode must be emitted as plan variants; instant-speed use on the opponent's turn needs the duel response window menu (bucket B-ish until that menu carries activated abilities)."
+    },
+    {
+      "choice": "Which Swamp cards to fetch (basic Swamp vs Witch's Cottage, up to two)",
+      "bucket": "A (land-search pin / tutor_etb)",
+      "wiring": "Add GrandeurLandSearch to the main.cpp land-search mode checks (~3488) beside SacLandSearch / QuestSacLandSearch."
+    },
+    {
+      "choice": "Which copy of Korlash to discard",
+      "bucket": "none -- identical copies, a sound identity fold",
+      "wiring": "no decision surfaced."
+    },
+    {
+      "choice": "Regenerate Korlash ({1}{B}) when it would die (combat or a destroy spell)",
+      "bucket": "B for the human in the duel (today ctrlblock auto-buys the shield for the active player with no human choice); the response-window menu should carry it",
+      "wiring": "If the duel response window gains activated-ability responses (WP-C5 menus), add 'regenerate' there; otherwise disclose the auto-buy as an assumed choice."
+    },
+    {
+      "choice": "Legend rule when a second Korlash is cast (which to keep)",
+      "bucket": "A (existing legend-rule keep pin)",
+      "wiring": "nothing new."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Grandeur activation count K (0..copies in hand) and its position in the plan (before combat to pump the attack and every Swamp-counter; after casts; held)",
+      "how searched": "One ActivatePermAbility action per activation, enumerated like QuestSacLandSearch; the plan search branches over taking / not taking it ('do nothing' always present). A provider may ORDER it early (it is free and pumps) but must not force it: keeping a spare Korlash as a replacement against removal is a real duel line."
+    },
+    {
+      "decision": "Which Swamps to fetch",
+      "how searched": "existing in-plan land-search pin over LandSearchPicks (count 2, subtype Swamp, not basic-only). Fetching fewer than available is dominated (it wastes the discard), so no allow_partial."
+    },
+    {
+      "decision": "Cast the second Korlash (legend-rule replacement) vs grandeur vs hold",
+      "how searched": "plan enumeration (cast action vs activation vs neither)."
+    },
+    {
+      "decision": "Regenerate (pay {1}{B}) vs keep the mana (Go for the Throat / Consuming Corruption) when Korlash would die; hold {1}{B} open vs tap out",
+      "how searched": "duel: a response-window option + hold-vs-deploy forecast; attacker-side combat: the existing ctrlblock assumption (shield bought whenever it would die and mana is there) -- flagged as a risk, since on the defender side the mana genuinely competes with instants."
+    },
+    {
+      "decision": "Block with Korlash (repeat blocker with regeneration)",
+      "how searched": "existing searched block declarations; needs SurvivesCombatDeath to see the defender's shield."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: Korlash P/T = Swamps we control (basic + Witch's Cottage), live; islandized Swamp not counted; 0 Swamps => dies to SBA.",
+      "fails_without": "the shared CDA param/branch."
+    },
+    {
+      "what": "Unit: Korlash on battlefield (summoning sick) + Korlash in hand + library with 3 Swamps: grandeur discards the hand copy to the graveyard, puts exactly 2 Swamps onto the battlefield TAPPED, shuffles once, and Korlash reads +2/+2. Not offered when hand holds no other Korlash; not offered with Korlash only in hand (no source).",
+      "fails_without": "GrandeurLandSearch mode + ApplyGrandeurLandSearch."
+    },
+    {
+      "what": "Unit: grandeur with only 1 Swamp card left in library finds 1 (up to two); finds Witch's Cottage as a 'Swamp card' and it enters tapped without its untapped-ETB trigger.",
+      "fails_without": "land_search_subtype Swamp (not basic_only) + forced tapped."
+    },
+    {
+      "what": "Unit/scenario: two Korlashes in hand + one on battlefield => plan menu offers K = 0, 1, 2 activations (no greedy collapse), and the executor and rollout produce the same board.",
+      "fails_without": "repeatable enumeration; executor/rollout lockstep."
+    },
+    {
+      "what": "Duel/control-mode: we control 4 Swamps (Korlash 4/4, two Swamps untapped); the opponent attacks with a 5/5 and Korlash blocks: Korlash regenerates (tapped, damage removed) on the OPPONENT's turn; the opponent's projection SurvivesCombatDeath(Korlash) is true.",
+      "fails_without": "dropping the active-player bail-out in RegenerationFor + per-player mana."
+    },
+    {
+      "what": "Duel: opponent casts Day of Judgment with our {1}{B} open: Korlash survives (tapped); Wrath of God (cant_be_regenerated) kills it; Farewell (exile) and our Mutilate (-X/-X) kill it regardless of open mana.",
+      "fails_without": "regen_shields + response-window option + cant_be_regenerated."
+    },
+    {
+      "what": "Duel: Lightning Bolt at a 3/3 Korlash with {1}{B} open: shield bought in response, Korlash survives tapped with damage removed.",
+      "fails_without": "lethal-damage SBA consulting regen_shields."
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Nightmare (same CDA param pt_equals_lands_you_control_subtype)",
+    "Lashwrithe / Consuming Corruption / Mutilate (CountControlledLandsWithSubtype helper)",
+    "Witch's Cottage (a Swamp card for grandeur and the count; must be typed Land -- Swamp)",
+    "Wrath of God / Jokulhaups (Boros Control) -- 'can't be regenerated' flag; Day of Judgment, Maelstrom Pulse, Abrupt Decay, burn -- regenerable destroys",
+    "Deathbellow Raider, Golgari Grave-Troll, Ezuri, Krosan Warchief (existing regenerate_* users; the defender-side fix changes their duel/control-mode behaviour too -- they become regenerable as blockers)",
+    "Khalni Heart Expedition / Myriad Landscape (activated land-search family; grandeur is a new cost shape on the same PerformLandSearch)"
+  ],
+  "risks": [
+    "Defender-side regeneration changes play of every existing regenerate_* card in control mode / duel (Deathbellow Raider, Golgari Grave-Troll, Ezuri, Krosan Warchief) -> control-mode/duel GT moves; validate as a play change.",
+    "The existing combat assumption ('shield bought whenever it would die and mana is there') is an unsearched choice. For the attacker it is near-dominant; for the DEFENDER the {1}{B} competes with Go for the Throat / Consuming Corruption at end of turn -- either search it in the response window or disclose it. Under the NO-GREEDY rule an in-window auto-choice with real alternatives is a defect, so the response-window route is the intended one.",
+    "regen_shields is new game state: it must be part of state hashing / transposition keys and the duel wire (DuelChannel live twin), cleared at cleanup, and removed when the permanent leaves.",
+    "Grandeur at instant speed in the duel (in response to removal on Korlash) only exists once the response window can carry our activated abilities; until then it is a main-phase activation (sorcery-speed approximation) -- disclose if not built in the first pass.",
+    "Legendary: copies 2-4 are mostly grandeur fodder; a provider that ORDERS grandeur early is fine, but forcing it is a greedy pick (spare Korlash vs removal-heavy duel opponents).",
+    "Discard hooks: grandeur is a DISCARD (relevant for any 'whenever you discard' or madness card in the engine and for the claude-play log); route it through the engine's discard path, not a silent hand erase."
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "name": "Curse of Misfortunes",
+  "scryfall": {
+    "mana_cost": "{4}{B}",
+    "type_line": "Enchantment — Aura Curse",
+    "oracle_text": "Enchant player\nAt the beginning of your upkeep, you may search your library for a Curse card that doesn't have the same name as a Curse attached to enchanted player, put it onto the battlefield attached to that player, then shuffle.",
+    "pt": null,
+    "verified_against_scryfall": false,
+    "verification_note": "Scryfall HTTP 429 all session; Oracle wording recalled (Dark Ascension). Integrator re-fetches."
+  },
+  "tier": "Tier 3: the Enchant-player Aura (Curse of Death's Hold draft) + an UPKEEP 'may search, put onto the battlefield attached' trigger whose choice is a SEARCHED boundary decision. Reuses: tutor_types + tutor_required_subtype ('Curse'), the shared PerformTutor / ShuffleAfterSearch, and the Defense of the Heart searched-upkeep-put shape (MTG_DOTH_AXIS: Plan::doth_put_choice -> GameState::scripted_doth_put, BoundaryFan in TurnSolver.cpp; DecisionProvider::SacTutorPutOptions) or the Herald's Horn take/leave upkeep pin. Nothing Tier 4.",
+  "goldfish_behaviour": "Cast targeting the passive opponent (Enchantress's Presence draws). At each of OUR upkeeps: may search for a Curse whose name differs from every Curse attached to that player, and PUT it attached to them (not cast: no Enchantress's Presence draw, no mana). In this list the candidates are Curse of Death's Hold and Overwhelming Splendor (another Misfortunes is excluded while this one is attached). Both are near-inert for the goldfish clock (see their drafts), so in goldfish Misfortunes is mainly library THINNING (removing a Curse raises our odds of drawing Living Plane / lands) plus a shuffle -- the 'may' is a real decision (thinning vs keeping the Curse for a cast that would draw a card off Enchantress's Presence). Faithful.",
+  "duel_behaviour": "A 5-mana engine: next upkeep puts Curse of Death's Hold (with Living Plane out: all their lands die at our upkeep; with Humility: all their creatures die) and the upkeep after puts Overwhelming Splendor (an 8-mana lock for free). The trigger uses the stack: the opponent may respond (instant removal on Misfortunes does not stop the resolution once triggered -- the trigger is independent of its source; CR 603.4 has no intervening-if here, but 'that player' must still be in the game). The put is not targeted, so a player with hexproof can still receive the Curse (CR 303.4f... an Aura put onto the battlefield attached to a player does not target).",
+  "cards_json_entry": {
+    "name": "Curse of Misfortunes",
+    "mana_cost": "{4}{B}",
+    "types": ["Enchantment"],
+    "subtypes": ["Aura", "Curse"],
+    "keywords": ["Enchant"],
+    "oracle_text": "Enchant player\nAt the beginning of your upkeep, you may search your library for a Curse card that doesn't have the same name as a Curse attached to enchanted player, put it onto the battlefield attached to that player, then shuffle. [ENCHANT PLAYER (is_aura + aura_enchants_player; the shared Curse mechanic, see Curse of Death's Hold): cast targeting a player, a searched target. UPKEEP PUT (upkeep_put_curse_attached_same_player; tutor_types Enchantment + tutor_required_subtype Curse): at the beginning of OUR upkeep, a SEARCHED 'may' -- decline, or each distinct Curse name in our library that is not the name of a Curse attached to the enchanted player (any controller) -- through the Defense of the Heart boundary-put axis (both worlds resolve the pinned choice at the upkeep; the playout beyond the horizon takes the provider's first option). The found Curse is PUT onto the battlefield attached to the SAME player (not cast: no Enchantress's Presence draw, no target, legal against a hexproof player); then the library is shuffled (also on a decline? No -- 'you may search ... then shuffle': declining the search skips the shuffle; a failed search still shuffles). In this list: Curse of Death's Hold or Overwhelming Splendor. Goldfish: a thinning engine; the put Curses are inert for the clock.]",
+    "template": "custom",
+    "parameters": {
+      "is_aura": true,
+      "aura_enchants_player": true,
+      "upkeep_put_curse_attached_same_player": true,
+      "tutor_types": ["Enchantment"],
+      "tutor_required_subtype": "Curse"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams",
+      "what": "New bool upkeep_put_curse_attached_same_player. tutor_types / tutor_required_subtype reused as the search filter (check the parser does not ALSO route this card into the cast-time tutor path because tutor_types is set: the existing cast tutors key on tutor_to_hand / tutor_to_top / tutor_to_battlefield, so with none of those set it should not, but verify). GameState deck stamp deck_has_upkeep_curse_put (the deck_has_upkeep_reanimate shape).",
+      "why": "Presence-gated upkeep trigger."
+    },
+    {
+      "file": "src/core/GameEngine.cpp UpkeepTail + the rollout's upkeep block (TurnSolver turn advance)",
+      "function_or_struct": "upkeep trigger, both worlds in lockstep",
+      "what": "For each Misfortunes WE control (ours = controller is the active player; it triggers on OUR upkeep, not the enchanted player's): build the option list at the upkeep state = {decline} + distinct library Curse names whose name is not among Curses attached to the enchanted player (the excluded set is recomputed per trigger: two Misfortunes resolve in sequence, the second sees the first's put). Resolve the pinned option (scripted_*), else the provider's first option. Put: remove from library, create the Permanent with aura_attached_player = the same player, controller = us, entered_this_turn; run the enter cascade (no cast triggers), RefreshTypeStatics + the SBA checkpoint (Death's Hold / Splendor may kill things at once), then ShuffleAfterSearch. Duel: the trigger is a stack object the opponent may respond to (the upkeep response window, if the duel models one at our upkeep).",
+      "why": "The trigger."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp BoundaryFan + Plan + GameState pin + Dominance/BuildDedupKey/BuildBreakpointKey",
+      "function_or_struct": "searched upkeep choice",
+      "what": "Reuse the MTG_DOTH_AXIS shape: Plan::curse_put_choice (rank into the upkeep option list) -> GameState::scripted_curse_put, written by the plan apply of the turn BEFORE the upkeep, consumed + cleared at that upkeep in both worlds, FUTURE-DETERMINING so folded value-gated into the dominance / dedup / boundary keys. DecisionProvider::CursePutOptions(s, controller, enchanted_player) -> base = every legal option (decline included, ordered provider-first). If several Misfortunes trigger, the pin carries one digit per trigger (Herald's Horn residual-digit precedent).",
+      "why": "NO GREEDY: an upkeep 'may' with several options inside the search window must be branched, not picked (CLAUDE.md; the Defense of the Heart axis exists precisely because its old upkeep pick was an in-window greedy)."
+    },
+    {
+      "file": "tools/play + tools/play/DECISIONS.md + scripts/audit_viewer_decisions.py",
+      "function_or_struct": "upkeep chooser",
+      "what": "Reuse the Defense of the Heart upkeep put chooser (g_play_sac_tutor_chooser) if its decision type takes a list of card names + 'none'; else a new 'upkeep_tutor' card-pick (bucket B). Manifest row upkeep_put_curse_attached_same_player -> that type.",
+      "why": "The human picks which Curse (or none)."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "which player Misfortunes enchants at cast",
+      "bucket": "player target, shared with Curse of Death's Hold",
+      "wiring": "shared"
+    },
+    {
+      "choice": "upkeep: search or not, and which Curse",
+      "bucket": "A if the Defense of the Heart sac-tutor put chooser fits (card-name list + none); else B",
+      "wiring": "chooser at the shared upkeep resolution site (both worlds' upkeep code), gated non-null"
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "upkeep may-put: decline / Curse of Death's Hold / Overwhelming Splendor",
+      "how searched": "boundary fan over the full option list (every legal option; decline always offered); the provider may only ORDER (e.g. Death's Hold first when Living Plane or Humility is out, Splendor first otherwise)"
+    },
+    {
+      "decision": "Misfortunes' own cast target",
+      "how searched": "player-target variants; same USER-owned 'opponent only' prune question"
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: Misfortunes on player 1, library holds Death's Hold + Splendor + Misfortunes: upkeep options = {decline, Death's Hold, Splendor} (Misfortunes excluded); pick Death's Hold -> attached to player 1, controlled by us, library shuffled, NO Enchantress's Presence draw; next upkeep options = {decline, Splendor}.",
+      "fails_without": "the upkeep put + name exclusion + put-not-cast"
+    },
+    {
+      "what": "Lockstep: executor upkeep and rollout upkeep resolve the same pinned option to the same state (search_count / shuffle salt identical).",
+      "fails_without": "the pin consumed in both worlds"
+    },
+    {
+      "what": "Decline skips the shuffle (search_count unchanged); a search that finds nothing still shuffles.",
+      "fails_without": "faithful may/shuffle ordering"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Curse of Death's Hold, Overwhelming Splendor (the Enchant-player mechanic and the put targets)",
+    "Defense of the Heart (Creature Giving): searched upkeep put axis (MTG_DOTH_AXIS)",
+    "Herald's Horn (Boars): multi-trigger upkeep 'may' digits",
+    "Idyllic Tutor / Enlightened Tutor / Sterling Grove (they can fetch Misfortunes itself, an enchantment)",
+    "Enchantress's Presence (cast trigger: fires on the Misfortunes cast, NOT on its puts)"
+  ],
+  "risks": [
+    "Lockstep between the executor's and rollout's upkeep (the classic boundary-pin bug class).",
+    "The tutor_types param on a non-tutor spell could be picked up by a generic 'has tutor_types -> is a tutor' reader; verify or use a dedicated upkeep_put_subtype param instead.",
+    "Duel: the upkeep trigger window for the opponent's responses."
+  ]
+}

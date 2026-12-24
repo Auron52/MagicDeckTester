@@ -1,0 +1,118 @@
+{
+  "name": "Rend Flesh",
+  "scryfall": {
+    "mana_cost": "{2}{B}",
+    "type_line": "Instant \u2014 Arcane",
+    "oracle_text": "Destroy target non-Spirit creature.",
+    "pt": null
+  },
+  "tier": "Tier 2 for the own-turn cast, riding Swamps/go-for-the-throat.json: the targeted-destroy family (Fatal Push / Drown in the Loch: removal template, MillRemovalTargetLegal, ResolveCreatureRemovalAt) with GftT's destroy_target_creature_any_mv plus ONE new restriction param destroy_target_non_subtype = \"Spirit\" (the destroy_target_nonartifact shape, one conjunct in MillRemovalTargetLegal). Tier 3, SHARED with Go for the Throat, for the duel's off-turn instant use: GftT's RemovalOptions responder menu (does not exist yet for any destroy/exile removal). Rend Flesh is an INSTANT (Scryfall), so it needs it.",
+  "goldfish_behaviour": "Needs a legal target to be cast (CR 601.2c). The passive goldfish opponent normally has no creatures and this deck has NO creatures of its own, so in goldfish Rend Flesh is usually uncastable: a dead draw that cannot even serve as a splice host or Ascension fuel. That is faithful, not a gap. IMPORTANT for the integrator: GftT's draft proposes a goldfish NeverCast keyed BY PARAM for that family; for Arcane it must NOT apply when a target exists, because here casting it at any legal creature (e.g. an opposing spawn in a harness that has them) is also a splice host (+2 face damage with Glacial Ray spliced), an Ascension trigger/copy and +1 Ire count -- NOT dominated. Key any NeverCast by deck/provider, not by the destroy params.",
+  "duel_behaviour": "Unconditional instant-speed creature removal: every duel small-set creature is a legal target (no Spirits in Enchanted Evening, Stompy Surprise, Merfolk, Unpredictable Cyclone or Midrange Burn -- the non-Spirit clause is inert there but modelled). Own turn: either main (searched target). Opponent's turn: after attackers / after blockers (attackers only), in response to a spell that targets or enchants one of their creatures, or at the end step, via GftT's RemovalOptions menu -- and since it is an Arcane INSTANT, that menu must also offer the splice variants (Glacial Ray spliced = kill + 2 damage to a second target at instant speed). Kills a Merfolk lord / Stompy's Craterhoof / Ghalta / mana elves; Indestructible survives (CR 702.12b). With Pyromancer Ascension active the copy may take a NEW target (a second kill). Opponents can counter it (Remand returns it to hand; Hexcatcher). We control no creatures; an animated land would be a legal (bad) target -- still enumerated.",
+  "cards_json_entry": {
+    "name": "Rend Flesh",
+    "mana_cost": "{2}{B}",
+    "types": [
+      "Instant"
+    ],
+    "subtypes": [
+      "Arcane"
+    ],
+    "keywords": [],
+    "oracle_text": "Destroy target non-Spirit creature. [TARGETED DESTROY, the Go for the Throat / Fatal Push family: destroy_target_creature_any_mv + destroy_target_non_subtype \"Spirit\" (MillRemovalTargetLegal refuses a permanent whose CURRENT subtypes include Spirit, or that has every creature type -- changeling / an animated all-types permanent is a Spirit, CR 205.3d / 702.73a). Legality checked on targeting and again on resolution (CR 608.2b: an illegal target -> the spell does nothing; it still goes to the graveyard and still counts for Ire). Either side's creature is legal (allow_self_target); the TARGET is SEARCHED, one plan variant per legal target. Indestructible: stays. INSTANT: own main phases, and off-turn through the duel responder menu (RemovalOptions, shared with Go for the Throat), splice variants included. Arcane: splice host (Glacial Ray etc. spliced onto it), Pyromancer Ascension fuel (a copy may take a NEW target), Ire of Kaminari count, Eerie Procession target. GOLDFISH: uncastable without a creature to target (this deck has none of its own) -- faithful dead draw. Nothing deferred.]",
+    "template": "removal",
+    "parameters": {
+      "targeting": "creature",
+      "allow_self_target": true,
+      "destroy_target_creature_any_mv": true,
+      "destroy_target_non_subtype": "Spirit"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "(prerequisite) logs/control-decks/Swamps/go-for-the-throat.json",
+      "function_or_struct": "destroy_target_creature_any_mv",
+      "what": "Integrate GftT's any-mv param first (loader sets destroy_target_creature_max_mv = INT_MAX).",
+      "why": "Rend Flesh has no MV cap."
+    },
+    {
+      "file": "src/cards/CardDatabase.h + CardDatabase.cpp (beside destroy_target_nonartifact)",
+      "function_or_struct": "CardParams::destroy_target_non_subtype (std::string, empty = off)",
+      "what": "Parse + register in the known-param lists.",
+      "why": "Data hook."
+    },
+    {
+      "file": "src/core/SpellEffects.h (MillRemovalTargetLegal ~65336)",
+      "function_or_struct": "MillRemovalTargetLegal",
+      "what": "`if (!pp.destroy_target_non_subtype.empty() && (PermanentHasSubtype(target, pp.destroy_target_non_subtype) || target.AnimatedAllTypes() || HasChangeling(target))) return false;` -- read the battlefield permanent's current subtypes (a creature that gained/lost Spirit counts as it is now), not the printed card.",
+      "why": "The single legality predicate (enumerator, executor, rollout re-check at resolution, human target list) -- one edit covers all."
+    },
+    {
+      "file": "src/main.cpp (remove_desc ~8244)",
+      "function_or_struct": "removal description text",
+      "what": "Add 'destroyed (non-Spirit creature)' for this param.",
+      "why": "Viewer label accuracy (cosmetic)."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp (goldfish NeverCast proposed by GftT)",
+      "function_or_struct": "NeverCast",
+      "what": "Do NOT key the GftT goldfish NeverCast on destroy params generically; keep it deck-scoped (Swamps) so Arcane's Rend Flesh stays castable whenever a target exists.",
+      "why": "For Arcane the cast is not dominated (splice host / Ascension / Ire)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (GftT's proposed RemovalOptions)",
+      "function_or_struct": "RemovalOptions",
+      "what": "Build once with Go for the Throat; Rend Flesh is a consumer. Because it is an Arcane host, each offered cast must also come in its splice variants (splice agent's package builder, priced with the live mana) and must fire Pyromancer Ascension's cast triggers on our own state.",
+      "why": "Instant-speed removal is the card's main duel job."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which creature to destroy (either side; non-Spirit only)",
+      "bucket": "A (board-click `target`, the mill-removal family wiring)",
+      "wiring": "main.cpp lists every MillRemovalTargetLegal permanent; the new conjunct flows through automatically. Off-turn human responder: DuelHuman lists the RemovalOptions entries."
+    },
+    {
+      "choice": "Splices onto it",
+      "bucket": "splice agent",
+      "wiring": "-"
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast it or not, when (either main / off-turn window), which target",
+      "how searched": "Own turn: TurnSolver mill-removal emission, one plan variant per legal target; off-turn: each RemovalOptions option is a branch beside pass in the window's responder search."
+    },
+    {
+      "decision": "Ascension copy's new target",
+      "how searched": "pyromancer-ascension.json copy-target axis (every legal target of the copy, incl. the original's)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: MillRemovalTargetLegal refuses a Spirit creature, accepts a Merfolk / Elf; refuses a changeling.",
+      "fails_without": "destroy_target_non_subtype"
+    },
+    {
+      "what": "Duel scenario: opponent controls Lord of Atlantis; Rend Flesh + {2}{B}: the search offers the destroy, and with Glacial Ray in hand + {1}{R} more, also the spliced line (kill + 2 to a second target).",
+      "fails_without": "any-mv + splice host"
+    },
+    {
+      "what": "Goldfish: no creature on battlefield -> Rend Flesh is not castable (no action emitted), so it is never a splice host there.",
+      "fails_without": "(guards against an untargeted cast bug)"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "glacial-ray.json (splice agent, SHARED SPLICE CORE): CardDefinition::is_arcane, SplicePack on Action/StackEntry, ResolveSplicedParts after the host's effect, duel ArcaneOptions responder menu, viewer `splice` decision -- this card is an Arcane HOST of that core; off-turn, GftT's RemovalOptions and the splice agent's ArcaneOptions must be one menu (no double-listing of the same cast)",
+    "Swamps/go-for-the-throat.json: targeted-destroy family, destroy_target_creature_any_mv, MillRemovalTargetLegal conjunct shape, goldfish NeverCast scoping",
+    "Splice package agent (Glacial Ray, Psychic Puppetry, Evermind, Wear Away): Rend Flesh is an Arcane splice host",
+    "Pyromancer Ascension: copy with a new target",
+    "Ire of Kaminari: Arcane-in-graveyard count (a fizzled Rend Flesh still goes to the graveyard)",
+    "Eerie Procession: Arcane tutor target"
+  ],
+  "risks": [
+    "Mana: the deck's black sources are only Watery Grave, Zagoth Triome, Reflecting Pool (copying), and Utopia Sprawl (chosen colour B). Utopia Sprawl's chosen colour IS searched (etb_choose_color, one plan variant per admitted colour); an Arcane provider that restricts the colour menu must keep B (Rend Flesh), U and R (and G for Wear Away / Kodama's Reach).",
+    "Fizzle on resolution must still count as cast for Ascension (it was cast) and still put the card in the graveyard."
+  ]
+}

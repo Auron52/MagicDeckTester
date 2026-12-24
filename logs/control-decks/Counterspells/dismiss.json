@@ -1,0 +1,123 @@
+{
+  "name": "Dismiss",
+  "scryfall": {
+    "mana_cost": "{2}{U}{U}",
+    "type_line": "Instant",
+    "oracle_text": "Counter target spell.\nDraw a card.",
+    "pt": null
+  },
+  "tier": "Tier 2 (small): cards.json data reuses the Counterspell hard-counter path plus the generic `draw` param; the goldfish self-target rider path ALREADY reads params.draw for a hard counter (ManaPayment.cpp CastAndResolveRemand ~10095-10103, TurnSolver.cpp apply_one ~80771/82663). The 1v1 duel counter menus (src/ai/duel/OpponentResponses.cpp) read `draw` ONLY for CtrKind::Remand (lines 901 and 1089: `k == CtrKind::Remand ? d->params.draw : 0`), so without a 2-line generalisation Dismiss would counter but NOT draw in the duel -- a partial implementation. Plus two cosmetic log/viewer-label fixes.",
+  "goldfish_behaviour": "The passive opponent casts no spells, so Dismiss's only legal target (CR 115.1/601.2c: 'target spell' = any spell) is one of our OWN spells. With counters_target_spell_to_graveyard it is never castable on its own (SpellEffects.h CastableOnItsOwn) and rides another hand cast X as the existing self-target counter rider (Action::remand_by, exactly as Counterspell does): pay X's cost + {2}{U}{U}, X's cast triggers happen, Dismiss resolves first, X goes to the graveyard, Dismiss draws 1 (DrawIntoHandDetailed in CastAndResolveRemand), cantrip breakpoint opens. A can't-be-countered X resolves normally after Dismiss draws (already handled for riders). Practically a near-dead draw (4 extra mana to bin your own spell for a card) that the search will almost never pick, but it is a legal line and is left to the search (AdmitRemandRider default admit-all). Not goldfish_inert: unlike Memory Lapse its draw clause can matter (e.g. digging with surplus mana).",
+  "duel_behaviour": "A hard counter with a cantrip. As the RESPONDER at Window::AfterCast (opponent's spell about to resolve; CounterOptions, OpponentResponses.cpp ~878): offered as 'Dismiss -> <spell>' when the spell can be countered and {2}{U}{U} is payable from untapped sources; on pay it leaves hand to graveyard, mana is tapped, cast triggers fire, the target is countered to its owner's graveyard (Option::Counter::Graveyard) and we draw 1 (TrickDraw(g,0,1), needs the fix). As the ACTIVE side (the Answers path ~1080) against the responder's spell on our own turn: same, draw goes into o.resolve. Pass is always offered and wins ties; one level only (Dismiss itself is never answered -- a shared limitation of the current duel response model, not Dismiss-specific). Recast from graveyard by Snapcaster Mage flashback / Torrential Gearhulk and put on top by Mystic Sanctuary are those cards' mechanics (the duel menus read the HAND only today).",
+  "cards_json_entry": {
+    "name": "Dismiss",
+    "mana_cost": "{2}{U}{U}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Counter target spell.\nDraw a card. [GOLDFISH: the passive opponent casts no spells, so the only legal target (CR 115.1, 'target spell' is any spell) is one of YOUR OWN spells on the stack; like Counterspell it is never offered as a cast of its own and rides the hand cast of another spell X as the combined self-target counter rider (Action::remand_by): X's cost plus {2}{U}{U}, X's cast-time effects happen, Dismiss resolves first, X is countered to its owner's graveyard, and Dismiss draws a card (cantrip breakpoint). A can't-be-countered X resolves normally after Dismiss draws. DUEL: a searched hard-counter response (OpponentResponses CtrKind::Hard) at the after-cast window and on our own turn against the responder's spell; it counters to graveyard and draws a card. Instant timing in goldfish collapses to the main phase (no opponent spells to answer).]",
+    "template": "counter_spell",
+    "parameters": {
+      "counters_target_spell_to_graveyard": true,
+      "draw": 1
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "CounterOptions (responder menu, ~line 901)",
+      "what": "`const int draw = k == CtrKind::Remand ? d->params.draw : 0;` -> `const int draw = (k == CtrKind::Remand || k == CtrKind::Hard) ? d->params.draw : 0;` (the existing `if (draw > 0) TrickDraw(g, 0, draw);` in o.pay then draws for Dismiss). Update the adjacent comment ('Remand's / Dismiss's Draw a card').",
+      "why": "Without it Dismiss counters but never draws in the duel. Counterspell/Drown carry draw 0, so their play is byte-identical; only cards with a hard counter AND draw>0 move (Dismiss today; the same generalisation serves Cryptic Command's counter+draw mode pair and Sublime Epiphany if they are modelled through this kind)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "active-side Answers menu (~line 1089)",
+      "what": "Same generalisation: `const int draw = (k == CtrKind::Remand || k == CtrKind::Hard) ? d->params.draw : 0;` -- the existing `else if (draw > 0) { o.resolve = ... TrickDraw(g, 0, draw); }` then applies.",
+      "why": "On our own turn, Dismiss countering the responder's spell must also draw."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "CounterLegal / both counter menus",
+      "what": "Optional completeness item: for a counter whose card carries draw>0 (Dismiss; also Remand), offer it against a can't-be-countered spell too, with o.counter = Option::Counter::None and only the draw (the spell resolves). Today CounterLegal returns !f.uncounterable for Hard/Remand, removing the legal line 'Dismiss an uncounterable spell: pay 4, draw 1'.",
+      "why": "CR: a can't-be-countered spell is still a legal target; Dismiss resolves and draws. Rarely right, but the no-greedy/completeness rule says the search should be able to find it; the goldfish rider already models this exact case. Low impact; integrator may bundle it with the Remand equivalent or disclose it."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "apply_one remand-rider play event (~80762-80769)",
+      "what": "When hard_counter && remand_def->params.draw > 0, append '; draw a card' to the event text (both the countered and can't-be-countered branches).",
+      "why": "Viewer/event text says 'countered to graveyard' for a hard-counter rider and omits Dismiss's draw; cosmetic but misleading to a human in the play viewer."
+    },
+    {
+      "file": "src/main.cpp",
+      "function_or_struct": "plan tag for a remand_by rider (~1570)",
+      "what": "For a counters_target_spell_to_graveyard rider with params.draw > 0, append '; draw a card' to the '(countered to graveyard)' / '(can't be countered: it resolves)' tag.",
+      "why": "Same: the human's plan label should say Dismiss draws."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Duel: whether to counter the opponent's spell with Dismiss (vs pass, vs another counter in hand)",
+      "bucket": "A",
+      "wiring": "Already surfaced: DuelRunner's human responder/active helpers (DuelRunner.cpp ~1114-1125, ~1308+) build the menu from the same CounterOptions/Answers list, 'No answer'/pass first; label 'Dismiss -> <spell>'. Copies of Dismiss fold to one option (identical)."
+    },
+    {
+      "choice": "Duel: which spell to target",
+      "bucket": "A (single option)",
+      "wiring": "Under the one-level window the stack holds exactly one opposing spell, so the target is forced. If a multi-spell stack / counter-war model is added later (duel-stack-priority.md sec. 3), target choice becomes part of that generic menu, not Dismiss-specific."
+    },
+    {
+      "choice": "Goldfish: whether to ride Dismiss on one of our own casts, and on which spell X",
+      "bucket": "A",
+      "wiring": "Existing main_phase plan variants (Action::remand_by) enumerated by TurnSolver's rider collect; the human picks among plan variants; labels need the '; draw a card' fix above."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Duel: counter with Dismiss vs pass vs a cheaper counter (Counterspell, Memory Lapse, Spell Snare, Miscalculation) vs a pitch counter (Force of Will)",
+      "how searched": "Each is a separate option in the duel response menu, searched by the joint response search (GenericWindow); pass always offered and wins ties. A provider may only order/restrict (e.g. a dominance fold if ever proven), never pick."
+    },
+    {
+      "decision": "Duel (own turn): spend mana on our main-phase plays vs hold {2}{U}{U} up for Dismiss",
+      "how searched": "Not Dismiss-specific: depends on the control-mode main-phase search valuing held-up mana (control-searched-decisions.md). Shared across the whole deck; flag for the integrator."
+    },
+    {
+      "decision": "Goldfish: self-target rider X choice",
+      "how searched": "Existing rider enumeration in TurnSolver (eligible_base + DecisionProvider::AdmitRemandRider, default admit all); the search branches over every eligible X and 'no rider'."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Duel unit test (extend test/unit/test_duel_wp10d.cpp): responder holds Dismiss + 4 untapped Islands, opponent casts a counterable creature spell at AfterCast. Assert an option 'Dismiss -> <spell>' exists with counter == Graveyard; after o.pay, responder hand size is unchanged (Dismiss out, 1 card drawn), library -1, Dismiss in graveyard, 4 Islands tapped.",
+      "fails_without": "the CounterOptions draw generalisation (hand would be -1, library unchanged)"
+    },
+    {
+      "what": "Duel unit test: active side holds Dismiss, the responder casts a spell on our turn (Answers path); after pay_active + resolve, active drew 1 card.",
+      "fails_without": "the Answers-path draw generalisation"
+    },
+    {
+      "what": "Duel: Dismiss is NOT offered (or, with the optional item, offered as draw-only with counter None) against a cant_be_countered spell; NOT offered with only 3 untapped Islands.",
+      "fails_without": "guards cost/legality regressions"
+    },
+    {
+      "what": "Goldfish rider unit test (extend test/unit/test_remand_self_target.cpp): plan 'cast X + Dismiss on it' -> X in graveyard, Dismiss in graveyard, hand gained 1 card, mana spent = cost(X)+4.",
+      "fails_without": "the draw:1 param on the cards.json entry (would be a plain Counterspell)"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Counterspell (same CtrKind::Hard path; draw 0 so unaffected by the change)",
+    "Cryptic Command and Sublime Epiphany and Archmage's Charm (counter target spell + draw in a mode/mode-pair: the same 'hard counter that also draws' resolution; this generalisation is the base they can reuse)",
+    "Memory Lapse (currently goldfish_inert, so HandCounterKind returns None and it is NOT offered in the duel at all -- that agent's item; Option::Counter::LibraryTop already exists)",
+    "Sapphire Medallion (the duel counter menus pay the PRINTED cost `d->card.m_mana_cost`, not an effective cost; with a Medallion Dismiss should cost {1}{U}{U} -- shared gap for every counter in the deck)",
+    "Snapcaster Mage / Torrential Gearhulk (recast Dismiss from the graveyard at instant speed: the duel menus read only the hand)",
+    "Mystic Sanctuary (returns an instant like Dismiss to the library top)",
+    "Force of Will (Dismiss is a blue card: a legal pitch card; the pitch choice is FoW's viewer decision)"
+  ],
+  "risks": [
+    "Duel response model is ONE level: Dismiss can never be answered and cannot answer a counter aimed at our own spell (counter-war). That is the deck's core interaction in a counter mirror or vs Merfolk-style counters; it is a duel infrastructure gap (duel-stack-priority.md sec. 3), not a Dismiss card gap, but it bounds how faithfully this deck plays.",
+    "Duel counter cost uses printed mana cost (no Medallion reduction) -- see shared_with; until fixed Dismiss is under-offered when a Medallion is out.",
+    "KeepModel features (KeepModel.cpp ~430 hand_draw, ~589 cards_drawn) count Dismiss as a draw card because params.draw > 0; Remand has the same precedent. In goldfish Dismiss is near-dead, so a keep table fitted on goldfish would slightly over-value it; irrelevant if keep policy for duel decks is built differently (USER deferred duel keep policy).",
+    "Several generic predicates (IsIdealOrderDraw, ManaPayment ~5545 'ordering opaque', GameEngine ~2356 is_draw_spell) key on params.draw > 0 without checking castability; Remand already lives with this. They only matter when Dismiss is actually cast (rider path), where the draw is real, so no expected misbehaviour -- but the integrator should confirm cast-order ranking does not try to rank Dismiss as a castable draw spell in goldfish.",
+    "Adding draw>0 to a hard counter does NOT move any existing deck's play (no existing hard counter has draw); GT should stay byte-identical except decks that newly include Dismiss."
+  ]
+}

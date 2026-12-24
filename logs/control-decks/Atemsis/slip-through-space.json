@@ -1,0 +1,95 @@
+{
+  "name": "Slip Through Space",
+  "scryfall": {
+    "mana_cost": "{U}",
+    "type_line": "Sorcery",
+    "oracle_text": "Devoid (This card has no color.)\nTarget creature can't be blocked this turn.\nDraw a card.",
+    "pt": null,
+    "keywords": ["Devoid"]
+  },
+  "tier": "Tier 1 (data only). Every clause maps to an existing param: solo_target_trick (searched target, viewer board click) + cast_draw 1 (the Expedite / Impolite Entrance cantrip shape, including the no-own-creature opponent-target cantrip variant) + trick_grants_evasion [Unblockable] (until-EOT Permanent::temp_evasion via GrantTempEvasion, read by control-mode blocking; the Fists of Flame / Berserk evasion rider, here with the Unblockable bit, which GrantTempEvasion's kTempable mask already admits). Devoid = an explicit empty \"colors\": [] (the Eldrazi Displacer / Dimensional Infiltrator convention; without it the loader derives BLUE from the {U} pip, CardDatabase.cpp ~1534). Nothing Tier 2-4; nothing deferred.",
+  "goldfish_behaviour": "A {U} sorcery cantrip that NEEDS a creature target. The goldfish opponent never blocks, so the unblockable grant is inert (GrantTempEvasion is a no-op unless CtrlBlockerPossible), and the card is a pure 'U: draw a card' whenever any creature is on the battlefield. In this deck the only own creatures are Atemsis, All-Seeing (6 mana) and Teferi, Mage of Zhalfir (5 mana, flash), so in most goldfish turns there is no legal target at all and the card is a dead draw until one lands (faithful: 'target creature' is mandatory; with no creature anywhere it cannot be cast). The existing enumeration also emits the cantrip-only opponent-target variant when the opponent has a creature and we have none (TurnSolver CollectActions, the `others == 0` branch ~48290) -- rare in goldfish. Which own creature is targeted is irrelevant in goldfish (identity: the grant is never written), so one target suffices there. Sorcery: main phase only; not second-main relevant (2c-bis): its only combat effect must precede attacks, and the cantrip alone gains nothing from waiting for combat.",
+  "duel_behaviour": "Live and specific: 'Atemsis, All-Seeing can't be blocked this turn' forces the combat damage that fires Atemsis's 'reveal your hand; six different mana values -> that player loses' trigger past an opposing flier/reach blocker (Atemsis already flies), and lets Teferi (3/4) connect. In control-mode blocking (ctrl_block != 0) GrantTempEvasion writes kEvUnblockable onto the target's temp_evasion (ai/Blocking.cpp EvasionOf reads it; cleared at cleanup). Cast in our precombat main (sorcery), so the search decides cast-before-attack vs hold. The opponent may counter it (it is a spell; the existing counter menus answer any spell) or remove the target in response; if the only target becomes illegal the whole spell fizzles and the draw is lost (CR 608.2b; ResolveSoloTargetTrick already returns before the riders). Targeting an opponent's creature is legal ('target creature') and the existing no-own-creature branch emits ONE canonical opponent target: sound in the duel too, because 'can't be blocked this turn' on THEIR creature during OUR turn has no reader (they do not attack on our turn), so only the cantrip matters. Colourless (devoid): not a blue spell for any colour-keyed reader (protection from blue, e.g. Goblin Piledriver, does not stop it targeting; a 'blue spell' hoser would not hit it); Sapphire Medallion ('blue spells cost {1} less') does not apply -- and would reduce nothing anyway, the cost has no generic part. In hand it is mana value 1 for Atemsis's distinct-mana-value reveal.",
+  "cards_json_entry": {
+    "name": "Slip Through Space",
+    "mana_cost": "{U}",
+    "types": ["Sorcery"],
+    "subtypes": [],
+    "keywords": ["Devoid"],
+    "colors": [],
+    "oracle_text": "Devoid (This card has no color.)\nTarget creature can't be blocked this turn.\nDraw a card. [solo_target_trick + cast_draw 1 + trick_grants_evasion Unblockable -- the Expedite / Impolite Entrance cantrip-trick shape. TARGET: a SEARCHED plan variant (viewer: board click); with no own creature the cantrip-only opponent-target variant is emitted (CollectActions' others == 0 branch) -- sound in the duel as well, because 'can't be blocked this turn' on the opponent's creature during our turn has no reader. 'Can't be blocked this turn' = Permanent::temp_evasion kEvUnblockable through GrantTempEvasion, read ONLY by control-mode blocking (ctrlblock::EvasionOf); a no-op in goldfish, where nothing blocks, so there the card is a pure cantrip that needs a creature target. Draw per resolved instance; an illegal target at resolution fizzles the whole spell, draw included (CR 608.2b). DEVOID: colors [] (CR 702.114) -- not blue for any colour reader; Sapphire Medallion does not reduce it (and its cost has no generic part to reduce). Sorcery: main phase only.]",
+    "template": "custom",
+    "parameters": {
+      "solo_target_trick": true,
+      "cast_draw": 1,
+      "trick_grants_evasion": ["Unblockable"]
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "none required",
+      "function_or_struct": "-",
+      "what": "No C++. VERIFY ONLY (integrator, at build time): (1) the loader accepts trick_grants_evasion [\"Unblockable\"] (Fists of Flame / Berserk use [\"Trample\"]; the name table includes Unblockable per the CardParams EVASION comment, CardDatabase.h ~5810); (2) the solo_target_trick target enumeration still emits own targets for a trick with power_bonus = tough_bonus = 0 and no haste (Expedite always had haste, so confirm no 'zero payload' gate drops Slip's own-creature targets, especially in the duel where the grant is live); (3) colors [] survives the loader (entry.contains(\"colors\") with an empty array adds no bits).",
+      "why": "All mechanics exist; these are the three places a Tier-1 entry could still silently misbehave."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp (the Atemsis deck provider, when it is written)",
+      "function_or_struct": "trick target hook (TrickTargets / the solo_target_trick candidate ordering) -- OPTIONAL",
+      "what": "Optional provider ORDER (never a restriction in the duel): when CtrlBlockerPossible is false, every own target is the same line (identity fold: the grant is not written), so a provider may restrict to one canonical own target; when a blocker is possible, keep every own creature and order Atemsis first.",
+      "why": "Sound identity fold in goldfish / no-blocker turns (collapse wasted search); in the duel the target is a real searched choice."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which creature to target (own or opponent's)",
+      "bucket": "A (main_phase plan variant / board click, the existing solo_target_trick target; already mapped in audit_viewer_decisions.py: solo_target_trick -> main_phase)",
+      "wiring": "None new. Human play runs unpruned, so every legal target (own creatures, and the opponent's when the no-own-creature branch applies) must appear; confirm in 5h that the opponent-target variant is offered to the human when we control a creature too, or record that it is dominated (targeting their creature buys only the cantrip, which targeting ours also buys)."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast Slip Through Space this main phase or not",
+      "how searched": "Ordinary cast action in the main-phase plan enumeration; the idle pass ('do nothing more') is always present. Cantrip draw opens the draw breakpoint (solo_target_trick && cast_draw > 0 is site 5 in ParamKeyedDrawClass), so the drawn card is re-solved with the remaining mana."
+    },
+    {
+      "decision": "Which creature becomes unblockable",
+      "how searched": "solo_target_trick target = one plan variant per legal target (searched). Goldfish / no possible blocker: all own targets give the same state (grant not written) -- identity fold. Duel with a possible blocker: each own creature is a distinct variant; opponent target only in the no-own-creature branch (one canonical, sound as above)."
+    },
+    {
+      "decision": "Attack with the unblockable creature",
+      "how searched": "Existing attack declaration (the standing attack exemption / control-mode attack search); Blocking.cpp sees kEvUnblockable and assigns no blocker."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Duel/control-mode unit: our Atemsis (or a vanilla 4/4 flier) vs an opposing untapped flier, ctrl_block on; resolve Slip Through Space on our creature -> temp_evasion has kEvUnblockable, the blocking policy assigns no blocker to it, combat damage reaches the player, and one card was drawn.",
+      "fails_without": "trick_grants_evasion [Unblockable] (the creature is blocked) or cast_draw 1 (no draw)."
+    },
+    {
+      "what": "Colour: the loaded definition has no colour bits (HasColor(Color::Blue) false).",
+      "fails_without": "\"colors\": [] (derived blue from the {U} pip)."
+    },
+    {
+      "what": "Legality: empty battlefield -> no cast action for Slip; opponent creature only -> exactly one cast variant (kTrickOpponentTarget) that draws one card; target removed before resolution -> no draw (fizzle).",
+      "fails_without": "solo_target_trick target machinery / the others == 0 branch."
+    },
+    {
+      "what": "Goldfish: with two own creatures and no possible blocker, the plan list holds Slip's cast once per DISTINCT resulting state (if the optional identity fold is added) and the realised game draws one card per cast.",
+      "fails_without": "the optional fold (test only applies if it is added)."
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Expedite / Impolite Entrance / Fists of Flame / Ancestral Anger (existing solo_target_trick + cast_draw cantrip tricks; same target enumeration and the no-own-creature opponent-target variant)",
+    "Merfolk Sovereign / Rogue's Passage / The Black Gate (existing 'can't be blocked this turn' grants through GrantTempEvasion kEvUnblockable -- same reader in ai/Blocking.cpp)",
+    "Atemsis, All-Seeing (the main reason to cast it in the duel: force the damage trigger; Slip is the deck's MV-1 card in hand for the distinct-mana-value reveal)",
+    "Teferi, Mage of Zhalfir (the other own creature target)",
+    "Eldrazi Displacer / Dimensional Infiltrator (devoid = colors [])",
+    "Treasure Cruise / Dig Through Time / Mystic Sanctuary (a sorcery in the graveyard: delve fuel and a Sanctuary target)"
+  ],
+  "risks": [
+    "The trick target enumeration was built for pump tricks; if any gate ranks/drops own targets by pump delta (zero here), Slip's own-creature target could vanish in the duel, leaving only the cantrip. Verify with the duel unit test above.",
+    "Ward on an opponent creature: the canonical opponent target is 'the first non-hexproof/shroud opposing creature' (OpposingUntargetable). If that creature has ward, the target costs extra while another opposing creature would not -- a ward-aware choice would be needed in the duel if any small-set opponent runs ward creatures (engine-wide for every opponent-target cantrip trick, not Slip-specific).",
+    "In goldfish the card is mostly uncastable (2 Atemsis + 1 Teferi are the only creatures); that is faithful, not a modelling gap. Worth noting in the deck's analysis so a low goldfish score for the card is not read as a bug."
+  ]
+}

@@ -1,0 +1,134 @@
+{
+ "name": "Promise of Power",
+ "scryfall": {
+  "mana_cost": "{2}{B}{B}{B}",
+  "type_line": "Sorcery",
+  "oracle_text": "Choose one —\n• You draw five cards and you lose 5 life.\n• Create an X/X black Demon creature token with flying, where X is the number of cards in your hand.\nEntwine {4} (Choose both if you pay the entwine cost.)",
+  "pt": null
+ },
+ "tier": "Tier 2-3. Modal 'choose one' + ENTWINE. Mode bodies are existing pieces (draw N through the draw path; life loss as Grim Tutor's ApplyLoseLifeOnResolve shape; a token through the shared CreateToken cascade) plus one small new rule: the token's P/T = cards in hand AT RESOLUTION (after the draw when entwined), locked at creation (CR 608.2h). The mode axis should be a client of the shared 'modes' list proposed for Farewell / Sublime Epiphany (logs/control-decks/Boros Control/farewell.json, Counterspells/sublime-epiphany.json): modes_min = modes_max = 1 plus an entwine_cost that selects ALL modes. Entwine is an ADDITIONAL cost (CR 702.42): build it like the kicker's DB-synthesized face ('Promise of Power (Entwined)', cost = printed + {4} via PlusAdditionalCost, CardDatabase.cpp ~840-905) so every cost reducer applies to the TOTAL (CR 601.2f) -- NOT Tooth and Nail's `cost.generic += 2` after EffectiveCost (TurnSolver.cpp ~48393), which overcharges once a reducer exceeds the printed generic (two Anvils).",
+ "goldfish_behaviour": "Two real goldfish lines. (a) Demon: an X/X FLYING clock vs the passive opponent (no blockers matter: it never blocks/flying anyway), X = hand size after Promise leaves hand (typically 3-6). Summoning sick the turn it is made. (b) Draw five, lose 5: dig to Approach (7th from top after cast #1: draw five often reaches it), tutors, Anvils, Debt. (c) Entwined ({6}{B}{B}{B} = 9; {4}{B}{B}{B} under one Anvil, {2}{B}{B}{B} under two): draw five THEN the Demon counts the refilled hand -> 8/8+ flyer. Own death: at life <= 5 the draw mode (and entwine) kills us at resolution (Grim Tutor's CastLoseLifeWouldKill dominance: not cast autonomously, a human is still offered it); drawing five from a library of < 5 loses on the draw (player_lost_on_draw, CR 104.3c). Demon mode with an EMPTY hand makes a 0/0 that dies at once: a sound no-op fold (nothing in the list reads creature deaths or spells cast) -- not offered. Discarding at cleanup after a draw five is the ordinary cleanup decision.",
+ "duel_behaviour": "The Demon is a flying blocker/attacker: vs Stompy (no fliers except Hornet Queen's insects / Craterhoof) and Merfolk (islandwalk lords, no fliers) it blocks and races; vs Midrange Burn it eats a Bolt + Chain or survives as a 5/5+ (burn's face damage vs the 5 life the draw mode costs is a real trade the search prices); vs EE it is exiled by Parallax Wave / Oblivion Ring. The draw mode's 5 life is dangerous vs Burn; the search sees own death through the life total. Opponents' counters: Hexcatcher's {1} tax (keep {1} spare), Remand / Sink into Stupor return the card (the entwine choice is re-made on the recast). The demon's P/T is fixed at creation: later hand changes do not move it (unlike Neheb's hand-size anthem).",
+ "cards_json_entry": {
+  "name": "Promise of Power",
+  "mana_cost": "{2}{B}{B}{B}",
+  "types": [
+   "Sorcery"
+  ],
+  "subtypes": [],
+  "keywords": [
+   "Entwine"
+  ],
+  "oracle_text": "Choose one —\n• You draw five cards and you lose 5 life.\n• Create an X/X black Demon creature token with flying, where X is the number of cards in your hand.\nEntwine {4} (Choose both if you pay the entwine cost.) [MODES (the shared modes list, choose exactly one) are a SEARCHED cast-variant axis sharing one hand slot: mode 1 = draw 5 then lose 5 life (life LOSS; own death live: at <= 5 life it kills us at resolution, so it is not cast autonomously -- the Grim Tutor dominance -- a human is still offered it; a library under 5 cards decks us); mode 2 = one black Demon token with flying whose power and toughness are the number of cards in our hand AT RESOLUTION (Promise itself already off the hand), locked at creation (CR 608.2h); an empty hand makes a 0/0 that dies (not offered autonomously). ENTWINE {4} = the DB-synthesized 'Promise of Power (Entwined)' face (cost printed + {4}, an ADDITIONAL cost summed before reductions, CR 601.2f / 702.42) resolving BOTH modes in printed order: draw 5, lose 5, then the Demon counts the refilled hand. Semblance Anvil's {2} applies to all three variants. Human play: the three variants as main_phase plan variants.]",
+  "template": "custom",
+  "parameters": {
+   "modes": [
+    "DrawCardsLoseLife",
+    "CreateTokenPtEqualsHandSize"
+   ],
+   "modes_min": 1,
+   "modes_max": 1,
+   "entwine_cost": "{4}",
+   "mode_draw_cards": 5,
+   "mode_lose_life": 5,
+   "mode_token_power_toughness_equal_hand_size": true,
+   "mode_token_subtypes": [
+    "Demon"
+   ],
+   "mode_token_color": "B",
+   "mode_token_keywords": [
+    "Flying"
+   ]
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h / .cpp",
+   "function_or_struct": "ModalMode enum + CardParams (shared modes list from the Farewell / Sublime Epiphany drafts) + entwine_cost",
+   "what": "Add mode values DrawCardsLoseLife and CreateTokenPtEqualsHandSize, `std::optional<ManaCost> entwine_cost`, `int mode_draw_cards, mode_lose_life`, the mode_token_* proto. Synthesize 'Promise of Power (Entwined)' exactly as the kicker face (full copy, cost = PlusAdditionalCost(entwine_cost), entwine_cost reset, a kicked_base_name-style link so the PRINTED card goes to the graveyard, mode mask = all). Throw on a non-flat entwine cost (the kicker guard).",
+   "why": "Additional-cost correctness under reducers; zero entwine awareness downstream (the kicker design argument)."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp CollectActions (+ the modal post-pass shared with Farewell / Sublime Epiphany) and the apply twins",
+   "function_or_struct": "Promise cast variants",
+   "what": "Three variants sharing hand_index: mode 1 (unentwined face, mode_mask 1), mode 2 (mode_mask 2), entwined face (mask 3). Sound autonomous folds: drop a variant whose resolution kills us (life - 5 <= 0 with own death live, or library < 5 for a draw), and the Demon-only variant when the post-cast hand is empty. No other pruning; 'do nothing' stays.",
+   "why": "Searched mode/entwine choice (no greedy)."
+  },
+  {
+   "file": "src/core/SpellEffects.h (new ResolvePromiseModes or the generic mode dispatcher) + EffectHandler.cpp + apply_one",
+   "function_or_struct": "mode bodies",
+   "what": "DrawCardsLoseLife: DrawCards(controller, 5) (draw breakpoint; deck-out -> player_lost_on_draw), then lose 5 through the ApplyLoseLifeOnResolve body generalised to an amount (own death SBA checkpoint). CreateTokenPtEqualsHandSize: X = players[controller].hand.size() read NOW (after the draw when entwined; staged/impulse cards excluded -- they are not in hand), CreateToken(controller, X, X, {Demon}, flying, black) via the shared cascade; X = 0 -> the token dies to SBA. Printed order for the entwined face.",
+   "why": "Both worlds lockstep."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp / DecisionProviders.cpp (CastLoseLifeWouldKill)",
+   "function_or_struct": "own-death check per mode",
+   "what": "Generalise CastLoseLifeWouldKill to read the VARIANT's life loss (mode_lose_life when the draw mode is in the mask) instead of only lose_life_on_resolve; stamp own_death_live for a deck holding mode_lose_life (GoldFishRunner).",
+   "why": "The 5 life can kill."
+  },
+  {
+   "file": "scripts/audit_viewer_decisions.py",
+   "function_or_struct": "MANIFEST",
+   "what": "modes + entwine_cost -> main_phase cast variants (bucket A).",
+   "why": "2c-ter."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "mode (draw five / Demon) or entwine (both)",
+   "bucket": "A",
+   "wiring": "main_phase plan variants labelled 'Promise of Power: draw 5, lose 5' / ': X/X Demon' / '(Entwined)'; human play offers all three whenever payable (no own-death drop)."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "mode 1 / mode 2 / entwined",
+   "how searched": "three cast variants sharing hand_index; the search picks (with Anvil-aware costs). Sound folds only: own-death and 0/0 Demon."
+  },
+  {
+   "decision": "what to do with the drawn cards",
+   "how searched": "draw breakpoint re-solve with the remaining mana."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Unit: mode 2 with 4 other cards in hand -> one 4/4 black flying Demon token; later draws do not change it.",
+   "fails_without": "locked X"
+  },
+  {
+   "what": "Unit: entwined with 2 other cards -> draw 5 (hand 7), lose 5, then a 7/7 Demon.",
+   "fails_without": "printed order"
+  },
+  {
+   "what": "Unit: costs: {2}{B}{B}{B}; entwined {6}{B}{B}{B}; under one sorcery-Anvil {B}{B}{B} / {4}{B}{B}{B}; under two Anvils entwined {2}{B}{B}{B} (NOT {4}{B}{B}{B}).",
+   "fails_without": "additional cost summed before reduction"
+  },
+  {
+   "what": "Unit: life 5, own death live -> draw/entwine variants not emitted autonomously; Demon variant still emitted.",
+   "fails_without": "per-mode CastLoseLifeWouldKill"
+  },
+  {
+   "what": "Unit: library 3 cards -> draw variants not emitted autonomously.",
+   "fails_without": "deck-out fold"
+  },
+  {
+   "what": "Goldfish scenario d3: hand of 5 + 5 lands -> the Demon line is enumerated and attacks next turn for X.",
+   "fails_without": "token cascade/attack"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Farewell / Sublime Epiphany / Cryptic Command / Archmage's Charm (the shared modes list + mask)",
+  "Tooth and Nail (existing entwine: should migrate to the synthesized-face shape; its after-reduction surcharge is a latent overcharge)",
+  "Saproling Migration (kicker synthesized face)",
+  "Grim Tutor (life loss on resolve, own-death dominance)",
+  "Neheb, the Worthy (hand-size reader: but Neheb's is a continuous anthem, the Demon's X is locked)",
+  "Semblance Anvil (all three costs)"
+ ],
+ "risks": [
+  "Copying Tooth and Nail's `cost.generic += N` entwine shape would overcharge under stacked Anvils (reduction floored before the surcharge).",
+  "X must count only true hand cards (exclude staged/impulse 'hand' entries the engine keeps in the hand vector, m_is_staged).",
+  "The draw five is a big breakpoint: re-solving with 5 new cards is expensive; budget pricing, not truncation."
+ ],
+ "verified_against_scryfall": true
+}

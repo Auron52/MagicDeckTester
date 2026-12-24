@@ -1,0 +1,125 @@
+{
+  "name": "Nightmare",
+  "scryfall": {
+    "mana_cost": "{5}{B}",
+    "type_line": "Creature — Nightmare Horse",
+    "oracle_text": "Flying (This creature can't be blocked except by creatures with flying or reach.)\nNightmare's power and toughness are each equal to the number of Swamps you control.",
+    "pt": "*/*"
+  },
+  "tier": "Tier 2 -- one new CardParams field (a land-SUBTYPE-filtered characteristic-defining P/T) read through the existing DynamicBasePower/DynamicBaseToughness chokepoints, plus its additions to the scaling-feeder predicate lists. Flying is already modelled (ctrlblock evasion). SHARED with Korlash, Heir to Blackblade (same param, same helper) and the Swamp-count readers Lashwrithe / Consuming Corruption / Mutilate.",
+  "goldfish_behaviour": "A 6-mana X/X flier, X = Swamps (basic Swamp AND Witch's Cottage, which is a Land -- Swamp) we control, read LIVE at every P/T read. The passive opponent never blocks, so flying is inert in goldfish; the card is a big late attacker that every land drop pumps (a land drop before combat is +1 damage). Carries equipment well (Loxodon Warhammer: +3/+0 lifelink trample; Lashwrithe: +1/+1 per Swamp, i.e. a 2X/2X). With 0 Swamps it is a 0/0 and dies to the SBA (not reachable in practice in a 21-Swamp list).",
+  "duel_behaviour": "Same live CDA in the duel, on BOTH axes: it is an evasive clock and a big flying blocker (ctrlblock reads Flying on our attacker and the blocker legality). Its toughness moves with the board: an opponent's Spreading Seas / kicked Tide Shaper (Merfolk) turns a Swamp into an Island and shrinks it by 1 (LandHasSubtypeNow already honours LandTypeChangedToIsland); Strip Mine / Wasteland on a Witch's Cottage (Crucible) shrinks it; burn must exceed the live toughness. Our OWN Mutilate (-1/-1 per Swamp you control) always kills it unless it is pumped (Lashwrithe equipped), and our Toxic Deluge kills it whenever X >= Swamps -- both are searched choices of the other cards (whether/when to cast, Deluge X), and both need the CDA toughness read live at SBA time, which DynamicBaseToughness already does. Does NOT count itself (it is not a Swamp), unlike Abominable Treefolk.",
+  "cards_json_entry": {
+    "name": "Nightmare",
+    "mana_cost": "{5}{B}",
+    "types": ["Creature"],
+    "subtypes": ["Nightmare", "Horse"],
+    "keywords": ["Flying"],
+    "power": 0,
+    "toughness": 0,
+    "oracle_text": "Flying (This creature can't be blocked except by creatures with flying or reach.)\nNightmare's power and toughness are each equal to the number of Swamps you control. [Printed */* modelled as pt_equals_lands_you_control_subtype \"Swamp\": base 0/0 + a LIVE CountControlledLandsWithSubtype on BOTH axes through DynamicBasePower/DynamicBaseToughness (the Adeline / Abominable Treefolk CDA pattern, CR 604.3 / 613.4a layer 7a). Counts every land YOU CONTROL that has the Swamp subtype NOW (LandHasSubtypeNow): a basic Swamp and Witch's Cottage count; a Swamp turned into an Island by Spreading Seas / kicked Tide Shaper does not. It does NOT count itself (not a Swamp), so with no Swamps it is a 0/0 and dies to the toughness SBA -- rules-correct. Flying is MODELLED for control-mode / duel blocking (ctrlblock evasion); inert in goldfish, where nothing blocks.]",
+    "template": "vanilla_creature",
+    "parameters": {
+      "pt_equals_lands_you_control_subtype": "Swamp"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h",
+      "function_or_struct": "CardParams (beside pt_equals_snow_permanents_you_control / pt_equals_creatures_you_control_subtypes)",
+      "what": "Add `std::uint16_t pt_equals_lands_you_control_subtype_id = 0;` (interned SubtypeRegistry id, kNone = off), with a comment in the house style (CDA, both axes, counts lands you control with the land subtype NOW, does not count itself unless the creature is itself such a land).",
+      "why": "No existing param counts lands of a land subtype; the existing CDA params count creatures / snow permanents only."
+    },
+    {
+      "file": "src/cards/CardDatabase.cpp",
+      "function_or_struct": "BuildParamsFromJson",
+      "what": "Read JSON `pt_equals_lands_you_control_subtype` (string) and intern it exactly as land_search_subtype is interned (land_search_subtype_id). Add the key to whatever known-key / audit lists the loader keeps.",
+      "why": "Data-driven; Tier-2 loader step."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "new inline int CountControlledLandsWithSubtype(const GameState&, int controller, uint16_t sub_id) next to CreatureSubtypeCount / SnowPermanentCount",
+      "what": "Count permanents the controller controls that are lands and have the subtype NOW. Use LandHasSubtypeNow semantics (islandize via LandTypeChangedToIsland, Thran Portal's chosen basic type); provide an interned-id fast path (CardHasSubtypeId on the definition card) gated so the islandize walk runs only when state.deck_has_islandize. Shared by Nightmare, Korlash, Lashwrithe (+1/+1 per Swamp), Consuming Corruption (X = Swamps), Mutilate (-1/-1 per Swamp).",
+      "why": "DynamicBasePower is a HOT read (combat, providers, evaluators); LandHasSubtypeNow does string compares and a per-land battlefield walk for islandize, so an id-based helper avoids a perf cliff in a 21-Swamp deck."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "DynamicBasePower and DynamicBaseToughness",
+      "what": "Add `if (def.params.pt_equals_lands_you_control_subtype_id != 0) return CountControlledLandsWithSubtype(state, controller_index, id);` to BOTH.",
+      "why": "Every real P/T read already routes through these two (CombatPowerOf, LethalToughness/SBA, Combat.cpp, ctrlblock, DuelChannel, providers, main.cpp claude-play board dump), so one branch covers executor, rollout, blocking and the viewer."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "the cast-value estimate near line ~17974 (`int dyn = def.params.power_equals_creature_count ? ...`)",
+      "what": "Add the land-subtype branch WITHOUT the +1-for-itself term (Nightmare/Korlash are not Swamps): dyn = CountControlledLandsWithSubtype(state, active, id).",
+      "why": "Otherwise the cast is valued as a 0/0 and the leaf/playout never deploys it."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp, src/runner/GoldFishRunner.cpp",
+      "function_or_struct": "BoardHasScalingAttacker (~40188), the main-1 relevance predicate (~40545), GoldFishRunner ~515/532 and DeriveDependencyPulls static_main1 (~811)",
+      "what": "Add pt_equals_lands_you_control_subtype_id != 0 to each list. NOTE: what pumps these creatures is a LAND entering (land drop, Korlash grandeur, a land search), not a spell cast, so also confirm the land drop / a land-putting activation is allowed before combat when such an attacker is on the battlefield (it is the default main-1 land drop; verify no 'hold land drop to main 2' path exists that would forgo the pump).",
+      "why": "These are the 'casting/landing pre-combat pumps this turn's attack' guards; over-firing is the documented safe direction."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp",
+      "function_or_struct": "archetype signature / provider routing (~31885) and any creature-value tables",
+      "what": "No routing change required for the card itself; the Swamps deck provider (if one is built) may key on this param. Check that card scoring reads DynamicBasePower (DecisionProviders 12449 / 38070 already do).",
+      "why": "Avoid Nightmare being valued as a 0/0 anywhere a static m_power is read."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Cast Nightmare this main phase (and which main)",
+      "bucket": "A",
+      "wiring": "main_phase plans; nothing new."
+    },
+    {
+      "choice": "Attack / block with it (flying)",
+      "bucket": "A",
+      "wiring": "existing attack / control-mode block decisions."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Whether / when to cast it (main 1 vs main 2 vs hold)",
+      "how searched": "ordinary plan enumeration; no provider prune needed."
+    },
+    {
+      "decision": "Attack vs hold back as a flying blocker (duel)",
+      "how searched": "existing searched attack / block decisions; its live P/T enters through DynamicBasePower/Toughness."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: Nightmare on a board with 3 basic Swamps + 1 Witch's Cottage + 1 Sol Ring reads 4/4 through CombatPowerOf and LethalToughness; adding a Swamp makes it 5/5 without re-casting.",
+      "fails_without": "the new param / DynamicBasePower branch (it reads 0/0 and dies to the SBA)."
+    },
+    {
+      "what": "Unit: with Spreading Seas attached to one of 3 Swamps, Nightmare is 2/2 (islandized land not counted).",
+      "fails_without": "routing the count through LandHasSubtypeNow / LandTypeChangedToIsland rather than raw m_subtypes."
+    },
+    {
+      "what": "Unit: Nightmare with 0 Swamps (only Sol Ring) enters and dies to the toughness SBA; the opponent's Swamps are never counted.",
+      "fails_without": "controller filter / toughness branch."
+    },
+    {
+      "what": "Unit: our Mutilate with 4 Swamps kills Nightmare (4/4 - 4/4); with Lashwrithe equipped (+4/+4) it survives as 4/4.",
+      "fails_without": "live toughness read in the -X/-X SBA (shared with the Mutilate / Lashwrithe drafts)."
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Korlash, Heir to Blackblade (same pt_equals_lands_you_control_subtype param)",
+    "Lashwrithe (equipped creature gets +1/+1 for each Swamp you control -- same CountControlledLandsWithSubtype helper)",
+    "Consuming Corruption (X = number of Swamps you control -- same helper)",
+    "Mutilate (-1/-1 for each Swamp you control -- same helper; kills our own Nightmare/Korlash unless pumped)",
+    "Witch's Cottage (a Land -- Swamp: must carry subtypes [\"Swamp\"] in its cards.json entry to be counted)",
+    "Toxic Deluge (searched X vs our own Swamp-sized creatures)"
+  ],
+  "risks": [
+    "Perf: DynamicBasePower/Toughness run in hot combat/evaluation loops; a naive LandHasSubtypeNow (string compares + an islandize battlefield walk per land) would be O(lands^2) per read. Use the interned id and the deck_has_islandize gate.",
+    "Every predicate list that names the other CDA params (17974, 40188, 40545, GoldFishRunner 515/532/811) must also name the new one, or the creature is valued as 0/0 there; grep for pt_equals_snow_permanents_you_control to find them all.",
+    "The pump comes from LANDS entering, not spells: the existing 'scaling attacker => keep casts in main 1' guards are cast-oriented. Confirm a land-putting activation (Korlash grandeur) or a land drop before combat is reachable and valued, not just casts.",
+    "Witch's Cottage must be typed Land -- Swamp in cards.json (it is not in cards.json yet; another agent's card) or every count is short by the Cottages."
+  ]
+}

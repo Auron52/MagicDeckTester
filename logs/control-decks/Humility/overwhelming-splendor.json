@@ -1,0 +1,100 @@
+{
+  "name": "Overwhelming Splendor",
+  "scryfall": {
+    "mana_cost": "{6}{W}{W}",
+    "type_line": "Enchantment — Aura Curse",
+    "oracle_text": "Enchant player\nCreatures enchanted player controls lose all abilities and have base power and toughness 1/1.\nEnchanted player can't activate abilities that aren't mana abilities or loyalty abilities.",
+    "pt": null,
+    "verified_against_scryfall": false,
+    "verification_note": "Scryfall HTTP 429 all session; Oracle wording recalled (Commander 2017). Integrator re-fetches."
+  },
+  "tier": "Tier 3 -- composed entirely of mechanics drafted elsewhere: the Enchant-player Aura (Curse of Death's Hold draft), the layer-6 ability loss + 7b 1/1 (Humility draft, scoped to one player's creatures), and a player-scoped ACTIVATION LOCK (the ActivationBlocked predicate of the Pithing Needle draft, logs/control-decks/Artifact Destruction/pithing-needle.json, with a new 'enchanted player, non-mana, non-loyalty' branch). Nothing Tier 4.",
+  "goldfish_behaviour": "Cast targeting the passive opponent. Their spawn bodies become vanilla 1/1s (inert: never block). Activation lock: the passive opponent's only activations are fetchland cracks at its land drop (PlayLeftmostLandFrom cracks fetchlands) -- those are now refused (the fetchland stays uncracked; a mana ability is still allowed, a fetch is not a mana ability). Inert for our clock. Under OUR Living Plane their lands are creatures they control -> they lose their mana abilities (inert in goldfish). Enchantress's Presence draws on the cast. 8 mana: rarely cast in goldfish.",
+  "duel_behaviour": "One-sided Humility on the enchanted player's creatures (lords, dorks, ETBs, keywords all gone; base 1/1) PLUS: that player cannot activate any non-mana, non-loyalty ability from ANY zone -- fetchland cracks (Scalding Tarn, Fiery Islet's draw, Myriad Landscape), CYCLING from hand (Street Wraith, Indatha-style cycling; this shuts off Unpredictable Cyclone's whole engine, which replaces cycling draws), Aether Vial, equip, Grim Lavamancer, Vodalian Hexcatcher / Mausoleum Wanderer / Siren Stormtamer sac-counters, Parallax Wave fade-exile, Sterling Grove's sac-tutor, Mutavault animation, Channel (Turntimber Symbiosis is an MDFC land play: not an ability; Boseiju-style channel would be locked). Loyalty abilities (Chandra, Torch of Defiance) and mana abilities (their land taps; dorks lose theirs anyway as creatures) still work. With Curse of Death's Hold on the same player every creature they control is 0/0. With Living Plane their LANDS lose mana abilities too (creatures they control): a near-total lock. Splendor on ourselves would lock our own Sterling Grove activations (never better).",
+  "cards_json_entry": {
+    "name": "Overwhelming Splendor",
+    "mana_cost": "{6}{W}{W}",
+    "types": ["Enchantment"],
+    "subtypes": ["Aura", "Curse"],
+    "keywords": ["Enchant"],
+    "oracle_text": "Enchant player\nCreatures enchanted player controls lose all abilities and have base power and toughness 1/1.\nEnchanted player can't activate abilities that aren't mana abilities or loyalty abilities. [ENCHANT PLAYER (is_aura + aura_enchants_player; the shared Curse mechanic, see Curse of Death's Hold): cast targeting a player, a searched target. CLAUSE 2 (curse_enchanted_player_creatures_humility; RefreshTypeStatics layer 6 + 7b, the Humility machinery scoped to the enchanted player's creatures -- Living Plane's lands included): those creatures lose every ability (ability-loss twin, keywords cleared) and have base P/T 1/1, 7c/7d on top (with Curse of Death's Hold: 0/0). CLAUSE 3 (curse_enchanted_player_activation_lock; ActivationBlocked, the Pithing Needle / Karn predicate): the enchanted player activates NO ability that is not a mana ability or a loyalty ability, from any zone -- cycling and channel from hand, fetchland and utility-land activations, equip, sacrifice abilities, Aether Vial, Parallax Wave's fade exile. Goldfish: the passive opponent's fetchland cracks are refused and its spawn bodies are vanilla 1/1s -- inert for the clock.]",
+    "template": "custom",
+    "parameters": {
+      "is_aura": true,
+      "aura_enchants_player": true,
+      "curse_enchanted_player_creatures_humility": true,
+      "curse_enchanted_player_activation_lock": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams",
+      "what": "New bools curse_enchanted_player_creatures_humility and curse_enchanted_player_activation_lock (plus is_aura / aura_enchants_player from the Death's Hold draft). The first sets deck_has_type_statics; the second sets the activation-statics stamp the Pithing Needle draft introduces (deck_has_activation_statics).",
+      "why": "Presence-gated statics."
+    },
+    {
+      "file": "src/core/SpellEffects.h RefreshTypeStatics",
+      "function_or_struct": "layer 6 + 7b, per player",
+      "what": "In the Humility pass: a creature whose CONTROLLER has a Splendor attached gets kTsAbilitiesLost and is a candidate for the 1/1 7b set (timestamp vs Opalescence as for Humility). Controller changes (steal effects) re-evaluate at the next refresh (already board-derived).",
+      "why": "Same machinery as Humility, filtered by controller."
+    },
+    {
+      "file": "src/core/SpellEffects.h ActivationBlocked (new, from the Pithing Needle draft) + every activation enumeration / affordability site the Needle draft lists (TurnSolver Kind:: activations, AIEngine, LandPlay fetch cracks incl. the passive opponent's PlayLeftmostLandFrom, OpponentResponses PutOptions/PingOptions/CounterOptions/RangerOptions, EE's Wave fade menus, cycling/DigDraw, Channel, Equip, Unearth, sac-tutors)",
+      "function_or_struct": "player-scoped activation lock",
+      "what": "Add the branch: if the activating player has an attached curse_enchanted_player_activation_lock Aura and the ability is neither a mana ability nor a loyalty ability -> blocked. Unlike the Needle branch this does not depend on the source's name or type and covers abilities activated from HAND (cycling, channel) and graveyard (unearth, flashback is a spell cast -> NOT blocked).",
+      "why": "Clause 3. Building ActivationBlocked once for Needle, Karn and Splendor avoids three partial site lists."
+    },
+    {
+      "file": "src/ai/duel/OpponentProfile.h",
+      "function_or_struct": "profile bits",
+      "what": "None new; the opponent's own process sees the cross-side Splendor and its enumerations consult ActivationBlocked. Add the param to CrossSideCard (DuelChannel.cpp).",
+      "why": "The lock must bind the opponent's real decisions in its own process."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "which player Splendor enchants",
+      "bucket": "same as Curse of Death's Hold (player target)",
+      "wiring": "shared chooser"
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Splendor target player",
+      "how searched": "one variant per legal player; the same USER-owned 'opponent only' provider prune question as Curse of Death's Hold"
+    },
+    {
+      "decision": "casting an 8-drop vs other plays",
+      "how searched": "ordinary cast variants; it is also a Curse of Misfortunes put target (no mana needed) -- see that draft"
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: Splendor on player 1: player-1 Lord of Atlantis grants nothing and is 1/1; player-0 creatures unaffected; player 1 cannot cycle Street Wraith, cannot crack Scalding Tarn, cannot activate Aether Vial, CAN tap lands for mana and CAN use Chandra's loyalty abilities.",
+      "fails_without": "per-controller layer 6 + ActivationBlocked's player branch"
+    },
+    {
+      "what": "Unit: Splendor on player 1 + Living Plane: player-1 lands produce no mana; player-0 lands do.",
+      "fails_without": "layer 4 before layer 6, scoped by controller"
+    },
+    {
+      "what": "Goldfish: passive opponent with a fetchland in hand under Splendor plays it and does not crack it (both worlds, lockstep).",
+      "fails_without": "ActivationBlocked consulted at the passive opponent's land-drop crack"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Humility (identical layer-6/7b machinery, global vs per-player)",
+    "Curse of Death's Hold and Curse of Misfortunes (Enchant-player mechanic; Misfortunes can PUT Splendor without casting it -- no Enchantress's Presence draw then)",
+    "Living Plane (their land creatures lose mana)",
+    "Pithing Needle + Karn, the Great Creator drafts (Artifact Destruction): the shared ActivationBlocked predicate",
+    "Unpredictable Cyclone / Street Wraith / Indatha Triome cycling (blocked for the enchanted player)",
+    "Enchanted Evening (Parallax Wave fade exile and Sterling Grove's sac are activations: locked when EE is the enchanted player)"
+  ],
+  "risks": [
+    "The activation-site list is long and engine-wide; a missed site is a silent partial implementation (the Needle draft's integrator list is the checklist).",
+    "Mana-ability classification: an ability that both makes mana and does something else, or a mana ability with a target, is NOT a mana ability (CR 605.1a) -- e.g. a land whose ability searches; check each borderline param.",
+    "Is a fetchland crack a mana ability? No (it searches): locked. Is Treasure sac-for-mana? Yes: allowed."
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "name": "Squee, Goblin Nabob",
+  "scryfall": {
+    "mana_cost": "{2}{R}",
+    "type_line": "Legendary Creature — Goblin",
+    "oracle_text": "At the beginning of your upkeep, you may return this card from your graveyard to your hand.",
+    "pt": "1/1",
+    "keywords": [],
+    "rulings_used": [
+      "The ability functions only while Squee is in the graveyard (CR 113.6k-style: an ability that names its own zone); each Squee card in the graveyard triggers separately.",
+      "'You may' is chosen on resolution; the trigger has no target and no intervening if, so it triggers as long as the card is in the graveyard as the upkeep begins and does nothing if the card has left by resolution.",
+      "Legendary: the legend rule applies only on the battlefield (two in hand / graveyard are fine).",
+      "Scryfall rulings endpoint rate-limited during research; rules from CR."
+    ]
+  },
+  "tier": "Tier 2 (one new param + one shared upkeep helper in both worlds). The engine has battlefield-sourced upkeep graveyard returns (Emeria's upkeep_gy_reanimate, Asylum Visitor's upkeep draw helpers) but NO trigger sourced from a card in the GRAVEYARD that returns ITSELF to hand. Body: a plain 1/1 legendary creature (existing).",
+  "goldfish_behaviour": "A 3-mana 1/1 attacker is weak; Squee's job is REPEATABLE DISCARD FODDER: discard to Chandra Ablaze +1 (Squee is red -> 4 damage) every turn and get it back next upkeep -- Chandra + Squee is 4 face damage per turn for no card. Also Plargg's rummage (card filtering for free each turn), Jaya Ballard's abilities (3 damage per turn for {1}{R} + Squee), Monument to Endurance (each Squee discard = a Monument mode: 3 drain / Treasure / draw). Also the cleanup discard: Squee is the ideal shed (returns). The return happens in the upkeep before the draw, so it is in hand for main 1.",
+  "duel_behaviour": "Same engine plus a recurring CHUMP BLOCKER: cast for {2}{R}, block, die, return at upkeep, repeat -- strong vs Stompy and Merfolk ground beaters, and a recurring blocker for protecting Chandra Ablaze (planeswalker attacks need the walker-attack integration; see Chandra draft). Imperial Recruiter (power <= 2) can tutor it. Vs Midrange Burn: Squee dies to any ping but always returns; vs Enchanted Evening: Parallax Wave exiling Squee removes it from the loop (exile, not graveyard). In the duel the returned Squee is public information (graveyard -> hand). No opponent in the small set punishes hand size or discards us.",
+  "cards_json_entry": {
+    "name": "Squee, Goblin Nabob",
+    "mana_cost": "{2}{R}",
+    "types": ["Creature"],
+    "supertypes": ["Legendary"],
+    "subtypes": ["Goblin"],
+    "keywords": [],
+    "power": 1,
+    "toughness": 1,
+    "oracle_text": "At the beginning of your upkeep, you may return this card from your graveyard to your hand. [upkeep_return_self_from_graveyard: a trigger sourced from the GRAVEYARD (each Squee card there triggers separately), snapshotted as the upkeep begins and resolved in the shared lockstep helper PerformUpkeepGraveyardSelfReturn (GameEngine::UpkeepTail and the rollout's SimulateEndAndStartNextTurn), BEFORE the draw step; a card that left the graveyard before resolution is not returned. 'You MAY' is collapsed to RETURN -- a sound WEAK-DOMINANCE fold, not a heuristic: a card in hand can always be discarded again (cleanup, Chandra Ablaze +1, Plargg, Jaya), nothing in this list counts graveyard cards or creature cards in the graveyard, and no opponent in the duel set punishes hand size; human play is still asked (yes/no). Legendary: the legend rule on the battlefield (existing). PROVISIONAL pending user sign-off on the 'may' fold.]",
+    "template": "vanilla_creature",
+    "parameters": {
+      "upkeep_return_self_from_graveyard": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams + BuildParamsFromJson + known-param registry + play-digest param list",
+      "what": "NEW bool upkeep_return_self_from_graveyard (default false). Stamp a GameState deck bit deck_has_gy_self_return in StampDeckTraits so every other deck pays one bool test.",
+      "why": "Data-driven; byte-identical elsewhere."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "NEW SnapshotUpkeepGySelfReturn / PerformUpkeepGySelfReturn (beside PerformUpkeepGyReanimate ~44124)",
+      "what": "At the top of the active player's upkeep, record the m_numbers of graveyard cards with the param (CR 603.3 trigger at the beginning of the step); on resolution move each still-present one graveyard -> hand (play event 'Squee returns to hand'). Human play: a yes/no via an existing chooser (gy_return_one with alt 'Leave it'), default yes. Autonomous: always return (the fold). Call from GameEngine::UpkeepTail and SimulateEndAndStartNextTurn in the same position relative to other upkeep triggers (before the draw). The duel's upkeep runs GameEngine::UpkeepStep on each side, so it works there unchanged; the hand change is hidden-zone on the owner's side but the graveyard change crosses as public info (check the duel Diff sends a graveyard->hand move if graveyards are projected).",
+      "why": "The card's only text."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp + DecisionProviders.cpp",
+      "function_or_struct": "hand-entry / discard valuation",
+      "what": "No new search axis (the fold). Optionally a provider ORDER hint (not a pick): rank Squee first among discard candidates for outlets / cleanup in the deck's provider (discard buckets are USER-owned -> propose, do not adopt).",
+      "why": "Discard ordering affects only which variants the search explores first."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Return Squee from the graveyard at upkeep (you may)", "bucket": "A (reuse `gy_return_one` yes/no: one card, alt 'Leave it in the graveyard')", "wiring": "Asked in PerformUpkeepGySelfReturn when the chooser is non-null; DECISIONS.md row + manifest: upkeep_return_self_from_graveyard -> gy_return_one."},
+    {"choice": "Cast Squee / block with Squee", "bucket": "A (main_phase / existing block decision)", "wiring": "Existing."}
+  ],
+  "search_decisions": [
+    {"decision": "Return or not", "how searched": "Not searched: sound weak-dominance fold (stated, PROVISIONAL pending USER sign-off)."},
+    {"decision": "Discard Squee vs another card to an outlet / cleanup", "how searched": "Existing searched discard variants (per distinct hand name) and the cleanup discard node."},
+    {"decision": "Cast Squee, block with it (duel)", "how searched": "Existing cast variants and searched blocks."}
+  ],
+  "tests": [
+    {"what": "Squee in graveyard at our upkeep -> in hand before the draw step (executor and rollout identical).", "fails_without": "the new helper"},
+    {"what": "Two Squee cards in the graveyard -> both return.", "fails_without": "per-card triggers"},
+    {"what": "Squee exiled (not graveyard) -> no return; Squee on the battlefield -> no trigger.", "fails_without": "zone check"},
+    {"what": "Opponent's upkeep (duel) does not return OUR Squee ('your upkeep').", "fails_without": "active-player check"},
+    {"what": "Byte-identity on every other deck (deck bit false).", "fails_without": "gate"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Chandra Ablaze (+1 discard engine: Squee is red -> 4 damage per turn)",
+    "Plargg, Dean of Chaos (free rummage fodder)",
+    "Jaya Ballard, Task Mage (other agent: discard-cost fodder)",
+    "Monument to Endurance (discard trigger fuel)",
+    "Imperial Recruiter (other agent: tutor target, power 1)",
+    "Emeria / Asylum Visitor upkeep helpers (lockstep upkeep pattern)"
+  ],
+  "risks": [
+    "Upkeep ordering vs other upkeep triggers (none others in this list besides Rings/Monument which are not upkeep) -- keep the helper before the draw in both worlds.",
+    "The 'may' fold must be disclosed and is the USER's to sign off (it is sound, but the rule is that collapses of 'may' are PROVISIONAL)."
+  ],
+  "user_questions": []
+}

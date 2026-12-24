@@ -1,0 +1,164 @@
+{
+  "name": "Isochron Scepter",
+  "scryfall": {
+    "mana_cost": "{2}",
+    "type_line": "Artifact",
+    "oracle_text": "Imprint \u2014 When this artifact enters, you may exile an instant card with mana value 2 or less from your hand.\n{2}, {T}: You may copy the exiled card. If you do, you may cast the copy without paying its mana cost.",
+    "pt": null
+  },
+  "tier": "Tier 3. Two new mechanics: (a) an optional ETB IMPRINT of a hand instant (MV <= 2) stored per Scepter permanent (the Extraplanar Lens lens_imprint_land precedent: a searched cast variant per candidate + decline, a per-Permanent name, hash/TT/dominance/DuelWire folds); (b) a repeatable '{2},{T}: cast a COPY of the imprinted card free' activation, in BOTH worlds (goldfish/own-turn TurnSolver + executor) AND as a duel responder option at instant speed on the opponent's turn. The copy's own riders (burn target, Boros Charm mode, Orim's Chant kicker, Magma Jet scry, Unexpectedly Absent target with X=0) must reuse the hand-cast variant builders, not re-implement them. Nothing is Tier 4.",
+  "imprint_candidates_in_this_deck": {
+    "note": "MV is the printed MV in HAND (CR 202.3; X = 0 in hand). Seven names, not five: Unexpectedly Absent ({X}{W}{W}, MV 2 in hand) and Everybody Lives! ({1}{W}) are also legal imprints.",
+    "names": ["Lightning Bolt", "Lightning Helix", "Magma Jet", "Orim's Chant", "Boros Charm", "Unexpectedly Absent", "Everybody Lives!"]
+  },
+  "goldfish_behaviour": "A repeatable damage engine. Cast Scepter ({2}, Sol Ring helps), the ETB trigger offers every distinct imprintable instant in hand plus decline as SEARCHED cast variants (the Lens chosen_x precedent). Then each turn '{2},{T}' casts a free copy: Bolt = 3 face, Helix = 3 face + 3 life (life inert vs the passive opponent), Boros Charm = 4 face (the best goldfish imprint; its double-strike / indestructible modes stay searched as in the hand cast), Magma Jet = 2 face + scry 2. A noncreature artifact, so the {T} is usable the turn it enters (no summoning sickness, CR 302.6 applies to creatures only). Activation is a main-phase plan action in goldfish: activating on the opponent's end step uses the same untap cycle and the same mana, so there is no goldfish loss in placing it in our main (the passive opponent's turn has no decision). Orim's Chant / Everybody Lives! imprints are goldfish-dead (Chant has no effect vs a passive opponent; Everybody Lives! forbids winning that turn): the activation with such an imprint is a no-effect action and is folded out in goldfish (sound dominance: pass dominates a {2}+{T} action with no effect, guarded on the deck having no cast-count reader); imprinting them stays legal (searched) but a provider may order it last. Unexpectedly Absent imprint: X is forced to 0 by the free cast (CR 601.2b/107.3: X = 0 when cast without paying its mana cost) -> 'put target nonland permanent on top of its owner's library' every turn; vs the goldfish opponent's spawn tokens it is a token erase (faithful, per Absent's existing note).",
+  "duel_behaviour": "The deck's control engine. (1) RESPONDER on the opponent's turn: an untapped Scepter with an imprint and {2} (+{W} kicker for Chant) payable offers the SAME options the hand copy of the imprinted card would offer at that window, priced as '{T} this Scepter + {2}' instead of the card's mana and without a card leaving hand: Scepter-Chant at DrawStep (the lock: the active player can't cast spells this turn; kicked also stops attacks), at BeginCombat (kicked: no attacks + no main-2 spells) and at AfterCast (stop the rest of their turn's spells); Scepter-Bolt/Helix/Jet at AfterAttackers/AfterBlockers (kill an attacker) and EndStep (face, or a creature); Scepter-Charm 4 face at EndStep (and its indestructible mode in response to their wrath, AfterCast, if/when the hand Charm gets that mode in the duel menu); Scepter-Absent on an attacker or a permanent. (2) ACTIVE side on our own turn: the activation is a searched main-phase action (the goldfish action shape); e.g. Scepter-Bolt a blocker before combat, or Scepter-Chant on the opponent before our Wrath/Elspeth so their counterspell window is closed (needs the responder cast-lock below). (3) Being answered: the ACTIVATION is an ability (Counterspell cannot touch it); the COPY is a spell and can be countered (spell_def = the imprinted def; countered copy ceases to exist, CR 707.10 / 704.5e). An opponent's Ranger-Captain / Orim's-Chant-style cast lock stops the copy being cast (the activation becomes a no-effect action and is not offered). (4) Being attacked: an artifact -- opponent artifact removal (Force of Vigor, Abrade, etc.) can kill it; the imprinted card stays in exile forever (CR 607.2a link breaks). (5) Our own Jokulhaups destroys every Scepter (and Farewell's artifact mode exiles them): a real cost the search prices. (6) Four Scepters may hold DIFFERENT imprints (Chant + Bolt is the classic pair: lock their turn, burn at end step), so each Scepter is its own option family; two Scepters with the SAME imprint, both untapped, are interchangeable (identity fold). (7) Public information: the imprinted card is exiled face up; the opponent's model/projection must see the imprint name (DuelWire carries it like lens_imprinted_land).",
+  "cards_json_entry": {
+    "name": "Isochron Scepter",
+    "mana_cost": "{2}",
+    "types": ["Artifact"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Imprint \u2014 When this artifact enters, you may exile an instant card with mana value 2 or less from your hand.\n{2}, {T}: You may copy the exiled card. If you do, you may cast the copy without paying its mana cost. [IMPRINT (etb_imprint_instant_max_mv 2): the optional ETB choice is a SEARCHED cast variant per distinct instant NAME in hand with printed MV <= 2 (X counted as 0 in hand, CR 202.3), plus the decline variant (the Extraplanar Lens precedent); the chosen card is exiled face up and its name + number stored on THIS Scepter (Permanent::imprinted_card). A Scepter that leaves keeps nothing; the exiled card stays exiled (CR 607.2a). ACTIVATION (imprint_copy_cast_cost {2}): {2},{T} -> a COPY of the imprinted card is CAST without paying its mana cost (CR 707.12): it counts as a cast and fires cast triggers, X is 0 (CR 601.2b), an additional cost such as Orim's Chant's kicker MAY be paid on top (CR 118.9d), and the copy ceases to exist instead of reaching a graveyard (CR 704.5e). The copy's targets/modes/kicker are the SAME searched variants the hand cast of that card emits. Noncreature artifact: usable the turn it enters. 'You may copy / you may cast': activating without casting has no effect and is never offered (sound fold). Duel: offered at instant speed as a responder option at every window the imprinted card's hand cast would be offered, and as a main-phase action on our own turn.]",
+    "template": "custom",
+    "parameters": {
+      "etb_imprint_instant_max_mv": 2,
+      "imprint_copy_cast_cost": "{2}"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp (BuildParamsFromJson)",
+      "function_or_struct": "CardParams",
+      "what": "New `int etb_imprint_instant_max_mv = -1;` (-1 = no imprint; 2 for Scepter) and `std::optional<ManaCost> imprint_copy_cast_cost;`. Parsed beside lens_imprint_land. The 'etb_' prefix puts it through ClassifySelfEtbKey so self_etb_trigger is set and the duel EtbTrigger window opens for the opponent while the imprint trigger waits (CR 603.3) -- confirm that classifier treats an int param as set only when >= 0. Add both to the census params overlay and to audit_viewer_decisions.py's MANIFEST (imprint -> main_phase variants; activation -> main_phase / duel_window).",
+      "why": "Data hook; a generic imprint-an-instant mechanic (Isochron Scepter today; Spellbinder/Panoptic Mirror-type cards could reuse the max-MV + cost params)."
+    },
+    {
+      "file": "src/core/Permanent.h",
+      "function_or_struct": "Permanent",
+      "what": "New `InternedName imprinted_card; int imprinted_card_number = 0;` beside lens_imprinted_land (mind the sizeof note at Permanent.h:965). Fold into every state identity the Lens name is folded into: TurnSolver.cpp:757 (Mix), :113256, :115650 (TT key), :116484 (string key), Dominance.h:1669 (mfold), TurnSolver.cpp:22528 / SpellEffects.h:13489 (the 'plain permanent' interchangeability tests must treat an imprinted Scepter as distinct), SpellEffects.h:66382 (key), main.cpp:291 (game JSON), DuelWire.cpp:265/303 (serialize + parse, so the projection on the other side carries the imprint).",
+      "why": "Two Scepters with different imprints are different permanents; a TT/dominance fold that ignores the imprint is unsound. The opponent must see the public imprint."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (CollectActions, the hand-cast loop) + the apply_one cast twin; src/core/SpellEffects.h (the executor's ETB cascade, the Lens site at SpellEffects.h:17366)",
+      "function_or_struct": "Scepter cast variants; ResolveImprintEtb",
+      "what": "On casting Scepter: emit one CastFromHand variant per DISTINCT instant name in hand (excluding the Scepter's own hand slot; printed MV <= etb_imprint_instant_max_mv, X = 0) with the pick riding a pin (tutor_target = the name, or a dedicated imprint field), plus the decline variant (empty pin). Resolution (both worlds, lockstep): remove ONE card of that name from hand to state.exile (RevealedCard, face up), stamp imprinted_card/imprinted_card_number on the entering Scepter. Human play: the pin comes from the chosen plan variant (bucket A); a Scepter that enters by any other route (none in this deck) falls back to g_play_dig_chooser over the legal hand cards with -1 = decline. Two copies of the same name in hand are one variant (identical).",
+      "why": "The imprint is the card's key decision; it must be searched (no greedy pick), and it must happen on resolution in the real game (the duel opponent may respond to the trigger)."
+    },
+    {
+      "file": "src/ai/TurnSolver.h / TurnSolver.cpp (Action::AbilityMode + CollectActions + apply_one) and src/ai/AIEngine.cpp (executor)",
+      "function_or_struct": "Action::Kind::ActivatePermAbility with new AbilityMode::ImprintCopyCast",
+      "what": "For each untapped Scepter we control with an imprint (CanTapNow; noncreature so no sickness): build the imprinted card's hand-cast variants with the EXISTING per-card variant builder (factor the CastFromHand per-spell variant fan -- the boros_charm_modal block at TurnSolver.cpp:48639, the burn target fan/FixedBurnPin, the kicker block at :47203, the removal/tuck target fan with X pinned to 0 -- into a function both the hand cast and this activation call), then wrap each as ActivatePermAbility{ability_mode = ImprintCopyCast, sac_source_id = Scepter number, cost = imprint_copy_cast_cost (+ the kicker's additional cost on a kicked variant, CR 118.9d), the copy's riders unchanged}. Family key: the existing ActivatePermAbility -1000 - sac_source_id group (one {T} per Scepter per plan). Identity fold: two untapped Scepters with the same imprint name emit ONE family (sound: interchangeable sources). Skip entirely when the copy cannot be cast: casts_remaining_this_turn == 0, the (new) all-spell cast lock (see Orim's Chant draft), or the imprint is goldfish-inert in a goldfish game (Chant / Everybody Lives!: no-effect action, guarded on no cast-count reader in the deck). Apply (executor and apply_one, lockstep): tap the Scepter, pay the cost, then cast the copy through EffectHandler::PushFreeCast (executor) / the apply_one nested free-cast twin (rollout), passing the variant's pin (target / mode / kicked face) and a new copy flag.",
+      "why": "Reuse of the per-card cast riders is what keeps the copy's targets, modes and kicker searched and viewer-surfaced without a second implementation (the Garth precedent re-implemented each name inline -- do not repeat that)."
+    },
+    {
+      "file": "src/core/GameState.h (StackEntry) + src/core/EffectHandler.cpp (PushFreeCast, MoveToGraveyard / countered / fizzle paths) + the TurnSolver apply_one twin",
+      "function_or_struct": "StackEntry::cast_copy (new bool); PushFreeCast(..., bool cast_copy = false, const CastRiders* riders = nullptr)",
+      "what": "A CAST copy: unlike `is_copy` (demonstrate: never cast, no cast triggers) it IS cast -- spells_cast_this_turn++, mv_cast_this_turn += printed MV, FireOnCastTriggers with mana spent 0 (+ kicker paid), casts_remaining_this_turn decremented -- and it CEASES TO EXIST wherever it would go after resolving / being countered / fizzling (no graveyard card for Snapcaster/Gearhulk/flashback, no hand for Remand, no library top for Memory Lapse; CR 704.5e). Its card number is a fresh one (next_token_number), never the exiled original's. Let PushFreeCast take the kicked face and the variant's pins (today it only takes tutor_target and computes its own FixedBurnPin via PrepareFixedBurnPin with an empty pin -- the Scepter copy must carry the SEARCHED target instead, or the copy's target becomes a heuristic pick). Default arguments keep every existing caller byte-identical.",
+      "why": "CR 707.12 / 707.10; the countered-copy destination matters against the Counterspells deck (Remand / Memory Lapse on a copy do nothing lasting)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (Menu, Windows, + new ScepterOptions); src/ai/duel/DuelResponse.h unchanged",
+      "function_or_struct": "ScepterOptions (new) and a factored InstantOptionsFor(def, source) used by BurnOptions",
+      "what": "Factor BurnOptions' per-card body (targets, resolve closure, label, spell_def) into a builder parameterised by the payment source: HAND (take card from hand, pay its mana cost / alt cost) or SCEPTER (tap the Scepter by number, pay {2} (+kicker), no card leaves hand, FireOnCastTriggers with 0 mana). ScepterOptions: for each of our untapped Scepters with an imprint, not in `unusable`/`gone`, with {2} payable (CanPayLive with the Scepter itself excluded from the sources), call the builder for the imprinted def -> one Option per (target, mode, kicked) exactly as the hand card would get at this window, labelled 'Isochron Scepter (Lightning Bolt) -> <target>'. pay_active = TapProjections(TapsOf(own, after)) (this taps the Scepter projection and the lands). spell_def = the imprinted def and spell_number = a COPY marker (so the driver's countered-move knows a copy ceases to exist: Option::Counter destinations become no-ops). answerable = true (the copy is a spell). Dedup: two Scepters with the same imprint -> one set of options. Windows(): add the imprinted card's window bits when an untapped Scepter with an imprint exists (Bolt/Helix/Jet/Charm: AfterAttackers|AfterBlockers|EndStep; Chant: DrawStep|BeginCombat|AfterCast -- the RangerOptions set; Absent: AfterAttackers|AfterBlockers|EndStep). Chant/Absent/Everybody Lives! need their own hand-menu builders (their research drafts); the Scepter wrapper must call the same builders.",
+      "why": "The lock and the end-step burn are the deck's whole plan; they happen on the opponent's turn, so without the responder option the Scepter does nothing in the duel."
+    },
+    {
+      "file": "src/duel/DuelRunner.cpp / DuelSplit.inc (the AfterCast counter move, GenericWindow)",
+      "function_or_struct": "countered-spell move for an Option whose spell is a copy",
+      "what": "When an answer counters a Scepter copy, nothing moves to any zone (the doc comment 'a copy ceases to exist' already exists for the active side's copies; extend it to the responder's Option via a `bool spell_is_copy` on Option or the spell_number marker).",
+      "why": "Otherwise a countered Scepter-Bolt would put a Lightning Bolt card into our graveyard/hand out of nowhere."
+    },
+    {
+      "file": "src/core/ControlInject.h/.cpp + scripts/control_card_class.py (control-scoring mode)",
+      "function_or_struct": "ctrlinject schedule for Scepter activations",
+      "what": "Scepter activations are logged by ctrlsched::ActivateScope (ApplyPermAbility); the Python classifier maps an ImprintCopyCast activation to the IMPRINTED card's kind (Chant -> the new cast-lock / no-attack kinds proposed in the Orim's Chant draft; Bolt/Helix/Charm -> life/destroy as for the hand copies), from the activation round onward while the Scepter lives (perm id = the Scepter, so the goldfisher's artifact removal cuts the repeated effect via src=).",
+      "why": "Boros Control is also scored in control mode; a Scepter-Chant lock is a per-round repeated effect that only lives as long as the Scepter."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which instant to imprint (or none) when Scepter enters",
+      "bucket": "A",
+      "wiring": "main_phase plan variants of the Scepter cast (one per distinct imprintable name + decline), the Extraplanar Lens precedent. Provider must return every legal name in human play (MTG_UNPRUNED). Fallback chooser for a non-cast entry: g_play_dig_chooser (dig decision) over legal hand cards, -1 = decline."
+    },
+    {
+      "choice": "Whether/which Scepter to activate (own turn)",
+      "bucket": "A",
+      "wiring": "main_phase plan variants (ActivatePermAbility/ImprintCopyCast per Scepter family)."
+    },
+    {
+      "choice": "Whether/which Scepter to activate on the opponent's turn",
+      "bucket": "A",
+      "wiring": "duel_window menu options (DuelHuman), one per (Scepter imprint, target/mode/kicker)."
+    },
+    {
+      "choice": "The copy's target (Bolt / Helix / Magma Jet / Unexpectedly Absent)",
+      "bucket": "A",
+      "wiring": "own turn: the variant's pinned target (same as the hand-cast fan); the free-cast path must NOT re-pick via PrepareFixedBurnPin(\"\") when a pin is given. Opponent's turn: a separate duel_window option per target."
+    },
+    {
+      "choice": "Boros Charm copy's mode (4 damage / indestructible / double strike + which creature)",
+      "bucket": "A",
+      "wiring": "the hand-cast boros_charm_modal variant fan (chosen_x 1/2/3 + enchant_target) reused for the copy; main.cpp:820 modal handling for the viewer."
+    },
+    {
+      "choice": "Orim's Chant copy: pay the {W} kicker or not; target player",
+      "bucket": "A",
+      "wiring": "kicked vs unkicked variants (the kicker block reused, kicker added to the activation cost); target player folded (opponent dominates self whenever the opponent is targetable, see Orim's Chant draft)."
+    },
+    {
+      "choice": "Magma Jet copy's scry 2",
+      "bucket": "A",
+      "wiring": "scry decision (g_play_top_chooser) at resolution, shared path."
+    },
+    {
+      "choice": "'You may copy / you may cast' after activating",
+      "bucket": "A (folded)",
+      "wiring": "Not surfaced: activating and then declining has no effect, so the activation variant IS the decision (decline = don't activate). Disclose as a sound fold."
+    },
+    {
+      "choice": "Unexpectedly Absent copy's X",
+      "bucket": "none",
+      "wiring": "Not a choice: X = 0 on a free cast (CR 601.2b). The hand-cast X fan must be bypassed for the copy."
+    }
+  ],
+  "search_decisions": [
+    {"decision": "Imprint pick on ETB (7 candidate names + decline)", "how searched": "cast variants of the Scepter, each a separate searched branch; provider may ORDER (e.g. goldfish-dead imprints last) but must not drop the decline or any legal name in human play."},
+    {"decision": "Activate on own turn vs hold for the opponent's turn", "how searched": "own-turn plan includes or omits the activation (do-nothing always offered); the value of holding {2} for Scepter-Chant on their draw step needs the own-turn lookahead to see our responder options -- the WP-C6 hold-vs-deploy design (docs/design/duel-hold-vs-deploy.md); until then the real window still searches it."},
+    {"decision": "Which window on the opponent's turn (DrawStep Chant vs EndStep Bolt etc.)", "how searched": "each window's GenericWindow search over the menu + pass; a Scepter tapped at DrawStep is not offered again later that turn (tapped)."},
+    {"decision": "Copy's targets / modes / kicker", "how searched": "the hand-cast variant fan of the imprinted card, reused; every variant a separate branch."},
+    {"decision": "Which of several identical Scepters to tap", "how searched": "identity fold (same imprint name, both untapped): one family; sound."}
+  ],
+  "tests": [
+    {"what": "Unit: Scepter cast with Bolt+Helix+Orim's Chant+Unexpectedly Absent in hand emits 5 cast variants (4 names + decline); a 3-MV instant and a sorcery in hand are not offered.", "fails_without": "imprint enumeration"},
+    {"what": "Unit: imprint resolution moves exactly one card of the name from hand to exile and stamps the Scepter; executor and apply_one produce identical states (lockstep check).", "fails_without": "ResolveImprintEtb in both worlds"},
+    {"what": "Unit: Scepter(Boros Charm) activation in goldfish deals 4 to the opponent, increments spells_cast_this_turn, puts NOTHING in the graveyard, leaves the Charm in exile and the Scepter tapped; a second activation the same turn is not offered.", "fails_without": "cast_copy + ImprintCopyCast"},
+    {"what": "Unit: Scepter(Unexpectedly Absent) copy is cast with X = 0 (target on top of library), never offered an X > 0.", "fails_without": "X forced to 0 on the free cast"},
+    {"what": "Unit: Scepter(Orim's Chant) kicked activation costs {2}{W} and sets both locks; unkicked costs {2}.", "fails_without": "kicker on a free cast (CR 118.9d)"},
+    {"what": "Unit: state hash / TT key / dominance differ for two otherwise-identical boards whose Scepters hold different imprints; two Scepters with the same imprint fold to one activation family.", "fails_without": "imprint folded into identity"},
+    {"what": "Duel scenario: Boros responder with untapped Scepter(Chant) + 3 lands at the opponent's DrawStep: the menu offers Chant (unkicked/kicked) and pass; choosing it makes every opponent spell unpayable this turn (no cast enumerated) and kicked stops its attack.", "fails_without": "ScepterOptions + the cast lock"},
+    {"what": "Duel scenario: the active Counterspells side counters a Scepter-Bolt copy: no Lightning Bolt appears in Boros's graveyard/hand; Remand on the copy returns nothing.", "fails_without": "copy-ceases-to-exist on counter"},
+    {"what": "DuelWire round trip of a Permanent with imprinted_card.", "fails_without": "DuelWire serialization"},
+    {"what": "Viewer: audit_viewer_decisions.py on Boros Control reports no SELF-GUARD failure for etb_imprint_instant_max_mv / imprint_copy_cast_cost.", "fails_without": "manifest rows"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Orim's Chant (the lock is mostly cast from Scepter: the cast-lock and no-attack flags are shared; the kicker-on-a-free-cast rider)",
+    "Lightning Bolt, Lightning Helix, Magma Jet, Boros Charm, Unexpectedly Absent, Everybody Lives! (imprint candidates: their hand-cast variant builders and duel menu builders must be callable for a Scepter copy)",
+    "Extraplanar Lens (imprint-on-ETB storage, hashing, DuelWire precedent)",
+    "Garth One-Eye (activated 'cast a copy' precedent -- but do NOT copy its per-name inline resolution)",
+    "Torrential Gearhulk / Snapcaster Mage drafts in logs/control-decks/Counterspells/ (free cast of an instant from a non-hand zone; PushFreeCast extensions -- Gearhulk proposes a pin/rider channel through PushFreeCast and an exile_if_to_graveyard flag; the Scepter's cast_copy flag is a sibling and the two PushFreeCast parameter additions should be designed together)",
+    "Jokulhaups / Farewell (destroy/exile our Scepters)",
+    "WP-C6 hold-vs-deploy (docs/design/duel-hold-vs-deploy.md): holding {2} for a Scepter activation on the opponent's turn"
+  ],
+  "risks": [
+    "PushFreeCast currently picks the free burn spell's target itself (PrepareFixedBurnPin with an empty pin): reusing it unchanged makes the copy's target a heuristic pick inside the search window. The searched pin must be threaded through.",
+    "Scepter-Chant only has value in the duel if the cast lock actually reaches every cast path of the opponent, including free casts (cascade, Breaching Dragonstorm, suspend's last-counter cast, Garth copies) -- the existing Ranger-Captain lock is a 99-mana tax that free casts bypass. See the Orim's Chant draft.",
+    "The own-turn search may never cast Scepter-Chant on our own turn (to shut off the responder's counters) unless the own-turn model of the opponent's responses sees the lock; under-valued, not wrong. Track with WP-C6.",
+    "Kicked-face MV: the synthesized '(Kicked)' face reports MV printed+kicker (the Baloth note). The imprint MV check must read the hand card's printed MV (it does, the hand card is unkicked), but duel FactsOf / Spell Snare must read the printed MV of a kicked Chant copy (1), not 2.",
+    "An instant imprinted with a goldfish-inert flag: the goldfish fold of the no-effect activation must be conditioned on no cast-count reader in the deck (prowess/storm decks that ever run Scepter would otherwise lose a real line).",
+    "Rollout/playout policy beyond the horizon will need an activation rule (permitted greedy beyond the horizon): activate every untapped Scepter with a damage imprint at the latest point -- otherwise the playout under-values the Scepter.",
+    "Value leaf / mulligan artifacts: a new Permanent field and a new action kind change play digests for no other deck (default-off params), but verify byte-identity on smoke."
+  ]
+}

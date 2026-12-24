@@ -1,0 +1,109 @@
+{
+  "name": "Chandra's Spitfire",
+  "scryfall": {
+    "mana_cost": "{2}{R}",
+    "type_line": "Creature — Elemental",
+    "oracle_text": "Flying\nWhenever an opponent is dealt noncombat damage, this creature gets +3/+0 until end of turn.",
+    "pt": "1/3",
+    "verified": "fetched from Scryfall 2026-12-24"
+  },
+  "tier": "Tier 2: one new param on the existing noncombat-damage hook (RecordNoncombatDamageToPlayer, the Chandra's Incinerator site). Plus PG3 (ping timing folds re-scoped, razorfin-hunter.json) so the pump can actually be used before combat.",
+  "goldfish_behaviour": "A 1/3 flier that attacks every turn (standing attack exemption). Each separate noncombat damage event to the opponent this turn (a tap ping, a Niv draw ping, a Curiosity-Niv loop ping) gives +3/+0 until end of turn, so pings BEFORE combat add +3 combat damage each: two pingers + Spitfire = 1+1+7 = 9 instead of 1+1+1. This is why the end-step sweep stops being a sound fold when Spitfire can attack (PG3): pinging in main 1 (or at beginning of combat) must be a searched option. Combat damage never triggers it; damage to creatures never triggers it; damage to OUR face never triggers it.",
+  "duel_behaviour": "Same pump on our turn (pings before attacks, or after blocks to win a combat). On the opponent's turn it is a 1/3 flying blocker that becomes 4/3 if we ping their face in the AfterAttackers window before blocks (PG4), killing a 4-toughness attacker -- requires the pump to apply to our Spitfire as seen by the BLOCK decision (our projection in X's state, and our block search). Also triggers on noncombat damage the opponent takes from its OWN sources (painlands, its own Sulfuric-Vortex-style effects) -- any source counts.",
+  "cards_json_entry": {
+    "name": "Chandra's Spitfire",
+    "mana_cost": "{2}{R}",
+    "types": [
+      "Creature"
+    ],
+    "subtypes": [
+      "Elemental"
+    ],
+    "keywords": [
+      "Flying"
+    ],
+    "power": 1,
+    "toughness": 3,
+    "oracle_text": "Flying\nWhenever an opponent is dealt noncombat damage, this creature gets +3/+0 until end of turn. [Flying: Keyword::Flying (read by blocking in the duel; inert vs the goldfish). The trigger is opp_noncombat_damage_self_pump_power 3, fired from the shared noncombat-damage-to-player record (RecordNoncombatDamageToPlayer -- the Chandra's Incinerator hook, so every noncombat damage site in both worlds reaches it): ONE trigger per damage EVENT to an opponent (not per point), from ANY source (ours or the opponent's own), never for combat damage, damage to creatures/planeswalkers, or damage to us; +3/+0 until end of turn via temp_power_bonus (cleared at cleanup). Ping TIMING is therefore a searched decision whenever Spitfire can still attack: pings before combat are offered as main-phase actions, not folded into the end-step sweep. 2HG: damage to either opposing head is damage to 'an opponent'.]",
+    "template": "vanilla_creature",
+    "parameters": {
+      "opp_noncombat_damage_self_pump_power": 3
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.{h,cpp}",
+      "function_or_struct": "CardParams::opp_noncombat_damage_self_pump_power",
+      "what": "SP1: new int param (parse + allow-list); GoldFishRunner deck scan sets deck_tracks_noncombat_damage when any card has it (beside track_noncombat).",
+      "why": "Without deck_tracks_noncombat_damage RecordNoncombatDamageToPlayer returns early."
+    },
+    {
+      "file": "src/core/SpellEffects.h (:8674)",
+      "function_or_struct": "RecordNoncombatDamageToPlayer",
+      "what": "SP2: when amount > 0 and damaged_player is an opponent of a permanent with the param (any source controller, incl. the damaged player itself), add the pump to that permanent's temp_power_bonus (one per call = one per damage event). Verify every noncombat damage path calls it ONCE per event (DealPermanentAbilityDamage, dmgev::DealDamageEvent via DamageReflection.h:251, the Niv draw ping, burn spells, ResolveCounterPing's unarmed branch -- which today writes life directly and may NOT record: audit). Respect the noncombat_trigger_depth / NoncombatStateSnapshot rollback so a mana-payment probe's ping does not leave a pump behind.",
+      "why": "Clause 2. The snapshot rollback matters: the struct exists precisely because payment probes can deal ping damage."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp / PendingAttackDamage",
+      "function_or_struct": "search-side attack projection",
+      "what": "SP3: the projection reads CombatPowerOf (temp_power_bonus included), so a pre-combat ping plan sees the +3 -- no change needed if the pump is applied in the same state; add a lockstep test.",
+      "why": "So the search values the main-1 ping correctly."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp / DuelChannel",
+      "function_or_struct": "PG4 face ping at AfterAttackers + projection pump",
+      "what": "SP4: a face ping resolving in X's state must pump OUR Spitfire's projection there (RecordNoncombatDamageToPlayer runs in X's state where we are controller 1: the watcher must look at the damaged player's OPPONENTS' permanents, projections included) and our real Spitfire if the block decision is ours (it is: our process decides our blocks).",
+      "why": "Defensive use in the duel."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "none (mandatory trigger, no target)",
+      "bucket": "none",
+      "wiring": "Play event 'Chandra's Spitfire gets +3/+0' when it fires; the ping-timing choices are the pingers' (bucket A)."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "ping before combat to pump Spitfire vs hold the ping",
+      "how searched": "PG3: pings offered as main-1 / main-2 plan actions when Spitfire can attack; end-step sweep remains the last-chance fold."
+    },
+    {
+      "decision": "attack with Spitfire",
+      "how searched": "Standing attack exemption in goldfish; duel attack/hold search; Master of Cruelties' attack-alone choice competes with it (master-of-cruelties.json)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Goldfish: Spitfire + 2 untapped pingers, opponent at 9 -> a plan pings twice in main 1 and attacks for 7 (lethal 9); without PG3 only 3.",
+      "fails_without": "SP2 + PG3."
+    },
+    {
+      "what": "Combat damage to the opponent does not pump; a ping at an opposing creature does not pump; a fetchland's life payment does not pump (life payment is not damage).",
+      "fails_without": "SP2 scope."
+    },
+    {
+      "what": "Pump clears at cleanup.",
+      "fails_without": "temp_power_bonus reset (passes today)."
+    },
+    {
+      "what": "Niv-Mizzet draw ping pumps it once per ping.",
+      "fails_without": "SP2 reached from the draw-ping path."
+    },
+    {
+      "what": "A mana-payment probe that pings and is rolled back leaves no pump.",
+      "fails_without": "SP2 rollback handling."
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Chandra's Incinerator (same RecordNoncombatDamageToPlayer hook)",
+    "every pinger + Niv (PG3 timing)",
+    "Curiosity (another timing reader)"
+  ],
+  "risks": [
+    "RecordNoncombatDamageToPlayer is called with an aggregated amount on some paths; a path that records two events as one call (or one event as two) would mis-count triggers -- audit each caller.",
+    "Turning on deck_tracks_noncombat_damage for Pinger changes nothing elsewhere (per-deck flag).",
+    "Duel projection pump (SP4) is new plumbing; disclose as partial until it lands."
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "name": "Reach Through Mists",
+  "scryfall": {
+    "mana_cost": "{U}",
+    "type_line": "Instant \u2014 Arcane",
+    "oracle_text": "Draw a card.",
+    "pt": null
+  },
+  "tier": "Tier 1 (data only): draw_spell draw 1 + subtypes [\"Arcane\"]. The CARD is trivial; its whole job in this deck is to be the cheapest ARCANE SPLICE HOST and Pyromancer Ascension fuel, and both of those are other drafts' infrastructure (splice package agent; pyromancer-ascension.json). The duel/goldfish end-step instant window it would use is shared infrastructure (SelfInstantOptions / goldfish EOT menu, drafted under Counterspells/Atemsis).",
+  "goldfish_behaviour": "A 1-mana cantrip. Alone it only digs one card, so in goldfish it is mostly (a) a splice host: Reach + spliced Glacial Ray = {U}+{1}{R} for 2 face damage and a card, Glacial Ray staying in hand to be spliced again next spell, which is the deck's main damage engine vs the passive opponent; (b) an Ascension quest-counter trigger (4 copies, so a second Reach with one in the graveyard puts a counter) and, once Ascension is active, a copy (draw 2, and the copy carries the spliced Glacial Ray text, so 4 damage); (c) +1 Arcane card in the graveyard for Ire of Kaminari. Instant speed matters in goldfish ONLY if the goldfish opponent-end-step cast window (proposed in the Atemsis dig-through-time / Counterspells fact-or-fiction drafts) is built: casting it EOT with splices uses mana left after the main phases. Without that window it is cast in a main phase, which is a faithful but weaker line (the search still decides WHEN).",
+  "duel_behaviour": "Same as goldfish on our own turn. Its instant speed is real in the duel: cast at the opponent's end step (or in response) with the mana left after holding up nothing else, splicing Glacial Ray onto it to shoot a creature or face at instant speed (e.g. kill a Merfolk lord / a Stompy mana elf after it is cast, or in combat). Needs the shared own-side instant menu (SelfInstantOptions) to offer: cast Reach (pass always offered), WITH every legal splice package (the splice agent's variants) and each splice target. The opponent's counters (Merfolk's Vodalian Hexcatcher, Cyclone's Remand) can answer it; a countered Reach still leaves the splice cards in hand (splice cards are revealed, never cast). Remand on it returns Reach to hand; the spliced card was never on the stack.",
+  "cards_json_entry": {
+    "name": "Reach Through Mists",
+    "mana_cost": "{U}",
+    "types": [
+      "Instant"
+    ],
+    "subtypes": [
+      "Arcane"
+    ],
+    "keywords": [],
+    "oracle_text": "Draw a card. [draw_spell draw 1. ARCANE subtype is load-bearing: it is a splice host (Glacial Ray / Psychic Puppetry / Evermind / Wear Away splice onto it -- the shared splice-onto-Arcane machinery, which reads CardHasSubtype(host, \"Arcane\")), it counts for Ire of Kaminari (Arcane cards in your graveyard) and Eerie Procession can fetch it. As an instant/sorcery it feeds Pyromancer Ascension (same-name-in-graveyard quest counter; copied once Ascension has 2+ counters, the copy also drawing and carrying any spliced text). Instant speed: the shared own-side end-step/response window in the duel; in goldfish the opponent-end-step cast window if built. Nothing deferred.]",
+    "template": "draw_spell",
+    "parameters": {
+      "draw": 1
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "(none for the card itself)",
+      "function_or_struct": "-",
+      "what": "Data only. Verify the loader keeps subtypes on an Instant (Desperate Ritual already proves it: subtypes [\"Arcane\"] on an Instant).",
+      "why": "Tier 1."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp / TurnSolver.h (IsPlainCantripDef ~2761, ParamKeyedDrawClass and any cantrip fold)",
+      "function_or_struct": "plain-cantrip classification",
+      "what": "AUDIT, likely no change: any fold/breakpoint rule that treats a plain cantrip as interchangeable or timing-free must NOT erase the difference between a bare Reach and a Reach carrying splices, nor the Ascension trigger it causes. The splice package's Action fields must be in ActionFoldSig / plan signature (splice agent's job); confirm a cantrip fold keys on them.",
+      "why": "A fold that treats 'Reach with Glacial Ray spliced' as 'Reach' would make the deck's damage line unfindable."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Cast it now / hold it (incl. at the opponent's end step in the duel)",
+      "bucket": "A",
+      "wiring": "Ordinary cast action in main_phase plan variants; the duel instant window is the shared responder menu (human responder via DuelHuman)."
+    },
+    {
+      "choice": "Which cards to splice onto it",
+      "bucket": "per the splice agent (Desperate Ritual's splice_count is a Bucket-A plan variant emitted in main.cpp; generalising to a set of different splice cards is the splice agent's call)",
+      "wiring": "splice package fields on Action, emitted as distinct plan variants."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast Reach (which main phase / at instant speed) or not",
+      "how searched": "Ordinary CastFromHand action; idle pass always present; the drawn card is re-solved through the existing draw breakpoint."
+    },
+    {
+      "decision": "Splice package and splice targets",
+      "how searched": "Splice agent's cast-variant axis (every legal subset of Arcane splice cards in hand whose splice costs are payable; each targeted splice's target searched)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Loader: Reach Through Mists loads as Instant with subtype Arcane; CardHasSubtype(def.card, \"Arcane\") is true.",
+      "fails_without": "subtypes entry"
+    },
+    {
+      "what": "Scenario: Reach in hand + Glacial Ray in hand, {U}{1}{R} available, opponent at 2 life: the search finds 'cast Reach splicing Glacial Ray at the face' (win this turn); Glacial Ray remains in hand afterwards.",
+      "fails_without": "splice-onto-any-Arcane-host infrastructure (splice agent)"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "glacial-ray.json (splice agent, SHARED SPLICE CORE): CardDefinition::is_arcane, SplicePack on Action/StackEntry, ResolveSplicedParts after the host's effect, duel ArcaneOptions responder menu, viewer `splice` decision -- this card is an Arcane HOST of that core",
+    "Glacial Ray, Psychic Puppetry, Evermind, Wear Away (splice package agent): splice-onto-Arcane host -- every Arcane spell here is a host (Peer Through Depths, Reach Through Mists, Eerie Procession, Rend Flesh, Ire of Kaminari, Glacial Ray, Psychic Puppetry, Wear Away, Kodama's Reach)",
+    "Pyromancer Ascension: same-name quest counter + spell copy (copy carries spliced text)",
+    "Ire of Kaminari: Arcane-cards-in-graveyard count",
+    "Eerie Procession: Arcane tutor target",
+    "Counterspells/fact-or-fiction.json, Atemsis/silundi-vision.json, Atemsis/dig-through-time.json: SelfInstantOptions (duel own-side instant at end step) and the proposed goldfish opponent-end-step cast window"
+  ],
+  "risks": [
+    "Cheap-cantrip folds keyed on the card name/template could collapse spliced and unspliced casts.",
+    "Without the goldfish EOT cast window, the deck's instants are main-phase only in goldfish (a faithful under-statement of the deck, not a rules error)."
+  ]
+}

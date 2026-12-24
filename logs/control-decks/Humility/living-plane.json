@@ -1,0 +1,138 @@
+{
+  "name": "Living Plane",
+  "scryfall": {
+    "mana_cost": "{2}{G}{G}",
+    "type_line": "World Enchantment",
+    "oracle_text": "All lands are 1/1 creatures that are still lands.",
+    "pt": null,
+    "verified_against_scryfall": false,
+    "verification_note": "Scryfall HTTP 429 on every attempt this session; Oracle wording recalled. Integrator re-fetches (and its rulings: summoning sickness of land creatures)."
+  },
+  "tier": "Tier 3 (a new layer-4 + 7b type static on ALL lands, folded into RefreshTypeStatics; plus a missing rules piece the engine never needed: summoning sickness on a LAND's {T} mana ability, CR 302.6). World rule already exists (EnforceWorldRule). Nothing Tier 4.",
+  "goldfish_behaviour": "Every land on BOTH sides becomes a 1/1 creature (layer 4 Creature type, 7b base 1/1), still a land. Ours: (1) they can ATTACK -- with no creature in our list this is the deck's only goldfish damage source (each land we have controlled since the start of the turn is a 1/1 attacker; the passive opponent never blocks, so ~N lands of damage a turn); (2) a land that entered THIS turn is summoning sick: it cannot attack and cannot use its {T} mana ability (CR 302.6) -- so under Living Plane a land drop no longer gives mana the same turn (Murmuring Bosk enters tapped anyway); (3) attacking taps the land, so mana spent post-combat competes with damage (the search's attack-vs-mana tradeoff, exactly the mana-dork shape ManaPayment already prices: ManaPayment.cpp:8794 skips an attack-capable body from the refloat pool). The passive opponent's lands become 1/1 creatures that never block -- inert, except that a Curse of Death's Hold on the opponent then kills every land they have and every land they play (they never cast, so inert in goldfish). With Humility also out, our lands lose their mana ability (see Humility). Goldfish clock is real but slow (lands-as-1/1s); see the USER question on goldfish mode.",
+  "duel_behaviour": "Symmetric. Both sides' lands are 1/1 creatures: they attack, they BLOCK (chump or trade with 1/1 Humility bodies), they are summoning sick the turn they enter (no mana, no attack, a fetchland's {T} cannot be activated that turn), they die to creature removal and damage (Lightning Bolt / Chain Lightning / Searing Blaze / Skewer the Critics / Magma Jet / Grim Lavamancer can kill a land; Toxic Deluge kills every land on the board; Parallax Wave can exile lands as creatures; Craterhoof pumps the opposing lands), and they are destroyed by 'destroy target creature'. Living Plane + any sweeper = land destruction for both sides; Living Plane + Curse of Death's Hold on the opponent = one-sided: every opposing land is 0/0 and dies now and as it enters (the control-mode zero_toughness lock, Class::Land, already exists in ControlInject); Living Plane + Overwhelming Splendor on the opponent = their lands lose their mana abilities (they are creatures that player controls). Interaction with Enchanted Evening: EE's Opalescence makes Living Plane itself a 4/4 creature; with EE all lands are enchantments, so Opalescence sets them to 0/0 and Living Plane to 1/1 -- TIMESTAMP decides (Opalescence newer -> lands 0/0 and die; Living Plane newer -> lands 1/1 and live). World rule: a second Living Plane puts the first into the graveyard.",
+  "cards_json_entry": {
+    "name": "Living Plane",
+    "mana_cost": "{2}{G}{G}",
+    "types": ["Enchantment"],
+    "supertypes": ["World"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "All lands are 1/1 creatures that are still lands. [LAYER-4 + 7b TYPE STATIC (static_all_lands_creatures_1_1; RefreshTypeStatics, SpellEffects.h): every land on the battlefield of BOTH sides gets Creature (kTsAddedCreature) and base P/T 1/1 (kTsSetPt, saved/restored exactly like Opalescence's) on its own Card copy; 7c (Curse of Death's Hold -1/-1, pumps) and 7d counters apply on top; a land made 0/0 or less dies at the shared SBA checkpoint (TypeStaticsSbaCheckpoint) through OnCreatureDies, and an Aura on it (Utopia Sprawl, Wild Growth) goes to the graveyard (CR 704.5m). SUMMONING SICKNESS (CR 302.6): a land creature that has not been continuously controlled since its controller's most recent turn began cannot attack and cannot activate a {T} ability -- its mana ability included (the ManaDork CanTapNow gate, extended to land creatures); control duration is tracked from entry, not from becoming a creature (Scryfall ruling shape as Opalescence). Lands can attack and block; attacking taps them. Layer 4 runs AFTER Enchanted Evening and alongside Opalescence; Humility / Overwhelming Splendor (layer 6) then strip the animated lands' mana abilities. 7b vs Opalescence by timestamp. WORLD: EnforceWorldRule keeps only the newest World permanent. Goldfish: our lands attack the never-blocking passive opponent as 1/1s (the deck's goldfish clock).]",
+    "template": "custom",
+    "parameters": {
+      "static_all_lands_creatures_1_1": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams",
+      "what": "New bool static_all_lands_creatures_1_1; registered in the param-name list; sets deck_has_type_statics in the deck-trait scan (GoldFishRunner.cpp ~2008/2131) and in DuelChannel CrossSideCard / ArmCrossSide.",
+      "why": "Presence-gated like Opalescence: every other deck pays one bool test."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "TypeStaticsOnBattlefield / RefreshTypeStatics / LandDiesUnderTypeStatics / LandDiesToTypeStatics / PrefloatLandsAtTypeStaticsLock",
+      "what": "Count living planes. Layer 4: every land gets Creature (if not already). 7b: base 1/1 unless a NEWER Opalescence applies to it (EE makes it an enchantment) -- the timestamp pass described in the Humility draft. Generalise LandDiesUnderTypeStatics to 'resulting toughness <= 0' (LP 1/1 minus Curse of Death's Hold on its controller = 0 -> dies; EE+Opal newer than LP -> 0 -> dies; LP newer -> lives). The PRE-FLOAT (a sound fold: tap lands that are about to die for mana while the spell is on the stack) applies to the controller of the dying lands: when WE resolve Curse of Death's Hold on the opponent under LP, it is the OPPONENT who may float (their response window in the duel -- their process decides; our side does not need to model their float as ours).",
+      "why": "Same machinery as EE+Opalescence, with a 1/1 base instead of MV."
+    },
+    {
+      "file": "src/ai/ManaPayment.cpp (ManaDefOf / the tap_source + projection readers: AvailableManaPool, PermanentManaYield, AddSourceToPool, the plain-route eligibility at ≈15875) + src/core/SpellEffects.h fetchland activation sites + LandPlay.cpp",
+      "function_or_struct": "land-creature summoning sickness on {T}",
+      "what": "A LAND that IsCreature() on its copy (Living Plane, an animated Mutavault) and !CanTapNow(p, battlefield) cannot tap for mana and cannot activate any {T} ability (fetchland crack, Myriad Landscape, Cephalid Coliseum, Reflecting Pool). Today only CardTemplate::ManaDork is sickness-gated (ManaPayment.cpp:15881, 8790; PayRollback.h:87; PayLedger.h:60). Every site that projects land mana for planning must share ONE predicate (e.g. LandManaSickNow(state, p)) so the search and the executor stay in lockstep.",
+      "why": "CR 302.6. Without it the search plays a land and taps it the same turn under Living Plane -- an illegal line that would systematically overvalue the deck."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp / AIEngine / Combat (attack + block enumeration), duel ctrlblock",
+      "function_or_struct": "attackers/blockers",
+      "what": "Verify that land creatures appear in attack and block enumerations (they should via IsCreature on the copy) and that attacking a land taps it so the mana projection drops it (the refloat-pool code at ManaPayment.cpp:8794 already treats an attack-capable body as an opportunity cost; lands are excluded there today because they are not ManaDork -- the 'is_land' branch keeps lands in the pool unconditionally). Audit every 'if (p.card.IsLand()) continue' inside a creature scan and every 'IsCreature() -> not a mana land' assumption.",
+      "why": "Lands-as-creatures break the engine-wide assumption that a land is never a combatant (only Mutavault / EE-0/0 lands exist today, and the latter die immediately)."
+    },
+    {
+      "file": "src/duel/DuelChannel.cpp BuildView (≈ line 240: `if (p.card.IsLand() && !creature)`)",
+      "function_or_struct": "land projection",
+      "what": "Decide 'creature' on the RESTORED printed copy for lands (the receiving board re-applies its live statics, including our Living Plane), so a Living-Plane land keeps the real-land projection path (a real land card with its definition, as the passive opponent's lands are) instead of becoming a definition-less '<name> (opp)' creature projection that loses its land identity (land destruction, Price of Progress's nonbasic count, Spreading Seas, the LD lock all need it). Carry damage marked on a land creature and its summoning-sick state on the wire.",
+      "why": "Today a land is projected as a creature only when it would die anyway (EE+Opal 0/0); Living Plane makes long-lived land creatures."
+    },
+    {
+      "file": "src/core/SpellEffects.h EnforceWorldRule (≈36490)",
+      "function_or_struct": "world rule",
+      "what": "Its comment says no World permanent is ever a creature; under EE's Opalescence Living Plane IS a creature (4/4). Route the world-rule removal through the creature death cascade when the World permanent is a creature, and call RefreshTypeStatics after it (lands stop being creatures).",
+      "why": "Correctness of the removal + the refresh after LP leaves."
+    },
+    {
+      "file": "src/core/ControlInject.* + scripts/control_card_class.py",
+      "function_or_struct": "control-score mapping",
+      "what": "Map 'Living Plane + Curse of Death's Hold on the gauntlet goldfisher' to the existing zero_toughness kind with Class::Land (from the round both are out), and Living Plane alone to a new 'lands are 1/1 creatures' kind only if the control-score stage needs it (the goldfisher's lands become chump blockers / vulnerable to its own sweepers).",
+      "why": "Control-score credit for the deck's main lock (stage 2/3 of docs/design/control-scoring-mode.md)."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "cast Living Plane",
+      "bucket": "A",
+      "wiring": "none"
+    },
+    {
+      "choice": "attack with land creatures (which lands attack, which stay home for mana)",
+      "bucket": "A (existing attack declaration decision; verify the viewer lists LAND creatures as attackers and shows the summoning-sick ones as unable)",
+      "wiring": "5h check only"
+    },
+    {
+      "choice": "block with land creatures (duel)",
+      "bucket": "A (existing block decision; verify lands appear)",
+      "wiring": "5h check only"
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "which lands attack vs stay untapped for post-combat / instant mana",
+      "how searched": "MUST be searched (attack subsets), not the standing attack exemption's greedy 'attack with everything': attacking a land spends a mana source. The precedent is the mana-dork attack-vs-mana pricing; confirm the attack enumerator offers hold-back variants for land creatures. If the attack is currently heuristic for this case, that is a completeness gap to raise, not to paper over."
+    },
+    {
+      "decision": "casting Living Plane at all (both sides' lands become killable; beside Humility it ends our own mana)",
+      "how searched": "ordinary cast variant; 'do nothing' always offered"
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: Living Plane out; a basic land played this turn cannot pay a spell (sick), one from last turn can; an attacking land is tapped and leaves the mana projection.",
+      "fails_without": "the land-creature CanTapNow gate"
+    },
+    {
+      "what": "Unit: Living Plane + Curse of Death's Hold (enchanting player 1): all player-1 lands die at the SBA checkpoint, a Wild Growth on one goes to the graveyard, player-0 lands live; a land player 1 plays later dies before it can be tapped.",
+      "fails_without": "generalised LandDiesUnderTypeStatics + per-player 7c debuff"
+    },
+    {
+      "what": "Unit: second Living Plane -> first goes to the graveyard (world rule), lands remain creatures; the remaining LP leaves -> lands restored exactly (types, P/T, no stale bits).",
+      "fails_without": "EnforceWorldRule + refresh"
+    },
+    {
+      "what": "Unit (duel/EE): EE + Opalescence + Living Plane: lands 0/0 die if Opalescence is newer, 1/1 survive if Living Plane is newer.",
+      "fails_without": "timestamped 7b"
+    },
+    {
+      "what": "Duel channel: a Living Plane land projects as a real land with its definition and comes back with damage / tapped / sick state intact.",
+      "fails_without": "the BuildView land-creature path fix"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Humility (layer 6 removes the animated lands' mana abilities)",
+    "Overwhelming Splendor (the cursed player's land creatures lose mana abilities; their land {T} activations are blocked anyway)",
+    "Curse of Death's Hold (LP + Hold = one-sided land destruction lock)",
+    "Murmuring Bosk / every land in the list (sickness on mana under LP)",
+    "Utopia Sprawl / Wild Growth (Auras on lands that can now die)",
+    "Enchanted Evening + Opalescence (existing refresh; the 0/0-vs-1/1 timestamp case)",
+    "Mutavault (existing can_animate: the same land-creature summoning-sickness mana gap)",
+    "Concordant Crossroads (EnforceWorldRule precedent)",
+    "Strip Mine / Wasteland / Crucible drafts (land destruction accounting; control-score land kinds)"
+  ],
+  "risks": [
+    "Engine-wide assumption that lands are not combatants and that land mana is never sickness-gated; Living Plane breaks both. Expect a long tail of sites (attack value estimates, blocker forecasts, mana projections, 'lands you control' counts used as creature counts, OpponentProfile small_creatures counts).",
+    "Opponent-side providers (Burn's target choice, Toxic Deluge X, Parallax Wave) must consider LANDS as creature targets; the generic IsCreature targeting should, but deck-specific providers may filter by printed type.",
+    "Goldfish: whether the deck should be scored in goldfish at all (see the USER question).",
+    "Search cost: every land is a potential attacker/blocker -> attack subset explosion (2^N lands). Needs the existing interchangeable-body folds (identical untapped vanilla 1/1 lands are interchangeable for combat -- a sound identity fold by count, but NOT for mana colour: fold only lands with identical produces)."
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "name": "Archmage of Echoes",
+  "scryfall": {
+    "mana_cost": "{4}{U}",
+    "type_line": "Creature \u2014 Faerie Wizard",
+    "oracle_text": "Flying, ward {2}\nWhenever you cast a Faerie or Wizard permanent spell, copy it. (The copy becomes a token.)",
+    "pt": "4/4"
+  },
+  "tier": "Tier 2 for the cast-copy (new param on the existing on-cast trigger funnel FireOnCastTriggers + the existing token-copy funnel CreateTokenCopyOfCard, with the replicate precedent for 'a copy of a permanent spell becomes a token'); Tier 3 for WARD {2}, which is not modelled anywhere in the engine today (no ward param, no ward reader in the duel targeting sites) and is a cross-deck duel gap. Flying is existing keyword data.",
+  "goldfish_behaviour": "CAST-COPY LIVE: each time we CAST a Faerie or Wizard permanent spell while Archmage is on the battlefield (one copy per Archmage we control), a token copy of that spell resolves first and enters (full enter cascade: its own ETB triggers -- doubled by Naban -- and enter watchers), then the original resolves. In this list that is EVERY creature spell (all are Wizards or Faeries): Stonybrook Banneret (Merfolk Wizard), Harbinger (Merfolk Wizard), Thassa's Oracle (Merfolk Wizard), Faerie Seer (Faerie Wizard), and Archmage itself (a second Archmage cast copies it: two triggers from then on). Not copied: Aether Vial puts (not cast), wizardcycling (not cast), Step Through (sorcery, not a permanent spell). A copy of a LEGENDARY (Azami, Naban) triggers the legend rule -> the existing legend_keep decision (copies are field-identical except token-ness; keep-nontoken is NOT forced -- it is the searched legend_keep pin, with the existing LegendKeepOldDominates-style identity fold only where provably identical). The copy is a token: devotion counts its mana cost (CR 707.2 copies the mana cost), so a copied Thassa's Oracle adds {U}{U} of devotion. Flying and ward are goldfish-inert (the passive opponent never blocks or targets). Not second-main-relevant.",
+  "duel_behaviour": "(1) Cast-copy as in goldfish, in our state. Rules: the copy trigger and the copy spell can be responded to separately; the engine's AfterCast window opens after the cast triggers resolved and only for non-copy spells, so the opponent can counter the ORIGINAL but not the copy (a stated partial of the one-level window, shared with every 'copy it' card; the WP-C5 exchange models it). (2) WARD {2} is LIVE in the duel: 'Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.' Small set: Midrange Burn's burn spells and Enchanted Evening's Parallax Wave activations (each Wave activation targeting Archmage is a separate ward trigger) are the targeting sources; without ward the opponent removes a 5-mana 4/4 flier for the printed price. Model: in every opponent targeting enumeration (the duel side's main-phase targeting of our projected creatures, the responder's BurnOptions and the Parallax Wave / exile options), a target with ward_cost W is legal; the option either pays W in addition (must be affordable, folded into the option's cost) or is dropped as dominated when W cannot be paid (the spell/ability would be countered: a wasted card or counter with no effect -- dominated by not acting, except for cast triggers of the countered spell, which the small set does not rely on). (3) Flying: a 4/4 flying blocker/attacker; Merfolk/Stompy have few fliers.",
+  "cards_json_entry": {
+    "name": "Archmage of Echoes",
+    "mana_cost": "{4}{U}",
+    "types": [
+      "Creature"
+    ],
+    "subtypes": [
+      "Faerie",
+      "Wizard"
+    ],
+    "keywords": [
+      "Flying",
+      "Ward"
+    ],
+    "power": 4,
+    "toughness": 4,
+    "oracle_text": "Flying, ward {2}\nWhenever you cast a Faerie or Wizard permanent spell, copy it. (The copy becomes a token.) [CAST-COPY (cast_copy_permanent_spell_subtypes [Faerie, Wizard]): fired from the shared FireOnCastTriggers (every cast site, executor and rollout), once per Archmage we control, BEFORE the original resolves: a token copy (CreateTokenCopyOfCard semantics: copies name, cost, P/T, types, abilities) enters through the full enter cascade (FireEtbWatchers + FireOwnEtbTriggers, so Naban doubles its Wizard ETBs). Not on puts (Aether Vial) or cycling. A legendary copy goes to the legend rule (legend_keep, searched). Devotion counts the copy's mana cost. Stonybrook Banneret reduces the CAST to {3}{U}. WARD {2} (ward_cost {2}): goldfish-inert (the passive opponent never targets); in the duel every opponent spell/ability targeting it must also pay {2} or is countered -- an unaffordable ward target is dropped as dominated. FLYING: goldfish-inert (the opponent never blocks); live in duel combat. DUEL PARTIAL (one-level window): the opponent may counter the original spell but not the token copy (AfterCast opens for non-copy spells after cast triggers resolved).]",
+    "template": "vanilla_creature",
+    "parameters": {
+      "cast_copy_permanent_spell_subtypes": [
+        "Faerie",
+        "Wizard"
+      ],
+      "ward_cost": "{2}"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams + loader",
+      "what": "Add `std::vector<std::string> cast_copy_permanent_spell_subtypes;` and `std::optional<ManaCost> ward_cost;` (also derivable from the 'Ward' keyword + oracle; prefer the explicit param and a loader check that a card with keyword Ward has ward_cost). GameState stamp `deck_has_cast_copy` (presence gate).",
+      "why": "Data-driven copy trigger; ward as data for every ward card."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "FireOnCastTriggers",
+      "what": "If cast_def is a PERMANENT spell (not instant/sorcery) whose subtypes intersect a source's cast_copy_permanent_spell_subtypes, for each such source we control (snapshot the battlefield first, Karametra loop shape): create a token copy of the spell's card and run the full enter cascade (FireEtbWatchers + FireOwnEtbTriggers + legend-rule enforcement) -- NOT bare CreateTokenCopyOfCard, which only fires watchers. Must be placed so the copy enters BEFORE the original (FireOnCastTriggers already runs at cast, before resolution). Doubling Season-style token doublers apply via the same DoublerShift. Copies of X spells / kicked spells copy those choices (none in this list).",
+      "why": "Copy resolves first (CR 707.10 / 603.3: trigger above the spell). One shared funnel keeps executor and rollout lockstep."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "cast projection / mana-and-board projections",
+      "what": "Any projection that predicts the board after a cast (attack projection, devotion reads, legend-rule loser) must include the copy when an Archmage is out; the simplest is that every cast site routes through FireOnCastTriggers before projecting.",
+      "why": "Avoid a lookahead that misses the extra body."
+    },
+    {
+      "file": "src/ai/duel/* + src/ai/DecisionProviders.cpp (duel side targeting) + OpponentResponses.cpp (BurnOptions, any exile/target option)",
+      "function_or_struct": "target enumeration of the OPPONENT targeting OUR permanents",
+      "what": "Ward: when enumerating a target T controlled by the other side with ward_cost W (or granted ward, e.g. Coppercoat Vanguard / Svyelun 'other Merfolk have ward {1}'), add W to the option's cost; if unaffordable, drop the option (dominance: countered on the ward trigger). Each ACTIVATION targeting it (Parallax Wave) pays separately. Projections must carry ward (DuelChannel projection: def may be absent -> carry a `ward_generic` field on the projected permanent, the islandize_target precedent).",
+      "why": "Ward {2} is a real duel cost vs Midrange Burn and Enchanted Evening; unmodelled, the opponent's removal is mispriced."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "own-side targeting of the OPPONENT's ward permanents",
+      "what": "Symmetric: our spells targeting an opponent creature with ward pay it too (same helper). Shared with the other decks' ward cards.",
+      "why": "Ward applies to any opponent's targeting."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Legend rule after copying Azami/Naban: which one to keep",
+      "bucket": "A (legend_keep board picker)",
+      "wiring": "Copies are field-identical except is_token; LegendCopiesInterchangeable decides whether to ask (token-ness should count as a difference: ask)."
+    },
+    {
+      "choice": "Choices inside the copy's ETB (scry/dig/target/mode)",
+      "bucket": "A (the copied card's own decisions)",
+      "wiring": "Asked for the copy first, then the original."
+    },
+    {
+      "choice": "Duel, human opponent targeting Archmage: pay ward {2}?",
+      "bucket": "A-reuse (the GenericWindow 'pay {N}' answer shape) or folded into the option cost",
+      "wiring": "If the option already includes W, nothing to ask; otherwise reuse the tax answer."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Whether to cast Wizards before or after Archmage",
+      "how searched": "Main-phase cast order (searched)."
+    },
+    {
+      "decision": "Legend keep after a legendary copy",
+      "how searched": "Existing legend_keep pin."
+    },
+    {
+      "decision": "Opponent: target Archmage paying ward or not target it",
+      "how searched": "Option cost includes ward; unaffordable dropped (dominance)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: Archmage on battlefield, cast Faerie Seer: two Faerie Seers (one token) on the battlefield, two scry instances; cast Stonybrook Banneret (Merfolk Wizard) copies too; Vial-put Wizard is NOT copied.",
+      "fails_without": "cast-copy trigger"
+    },
+    {
+      "what": "Unit: Archmage + Naban, cast Thassa's Oracle: 4 Thassa triggers (2 for the copy, 2 for the original), the copy's first, devotion includes the copy's UU.",
+      "fails_without": "copy through FireOwnEtbTriggers + doubling"
+    },
+    {
+      "what": "Unit: Archmage, cast Azami -> legend rule decision fires; one Azami remains.",
+      "fails_without": "legend rule on copy path"
+    },
+    {
+      "what": "Duel unit: Midrange Burn holds Lightning Bolt and 1 land vs our Archmage: no Bolt->Archmage option; with 3 lands the option exists and costs 3.",
+      "fails_without": "ward"
+    },
+    {
+      "what": "Lockstep: copy creation identical in executor and rollout under a pinned plan.",
+      "fails_without": "shared FireOnCastTriggers site"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Naban, Dean of Iteration (copies are Wizards entering)",
+    "Thassa's Oracle (devotion from copies; double ETB)",
+    "Azami / Naban (legendary copies -> legend rule)",
+    "Hatchery Sliver replicate (token copies of a creature spell)",
+    "Vaultborn Tyrant (CreateTokenCopyOfCard)",
+    "Ward cards in other decks: Kitesail Larcenist (ward 1), Coppercoat Vanguard (grants ward 1), Svyelun of Sea and Sky (grants ward 1), Koma (ward 4) -- one ward helper for all"
+  ],
+  "risks": [
+    "CreateTokenCopyOfCard currently fires only FireEtbWatchers; the copy path must also fire FireOwnEtbTriggers and the legend rule, else copies of ETB Wizards silently do nothing.",
+    "Ward is an engine-wide duel gap today; until it lands, every ward card is mispriced in duels. Disclose per deck.",
+    "The opponent cannot counter the token copy (one-level AfterCast on non-copies): disclose as a PARTIAL in duel until WP-C5.",
+    "A second Archmage: each Archmage triggers separately (two copies per Wizard cast); verify the snapshot loop does not let a copy created mid-loop add another trigger (only permanents on the battlefield when the spell was cast trigger)."
+  ],
+  "user_rulings": [
+    {
+      "date": "2026-12-24",
+      "ruling": "Yeah, I think it's fine to just keep the card when you have a legend. I don't think there is any benefit to keeping the token in the deck.",
+      "apply": "legend rule between a card and its Archmage token copy: keep the card (provider one-option prune); no viewer prompt"
+    },
+    {
+      "date": "2026-12-24",
+      "ruling": "Technically that should probably be a provider prune rather than a forced decision, though, since it is possible some other deck could have a reason to keep the token.",
+      "apply": "engine keeps both options; only the Wizards provider restricts to keeping the card"
+    }
+  ]
+}

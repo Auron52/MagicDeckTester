@@ -1,0 +1,100 @@
+{
+  "name": "Sage of Epityr",
+  "scryfall": {
+    "mana_cost": "{U}",
+    "type_line": "Creature — Human Wizard",
+    "oracle_text": "When this creature enters, look at the top four cards of your library, then put them back in any order.",
+    "pt": "1/1",
+    "verified": "Scryfall fetched 2026-12-24"
+  },
+  "prompt_correction": "The research prompt described Sage as 'look at top 4, any to bottom'. Scryfall says NO bottoming and NO shuffle: a pure reorder of the top four (LookKind::ReorderNoShuffle, the Mirri's Guile shape), 4! = 24 dispositions before folding.",
+  "tier": "Tier 2 (small new param + routing through the existing ChooseTopDisposition / scripted-pin / blind-chooser machinery; no new mechanic)",
+  "goldfish_behaviour": "A 1-mana 1/1 Wizard body (Azami / Patron Wizard tap fodder, Naban doubles the trigger, Vial at 1) whose ETB arranges the next four draws. Goldfish search is clairvoyant about its own library (the engine-wide known-library simplification), so it sees the real top four and scores every order against the real future draws: the reorder is effectively a 4-card selection of draw order. Clairvoyant wins are not regressions (USER 10-13). With a same-turn draw (Serum Visionary, Aether Channeler draw mode, Azami tap) the order matters THIS turn (site-10 re-solve sees the chosen top).",
+  "duel_behaviour": "The side's own library is unknown to its search under NC (blind search: the plan runs on a SAMPLED library, docs/design/duel-nc.md 2.5). A plan-level pin chosen against a sampled library names an arbitrary order at the real reveal, so the disposition must be decided AT THE REVEAL by the outcome chooser (BlindOutcomeChooser), every candidate order searched from the state it leaves (the four placed cards KNOWN, the rest sampled). TODAY ChooseTopDisposition sends only Scry/Surveil to the blind chooser (Reorder goes through BlindDrawSpellChooser for Ponder/put-back only) and ReorderTopNoShuffle bypasses ChooseTopDisposition entirely, so in a duel the Sage order would be the provider heuristic (a greedy pick inside the window) -- fix below. Known-position bookkeeping: the four reordered cards must be marked known (duel-nc 2.6 marks scry/Ponder keeps) so later searches keep them on top instead of resampling. A later shuffle (Wizardcycling / Step Through cycling tutor) clears the mask. In a response window (a Vial put of Sage at the opponent's end step) no OutcomeScope is installed (AIEngine installs it for TakeTurn and the duel's real turn only), so the window's real application falls back to HeuristicTopDisposition -- same gap as Faerie Seer, see risks.",
+  "cards_json_entry": {
+    "name": "Sage of Epityr",
+    "mana_cost": "{U}",
+    "types": ["Creature"],
+    "subtypes": ["Human", "Wizard"],
+    "keywords": [],
+    "power": 1,
+    "toughness": 1,
+    "oracle_text": "When this creature enters, look at the top four cards of your library, then put them back in any order. [etb_self_reorder 4: an own-ETB look (FireOwnEtbTriggersBody, every enter route: cast, Aether Vial put, a Naban-doubled second instance) resolved through ChooseTopDisposition with LookKind::ReorderNoShuffle -- NO bottoming, NO shuffle (the Mirri's Guile kind). The ORDER is SEARCHED: the cast (and a Vial put) is twinned per candidate disposition on Action::scry_pin (the Loran's Escape / Magma Jet post-pass, extended to own-ETB looks), candidate 0 = the provider's wanted-first order, same-NAME permutations folded (identical libraries). Non-clairvoyant play (duel / blind) decides the order at the reveal (outcome chooser) and marks the four cards known. Human play: the `reorder` decision at resolution (no shuffle option).]",
+    "template": "vanilla_creature",
+    "parameters": { "etb_self_reorder": 4 }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h (+ loader)",
+      "function_or_struct": "CardParams",
+      "what": "New `int etb_self_reorder = 0;` (look at top N on the permanent's own ETB, put back in any order; no shuffle, no bottom). Parse + register the key.",
+      "why": "Mirri's Guile's upkeep_reorder fires at the turn transition, outside plan applies, and is deliberately NOT pinned; an ETB reorder happens inside the search window and must be searched."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "FireOwnEtbTriggersBody (beside etb_self_draw ~16441) + ReorderTopNoShuffle (~58502)",
+      "what": "if (p.etb_self_reorder > 0) ReorderTopNoShuffle(state, p.etb_self_reorder, name). Change ReorderTopNoShuffle to resolve through ChooseTopDisposition(state, source, looked, LookKind::ReorderNoShuffle) so the scripted pin (g_scripted_top_choice), the human chooser and the blind outcome chooser all apply. Mirri's Guile's upkeep call is unaffected in practice (no pin is ever set at the turn transition; ChooseTopDisposition with no pin = human chooser then heuristic, exactly today's order) -- verify byte-identity on the Mirri's Guile deck.",
+      "why": "One entry point for every look so search, viewer and NC agree (searched-scry-disposition.md)."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "ChooseTopDisposition (~57693) blind branch",
+      "what": "Extend the `kind == Scry || kind == Surveil` condition of the BlindOutcomeChooser branch to include LookKind::ReorderNoShuffle (the apply lambda already re-applies a disposition on a copy).",
+      "why": "In NC/duel the plan's pin was chosen on a sampled library; without this the real order is the provider heuristic (greedy pick in the window)."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "TopDispositionCandidates (~57990) identity fold",
+      "what": "Enable the NAME identity fold (`fold_names`) for LookKind::ReorderNoShuffle as well as Scry/Surveil. Keep it OFF for LookKind::Reorder (the Ponder axes index that list).",
+      "why": "SOUND fold: two permutations with the same name sequence leave an identical library. 24 -> 12 with one duplicated name among the four, -> 4 with three Islands, -> 1 with four Islands (21 lands in 60: two or more lands among four is common)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "CollectActions cast-scry twin post-pass (~59134, today DirectDamage-only) -> generalise to OWN-ETB looks",
+      "what": "Twin CastFromHand AND ActivateVial actions whose def carries etb_self_reorder (or etb_scry on a non-land, Faerie Seer / Serum Visionary) on Action::scry_pin, k = 1..(count-1). Count: in goldfish (library seen) the folded TopDispositionCandidates size of the real top N; under t_enum_unseen_blind (NC) skip the fan entirely, because ChooseTopDisposition's blind branch ignores the pin (the twins would be pure duplicates). Never in human play, never at a rollout leaf (the permitted playout policy). The pin rides CastRiders into both worlds; FireOwnEtbTriggers runs under ScriptedTopChoice(scry_pin). The Vial put path needs the same rider (ActivateVial does not carry CastRiders today: add scry_pin to the Vial put's apply in both worlds).",
+      "why": "The reorder resolves inline in the ETB; a cast-level pin is the established shape (Loran's Escape step 9d). Vial puts are a live route in this deck (4 Vials) and would otherwise take the heuristic order = a greedy pick in the window."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "PlanOpensBreakpoint / PutBodyGainsCards",
+      "what": "Treat etb_self_reorder like tutor_to_top for breakpoint ordering ('a crack before vs after it sees a different top'): a same-plan draw after Sage sees the chosen top.",
+      "why": "So a draw (Azami tap, Channeler draw, Serum Visionary) later in the same plan re-solves on the reordered top."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "order of the top four (no shuffle, no bottom)",
+      "bucket": "A (existing `reorder` decision type; g_play_top_chooser with LookKind::ReorderNoShuffle already offers every order without the shuffle option, as for Mirri's Guile)",
+      "wiring": "Routing ReorderTopNoShuffle through ChooseTopDisposition keeps the human chooser; add the etb_self_reorder -> reorder row to audit_viewer_decisions.py MANIFEST and tools/play/DECISIONS.md."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "which of the (folded) permutations of the top four",
+      "how searched": "Cast/Vial-put twins on Action::scry_pin; candidate 0 = provider's wanted-first order (HeuristicTopDisposition / ScryKeepOnTop ranking), which also owns ties (searched-scry-disposition.md tie-break rule). No width cap (USER 2026-11-22). NC/duel: decided at the reveal by the outcome chooser."
+    },
+    {
+      "decision": "Naban doubling: the second reorder instance",
+      "how searched": "Today a cast-level pin is consumed by the FIRST look; a second instance would take the heuristic = greedy in the window. Needs a per-instance pin (shared with Naban's agent: one digit per ETB-look instance, the cast_trigger_target_choice packing). Note the second reorder of the SAME four cards makes the first one redundant (the second order overrides it): a SOUND fold is to fan only the LAST instance when both look at the same, unchanged top four (no draw between)."
+    }
+  ],
+  "tests": [
+    {"what": "Sage ETB with top four [A,B,A,C] offers 12 candidates (name fold), not 24; the pinned candidate k places exactly that order", "fails_without": "ReorderNoShuffle name fold + routing through ChooseTopDisposition"},
+    {"what": "Vial put of Sage (counters 1) applies the plan's scry_pin in both rollout and executor (lockstep: same library afterwards)", "fails_without": "scry_pin rider on ActivateVial"},
+    {"what": "Blind/NC: a Sage resolution with an installed outcome chooser asks the chooser with n = candidate count and marks the four positions known", "fails_without": "ReorderNoShuffle in the blind branch"},
+    {"what": "Mirri's Guile upkeep reorder stays byte-identical (no pin set at the turn transition)", "fails_without": "(regression guard)"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Faerie Seer, Serum Visionary (own-ETB look on a creature, scry_pin twin on cast AND Vial put)",
+    "Naban, Dean of Iteration (other agent): per-instance look pins for a doubled ETB",
+    "Wizardcycling (Vedalken AEthermage, Step Through) and any tutor shuffle: clears the known order",
+    "Mirri's Guile (ReorderTopNoShuffle routing change)"
+  ],
+  "risks": [
+    "Width: 24 twins per Sage cast/put before folding (1-of; acceptable). Budget re-pricing is the legitimate lever, not a cap.",
+    "Unsound fold to avoid: 'positions beyond the horizon do not matter' is NOT sound at unlimited budget (the playout reads them). Only the name fold and the 'last of two consecutive identical looks' fold are proposed.",
+    "Response-window application (Vial put at the opponent's end step in the duel) has no outcome chooser installed -> heuristic order; needs either the window's option builder to fan dispositions or an OutcomeScope around the window's real application (shared with Faerie Seer / Sea Gate Oracle / Serum Visionary).",
+    "Preordain's own cast_scry (DrawSpell) appears to have no plan-level twin (only DirectDamage and solo-target tricks are twinned) -- an existing in-window greedy look outside this deck; worth a check by the integrator."
+  ]
+}

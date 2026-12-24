@@ -1,0 +1,64 @@
+{
+  "name": "Ratchet Bomb",
+  "deck_copies": "1 sideboard (reached by Karn, the Great Creator's -2)",
+  "scryfall": {
+    "mana_cost": "{2}",
+    "type_line": "Artifact",
+    "oracle_text": "{T}: Put a charge counter on Ratchet Bomb.\n{T}, Sacrifice Ratchet Bomb: Destroy each nonland permanent with mana value equal to the number of charge counters on Ratchet Bomb.",
+    "pt": null,
+    "source_note": "Scryfall API rate-limited (HTTP 429) during research; text as known to the researcher. INTEGRATOR: verify with one Scryfall fetch."
+  },
+  "tier": "Tier 2. Charge counters already exist (Permanent::charge_counters: Aether Vial storage, deep-copied, sim-key folded, on the duel wire, viewer badge). Two new PermAbility modes ({T}: add a charge counter to itself; {T}, sacrifice: destroy each nonland permanent with MV == counters) on the ActivatePermAbility route, plus a duel response-menu option for both. Nothing Tier 4.",
+  "goldfish_behaviour": "Nearly a blank. Detonating destroys nonland permanents of BOTH sides with MV == counters: at 0 it kills the goldfish opponent's creature spawns (token bodies, MV 0 -- inert, they never attack or block) and any MV-0 nonland permanent of ours (none in this list: no tokens; Karn +1 does not change MV); at 1 it would kill our Birds of Paradise / Gorilla Shaman / Pithing Needle, at 2 our Liquimetal Coating / Torque / Embereth Shieldbreaker / Sylvok Replica, so it is always zero-or-negative in goldfish. Ticking is free (only {T}). Autonomous goldfish play: tick and detonate stay SEARCHED actions (do nothing always offered); the provider may drop a detonate whose kill set holds no opposing permanent and at least one own permanent (dominated by not detonating: it removes our own permanents and buys nothing -- no card in this list rewards our permanents dying) -- a sound prune. Also a Karn +1 target (a 2/2 artifact creature until our next turn) -- the realistic goldfish use, Karn's draft.",
+  "duel_behaviour": "A flexible one-shot sweeper set by turn-by-turn ticking. Small set: Merfolk at 2 (Lord of Atlantis, Silvergill Adept, Master of the Pearl Trident, Merfolk Mistbinder, Phantasmal Image, Vodalian Hexcatcher, Tide Shaper) or at 1 (Aether Vial, Kumena's Speaker, Cosi's Trickster); Stompy at 1 (Llanowar / Fyndhorn / Elvish Mystic, Sol Ring) or 0 (Hornet Queen's insect tokens, Terastodon's elephants -- both sides!); EE at 1 (Utopia Sprawl, Wild Growth, Exploration), 3 (Enchantress's Presence, Oblivion Ring) or 4 (Parallax Wave, Opalescence); under EE + Opalescence the animated enchantments are still nonland permanents at their MV; Burn at 1 (Monastery Swiftspear, Grim Lavamancer) or 4 (Chandra, Torch of Defiance). Our own side shares the blast: at 1 Birds / Gorilla Shaman / Needle, at 2 Coating / Torque / Shieldbreaker / Sylvok Replica, so the count chosen is a real trade-off. Timing is the skill: tick at the END of the opponent's turn (EndStep window) so Bomb is untapped through their next turn and can be detonated at instant speed at the current count (e.g. in response to nothing at AfterAttackers, or at their EndStep after they deploy), or tick on our own turn. The count is read when the sacrifice cost is paid (last-known information: it is in the graveyard on resolution), and the destroy set is computed on RESOLUTION (a permanent that entered in response with that MV dies too). Indestructible survives; tokens are MV 0; a copy has the copied MV; a face-down permanent is MV 0; split / MDFC on the battlefield use the face's MV.",
+  "cards_json_entry": {
+    "name": "Ratchet Bomb",
+    "mana_cost": "{2}",
+    "types": ["Artifact"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "{T}: Put a charge counter on Ratchet Bomb.\n{T}, Sacrifice Ratchet Bomb: Destroy each nonland permanent with mana value equal to the number of charge counters on Ratchet Bomb. [MODELLED -- tap_add_charge_self + tap_sac_destroy_nonland_mv_eq_charge. Counters live in Permanent::charge_counters (the Aether Vial storage: deep-copied, sim-key folded, duel wire, viewer badge). Both are {T} abilities of a noncreature artifact (no summoning sickness unless Karn's +1 makes it a creature the turn it arrived), so one of them per untap. TICK = PermAbilityMode::TapChargeSelf, DETONATE = PermAbilityMode::SacDestroyNonlandMvCharge: X = the counters when the sacrifice cost is paid (last-known information), the destroy set = every nonland permanent of EITHER side with mana value X ON RESOLUTION (tokens MV 0, copies the copied MV), indestructible survives, leave triggers fire (Parallax Wave / Oblivion Ring returns). Both SEARCHED plan actions in every main; in the duel also response-menu options (tick at the opponent's EndStep; detonate in any opponent-turn window). Autonomous prune (sound): a detonate whose set holds no opposing permanent but some own permanent is dropped as dominated (MTG_UNPRUNE restores). Goldfish: no opposing nonland permanent other than inert MV-0 spawns, so it is effectively a blank / Karn +1 body.]",
+    "template": "custom",
+    "parameters": {
+      "tap_add_charge_self": true,
+      "tap_sac_destroy_nonland_mv_eq_charge": true
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/cards/CardDatabase.h / .cpp", "function_or_struct": "CardParams: bool tap_add_charge_self; bool tap_sac_destroy_nonland_mv_eq_charge", "what": "Two params (plain bools).", "why": "No existing '{T}: add a counter to itself' on a noncreature artifact (Aether Vial's charge is an upkeep trigger, Walking Ballista's PayCounterSelf is a +1/+1 counter with a mana cost and no {T})."},
+    {"file": "src/core/Permanent.h", "function_or_struct": "enum class PermAbilityMode", "what": "Append TapChargeSelf and SacDestroyNonlandMvCharge LAST. Both tap (NOT in PermAbilityTaps' exclusion list); SacDestroyNonlandMvCharge sacrifices self (PermAbilitySacrificesSelf).", "why": "ActivatePermAbility route (plan, payment, liveness machinery)."},
+    {"file": "src/core/SpellEffects.h", "function_or_struct": "ApplyTapChargeSelf + ResolveDestroyNonlandMvEq(state, controller, x)", "what": "Tick: ++charge_counters. Detonate: record x = charge_counters, sacrifice (leave triggers of the Bomb itself: none), then destroy every battlefield permanent with !IsLand() && ManaValue(current card copy) == x through the shared destroy route (indestructible / regeneration honoured, SBA + leave triggers after). Use the same MV helper the other MV-reading cards use (copy tokens' copied cost, face-down = 0, tokens = 0).", "why": "One resolver for executor, rollout, duel menu and human play."},
+    {"file": "src/ai/TurnSolver.cpp + src/ai/AIEngine.cpp", "function_or_struct": "CollectActions activation block + rollout lockstep", "what": "Enumerate TapChargeSelf and SacDestroyNonlandMvCharge when Bomb is untapped and CanTapNow. Detonate's per-state kill set is fixed (no target), so it is one action. Provider hook OffersRatchetDetonate(state, controller, bomb) for the dominated-detonate prune (kill set has no opposing permanent and >= 1 own permanent -> drop; a kill set with nothing at all is also dominated -> drop); restrict only.", "why": "Searched tick and detonate; do nothing always offered."},
+    {"file": "src/ai/duel/OpponentResponses.cpp", "function_or_struct": "ArtifactHateOptions (shared with Gorilla Shaman / Tormod's Crypt)", "what": "Options 'Ratchet Bomb: tick' (EndStep window only -- ticking earlier on their turn is weakly dominated by ticking at their EndStep) and 'Ratchet Bomb: detonate at n' (windows DrawStep, BeginCombat, AfterAttackers, AfterBlockers, EndStep; and AfterCast, where it can kill the host a pending Aura / targeted spell needs -- a spell on the stack is not a permanent and is never in the kill set). pay_active taps / sacrifices the projection; resolve = ResolveDestroyNonlandMvEq on X's state (both sides' projections).", "why": "Off-turn timing is the card's skill; tick-at-their-EndStep keeps it untapped through their turn."},
+    {"file": "src/duel/DuelRunner.cpp (forecast)", "function_or_struct": "ForecastAlt", "what": "A detonate kills creatures AND noncreature permanents on both sides; the forecast should already price creatures (DefenderLeaf) and nonland noncreature permanents (ForecastAlt). Check that our OWN losses are priced (a detonate at 2 kills our Coating/Torque).", "why": "Otherwise the search would over-value detonates."},
+    {"file": "tools/play", "function_or_struct": "activation offers", "what": "Human: 'tick' and 'detonate (kills: list)' buttons; the badge already shows charge counters.", "why": "Viewer parity."}
+  ],
+  "viewer_decisions": [
+    {"choice": "tick Ratchet Bomb (which turn / which window)", "bucket": "searched action (plan step); duel: response window option", "wiring": "ActivatePermAbility/TapChargeSelf; ArtifactHateOptions EndStep option"},
+    {"choice": "detonate now at the current count", "bucket": "searched action / response option", "wiring": "ActivatePermAbility/SacDestroyNonlandMvCharge; ArtifactHateOptions"}
+  ],
+  "search_decisions": [
+    {"decision": "tick or not this turn (the count is a multi-turn plan)", "how searched": "plan action each main; in the duel also the opponent-EndStep response option; do nothing always offered"},
+    {"decision": "detonate or not, and when", "how searched": "plan action / response option per window; dominated detonates (no opposing victim) dropped by the provider (sound)"}
+  ],
+  "tests": [
+    {"what": "Tick twice over two turns, detonate: every MV-2 nonland permanent on both sides dies (Merfolk lords AND our Liquimetal Torque), lands and MV-1 permanents survive", "fails_without": "MV==counters + nonland filter + both sides"},
+    {"what": "Detonate at 0 kills Hornet Queen's insect tokens and Terastodon's elephant tokens on both sides", "fails_without": "token MV 0"},
+    {"what": "Indestructible MV-n permanent survives the detonate", "fails_without": "shared destroy route"},
+    {"what": "Tick and detonate cannot both happen in one untap cycle ({T})", "fails_without": "both modes tapping"},
+    {"what": "Duel: tick offered at the opponent's EndStep only; the next turn the Bomb is untapped and detonate is offered at AfterAttackers", "fails_without": "ArtifactHateOptions windows"},
+    {"what": "Goldfish: with only own victims at the current count, detonate is not enumerated autonomously; human play still offers it", "fails_without": "OffersRatchetDetonate prune"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Aether Vial / Umezawa's Jitte / Tendo Ice Bridge (existing): Permanent::charge_counters storage",
+    "Gorilla Shaman, Tormod's Crypt, Liquimetal Torque (this agent): one ArtifactHateOptions duel response family",
+    "Karn, the Great Creator (other agent): -2 fetches it from the sideboard; +1 can animate it (then {T} needs no summoning sickness check unless it arrived this turn)",
+    "Copy Artifact / Sculpting Steel (other agent): a copy of Ratchet Bomb enters with no counters (counters are not copiable)",
+    "Board-wipe drafts (Boros Control: Wrath of God, Farewell, Day of Judgment; Swamps: Mutilate): shared 'destroy each' resolution + forecast pricing of own losses"
+  ],
+  "risks": [
+    "The dominated-detonate prune must count Oblivion Ring / Parallax Wave leave-returns: destroying an EE Wave that exiled our creatures returns them -- that is an OPPOSING victim, so never dropped; verify the prune's 'opposing victim' test is by controller.",
+    "A detonate in the duel reshapes both boards; if the forecast does not price our own losses the search over-detonates."
+  ]
+}

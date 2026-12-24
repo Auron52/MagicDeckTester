@@ -1,0 +1,112 @@
+{
+  "name": "Go for the Throat",
+  "scryfall": {
+    "mana_cost": "{1}{B}",
+    "type_line": "Instant",
+    "oracle_text": "Destroy target nonartifact creature.",
+    "pt": null
+  },
+  "tier": "Tier 2 for the own-turn cast (one new restriction param on the existing Fatal Push / Drown targeted-destroy family; no new resolver). Tier 3, SHARED, for the duel's off-turn instant use (a responder RemovalOptions menu that does not exist yet for any destroy/exile removal).",
+  "goldfish_behaviour": "A faithful dead draw. The passive goldfish opponent never attacks or blocks and nothing in this list watches an opposing creature's death, so killing a spawn token is outcome-inert; killing one of our own creatures (Nightmare, Korlash, a Lashwrithe Germ, Sorin's Vampire) only loses material, and this list has no own-death or leaves-the-battlefield payoff. So casting it is dominated by not casting it: a deck-scoped NeverCast in the goldfish provider (the MillProvider::NeverCast precedent for Fatal Push / Drown, DecisionProviders.cpp:1606), lifted in human play and under DecisionUnpruned. It stays a real card in hand (discardable to cleanup, a Hymn/Mind Twist victim in the mirror, bottomable at mulligan).",
+  "duel_behaviour": "The deck's only single-target creature answer besides Ob Nixilis's -3 and Sorin's -7, so it matters a lot. (1) OWN TURN, either main phase: emitted by TurnSolver's mill-removal block (TurnSolver.cpp ~48919) as one plan variant per legal target (MillRemovalTargetLegal), opposing projections included; SEARCHED, never picked; 'do nothing' remains. Main 1 removes a blocker before our Nightmare/Korlash attack; main 2 after combat. The resolver is ResolveCreatureRemovalAt (SpellEffects.h ~66477): destroy -> graveyard, indestructible stays, unearth replacement, equipment/aura detach, revolt flag if ours. The death crosses to the owner's state as Dies (WP3). The opponent's counters already answer it (the active side's CounterMenu sees any spell_def). (2) OPPONENT'S TURN (the card's real job in control: kill an attacker after declare-attackers, kill a creature in response to an Aura / equip / pump being cast so it fizzles, or at the end step): NOT OFFERED TODAY for any destroy/exile removal. OpponentResponses.cpp's responder menu covers instant burn only (IsInstantBurn, :60; BurnOptions :471); duel-stack-priority.md lists 'Drown (destroy mode), Fatal Push: kill an animated attacker during combat or at EOT -- not offered' as a known gap. Go for the Throat needs that menu, so it should be built generically (RemovalOptions) and Fatal Push / Drown / Swords / Path ride along. Without it the card is sorcery-speed removal in the duel, which badly understates a draw-go control deck. (3) The ACTIVE side's own instant windows (a kill after blocks on our own turn) are the G6 gap (no active-side priority outside mains); low impact for a removal spell (killing the would-be blocker in main 1 is nearly always as good), disclosed not built.",
+  "cards_json_entry": {
+    "name": "Go for the Throat",
+    "mana_cost": "{1}{B}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Destroy target nonartifact creature. [TARGETED DESTROY, the Fatal Push / Drown in the Loch family: destroy_target_creature_any_mv (no mana-value limit; the loader stores it as destroy_target_creature_max_mv = INT_MAX so every existing family gate admits it unchanged) + destroy_target_nonartifact (MillRemovalTargetLegal refuses a permanent with the Artifact type NOW -- read off the battlefield copy, so an artifact creature an effect stops being an artifact is legal, and a creature made an artifact is not). Target is checked when chosen and again at resolution (CR 608.2b: an illegal target -> the spell does nothing). Either side's creature is a legal target (allow_self_target); the search branches over every legal target, one plan variant each. Indestructible: targeted, stays (CR 702.12b). Destroy -> its owner's graveyard; an unearthed creature is exiled instead; equipment / Auras detach. GOLDFISH: deck-scoped NeverCast (outcome-inert vs the passive opponent, dominated vs our own creatures; human play keeps it). DUEL: own-turn cast in either main (searched targets); the off-turn responder use (after attackers / after blockers / AfterCast / end step) via the shared RemovalOptions responder menu.]",
+    "template": "removal",
+    "parameters": {
+      "targeting": "creature",
+      "allow_self_target": true,
+      "destroy_target_creature_any_mv": true,
+      "destroy_target_nonartifact": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h + src/cards/CardDatabase.cpp",
+      "function_or_struct": "CardParams (next to destroy_target_creature_max_mv, CardDatabase.h:79) + the params loader (CardDatabase.cpp:1632)",
+      "what": "Add bool destroy_target_nonartifact = false and read destroy_target_creature_any_mv; when any_mv is true set p.destroy_target_creature_max_mv = std::numeric_limits<int>::max(). Register both keys wherever the loader whitelists / classifies known params (the kSafe-style lists near CardDatabase.cpp:118 and :180-197, and any unknown-key audit).",
+      "why": "Reuses every existing gate written as `destroy_target_creature_max_mv > 0 || modal_counter_or_destroy_by_controller_graveyard` (TurnSolver.cpp 45310, 48919, 79585, 81786; AIEngine.cpp 11684; main.cpp 8226 viewer; DuelChannel.cpp 1144 TricksOf; DuelProviders.cpp 116 IsExileRemoval) with no per-site edit. A magic 99 in cards.json would work too but hides intent; INT_MAX set by the loader keeps the JSON honest."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "MillRemovalTargetLegal (~65336)",
+      "what": "After the IsCreature/SpellCanTargetPermanent test: `if (pp.destroy_target_nonartifact && target.card.HasType(CardType::Artifact)) return false;`. Also (shared fix, flag to integrator) accept `target.is_animated` as a creature (`target.card.IsCreature() || target.is_animated`, the CreatureTargets / Massacre Wurm convention): a Mutavault-style animated land is a legal Go for the Throat / Fatal Push target today only if its card copy carries Creature.",
+      "why": "The single legality predicate is read by the enumerator, the executor (AIEngine), the rollout (ResolveCreatureRemovalAt re-check at resolution) and the viewer, so the restriction lands in all four in lockstep."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (+ .h, DuelHuman.h for the human responder)",
+      "function_or_struct": "new RemovalOptions(c, unusable, gone, out) beside BurnOptions; ResponseWindows bit (~:1223) for a hand holding such a card; Menu() (:1230) calls it",
+      "what": "SHARED responder menu for instant targeted creature removal (destroy family: Go for the Throat, Fatal Push, Drown destroy mode; exile family: Swords, Path). Windows: AfterAttackers / AfterBlockers (attackers only -- the existing CreatureTargets rule 'a non-attacker can wait for the end step'), AfterCast when the spell on the stack targets / enchants / equips one of X's creatures (kill in response so it fizzles), EndStep (any legal target). Targets from X's state via MillRemovalTargetLegal with caster = 1 (our seat in X's state), identical candidates folded (LegendCopiesInterchangeable). Option.pay = TakeFromHand + PayMana + graveyard + FireOnCastTriggers in our own state; pay_active = TapProjections; resolve = ResolveCreatureRemovalAt in X's state; spell_def / spell_number set so X's counterspells can answer (WP10d). Human: the same options listed in the duel human responder.",
+      "why": "Off-turn instant removal is the card's main use in a control deck and no menu offers it (duel-stack-priority.md gap table: Fatal Push / Drown not offered). Building it generically serves every destroy/exile instant across the decks in this fan-out."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp / .h (the Swamps goldfish provider -- created by the integrator if it does not exist) and src/ai/duel/<Swamps>Duel.cpp",
+      "function_or_struct": "NeverCast",
+      "what": "Goldfish: return true for this card (by param: destroy_target_nonartifact, or by name, matching the Mill precedent) unless HumanPlayActive() || DecisionUnpruned(...). Duel class: NeverCast returns false (MillDuel.cpp:10 precedent).",
+      "why": "Sound deck-scoped dominance in goldfish (see goldfish_behaviour); collapses a branch per legal target per main phase per node, default ON as a sound fold."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which creature to destroy (either side, nonartifact only)",
+      "bucket": "A (reuses the board-click `target` decision)",
+      "wiring": "Already wired for the mill-removal family: main.cpp ~8511 lists every MillRemovalTargetLegal permanent with (yours)/(opponent) labels; AIEngine.cpp ~11690 routes g_play_target_chooser. The nonartifact restriction flows through MillRemovalTargetLegal, so no new wiring. The remove_desc string ('destroyed if it still meets the mana-value limit at resolution', main.cpp ~8244) is wrong for this card: add a branch 'destroyed (nonartifact creature)' when destroy_target_nonartifact."
+    },
+    {
+      "choice": "Off-turn cast (duel): whether / when / at what to respond",
+      "bucket": "B until RemovalOptions exists (no responder decision for removal today); A once the menu is built, since duel human responses already present a menu of options",
+      "wiring": "Human duel responder lists the RemovalOptions options beside the burn options (DuelHuman.h path)."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast it or not, in which main phase, at which target",
+      "how searched": "One plan variant per legal target in each main phase (TurnSolver mill-removal emission); the plan without it is always present. No provider narrowing in the duel; goldfish NeverCast is a sound deck-scoped dominance."
+    },
+    {
+      "decision": "Off-turn: respond with it or pass, in which window, at which target",
+      "how searched": "Each RemovalOptions option is one branch of the window's existing responder search beside 'pass' (the duelresp exchange / scorer playing X's real turn out). Window restriction 'attackers only in combat' is the existing CreatureTargets prune (a non-attacker can wait for EOT)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "MillRemovalTargetLegal: an artifact creature (e.g. a projected Steel Overseer or an Opalescence-animated artifact? -- use any card with Artifact+Creature) is NOT a legal target; a nonartifact creature with MV 7 IS (no MV cap); an own creature IS.",
+      "fails_without": "destroy_target_nonartifact check / any_mv loader mapping"
+    },
+    {
+      "what": "Resolution re-check: target becomes an artifact (or leaves) before resolution -> spell does nothing; indestructible target stays.",
+      "fails_without": "the re-check in ResolveCreatureRemovalAt reading the new predicate"
+    },
+    {
+      "what": "Executor/rollout lockstep: same plan (cast GftT at opponent creature N in main 1, attack) gives byte-identical states in AIEngine and TurnSolver apply_one.",
+      "fails_without": "any one-world-only edit"
+    },
+    {
+      "what": "Duel responder: on X's turn after declare-attackers, with GftT in hand and {1}{B} open, RemovalOptions offers 'Go for the Throat -> <attacker>' for each nonartifact attacker and none for an artifact attacker; choosing it removes the attacker before damage and the death crosses as Dies; X's Counterspell can answer it.",
+      "fails_without": "RemovalOptions"
+    },
+    {
+      "what": "Goldfish NeverCast: autonomous goldfish never casts it; human play (HumanPlayActive) and DecisionUnpruned do offer it.",
+      "fails_without": "the provider NeverCast branch"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Fatal Push, Drown in the Loch (same targeted-destroy family, same resolver and legality predicate; also beneficiaries of RemovalOptions)",
+    "Swords to Plowshares / Path to Exile (exile family; RemovalOptions should cover them too)",
+    "Terror (destroy_target_creature: an older single-target destroy that PICKS the largest opponent creature -- could migrate onto this family with destroy_target_nonartifact + a nonblack flag, removing a resolver-side pick)",
+    "Shriekmaw ETB (nonartifact, nonblack legality in EtbDestroyTargetLegal)",
+    "Swamps: Ob Nixilis Reignited -3 and Sorin's -7 (other creature answers; their research agents should reuse ResolveCreatureRemovalAt for destroy)"
+  ],
+  "risks": [
+    "Without RemovalOptions the duel plays it as sorcery-speed removal, systematically undervaluing a draw-go deck (it will tap out on its own turn instead of holding up {1}{B}). This is the biggest fidelity gap for the card.",
+    "MillRemovalTargetLegal ignores is_animated today: a Mutavault-type land animated only via is_animated is not targetable by the whole family. Opalescence-animated permanents are fine (the type static adds Creature to the card copy).",
+    "An artifact creature PROJECTION in our state must carry its Artifact type on the projected card copy; verify a projected artifact creature (e.g. from Stompy / Equipment decks) reads HasType(Artifact) true.",
+    "Opposing Enchanted Evening can blink the target with Parallax Wave in response (fizzle); that is EE's AfterCast reader's job -- confirm EE's response menu recognises a targeted destroy on the stack (its MassThreat helper only reads sweeps).",
+    "Existing gates written `destroy_target_creature_max_mv > 0` assume a small cap; check none does arithmetic with the cap (e.g. a `mv <= cap` compare is fine with INT_MAX; an addition would overflow)."
+  ]
+}

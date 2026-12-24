@@ -1,0 +1,120 @@
+{
+  "name": "Linessa, Zephyr Mage",
+  "scryfall": {
+    "mana_cost": "{3}{U}",
+    "type_line": "Legendary Creature \u2014 Human Wizard",
+    "oracle_text": "{X}{U}{U}, {T}: Return target creature with mana value X to its owner's hand.\nGrandeur \u2014 Discard another card named Linessa, Zephyr Mage: Target player returns a creature they control to its owner's hand, then repeats this process for an artifact, an enchantment, and a land.",
+    "pt": "3/3",
+    "keywords": ["Grandeur"],
+    "source": "Scryfall /cards/named (saved by the sibling Grandeur agent at logs/control-decks/Grandeur/.sf/out.json, 2026-12-24)"
+  },
+  "tier": "Tier 3. Two new mechanics: (1) GRANDEUR, an activated ability whose only cost is discarding ANOTHER card with this permanent's name from hand. It has no {T} and no mana, so it can be activated any number of times at instant speed, even while summoning sick (CR 302.6 restricts only {T}), bounded by the same-name copies in hand. Shared with Oriss. (2) A 'target player returns one permanent of each of four types they control' effect: the TARGET PLAYER chooses each permanent. In the duel that is a new opponent-owned decision, the Annihilator-edict shape with bounce instead of sacrifice. The {X}{U}{U},{T} bounce is Tier 2: a new tap-ability mode with X tied to the target's MV, reusing the existing bounce helper. Nothing is Tier 4.",
+  "goldfish_behaviour": "A 4-mana 3/3 beater; it is legendary, so a second copy is legend-rule fodder or Grandeur fuel. Against the passive opponent, who controls no permanents (nothing in this deck gives the opponent any), both abilities have no effect on the opponent. (a) X-bounce: the only legal targets are OUR creatures. Bouncing one of our own creatures is legal and is offered, ordered LAST (it taps Linessa, costs mana and only undoes our own board; the deck has no ETB creature to rebuy). A provider prune that drops own-creature targets when no opposing creature exists is proposed, but it removes lines, so per CLAUDE.md 2026-12-22 it needs the USER's agreement and stays OFF until then. (b) Grandeur on the opponent does nothing except its COST: a Linessa copy moves from hand to graveyard. That is a real effect in this deck: Soul of Innistrad / Creeping Renaissance return creature cards from the graveyard, and Reanimate / Animate Dead / Dance of the Dead / Unburial Rites target creature cards there. So this 'discard outlet' line stays searched (ordered last); it is NOT folded away. Grandeur on SELF in goldfish returns one of each type we control, all forced: a dominated, self-destructive line, kept legal but ordered last. Not second-main relevant except that the X-bounce taps Linessa, which then cannot attack (the search prices attack vs. activate). The deck is a 1v1 control deck and is probably parked goldfish:false (decks/<Deck>/<Deck>.modes.json, the Enchanted Evening precedent), but goldfish play must still be correct.",
+  "duel_behaviour": "The deck's tempo/lock half. (1) X-BOUNCE ({X}{U}{U},{T}, instant speed): on the opponent's turn it is a responder option at BeginCombat / AfterAttackers (bounce an attacker; one already declared is removed from combat, CR 506.4, which the RefindAttackers machinery already handles), AfterBlockers, EndStep and AfterCast (bounce a creature in response to an Aura or pump spell targeting it, so the spell fizzles), and EtbTrigger. On our own turn it is a main-phase plan action (clear a blocker). X = the target's mana value (tokens: MV 0, so X=0 and the cost is {U}{U}; the token ceases to exist in hand, CR 111.8). (2) GRANDEUR targeting the opponent: the OPPONENT picks, in order, one creature, then one artifact, then one enchantment, then one land it controls, and returns each to its owner's hand. A permanent already returned for an earlier type is gone, and a multi-typed one (an artifact creature; under Enchanted Evening every permanent is an enchantment, and under Opalescence every enchantment is a creature) may be picked for whichever step comes first. A type the player controls none of is skipped (CR 609.3). Against the small set: EE loses up to four of its lock pieces/lands per activation; Stompy and Merfolk lose a creature and a land (tempo plus a lost land drop); Cyclone and Midrange Burn lose a land and a creature. Windows: the opponent's DrawStep (the land comes back after it untapped, so it costs them a land drop), BeginCombat / AfterAttackers (the creature step removes an attacker), EndStep, AfterCast; and our own main phase before attacking. (3) WHO CHOOSES: the TARGET player. On the REAL resolution in the duel, the opponent side makes its own SEARCHED choice, the Annihilator precedent (duelhook::t_annihilator -> DuelRunner AnnihilatorHook -> SearchAnnihilator over DefenderSacClasses identity classes). It is a new hook, duelhook::t_grandeur_return, whose search enumerates the per-type class choices: the product of the classes per type, with already-chosen permanents removed. A human opponent is asked through a new prompt. In every COPY (our lookahead, the forecasts, rollouts, goldfish) the choice is a public PREDICTION rule (the attacker's prediction of the defender, as with oldest-first for Annihilator): proposed default = a bounce-adapted DefenderSacClasses order, cheapest-to-replay first (a tapped land before an untapped one, a nontoken before a token since a returned token dies, the lowest-MV creature, an enchantment carrying no counters or linked exile last). It is an opponent model, never one of our options. (4) Our responses get no answer from the active side in the engine: Grandeur and the X-bounce are ABILITIES, so Counterspell-class answers cannot hit them (correct). But the active side's instant-speed responses to an ability (e.g. Bolt in response) are not modelled; that is the engine-wide one-level response limit (see risks). Grandeur on SELF in the duel (save a creature from removal in an AfterCast window, at the forced cost of also returning an artifact, an enchantment and a land we control) is legal and offered, ordered last.",
+  "cards_json_entry": {
+    "name": "Linessa, Zephyr Mage",
+    "mana_cost": "{3}{U}",
+    "types": ["Creature"],
+    "supertypes": ["Legendary"],
+    "subtypes": ["Human", "Wizard"],
+    "keywords": [],
+    "power": 3,
+    "toughness": 3,
+    "oracle_text": "{X}{U}{U}, {T}: Return target creature with mana value X to its owner's hand.\nGrandeur \u2014 Discard another card named Linessa, Zephyr Mage: Target player returns a creature they control to its owner's hand, then repeats this process for an artifact, an enchantment, and a land. [X-BOUNCE (tap_bounce_creature_mv_x_cost \"{U}{U}\"): a {T} ability (summoning sickness applies), X fixed by the target (X = the target's MV; a token is MV 0). Searched target over creature identity classes on either side, both sides' creatures, opposing ones ordered first; it is offered at instant speed in the duel's response windows (BeginCombat, AfterAttackers, AfterBlockers, EndStep, AfterCast, EtbTrigger) and as an own main-phase action. A returned token ceases to exist. GRANDEUR (grandeur_effect \"bounce_each_type\"): cost = discard ANOTHER card with this name from hand (no {T}, no mana): repeatable, legal while summoning sick, bounded by the copies in hand; which copy is discarded is an identity fold (same name). Effect: the TARGET PLAYER chooses one creature, then one artifact, one enchantment and one land they control (skipping a type they control none of; a permanent returned at an earlier step is gone) and returns each to its owner's hand. The chooser is the target player: in the duel the opponent side's own searched choice on the real resolution (or a human prompt) and a public prediction rule in every copy; never one of our options. Goldfish: the passive opponent controls no permanents, so Grandeur on it only moves a Linessa to our graveyard (a real cost-side effect for this graveyard deck: kept, searched, ordered last). Target self: legal, every step forced on us, ordered last.]",
+    "template": "custom",
+    "parameters": {
+      "tap_bounce_creature_mv_x_cost": "{U}{U}",
+      "grandeur_effect": "bounce_each_type"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams",
+      "what": "New `std::string grandeur_effect` (\"\" off; \"bounce_each_type\" Linessa; \"cant_cast_and_attack\" Oriss), parsed to an enum; new `std::string tap_bounce_creature_mv_x_cost` (\"\" off). Add both to the known-params list (CardDatabase.cpp:134 neighbourhood). Do NOT tie grandeur_effect to the Legendary supertype (Grandeur is not legendary-only by rule). Param-gated: every other deck byte-identical.",
+      "why": "Data hooks for the two new mechanics."
+    },
+    {
+      "file": "src/core/Permanent.h",
+      "function_or_struct": "PermAbilityMode",
+      "what": "Add `Grandeur` (no {T}, no mana: the Drain / SporeSaproling repeatable shape, whose cost is a CARD rather than mana or counters, so it must not go through SpendRepeatActivations, which bails on a zero-MV cost) and `TapBounceMvX` (the {T} shape).",
+      "why": "The activation enumerators dispatch on the mode."
+    },
+    {
+      "file": "src/core/SpellEffects.h (new helpers) + EffectHandler.cpp + TurnSolver.cpp apply_one (lockstep twin)",
+      "function_or_struct": "GrandeurCostPayable(state, perm) / PayGrandeurCost(state, controller, perm_name) / ResolveGrandeurBounceEachType(state, target_player) / ApplyTapBounceMvX(state, perm, target_num)",
+      "what": "Cost: find another card in the controller's hand whose NAME equals the permanent's name, move it to the graveyard as a DISCARD. That runs the shared discard path, so discard watchers and madness see it, and it never counts as a draw. Effect (bounce_each_type): for type in {Creature, Artifact, Enchantment, Land}: ask the chooser (the duel hook on the real state; a human chooser if installed; else the public prediction rule GrandeurReturnPrediction) for one permanent of that type the target controls and not yet returned; return it to its OWNER's hand via the existing bounce path (BounceOpponentNonlandAt generalised to any permanent incl. lands; Auras attached to it go to the graveyard by SBA; a token ceases to exist; a projection on the other side's state is mapped to its owner as the burn/exile options already do). The X-bounce resolves `return target creature with MV X` with a legality recheck (CR 608.2b: the target must still be a creature with MV X). The ability uses the stack and resolves even if Linessa leaves.",
+      "why": "One shared body for executor and rollout (lockstep by construction)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (CollectActions / ability enumeration) + Plan / BuildDedupKey",
+      "function_or_struct": "Grandeur and TapBounceMvX activation actions",
+      "what": "Emit one activation per (target player) for Grandeur and per (target identity class) for the X-bounce. The idle pass stays present. Folds: (F-G1) which same-name copy is discarded is an identity fold (one action, not one per copy); (F-G2) an X-bounce target is folded by identity class (name, P/T, counters, auras, tapped, token-ness, controller), X is derived; (F-G3) a second Grandeur activation against an opponent who controls nothing of any of the four types is effect-identical to the first (pure discard), and an Oriss Grandeur on an already-locked player is the same (see Oriss). These are identity folds, not prunes. Ordering (provider, ORDER only): opposing targets first, own targets last.",
+      "why": "No greedy pick: every legal target/player is offered; only identical outcomes are merged."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "new GrandeurOptions / BounceOptions families in Menu() (beside BurnOptions, RangerOptions)",
+      "what": "Responder options on the active side's turn: (a) the X-bounce at BeginCombat / AfterAttackers / AfterBlockers / EndStep / AfterCast / EtbTrigger, its `pay` taps Linessa + pays {X}{U}{U} on Y's own state (PayMana / CanPayLive), its `resolve` returns the target on X's state (RefindAttackers after); (b) Linessa Grandeur targeting X at DrawStep / BeginCombat / AfterAttackers / EndStep / AfterCast, the `pay` discarding the copy on Y's state, the `resolve` running the opponent's choice on X's state (the real hook when X's state is the real one, the prediction rule in the scorer's copies). Options are spell_def-less (abilities), so DuelCounterMenu offers no counter against them. Windows() must open when Y holds the ability (CounterWindows / Windows bitmask). Self-target Grandeur at AfterCast only when the cast spell targets one of our creatures (a provider RESTRICTION; disclose).",
+      "why": "Instant-speed use on the opponent's turn is the card's main duel use."
+    },
+    {
+      "file": "src/duel/DuelRunner.cpp + src/duel/DuelChannel.cpp + src/core/DuelHooks.h",
+      "function_or_struct": "duelhook::t_grandeur_return (AnnihilatorFn shape) + GrandeurReturnHook + SearchGrandeurReturn",
+      "what": "Installed on the CASTER's thread for its real turn (and, for responder use, on the real window resolution), like t_annihilator: for the real state, the target side's SEARCHED choice of its four returns over identity classes (DefenderSacClasses adapted: the class order is ORDER only, every class combination is scored by DefenderLeaf), CPU booked to the defender. Human target side: HumanAsk type `duel_grandeur_return`, one prompt per type step. Copies never match `real`, so they get GrandeurReturnPrediction.",
+      "why": "USER ruling precedent (Annihilator, ruling 3: 'the opponent must choose'): a choice that belongs to the opponent is the opponent's decision."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp + src/ai/ProviderHeuristicRequired.*",
+      "function_or_struct": "GrandeurProvider (deck provider) / RequiredHeuristic entries",
+      "what": "The deck provider only ORDERS (opposing targets first, the discard-outlet line last). Register both new params in ProviderHeuristicRequired so a deck carrying them without an ordering is caught.",
+      "why": "Heuristics live only in providers and only restrict/order."
+    },
+    {
+      "file": "src/core/Dominance.h, TurnSolver TT/SimKey",
+      "function_or_struct": "state identity",
+      "what": "Nothing new beyond hand/graveyard/battlefield contents (Grandeur has no per-turn state). Confirm the activation is not limited by any once-per-turn flag.",
+      "why": "Soundness of memo/TT merges."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Activate the X-bounce (main phase)", "bucket": "A (once the new mode emits a plan action; main_phase plans carry it, idle pass always present)", "wiring": "main_phase plan variant per target class"},
+    {"choice": "X-bounce target (creature + implied X)", "bucket": "A (`target`)", "wiring": "existing target chooser; X is displayed, not chosen"},
+    {"choice": "Activate Grandeur and its target player", "bucket": "A (plan action) + A (`target` player; or B if no player-target type exists yet: shared with Oriss)", "wiring": "plan variant per target player; the copy discarded is not a choice (identity)"},
+    {"choice": "Instant-speed X-bounce / Grandeur on the opponent's turn (human responder)", "bucket": "A once GrandeurOptions exists", "wiring": "existing `duel_window` prompt lists the new options"},
+    {"choice": "Which creature / artifact / enchantment / land to return (a HUMAN is the target player: AI Linessa vs human, or a human Grandeur targeting self)", "bucket": "B (new type `grandeur_return`; duel opponent prompt `duel_grandeur_return`)", "wiring": "one prompt per type step over the target's legal permanents, mandatory when any exist; registry row + audit_viewer_decisions.py MANIFEST row for grandeur_effect"}
+  ],
+  "search_decisions": [
+    {"decision": "Activate X-bounce now / which target", "how searched": "an action per target identity class in the turn search (both sides' creatures), idle pass present; in the duel also a response-menu option per window, max-min with pass winning ties"},
+    {"decision": "Activate Grandeur / target player / how many times", "how searched": "an action per target player, repeatable while copies remain (each activation is a new action at the next node), F-G1/F-G3 identity folds only"},
+    {"decision": "Which permanents the target player returns", "how searched": "NOT ours when the target is the opponent: real duel resolution = the opponent side's searched choice (t_grandeur_return); copies/goldfish = GrandeurReturnPrediction. When WE are the target (self-target), it IS our decision: searched as plan variants over our class choices per type (a pin per step, the fof_pile/putback shape), never a provider pick"}
+  ],
+  "tests": [
+    {"what": "Grandeur cost: needs ANOTHER same-name card in hand; with only the battlefield Linessa and none in hand it is not offered; it is offered while summoning sick; two copies in hand allow two activations in one turn", "fails_without": "the Grandeur mode + cost check"},
+    {"what": "The discarded copy goes to the graveyard via the discard path (discard watchers fire; cards_drawn unchanged)", "fails_without": "PayGrandeurCost using the shared discard path"},
+    {"what": "bounce_each_type on an opponent with an artifact creature, an enchantment land and a plain land: four steps with the already-returned permanent excluded; a type with no permanent is skipped; a token returned ceases to exist; an Aura on a returned creature goes to the graveyard", "fails_without": "ResolveGrandeurBounceEachType"},
+    {"what": "Enchanted Evening board (all permanents enchantments): the creature step and the enchantment step pick two DIFFERENT permanents", "fails_without": "excluding already-returned permanents"},
+    {"what": "Lockstep: EffectHandler and apply_one produce identical states for Grandeur (prediction rule) and the X-bounce", "fails_without": "a shared helper"},
+    {"what": "X-bounce: X equals the target's MV; target changing MV / leaving before resolution -> no effect; summoning-sick Linessa cannot activate it", "fails_without": "the {T} mode + legality recheck"},
+    {"what": "Duel: at the opponent's BeginCombat with {1}{U}{U} open, bouncing an MV-1 attacker is on Y's menu, pass also offered; after AfterAttackers bounce the attacker is removed from combat", "fails_without": "GrandeurOptions / BounceOptions"},
+    {"what": "Duel real resolution asks the target side's hook (a scripted defender choice is honoured); a copy uses the prediction rule and never calls the hook", "fails_without": "t_grandeur_return"},
+    {"what": "Goldfish: Grandeur on the passive opponent moves exactly one Linessa from hand to graveyard and nothing else", "fails_without": "the empty-board skip"},
+    {"what": "Viewer: claude-play repro surfaces grandeur_return when a human is the target; audit_viewer_decisions.py has no SELF-GUARD failure for grandeur_effect / tap_bounce_creature_mv_x_cost", "fails_without": "bucket-B wiring + manifest rows"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Oriss, Samite Guardian (Grandeur cost + activation mode, same deck)",
+    "Pack Hunt / Intuition / Gifts Ungiven (feed Linessa copies to hand for Grandeur, and to the graveyard)",
+    "Soul of Innistrad, Creeping Renaissance (return discarded Linessa copies: the Grandeur loop), Reanimate / Animate Dead / Dance of the Dead / Unburial Rites (other Grandeur agent: graveyard creature targets)",
+    "Annihilator (DuelRunner AnnihilatorHook / SearchAnnihilator / DefenderSacClasses: the opponent-chooses-permanents precedent)",
+    "Sink into Stupor / BounceOpponentNonlandAt (bounce path)",
+    "Orim's Chant (Boros Control draft) / Ranger-Captain RangerOptions (DrawStep responder option applying a turn effect to the active state)"
+  ],
+  "risks": [
+    "Prediction vs real chooser mismatch in the duel (the accepted Vexing Devil / Annihilator gap): our lookahead predicts GrandeurReturnPrediction; the real opponent searches. The prediction rule itself (cheapest-to-replay first) is an opponent model; the Annihilator oldest-first precedent was not USER-ruled for bounce.",
+    "One-level responses: the active side cannot respond to our Grandeur/X-bounce with an instant (Bolt Linessa in response is irrelevant to Grandeur, which resolves anyway, but a pump or protection spell in response to the X-bounce is unmodelled). Engine-wide limit (DuelResponse.h one-level answer model).",
+    "Bouncing a land in the opponent's DrawStep vs. upkeep: the engine has no responder Upkeep menu (S1 Upkeep site empty); DrawStep is the earliest window. Same outcome for a land bounce (the land is already untapped either way).",
+    "The discard-outlet line (Grandeur with no opposing effect) adds an action at every node while copies are in hand; it is real in this graveyard deck so it is kept. Watch the enumeration census; a USER-approved prune is the only way to drop it.",
+    "Projection mapping: returning an opponent's permanent that is a PROJECTION in our state must return it on the owner's real state; reuse the burn/exile option machinery (Gone / PutResolve) rather than a new path."
+  ]
+}

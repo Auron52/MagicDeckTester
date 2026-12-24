@@ -1,0 +1,105 @@
+{
+  "name": "Embereth Shieldbreaker // Battle Display",
+  "scryfall": {
+    "mana_cost": "{1}{R} // {R}",
+    "type_line": "Creature -- Human Knight // Sorcery -- Adventure",
+    "oracle_text": "Embereth Shieldbreaker {1}{R}, Creature -- Human Knight, 2/1 (no rules text).\nBattle Display {R}, Sorcery -- Adventure: Destroy target artifact. (Then exile this card. You may cast the creature later from exile.)",
+    "pt": "2/1",
+    "verification": "Scryfall HTTP 429 on every attempt during the fan-out; text from recall (Throne of Eldraine), rules-checked. INTEGRATOR: re-fetch before applying."
+  },
+  "tier": "Tier 1/2. The creature is data only (a vanilla 2/1). The adventure mechanic EXISTS (Brightcap Badger // Fungus Frolic: adventure_face_name / adventure_parent_name, an extra CastFromHand variant sharing hand_index, Player::staged_cards as the castable exile, m_is_staged as the 'already adventured' guard, DuelWire carries staged cards). New: the adventure half is the first that TARGETS, so the adventure variant needs the legal-target gate, sorcery timing and the destroy target fan (the shared destroy_target_artifact route, ancient-grudge.json) read off the ADVENTURE face, and a fizzled/countered adventure must go to the graveyard, not on an adventure (CR 715.4). Nothing Tier 4.",
+  "goldfish_behaviour": "The only one of this agent's six cards with goldfish value: the creature half is a 2-power, 2-mana attacker (Human Knight; nothing in this list reads Human or Knight). Battle Display has no useful target against the passive opponent (no artifacts; own Coating/Torque-made artifacts withheld by the USER S13 own-target prune), so the adventure variant is not offered autonomously -- the card plays as a vanilla 2/1 for {1}{R}. (Adventuring at our own artifact just to stage the creature is strictly worse than hard-casting it: {R}+{1}{R} and a lost permanent vs {1}{R}.)",
+  "duel_behaviour": "A two-for-one: Battle Display ({R} sorcery, our main phases) destroys an artifact -- Merfolk's Aether Vial, Stompy's Sol Ring or Vaultborn's artifact token, or anything Liquimetal Coating / Torque / Mycosynth Lattice made an artifact (a land = land destruction; versus Enchanted Evening a Coating'd Parallax Wave / Opalescence / Enchanted Evening / Oblivion Ring) -- then the card sits in exile 'on an adventure' and the 2/1 can be cast from there later (a blocker vs Merfolk's 1/1-2/2s and Stompy's elves, a clock vs EE). The SEARCH decides adventure-now vs creature-now vs hold (neither dominates). COUNTERS: Hexcatcher / Wanderer / Counterspell counter Battle Display to the GRAVEYARD (no adventure; CR 715.4) -- the creature is then lost; Remand returns the card to hand (adventure not used up). If the target is illegal on resolution the spell does not resolve: graveyard, no adventure. The creature half cast from exile is a creature spell (Hexcatcher counters only noncreature spells; Merfolk's other counters per their text). Opponent removal (Burn's bolts, EE's Wave) hits the 2/1 normally.",
+  "cards_json_entry": {
+    "name": "Embereth Shieldbreaker",
+    "scryfall_name": "Embereth Shieldbreaker // Battle Display",
+    "mana_cost": "{1}{R}",
+    "types": ["Creature"],
+    "subtypes": ["Human", "Knight"],
+    "keywords": [],
+    "power": 2,
+    "toughness": 1,
+    "oracle_text": "[THE FRONT FACE of the adventure card Embereth Shieldbreaker // Battle Display (the decklist names it 'Embereth Shieldbreaker // Battle Display', resolved to this entry through scryfall_name / CardDatabase::CanonicalName). No rules text: a vanilla 2/1 Human Knight. The adventure half is its own entry ('Battle Display'), linked by adventure_face_name, cast as an extra CastFromHand variant sharing hand_index (the Brightcap Badger // Fungus Frolic mechanism); after a resolved Battle Display the card is staged (castable exile) and only the creature can be cast from there. GOLDFISH: plays as a 2/1 for {1}{R} (Battle Display has no useful target).]",
+    "template": "vanilla_creature",
+    "parameters": {
+      "adventure_face_name": "Battle Display"
+    }
+  },
+  "additional_cards_json_entries": [
+    {
+      "name": "Battle Display",
+      "mana_cost": "{R}",
+      "types": ["Sorcery"],
+      "subtypes": ["Adventure"],
+      "keywords": [],
+      "oracle_text": "Destroy target artifact. (Then exile this card. You may cast the creature later from exile.) [THE ADVENTURE HALF of Embereth Shieldbreaker // Battle Display (CR 715); never in a decklist, never drawn. DESTROY TARGET ARTIFACT: the shared destroy_target_artifact route (see Ancient Grudge) -- legality on CURRENT types (Liquimetal Coating / Torque / Mycosynth Lattice-made artifacts, lands included), one required target (no legal target -> the adventure variant is not offered, CR 601.2c), searched per identity class (FV<n>), own targets withheld autonomously (USER S13). Sorcery timing. ON RESOLUTION the card is staged (exiled on an adventure, castable as the creature later); COUNTERED or FIZZLED (target illegal on resolution) it goes to the GRAVEYARD instead (CR 715.4); Remanded, to hand with the adventure still available. GOLDFISH: no useful target.]",
+      "template": "custom",
+      "parameters": {
+        "adventure_parent_name": "Embereth Shieldbreaker",
+        "destroy_target_artifact": true
+      }
+    }
+  ],
+  "cpp_changes": [
+    {
+      "file": "src/ai/TurnSolver.cpp CollectActions, the ADVENTURE block (~47139-47156)",
+      "function_or_struct": "adventure variant emission",
+      "what": "(a) Timing: emit only when the adventure face may be cast now (sorcery: main phase, empty stack -- the block currently has no timing test because Fungus Frolic is an instant). (b) Target gate: skip when the adventure face has an active DestroyTargetSpec and no legal target exists (CR 601.2c). (c) Set Action::def (or a face pointer) so the DV post-pass reads the ADVENTURE face's params, not the creature's; the post-pass then fans the adventure variant over target classes ('FV<n>') exactly like a hand cast, and withdraws it when the provider admits no target.",
+      "why": "Fungus Frolic was untargeted, so the block never needed a gate or a fan; without them Battle Display would be cast at nothing or resolve on a provider pick (a greedy pick inside the window)."
+    },
+    {
+      "file": "src/ai/AIEngine.cpp CastSpellFromHand adventure path (+ claude-play/human)",
+      "function_or_struct": "executor adventure cast",
+      "what": "Carry the action's FV pin onto the StackEntry (tutor_target) for the adventure face; human play picks the target with g_play_target_chooser over every legal target.",
+      "why": "Executor/rollout lockstep and viewer surfacing."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp MoveToGraveyard (~267-275) and TurnSolver.cpp apply_one (~82598)",
+      "function_or_struct": "StageAdventureParent call sites",
+      "what": "Stage the parent ONLY if the adventure spell resolved; when the destroy resolver reports the target illegal (the spell did not resolve), the card goes to the graveyard. Confirm ctrlinject::MoveCounteredSpell (and the duel countered-spell move) sends a countered adventure to the graveyard (never staged).",
+      "why": "CR 715.4: 'If an Adventure spell is countered or leaves the stack without resolving, it goes to its owner's graveyard.' Fungus Frolic could never fizzle, so this path was never exercised."
+    },
+    {
+      "file": "src/core/SpellEffects.h (shared destroy resolver, ancient-grudge.json)",
+      "function_or_struct": "resolution result",
+      "what": "Return / record whether the spell resolved (target legal), read by the adventure staging, Shattering Pulse's buyback and Smash's draw.",
+      "why": "One 'did it resolve' signal for three riders."
+    },
+    {
+      "file": "src/main.cpp viewer",
+      "function_or_struct": "plan label",
+      "what": "'Embereth Shieldbreaker (adventure: Battle Display) -> destroy <name>'; the staged creature shows as castable from exile (existing).",
+      "why": "Clarity."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "cast the creature vs the adventure", "bucket": "A -- main_phase plan variants (the Brightcap Badger precedent)", "wiring": "existing; add the target fan"},
+    {"choice": "Battle Display's target", "bucket": "A -- target / FV<n> plan variants", "wiring": "as Ancient Grudge"},
+    {"choice": "later, cast the 2/1 from exile", "bucket": "A -- main_phase plan (staged card merged into hand)", "wiring": "existing"}
+  ],
+  "search_decisions": [
+    {"decision": "creature now vs adventure now vs hold (do nothing offered)", "how searched": "two CastFromHand variants sharing hand_index plus every other plan; no provider pick."},
+    {"decision": "adventure target", "how searched": "per identity class, spared fold, USER S13 own-target prune."},
+    {"decision": "cast the staged creature later", "how searched": "plan space (staged cards are enumerated as hand cards)."}
+  ],
+  "tests": [
+    {"what": "Goldfish: a Shieldbreaker in hand with {1}{R}: only the creature cast is offered autonomously; human play also offers Battle Display when an own artifact exists.", "fails_without": "target gate + own-target prune on the adventure variant"},
+    {"what": "Duel vs Merfolk with an Aether Vial: Battle Display destroys it; the card is staged; next turn the 2/1 is castable from exile and the adventure is NOT offered again.", "fails_without": "target fan on the adventure face / m_is_staged guard"},
+    {"what": "Battle Display countered by Hexcatcher: the card is in the GRAVEYARD, not staged.", "fails_without": "CR 715.4 countered path"},
+    {"what": "Battle Display whose target became illegal (Coating's grant ended): graveyard, not staged.", "fails_without": "resolved-only staging"},
+    {"what": "Decklist name 'Embereth Shieldbreaker // Battle Display' resolves to the creature entry.", "fails_without": "scryfall_name alias"},
+    {"what": "Adventure variant not offered while the stack is non-empty or outside a main phase (sorcery).", "fails_without": "timing test in the adventure block"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Brightcap Badger // Fungus Frolic (existing): the adventure mechanism",
+    "Ancient Grudge, Shattering Pulse, Smash, Shattering Spree, Sylvok Replica (this deck): destroy_target_artifact route and the 'did it resolve' signal",
+    "Liquimetal Coating / Torque / Mycosynth Lattice (other agent): make the targets",
+    "Commit // Memory, Wear // Tear and other split / two-face names in the new decks: the decklist '//' name -> scryfall_name alias convention"
+  ],
+  "risks": [
+    "The DV post-pass keys on actions[i].def->params; if the adventure variant carries the CREATURE's def the target fan silently never runs (Battle Display would resolve on the unpinned provider pick -- a greedy pick in the window).",
+    "Same-main Coating -> Battle Display target re-root (ancient-grudge.json risks).",
+    "Remand on Battle Display returns the card to hand with the adventure unused -- the hand card must NOT carry m_is_staged."
+  ]
+}

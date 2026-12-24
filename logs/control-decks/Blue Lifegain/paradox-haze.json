@@ -1,0 +1,172 @@
+{
+ "name": "Paradox Haze",
+ "tier": "Tier 3 (a new mechanic: the engine's first 'enchant player' Aura AND its first additional STEP. The upkeep itself is two hard-coded lockstep sequences -- GameEngine::UpkeepStep/UpkeepTail and the rollout's SimulateEndAndStartNextTurn/SimulateUpkeepAfterArrivals -- with no notion of 'run the upkeep again'. Nothing here is Tier 4.)",
+ "goldfish_behaviour": "Cast on ourselves (the search may also pick the opponent, see search_decisions). From our NEXT turn on, every first upkeep gets one additional upkeep step per Haze attached to us: every 'at the beginning of your upkeep' trigger fires again -- in this deck Ivory Tower and Venser's Journal (life, read off the hand at resolution), Land Tax (a second search-and-shuffle while the opponent still has more lands), The One Ring's burden loss (DOUBLED: a real cost of the card), Porphyry Nodes' destroy-the-least-power-creature (a SECOND creature dies each turn), and the sideboard Ancestral Vision's suspend tick (CR 702.62: 'at the beginning of your upkeep, remove a time counter' -- Haze halves its wait). No untap, no draw: only the upkeep repeats. Mana empties between the two upkeep steps (CR 500.4). In goldfish the passive opponent has no upkeep triggers of its own, so a Haze on the opponent is a pure blank (it only adds a spell cast this turn for Aetherflux Reservoir and removes a card from the hand Ivory Tower/Venser's Journal count).",
+ "duel_behaviour": "Same on ourselves. A Haze on the OPPONENT doubles THEIR upkeep triggers; in the small set (Enchanted Evening, Stompy, Merfolk, Unpredictable Cyclone, Midrange Burn) I found no opponent upkeep trigger it would punish, so it is a near-blank there too, but it stays a searched option (cheap, two-way). The opponent can remove Haze with enchantment removal (it is an ordinary enchantment permanent; Enchanted Evening's Opalescence/Parallax Wave interactions apply: under Opalescence a Haze becomes a 4/4 creature Aura -- an Aura that is also a creature enchanting a PLAYER is legal, CR 303.4 only forbids an Aura enchanting itself / illegal objects; it stays attached). Duel caveat: a Haze attached to the opponent must change the opponent side's real upkeep (their own GameEngine in the duel driver), i.e. the attachment must cross the duel wire (DuelWire: a new permanent field), see risks.",
+ "cards_json_entry": {
+  "name": "Paradox Haze",
+  "mana_cost": "{2}{U}",
+  "types": [
+   "Enchantment"
+  ],
+  "subtypes": [
+   "Aura"
+  ],
+  "keywords": [
+   "Enchant"
+  ],
+  "oracle_text": "Enchant player\nAt the beginning of enchanted player's first upkeep each turn, that player gets an additional upkeep step after this step. [Enchant-PLAYER Aura (enchant_player): the cast picks the player -- searched (Action::player_target, self first, the opponent ordered last), the human answers the players-only `target` prompt -- and the permanent records it (Permanent::enchanted_player). Each Haze attached to a player adds ONE additional upkeep step after that player's FIRST upkeep of the turn (CR 500.8 / 505.1b): the whole upkeep trigger pass runs again (Ephara-style 'each upkeep' triggers, suspend time counters, Aether Vial charge, every UpkeepTail trigger, the upkeep priority/tutor window), never the untap or the draw; the pool empties between the steps (CR 500.4). Haze itself only triggers in the FIRST upkeep, so N Hazes give exactly N extra steps, never a cascade. Shared by GameEngine::UpkeepStep and the rollout's SimulateEndAndStartNextTurn (lockstep).]",
+  "template": "custom",
+  "parameters": {
+   "enchant_player": true,
+   "extra_upkeep_steps_for_enchanted_player": 1
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+   "function_or_struct": "CardParams + BuildParamsFromJson (+ the known-param registry)",
+   "what": "Add `bool enchant_player = false;` (an Aura whose enchant target is a PLAYER, not a permanent) and `int extra_upkeep_steps_for_enchanted_player = 0;` (additional upkeep steps after the enchanted player's first upkeep of each turn). Loader: an `enchant_player` card must NOT set is_aura (is_aura routes to the attach-to-creature path).",
+   "why": "The two clauses of the card. Default 0/false keeps every other card byte-identical."
+  },
+  {
+   "file": "src/core/Permanent.h",
+   "function_or_struct": "Permanent",
+   "what": "Add `std::int8_t enchanted_player = -1;` (append LAST, keep the hot block untouched; check the sizeof tripwires in Dominance.h). Set on resolution from the cast's player_target. Fold it in dominance::Build / BuildSimKeyBase / BoardSignature value-gated (non-default only), so two Hazes on different players are not merged.",
+   "why": "The attachment is state; a self-Haze and an opponent-Haze are different futures."
+  },
+  {
+   "file": "src/core/SpellEffects.h (new helper) ",
+   "function_or_struct": "int ExtraUpkeepSteps(const GameState&, int player)",
+   "what": "Count permanents with extra_upkeep_steps_for_enchanted_player > 0 and enchanted_player == player, snapshotted at the START of the first upkeep (the trigger condition, CR 603.2: a Haze cast later this turn cannot add a step; a Haze removed in response to its trigger still grants its step -- the trigger is independent of its source once on the stack, CR 113.7a). Gate on a stamped deck trait (deck_has_extra_upkeep) so other decks pay nothing.",
+   "why": "One definition for both worlds."
+  },
+  {
+   "file": "src/core/GameEngine.cpp",
+   "function_or_struct": "GameEngine::UpkeepStep / UpkeepTail (executor)",
+   "what": "Refactor the per-STEP body (state.step = Upkeep; Ephara; Keranos flush; hellbent draw; suspend tick; Vial charge loop; UpkeepTail's triggers and upkeep tutor window; the duel Upkeep priority site; LegendKeepCloseUpkeep) into `RunOneUpkeepStep(state, bool first)` and call it 1 + ExtraUpkeepSteps(state, active) times, crossing the mana boundary (CrossManaBoundary) between steps. Per-turn latches stay per TURN (echo_resolved: echo is only due 'since your last upkeep', CR 702.30a, so it is NOT re-asked in the additional step -- correct as is); pins consumed 'at the next upkeep' (scripted_echo, scripted_upkeep_land_search, scripted_doth_put, scripted_demon_trigger, Horn, legend keep) must carry PER-STEP ordinals (a step index in the pin, or one ordinal stream across all steps of the turn). The ResumeAt::UpkeepTail resume point gains a step index (a Vial-charge resume in the second step must not re-run the first).",
+   "why": "CR 500.8: the additional step is a full upkeep step. Doing it as one shared step body is the only way the two worlds stay in lockstep."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp",
+   "function_or_struct": "SimulateEndAndStartNextTurn / SimulateUpkeepAfterArrivals (rollout twin)",
+   "what": "Same loop at the same point (after the first full upkeep, before the draw). The BoundaryFan's per-crossing digits (echo, Land Tax picks, Porphyry Nodes pay/decline, the upkeep activation window, Horn) learn their widths per crossing already; the extra steps simply add ordinals to the same odometer.",
+   "why": "Lockstep; the search must see the doubled upkeep or it misvalues the card entirely."
+  },
+  {
+   "file": "src/core/SpellEffects.h (suspend) + TurnSolver UpkeepLandUncoveredPending / SuspendTutorUncoveredPending",
+   "function_or_struct": "ProcessSuspendArrivals and every `arrive_turn <= TurnSeq()` reader",
+   "what": "Suspend is modelled by ARRIVAL-TURN arithmetic, not counters. Each additional upkeep step must remove one more time counter: decrement every own suspended card's arrive_turn by one per extra step (or convert to an explicit time-counter count) and re-check arrivals in that step (CR 702.62a: the last counter removed -> cast it, in that step). Only reached with Ancestral Vision (sideboard) or another suspend card beside a Haze.",
+   "why": "Otherwise Haze silently does nothing for suspend -- the classic Haze + Ancestral Vision interaction (this deck's sideboard)."
+  },
+  {
+   "file": "src/core/EffectHandler.cpp + TurnSolver apply_one (cast), AIEngine::CastSpellFromHand",
+   "function_or_struct": "enchant-player resolution",
+   "what": "Resolve an enchant_player Aura as an enchantment permanent with enchanted_player = the cast's player_target (0 self / 1 opponent). Reuse Action::player_target (Dimir Machinations' route) for the variant axis in CollectActions: one cast per player, self first.",
+   "why": "The enchant target is a real decision (CR 303.4a: an Aura with 'enchant player' targets a player as it is cast)."
+  },
+  {
+   "file": "src/core/GameEngine.cpp (RunTurnFrom's opponent_turn) + TurnSolver opponent_turn twin",
+   "function_or_struct": "the passive opponent's compressed upkeep",
+   "what": "A Haze on the opponent: the compressed opponent upkeep runs its (Mogis/Ephara/hellbent) body 1 + ExtraUpkeepSteps(state, 1) times. Inert for every opponent without upkeep triggers.",
+   "why": "Faithful for the opponent target; costs nothing elsewhere."
+  },
+  {
+   "file": "src/duel/DuelWire.cpp / duel-protocol-v1.md + the duel driver",
+   "function_or_struct": "permanent codec",
+   "what": "Carry `enchanted_player` on the wire (side-relative: 'you'/'opponent'), and have each side's REAL upkeep count Hazes from the board it sees. Without it a Haze on the opponent is lost at the boundary and a Haze on us is invisible to the opponent's forecast of our upkeep.",
+   "why": "Duel faithfulness."
+  },
+  {
+   "file": "src/runner/GoldFishRunner.cpp",
+   "function_or_struct": "StampDeckTraits",
+   "what": "Stamp deck_has_extra_upkeep (any card with extra_upkeep_steps_for_enchanted_player). Every gate above reads it.",
+   "why": "Zero cost for the other ~100 decks; byte-identity gate."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Which player Paradox Haze enchants",
+   "bucket": "A (reuse the players-only `target` decision, Dimir Machinations' HumanLookTargetPlayer shape; default = self)",
+   "wiring": "Ask at the cast in TurnSolver apply_one (the path ApplyPlan runs) when HumanPlayActive; autonomous play gets one plan variant per player."
+  },
+  {
+   "choice": "Decisions INSIDE the additional upkeep step (Land Tax pick/decline, Porphyry Nodes' tie choice, Scroll Rack / Academy Ruins upkeep activations, Vial charge; echo is not re-asked)",
+   "bucket": "A (each is the same prompt as in the first upkeep; the viewer must show WHICH upkeep step it is: 'upkeep 2 of 2 (Paradox Haze)')",
+   "wiring": "Add the step index to the upkeep event line / decision `source` text; no new decision type."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Haze's player (self vs opponent)",
+   "how searched": "Cast variant over Action::player_target, self first (ties keep it). No prune proposed: the opponent target is rarely useful (no opponent upkeep triggers in the small set) but is NOT provably dominated (it is a cast that still counts for Aetherflux Reservoir and empties a hand slot), and the branch is two-way. A provider prune 'self only' would be a lossy heuristic prune needing the USER's agreement -- not proposed."
+  },
+  {
+   "decision": "Whether to cast Haze at all, and when",
+   "how searched": "Ordinary cast enumeration; 'do nothing' stays offered. The value is only realised at the NEXT turn's upkeep, so a d1 search sees nothing of it: the deck provider's leaf must credit an on-board self-Haze by its upkeep triggers (one more Tower/Journal/Land Tax pass per turn), or the card will look like a blank inside the horizon."
+  },
+  {
+   "decision": "Every decision inside the extra upkeep step",
+   "how searched": "The existing BoundaryFan odometer digits, one more ordinal per extra step (learned per crossing). No new axis."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Haze on self + Ivory Tower: two lifegain events at the next turn's upkeep, the second reading the (unchanged) hand; no second untap, one draw.",
+   "fails_without": "the RunOneUpkeepStep loop"
+  },
+  {
+   "what": "Two Hazes -> exactly two additional steps (no cascade from the additional steps).",
+   "fails_without": "the 'first upkeep only' rule"
+  },
+  {
+   "what": "Haze cast this turn: no extra step until next turn.",
+   "fails_without": "the start-of-upkeep snapshot"
+  },
+  {
+   "what": "Executor vs rollout lockstep: same seed, same plan, Haze + Land Tax + Tower -> identical state after the upkeep in both worlds.",
+   "fails_without": "the rollout twin"
+  },
+  {
+   "what": "Haze + suspended Ancestral Vision (4 counters): arrives after 2 turns' upkeeps (4 counter removals), not 4.",
+   "fails_without": "the per-step suspend decrement"
+  },
+  {
+   "what": "Mana floated in upkeep 1 is gone in upkeep 2 (CR 500.4).",
+   "fails_without": "CrossManaBoundary between steps"
+  },
+  {
+   "what": "Haze on the opponent in goldfish: our upkeep unchanged; the opponent's compressed upkeep runs twice (inert).",
+   "fails_without": "enchanted_player routing"
+  },
+  {
+   "what": "Byte-identity on decks without the card (a goldfish smoke pair).",
+   "fails_without": "the deck_has_extra_upkeep gate"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Ivory Tower, Venser's Journal (upkeep hand-size lifegain -- doubled; their drafts already require the upkeep walk to run per STEP)",
+  "Land Tax (second search per turn), The One Ring (burden loss doubled), Porphyry Nodes (its upkeep destroy fires per step: two kills a turn)",
+  "Scroll Rack / Academy Ruins (the upkeep activation window exists per step: the Rack-between-Land-Tax-triggers loop)",
+  "Ancestral Vision (sideboard; suspend ticks per step -- not yet in cards.json)",
+  "Dimir Machinations (Action::player_target reuse)",
+  "Any future 'enchant player' card (Curses): enchant_player + Permanent::enchanted_player are the generic pieces"
+ ],
+ "risks": [
+  "The upkeep is two hand-maintained lockstep sequences (~40 Perform* calls each). Factoring ONE step body out of each is the main cost and the main drift risk; do it as a pure refactor first (byte-identical on the whole suite), then add the loop.",
+  "Every 'consumed at the next upkeep' pin (echo, upkeep land search, Defense of the Heart, demon trigger, Horn, legend keep, Emeria) assumes ONE upkeep per turn. Each needs a per-step ordinal or a documented reason it cannot fire twice; a pin consumed in step 1 that leaves step 2 unpinned is an in-window greedy pick (no-greedy rule).",
+  "ResumeAt::UpkeepTail and the executor's real-crossing resolution nodes resume INSIDE an upkeep; they must carry the step index.",
+  "Suspend's arrival-turn arithmetic (see cpp_changes) is invisible until Ancestral Vision is boarded in, so a test must cover it now.",
+  "Leaf valuation: Haze has no effect inside the turn it is cast; without a provider/leaf credit the search will under-play it at shallow depth (the same valuation gap the Ivory Tower draft names).",
+  "Duel: a Haze attached to the opponent must cross DuelWire; until it does, an opponent-target Haze is a silent no-op on the real opponent side (a correctness gap, not a deferral)."
+ ],
+ "scryfall": {
+  "mana_cost": "{2}{U}",
+  "cmc": 3.0,
+  "type_line": "Enchantment — Aura",
+  "oracle_text": "Enchant player\nAt the beginning of enchanted player's first upkeep each turn, that player gets an additional upkeep step after this step.",
+  "pt": null,
+  "verification_note": "Fetched from the Scryfall API (cards/collection) 2026-12-24."
+ }
+}

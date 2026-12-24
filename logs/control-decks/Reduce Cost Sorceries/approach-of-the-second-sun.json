@@ -1,0 +1,128 @@
+{
+ "name": "Approach of the Second Sun",
+ "scryfall": {
+  "mana_cost": "{6}{W}",
+  "type_line": "Sorcery",
+  "oracle_text": "If this spell was cast from your hand and you've cast another spell named Approach of the Second Sun this game, you win the game. Otherwise, put Approach of the Second Sun into its owner's library seventh from the top and you gain 7 life.",
+  "pt": null
+ },
+ "tier": "Tier 3 (small): three pieces, two with precedents. (a) NEW per-game state: how many spells named Approach of the Second Sun this player has CAST this game (counted at the cast, whatever zone and whether or not it later resolves; a countered or Remanded first cast still counts -- official ruling). (b) The win is the existing alternate-win path (GameState::won_by_effect, CR 104.2b; Maze's End's ResolveAltWinDistinctNamed precedent: folded into OpponentHasLost, BuildSimKey, dominance, the duel's end check via OpponentHasLost). (c) The 'otherwise' branch puts the RESOLVING SPELL into its owner's library at index min(6, size) (fewer than six cards -> bottom, ruling) instead of the graveyard -- the spell-to-library tail precedent is Memory Lapse's countered spell to the library top and Long-Term Plans' Nth-from-top insertion (SpellEffects.cpp ~535-561) -- then gain 7 life (GainLife, one life-gain event). Nothing is Tier 4.",
+ "goldfish_behaviour": "The deck's primary win condition, a two-cast combo with one copy in the list. Cast #1 ({6}{W}, {4}{W} under one Anvil): goes 7th from the top, we gain 7. Then get it back into HAND and cast it again: naturally 7 draws later (sooner with Syphon Mind's draw or Promise of Power's draw five, which reach it without a shuffle), or immediately with Grim Tutor ({B}{B} under Anvil), Increasing Ambition (hand or flashback, the 2-card flashback can take Approach + Anvil/Debt), Diabolic Revelation. Cast #2 from hand resolves -> we win that turn (won_by_effect; win turn = our turn). With an Anvil: Approach #1 (5) then next turn Grim Tutor (2) + Approach (5) = 7 mana. A fetchland crack, Search for Tomorrow's land search, Grim Tutor / Increasing Ambition / Diabolic Revelation all SHUFFLE the library and move it out of the 7th slot -- tutoring Approach itself is the line, and a shuffle with Approach still in the library is a real cost the search prices (with the engine-wide known-library simplification, see risks). The +7 life is a resource here (fetches, Thoughtseize, Grim Tutor's 3, Promise's 5, Toxic Deluge's X).",
+ "duel_behaviour": "Same combo; the duel adds the opponent's answers and clock. (1) COUNTERS/BOUNCE: Unpredictable Cyclone's Remand and Merfolk's Sink into Stupor return the spell to hand -- the cast still COUNTED, so Remanding Approach #1 just lets us recast it from hand as the WINNING second cast (and a Remanded #2 is recast and still wins). The opponent's model must know this (it must not value Remand on Approach as an answer). A hard counter to the graveyard on #1 strands our only copy (none in the small set: Vodalian Hexcatcher's sacrifice counter is a {1} TAX -- keep {1} spare, the search sees the payment when the Hexcatcher ability is modelled in the duel). (2) LIBRARY ATTACK: Cyclone's Ulamog, the Ceaseless Hunger attack trigger exiles our top twenty cards -- Approach in the 7th slot is lost. (3) RACE: Midrange Burn / Stompy clock us; the 7 life from #1 matters, and #2 must land before we die. (4) PUBLIC INFORMATION: both casts and Approach's library position are public. The opponent's projection of us must carry our Approach cast count (DuelWire PublicView) so its own search treats a second Approach in our hand/turn as a loss and prices counters/pressure accordingly; the E8 library determinisation (the viewer side that models our library, e.g. Cyclone for its Ulamog exile) should pin Approach at its public position rather than draw it at random. (5) The win ends the duel through OpponentHasLost(X's state) -> Y lost, as Maze's End already does.",
+ "cards_json_entry": {
+  "name": "Approach of the Second Sun",
+  "mana_cost": "{6}{W}",
+  "types": [
+   "Sorcery"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "If this spell was cast from your hand and you've cast another spell named Approach of the Second Sun this game, you win the game. Otherwise, put Approach of the Second Sun into its owner's library seventh from the top and you gain 7 life. [win_on_named_recast_from_hand: every CAST of a spell with this name bumps the caster's per-game count (Player::named_recast_casts) at the cast itself, in both worlds -- from any zone, resolved, countered or Remanded alike (ruling: a countered first Approach still counts). On resolution: cast from hand (StackEntry::cast_from_hand and not a graveyard/flashback cast) AND the count shows another cast before this one -> you win the game (GameState::won_by_effect, the Maze's End alt-win path: OpponentHasLost, the sim key, dominance and the duel end check all read it). Otherwise (library_position_on_resolve 7) the card goes into its owner's library at index min(6, library size) -- seventh from the top, or the bottom when fewer than six cards remain -- NOT the graveyard, and then (gain_life_on_resolve 7) you gain 7 life (one life-gain event). No choices. Engine-wide known-library simplification: the search sees where Approach sits after a later shuffle.]",
+  "template": "custom",
+  "parameters": {
+   "win_on_named_recast_from_hand": true,
+   "library_position_on_resolve": 7,
+   "gain_life_on_resolve": 7
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+   "function_or_struct": "CardParams",
+   "what": "`bool win_on_named_recast_from_hand = false; int library_position_on_resolve = 0; int gain_life_on_resolve = 0;` parsed + kAuditedParams. A deck stamp `deck_has_named_recast_win` (GoldFishRunner::StampDeckTraits) gates the counter work so every other deck is byte-identical.",
+   "why": "Data hook; the two 'otherwise' params are reusable (a spell that tucks itself Nth from top, a resolve-time life gain)."
+  },
+  {
+   "file": "src/core/GameState.h (Player) + every state identity site",
+   "function_or_struct": "Player::named_recast_casts (uint8_t)",
+   "what": "Per-player count of casts of win_on_named_recast_from_hand cards this game (one such NAME exists in the pool, so a count per player is exact; if a second such card is ever added, key it by name). Folded into BuildSimKey / TT key / dominance::Build ONLY while the deck stamp is set (a state with one prior Approach cast is NOT interchangeable with one with none). Never reset (per game). Printed in the game JSON (viewer: 'Approach cast 1x this game').",
+   "why": "The 'you've cast another spell named ... this game' memory, which nothing in GameState holds today (spells_cast_this_turn is per turn and anonymous)."
+  },
+  {
+   "file": "src/core/SpellEffects.h FireOnCastTriggers (~9057) -- or a new shared NoteSpellCast(state, def) called from the 12 sites that bump spells_cast_this_turn (AIEngine.cpp 6456/12401, ManaPayment.cpp 10084/10150, EffectHandler.cpp 1467, TurnSolver.cpp 16617/57423/80133/82748, SpellEffects.h 19042/28966/32714)",
+   "function_or_struct": "the cast counter bump",
+   "what": "`if (state.deck_has_named_recast_win && cast_def.params.win_on_named_recast_from_hand) ++players[caster].named_recast_casts;` at the CAST (before any response). Prefer one helper at the cast chokepoint; a unit test asserts every cast route (executor hand cast, rollout apply_one, the Remand-rider combined action, a duel real cast) bumps it exactly once.",
+   "why": "Counting at resolution would be wrong (a countered/Remanded first cast counts) and counting in only some sites desyncs executor and rollout."
+  },
+  {
+   "file": "src/core/EffectHandler.cpp (ResolveImpl) + src/ai/TurnSolver.cpp apply_one (rollout twin) + one shared resolver in SpellEffects.h",
+   "function_or_struct": "ResolveNamedRecastWin(state, entry/def, from_hand)",
+   "what": "Shared body, both worlds: if from_hand && players[controller].named_recast_casts >= 2 (this cast included) -> state.won_by_effect = true, play event 'win' (the ResolveAltWinDistinctNamed shape; controller must be the active player: a sorcery, always true). Else: take the resolving card (UnkickedSpellCard-style printed card) and INSERT it into its owner's library at index min(library_position_on_resolve - 1, size) instead of the graveyard tail (the Memory Lapse / Long-Term Plans insertion; factor SpellEffects.cpp ~535-561 into InsertIntoLibraryNthFromTop), mark top-stack bookkeeping untouched (it is not on top), then GainLife(controller, gain_life_on_resolve) through the shared lifegain event (watchers fire). The resolution tail must NOT also move it to the graveyard (double card). from_hand = StackEntry::cast_from_hand && !cast_with_flashback (and the rollout's equivalent: the hand-cast action kind).",
+   "why": "The card's effect; one body so executor and rollout cannot diverge."
+  },
+  {
+   "file": "src/duel/DuelChannel.h/.cpp (PublicView, Snapshot, Project) + DuelWire.cpp",
+   "function_or_struct": "PublicView::named_recast_casts",
+   "what": "Public, so carried to the viewer side: the opponent's projection of us gets players[1].named_recast_casts, so its search (and its forecast of our next turn, when that forecast plays our deck) treats our Approach #2 as a game loss. Wire version bump (fail closed on an old peer, the R4 precedent). The E8 library determinisation for a viewer that models our library pins a card whose position is public (Approach, 7th) at that index.",
+   "why": "Without it the opponent never sees the threat and the duel undervalues its counters/pressure."
+  },
+  {
+   "file": "src/ai/duel/OpponentResponses.cpp (CounterOptions / AnswerOptions) + MerfolkDuel / CycloneDuel providers",
+   "function_or_struct": "answer valuation of a spell that returns to hand",
+   "what": "No new code if the responder evaluates answers by simulating the outcome on its projection (the count makes a Remanded Approach recastable for the win). If any provider scores Remand-on-spell with a fixed heuristic, it must not count Remand as answering a win_on_named_recast_from_hand spell. Check and document.",
+   "why": "Rules-correct counter play by the opponent."
+  }
+ ],
+ "viewer_decisions": [],
+ "search_decisions": [
+  {
+   "decision": "cast Approach now or not (and with which other casts)",
+   "how searched": "ordinary plan subset over the hand; 'do nothing' stays offered. A winning cast #2 makes the line terminal (won_by_effect), which the search scores as a win; the playout policy beyond the horizon casts a winning Approach when payable (a win dominates; not an in-window pick)."
+  },
+  {
+   "decision": "tutor/draw lines that bring it back",
+   "how searched": "the existing tutor target axes of Grim Tutor / Increasing Ambition / Diabolic Revelation (every library name/package) -- Approach is one of the names."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Unit: first cast resolves -> Approach is at library index 6 (7th), not in graveyard; life +7; count = 1.",
+   "fails_without": "the otherwise branch / tail diversion"
+  },
+  {
+   "what": "Unit: library of 4 cards -> Approach goes to the bottom (index 4).",
+   "fails_without": "min(6,size) clamp"
+  },
+  {
+   "what": "Unit: count = 1, Approach in hand, cast and resolve -> won_by_effect, OpponentHasLost true, game ends that turn in goldfish.",
+   "fails_without": "win branch"
+  },
+  {
+   "what": "Unit: first cast Remanded (the Remand rider) -> count 1, card in hand; recast -> win.",
+   "fails_without": "counting at the cast, not at resolution"
+  },
+  {
+   "what": "Unit: count is per player and per game; a state with count 1 and one with count 0 have different sim keys (when stamped).",
+   "fails_without": "key fold"
+  },
+  {
+   "what": "Scenario (goldfish d3): Anvil on board, Approach + Grim Tutor reachable -> the search finds cast #1 on turn N and tutor + recast on N+1.",
+   "fails_without": "whole chain"
+  },
+  {
+   "what": "Duel scenario vs Cyclone: their Remand on our Approach #1, then our recast wins; their side's projection shows our cast count 1.",
+   "fails_without": "DuelWire field"
+  },
+  {
+   "what": "Lockstep: executor and rollout agree on the library index and the win turn (byte-identical smoke-style replay).",
+   "fails_without": "shared resolver"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Maze's End (existing): won_by_effect alternate-win path",
+  "Memory Lapse / Long-Term Plans (existing): a card to a library position instead of the graveyard / Nth-from-top insertion",
+  "Grim Tutor, Increasing Ambition, Diabolic Revelation, Enlightened Tutor-less (this deck): the tutors that fetch Approach back",
+  "Semblance Anvil (this deck): {6}{W} -> {4}{W}",
+  "Remand (Cyclone) and Sink into Stupor (Merfolk): spell-to-hand answers that do not reset the count",
+  "Timely Reinforcements / Debt to the Deathless: the deck's other life sources (GainLife event)"
+ ],
+ "risks": [
+  "Known-library simplification (engine-wide, e.g. Long-Term Plans' note): after a shuffle the search sees where Approach landed and when it will be drawn. Approach's 7th position BEFORE any shuffle is public (not clairvoyant); after a fetch or tutor shuffle it is clairvoyant. Same accepted simplification as every other deck; flag it when reading the deck's turn-to-win.",
+  "The resolution tail must divert the card from the graveyard in BOTH worlds; a missed site leaves a copy in the graveyard and in the library (two cards).",
+  "Counting sites: 12 places bump spells_cast_this_turn today; counting in a subset desyncs executor and rollout. One chokepoint helper + a unit test per route.",
+  "Opponent modelling: if the opponent's response logic treats Remand/Sink on Approach as an answer, the duel overrates them; the count on the wire fixes the information, the valuation must use it.",
+  "won_by_effect's guard 'only the active player wins' (SpellEffects.h ~45802) is fine for a sorcery; keep it in mind if a free-cast route ever casts Approach on the opponent's turn (none in the pool)."
+ ],
+ "verified_against_scryfall": false
+}

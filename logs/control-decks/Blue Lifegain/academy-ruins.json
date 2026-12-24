@@ -1,0 +1,132 @@
+{
+ "name": "Academy Ruins",
+ "tier": "Tier 2 (a basic {C} land plus one activated ability: '{1}{U}, {T}: put target artifact card from your graveyard on top of your library'. The graveyard-to-top move and its known-top marking are the Mystic Sanctuary draft's helper (Counterspells); the {cost},{T} activation is a new PermAbilityMode in the SacLandSearch / ActivatedDig family; the upkeep activation window is Scroll Rack's.)",
+ "goldfish_behaviour": "Taps for {C} (a colourless land; it does not enter tapped). The activation needs an artifact card in OUR graveyard; in goldfish the routes there are: the legend rule (a second The One Ring, or Copy Artifact copying The One Ring -- both legendary 'The One Ring' -> one goes to the graveyard; Copy Artifact itself is an Enchantment card in the graveyard and is NOT a target), a cleanup discard (not with Reliquary Tower / Venser's Journal out), and nothing else in this list. The main line: recast The One Ring for a fresh protection + burden reset, put the old Ring on top with Ruins, redraw it (or Scroll Rack it into hand at once). Timing: an activation at our own end of turn with spare mana is equivalent, in goldfish, to the opponent's end step (nothing happens on the passive opponent's turn that interacts) -- EXCEPT that a Land Tax trigger at our next upkeep may shuffle the card away, so the upkeep window (after Land Tax) is needed too.",
+ "duel_behaviour": "Same, plus artifacts the opponent destroys (Stompy/EE-style Force of Vigor, Ancient Grudge-type removal in other decks) become targets. Instant speed: the real ceiling is an activation at the opponent's end step using the previous turn's untapped mana; the duel has no own-effect end-step window yet (shared gap with Scroll Rack). Legendary land: a second copy would be legend-ruled (the deck runs one).",
+ "cards_json_entry": {
+  "name": "Academy Ruins",
+  "mana_cost": "",
+  "types": [
+   "Land"
+  ],
+  "subtypes": [],
+  "supertypes": [
+   "Legendary"
+  ],
+  "keywords": [],
+  "oracle_text": "{T}: Add {C}.\n{1}{U}, {T}: Put target artifact card from your graveyard on top of your library. [Legendary land, produces {C} (untapped). Activation (PermAbilityMode::TapGyToTop): {1}{U} paid from OTHER sources (its own {T} is part of the cost, so it never pays for itself, CR 602.2), at any main phase as a searched action and in the upkeep window after Land Tax's shuffle; the target is SEARCHED -- one option per distinct artifact card NAME in our graveyard (identical cards are one choice) -- through the shared graveyard-to-top helper (Mystic Sanctuary's): the card goes on top KNOWN and sets the deliberate-top-stack marker. Targets: artifact cards in OUR graveyard only (Copy Artifact in the graveyard is an enchantment card, not a target). Duel: the opponent's-end-step activation window is not modelled yet (the duel's own-effect end-step gap).]",
+  "template": "basic_land",
+  "parameters": {
+   "produces": [
+    "C"
+   ],
+   "gy_to_top_activation_cost": "{1}{U}",
+   "gy_to_top_activation_taps": true,
+   "gy_to_top_types": [
+    "Artifact"
+   ]
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h / .cpp",
+   "function_or_struct": "CardParams",
+   "what": "Add `std::optional<ManaCost> gy_to_top_activation_cost; bool gy_to_top_activation_taps = false; std::vector<std::string> gy_to_top_types;` (card types eligible). Register the keys in LandAbilityClasses.h kGatedKeys (a land's non-mana ability: Blood Sun removes it).",
+   "why": "Arms the activation; Blood Sun classification would otherwise flag an unknown land key."
+  },
+  {
+   "file": "src/core/Permanent.h",
+   "function_or_struct": "PermAbilityMode",
+   "what": "Append `TapGyToTop` LAST ({T} mode, once per untap; lands are never summoning sick).",
+   "why": "Main-phase activation route."
+  },
+  {
+   "file": "src/core/SpellEffects.h",
+   "function_or_struct": "`ResolveGyToTop(GameState&, int controller, int rank)` (shared with the Mystic Sanctuary draft's ResolveRecurToTopTrigger)",
+   "what": "Distinct eligible names in OUR graveyard (graveyard order, deduped), rank k = the k-th; move that card to the library top via Library::insert (known position) and set top_stacked_turn / top_stacked_card_number; RevealedCard semantics for zone change. The target is chosen on activation (targeting, CR 602.2b), so a pin taken at activation must re-validate at resolution (gone -> fizzles, cost still paid).",
+   "why": "One body, both worlds; Mystic Sanctuary's helper generalised with a type list."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp CollectActions / apply_one",
+   "function_or_struct": "TapGyToTop actions",
+   "what": "One action per distinct eligible graveyard artifact name when {1}{U} is payable from sources other than Ruins; the action's chosen_x carries the rank (the Maze's End fetch-variant shape).",
+   "why": "Searched target, no greedy pick."
+  },
+  {
+   "file": "GameEngine::UpkeepTail + TurnSolver SimulateUpkeepAfterArrivals + BoundaryFan",
+   "function_or_struct": "upkeep activation window",
+   "what": "Join the upkeep window built for Scroll Rack: after the last Land Tax resolution of each upkeep step (an activation before a Land Tax that will shuffle is dominated by the same activation after it -- same mana, same card, the shuffle can only lose the placement; sound fold), hold first.",
+   "why": "Ruins' card must survive to the draw step; a main-phase activation the turn before is shuffled away by Land Tax."
+  },
+  {
+   "file": "src/ai/DecisionProviders.cpp (Blue Lifegain provider)",
+   "function_or_struct": "ordering",
+   "what": "Order the Ring first (The One Ring > Aetherflux Reservoir > the rest).",
+   "why": "Provider orders only."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Activate Academy Ruins and which graveyard artifact",
+   "bucket": "A (a main_phase plan variant per target name, the Maze's End / tutor-target shape; in the upkeep, the upkeep `tutor`-window prompt with a per-name option list)",
+   "wiring": "No new decision type; the human sees the plan variants (unpruned) and, at upkeep, the window prompt."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Activate (and when)",
+   "how searched": "Main-phase action ('do nothing' offered); upkeep window digit after Land Tax (hold first)."
+  },
+  {
+   "decision": "Which artifact",
+   "how searched": "One variant per distinct eligible name (identity fold), provider-ordered."
+  },
+  {
+   "decision": "Tap Ruins for {C} vs keep it for the activation",
+   "how searched": "Existing mana-payment exemption (the activation's {T} makes Ruins unavailable as a mana source for that cost; the payment search treats it as a normal land otherwise)."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Ring in graveyard: activation puts it on top (known), next draw is the Ring; Ruins tapped; {1}{U} paid from other lands.",
+   "fails_without": "ResolveGyToTop + TapGyToTop"
+  },
+  {
+   "what": "Ruins cannot pay its own {1}.",
+   "fails_without": "the {T}-first ordering"
+  },
+  {
+   "what": "Copy Artifact in graveyard is not offered as a target; an artifact token never reaches the graveyard (ceases to exist).",
+   "fails_without": "type filter / token rule"
+  },
+  {
+   "what": "Upkeep window: Land Tax shuffles, then Ruins stacks the Ring before the draw.",
+   "fails_without": "the upkeep window"
+  },
+  {
+   "what": "Blood Sun on board: the activation is gone, {C} remains.",
+   "fails_without": "kGatedKeys entry"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Mystic Sanctuary (Counterspells draft: the graveyard-to-top helper and known-top marking)",
+  "Scroll Rack (upkeep window; stack then Rack into hand)",
+  "Land Tax (its shuffle destroys the placement)",
+  "The One Ring / Copy Artifact / Fabricate / Trinket Mage (the artifacts and the legend-rule route to the graveyard)",
+  "Memory Lapse (also puts a card on top of a library; same placement helper)"
+ ],
+ "risks": [
+  "Few graveyard routes in goldfish: the card will rarely activate; that is faithful, not a bug -- do not add a fake route.",
+  "Duel: the opponent's-end-step activation is the real use pattern; without the own-effect end-step window the duel under-rates Ruins slightly (disclose).",
+  "Legendary supertype must be set so the legend rule applies (cards.json schema: `supertypes: [\"Legendary\"]`, as Three Tree City)."
+ ],
+ "scryfall": {
+  "mana_cost": "",
+  "cmc": 0.0,
+  "type_line": "Legendary Land",
+  "oracle_text": "{T}: Add {C}.\n{1}{U}, {T}: Put target artifact card from your graveyard on top of your library.",
+  "pt": null,
+  "verification_note": "Fetched from the Scryfall API (cards/collection) 2026-12-24."
+ }
+}

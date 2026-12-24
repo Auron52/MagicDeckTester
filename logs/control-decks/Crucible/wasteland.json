@@ -1,0 +1,99 @@
+{
+  "name": "Wasteland",
+  "scryfall": {
+    "mana_cost": "",
+    "type_line": "Land",
+    "oracle_text": "{T}: Add {C}.\n{T}, Sacrifice this land: Destroy target nonbasic land.",
+    "pt": null
+  },
+  "tier": "Tier 2 for the card (the same new PermAbilityMode SacDestroyLand as Strip Mine, with tap_sac_destroy_land_nonbasic_only = true -- data only once Strip Mine's implementation exists); Tier 3 for its duel value (shared with Strip Mine: the duel scorer does not price an opposing land). Nothing Tier 4.",
+  "rules_notes": [
+    "Identical to Strip Mine except the target must be a NONBASIC land: 'basic' is the Basic SUPERTYPE (CR 205.4a), not a land type. So an Urborg- or Yavimaya-granted Swamp / Forest type does not make a land basic, and Snow-Covered basics ARE basic (illegal targets). IsBasicLandCard keys on the supertype already (NonbasicLandTargetLegal).",
+    "Wasteland is itself a nonbasic land, so it may TARGET ITSELF (target chosen before costs, CR 602.2b / 601.2c); it is then sacrificed and the ability fizzles (CR 608.2b). Hence the activation is always legal while Wasteland is untapped, even when no other nonbasic land exists.",
+    "Uses the stack, any time with priority; {T} is part of the cost (its own {C} never pays, a tapped Wasteland cannot activate); a land played this turn can activate.",
+    "Opponent responses (fetch crack, floating the land's mana, Horizon-land sac) as for Strip Mine -- not modelled (duel G1)."
+  ],
+  "goldfish_behaviour": "Same route as Strip Mine, restricted to nonbasic targets. Against the dealt goldfish opponent (opponentdeck, plays its leftmost land, never casts, turn simulated at the end of ours) Wasteland hits its nonbasic lands only; many pool lists are basic-heavy (e.g. Stompy Surprise's 13 Forests, Midrange Burn's 18 Mountains), so often its only legal targets are our own nonbasics and itself. Its goldfish value: (1) the free-turn lock -- IN the lock trait with every single-target land removal (USER 2026-11-22), although Wasteland alone can lock only an opponent whose lands are all nonbasic; Strip Mine is the deck's real lock piece; (2) the spawn land requirement; (3) the Crucible / Icetill landfall loop (play it, sacrifice it targeting itself or an opposing nonbasic, replay it from the graveyard with the next drop: Field of the Dead zombies at 7+ names, Icetill mills). No opponent-turn window in goldfish (unfaithful, see Strip Mine). Not second-main relevant.",
+  "duel_behaviour": "Mana denial against nonbasic-heavy opponents and removal of utility lands: Merfolk Turns' Cavern of Souls / Three Tree City / Rogue's Passage, EE's Temple Garden / Sunpetal Grove (its white sources) and uncracked fetches, Cyclone's Steam Vents / Watery Grave / Blood Crypt / Cascade Bluffs / Xander's Lounge / Myriad Landscape, Merfolk's Botanical Sanctum / Secluded Courtyard / Unclaimed Territory / Waterlogged Grove; useless vs Stompy (13 Forests) and nearly vs Midrange Burn (only 4 Fiery Islet). Same timing points as Strip Mine: our main phases (plan action, replay with Crucible), the opponent's DrawStep (deny an untapped nonbasic before its main phase), AfterAttackers / AfterBlockers (an animated nonbasic manland), EndStep (the nonbasic it played this turn). Crop Rotation can fetch Wasteland at instant speed. The channel path (destroyed projection -> MsgKind::Destroy -> the opponent's real graveyard) already works (White Orchid / Fulminator). THE GAP (shared with Strip Mine): ForecastAlt skips lands and DefenderLeaf prices creatures only, so the search cannot see the denial value.",
+  "cards_json_entry": {
+    "name": "Wasteland",
+    "mana_cost": "",
+    "types": ["Land"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "{T}: Add {C}.\n{T}, Sacrifice this land: Destroy target nonbasic land. [Both clauses modelled. (1) produces [C]. (2) PermAbilityMode::SacDestroyLand with tap_sac_destroy_land_nonbasic_only (the Strip Mine route, see its note): target first (CR 602.2b/601.2c), then {T} + sacrifice; legal set = every NONBASIC land on both sides this controller can target (the Basic SUPERTYPE decides, so an Urborg/Yavimaya-typed land is legal and a Snow-Covered basic is not; shroud / an opponent's hexproof excluded) -- INCLUDING Wasteland itself (a nonbasic land): targeting itself fizzles (CR 608.2b, 'sacrifice, destroy nothing'). SEARCHED target: one variant per opposing identity class ('OT<n>'), own class ('OWN<n>') and 'SELF'; own/SELF offered to the search only while a graveyard-land play source is live (Crucible of Worlds, Icetill Explorer), otherwise a lossless dominated removal; human play sees the full set. Duel: also at instant speed in the opponent-turn windows. Goldfish: the passive opponent's nonbasic lands are one identity class; in the lock trait (DeckMayLockOpponent). Blood Sun suppresses it. DUEL GAP DISCLOSED: no opponent response to the activation (duel-stack-priority.md G1).]",
+    "template": "basic_land",
+    "parameters": {
+      "produces": ["C"],
+      "tap_sac_destroy_land_cost": "{0}",
+      "tap_sac_destroy_land_nonbasic_only": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "(all of Strip Mine's cpp_changes)",
+      "function_or_struct": "PermAbilityMode::SacDestroyLand, LandTargetLegal(nonbasic_only), the TurnSolver emission, ApplyPermAbility, opresp LandDestroyOptions, ForecastAlt over lands, DeckMayLockOpponent, LandAbilityClasses",
+      "what": "Every site reads tap_sac_destroy_land_nonbasic_only and narrows the legal set to !IsBasicLandCard (generalised NonbasicLandTargetLegal). Nothing Wasteland-specific beyond the flag.",
+      "why": "One implementation for both cards (logs/control-decks/Crucible/strip-mine.json)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "the SacDestroyLand emission's liveness",
+      "what": "Because Wasteland can always target itself, the activation is never 'no legal target'; but the SELF / own-target variants are gated on a graveyard-land source (Strip Mine note), so with no opposing nonbasic and no Crucible / Icetill live NO autonomous variant is emitted (sound: sacrificing for nothing is dominated). Human play keeps the SELF entry.",
+      "why": "Keeps the menu free of dominated self-sacrifices without removing a findable line."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Activate Wasteland (when, in which main)",
+      "bucket": "A -- main_phase plan action",
+      "wiring": "As Strip Mine (one unpinned entry per untapped Wasteland in human play)."
+    },
+    {
+      "choice": "Which NONBASIC land to destroy (either side, including Wasteland itself)",
+      "bucket": "A -- board-click `target` decision (g_play_loyalty_chooser), label 'destroyed (target nonbasic land)'",
+      "wiring": "Asked before the sacrifice over the full legal set; note text in main.cpp names the self-target fizzle."
+    },
+    {
+      "choice": "Duel: instant-speed activation on the opponent's turn and its target",
+      "bucket": "A -- duel response-menu options",
+      "wiring": "The shared opresp LandDestroyOptions builder (nonbasic targets only)."
+    },
+    {
+      "choice": "Tap for {C} instead",
+      "bucket": "A -- mana payment",
+      "wiring": "produces [C]."
+    }
+  ],
+  "search_decisions": [
+    { "decision": "Whether to activate", "how searched": "Subset walk's empty choice; one activation family per source." },
+    { "decision": "Which opposing nonbasic land (duel)", "how searched": "One variant per opposing identity class (LandfallTargetFoldKey), pinned 'OT<n>', in OpponentTargetOrder order (propose a land-aware order in the Crucible duel provider: colour-unique source / utility land / untapped first; ORDER only)." },
+    { "decision": "Which opposing nonbasic land (goldfish)", "how searched": "One class (the passive opponent reads only land presence)." },
+    { "decision": "Own nonbasic / itself", "how searched": "'OWN<n>' / 'SELF' variants while a graveyard-land play source is live or castable; otherwise dominated and removed (human: always offered)." },
+    { "decision": "When / which duel window", "how searched": "As Strip Mine: every served main, site 9 on arrival mid-plan, site 10 after the sacrifice with a graveyard-land source and an open drop; duel windows searched by GenericWindow (pass first)." }
+  ],
+  "tests": [
+    { "what": "Wasteland cannot target a basic land (opponent with only Forests: the only legal targets are our nonbasics and Wasteland itself)", "fails_without": "tap_sac_destroy_land_nonbasic_only narrowing" },
+    { "what": "A land made a Swamp by Urborg, Tomb of Yawgmoth is still a legal Wasteland target; a Snow-Covered Forest is not", "fails_without": "supertype-based IsBasicLandCard (pin it)" },
+    { "what": "Wasteland targeting itself fizzles and is legal even when no other nonbasic land exists (human play offers it)", "fails_without": "target-before-cost + SELF pin" },
+    { "what": "Goldfish, no opposing nonbasic and no Crucible / Icetill: no autonomous Wasteland variant; with Crucible on board: SELF and OWN variants appear", "fails_without": "the own/SELF dominance gate" },
+    { "what": "Destroys an opposing Temple Garden in the duel; the opponent's real state loses it to its graveyard", "fails_without": "SacDestroyLand + the channel Destroy path" },
+    { "what": "Duel scenario: Merfolk Turns with Cavern of Souls as its only coloured-for-Merfolk uncounterable source -- Wasteland on Cavern is chosen when the forecast shows the denial", "fails_without": "ForecastAlt over Y's lands" }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Strip Mine (same mode; implement once, Wasteland adds only the nonbasic flag)",
+    "Maze of Ith, Karakas (instant-speed targeted land activations: the opresp builder shape and LandAbilityClasses)",
+    "Crucible of Worlds, Icetill Explorer (graveyard land play: the replay loop and the own/SELF gate)",
+    "Exploration, Azusa Lost but Seeking, Thalia and The Gitrog Monster (extra land drops)",
+    "Field of the Dead (landfall per replay; Wasteland is a distinct name for its 7-name count)",
+    "Urborg, Tomb of Yawgmoth, Yavimaya, Cradle of Growth (land TYPES change, basic SUPERTYPE does not: legality pin)",
+    "Crop Rotation (instant fetch of Wasteland)",
+    "Fulminator Mage / White Orchid Phantom (existing nonbasic-land removals: generalise NonbasicLandTargetLegal)"
+  ],
+  "risks": [
+    "All of Strip Mine's risks apply (duel value invisible without the ForecastAlt land counterfactual; no opponent response to the activation -- a targeted uncracked fetch or Horizon land would really be sacrificed in response; RemovalValue gives every land the same value).",
+    "Against basic-heavy opponents (Stompy, Midrange Burn) Wasteland is a colourless land with a self-sacrifice option; the search must not be pushed to 'use' it -- correct by construction once own/SELF is gated on a graveyard-land source.",
+    "Our own Field of the Dead, Karakas, Maze of Ith, Urborg, Yavimaya, Overgrown Tomb etc. are all legal Wasteland targets; destroying our own Urborg / Yavimaya changes land types for both sides (statics), which matters in the duel (Yavimaya makes the opponent's lands Forests too) -- those lines are kept only under the graveyard-land gate, human play always."
+  ]
+}

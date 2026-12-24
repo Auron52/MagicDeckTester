@@ -1,0 +1,47 @@
+{
+  "name": "Trinket Mage",
+  "scryfall": {
+    "mana_cost": "{2}{U}",
+    "type_line": "Creature — Human Wizard",
+    "oracle_text": "When this creature enters, you may search your library for an artifact card with mana value 1 or less, reveal that card, put it into your hand, then shuffle.",
+    "pt": "2/2"
+  },
+  "tier": "Tier 1 (data only). The Ranger-Captain of Eos shape (ETB tutor_to_hand + tutor_types + tutor_max_mv 1 + tutor_shuffle_after), with tutor_types [Artifact] and tutor_optional true ('you may search' -> the searched DECLINE arm kTutorDeclineChoice, which skips the search AND its shuffle).",
+  "goldfish_behaviour": "Blue Lifegain (2 copies). The ONLY legal target in this list is Ivory Tower (MV 1; 4 copies) -- Scroll Rack is MV 2, the other artifacts MV 4-5 -- so each Trinket Mage is a 2/2 body + an Ivory Tower (upkeep: gain cards-in-hand minus 4; with Venser's Journal / Reliquary Tower's no-max-hand-size, a growing lifegain source and a Well of Lost Dreams draw trigger). DECLINE matters here: Scroll Rack can stack the library top, and the search's mandatory shuffle would destroy that stack; declining keeps it (and also when all four Towers are already drawn the search finds nothing but still shuffles). The 2/2 is a goldfish attacker of marginal value in a deck that wins via Aetherflux Reservoir. Not second-main relevant in goldfish.",
+  "duel_behaviour": "A 2/2 blocker vs Stompy / Merfolk / Burn creatures plus an Ivory Tower (life buffer vs Burn). The creature spell can be countered (Cyclone's Remand); the ETB trigger uses the stack (the opponent may respond, e.g. Burn kills the Mage in response -- the trigger still resolves). Revealed card is public. Second-main relevant in the duel: casting it post-combat keeps counter mana up during combat; the blocker matters on the opponent's turn either way.",
+  "cards_json_entry": {
+    "name": "Trinket Mage",
+    "mana_cost": "{2}{U}",
+    "types": ["Creature"],
+    "subtypes": ["Human", "Wizard"],
+    "keywords": [],
+    "power": 2,
+    "toughness": 2,
+    "oracle_text": "When this creature enters, you may search your library for an artifact card with mana value 1 or less, reveal that card, put it into your hand, then shuffle. [ETB tutor to HAND (the Ranger-Captain of Eos shape): tutor_to_hand + tutor_types [Artifact] + tutor_max_mv 1 + tutor_shuffle_after; the target is baked at cast time as a searched variant (one per distinct legal name -- in Blue Lifegain only Ivory Tower qualifies). tutor_optional: 'you MAY search' opens the searched DECLINE arm, which skips both the search and the shuffle -- live in this deck because Scroll Rack stacks the library top.]",
+    "template": "custom",
+    "parameters": {
+      "tutor_to_hand": true,
+      "tutor_types": ["Artifact"],
+      "tutor_max_mv": 1,
+      "tutor_shuffle_after": true,
+      "tutor_optional": true
+    }
+  },
+  "cpp_changes": [],
+  "viewer_decisions": [
+    {"choice": "Which MV<=1 artifact to fetch (Ivory Tower), or decline the search", "bucket": "A (main_phase plan variants / the tutor chooser incl. the tutor_optional decline)", "wiring": "Existing; confirm the decline variant appears in human play."}
+  ],
+  "search_decisions": [
+    {"decision": "Search (Ivory Tower) vs decline (keep a Scroll Rack stack, avoid the shuffle)", "how searched": "tutor_optional decline arm on the tutor axis."}
+  ],
+  "tests": [
+    {"what": "Unit: library holds Ivory Tower and Scroll Rack -> Trinket Mage offers Ivory Tower + decline only (Scroll Rack MV 2 excluded).", "fails_without": "tutor_max_mv 1 / tutor_optional"},
+    {"what": "Unit: decline leaves the library order unchanged (no shuffle).", "fails_without": "decline arm skipping ShuffleAfterSearch"}
+  ],
+  "deferrals": [],
+  "shared_with": ["Fabricate (artifact tutor)", "Ranger-Captain of Eos / Ranger of Eos (ETB MV-capped tutor)", "Scroll Rack (why the decline matters)", "Ivory Tower (its only target)"],
+  "risks": [
+    "Ivory Tower must be in cards.json first (it is not today); with no definition the filter fails and the ETB finds nothing.",
+    "tutor_optional on a to-hand tutor is noted in CardDatabase.h as 'much weaker' than for tutor_to_top; it is faithful ('you may') and cheap here (one extra variant), and Scroll Rack makes it live. If the integrator prefers it off for parity with Ranger-Captain, that drops a legal line (the 'do nothing' half of the trigger) -- keep it on."
+  ]
+}

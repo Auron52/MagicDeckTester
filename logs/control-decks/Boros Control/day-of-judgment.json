@@ -1,0 +1,106 @@
+{
+  "name": "Day of Judgment",
+  "scryfall": {
+    "mana_cost": "{2}{W}{W}",
+    "type_line": "Sorcery",
+    "oracle_text": "Destroy all creatures.",
+    "pt": null
+  },
+  "tier": "Tier 2 for the destroy itself (identical to Wrath of God: the new destroy_all_types param + the shared ResolveDestroyAll over the existing DestroyRemoveTogether / DestroyFireTogether halves; see logs/control-decks/Boros Control/wrath-of-god.json for every cpp change, they are shared and must be applied once). PLUS a Tier 3 item that is the ONLY thing distinguishing it from Wrath: a creature whose controller can buy a regeneration shield survives Day of Judgment. The engine models regeneration only inside combat (Blocking.cpp RegenerationFor / SaveFromCombatDeath, 'bought whenever the creature would otherwise die and the mana is there'); no non-combat destroy ever consults it, so without the Tier 3 item Day of Judgment resolves exactly like Wrath of God.",
+  "goldfish_behaviour": "Identical to Wrath of God: destroys our own Soldier tokens and the never-attacking/never-blocking spawn bodies; nothing in either side's goldfish board can regenerate (no regenerator in this list; spawns have none), so the regeneration difference is structurally inert in goldfish. A dominated cast left to the search, or a goldfish-only provider NeverCast prune if the USER rules so (Whelming Wave / Toxic Deluge precedents). Must NOT be goldfish_inert (CastableOnItsOwn is shared with the duel).",
+  "duel_behaviour": "Same as Wrath of God (projections destroyed in our state, Destroy messages crossing to the owner, Boros Charm indestructible response once DestroysPermanents knows the param, EE Parallax Wave save via MassThreat, IsCreatureSweeper for the opposing profile, one-sided after our own Boros Charm mode 2 / Everybody Lives!). THE DIFFERENCE: against an opponent with a regeneration ability -- Krosan Warchief (Beasts: '{1}{G}: Regenerate target Beast'), Ezuri, Renegade Leader (Elves: '{G}: Regenerate another target Elf'), Golgari Grave-Troll (Gods, Accomplished Alchemist: '{1}, remove a +1/+1 counter: Regenerate'), Deathbellow Raider (Minotaur: '{2}{B}: Regenerate') -- the opponent may activate shields in response (instant speed, at the after-cast window) and those creatures are tapped and survive instead (CR 701.19). Today the engine destroys them, so Day of Judgment is over-credited vs those four-five decks. None of them is in the current duel small set (EE / Stompy / Merfolk / Cyclone / Midrange Burn), so the gap does not move the stage-1 matchups, but it does once the pool widens.",
+  "cards_json_entry": {
+    "name": "Day of Judgment",
+    "mana_cost": "{2}{W}{W}",
+    "types": ["Sorcery"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Destroy all creatures. [destroy_all_types [Creature] -- Wrath of God's resolver exactly (ResolveDestroyAll over DestroyRemoveTogether / DestroyFireTogether, executor + rollout lockstep): every permanent that is a creature as it resolves, both controllers, simultaneously; indestructible read before anything leaves; tokens cease to exist; cards to their owner's graveyard; each creature DIES (OnCreatureDies); attachments fall off / orphaned Auras go; planeswalkers and other noncreatures stay. In a duel the opponent's projected creatures cross as Destroy messages the owner applies with its own indestructible / umbra-armor checks. UNLIKE Wrath of God it does NOT carry destroy_all_cant_regenerate: a creature whose controller buys a regeneration shield in response survives tapped (CR 701.19) -- [PARTIAL until the out-of-combat regeneration response exists: the engine regenerates only in combat (Blocking.cpp SaveFromCombatDeath), so today Day of Judgment also destroys Krosan Warchief's Beasts, Ezuri's Elves, Golgari Grave-Troll and Deathbellow Raider; inert in goldfish (no regenerator on either side) and against every deck in the current duel small set]. GOLDFISH: only our own Soldier tokens and the inert spawns die -- a dominated cast left to the search (or pruned by the provider if the USER rules so). No targets, no modes.]",
+    "template": "custom",
+    "parameters": {
+      "destroy_all_types": ["Creature"]
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "(shared) every change in wrath-of-god.json",
+      "function_or_struct": "CardParams destroy_all_types / destroy_all_cant_regenerate; ResolveDestroyAll; EffectHandler + apply_one branches; IsCreatureSweeper; DestroysPermanents; EE MassThreat; rfx_order setup/sweep recognition",
+      "what": "Apply once; Day of Judgment needs nothing beyond them for the destroy itself.",
+      "why": "Same card text minus the regeneration clause."
+    },
+    {
+      "file": "src/core/Permanent.h + cleanup (CR 514.2 site that clears damage / temp flags)",
+      "function_or_struct": "Permanent::regen_shields (int)",
+      "what": "A regeneration shield count on the permanent, cleared at cleanup (shields last until used or end of turn). Snapshot / Project must carry it (DuelChannel PublicView) so the other side's state sees a shielded creature.",
+      "why": "Tier 3: the out-of-combat regeneration replacement Day of Judgment's text leaves open. Also lets combat's SaveFromCombatDeath read a shield bought earlier instead of buying at the moment of death (unifies the two)."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "DestroyRemoveTogether (non-sba path) -- new parameter `bool can_regenerate` (default true; ResolveDestroyAll passes !def.params.destroy_all_cant_regenerate; Jokulhaups / Wrath false)",
+      "what": "A permanent with regen_shields > 0 and can_regenerate: consume one shield, tap it, remove all damage, remove it from combat; it stays (CR 701.19c). Read before anything leaves, like indestructible.",
+      "why": "The replacement itself, in the one chokepoint every destroy uses."
+    },
+    {
+      "file": "src/duel/DuelChannel.h/.cpp + src/core/ControlInject.cpp",
+      "function_or_struct": "Msg Destroy (amount field) / Diff `where` / DoDestroy",
+      "what": "Carry 'can't be regenerated' on the Destroy message (amount = 1, or a new flag), recorded by the active side's resolver (a DuelLeave value, like DestroyedSearchBasic), and have DoDestroy pass it to DestroyRemoveTogether.",
+      "why": "The owner applies the destroy in its real state; it must know whether its shields apply (Wrath vs Day of Judgment)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "new menu entry (section 5, CounterMenu, after-cast window) + Windows()",
+      "what": "Against a spell whose resolution destroys and allows regeneration (DestroysPermanents && !destroy_all_cant_regenerate, and single-target destroys), offer 'Regenerate <creature> (<cost>)' for each creature RegenerationFor finds payable, and the multi-shield combinations up to the mana available (identical creatures folded: LegendCopiesInterchangeable-style identity fold). Pass always offered.",
+      "why": "Which creatures to shield with limited mana is a real decision (NO-GREEDY: searched by the driver's GenericWindow, not taken for the defender as combat's ASSUMPTION does). Bucket B for the duel viewer if the human is the responder."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Cast Day of Judgment or not, and in which main phase",
+      "bucket": "A",
+      "wiring": "Existing main_phase menu (goldfish and duel viewer); human play offers it even if a goldfish NeverCast prune is adopted."
+    },
+    {
+      "choice": "(Duel, human as responder) which creatures to regenerate in response to Day of Judgment",
+      "bucket": "B (only if the Tier 3 regeneration response is built)",
+      "wiring": "A new duel response option type in OpponentResponses (labelled 'Regenerate X'); the duel viewer lists response Options generically, so check tools/play/DECISIONS.md for whether a new type row / GUI branch is needed for a multi-select."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast now vs hold (do nothing always offered); main 1 vs main 2 (attack with doomed tokens first)",
+      "how searched": "As Wrath of God: ordinary hand cast in the plan enumerator; second main via the duel side's searched main 2."
+    },
+    {
+      "decision": "Wrath of God vs Day of Judgment when both are in hand",
+      "how searched": "Two distinct names, both offered; against a regenerating opponent Wrath dominates once regeneration is modelled, otherwise they are interchangeable (a sound identity fold candidate ONLY when no creature on the battlefield has a reachable regeneration ability -- fold key must include that bit)."
+    },
+    {
+      "decision": "(Opponent) regenerate which creatures in response",
+      "how searched": "Duel response menu options, driver's GenericWindow; pass wins ties."
+    }
+  ],
+  "tests": [
+    {
+      "what": "All Wrath of God resolution / lockstep / channel / Boros Charm response / profile tests, re-run with Day of Judgment.",
+      "fails_without": "the shared resolver and predicates"
+    },
+    {
+      "what": "Regeneration (if built): opponent Krosan Warchief + 2 Beasts, {1}{G}{1}{G} untapped; we cast Day of Judgment; the responder menu offers shield combinations; with both Beasts shielded the Beasts survive tapped with damage removed and Warchief dies; the same board vs Wrath of God -> everything dies and no Regenerate option is offered.",
+      "fails_without": "regen_shields + DestroyRemoveTogether can_regenerate + the response menu + destroy_all_cant_regenerate carried over the channel"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Wrath of God (identical resolver and every predicate change)",
+    "Jokulhaups (destroy_all_types [Artifact, Creature, Land] + can't be regenerated)",
+    "Elspeth, Sun's Champion -3 (destroy all creatures power >= 4; regeneration allowed, so it also reads the regeneration replacement)",
+    "Farewell (exile analogue; same duel-profile / response predicates)",
+    "Boros Charm mode 2, Everybody Lives! (one-sided setup ordering)",
+    "Every single-target destroy (Drown in the Loch's destroy mode, Force of Vigor, Shriekmaw) once the out-of-combat regeneration replacement exists"
+  ],
+  "risks": [
+    "Without the Tier 3 regeneration item, Day of Judgment is over-credited against Beasts / Elves / Gods / Accomplished Alchemist / Minotaur in the duel (none in the current small set). Card deferrals are the USER's call; the brief says only Tier 4 may be deferred, so this is listed as owed work, not a deferral.",
+    "The combat regeneration code takes the shield decision for the defender (Blocking.h ASSUMPTION); building the non-combat response as a SEARCHED option while combat stays assumed leaves two inconsistent models -- the integrator should note it.",
+    "Same goldfish dominated-cast / umbra-armor / sacrifice-in-response notes as Wrath of God."
+  ]
+}

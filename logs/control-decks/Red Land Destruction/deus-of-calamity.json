@@ -1,0 +1,128 @@
+{
+ "name": "Deus of Calamity",
+ "scryfall": {
+  "mana_cost": "{R/G}{R/G}{R/G}{R/G}{R/G}",
+  "type_line": "Creature — Spirit Avatar",
+  "oracle_text": "Trample\nWhenever this creature deals 6 or more damage to an opponent, destroy target land that player controls.",
+  "pt": "6/6"
+ },
+ "tier": "Tier 2 (a 6/6 trample hybrid body is data -- ManaCost hybrid_pair exists, Fulminator Mage; the trigger is a new combat-damage trigger param using the existing combat-time trigger pin, Garruk's Harbinger's scripted_combat_dig). Duel value of the trigger Tier 3 shared (ForecastAlt land alts). Nothing Tier 4.",
+ "rules_notes": [
+  "Red AND green (hybrid symbols give both colours, CR 105.2/202.2): it is a red spell (Shrine of Burning Rage counter, Jaya emblem no -- not instant/sorcery). In this mono-red list it costs RRRRR (MV 5).",
+  "The trigger needs ONE damage event of >= 6 to an opponent (not a sum). Combat: unblocked = 6; blocked, trample assigns lethal to the blocker first, so the player gets 6 - toughness: never >= 6 when blocked by a creature with toughness >= 1 (no pump in this list). 'Deals damage' is not combat-only, but Deus has no other damage source here.",
+  "Target: a land THAT player (the damaged opponent) controls -- in 2HG, a land of the damaged head. Mandatory if a legal target exists (CR 603.3d); no legal target -> the trigger is removed."
+ ],
+ "goldfish_behaviour": "THE GOLDFISH OPPONENT HAS LANDS. Since USER 2026-11-17 every deck's passive opponent is a real list from the 50-list pool (opponentdeck::Deal, slot = seed % 50; GoldFishRunner.cpp ~2628 play_opponent_lands) that plays its LEFTMOST land from hand each turn at the end of ours (ResolvePassiveOpponentLandTurn, fetches cracked at once) and never casts; only a legacy reference replays the old 3-placeholder board. The pool averages 22.7 lands / 12.7 nonbasic per list (56% of its lands are nonbasic; 5 of 50 lists are all-basic). Under MTG_FREE_TURNS (default ON) a deck carrying the LOCK TRAIT (GoldFishRunner::DeckMayLockOpponent; USER 2026-11-22 put single-target land removal IN it) also gets: the opening-hand hurdles (opponent keeps >= 2 lands), the free-turn credit (at the END of the opponent's turn, (no land on its battlefield OR no nonland card in its hand) AND no opposing creature -> our next turn is free: the round does not advance), and the spawn land requirement (a scheduled spawn appears only while the opponent controls a land). The lock check runs in BOTH worlds (GameEngine::RunTurnFrom, TurnSolver SimulateEndAndStartNextTurn), so the goldfish search DOES see land destruction's value through it. Because the opponent plays its land at the end of OUR turn, a free turn needs its hand to hold no land (or no nonland) when its turn ends -- LD on our turn keeps the battlefield empty, the missed drop does the rest. Deus attacks into an empty board (scheduled spawns never block), so every attack deals 6 and triggers: one land per connection -- the deck's repeatable LD engine, which feeds the lock and Roiling Terrain's count. The 6 damage is the bulk of the goldfish clock. Target classes as Stone Rain (one per head + singletons). SECOND-MAIN RELEVANT: the destroyed land is a combat-created resource for Roiling Terrain (count +1) and changes what main-2 LD should target / whether the lock is reachable; DeckUsesSecondMain must include the trigger.",
+ "duel_behaviour": "A 6/6 trampler: blocked it still tramples over (no trigger), unblocked it wins the race and destroys a land each hit. Answers in the small set: EE's Swords-style removal, Cyclone's spells, Midrange Burn's burn needs 6. The trigger's land is a searched target pinned in the combat plan (our turn only). Duel small set (main decks, cards.json types): Enchanted Evening 21 lands / 13 nonbasic (4 Temple Garden, 1 Sunpetal Grove, 4 Windswept Heath, 4 Wooded Foothills; 6 Forest, 2 Plains); Stompy Surprise 13 / 0 (13 Forest); Merfolk 19 / 14 (4 Botanical Sanctum, 2 Unclaimed Territory, 4 Secluded Courtyard, 4 Waterlogged Grove; 5 Island); Unpredictable Cyclone 21 / 13 (4 Scalding Tarn, 2 Steam Vents, 1 Watery Grave, 1 Cascade Bluffs, 3 Myriad Landscape, 1 Xander's Lounge, 1 Blood Crypt; 5 Island, 3 Mountain); Midrange Burn 22 / 4 (4 Fiery Islet; 18 Mountain). THE DUEL GAP (shared by every land-destruction card; checkpoint finding): DuelRunner.cpp MakeForecast ~3084 builds counterfactual forecasts only for Y's NONLAND permanents (`p.controller_index != 0 || p.card.IsLand() -> continue`), and DefenderLeaf / the race leaf price creatures and life only, so a lookahead line that destroys an opposing land is scored as if Y still had it: LD has zero search value in the duel today. ONE FIX serves Stone Rain, Molten Rain, Pillage (land half; its artifact half is already covered by the nonland alt), Roiling Terrain, Deus of Calamity's trigger, Strip Mine, Wasteland: when X's deck carries a land-destruction trait (stamped once per side from cards.json: destroy_target_types containing Land, destroy_all_of_types Land, damage_to_opponent_min_destroy_land, tap_sac_destroy_land_cost, sac_outlet_destroy_nonbasic_land, etb_destroy_*land*), ALSO build lazy alts (MTG_DUEL_ALT_LAZY) without each of Y's lands, keyed by the land's identity CLASS (LandfallTargetFoldKey on the forecast board) rather than per permanent, so two untapped Forests share one alt and an alt is computed only when a line actually removed a land of that class (a deck without the trait pays nothing). Ruination needs the second half of the fix: ForecastAlt today holds ONE removed number and LookaheadOpponentCombat (DuelChannel.cpp ~2440) picks, when several are gone, the single alt that burns least ('the removals' effects are not combined'), so a mass land destruction would be priced as one land. Generalise ForecastAlt to a removed SET (std::vector<int> nums) and select the alt whose whole set is gone with the LARGEST set (ties: least burn); add one set-alt 'all of Y's nonbasic lands' when X holds destroy_all_nonbasic (Ruination), 'all of Y's lands' for Jokulhaups / Ajani -7 (Boros). Optional, a budget PRICE not a gate: memoise alts by the removed set at read time so two LD spells in one turn are priced jointly. Validate as a play change (A/B on the decks that move: the LD decks only, since the trait gates it). Residual (disclosed): the denial is priced only over develop_turns; nothing after the forecast horizon reads Y's land count.",
+ "cards_json_entry": {
+  "name": "Deus of Calamity",
+  "mana_cost": "{R/G}{R/G}{R/G}{R/G}{R/G}",
+  "types": [
+   "Creature"
+  ],
+  "subtypes": [
+   "Spirit",
+   "Avatar"
+  ],
+  "keywords": [
+   "Trample"
+  ],
+  "oracle_text": "Trample\nWhenever this creature deals 6 or more damage to an opponent, destroy target land that player controls. [damage_to_opponent_min_destroy_land 6 -- fired from the shared combat core (FireCombatDamageDestroyLand, Combat.cpp, BOTH damage-step shapes, after damage) once per damage event of >= 6 dealt to an opponent by this creature (blocked: trample assigns lethal first, so no trigger). Mandatory targeted trigger over the DAMAGED opponent's lands (2HG: that head's), shroud / hexproof respected; none legal -> removed. WHICH land is SEARCHED: the combat-time trigger pin (GameState::scripted_combat_dig family, the Garruk's Harbinger shape), one plan variant per opposing land class (duel: LandfallTargetFoldKey; goldfish: one per head + singletons); human: board-click target. Hybrid {R/G} pips are real either-colour pips (red AND green). In the lock trait; DeckUsesSecondMain (the destroyed land is combat-created). Duel: priced by the ForecastAlt land counterfactual.]",
+  "template": "custom",
+  "parameters": {
+   "damage_to_opponent_min_destroy_land": 6
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h/.cpp",
+   "function_or_struct": "CardParams: int damage_to_opponent_min_destroy_land",
+   "what": "Load; 0 = none.",
+   "why": "New trigger."
+  },
+  {
+   "file": "src/ai/Combat.cpp + src/core/SpellEffects.cpp",
+   "function_or_struct": "new FireCombatDamageDestroyLand(state, active, damaging_idx, damaging_pw) beside FireCombatDamageDig, in BOTH damage-step shapes (single-step ~1017 and the two-step ~684)",
+   "what": "For each connector whose def has the param and whose damage to the player in this event >= the threshold: collect legal lands of the damaged opponent (LandTargetLegal), read this trigger's ordinal pin (k-th Deus trigger this combat) -> target number; no pin inside the search window must count as unpinned (assert 0, the g_tap_fight_unpinned shape); beyond the horizon the playout may take the provider's first (permitted greedy). Human: g_play_loyalty_chooser board click over the full legal set. Destroy via the shared typed-destroy resolver (owner's graveyard, indestructible stays). Then the duel priority hook as usual.",
+   "why": "Shared core = executor/rollout lockstep; searched target."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp",
+   "function_or_struct": "combat plan variants (the combat_dig_choice emission)",
+   "what": "When an attacking Deus can connect unblocked, emit one combat variant per opposing land class as the trigger pin (Plan::combat_dig_choice-style vector, ordinal-indexed). Goldfish: classes as Stone Rain.",
+   "why": "No greedy pick in the window."
+  },
+  {
+   "file": "src/runner/GoldFishRunner.cpp",
+   "function_or_struct": "DeckMayLockOpponent; DeckUsesSecondMain",
+   "what": "Add the param to both.",
+   "why": "Lock trait completeness; combat-created resource."
+  },
+  {
+   "file": "src/duel/* (ForecastAlt land alts)",
+   "function_or_struct": "shared",
+   "what": "The trigger is a land removal inside our lookahead line's combat: the class-keyed lazy alt covers it.",
+   "why": "Shared fix."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Cast Deus (RRRRR here; hybrid payment colour)",
+   "bucket": "A -- main_phase plan action / mana payment",
+   "wiring": "Existing hybrid payment."
+  },
+  {
+   "choice": "Attack with Deus",
+   "bucket": "A -- attack declaration",
+   "wiring": "Existing."
+  },
+  {
+   "choice": "Trigger: which land the damaged opponent controls",
+   "bucket": "A -- board-click `target` reused, but needs a new combat-time call site",
+   "wiring": "g_play_loyalty_chooser from FireCombatDamageDestroyLand, label 'destroyed (Deus of Calamity trigger)'; add the param -> target row to the audit MANIFEST."
+  },
+  {
+   "choice": "Trample damage assignment when blocked",
+   "bucket": "A -- existing combat damage assignment",
+   "wiring": "Existing trample handling."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Cast / attack",
+   "how searched": "Existing (attack exemption applies to the attack only, not the trigger target)."
+  },
+  {
+   "decision": "Trigger target",
+   "how searched": "Combat-time ordinal pin, one variant per opposing land class."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Unblocked Deus deals 6 -> one opposing land destroyed (pinned); blocked by a 1/1 -> 5 tramples over, no trigger",
+   "fails_without": "the >= 6 single-event threshold"
+  },
+  {
+   "what": "Opponent with no land: trigger removed, nothing happens",
+   "fails_without": "no-legal-target handling"
+  },
+  {
+   "what": "Executor and rollout destroy the same pinned land",
+   "fails_without": "shared combat core"
+  },
+  {
+   "what": "DeckUsesSecondMain true for a deck with Deus",
+   "fails_without": "the flip"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Stone Rain / Molten Rain / Pillage / Roiling Terrain (typed-destroy resolver; Roiling main-2 synergy)",
+  "Garruk's Harbinger / Bloated Contaminator (combat-time trigger pin)",
+  "Fulminator Mage (hybrid pips)"
+ ],
+ "risks": [
+  "Duel: no opponent response to our sorcery LD in the AfterCast window beyond counterspells: a real opponent CRACKS a targeted uncracked fetchland in response (EE 8 fetches, Cyclone 4 Scalding Tarn + 3 Myriad Landscape; EndOfTurnFetchCracks holds them through our turn) and the spell fizzles (no Molten Rain / Roiling Terrain damage either), or sacs a targeted Horizon land (Merfolk's Waterlogged Grove) to draw. The engine lets the destroy land in full -- an overestimate. Fix: an opponent-side response option 'sacrifice the targeted land for value' (fetch crack / Horizon sac) in opresp's AfterCast window, priced like any response. It is NOT a sound prune on our side: casting into a fetch still triggers Shrine of Burning Rage and prowess.",
+  "2HG: 'that player' = the damaged head; the engine's 2HG combat attacks the team -- confirm which head the connector's damage is booked to before picking the land side."
+ ]
+}

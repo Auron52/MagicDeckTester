@@ -1,0 +1,104 @@
+{
+  "name": "Monument to Endurance",
+  "scryfall": {
+    "mana_cost": "{3}",
+    "type_line": "Artifact",
+    "oracle_text": "Whenever you discard a card, choose one that hasn't been chosen this turn —\n• Draw a card.\n• Create a Treasure token.\n• Each opponent loses 3 life.",
+    "pt": null,
+    "keywords": ["Treasure"],
+    "rulings_used": [
+      "One trigger per card discarded (discarding a hand of N cards at once -> N triggers). The mode is chosen as the trigger is put on the stack; once all three modes have been chosen this turn, a further discard still triggers but no mode can be chosen, so that trigger is removed (CR 700.2: a modal ability with no legal mode).",
+      "Mode tracking is PER MONUMENT (each permanent's ability tracks its own chosen modes; a second Monument can choose the same mode the first chose) -- TO VERIFY against Scryfall's rulings, which were rate-limited (HTTP 429) during this research. The draft is written so the tracking scope is one field (per-Permanent bitmask); switching to per-player is a one-line change.",
+      "A madness discard is still a discard (CR 702.35): it triggers Monument. A cost discard (Plargg, Jaya) puts Monument's trigger and the madness trigger on the stack together, ordered by us (APNAP, same controller).",
+      "'Each opponent loses 3 life' is life LOSS, not damage (no prevention; counts as 'opponent lost life this turn')."
+    ]
+  },
+  "tier": "Tier 2/3: a new 'whenever you discard' MODAL trigger with per-turn mode memory. The hook point exists (DiscardCardFromHand already fires Curator of Mysteries' discard-scry watcher there, SpellEffects.h ~26568 / ~66215), Treasure creation exists (CreateTreasureTokens), draw and life loss exist. New: the per-turn chosen-mode memory on the Permanent and a SEARCHED mode pin per discard event.",
+  "goldfish_behaviour": "Turns every discard into value: Plargg's rummage becomes 'loot + 3 life loss' (or + Treasure / + extra draw); Chandra Ablaze +1 discarding Squee = 4 damage + 3 drain per turn; Jaya's discard costs likewise; the cleanup discard too; Chandra -2 (discard a whole hand) fires all three modes at once. In goldfish 'each opponent loses 3' is 3 points of the clock (x OpponentHeads() in 2HG: 'each opponent'), the Treasure is one mana (any colour: it can pay a madness {R} or the {W} of Augusta, Dean of Order), the draw is a card. Which mode, at which discard, is a searched decision (draw first to see the card, Treasure first to pay a madness cost, drain when lethal).",
+  "duel_behaviour": "Same, and the drain is real reach vs Stompy/Merfolk racing; the opponent's life change crosses the duel channel through the existing Life snapshot. Treasure tokens are ours (projected as permanents). Draws are hidden on our side. The trigger also fires on discards during the OPPONENT's turn (an instant-speed Plargg rummage or Jaya activation in a responder window, see fiery-temper.json / Jaya draft), so the mode pin must also be carried by responder-menu Options. Monument is a colourless artifact: Enchanted Evening may hit it with enchantment/artifact removal; Midrange Burn rarely touches it.",
+  "cards_json_entry": {
+    "name": "Monument to Endurance",
+    "mana_cost": "{3}",
+    "types": ["Artifact"],
+    "subtypes": [],
+    "keywords": ["Treasure"],
+    "oracle_text": "Whenever you discard a card, choose one that hasn't been chosen this turn —\n• Draw a card.\n• Create a Treasure token.\n• Each opponent loses 3 life. [discard_trigger_modal: a 'whenever you discard a card' watcher fired from the shared DiscardCardFromHand hook (every discard route: outlet costs, Chandra Ablaze's +1 and -2, the cleanup; a madness discard counts), ONE trigger per card discarded. Modes: draw (discard_trigger_draw 1), Treasure (discard_trigger_treasure 1, the shared Treasure Token def), each opponent loses discard_trigger_drain 3 (life loss, x each opponent). 'That hasn't been chosen this turn' is tracked PER MONUMENT in Permanent::modes_chosen_this_turn (a 3-bit mask, reset at the turn-start reset in both worlds; a new object starts empty); with all three chosen the trigger has no legal mode and does nothing. WHICH mode is SEARCHED: an outlet/loyalty Action carries a mode pin per live Monument (the Curator scry-pin precedent); unpinned (beyond the horizon, the cleanup's provider default) the provider's MonumentModeDefault ORDERS the remaining modes (permitted playout policy only). ORDER vs a simultaneous madness trigger: Monument's trigger resolves FIRST (a sound weak-dominance fold: its Treasure can pay the madness cost, its draw only adds information; the madness cast loses nothing by waiting). Human play: a `mode` choice per trigger listing the remaining modes.]",
+    "template": "custom",
+    "parameters": {
+      "discard_trigger_modal": true,
+      "discard_trigger_draw": 1,
+      "discard_trigger_treasure": 1,
+      "discard_trigger_drain": 3
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams",
+      "what": "NEW bool discard_trigger_modal; int discard_trigger_draw, discard_trigger_treasure, discard_trigger_drain. Parse, registry, play-digest list. StampDeckTraits: GameState::deck_has_discard_modal_watcher (one bool test elsewhere).",
+      "why": "Data-driven."
+    },
+    {
+      "file": "src/core/Permanent.h (+ Dominance.h sizeof guard, state key)",
+      "function_or_struct": "Permanent",
+      "what": "NEW std::uint8_t modes_chosen_this_turn (3 bits) -- fits in existing padding if possible (check the sizeof static_assert). Reset in the shared turn-start reset (both worlds). Fold into the state key only when nonzero (byte-identical keys for other decks).",
+      "why": "Per-turn mode memory; affects future discards this turn, so it must be in the key."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "DiscardCardFromHand (~26568) + NEW ResolveDiscardModalTriggers",
+      "what": "Beside the Curator scry watcher: count live Monuments at the event; after the card reaches its zone (graveyard or madness exile) resolve one trigger per Monument with the mode from the current pin (thread-local g_monument_mode_pin set by the outlet/loyalty apply, the ActivationDiscardPinScope shape: per Monument m_number -> mode), else the provider default (ordered remaining modes) -- counted by a g_monument_unpinned_in_window diagnostic that must read 0 inside the search window (the madness counter's twin). Effects: TrickDraw/DrawIntoHand 1 (fires the hand-entry breakpoint machinery like any draw), CreateTreasureTokens(state, controller, 1, ...), opponent life -= 3 x OpponentHeads() with opponent_lost_life_this_turn set and SbaCheckpoint. Order: these resolve BEFORE the caller's ResolvePendingMadness (already true structurally: the scry watcher resolves inside the hook, madness is resolved by the caller afterwards) -- this IS the stated fold.",
+      "why": "One hook covers every discard route."
+    },
+    {
+      "file": "src/ai/TurnSolver.h/.cpp",
+      "function_or_struct": "Action (new field monument_modes) + outlet / loyalty / rummage variant emission + keys",
+      "what": "For every discard-bearing Action (Plargg rummage, Jaya abilities, Chandra +1, Blood-style outlets), when Monuments are live, multiply the variant by the remaining-mode choice per live Monument (<= 3 each; identical Monuments with the same chosen mask fold by permutation). Multi-discard events (Chandra -2 discarding N cards, Jaya none): the modes go in a fixed order fold -- with N >= remaining modes every remaining mode is chosen and the ORDER among {draw, treasure, drain} is outcome-irrelevant within one resolution batch (draw-before-treasure differs only by information the plan does not use before the batch ends), so a single variant; with N < remaining, fan the subset. Fold the field into the plan tag/key sites that fold madness_choice.",
+      "why": "Mode choice is a decision inside the search window."
+    },
+    {
+      "file": "src/ai/DecisionProvider.h / DecisionProviders.cpp",
+      "function_or_struct": "NEW MonumentModeDefault(state, controller, remaining_mask)",
+      "what": "Beyond-horizon / cleanup default ORDER: drain if it is lethal now, else draw, else Treasure, else drain (a proposal: the deck provider owns it).",
+      "why": "Permitted playout policy only."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "responder menu discard-outlet options",
+      "what": "Carry the Monument mode pin on the instant-speed discard-outlet Options (shared with fiery-temper / Jaya drafts).",
+      "why": "Discards in the opponent's turn also trigger it."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Cast Monument", "bucket": "A (main_phase plan variant)", "wiring": "Existing."},
+    {"choice": "Which mode for each discard trigger (only the modes not yet chosen this turn)", "bucket": "A (reuse the modal `mode` decision used by modal spells / Cryptic-style choices) or B new type `discard_mode` if no modal chooser fits a trigger", "wiring": "Ask in ResolveDiscardModalTriggers when the human chooser is non-null; preselect = the provider default; skip when only one mode remains (no choice). DECISIONS.md row; manifest discard_trigger_modal -> mode."}
+  ],
+  "search_decisions": [
+    {"decision": "Which mode at each discard", "how searched": "Mode pin per live Monument on the discard-bearing Action (<= 3 options each, identical-Monument permutation fold), do-nothing (not discarding) always available through the outlet's own decline."},
+    {"decision": "Cast Monument, when", "how searched": "Existing cast variants."}
+  ],
+  "tests": [
+    {"what": "Three discards in one turn with one Monument: each mode used once; a fourth discard does nothing; next turn all three are available again.", "fails_without": "per-turn mask + reset"},
+    {"what": "Two Monuments, one discard: two triggers, both may choose drain (per-Monument tracking) -> opponent -6.", "fails_without": "per-permanent tracking (adjust if the ruling says per player)"},
+    {"what": "Madness Fiery Temper discarded to a rummage with no untapped red: pin Treasure -> the Treasure pays {R} and Temper is cast.", "fails_without": "Monument-before-madness ordering"},
+    {"what": "Chandra -2 discarding 4 cards with one Monument: draw + Treasure + drain once each.", "fails_without": "multi-discard handling"},
+    {"what": "Lockstep executor vs rollout; g_monument_unpinned_in_window == 0 over a Madness game sweep.", "fails_without": "pin plumbing"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Plargg, Dean of Chaos (rummage = the main repeatable trigger source)",
+    "Chandra Ablaze (+1 discards one card; -2 discards a hand)",
+    "Jaya Ballard, Task Mage (other agent: discard-cost abilities)",
+    "Fiery Temper / Violent Eruption (madness discards; Treasure pays the madness cost)",
+    "Squee, Goblin Nabob (repeatable fodder)",
+    "Curator of Mysteries (existing discard watcher in DiscardCardFromHand -- same hook)",
+    "Treasure Token def / CreateTreasureTokens (existing)"
+  ],
+  "risks": [
+    "Ruling to verify: per-Monument vs per-player mode tracking (Scryfall rate-limited during research).",
+    "Fan growth: modes x outlets x madness x targets multiplies; the remaining-mode count shrinks within a turn and Monuments are 2-of, but census it.",
+    "The draw mode is a hand entry mid-plan: it must open the hand-entry breakpoint (re-solve) like other draws, or the plan cannot use the drawn card.",
+    "2HG: 'each opponent' scales with heads; Treasure and draw do not."
+  ],
+  "user_questions": []
+}

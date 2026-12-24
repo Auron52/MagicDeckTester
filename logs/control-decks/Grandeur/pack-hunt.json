@@ -1,0 +1,119 @@
+{
+  "name": "Pack Hunt",
+  "scryfall": {
+    "mana_cost": "{3}{G}",
+    "type_line": "Sorcery",
+    "oracle_text": "Search your library for up to three cards with the same name as target creature, reveal them, put them into your hand, then shuffle.",
+    "pt": null,
+    "keywords": [],
+    "source": "Scryfall /cards/named, fetched 2026-12-24. Note: TARGET CREATURE (any controller), not 'creature you control'."
+  },
+  "tier": "Tier 2. The resolution reuses the multi-tutor-to-hand path (PerformEtbTutorToHandMulti's shape: one ShuffleAfterSearch for the whole fetch, Squadron Hawk's name filter) with the NAME taken from the TARGET at resolution, not from a fixed param. New: a targeted sorcery whose name filter is dynamic, plus fizzle on an illegal target. Nothing is Tier 4.",
+  "goldfish_behaviour": "A 4-mana sorcery that turns one creature on the battlefield into up to 3 more copies in hand. In this deck the targets are our own creatures: Oriss / Linessa (legendary, so the extra copies are Grandeur fuel), Soul of Innistrad (after a reanimation: more 6/6 deathtouch bodies, hard-cast at 6 or later reanimated; Grandeur cannot discard them, it discards only same-name cards), and Birds of Paradise (ramp). The passive opponent has no creatures, so only our own creatures are targets. Folds: (P1) TARGET by NAME: only the name matters to the effect, so creatures sharing a name are one target class (sound identity fold; the target's other properties are irrelevant to a sorcery that cannot be responded to in goldfish); (P2) a name with ZERO copies left in the library makes the cast a pure shuffle: dominated by not casting except via clairvoyance or a cast-count reader (none in this deck), so it is not enumerated (sound in the non-clairvoyant sense; the guard is 'no cast-count reader in the deck'); (P3) COUNT: take min(3, copies). Taking fewer leaves a copy in a library that is then shuffled, which only matters through clairvoyance (the post-shuffle order) or a hand-size discard (and the cleanup discard puts the card in the graveyard anyway, where this deck WANTS creature cards). So fewer is clairvoyant-only; flagged as a line-removing fold per the 2026-12-22 rule (the Revelation F-R3/F-R4 precedent; the Squadron Hawk resolution already takes all). Not second-main relevant (2c-bis): a sorcery whose target need only be on the battlefield; casting after combat changes nothing unless the target dies in combat (then main 1 is needed: the search sees both mains).",
+  "duel_behaviour": "Same as goldfish, plus: (1) an OPPOSING creature is a legal target. It is useful only if our library holds that name (cross-deck overlap, e.g. a Birds of Paradise in the opponent's deck); enumerated by the same name classes, so it costs nothing when there is no overlap (P2 removes it). (2) The responder may REMOVE the target in the AfterCast window (Midrange Burn's Bolt on Oriss/Linessa; EE's Parallax Wave exile): the target is then illegal on resolution, so Pack Hunt does nothing at all: no search, no shuffle, the card goes to the graveyard (CR 608.2b). The resolution must recheck the target by card number on the state it resolves on. (3) The name is read from the target ON RESOLUTION (last legal state). Counterable (spell_def set). (4) The fetched cards are REVEALED: they enter hand with HandEntryReason::Reveal (public-known), so the opponent's NC model knows we hold three Orisses (the lock threat is visible, correctly).",
+  "cards_json_entry": {
+    "name": "Pack Hunt",
+    "mana_cost": "{3}{G}",
+    "types": [
+      "Sorcery"
+    ],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Search your library for up to three cards with the same name as target creature, reveal them, put them into your hand, then shuffle. [TARGETED multi-tutor (tutor_same_name_as_target_count 3; NO `targeting` param: the cast enumeration owns the any-creature target): target = any creature on the battlefield (either side), searched over NAME classes (P1 sound identity fold), and only names with at least one copy left in our library (P2: a pure-shuffle cast is clairvoyant-only, no cast-count reader in the pool). Resolution: recheck the target by card number (illegal -> the spell does nothing, CR 608.2b, no shuffle), read its name, move min(3, copies) library cards with that name to hand (HandEntryReason::Reveal: public; not a draw), then ONE ShuffleAfterSearch. Count = all available up to 3 (P3: fewer is clairvoyant-only; flagged). Human play: target chooser over every creature, then the count (0..3) through the multi-pick chooser, unnarrowed.]",
+    "template": "custom",
+    "parameters": {
+      "tutor_same_name_as_target_count": 3,
+      "tutor_shuffle_after": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams::tutor_same_name_as_target_count (int, 0 off)",
+      "what": "New param; loader refuses it combined with tutor_to_hand/_top/_battlefield (so the single-target tutor axes and HumanPlayDefersTutorTarget skip it). Do NOT set `targeting: \"creature\"`: in TurnSolver CollectActions (TurnSolver.cpp ~45306-45345) Targeting::Creature means an OPPOSING creature unless target_own_creature is set (and target_own_creature means an own-attacker pump), so a Pack Hunt with it would have no legal target in goldfish. Give the param its own enumeration branch beside the own-creature-class path, emitting one cast per NAME class over BOTH sides' creatures.",
+      "why": "Data hook; avoid the tutor_to_top/to_hand readers (~30 provider sites read those flags)."
+    },
+    {
+      "file": "src/core/SpellEffects.h/.cpp (+ EffectHandler.cpp resolution branch, TurnSolver.cpp apply_one twin)",
+      "function_or_struct": "ResolveSameNameTutor(state, caster, target_number, count)",
+      "what": "Find the target by card number on the resolving state; absent / no longer a creature -> return without searching (the spell fizzles; CR 608.2b). Else take up to `count` library cards whose name equals the target's current name into hand (EnterHand, HandEntryReason::Reveal), emit a reveal/tutor event, ShuffleAfterSearch once. The pick list is mechanical (all copies are identical), so no provider list / no TutorHandPutList call (which would be a provider pick).",
+      "why": "Lockstep shared body; no greedy pick (there is nothing to pick once the name and count are fixed)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp CollectActions",
+      "function_or_struct": "Pack Hunt cast enumeration",
+      "what": "One cast per target NAME class with >= 1 library copy (P1+P2); target = a representative creature of the class (lowest card number; if the classes differ in removability in the duel, e.g. one Oriss vs a token copy, keep the most stable representative: a nontoken). Mark the cast as a mid-turn acquisition breakpoint (hand changed), like other tutors.",
+      "why": "Keeps the fan to a handful of options; completeness of the decision is preserved by the soundness arguments."
+    },
+    {
+      "file": "src/ai/AIEngine.cpp / KeepModel.cpp classification sites",
+      "function_or_struct": "tutor classification",
+      "what": "Count Pack Hunt as a tutor whose value depends on a creature on the battlefield (KeepModel: a dead card in an opening hand with no creature).",
+      "why": "Keep-model features."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Cast Pack Hunt and its target creature",
+      "bucket": "A (`target`; plan variant per target)",
+      "wiring": "existing target chooser; human play lists every creature on the battlefield (P1/P2 are autonomous-search folds, not human narrowing)"
+    },
+    {
+      "choice": "How many copies (up to three)",
+      "bucket": "A (reuse the sac_tutor multi-pick chooser g_play_sac_tutor_chooser with the matching library copies, want=3, heuristic subset = all)",
+      "wiring": "at the shared resolution site; nulled during search/rollout"
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast or not / when (main 1 vs main 2)",
+      "how searched": "ordinary cast action in both mains; idle pass present"
+    },
+    {
+      "decision": "Target",
+      "how searched": "one variant per name class with library copies (sound identity fold P1; P2 drops pure-shuffle names, clairvoyant-only)"
+    },
+    {
+      "decision": "Count",
+      "how searched": "folded to min(3, copies) (P3, clairvoyant-only argument; flagged for USER agreement per 2026-12-22)"
+    }
+  ],
+  "tests": [
+    {
+      "what": "Target Oriss with 3 Oriss in library: all 3 to hand, library shuffled once (search_count +1), cards public-known",
+      "fails_without": "ResolveSameNameTutor"
+    },
+    {
+      "what": "Target removed before resolution (duel AfterCast Bolt): no card moves, NO shuffle, Pack Hunt to graveyard",
+      "fails_without": "the resolution target recheck"
+    },
+    {
+      "what": "Opposing creature target whose name we hold in library: fetches our copies (not theirs)",
+      "fails_without": "searching the CASTER's library"
+    },
+    {
+      "what": "Enumeration: two creatures with the same name -> one cast variant; a creature name with no library copies -> no variant",
+      "fails_without": "P1/P2"
+    },
+    {
+      "what": "Lockstep executor vs apply_one",
+      "fails_without": "a shared helper"
+    },
+    {
+      "what": "Viewer: target + count surface in claude-play; audit has no SELF-GUARD failure for tutor_same_name_as_target_count",
+      "fails_without": "manifest row"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Squadron Hawk (etb_tutor_hand_count + wish_requires_name: the fixed-name multi-tutor; PerformEtbTutorToHandMulti)",
+    "Linessa, Zephyr Mage / Oriss, Samite Guardian (the main targets: Grandeur fuel)",
+    "Soul of Innistrad / reanimation spells (Pack Hunt off a reanimated Soul)",
+    "Intuition / Gifts Ungiven (the other tutors that fill hand and graveyard)"
+  ],
+  "risks": [
+    "P3 (always take the maximum) and P2 (skip pure-shuffle names) remove lines; both are clairvoyant-only by the arguments above, but per CLAUDE.md 2026-12-22 a line-removing prune needs the USER's agreement. Fallback if not agreed: offer the smaller counts and the pure-shuffle casts in a LAST wave (complete, cheap).",
+    "VERIFIED 2026-12-24: `targeting: \"creature\"` means an OPPOSING creature in CollectActions (TurnSolver.cpp ~45316-45345; own targets need target_own_creature, an own-attacker pump flag). Pack Hunt must therefore NOT use it; the draft gives tutor_same_name_as_target_count its own any-creature enumeration branch and resolution target recheck.",
+    "Duel: a target removed in response must fizzle with NO shuffle; resolving off a stale name captured at cast time is the trap."
+  ]
+}

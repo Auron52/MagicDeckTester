@@ -1,0 +1,84 @@
+{
+  "name": "Dance of the Dead",
+  "scryfall": {
+    "mana_cost": "{1}{B}",
+    "type_line": "Enchantment — Aura",
+    "oracle_text": "Enchant creature card in a graveyard\nWhen this Aura enters, if it's on the battlefield, it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura.\" Put enchanted creature card onto the battlefield tapped under your control and attach this Aura to it. When this Aura leaves the battlefield, that creature's controller sacrifices it.\nEnchanted creature gets +1/+1 and doesn't untap during its controller's untap step.\nAt the beginning of the upkeep of enchanted creature's controller, that player may pay {1}{B}. If the player does, untap that creature.",
+    "pt": null
+  },
+  "tier": "Tier 3: the Animate Dead reanimation-aura route (animate-dead.json) plus two mechanics the engine lacks: (1) 'doesn't untap during its controller's untap step' (no such rule exists; Abominable Treefolk's rider is bracket-noted as unmodelled), (2) an upkeep 'may pay {1}{B} to untap' trigger -- a searched yes/no with a mana cost at upkeep (Militia's Pride's attack payment pin is the closest pay/no-pay precedent).",
+  "goldfish_behaviour": "Returns Soul of Innistrad as a TAPPED 7/7 deathtouch. It never untaps by itself; at each of our upkeeps we may pay {1}{B} to untap it so it can attack that turn. Paying at upkeep taps two lands BEFORE the draw and main phase (mana empties between steps), so it competes with the turn's spells: searched. Practically: T3 Buried Alive, T4 Dance (Soul tapped), T5 pay {1}{B} at upkeep and attack for 7.",
+  "duel_behaviour": "Tapped creature cannot block: Dance-reanimated Soul does not defend vs Stompy/Merfolk unless untapped at our upkeep (it then stays untapped through the opponent's turn if it does not attack -- vigilance-free attack taps it again, and it will not untap next untap step: the attack/hold decision interacts with next turn's {1}{B}). +1/+1 matters vs Midrange Burn (Linessa 4/4, Oriss 2/4). Removal interactions identical to Animate Dead (sacrifice on Aura leaving; orphan SBA on host leaving). Opponent-graveyard targets need the cross-side package (reanimate.json). If control of the creature ever changes (none in the small set), 'its controller's untap step/upkeep' follows the new controller.",
+  "cards_json_entry": {
+    "name": "Dance of the Dead",
+    "mana_cost": "{1}{B}",
+    "types": ["Enchantment"],
+    "subtypes": ["Aura"],
+    "keywords": ["Enchant"],
+    "oracle_text": "Enchant creature card in a graveyard\nWhen this Aura enters, if it's on the battlefield, it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura.\" Put enchanted creature card onto the battlefield tapped under your control and attach this Aura to it. When this Aura leaves the battlefield, that creature's controller sacrifices it.\nEnchanted creature gets +1/+1 and doesn't untap during its controller's untap step.\nAt the beginning of the upkeep of enchanted creature's controller, that player may pay {1}{B}. If the player does, untap that creature. [REANIMATION AURA, the Animate Dead route (aura_reanimate; searched graveyard target, enter + return + attach, sacrifice on leave) with reanimate_tapped (the host enters TAPPED), +1/+1 (aura_power_bonus / aura_tough_bonus; toughness is LIVE in the duel), aura_host_doesnt_untap (the untap step skips the enchanted creature, both worlds' untap in lockstep), and aura_upkeep_untap_cost {1}{B}: one trigger per Dance at the beginning of the host controller's upkeep, only while the host is tapped and the cost is affordable; pay-or-not is SEARCHED (a per-trigger-ordinal pin, the Militia's Pride pay shape); the provider default applies only beyond the horizon. Human: a dig-shaped yes/no '(upkeep untap)'.]",
+    "template": "custom",
+    "parameters": {
+      "is_aura": true,
+      "aura_reanimate": true,
+      "reanimate_any_graveyard": true,
+      "reanimate_tapped": true,
+      "aura_power_bonus": 1,
+      "aura_tough_bonus": 1,
+      "aura_ltb_sacrifice_host": true,
+      "aura_host_doesnt_untap": true,
+      "aura_upkeep_untap_cost": "{1}{B}"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams",
+      "what": "New bool aura_host_doesnt_untap; std::optional<ManaCost> aura_upkeep_untap_cost. Shares aura_reanimate / reanimate_tapped / aura_ltb_sacrifice_host with Animate Dead / Reanimate.",
+      "why": "Data hooks."
+    },
+    {
+      "file": "src/core/GameEngine.cpp UntapStep + src/ai/TurnSolver.cpp SimulateEndAndStartNextTurn (lockstep twin)",
+      "function_or_struct": "untap loop",
+      "what": "Skip untapping any creature that is the aura_attached_to host of a permanent with aura_host_doesnt_untap (scan auras once; deck bit so other decks pay one bool test). Implement as a shared helper HostUntapLocked(state, perm) also usable later by Abominable Treefolk-style 'next untap' effects (separate flag).",
+      "why": "Rule text; no existing untap lock."
+    },
+    {
+      "file": "src/core/SpellEffects.h + GameEngine::UpkeepTail + TurnSolver SimulateEndAndStartNextTurn",
+      "function_or_struct": "new PerformUpkeepAuraUntapPay(state) + GameState::scripted_dance_untap_pay (packed bits per trigger ordinal) + Plan field",
+      "what": "At the beginning of the active player's upkeep, one trigger per Dance whose host is controlled by the active player, is tapped, and whose cost is payable (ManaPayment over untapped sources; the payment taps them for the turn). Pay/no-pay = the pin bit (searched: the next-turn boundary pin family, like Emeria's upkeep ranks read at the NEXT turn's upkeep); unpinned = provider default (beyond horizon only). Order relative to other upkeep triggers: same slot as PerformUpkeepGyReanimate.",
+      "why": "A real trade-off (mana now vs an attacker/blocker); a fixed pick would be in-window greedy."
+    },
+    {
+      "file": "src/duel/DuelChannel.cpp Project/PublicView",
+      "function_or_struct": "projection of our tapped state",
+      "what": "No change expected: tapped state already crosses (perms (number, tapped)). Verify the opponent's forecast sees the host stay tapped across our untap step (it reads our projected tapped bit).",
+      "why": "The opponent's attack decisions depend on whether Soul can block."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Which graveyard creature card", "bucket": "A (gy_return_one at cast, as Animate Dead)", "wiring": "Shared with Reanimate."},
+    {"choice": "Pay {1}{B} at upkeep to untap the creature", "bucket": "A (reuse dig yes/no with a '(upkeep untap)' source note, the Militia's Pride '(attack pay)' precedent)", "wiring": "g_play_dig_chooser from PerformUpkeepAuraUntapPay; examined[0] = the host, 0 = pay, -1 = decline; only asked when affordable. Add MANIFEST row aura_upkeep_untap_cost -> dig and a DECISIONS.md reuse row."}
+  ],
+  "search_decisions": [
+    {"decision": "Cast / main 1 vs main 2 / target", "how searched": "As Animate Dead (reanimate rank pin)."},
+    {"decision": "Upkeep pay-to-untap", "how searched": "Per-trigger pin bit set by the plan of the PREVIOUS turn's search (next-upkeep pin) and by the current turn's root when it starts at upkeep; both values enumerated."}
+  ],
+  "tests": [
+    {"what": "Dance on Soul -> Soul enters tapped, 7/7, Aura attached", "fails_without": "reanimate_tapped + aura bonus"},
+    {"what": "Next untap step: Soul stays tapped; lands untap", "fails_without": "aura_host_doesnt_untap"},
+    {"what": "Upkeep: both branches (pay -> Soul untapped and two lands tapped; decline -> Soul tapped) are reachable in the search", "fails_without": "searched pay pin"},
+    {"what": "Aura leaves -> host sacrificed; host dies -> Aura to graveyard", "fails_without": "shared Animate Dead route"},
+    {"what": "Lockstep: executor and rollout agree on tapped state after untap + upkeep", "fails_without": "twin untap/upkeep sites"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Animate Dead (this deck): the whole reanimation-aura route",
+    "Reanimate / Unburial Rites (this deck): target pin, resolver, duel cross-side package",
+    "Abominable Treefolk (existing): its unmodelled 'doesn't untap during its next untap step' rider could reuse the untap-lock helper",
+    "Militia's Pride / Emeria (existing): pay-or-not pin and next-upkeep pin shapes"
+  ],
+  "risks": [
+    "aura_tough_bonus is documented as INERT in goldfish; in the duel toughness is live -- verify every damage/lethality read (burn, combat, -X/-X) includes aura toughness.",
+    "Upkeep mana: the payment taps lands for the whole turn; make sure the main-phase mana model sees them tapped (not a free upkeep float)."
+  ]
+}

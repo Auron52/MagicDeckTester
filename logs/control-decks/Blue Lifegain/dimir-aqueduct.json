@@ -1,0 +1,68 @@
+{
+ "name": "Dimir Aqueduct",
+ "tier": "Tier 1 (the Karoo bounce-land shape exactly: produces U+B, produces_amount 2, enters_tapped, etb_bounce_land -- identical to the nine Karoos already in cards.json, e.g. Azorius Chancery in this same deck).",
+ "goldfish_behaviour": "Enters tapped, returns a land we control to hand (searched: Plan::bounce_choice over BounceSearchCandidates; the human answers the `bounce` prompt; alone it returns itself), taps for {U}{B} (one of each). In this W/U deck the {B} only pays generic costs. Deck interactions: a Karoo nets one fewer land on the battlefield for a turn, which helps keep Land Tax live; the returned basic can be re-played or held for Land Tax; the Karoo tap-in-response float (MTG_BOUNCE_UNTAPPED_FIRST) applies. Checkpoint finding 'bounce-land returns before landfall triggers': this deck runs NO landfall card (Land Tax is an upkeep trigger, not landfall), so that ordering defect cannot move Blue Lifegain; noted, not in scope here.",
+ "duel_behaviour": "Same. Exposure: a Karoo is a 2-for-1 target for land destruction (Red Land Destruction, Strip Mine/Wasteland in Crucible) -- not in the small set. No other duel-specific behaviour.",
+ "cards_json_entry": {
+  "name": "Dimir Aqueduct",
+  "mana_cost": "",
+  "types": [
+   "Land"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {U}{B}. [Karoo bounce land, the Golgari Rot Farm / Azorius Chancery shape exactly (produces U+B, produces_amount 2, enters_tapped, etb_bounce_land): enters tapped, taps for {U}{B} (ONE OF EACH colour per tap -- ManaPayment's Karoo bundle), and its ETB returns one of your lands to hand -- the searched Karoo bounce (Plan::bounce_choice, BounceSearchCandidates; the human answers the bounce prompt). 'You control no other lands -> return itself' is the existing Karoo semantics (BounceKarooLand).]",
+  "template": "basic_land",
+  "parameters": {
+   "produces": [
+    "U",
+    "B"
+   ],
+   "produces_amount": 2,
+   "enters_tapped": true,
+   "etb_bounce_land": true
+  }
+ },
+ "cpp_changes": [],
+ "viewer_decisions": [
+  {
+   "choice": "Which land to return",
+   "bucket": "A (`bounce`, g_play_bounce_chooser)",
+   "wiring": "Existing."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Which land to return",
+   "how searched": "Existing searched Karoo bounce (BounceSearchCandidates, provider-ordered; a deck provider may add a USER rule, as Landfall did)."
+  },
+  {
+   "decision": "Play the Karoo vs a basic vs nothing (Land Tax)",
+   "how searched": "Existing land-option enumeration + the no-land-drop plan."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Coverage + cost audit pass (Tier 1; the Karoo unit tests already cover the mechanic).",
+   "fails_without": "the cards.json entry"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Azorius Chancery (this deck), the other eight Karoos",
+  "Land Tax (lowers our land count)",
+  "Academy Ruins / Reliquary Tower (possible bounce targets; the provider should never prefer them over a tapped basic)"
+ ],
+ "risks": [
+  "The deck provider (new) must not bounce Academy Ruins or Reliquary Tower when a tapped basic is available -- ordering only; the search still branches.",
+  "Checkpoint finding (bounce before landfall) is irrelevant to this deck; if a landfall card is ever added, revisit."
+ ],
+ "scryfall": {
+  "mana_cost": "",
+  "cmc": 0.0,
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {U}{B}.",
+  "pt": null,
+  "verification_note": "Fetched from the Scryfall API (cards/collection) 2026-12-24."
+ }
+}

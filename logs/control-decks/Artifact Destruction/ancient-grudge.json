@@ -1,0 +1,128 @@
+{
+  "name": "Ancient Grudge",
+  "scryfall": {
+    "mana_cost": "{1}{R}",
+    "type_line": "Instant",
+    "oracle_text": "Destroy target artifact.\nFlashback {G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+    "pt": null,
+    "verification": "Scryfall returned HTTP 429 (rate limited by the parallel fan-out) on 4 attempts; text from recall, rules-checked. INTEGRATOR: re-fetch before applying."
+  },
+  "tier": "Tier 2 (shared new 'destroy target artifact' route, built by GENERALISING the existing Force of Vigor machinery in SpellEffects.h -- DestroyUpToArtEnchTargetLegal / DestroyUpToArtEnchOptions / FoldSparedDestroyTargets / DestroyUpToArtEnchPin / ResolveDestroyUpToArtEnch -- to a type filter and an exact target count) + Tier 2 (flashback already exists -- flashback_cost, CastFromGraveyard, cast_with_flashback exile in both worlds -- but no flashback card has ever TARGETED: the graveyard cast needs the target pin and a legal-target gate) + Tier 2/3 for the duel off-turn instant response (the generic instant-destroy response family the Crucible Abrupt Decay draft proposes, extended with the artifact filter and a graveyard source). Nothing Tier 4.",
+  "goldfish_behaviour": "A DEAD DRAW, faithfully. The goldfish opponent's only permanents are OpponentSpawn creatures (never artifacts), so 'target artifact' has no legal opposing target (CR 601.2c: not castable without one). The only way to manufacture one is our own Liquimetal Coating / Torque making a spawn or our own permanent an artifact (or Mycosynth Lattice, sideboard): destroying a spawn changes no clock (spawns never attack/block) and destroying our own permanent buys nothing in this list (no 'when an artifact you control is destroyed' payoff, no death payoff). So the provider withholds the cast in goldfish (own-target prune, USER S13 2026-11-29 default; spawn-only targets likewise -- the OffersRemovalCast / Maelstrom Pulse draft shape). Human play still sees every legal target (Coating-made included). Flashback from the graveyard is equally target-less. Expected goldfish role: none; the deck is a control deck (the Enchanted Evening precedent: a <Deck>.modes.json goldfish:false / control_score:true marker is the USER's call, not this card's).",
+  "duel_behaviour": "Real removal. TARGETS in the small set: Merfolk's Aether Vial (4 copies -- the best natural target: it is their whole tempo engine), Stompy's Sol Ring (1) and the token copy Vaultborn Tyrant leaves when it dies ('except it's an artifact in addition' -- see risks: the engine treats that clause as cosmetic today). Enchanted Evening, Unpredictable Cyclone and Midrange Burn hold NO artifacts, so against them Grudge is live only through our own type-changers: Liquimetal Coating ('{T}: target permanent becomes an artifact in addition until end of turn' -- ANY permanent, so lands = land destruction, and EE's Parallax Wave / Opalescence / Enchanted Evening / Oblivion Ring, Burn's Chandra, Cyclone's Emrakul-less board = its lands), Liquimetal Torque (nonland permanent), Mycosynth Lattice (sideboard: every permanent is an artifact). Grudge then reads the permanent's CURRENT types (the Card copy the type statics refresh writes, the Enchanted Evening layer-4 precedent), so destroying a Coating'd land IS searched as long as the target enumeration sees the land as an artifact at the emission point (see risks: same-main Coating->Grudge needs a re-root). TIMING: (1) our main phases, a plan action (one variant per target identity class); (2) instant speed on the opponent's turn: upkeep/draw step (Coating their best land at their upkeep, Grudge it before they can use it in their main -- the classic Coating LD play; this composite option belongs to the Coating draft's response builder and needs this card's destroy option as its second half), BeginCombat / after attackers (an artifact creature: a Vaultborn token, a Torque'd attacker), end step (keeps mana open all turn), and AfterCast (rarely relevant: nothing in the small set casts a spell that targets an artifact). FLASHBACK {G} from our graveyard at the same timings (a second removal from one card; exiled whenever the flashback cast leaves the stack). COUNTERS: Merfolk's Vodalian Hexcatcher / Mausoleum Wanderer (instant-or-sorcery) and Cyclone's Remand all apply through the existing duel counter menus: a countered or Remanded FLASHBACK cast is EXILED (cast_with_flashback is already honoured by ControlInject.cpp:1896 MoveCounteredSpell and DuelWire carries the flag), a countered hand cast goes to the graveyard and can still be flashed back. Destroys cross to the owner through the channel Diff (MsgKind::Destroy), as for Strip Mine / Force of Vigor. PRICING: a destroyed noncreature artifact (Vial, Sol Ring) is priced by the ForecastAlt counterfactuals (DuelRunner.cpp ~3084: every noncreature nonland permanent of Y's); a destroyed LAND is NOT priced (ForecastAlt skips lands; duel-fov-audit 'Lands are priced by neither') -- the same open item the Crucible Strip Mine draft lists, so Coating-LD lines are offered but under-valued until it is closed.",
+  "cards_json_entry": {
+    "name": "Ancient Grudge",
+    "mana_cost": "{1}{R}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": ["Flashback"],
+    "oracle_text": "Destroy target artifact.\nFlashback {G} (You may cast this card from your graveyard for its flashback cost. Then exile it.) [DESTROY TARGET ARTIFACT (destroy_target_artifact): the shared typed-destroy route (the generalised Force of Vigor machinery: legality reads the permanent's CURRENT types, so a permanent Liquimetal Coating / Liquimetal Torque / Mycosynth Lattice made an artifact is a legal target -- lands included, which is this deck's land destruction; shroud and an opponent's hexproof honoured; exactly ONE target, required, CR 601.2c). The target is a SEARCHED cast axis: one variant per identity class, pinned 'FV<n>' on tutor_target; the spared-target fold (indestructible) and the own-target prune (USER S13: hitting our own permanents is useless, so a cast with only own targets is withheld; MTG_UNPRUNE restores) apply. Re-checked on resolution (CR 608.2b): an illegal target (Coating's effect ended, the permanent left) = the spell does nothing. FLASHBACK {G}: a graveyard cast (CastFromGraveyard) with the same target fan; exiled whenever it leaves the stack (resolved, countered, fizzled). Instant: on the opponent's turn in the duel through the generic instant-destroy response family (upkeep/draw, combat, end step) from hand AND from the graveyard. GOLDFISH: the passive opponent has no artifact, so the card has no useful target (a dead draw, faithfully).]",
+    "template": "custom",
+    "parameters": {
+      "destroy_target_artifact": true,
+      "flashback_cost": "{G}"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams + loader",
+      "what": "New bool destroy_target_artifact (exactly one required target, artifact type) and bool destroy_target_artifact_or_enchantment (Sylvok Replica's activation payload; see sylvok-replica.json). Parse beside destroy_up_to_artifacts_enchantments (~CardDatabase.cpp:2540 block). Add both to the control-mode classifier (scripts/control_card_class.py PARAM_RULES, the 'removal'/'art_ench' row at the destroy_up_to_artifacts_enchantments regex) and to the census params overlay / audit_viewer_decisions.py MANIFEST (target -> main_phase variant + duel window).",
+      "why": "No existing param destroys exactly one targeted artifact: Disenchant is a never-enumerated stub with no params, Force of Vigor is 'up to two artifacts and/or enchantments', Foundation Breaker / Curious Farm Animals are OPTIONAL and resolve on a provider PICK (EtbOptionalDestroyTargetPick), which inside the search window would be a greedy pick among several opposing artifacts in the duel."
+    },
+    {
+      "file": "src/core/SpellEffects.h (~24044-24330, the Force of Vigor block)",
+      "function_or_struct": "DestroyUpToArtEnchTargetLegal / DestroyUpToArtEnchOptions / ResolveDestroyUpToArtEnch -> a DestroyTargetSpec-parameterised family",
+      "what": "Introduce struct DestroyTargetSpec { bool artifact; bool enchantment; bool nonland_any; int max_mv; int n_max; bool up_to; } built by DestroyTargetSpecOf(const CardParams&): FoV = {art, ench, n=2, up_to}; destroy_target_artifact = {art, n=1, exact}; destroy_target_artifact_or_enchantment = {art, ench, n=1, exact}; (the Crucible drafts' destroy_target_nonland_permanent / destroy_target_max_mv for Maelstrom Pulse / Abrupt Decay = {nonland_any, max_mv, n=1, exact} -- ONE family, the integrator should land both drafts on it). Legal(state, controller, q, spec): type test on q.card (HasType(Artifact) / IsEnchantment(); NOT IsLand-excluded for the artifact filter -- an artifact land is legal), PermanentHasShroud, OpposingHexproof. Options(state, controller, spec): unchanged identity-class fold (CastTriggerTargetFoldKey) and CastTriggerTargetOrder; for an exact spec drop the empty option (a required target is not 'up to'). Resolver: same CR 608.2b re-check, Phantasmal Image sacrifice (WP6), DestroyRemoveTogether / DestroyFireTogether, departed list; when the spec is exact and the only target is illegal, the whole spell does nothing (no 'then draw' for Smash, no buyback return for Shattering Pulse -- the spell did not resolve). Keep the FV pin encoder/parser (DestroyUpToArtEnchPin) as the one pin format.",
+      "why": "Reuses the searched, identity-folded, spared-folded, provider-restricted target axis and the duel-safe resolver that Force of Vigor already has, instead of a fourth destroy route. Reading q.card's types is what makes Coating/Torque/Lattice/Enchanted Evening type changes flow in for free (the layer-4 statics refresh writes the Card copy)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (~58705-58880, the CALMING VERSE / FORCE OF VIGOR post-pass) + plan signatures (~89462, ~95264 '#DV')",
+      "function_or_struct": "CollectActions DV post-pass",
+      "what": "Extend the post-pass test from `pp.destroy_up_to_artifacts_enchantments > 0` to `DestroyTargetSpecOf(pp).active()`, and from Kind::CastFromHand only to CastFromHand OR CastFromGraveyard (the flashback cast). Exact spec: no empty-set variant; if the provider leaves no option, withdraw the base cast (not casting covers it). Beyond the horizon (!dv_space) the unpinned base resolves on the provider pick; drop it when that pick is empty (the existing fv_noop rule). Add the new params to the #DV signature keys so the dedup stays lossless. Emission GATE in the hand-cast loop and the graveyard loop (~49580): castable iff at least one legal target exists (CR 601.2c).",
+      "why": "The target is a searched axis (NO-GREEDY); the flashback cast must fan the same way or it is a heuristic pick."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp graveyard-cast loop (~49580) and src/ai/AIEngine.cpp graveyard cast (~6375-6460)",
+      "function_or_struct": "CastFromGraveyard emission + executor CastFromGraveyard",
+      "what": "(a) Enumeration: the loop already admits flashback_cost cards; add the legal-target gate (HasGraveyardTutorTarget is the retrace/tutor gate; add a DestroyTargetSpec legality test) and leave pinning to the post-pass. (b) Executor: copy the action's tutor_target pin onto the StackEntry (AIEngine.cpp:6444 has the comment 'if a future retrace card needs targets, mirror CastSpellFromHand's targeting switch here' -- this is that card); human play (g_play_target_chooser) picks the target over the full legal set. (c) Rollout apply_one: the existing `from_graveyard && def.params.flashback_cost` exile branch (~82592) already covers the destination; the resolver call at ~82574 must run for the graveyard cast with its pin.",
+      "why": "No flashback card has targeted before (Faithless Looting, Lingering Souls, Mystic Retrieval are untargeted or graveyard-targeted)."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp (~860) and TurnSolver.cpp apply_one (~82574)",
+      "function_or_struct": "resolution dispatch, both worlds (lockstep)",
+      "what": "Call the generalised resolver for any active DestroyTargetSpec (replacing the FoV-only test), with entry.tutor_target / the action pin.",
+      "why": "Executor and rollout must resolve identically."
+    },
+    {
+      "file": "src/ai/DecisionProvider.h / DecisionProviders.cpp",
+      "function_or_struct": "DestroyUpToArtEnchTargetOptions / DestroyUpToArtEnchPick (rename-free reuse; pass the spec)",
+      "what": "RESTRICT/ORDER only. Base for the exact specs: withhold OUR OWN targets (USER S13 2026-11-29: 'Hitting our own stuff is useless in most decks, so the default prune should be to treat it as not cast'; MTG_UNPRUNE gate restores) and, in goldfish, spawn-only targets; order opposing targets by CtrlOrderOppTargets (control mode) / CastTriggerTargetOrder. Never consulted in human play. The beyond-horizon pick = the first admitted opposing target, else none (-> the cast is not made in the playout).",
+      "why": "Keeps the search branching over every opposing target class; the prune is the USER's standing default, not an agent choice."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (+ .h)",
+      "function_or_struct": "the generic instant-destroy response family (Abrupt Decay draft's DestroyOptions) -> make it spec-driven, add a GRAVEYARD source",
+      "what": "DestroyOptions iterates castable sources (the Snapcaster draft's CASTABLE-SOURCE list: {hand card, printed cost, leave-stack -> graveyard} and {graveyard flashback card, flashback_cost, leave-stack -> exile}); for each instant with an active DestroyTargetSpec and a payable cost (CanPayLive), one Option per legal opposing target class in X's state (legality via the spec predicate with caster = 1, the projection convention ForceMenuOptions uses), provider-restricted, labelled 'Ancient Grudge -> <name>' / 'Ancient Grudge (flashback) -> <name>'. pay = take from hand / graveyard + PayMana; resolve = the spec resolver on the active state; spell_def / spell_number set so the active side's counter answers see it (a countered flashback cast is exiled: entry.cast_with_flashback). Windows(): DrawStep (upkeep/draw: kill an artifact mana source or a Coating'd land before their main), BeginCombat, AfterAttackers, AfterBlockers, EndStep, AfterCast.",
+      "why": "The generic non-active response menu offers burn/pings/puts/firebreathing/counters only (OpponentResponses.cpp:379-1035); without this, an instant artifact removal is a sorcery in the duel -- a partial implementation in a control deck."
+    },
+    {
+      "file": "src/duel/DuelChannel.cpp TricksOf (~1144)",
+      "function_or_struct": "trick census",
+      "what": "Count an instant with an active DestroyTargetSpec (and a flashback copy in the graveyard: the graveyard is public) as a held answer, so the other side's TrickPossible knows R/G open may mean a dead Vial / a dead Coating'd land.",
+      "why": "Opponent model parity with Fatal Push / Sink into Stupor."
+    },
+    {
+      "file": "src/ai/duel/DuelProviders.cpp IsExileRemoval (~116)",
+      "function_or_struct": "removal class census",
+      "what": "Exclude DestroyTargetSpec cards from the exile-removal class (the same fix the Abrupt Decay draft lists).",
+      "why": "Graveyard reasoning (ruling 7)."
+    },
+    {
+      "file": "src/main.cpp (viewer labels ~8226) + tools/play",
+      "function_or_struct": "cast labels / resolution line",
+      "what": "'Ancient Grudge -> destroy <name> (yours/theirs)'; '(flashback {G})' for the graveyard cast; note when the target is an artifact only by Coating/Torque ('until end of turn').",
+      "why": "A human must see a self-hit and the temporary-artifact source before committing."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "which artifact to destroy (either side, Coating/Torque/Lattice-made artifacts and artifact lands included)", "bucket": "A -- reuses `target` (g_play_target_chooser) for the executor, main_phase plan variants (FV<n> pin) in the plan list", "wiring": "Human play bypasses the own-target prune and the spared fold; every legal target is offered."},
+    {"choice": "cast from hand vs flash back from the graveyard (and when)", "bucket": "A -- main_phase plan list (CastFromGraveyard is its own plan action)", "wiring": "Exists for Faithless Looting / Lingering Souls; add the target fan."},
+    {"choice": "whether / when / at what to cast it on the opponent's turn (hand or flashback)", "bucket": "duel response window menu (the human responder keeps every legal target; pass always offered)", "wiring": "OpponentResponses DestroyOptions labels; existing human window UI."}
+  ],
+  "search_decisions": [
+    {"decision": "cast now (main 1 / main 2) vs hold (do nothing is always offered)", "how searched": "CastFromHand / CastFromGraveyard in the plan space; holding pays only through the opponent-turn windows (duel-hold-vs-deploy design)."},
+    {"decision": "which target", "how searched": "one variant per identity class, spared targets folded (sound), own targets withheld by the provider (USER S13 default prune), ordered by the provider."},
+    {"decision": "hand cast vs flashback", "how searched": "two distinct actions; both in the plan space and both in the duel window menu."},
+    {"decision": "Coating/Torque a permanent first, then Grudge it", "how searched": "two plan actions; the target only exists after the activation resolves, so it needs a re-root (next main, or a breakpoint after the type-change activation -- see risks; shared with the Coating draft)."},
+    {"decision": "opponent-turn window and target", "how searched": "each window's menu lists one option per target class plus pass; scored by the window leaf / forecast (Vial/Sol Ring priced via ForecastAlt; lands unpriced today)."}
+  ],
+  "tests": [
+    {"what": "Grudge vs a duel Merfolk board with two Aether Vials (identical): one cast variant (identity fold), resolution destroys one Vial; the Vial goes to the OPPONENT's graveyard via the Diff.", "fails_without": "the destroy_target_artifact route / the Diff destroy message"},
+    {"what": "Coating taps targeting an opponent Forest in main 1; in main 2 Grudge is offered with that Forest as a target and destroys it; at cleanup the Coating effect ends.", "fails_without": "legality reading the current (Coating-written) types"},
+    {"what": "Flashback: Grudge in graveyard, {G} available, an opposing artifact: a CastFromGraveyard variant per target class; after resolution the card is in EXILE, not the graveyard; a countered flashback cast is also exiled.", "fails_without": "the graveyard-cast target fan + pin pass-through"},
+    {"what": "Target becomes illegal before resolution (Coating's grant ends / the permanent leaves): the spell does nothing.", "fails_without": "the CR 608.2b re-check for the exact spec"},
+    {"what": "Goldfish: no artifact anywhere -> no Grudge action is emitted (hand or graveyard); only own artifacts -> withheld autonomously, offered in human play.", "fails_without": "the legal-target gate / provider own-target prune"},
+    {"what": "Duel off-turn: holding Grudge + {1}{R}, the opponent's upkeep window lists 'Ancient Grudge -> Aether Vial'; Hexcatcher can counter it.", "fails_without": "DestroyOptions in OpponentResponses"},
+    {"what": "Executor/rollout lockstep: a plan with Grudge (pinned FV<n>) replays byte-identically through ApplyPlan and the executor.", "fails_without": "the EffectHandler/apply_one twin"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Shattering Pulse, Smash, Shattering Spree, Embereth Shieldbreaker // Battle Display (this deck): the same destroy_target_artifact route, target fan, resolver and duel DestroyOptions",
+    "Sylvok Replica (this deck, sideboard): same resolver with the artifact-or-enchantment spec, as a sacrifice activation",
+    "Liquimetal Coating, Liquimetal Torque, Mycosynth Lattice (this deck; other agent): they CREATE the targets -- the type change must be written to the permanent's Card copy (the Enchanted Evening layer-4 statics refresh) so these spells see it; Coating's '{T}: becomes an artifact' + this instant is the composite off-turn LD option",
+    "Gorilla Shaman, Trygon Predator, Ratchet Bomb (this deck; other agent): other artifact-destroy sources -- should land on the same DestroyTargetSpec legality/resolver",
+    "Karn, the Great Creator (this deck; other agent): its static stops the opponent's artifact activations -- a target Karn neutralised (e.g. Vial) is still worth destroying; the ordering is the provider's",
+    "Isochron Scepter (sideboard; Boros Control draft): Grudge (MV 2) is an imprint candidate; a Scepter copy has no flashback and ceases to exist",
+    "Crucible drafts Maelstrom Pulse / Abrupt Decay: the destroy_target_nonland_permanent route and the generic duel DestroyOptions -- ONE family with this",
+    "Counterspells draft Snapcaster Mage: the duel CASTABLE-SOURCE abstraction (graveyard source with exile-on-leave) is what the flashback response needs",
+    "Enchanted Evening Force of Vigor: the machinery being generalised"
+  ],
+  "risks": [
+    "SAME-MAIN COATING -> GRUDGE: the DV post-pass takes targets off the EMISSION board ('a permanent entering earlier in the same main phase is targetable from the next main phase's root'). A land Coating makes an artifact in main 2 (or in the only main a line uses) is NOT targetable in that main unless the Coating activation is a re-root / breakpoint (the mid-turn-draw re-solve shape). Without it the core combo is findable only as 'Coating in main 1, Grudge in main 2' -- a completeness gap at every budget. Must be solved in the Coating draft (a breakpoint after a type-changing activation) and tested here.",
+    "Vaultborn Tyrant's token copy: cards.json marks 'artifact in addition' as cosmetic. With artifact removal in the duel pool it is no longer cosmetic: the token copy must carry the Artifact type.",
+    "Land pricing: a destroyed opposing land is not priced by ForecastAlt / DefenderLeaf (shared open item with Strip Mine), so Coating-LD lines tie 'pass' and are under-taken autonomously until that is closed.",
+    "Unifying with the Crucible drafts: if Pulse/Decay land first with their own nonland-destroy route, this draft must fold into it (one legality/resolver family), not add a parallel one.",
+    "Flashback cast in duel windows needs the graveyard source in the response builder; without it the flashback is sorcery-speed in the duel."
+  ]
+}

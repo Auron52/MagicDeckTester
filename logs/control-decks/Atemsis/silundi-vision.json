@@ -1,0 +1,168 @@
+{
+  "name": "Silundi Vision",
+  "scryfall": {
+    "mana_cost": "{2}{U}",
+    "type_line": "Instant // Land (modal_dfc: Silundi Vision // Silundi Isle)",
+    "oracle_text": "FRONT Silundi Vision {2}{U} Instant: Look at the top six cards of your library. You may reveal an instant or sorcery card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. // BACK Silundi Isle, Land (no subtype): This land enters tapped. {T}: Add {U}.",
+    "pt": null,
+    "keywords": []
+  },
+  "tier": "Tier 2. BACK FACE = Tier 1: the spell//land MDFC synthesis already exists and Silundi Isle is EXACTLY the Legion Leadership // Legion Stronghold shape (mdfc_back_name + mdfc_back_produces [U] + mdfc_back_enters_tapped; land enumeration offers the back as the card's only land face; leaving the battlefield restores the front identity via mdfc_front_name, SpellEffects.h ~3668, so a dead Isle is an instant card in the graveyard per CR 712.8a). FRONT = Tier 2: the look-take dig body exists (PerformLookTakeDig, shared by Acclaimed Contender / Staunch Crewmate / Recruitment Officer / Adaptive Omnitool / Garruk's Harbinger: type filter via CardMatchesTypeName which already knows Instant and Sorcery, provider ranking EtbDigCandidates, the searched pin g_scripted_etbdig_choice, the non-clairvoyant AskBlindOutcome re-decision, the human `dig` chooser, bottom_random -> BottomInRandomOrder), but NO instant/sorcery has ever resolved a look-take dig: it needs one new param pair (cast_dig_count / cast_dig_types) wired into the draw_spell resolver in both worlds, the searched-pick axis, and a reveal flag. Nothing Tier 3/4; nothing deferred.",
+  "goldfish_behaviour": "FRONT: a live 3-mana instant dig ({1}{U} with Sapphire Medallion): of the top six, take one instant/sorcery into hand. In goldfish the counters (Counterspell, Memory Lapse, Dismiss, Jwari Disruption, and Cryptic/Charm counter modes) are dead, so the live hits are Ponder, Lorien Revealed, Commit // Memory, Treasure Cruise, Dig Through Time, Flow of Knowledge, Slip Through Space, Archmage's Charm (draw two) and Cryptic Command (draw mode). Cast in our main phase (instants resolve in main in goldfish; the Brainstorm note's provisional fold: an opponent-end-step cast equals an end-of-our-turn cast against a passive opponent, except for dodging one cleanup hand-size check). The dug card can be cast THIS turn: the cast adds a card to hand, so the draw-class / site-10 breakpoint re-solves with the remaining mana (a Ponder or Lorien dug with mana left). The pick is SEARCHED (one plan variant per distinct legal pick). Rest to the bottom in random order (BottomInRandomOrder, the keyed common-random-numbers order all worlds share). BACK: a tapped Island-coloured land that is NOT an Island (no subtype): it does not count for Flow of Knowledge, nor for Mystic Sanctuary's untapped check, and Lorien Revealed's islandcycling cannot fetch it. The face choice (land drop vs keep as a spell) is the existing searched land enumeration; for keep evaluation the card counts as a land (the Turntimber precedent). In hand it is mana value 3 (front, CR 712.8), which matters for Atemsis, All-Seeing's distinct-mana-value reveal.",
+  "duel_behaviour": "The canonical control line is END-OF-TURN Silundi Vision: hold Counterspell/Memory Lapse mana through the opponent's turn, and if nothing needed answering, dig at the opponent's end step. That needs the duel's own-state instant option at the other side's EndStep window (SelfInstantOptions, drafted for Fact or Fiction / Cryptic Command / Archmage's Charm in logs/control-decks/Counterspells/fact-or-fiction.json, cpp_changes 'OpponentResponses.cpp SelfInstantOptions'): Silundi is one more consumer -- its pay closure runs PerformLookTakeDig on the responder's OWN state with the caster as controller. The pick there is decided against the revealed six, never the real library: under non-clairvoyant play the existing AskBlindOutcome branch inside PerformLookTakeDig re-decides the pick at the reveal (the integrator must confirm g_blind_outcome_chooser is installed in the window's pay path, or the window scorer must fan one forecast per legal pick on a BlindCopy, the FoF shape). Also castable in our own main phases (dig for the land drop's follow-up, or a sorcery like Lorien to cast now). The active side can counter it (spell_def set on the option). REVEAL: the taken card is revealed, so in the duel NC model it must enter hand PUBLIC (m_public_known) -- PerformLookTakeDig today enters it as HandEntryReason::Dig, which NotePublicEntry treats as private (HandEntry.h ~258); see cpp_changes. The six looked-at cards are private to the caster; the bottomed five are unknown to both (random order). BACK face in the duel: same tapped U land; lands rarely die here, but if one does the card returns to the graveyard as the instant Silundi Vision (Mystic Sanctuary / delve can see it). An opposing Narset, Parter of Veils does NOT stop it (it is not a draw).",
+  "cards_json_entry": {
+    "name": "Silundi Vision",
+    "mana_cost": "{2}{U}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Look at the top six cards of your library. You may reveal an instant or sorcery card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. // Silundi Isle -- Land. This land enters tapped. {T}: Add {U}. [Modal double-faced SPELL//LAND (the Legion Leadership // Legion Stronghold shape): the back face is DB-synthesized from mdfc_back_*, offered by land enumeration as the card's only land face, ALWAYS enters tapped (mdfc_back_enters_tapped) and taps for {U}. Silundi Isle has NO Island subtype: it does not count for Flow of Knowledge or Mystic Sanctuary and islandcycling cannot find it. In hand / library / graveyard it is the FRONT face (instant, mana value 3; CR 712.8a). FRONT: the shared look-take dig (PerformLookTakeDig) on resolution of a SPELL for the first time -- cast_dig_count 6, cast_dig_types Instant / Sorcery (CardMatchesTypeName on the printed card; Commit // Memory and the MDFC instants match). WHICH card is SEARCHED: one plan variant per distinct legal pick (the Recruitment Officer axis shape -- every legal pick, no width cap; identical names folded), re-decided at the reveal under non-clairvoyant play (AskBlindOutcome); human play: the `dig` chooser (-1 = the printed 'may' decline). The taken card is REVEALED (public in the duel NC model). Rest to the bottom in a seeded random order (BottomInRandomOrder). The printed 'may' decline is not a search variant: taking weakly dominates leaving the card on the bottom (the cleanup discard is itself searched), the standing Harbinger precedent. The dug card is castable this turn (draw-class breakpoint). Duel: also cast at the opponent's end step through the own-state instant window (SelfInstantOptions, shared with Fact or Fiction / Cryptic Command / Archmage's Charm / Flow of Knowledge).]",
+    "template": "draw_spell",
+    "parameters": {
+      "cast_dig_count": 6,
+      "cast_dig_types": ["Instant", "Sorcery"],
+      "mdfc_back_name": "Silundi Isle",
+      "mdfc_back_produces": ["U"],
+      "mdfc_back_enters_tapped": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / src/cards/CardDatabase.cpp (CardParams beside expressive_iteration / cast_draw ~3100; loader ~2490; the known-param registry ~114/571)",
+      "function_or_struct": "CardParams::cast_dig_count (int, 0 = off), CardParams::cast_dig_types (vector<string>), optional cast_dig_max_mv (int, -1) for symmetry with activated_dig_max_mv",
+      "what": "Parse both; reject cast_dig_count > 0 with empty cast_dig_types; register the keys. Comment: 'Silundi Vision: an instant/sorcery whose resolution is the shared look-take dig (PerformLookTakeDig) -- look at the top N, the legal set is every examined card matching one of the types, searched pick, rest to the bottom in random order, taken card revealed.'",
+      "why": "The existing dig params are all keyed to a permanent event (etb_dig, activated_dig, attack_dig_hand, combat_damage_dig); none fires on a spell's resolution."
+    },
+    {
+      "file": "src/core/SpellEffects.h / SpellEffects.cpp (PerformLookTakeDig, SpellEffects.cpp ~1393 and its declaration ~38398)",
+      "function_or_struct": "PerformLookTakeDig(..., bool bottom_random, bool revealed = false)",
+      "what": "Add a trailing `revealed` flag (default false = every existing caller byte-identical): when true, EnterHand(..., HandEntryReason::Reveal) instead of HandEntryReason::Dig, so duelhook::t_track_public marks the card m_public_known. Silundi passes revealed = true, bottom_random = true. NOTE for the integrator: every existing look-take caller's printed text also says 'reveal' (Contender, Crewmate, Officer, Omnitool, Harbinger, and Narset, Parter of Veils' -2 in this same deck) -- switching them is a duel-NC-only change (NotePublicEntry returns early unless t_track_public), goldfish byte-identical; recommend flipping them all in the same change, but that is a separate correctness fix.",
+      "why": "'You may reveal ... and put it into your hand' -- the opponent's NC model must know the card (docs/design/duel-nc.md public-information rule)."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp (EffectHandler::ResolveDrawSpell ~1163)",
+      "function_or_struct": "ResolveDrawSpell",
+      "what": "After the (zero-count) draw block, before MoveToGraveyard: `if (def.params.cast_dig_count > 0) { PerformLookTakeDig(state, entry.controller_index, def.params.cast_dig_count, def.params.cast_dig_types, def.params.cast_dig_max_mv, def.card.m_name.str(), nullptr, /*bottom_random=*/true, /*revealed=*/true); }`. Uses entry.controller_index, never the active player (the duel EndStep cast is on the other side's turn).",
+      "why": "Executor resolution. draw_spell template so the existing DrawSpell breakpoint class (ParamKeyedDrawClass: tmpl == DrawSpell) and the Expressive Iteration precedent ('a DrawSpell so the existing draw-breakpoint re-solve lets the card be played') apply."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (apply_one's DrawSpell branch ~81447-81570)",
+      "function_or_struct": "rollout twin of ResolveDrawSpell",
+      "what": "The identical PerformLookTakeDig call at the same point (after the draw block), controller = the caster. Lockstep with the executor; the plan pin is already in scope (ScriptedEtbDig _sed(plan.etbdig_choice) at ~77481 wraps the apply).",
+      "why": "Executor/rollout must reach the same hand/library."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (the ETB-dig axis, ~102647-102712; plan_traits kTrDig)",
+      "function_or_struct": "EtbDig axis enumeration + plan_traits",
+      "what": "(a) Set kTrDig for a plan casting a def with cast_dig_count > 0. (b) In the axis loop, for CastFromHand / CastFromGraveyard of such a def, size the fan exactly like the Recruitment Officer branch: legal_now = LookTakeDigLegalNow(state, caster, cast_dig_count, cast_dig_types, cast_dig_max_mv); k = EtbDigCandidates(examined, legal_now).size(); one variant per rank c = 1..k-1 (EVERY legal pick, no EtbDigAxisWidth cap -- the USER no-greedy rule the Officer branch cites). (c) Identity fold: two legal picks with the same card NAME give the same game (the bottomed rest differ only in which identical copy), so fold duplicate names in the ranked list (sound; the Officer/Contender fan should get the same fold). (d) A same-plan earlier cantrip/Ponder/shuffle shifts the top six: the existing clamp-to-last convention in PerformLookTakeDig covers an over-wide index; an UNDER-wide fan would make a pick unfindable, so when the plan has an earlier library-changing action before the dig, size the fan from the union bound (the six after the predicted draws) or fall back to 'one variant per legal-type card in the top (6 + plan draws)'.",
+      "why": "NO-GREEDY: the pick among several legal instants/sorceries is a searched decision; the dig fires inside a main-phase apply, where the pin is consumed."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (PutBackPredictionUnsafe / PutBackAxisWidthUncapped ~31571-31640; PutBackExactWidth ~31839)",
+      "function_or_struct": "put-back width prediction",
+      "what": "Treat cast_dig_count > 0 as PutBackPredictionUnsafe (it moves six cards from the top to the bottom and adds one unknown card to hand), so a Brainstorm/Careful Study/Flow of Knowledge later in the same plan uses the class-blind bound instead of an under-sized window; PutBackExactWidth returns -1 for a plan holding it before the put-back.",
+      "why": "An under-sized put-back fan makes discard/put-back lines unfindable (completeness invariant)."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp (IsIdealOrderDraw ~9318), src/ai/ManaPayment.cpp (~5545), src/core/GameEngine.cpp (is_draw_spell ~2356), src/ai/KeepModel.cpp (~430/538/602)",
+      "function_or_struct": "the 'this spell puts cards in hand' classifiers keyed on params.draw > 0",
+      "what": "Add `|| p.cast_dig_count > 0` (or route all of them through one shared helper SpellPutsCardsInHand(p) = draw > 0 || draw_per_controlled_land_subtype non-empty || cast_dig_count > 0 || ... -- shared with Flow of Knowledge's draft). GameEngine's is_draw_spell is the viewer/log hand-diff that shows where the card came from.",
+      "why": "draw = 0 on this draw_spell; every reader that infers 'draws nothing' from draw <= 0 would mis-order it (ideal cast order: dig before the spells it could find), and the viewer would show the dug card appearing from nowhere."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "SelfInstantOptions (drafted in Counterspells/fact-or-fiction.json; build ONCE)",
+      "what": "Add Silundi Vision as a consumer: at Window::EndStep (and our own main phases via the normal search), when the caster can pay {2}{U} (Medallion-reduced), offer 'cast Silundi Vision'; pay = card leaves hand + mana + PerformLookTakeDig on the responder's own state (caster index), spell_def/spell_number set so the active side's counters answer it. Windows() must open EndStep when the hand holds such an instant. The pick inside the closure: either AskBlindOutcome (confirm the chooser is installed there) or one option per legal pick scored on a BlindCopy.",
+      "why": "End-of-turn digging with counter mana held up is the card's real use in a control deck."
+    },
+    {
+      "file": "scripts/audit_viewer_decisions.py (MANIFEST + the detail-key notes)",
+      "function_or_struct": "param -> decision type",
+      "what": "`\"cast_dig_count\": (\"dig\", positive)` and a note row for cast_dig_types / cast_dig_max_mv ('dig FILTER; the pick rides cast_dig_count -> dig'). mdfc_back_name / mdfc_back_enters_tapped are already mapped.",
+      "why": "Keeps the self-guard exhaustive (2c-ter)."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which instant/sorcery to take from the top six (or take none)",
+      "bucket": "A (the existing `dig` decision type; PerformLookTakeDig already calls g_play_dig_chooser with the source name, -1 = decline)",
+      "wiring": "Nothing new beyond the manifest row; human play must not narrow EtbDigCandidates (it returns the legal set unpruned)."
+    },
+    {
+      "choice": "Play Silundi Isle as the land drop vs keep Silundi Vision as a spell",
+      "bucket": "A (main_phase land options; mdfc_back_name -> main_phase is already mapped)",
+      "wiring": "None; the Isle is the card's only land face (spell//land MDFC)."
+    },
+    {
+      "choice": "Cast at the opponent's end step (duel viewer)",
+      "bucket": "Depends on the SelfInstantOptions build: the human window prompt that offers Fact or Fiction / Cryptic Command at EndStep must list Silundi Vision too (same wiring, owned by that draft).",
+      "wiring": "Shared with Counterspells/fact-or-fiction.json."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Play the land face vs keep the spell",
+      "how searched": "existing land enumeration (one land option per face); the card counts as a land for the keep model"
+    },
+    {
+      "decision": "Cast Silundi Vision now (main phase) or hold",
+      "how searched": "ordinary cast action; idle pass always present; the dug card is re-solved this turn through the draw-class breakpoint"
+    },
+    {
+      "decision": "Which legal instant/sorcery to take",
+      "how searched": "ETB-dig axis extended to cast digs: one plan variant per distinct legal pick (Officer shape, no width cap, duplicate names folded); NC: re-decided at the reveal by AskBlindOutcome; beyond the horizon / d0 runner: the provider's front (EtbDigCandidates)"
+    },
+    {
+      "decision": "Duel: cast at the opponent's end step or pass",
+      "how searched": "GenericWindow max-min over {pass} U SelfInstantOptions, each answered by the active side's {pass} U counters; pass wins ties"
+    }
+  ],
+  "tests": [
+    {
+      "what": "Executor/rollout lockstep: fixed library with Counterspell, Island, Ponder, Island, Lorien Revealed, Atemsis on top; resolve Silundi Vision with pin 0/1/2 -> hand gains Counterspell/Ponder/Lorien respectively, library loses the six from the top and gains the other five at the bottom in the BottomInRandomOrder order; the executor and apply_one produce identical states.",
+      "fails_without": "cast_dig_count wiring in both resolvers (nothing is dug) or the pin (always the first legal)."
+    },
+    {
+      "what": "Axis: the same state yields 3 plan variants for the cast (one per distinct legal pick); with two Counterspells and one Ponder in the six it yields 2 (name fold).",
+      "fails_without": "the axis branch for cast_dig_count (1 variant = the provider's pick only -- a greedy pick)."
+    },
+    {
+      "what": "No legal match in the six: hand unchanged, all six on the bottom.",
+      "fails_without": "-"
+    },
+    {
+      "what": "Breakpoint: Silundi with 2 mana left digs Ponder; the realised turn casts Ponder after the dig.",
+      "fails_without": "draw-class / site-10 breakpoint recognising the cast dig."
+    },
+    {
+      "what": "Duel NC: the taken card has m_public_known == true under duelhook::t_track_public.",
+      "fails_without": "the revealed flag (HandEntryReason::Dig is private)."
+    },
+    {
+      "what": "MDFC back: land enumeration offers Silundi Isle, it enters tapped, taps for {U}, and CountControlledLandsWithSubtype(\"Island\") does NOT count it; destroyed, it goes to the graveyard named Silundi Vision.",
+      "fails_without": "mdfc_back_enters_tapped / correct (absent) subtype."
+    },
+    {
+      "what": "Put-back width: a plan 'Silundi Vision, then Careful Study' produces a put-back fan at least as wide as the resolution's candidate count.",
+      "fails_without": "PutBackPredictionUnsafe recognising cast_dig_count (under-sized fan)."
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Legion Leadership // Legion Stronghold, Turntimber Symbiosis, Sink into Stupor, Jwari Disruption (this deck): spell//land MDFC synthesis (mdfc_back_*), Silundi Isle = the Legion Stronghold shape in mono-U",
+    "Acclaimed Contender / Staunch Crewmate / Recruitment Officer / Adaptive Omnitool / Garruk's Harbinger: PerformLookTakeDig, EtbDigCandidates, the dig axis and the `dig` viewer chooser",
+    "Narset, Parter of Veils (this deck): her -2 is the same look-take dig (top four, noncreature nonland, reveal, random bottom) -- it needs a NEGATIVE type filter but otherwise the same body, pin and revealed flag; build the revealed flag once",
+    "Fact or Fiction / Cryptic Command / Archmage's Charm (Counterspells drafts) and Flow of Knowledge (this deck): the duel own-state instant EndStep window SelfInstantOptions",
+    "Flow of Knowledge (this deck): the shared SpellPutsCardsInHand classifier for draw_spell entries with draw = 0",
+    "Mystic Sanctuary / Treasure Cruise / Dig Through Time: Silundi Vision is an instant in the graveyard (Sanctuary target, delve fuel); Silundi Isle is not an Island for the Sanctuary count",
+    "Atemsis, All-Seeing: MV 3 in hand (front face) for the distinct-mana-value reveal",
+    "Sapphire Medallion: reduces the front to {1}{U}"
+  ],
+  "risks": [
+    "Under-sized dig fan after a same-plan library change (Ponder/Brainstorm/Lorien draws before the dig) would make a pick unfindable; the clamp only protects the over-wide direction. Size from an upper bound (see cpp_changes TurnSolver axis (d)).",
+    "Decline ('may') is not a search variant (Harbinger precedent: taking weakly dominates). The one duel exception is information: taking a counterspell REVEALS it to an NC opponent, while declining hides it. Judged minor; if the USER wants it, it is one extra variant per cast.",
+    "Duel EndStep pick: if the window's pay closure picks from the real library without the blind chooser, the caster's window score becomes clairvoyant (sees the real six). Must go through AskBlindOutcome or a BlindCopy forecast per pick (the FoF draft's rule: read the state the closure is handed).",
+    "Flipping HandEntryReason::Dig to Reveal for the OTHER existing look-take digs is correct per their oracle text but changes duel-NC play for those decks; keep it a separate, announced correctness change if the integrator does it.",
+    "Keep model: the card counts as a land for keep evaluation (Turntimber precedent) though it enters tapped and is also a real spell; exact keep tables learn it from play, no special feature proposed."
+  ]
+}

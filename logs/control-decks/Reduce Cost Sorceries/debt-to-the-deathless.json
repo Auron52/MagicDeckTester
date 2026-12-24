@@ -1,0 +1,114 @@
+{
+ "name": "Debt to the Deathless",
+ "scryfall": {
+  "mana_cost": "{X}{W}{W}{B}{B}",
+  "type_line": "Sorcery",
+  "oracle_text": "Each opponent loses two times X life. You gain life equal to the life lost this way.",
+  "pt": null
+ },
+ "tier": "Tier 2. A drain whose amount is 2X: one new param (drain_x_each_opponent_multiplier 2) resolved by a shared body that is Gray Merchant's etb_drain_devotion_color block (SpellEffects.h ~16944: players[opp].life -= amount x OpponentHeads(), opponent_lost_life_this_turn, ONE GainLife event for the total lost) with the amount = 2 x chosen_x. The X axis is the existing XCandidates/x_value machinery (cast variants sharing hand_index; StackEntry::chosen_x; g_play_x_value_chooser). Life LOSS, not damage (no prevention, no damage triggers).",
+ "goldfish_behaviour": "A finisher and a life source. Against the passive opponent at 20: X = 10 kills ({10}{W}{W}{B}{B} = 14 mana; 12 under one Anvil, 10 under two -- the Anvil discount comes off the X-inclusive generic through XSpellUnabsorbedReduction); smaller X shortens a later Demon clock or a second Debt (2 copies). We gain 2X, which funds Thoughtseize / Grim Tutor / fetches / Promise of Power's 5. X = 0 drains nothing (a sound no-op fold: no cast-count reader in this list except Approach's own-name count).",
+ "duel_behaviour": "The same drain vs the duel opponent's public life (projected players[1].life / duel_life): lethal X = ceil(opp_life / 2); the gain is the main anti-Burn tool besides Timely and Approach. Life loss cannot be prevented by anything in the small set. The opponent sees the life change through the channel's life diff, exactly like Gray Merchant. In 2HG (not this deck's format) each opposing head loses 2X from the shared team pool (2 heads -> 4X) and we gain the total lost, the Gray Merchant x heads precedent.",
+ "cards_json_entry": {
+  "name": "Debt to the Deathless",
+  "mana_cost": "{X}{W}{W}{B}{B}",
+  "types": [
+   "Sorcery"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "Each opponent loses two times X life. You gain life equal to the life lost this way. [drain_x_each_opponent_multiplier 2: on resolution each opposing head loses 2X life (life LOSS, not damage) and we gain the total lost as ONE life-gain event (the Gray Merchant body, x OpponentHeads()). X is a SEARCHED axis: one cast variant per X in 1..max_affordable (the Rolling Earthquake / Walking Ballista generic shape: every X spends a different share of the turn's mana, so no single X dominates before the plan's other casts are known); the provider may ORDER (minimal lethal X first, then descending) but not drop. X = 0 is a no-op and is not offered autonomously. Semblance Anvil's {2} comes off the X-inclusive generic (CR 601.2f). Human play: every legal X 0..max at the cast (x_value decision).]",
+  "template": "custom",
+  "parameters": {
+   "drain_x_each_opponent_multiplier": 2
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h / .cpp",
+   "function_or_struct": "CardParams::drain_x_each_opponent_multiplier (int, 0 = off)",
+   "what": "Parse + kAuditedParams; mark it an X-spell effect param for the analyzer's oracle-phrase scan ('loses two times X life').",
+   "why": "Data hook."
+  },
+  {
+   "file": "src/core/SpellEffects.h (factor Gray Merchant's drain block ~16944 into DrainEachOpponent(state, controller, per_head, src_name)) + src/core/EffectHandler.cpp ResolveImpl + TurnSolver.cpp apply_one",
+   "function_or_struct": "DrainEachOpponent",
+   "what": "Both worlds call DrainEachOpponent(state, controller, multiplier * chosen_x, name) for this param (Gray Merchant keeps calling it with its devotion). Inside: lost = per_head x OpponentHeads(); players[opp].life -= lost; if lost > 0 { opponent_lost_life_this_turn = true; GainLife(controller, lost); }; play event 'drain'. With dmg_events_armed the SBA checkpoint sees the opponent at <= 0 (a win).",
+   "why": "One body; the X read from StackEntry::chosen_x (executor) / Action::chosen_x (rollout)."
+  },
+  {
+   "file": "src/ai/DecisionProviders.cpp GenericProvider::XCandidates (~9522)",
+   "function_or_struct": "X candidates for drain_x_each_opponent_multiplier",
+   "what": "Return the whole range 1..max_affordable for this param (the x_damage_each_creature_and_player / enters_with_x_plus_counters branch shape), NOT the generic {max_affordable}: a lower X beside Thoughtseize or Grim Tutor is a different, not dominated, line. Order lethal-first is optional (ORDER only). MTG_UNPRUNED / human play: 0..max.",
+   "why": "No greedy pick inside the window: the generic max-X default is a heuristic single choice; this card's X competes with the deck's other sorceries for the same mana."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp (lookahead eval of the cast variant)",
+   "function_or_struct": "variant eval",
+   "what": "Price the drain like Gray Merchant's / a face burn: opponent life - 2X (lethal = terminal win), own life + 2X. No new pricing code if the resolver runs on the copied state.",
+   "why": "Search sees the kill."
+  },
+  {
+   "file": "scripts/audit_viewer_decisions.py",
+   "function_or_struct": "MANIFEST",
+   "what": "drain_x_each_opponent_multiplier -> x_value (main_phase cast variant + the x_value chooser).",
+   "why": "2c-ter."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "X",
+   "bucket": "A",
+   "wiring": "main_phase cast variants (one per X) + g_play_x_value_chooser at the cast offering every legal X 0..max."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "X",
+   "how searched": "one cast variant per X in 1..max_affordable sharing hand_index; the plan search picks X together with the turn's other casts. Sound fold: X = 0 dropped (no effect)."
+  },
+  {
+   "decision": "cast or hold",
+   "how searched": "plan subset; do-nothing offered."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Unit: X = 3 -> opponent 20 -> 14, we +6, one lifegain event (watchers fire once).",
+   "fails_without": "resolver"
+  },
+  {
+   "what": "Unit: X = 10 vs 20 -> opponent at 0 -> OpponentHasLost (goldfish win this turn).",
+   "fails_without": "lethal path"
+  },
+  {
+   "what": "Unit: 2HG (OpponentHeads 2): X = 3 -> team pool -12, we +12.",
+   "fails_without": "x heads"
+  },
+  {
+   "what": "Unit: Anvil (sorcery imprint) on board: X = 3 costs {1}{W}{W}{B}{B}; X = 1 costs {W}{W}{B}{B}.",
+   "fails_without": "XSpellUnabsorbedReduction path"
+  },
+  {
+   "what": "Search: 8 lands, hand {Debt, Thoughtseize}: both X = 4 alone and Thoughtseize + X = 3 are enumerated.",
+   "fails_without": "full X range"
+  },
+  {
+   "what": "Duel: drain diff reaches the opponent's state as life loss.",
+   "fails_without": "channel life diff"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Gray Merchant of Asphodel (existing drain body)",
+  "Scholar of Athreos / Essence Depleter (drain per head helpers)",
+  "Semblance Anvil (X discount)",
+  "Mind Twist / Diabolic Revelation (X sorceries in this deck: XCandidates)",
+  "Approach of the Second Sun / Timely Reinforcements (life gain)"
+ ],
+ "risks": [
+  "If the generic max-X default is kept for this card, the search can never find 'Thoughtseize + smaller Debt' on a turn: a heuristic single pick inside the window (rule violation).",
+  "2HG: life lost from the shared pool per head; GainLife once for the total (CR 119.10 one event) -- same as Gray Merchant."
+ ],
+ "verified_against_scryfall": true
+}

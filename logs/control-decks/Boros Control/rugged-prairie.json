@@ -1,0 +1,57 @@
+{
+  "name": "Rugged Prairie",
+  "scryfall": {
+    "mana_cost": "",
+    "type_line": "Land",
+    "oracle_text": "{T}: Add {C}.\n{R/W}, {T}: Add {R}{R}, {R}{W}, or {W}{W}.",
+    "pt": null
+  },
+  "tier": 1,
+  "goldfish_behaviour": "Identical to the existing Shadowmoor/Eventide filter lands already in cards.json (Cascade Bluffs, Fire-Lit Thicket, Flooded Grove, Graven Cairns), all on the is_filter model: the free {T}: Add {C} mode, or fed one {R} or {W} from another source it yields two mana of {R}/{W} in any split. Mana-neutral colour fixing, not ramp. It has no land types, so Arid Mesa (fetch_land_types Mountain/Plains) can never fetch it, and it is not a Mountain/Plains for anything that counts those. In this deck it turns a Plains into {R}{W} for Boros Charm / Lightning Helix, or a Mountain into {W}{W} for Wrath of God / Day of Judgment. No life payment, no ETB choice, enters untapped.",
+  "duel_behaviour": "Same land in the 1v1 duel. It matters most for the response windows: holding {R}{W} up on the opponent's turn (Boros Charm, Lightning Helix, Orim's Chant + another spell). Instant-speed affordability in the duel menus goes through CanPayLive / PayMana (src/ai/duel/OpponentResponses.cpp:135-150), which use the engine's payer, and that payer already handles is_filter (ManaPayment.cpp). Nothing duel-specific is needed, but one test should confirm a fed filter counts in a response-window affordability check (see tests).",
+  "cards_json_entry": {
+    "name": "Rugged Prairie",
+    "mana_cost": "",
+    "types": ["Land"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "{T}: Add {C}.\n{R/W}, {T}: Add {R}{R}, {R}{W}, or {W}{W}. [Filter land, the Cascade Bluffs / Fire-Lit Thicket / Graven Cairns model exactly (is_filter): the {T}: Add {C} first ability is every is_filter land's implicit free {C} mode; fed one {R} or {W} from another source it yields two mana of {R}/{W} in any split (simulated as mana-neutral colour fixing). Both are mana abilities. Colour fixing, not ramp. It has no land type, so it is never a fetch target (Arid Mesa) and never counts as a Mountain or Plains.]",
+    "template": "basic_land",
+    "parameters": {
+      "produces": ["R", "W"],
+      "is_filter": true
+    }
+  },
+  "cpp_changes": [],
+  "viewer_decisions": [
+    {
+      "choice": "Which mana to make (free {C}, or fed RR/RW/WW) and which source feeds it",
+      "bucket": "Mana payment (standing mana-payment exemption, not a searched or asked decision)",
+      "wiring": "Existing: the payer picks the split; the human pre-tap path already supports is_filter lands (the Flooded Grove note cites the greedy payer's free-{C} and fed-filter branches, the backtracker and the human pre-tap). No new viewer ask."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Play this land vs another land this turn",
+      "how searched": "Existing land-drop enumeration; no change."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Board {Plains, Rugged Prairie}: Boros Charm ({R}{W}) is castable (Plains' W feeds the Prairie for RW); board {Mountain, Rugged Prairie}: Wrath of God ({2}{W}{W}) is NOT castable (2 mana) but {Mountain, Mountain, Rugged Prairie, Plains} makes {W}{W} + 2 = castable.",
+      "fails_without": "the is_filter param (Prairie would be a {C}-only or a plain dual land)"
+    },
+    {
+      "what": "Duel response window: Boros Control holding {Plains, Rugged Prairie} untapped on the opponent's turn is offered Boros Charm / Lightning Helix in the menu (CanPayLive true).",
+      "fails_without": "a duel affordability check that bypasses the filter route"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "No other card in Boros Control needs new filter work. Same model as Cascade Bluffs, Fire-Lit Thicket, Flooded Grove, Graven Cairns (already in cards.json)."
+  ],
+  "risks": [
+    "Data-only. The only risk is a typo in produces (must be R and W) or forgetting is_filter, which would make it a free dual.",
+    "If deck/profile code counts colour sources from produces, a filter counts as both colours, which is right in practice only with a feeder. That is the existing filter-land behaviour, not new."
+  ]
+}

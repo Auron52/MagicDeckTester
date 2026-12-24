@@ -1,0 +1,63 @@
+{
+  "name": "Tormod's Crypt",
+  "deck_copies": "1 sideboard (reached by Karn, the Great Creator's -2)",
+  "scryfall": {
+    "mana_cost": "{0}",
+    "type_line": "Artifact",
+    "oracle_text": "{T}, Sacrifice Tormod's Crypt: Exile all cards from target player's graveyard.",
+    "pt": null,
+    "source_note": "Scryfall API rate-limited (HTTP 429) during research; text as known to the researcher. INTEGRATOR: verify with one Scryfall fetch."
+  },
+  "tier": "Tier 2: one new PermAbilityMode ({T}, sacrifice: exile target player's whole graveyard). The resolution already exists in the pool (Jirina, Dauntless General's 'exile target player's graveyard' ETB; Unite the Coalition's collapsed mode) -- reuse the resolver, add the activation and a target-player choice. Duel response option in the shared ArtifactHateOptions family. One small Tier-3 gap, shared with every instant-speed graveyard answer: the duel has no priority window to respond to a TRIGGER (Emrakul's graveyard shuffle) -- see deferrals.",
+  "goldfish_behaviour": "A {0} artifact that does nothing useful: the passive opponent's graveyard is never used. Targeting ourselves only loses our Ancient Grudge flashback, EXCEPT for one real line: Karn, the Great Creator's -2 can take 'a face-up artifact card you own in exile', so exiling our own graveyard turns artifact cards there (a Liquimetal Coating / Torque we sacrificed or lost) into Karn-fetchable cards. Autonomous goldfish: the opponent-target activation is dominated by not activating (it sacrifices an artifact for an inert effect; nothing in this list rewards an artifact of ours leaving) and is dropped; the self-target stays searched while our graveyard holds an artifact card AND a Karn, the Great Creator is on our battlefield or in hand (otherwise dominated: it only removes Ancient Grudge's flashback). Also a {0} artifact for Karn's +1 to animate (a 0/0 -- it dies to SBA; dominated, Karn's draft should exclude MV-0 targets or let the SBA handle it). Expected: rarely fetched in goldfish.",
+  "duel_behaviour": "Graveyard hate at instant speed, usable at any time ({0}, no summoning sickness). Small-set graveyard users are few: Midrange Burn's Grim Lavamancer (needs two cards in its owner's graveyard as a COST -- so Crypt must be used BEFORE they activate; responding to the activation is too late), and Unpredictable Cyclone's Emrakul, the Aeons Torn / Ulamog, the Infinite Gyre graveyard-shuffle trigger (Crypt in response to the shuffle trigger exiles the Eldrazi permanently -- needs a trigger response window the duel lacks, see deferrals). EE, Merfolk and Stompy do not use their graveyards. Broader control pool: Snapcaster Mage / Mystic Sanctuary / Treasure Cruise / Dig Through Time (delve) / Torrential Gearhulk decks (Counterspells, Atemsis) -- Crypt in response to Snapcaster's ETB trigger is again a trigger window; exiling before a delve spell is cast is a plain window option. Self-target: the Karn -2 line above. Choice of player is SEARCHED.",
+  "cards_json_entry": {
+    "name": "Tormod's Crypt",
+    "mana_cost": "{0}",
+    "types": ["Artifact"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "{T}, Sacrifice Tormod's Crypt: Exile all cards from target player's graveyard. [MODELLED -- tap_sac_exile_target_player_graveyard (PermAbilityMode::SacExileGraveyard; resolution shared with Jirina, Dauntless General's 'exile target player's graveyard'). TARGET PLAYER is SEARCHED: one ActivatePermAbility variant per player (tutor_target 'P0' / 'P1'); an empty graveyard is still a legal target but the activation is then dominated and dropped. The exiled cards are face-up exile owned by that player (Karn, the Great Creator's -2 can take an artifact card of ours from there). Autonomous prunes (sound dominance): the opponent target is dropped while the opponent has no graveyard reader (goldfish: always); the self target is offered only while our graveyard holds an artifact card and a Karn, the Great Creator is on our battlefield or in hand. Duel: also an opponent-turn response option (every window). Instant-speed response to a graveyard TRIGGER (Emrakul's shuffle, Snapcaster's ETB) is not offered: the duel opens no window on a trigger (PROVISIONAL, disclosed).]",
+    "template": "custom",
+    "parameters": {
+      "tap_sac_exile_target_player_graveyard": true
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/cards/CardDatabase.h / .cpp", "function_or_struct": "CardParams: bool tap_sac_exile_target_player_graveyard", "what": "New param.", "why": "Jirina's exile is an ETB, Unite's is a modal spell mode; no activated version exists."},
+    {"file": "src/core/Permanent.h", "function_or_struct": "enum class PermAbilityMode", "what": "Append SacExileGraveyard LAST; taps (not in the exclusion list); sacrifices self.", "why": "ActivatePermAbility route."},
+    {"file": "src/core/SpellEffects.h", "function_or_struct": "ResolveExileTargetPlayerGraveyard(state, player) (factor out of Jirina's ETB resolver if it is inline there)", "what": "Move every card of players[p].graveyard to exile face-up, owner preserved; fire any 'leaves graveyard' / 'exiled' watchers the pool has (none in this list). In the duel the change reaches the owner's real state through the channel Diff (graveyard -> exile) -- verify the Diff carries graveyard-to-exile moves for the OTHER player (Surgical Extraction's E8 path is the precedent).", "why": "One resolver for both worlds, the duel menu and human play."},
+    {"file": "src/ai/TurnSolver.cpp + src/ai/AIEngine.cpp", "function_or_struct": "CollectActions activation block + rollout lockstep", "what": "Variants per target player; provider hook OffersGraveyardExile(state, controller, crypt, player) applies the two sound prunes (opponent: needs a graveyard reader in the opponent's list -- OpponentProfile / decklist card params such as tap_graveyard_exile_damage, put_into_graveyard_shuffles_graveyard, flashback / delve / snapcaster params -- and a non-empty graveyard; self: artifact card in our graveyard + Karn reachable now).", "why": "Searched player choice; do nothing always offered."},
+    {"file": "src/ai/duel/OpponentResponses.cpp", "function_or_struct": "ArtifactHateOptions", "what": "Option 'Tormod's Crypt -> <player>' in DrawStep, BeginCombat, AfterAttackers, AfterBlockers, EndStep and AfterCast (in response to a flashback / delve / graveyard-cast spell its cost is already paid, so AfterCast matters only for a pending spell that reads the graveyard on resolution). Lavamancer: the useful windows are before their activation, i.e. DrawStep / BeginCombat of their turn and EndStep of ours.", "why": "Off-turn timing."},
+    {"file": "src/ai/duel (window model)", "function_or_struct": "trigger response window (Tier 3, general)", "what": "NOT built here: a window on an opponent's trigger going on the stack (Emrakul / Ulamog graveyard shuffle, Snapcaster ETB). Recorded as a PROVISIONAL narrowing.", "why": "Shared duel infrastructure; out of this card's scope but named so it is not lost."},
+    {"file": "tools/play", "function_or_struct": "activation offer + player target", "what": "Human: activation with a player chooser (you / opponent).", "why": "Viewer parity."}
+  ],
+  "viewer_decisions": [
+    {"choice": "activate Tormod's Crypt now", "bucket": "searched action / response window option", "wiring": "ActivatePermAbility/SacExileGraveyard; ArtifactHateOptions"},
+    {"choice": "which player's graveyard", "bucket": "target player", "wiring": "player chooser (the Stuffy Doll choose-player shape)"}
+  ],
+  "search_decisions": [
+    {"decision": "activate or not, and when (duel window)", "how searched": "plan action / response option; do nothing always offered"},
+    {"decision": "target player", "how searched": "one variant per player, dominated ones dropped by the provider (sound prunes listed)"}
+  ],
+  "tests": [
+    {"what": "Duel vs Midrange Burn: Crypt at their BeginCombat exiles their graveyard; Grim Lavamancer's PingOptions option disappears (needs 2 graveyard cards)", "fails_without": "Diff carrying the other player's graveyard -> exile move"},
+    {"what": "Self-target with a Liquimetal Coating in our graveyard and Karn on the battlefield: Karn -2 can then choose the exiled Coating", "fails_without": "face-up owned exile + Karn's exile branch (Karn draft)"},
+    {"what": "Goldfish: no activation enumerated autonomously; human play offers both players", "fails_without": "OffersGraveyardExile prunes"},
+    {"what": "Self-target removes Ancient Grudge from our graveyard (no flashback afterwards)", "fails_without": "whole-graveyard exile"}
+  ],
+  "deferrals": [
+    {"clause": "Responding to a graveyard TRIGGER (Emrakul / Ulamog graveyard shuffle, Snapcaster Mage ETB)", "why_tier4": "NOT Tier 4 -- a Tier-3 duel window gap shared by every instant-speed graveyard answer. Listed so the integrator records it as PROVISIONAL with the USER rather than as a deferral; small effect in the small set (Cyclone discards an Eldrazi only at cleanup)."}
+  ],
+  "shared_with": [
+    "Jirina, Dauntless General / Unite the Coalition (existing): exile-target-player's-graveyard resolution",
+    "Karn, the Great Creator (other agent): -2 takes a face-up artifact card we own from exile -- the self-target payoff; Karn also fetches Crypt from the sideboard",
+    "Gorilla Shaman, Ratchet Bomb, Liquimetal Torque (this agent): ArtifactHateOptions duel family",
+    "Ancient Grudge (other agent): flashback from our graveyard -- the self-target's cost",
+    "Snapcaster Mage / Mystic Sanctuary / Treasure Cruise / Dig Through Time drafts (Counterspells, Atemsis): the graveyard users Crypt answers outside the small set; the trigger-window gap"
+  ],
+  "risks": [
+    "If the channel Diff does not carry a graveyard -> exile move for the non-active player's cards, the opponent's real state keeps its graveyard (silent no-op in the duel).",
+    "The opponent-target prune keys on the opponent's list having a graveyard reader; a reader keyed by card name rather than a param would be missed -- list them in the prune's unit test."
+  ]
+}

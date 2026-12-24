@@ -1,0 +1,175 @@
+{
+  "name": "Thoughtseize",
+  "scryfall": {
+    "mana_cost": "{B}",
+    "type_line": "Sorcery",
+    "oracle_text": "Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life.",
+    "pt": null
+  },
+  "decks": {
+    "Swamps": 1,
+    "Crucible": 2
+  },
+  "tier": "Tier 3 (new mechanic: targeted hand reveal + caster-chosen discard from the OPPONENT's hand). In goldfish it is close to Tier 2: the passive opponent already holds a real 7-card hand from the 50-deck pool (core/OpponentDeck.h Deal; every goldfish deck since 2026-11-17), and the shared discard primitive DiscardCardFromHand exists. In the duel it is Tier 3: the caster's state holds NO opponent hand today (Project erases player 1's hand projections, DuelChannel.cpp:401), there is no cross-side Discard message (MsgKind), and the precomputed development forecast cannot see a discarded card unless a hand-card counterfactual (the ForecastAlt twin) is added. 'You lose 2 life' is Tier 1 (existing lose_life_on_resolve, Grim Tutor), but its call must be added at the new resolution site.",
+  "goldfish_behaviour": "The passive opponent has a real hand (seven cards from a seed-selected pool list, opening hurdles applied under the free-turn rule; it plays the leftmost land each turn and draws at the end of each of our turns) but it NEVER casts anything. Taking a nonland card therefore changes nothing about the race EXCEPT the free-turn lock (core/FreeTurns.h): the opponent is LOCKED at the end of its notional turn when (no land on its battlefield) OR (no nonland card in hand), AND no opposing creature. Swamps carries the lock trait (Worldfire, exile_all_permanents_hands_graveyards) so the rule is armed: stripping the opponent's LAST nonland card (with a land drawn at our end step) earns a free turn, and repeated Thoughtseize / Inquisition / Hymn / Mind Twist push toward it. The search sees this in both worlds (the lock check runs in GameEngine::RunTurnFrom and TurnSolver's SimulateEndAndStartNextTurn), and our search already reads the goldfish opponent's hand (the goldfish is clairvoyant about the passive hand, as for Goblin Guide / Mill), so the card choice is searched against the true hand. The flood hurdle's 'Opponent Placeholder Spell' (Sorcery {20}) is a legal Thoughtseize pick (nonland). Without the lock trait (a deck with no lock card; Crucible's trait depends on how Strip Mine / Wasteland are modelled), Thoughtseize is a faithful DEAD DRAW that costs {B} and 2 life: casting it is dominated by not casting it once own death is live (lose_life_on_resolve arms own_death_live via StampDeckTraits), and a tie otherwise, so the search should simply not cast it. Its 2 life matters in Swamps' goldfish only through own death (Phyrexian Arena, Sorin, Ob Nixilis, Witch's Cottage costs nothing in life, Worldfire sets life to 1).",
+  "duel_behaviour": "A real information + denial event. On resolution the target opponent's REAL hand is revealed (every card in it becomes public: Card::m_public_known in the owner's state, exported as ExportSeat::known_hand, so the caster's later determinisations keep those cards: docs/design/duel-nc.md 7.5, USER: 'what we see from discard or other things that reveal the opponents hand should be remembered and not resampled'). The caster chooses one nonland card; the OWNER discards it through its own DiscardCardFromHand (madness, graveyard-replacement shuffles and discard watchers fire in the owner's state). The caster loses 2 life (life loss, not damage). Value to the search comes from (a) the opponent's next turns no longer having that card (needs the hand-card counterfactual forecast below, otherwise the search sees only the cost and never casts it), (b) removing an instant/counter before we deploy a threat later the same turn (needs the opponent's within-turn response samples to come from the SAME per-sample hand the discard removed from), (c) information (the remaining hand becomes known; the search cannot price information under determinisation -- disclosed, not a clause gap). After the real reveal the executor's committed line was planned on SAMPLED hands, so the turn must be re-solved on the now-known hand before the choice (a breakpoint at the reveal).",
+  "cards_json_entry": {
+    "name": "Thoughtseize",
+    "mana_cost": "{B}",
+    "types": [
+      "Sorcery"
+    ],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life. [ALL clauses modelled. Target player (discard_target_player, searched axis): the opponent (autonomous; DecisionProvider::OffersDiscardSelfTarget default false: targeting yourself is dominated by not casting the spell in a deck with no discard / graveyard payoff, offered to a human) -- reveal_hand_choose_discard 1 + reveal_hand_choose_nonland. The reveal marks the whole revealed hand public (duel NC known cards, duel-nc.md 7.5). The caster's pick among the revealed NONLAND cards (front face, CR 712.8a; an MDFC whose front is a spell counts) is SEARCHED, one branch per distinct name (identity fold); a hand with no nonland card still reveals and the life is still lost. The discard is the owner's (DiscardCardFromHand in the owner's state: madness and discard watchers fire). 'You lose 2 life': lose_life_on_resolve 2, LIFE LOSS after the discard (not damage; prevention does not apply); CastLoseLifeWouldKill drops the autonomous cast at 2 life or less with own death live. GOLDFISH: the passive opponent never casts, so the pick matters only to the free-turn lock (no nonland in hand). DUEL: the caster's state carries the opponent's per-sample hand, the discard crosses as a Discard message, and a line that discards card c reads the forecast counterfactual without c.]",
+    "template": "custom",
+    "parameters": {
+      "targeting": "player",
+      "discard_target_player": true,
+      "reveal_hand_choose_discard": 1,
+      "reveal_hand_choose_nonland": true,
+      "lose_life_on_resolve": 2
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "RECONCILIATION with hymn-to-tourach.json / mind-twist.json (parallel drafts, same deck)",
+      "function_or_struct": "one opponent-discard mechanic, two pick modes (random / caster-chosen)",
+      "what": "Hymn's draft projects only a hand COUNT (GameState::duel_opp_hand) and draws its random discards from the forecast sample's hand inside a lazy ForecastDiscardAlt keyed on (sample, n). A CHOSEN discard needs the sample's hand CARDS in the caster's state (to enumerate the pick and to show the human the reveal), so the integrator should build the hand projection (PublicView hand cards from the same DeterminiseSample as the forecast) once and let Hymn/Mind Twist read its size and draw their random cards from it; the counterfactual forecast is then keyed on the SET of removed hand-card numbers (random or chosen), which subsumes Hymn's (sample, n) key. Shared names to keep: discard_target_player (target axis), DecisionProvider::OffersDiscardSelfTarget (self-target prune, default false), the owner op crossing as one Discard op, and the split nested request (Hymn's x_opp_discard, extended with a 'reveal' reply carrying the real hand for a chosen pick). Thoughtseize/Inquisition add: the reveal (m_public_known on every hand card in the owner's state) and the reveal breakpoint (re-solve on the real hand). NOTE Hymn reveals nothing (random discard reveals only the discarded cards), so the m_public_known marks are specific to the reveal_hand_* cards.",
+      "why": "Avoid two incompatible implementations of the same opponent-hand machinery."
+    },
+    {
+      "file": "src/cards/CardTemplate.h (CardParams) + src/cards/CardDatabase.cpp (ParseParams, kAuditedParams)",
+      "function_or_struct": "CardParams::reveal_hand_choose_discard (int), reveal_hand_choose_nonland (bool), reveal_hand_choose_max_mv (int, -1 = none; Inquisition)",
+      "what": "Parse the three params. Add them to the audited-params list (no creature reader). The analyze_deck.py oracle-phrase gap scan should map 'reveals their hand ... You choose' to these params.",
+      "why": "Shared data shape for Thoughtseize (no MV cap) and Inquisition of Kozilek (MV <= 3); Duress-style variants become data-only later."
+    },
+    {
+      "file": "src/core/SpellEffects.h (new resolver near DiscardCardFromHand / ApplyLoseLifeOnResolve)",
+      "function_or_struct": "ResolveRevealHandChooseDiscard(GameState&, int controller, int target_player, const CardDefinition&, int pinned_pick)",
+      "what": "1) reveal: duel hook (below) or, in goldfish / a search copy, the target's hand as it stands in the state; mark each card m_public_known (an unconditional twin of MarkRevealedHand). 2) eligible = hand cards that are NOT land by front face (reuse opponentdeck::HandCardIsLandFront / IsSpellLandMdfc semantics) and, if max_mv >= 0, whose front-face printed mana value (X = 0, CR 202.3e; split = sum) <= max_mv. 3) pick = the plan's pinned name (searched) or, beyond the horizon only, the provider's first in its order; the human via the chooser. 4) DiscardCardFromHand(state, target, idx, &mq, name) and resolve madness for the owner. 5) ApplyLoseLifeOnResolve(state, controller, def) LAST (oracle order: discard, then lose life). Called from BOTH worlds' sorcery resolution (TurnSolver apply_one and EffectHandler / AIEngine executor) in lockstep.",
+      "why": "The one resolution site; executor and rollout must agree or the search steers toward a game the executor does not play."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (CollectActions / plan variants) + src/core/RevelationPackages.h-style encoding",
+      "function_or_struct": "Plan variant 'discard_pick' (the chosen hand-card name) on the cast action",
+      "what": "Enumerate one cast variant per DISTINCT eligible name in the target's hand at cast time (identity fold of same-name copies; a hand with no eligible card = one variant 'none'). Sorcery: the hand cannot change between cast and resolution on our own turn absent a response, so the cast-time enumeration is exact; if a duel response window changes the hand (a flashed card leaves), fall back to re-asking at resolution (breakpoint). Order by the provider (DuelBase / goldfish provider): goldfish -- picks that leave the opponent with no nonland first (lock), else any; duel -- the cards the per-sample forecast CAST on its next turn first, then the owner-declared threat rank (duel-heuristic-prunes.md 3b, marginal value counting duplicates) when built, else MV descending. Target-player axis: offer self only when the deck holds a discard/graveyard payoff (provider restrict; self-target is dominated by not casting otherwise).",
+      "why": "No greedy pick in the search window: the pick is a real decision with several legal options."
+    },
+    {
+      "file": "src/duel/DuelChannel.h/.cpp (PublicView, Project, Determinise pairing)",
+      "function_or_struct": "PublicView::has_hand / hand; ReadsOpponentHand(mainboard)",
+      "what": "E8 twin for hands: for a viewer whose deck holds a reveal_hand_* or random-discard card, project the owner's hand into the viewer's state as projection cards (kProjBase + owner number), exactly hand_n cards: the publicly known ones (m_public_known, staged, Telepathy-revealed) in place, the rest drawn from the SAME determinisation as that K sample's projected library and forecast (DeterminiseSample(seed, sample)), so the hand our line discards from is the hand the forecast was played from. Project must stop erasing player 1's hand for such a viewer (DuelChannel.cpp:401) and Given must track the hand numbers. CarryProjectedLibrary gains the hand at end-step syncs.",
+      "why": "Without an opponent hand in the caster's state there is nothing to choose from inside the search."
+    },
+    {
+      "file": "src/duel/DuelChannel.h (ForecastAlt) + src/duel/DuelRunner.cpp (PlayForecast)",
+      "function_or_struct": "ForecastAlt keyed on a DISCARDED HAND CARD (num = hand projection number) -- lazy, per K sample",
+      "what": "The forecast is made before our turn from Y's sampled hand, so a line that discards card c would otherwise still meet c's development/burn. Add hand-card alternatives: the same forecast (same determinisation, same engine) played with c removed from Y's hand, computed LAZILY the first time a lookahead line reads it (MTG_DUEL_ALT_LAZY pattern). LookaheadOpponentCombat reads the alternative from the turn after the discard. Several discards in one line: key on the set (or, as the existing alt, the first -- a stated approximation; prefer the set since Hymn discards two).",
+      "why": "The development forecast is pasted in as board deltas (duel-hold-vs-deploy.md 1.1); without a counterfactual every discard is pure cost to the search, the exact forecast-harm root cause the removal alternatives fixed on 2026-12-05."
+    },
+    {
+      "file": "src/core/DuelHooks.h + src/duel/DuelRunner.cpp + src/duel/DuelSplit.inc (split route)",
+      "function_or_struct": "duelhook::t_reveal_hand (RevealHandFn: bool(GameState& s, int target, std::vector<Card>& real_hand)) and MsgKind::Discard",
+      "what": "Installed on the caster's thread for its REAL turn only (the AnnihilatorFn pattern; declines every search/rollout copy). It fetches the target side's REAL hand (in the split route via a nested peer request, as window_x_op), marks it m_public_known in the OWNER's real state, and writes it into the caster's real state's projected hand. The caster's executor then DROPS its committed line (returns true, like the response hooks) and re-solves the remaining turn with the known hand -- the pick is made there, searched. The chosen card crosses as MsgKind::Discard{number = owner number} and is applied on the owner's thread through DiscardCardFromHand (owner's madness / watchers; replies cross back as today). Log line for the viewer: 'Thoughtseize: <target> reveals <hand>; discards <card>'.",
+      "why": "Each side owns its state; the reveal is the real hand, not a sample, and the owner's replacements apply to its own discard."
+    },
+    {
+      "file": "src/runner/GoldFishRunner.cpp",
+      "function_or_struct": "DeckLockNeedsLandStrip (and the MTG_FREE_TURN_REACH audit) ; DeckMayLockOpponent",
+      "what": "Add reveal_hand_choose_discard (and Hymn/Mind Twist's random discard params) to DeckLockNeedsLandStrip's 'touches' list: the reachable-lock certificate reads the opponent's hand at a node and trusts the rest of our turn leaves it alone, which a discard spell breaks (unsound certificate otherwise). DeckMayLockOpponent: recommend IN (repeated one-for-one discard CAN strip every nonland card; the trait list 'must be COMPLETE') -- surfaced as a USER question since the audit list is USER-ruled.",
+      "why": "Free-turn soundness and completeness in goldfish."
+    },
+    {
+      "file": "src/core/GameLogger.h + src/main.cpp (RunClaudePlay) + tools/play/index.html + tools/play duel route",
+      "function_or_struct": "g_play_hand_pick_chooser / decision type 'hand_pick' (or the dig chooser with must_take + source=opponent hand)",
+      "what": "Show the revealed hand as card IMAGES; eligible cards clickable, ineligible greyed (lands; MV > 3 for Inquisition); no 'decline' when an eligible card exists (the choice is mandatory). In the human duel viewer the hand comes from the AI side's real state via the reveal hook; when the AI casts it at the human, display the human's hand as revealed and the AI's pick.",
+      "why": "Bucket B: the human must make the pick; a silent auto-pick is the failure 2c-ter exists to prevent."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Cast Thoughtseize this main phase (and which main)",
+      "bucket": "A",
+      "wiring": "main_phase plans (always wired)."
+    },
+    {
+      "choice": "Target player (opponent or yourself)",
+      "bucket": "A",
+      "wiring": "plan variant like Stroke of Genius's draw_target_player (target_player axis); human offered both."
+    },
+    {
+      "choice": "Which nonland card to take from the revealed hand",
+      "bucket": "B",
+      "wiring": "new 'hand_pick' decision (or the dig chooser reused with must_take and an opponent-hand source): card images, ineligible greyed. Wired at the SHARED resolution site that ApplyPlan uses, both goldfish claude-play and the duel viewer."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast or not, which turn, main 1 or main 2",
+      "how searched": "Ordinary cast action; 'do nothing more' stays available. No main-phase preference (2c-bis: main 1 matters only to strip an answer before deploying, which the search sees if within-turn response samples share the discarded-from hand)."
+    },
+    {
+      "decision": "Target player",
+      "how searched": "Opponent always; self only where the deck holds a discard/graveyard payoff (sound dominance fold: self-target is the do-nothing state minus a card, mana and 2 life). Neither Swamps nor Crucible has such a payoff."
+    },
+    {
+      "decision": "The card taken",
+      "how searched": "One branch per distinct eligible name (identity fold), ordered by the provider (forecast-cast-first / threat rank / MV); in the duel each K sample branches over its own sampled hand, and the REAL pick is re-solved after the real reveal. Beyond the horizon only: the provider's first."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Goldfish unit: opponent hand {Forest, Lightning Bolt, Opponent Placeholder Spell}; Thoughtseize offers exactly {Bolt, Placeholder} (never the land), the picked card goes to the opponent's graveyard, the caster loses 2 life after the discard; a hand of only lands still resolves and still costs 2 life.",
+      "fails_without": "the resolver / params"
+    },
+    {
+      "what": "Goldfish scenario (Swamps, free-turn rule armed): opponent with one nonland in hand, lands only on top of library, no creature; the search casts Thoughtseize, takes the nonland and receives a free turn; at depth 0 and depth 5.",
+      "fails_without": "the searched pick + lock interaction (and the DeckLockNeedsLandStrip entry if the certificate pruned it)"
+    },
+    {
+      "what": "CastLoseLifeWouldKill: at 2 life with own death live the autonomous search does not offer Thoughtseize; at 3 it does.",
+      "fails_without": "lose_life_on_resolve on the new resolution path"
+    },
+    {
+      "what": "Duel fixture: Y holds a lethal burn spell its forecast casts next turn; X with Thoughtseize finds the Thoughtseize line (reads the hand-card counterfactual forecast) and wins/survives; byte-identical split == inproc.",
+      "fails_without": "PublicView hand + ForecastAlt on hand cards"
+    },
+    {
+      "what": "Duel: after a real Thoughtseize the remaining hand cards are m_public_known on the owner and appear in the caster's known_hand export; every K sample keeps them; the discarded madness card is handled by the OWNER's madness.",
+      "fails_without": "t_reveal_hand + MsgKind::Discard + the m_public_known marks"
+    },
+    {
+      "what": "Duel executor: plan computed on a sample whose hand differs from the real hand -> after the reveal the executor drops the committed line and re-solves; the pick is a card actually in the real hand.",
+      "fails_without": "the reveal breakpoint"
+    },
+    {
+      "what": "DeckLockNeedsLandStrip returns false for a deck holding Thoughtseize and no other hand-touching card.",
+      "fails_without": "the touches-list entry"
+    },
+    {
+      "what": "Viewer protocol: a claude-play game reaching the pick emits a 'hand_pick' decision listing the revealed hand with eligibility; --choices index replays it.",
+      "fails_without": "the chooser wiring"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Inquisition of Kozilek (same resolver; reveal_hand_choose_max_mv 3) -- Swamps 4, Crucible 2",
+    "Hymn to Tourach (random discard of 2 from target player's hand: same projected hand, MsgKind::Discard, multi-card hand counterfactual, reach-certificate list)",
+    "Mind Twist (random discard of X: same; X >= hand size is a full strip -> lock trait IN candidate)",
+    "Worldfire (arms Swamps' free-turn trait; exiles hands)",
+    "Telepathy / NC known cards (duel-nc.md 7.5/7.8: m_public_known, known_hand export, DeterminiseSample keeping known cards)",
+    "Grim Tutor (lose_life_on_resolve, CastLoseLifeWouldKill)",
+    "Counterspells-deck response architecture (duel-control-response-architecture.md: the within-turn response samples must use the same per-sample hand the discard removed from)"
+  ],
+  "risks": [
+    "Without the hand-card ForecastAlt the duel search sees Thoughtseize as pure cost (mana, card, 2 life) and will never cast it, a silent capability loss that no goldfish test catches.",
+    "Pairing: the projected hand in the caster's state, the forecast, and the response-window samples must come from the SAME determinisation per K sample; any mismatch makes the discard remove a card the forecast never held.",
+    "Strategy fusion: inside each sample the search 'knows' the hand before casting; the real pick is re-solved after the reveal, but the decision to cast is made on samples (inherent to the NC model; disclosed).",
+    "Information value of the reveal is not priced by the search (determinisation cannot value information); Thoughtseize may be under-cast relative to a human who casts it for information.",
+    "Goldfish free-turn fairness: the passive opponent never casts, so a discard can strip a castable creature a real opponent would already have deployed (the Sire of Insanity fairness issue, MTG_FREE_TURN_SIRE_FAIR) -- see the USER question.",
+    "Split viewer: the reveal needs a nested peer request; a scratch-only reveal would let the human pick from a sampled, not the real, hand.",
+    "own_death_live: lose_life_on_resolve arms own death in goldfish for any deck with Thoughtseize (StampDeckTraits), which changes how Swamps' Phyrexian Arena / Worldfire life lines are scored; intended, but note it in the deck ledger."
+  ],
+  "user_question": "Goldfish free-turn lock: should a lock produced by our discard (Thoughtseize / Inquisition / Hymn / Mind Twist stripping the passive opponent's last nonland card) be vetoed, as Sire of Insanity's is (MTG_FREE_TURN_SIRE_FAIR), when the stripped hand held a nonland permanent the opponent could have cast on its previous turn? And should one-for-one discard put a deck into the lock trait (DeckMayLockOpponent)? Agent default: trait IN for discard (repeated discard can strip every nonland), fairness veto ON by analogy with Sire."
+}

@@ -1,0 +1,147 @@
+{
+  "name": "Phyrexian Arena",
+  "scryfall": {
+    "mana_cost": "{1}{B}{B}",
+    "type_line": "Enchantment",
+    "oracle_text": "At the beginning of your upkeep, you draw a card and lose 1 life.",
+    "pt": null
+  },
+  "tier": "Tier 2 (a small new unconditional upkeep trigger; the draw + life-loss resolution already exists for Asylum Visitor -- HellbentUpkeepResolve in SpellEffects.h -- and the two lockstep call sites are already in place: top of GameEngine::UpkeepStep and SimulateEndAndStartNextTurn in TurnSolver.cpp)",
+  "rules_notes": [
+    "Triggered ability (CR 603), 'your upkeep' only -- never the opponent's. No intervening-if: it always resolves.",
+    "EACH copy triggers separately: 3 Arenas = 3 draws and 3 life lost every upkeep (unlike Asylum Visitor, whose intervening-if collapses N copies to one draw). Do NOT reuse PerformUpkeepHellbentDraw's 'first copy then break' loop.",
+    "Draw = a real CR 121 draw (cards_drawn_this_turn; per-turn draw caps; a draw from an empty library sets the draw-loss flag and the player loses at the next SBA check, CR 704.5b).",
+    "Life LOSS, not damage (CR 119.3): no damage prevention, no lifelink interaction, does not count as damage dealt; Skullcrack-style 'damage can't be prevented' irrelevant. Life can reach 0 -> loses at SBA (CR 704.5a).",
+    "The 'you draw a card and lose 1 life' are one resolution; both happen even if the draw fails (lose the game anyway).",
+    "Several simultaneous upkeep triggers of ours are ordered by us (CR 603.3b). In this list the only other upkeep-time effects are none (Witch's Cottage, Ob Nixilis, Sorin are not upkeep triggers), and identical Arena copies are interchangeable, so ordering is a non-decision here. If a future deck pairs Arena with an order-sensitive upkeep trigger (Asylum Visitor's intervening-if, Aether Vial, suspend), the order becomes a real choice."
+  ],
+  "goldfish_behaviour": "Pure card advantage on our own turn: each copy draws an extra card at every upkeep and costs 1 life. The passive opponent deals no damage, so the life cost matters only through OUR OWN life payments: up to 3 life per turn from 3 Arenas, plus Thoughtseize (2), Toxic Deluge (pay X), so a long goldfish game CAN kill us -- own death must be armed for this card (the GoldFishRunner life_cost_live predicate, CR 704.5a), exactly as for Asylum Visitor's hellbent_upkeep_life_loss. Also library depletion: 3 Arenas from turn 4 draw 4 cards/turn; the 53-card library is not normally reached before the goldfish clock, but a draw from an empty library loses exactly as the draw step does. The search sees the extra draws inside its window (the upkeep of the next searched turn), so casting Arena is valued by the cards it draws within the horizon; beyond the horizon only the leaf/eval credits it.",
+  "duel_behaviour": "Same trigger on our own turn in our own state (DuelRunner plays each side's turn through GameEngine, so UpkeepStep fires it). The life loss lowers our real life, which reaches the opponent's view by the WP7b sender-life sync (DuelChannel ReplayLife) -- so the opponent's search sees us lower and can race. It is the deck's card-advantage engine in a long control game: the classic tension is the 1 life per turn against an aggro opponent (Stompy, Merfolk, Burn), and decking in very long control mirrors. The opponent's discard (Hymn-style) and our Mind Twist/Hymn are unaffected. As a 3-mana sorcery-speed enchantment it competes with holding up BB for Consuming Corruption / Go for the Throat: that is the hold-vs-deploy question (docs/design/duel-hold-vs-deploy.md), searched, not a card rule. An opponent with enchantment removal (Force of Vigor, O-Ring, Unexpectedly Absent) can target it: it must be a legal nonland-permanent/enchantment target in the opponent's menus (it is a plain Enchantment; nothing new).",
+  "cards_json_entry": {
+    "name": "Phyrexian Arena",
+    "mana_cost": "{1}{B}{B}",
+    "types": [
+      "Enchantment"
+    ],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "At the beginning of your upkeep, you draw a card and lose 1 life. [FULLY MODELLED, nothing deferred. upkeep_draw 1 + upkeep_life_loss 1: an UNCONDITIONAL trigger at OUR upkeep only, resolved once PER COPY (3 Arenas = 3 draws, 3 life) by PerformUpkeepDrawLoss, lockstep at the top of GameEngine::UpkeepStep and the same spot of the rollout's SimulateEndAndStartNextTurn (beside Asylum Visitor's hellbent trigger, sharing its draw/loss resolution). A real CR 121 draw (cards_drawn_this_turn; an empty library loses as the draw step does). LIFE LOSS, not damage (CR 119.3): our life can reach 0 and we lose (own death armed in goldfish, CR 704.5a). No player decision: identical copies need no ordering.]",
+    "template": "custom",
+    "parameters": {
+      "upkeep_draw": 1,
+      "upkeep_life_loss": 1
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h",
+      "function_or_struct": "CardParams",
+      "what": "Add `int upkeep_draw = 0;` (cards drawn per copy at OUR upkeep, unconditional) and `int upkeep_life_loss = 0;` (life LOST per copy). Comment: Phyrexian Arena; contrast with hellbent_upkeep_* (intervening-if, one resolution for N copies). 0 = inert, every other deck byte-identical.",
+      "why": "No existing unconditional per-copy upkeep draw param (Ephara's is conditional on a creature entering last turn and has no life loss; Asylum Visitor's is hellbent and collapses N copies)."
+    },
+    {
+      "file": "src/cards/CardDatabase.cpp",
+      "function_or_struct": "BuildParamsFromJson + accepted-param list",
+      "what": "Read upkeep_draw / upkeep_life_loss (ints, default 0); register the keys.",
+      "why": "Data plumbing."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "HellbentUpkeepResolve -> factor a shared `UpkeepDrawLoseResolve(state, me, draws, life_loss, src_label)`; new `inline bool PerformUpkeepDrawLoss(GameState&)`",
+      "what": "Factor the body of HellbentUpkeepResolve (draw loop with AttemptDrawIntoHand/ForEachActualDraw/draw sinks + `life -= loss` + play event) into a helper taking the counts, so Visitor and Arena share ONE resolution. PerformUpkeepDrawLoss: for every permanent the ACTIVE player controls whose def has upkeep_draw>0 or upkeep_life_loss>0, resolve once per copy (no early break); stop and return false on a failed draw (player_lost_on_draw). Emit the play event per copy ('Phyrexian Arena: drew X, lost 1 life').",
+      "why": "One resolution function for both worlds = lockstep by construction; per-copy semantics differ from Visitor's intervening-if."
+    },
+    {
+      "file": "src/core/GameEngine.cpp",
+      "function_or_struct": "GameEngine::UpkeepStep (~line 787-797)",
+      "what": "Call PerformUpkeepDrawLoss immediately after PerformUpkeepHellbentDraw (same 'top of UpkeepStep' block so a ResumeAt::UpkeepTail resume never re-runs it): `if (!PerformUpkeepDrawLoss(state)) { state.player_lost_on_draw = true; }`. Then a life<=0 SBA check must happen before any further action (confirm the existing SBA pass after upkeep triggers covers life loss -- Visitor's path relies on the same).",
+      "why": "Executor trigger site."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "SimulateEndAndStartNextTurn (~87713-87717)",
+      "what": "Twin call right after PerformUpkeepHellbentDraw: `if (!PerformUpkeepDrawLoss(state)) { return false; }`. Also: the rollout's own-death check must see life<=0 here (the life_cost_live arm).",
+      "why": "Rollout lockstep with the executor; the search must see the draws and the life loss at the next upkeep inside its window."
+    },
+    {
+      "file": "src/runner/GoldFishRunner.cpp",
+      "function_or_struct": "life_cost_live lambda (~2393-2415)",
+      "what": "Add `|| d->params.upkeep_life_loss > 0` to the own-death arming predicate (beside hellbent_upkeep_life_loss).",
+      "why": "Mandatory per-turn life loss can take our life to 0 in a long goldfish game; our own death must end it (CR 704.5a), and the rollout must see the same death."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp / state-key + any turn-boundary fold or upkeep-fold audit (CardParams upkeep_fold_audited / upkeep_fold_keeper, CardDatabase.h ~6095)",
+      "function_or_struct": "upkeep fold / turn-boundary dedup",
+      "what": "Check the existing upkeep-fold audit list: a new upkeep trigger param must be registered wherever the engine enumerates 'cards with upkeep triggers' (e.g. a fold that skips the upkeep when no upkeep-trigger permanent exists), or the trigger could be skipped in the rollout.",
+      "why": "Silent-divergence guard: an audited list of upkeep-trigger params exists (upkeep_fold_audited)."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp (~26235 card-value table where hellbent_upkeep_draw adds value)",
+      "function_or_struct": "provider/eval card value",
+      "what": "Count upkeep_draw like hellbent_upkeep_draw in whatever static card-value/'is an engine' table credits a recurring draw (+1 per copy). Owned by the deck integrator; also pool a card_scores entry.",
+      "why": "Beyond the horizon only the leaf/eval credits a recurring draw; an unscored Arena is scored as an empty slot."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "None at the trigger (mandatory, no targets, no 'may'; identical copies need no ordering).",
+      "bucket": "none",
+      "wiring": "Surface the per-copy draw + life loss as play events only (EmitPlayEvent 'draw'), as Asylum Visitor does."
+    },
+    {
+      "choice": "Casting it (which main phase, or holding mana instead)",
+      "bucket": "A (ordinary main_phase plan choice)",
+      "wiring": "Nothing new."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast Arena or not, and in which main phase",
+      "how searched": "Ordinary searched cast, 'do nothing' available. Goldfish: main 1 vs main 2 is equivalent (no combat interaction), so a sound fold may collapse it. Duel: casting in main 2 hides the information until after combat, and tapping out for Arena competes with holding BB for Consuming Corruption / Go for the Throat on the opponent's turn. Both are whole-turn searched choices, with no card-specific heuristic."
+    },
+    {
+      "decision": "Order of simultaneous upkeep triggers",
+      "how searched": "Not a decision in this list (identical copies only). Disclose: if a future list adds an order-sensitive upkeep trigger, PerformUpkeepDrawLoss's fixed position (after Asylum Visitor) becomes a heuristic order that must be searched or proved irrelevant."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: 3 Arenas on the battlefield, our upkeep => hand +3, library -3, life -3, cards_drawn_this_turn +3 (then +1 at draw step).",
+      "fails_without": "per-copy resolution (Visitor's first-copy-break loop would give 1)."
+    },
+    {
+      "what": "Unit: Arena does NOT trigger at the opponent's upkeep (duel and goldfish turn boundary).",
+      "fails_without": "wiring it into the opponent-upkeep path."
+    },
+    {
+      "what": "Unit: empty library at our upkeep with Arena => player loses (player_lost_on_draw), life still reduced.",
+      "fails_without": "draw-failure handling in the new loop."
+    },
+    {
+      "what": "Unit: at 1 life, Arena's loss => life 0 => we lose before the draw step / main phase (goldfish own death armed).",
+      "fails_without": "upkeep_life_loss in GoldFishRunner life_cost_live."
+    },
+    {
+      "what": "Lockstep: rollout SimulateEndAndStartNextTurn and executor UpkeepStep produce identical hand/library/life with 1 and 3 Arenas (and with Asylum Visitor also present, if such a fixture exists).",
+      "fails_without": "a call site in only one world."
+    },
+    {
+      "what": "Duel: our life after our upkeep with Arena is reflected in the opponent's state (player 1 life) at its next search.",
+      "fails_without": "WP7b life sync not covering upkeep life loss (should be free; test guards it)."
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Asylum Visitor (Vampires) -- share the upkeep draw + life-loss resolution (factor HellbentUpkeepResolve)",
+    "Life-payment / self-life-loss own-death arming shared with Thoughtseize, Toxic Deluge (pay X life), and Phyrexian-mana style costs in this deck -- the GoldFishRunner life_cost_live predicate",
+    "Card-draw engines in the control decks of this fan-out (Counterspells: Fact or Fiction etc.) only for eval/card_scores crediting"
+  ],
+  "risks": [
+    "Upkeep-fold audit: if the engine skips or folds the upkeep when it believes no upkeep trigger exists, a new param not registered there makes the rollout silently miss the draw (divergence). Grep upkeep_fold_audited / upkeep_fold_keeper before integrating.",
+    "Placement relative to ResumeAt::UpkeepTail: the trigger must sit in the 'top of UpkeepStep' block that a resume does not re-run, exactly where Visitor's is, or a resumed upkeep draws twice.",
+    "Draw-cap decks (deck_has_draw_cap) and the per-turn draw count: the upkeep draws count toward 'cards drawn this turn' (relevant for second-draw triggers); verify against the helper Visitor uses.",
+    "Value/eval: in a short goldfish horizon Arena's payoff is mostly beyond the window; without a card_scores/eval credit the search may undervalue it. That is an eval question for the deck integrator / value leaf, not a card-model gap.",
+    "Control scoring life_taken_only: counts only damage that crossed the channel (dmg_in); Arena's self life loss is NOT counted there, so a control score in that mode does not see Arena's cost. Flag for the control-scoring owner."
+  ],
+  "questions_for_user": []
+}

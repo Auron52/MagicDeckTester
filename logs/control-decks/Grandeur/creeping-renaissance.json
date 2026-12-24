@@ -1,0 +1,79 @@
+{
+  "name": "Creeping Renaissance",
+  "scryfall": {
+    "mana_cost": "{3}{G}{G}",
+    "type_line": "Sorcery",
+    "oracle_text": "Choose a permanent type. Return all cards of the chosen type from your graveyard to your hand.\nFlashback {5}{G}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+    "pt": null
+  },
+  "tier": "Tier 2: flashback is existing (flashback_cost). New: a 'choose a permanent type' choice made ON RESOLUTION (CR 608.2: the choice is in the effect text; untargeted) and a mass graveyard -> hand return by card type. No 'return all cards of type T from graveyard' helper exists (Replenish = enchantments to the BATTLEFIELD; Regrowth/Eternal Witness = one card). The choice is a resolution-time searched mode pin over a small fixed menu.",
+  "goldfish_behaviour": "Card advantage / grandeur fuel. CREATURE returns every Linessa, Oriss, Soul of Innistrad and Birds in the graveyard to hand -- copies in hand are what Linessa's and Oriss's grandeur discard. LAND returns cracked fetchlands (8 in the list: Windswept Heath, Polluted Delta) and any lands lost to Linessa's grandeur, for future land drops. ENCHANTMENT returns Animate Dead / Dance of the Dead (orphaned when their host died) to recast. ARTIFACT returns Sol Ring. Which type is best depends on the graveyard and the hand: searched. Returning many cards can force a cleanup discard (existing searched discard). Main 1 vs main 2 matters: a returned land can be played the same turn only if the land drop is unused (main 1 cast, or main 2 with the drop held). Flashback {5}{G}{G} later from the graveyard.",
+  "duel_behaviour": "Same; sorcery speed; graveyard-to-hand is public (the opponent sees which cards returned; the hand stays hidden in count only). Opposing Enchanted Evening makes permanents enchantments, but cards in a GRAVEYARD are not permanents: their printed types decide (EE does not change this card's reach). Graveyard hate (Tormod's Crypt, Artifact Destruction deck) shrinks it; nothing in the small set touches our graveyard. Only our own cards are ever in our graveyard (a stolen creature goes to its owner's), so the type menu is the deck's own types.",
+  "cards_json_entry": {
+    "name": "Creeping Renaissance",
+    "mana_cost": "{3}{G}{G}",
+    "types": ["Sorcery"],
+    "subtypes": [],
+    "keywords": ["Flashback"],
+    "oracle_text": "Choose a permanent type. Return all cards of the chosen type from your graveyard to your hand.\nFlashback {5}{G}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.) [MASS REGROWTH BY TYPE (gy_return_all_of_chosen_type). The permanent type (artifact, battle, creature, enchantment, land, planeswalker; CR 110.4) is chosen ON RESOLUTION: a SEARCHED resolution-time mode pin (one variant per type any card in our DECKLIST has, plus one folded 'a type no card in the list has' option = return nothing; the absent types are behaviourally identical, a sound identity fold). Each graveyard card whose PRINTED type line (ZoneCard definition) includes the type moves to hand as a Recur (multi-typed cards match any of their types). Hand cast {3}{G}{G} goes to the graveyard; the flashback cast {5}{G}{G} is exiled as it leaves the stack. Untargeted: castable with an empty graveyard. Human: the generalised choose-one chooser (attack_mode) with one button per type and the count each would return.]",
+    "template": "custom",
+    "parameters": {
+      "gy_return_all_of_chosen_type": true,
+      "flashback_cost": "{5}{G}{G}"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams",
+      "what": "New bool gy_return_all_of_chosen_type.",
+      "why": "Data hook."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "new ChosenTypeMenu(state, controller) + ResolveReturnAllOfType(state, controller, type_index, source)",
+      "what": "Menu = the permanent types present among the deck's card definitions (stamped once per game: GameState deck_permanent_types bitmask), in a fixed order, plus the folded 'none'. Resolution: move every graveyard card matching the type (ZoneCard type test; tokens excluded) to hand, preserving graveyard order, as public Recur events; then nothing else. Lockstep EffectHandler + TurnSolver apply_one.",
+      "why": "Shared resolver; the fold keeps the fan at <= 5 for this deck (Artifact, Creature, Enchantment, Land, none)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp + TurnSolver.h Plan + GameState",
+      "function_or_struct": "Plan::chosen_type_choice / GameState::scripted_chosen_type (the scripted_tectonic_mode shape)",
+      "what": "AppendSubdecisionAxes emits one variant per menu entry for each Creeping Renaissance cast (hand or flashback); evaluated at resolution on the live graveyard (so cards the plan put there earlier count). Unpinned = provider front (beyond horizon only). Signature includes the pin. Provider may ORDER the menu (Grandeur: creature first when a grandeur creature is in the graveyard, else land) -- never restrict without a USER-agreed prune.",
+      "why": "Resolution-time choice; no in-window greedy."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp flashback block",
+      "function_or_struct": "CastFromGraveyard",
+      "what": "No change beyond the pin applying to the graveyard cast; it is untargeted, so no target gate.",
+      "why": "Existing flashback route."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Hand cast vs flashback", "bucket": "A (existing plan list)", "wiring": "Existing flashback path."},
+    {"choice": "Which permanent type", "bucket": "A (reuse attack_mode, the generalised choose-one chooser: Trufflesnout / Elder Gargaroth widened to N options) -- every one of the six permanent types offered to a human (no fold in human play), each labelled with what it would return", "wiring": "g_play_attack_mode_chooser from ResolveReturnAllOfType; MANIFEST row gy_return_all_of_chosen_type -> attack_mode; DECISIONS.md reuse row. 5h: confirm the wording is 'return all <type> cards', not an attack mode."}
+  ],
+  "search_decisions": [
+    {"decision": "Cast from hand / flashback / not at all; main 1 vs main 2", "how searched": "CastFromHand / CastFromGraveyard; idle pass kept."},
+    {"decision": "Permanent type", "how searched": "Resolution-time mode pin over the deck's types + folded none."},
+    {"decision": "Cleanup discard if over hand size", "how searched": "Existing searched discard."}
+  ],
+  "tests": [
+    {"what": "Graveyard: 2 Linessa, 1 Soul, 3 fetchlands, Animate Dead. Creature -> 3 cards to hand; Land -> 3; Enchantment -> 1; all three variants present in the plan set", "fails_without": "mode pin + resolver"},
+    {"what": "Flashback from graveyard: exiled after resolution; mode pin still searched", "fails_without": "pin on CastFromGraveyard"},
+    {"what": "Human play offers all six types", "fails_without": "unfolded human menu"},
+    {"what": "Lockstep executor/rollout hand contents equal", "fails_without": "shared resolver"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Unburial Rites (this deck): flashback",
+    "Soul of Innistrad (this deck): graveyard -> hand of creature cards (grandeur fuel)",
+    "Intuition / Gifts Ungiven / Pack Hunt (other agent, this deck): grandeur copies in hand",
+    "Linessa / Oriss grandeur (other agent): consumers of returned copies",
+    "Trufflesnout / Elder Gargaroth / Tectonic Giant (existing): choose-one chooser and mode pin shape",
+    "Crucible of Worlds / Ancient Grudge / Faithless Looting drafts and existing: graveyard casting"
+  ],
+  "risks": [
+    "Position/transposition keys must include graveyard composition by type for this deck (the known 'position key omits graveyard land names' hole would fold 'fetches in graveyard' with 'fetches exiled').",
+    "A returned land is playable only with an unused land drop; main-1 vs main-2 matters and must stay searched."
+  ]
+}

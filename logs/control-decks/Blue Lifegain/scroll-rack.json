@@ -1,0 +1,151 @@
+{
+ "name": "Scroll Rack",
+ "tier": "Tier 3 (a new activated ability: exchange any number of hand cards with the same number from the library top, the exiled cards then placed on top in any order. The building blocks exist -- Brainstorm's searched put-back (PutBackCandidates / ResolvePutBackFromHand / PutBackFoldMemo), the known-top Library marks, the upkeep activation window (UpkeepTutorOptions + BoundaryFan tutor_ digit) -- but a variable-size exchange with its own fan and two new activation windows is new.)",
+ "goldfish_behaviour": "{1},{T}: exile k >= 1 cards from hand, draw the top k, put the k exiled cards on top in any order. In this deck it is the engine of the Land Tax loop: Land Tax puts three basics in hand, Scroll Rack trades them for three fresh cards, the next Land Tax trigger (the next turn, or the SAME turn's Paradox Haze upkeep, or a second Land Tax trigger in the same upkeep) searches those basics back off the top and shuffles. It also pairs with Academy Ruins (put an artifact on top, Rack it into hand at once). The exchange keeps the hand size, so Ivory Tower / Venser's Journal read the same X whenever it happens -- an identity the upkeep-order rule can rely on. Clairvoyant goldfish: the top k are known, so the exchange set and order are chosen with full knowledge, exactly as the engine-wide known-library simplification does for Brainstorm and Ponder.",
+ "duel_behaviour": "Same, plus timing: Scroll Rack is an instant-speed activation that UNTAPS in our untap step, so the strong line is to activate it at the opponent's end step AND again on our own turn (two exchanges per round). The duel driver has no own-effect activation window at the opponent's end step yet (the 'end-step own-effect instants' gap in docs/design/control-decks-checkpoint.md); until it does, Rack gets one exchange per round in the duel, which is a disclosed under-model, not a deferral of the card. In a non-clairvoyant (NC) duel the exchange set is chosen without seeing the top k (it is decided before the draw), the order after seeing the exiled cards -- the NC mode must not let the set depend on the hidden top.",
+ "cards_json_entry": {
+  "name": "Scroll Rack",
+  "mana_cost": "{2}",
+  "types": [
+   "Artifact"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "{1}, {T}: Exile any number of cards from your hand face down. Put that many cards from the top of your library into your hand. Then look at the exiled cards and put them on top of your library in any order. [PermAbilityMode::TapHandTopExchange ({1},{T}; legal while summoning-sick: an artifact, CR 302.6 only binds creatures). Resolution: the k chosen hand cards leave the hand FIRST (exile, face down), then the top k are put into hand (not a DRAW: no draw triggers, no first-draw miracle, no Niv/Archive replacement -- CR 121.1: 'put into your hand' is not drawing), then the k exiled cards go on top in the chosen order, marked KNOWN (Library::insert). k = 0 is a legal activation that changes nothing but the tap and the {1}; it is dominated by not activating and is not enumerated. A library smaller than k puts the whole library into hand (no loss: nothing is drawn). WHICH cards and in WHAT order are SEARCHED (one fan over exchange sets, then over orders; identical copies folded). Windows: any main phase (searched action) and each upkeep step at its trigger boundaries (before, between and after Land Tax resolutions -- the only upkeep events it interacts with); the opponent's end step is a DUEL gap (no own-effect window yet).]",
+  "template": "custom",
+  "parameters": {
+   "hand_top_exchange_cost": "{1}",
+   "hand_top_exchange_taps": true
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h / .cpp",
+   "function_or_struct": "CardParams",
+   "what": "Add `std::optional<ManaCost> hand_top_exchange_cost;` and `bool hand_top_exchange_taps = false;`.",
+   "why": "Arms the new activation."
+  },
+  {
+   "file": "src/core/Permanent.h",
+   "function_or_struct": "PermAbilityMode",
+   "what": "Append `TapHandTopExchange` LAST (a {T} mode: once per untap, never a K-count block; excluded from summoning sickness since the source is a noncreature artifact).",
+   "why": "The main-phase activation route (the ActivatedDig / SacLandSearch shape)."
+  },
+  {
+   "file": "src/core/SpellEffects.h",
+   "function_or_struct": "new `ResolveHandTopExchange(GameState&, int controller, const ExchangePick&)` + `HandTopExchangeCandidates(state, controller)`",
+   "what": "Candidates: every non-empty MULTISET over the hand's identity classes (PutBackClassKey: same card, same staged/impulse state) -- sizes 1..eligible -- then, per multiset, every distinct ORDER of its cards on top (multiset permutations, identical copies folded). Provider-ORDERED (DecisionProvider::HandTopExchangeRanking, default: the deck's cleanup shed order -- lands first when the hand holds more lands than it can play, then the most expendable; for the order, the less expendable on top), NOT width-capped. Resolution as in the oracle note: remove the k hand cards, put min(k, library) top cards into hand (EnterHand with HandEntryReason::Dig -- a non-draw put), insert the k cards on top in order (known positions). Reuse ResolvePutBackFromHand's internals where they fit (it already places hand cards on top in a chosen order with the knowledge marks); the difference is that the exiled cards are chosen from the PRE-exchange hand.",
+   "why": "One body for executor and rollout (lockstep)."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp",
+   "function_or_struct": "CollectActions / AppendSubdecisionAxes / apply_one",
+   "what": "Emit one action per Rack whose {1} is payable; its sub-decision is a plan pin (Plan::exchange_choice, the putback_choice shape) indexing HandTopExchangeCandidates evaluated at the activation; fan it like Brainstorm's put-back (provider order, fold via the post-apply state memo -- PutBackFoldMemo generalised -- which declines a candidate whose resulting state equals a sibling's: e.g. exchanging a card for an identical top card). Plans activate it at most once per untap (it taps).",
+   "why": "Searched, never a greedy pick."
+  },
+  {
+   "file": "src/core/GameEngine.cpp UpkeepTail + TurnSolver SimulateUpkeepAfterArrivals + BoundaryFan",
+   "function_or_struct": "the upkeep activation window",
+   "what": "Extend the upkeep priority window (today UpkeepTutorOptions: instant tutor_to_top + Sterling Grove) with Scroll Rack's exchange at the Land Tax boundaries: before the first Land Tax resolution, between two, and after the last (in each upkeep step, so Haze's extra step gets its own slots). A new BoundaryFan digit (the tutor_ shape: hold + every candidate) whose width is learned per crossing. Sound reduction (fold): within an upkeep only the position RELATIVE TO SHUFFLES matters -- the exchange keeps the hand size (Ivory Tower / Venser's Journal read the same X) and no other upkeep trigger reads the library top -- EXCEPT when Well of Lost Dreams can draw during the upkeep (lifegain draws read the top); with Well on board the slots relative to the lifegain triggers are distinct and must be offered too.",
+   "why": "The Land Tax + Scroll Rack loop is only reachable in the upkeep (the exchanged basics must be on top when the NEXT Land Tax trigger resolves)."
+  },
+  {
+   "file": "src/duel (response windows) -- deferred to the duel-window package",
+   "function_or_struct": "own-effect activation at the opponent's end step",
+   "what": "When the end-step own-effect window lands (control-decks-checkpoint 'duel response menu gaps'), add Scroll Rack and Academy Ruins to the active-player-is-opponent menu.",
+   "why": "Two exchanges per round is the card's real ceiling in a duel."
+  },
+  {
+   "file": "src/ai/DecisionProviders.cpp (Blue Lifegain provider)",
+   "function_or_struct": "HandTopExchangeRanking",
+   "what": "ORDER only: basics from Land Tax first (to be re-found by the next Land Tax), then excess lands, then dead cards; put back the cards the next Land Tax will search (basics) or the artifact Academy Ruins just stacked last-to-draw.",
+   "why": "Heuristics live in the provider and only order."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Activate Scroll Rack (main phase)",
+   "bucket": "A (a main_phase plan action; under HumanPlayActive no exchange variants -- the human decides at resolution)",
+   "wiring": "Plan action chip 'Scroll Rack: exchange'."
+  },
+  {
+   "choice": "Which hand cards to exile (any number >= 1)",
+   "bucket": "A (the generic multi-pick `dragon` decision, source 'Scroll Rack: exile which cards from your hand?', every hand card, the plan's pick PRESELECTED, an empty reply = cancel the exchange (the activation is already paid; k=0 is legal))",
+   "wiring": "Ask in ResolveHandTopExchange when g_play_dragon_chooser is set (shared executor+rollout body; nulled in RevealLogPause)."
+  },
+  {
+   "choice": "Order of the exiled cards on top",
+   "bucket": "A (reuse `reorder` -- g_play_top_chooser LookKind::ReorderNoShuffle, Mirri's Guile's shape)",
+   "wiring": "Same resolution site, after the cards are put into hand."
+  },
+  {
+   "choice": "Upkeep activation (before / between / after Land Tax)",
+   "bucket": "A (the upkeep `tutor`-window decision that Sterling Grove already uses: hold vs activate, asked at each boundary)",
+   "wiring": "GameEngine's upkeep window with the new option kind; the human is asked at each boundary only when Rack is untapped and {1} is payable."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Activate at all / which window",
+   "how searched": "Main phase: an ordinary action ('do nothing' = no activation, always offered). Upkeep: a BoundaryFan digit (hold first)."
+  },
+  {
+   "decision": "Exchange multiset",
+   "how searched": "Provider-ordered list of every non-empty multiset over hand identity classes; sound folds only: identical copies (class key), k = 0 dropped (dominated by not activating: same state minus {1} and the tap, and nothing in the deck reads either), post-apply state memo (an exchange that reproduces a sibling's exact state)."
+  },
+  {
+   "decision": "Order on top",
+   "how searched": "Distinct orders of the multiset (copies folded). PROPOSED FURTHER FOLD (needs a check before adoption, not a lossy prune): when the next library-reading event before any draw is a SHUFFLE that is certain (a mandatory one -- note Land Tax is 'may', so it does NOT qualify), the order is irrelevant. A lazier, sound alternative for unlimited budgets: the order of the stacked k is chosen DRAW BY DRAW (which of the remaining stacked cards the next draw takes) -- equivalent in the clairvoyant goldfish (no information arrives between the activation and those draws that the player did not already have), and it makes orders beyond the search horizon free. In the NC duel it leaks information (the opponent's later actions), so it is goldfish/clairvoyant-only. Default: plain enumeration with provider order; the lazy order is a perf option for later."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Exchange 3 basics for the top 3: hand size unchanged, the 3 basics on top in the chosen order, the top 3 now in hand, no draw triggers fired (cards_drawn_this_turn unchanged).",
+   "fails_without": "ResolveHandTopExchange"
+  },
+  {
+   "what": "Land Tax loop: upkeep, Land Tax resolves (3 basics), Rack exchanges them, the Haze upkeep's Land Tax searches them off the top and shuffles: net +3 new cards, 3 basics in hand.",
+   "fails_without": "the upkeep window + Haze loop"
+  },
+  {
+   "what": "k > library: the whole library comes to hand, the k cards go on top, nobody loses (not a draw).",
+   "fails_without": "the min(k, library) rule"
+  },
+  {
+   "what": "Rack activated once per untap (tapped after); summoning-sick turn allowed.",
+   "fails_without": "the {T} mode wiring"
+  },
+  {
+   "what": "Executor/rollout lockstep for a pinned exchange.",
+   "fails_without": "the shared body"
+  },
+  {
+   "what": "Identity fold: two identical Plains in hand give one class (exchange {Plains} once, not twice).",
+   "fails_without": "the class key"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Brainstorm / Brainsurge (put_back_from_hand: the searched put-back and its fold memo)",
+  "Land Tax (the loop; shuffle boundaries)",
+  "Academy Ruins (stack an artifact, Rack it into hand)",
+  "Paradox Haze (extra upkeep windows)",
+  "Ivory Tower / Venser's Journal (hand-size-neutral exchange: no interaction, a fold the upkeep-order rule can rely on)",
+  "Well of Lost Dreams (its lifegain draws read the top: makes upkeep slot order relevant)",
+  "Sensei's Divining Top / Mirri's Guile (top reorder; Sensei's Top is not in cards.json)"
+ ],
+ "risks": [
+  "Branching: with Reliquary Tower the hand is unbounded; sum over k of multisets x orders can reach 10^4+ per activation. Provider order + budget pricing keeps the finite-budget search sane; completeness at unlimited budget is kept (no cap). Watch the odometer census for this axis; the lazy-order fold above is the first sound collapse to try.",
+  "'Put into your hand' is NOT a draw: an implementation that calls DrawTop/the draw hooks will wrongly fire Alhammarret's Archive's draw replacement, first-draw miracle checks, draw counters and Niv-type pings.",
+  "NC/duel information: the exchange set must not be a function of the hidden top k in non-clairvoyant play.",
+  "Duel: no end-step own-activation window yet -> one exchange per round (under-modelled, disclosed)."
+ ],
+ "scryfall": {
+  "mana_cost": "{2}",
+  "cmc": 2.0,
+  "type_line": "Artifact",
+  "oracle_text": "{1}, {T}: Exile any number of cards from your hand face down. Put that many cards from the top of your library into your hand. Then look at the exiled cards and put them on top of your library in any order.",
+  "pt": null,
+  "verification_note": "Fetched from the Scryfall API (cards/collection) 2026-12-24."
+ }
+}

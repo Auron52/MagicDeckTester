@@ -1,0 +1,194 @@
+{
+  "name": "Consuming Corruption",
+  "scryfall": {
+    "mana_cost": "{B}{B}",
+    "type_line": "Instant",
+    "oracle_text": "Consuming Corruption deals X damage to target creature or planeswalker and you gain X life, where X is the number of Swamps you control.",
+    "pt": null
+  },
+  "brief_correction": "The task prompt said 'target creature or PLAYER'. Scryfall oracle is 'target creature or PLANESWALKER' -- it can NOT hit a player's face. Drafted from the oracle.",
+  "tier": "Tier 2 (direct_damage template reuse; two small new params: a land-subtype-scaled X (Gates Ablaze's damage_all_creatures_x_per_subtype precedent, CountControlledLandsWithSubtype already exists) and an X-scaled lifegain rider; plus a new Targeting value 'creature_or_planeswalker' wired into the existing searched fixed-burn-pin axis and the duel responder BurnOptions)",
+  "rules_notes": [
+    "X is computed ONCE, on resolution (CR 608.2h), as the number of lands with subtype Swamp the caster controls at that moment -- by SUBTYPE, not name: in this list 21 basic Swamp + 3 Witch's Cottage ('Land -- Swamp') = up to 24. Use the existing CountControlledLandsWithSubtype (LandHasSubtypeNow honours type-changing effects), never a name match.",
+    "The same X is both the damage and the lifegain. The lifegain is X, not 'damage dealt': it is unaffected by overkill, by toughness, or by prevention of the damage (Players can't gain life this turn still stops it -- Skullcrack).",
+    "Single target: creature OR planeswalker, either controller (own creature / own planeswalker are legal targets, CR 115.1). Never a player.",
+    "If the only target is illegal on resolution (left the battlefield, gained hexproof/protection-from-black, shroud), the spell does not resolve at all: NO damage and NO lifegain (CR 608.2b). The existing ResolveFixedBurnPin early-return already gives exactly this if the lifegain rider is placed after it (as cast_lifegain already is).",
+    "Damage to a planeswalker removes that many loyalty counters (CR 120.3c); existing DealPermanentAbilityDamage / the executor's planeswalker branch already does this.",
+    "Instant: castable at any priority. X counted at resolution means a Swamp destroyed/bounced in response lowers it; a Witch's Cottage played earlier the same turn raises it.",
+    "Mana cost {B}{B}: not castable off Sol Ring's colourless alone."
+  ],
+  "goldfish_behaviour": "Passive opponent: it has no creatures or planeswalkers (no gift/spawn card in this list), so the only legal targets are OUR OWN creatures (Nightmare, Korlash, a Lashwrithe Germ) and planeswalkers (Ob Nixilis Reignited, Sorin the Mirthless). With no creature/planeswalker on the battlefield at all it is uncastable (CR 601.2c). Every own creature in this list is X/X or 0/0+X off the same Swamp count, so X damage always KILLS it; an own planeswalker loses X loyalty. The only upside is +X life, which is NOT worthless here: Phyrexian Arena (1 life/upkeep per copy, 3 copies), Thoughtseize (2), Toxic Deluge (pay X life), Witch's Cottage/fetch-free list -- own death must be armed for this deck (see phyrexian-arena.json), so a long goldfish game can be lost to life loss and +X life can matter. Model it faithfully and let the search decide; it will normally be a near-dead draw (like Skred / Memory Lapse in goldfish). Whether the Swamps goldfish provider prunes own targets (PrunesOwnFixedBurnTargets / a Skred-style NeverCast) is a USER decision (see risks/questions), default = NO prune (every legal target searched).",
+  "duel_behaviour": "The card's real job: instant-speed removal of a creature or planeswalker for X (usually 4-8+ by midgame, a hard kill) plus X life, which is a large swing against aggro. Two routes: (1) OWN TURN (active side, TurnSolver plan): cast in a main phase; the target is a SEARCHED fixed-burn pin (FixedBurnCandidates: every legal creature + every legal planeswalker on either side, no player pins), enabled for this deck by SearchesFixedBurnTargets()=true on the Swamps provider(s); (2) OPPONENT'S TURN (responder, OpponentResponses.cpp BurnOptions): offered at the AfterAttackers / AfterBlockers / EndStep windows (BurnOptions already skips BeginCombat/AfterCast), targets = CreatureTargets(...) with amount = X counted on the LIVE window state, plus the opponent's planeswalkers (new: today CreatureTargets returns creatures only). Resolution in X's state: damage X to the target (DealPermanentAbilityDamage), then if the target was legal and !players_cant_gain_life_this_turn, players[1] (us, in X's state) gains X. Today IsInstantBurn REJECTS it (damage<=0 and targeting Creature-only gate in practice; Skred is called out as 'variable damage excluded', duel-small-set-cross-audit row 10) -- that exclusion must be lifted for the land-subtype X. Counters: as a spell it can be countered by the opponent's counterspells (Option.spell_def set, WP10d), and it can be answered.",
+  "cards_json_entry": {
+    "name": "Consuming Corruption",
+    "mana_cost": "{B}{B}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Consuming Corruption deals X damage to target creature or planeswalker and you gain X life, where X is the number of Swamps you control. [FULLY MODELLED, nothing deferred. X = CountControlledLandsWithSubtype(caster, \"Swamp\") counted ONCE on RESOLUTION (CR 608.2h) -- by land SUBTYPE, so Witch's Cottage counts -- and is BOTH the damage and the lifegain (damage_x_per_land_subtype + cast_lifegain_equals_x). Lifegain is X regardless of damage dealt/prevented, through the shared GainLife (life_gained_this_turn, lifegain replacements), suppressed by players_cant_gain_life_this_turn. Target: ONE creature or planeswalker of EITHER player (targeting creature_or_planeswalker; never a player). An illegal target on resolution = no damage AND no life (CR 608.2b). Own turn: target is a searched fixed-burn pin. Opponent's turn (duel): responder BurnOptions after attackers / after blockers / end step. GOLDFISH: the passive opponent has no creature or planeswalker, so only our own Nightmare/Korlash/Germ/walkers are legal targets (each dies to X); a near-dead draw whose only upside is +X life -- modelled faithfully, never declared inert.]",
+    "template": "direct_damage",
+    "parameters": {
+      "damage": 0,
+      "targeting": "creature_or_planeswalker",
+      "damage_x_per_land_subtype": "Swamp",
+      "cast_lifegain_equals_x": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h",
+      "function_or_struct": "enum class Targeting; CardParams",
+      "what": "Add Targeting::CreatureOrPlaneswalker. Add `std::string damage_x_per_land_subtype;` (empty = off) and `bool cast_lifegain_equals_x = false;` with a comment naming Consuming Corruption; both gated/inert for every other card.",
+      "why": "No existing targeting value is 'creature or planeswalker, no player' (Creature excludes walkers; Any/Player include faces). No existing direct_damage param scales damage by a LAND SUBTYPE count (Skred's is snow permanents; Gates Ablaze's is a sweep)."
+    },
+    {
+      "file": "src/cards/CardDatabase.cpp",
+      "function_or_struct": "TargetingFromString; BuildParamsFromJson; the known-param list (~line 648/667)",
+      "what": "Parse \"creature_or_planeswalker\" -> Targeting::CreatureOrPlaneswalker; read damage_x_per_land_subtype (string) and cast_lifegain_equals_x (bool); register both keys in the accepted-param list so the unknown-param check passes. Add both to any param->string dump (TurnSolver.cpp:33022 add(...) table) if that table enumerates direct_damage params.",
+      "why": "Data plumbing."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "CreatureBurnDamage; new inline int LandSubtypeXDamage(const CardDefinition&, const GameState&, int controller)",
+      "what": "One shared X: `CountControlledLandsWithSubtype(state, controller, def.params.damage_x_per_land_subtype)`. CreatureBurnDamage returns it when the param is set. Take the CONTROLLER explicitly (not state.active_player_index) so an instant cast on the opponent's turn counts the caster's Swamps.",
+      "why": "Lockstep: executor, rollout, enumeration and responder must all read the same X. CreatureBurnDamage's active_player_index read is only correct for own-turn casts."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "FixedTargetedBurn; FixedBurnCandidates; BurnPermanentTargetLegal callers",
+      "what": "FixedTargetedBurn: include Targeting::CreatureOrPlaneswalker (and exclude only has_x/divided/top_mv as today). FixedBurnCandidates: for CreatureOrPlaneswalker push NO player pins ({0}/{-1}) -- only every legal creature and every legal planeswalker (both controllers; pending hand creatures/walkers as today). PrunesOwnFixedBurnTargets keeps working unchanged (removes own-controlled pins).",
+      "why": "Puts the target on the existing SEARCHED, lossless plan axis (tutor_target pin), so the own-turn target is branched, not picked by FindBurnKillTarget (that heuristic single pick inside the search window is what Skred's Targeting::Creature route does today -- the no-greedy rule forbids it for a card with several legal targets). Also gives the viewer its `target` decision for free."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp",
+      "function_or_struct": "EffectHandler::ResolveDirectDamage",
+      "what": "In the fixed-damage branch, `if (!def.params.damage_x_per_land_subtype.empty()) damage = LandSubtypeXDamage(def, state, entry.controller_index);` (next to the Skred branch). After the target loop, beside the existing cast_lifegain rider (which already sits after the fizzle early-return): `if (def.params.cast_lifegain_equals_x && damage > 0) GainLife(state, entry.controller_index, damage);` (GainLife honours players_cant_gain_life_this_turn and lifegain replacements -- verify, else gate explicitly).",
+      "why": "Executor resolution; damage and lifegain use the one X; no life when the spell fizzles (CR 608.2b)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "apply_one / ApplyPlanDirect direct_damage branch (~80810-81020)",
+      "what": "Twin of the executor: dmg = LandSubtypeXDamage(def, state, state.active_player_index) when the param is set; target from the fixed-burn pin (the FixedTargetedBurn branch handles it once the predicate includes CreatureOrPlaneswalker); then GainLife(active, dmg) when cast_lifegain_equals_x. Ensure the `t == Targeting::Creature || t == Targeting::Multi` heuristic branch is NOT reached for the new targeting value.",
+      "why": "Rollout/search must predict exactly what the executor realises (lockstep)."
+    },
+    {
+      "file": "src/ai/AIEngine.cpp",
+      "function_or_struct": "direct-damage cast target selection (~11725-11760)",
+      "what": "Route Targeting::CreatureOrPlaneswalker through the fixed-burn pin path (the plan's tutor_target), never FindBurnKillTarget/FindOpponentCreature. Audit all 20 `Targeting::Creature` sites (src/main.cpp, AIEngine.cpp, DecisionProviders.cpp, TurnSolver.cpp, duel/DuelBase.h, duel/GiantsDuel.cpp, duel/OpponentResponses.cpp, CardDatabase.cpp, SpellEffects.h) and decide per site whether CreatureOrPlaneswalker must be added (castability gates 'has a legal target' especially: a planeswalker alone must make it castable).",
+      "why": "A new enum value silently falls into the None/default branches otherwise (uncastable or untargeted)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "IsInstantBurn; BurnOptions; CreatureTargets",
+      "what": "IsInstantBurn: accept direct_damage with damage_x_per_land_subtype set (damage<=0 is fine then) and Targeting::CreatureOrPlaneswalker. BurnOptions: amount = CountControlledLandsWithSubtype on the window's LIVE state for our side (X's state player 1, i.e. our projections that are still there and still Swamps -- or own minus Gone()); face_ok false for this targeting; targets = CreatureTargets(c, amount, ...) PLUS X's planeswalkers (new branch: each opponent walker as a target; a lethal-loyalty filter is a provider restriction, keep it consistent with CreatureTargets' Lethal filter). In o.resolve: recount X on g at resolution (a Swamp could have left), deal it, then `if (cast_lifegain_equals_x && !g.players_cant_gain_life_this_turn) g.players[1].life += X` -- or route through the same lifegain primitive Lightning Helix's responder lifegain uses so it syncs back to our own state identically.",
+      "why": "The card is an instant removal spell in a control deck: its main use is on the opponent's turn (kill an attacker after attackers/blockers, or a creature/walker at end step). Today the responder menu excludes variable-damage burn (Skred row in duel-small-set-cross-audit)."
+    },
+    {
+      "file": "src/ai/DecisionProviders.h/.cpp + src/ai/duel/<Swamps>Duel.h",
+      "function_or_struct": "Swamps provider (new deck provider; owned by the deck integrator)",
+      "what": "SearchesFixedBurnTargets() -> true (goldfish and duel). PrunesOwnFixedBurnTargets(): default FALSE pending the USER (see question).",
+      "why": "The generic provider's historical policy does not branch on burn targets; this deck needs the target searched."
+    },
+    {
+      "file": "tools/play/DECISIONS.md / scripts/audit_viewer_decisions.py MANIFEST",
+      "function_or_struct": "param -> decision-type manifest",
+      "what": "Map targeting=creature_or_planeswalker (direct_damage) to the existing `target` decision type (fixed-burn pin, PrepareFixedBurnPin).",
+      "why": "Self-guard: a new targeting value must have a manifest row."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which creature or planeswalker to target (own or opponent's)",
+      "bucket": "A (reuses `target` -- the fixed-burn pin decision, PrepareFixedBurnPin / FixedBurnCandidates)",
+      "wiring": "Free once FixedTargetedBurn includes CreatureOrPlaneswalker and FixedBurnCandidates emits creature + walker pins (no player pins). Human play is unpruned, so own-target pins are always offered. Add the manifest row."
+    },
+    {
+      "choice": "When to cast it on the opponent's turn (after attackers / after blockers / end step) and at what",
+      "bucket": "A (existing duel responder window options, BurnOptions -> Option labels '<card> -> <target>')",
+      "wiring": "Free once IsInstantBurn admits the card; the human viewer surfaces responder options like Lightning Bolt's. Confirm in 5h with a duel repro."
+    },
+    {
+      "choice": "Mana payment (B from Swamp vs Witch's Cottage)",
+      "bucket": "none (standing mana-payment exemption)",
+      "wiring": "n/a"
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast or not, and in which main phase (own turn)",
+      "how searched": "Ordinary searched cast; 'do nothing' always available. Main 1 vs main 2: relevant in the duel (killing a blocker before combat vs holding mana for instant-speed use in the opponent's turn); in goldfish no combat interaction (own-target only), so the main-split is irrelevant."
+    },
+    {
+      "decision": "Target (own turn)",
+      "how searched": "Fixed-burn pin axis: one plan variant per legal creature/planeswalker target (both sides). Any narrowing (own-target prune) is a provider restriction and USER-owned."
+    },
+    {
+      "decision": "Responder window + target (opponent's turn, duel)",
+      "how searched": "Each (window, target) is an Option in the responder menu scored by the window scorer (BurnOptions); pass is always an option. CreatureTargets' 'lethal or blocked' filter is the existing provider restriction; X is large here so nearly every target is lethal."
+    },
+    {
+      "decision": "Hold BB open vs tap out on own turn (e.g. for Phyrexian Arena / Lashwrithe)",
+      "how searched": "Whole-turn plan search plus the duel hold-vs-deploy design (docs/design/duel-hold-vs-deploy.md); no card-specific heuristic."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: X counts lands by Swamp SUBTYPE -- 3 basic Swamp + 1 Witch's Cottage + Sol Ring => X=4; Consuming Corruption on an opposing 4/4 kills it and the caster gains exactly 4 (life_gained_this_turn += 4).",
+      "fails_without": "damage_x_per_land_subtype / CountControlledLandsWithSubtype wiring (a name match would give 3)."
+    },
+    {
+      "what": "Unit: lifegain is X, not damage dealt -- X=6 into a 2-toughness creature gains 6.",
+      "fails_without": "cast_lifegain_equals_x implemented as 'damage dealt'."
+    },
+    {
+      "what": "Unit: target leaves before resolution => no damage, no life (CR 608.2b).",
+      "fails_without": "lifegain rider placed before the fizzle early-return."
+    },
+    {
+      "what": "Unit: Skullcrack's players_cant_gain_life_this_turn set => damage dealt, no life gained.",
+      "fails_without": "lifegain bypassing GainLife's guard."
+    },
+    {
+      "what": "Unit: planeswalker target -- opposing walker with loyalty 5, X=5 => walker dies; own Sorin is a legal pin target.",
+      "fails_without": "Targeting::CreatureOrPlaneswalker in FixedBurnCandidates (walker pins)."
+    },
+    {
+      "what": "Unit: no player pins -- FixedBurnCandidates for this card never contains first==0 or first==-1.",
+      "fails_without": "reusing Targeting::Any."
+    },
+    {
+      "what": "Lockstep: rollout apply and executor give byte-identical state (life, damage, graveyard) for an own-turn cast, incl. the case where a Witch's Cottage was played earlier in the same plan.",
+      "fails_without": "X baked at enumeration/cast instead of resolution, or active_player vs controller mismatch."
+    },
+    {
+      "what": "Duel responder: on the opponent's turn with our 5 Swamps untapped-for-BB, an attacking 5/5 is offered as a target AfterAttackers; resolving kills it and our life (synced back to our own state) rises by 5; a Swamp destroyed earlier that turn lowers X.",
+      "fails_without": "IsInstantBurn admission + responder X on the live window state."
+    },
+    {
+      "what": "Castability: a board with ONLY a planeswalker (no creatures) makes it castable; a board with neither makes it uncastable.",
+      "fails_without": "the Targeting::Creature-site audit (legal-target gates)."
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Nightmare (P/T = Swamps you control) -- same CountControlledLandsWithSubtype(\"Swamp\")",
+    "Korlash, Heir to Blackblade (P/T = Swamps you control) -- same count",
+    "Mutilate (-1/-1 per Swamp you control) -- same count",
+    "Lashwrithe (+1/+1 per Swamp you control) -- same count",
+    "Witch's Cottage (counts 'three or more other Swamps'; is itself a Swamp) -- same subtype predicate",
+    "Go for the Throat (instant creature removal on the opponent's turn: the responder removal menu) -- shared duel responder plumbing",
+    "Planeswalker targeting: Ob Nixilis Reignited / Sorin the Mirthless are legal own targets; opponent walkers need the responder walker-target branch"
+  ],
+  "risks": [
+    "New enum value Targeting::CreatureOrPlaneswalker: 20 Targeting::Creature sites must be audited; any switch/if that misses it makes the card silently uncastable or untargeted. Alternative design (fewer touch points): keep targeting=creature and add a bool `burn_targets_planeswalkers`; rejected here because FixedTargetedBurn/FixedBurnCandidates already key on the enum and the creature route is the heuristic one.",
+    "CreatureBurnDamage reads state.active_player_index; any instant-speed path that reuses it on the opponent's turn would count the WRONG player's Swamps. Pass the controller explicitly.",
+    "Responder state: our lands live in X's state as projections (kProjBase+number, controller 1). Verify LandHasSubtypeNow resolves the projection's definition (Swamp subtype) so the X count in X's state is right; otherwise count on our own state minus Gone().",
+    "Lifegain sync in the duel: the responder resolves in X's state; confirm the +X life reaches our own state the same way Lightning Helix's responder cast_lifegain does (WP7b life sync).",
+    "Control scoring with life_taken_only: lifegain is invisible to that metric (it counts dmg_in only); fine for a damage-taken score but the lifegain's value is then unmeasured there.",
+    "card_scores: an unscored card is scored as an empty slot; pool a card_scores entry (deck_compare does this) so the value leaf/eval does not penalise holding it.",
+    "Goldfish own-target lines: the search may find 'kill own Nightmare for +X life' when life matters (Arena + Deluge). That is legal and faithful, but watch for it in the claude-play sweep as a possible eval artefact."
+  ],
+  "questions_for_user": [
+    "Goldfish: should the Swamps provider prune OWN targets for Consuming Corruption (PrunesOwnFixedBurnTargets, the 'spending burn on our own permanents cannot improve the clock' prune), or a Skred-style NeverCast in goldfish? Default taken in this draft: NO prune -- every legal target searched -- because +X life can matter here (3x Phyrexian Arena, Toxic Deluge's life payment, Thoughtseize). Note the prompt's 'creature or player' wording: the printed card cannot target a player, so it never deals face damage."
+  ]
+}

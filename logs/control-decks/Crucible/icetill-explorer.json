@@ -1,0 +1,165 @@
+{
+  "name": "Icetill Explorer",
+  "scryfall": {
+    "mana_cost": "{2}{G}{G}",
+    "type_line": "Creature \u2014 Insect Scout",
+    "oracle_text": "You may play an additional land on each of your turns.\nYou may play lands from your graveyard.\nLandfall \u2014 Whenever a land you control enters, mill a card.",
+    "pt": "2/4",
+    "set": "eoe",
+    "scryfall_keywords": ["Mill", "Landfall"]
+  },
+  "tier": "Tier 3 overall. Clause 1 (extra land drop) = Tier 1, reuses static_extra_land_drops (Exploration). Clause 2 (play lands from graveyard) = Tier 3, a NEW land-source zone, modelled on the Courser of Kruphix library-top land source (play_lands_from_library_top / Plan::land_from_top), shared with Crucible of Worlds in the same deck. Clause 3 (landfall self-mill) = Tier 2, a small new param beside Ruin Crab's landfall_mill_opponent.",
+  "goldfish_behaviour": "A 4-mana 2/4 that ramps: one extra land drop on each of our turns (live the turn it enters, as Exploration's mid-turn entry), and every land in our graveyard (cracked fetches, sacrificed Strip Mine/Wasteland, Crop Rotation's sacrificed land, a land it milled) is a further land option. Each land entering under our control mills us one card (a fetch = 2 mills: the fetch and the fetched land). Against the passive goldfish opponent it attacks for 2; the land engine feeds Field of the Dead (7+ differently-named lands) and replays fetchlands for thinning. Self-mill is a real cost only to library size (no graveyard payoffs beyond lands in this list); a milled land is fuel. Nothing about it is dead in goldfish.",
+  "duel_behaviour": "Same three clauses. In the 1v1 it is the deck's second Crucible of Worlds (redundancy against removal of Crucible) plus an Exploration on a 2/4 blocker. Loops it enables: Strip Mine / Wasteland every turn (land lock), fetchland replay every turn, Crop Rotation land recursion. Landfall also fires on lands entering on the OPPONENT's turn (a fetch cracked at the other side's end step): mill 2 there too. Self-mill accumulates with two drops + fetches + Crucible (2-4 cards a turn), so decking is a live duel risk in long control games: the search must be free to decline land drops (do-nothing). Removal on Icetill during our turn takes the extra drop and the graveyard permission back for the rest of the turn (nothing retroactive). The graveyard permission is public information for the opponent's forecast.",
+  "cards_json_entry": {
+    "name": "Icetill Explorer",
+    "mana_cost": "{2}{G}{G}",
+    "types": ["Creature"],
+    "subtypes": ["Insect", "Scout"],
+    "keywords": [],
+    "power": 2,
+    "toughness": 4,
+    "oracle_text": "You may play an additional land on each of your turns.\nYou may play lands from your graveyard.\nLandfall \u2014 Whenever a land you control enters, mill a card. [Clause 1: static_extra_land_drops 1 -- the Exploration machinery (untap seed, +1 the turn it enters, taken back for the rest of the turn when it leaves on our turn; copies stack). Clause 2: play_lands_from_graveyard -- a static land-PLAY permission (CR 305.1: still a land play, spends a drop) shared with Crucible of Worlds: every distinct land name in our graveyard is its own BRANCHED land option beside the hand lands (never deduped against a same-name hand copy), played through PlayLandCore so the land's own enter triggers, landfall, Fastbond damage and the legend rule all fire; MDFC land faces and fetchlands included (a fetch replayed from the graveyard cracks normally and returns to the graveyard). A land arriving in the graveyard mid-turn with a drop open re-arms the site-10 breakpoint. Clause 3: landfall_mill_self 1 -- mandatory, per land entering under our control (played or put, on either player's turn); no choice, so no searched branch; an empty library mills nothing (decking is a loss only at the draw).]",
+    "template": "custom",
+    "parameters": {
+      "static_extra_land_drops": 1,
+      "play_lands_from_graveyard": true,
+      "landfall_mill_self": 1
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams + loader; DefHasLandfallTrigger",
+      "what": "Add `bool play_lands_from_graveyard` and `int landfall_mill_self` (read with params.value(...)). Add `p.landfall_mill_self > 0` to DefHasLandfallTrigger (CardDatabase.h ~6289) so the landfall watcher list / presence stamp includes it.",
+      "why": "Clause 2 and 3 need params; without the DefHasLandfallTrigger line the watcher is never registered and the mill silently never fires."
+    },
+    {
+      "file": "src/duel/DuelChannel.cpp",
+      "function_or_struct": "ReadsOpponentLibrary",
+      "what": "Do NOT add landfall_mill_self here (it reads our OWN library). Only a review note: reusing landfall_mill_opponent with a self flag would wrongly flip this predicate, which is why a separate param is proposed.",
+      "why": "Keeps the duel's opponent-library projection off for a deck that only self-mills."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "FireLandfallTriggers (~13775, beside the landfall_mill_opponent block)",
+      "what": "`if (wp.landfall_mill_self > 0) { const int m = MillPlayerLibrary(state, controller, wp.landfall_mill_self); log 'mill' event '<name> (landfall): you mill m card(s)'; }` plus whatever land-to-graveyard watchers exist (Thalia and The Gitrog Monster / a Gitrog-style draw if implemented) must see a milled land; MillPlayerLibrary for player 0 is currently a raw move with no gy-entry hook, so add the hook there (one place) rather than at this call site.",
+      "why": "Clause 3. One trigger per Icetill copy per land entering; fires through every land-entry route that already reaches FireLandfallTriggers (PlayLandCore's OnLandEntered and EnterLand for fetched/put lands)."
+    },
+    {
+      "file": "src/core/GameState.h + src/runner/GoldFishRunner.cpp (~2076) + duel per-side stamping",
+      "function_or_struct": "deck_has_gy_land_play stamp",
+      "what": "A deck-constant bool, twin of deck_has_top_land_play, set when the mainboard holds a play_lands_from_graveyard card (Icetill, Crucible). Also confirm deck_has_static_land_drops is stamped for a CREATURE carrying static_extra_land_drops (GoldFishRunner ~2077 reads params only, appears type-agnostic -- verify) and in the duel channel for each side's deck.",
+      "why": "Gate so every other deck pays one bool test (byte-identical GT elsewhere)."
+    },
+    {
+      "file": "src/core/SpellEffects.h (beside TopLandPlayStaticSource / PlayableTopLandNumber ~2899)",
+      "function_or_struct": "GraveyardLandPlayStaticSource(s), PlayableGraveyardLandNames(s) / PlayableGraveyardLandNumber(s, name)",
+      "what": "The shared legality predicate for both worlds and the viewer: the ACTIVE player controls a permanent with play_lands_from_graveyard; a graveyard card is playable iff PlayableAsLand(ZoneCard(card)) (graveyard cards are name-only placeholders -- route through ZoneCard, the Kaldring/Deathrite empty-mask trap). Distinct names only (same-name graveyard copies are interchangeable: sound identity fold).",
+      "why": "One predicate read by enumeration, executor, rollout, greedy drop, breakpoint arming and viewer so the worlds cannot disagree on legality (the Courser contract)."
+    },
+    {
+      "file": "src/ai/LandPlay.cpp / LandPlay.h",
+      "function_or_struct": "PlayLandFromGraveyard(state, name, def, opts); LandPlayOptions::from_graveyard",
+      "what": "Find the graveyard copy by name, call PlayLandCore with an erase-from-graveyard callback, then ResolveLandPlayDamage + LegendRuleSbaCheckpoint exactly as PlayLandFromHand/PlayLandFromLibraryTop. from_graveyard feeds GameLogger::LogPlayLand's source field.",
+      "why": "Must go through PlayLandCore so land ETBs (Karoo bounce of Golgari Rot Farm, shock pay of Overgrown Tomb/Temple Garden, fetch crack, Field of the Dead, landfall) all fire. Do NOT reuse ApplyGraveyardPlayAbility (Kaldring): it bypasses LandPlay, so OnLandEntered/landfall never fires on that path (pre-existing gap there, inert in Snow)."
+    },
+    {
+      "file": "src/ai/TurnSolver.h / TurnSolver.cpp",
+      "function_or_struct": "Plan::land_from_graveyard (or generalise land_from_top into a LandSource enum {Hand, LibraryTop, Graveyard}); EnumeratePlansWithLand (~111780); PlayLandByName (~87985); every land_from_top site",
+      "what": "Mirror the Courser library-top land source at every site that carries land_from_top (~99 refs in TurnSolver.cpp, 9 in TurnSolver.h): plan identity keys fold the zone (a graveyard Forest and a hand Forest leave different hands/graveyards: BRANCHED, never folded), record/replay/continuation/deferred play (land_slot), the same sub-decision fans as a hand land (fetch targets via OnPlayFetchCandidates, MDFC faces, shock pay pin, karoo self-bounce prune), main-2 barring via the StampMain1Hand analogue for graveyard lands present at main 1. The provider may only ORDER (a GraveyardLandFirstOnTie hook in the Crucible provider), never drop a zone. A generalised enum is preferable to a second bool since Crucible + Courser-style decks could both exist.",
+      "why": "Clause 2 must be SEARCHED (which land, which zone); a greedy 'play from graveyard first' in the engine is forbidden (no-greedy rule)."
+    },
+    {
+      "file": "src/ai/TurnSolver.h (~2581-2600) / TurnSolver.cpp / AIEngine.cpp section twins",
+      "function_or_struct": "TopLandNewlyPlayable twin (GraveyardLandNewlyPlayable) + LandDropNewlyOpen",
+      "what": "(a) A playable land arriving in the graveyard mid-turn while a drop is open arms site 10 (a fetch cracked -> the fetch itself is now replayable with the extra drop; Strip Mine/Wasteland activated; Crop Rotation's sacrificed land; the landfall mill hitting a land). Snapshot = the set of playable graveyard land names at the same points as the hand snapshot. (b) LandDropNewlyOpen currently requires 'a land in hand'; extend to 'a land in hand OR a playable library top OR a playable graveyard land', else casting Icetill with no hand land never re-solves for the graveyard drop.",
+      "why": "A Plan carries one land drop; the second and later drops (and the fetch-replay loop) are only findable through the breakpoint continuation. Without it the classic 'play fetch, crack, replay it' line is unfindable at any budget (completeness invariant)."
+    },
+    {
+      "file": "src/ai/AIEngine.cpp",
+      "function_or_struct": "TryPlaySpecificLand (~10635) from_graveyard branch + the rdb_top / exec_top_at_section twins (~3980, 6210, 6335, 6371)",
+      "what": "Lockstep executor twin: the named card must be a playable graveyard land under a live permission, else play NOTHING (never substitute a hand copy -- the auras-gi20 divergence class).",
+      "why": "Executor/rollout lockstep."
+    },
+    {
+      "file": "src/ai/LandPlay.cpp",
+      "function_or_struct": "GreedyLandChoiceIndex / GreedyLandRank (~697)",
+      "what": "The beyond-horizon greedy drop (a permitted playout policy) must consider graveyard lands as candidates; otherwise playouts systematically undervalue Icetill/Crucible.",
+      "why": "Leaf/playout fidelity; not a search-window decision."
+    },
+    {
+      "file": "src/main.cpp (~6374-6414, ~1913) + tools/play/linebuild.js (~659, ~730) + viewer GUI",
+      "function_or_struct": "`landgy=<name>` line verb; claude-play JSON field listing playable graveyard lands",
+      "what": "Parse/serialise the graveyard land source exactly like `landtop=` (composes with `landat=`); expose `playable_graveyard_lands` in the decision dump; GUI: graveyard-pane click queues a land with fromGraveyard.",
+      "why": "Viewer decision (bucket B): a human must be able to play a land from the graveyard."
+    },
+    {
+      "file": "src/duel/DuelChannel.cpp / DuelRunner.cpp",
+      "function_or_struct": "cross-side projection",
+      "what": "Verify the opponent's view of our side carries the graveyard (public) and Icetill's permission so its forecast of our land drops is right; verify landfall mill fires for a land entering on the other side's turn (fetch cracked at their end step, DuelRunner ~3860 path).",
+      "why": "Duel completeness."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which land to play, and from which zone (hand vs graveyard)",
+      "bucket": "B (new)",
+      "wiring": "`landgy=<name>` verb in main.cpp / linebuild.js, mirroring `landtop=`; main_phase plans must list one variant per distinct graveyard land name (unpruned in human play); GUI graveyard pane gets a 'play land' click. Add a param->type row (play_lands_from_graveyard) to scripts/audit_viewer_decisions.py MANIFEST and tools/play/DECISIONS.md."
+    },
+    {
+      "choice": "Whether to use the extra land drop (and which land for it)",
+      "bucket": "A",
+      "wiring": "Existing Exploration flow: the site-10 breakpoint continuation re-offers the land drop; plans without a land are always present."
+    },
+    {
+      "choice": "Fetch target / shock payment / MDFC face / Karoo bounce for a land played from the graveyard",
+      "bucket": "A",
+      "wiring": "Same sub-decision fans as a hand land (fetch plan variants, shock pin, `bounce`); confirm they surface for the graveyard source too."
+    },
+    {
+      "choice": "Landfall mill",
+      "bucket": "none",
+      "wiring": "Mandatory, no target, no choice; logged as a 'mill' play event only."
+    }
+  ],
+  "search_decisions": [
+    { "decision": "Cast Icetill (and in which main / slot)", "how searched": "Ordinary cast plans; do-nothing always present. Casting it opens a land drop and a graveyard land source mid-turn -> site-10 breakpoint (kCastDomOpensBp-style hint only in the deck's provider)." },
+    { "decision": "Which land, from which zone", "how searched": "Hand group + graveyard group (one option per distinct graveyard land name, never folded against hand copies) + library top if any; provider may ORDER only." },
+    { "decision": "Use each extra drop or not", "how searched": "Breakpoint continuation re-enumerates; no-land plan always offered (matters for self-decking in long duels)." },
+    { "decision": "Fetch replay loop (play fetch, crack, replay from graveyard with the extra drop)", "how searched": "Graveyard-arrival breakpoint (GraveyardLandNewlyPlayable) re-solves with the fetch now in the graveyard." },
+    { "decision": "Order of simultaneous landfall triggers (Icetill mill vs Field of the Dead zombie vs other copies)", "how searched": "Not branched: no payload in this deck observes the order (mill 1 and a zombie token commute), a sound fold. Revisit if a graveyard-count payoff enters the deck." }
+  ],
+  "tests": [
+    { "what": "Unit: with Icetill on the battlefield, the untap seed gives LandDropsAvailable == 2; casting Icetill after the first land drop opens a second drop that turn.", "fails_without": "static_extra_land_drops on the entry; or the deck stamp not set for a creature." },
+    { "what": "Unit: Icetill dies (combat / Toxic Deluge / opponent removal) on our turn after granting the drop -> the drop is taken back (OnStaticLandDropSourceLeft via FireLeavesBattlefieldTriggers dies path, not only DestroyAllEnchantments).", "fails_without": "Leave hook covering creatures." },
+    { "what": "Unit: a land in our graveyard is playable only while Icetill (or Crucible) is ours on the battlefield; playing it spends a drop, removes it from the graveyard, and fires its enter triggers + landfall.", "fails_without": "PlayLandFromGraveyard through PlayLandCore." },
+    { "what": "Unit: landfall mill: one land played -> library -1, graveyard +1; a fetchland played and cracked -> 2 mills; two Icetills -> 2 per land; empty library -> no crash, no loss.", "fails_without": "landfall_mill_self in FireLandfallTriggers and DefHasLandfallTrigger." },
+    { "what": "Unit: ReadsOpponentLibrary(Crucible mainboard) stays false.", "fails_without": "Separate param (not a flag on landfall_mill_opponent)." },
+    { "what": "Scenario: Icetill out, Verdant Catacombs in hand, no other land: search finds play Catacombs, crack, replay Catacombs from graveyard, crack again (two lands fetched) at an unlimited budget; do-nothing plan present at every root.", "fails_without": "Graveyard-arrival breakpoint and LandDropNewlyOpen counting graveyard lands." },
+    { "what": "Scenario: Strip Mine in graveyard + Icetill in the duel: the search can replay Strip Mine and destroy an opponent land each turn.", "fails_without": "Graveyard land source in the duel enumeration." },
+    { "what": "Lockstep: a committed `landgy=` line replays identically in the executor (TryPlaySpecificLand) and refuses to substitute a hand copy when the graveyard card is gone.", "fails_without": "AIEngine from_graveyard branch." },
+    { "what": "Viewer: --claude-play decision dump lists graveyard land variants; `landgy=Forest` parses, replays, and round-trips through linebuild.js.", "fails_without": "main.cpp verb + JS encoding." }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Crucible of Worlds (identical clause 'You may play lands from your graveyard' -> play_lands_from_graveyard; implement once)",
+    "Exploration (static_extra_land_drops, existing)",
+    "Azusa, Lost but Seeking (static_extra_land_drops 2 on a CREATURE -> same creature-leave path)",
+    "Thalia and The Gitrog Monster (extra land drop on a creature; its sacrifice-a-land puts a land in the graveyard -> graveyard-arrival breakpoint; any land-to-graveyard draw watcher must see Icetill's mill)",
+    "Verdant Catacombs, Windswept Heath (fetch replay loop from the graveyard)",
+    "Strip Mine, Wasteland (replay-from-graveyard land destruction loop, duel)",
+    "Crop Rotation, Sylvan Scrying (land to graveyard / land put -> landfall mill)",
+    "Field of the Dead (landfall-style trigger on the same events; differently-named lands)",
+    "Golgari Rot Farm (Karoo bounce on a land played from the graveyard)",
+    "Courser of Kruphix (the library-top land source this design mirrors; Plan::land_from_top)"
+  ],
+  "risks": [
+    "Scope: the Courser land source touches ~150 sites (land_from_top: TurnSolver.cpp 99, AIEngine.cpp 28, main.cpp 14, TurnSolver.h 9). Missing one site is a silent divergence (plan identity key, continuation, deferred land_slot). Generalising land_from_top to a LandSource enum makes the compiler find every site.",
+    "Self-decking in long duels: two drops + fetches + Crucible loops can mill 2-4 a turn; the evaluation/leaf must see library size, and the search must keep the no-land option. Goldfish horizons (~9 turns) are safe.",
+    "MillPlayerLibrary(player 0) is a raw front-erase with no graveyard-entry hook and no library seen-mask update; verify the unseen-future shuffle (ShuffleUnseenFuture / Library mask) handles a self-mill like Hedron Crab's self target, and that a land-to-graveyard watcher (Gitrog-style) sees milled lands.",
+    "Kaldring's ApplyGraveyardPlayAbility plays graveyard lands WITHOUT OnLandEntered (no landfall, no land ETB params) -- do not reuse it; pre-existing gap there, inert in Snow, worth a one-line note to the integrator.",
+    "Provider-side readers of static_extra_land_drops (MazesEndProvider::CastDominanceClass, BloodSun*, EnchantedEveningProvider::CastOrderRank) assume an Exploration-shaped 1-mana enchantment; they are provider-scoped so they do not reach Crucible, but the Crucible provider needs its own cast-order draft (a USER-owned decision).",
+    "Main-2 barring of graveyard lands (StampMain1Hand analogue): mirror Courser exactly; a graveyard land that was playable at main 1 and not played is a 'held' land."
+  ]
+}

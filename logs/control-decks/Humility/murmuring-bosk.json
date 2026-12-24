@@ -1,0 +1,77 @@
+{
+  "name": "Murmuring Bosk",
+  "scryfall": {
+    "mana_cost": "",
+    "type_line": "Land — Forest",
+    "oracle_text": "({T}: Add {G}.)\nThis land enters tapped.\n{T}: Add {W} or {B}. This land deals 1 damage to you.",
+    "pt": null,
+    "verified_against_scryfall": false,
+    "verification_note": "Scryfall HTTP 429 all session; Oracle wording recalled (Morningtide; current templating 'This land enters tapped'). Integrator re-fetches."
+  },
+  "tier": "Tier 2 (one small new param). Everything else is Tier 1 data: Forest subtype (Utopia Sprawl's land_aura_host_subtype 'Forest' accepts it; Reflecting Pool sees G/W/B), enters_tapped, produces [G,W,B], tap_self_damage 1. The gap: every pain site treats ONLY a {C} tap of a land with a {C} mode as the painless separate ability (DamageEvents.h PainForTap); Bosk's painless separate ability is its intrinsic Forest {G}. Without a param, a {G} tap of Bosk would wrongly deal 1.",
+  "goldfish_behaviour": "A tapped G/W/B land with Forest type: {G} is free, {W}/{B} costs 1 life. Our life is inert for the goldfish clock (no life-payment cards in this list besides the shocklands' optional 2 life), so the pain is faithful but rarely matters; the colour fix (W for Humility/Splendor/tutors, B for the Curses) matters a lot. Utopia Sprawl may enchant it. Under Living Plane it is a 1/1 creature (sick the turn it enters, but it enters tapped anyway); under Humility + Living Plane it has no mana ability at all (the intrinsic Forest ability is lost too).",
+  "duel_behaviour": "Same; life now matters against Midrange Burn / Stompy / Merfolk, so the payer's choice of G (free) vs W/B (1 damage) for each pip is real -- the mana-payment exemption already handles painland mode choice (pay_pain_last ordering, PainPayEnabled). A damage EVENT for Prevent-Damage-style watchers. As a Living Plane land it can attack, block, and be burned.",
+  "cards_json_entry": {
+    "name": "Murmuring Bosk",
+    "mana_cost": "",
+    "types": ["Land"],
+    "subtypes": ["Forest"],
+    "keywords": [],
+    "oracle_text": "({T}: Add {G}.)\nThis land enters tapped.\n{T}: Add {W} or {B}. This land deals 1 damage to you. [Forest type (Utopia Sprawl can enchant it; a Forest-search finds it). produces G/W/B + enters_tapped. Pain on the W/B ability only: tap_self_damage 1 with tap_painless_produces [G] -- the intrinsic Forest {G} ability is a SEPARATE painless ability (the Adarkar Wastes {C} rule, generalised to a named colour), so a {G} tap, including a {G} tap for a generic pip, deals nothing. Under Living Plane a 1/1 creature land; under Humility + Living Plane it loses both mana abilities.]",
+    "template": "basic_land",
+    "parameters": {
+      "produces": ["G", "W", "B"],
+      "enters_tapped": true,
+      "tap_self_damage": 1,
+      "tap_painless_produces": ["G"]
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams + the land param-name list (CardDatabase.cpp:645)",
+      "what": "New std::vector<Color> tap_painless_produces (default empty = today's behaviour). Classify it as a mana-ability param in cards/LandAbilityClasses.h (Blood Sun keeps mana abilities).",
+      "why": "Name the painless colour(s) of a pain land whose painless ability is a coloured one."
+    },
+    {
+      "file": "src/core/DamageEvents.h PainForTap (both overloads) + ManaPayment.cpp tap_source (≈ 725-760) + every other pain-reading site (grep 'PainForTap(' / 'tap_self_damage > 0': ManaPayment.cpp x8, SpellEffects.h x11, TurnSolver.cpp x5, DecisionProviders.cpp x4, PayRollback.h, SpellEffects.cpp)",
+      "function_or_struct": "pain predicate",
+      "what": "PainForTap returns 0 when col is in def.params.tap_painless_produces (beside the existing Colorless + has_c_mode rule). The sites that do NOT go through PainForTap but test 'tap_self_damage > 0' to rank a land as painful (pay_pain_last, the land_rank in DecisionProviders.cpp:13567, the dominance key at TurnSolver.cpp:73326) should treat Bosk as painful only for W/B pips -- ranking it 'painful' for a {G}/generic pip would make the payer prefer a basic Forest needlessly (a payer-ordering inefficiency, not illegal). Route the generic-pip colour choice for Bosk to G (dominant: same mana, no pain) through the same rule the painland {C} mode uses.",
+      "why": "Correct life accounting (duel vs Burn) and lockstep between the executor's pain and the search's plan-application pain (the 2026-10-27 Ancient Tomb lockstep bug is the cautionary precedent)."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "mana colour per tap (G free vs W/B painful)",
+      "bucket": "A (payment is the standing mana-payment exemption; the viewer's existing manual-pay / auto-pay path covers painlands)",
+      "wiring": "none"
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "which land pays which pip",
+      "how searched": "mana-payment exemption (permitted payer heuristic); no new branching"
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: tap Bosk for G (and for a generic pip routed as G) -> life unchanged; for W or B -> life -1, armed and unarmed branches, executor and search apply agree.",
+      "fails_without": "tap_painless_produces in PainForTap"
+    },
+    {
+      "what": "Unit: Utopia Sprawl can enchant Bosk (Forest subtype); Reflecting Pool can produce B with only Bosk as the B source.",
+      "fails_without": "subtypes [Forest] + produces data"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Painlands (Adarkar Wastes / Brushland / Caves of Koilos: the {C}-painless rule this generalises)",
+    "Utopia Sprawl (Enchant Forest host)",
+    "Living Plane / Humility (land creature, sickness, ability loss)",
+    "Indatha Triome draft (Crucible) and the shocklands: the deck's other typed nonbasics"
+  ],
+  "risks": [
+    "Missing one of the ~30 pain-reading sites makes the search and the executor disagree on life (lockstep).",
+    "If the integrator prefers zero new params: modelling it as tap_self_damage 1 with no painless mode over-charges every G tap -- a real (if small) error in the duel vs Burn; not recommended."
+  ]
+}

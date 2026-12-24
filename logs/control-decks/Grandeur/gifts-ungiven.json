@@ -1,0 +1,78 @@
+{
+  "name": "Gifts Ungiven",
+  "scryfall": {
+    "mana_cost": "{3}{U}",
+    "type_line": "Instant",
+    "oracle_text": "Search your library for up to four cards with different names and reveal them. Target opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle.",
+    "pt": null,
+    "keywords": [],
+    "source": "Scryfall /cards/named, fetched 2026-12-24. Rulings (from memory, not re-fetched: 429s): if you find two or fewer cards, the opponent chooses all of them and they all go to the graveyard; you may find fewer than four even if more are available ('up to', and 'with different names' is a stated quality, CR 701.19b)."
+  },
+  "tier": "Tier 3. It shares the package + opponent-choice module drafted in intuition.json (RevelationPackages.h generalised; ResolvePackageWithOpponentChoice; OpponentPicksFromRevealed; t_opp_pick; SelfInstantOptions). Gifts-specific: SETS of DISTINCT names, sizes 1..4 (the size is a real choice), and the opponent picks TWO for the GRAVEYARD (the complement goes to hand). Nothing is Tier 4.",
+  "goldfish_behaviour": "A live 4-mana instant. Key lines in this deck: (a) a size-2 package = a guaranteed double Entomb (both cards to the graveyard: e.g. {Soul of Innistrad, Linessa} then Reanimate the Soul); size 1 = a single Entomb; (b) size 4 = two cards to hand, two to the graveyard, e.g. {Soul, Reanimate, Animate Dead, Unburial Rites}: any split leaves a Soul in the graveyard with a reanimation spell in hand, or Soul in hand plus reanimators. Size 3 = one to hand, two to the graveyard. Size 0 (find nothing: a bare shuffle, plus the cast itself) is useful only through clairvoyance (the post-shuffle order) or a cast-count reader (none in this deck): pruned as the Revelation F-R4 precedent prunes X = 0. That prune is CLAIRVOYANT-ONLY in the USER's sense (2026-10-13 / 2026-12-22 rulings: a line that only wins with knowledge of hidden cards is not a regression), and it is flagged for the integrator. The passive opponent's choice: the environment model W0 (worst case for us), USER-owned; see the question in intuition.json (one ruling for FoF / Intuition / Gifts). Cast in our main phases in goldfish (Brainstorm provisional fold).",
+  "duel_behaviour": "As Intuition: the canonical cast is at the opponent's EndStep (SelfInstantOptions), also in our main phases; counterable by the active side (spell_def set). The opponent's choice of the two cards for our graveyard is ITS decision: real resolution = the opponent side's searched choice over the <= C(4,2) = 6 outcomes (t_opp_pick); human opponent = prompt `duel_opp_pick` (pick 2); copies = prediction W0. Note the opponent's incentive in a reanimator matchup: it should put the NON-creature cards (or the creature it fears least) in the graveyard; W0 captures that automatically because it scores the outcomes with our evaluator, whereas a static S0 rule would not know that a Soul of Innistrad in OUR graveyard is good for us. Revealed cards are public (hand entries HandEntryReason::Reveal). Library contents are known to the searcher (legal under NC).",
+  "cards_json_entry": {
+    "name": "Gifts Ungiven",
+    "mana_cost": "{3}{U}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Search your library for up to four cards with different names and reveal them. Target opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle. [PACKAGE TUTOR (tutor_package_count 4, tutor_package_distinct_names true, not exact): the cast carries a SET of 1..min(4, distinct library names) names (Action::tutor_target encoded names, the Revelation package shape, core/RevelationPackages.h), enumerated completely in the provider's class order across budget waves; size 0 (a bare shuffle) is pruned as clairvoyant-only (the Revelation F-R4 precedent). OPPONENT CHOICE (opp_choice_count 2, opp_choice_to \"graveyard\", unchosen_to \"hand\"): the TARGET OPPONENT picks two of the revealed cards for our graveyard, the rest go to our hand; with two or fewer revealed, all go to the graveyard (no choice); then ONE shuffle. The pick is the opponent's: real duel resolution = the opponent side's searched choice over the <= 6 outcomes (or a human prompt); copies and the passive goldfish opponent = prediction W0 (USER-owned policy, shared with Intuition / Fact or Fiction). Hand cards enter as HandEntryReason::Reveal (public); not a draw. Instant: main phases in goldfish; in the duel also the other side's EndStep (SelfInstantOptions).]",
+    "template": "custom",
+    "parameters": {
+      "tutor_package_count": 4,
+      "tutor_package_distinct_names": true,
+      "tutor_types": [],
+      "opp_choice_count": 2,
+      "opp_choice_to": "graveyard",
+      "unchosen_to": "hand",
+      "tutor_shuffle_after": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "(shared) see intuition.json cpp_changes 1-5",
+      "function_or_struct": "package params, RevelationPackages enumerator, ResolvePackageWithOpponentChoice, W0/S0, SelfInstantOptions, t_opp_pick",
+      "what": "Gifts adds: (a) the DISTINCT-names mode of the enumerator (sets, not multisets; class = NAME here, never the land behaviour-identity class, because 'different names' is a name test); (b) a size axis 1..4 (size 0 pruned, clairvoyant-only), each size its own wave series like Revelation's per-X series; (c) when revealed <= opp_choice_count, the picker is skipped and everything goes to opp_choice_to; (d) the outcome enumeration for the picker = C(n, 2) subsets (folded trivially: names are distinct).",
+      "why": "One module for the three opponent-choice / package cards."
+    },
+    {
+      "file": "src/core/SpellEffects.h ResolvePackageWithOpponentChoice",
+      "function_or_struct": "distinct-name legality at resolution",
+      "what": "At resolution re-check the package: a name no longer in the library is skipped (the search may 'fail to find', a stated quality), never substituted.",
+      "why": "A plan built before a card left the library must not resolve into an illegal duplicate."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Cast Gifts (when)", "bucket": "A", "wiring": "main_phase plan / duel_window option, idle pass present"},
+    {"choice": "Which up-to-four different-named cards", "bucket": "B (`package_pick` with a distinct-name constraint, shared with Intuition; or the sac_tutor multi-pick chooser with a distinct-name validator)", "wiring": "chooser at resolution, 0..4 picks allowed (human play offers size 0 too: it is legal; the autonomous prune does not narrow human play)"},
+    {"choice": "Which two the OPPONENT sends to our graveyard (a HUMAN opponent of an AI Gifts)", "bucket": "B (`opp_pick`, pick 2; duel `duel_opp_pick`)", "wiring": "shared with Intuition"}
+  ],
+  "search_decisions": [
+    {"decision": "Cast now or not", "how searched": "ordinary cast; duel EndStep window menu with pass"},
+    {"decision": "Package size and contents", "how searched": "plan variants over distinct-name sets of size 1..4 in the provider's class order, complete across budget waves; size 0 pruned (clairvoyant-only, flagged)"},
+    {"decision": "Opponent's two", "how searched": "not ours: W0 in copies/goldfish; the opponent's searched choice on the real duel resolution"},
+    {"decision": "Rest of the turn", "how searched": "breakpoint re-solve after resolution"}
+  ],
+  "tests": [
+    {"what": "Size 4 {A,B,C,D}, picker -> {A,C}: A,C in graveyard, B,D in hand; one shuffle", "fails_without": "the shared resolver with opp_choice_to graveyard"},
+    {"what": "Size 2 / size 1: everything to the graveyard, picker never called", "fails_without": "the <= opp_choice_count shortcut"},
+    {"what": "Distinct names: the enumerator never yields two copies of one name; a fetchland pair of DIFFERENT names is two classes even if behaviour-identical", "fails_without": "the distinct-name mode keyed on name"},
+    {"what": "Completeness: at unlimited budget every size-1..4 set is reachable", "fails_without": "complete waves"},
+    {"what": "W0 with outcomes where one leaves Soul in the graveyard and Reanimate in hand picks the outcome our evaluator scores lowest", "fails_without": "W0"},
+    {"what": "Duel: real resolution calls t_opp_pick with 6 outcomes; copies use W0", "fails_without": "the hook"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Intuition (same module; the USER policy question lives there)",
+    "Fact or Fiction (Counterspells draft: opponent-choice policy S0, SelfInstantOptions)",
+    "Diabolic Revelation (package enumerator), Buried Alive (graveyard package)",
+    "Soul of Innistrad, Reanimate, Animate Dead, Dance of the Dead, Unburial Rites, Creeping Renaissance (graveyard targets)"
+  ],
+  "risks": [
+    "Package width: sum of C(n,k) for k=1..4 over ~20 names is ~6,200 sets; wave 0 ordering (provider) decides small-budget quality. Waves keep every set findable at large budget.",
+    "The size-0 prune removes a line (a bare shuffle). Clairvoyant-only by the argument above, but per CLAUDE.md 2026-12-22 a line-removing prune needs data + USER agreement; Revelation's F-R4 is the precedent. If the USER does not accept the precedent, keep size 0 in the LAST wave instead (complete, near-zero cost).",
+    "W0 cost: up to 6 leaf evaluations per Gifts resolution in the search.",
+    "Two copies in the deck: rare event; the module's correctness matters more than its speed."
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "name": "Mutilate",
+  "scryfall": {
+    "mana_cost": "{2}{B}{B}",
+    "type_line": "Sorcery",
+    "oracle_text": "All creatures get -1/-1 until end of turn for each Swamp you control.",
+    "pt": null
+  },
+  "tier": "Tier 2: a new symmetric until-end-of-turn -N/-N sweep primitive (all creatures, both sides, power AND toughness), with N counted from an existing helper (CountControlledLandsWithSubtype(state, controller, \"Swamp\")). The same primitive is what WP13 needs for Toxic Deluge (-X/-X with X chosen + pay X life), so it should be built ONCE as a shared helper and both cards call it.",
+  "goldfish_behaviour": "Dominated, so a deck-scoped NeverCast in the goldfish provider (the MazesEndProvider::NeverCast / Gates Ablaze precedent, DecisionProviders.cpp ~72526): the passive opponent's spawns never attack or block and nothing in this list watches an opposing creature's death, while every creature WE control dies to it -- Nightmare and Korlash have P/T = number of Swamps we control (X/X - X/X = 0 toughness), a Lashwrithe Germ is 0/0 + X/X, Sorin's 2/3 Vampire dies at 3+ Swamps. Human play and DecisionUnpruned keep it. With the NeverCast it is a dead card in hand (discard / bottom fodder), which is faithful for a wrath against a goldfish.",
+  "duel_behaviour": "A one-sided-in-practice wrath at {2}{B}{B}: N = our Swamps at RESOLUTION (21 Swamp + Witch's Cottage, which is Land - Swamp; any Snow-Covered Swamp or Thran-Portal-as-Swamp counts via LandHasSubtypeNow), applied to every creature on the battlefield at resolution (CR 611.2c: creatures entering later this turn are unaffected), both power and toughness, until end of turn. Deaths are state-based: toughness <= 0 -> put into the graveyard (CR 704.5f: indestructible and regeneration do NOT save it), or marked damage >= a still-positive toughness -> destroyed (704.5g: indestructible saves). It always kills all of our own creature bodies in this list, so the real decision is WHEN (before deploying Nightmare/Korlash, or after attacking with them in main 2 -- 'attack, then wrath' is a real line) and WHETHER (vs Go for the Throat, Toxic Deluge with a smaller X, or holding). Cast in our own main phases only (sorcery); searched with 'do nothing' present. In our state the opponent's creatures are projections: their deaths cross to the owner's state as Dies (WP3); the -N/-N on survivors (e.g. a 15/15 Emrakul) lives only for our turn and shrinks a would-be blocker's power for our combat if cast in main 1. The opponent may respond in its AfterCast window: counter it (counter menu already sees any spell_def), or -- Enchanted Evening -- blink its creatures with Parallax Wave to save them, which needs EE's MassThreat reader to recognise this sweep (it reads only damage sweeps today). OpponentProfile.has_sweepers must count it (IsCreatureSweeper) so opposing providers hold back creatures against Swamps.",
+  "cards_json_entry": {
+    "name": "Mutilate",
+    "mana_cost": "{2}{B}{B}",
+    "types": ["Sorcery"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "All creatures get -1/-1 until end of turn for each Swamp you control. [SYMMETRIC -N/-N SWEEP: minus_all_creatures_per_subtype \"Swamp\" -- N = the Swamps its controller controls AT RESOLUTION (CountControlledLandsWithSubtype -> LandHasSubtypeNow: Witch's Cottage, Snow-Covered Swamp, a Thran Portal naming Swamp all count), shared helper PerformMinusAllCreatures (executor EffectHandler Custom-spell resolution + rollout apply_one sorcery dispatch, lockstep). The affected set is the creatures on the battlefield at resolution (CR 611.2c; IsCreature() || is_animated, both sides). Each gets temp_power_bonus -= N and temp_tough_bonus -= N (layer 7c, until end of turn, cleared at cleanup). Then ONE simultaneous death pass: LethalToughness <= 0 -> graveyard (CR 704.5f, indestructible does NOT save), else damage >= LethalToughness -> destroyed unless indestructible (704.5g); unearthed -> exile; equipment / Auras detach; OnCreatureDies / FireOppCreatureDies per death. LethalToughness includes the CDA (Nightmare / Korlash = Swamps), lords and equipment (Lashwrithe), so our own bodies die exactly as in a real game. N = 0 is a legal, effect-free cast. No targets, no choices. GOLDFISH: deck-scoped NeverCast (outcome-inert vs the passive opponent, kills only our own creatures). DUEL: searched in either main phase; opposing deaths cross as Dies.]",
+    "template": "custom",
+    "parameters": {
+      "minus_all_creatures_per_subtype": "Swamp"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h + src/cards/CardDatabase.cpp",
+      "function_or_struct": "CardParams (beside damage_all_creatures_x_per_subtype, CardDatabase.h ~5646) + loader (~3215)",
+      "what": "Add std::string minus_all_creatures_per_subtype (empty = none). Register the key in every known-param list the loader keeps (kSafe-style sets near CardDatabase.cpp:118 / :180-197 and any unknown-key audit). (Toxic Deluge's WP13 entry would add int minus_all_creatures_x / a pay-X-life cost beside it and call the same helper.)",
+      "why": "Data-driven: a future 'for each Forest/Island' card (or Toxic Deluge's chosen X) reuses it."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "new inline void PerformMinusAllCreatures(GameState& s, int controller, const CardDefinition& def, int n) next to PerformDamageAllCreatures (~23201)",
+      "what": "If n <= 0 return. Pass 1: for every battlefield permanent with IsCreature() || is_animated (both controllers): temp_power_bonus -= n; temp_tough_bonus -= n. Pass 2 (reverse index, one simultaneous check): t = LethalToughness(q, s); dies if t <= 0 (no indestructible check -- CR 704.5f) or (q.damage >= t && !PermanentIndestructible(s, q)); route through UnearthExileDeferred, push to owner graveyard, erase. Then detach equipment/auras of the dead (the PerformDamageAllCreatures block), FireUnearthedLeaves, OnCreatureDies for each (with token / counter data) and FireOppCreatureDies when the controller is not the caster; RefreshDevotionCreatures / RefreshTypeStatics / RefreshReconfigureCreatures as ResolveCreatureRemovalAt does; EmitPlayEvent '<name>: -N/-N to each creature (k hit, d died)' behind g_play_event_sink. NOT routed through damage reflection (it is not damage).",
+      "why": "Neither existing sweep fits: PerformDamageAllCreatures marks DAMAGE (wrong: indestructible would survive, damage-prevention / reflection would apply), Massacre Wurm's etb_opp_creatures_debuff is opponent-only and toughness-only (it leaves survivors' power untouched, which is wrong for a -N/-N). The rollout has no SBA pass, so the inline death pass is required (the Massacre Wurm / Pyroclasm precedent). Using LethalToughness keeps the executor SBA and the rollout in agreement about Nightmare / Korlash / the Germ, whose toughness is a CDA / equipment bonus."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp (~820, Custom-spell resolution) and src/ai/TurnSolver.cpp (~81667, apply_one sorcery dispatch)",
+      "function_or_struct": "Gates Ablaze branch neighbours",
+      "what": "if (!def.params.minus_all_creatures_per_subtype.empty()) { const int n = CountControlledLandsWithSubtype(state, controller, def.params.minus_all_creatures_per_subtype); PerformMinusAllCreatures(state, controller, def, n); } in BOTH sites (lockstep). Make sure the spell is CastableOnItsOwn / not filtered as 'needs a target' by the hand-cast emission (it has targeting None, like Gates Ablaze).",
+      "why": "Omitting the rollout twin would score a 4-mana sorcery that does nothing (the comment at TurnSolver ~81650 warns of exactly this bias)."
+    },
+    {
+      "file": "src/ai/duel/DuelProviders.cpp",
+      "function_or_struct": "IsCreatureSweeper (~95)",
+      "what": "Add `|| !p.minus_all_creatures_per_subtype.empty()` (and, while there, `!p.damage_all_creatures_x_per_subtype.empty()` for Gates Ablaze, which is also missing -- integrator's call).",
+      "why": "OpponentProfile.has_sweepers for a Swamps opponent: other decks' duel providers read it to hold back creatures."
+    },
+    {
+      "file": "src/ai/duel/EnchantedEveningDuel.cpp",
+      "function_or_struct": "MassThreat (~399)",
+      "what": "Add the -N/-N branch: N = CountControlledLandsWithSubtype(act, act.active_player_index, subtype) (the caster's Swamps; X the stack entry's controller -- the count at resolution may still change if a land enters in response, which the scorer handles by playing the real spell); a responder permanent is hit iff CreatureNow(p) && (LethalToughness(p, act) - N <= 0 || p.damage >= LethalToughness(p, act) - N) -- and do NOT skip indestructible for this branch (the shared early `PermanentIndestructible -> continue` is correct only for damage).",
+      "why": "So EE's Parallax Wave save is offered against Mutilate (and later Toxic Deluge). It is a restriction only; the scorer still plays the real spell."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp / .h (Swamps goldfish provider, created by the integrator if absent) and src/ai/duel/<Swamps>Duel.cpp",
+      "function_or_struct": "NeverCast",
+      "what": "Goldfish: true for minus_all_creatures_per_subtype unless HumanPlayActive() || DecisionUnpruned(...). Duel class: false.",
+      "why": "Sound deck-scoped dominance in goldfish (default ON as a sound fold); the duel searches it."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Cast Mutilate or not, in main 1 or main 2",
+      "bucket": "A (a main_phase plan variant like any sorcery; no targets, no X, no modes)",
+      "wiring": "None beyond the resolver. Human play bypasses the goldfish NeverCast. Optional: the play event line '-N/-N to each creature (k hit, d died)' so the human sees N."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Whether and when to cast (main 1 before combat, main 2 after attacking, before/after deploying our own threats in the same turn)",
+      "how searched": "An ordinary sorcery cast in TurnSolver's hand-cast enumeration in both mains; the no-cast plan and 'do nothing more' are always present; plan ordering inside a turn (Mutilate, then cast Nightmare -- the new Nightmare survives) is covered by the existing cast-sequence search. No provider narrowing in the duel."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Our board Nightmare (5 Swamps), Korlash, Germ+Lashwrithe, a Vampire token 2/3 vs opposing 2/2, an indestructible 4/4 and a 9/9: Mutilate with 5 Swamps kills all ours, the 2/2 AND the indestructible 4/4 (toughness 0 is not destruction), leaves the 9/9 as 4/4 until cleanup; Lashwrithe stays unattached.",
+      "fails_without": "PerformMinusAllCreatures (or a damage-based reuse, which would spare the indestructible creature)"
+    },
+    {
+      "what": "N counted at resolution and includes Witch's Cottage (Land - Swamp); N = 0 (no Swamps) is a legal no-op cast.",
+      "fails_without": "CountControlledLandsWithSubtype wiring"
+    },
+    {
+      "what": "A creature with 2 marked damage and toughness 4 dies to N = 2 (damage >= reduced toughness), but survives if indestructible.",
+      "fails_without": "the 704.5g half of the death pass"
+    },
+    {
+      "what": "Executor/rollout lockstep: plan 'Mutilate, then cast Nightmare' leaves a live Nightmare in both AIEngine and apply_one; the reverse order kills it in both.",
+      "fails_without": "a one-world-only implementation"
+    },
+    {
+      "what": "Duel: opposing creatures killed in our state cross to the owner's state as Dies and fire their dies triggers there; OpponentProfile for Swamps has has_sweepers = true.",
+      "fails_without": "IsCreatureSweeper edit / cross-over"
+    },
+    {
+      "what": "Goldfish NeverCast: never cast autonomously; offered in human play.",
+      "fails_without": "provider NeverCast branch"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Toxic Deluge (in this deck AND Unpredictable Cyclone; WP13): the same PerformMinusAllCreatures helper with X chosen via SweepXCandidates and a pay-X-life cost",
+    "Nightmare, Korlash, Heir to Blackblade (P/T = Swamps you control: their CDA must be read by LethalToughness / DynamicBaseToughness for Mutilate's kill to be right)",
+    "Lashwrithe (Germ 0/0 + per-Swamp equipment bonus via EquipBonusFor)",
+    "Massacre Wurm (etb_opp_creatures_debuff could later move onto the shared helper with an opponent-only filter; it currently reduces toughness only)",
+    "Gates Ablaze (the same per-land-subtype count, damage instead of -N/-N)"
+  ],
+  "risks": [
+    "Nightmare / Korlash CDA must be implemented through DynamicBaseToughness (a pt_equals_lands_subtype param) for LethalToughness to see it; if the other agents model the CDA by writing m_toughness on refresh instead, re-check the ordering (CDA refreshed before the death pass).",
+    "EffectiveToughness() vs LethalToughness(): the death pass must use LethalToughness (lords + CDA + equipment), as Pyroclasm's two-pass does; using EffectiveToughness alone would kill a lord-pumped survivor or spare a CDA body.",
+    "Projections in the duel: an opposing CDA creature (e.g. a Nightmare in a Swamps mirror) projected into our state must count ITS controller's Swamps (projection controller index), not ours.",
+    "temp_power_bonus / temp_tough_bonus must be in the sim key / board signature (they are, per the Massacre Wurm note) so two Mutilate-states with different survivors are not merged.",
+    "EE's MassThreat currently skips indestructible for every threat; the -N/-N branch must not, or EE will fail to save an indestructible creature that actually dies."
+  ]
+}

@@ -1,0 +1,124 @@
+{
+ "name": "Boomerang",
+ "scryfall": {
+  "mana_cost": "{U}{U}",
+  "type_line": "Instant",
+  "oracle_text": "Return target permanent to its owner's hand.",
+  "pt": null
+ },
+ "decks": [
+  "Isochron (2)"
+ ],
+ "tier": "Tier 2. The resolution body exists: ReturnPermanentToOwnersHand (SpellEffects.h:65600) already handles either controller, lands, tokens ceasing (CR 111.7), copies reverting, attachments falling off and leave triggers. What is missing is a spell route that targets ANY permanent (lands included, either side): Sink into Stupor's bounce_opponent_nonland_permanent is opponent-only and nonland (EffectHandler.cpp:1130 refuses our own and lands). New param bounce_target_permanent (target 'permanent', both sides), its CollectActions target fan (searched, identity-folded), its executor/rollout resolution, and duel own-instant options (bounce X's permanent = X-state resolve; bounce our own = resolve_owner). The Isochron Scepter copy reuses it.",
+ "goldfish_behaviour": "The passive opponent controls no permanents in this list's goldfish (no gifts, no spawns), so every target is OUR OWN permanent. Real goldfish lines (searched, rare): bounce our own Isochron Scepter whose imprint is goldfish-dead (Muddle / Counterspell / Memory Lapse / Dawn Charm / Orim's Chant) and recast it ({2}) to imprint Lightning Helix (the old imprint stays exiled forever, CR 607.2a); bounce our Copy Artifact to recopy; bounce a tapped land we already used for mana and replay it untapped if the land drop is unused (net: UU for 1 mana back -- dominated but legal). The search offers each own target (identity-folded); a provider may ORDER own lands last. Bouncing a land does NOT give an extra land drop. Mostly a dead draw in goldfish; that is faithful.",
+ "duel_behaviour": "An instant bounce at every opponent-turn window where a target matters, and an Isochron Scepter imprint (a bounce every opponent turn for {2} generic). Opponent targets in the small set: LANDS (bounce in their draw step / upkeep after untap = they lose that land's mana this turn unless they spend their land drop replaying it; an EE land enchanted with Utopia Sprawl / Wild Growth loses the aura to the graveyard; Stompy's lone Forest + elves; Cyclone's fetch-and-Lounge mana), mana creatures (Llanowar/Fyndhorn/Elvish Mystic, Priest of Titania, Elvish Archdruid), Sol Ring, Aether Vial (its charge counters are lost), Merfolk lords (Lord of Atlantis, Master of the Pearl Trident, Mistbinder), Phantasmal Image (returns as an Image), EE's Enchanted Evening / Opalescence / Parallax Wave (a bounced Wave returns what it exiled at once via its leave trigger), Sterling Grove (its shroud granting ends), tokens (Hornet Queen's insects; any token ceases to exist), Ulamog, the Ceaseless Hunger / Ulamog, the Infinite Gyre (to HAND: indestructible does not stop a bounce; they must recast or cascade into it again -- NOTE Emrakul, the Aeons Torn has protection from colored spells, so neither Boomerang nor a Scepter copy (a blue spell) can target it), Chandra, Torch of Defiance (loyalty reset) and Chandra's Incinerator (Midrange Burn). Windows: DrawStep and BeginCombat (lands and mana sources before they are used this turn), AfterAttackers / AfterBlockers (an attacker or blocker: removed from combat, CR 506.4), AfterCast (in response: bounce the target of their aura / their Vial / the creature they are about to pump; bounce our own Scepter in response to Force of Vigor targeting it -- the Scepter survives as a card but its imprint is lost), EndStep (tokens, a creature with summoning sickness that would attack next turn). Our own turn: a searched main-phase cast like any instant (bounce a blocker before combat is irrelevant here: no creatures; bounce a land in our main phase to deny their next turn's mana: they replay it with their land drop). Being answered: Boomerang is an instant spell (Remand, Counterspell, Hexcatcher tax).",
+ "isochron_scepter_copy": "Scepter-Boomerang: {2},{T} casts a copy that returns target permanent to its owner's hand, colourless. The best repeated use is a land in the opponent's draw step every turn (a mana-denial soft lock), or an attacker each combat. The copy chooses its target when cast (CR 707.12, 601.2c): its target is a SEARCHED option per window like the hand card's. Bouncing the Scepter itself with its own copy is legal (it was tapped as a cost; the copy still resolves) and only rarely right (re-imprint), ordered last.",
+ "cards_json_entry": {
+  "name": "Boomerang",
+  "mana_cost": "{U}{U}",
+  "types": [
+   "Instant"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "Return target permanent to its owner's hand. [bounce_target_permanent: ANY permanent on either side, lands included (CR 115.1: hexproof/shroud/protection respected via SpellCanTargetPermanent), resolved by the shared ReturnPermanentToOwnersHand: a token (or an opponent spawn) ceases to exist, any other card goes to its OWNER's hand as a new object (a copy reverts to its printed card), attachments fall off (an orphaned aura is swept, CR 704.5m), leave triggers fire (a bounced Parallax Wave returns its exiles), a creature leaves combat (CR 506.4). Target re-checked on resolution (CR 608.2b). The target is a SEARCHED axis: one variant per distinct target identity (full-state identity fold, never by name alone). GOLDFISH: the passive opponent controls nothing here, so only our own permanents are targets (re-imprint an Isochron Scepter, recopy a Copy Artifact, replay a tapped land): searched, mostly a faithful dead draw. DUEL: offered at every opponent-turn window where a target matters (their land in the draw step, an attacker after attackers, a token or creature at the end step, our own permanent in response to removal) and as a main-phase cast on our turn. ISOCHRON SCEPTER: a legal imprint; the copy bounces a permanent for {2}.]",
+  "template": "custom",
+  "parameters": {
+   "targeting": "permanent",
+   "bounce_target_permanent": true,
+   "allow_self_target": true
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h / .cpp",
+   "function_or_struct": "CardParams",
+   "what": "New `bool bounce_target_permanent = false;` ('Return target permanent to its owner's hand': any permanent, lands included, either controller). Comment beside bounce_opponent_nonland_permanent; keep Sink into Stupor on its own param (opponent-only nonland, plus its spell mode). If the targeting enum has no 'permanent' (only 'nonland_permanent'), add Targeting::Permanent.",
+   "why": "The existing bounce param is opponent-nonland only; widening it would change Sink into Stupor."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp (CollectActions hand-cast loop; the Sink block ~48887 is the model) + apply_one (~81681) + src/core/EffectHandler.cpp (ResolveRemoval ~1130) + AIEngine.cpp (~11773)",
+   "function_or_struct": "Boomerang target fan and resolution",
+   "what": "Emit one CastFromHand variant per legal target identity class (own and opponent permanents, lands included; CastTriggerTargetFoldKey-style full-state identity fold; no name-only fold), target pinned on the Action (enchant_target / target number). Resolution in both worlds: re-find by number, check SpellCanTargetPermanent, ReturnPermanentToOwnersHand(state, idx, \"Boomerang\") then SweepOrphanedAuras. CastableOnItsOwn true when any legal target exists. No heuristic pick inside the window: the provider may ORDER (e.g. own basic lands last in goldfish) but must keep every target in human play / MTG_UNPRUNED.",
+   "why": "Searched target; lockstep executor/rollout."
+  },
+  {
+   "file": "src/ai/duel/OpponentResponses.cpp (the duel branch's OwnActionOptions / the architecture doc's OwnInstantOptions)",
+   "function_or_struct": "bounce own-instant option (generalise the Sink block at or.cpp ~2183)",
+   "what": "Generalise IsSink's permanent-mode block to bounce_target_permanent: windows DrawStep, BeginCombat, AfterAttackers, AfterBlockers, AfterCast, EndStep (Sink today: EndStep + AfterAttackers only; a Boomerang on a land is best in their draw step); targets = X's permanents incl. LANDS (X-state resolve via ReturnPermanentToOwnersHand on X's real permanent -> X's hand; check the split route's X-hand op, D3-style) AND our own projections (resolve_owner: our state's ReturnPermanentToOwnersHand; X-state: remove the projection). Identity fold as in the Sink block (LegendCopiesInterchangeable), never name-only for non-identical states (tapped vs untapped land differ: bouncing a TAPPED land after they used it is a different option from an untapped one). `pay` = costs only (fix D1). order_target / order_temporary as Sink's.",
+   "why": "Boomerang's duel value is on the opponent's turn; no option for a land bounce exists today."
+  },
+  {
+   "file": "src/duel/DuelChannel.cpp / DuelSplit.inc",
+   "function_or_struct": "bounce of X's LAND across the split",
+   "what": "Confirm the channel can move a LAND of the active side to its hand mid-turn (Sink only ever moved nonland); the land-drop accounting of X (lands_played_this_turn) is unchanged (replaying it uses its drop); X's mana already tapped from that land stays in pool only within the step (mana empties between steps).",
+   "why": "Mana denial is Boomerang's main duel use."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Cast Boomerang and its target (own turn)",
+   "bucket": "A",
+   "wiring": "main_phase plan variants, one per target identity; human: board-click target over the full legal set (own and opponent, lands included)."
+  },
+  {
+   "choice": "Cast Boomerang at an opponent-turn window and its target",
+   "bucket": "A",
+   "wiring": "duel_window menu entries 'Boomerang -> <permanent>' (pass = index 0)."
+  },
+  {
+   "choice": "Scepter(Boomerang) activation and target",
+   "bucket": "A",
+   "wiring": "ScepterOptions entries (Scepter draft)."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Which permanent (incl. own) and when",
+   "how searched": "One option/variant per target identity per window; pass always offered; provider ORDER only (e.g. their untapped land in DrawStep first, own lands last)."
+  },
+  {
+   "decision": "Bounce now vs hold UU for Counterspell / Muddle this turn",
+   "how searched": "Each window max-min vs pass; the held-mana value is seen by the later windows of the same turn (the own state carries earlier responses paid)."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Goldfish: with Isochron Scepter(Muddle) in play, Lightning Helix in hand and 4 lands, the search offers 'Boomerang -> Isochron Scepter' and a recast Scepter imprinting Helix; the old Muddle stays in exile.",
+   "fails_without": "own-permanent targets"
+  },
+  {
+   "what": "Duel: at Stompy's DrawStep, Isochron with Boomerang + UU is offered 'Boomerang -> Forest' and 'Boomerang -> Llanowar Elves'; taking the land bounce returns the Forest to Stompy's hand and its land count drops by one.",
+   "fails_without": "land targets + DrawStep window"
+  },
+  {
+   "what": "Duel: bouncing EE's Forest enchanted by Utopia Sprawl sends the Sprawl to EE's graveyard.",
+   "fails_without": "orphaned-aura sweep after the bounce"
+  },
+  {
+   "what": "Duel: bouncing a Hornet Queen insect token removes it (no card to hand).",
+   "fails_without": "token ceases (ReturnPermanentToOwnersHand)"
+  },
+  {
+   "what": "Duel: Boomerang offers no option on Emrakul, the Aeons Torn (protection from colored spells; a Scepter copy is blue too) but does offer Ulamog, the Ceaseless Hunger (indestructible does not stop a bounce); the bounced Ulamog is in Cyclone's hand.",
+   "fails_without": "SpellCanTargetPermanent (protection) in the target fan + hand (not graveyard) destination"
+  },
+  {
+   "what": "A countered Boomerang (Remand) bounces nothing (D1).",
+   "fails_without": "resolve split from pay"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Isochron Scepter (imprint: repeatable bounce)",
+  "Sink into Stupor (Merfolk; the existing duel bounce block to generalise), Hullbreaker Horror / Brinelin (ReturnPermanentToOwnersHand)",
+  "Cryptic Command / Sublime Epiphany (Counterspells): BouncePermanent / BounceNonland modal modes -- the same resolver (architecture doc 8.2)",
+  "Copy Artifact (re-copy after a self-bounce)"
+ ],
+ "risks": [
+  "Branching: lands on both sides make the target fan wide (8-16 targets); the full-state identity fold (untapped basic Forests are interchangeable) keeps it small. Never fold by name alone (tapped vs untapped land differ).",
+  "The duel window must offer land bounce early in the opponent's turn (DrawStep/upkeep); at EndStep a land bounce only costs them a land drop.",
+  "Opponent hidden info: a bounced card returns to their hand as known (public) to us; the NC model of their hand should include it.",
+  "Self-bounce of Isochron Scepter loses the imprint forever (CR 607.2a); the search prices it -- make sure the recast offers a fresh imprint (new object)."
+ ]
+}

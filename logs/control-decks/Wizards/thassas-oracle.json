@@ -1,0 +1,56 @@
+{
+  "name": "Thassa's Oracle",
+  "scryfall": {
+    "mana_cost": "{U}{U}",
+    "type_line": "Creature \u2014 Merfolk Wizard",
+    "oracle_text": "When this creature enters, look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a random order. If X is greater than or equal to the number of cards in your library, you win the game. (Each {U} in the mana costs of permanents you control counts toward your devotion to blue.)",
+    "pt": "1/3"
+  },
+  "tier": "Tier 2. Devotion (DevotionTo, read after the entrant is on the battlefield -- the Gray Merchant / Fanatic of Mogis precedent in FireOwnEtbTriggersBody), the alt-win flag (GameState::won_by_effect, Maze's End) and the look-at-top machinery exist. New: one ETB param family resolved in the universal own-ETB cascade -- look at top X (X = devotion at resolution), choose up to one to stay on top, the rest to the bottom (examined order, the approved etb_dig 'random order' convention), then the win check against the library size.",
+  "goldfish_behaviour": "LIVE, two halves. (a) CARD SELECTION every time: look at the top X (X = blue devotion INCLUDING Thassa's own {U}{U}, so X >= 2), keep at most one on top, bottom the rest -- a strong dig for the next draw (Azami / natural draw). (b) ALT-WIN: if X >= library size at resolution, we win at once (won_by_effect). The deck is built to reach it: Azami draws (free at the opponent's end step), Triskaidekaphile's {3}{U} draws, and heavy blue devotion (Patron {U}{U}{U}, Azami {U}{U}{U}, Harbinger {U}{U}, Archmage {U}, Banneret / Naban / Trisk / Seer {U} each; token copies count their cost). Step Through's wizardcycling can tutor it, Aether Vial on 2 can put it (a put still triggers ETB), Naban doubles the trigger (two looks, two checks, devotion recomputed), Archmage copies it (the copy's trigger resolves first, with the copy's {U}{U} already counted). The win check uses X computed for THAT instance and the library size AFTER the look (the looked-at cards are back in the library, so size is unchanged). An empty library always wins (X >= 2 > 0). Not second-main-relevant (no combat dependency), but cast-timing vs draws is a searched ordering: draw first (Azami, Trisk) then cast/put Thassa.",
+  "duel_behaviour": "Same in our state; the win ends the duel immediately. The opponent's EtbTrigger window can see the trigger (none of the small set -- Enchanted Evening, Stompy, Merfolk, Cyclone, Midrange Burn -- can counter a trigger; Cyclone's counters can counter Thassa the SPELL at AfterCast, but not a Vial put). Information: our library order is hidden to us in the duel's own-side sampling; the look reveals the top X to us (the K-sample information-set machinery must treat those cards as known after the look). As a 1/3 body it is a reasonable early blocker vs Stompy/Merfolk.",
+  "cards_json_entry": {
+    "name": "Thassa's Oracle",
+    "mana_cost": "{U}{U}",
+    "types": ["Creature"],
+    "subtypes": ["Merfolk", "Wizard"],
+    "keywords": [],
+    "power": 1,
+    "toughness": 3,
+    "oracle_text": "When this creature enters, look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a random order. If X is greater than or equal to the number of cards in your library, you win the game. (Each {U} in the mana costs of permanents you control counts toward your devotion to blue.) [ETB in the universal own-ETB cascade (every enter route: cast, Aether Vial put, Archmage token copy), resolved per trigger instance (Naban doubles it): X = DevotionTo(controller, 'U') read AFTER it entered (its own {U}{U} counts, CR 700.5 / 603.6a; token copies' mana costs count). Look at min(X, library) top cards; keep at most one on top -- a SEARCHED disposition (which card or none), the human's `dig` decision; the rest go to the bottom in examined order (the approved etb_dig convention: 'random order' of the bottom is unobservable for the game's horizon). Then if X >= library size, the controller wins (won_by_effect). Stonybrook Banneret does not discount {U}{U}.]",
+    "template": "vanilla_creature",
+    "parameters": {
+      "etb_devotion_look_color": "U",
+      "etb_devotion_look_keep_top_max": 1,
+      "etb_devotion_look_win_if_ge_library": true
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/cards/CardDatabase.h / .cpp", "function_or_struct": "CardParams + loader", "what": "Add `std::string etb_devotion_look_color;`, `int etb_devotion_look_keep_top_max = 0;`, `bool etb_devotion_look_win_if_ge_library = false;`. Register as audited [trigger] keys for Naban's doubling guard.", "why": "Data-driven."},
+    {"file": "src/core/SpellEffects.h", "function_or_struct": "FireOwnEtbTriggersBody (new block beside etb_drain_devotion_color)", "what": "X = DevotionTo(state, controller, color). n = min(X, library). Disposition: a pinned choice (index 0..n-1 of the card to keep on top, or -1 = none) from the ETB choice axis (autonomous) / g_play_dig_chooser (human) / the provider's default (beyond the horizon: the permitted playout policy, e.g. the best-ranked card for the next draw); move the other n-1 (or n) to the bottom in examined order. Then `if (p.etb_devotion_look_win_if_ge_library && X >= library.size()) state.won_by_effect = true;` (+ the play-event log line). In the duel the library is the side's real library.", "why": "Faithful ETB; per-instance (Naban) because it lives in the cascade."},
+    {"file": "src/ai/TurnSolver.cpp", "function_or_struct": "ETB choice axis (the etb_dig / scry pin enumeration)", "what": "Enumerate the keep-on-top choice: identity fold by card NAME among the looked-at cards (two copies of one name are the same choice) plus 'none'. In clairvoyant goldfish the search sees the cards; in the duel, the side's own information set. When the win condition holds the disposition is irrelevant (fold to one option).", "why": "Searched, not greedy, with only sound folds."},
+    {"file": "src/core/GameState / rollout win projection", "function_or_struct": "win recognition", "what": "Confirm won_by_effect set inside an ETB on our turn is read by every leaf/rollout win test (GameState.h:2557 reads it) and by the duel runner as a game end for the side that set it.", "why": "The alt-win must count."},
+    {"file": "src/ai/DecisionProviders.cpp (deck provider, later)", "function_or_struct": "playout ordering", "what": "Beyond-horizon playout should recognise 'devotion >= library' as a castable win (cast/put Thassa when it wins). Provider ORDERING only (front-of-list), never removing options.", "why": "The playout policy is otherwise blind to the alt-win and under-rates the draw engine."}
+  ],
+  "viewer_decisions": [
+    {"choice": "Which looked-at card (if any) stays on top", "bucket": "A-reuse with a new call site (`dig` decision: examined = top n, legal = all, -1 = none on top; source 'Thassa's Oracle (put up to one on top; the rest to the bottom)')", "wiring": "Call in the shared ETB block; per-source note in WriteDigDecisionJson / LineBuild.digPrompt; DECISIONS.md row; audit manifest mapping."}
+  ],
+  "search_decisions": [
+    {"decision": "Keep-on-top card (or none)", "how searched": "ETB choice axis, name-folded, 'none' included; skipped (single option) when the instance wins."},
+    {"decision": "When to cast/put Thassa (after drawing the library down)", "how searched": "Main-phase ordering of draws and casts; Vial put at end step in the duel / goldfish crossing when Vial is at 2."}
+  ],
+  "tests": [
+    {"what": "Unit: devotion 5 (Thassa + Patron), library 10: looks at 5, keeps chosen card on top, 4 to the bottom in examined order; no win.", "fails_without": "ETB block"},
+    {"what": "Unit: devotion 7, library 7 -> won_by_effect; library 8 -> no win.", "fails_without": "win check (>=)"},
+    {"what": "Unit: empty library + Thassa enters -> win.", "fails_without": "n = min(X, library) guard"},
+    {"what": "Unit: Naban out: two instances, second sees the first's top/bottom disposition; with Archmage the copy's instance first and devotion includes the copy.", "fails_without": "per-instance cascade + copy path"},
+    {"what": "Scenario: Vial at 2 puts Thassa (no cast) -> ETB fires.", "fails_without": "put route"}
+  ],
+  "deferrals": [],
+  "shared_with": ["Naban (doubled trigger)", "Archmage of Echoes (copy + devotion)", "Azami / Triskaidekaphile (draw the library down)", "Gray Merchant / Fanatic of Mogis (DevotionTo in the ETB cascade)", "Maze's End (won_by_effect)", "Sea Gate Oracle / Sage of Epityr (look-and-place ETBs, other agent: share the look/bottom helper)", "Step Through (wizardcycling tutor, other agent)"],
+  "risks": [
+    "Our own deck-out: drawing too aggressively before Thassa is cast loses to an empty-library draw; the Thassa win needs the library small, not empty at a draw step. The search handles it if the horizon reaches; the playout needs the provider ordering above.",
+    "Devotion must count token copies' mana costs and must not count face-down/projected opponent permanents.",
+    "Duel information sets: after the look the top card is known to us; the sampler must not resample it."
+  ]
+}

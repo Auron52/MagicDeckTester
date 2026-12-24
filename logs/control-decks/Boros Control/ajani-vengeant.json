@@ -1,0 +1,212 @@
+{
+  "name": "Ajani Vengeant",
+  "scryfall": {
+    "mana_cost": "{2}{R}{W}",
+    "type_line": "Legendary Planeswalker — Ajani",
+    "oracle_text": "+1: Target permanent doesn't untap during its controller's next untap step.\n−2: Ajani deals 3 damage to any target and you gain 3 life.\n−7: Destroy all lands target player controls.",
+    "pt": null,
+    "loyalty": 3,
+    "rulings": [
+      "2008-10-01 You may target any permanent with the first ability. It doesn't have to be tapped.",
+      "2008-10-01 The first ability tracks the permanent, not its controller: if the permanent changes controllers before its first controller's next untap step, it won't untap during its NEW controller's next untap step."
+    ]
+  },
+  "tier": "Tier 2 (three new loyalty-effect primitives on the existing planeswalker subsystem, each reusing an existing engine primitive: Permanent::skip_next_untap, DealPermanentAbilityDamage + GainLife, DestroyRemoveTogether/DestroyFireTogether) plus one small duel-channel addition (the freeze must cross to the owner's real state). DUEL DEPENDENCY: being attacked / losing loyalty across the channel is NOT on feature/control-mode HEAD; it is on wip/duel-midburn-integrated (c112ce19c 'planeswalkers can be attacked and keep their loyalty across the channel', + 3d5f4bc6b, 90e560156, 83e19220d, 4ebf5a399). That must be integrated before Ajani is meaningful in the duel.",
+  "goldfish_behaviour": "Enters at loyalty 3 (legendary, 2 copies: legend rule engine-enforced). The passive opponent never attacks and never damages a walker, so loyalty moves only by Ajani's own abilities. +1: the target is irrelevant vs the passive opponent (its lands are inert props, its spawn tokens never attack/block), so +1 is a pure loyalty ramp; every target folds to one no-effect representative (Ajani himself -- he never taps, so freezing him is provably a no-op; freezing an own tapped land is strictly dominated). -2: 3 damage to the opponent's face + 3 life (life is inert in goldfish; Boros has no life-threshold card), so Ajani is a repeatable 3-damage source: cast -> -2 (3->1), then +1,+1, -2 ... the search sequences it. -7: destroying the passive opponent's lands is inert and destroying our own is pure cost, so in goldfish -7 is dead (reachable only from 7, i.e. four +1 turns after landing). Not second-main relevant in goldfish (nothing in combat changes what any ability does to a passive opponent).",
+  "duel_behaviour": "A real control card. +1 is mana denial / tempo: target an opponent's land (or creature) that is TAPPED on our turn -- lands tapped during the opponent's own turn stay tapped until its next untap step, and creatures that attacked stay tapped -- so it stays tapped through the opponent's next turn (classic 'Ajani lock' on a land-light opponent, and especially after Jokulhaups, which Ajani survives as a planeswalker). Targeting an UNTAPPED opposing permanent is legal and only matters if it becomes tapped before its controller's next untap step (e.g. tapped for an instant on our turn). -2 is Lightning Helix on a walker: 3 to any target (opponent face, an opposing creature, an opposing planeswalker such as Midrange Burn's Chandra) + gain 3; if the only target becomes illegal before resolution the whole ability fizzles and NO life is gained (CR 608.2b). -7 destroys every land the target player controls (indestructible lands survive; simultaneous destroy via DestroyRemoveTogether); vs a real opponent this is usually game-winning. Ajani is attacked and burned by the opponent: attacks at a walker are a searched axis and walker loyalty crosses the channel ONLY with the wip/duel-midburn-integrated work; any-target burn at a walker (BurnPermanentTargetLegal / DealPermanentAbilityDamage already include Planeswalker on HEAD) needs the same loyalty crossing to be correct. Second-main relevant in the duel: a post-combat -2 can finish a blocker damaged in combat, and delaying the activation until after combat (or not activating) is a real choice.",
+  "cards_json_entry": {
+    "name": "Ajani Vengeant",
+    "mana_cost": "{2}{R}{W}",
+    "types": [
+      "Planeswalker"
+    ],
+    "supertypes": [
+      "Legendary"
+    ],
+    "subtypes": [
+      "Ajani"
+    ],
+    "keywords": [],
+    "oracle_text": "+1: Target permanent doesn't untap during its controller's next untap step.\n−2: Ajani deals 3 damage to any target and you gain 3 life.\n−7: Destroy all lands target player controls. [Enters L3; one loyalty ability per turn, activatable the turn he lands (all three abilities TARGET, so the same-turn route is breakpoint site 9 post-entry activation, not the target-free cast-carried variant); dies at loyalty <= 0; legend rule engine-enforced (x2). +1 = freeze_target_permanent: sets Permanent::skip_next_untap on the target (the EXERT flag, consumed by its CURRENT controller's next untap step in GameEngine::UntapStep and its TurnSolver lockstep twin -- which is exactly the 2008-10-01 ruling: it tracks the permanent, not the controller). Any permanent is a legal target (untapped too). Target SEARCHED over identity classes; vs the passive opponent every target is inert, so autonomously all own targets fold to Ajani himself (sound dominance: he never taps), and in the duel the candidates are each opposing permanent class plus that no-effect representative. In the duel the flag crosses to the owner's real state (DuelChannel Freeze message). -2 = damage_any_gain_life (amount 3 damage, gain 3): the shared any-target primitive DealPermanentAbilityDamage (0 = opponent, -1 = self, else a permanent; a planeswalker loses loyalty) followed by one GainLife event; if the target is illegal at resolution the ability fizzles and no life is gained (CR 608.2b). Target SEARCHED (opponent face + each opposing creature / planeswalker class). -7 = destroy_lands_target_player: every land the chosen player controls at resolution, destroyed SIMULTANEOUSLY through DestroyRemoveTogether/DestroyFireTogether (indestructible survives, e.g. Nissa's emblem). Target player SEARCHED (opponent / self). In goldfish the -7 is inert at the opponent (its lands are props) and pure cost at us. No clause deferred.]",
+    "template": "custom",
+    "parameters": {
+      "loyalty_start": 3,
+      "loyalty_abilities": [
+        {
+          "delta": 1,
+          "effect": "freeze_target_permanent"
+        },
+        {
+          "delta": -2,
+          "effect": "damage_any_gain_life",
+          "amount": 3,
+          "gain": 3
+        },
+        {
+          "delta": -7,
+          "effect": "destroy_lands_target_player"
+        }
+      ]
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h",
+      "function_or_struct": "CardParams::LoyaltyAbilityParam",
+      "what": "Add `int gain = 0;` (life gained by a damage+lifegain ability) and list the three new effect names in the effect comment.",
+      "why": "Ajani's -2 has two magnitudes (3 damage, 3 life). Reusing `amount` for both would be a silent coupling; a separate field keeps the Helix shape explicit."
+    },
+    {
+      "file": "src/cards/CardDatabase.cpp",
+      "function_or_struct": "BuildParamsFromJson (loyalty_abilities loop ~line 2231)",
+      "what": "Read `ab.gain = la.value(\"gain\", 0);`.",
+      "why": "Parse the new field."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "LoyaltyAbilityText",
+      "what": "Labels: freeze_target_permanent -> \"target permanent doesn't untap during its controller's next untap step\"; damage_any_gain_life -> \"deal N damage to any target and gain M life\"; destroy_lands_target_player -> \"destroy all lands target player controls\".",
+      "why": "Viewer menu / history / plan summary read this one function; an unmapped effect prints its raw param name."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "ApplyLoyaltyAbility",
+      "what": "(a) freeze_target_permanent: find the permanent with m_number == elk_target (OpposingUntargetable -> fizzle: hexproof/shroud of an opposing permanent), human_target(\"+1\", \"doesn't untap\", pred = any permanent not OpposingUntargetable) for --claude-play, then set skip_next_untap = true. elk_target 0 = Ajani himself (the no-effect representative). (b) damage_any_gain_life: pre-check legality the way damage_target_creature does (target 0/-1 = a player, always legal; a permanent must still exist, be creature/animated/planeswalker and not OpposingUntargetable; the loyalty cost is paid on activation, so an illegal target at resolution means: cost stays paid, no damage, no life); then DealPermanentAbilityDamage(state, controller, *d, ab.amount, elk_target, /*ask_human=*/true) and, iff it returned true, GainLife(state, controller, ab.gain). (c) destroy_lands_target_player: player = elk_target == kAbilitySelfTarget ? controller : 1 - controller; collect every land that player controls; DestroyRemoveTogether + DestroyFireTogether (the Force-of-Vigor / Reverent Silence shape). Human play: the target player is a plan variant (no board click needed).",
+      "why": "The three effect primitives; both worlds (rollout + executor) already route ActivateLoyalty through this one function with a.enchant_target as elk_target, so lockstep is by construction."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "ApplyLoyaltyAbility pre-cost legality block (line ~19240)",
+      "what": "Do NOT add a pre-cost early-return for Ajani: unlike Chandra's 'target creature', all three of Ajani's abilities always have a legal target at activation (any permanent includes Ajani himself; any target includes both players; target player always exists). Fizzle is handled at resolution only.",
+      "why": "Keeps the activation legal exactly when the rules say so; an early return would make a fizzled -2 refund its loyalty."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "loyalty action enumeration (~line 51740-51960, beside damage_target_creature)",
+      "what": "Emit one ActivateLoyalty per target class with a.enchant_target set: +1 -> the no-effect representative (enchant_target 0 = Ajani) plus, when the opponent has permanents that are not inert props, one per identity class of opposing permanent (tapped/untapped split; equal-definition basic lands of the same tapped state fold); -2 -> enchant_target 0 (opponent face) plus one per opposing creature / planeswalker class not OpposingUntargetable (own targets only under HumanPlayActive or MTG_UNPRUNED); -7 -> enchant_target 0 (opponent) and -1 (self). Ordering eval: -2 = 3*DMG at face (or the target's value), +1 = small (loyalty ramp; in the duel the frozen permanent's mana/attack value), -7 = opponent land count * land value. Candidate RESTRICTION lives in a provider hook (below), the engine emits the full legal set.",
+      "why": "Every target is a searched axis (no greedy pick); the existing damage_target_creature/elk_transform enumerations are the precedent."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "cast-carried walker estimate (~line 49439) and SearchesWalkerCastActivation tables",
+      "what": "Leave Ajani OUT of the target-free cast-carried table (every ability targets); same-turn activation reaches him through breakpoint site 9 (kActLoyalty key, already generic for any live walker). Add the new effects to the estimate switch only if a cast-carried variant is ever offered for them.",
+      "why": "Matches the existing rule that the cast-carried variant is for target-free abilities."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp / src/ai/duel/<BorosControl>Duel.cpp",
+      "function_or_struct": "new provider hook, e.g. LoyaltyTargetCandidates(state, walker, ability)",
+      "what": "Default (generic) provider: returns the engine's full set. Deck/duel provider may ORDER (opponent face and tapped opposing lands first) and RESTRICT (drop self-target -7 and own-permanent -2 targets) -- each restriction is a disclosed 6a prune, never applied under HumanPlayActive().",
+      "why": "Core invariant: only a provider narrows; human play is never narrowed."
+    },
+    {
+      "file": "src/duel/DuelChannel.cpp/.h",
+      "function_or_struct": "MsgKind + projection build (~line 365) + Diff (~line 716) + Apply (~line 901) + forecast untap step (~line 2465)",
+      "what": "(1) New MsgKind::Freeze (or extend Tap with an amount bit): when a projection's skip_next_untap goes false->true in the other side's state, send it; Apply sets skip_next_untap on the owner's real permanent. (2) The projection copies q.skip_next_untap = p.skip_next_untap so the searching side sees the lock. (3) The forecast's 'Its untap step' (`p.tapped = false` for controller 1) must honour and clear skip_next_untap, exactly like GameEngine::UntapStep. (4) MsgKindName entry. DuelWire already serialises skip_next_untap.",
+      "why": "Without this the +1 freezes only the opponent's projection in OUR state; the opponent's real untap step untaps it and the ability does nothing in the duel. And without (3) the searching side's forecast values the +1 at zero."
+    },
+    {
+      "file": "src/ai/duel/DuelProviders.cpp",
+      "function_or_struct": "IsLifePressureCard / opponent-profile classifiers",
+      "what": "Classify a loyalty ability with effect damage_any_gain_life as burn/removal (pressures life, kills X/3s) and destroy_lands_target_player as land destruction if a classifier for it exists.",
+      "why": "The opponent's profile of Boros Control should know Ajani is repeatable removal/reach."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Whether to activate Ajani this turn, and which ability (+1 / -2 / -7) or none",
+      "bucket": "A",
+      "wiring": "main_phase plan variants (Action::Kind::ActivateLoyalty), labelled through LoyaltyAbilityText; 'do nothing' is always a plan."
+    },
+    {
+      "choice": "+1 target permanent (any permanent, either side, tapped or not)",
+      "bucket": "A",
+      "wiring": "board click via g_play_loyalty_chooser (human_target in ApplyLoyaltyAbility) with the full rules-legal predicate (every permanent not OpposingUntargetable, incl. own and Ajani himself). Engine emits >=1 representative action so the ability is always reachable."
+    },
+    {
+      "choice": "-2 any target (opponent, self, any creature or planeswalker on either side)",
+      "bucket": "A",
+      "wiring": "the `target` decision via DealPermanentAbilityDamage(ask_human=true) -> g_play_target_chooser, which already covers players and permanents (the human_target lambda is battlefield-only, so do NOT use it here)."
+    },
+    {
+      "choice": "-7 target player",
+      "bucket": "A",
+      "wiring": "plan variants (enchant_target 0 = opponent, -1 = self); both emitted under HumanPlayActive()."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Activate or not, which ability, and in which main phase (duel: main 1 vs main 2)",
+      "how searched": "ActivateLoyalty plan variants at every search root, plus breakpoint site 9 after Ajani enters; 'do nothing more' always offered. Duel second main lets a post-combat -2 finish a damaged blocker."
+    },
+    {
+      "decision": "+1 target",
+      "how searched": "one action per identity class of candidate (opposing tapped / untapped permanent classes; one no-effect representative for every own target, sound dominance since Ajani never taps). Goldfish: the representative only (every target inert vs the passive opponent: a sound identity fold, test-backed)."
+    },
+    {
+      "decision": "-2 target",
+      "how searched": "opponent face + each opposing creature / planeswalker class; own targets only unpruned/human (provider prune, disclosed)."
+    },
+    {
+      "decision": "-7 target player",
+      "how searched": "opponent and self as two variants; provider may prune self (disclosed prune; dead in goldfish anyway)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "+1 sets skip_next_untap on an opposing tapped land; at its controller's next untap step it stays tapped and the flag clears; the untap step after that untaps it.",
+      "fails_without": "freeze_target_permanent effect"
+    },
+    {
+      "what": "+1 on a permanent whose control changes before its first controller's untap step: it does not untap during the new controller's next untap step (2008 ruling).",
+      "fails_without": "flag on the permanent (not keyed to a player)"
+    },
+    {
+      "what": "-2 at the opponent: opponent life -3, our life +3, Ajani 3 -> 1.",
+      "fails_without": "damage_any_gain_life"
+    },
+    {
+      "what": "-2 at a 3-toughness opposing creature kills it; at an opposing planeswalker with loyalty 4 leaves it at 1; at loyalty 3 it dies.",
+      "fails_without": "routing through DealPermanentAbilityDamage"
+    },
+    {
+      "what": "-2 whose permanent target left the battlefield before resolution: no damage, NO life gained, loyalty still paid.",
+      "fails_without": "the fizzle gate on GainLife (CR 608.2b)"
+    },
+    {
+      "what": "-7 is not offered/does nothing at loyalty < 7; at 7 it destroys every land the target opponent controls and none of ours; an indestructible land survives; Ajani dies at 0.",
+      "fails_without": "destroy_lands_target_player + loyalty cost check"
+    },
+    {
+      "what": "Duel: our +1 on the opponent's tapped Mountain (a projection) -> after the channel the opponent's REAL Mountain has skip_next_untap and stays tapped through its untap step; the searching side's forecast also keeps it tapped.",
+      "fails_without": "DuelChannel Freeze message + forecast untap fix"
+    },
+    {
+      "what": "Duel (needs wip/duel-midburn-integrated): an opposing attacker sent at Ajani removes loyalty in the owner's real state; burn at Ajani does the same.",
+      "fails_without": "MsgKind::Loyalty / attack-a-walker axis"
+    },
+    {
+      "what": "Viewer/protocol: under --claude-play the -2 surfaces a `target` decision offering both players and every creature/planeswalker; the +1 surfaces a board click over every permanent.",
+      "fails_without": "ask_human=true / full predicate"
+    },
+    {
+      "what": "Legend rule with both copies: casting the second Ajani keeps one.",
+      "fails_without": "supertype Legendary in the entry"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Elspeth, Sun's Champion (same deck: planeswalker subsystem, being attacked/burned in the duel, site-9 same-turn activation)",
+    "Lightning Helix / Lightning Bolt / Magma Jet / Boros Charm (any-target damage primitive DealPermanentAbilityDamage and the fixed-burn target axis; Helix is the same 3+3 shape)",
+    "Jokulhaups (simultaneous land destruction via DestroyRemoveTogether/DestroyFireTogether; Ajani survives Jokulhaups, so the +1 lock after a Jokulhaups is the deck's synergy)",
+    "Basri, Tomorrow's Champion / Icy Blast (Permanent::skip_next_untap; Icy Blast's ferocious clause could reuse the same flag + Freeze message later)",
+    "Midrange Burn's Chandra and every duel deck that attacks (planeswalker attack + loyalty crossing on wip/duel-midburn-integrated)"
+  ],
+  "risks": [
+    "DUEL DEPENDENCY: on feature/control-mode HEAD a projected planeswalker does not carry its loyalty across the channel and attacks cannot target a walker (that work is 58 commits away on wip/duel-midburn-integrated). Integrate it before measuring Ajani (or Elspeth) in the duel, or the opponent can never pressure Ajani and he is overrated.",
+    "Freeze crossing: without the DuelChannel message the +1 is silently a no-op in the duel (it only freezes our private projection).",
+    "Opponent response to a loyalty ability: DuelCensus says activated abilities 'loyalty apart' are not stack objects; the opponent may get no response window to the -2 (e.g. pumping/protecting the targeted creature, or burning a creature in response). Check that the duel offers the non-active side priority after a loyalty activation.",
+    "The +1's value in the duel depends on the leaf/forecast pricing next turn's missing mana or attacker; if neither reads skip_next_untap the search will rate the +1 as pure loyalty and pick targets arbitrarily within the fold.",
+    "Untapped-target +1 in the duel is weakly useful (the opponent may tap it during our turn); a provider that drops untapped opposing targets would be a lossy prune requiring the USER's sign-off.",
+    "LoyaltyAbilityParam gets a new `gain` field; any hash/fingerprint over CardParams (play digest, deck_fp) changes only for cards that set it."
+  ]
+}

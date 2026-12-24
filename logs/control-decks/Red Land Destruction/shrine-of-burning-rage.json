@@ -1,0 +1,137 @@
+{
+ "name": "Shrine of Burning Rage",
+ "scryfall": {
+  "mana_cost": "{2}",
+  "type_line": "Artifact",
+  "oracle_text": "At the beginning of your upkeep and whenever you cast a red spell, put a charge counter on this artifact.\n{3}, {T}, Sacrifice this artifact: It deals damage equal to the number of charge counters on it to any target.",
+  "pt": null
+ },
+ "tier": "Tier 2: two counter triggers on existing hooks (the upkeep counter like spore_upkeep_self; the cast watcher beside Aria of Flame's verse counter) + one new PermAbilityMode (TapSacCounterDamage, the CounterPing/TapPing target-pin shape). Duel instant-speed use = a new opresp option builder (PingOptions shape). Nothing Tier 4.",
+ "rules_notes": [
+  "COLORLESS {2} artifact (casting it adds no counter to itself or another Shrine). Upkeep counter is MANDATORY (unlike Aether Vial's 'may'). 'Whenever you cast a red spell': a cast trigger that resolves BEFORE the spell (counter is on before the spell resolves); copies are not cast (Jaya emblem copies add nothing); a hybrid R/G spell (Deus) is red.",
+  "Activation {3}, {T}, sacrifice: a {T} ability -- an artifact is not summoning sick (CR 302.6 applies to creatures), so it can activate the turn it enters. Damage = counters as LAST KNOWN (it is sacrificed as a cost, CR 602.2 + 608.2h). Any target: a player, a creature, a planeswalker. Instant speed."
+ ],
+ "goldfish_behaviour": "A growing burn source for the goldfish clock: +1 each of our upkeeps and +1 per red spell (almost every spell in this list is red: LD, Bolt, Pyroclasm, Chandra, Jaya, Deus; Chandra +1's exiled cast counts too). The search decides WHEN to sac (pass is always offered; sacking earlier is NOT dominated -- {3} of spare mana now vs a busy kill turn later). Target: the opponent's face, or a scheduled spawn (killing the last opposing creature can complete the free-turn lock) -- so 'face' is not a sound fold here; keep both. Beyond the horizon the playout policy may sac on lethal (permitted greedy). The goldfish opponent never removes it. Not second-main relevant beyond ordinary mana use.",
+ "duel_behaviour": "Instant-speed burn that scales with time: a finisher at the end of the opponent's turn, a removal spell for an attacker (AfterAttackers / AfterBlockers), or a planeswalker answer (Midrange Burn's Chandra). Vulnerable to artifact removal (EE's Force of Vigor). The duel needs (1) the counters projected across the channel (charge_counters copied in the Snapshot) so the opponent sees the threat, (2) an opresp builder so we can activate on the opponent's turn, (3) the activation in our own mains as a plan action. Our own upkeep counter runs in our state.",
+ "cards_json_entry": {
+  "name": "Shrine of Burning Rage",
+  "mana_cost": "{2}",
+  "types": [
+   "Artifact"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "At the beginning of your upkeep and whenever you cast a red spell, put a charge counter on this artifact.\n{3}, {T}, Sacrifice this artifact: It deals damage equal to the number of charge counters on it to any target. [upkeep_charge_counter (MANDATORY, our upkeep, both worlds) + cast_color_charge_counter \"R\" (the cast watcher beside Aria of Flame: +1 per red spell WE cast, before it resolves; copies are not cast) on Permanent::charge_counters. {3},{T},Sacrifice = PermAbilityMode::TapSacCounterDamage (sac_counter_damage_cost {3}): not summoning sick (artifact), damage = counters at activation (LKI), ONE damage event from a colorless artifact source to the PINNED target (0 = opponent face, else a creature / planeswalker m_number); target illegal at resolution -> nothing. SEARCHED: whether/when (every main; pass first) and the target (face + each opposing creature / planeswalker class; own face / own creatures never autonomously). Duel: also at instant speed in the opponent's AfterAttackers / AfterBlockers / EndStep windows (opresp builder). Human: board-click target incl. players.]",
+  "template": "custom",
+  "parameters": {
+   "upkeep_charge_counter": true,
+   "cast_color_charge_counter": "R",
+   "sac_counter_damage_cost": "{3}"
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h/.cpp",
+   "function_or_struct": "CardParams: bool upkeep_charge_counter; std::string cast_color_charge_counter; std::optional<ManaCost> sac_counter_damage_cost",
+   "what": "Load the three. Keep distinct from Aether Vial's upkeep_adds_charge (a 'may' with a searched choice).",
+   "why": "New card."
+  },
+  {
+   "file": "src/core/GameEngine.cpp (upkeep) + TurnSolver.cpp (rollout upkeep, SimulateEndAndStartNextTurn)",
+   "function_or_struct": "the upkeep-trigger site beside spore_upkeep_self",
+   "what": "+1 charge_counters on each own Shrine at our upkeep, both worlds.",
+   "why": "Lockstep."
+  },
+  {
+   "file": "src/core/SpellEffects.h",
+   "function_or_struct": "the cast-watcher loop (~9195, beside verse_damage / colored_cast_lifegain)",
+   "what": "If def->params.cast_color_charge_counter == \"R\" and cast_def is red (HasColor(Red), hybrid included) and the Shrine's controller is the caster: ++charge_counters.",
+   "why": "Red-spell trigger; Chandra +1 casts route through the same watcher (verify)."
+  },
+  {
+   "file": "src/core/Permanent.h + TurnSolver.cpp + SpellEffects.h",
+   "function_or_struct": "PermAbilityMode::TapSacCounterDamage (appended LAST); ApplyPermAbility case; emission",
+   "what": "PermAbilityTaps = true, SacrificesSelf = true. Emission: one action per target class (face; opposing creature classes via CastTriggerTargetFoldKey; planeswalkers), pinned on the CounterPing target pin scope; cost {3} from OTHER sources. Resolve: read counters, sacrifice (to graveyard), then DealPermanentAbilityDamage(amount = counters) to the pin. Unpinned in-window activation counts (assert 0).",
+   "why": "Searched, no greedy."
+  },
+  {
+   "file": "src/ai/duel/OpponentResponses.cpp",
+   "function_or_struct": "PingOptions (or a new ShrineOptions) + Windows()",
+   "what": "When the responder controls an untapped Shrine with counters > 0 and can pay {3} (CanPayLive): Windows AfterAttackers | AfterBlockers | EndStep; Menu: one option per target (active side's face, each attacking/other creature class, planeswalkers), pay = sacrifice our real Shrine + {3}; resolve = damage in the active state. answerable = true. Pass first, wins ties.",
+   "why": "Instant-speed use in the duel."
+  },
+  {
+   "file": "src/duel/DuelChannel.cpp",
+   "function_or_struct": "Snapshot / Project",
+   "what": "Carry charge_counters on the projected Shrine (and Vial) so the other side's lookahead reads the damage threat.",
+   "why": "Cross-side state."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp (playout policy beyond horizon)",
+   "function_or_struct": "horizon playout",
+   "what": "Permitted greedy beyond the horizon: sac at the face when counters >= opponent life (lethal) or at the last turn of the playout.",
+   "why": "Otherwise rollouts never cash the Shrine and under-value it."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Cast Shrine",
+   "bucket": "A -- main_phase plan action",
+   "wiring": "Existing."
+  },
+  {
+   "choice": "Activate Shrine (when)",
+   "bucket": "A -- main_phase plan action (plan label 'Shrine of Burning Rage: sacrifice, N damage')",
+   "wiring": "SummarizePlan label for the new mode."
+  },
+  {
+   "choice": "Target (player, creature, planeswalker)",
+   "bucket": "A -- board-click `target` (players included, the burn target chooser)",
+   "wiring": "Resolve with ask_human=true through DealPermanentAbilityDamage."
+  },
+  {
+   "choice": "Duel: activate at instant speed on the opponent's turn",
+   "bucket": "A -- duel response menu options",
+   "wiring": "The new opresp options (human responders see every target)."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Whether / when to sacrifice",
+   "how searched": "Subset walk's empty choice in every main; duel windows via GenericWindow (pass first)."
+  },
+  {
+   "decision": "Target",
+   "how searched": "Face + one variant per opposing creature/planeswalker class (goldfish: face + spawn classes; spawns matter for the free-turn lock)."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Counter at our upkeep and on a red spell cast (Bolt, Deus), none on Shrine's own cast or on a copy",
+   "fails_without": "the two triggers"
+  },
+  {
+   "what": "Activation the turn it enters is legal; damage = counters; a sacrificed Shrine's counters are read before it leaves",
+   "fails_without": "LKI read / artifact not summoning sick"
+  },
+  {
+   "what": "Executor and rollout give the same counter count after a turn with 2 red spells",
+   "fails_without": "lockstep upkeep + cast watcher"
+  },
+  {
+   "what": "Duel: Shrine option offered at the opponent's end step; pass first",
+   "fails_without": "the opresp builder"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Aether Vial (charge_counters field, duel projection of counters)",
+  "Walking Ballista CounterPing / Goblin Fireslinger TapPing (target pin + any-target damage)",
+  "Grim Lavamancer / Pyrohemia opresp PingOptions",
+  "Jaya, Fiery Negotiator (Monk prowess and Shrine both read red casts)"
+ ],
+ "risks": [
+  "Rollouts without the horizon-lethal rule never cash the Shrine (undervalued in the leaf).",
+  "Duel: our real-state Shrine and its projection must stay in step (sacrifice crosses as MsgKind::Sacrifice)."
+ ]
+}

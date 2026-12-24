@@ -1,0 +1,55 @@
+{
+  "name": "Harbinger of the Seas",
+  "scryfall": {
+    "mana_cost": "{1}{U}{U}",
+    "type_line": "Creature \u2014 Merfolk Wizard",
+    "oracle_text": "Nonbasic lands are Islands.",
+    "pt": "2/2"
+  },
+  "tier": "Tier 2. Both halves of the effect already exist and only need a GLOBAL, nonbasic-only trigger: (a) 'land becomes an Island' -- LandTypeChangedToIsland (SpellEffects.h:2795) and its ~58 readers (mana yield -> {U} only, Island subtype for islandwalk/Blocking.cpp, filter/scaled/devotion lands neutralised, DuelRunner's 'a Seas'd fetch has no ability'), today driven per land by Spreading Seas / kicked Tide Shaper; (b) 'loses all its other abilities, judged as it enters' -- the Blood Sun pipeline (core/LandAbilityLoss.h: EffectiveLandDef's mana-only projection, entry-time judging per CR 614.12, the deck_has_land_ability_loss stamp). Harbinger = (a) for every NONBASIC land of BOTH players + (b) for those lands (including their mana abilities other than the Island's {T}: Add {U}, CR 305.7).",
+  "goldfish_behaviour": "Nearly a vanilla 2/2 Merfolk Wizard for {1}{U}{U} ({U}{U} with a Stonybrook Banneret). Effects in goldfish: our only nonbasic, Cavern of Souls, becomes an Island while Harbinger is out: it taps for {U} for anything instead of {C} / any colour for creature spells (and a Cavern entering under Harbinger makes no creature-type choice, CR 614.12). For this mono-blue list that is a wash or slightly better (no creature-only restriction); the 'can't be countered' rider is lost (inert in goldfish). The passive opponent's lands, if any are modelled as nonbasic, become Islands (inert: it casts nothing). It is a Wizard body for Azami / Patron and a Wizard spell for Archmage / Naban. Not second-main-relevant.",
+  "duel_behaviour": "LIVE and potentially game-swinging (a Blood Moon for blue). Every nonbasic land of the opponent taps only for {U} and loses every other ability: fetchlands cannot fetch, shocklands entering under it enter untapped with no life payment and no choice (CR 614.12), Karoo/ETB lands do nothing on entry, filter / scaled / creature-type mana lands become plain Islands. Small set: Enchanted Evening (Sunpetal Grove, Temple Garden, Windswept Heath, Wooded Foothills: GW mana from those is lost), Unpredictable Cyclone (Blood Crypt, Cascade Bluffs, Myriad Landscape, Scalding Tarn, Steam Vents, Watery Grave, Xander's Lounge: their R/B mana base collapses to {U}), Merfolk (Botanical Sanctum, Secluded Courtyard, Unclaimed Territory, Waterlogged Grove -> {U}; Merfolk is blue so it hurts less), Midrange Burn (Fiery Islet -> Island, loses its draw), Stompy (all Forests: inert). It also gives the opponent Islands, which turns on OUR islandwalk (Stonybrook Banneret) against any of them with a nonbasic in play, and an opponent's islandwalkers against us regardless (we run 20 Islands). Our Cavern of Souls becomes an Island too, so Cavern-cast creatures lose 'can't be countered' vs Cyclone's counterspells -- a real trade-off the search must see (deploying Harbinger vs keeping Cavern's protection), which needs Cavern's uncounterable clause modelled in the duel (today it is not: see risks). The effect applies only while Harbinger is on the battlefield; it is not retroactive (a land that already fetched / entered tapped stays so).",
+  "cards_json_entry": {
+    "name": "Harbinger of the Seas",
+    "mana_cost": "{1}{U}{U}",
+    "types": ["Creature"],
+    "subtypes": ["Merfolk", "Wizard"],
+    "keywords": [],
+    "power": 2,
+    "toughness": 2,
+    "oracle_text": "Nonbasic lands are Islands. [nonbasic_lands_are_islands: while a permanent with it is on the battlefield (either controller), every land WITHOUT the Basic supertype, both players', is an Island: LandTypeChangedToIsland returns true for it (mana {U} only; Island subtype for islandwalk; filter/scaled/devotion/creature-type mana lost) and its other abilities are lost through the Blood Sun mana-only projection (EffectiveLandDef), judged as the land ENTERS (CR 614.12: no enters-tapped, no shock payment, no as-enters choice, no ETB trigger, no fetch). Not retroactive. Goldfish: only our Cavern of Souls is affected ({U} for anything; uncounterable rider lost, inert). Duel: the opponent's nonbasics (Enchanted Evening, Cyclone, Merfolk, Midrange Burn) tap only for {U}. Stonybrook Banneret discounts it to {U}{U}.]",
+    "template": "vanilla_creature",
+    "parameters": {
+      "nonbasic_lands_are_islands": true
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/cards/CardDatabase.h / .cpp", "function_or_struct": "CardParams + loader + StampDeckTraits", "what": "Add `bool nonbasic_lands_are_islands = false;`. Stamp deck_has_islandize AND deck_has_land_ability_loss when the mainboard/sideboard holds it (both bits are 'true is always sound').", "why": "Presence gates for the two existing walks."},
+    {"file": "src/core/SpellEffects.h", "function_or_struct": "LandTypeChangedToIsland", "what": "Add: if any battlefield permanent (either controller, not def_absent -- or a projection carrying the new bit, below) has nonbasic_lands_are_islands and the land card lacks the Basic supertype -> true. Keep the cheap stamp test first; consider caching the 'Harbinger present' bit per state if the walk shows in profiles (the P13 note).", "why": "Reuse all 58 islandize readers."},
+    {"file": "src/core/LandAbilityLoss.h", "function_or_struct": "LandNonManaAbilitiesSuppressed / EffectiveLandDef / EffectiveTapSelfDamage", "what": "Make the predicate per-land: suppressed(s, def) = BloodSunPresent(s) || (HarbingerPresent(s) && !def.card.IsBasic()). Under Harbinger the land ALSO loses its mana abilities except the Island's {T}: Add {U} -- so a painland's / Horizon land's tap pain must be 0 for an islandized land (check every pain site goes through EffectiveTapSelfDamage or a LandTypeChangedToIsland short-circuit). The 'SELF-GUARDED' class in LandAbilityClasses.h (lands refused in a Blood Sun list) must be re-checked for Harbinger: any such land in EITHER duel deck needs its islandized behaviour stated or the setup refused.", "why": "CR 305.7: setting a land's subtype removes its old land types and rules-text abilities, gives it the basic type's mana ability."},
+    {"file": "src/ai/LandPlay.cpp + EnterLand", "function_or_struct": "land entry chokepoints", "what": "Already judge Blood Sun 'as it enters'; extend the same check to Harbinger (nonbasic only): no enters_tapped, no shock life payment / choice, no as-enters creature-type choice (Cavern), no etb_scry/bounce/surveil.", "why": "CR 614.12."},
+    {"file": "src/duel/DuelChannel.cpp + DuelWire / DuelProc", "function_or_struct": "PublicView projection", "what": "A projected permanent's definition may be ABSENT in the other process (LandTypeChangedToIsland's Spreading Seas path reads islandize_target precisely because of this). Carry a `nonbasic_islands` bit on the projected Harbinger (wire format + Project), and stamp the receiving state's deck_has_islandize / deck_has_land_ability_loss when it is set (DuelChannel.cpp:424 / DuelProc.cpp:161 shape). Without this the OPPONENT's process never sees its own nonbasics as Islands.", "why": "The effect matters mostly in the opponent's state (their mana payment and land decisions)."},
+    {"file": "src/ai/DecisionProviders.cpp (opponent providers, later)", "function_or_struct": "land-drop / fetch decisions", "what": "No new heuristic needed; the opponent's search sees its lands as Islands through the shared readers. Verify DuelRunner's fetch crack (DuelRunner.cpp:3812 already skips an islandized fetch).", "why": "Completeness check."}
+  ],
+  "viewer_decisions": [
+    {"choice": "none", "bucket": "none (static effect, no choices; Cavern's as-enters type choice is simply not asked under Harbinger)", "wiring": "Verify the viewer shows islandized lands as Islands (board rendering of LandTypeChangedToIsland, existing for Spreading Seas)."}
+  ],
+  "search_decisions": [
+    {"decision": "When to deploy Harbinger (vs holding it; vs keeping Cavern's protection)", "how searched": "Ordinary cast decision; the evaluation sees the opponent's mana loss through the duel projection."}
+  ],
+  "tests": [
+    {"what": "Unit: Harbinger + opponent's Temple Garden and Windswept Heath on the battlefield: AvailableManaPool of the opponent = {U}{U}; the Heath cannot be cracked; a Forest still makes {G}.", "fails_without": "global nonbasic islandize"},
+    {"what": "Unit: a shockland / enters-tapped land played while Harbinger is out enters untapped with no life paid; played before Harbinger, stays as it was.", "fails_without": "entry-time judging"},
+    {"what": "Unit: our Cavern of Souls under Harbinger taps for {U} and pays Aether Vial's {1}; Stonybrook Banneret is unblockable vs an opponent with one islandized nonbasic.", "fails_without": "islandize + islandwalk reader"},
+    {"what": "Duel: projection of Harbinger into the opponent's state makes its Steam Vents tap for {U} only (def absent on the projection).", "fails_without": "projection bit + stamp"},
+    {"what": "Unit: Harbinger leaves -> lands make their normal colours again.", "fails_without": "(state-derived, no stale cache)"}
+  ],
+  "deferrals": [],
+  "shared_with": ["Spreading Seas / Tide Shaper (per-land islandize)", "Blood Sun (land ability loss pipeline)", "Stonybrook Banneret (islandwalk turned on vs nonbasic decks)", "Cavern of Souls (our own nonbasic; its uncounterable rider)", "Land-destruction / land-hate drafts in other decks (Red Land Destruction, Blood Moon-class effects if any)"],
+  "risks": [
+    "Cavern of Souls' 'that spell can't be countered' is NOT modelled (its bracket calls it goldfish-inert). In the duel vs Unpredictable Cyclone (counterspells) it is live, and Harbinger switches it off -- flag for the Cavern owner: the duel needs the uncounterable rider (cant_be_countered on a spell paid with Cavern's coloured mana) for this trade-off to be visible.",
+    "Projection def_absent: without the projected bit the effect silently does nothing in the opponent's process.",
+    "Pain lands under Harbinger must not deal damage (the Island mana ability replaces the painful one); Blood Sun keeps pain, so the two predicates differ here.",
+    "Perf: the islandize walk is per land per mana query; with a global source, cache 'Harbinger present' per state rather than walking the battlefield per land."
+  ]
+}

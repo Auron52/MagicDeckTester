@@ -1,0 +1,57 @@
+{
+  "name": "Triskaidekaphile",
+  "scryfall": {
+    "mana_cost": "{1}{U}",
+    "type_line": "Creature \u2014 Human Wizard",
+    "oracle_text": "You have no maximum hand size.\nAt the beginning of your upkeep, if you have exactly thirteen cards in your hand, you win the game.\n{3}{U}: Draw a card.",
+    "pt": "1/3"
+  },
+  "tier": "Tier 2 (three clauses): 'no maximum hand size' is Tier 1 (no_max_hand_size, read by the cleanup in GameEngine.cpp:2238 / SpellEffects.h:394 / TurnSolver.cpp:87297 from any controlled permanent); the upkeep alt-win is a new upkeep check (intervening-if, CR 603.4) at both worlds' upkeep sites setting won_by_effect; '{3}{U}: Draw a card' is a new REPEATABLE mana-only activated draw (no {T}, legal while summoning-sick) -- a new PermAbilityMode (PayDraw) on the Drain/ExileTop repeatable shape (SpendRepeatActivations), plus the opponent's-end-step draw shared with Azami.",
+  "goldfish_behaviour": "LIVE. (1) No max hand size: cleanup never discards while it is on the battlefield (lets the deck bank Azami draws). (2) Upkeep win: at the beginning of OUR upkeep, if the hand holds exactly 13 cards (checked when the trigger would trigger AND again on resolution -- intervening if), we win that turn (won_by_effect at upkeep; the win turn is the upkeep's turn, before the draw step). The deck can reach it with Azami's free end-step draws + {3}{U} draws: the end-step crossing must be able to stop at EXACTLY 13 (the K counts are searched, not maxed). (3) {3}{U}: Draw a card -- repeatable at instant speed, bounded by mana; in our main phase (draw then cast) and at the opponent's end step with untapped lands (the goldfish crossing, shared with Azami: count M). Stonybrook Banneret discounts the CAST to {U}, never the ability (it reduces spells). Not second-main-relevant.",
+  "duel_behaviour": "Same three clauses in our state. The upkeep win happens in OUR upkeep (our process); the opponent's only interaction is removing Trisk or shrinking our hand before then (none of the small set has hand disruption; Midrange Burn can burn the 1/3). End-step draw-go: '{3}{U}: draw' is a responder option at Window::EndStep (folded with Azami's draws into one (K, M) option, see the Azami draft). Patron Wizard's counters cost Wizards, not mana, so mana left untapped through the opponent's turn is free at its end step and converts into cards. Also usable on our turn mid-combat etc. (completeness; main phases + end step first).",
+  "cards_json_entry": {
+    "name": "Triskaidekaphile",
+    "mana_cost": "{1}{U}",
+    "types": ["Creature"],
+    "subtypes": ["Human", "Wizard"],
+    "keywords": [],
+    "power": 1,
+    "toughness": 3,
+    "oracle_text": "You have no maximum hand size.\nAt the beginning of your upkeep, if you have exactly thirteen cards in your hand, you win the game.\n{3}{U}: Draw a card. [NO MAX HAND SIZE: no_max_hand_size (the shared cleanup readers). UPKEEP WIN: upkeep_win_exact_hand_size 13, an intervening-if checked at the beginning of the controller's upkeep in both worlds (executor GameEngine upkeep, rollout turn start) and on resolution; sets won_by_effect, credited to that turn. DRAW: pay_draw_cost {3}{U} -> PermAbilityMode::PayDraw, NO {T} (legal while summoning-sick, repeatable, bounded by mana -- the Drain repeat shape); main phases (searched count, draws interleaved with casts) and at the opponent's end step (the crossing / duel EndStep draw option shared with Azami, searched count M including 0). Stonybrook Banneret discounts the CAST to {U}, never the ability. A draw from an empty library loses.]",
+    "template": "vanilla_creature",
+    "parameters": {
+      "no_max_hand_size": true,
+      "upkeep_win_exact_hand_size": 13,
+      "pay_draw_cost": "{3}{U}"
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/cards/CardDatabase.h / .cpp", "function_or_struct": "CardParams + loader", "what": "Add `int upkeep_win_exact_hand_size = 0;` and `std::optional<ManaCost> pay_draw_cost;` (\"{cost}: Draw a card\" with no {T}).", "why": "Data."},
+    {"file": "src/core/GameEngine.cpp + TurnSolver rollout turn start (+ duel side upkeep)", "function_or_struct": "beginning-of-upkeep triggers (where other 'at the beginning of your upkeep' params fire)", "what": "For each permanent we control with upkeep_win_exact_hand_size N: if hand.size() == N at the trigger AND at resolution, set won_by_effect and log. Lockstep twin in the rollout. Ordering among other upkeep triggers is the controller's (searched only if another trigger can change hand size, e.g. an upkeep draw -- none in this list; state the fold).", "why": "Alt-win; intervening-if (CR 603.4)."},
+    {"file": "src/ai/TurnSolver.cpp (leaf / horizon)", "function_or_struct": "win projection at the end of our turn", "what": "If at the end of our turn we control a live Trisk and hand == 13, the goldfish (passive opponent) win at our next upkeep is certain: let the rollout reach it (it plays the next upkeep anyway); confirm the depth/horizon does not cut before the upkeep check.", "why": "The search must see the win as a win."},
+    {"file": "src/core/Permanent.h + SpellEffects.h ApplyPermAbility + TurnSolver/AIEngine action emission", "function_or_struct": "PermAbilityMode::PayDraw (append LAST)", "what": "Repeatable mana-only draw: cost pay_draw_cost, effect draw 1 via the shared draw; emitted as a repeat-count block like Drain (SpendRepeatActivations-style K, K = 0 always available); excluded from PermAbilityTaps (no {T}); NOT reduced by spell-cost reducers.", "why": "No existing '{cost}: Draw a card' no-{T} mode in the engine."},
+    {"file": "opponent's-end-step crossing + duel OwnActionOptions", "function_or_struct": "shared with Azami (see azami-lady-of-scrolls.json)", "what": "Count M of PayDraw activations at the opponent's end step (affordable with untapped sources), crossed with Azami's K; duel EndStep option per (K, M).", "why": "Draw-go."}
+  ],
+  "viewer_decisions": [
+    {"choice": "Activate {3}{U}: draw in a main phase (how many)", "bucket": "A (main_phase plan variants: the repeat count, like Drain)", "wiring": "None beyond the action."},
+    {"choice": "Activate at the opponent's end step", "bucket": "A-reuse with a new call site (same `dig` per-activation prompt as Azami's end-step draw; source 'Triskaidekaphile (opponent's end step): pay {3}{U} to draw?')", "wiring": "Shared with Azami's crossing call site."},
+    {"choice": "Upkeep win", "bucket": "none (mandatory, no choice)", "wiring": "Play-event log line."}
+  ],
+  "search_decisions": [
+    {"decision": "Draw count (main / end step)", "how searched": "Repeat-count axis including 0; hitting exactly 13 at upkeep is reachable because counts are not maxed."},
+    {"decision": "Hold cards vs cast them (to reach 13)", "how searched": "Ordinary cast/hold choices in the main-phase search (idle pass always available)."}
+  ],
+  "tests": [
+    {"what": "Unit: Trisk on battlefield, 13 cards at our upkeep -> won_by_effect that turn; 12 or 14 -> no win.", "fails_without": "upkeep check"},
+    {"what": "Unit: Trisk + 10-card hand at cleanup -> no discard; without Trisk -> discard to 7.", "fails_without": "no_max_hand_size on a creature (verify the reader is not land-only)"},
+    {"what": "Unit: summoning-sick Trisk, 8 lands: PayDraw offered twice ({3}{U} x2), Banneret does not reduce it.", "fails_without": "PayDraw mode"},
+    {"what": "Scenario: end of our turn with 11 cards and Azami + 1 Wizard untapped: the crossing reaches exactly 13 (K=2) and the next upkeep wins.", "fails_without": "crossing count axis"}
+  ],
+  "deferrals": [],
+  "shared_with": ["Azami, Lady of Scrolls (end-step draw crossing / duel draw option)", "Thassa's Oracle (both alt-wins fed by the draw engine)", "Reliquary Tower / Kruphix (no_max_hand_size)", "Essence Depleter / Dimensional Infiltrator (repeatable mana-only activation shape)"],
+  "risks": [
+    "The upkeep alt-win is a new kind of win timing (start of turn); confirm the goldfish turn-to-win metric credits the upkeep turn and that the duel runner ends the game for the right side.",
+    "Overshooting 13 is a real loss of the win; any 'draw max' greedy (beyond the horizon) would miss it -- the playout provider should order 'stop at 13' first when Trisk is out.",
+    "Checked: the cleanup readers (GameEngine.cpp:2234-2238, SpellEffects.h:390-394) scan any permanent of the ACTIVE player, creatures included, so a creature carrying no_max_hand_size works and an opponent's copy does not lift our limit (Tier 1 for that clause)."
+  ]
+}

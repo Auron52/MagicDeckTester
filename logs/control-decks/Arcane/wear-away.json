@@ -1,0 +1,90 @@
+{
+ "name": "Wear Away",
+ "scryfall": {
+  "mana_cost": "{G}{G}",
+  "type_line": "Instant — Arcane",
+  "oracle_text": "Destroy target artifact or enchantment.\nSplice onto Arcane {3}{G} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)",
+  "pt": null,
+  "verification": "UNVERIFIED vs Scryfall: HTTP 429 rate_limited on 4 attempts (shared IP); text as known from the Oracle card; the integrator must re-fetch before committing."
+ },
+ "tier": "Tier 2: the destroy half is the shared DestroyTargetSpec route (Artifact Destruction/ancient-grudge.json, the destroy_target_artifact_or_enchantment param drafted for Sylvok Replica) as a spell; the splice half is the shared splice core (glacial-ray.json). Nothing Tier 4.",
+ "goldfish_behaviour": "Faithful near-dead card: the only artifacts/enchantments are OUR OWN (Wild Growth, Utopia Sprawl, Sol Ring, Pyromancer Ascension); the USER S13 ruling (2026-11-29, 'Hitting our own stuff is useless in most decks') withholds own targets by default, so it is neither cast nor spliced (it needs a legal target to be cast or spliced, CR 601.2c). Still a legal Eerie Procession / Peer target and a cleanup-discard candidate.",
+ "duel_behaviour": "Strong vs Enchanted Evening (enchantments everywhere, incl. Parallax Wave, which EE animates and attacks with) and vs Unpredictable Cyclone (the Cyclone itself is an enchantment); Merfolk's/Stompy's artifacts or auras when present. At instant speed in any window (e.g. destroy an animated Wave after attackers). REUSABLE: spliced for {3}{G} onto any Arcane spell it destroys another artifact/enchantment each time and stays in hand. Vs Midrange Burn usually no target.",
+ "cards_json_entry": {
+  "name": "Wear Away",
+  "mana_cost": "{G}{G}",
+  "types": [
+   "Instant"
+  ],
+  "subtypes": [
+   "Arcane"
+  ],
+  "keywords": [
+   "Splice"
+  ],
+  "oracle_text": "Destroy target artifact or enchantment.\nSplice onto Arcane {3}{G} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.) [destroy_target_artifact_or_enchantment: the shared DestroyTargetSpec family (exactly one target, artifact or enchantment, either side; provider withholds our own by default per USER S13). SPLICE SOURCE {3}{G} via the shared splice core (see Glacial Ray): a legal target is required to splice it too.]",
+  "template": "custom",
+  "parameters": {
+   "destroy_target_artifact_or_enchantment": true,
+   "splice_onto_arcane": true,
+   "splice_cost": "{3}{G}"
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "(shared) Artifact Destruction/ancient-grudge.json + sylvok-replica.json",
+   "function_or_struct": "DestroyTargetSpec {art, ench, n=1, exact}",
+   "what": "Use the generalised destroy resolver/legality/target options as a SPELL (the Grudge route) -- the spec for destroy_target_artifact_or_enchantment. No Wear-Away-specific code.",
+   "why": "One destroy family."
+  },
+  {
+   "file": "(shared) glacial-ray.json cpp_changes (THE SHARED SPLICE CORE: SplicePack on Action/StackEntry, summed splice cost, order-aware reveal legality, CollectActions package fan-out with identical-copy folds, ResolveSplicedParts with CR 608.2b fizzle, playout pack, duel ArcaneOptions, wire, viewer `splice` decision)",
+   "function_or_struct": "SpliceTargetOptions -> DestroyTargetSpec options",
+   "what": "A spliced Wear Away part takes its target list from the same DestroyTargetSpec provider hook (own targets withheld, MTG_UNPRUNE restores); duel ArcaneOptions lists X's artifacts/enchantments.",
+   "why": "Splice part target = the card's own target rule."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Target artifact/enchantment (either side)",
+   "bucket": "A (reuse `target`, Acidic Slime / Grudge shape)",
+   "wiring": "board-click; human play offers own targets too (never narrowed)."
+  },
+  {
+   "choice": "Splice Wear Away onto this Arcane cast",
+   "bucket": "B (shared `splice` decision)",
+   "wiring": "glacial-ray.json."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Target",
+   "how searched": "variant per opposing target class (DestroyTargetSpec options, identity-folded); own targets withheld by the provider default."
+  },
+  {
+   "decision": "Hard-cast ({G}{G}) vs splice ({3}{G}, keep the card)",
+   "how searched": "subset/order search with the package fan-out."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Unit goldfish: only own Sol Ring / Sprawl on board -> no Wear Away cast and no Wear Away splice offered.",
+   "fails_without": "own-target withholding applied to splice parts"
+  },
+  {
+   "what": "Duel unit: vs Enchanted Evening, Reach Through Mists + Wear Away spliced at X's end step destroys Parallax Wave, Wear Away stays in hand, Reach in graveyard.",
+   "fails_without": "ArcaneOptions + DestroyTargetSpec part"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Splice core: Glacial Ray (design), Psychic Puppetry, Evermind",
+  "ARCANE HOSTS (all Arcane spells in the deck; Evermind is never a host): Peer Through Depths, Reach Through Mists, Eerie Procession, Rend Flesh, Ire of Kaminari, Glacial Ray, Psychic Puppetry, Wear Away, Kodama's Reach",
+  "Pyromancer Ascension (pyromancer-ascension.json): a copy carries the SplicePack; spliced cards are never cast, so give no quest counter",
+  "Artifact Destruction drafts (Ancient Grudge, Sylvok Replica, Smash, Shattering Pulse): DestroyTargetSpec route; Crucible Abrupt Decay: duel instant-destroy menu"
+ ],
+ "risks": [
+  "Goldfish value is ~0 by the USER S13 default; if the USER wants Wear Away to kill our own Pyromancer Ascension/Sol Ring ever (no reason seen) that is their call.",
+  "Splice cost {3}{G} is large: the package fan-out's affordability gate removes it most turns (lossless)."
+ ]
+}

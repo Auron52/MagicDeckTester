@@ -1,0 +1,130 @@
+{
+  "name": "Farewell",
+  "scryfall": {
+    "mana_cost": "{4}{W}{W}",
+    "type_line": "Sorcery",
+    "oracle_text": "Choose one or more —\n• Exile all artifacts.\n• Exile all creatures.\n• Exile all enchantments.\n• Exile all graveyards.",
+    "pt": null
+  },
+  "tier": "Tier 2-3. Tier 3 only through the SHARED 'choose one or more' mode mask that Sublime Epiphany (Counterspells draft, logs/control-decks/Counterspells/sublime-epiphany.json) already proposes as a general CardParams modes list + Action mode_mask; Farewell's modes are untargeted, so it is the simplest client of that mechanic. The effect bodies are Tier 2: Worldfire's exile-all code (ResolveExileAllAndSetLife, SpellEffects.h ~6977: printed card to exile, tokens cease to exist, NoteDuelLeave Exile, PermanentsLeftBattlefieldTogether LTB pass, ReturnOrphanedLinkedExiles, graveyard exile with the DESCEND clamp) factored into a predicate-driven helper and called per chosen mode. Duel: one new channel verb (the owner exiles its own graveyard), since the opponent's graveyard is not projected (USER A12 'public opponent zones' is still open).",
+  "goldfish_behaviour": "Fully modelled and faithfully (almost always) dead. Every mode costs us something or nothing: artifacts = our Sol Ring / Isochron Scepters (the imprinted card stays in exile), creatures = our Soldier / Elspeth tokens (cease to exist), enchantments = our Assemble the Legion, graveyards = nothing we use. On the goldfish side it exiles the opponent's spawn bodies (never attack or block, read by nothing in this list) and empties its graveyard (read by nothing). Planeswalkers and lands always survive. The plan search declines it through the always-present do-nothing option. A goldfish NeverCast prune is proposed (default OFF, USER agreement needed), shared with Jokulhaups.",
+  "duel_behaviour": "The deck's flexible one-sided-ish sweeper: chosen at cast (CR 700.2, modes locked when cast; at least one), resolved in PRINTED order, each mode exiling every matching permanent on both sides at that moment. Exile beats indestructible (Boros Charm mode 2 does NOT protect from it), regeneration, umbra armor and dies triggers (no 'dies'); tokens cease to exist. The deck's typical masks: creatures (+ artifacts) while keeping our Assemble the Legion; enchantments when the opponent's board is auras / Parallax Wave / Opalescence (vs Enchanted Evening, where ALL permanents are enchantments: the enchantment mode exiles every permanent on BOTH sides, lands and our planeswalkers included -- the live type is read); graveyards vs Snapcaster Mage / Mystic Sanctuary / flashback / delve / Bloodghast-style decks. Opposing projections exiled in our state cross as Exile messages (DuelChannel where(): found in s.exile); an exiled token crosses as Exile (NoteDuelLeave). The graveyard mode needs a new verb: our state holds no projection of the opponent's pre-existing graveyard. The opponent may counter it in the after-cast window (sorcery; our own main phase, empty stack, main 1 or main 2 -- attack with tokens first, then Farewell in main 2 is a real line).",
+  "cards_json_entry": {
+    "name": "Farewell",
+    "mana_cost": "{4}{W}{W}",
+    "types": ["Sorcery"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Choose one or more —\n• Exile all artifacts.\n• Exile all creatures.\n• Exile all enchantments.\n• Exile all graveyards. [MODAL, choose one or more (modes + modes_min 1 / modes_max 4, the shared mode mask also used by Sublime Epiphany / Cryptic Command / Archmage's Charm): the mask is chosen as it is CAST (CR 700.2) and is a SEARCHED plan-variant axis (Action::mode_mask), every non-empty subset legal; human play offers all 15. Resolved by the shared ResolveFarewellModes (SpellEffects.h) at the sorcery resolution site of both worlds (EffectHandler::ResolveImpl / TurnSolver apply_one, lockstep), modes in PRINTED order, each reading the board as it stands then: ARTIFACTS / CREATURES (IsCreature() or animated: a manland animated this turn, an Opalescence-animated enchantment) / ENCHANTMENTS (the live type: under Enchanted Evening every permanent, lands and planeswalkers included) on BOTH sides go to exile as their printed card, a TOKEN ceases to exist (CR 111.7); a linked 'until ~ leaves' exile whose source just left returns at once (CR 610.3c) BEFORE the next mode runs (so a creature returned by an exiled Banishing Light survives a creatures mode that already ran, and an artifact-held card returned during mode 1 is caught by mode 2); GRAVEYARDS: every card in both players' graveyards (Farewell itself is on the stack and lands in the emptied graveyard afterwards, CR 608.2n). Exile is not destroy: indestructible (Boros Charm), umbra armor and regeneration do not apply, and no dies trigger fires; every exiled permanent's leaves-the-battlefield trigger fires after the whole spell through PermanentsLeftBattlefieldTogether (APNAP). An exiled Isochron Scepter's imprinted card stays in exile. Planeswalkers and lands are never touched (except as enchantments under Enchanted Evening). DUEL: the opponent's graveyard is not projected, so the graveyards mode crosses as one ExileGraveyard message the owner applies to its real graveyard.]",
+    "template": "custom",
+    "parameters": {
+      "modes": ["ExileAllArtifacts", "ExileAllCreatures", "ExileAllEnchantments", "ExileAllGraveyards"],
+      "modes_min": 1,
+      "modes_max": 4
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "the shared ModalMode enum + CardParams modes / modes_min / modes_max proposed in the Sublime Epiphany draft",
+      "what": "Add four mode values: ExileAllArtifacts, ExileAllCreatures, ExileAllEnchantments, ExileAllGraveyards (hard error on an unknown mode string). No Farewell-specific flag.",
+      "why": "One modal mechanism for every 'choose N / one or more' card (Sublime Epiphany, Cryptic Command, Archmage's Charm; Boros Charm's bespoke boros_charm_modal could migrate later). If the integrator lands Farewell BEFORE the Sublime mechanic, the fallback is `exile_all_modes_choose_one_or_more: true` with the mask on Action::chosen_x (the Unite the Coalition / Boros Charm chosen_x precedent) -- same resolver, same viewer labels."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "factor Worldfire's battlefield loop out of ResolveExileAllAndSetLife into `ExilePermanentsMatching(GameState&, Pred, std::vector<Permanent>& departed)` + `ExileZoneCards(...)`; new `ResolveFarewellModes(GameState& state, int controller, const CardDefinition& def, std::uint8_t mask)`",
+      "what": "For each set bit in printed order: artifacts / creatures / enchantments -> ExilePermanentsMatching with the live-type predicate (NoteDuelLeave Exile per permanent, tokens dropped, printed card to state.exile, departed accumulated), then ReturnOrphanedLinkedExiles(state) after EACH mode; graveyards -> exile both players' graveyards (token numbers dropped; gy_size_at_turn_start clamped as Worldfire does) and, in a duel state, bump GameState::duel_opp_gy_exiles (below). After all modes: one play event ('Farewell: exiles A artifacts, C creatures, E enchantments, G graveyard cards') and ONE PermanentsLeftBattlefieldTogether(state, departed) so every LTB fires after the spell (CR 603.3), each seeing the others leave (CR 603.10a). Worldfire then calls the same helpers (byte-identical for it: verify with the Worldfire deck's smoke rows).",
+      "why": "Lockstep executor/rollout through one body; Worldfire's exile code already handles printed-card restoration, token bands, staged impulse cards and linked exiles, so it must not be duplicated."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp (ResolveImpl, beside ResolveExileAllAndSetLife ~854) + src/ai/TurnSolver.cpp apply_one (twin ~82568)",
+      "function_or_struct": "dispatch",
+      "what": "If the card's modes contain any ExileAll* value, call ResolveFarewellModes(state, entry.controller_index, def, entry.mode_mask) before MoveToGraveyard. An UNPINNED cast (rollout leaf beyond the horizon, d0 runner) takes a DecisionProvider::FarewellModeDefault (proposal: every non-empty class whose members are all opposing, plus graveyards under the F2 premise; never a mask exiling more of our mana value than theirs) -- beyond-horizon only.",
+      "why": "The modal resolver must be reachable from both worlds; the unpinned default is the permitted beyond-horizon greedy."
+    },
+    {
+      "file": "src/core/GameState.h + src/duel/DuelChannel.h/.cpp",
+      "function_or_struct": "new `std::uint8_t duel_opp_gy_exiles` (duel-only history, beside duel_until_mv_runs; reset by Project; not in dominance) + MsgKind::ExileGraveyard (name 'exile-graveyard') + owner Apply case",
+      "what": "In a duel state the graveyards mode increments the counter. Diff emits one Msg{ExileGraveyard, amount = count, keep = the projection numbers still in our players[1].graveyard at diff time} -- those cards reached the opponent's graveyard AFTER the Farewell (a later Bolt this turn) and must survive. The owner exiles every card in its real graveyard except the kept ones (to its exile; tokens dropped), firing nothing (no 'leaves the graveyard' watcher exists; if one is added it must hook here). Order: applied after the per-permanent messages of the same batch.",
+      "why": "Without it the graveyards mode is a no-op on the opponent in every duel (our state never holds its pre-existing graveyard), i.e. a partial implementation of the mode that matters most vs Snapcaster / Mystic Sanctuary / Torrential Gearhulk / flashback decks. This is a narrow slice of USER A12 ('public opponent zones across the channel'): it moves an effect across, it does not project the zone."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (CollectActions / the modal post-pass shared with Sublime Epiphany)",
+      "function_or_struct": "Farewell mask enumeration + sound folds",
+      "what": "Emit one CastFromHand variant per non-empty mask after the folds in search_decisions (F1, F2). Lookahead pricing: reuse the Worldfire / Whelming Wave mass-leave pricing (the resolver runs on the copied state, so the eval sees the post-Farewell board directly).",
+      "why": "No greedy pick: the mask is searched; only sound folds remove variants."
+    },
+    {
+      "file": "src/core/GameState.h dominance / graveyard readers",
+      "function_or_struct": "none new",
+      "what": "No new graveyard READ path is added by Farewell (it empties zones; it does not read them), so the GyR_* reader bits need no change. Mention only because Snapcaster / Gearhulk / Sanctuary drafts add one.",
+      "why": "Checked against the GameState.h 'any new graveyard-reading path must add one' rule."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which modes (non-empty subset of the four) on the main-phase cast",
+      "bucket": "A (reuse the main_phase `modal` sub kind -- Boros Charm / Tooth and Nail shape -- extended for a multi-mode MASK, the same linebuild.js / label extension the Sublime Epiphany draft needs)",
+      "wiring": "One main_phase variant per mask with a label like 'Farewell: exile artifacts + creatures + graveyards'. Human play is unpruned: all 15 masks, empty-class modes included. MANIFEST row `modes` in audit_viewer_decisions.py (shared with Sublime / Cryptic / Archmage's Charm). No targets, no X."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast or not, and when (main 1 / main 2 -- e.g. attack with Soldier tokens, then Farewell in main 2 exiling creatures)",
+      "how searched": "Plan search, do-nothing always present."
+    },
+    {
+      "decision": "Mode mask (15 subsets)",
+      "how searched": "Every non-empty mask is a variant except under two SOUND folds (default ON per the collapse rule once their premise checks are unit-tested): F1 EMPTY CLASS: a permanent mode whose class has no member on the battlefield at cast AND that no card we could cast/activate before it resolves can populate (a sorcery: only our instants or the opponent's flash responses could) -- with no possible member, mask+mode and mask resolve identically, so keep one (keep the WITH-mode copy in the duel, where an opposing flash creature could still appear: including the mode can only hit opposing entrants since our list makes no permanents at instant speed -- premise checked against our deck). F2 GRAVEYARDS: when no card in our list reads OUR graveyard (Boros Control: none) and no card in the opponent's open list profits from a card leaving a graveyard or being in exile, the graveyards mode can only hurt the opponent, so mask and mask+graveyards fold to mask+graveyards; when the premise fails both are kept. After F1/F2 a typical board leaves 1-7 variants (subsets of the non-empty artifact / creature / enchantment classes). In the duel our state cannot see the opponent's graveyard (A12), so without F2 the search cannot tell the two copies apart -- F2's premise check is what makes the choice well-founded there."
+    },
+    {
+      "decision": "PROPOSED heuristic prune (default OFF; data + USER agreement per the 2026-12-22 rule)",
+      "how searched": "P1: a permanent mode whose class holds only OPPOSING permanents is always included (exiling only their things is usually free). NOT sound -- an opposing Parallax Wave / Banishing Light holding our creature returns it (good for us) but an opposing permanent with a leaves trigger that benefits its controller, or the Wave returning THEIR exiled creatures, breaks it -- so it stays a proposal. Goldfish NeverCast (shared with Jokulhaups) likewise."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Each of the 15 masks on a fixed board (our Sol Ring, Isochron Scepter with imprinted Orim's Chant, Soldier token, Assemble the Legion, Elspeth, lands; opponent creature, artifact, aura, token, graveyard cards): exactly the chosen classes are exiled on both sides, tokens are in no zone, planeswalkers and lands stay, the imprinted card stays exiled, Farewell ends in our (emptied if mode 4) graveyard; executor and rollout produce identical states.",
+      "fails_without": "the resolver / dispatch or the mask plumbing"
+    },
+    {
+      "what": "Boros Charm mode 2 (indestructible) then Farewell creatures: our creatures are exiled anyway.",
+      "fails_without": "an exile path that wrongly reads PermanentIndestructible"
+    },
+    {
+      "what": "Mode order: an opposing Banishing Light-style 'until leaves' enchantment holding our creature + mask {creatures, enchantments}: our creature returns after the creatures mode ran and SURVIVES. A creature with an LTB trigger fires it after the whole spell.",
+      "fails_without": "ReturnOrphanedLinkedExiles after each mode / the single post-spell LTB pass"
+    },
+    {
+      "what": "Enchanted Evening on the board (type static): mask {enchantments} exiles every permanent on both sides, lands and planeswalkers included.",
+      "fails_without": "a printed-type instead of live-type predicate"
+    },
+    {
+      "what": "Duel: opposing graveyard (3 cards, real state) + a creature Bolted after Farewell in the same turn: the owner's graveyard keeps only the Bolted creature; opposing creatures exiled by Farewell cross as Exile (no dies trigger in the owner's state).",
+      "fails_without": "MsgKind::ExileGraveyard + the keep list"
+    },
+    {
+      "what": "Folds: an empty artifact class removes the with/without-artifacts duplicate (variant count drops); F2 premise HOLDS against an opponent list with Snapcaster Mage (Snapcaster only loses from a graveyard exile) and FAILS when either list has a 'card leaves your graveyard' payoff, or when our own list holds a graveyard-reading card.",
+      "fails_without": "the premise checks"
+    },
+    {
+      "what": "Worldfire deck: smoke digest byte-identical after the exile helper refactor.",
+      "fails_without": "a behaviour change in the shared helper"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Sublime Epiphany, Cryptic Command, Archmage's Charm (Counterspells deck) -- the general 'choose one or more / choose N' mode mask (CardParams modes, Action mode_mask, viewer modal-mask labels)",
+    "Boros Charm (this deck; modal choose one -- could migrate to the same struct)",
+    "Worldfire -- the exile-all helpers (refactored out of ResolveExileAllAndSetLife)",
+    "Jokulhaups / Wrath of God / Day of Judgment -- mass-leave plumbing, the proposed goldfish NeverCast prune, and the main-2 'attack then wipe' line",
+    "Snapcaster Mage / Mystic Sanctuary / Torrential Gearhulk (Counterspells) -- the opposing graveyard the graveyards mode answers; USER A12 public zones"
+  ],
+  "risks": [
+    "Dependency order: the mask mechanic is being drafted for Sublime Epiphany; the integrator must land the shared struct once (fallback: chosen_x mask, noted above).",
+    "A12 gap beyond this card: the search cannot SEE the opponent's graveyard, so when F2's premise fails (both copies kept) the two variants evaluate identically and the choice is arbitrary -- acceptable only because F2 holds for every current duel pool card I know of; re-check when a 'leaves your graveyard' payoff enters a pool.",
+    "Channel timing: a projection that died earlier this turn and was then exiled from the graveyard by Farewell ends in our s.exile, so where() sends Exile for a permanent the owner still has on its battlefield (if messages are applied at the end of the turn) -- the owner would exile it directly and SKIP its dies trigger. Check when Diff/Apply run relative to the death; if end-of-turn, emit Destroy then (graveyard) exile for such a card.",
+    "Eval: the control-scoring eval must price the opponent's artifacts / enchantments / graveyard, or the search will under-pick those modes (see docs/design/control-scoring-mode.md).",
+    "Branching: up to 15 variants per cast before folds; F1/F2 keep it to <= 7 in practice."
+  ]
+}

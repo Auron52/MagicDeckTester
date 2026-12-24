@@ -1,0 +1,132 @@
+{
+  "name": "Thalia and The Gitrog Monster",
+  "scryfall": {
+    "mana_cost": "{1}{W}{B}{G}",
+    "type_line": "Legendary Creature — Human Frog Horror",
+    "oracle_text": "First strike, deathtouch\nYou may play an additional land on each of your turns.\nCreatures and nonbasic lands your opponents control enter tapped.\nWhenever Thalia and The Gitrog Monster attacks, sacrifice a creature or land, then draw a card.",
+    "pt": "4/4"
+  },
+  "tier": "Tier 3 overall, built from four clauses: (1) first strike + deathtouch = Tier 1, existing keywords (Keyword::FirstStrike / Keyword::Deathtouch; CreatureHasDeathtouch, KillsByDamage, the first-strike step and the deathtouch SBA between steps in Blocking.cpp / Combat.cpp). (2) Extra land drop = Tier 1, reuse static_extra_land_drops (Exploration). It is already type-agnostic: StaticExtraLandDrops walks every controlled permanent, FireEtbWatchers adds the count for an entrant of any type, and FireLeavesBattlefieldTriggers -> OnStaticLandDropSourceLeft takes the unused drop back on dies, sacrifice, exile or bounce. (3) 'Creatures and nonbasic lands your opponents control enter tapped' = Tier 2, a NEW opponent-side enters-tapped replacement static. No card in cards.json has it (no Thalia Heretic Cathar, Kinjalli's Sunwing or Blind Obedience), so it needs one new param and one shared helper read at the entry choke points. (4) 'Whenever ~ attacks, sacrifice a creature or land, then draw a card' = Tier 3, a NEW MANDATORY attack-trigger sacrifice whose victim set mixes creatures and lands (this creature included), plus a draw. It needs a searched victim pin with a rollout twin and must join the attack-trigger declaration capture. It reuses the Abhorrent Overlord mandatory-sac plumbing (PerformUpkeepSacrificeCreature, UpkeepSacFoldReps, Plan::demon_trigger_choice -> GameState::scripted_demon_trigger) and Surtland Flinger's attack-time victim pin (Plan::fling_victim_choice, FireAttackSacFling in GameEngine::CombatPhase and its TurnSolver twin), and the draw reuses ApplyAttackDrawTriggers / the attack_draw_cards draw.",
+  "goldfish_behaviour": "A 4-mana 4/4 first-strike deathtouch attacker. W is this deck's scarce colour: the only W sources are Temple Garden and Indatha Triome. Fetches find them (Windswept Heath: either one; Verdant Catacombs: the Triome via Swamp), and so do Sylvan Scrying and Crop Rotation; Ancient Tomb pays the generic. Yavimaya makes lands Forests (green only), so it adds no W. Clauses: (a) The extra land drop is LIVE and important. It stacks with Exploration (+1), Azusa (+2) and Icetill Explorer, and with Crucible of Worlds / Icetill it turns sacrificed or fetched lands back into land drops. Each extra drop is searched through the existing site-10 breakpoint. (b) The attack trigger is LIVE. The passive opponent never blocks, so the attack deals 4 damage and costs a mandatory sacrifice plus a draw. The search decides whether the attack is worth the sacrifice and which permanent to give up. Good fodder in this deck: a land already tapped for main-1 mana, a land Crucible / Icetill can replay from the graveyard in main 2 while a drop is still open, a Field of the Dead Zombie token, or a used Golgari Rot Farm. The card drawn in combat (often a land for the open extra drop) is a combat-generated resource, so the deck needs the second main (2c-bis). (c) 'Opponents' creatures and nonbasic lands enter tapped' is effectively INERT in goldfish. The passive opponent casts no creatures, and this list gives the opponent no tokens. The goldfish opponent DOES make land drops ('THE PASSIVE OPPONENT'S LAND DROP' in SpellEffects.h), so its nonbasic lands should enter tapped. That is rules-faithful and cheap through the shared helper, though no goldfish reader of the opponent's land tap state should change an outcome. In 2HG it covers BOTH opposing heads. (d) First strike and deathtouch are inert against the never-blocking goldfish opponent.",
+  "duel_behaviour": "Every clause matters in the duel. (1) FIRST STRIKE + DEATHTOUCH: as an attacker it kills any single blocker before that blocker deals damage, unless the blocker also has first strike. Blockers are therefore a losing trade for the opponent, and the opponent's block search and our attack forecast (Blocking.cpp: KillsByDamage, NeedToKill = 1, deaths between the first-strike and regular damage steps) must see both keywords. As a blocker it walls the ground, and it kills one attacker per combat before regular damage. Its 4 toughness survives Lightning Bolt but not Toxic Deluge X>=4 (our own sweeper: the Deluge X choice must weigh losing Thalia). (2) EXTRA LAND DROP: as in goldfish, on our turns only ('each of your turns'). (3) ENTER TAPPED, a strong tempo clause: (i) The opponent's haste creatures cannot attack the turn they arrive (Stompy, Midrange Burn). (ii) A creature the opponent casts on its own turn stays TAPPED through OUR next turn, because it only untaps in the opponent's untap step, so it cannot block our next attack. (iii) Flash creatures cast as blockers on our turn cannot block (Merfolk, Siren Stormtamer-style). (iv) Nonbasic lands (fetchlands included) enter tapped, so a fetch cannot be cracked until the opponent's next untap. A nonbasic land played on the opponent's turn gives no mana until its next turn, so it cannot pay for an instant-speed answer or counter on our turn. A shockland enters tapped even if the 2 life is paid (CR 614.12: paying is legal but strictly dominated). Mana creatures cannot tap the turn they enter. Basic lands and our own permanents are unaffected. (4) ATTACK TRIGGER: it goes on the stack at declare-attackers and the opponent can respond (kill or bounce Thalia). It still resolves: we must sacrifice a creature or land (any other creature or any land; Thalia herself only if still on the battlefield), then draw. The draw happens even if nothing can be sacrificed (the clause is 'then draw', not 'if you do'). The victim is chosen ON RESOLUTION from the live board. Attacking is not free (a land or creature per swing), so 'do not attack' must stay a real searched option every turn. Karakas can bounce our own Thalia in response to removal (its own research covers that).",
+  "cards_json_entry": {
+    "name": "Thalia and The Gitrog Monster",
+    "mana_cost": "{1}{W}{B}{G}",
+    "types": ["Creature"],
+    "supertypes": ["Legendary"],
+    "subtypes": ["Human", "Frog", "Horror"],
+    "keywords": ["First strike", "Deathtouch"],
+    "power": 4,
+    "toughness": 4,
+    "template": "vanilla_creature",
+    "oracle_text": "First strike, deathtouch\nYou may play an additional land on each of your turns.\nCreatures and nonbasic lands your opponents control enter tapped.\nWhenever Thalia and The Gitrog Monster attacks, sacrifice a creature or land, then draw a card. [First strike / deathtouch: existing keywords (combat first-strike step, deathtouch lethal = 1 and the SBA between steps). EXTRA LAND: static_extra_land_drops 1, the Exploration static on a creature: seeded at untap, added on a mid-turn entry, taken back when it leaves (dies, sacrificed to its own trigger, Toxic Deluge, bounce). Every extra drop is SEARCHED through the site-10 breakpoint. ENTER TAPPED: opp_creatures_nonbasic_lands_enter_tapped, a replacement static (CR 614.1c / 614.12) read by OpponentEntryTapStatic at every entry route (lands: LandWouldEnterTapped / LandEntersTapped / EnterLand, not overridden by Blood Sun's ability loss; creatures: spell resolution, PutCardOntoBattlefield, CreateToken, the FireEtbWatchers backstop). Basic lands and our own permanents are unaffected, and both opposing 2HG heads are covered. Effectively inert in goldfish (the passive opponent makes land drops but casts no creatures). ATTACK TRIGGER: attack_sac_creature_or_land_draw 1, MANDATORY. It is captured at declaration and resolves even if the source left. The victim is any creature or land we control, this one included while it remains. It is SEARCHED (Plan::gitrog_sac_choice -> GameState::scripted_gitrog_sac, folded over identical permanents), then 1 card is drawn whether or not anything was sacrificed. The draw flips DeckUsesSecondMain (a combat-generated resource).]",
+    "parameters": {
+      "static_extra_land_drops": 1,
+      "opp_creatures_nonbasic_lands_enter_tapped": true,
+      "attack_sac_creature_or_land_draw": 1
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / src/cards/CardDatabase.cpp",
+      "function_or_struct": "CardParams + the params loader (next to attack_draw_cards at CardDatabase.cpp:1692 and static_extra_land_drops at :3222)",
+      "what": "Add `bool opp_creatures_nonbasic_lands_enter_tapped = false;` and `int attack_sac_creature_or_land_draw = 0;` (cards drawn per trigger; nonzero also means one mandatory creature-or-land sacrifice per trigger). Each gets a doc comment in the existing style. static_extra_land_drops needs no change.",
+      "why": "Two new mechanics with no existing param. The extra land drop reuses Exploration's param as it stands."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "new `inline bool OpponentEntryTapStatic(const GameState&, int entering_controller, const Card& entering)` + a deck/duel stamp `GameState::any_opp_entry_tap_static` (or a per-board count kept like deck_has_static_land_drops)",
+      "what": "Returns true when the entrant is a creature, or a land without the Basic supertype, and some battlefield permanent controlled by a player OTHER than entering_controller has opp_creatures_nonbasic_lands_enter_tapped. In 2HG, 'opponent' means the other team. The stamp keeps every deck without the card at one bool test (byte-identical).",
+      "why": "A single shared predicate, so the executor, the rollout, the duel and the land-mana pricing cannot disagree."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "LandWouldEnterTapped (~56745), LandEntersTapped (~56863), EnterLand (~61099), PlayLandCore",
+      "what": "Check OpponentEntryTapStatic BEFORE the Blood Sun early return (LandNonManaAbilitiesSuppressed): Blood Sun removes the LAND's own abilities, not another permanent's replacement. When it holds, the land enters tapped and the pay-life-to-untap / reveal option is strictly dominated: fold it (do not offer the opponent's search, or the human chooser g_play_land_entry_chooser, a 'pay 2, still tapped' line). Gond Gate's 'enter untapped' meets this replacement in the affected controller's order (CR 616.1). Keep the engine's Gond-last precedent (ledger decision 5) and note it.",
+      "why": "The predicate prices a plan's mana (the comment at LandWouldEnterTapped), so a land drop and the plan's mana count would diverge if only EnterLand knew."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp (~139, permanent-spell resolution), src/core/SpellEffects.h PutCardOntoBattlefield (~17900) and CreateToken (~12613), src/ai/AIEngine.cpp (~5888 Vial put), src/duel/DuelChannel.cpp (5 battlefield pushes), plus FireEtbWatchers (~14313) as a backstop",
+      "function_or_struct": "creature entry sites",
+      "what": "Next to each existing `if (params.enters_tapped) perm.tapped = true;`, add `|| OpponentEntryTapStatic(state, ctrl, perm.card)` for creatures. Also set tapped at the TOP of FireEtbWatchers (after ApplyDayboundOnEnter, before the Amulet untap) as an idempotent backstop for the ~90 ad-hoc battlefield pushes (TurnSolver rollout twins included), so no route escapes. Add a debug assert in the duel tests that no opponent creature is untapped on entry while the static is live.",
+      "why": "It is a replacement (CR 614.12): the permanent must ENTER tapped, before any watcher or haste attack declaration sees it. There is no single creature-entry choke point today."
+    },
+    {
+      "file": "src/core/SpellEffects.h + src/core/GameEngine.cpp (CombatPhase, beside FireAttackSacFling ~2041) + src/ai/TurnSolver.cpp (the rollout twin ~87036)",
+      "function_or_struct": "new `FireAttackSacCreatureOrLandDraw(state, controller, atk_idx, declared_n, captured)`",
+      "what": "For each declared attacker with the param (captured at declaration under the attack-trigger batch in docs/design/duel-stack-priority.md 'Declaration batch required before the first attack-trigger point': store the source card number, not an index): build the victim set, every creature and every land the controller controls on the LIVE board at resolution, the source included if still there. Pick by: the searched pin GameState::scripted_gitrog_sac if set and still legal, else g_play_sacrifice_chooser (human), else the provider's AttackSacVictim order beyond the horizon. Sacrifice through SacrificePermanentAt, which fires dies / leaves watchers, OnStaticLandDropSourceLeft when Thalia sacrifices herself, and land-to-graveyard for Crucible / Icetill. THEN draw `attack_sac_creature_or_land_draw` cards via AttemptDrawIntoHand: always, even with no victim, with the decking loss and g_play_draw_sink as in ApplyAttackDrawTriggers. Executor and rollout stay in lockstep.",
+      "why": "A mandatory mixed-type sacrifice plus a draw has no existing helper. Overlord's is creature-only at upkeep; Flinger's is optional, creature-only and flings."
+    },
+    {
+      "file": "src/ai/TurnSolver.h / TurnSolver.cpp, src/core/GameState.h, src/ai/Dominance.h",
+      "function_or_struct": "Plan::gitrog_sac_choice (int16, -1 = unset) -> GameState::scripted_gitrog_sac (WritePostApplyStatePins), AppendSubdecisionAxes, BuildSimKey fold, PlanHasCombatPin, the Dominance.h GameState size note",
+      "what": "A SEARCHED victim axis, emitted on plans whose attack includes the source (the Flinger axis shape, a combat pin, folded under MTG_COMBAT_PIN_FOLD like FLING_PIN_FOLD). Candidates: one representative per IDENTITY class (same name, same tapped state, no counters / damage / attachments / non-identical tokens; the UpkeepSacFoldReps shape extended to lands). That is a sound fold, default ON. The search branches over every class, Thalia included. There is NO decline (the trigger is mandatory).",
+      "why": "No greedy pick inside the window: which land or creature to give up (tapped vs untapped, replayable with Crucible / Icetill, a Zombie token, a spent Rot Farm, Thalia herself when she would die anyway) is a real trade the search must evaluate."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp (the Crucible deck provider, or GenericProvider)",
+      "function_or_struct": "AttackSacVictimOrder (new virtual hook, ORDER only)",
+      "what": "Order the classes for the budgeted search and beyond-horizon playouts: a tapped land replayable from the graveyard (Crucible / Icetill on the battlefield and a drop still open) > a Field of the Dead Zombie token > a tapped land beyond colour needs > an untapped redundant land > other creatures > Thalia last. ORDER only, never a prune, no greedy pick inside the window. Also audit the provider sites keyed on static_extra_land_drops that assume an Exploration-like enchantment (MazesEndProvider::CastDominanceClass at ~74012 'kCastDomAdd|land_ok|kCastDomOpensBp', the BloodSun site at ~74946, ~74736 rank 20). A 4-mana 4/4 must not be classed as a pure land-drop enabler by any provider the Crucible deck uses.",
+      "why": "Heuristics may only order or restrict options, in a provider."
+    },
+    {
+      "file": "src/runner/GoldFishRunner.cpp",
+      "function_or_struct": "DeckUsesSecondMain (~255)",
+      "what": "Return true for attack_sac_creature_or_land_draw > 0 (as for attack_draw_cards). The drawn card, and a land sacrificed with Crucible / Icetill out, can only be played in a post-combat main.",
+      "why": "2c-bis: a resource generated during combat."
+    },
+    {
+      "file": "src/main.cpp (RunClaudePlay) + tools/play/DECISIONS.md + scripts/audit_viewer_decisions.py MANIFEST",
+      "function_or_struct": "sacrifice decision (reuse)",
+      "what": "Call g_play_sacrifice_chooser from the new helper, with source 'Thalia and The Gitrog Monster (attack trigger)', every legal creature and land listed (unfolded for the human), and the pinned or ordered victim as heuristic_default. No prompt when there is exactly one legal victim. Add a DECISIONS.md `sacrifice` reuse row and the manifest mapping attack_sac_creature_or_land_draw -> sacrifice.",
+      "why": "2c-ter bucket A (existing board chooser, as for Abhorrent Overlord's upkeep sacrifice). Without the call site it would be silently heuristic-resolved in the viewer."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Cast Thalia (when, main 1 vs main 2, which W source)", "bucket": "A", "wiring": "main_phase plan variants (existing)."},
+    {"choice": "Play the extra land(s) granted (which land, in which order)", "bucket": "A", "wiring": "Existing land-drop plan variants plus the site-10 extra-drop breakpoint (Exploration precedent)."},
+    {"choice": "Attack with Thalia or not (attacking forces a sacrifice)", "bucket": "A", "wiring": "Existing attack declaration decision."},
+    {"choice": "Which creature or land to sacrifice to the attack trigger", "bucket": "A (reuse `sacrifice` board chooser)", "wiring": "New call site of g_play_sacrifice_chooser in FireAttackSacCreatureOrLandDraw (the shared executor / ApplyPlan path, not the autonomous-only path). It lists every creature and land, Thalia included, and is forced (no prompt) with one legal victim. Needs a DECISIONS.md row and an audit manifest entry."},
+    {"choice": "Blocks with Thalia (duel)", "bucket": "A", "wiring": "Existing block decision."},
+    {"choice": "Damage assignment among several blockers (deathtouch: 1 each)", "bucket": "A / dominance", "wiring": "Existing AssignAttackerDamage. With deathtouch, 1 damage per blocker is lethal (CR 702.2c), so the engine's assignment is a dominant default."},
+    {"choice": "Opponent's shockland pay-2-or-tapped while Thalia is out", "bucket": "dominance fold (not a choice)", "wiring": "Suppress the pay-life prompt when OpponentEntryTapStatic holds (paying cannot untap it)."}
+  ],
+  "search_decisions": [
+    {"decision": "Cast Thalia this turn / which main", "how searched": "Existing cast enumeration (main 1 vs main 2 is the search's), ordered by the per-deck cast order (USER-owned; an agent draft for review)."},
+    {"decision": "Extra land drops (which lands, order, fetch targets)", "how searched": "Existing site-10 breakpoint: every sequence findable at unlimited budget; greedy only beyond the horizon."},
+    {"decision": "Attack with Thalia", "how searched": "Existing attack search. 'Do not attack' stays an option, and the forced sacrifice is priced by playing it out."},
+    {"decision": "Attack-trigger sacrifice victim", "how searched": "NEW combat pin Plan::gitrog_sac_choice over the identity-folded classes of creatures and lands (Thalia included, no decline). The provider orders but never prunes. Beyond the horizon: the provider's first class (permitted playout policy)."},
+    {"decision": "Toxic Deluge X with Thalia on board", "how searched": "Existing X axis. The board after the Deluge includes Thalia's death and the loss of its extra drop."},
+    {"decision": "Opponent-side (duel): cast a haste creature / flash a blocker / play a nonbasic vs a basic land while Thalia is out", "how searched": "The opponent's own search reads OpponentEntryTapStatic through the shared predicate, so its plan mana and attack options are priced correctly."}
+  ],
+  "tests": [
+    {"what": "Unit: with Thalia on our battlefield at untap, bonus_land_drops_this_turn == 1. Casting Thalia mid-main gives +1 drop at once. Thalia sacrificed to her own trigger, or killed by Toxic Deluge with the drop unused, takes the drop back.", "fails_without": "static_extra_land_drops on the entry (the creature path through FireEtbWatchers / OnStaticLandDropSourceLeft)"},
+    {"what": "Unit: Thalia attacks with board {Thalia, tapped Forest, untapped Swamp, Zombie token}. The trigger offers 4 victims (3 classes plus Thalia), sacrifices the pinned one, then draws 1 (hand +1, library -1). The victim is in the graveyard (a land, for Crucible).", "fails_without": "FireAttackSacCreatureOrLandDraw"},
+    {"what": "Unit: the trigger still resolves when Thalia leaves before resolution (duel response). A victim is chosen from the remaining creatures and lands; with nothing to sacrifice, the draw still happens.", "fails_without": "declaration capture + 'then draw' not gated on 'if you do'"},
+    {"what": "Executor vs rollout lockstep: a seed where Thalia attacks gives the same digest through GameEngine::CombatPhase and the TurnSolver twin.", "fails_without": "the rollout twin"},
+    {"what": "Duel unit: opponent's haste creature cast with Thalia out enters tapped and cannot attack. A creature cast on the opponent's turn is still tapped (cannot block) on our next turn.", "fails_without": "OpponentEntryTapStatic at the creature entry sites"},
+    {"what": "Duel unit: opponent's nonbasic land enters tapped (fetchland uncrackable that turn), its basic enters untapped, our own nonbasic enters untapped. The opponent's shockland enters tapped even if life is offered, and the pay option is folded. Holds under Blood Sun too.", "fails_without": "the LandWouldEnterTapped / LandEntersTapped hook placed before the Blood Sun return"},
+    {"what": "Combat unit: Thalia attacks into a 5/5 non-first-strike blocker. The blocker dies in the first-strike step and deals no damage; Thalia survives.", "fails_without": "(already passes: guards the keyword pair)"},
+    {"what": "DeckUsesSecondMain(Crucible) == true.", "fails_without": "the GoldFishRunner flag"},
+    {"what": "claude-play / viewer: Thalia's attack emits a `sacrifice` decision listing every creature and land. audit_viewer_decisions.py has the manifest row.", "fails_without": "the chooser call site at the shared resolution path"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Exploration, Azusa Lost but Seeking, Icetill Explorer (static extra land drops: one shared param and site-10 breakpoint; Azusa / Icetill are creatures too, so the creature leave and entry path matters for all three)",
+    "Crucible of Worlds, Icetill Explorer (play lands from graveyard: they make a sacrificed land a replayable resource; the victim order and second-main relevance depend on them)",
+    "Field of the Dead (Zombie tokens: the cheapest sacrifice fodder; token identity fold)",
+    "Golgari Rot Farm, fetchlands (Verdant Catacombs, Windswept Heath), Strip Mine, Wasteland (lands with their own sacrifice uses; the provider order must not burn an uncracked fetch or a loaded Wasteland before cheaper fodder)",
+    "Karakas (bounce target legendary creature: can save our own Thalia)",
+    "Toxic Deluge (our own sweeper kills Thalia at X>=4)",
+    "Abhorrent Overlord / Surtland Flinger (existing sacrifice-trigger plumbing reused)",
+    "Any other deck's opponent-side 'enters tapped' static (none in cards.json yet; this helper is the first)"
+  ],
+  "risks": [
+    "~90 ad-hoc battlefield insertion sites: a creature route that skips both the explicit check and FireEtbWatchers would let an opponent creature enter untapped. Use the FireEtbWatchers backstop plus a duel-test assertion.",
+    "Provider code keyed on static_extra_land_drops assumes an Exploration-like cheap enchantment (cast-dominance class, rank 20, 'land_ok'). If any provider the Crucible deck uses reads it, a 4/4 could be ranked as a pure ramp piece.",
+    "The attack trigger must join the declaration capture batch (duel-stack-priority.md). Resolving it from the live atk_idx would drop the trigger when Thalia is removed in response.",
+    "W scarcity (2 natural W sources plus fetch / tutor routes) makes Thalia a frequent dead card early. That is faithful, not a bug, but it affects cast-order review.",
+    "Replacement ordering against Gond Gate-like 'enters untapped' (CR 616.1, the affected controller chooses). The engine's Gond-last precedent is kept; it is irrelevant for the current duel opponents.",
+    "Legend rule: Profane Tutor could find a 2nd copy only if the list ever ran 2 (it runs 1); the existing legend_keep handles it."
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "name": "Buried Alive",
+  "scryfall": {
+    "mana_cost": "{2}{B}",
+    "type_line": "Sorcery",
+    "oracle_text": "Search your library for up to three creature cards, put them into your graveyard, then shuffle.",
+    "pt": null
+  },
+  "tier": "Tier 2/3: no library -> GRAVEYARD tutor exists in the engine (grep: no tutor_to_graveyard; no Entomb). The choice ('up to three' creature cards, copies allowed) is a multiset package, which the Diabolic Revelation package axis (tutor_up_to_x, core/RevelationPackages.h, PerformTutorPackageToHand) already enumerates completely with waves and folds. So: one new destination (graveyard) plus a fixed cap N=3 on the existing package axis.",
+  "goldfish_behaviour": "The enabler: bins Soul of Innistrad (Reanimate / Animate Dead / Dance / Unburial Rites target, and its own graveyard ability returns three creatures to hand) and Linessa/Oriss copies. Typical: T2-T3 Buried Alive, next spell Reanimate. Which three (and whether fewer) is searched: e.g. Soul + Soul + Linessa vs Soul + Linessa + Oriss changes both the reanimation target and what Soul's graveyard ability can later return to hand as grandeur fuel. Also thins creatures out of the library (fewer creature draws; fewer Pack Hunt finds).",
+  "duel_behaviour": "Same, at sorcery speed. Public info: the opponent sees the binned cards (graveyard is public; the duel projection of OUR graveyard to the other side is part of the cross-side package in reanimate.json). A library search on our side counts for the opponent's 'searched library' watchers (state.duel_opp_searched exists). Hate: Tormod's Crypt (USER Artifact Destruction deck, not the small set) answers the follow-up. None of the small set (EE, Stompy, Merfolk, Cyclone, Midrange Burn) interacts with our graveyard (Grim Lavamancer exiles its OWN graveyard).",
+  "cards_json_entry": {
+    "name": "Buried Alive",
+    "mana_cost": "{2}{B}",
+    "types": ["Sorcery"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Search your library for up to three creature cards, put them into your graveyard, then shuffle. [LIBRARY -> GRAVEYARD PACKAGE TUTOR: the Diabolic Revelation package axis (core/RevelationPackages.h) with a FIXED cap (tutor_up_to_count 3) instead of X and destination GRAVEYARD (tutor_to_graveyard). Each autonomous cast carries its multiset of creature NAMES (copies allowed; which copy is invisible: fold F-R1), every size 1..3 within the library counts, in the provider's class order and budget waves -- complete at unlimited budget. Size 0 (a bare shuffle) is dropped: dominated by not casting, nothing in the list counts spells cast. Resolution moves the cards (Card enters the graveyard as a Revealed card, public), fires the deck's 'put into graveyard from anywhere' watchers if any, then ONE shuffle. Human: the dragon multi-pick over every library creature copy, up to 3, fewer allowed.]",
+    "template": "custom",
+    "parameters": {
+      "tutor_to_graveyard": true,
+      "tutor_up_to_count": 3,
+      "tutor_types": ["Creature"],
+      "tutor_shuffle_after": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams",
+      "what": "New bool tutor_to_graveyard (destination) and int tutor_up_to_count (fixed 'up to N'; 0 = off). Loader: tutor_up_to_count > 0 requires exactly one destination (tutor_to_graveyard here; tutor_to_hand would be a fixed-N Revelation); refuse with tutor_up_to_x. IsLibraryTutor() must return true so every library-tutor site (search watchers, shuffle accounting, provider TutorCandidates filters: tutor_types / numeric filters) treats it as one.",
+      "why": "Data hook; byte-identical elsewhere."
+    },
+    {
+      "file": "src/core/RevelationPackages.h + src/ai/TurnSolver.cpp (CollectActions {X} block that emits Revelation packages)",
+      "function_or_struct": "package emitter",
+      "what": "Generalise the emitter's size range from 'X = |S| for each legal X' to 'sizes 1..min(tutor_up_to_count, eligible copies)' with a fixed mana cost (no chosen_x payment). Class identity = name (creature cards; the land-behaviour fold does not apply). Same waves (kWave0PerX), same ChargeDecisionUnits pricing (inert at unlimited budget), same provider RevelationClassOrder (ORDER only). Package carried on Action::tutor_target (EncodePackage).",
+      "why": "Reuses a complete, waved multiset axis instead of a new one; no in-window pick."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "PerformTutorPackageToZone (generalise PerformTutorPackageToHand with a destination)",
+      "what": "Each decoded name takes one library copy into players[c].graveyard (RevealedCard), skipping names no longer present ('up to'); then ONE ShuffleAfterSearch. Play event 'zone'. Called by EffectHandler and TurnSolver apply_one (lockstep). Human: g_play_dragon_chooser with a 'into your GRAVEYARD' note.",
+      "why": "One resolver, both worlds."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "reanimate fan upper bound (see reanimate.json)",
+      "what": "When the plan subset contains a tutor_to_graveyard cast before a reanimation, the reanimation's rank fan counts the library's distinct creature names too.",
+      "why": "So 'Buried Alive, then Reanimate the binned Soul' is findable in one plan."
+    },
+    {
+      "file": "src/runner/GoldFishRunner.cpp (StampDeckTraits GyR reader mask)",
+      "function_or_struct": "graveyard-reader deck bits",
+      "what": "Mark the deck as a graveyard reader for creature names (GyR_CreatureNames) so position/transposition keys and dominance include graveyard creature names (a known hole: 'position key omits graveyard land names').",
+      "why": "Two states differing only in which creature is binned must not be folded."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which up-to-three creature cards to bin",
+      "bucket": "A (reuse the dragon multi-pick, the Diabolic Revelation row) with a new 'into your GRAVEYARD' note",
+      "wiring": "g_play_dragon_chooser from PerformTutorPackageToZone; candidates = every library creature copy sorted by name; max_puts 3; preselected = the plan's package (empty for a human cast); empty reply stands. Add the param -> dragon row to audit_viewer_decisions.py MANIFEST and a DECISIONS.md reuse row (5h: check the wording says graveyard, not hand)."
+    }
+  ],
+  "search_decisions": [
+    {"decision": "Cast or not, main 1 vs main 2", "how searched": "Ordinary CastFromHand; idle pass always available."},
+    {"decision": "Which multiset of creature names (size 1..3)", "how searched": "Package axis: every multiset enumerated in waves, priced per wave (complete at budget 0)."}
+  ],
+  "tests": [
+    {"what": "Library with 4 Soul, 4 Linessa, 4 Oriss, 4 Birds: package enumeration at unlimited budget yields every multiset of size 1..3 (count = closed form)", "fails_without": "fixed-N generalisation of the emitter"},
+    {"what": "Resolution moves exactly the chosen names to the graveyard and shuffles once (search_count +1)", "fails_without": "graveyard destination"},
+    {"what": "Buried Alive + Reanimate on one turn (4 mana) finds the Soul line", "fails_without": "reanimate upper-bound fan"},
+    {"what": "Lockstep: executor and rollout produce identical graveyard and library order", "fails_without": "shared resolver"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Diabolic Revelation (existing, Blood Sun): the package axis and resolver",
+    "Reanimate / Animate Dead / Dance of the Dead / Unburial Rites (this deck): targets",
+    "Soul of Innistrad (this deck): its graveyard ability needs Soul binned",
+    "Intuition / Gifts Ungiven / Pack Hunt (other agent, this deck): also put Grandeur copies in hand/graveyard"
+  ],
+  "risks": [
+    "Package width: 4 creature names -> 4+10+20 = 34 packages per cast; waves price it, wave 0 = 4 per size.",
+    "Graveyard contents must be in the state key for this deck, or dominance folds different bins together (unsound)."
+  ]
+}

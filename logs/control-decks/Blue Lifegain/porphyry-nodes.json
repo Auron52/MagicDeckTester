@@ -1,0 +1,129 @@
+{
+ "name": "Porphyry Nodes",
+ "tier": "Tier 3 (small). Two abilities: (1) a mandatory upkeep trigger 'destroy the creature with the least power; it can't be regenerated; ties: you choose' -- an upkeep fire site plus a searched tie pick, the Abhorrent Overlord upkeep-sacrifice shape (PerformUpkeepSacrificeCreature + the scripted_demon_trigger pin), so Tier 2 on its own; (2) a STATE TRIGGER, 'when there are no creatures on the battlefield, sacrifice this enchantment' (CR 603.8): the engine has SBA-style checkpoints but no state-trigger hook, which makes the card Tier 3. NOTE: the brief described it as 'upkeep sacrifice-unless'; the Scryfall text has NO upkeep cost -- the only sacrifice is the state trigger.",
+ "goldfish_behaviour": "At the beginning of OUR upkeep (only ours), the least-power creature on the whole battlefield is destroyed (both sides: the passive opponent's spawn bodies and our own Trinket Mage, 2/2). The spawns never attack or block, so killing them does not move our clock -- Blue Lifegain wins through Aetherflux Reservoir -- while killing our Trinket Mage costs nothing either (it is a body the clock does not use). The state trigger sacrifices Nodes whenever no creature is on the battlefield: in 2 of the 10 spawn patterns (pure goldfish) and before the first spawn arrives, Nodes dies as it resolves unless we control a creature. So in goldfish Nodes is a faithful near-blank ({W} and a card), and the search should mostly leave it in hand; Paradox Haze makes it fire twice a turn.",
+ "duel_behaviour": "A real control piece: one creature dies at each of our upkeeps (two with Paradox Haze), smallest power first, and 'can't be regenerated'. Strong against Merfolk and Stompy's small creatures and tokens; against Enchanted Evening, Opalescence makes enchantments creatures (power = MV): Nodes itself becomes a 1/1 creature, so the board is never empty while it lives (the state trigger does not fire) and it may destroy ITSELF if it is the least-power creature (a tie with other 1-power creatures is our choice). The trigger is ours, on our turn: no cross-side (G8) timing issue. The opponent may respond at our upkeep priority site (pump in response changes 'least power' on resolution -- the least-power creature is determined on RESOLUTION, CR 608.2b, no target).",
+ "cards_json_entry": {
+  "name": "Porphyry Nodes",
+  "mana_cost": "{W}",
+  "types": [
+   "Enchantment"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "At the beginning of your upkeep, destroy the creature with the least power. It can't be regenerated. If two or more creatures are tied for least power, you choose one of them.\nWhen there are no creatures on the battlefield, sacrifice this enchantment. [(1) upkeep_destroy_least_power_creature: one mandatory trigger per Nodes at each of OUR upkeep steps (Paradox Haze: again in the additional step); NOT targeted -- the creature is determined on resolution among ALL creatures on the battlefield, both sides, tokens and spawn bodies included, by layered power (EffectivePower); destroyed through the shared destroy helper with regeneration forbidden (indestructible survives: then nothing else dies); the death cascade fires (OnCreatureDies / FireOppCreatureDies). Ties: the tied identity classes are SEARCHED (the upkeep pin byte stream, Abhorrent Overlord's shape: one rank per trigger ordinal, decided where the search crosses into the upkeep); the human answers a board click over the tied creatures (a single least-power creature is forced). No creature on the battlefield -> the trigger does nothing. (2) sacrifice_when_no_creatures: a state trigger (CR 603.8) checked at the engine's SBA checkpoints in both worlds; it fires once each time the battlefield has no creature (sacrifice, not destroy).]",
+  "template": "custom",
+  "parameters": {
+   "upkeep_destroy_least_power_creature": true,
+   "upkeep_destroy_cant_regenerate": true,
+   "sacrifice_when_no_creatures": true
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h / .cpp",
+   "function_or_struct": "CardParams",
+   "what": "Add `bool upkeep_destroy_least_power_creature = false; bool upkeep_destroy_cant_regenerate = false; bool sacrifice_when_no_creatures = false;`.",
+   "why": "One param per printed clause."
+  },
+  {
+   "file": "src/core/SpellEffects.h",
+   "function_or_struct": "new `PerformUpkeepLeastPowerDestroy(GameState&)`",
+   "what": "For each Nodes the active player controls (snapshot the count at the start of the upkeep step, CR 603.2): compute min EffectivePower over every creature on the battlefield; collect the tied creatures; fold into identity classes (same definition, controller, P/T, counters, attachments, damage, sickness -- the PermIsPlainForFold / DomPerm keys); pick the pinned rank (the per-ordinal byte of the upkeep pin, Abhorrent Overlord's scripted_demon_trigger stream) or, with no pin, the provider's front (only legal beyond the horizon); destroy through the shared destroy helper with no regeneration; fire the death cascade; then run the no-creature state check. Deck-gated.",
+   "why": "One body for both worlds (lockstep)."
+  },
+  {
+   "file": "src/core/GameEngine.cpp UpkeepTail + src/ai/TurnSolver.cpp SimulateUpkeepAfterArrivals",
+   "function_or_struct": "upkeep trigger sequence",
+   "what": "Call PerformUpkeepLeastPowerDestroy at the same point in both (beside PerformUpkeepSacrificeCreature). Ordering vs the other upkeep triggers is a sound identity fold in this deck: no other upkeep trigger reads the creature set or is changed by a creature's death (no death watchers in the list).",
+   "why": "Lockstep."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp",
+   "function_or_struct": "BoundaryFan",
+   "what": "Add a digit for the tie choice of each Nodes trigger at the next upkeep whose tie is not covered by the state's pin (width = tied classes, learned per crossing; usually 1 = no fan). The Abhorrent Overlord pin (Plan::demon_trigger_choice high byte) is set by the PREVIOUS turn's plan; with Paradox Haze there are 2+ ordinals per turn, so the pin must pack one rank per ordinal.",
+   "why": "No greedy tie pick inside the search window."
+  },
+  {
+   "file": "src/core/SpellEffects.h (+ every SBA checkpoint site in both worlds)",
+   "function_or_struct": "new `CheckNoCreatureStateTriggers(GameState&)`",
+   "what": "If any sacrifice_when_no_creatures permanent is on the battlefield and no creature is on the battlefield (either side), sacrifice each such permanent (its owner's graveyard). Call it at Nodes' own resolution (an empty board kills it at once), after every creature-removing event (resolution of a spell/ability, combat damage, the upkeep destroy, end-step sweeps, spawn-body deaths) -- hanging it off the existing SBA checkpoint helpers (TypeStaticsSbaCheckpoint's call sites and the creature-death cascade) is the low-risk route. Deck-gated (deck_has_state_triggers).",
+   "why": "CR 603.8 state trigger; there is no other hook for it."
+  },
+  {
+   "file": "src/ai/DecisionProviders.cpp (Blue Lifegain provider)",
+   "function_or_struct": "tie order",
+   "what": "ORDER only: an opponent's creature before ours; among the opponent's, the most threatening (highest toughness/abilities); never prefer killing Nodes itself under Opalescence unless it is the only tied creature.",
+   "why": "Provider heuristics only order."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Which tied least-power creature is destroyed",
+   "bucket": "A (the board `sacrifice`-style chooser Abhorrent Overlord's upkeep uses -- g_play_sacrifice_chooser with source 'Porphyry Nodes (upkeep): destroy one of the tied least-power creatures' -- or the `target` board click; every tied creature, either side, offered; a single candidate is forced)",
+   "wiring": "PerformUpkeepLeastPowerDestroy calls the chooser when set (shared executor+rollout body, nulled in RevealLogPause)."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Tie choice at each Nodes trigger",
+   "how searched": "Upkeep pin byte stream decided at the crossing (BoundaryFan digit), identity-folded classes; width usually 1."
+  },
+  {
+   "decision": "Cast it at all",
+   "how searched": "Ordinary enumeration ('do nothing' offered). Goldfish: expect it to stay in hand."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Empty board: Nodes resolves and is sacrificed immediately.",
+   "fails_without": "the state trigger at Nodes' resolution"
+  },
+  {
+   "what": "Opp 1/1 + our 2/2 Trinket Mage: our upkeep destroys the 1/1; the next upkeep destroys our Mage; then Nodes is sacrificed (no creatures).",
+   "fails_without": "the upkeep destroy + state check after it"
+  },
+  {
+   "what": "Tie between our 2/2 and their 2/2: both options reachable in the search; executor/rollout lockstep on a pinned rank.",
+   "fails_without": "the tie digit"
+  },
+  {
+   "what": "Paradox Haze: two creatures die in one turn.",
+   "fails_without": "the per-step upkeep loop"
+  },
+  {
+   "what": "Indestructible least-power creature: nothing dies; a regeneration shield does not save the chosen creature.",
+   "fails_without": "destroy helper flags"
+  },
+  {
+   "what": "Opalescence (EE duel): Nodes is a 1/1 creature, the state trigger does not fire, and Nodes can be destroyed by its own trigger when it is the least power.",
+   "fails_without": "reading the type statics in the creature set"
+  },
+  {
+   "what": "Goldfish byte-identity on decks without the card.",
+   "fails_without": "the deck gate"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Abhorrent Overlord (upkeep creature removal with a searched pick: the pin stream and the board chooser)",
+  "Paradox Haze (two triggers per turn)",
+  "Wrath of God / Day of Judgment (Boros Control drafts: the destroy helper, 'can't be regenerated', the death cascade)",
+  "Enchanted Evening / Opalescence (type statics make Nodes a creature)",
+  "Trinket Mage (our only creature; the usual own-side victim)"
+ ],
+ "risks": [
+  "The brief and my first notes had the wrong card text (a '{W} upkeep tax' and an 'each end step' trigger do NOT exist on the Oracle card); the entry above follows Scryfall. If the USER's physical copy is an older printing with different wording, Oracle text still governs.",
+  "The engine has no state-trigger registry: placing the no-creature check at too few sites lets Nodes survive an empty board (e.g. after combat or an end-step sweep). Hang it off the existing SBA checkpoints, not a handful of call sites.",
+  "'Least power' must be the layered power (lords, Opalescence, counters); check the power twin of the EffectiveToughness lord under-count noted in the Pyroclasm coverage entry.",
+  "The engine's regeneration exists only in combat for the active player (checkpoint note), so 'can't be regenerated' is currently inert -- still set the flag so a future regeneration model honours it."
+ ],
+ "scryfall": {
+  "mana_cost": "{W}",
+  "cmc": 1.0,
+  "type_line": "Enchantment",
+  "oracle_text": "At the beginning of your upkeep, destroy the creature with the least power. It can't be regenerated. If two or more creatures are tied for least power, you choose one of them.\nWhen there are no creatures on the battlefield, sacrifice this enchantment.",
+  "pt": null,
+  "verification_note": "Fetched from the Scryfall API (cards/collection) 2026-12-24."
+ }
+}

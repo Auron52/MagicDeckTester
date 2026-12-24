@@ -1,0 +1,63 @@
+{
+  "name": "Sea Gate Oracle",
+  "scryfall": {
+    "mana_cost": "{2}{U}",
+    "type_line": "Creature — Human Wizard",
+    "oracle_text": "When this creature enters, look at the top two cards of your library. Put one of them into your hand and the other on the bottom of your library.",
+    "pt": "1/3",
+    "verified": "Scryfall fetched 2026-12-24"
+  },
+  "tier": "Tier 1-2 (the look-take dig exists: PerformEtbDig / PerformLookTakeDig, provider ranking EtbDigCandidates, searched pin Plan::etbdig_choice which ALREADY covers ActivateVial puts, NC re-decision at the reveal via AskBlindOutcome, human `dig` chooser, site-10 breakpoint via PutBodyGainsCards). Needs: an ANY-card filter and a MANDATORY take (no decline in the human chooser).",
+  "goldfish_behaviour": "A 3-mana 1/3 Wizard that replaces itself with the better of two (the other bottomed). Vial at 3, Azami/Patron fodder, Naban doubles it (two digs). The dug card enters HAND and the dig opens breakpoint site 10 (PutBodyGainsCards lists etb_dig_count), so a dug land or 1-drop can be played the same turn. Goldfish search is clairvoyant about the two looked cards (known-library simplification).",
+  "duel_behaviour": "1/3 is a relevant ground blocker vs Stompy/Merfolk/Burn creatures. Under NC the pick is decided at the reveal (PerformLookTakeDig's AskBlindOutcome branch, existing), the plan's etbdig pin ignored. The bottomed card is known to its owner only (Dig, not a reveal: no public marking). Response-window entries (Vial put at the opponent's end step / after attackers) apply in the window with no outcome chooser installed -> the provider's ranked front (greedy) -- shared gap, see risks.",
+  "cards_json_entry": {
+    "name": "Sea Gate Oracle",
+    "mana_cost": "{2}{U}",
+    "types": ["Creature"],
+    "subtypes": ["Human", "Wizard"],
+    "keywords": [],
+    "power": 1,
+    "toughness": 3,
+    "oracle_text": "When this creature enters, look at the top two cards of your library. Put one of them into your hand and the other on the bottom of your library. [etb_dig_count 2, etb_dig_subtypes [\"Card\"] (any card: CardMatchesTypeName's new 'Card' name), etb_dig_mandatory (one MUST be taken: the human dig chooser offers no decline). The shared look-take dig on every enter route (cast, Aether Vial put, a Naban-doubled instance); the other card to the bottom. The PICK is SEARCHED on Plan::etbdig_choice (provider-ranked EtbDigCandidates, identical names folded), cast and Vial put alike; NC/duel decides it at the reveal. The dug card can be played this turn (breakpoint site 10).]",
+    "template": "vanilla_creature",
+    "parameters": { "etb_dig_count": 2, "etb_dig_subtypes": ["Card"], "etb_dig_mandatory": true }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "CardMatchesTypeName (~3078)",
+      "what": "Add `if (tn == \"Card\"sv) return true;` before the subtype fallback (no card has the subtype 'Card'). DATA-ONLY FALLBACK if the integrator prefers no code: etb_dig_subtypes [Land, Creature, Instant, Sorcery, Artifact, Enchantment] covers every card in this deck (no planeswalker/battle).",
+      "why": "'look at the top two... put one of them into your hand' has no type filter."
+    },
+    {
+      "file": "src/cards/CardDatabase.h + loader; src/main.cpp dig chooser",
+      "function_or_struct": "CardParams::etb_dig_mandatory (bool)",
+      "what": "When set, the human dig chooser does not accept -1 (no 'take nothing' option) and an empty ranked list cannot occur (every looked card is legal). The engine search already always takes ranked[0..] (the base ranking never returns empty when legal is non-empty), so search behaviour is unchanged.",
+      "why": "Correctness of the human path (CR: 'Put one of them into your hand' is not optional)."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp (GenericProvider) / DecisionProvider::EtbDigCandidates",
+      "function_or_struct": "EtbDigCandidates base",
+      "what": "Fold same-NAME candidates (keep the first) -- PiratesProvider already does a name dedup; make it the base behaviour or add it for this deck's provider.",
+      "why": "SOUND identity fold: two Islands on top -> taking either leaves an identical hand and library; without it the etbdig axis spends a duplicate twin."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "which of the two looked cards goes to hand", "bucket": "A (existing `dig` decision)", "wiring": "Honour etb_dig_mandatory (no decline). Audit MANIFEST already maps etb_dig_count -> dig."}
+  ],
+  "search_decisions": [
+    {"decision": "the pick (<= 2, folded)", "how searched": "Plan::etbdig_choice axis (EtbDigAxisWidth cap 3 never binds at 2 candidates); Vial puts are already in the axis (ActivateVial branch)."},
+    {"decision": "a Naban-doubled second dig", "how searched": "The axis varies ONE dig per plan variant ('vary ONE dig per variant'); the second dig takes the provider's ranked front = a greedy pick in the window. Needs per-instance pins (shared with Naban's agent)."}
+  ],
+  "tests": [
+    {"what": "Sea Gate with top [Island, Faerie Seer]: pin 0 -> provider front, pin 1 -> the other; the other card ends on the bottom; executor == rollout", "fails_without": "'Card' filter"},
+    {"what": "Sea Gate with [Island, Island] sizes the axis to 1 (folded)", "fails_without": "name fold"},
+    {"what": "Human dig chooser refuses -1 for Sea Gate", "fails_without": "etb_dig_mandatory"}
+  ],
+  "deferrals": [],
+  "shared_with": ["Aether Channeler / Serum Visionary (ETB card advantage that re-solves via site 10)", "Naban, Dean of Iteration (per-instance dig pins)", "Silundi Vision (Atemsis draft: cast_dig_* on the same PerformLookTakeDig body)", "Staunch Crewmate / Acclaimed Contender (existing etb_dig cards)"],
+  "risks": [
+    "EtbDigAxisWidth's width cap of 3 is a lossy cap in general (USER deleted the tutor width 2026-11-22); it cannot bind here (2 cards), but the integrator should know it exists.",
+    "Response-window application without an outcome chooser (shared with the other ETB looks)."
+  ]
+}

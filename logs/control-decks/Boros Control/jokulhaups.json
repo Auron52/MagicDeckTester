@@ -1,0 +1,139 @@
+{
+  "name": "Jokulhaups",
+  "scryfall": {
+    "mana_cost": "{4}{R}{R}",
+    "type_line": "Sorcery",
+    "oracle_text": "Destroy all artifacts, creatures, and lands. They can't be regenerated.",
+    "pt": null
+  },
+  "tier": "Tier 2 (small new param + shared resolver). The destroy body already exists: DestroyRemoveTogether / DestroyFireTogether (SpellEffects.h ~23860-23960, Calming Verse's simultaneous two-half destroy: indestructible read for ALL before any leave, tokens cease to exist, owner's graveyard, attachments fall off, unearth exiled, dies/LTB/graveyard-entry cascades, SweepOrphanedAuras). Needed: (a) a type-mask 'destroy all' param + resolver called at both resolution sites (EffectHandler::ResolveImpl beside ResolveCalmingVerse, TurnSolver apply_one beside its Worldfire/Calming Verse twin); (b) a pre-float of doomed mana sources (generalise the Calming Verse KEEP / g_lock_prefloat_hook route), a searched two-variant axis in the duel and a sound one-variant fold in goldfish; (c) duel channel: batch the per-number Destroy messages from one resolution into ONE owner op (simultaneity). 'Can't be regenerated' is inert today (regeneration exists only in combat, Blocking.cpp SaveFromCombatDeath) but is carried as a bit so a future non-combat regeneration path honours it.",
+  "goldfish_behaviour": "Fully modelled and faithfully (almost always) dead. It destroys OUR lands, Sol Ring, Isochron Scepters and Soldier/Elspeth tokens; on the goldfish side it destroys the opponent's lands and spawn bodies, which never attack or block and which nothing in this list reads (Unexpectedly Absent / Ajani target them only as removal fodder), so the opponent-side effect is outcome-inert for the clock. It does NOT touch our planeswalkers (Ajani Vengeant, Elspeth) or Assemble the Legion (enchantment), so a line like 'float all mana -> Jokulhaups -> cast Elspeth/Ajani from the float' is legal, just never better than not casting it against a passive opponent. The plan search declines it through the always-present do-nothing option; no special casing. With Boros Charm mode 2 earlier in the same plan ('permanents you control gain indestructible', ApplyBorosCharm mode 2 sets temp_indestructible on every permanent we control, lands included) it is one-sided -- still clock-neutral in goldfish. A premise-checked goldfish NeverCast prune (Whelming Wave precedent) is proposed below, default OFF until the USER agrees.",
+  "duel_behaviour": "The deck's reset button (Armageddon + Wrath on a 6-drop sorcery): own main phase, empty stack (sorcery timing). Destroys every artifact, creature and land on BOTH sides simultaneously; planeswalkers and enchantments (our Ajani Vengeant, Elspeth, Assemble the Legion; the opponent's auras / Parallax Wave if not animated) survive -- that asymmetry IS the deck's plan: wipe, then rebuild faster from planeswalkers/Assemble, or cast it with Boros Charm's indestructible mode active for a one-sided wipe (Charm first in the plan, or in the duel with priority held over our own Jokulhaups). Our state destroys the opponent's projections (controller 1): lands keep their real card, so they go to the projected graveyard and cross as Destroy messages (DuelChannel where(): in_gy -> Destroy); tokens cross as Destroy via the fallback (correct: a destroyed token does die). The owner replays through ctrlinject::DoDestroy (indestructible refused, umbra armor redirected -- umbra armor still saves a creature from Jokulhaups, only regeneration is excluded). The opponent can respond in the after-cast window (counter it -- the Counterspells deck): pre-floating mana before passing priority is therefore a real decision in the duel (if it is countered our lands stay tapped through the opponent's turn: no Lightning Helix / Boros Charm / Orim's Chant / Scepter activation). Second main matters: attack with creatures that will die anyway, then Jokulhaups in main 2 (sorcery, so main 1 or main 2; both searched).",
+  "cards_json_entry": {
+    "name": "Jokulhaups",
+    "mana_cost": "{4}{R}{R}",
+    "types": ["Sorcery"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Destroy all artifacts, creatures, and lands. They can't be regenerated. [destroy_all_of_types [Artifact, Creature, Land] + destroy_all_no_regenerate -- an UNTARGETED, SYMMETRIC, simultaneous destroy through the shared ResolveDestroyAllOfTypes (SpellEffects.h), called at the instant/sorcery resolution site of both worlds (EffectHandler::ResolveImpl and TurnSolver apply_one, lockstep), on the DestroyRemoveTogether / DestroyFireTogether halves: every permanent that is an artifact, a creature (an animated land or a creature on its copy counts) or a land, on both sides, is collected FIRST, indestructibility is read for all of them before any leaves (CR 702.12b; Boros Charm's 'permanents you control gain indestructible' makes it one-sided -- our lands survive), each goes to its OWNER's graveyard, a token ceases to exist (CR 111.7), an unearthed creature is exiled instead, attachments fall off and an orphaned Aura goes (CR 704.5m), then every creature DIES (dies + LTB watchers) and every noncreature LEAVES (LTB, graveyard-entry triggers; a 'until it leaves' exile returns), in APNAP order after the spell. PLANESWALKERS AND ENCHANTMENTS SURVIVE (Ajani Vengeant, Elspeth, Assemble the Legion). Jokulhaups itself is on the stack and goes to our graveyard afterwards (CR 608.2n). 'Can't be regenerated': the engine models regeneration only in combat (Blocking.cpp), so it is inert today; the bit is carried so any future non-combat regeneration honours it. Umbra armor is NOT regeneration and still saves a creature (the duel owner's DoDestroy redirect). PRE-FLOAT (mana abilities while we hold priority, CR 605.3a; the pool lasts to the end of the phase, CR 106.4): a searched two-variant cast axis JF (every untapped mana source that will be destroyed -- lands, Sol Ring -- taps into the float first through the payer's pre-tap route; Boros Garrison floats its exact {R}{W}) / JN (leave them); goldfish folds to JF (sound: nothing can respond and a doomed source's tap has no other use). Floated mana pays post-wipe casts in the same phase (Elspeth / Ajani / Assemble). No targets, no modes, no X: the only viewer decisions are the cast and the JF/JN variant.]",
+    "template": "custom",
+    "parameters": {
+      "destroy_all_of_types": ["Artifact", "Creature", "Land"],
+      "destroy_all_no_regenerate": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams: `std::uint8_t destroy_all_type_mask = 0;` (bits Artifact|Creature|Land|Enchantment|Planeswalker) + `bool destroy_all_no_regenerate = false;`; BuildParamsFromJson reads `destroy_all_of_types` (hard error on an unknown type string) into the mask.",
+      "what": "A GENERAL type-mask 'destroy all' param, NOT a Jokulhaups flag. Wrath of God ([Creature] + no_regenerate) and Day of Judgment ([Creature]) in this same deck use it unchanged.",
+      "why": "Do NOT reuse destroy_all_enchantments: ManaPayment's wipe recheck, Reverent Silence's alt-cost readers and TurnSolver's enabler gates key on that one (the Calming Verse precedent: CardDatabase.h:5519). A new key also keeps every existing deck byte-identical (one mask test)."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "new `inline void ResolveDestroyAllOfTypes(GameState& state, int controller, const CardDefinition& def)` next to ResolveCalmingVerse",
+      "what": "Collect the m_number of every battlefield permanent matching the mask on its CURRENT characteristics (IsCreature() || is_animated for creatures, so a manland animated this turn / an Opalescence-animated enchantment counts; IsLand(); HasType(Artifact)), both sides; one DestroyRemoveTogether(state, nums, src, gone, unearth_left) call (so indestructibility is read for all before any leaves), emit one play event ('\\xF0\\x9F\\x92\\x80 Jokulhaups: destroys N permanents (k indestructible stay)'), then DestroyFireTogether(state, controller, gone, unearth_left). Then ReturnOrphanedLinkedExiles if DestroyFireTogether does not already reach it through the LTB chokepoint (verify: a destroyed Skyclave Apparition / Brutal Cathar must return its exiled card).",
+      "why": "One body for executor and rollout (lockstep rule); reuses the simultaneous-destroy machinery Calming Verse and Force of Vigor already validated, so dies triggers, tokens, unearth, auras and equipment are not re-implemented."
+    },
+    {
+      "file": "src/core/SpellEffects.h (DestroyRemoveTogether)",
+      "function_or_struct": "DestroyRemoveTogether: per-departure land bookkeeping",
+      "what": "VERIFY that a destroyed LAND runs the same land-leave bookkeeping SacrificeLandAt / the fetch crack do (OnStaticLandDropSourceLeft is for Exploration-type sources; check landfall-count / lands_on_battlefield caches, depletion counters, the mana-cache invalidation and Player land counters, the per-game mana source cache 'mana-cache-per-game'). Until now no destroy-all reached lands except Calming Verse under Enchanted Evening (lands are enchantments there), so this path is barely exercised for lands outside EE.",
+      "why": "A stale land cache after a mass land destroy would let the search pay from lands that are gone (a silent mana-model bug, exactly the class the mismatch harness exists to catch)."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp (ResolveImpl, beside ResolveCalmingVerse ~line 858) + src/ai/TurnSolver.cpp apply_one (beside the Worldfire / Calming Verse twin ~82568)",
+      "function_or_struct": "dispatch",
+      "what": "`if (def.params.destroy_all_type_mask != 0) { ResolveDestroyAllOfTypes(state, entry.controller_index, def); }` in both, before MoveToGraveyard (the spell is on the stack while it resolves, CR 608.2n).",
+      "why": "Lockstep executor/rollout; one param test for every other card."
+    },
+    {
+      "file": "src/core/SpellEffects.h + src/ai/ManaPayment.cpp (g_lock_prefloat_hook / LockPrefloatInstaller::Float) + TurnSolver post-pass",
+      "function_or_struct": "Pre-float of doomed sources: new pin pair 'JF' / 'JN' on Action::tutor_target (the Calming Verse 'VK'/'VS' shape), a DecisionProvider default for an unpinned cast, and a generalisation of Float",
+      "what": "(1) Before the destroy, under JF, call g_lock_prefloat_hook for every untapped permanent we control that the spell will destroy and that has a free mana face (lands AND mana rocks: Sol Ring floats {C}{C}). (2) Extend Float for a FIXED multi-mana source: Boros Garrison's {T}: Add {R}{W} produces both colours, not a choice, so it floats R+W exactly (today `faces.size() > 1` sends it down the wild branch, which refuses produces_amount != 1 and leaves it to die untapped). (3) Sacred Foundry / Clifftop Retreat (one-mana duals) float `wild` -- exact for this list (every coloured pip is R or W) if the per-game stamp deck_float_wild_exact is set for Boros Control (verify its computation covers a deck whose sources are R/W only). (4) Rugged Prairie floats its free {C} face (its {R/W} filter is a fed face, a choice -- disclosed under-model, see risks). (5) TurnSolver's post-pass emits the two variants only where the opponent can respond (duel / control); goldfish (no opposing priority) emits JF only, a SOUND dominance fold (a destroyed source's tap has no other use and the float only adds mana to this phase; the Saproling Burst doomed-body pre-float argument). An uncracked fetchland is NOT cracked by the float (cracking it is the existing searched action).",
+      "why": "Without it the engine cannot find the deck's real Jokulhaups turn (seven lands + Sol Ring: Jokulhaups, then Ajani or Assemble the Legion from the float onto an empty board). In the duel the float is not dominant: if Jokulhaups is countered the floated lands stay tapped through the opponent's turn, so it is searched, not folded (no greedy pick)."
+    },
+    {
+      "file": "src/duel/DuelChannel.cpp (Diff where() / the owner's Apply loop ~line 901)",
+      "function_or_struct": "batch consecutive Destroy messages of one resolution into one ctrlinject::ApplyOwnerOp(s, OwnerOp::Destroy, {n1, n2, ...}) call",
+      "what": "Today each projection that left crosses as its own Msg and the owner applies them one at a time, so a mass destroy is replayed as N sequential destroys: a Knight Exemplar destroyed first strips the other Knights' indestructible before their own destroy (CR 702.12b says simultaneous: they all stay), and dies triggers that count 'other creatures' see a different board. Group the Destroy messages Diff produces for one turn-diff (or carry a batch id) and pass them as one vector -- DoDestroy already takes a vector.",
+      "why": "Shared with Wrath of God / Day of Judgment (this deck) and any opposing mass destroy; cf. duel-audit-round2 R2-5 (simultaneous-death look-back)."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Cast Jokulhaups (main 1 or main 2)",
+      "bucket": "A (main_phase plan variant; no target, no mode, no X)",
+      "wiring": "Nothing to build: a CastFromHand variant like any sorcery."
+    },
+    {
+      "choice": "Float every doomed mana source before it resolves (JF) or not (JN)",
+      "bucket": "A (main_phase sub-variant, the Calming Verse VK/VS shape: two plan variants with labels 'Jokulhaups (tap doomed sources for mana first)' / 'Jokulhaups (leave them untapped)')",
+      "wiring": "Human play offers both in every mode, goldfish included (unpruned human play; the goldfish fold applies to the search only). Add a MANIFEST row in audit_viewer_decisions.py for the JF/JN pin. Not a per-land subset dialog: that 2^n axis is folded (see search_decisions) -- a human wanting a partial float can tap lands manually before casting via the existing pre-tap route."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast or not, and when (main 1 / main 2, before or after attacks, before or after other casts such as Boros Charm mode 2)",
+      "how searched": "Plan search over CastFromHand variants with do-nothing always present. Boros Charm (instant) -> Jokulhaups ordering must be reachable in one plan: check no cast-order narrowing puts a sorcery wipe ahead of the instant (a per-deck cast order is USER-owned; flag for the order draft)."
+    },
+    {
+      "decision": "Pre-float JF / JN",
+      "how searched": "Two variants in the duel/control mode; goldfish: JF only (sound dominance, premise: no opposing priority between cast and resolution). Partial floats (2^n subsets) folded to all-or-nothing: among floats that keep k sources untapped against a counter, 'all' weakly dominates whenever Jokulhaups resolves, and 'none' weakly dominates when it is countered; the in-between subsets trade those off. DISCLOSED as a lossy fold in the duel (a human float of exactly the mana needed post-wipe is not offered as a variant) -> it needs the USER's agreement per the 2026-12-22 prune rule, or a third variant 'float exactly what the plan's post-wipe casts need' (JP). Recommend JF/JN now, JP if a duel A/B shows countered-Jokulhaups games."
+    },
+    {
+      "decision": "Holding priority to cast an instant (Boros Charm indestructible) on top of our own Jokulhaups in the duel",
+      "how searched": "Not a new decision for this card: it is the general 'respond to your own spell' axis. In goldfish it is identical to casting the Charm first (already searched). Note for the duel stack design (duel-stack-priority.md): the line 'Jokulhaups, opponent counters, Charm saved' vs 'Charm, Jokulhaups' differ only there."
+    },
+    {
+      "decision": "PROPOSED goldfish NeverCast prune (default OFF; needs data + USER agreement)",
+      "how searched": "Premise-checked in the provider: goldfish (opponent never blocks/attacks), and no permanent we control or card in our list has a dies / LTB / 'land goes to graveyard' payoff -> casting Jokulhaups can only lose our own resources. Drop it from goldfish search, breakpoints and rollouts (Whelming Wave SeaCreaturesProvider::NeverCast precedent); human play and MTG_UNPRUNE always offer it. Same proposal for Farewell and arguably Wrath / Day of Judgment."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Board: our Sol Ring, Isochron Scepter (imprinted Lightning Helix), Soldier token, 4 lands, Ajani Vengeant, Assemble the Legion; opponent 3 lands, a creature, a token, an artifact, an aura. Resolve Jokulhaups (executor AND rollout): only Ajani and Assemble remain (the opponent's Aura was on its destroyed creature, so it goes to the graveyard via SweepOrphanedAuras, CR 704.5m); tokens are in no zone; cards in their owners' graveyards; Jokulhaups in our graveyard; the imprinted Helix stays in exile.",
+      "fails_without": "the resolver / dispatch (nothing destroyed) or a per-permanent instead of simultaneous destroy"
+    },
+    {
+      "what": "Boros Charm mode 2 then Jokulhaups: every permanent we control survives (lands too), the opponent's die.",
+      "fails_without": "indestructible read through PermanentIndestructible (temp_indestructible) in DestroyRemoveTogether"
+    },
+    {
+      "what": "Simultaneity: Knight Exemplar + another Knight under one controller: Exemplar dies, the other Knight stays (its granted indestructible is read before any permanent leaves, CR 702.12b). Same in the duel owner replay once Destroy messages are batched.",
+      "fails_without": "the batched owner op"
+    },
+    {
+      "what": "Pre-float JF: 7 lands (incl. Boros Garrison, Sacred Foundry) + Sol Ring, cast Jokulhaups with 6, the rest floats; then Ajani Vengeant ({2}{R}{W}) is castable from the float in the same main phase and the land count is 0. JN: nothing floats. Garrison floats exactly R+W.",
+      "fails_without": "the generalised Float (Garrison dies untapped) and the JF pin"
+    },
+    {
+      "what": "Lockstep: a seeded game where the search casts Jokulhaups (scenario / --claude-play choice) shows no executor/rollout mismatch (mismatch harness) and land caches agree after the destroy.",
+      "fails_without": "the land-leave bookkeeping check"
+    },
+    {
+      "what": "Duel: the opponent's lands, creatures and artifact cross as Destroy messages applied in ONE ApplyOwnerOp; an opposing umbra-armoured creature survives in the owner's state (the aura is destroyed instead).",
+      "fails_without": "Diff batching / DoDestroy umbra redirect"
+    },
+    {
+      "what": "Goldfish: with Jokulhaups in hand and 6+ mana the search does not cast it (do-nothing wins), digest unchanged by the card's presence beyond branching.",
+      "fails_without": "n/a (a guard that the eval does not reward destroying spawns)"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Wrath of God (destroy_all_of_types [Creature] + destroy_all_no_regenerate) -- same resolver, same param",
+    "Day of Judgment (destroy_all_of_types [Creature]) -- same resolver",
+    "Farewell -- shares the mass-leave plumbing (ReturnOrphanedLinkedExiles, PermanentsLeftBattlefieldTogether) and the duel batching",
+    "Boros Charm (mode 2 indestructible enables the one-sided wipe)",
+    "Calming Verse / Force of Vigor (DestroyRemoveTogether / DestroyFireTogether owners); Calming Verse's VK/VS pin shape for JF/JN",
+    "Isochron Scepter (destroyed; imprinted card stays in exile), Sol Ring (pre-float)"
+  ],
+  "risks": [
+    "Duel eval: the control-scoring eval must price LANDS on both sides; if lands carry no value Jokulhaups looks free (it trades our 7 lands for their 4), if only our resources are priced it is never cast. Check docs/design/control-scoring-mode.md's land term before trusting any duel result with this card.",
+    "Projection fidelity: our state's projection of an opposing indestructible / umbra-armoured permanent may be vanilla, so our search thinks it dies while the owner keeps it -- a search mis-valuation, not a state bug. Verify PubPerm carries indestructible (printed keyword and temp grants).",
+    "Rugged Prairie's filter ({R/W},{T}: RR/RW/WW) is a fed face; the pre-float floats only its free {C}, so a post-wipe Elspeth ({4}{W}{W}) that needs the filter's colours may be found uncastable where a human could make it -- disclose; a colour-split float axis is the fix if a game needs it.",
+    "Regeneration: inert today (combat-only in Blocking.cpp). If non-combat regeneration is ever added, destroy_all_no_regenerate must gate it -- and Wrath of God shares the bit.",
+    "Branching cost: two variants per cast in the duel; goldfish one (or zero under the proposed NeverCast prune)."
+  ]
+}

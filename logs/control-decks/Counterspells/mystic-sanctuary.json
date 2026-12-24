@@ -1,0 +1,145 @@
+{
+  "name": "Mystic Sanctuary",
+  "scryfall": {
+    "mana_cost": "",
+    "type_line": "Land \u2014 Island",
+    "oracle_text": "({T}: Add {U}.)\nThis land enters tapped unless you control three or more other Islands.\nWhen this land enters untapped, you may put target instant or sorcery card from your graveyard on top of your library.",
+    "pt": null
+  },
+  "tier": "Tier 2 (two small params on existing infrastructure: a count on the checkland predicate, and a land enter-trigger carried on the existing searched land-entry pin; the graveyard->library-top move reuses the tutor_to_top placement semantics). No Tier 3/4 part.",
+  "goldfish_behaviour": "Mana: an Island that taps for {U}; it enters untapped only with 3+ OTHER Islands on our battlefield (basics AND other Mystic Sanctuaries -- it has the Island subtype), so turns 1-3 it is a tapland and the land-choice search must learn to play basics first. Trigger: in goldfish the counterspells are dead (no opposing spells), so the only live targets are the cards with a goldfish-live mode: Fact or Fiction, Archmage's Charm (draw two), Sublime Epiphany (draw a card / bounce-copy modes as modelled), Cryptic Command (draw mode). Putting one on top replaces the next unknown draw with a known live card; declining is legal and correct when only dead counters are in the graveyard. If the deck is goldfish-disabled (the Enchanted Evening .modes.json precedent for control decks), goldfish behaviour is moot but must still be correct.",
+  "duel_behaviour": "Same land drop. On an untapped entry the trigger fires (inline, like every land enter trigger -- duel-stack-priority.md gap G2/G3: no priority window) and the controller may put one instant/sorcery from their graveyard on top of their library: the classic Counterspell / Cryptic Command / Force of Will / Fact or Fiction rebuy. The placed card is PUBLIC (it was targeted in a public zone), so in a duel NC game it is marked m_public_known and the library's known-top bit is set (Library::insert does this). The card is then drawn next draw step (or by Fact or Fiction / Archmage's Charm / Sublime Epiphany / Cryptic draw this turn). It competes with Snapcaster Mage and Torrential Gearhulk for the same graveyard instants -- the search must weigh 'Sanctuary now' against 'flashback it with Snapcaster/Gearhulk later'. Opponent-seat Sanctuary (if a duel opponent ever runs it) uses the same code with ctrl = the entering land's controller.",
+  "cards_json_entry": {
+    "name": "Mystic Sanctuary",
+    "mana_cost": "",
+    "types": ["Land"],
+    "subtypes": ["Island"],
+    "keywords": [],
+    "oracle_text": "({T}: Add {U}.)\nThis land enters tapped unless you control three or more other Islands.\nWhen this land enters untapped, you may put target instant or sorcery card from your graveyard on top of your library. [All clauses modelled. (1) Island subtype + produces U: counts as an Island for its siblings and for every Island check. (2) Enters-tapped: a COUNTED check land (checkland_subtypes [Island] + checkland_min_count 3) in the shared LandWouldEnterTapped predicate -- untapped iff the entering land's controller controls >= 3 OTHER lands with the Island subtype (the land is still in hand when judged, so every battlefield Island is 'other'); enumeration pricing and the real drop agree by construction. (3) Enter trigger (etb_untapped_recur_to_top_types [Instant, Sorcery]): fires ONLY when the land actually entered untapped (not under Blood Sun, which removes it; not when an Amulet untaps a tapped entry). Optional and targeted: WHICH distinct instant/sorcery name (or none) is the SEARCHED land-entry pin (0 = decline, k >= 1 = the k-th distinct eligible name), fanned by LandEntryPinCandidates on the land drop; the human picks at the entry through the tutor decision with a decline. The card goes on top KNOWN (Library::insert marks the position; m_public_known in a duel NC game) and sets the deliberate-top-stack marker. Resolves inline like every land enter trigger (engine-wide: no priority window for a land trigger, duel-stack-priority.md G2/G3).]",
+    "template": "basic_land",
+    "parameters": {
+      "produces": ["U"],
+      "checkland_subtypes": ["Island"],
+      "checkland_min_count": 3,
+      "etb_untapped_recur_to_top_types": ["Instant", "Sorcery"]
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / src/cards/CardDatabase.cpp (~line 2798 checkland parse; the known-param registry)",
+      "function_or_struct": "CardParams",
+      "what": "Add `int checkland_min_count = 1;` (parsed from params, default 1 so every existing checkland is byte-identical) and `std::vector<std::string> etb_untapped_recur_to_top_types;` (card types eligible for the untapped-entry graveyard->top trigger). Register both keys wherever params are validated/whitelisted.",
+      "why": "Existing checklands test 'control ANY land with subtype X' (count >= 1); Sanctuary needs 'control >= 3 OTHER Islands'. No existing param models a land enter trigger that moves a graveyard card to library top."
+    },
+    {
+      "file": "src/core/SpellEffects.h (LandWouldEnterTapped, ~56802)",
+      "function_or_struct": "LandWouldEnterTapped checkland branch",
+      "what": "Count controlled lands whose subtypes match any of checkland_subtypes; untapped iff count >= checkland_min_count (default 1 = today's early-return semantics). Keep the 'land still in hand, so every battlefield land is other' contract; for a PUT route (EnterLand) confirm the predicate is evaluated before the permanent is pushed, or exclude self_index.",
+      "why": "The enters-tapped clause. The single shared predicate keeps enumeration pricing, the executor drop and the rollout drop in lockstep."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp (BounceReplayEntersUntapped ~6809, WfLand classification ~40148 + WfControlsSubtype ~40120)",
+      "function_or_struct": "checkland mirrors",
+      "what": "Apply the same count threshold in each checkland mirror (both read checkland_subtypes as 'any one'). Not reachable from this deck (no Karoo, no Wf deck) but a mirror that ignores the count would silently call Sanctuary untapped.",
+      "why": "Consistency: every reader of checkland_subtypes must honour checkland_min_count."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (~111051 land identity signature)",
+      "function_or_struct": "land interchangeability signature",
+      "what": "Append the count (e.g. `ck<subtype><n>` when n != 1) and a key for the trigger (e.g. `rtt`). ",
+      "why": "Without it Mystic Sanctuary could be folded as interchangeable with a plain Island-subtype check land / Island in the land-choice fold, deleting the real 'which land to drop' decision (tapland now vs basic now, and the trigger)."
+    },
+    {
+      "file": "src/cards/LandAbilityClasses.h (kGatedKeys)",
+      "function_or_struct": "Blood Sun classification",
+      "what": "Add `checkland_min_count` (G1, enters-tapped authority) and `etb_untapped_recur_to_top_types` (G2/G3, a land enter trigger) to kGatedKeys.",
+      "why": "Blood Sun removes both (enters untapped, no trigger); an unclassified land key likely trips the classification check."
+    },
+    {
+      "file": "src/core/SpellEffects.h (LandHasEntryPinChoice ~60666, the land-entry pin doc block ~60640)",
+      "function_or_struct": "LandHasEntryPinChoice",
+      "what": "Return true for `!p.etb_untapped_recur_to_top_types.empty()`; document the pin meaning: 0 = decline, k >= 1 = the k-th DISTINCT eligible name in the controller's graveyard (graveyard order, deduped; same names are one choice), clamped to the last (the Lotus duplicate-not-whiff rule); -1 = the provider's front.",
+      "why": "Reuses the searched land-entry pin that already threads every land route (executor, deferred drop, breakpoint continuation, rollout via LandPlayOptions::rad_mode). No other pin choice on this land, so the int is free."
+    },
+    {
+      "file": "src/ai/DecisionProvider.h (DecisionProvider::LandEntryPinCandidates ~5335)",
+      "function_or_struct": "LandEntryPinCandidates",
+      "what": "For a land with etb_untapped_recur_to_top_types: return empty (no fan) when LandWouldEnterTapped(s, def, true, controller) is true, under Blood Sun, or when the graveyard holds no eligible card; else return {1..n (provider order), 0 (decline)}. Base order: graveyard-distinct-name order with decline LAST. A deck provider may only ORDER (and drop provably dominated names, e.g. in goldfish a goldfish_inert counterspell is dominated by decline only if a proof is written; otherwise keep it).",
+      "why": "The target choice and the 'you may' are a real searched decision ('do nothing' = decline is always offered). Front = what the d0 runner / beyond-horizon playout takes."
+    },
+    {
+      "file": "src/core/SpellEffects.h (new helper beside ResolveLotusFieldSacrifice) + src/ai/LandPlay.cpp PlayLandCore (beside the etb_scry / Lotus Field block, ~line 300) + ResolveLandEnterEtbExtras (~61018)",
+      "function_or_struct": "new ResolveRecurToTopTrigger(GameState&, int controller, const CardDefinition&, int pin)",
+      "what": "Called ONLY when the land entered untapped (capture the entry tapped-state BEFORE ResolveEnteredTappedUntaps / Amulet untaps) and LandNonManaAbilitiesSuppressed is false. Build the distinct eligible names from the controller's graveyard (types in the param list; read the DEFINITION's types); pin 0 -> nothing; pin k -> take the most recent graveyard copy of that name (the PerformTutor regrow convention), erase it, `library.insert(begin, card)` (marks known top), set `m_public_known` when duelhook::t_track_public, set state.top_stacked_turn / top_stacked_card_number (the tutor_to_top deliberate-stack marker), EmitPlayEvent for the log/viewer. Pin -1 -> provider front (LandEntryPinCandidates front). Human play (g_play_tutor_chooser installed, !g_tap_speculating, controller == active): ask with the distinct names, heuristic index = front, answer < 0 = decline. Do NOT route through PerformTutor itself: it consumes g_scripted_tutor_choice / the route tape / tutor diagnostics that belong to a spell's tutor.",
+      "why": "The trigger itself. Reuses the regrow+to_top placement semantics already in PerformTutor (SpellEffects.cpp ~495-530) without its spell-specific global state."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (~111745 land option enumeration; ~53811 / ~102226 put routes)",
+      "function_or_struct": "land drop enumeration",
+      "what": "No new code expected: the existing `LandHasEntryPinChoice(*ld) && !HumanPlayActive()` branch fans one land option per admitted pin once LandHasEntryPinChoice/LandEntryPinCandidates know the new param. VERIFY the DuelLandTimingFold / any land fold does not collapse the pins, and that a deferred/breakpoint drop re-reads the pin on the live state (clamp).",
+      "why": "Confirms the target choice is searched on every land route."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which land to play (Sanctuary tapped early vs a basic)",
+      "bucket": "A",
+      "wiring": "Existing main_phase land options."
+    },
+    {
+      "choice": "Sanctuary trigger: which instant/sorcery to put on top, or none ('you may')",
+      "bucket": "A (reused decision type, one new call site)",
+      "wiring": "The land drop stays unpinned in human play (the enumeration's existing !HumanPlayActive guard); at the entry ResolveRecurToTopTrigger calls g_play_tutor_chooser(state, ctrl, \"Mystic Sanctuary\", distinct eligible names, heuristic front index, {}) and treats answer < 0 as decline (the Woodland Bellower tutor_optional precedent, SpellEffects.h ~6356). Confirm the viewer's tutor dialog shows a decline button for this source; scripts/audit_viewer_decisions.py should flag the 'target ... card from your graveyard' phrase and find it wired."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Play Mystic Sanctuary vs a basic Island this turn (enters tapped below 3 other Islands)",
+      "how searched": "Existing land-option enumeration; the shared LandWouldEnterTapped prices the tapped entry. Requires the land signature to distinguish Sanctuary from Island (cpp change)."
+    },
+    {
+      "decision": "Trigger target: each distinct eligible graveyard instant/sorcery name, plus decline",
+      "how searched": "Land-entry pin fanned by LandEntryPinCandidates (one land option per pin), RESTRICT/ORDER only in a provider; decline always present. Duplicate names folded (identity fold: the same name is the same card to every reader). Beyond the horizon / d0 runner: the provider's front."
+    }
+  ],
+  "tests": [
+    {
+      "what": "LandWouldEnterTapped(Sanctuary): 2 Islands -> tapped; 3 basic Islands -> untapped; 2 Islands + 1 Mystic Sanctuary -> untapped (Sanctuary is an Island); 3 non-Island lands -> tapped; the opponent's Islands never count (controller argument).",
+      "fails_without": "checkland_min_count (today's checkland returns untapped at the first Island)."
+    },
+    {
+      "what": "Untapped entry, graveyard [Counterspell, Snapcaster Mage, Counterspell, Fact or Fiction], pin 2 (FoF): FoF on library top, library.KnownAt(0), graveyard loses exactly FoF, top_stacked_card_number == FoF's number; pin 0: nothing moves; pin 1 takes ONE Counterspell (the most recent).",
+      "fails_without": "ResolveRecurToTopTrigger / the pin wiring."
+    },
+    {
+      "what": "Tapped entry (2 other Islands) with a pin set: no trigger, nothing moves. Under Blood Sun: enters untapped, no trigger. Amulet of Vigor untapping a tapped entry: no trigger.",
+      "fails_without": "Gating the trigger on the captured entry tapped-state (CR 'enters untapped' is a condition on the entry event)."
+    },
+    {
+      "what": "Enumeration: Sanctuary in hand, 3 Islands out, graveyard with 2 distinct instant names + a creature: exactly 3 land options for the Sanctuary (2 names + decline); with 2 Islands out or an empty-of-instants graveyard: exactly 1 option.",
+      "fails_without": "LandHasEntryPinChoice/LandEntryPinCandidates support; also catches a signature fold that merges Sanctuary with Island."
+    },
+    {
+      "what": "Duel NC: the placed card has m_public_known and the blind library copy (BlindUnknownOrder) keeps it at position 0.",
+      "fails_without": "Public/known marking; the NC search would otherwise reshuffle a card both players know is on top."
+    },
+    {
+      "what": "Human play: with a tutor chooser installed, the Sanctuary entry asks with the distinct names; answer -1 declines.",
+      "fails_without": "Viewer wiring (the human would get the provider front silently)."
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Snapcaster Mage and Torrential Gearhulk (same graveyard instant pool; no shared code, but the search must see all three consumers of the graveyard)",
+    "Memory Lapse (also puts a card on top of a library -- if its duel model uses the known-top / m_public_known / top_stacked markers, use the identical placement helper)",
+    "Fact or Fiction / Archmage's Charm / Sublime Epiphany / Cryptic Command draw modes (consumers of the known top this card creates)"
+  ],
+  "risks": [
+    "Engine-wide, not card-specific: land enter triggers resolve inline with no priority window (duel-stack-priority.md G2/G3). Merfolk (a small-set duel opponent) runs Surgical Extraction, which in a real game could exile the target in response and fizzle the trigger. Not modelled for any land trigger; record it with the G2/G3 gap rather than as a card deferral.",
+    "Pin = index into a name list computed on the live state: a deferred / breakpoint-continuation drop whose graveyard changed between enumeration and apply could map k to a different name. Clamp to the last (the Lotus convention) or carry the name; prefer graveyard-distinct order since the graveyard only grows by appending within a turn.",
+    "Base front order is a heuristic ORDER (used beyond the horizon and by the d0 runner). An agent-drafted per-deck order (e.g. Fact or Fiction, Cryptic Command, Counterspell, Force of Will, Sublime Epiphany, Archmage's Charm, Memory Lapse, Dismiss, Miscalculation, Spell Snare, then decline) is input for the USER's review, not a decision.",
+    "The land-identity signature and the BounceReplayEntersUntapped / WfLand mirrors must all honour checkland_min_count; a missed mirror silently treats Sanctuary as an untapped Island.",
+    "Fan width: up to ~10 distinct instant names + decline on every untapped Sanctuary drop multiplies the land branch; acceptable (sound, searched), but watch the odometer on the deck's first census.",
+    "Blood Moon (Modern RW Burn, not implemented in cards.json today) would make Sanctuary a Mountain (no Island count, no trigger); out of scope until Blood Moon exists."
+  ]
+}

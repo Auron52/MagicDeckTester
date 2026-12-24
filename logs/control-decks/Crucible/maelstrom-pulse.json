@@ -1,0 +1,164 @@
+{
+  "name": "Maelstrom Pulse",
+  "scryfall": {
+    "mana_cost": "{1}{B}{G}",
+    "type_line": "Sorcery",
+    "oracle_text": "Destroy target nonland permanent and all other permanents with the same name as that permanent.",
+    "pt": null,
+    "rulings": [
+      "2022-06-10: a token's name (unless a copy or explicitly named) is its subtypes plus the word 'Token' ('Soldier Token').",
+      "2020-08-07: only one target. Other permanents with the same name are destroyed even if they have hexproof or protection.",
+      "2020-08-07: if the target is illegal on resolution the spell does not resolve and NOTHING is destroyed. If the target is legal but not destroyed (indestructible), the other same-name permanents ARE destroyed."
+    ]
+  },
+  "tier": "Tier 2 (new params + resolver on existing primitives: the MillRemoval per-target enumeration shape, DestroyRemoveTogether/DestroyFireTogether, SpellCanTargetPermanent). Shares the new nonland-destroy route with Abrupt Decay; the same-name sweep is the only Pulse-specific clause.",
+  "goldfish_behaviour": "Faithful dead draw in almost every game. Legal targets: the passive opponent's spawn bodies (8 of 10 game indices; they never attack, block or have abilities, so destroying them, and every spawn sharing the name, is outcome-identical to not casting) and OUR OWN nonland permanents (Crucible of Worlds, Exploration, Icetill Explorer, Azusa, Thalia and The Gitrog Monster, Field of the Dead Zombie Tokens). Nothing in this list rewards one of our own nonland permanents being destroyed (checked against Scryfall text of every nonland card in the list: no dies/leaves payoff, no revolt, no graveyard-count reader), so casting it is dominated by not casting. The engine still models it fully; a provider restriction (below) withholds the own-target and spawn-target variants in autonomous goldfish play, human play keeps every legal target. A Profane Tutor that finds it in goldfish is a real (bad) choice the search can see is worthless.",
+  "duel_behaviour": "Sorcery-speed removal cast in OUR main phases (1 or 2) by the active-side TurnSolver, targeting any legal nonland permanent: an opposing creature / enchantment (Parallax Wave, Opalescence, Oblivion Ring -- whose leave trigger returns our exiled card through the E10 link), artifact, planeswalker, token. Then every OTHER permanent on EITHER side whose name matches the target's is destroyed too, hexproof/shroud ignored for those (not targeted), lands included if one shares the name: two Lord of Atlantis, a swarm of 'Zombie Token's (and OUR Field of the Dead Zombie Tokens if the opponent's tokens share that name -- the search must see this cost), a mirror Exploration / Crucible of Worlds. Name equality must see through the duel projection rename ('<name> (opp)', DuelChannel.cpp Snapshot) or the sweep silently misses every cross-side copy. Face-down permanents have no name (CR 708.2): only the target goes. Counterable: the opponent's Counterspell / Memory Lapse / Remand / Drown / Stormtamer (it targets their creature) / Hexcatcher / Wanderer (instant-or-sorcery) all apply through the existing duel counter menus (FactsOf -> uncounterable=false); Sink into Stupor can bounce it. Destroys cross to the owner through the channel Diff (Destroy messages); O-Ring / Wave link returns via E10. Second main IS relevant in the duel (see 2c-bis below).",
+  "second_main": "Duel: relevant. Holding Pulse for main 2 lets combat resolve first (a blocker that died in combat no longer needs answering; a creature that survived a block can be killed after). Goldfish: irrelevant (dead card). The deck's DeckUsesSecondMain gate should be ON in the duel because of Pulse/Decay/Field Zombies attacks; the main-1 vs main-2 placement is a USER-owned decision if a provider order is ever added.",
+  "cards_json_entry": {
+    "name": "Maelstrom Pulse",
+    "mana_cost": "{1}{B}{G}",
+    "types": ["Sorcery"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Destroy target nonland permanent and all other permanents with the same name as that permanent. [destroy_target_nonland_permanent + destroy_same_name_as_target: ONE target (Targeting::NonlandPermanent), either side; SpellCanTargetPermanent (shroud binds us, an opponent's hexproof stops us). RESOLUTION (ResolveDestroyNonlandTarget, both worlds): re-check the target (CR 608.2b) -- gone or now illegal: the spell does nothing at all (ruling 2020-08-07); else read the target's NAME now (SameNameKey: the projection suffix ' (opp)' stripped, a face-down permanent nameless -> only the target) and destroy the target plus every other permanent on BOTH sides with that name, lands included, hexproof/shroud irrelevant for the untargeted ones, as ONE simultaneous destroy (DestroyRemoveTogether / DestroyFireTogether: indestructible stays -- an indestructible target does not stop the others (ruling); tokens cease to exist; leave/dies triggers, O-Ring/Wave returns, orphaned Auras). THE TARGET IS SEARCHED: one cast variant per distinct name class among legal targets (a sound identity fold: any member of a name class destroys the same set) -- except a member whose targeting is observable (DestroyTargetingObserved: a Phantasmal Image copy sacrificed on targeting) which is its own variant; the provider may restrict/order (NonlandDestroyTargetOptions: own targets withheld by the S13 default prune, MTG_UNPRUNE=nldestroy). Human play: a board click over every legal target, both sides. Goldfish: a dead draw (spawns are inert; no own-permanent payoff in this list).]",
+    "template": "removal",
+    "parameters": {
+      "targeting": "nonland_permanent",
+      "destroy_target_nonland_permanent": true,
+      "destroy_same_name_as_target": true,
+      "allow_self_target": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams + the param loader",
+      "what": "Add bool destroy_target_nonland_permanent, int destroy_target_max_mv (default -1 = no cap; Abrupt Decay sets 3), bool destroy_same_name_as_target. Load them beside destroy_target_creature_max_mv (CardDatabase.cpp ~1632).",
+      "why": "No existing param destroys a targeted NONLAND permanent: nonland_permanent targeting today is only the tuck (Unexpectedly Absent) and the bounce (Sink into Stupor); destroy_target_creature_max_mv (Fatal Push) is creature-only."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "new NonlandDestroyTargetLegal(state, caster, spell, permanent) + NonlandDestroyTargetIndex",
+      "what": "!IsLand() (a land creature / animated land is a land: illegal), SpellCanTargetPermanent, and when destroy_target_max_mv >= 0 the MV test (printed mana cost of the permanent as it is: Card::m_mana_cost of the battlefield object -- a projection carries its owner's base cost; a non-copy token = 0; X = 0). Used at enumeration AND re-checked at resolution. Model on MillRemovalTargetLegal (SpellEffects.h:65336) but over all nonland permanents.",
+      "why": "One legality predicate for the enumerator, both resolutions and the human chooser, so they cannot drift (the MillRemoval convention)."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "new SameNameKey(state, permanent) -> std::string",
+      "what": "The permanent's rules name for 'same name' comparisons: m_name with a trailing ' (opp)' stripped (duel projections and live twins, DuelChannel.cpp Snapshot; DuelRunner.cpp:432 already strips it this way); EMPTY for a face-down permanent (own: def->params.face_down_real_name non-empty, i.e. the '<X> (Face-down)' face; projection: 'Face-down creature' -- and a face-down projection whose name is public-known must still be nameless, so verify Snapshot carries a face-down bit, add one if not). Empty never matches anything (two nameless objects do not share a name).",
+      "why": "Without it every cross-side same-name copy is missed in the duel ('Lord of Atlantis (opp)' != 'Lord of Atlantis'), and all face-down projections would wrongly share the fake name 'Face-down creature'."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "new ResolveDestroyNonlandTarget(state, caster, def, target_number) (THE resolver for both worlds)",
+      "what": "Find the target by m_number; if gone or !NonlandDestroyTargetLegal -> emit 'does nothing' and return (whole spell fizzles, no same-name sweep). Else build numbers = {target} plus, when destroy_same_name_as_target and SameNameKey non-empty, every other battlefield permanent with an equal SameNameKey (either side, lands included, no targeting checks). WP6: if the target is a Phantasmal Image copy, SacrificeTargetedImageCopy happened at targeting -> treat as illegal target. Then DestroyRemoveTogether + DestroyFireTogether (SpellEffects.h:23892/23940) with controller = caster. Emit a 'removal' play event naming each destroyed permanent and side.",
+      "why": "DestroyRemoveTogether/FireTogether is the one destroy that reaches every leave chokepoint (O-Ring / Parallax Wave returns, noncreature leave triggers, dies watchers, orphaned Auras, indestructible, unearth, tokens). Do NOT route through ResolveCreatureRemovalAt: it erases the permanent without OnCreatureDies / FireLeavesBattlefieldTriggers (see risks)."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp (ResolveRemoval, ~line 1150) and src/ai/TurnSolver.cpp apply_one removal branch (~81786)",
+      "function_or_struct": "removal-template resolution, both worlds",
+      "what": "A branch for destroy_target_nonland_permanent before the creature-removal branch, calling ResolveDestroyNonlandTarget with the pinned target number (entry.targets / enchant_target). Lockstep in both worlds.",
+      "why": "Executor and rollout must resolve identically."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "CastFromHand enumeration: the gate (~45310) and the per-target emission (~48919, the MillRemoval block)",
+      "what": "Gate: castable iff NonlandDestroyTargetIndex(state, me, def, 0) >= 0 (no legal target -> not cast, CR 601.2c). Emission: one Action per target class with enchant_target = representative m_number. Classes for Pulse: SameNameKey (non-empty) per side-independent name, except DestroyTargetingObserved members (own class each) and nameless ones (own class each); for Decay: CastTriggerTargetFoldKey identity classes (the Force of Vigor fold) -- plus FoldSparedDestroyTargets-style drop of a target the destroy leaves in place when it has no same-name partner (Decay always; Pulse only if no other same-name permanent would die). Then the provider restriction NonlandDestroyTargetOptions (restrict/order only; never adds). HumanPlayActive: one cast, enchant_target = 0, the viewer picks. Confirm enchant_target is folded into the plan signatures / memo keys (as #DV carries Force's pin), else two target variants merge.",
+      "why": "NO-GREEDY: the target is a searched decision; the folds are sound identity folds (default ON, 'collapse wasted search')."
+    },
+    {
+      "file": "src/ai/AIEngine.cpp",
+      "function_or_struct": "CastSpellFromHand, case Targeting::NonlandPermanent (~11771)",
+      "what": "A destroy_target_nonland_permanent branch: target = NonlandDestroyTargetIndex(state, me, def, enchant_target); g_play_target_chooser offers every legal target (both sides), validated with NonlandDestroyTargetLegal; push the Permanent target.",
+      "why": "Executor + viewer path, mirroring the Fatal Push branch at AIEngine.cpp:11684."
+    },
+    {
+      "file": "src/ai/DecisionProvider.h / DecisionProviders.cpp",
+      "function_or_struct": "new virtual NonlandDestroyTargetOptions(state, controller, def, std::vector<int>& battlefield_indices) const",
+      "what": "RESTRICT/ORDER only. Base: withhold OUR OWN targets whenever the cast has any opponent target, and withhold the cast entirely when only own targets exist (USER S13 2026-11-29: 'Hitting our own stuff is useless in most decks, so the default prune should be to treat it as not cast'; MTG_UNPRUNE=nldestroy restores). Goldfish: also withhold spawn-only targets (the OffersRemovalCast / ColossusHammer precedent: no effect vs a passive goldfish). Duel: order by the threat tiers if docs/design/duel-threat-tiers-draft.md lands; otherwise board order. Human play never consults it.",
+      "why": "Avoid branching on dominated own-destroy lines; a provider-only prune per CLAUDE.md. NOTE for Pulse: an opponent target whose name sweep would ALSO destroy our own copies is still an opponent target and stays offered -- the search prices the self-loss."
+    },
+    {
+      "file": "src/main.cpp",
+      "function_or_struct": "viewer cast labels (~8226 mill_removal) and resolution description",
+      "what": "Label the target and, for Pulse, list the same-name permanents that will go ('and 2 other Lord of Atlantis, 1 yours').",
+      "why": "Viewer clarity; a human must see the self-hit before committing."
+    },
+    {
+      "file": "src/duel/DuelChannel.cpp",
+      "function_or_struct": "TricksOf (~1144) -- not needed for Pulse",
+      "what": "No change for Pulse (sorcery). Listed so the integrator does not add it: TricksOf is the instant/flash combat-trick census.",
+      "why": "Pulse never resolves off-turn."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "which nonland permanent to target (either side)",
+      "bucket": "target (board click over every legal target, both sides; the Fatal Push / Oblivion Ring precedent)",
+      "wiring": "AIEngine CastSpellFromHand NonlandPermanent branch -> g_play_target_chooser with the full NonlandDestroyTargetLegal set; HumanPlayActive emits one cast (enchant_target 0); default highlight = the plan's target."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "cast or not, and when (main 1 vs main 2, this turn vs later)",
+      "how searched": "ordinary CastFromHand action in the plan space; 'do nothing' always present."
+    },
+    {
+      "decision": "which target (name class)",
+      "how searched": "one cast variant per same-name class (sound identity fold: every member of a class destroys the same set), observable-targeting members and nameless members their own variant; provider restricts own targets by the S13 default; unpinned beyond-horizon casts take the provider's first option."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Pulse on an opponent's Lord of Atlantis with a second opposing Lord and one of OUR own Lord (mirror-ish board): all three destroyed; a hexproof opposing copy is destroyed too (not targeted).",
+      "fails_without": "destroy_same_name_as_target / SameNameKey stripping ' (opp)' / no targeting check on the swept copies"
+    },
+    {
+      "what": "Duel projection: target 'Zombie Token (opp)' while we control 'Zombie Token's -> ours die as well.",
+      "fails_without": "SameNameKey projection-suffix strip"
+    },
+    {
+      "what": "Two face-down creatures (morph) on the opponent's side: Pulse on one destroys only that one.",
+      "fails_without": "face-down = nameless handling"
+    },
+    {
+      "what": "Target becomes illegal before resolution (bounced / gained hexproof): nothing is destroyed, including other same-name permanents.",
+      "fails_without": "the CR 608.2b fizzle-before-sweep order"
+    },
+    {
+      "what": "Indestructible target with a non-indestructible same-name copy: target stays, copy destroyed.",
+      "fails_without": "DestroyRemoveTogether simultaneous test (ruling 2020-08-07)"
+    },
+    {
+      "what": "Pulse on an opponent's Oblivion Ring holding our Crucible of Worlds: the Ring dies and Crucible returns as a new object (E10 link in the duel).",
+      "fails_without": "routing through DestroyFireTogether (FireLeavesBattlefieldTriggers) rather than ResolveCreatureRemovalAt"
+    },
+    {
+      "what": "Enumeration: three opposing 1/1 'Soldier Token's + one opposing creature X -> exactly two Pulse variants (Soldier Token class, X), plus none on own targets under the base provider; HumanPlayActive -> one cast.",
+      "fails_without": "the name-class fold / provider restriction / human path"
+    },
+    {
+      "what": "No legal target (only lands + hexproof creatures) -> no cast action (CR 601.2c).",
+      "fails_without": "the enumeration gate"
+    },
+    {
+      "what": "Executor (EffectHandler) vs rollout (apply_one) lockstep on a Pulse resolution: identical post-state hash.",
+      "fails_without": "a branch added in only one world"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Abrupt Decay (same new destroy_target_nonland_permanent route, legality predicate, resolver, enumeration and provider hook; Decay adds destroy_target_max_mv=3 and cant_be_countered)",
+    "Profane Tutor (a searched tutor target that can name Pulse)",
+    "Toxic Deluge (shares the DestroyRemoveTogether/DestroyFireTogether destroy primitive; Deluge is -X/-X though, so only the leave chokepoints are shared)",
+    "Detention Sphere (Bruna) -- its declined 'and all other permanents with the same name' clause could reuse SameNameKey if it is ever modelled in the duel"
+  ],
+  "risks": [
+    "PRE-EXISTING (report, not Pulse's): ResolveCreatureRemovalAt (SpellEffects.h ~66476), used by Fatal Push / Drown in the Loch / Swords / Path, erases the creature and puts it in the graveyard WITHOUT OnCreatureDies / FireOppCreatureDies / dies watchers / persist-undying in the caster's state. In the duel the owner's state may still process the Destroy message correctly, but the caster's own watchers ('whenever a creature an opponent controls dies') never fire. Worth an audit; Pulse/Decay must not reuse it.",
+    "Token naming must follow the 2022 ruling ('<subtypes> Token'); engine tokens are named that way (SpellEffects.h:12510) but any token created with an ad-hoc name (e.g. a deck-specific 'Zombie' without ' Token') would break same-name matching across decks. The integrator should grep token creation names when Field of the Dead is implemented.",
+    "Ward is an inert tag in the engine (CardDatabase.cpp:1357): Pulse targeting a ward creature should trigger ward (counter unless paid). Pre-existing, engine-wide gap for every targeting spell; not Pulse-specific.",
+    "A face-down projection whose identity is public (m_public_known) is projected under its REAL name; it must still be nameless for Pulse. Needs a face-down bit on the projection if none exists.",
+    "MV is not needed for Pulse, but the shared legality helper must not apply a cap when destroy_target_max_mv = -1 (0 is a legal cap value, e.g. a future 'MV 0' card)."
+  ]
+}

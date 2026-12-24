@@ -1,0 +1,143 @@
+{
+  "name": "Karakas",
+  "scryfall": {
+    "mana_cost": "",
+    "type_line": "Legendary Land",
+    "oracle_text": "{T}: Add {W}.\n{T}: Return target legendary creature to its owner's hand.",
+    "pt": null
+  },
+  "tier": "Tier 2 for the card (a basic_land mana source with produces [W] -- Tier 1 -- plus ONE new {T}-only activated mode 'bounce target legendary creature', whose resolver reuses ReturnPermanentToOwnersHand and whose duel crossing reuses the channel's existing Bounce message). The duel response menu entry is Tier 2 on the existing WP10 window plumbing (the Lavamancer tap-ability Option shape; the EE Wave 'save my permanent from a targeted spell' AfterCast shape). Nothing is Tier 4.",
+  "goldfish_behaviour": "A Legendary Land that taps for {W}. In this B/G deck {W} is the scarce colour (its only {W} sources are Temple Garden and Indatha Triome -- both fetchable by Windswept Heath and Verdant Catacombs through their Forest/Swamp/Plains types, and findable by Sylvan Scrying / Crop Rotation -- and Karakas), and it is needed for Thalia and The Gitrog Monster ({1}{W}{B}{G}); so Karakas's mana is the card's goldfish value. It is also a land for the land count, a distinct name for Field of the Dead, Crucible/Exploration/Azusa land-drop fuel, a Sylvan Scrying / Crop Rotation target and sacrifice fodder (Thalia and The Gitrog Monster's attack trigger, Crop Rotation). Legend rule: one copy, so it never matters unless Crucible replays it while another is in play (impossible with one copy). The bounce: the goldfish opponent has no creatures (no legendary ones), so the only legal targets are OUR legends (Thalia and The Gitrog Monster, Azusa). Neither has an enter or cast trigger, so bouncing and recasting one only costs mana and summoning sickness -- strictly dominated with no removal ever coming -- and is NOT offered in goldfish (sound dominance prune in the provider; premise checked per state: the legend has no ETB / cast / leaves trigger and no threat to dodge this turn). Using {T} for the bounce also forgoes the {W} (the PermAbilityTaps shared-tap rule).",
+  "duel_behaviour": "Both clauses live. MANA: as in goldfish. BOUNCE, as a repeatable colourless land ability that targets ANY legendary creature (either side): (1) OFFENCE on the opponent's legends -- Stompy's Ghalta, Cyclone / Blood Sun / Extra Turns' Emrakul and Ulamogs, Angels' Lyra, Soldiers' Thalia, Elves' Ezuri, etc. At the opponent's BeginCombat it removes an attacker before attack triggers (Emrakul's annihilator 6 never triggers); after attackers / after blockers it removes an attacker from combat (it is no longer on the battlefield); at the opponent's end step or on our own turn's main phase it clears a legendary blocker or simply costs them the tempo of recasting (note: re-casting an Eldrazi titan re-triggers its cast trigger -- Ulamog's exile-two -- which the forecast must see). In response to a spell that targets their legend (AfterCast: an Aura, an equip-like pump, a Giant Growth) it fizzles the spell. Bounced tokens cease to exist. (2) DEFENCE of our own legends -- in response to removal or a sweeper aimed at Thalia and The Gitrog Monster or Azusa (opponent's AfterCast / EtbTrigger window on their turn; our DuelCounterMenu answer when they respond on our turn), bounce it so the spell fizzles or misses, then recast later. On our own turn, before our OWN Toxic Deluge, bounce Thalia and The Gitrog Monster so the Deluge does not kill it (a main-phase ordering: the activation is a searched action in the same plan, offered only when the plan casts a sweeper that would kill the legend). Target legality: the ability's source is a colourless land -- protection from colours (Emrakul's protection from colored spells, pro-white) does NOT stop it (it is not a spell and not white); hexproof (opponent's legends) and shroud do. Opponent's Wasteland / Strip Mine can destroy it (nonbasic). Opponent-side Karakas (as a gauntlet responder) uses the same generic menu.",
+  "cards_json_entry": {
+    "name": "Karakas",
+    "mana_cost": "",
+    "types": ["Land"],
+    "supertypes": ["Legendary"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "{T}: Add {W}.\n{T}: Return target legendary creature to its owner's hand. [Mana: basic_land producing {W} (this deck's scarce colour, for Thalia and The Gitrog Monster). The bounce is a {T}-only searched activation (PermAbilityMode::TapBounceLegend, armed by tap_bounce_legendary_creature; the {T} is shared with the mana ability, so a bounce forgoes the {W}). Target: any legendary creature on either side that the ability may target (a colourless land ability: hexproof/shroud stop it, protection from colours does not); resolver ReturnPermanentToOwnersHand (a token ceases to exist). DUEL: offered in the responder's windows (BeginCombat, AfterAttackers, AfterBlockers, EndStep against the active side's legends; AfterCast / EtbTrigger against a spell that targets or would destroy one of OUR legends, or that targets one of THEIRS) and as a main-phase action on our turn (their legends; our own only ahead of our own sweeper); the opponent's bounced card crosses through the channel's Bounce message. GOLDFISH: no opposing creatures, and our legends (Thalia and The Gitrog Monster, Azusa) have no enter/cast trigger, so a self-bounce is strictly dominated and not offered; the card is a {W} land.]",
+    "template": "basic_land",
+    "parameters": {
+      "produces": ["W"],
+      "tap_bounce_legendary_creature": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams + the params loader",
+      "what": "bool tap_bounce_legendary_creature = false.",
+      "why": "Arms the ability."
+    },
+    {
+      "file": "src/core/Permanent.h",
+      "function_or_struct": "PermAbilityMode",
+      "what": "Append TapBounceLegend LAST (keeps every existing mode's numeric value / plan signatures). A {T} mode with an all-zero mana cost (the TapLifegain {T}-only precedent); NOT summoning-sickness-gated beyond the land rule (a land is not a creature). Target carried the TapFight / FadeExileCreature way (Action::sac_victim_id or enchant_target = target card number, one Action per admitted target, out of band, never a K block).",
+      "why": "Own-turn searched activation in TurnSolver (both the executor and the rollout)."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "new ResolveTapBounceLegend(GameState&, int controller, int source_id, int target_number) + a legality predicate TapBounceLegendTargetLegal",
+      "what": "Re-find the target by number; legal if still a creature (or animated) with the Legendary supertype and targetable by a colourless ability of `controller` (hexproof only vs opponent's, shroud always; protection from colours ignored -- source has no colour). Return it via ReturnPermanentToOwnersHand (leaves-battlefield triggers, a token ceases to exist, auras fall off by SBA). The ability resolves even if Karakas left (CR 113.7a).",
+      "why": "One body for executor, rollout, responder Option::resolve, and the human path."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp + DecisionProviders (PermAbilityTaps, the activation emitters)",
+      "function_or_struct": "activation enumeration",
+      "what": "Emit one TapBounceLegend Action per admitted target. Admitted: every opposing legendary creature (in the duel these are projections, controller 1); OUR legend only when the provider sees a reason (the plan casts a sweeper that would kill it, e.g. Toxic Deluge with X >= its toughness, or it has an enter/cast trigger worth re-buying). The {T} is shared with the {W} mana ability, so the mana model must see Karakas as spent once activated (PermAbilityTaps' existing tap exclusion). Do-nothing always present (activation is an optional action of the plan).",
+      "why": "Own-turn duel use (clear a legendary blocker / tempo; dodge our own Deluge). The self-bounce restriction is a provider prune with a dominance premise, not an engine choice."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (generic opresp) -- or a CrucibleDuel provider calling a shared helper",
+      "function_or_struct": "new KarakasOptions(const MenuCtx&, unusable, gone, out); Windows() bits",
+      "what": "Windows: when an untapped Karakas is ours and usable, BeginCombat | AfterAttackers | AfterBlockers | EndStep (opposing legends), AfterCast | EtbTrigger (spells targeting legends, sweepers threatening ours). Menu per window: BeginCombat/EndStep -> each opposing legendary creature; AfterAttackers/AfterBlockers -> each ATTACKING opposing legend (a non-attacker can wait for the end step: the existing CreatureTargets restriction) plus, after blockers, our own blocking legend that the block would kill; AfterCast/EtbTrigger -> our legend that the pending spell targets or would destroy (read targets as EE's SpellTargetsOf does, including the fixed-burn pin; set remap_spell_targets / drop_spell_targets so a multi-target spell like Searing Blaze still resolves at the player), and the active side's legend that its own pending spell targets (an Aura/pump). pay = tap Karakas in our state (and, for our own legend, move it to our hand in our state -- it is OUR permanent: the projection leaves the active state in resolve and our real card goes to our hand in pay, the EE-Wave own-permanent two-state shape); pay_active = TapProjections; resolve = ResolveTapBounceLegend on the active state (an opposing legend's bounce then crosses to the opponent's hand through the existing Diff Bounce message). answerable = true. Identical legends folded (LegendCopiesInterchangeable).",
+      "why": "The card's main duel value; generic so any deck with Karakas gets it."
+    },
+    {
+      "file": "src/ai/duel/<Crucible>Duel / generic duel provider",
+      "function_or_struct": "DuelCounterMenu (our answers on our own turn)",
+      "what": "When the opponent's response (Option with resolve that destroys/exiles/damages one of our legends) is on the stack, offer 'Karakas -> our legend' as an answer (counters_answered = false; the responder's resolve then finds no target by number).",
+      "why": "Protecting Thalia and The Gitrog Monster from instant-speed removal on our turn."
+    },
+    {
+      "file": "src/ai/duel/DuelProviders.cpp",
+      "function_or_struct": "OpponentProfile classification (IsExileRemoval / removal counts)",
+      "what": "Count Karakas as repeatable creature removal restricted to legends (only meaningful vs decks with legends); do not count it as a sweeper.",
+      "why": "Opponent profile reads card params to anticipate removal."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Own turn: activate Karakas and which legendary creature to return (or tap it for {W})",
+      "bucket": "A",
+      "wiring": "main_phase plan variants: one plan per (activation, target), the FadeExileCreature / TapFight out-of-band emission; MTG_UNPRUNED keeps the self-bounce variants visible to a human even when the provider's dominance prune hides them from the search."
+    },
+    {
+      "choice": "Opponent's turn: whether to bounce, at which window, and which legend",
+      "bucket": "A",
+      "wiring": "duel_window human menu (GenericWindow) lists each Option label ('Karakas -> Ghalta, Stampede Tyrant') plus pass; MenuCtx::human disables the provider's prunes of our own decisions."
+    },
+    {
+      "choice": "Which mana Karakas pays (W) vs keeping it untapped for the bounce",
+      "bucket": "A",
+      "wiring": "Mana payment is the standing exemption; the search's plans decide whether Karakas is spent (PermAbilityTaps)."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Own turn: Karakas bounce target (opposing legends; own legend ahead of our sweeper)",
+      "how searched": "TurnSolver action variants, one per admitted target, plus not activating."
+    },
+    {
+      "decision": "Opponent's turn: bounce at BeginCombat / AfterAttackers / AfterBlockers / EndStep / AfterCast / EtbTrigger",
+      "how searched": "GenericWindow max-min over {pass} U menu with the active side's answers; FovForecast leaves price the recast tempo (including a re-cast trigger like Ulamog's)."
+    },
+    {
+      "decision": "Hold Karakas untapped (for the bounce) vs tap it for {W} on our turn",
+      "how searched": "Implicit in the turn search: a plan that spends Karakas's mana closes that night's windows (DuelResponseWindows reads untapped Karakas). Note the turn search does not see the opponent's-turn window value (duel-stack-priority.md 1.5: X never holds mana for its own answer) -- a known general gap shared by every instant-speed card in control mode, not specific to Karakas."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: ResolveTapBounceLegend on an opposing legendary token -> it ceases to exist; on a nontoken -> owner's hand; on a non-legendary -> illegal (no effect); on a hexproof opposing legend -> not a legal target; on Emrakul (protection from colored spells) -> legal.",
+      "fails_without": "the resolver and the colourless-ability legality predicate"
+    },
+    {
+      "what": "Unit: Karakas taps for {W} and the bounce activation makes it unavailable for mana that turn (shared {T}).",
+      "fails_without": "PermAbilityTaps registration"
+    },
+    {
+      "what": "Duel scenario: Crucible vs Unpredictable Cyclone with Emrakul in play: BeginCombat menu contains 'Karakas -> Emrakul' and taking it prevents the annihilator triggers.",
+      "fails_without": "KarakasOptions + BeginCombat window bit"
+    },
+    {
+      "what": "Duel scenario: opponent casts targeted removal at our Thalia and The Gitrog Monster: AfterCast menu offers the bounce; taking it fizzles the spell and our card is in our hand after ApplyResponses.",
+      "fails_without": "the own-legend AfterCast option and its two-state pay"
+    },
+    {
+      "what": "Own-turn scenario: plan with Toxic Deluge (X=4) and Thalia and The Gitrog Monster on board: a variant bounces Thalia first.",
+      "fails_without": "the self-bounce admission ahead of an own sweeper"
+    },
+    {
+      "what": "Goldfish: the self-bounce is never offered (no plan variant) -- byte-identity of decks without the card.",
+      "fails_without": "the goldfish dominance prune"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Maze of Ith (same responder-window land-ability plumbing and the colourless-ability target legality check)",
+    "Thalia and The Gitrog Monster / Azusa, Lost but Seeking (the own legends it protects; Thalia needs its {W})",
+    "Toxic Deluge (own sweeper ordering: bounce-before-Deluge)",
+    "Crop Rotation / Sylvan Scrying (fetch Karakas; Crop Rotation at instant speed can produce it in an opponent's window)",
+    "Field of the Dead (distinct name), Crucible of Worlds (replay), Strip Mine / Wasteland (the opponent's can hit it)",
+    "Parallax Wave in EnchantedEveningDuel (the AfterCast 'save my permanent from a targeted spell' shape, remap/drop_spell_targets)"
+  ],
+  "risks": [
+    "Target legality must not reuse BurnPermanentTargetLegal (a red spell source): Karakas's ability is colourless and not a spell -- Emrakul's protection from colored spells and pro-white do not apply.",
+    "Re-cast triggers: bouncing Ulamog, the Ceaseless Hunger / Infinite Gyre lets them re-trigger on recast -- the opponent's real deck plays it out, but the window forecast (FovForecast) must model the recast for the scorer to price it.",
+    "The own-legend option in a window acts on OUR permanent: the projection leaves the active state (resolve) and the real card must go to our hand in pay; get the two-state split right or the card is duplicated / lost (the EE Wave own-permanent precedent).",
+    "The goldfish dominance prune for self-bounce assumes no ETB/cast/leaves trigger on the legend: check it per card (if a future list adds a legend with an ETB, the prune must admit it).",
+    "Turn search does not hold Karakas untapped for the opponent's turn (a general duel gap, duel-stack-priority.md 1.5); it may tap Karakas for {W} carelessly. Not Karakas-specific, but this card makes it visible."
+  ]
+}

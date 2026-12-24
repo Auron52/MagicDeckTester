@@ -1,0 +1,205 @@
+{
+  "name": "Snapcaster Mage",
+  "scryfall": {
+    "mana_cost": "{1}{U}",
+    "type_line": "Creature — Human Wizard",
+    "oracle_text": "Flash\nWhen this creature enters, target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost. (You may cast that card from your graveyard for its flashback cost. Then exile it.)",
+    "pt": "2/1"
+  },
+  "tier": "Tier 3 (new mechanic: a GRANTED, per-card, until-end-of-turn flashback whose exile rider is keyed on the CAST MODE, not on the card's params; plus a duel responder composite 'flash Snapcaster, then cast the granted card from the graveyard' at every window the granted card could be cast from hand). Reuses heavily: Timeless Witness's ETB graveyard-pick plan variants, Lurrus/Gravecrawler's GyCastOptionsNow permission route (reserved source id, site-9 key, viewer gycast_gy), StackEntry::cast_with_flashback exile (EffectHandler::MoveToGraveyard, ctrlinject::MoveCounteredSpell), the Hexcatcher flash-from-hand composite and the Vial flash-blocker / end-step deploy in OpponentResponses.cpp.",
+  "goldfish_behaviour": "A 2/1 Human Wizard for {1}{U} ({U} under Sapphire Medallion). The ETB is LIVE in goldfish for the deck's non-counter instants: Fact or Fiction, Archmage's Charm (draw-two mode), Cryptic Command (its draw / bounce modes), Sublime Epiphany (draw + copy-a-creature: copying Snapcaster re-triggers the ETB). For the counterspells (Counterspell, Memory Lapse, Dismiss, Spell Snare, Miscalculation, Force of Will, the counter modes) the passive opponent never casts a spell, so a granted flashback on them has no legal cast: faithfully dead, exactly like Memory Lapse in hand. The deck has NO sorceries, so every legal ETB target is an instant. FLASH is provably inert in goldfish (the Cathar Commando / Ice-Fang Coatl precedent): there is no opponent-turn priority window, and a cast at the opponent's end step is weakly dominated by a main-phase cast of the same turn cycle (same untapped lands, the body attacks the same next turn, cards drawn by the flashback spell arrive earlier). If the trigger has no legal target (no instant/sorcery in the graveyard) it is removed (CR 603.3d) and Snapcaster is a vanilla 2/1 -- still a real attacker in this creature-light deck (Snapcaster + Torrential Gearhulk are its only creatures besides Sublime Epiphany copies).",
+  "duel_behaviour": "This is a deck that 'essentially plays on the opponent's turn' (USER 2026-12-22, Q15), and Snapcaster is a core part of that: (1) AFTER-CAST, as the responder: flash Snapcaster, target a counterspell in the graveyard, cast it with the granted flashback at its mana cost to counter the active side's spell (Snapcaster + Counterspell = {1}{U}+{U}{U}; Snapcaster + Memory Lapse; + Spell Snare on an MV-2 spell; + Dismiss (counter + draw two); + Miscalculation (tax 2); + Cryptic Command's counter modes; + Archmage's Charm's counter mode; + Sublime Epiphany; + Force of Will at FULL {3}{U}{U} -- its pitch is an alternative cost and cannot be combined with flashback, CR 118.9a). The flashback spell is exiled whether it resolves or is countered (CR 702.34a), and the countered spell goes where the flashback card says (graveyard / top of library for Memory Lapse). (2) END STEP of the opponent's turn: flash Snapcaster as a body that untaps with us and attacks, optionally flashing back a draw instant (Fact or Fiction, Archmage's Charm draw two, Cryptic draw + bounce/tap, Sublime Epiphany) -- the 'mana held for a counter is spent at end step if nothing worth countering came' line the USER described for Remand/Brainsurge. (3) AFTER ATTACKERS: flash Snapcaster in as a 2/1 blocker (the Vial flash-blocker precedent), optionally with a flashback trick (Cryptic Command 'tap all creatures your opponents control' does not remove attackers; its bounce mode on an attacker does). (4) As the ACTIVE side on our own turn: main-phase Snapcaster + flashback through the goldfish enumeration (CastFromGraveyard), and as an ANSWER (DuelCounterMenu / opresp::Answers) to a responder's instant: Snapcaster + flashback a counter. In every window 'pass' is offered and wins ties; Snapcaster is never forced. The grant is until end of turn: a Snapcaster flashed in at the opponent's end step cannot leave the flashback for our turn, so each window's composite consumes the grant in the same option (no grant crosses the duel wire).",
+  "cards_json_entry": {
+    "name": "Snapcaster Mage",
+    "mana_cost": "{1}{U}",
+    "types": ["Creature"],
+    "subtypes": ["Human", "Wizard"],
+    "keywords": ["Flash"],
+    "power": 2,
+    "toughness": 1,
+    "oracle_text": "Flash\nWhen this creature enters, target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost. (You may cast that card from your graveyard for its flashback cost. Then exile it.) [ETB MODELLED: etb_grant_flashback_instant_sorcery. MANDATORY target (CR 603.3d): an instant or sorcery card in OUR graveyard; removed when there is none, and Snapcaster is then a vanilla 2/1. The pick is a searched plan variant per DISTINCT graveyard instant/sorcery NAME on the cast path (Action::tutor_target, the Timeless Witness post-pass shape); human play asks the dig chooser at resolution off the live graveyard. THE GRANT is recorded on the TARGETED CARD (Player::flashback_grants, its card number), not on Snapcaster: it survives Snapcaster leaving the battlefield and is cleared at cleanup in both worlds (until end of turn). A granted card is castable from the graveyard through GyCastOptionsNow under the reserved source kGyFlashbackGrantSourceId, at its OWN mana cost (GraveyardCastSpellCost's non-flashback_cost branch, so Sapphire Medallion's {1} reduction applies), with its normal timing (instant), modes, targets and X, and NO other alternative cost (Force of Will's pitch is not offered: CR 118.9a). It is a real cast (storm/cast triggers, counterable) and is EXILED whenever it leaves the stack, resolved or countered (StackEntry::cast_with_flashback, CR 702.34a). FLASH: modelled in the duel (opponent's after-cast / after-attackers / end-step windows, opresp); provably inert in goldfish (no opponent-turn priority window; an end-step cast is weakly dominated by the same turn cycle's main-phase cast -- the Cathar Commando / Ice-Fang Coatl precedent). Being a HUMAN WIZARD is faithful and read by nothing in this list.]",
+    "template": "custom",
+    "parameters": {
+      "etb_grant_flashback_instant_sorcery": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h (+ CardDatabase.cpp param parse)",
+      "function_or_struct": "CardParams",
+      "what": "New bool etb_grant_flashback_instant_sorcery, documented beside etb_return_gy_to_hand; parsed from cards.json; added to the self_etb_trigger classifier (ClassifySelfEtbKey) so the duel window knows the ETB uses the stack, and to the census params overlay (Flash is already read off keywords).",
+      "why": "Data hook for the ETB. self_etb_trigger: a priority point exists while the trigger waits (CR 603.3)."
+    },
+    {
+      "file": "src/core/Player.h / GameState.h",
+      "function_or_struct": "Player (new std::vector<int> flashback_grants) and the state hash / TT key / Dominance projection",
+      "what": "Per-player list of graveyard card NUMBERS that currently have a granted flashback. Cleared in the executor's cleanup AND in TurnSolver::SimulateEndAndStartNextTurn (lockstep). Entries whose card left the graveyard are dead (a card that leaves and returns is a new object, CR 400.7: erase the number when the card leaves the graveyard, or check membership + a per-zone-entry epoch). Included in the state hash / transposition key and in Dominance (two states differing only in a live grant are NOT equal).",
+      "why": "The grant belongs to the target card, survives Snapcaster leaving, and ends at end of turn. A dominance/TT fold that ignores it would be unsound."
+    },
+    {
+      "file": "src/core/GameState.h (GyReader) + TurnSolver deck-trait stamping (StampDeckTraits)",
+      "function_or_struct": "deck_gy_readers",
+      "what": "A deck holding a card with etb_grant_flashback_instant_sorcery sets GyR_GyCastNames (so GyCastOptionsNow is not short-circuited) and a graveyard-name reader bit covering instants/sorceries. Simplest sound choice: GyR_AllNames (coarser only declines folds); finer: a new GyR_InstantSorceryNames bit shared with Torrential Gearhulk and Mystic Sanctuary.",
+      "why": "Dominance must see which instants sit in the graveyard once a Snapcaster/Gearhulk/Sanctuary can use them (GameState.h: 'any new graveyard-reading path must add one')."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "FireOwnEtbTriggers (beside the etb_return_gy_to_hand block) + new ResolveEtbGrantFlashback",
+      "what": "On Snapcaster's enter: if the graveyard holds an instant/sorcery, pick the target (chosen_tutor = the cast's searched NAME pin; empty -> the provider's resolution pick; human -> g_play_dig_chooser over the legal graveyard cards) and push its card number to flashback_grants. No legal target -> nothing (trigger removed). Fires on every enter route (cast, a Sublime Epiphany token copy re-entering, flicker) because it sits in the shared cascade.",
+      "why": "The ETB, in the one cascade both worlds share."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "GyCastOptionsNow / GyCastPermissionLegal / ConsumeGyCastPermission (+ new kGyFlashbackGrantSourceId reserved id, the kGySelfCastSourceId shape)",
+      "what": "Emit one GyCastOption per granted graveyard card (by NUMBER, not first-copy-by-name: only the targeted copy has flashback). Legality = the number is in flashback_grants and the card is still in the graveyard. NOT gated on active_player_index == controller for the grant (an instant may be flashed back on the opponent's turn in the duel; the goldfish enumeration only asks for the active player anyway). Consume = erase the number when the cast is paid. GyCastOption needs the card number so the cast pulls the granted copy.",
+      "why": "Reuses the whole Lurrus route: enumeration (TurnSolver CollectActions 'Graveyard CAST PERMISSION' loop), site-9 key, viewer gycast_gy list (main.cpp), executor cast_gy_action -> cast_by_name with riders, rollout apply_one from_graveyard."
+    },
+    {
+      "file": "src/ai/AIEngine.cpp (cast_by_name / CastSpellFromHand) and TurnSolver.cpp apply_one",
+      "function_or_struct": "graveyard-zone pick and StackEntry flags",
+      "what": "(a) With a grant source, pick the graveyard card by its NUMBER (today cast_by_name re-finds by name -- with two Counterspells in the graveyard and only one granted, a name pick may move the wrong copy). (b) Set entry.cast_with_flashback = true for a grant-source cast so EffectHandler::MoveToGraveyard / ctrlinject::MoveCounteredSpell exile it. (c) In the rollout, every 'from_graveyard && def.params.flashback_cost' exile test (10 sites in TurnSolver.cpp, 1 in AIEngine.cpp: the hex_countered branch at ~80785, the instant/sorcery leave-stack line at ~82592, ...) becomes 'from_graveyard && (def.params.flashback_cost || cast_via_granted_flashback)'. Best: one helper CastIsFlashback(def, source_id) used at every site. (d) GraveyardCastSpellCost: a grant cast uses the card's mana cost (the non-flashback_cost branch, Medallion reductions included); if a card had BOTH a printed flashback cost and a grant, both are legal costs (not reachable in this deck; note it).",
+      "why": "The exile rider and the price are properties of the CAST MODE; today they are keyed on the card's params, which a granted card does not have. Executor/rollout lockstep."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "CollectActions post-passes (Timeless Witness post-pass shape) + every per-mode/per-target variant post-pass of this deck's instants",
+      "what": "(1) Snapcaster post-pass: in the decision space (g_search_candidate_enum || g_condemn_root_turn < 0, not human play) append one CastFromHand variant per DISTINCT instant/sorcery NAME in the graveyard, pinning tutor_target (signature key '#SN'+name so the dedup stays lossless); the base keeps an empty pin (provider pick; also the only way to target a card that reaches the graveyard earlier in the same plan). (2) Site-9 activation key kActGyCast for a grant source (the SelfGyCastKey shape) so 'cast Snapcaster, then flash back the granted card' is expressible in the same main at every budget; add the param to the 'a plan that casts it must be fanned' list (the Lurrus line ~97611). (3) The mode / target / pile post-passes for Cryptic Command, Archmage's Charm, Sublime Epiphany, Fact or Fiction must fan CastFromGraveyard actions with a grant source exactly as they fan CastFromHand (today the Lurrus loop emits a bare Action with no mode riders).",
+      "why": "The ETB pick and the flashback cast are both searched decisions; without (3) a flashed-back modal instant would be cast with a default mode (a greedy pick)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (+ .h comment)",
+      "function_or_struct": "new section 'GRAVEYARD-SOURCED CASTS (Snapcaster Mage)'; Windows(), Menu(), CounterMenuWindows(), CounterMenu(), Answers()",
+      "what": "Refactor the per-hand-card option builders (CounterOptions '(a) Spells from hand', the burn/draw/end-step builders the deck's own instants will add, Answers) to iterate a list of CASTABLE SOURCES {card, zone, extra_cost, extra_pay, extra_pay_active, leave_stack_dest}. A hand card is {hand, none, none, graveyard}. For each Snapcaster in hand (copies identical: one) x each DISTINCT instant/sorcery NAME in own graveyard: {graveyard, Snapcaster's cost, pay: PayMana(Snapcaster cost + card cost, Medallion-reduced) + PutFromHand(Snapcaster) + FireOnCastTriggers(Snapcaster) + move the card graveyard->EXILE + FireOnCastTriggers(card); pay_active: TapProjections + PutResolve(Snapcaster projection), leave dest = exile}. The option's label: 'Snapcaster Mage (flash) + flashback <card> -> <target>'. Combined affordability via CanPayLive on the summed cost. Plus Snapcaster ALONE (no castable granted card, or as a body): EndStep (the Vial end-step deploy precedent) and AfterAttackers when the active side attacked (the Vial flash-blocker precedent, PutResolve). Force of Will's pitch variant is never produced for a graveyard source. Windows(): Snapcaster in hand -> EndStep | AfterAttackers, and AfterCast when an instant in graveyard has a counter kind (HandCounterKind etc. read off the graveyard card).",
+      "why": "Card-driven and deck-independent like the rest of opresp (any deck with Snapcaster gets it). The one-level model: Snapcaster resolves inside `pay` (the Hexcatcher flash precedent), so the active side's answer to the composite counters the FLASHBACK spell (Snapcaster stays; both costs paid; the flashback card is exiled either way), which is the answer that matters."
+    },
+    {
+      "file": "src/duel/DuelChannel.cpp (own-turn counter forecast)",
+      "function_or_struct": "the active side's forecast of the responder's held counters (duel_fc_* / the Hexcatcher counter model)",
+      "what": "Where the active side's own-turn search models counters the responder may hold, count 'Snapcaster in hand + a counter instant in graveyard + mana for both' as a held counter (only where the forecast already reads graveyard contents it is allowed to know: the graveyard is public).",
+      "why": "Otherwise the opponent's search plans into a counter it cannot see. Shared with the deck's whole counter-forecast work, not Snapcaster-specific; flag to the integrator."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Cast Snapcaster Mage (main phase, goldfish / own duel turn)",
+      "bucket": "A",
+      "wiring": "main_phase plan (CastFromHand). Nothing new."
+    },
+    {
+      "choice": "ETB target: which instant/sorcery card in the graveyard gains flashback",
+      "bucket": "A",
+      "wiring": "Reuses the Timeless Witness route: no named plan variants in human play; the single unpinned cast asks the `dig` decision (g_play_dig_chooser) at resolution over the legal graveyard cards (instant/sorcery only). Add the param -> `dig` row to scripts/audit_viewer_decisions.py MANIFEST and tools/play/DECISIONS.md (registry) so the gate stays exhaustive."
+    },
+    {
+      "choice": "Whether / when to cast the granted card from the graveyard, and its own modes/targets/X",
+      "bucket": "A",
+      "wiring": "GyCastOptionsNow already feeds the viewer's `gycast_gy` list (main.cpp ~1863, the `gycast=` verb, clickable graveyard tile); the granted card appears there for the rest of the turn. The flashed-back spell's own decisions (Cryptic modes, FoF piles, targets) go through the same choosers as a hand cast -- confirm in 5h that the mode chooser fires for a graveyard-zone cast. Consider labelling it '(flashback)' rather than Lurrus's generic gycast so the human sees it will be exiled."
+    },
+    {
+      "choice": "Duel, human RESPONDER: flash Snapcaster (+ flashback X) at after-cast / after-attackers / end step, or pass",
+      "bucket": "A",
+      "wiring": "The opresp menu is shown to a human responder (MenuCtx::human); the composite options and 'pass' appear as menu entries. With MenuCtx::human set, no provider prune of the target/name list applies (every legal granted card offered)."
+    },
+    {
+      "choice": "Duel, human ACTIVE side answering a response with Snapcaster + flashback counter",
+      "bucket": "A",
+      "wiring": "DuelCounterMenu answers list (opresp::Answers), shown like every other answer."
+    },
+    {
+      "choice": "Mana payment for the composite (which Islands, Medallion reduction)",
+      "bucket": "A (standing mana-payment exemption)",
+      "wiring": "Nothing new."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "ETB target (which graveyard instant/sorcery)",
+      "how searched": "One CastFromHand variant per distinct graveyard instant/sorcery NAME (tutor_target pin, '#SN' signature key) beside the unpinned base; identical copies of a name folded (sound identity fold: same card, same cost, same effect). Rollout leaves keep only the base (provider pick), as for Timeless Witness."
+    },
+    {
+      "decision": "Cast the granted card (and when in the main)",
+      "how searched": "A CastFromGraveyard action under kGyFlashbackGrantSourceId; site-9 key so the same main re-plans after Snapcaster's ETB; not casting it is always available (the grant simply lapses at cleanup)."
+    },
+    {
+      "decision": "The granted card's modes / targets / piles / X",
+      "how searched": "The same variant post-passes as its hand cast, extended to graveyard-zone casts (cpp change above). No default-mode pick."
+    },
+    {
+      "decision": "Duel: which window, which granted card, Snapcaster alone vs with a flashback, or pass",
+      "how searched": "Every composite is a separate opresp Option, searched by GenericWindow; pass always offered and wins ties. Prunes allowed only as the existing ones (identical names folded; Snapcaster-alone at after-attackers only when the active side attacked, the Vial precedent). No 'hold Snapcaster for a counter' heuristic in the engine: the USER's hold/fallback rules (Q15) belong in the deck's provider as orders."
+    },
+    {
+      "decision": "Main-1 vs main-2 (2c-bis)",
+      "how searched": "No special wiring: Snapcaster has no haste and the deck has no combat tricks that depend on it; a flashed-back draw spell in main 1 is offered like any draw (existing draw breakpoints). Searched in whichever main the plan reaches."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Goldfish: Snapcaster (tutor_target = Fact or Fiction) with FoF in graveyard and 6 lands; plan casts FoF from the graveyard for {3}{U}; FoF ends in EXILE in the executor and the rollout projection matches.",
+      "fails_without": "etb_grant_flashback_instant_sorcery / GyCastOptionsNow grant source / cast_with_flashback on grant casts"
+    },
+    {
+      "what": "Same-main reachability: from a root with Snapcaster in hand and FoF in graveyard, the searched plan 'Snapcaster, then flashback FoF' exists at a finite budget (site-9 key).",
+      "fails_without": "the kActGyCast grant key / the 'must be fanned' param line"
+    },
+    {
+      "what": "Grant expires: grant FoF in main 1, do not cast; next turn FoF is not castable from the graveyard (both executor cleanup and SimulateEndAndStartNextTurn).",
+      "fails_without": "cleanup clearing flashback_grants in both worlds"
+    },
+    {
+      "what": "Per-card grant: two Counterspells (or two FoF) in graveyard, one granted; exactly one castable; the cast moves the granted card number, the other stays in the graveyard.",
+      "fails_without": "number-keyed GyCastOption and number pick in cast_by_name"
+    },
+    {
+      "what": "Grant survives Snapcaster leaving: Snapcaster bounced (Cryptic Command) after the ETB; the granted card is still castable this turn.",
+      "fails_without": "grant stored on the target card rather than as a Snapcaster permission"
+    },
+    {
+      "what": "No legal target: empty graveyard (or only lands/creatures) -> Snapcaster resolves as a 2/1, no grant, no dig decision in human play.",
+      "fails_without": "CR 603.3d handling in ResolveEtbGrantFlashback"
+    },
+    {
+      "what": "Cost: with Sapphire Medallion out, Snapcaster costs {U} and a flashed-back Counterspell costs {U}; Force of Will from the graveyard offers ONLY {3}{U}{U} (minus Medallion), never the pitch.",
+      "fails_without": "GraveyardCastSpellCost grant branch / FoW alt-cost exclusion for graveyard casts"
+    },
+    {
+      "what": "Duel AfterCast: responder with Snapcaster in hand, Counterspell in graveyard, 4 untapped Islands; the menu offers 'Snapcaster Mage (flash) + flashback Counterspell -> <spell>'; after it: Snapcaster on the responder's battlefield (projection in the active state), Counterspell in EXILE, the countered spell in its owner's graveyard. With 3 Islands the option is absent.",
+      "fails_without": "the opresp graveyard-sourced section"
+    },
+    {
+      "what": "Duel: the active side answers the composite with its own counter -> Snapcaster stays, the original spell resolves, the flashback Counterspell is exiled (not to graveyard).",
+      "fails_without": "leave-stack dest = exile for the composite"
+    },
+    {
+      "what": "Duel: a flashed-back Memory Lapse counters a spell to the top of its owner's library; a Memory Lapse cast on OUR flashed-back spell exiles it rather than putting it on top (MoveCounteredSpell's cast_with_flashback branch).",
+      "fails_without": "cast_with_flashback set on grant casts"
+    },
+    {
+      "what": "Duel EndStep / AfterAttackers: Snapcaster alone offered as an end-step body and as a flash blocker (only when the active side attacked); Snapcaster + FoF at end step offered.",
+      "fails_without": "Windows()/Menu() Snapcaster entries"
+    },
+    {
+      "what": "Dominance / TT: two otherwise-equal states, one with a live grant on FoF, are not folded.",
+      "fails_without": "flashback_grants in the hash and Dominance projection + the GyR bit"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Torrential Gearhulk (flash creature whose ETB casts an instant from the graveyard, free, exiled instead of to the graveyard: the same opresp graveyard-sourced CASTABLE-SOURCE builder with extra_cost = Gearhulk's and the card's cost = 0, the same leave-stack-exile keying on the cast mode, the same GyR graveyard-instant bit and Timeless-Witness-style ETB target variants)",
+    "Mystic Sanctuary (ETB targets an instant/sorcery card in the graveyard: same graveyard-instant reader bit and the same target-pick variant shape)",
+    "Force of Will (alternative pitch cost must NOT be offered on a graveyard/flashback cast, CR 118.9a)",
+    "Sapphire Medallion (its {1} reduction applies to Snapcaster and to the flashback cast through the shared EffectiveSpellCost / GraveyardCastSpellCost)",
+    "Memory Lapse, Counterspell, Dismiss, Spell Snare, Miscalculation, Cryptic Command, Archmage's Charm, Sublime Epiphany (their duel option builders must be callable from a graveyard source at a different total cost and with exile on leaving the stack; their mode/target post-passes must fan CastFromGraveyard too)",
+    "Fact or Fiction (the main goldfish-live flashback target; its pile decision must fire on a graveyard-zone cast)"
+  ],
+  "risks": [
+    "cast_by_name re-finds the graveyard card BY NAME; with a per-card grant it must use the card number or it can move an ungranted copy.",
+    "Exile-on-leave is keyed on def.params.flashback_cost at ~11 rollout/executor sites; missing one is a silent executor/rollout drift (the granted card would go back to the graveyard and be re-granted by a second Snapcaster). One helper used everywhere, plus a lockstep test.",
+    "Modal/target post-passes for CastFromHand do not cover CastFromGraveyard today (the Lurrus loop emits a bare Action); a flashed-back Cryptic Command would silently take a default mode -- a no-greedy violation.",
+    "Duel one-level model: the composite is one Option. The active side cannot counter Snapcaster itself to stop the grant (a real, if rarely better, line), and cannot respond to the ETB trigger (graveyard hate in response). Acceptable under the stated one-level model (DuelResponse.h); list it in the duel's 'what stays approximate'.",
+    "Opponent forecasting: an active side whose own-turn search models the responder's counters must see Snapcaster + a graveyard counter; otherwise it plays into a visible-in-public-zones counter (graveyard is public; Snapcaster in hand is hidden, so this is a forecast question, not clairvoyance).",
+    "Sublime Epiphany copying Snapcaster creates a token copy whose ETB grants again; the enter cascade must fire for a token copy (FireOwnEtbTriggers runs for tokens via the copied card's params -- verify).",
+    "Grant survives zone moves only while the card stays in the graveyard; a card that leaves and returns (Mystic Sanctuary puts it on top, then it is milled/discarded back) is a new object without the grant (CR 400.7). Store-by-number plus erase-on-leave covers it; a test is cheap.",
+    "GyR bit: forgetting to stamp the deck trait makes GyCastOptionsNow return empty at its first mask test, so the whole mechanic is silently dead (byte-identical play would look like 'no change' -- a red flag per the silent-noop lesson)."
+  ]
+}

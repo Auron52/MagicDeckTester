@@ -1,0 +1,142 @@
+{
+  "name": "Vedalken AEthermage",
+  "scryfall": {
+    "mana_cost": "{1}{U}",
+    "type_line": "Creature — Vedalken Wizard",
+    "oracle_text": "Flash (You may cast this spell any time you could cast an instant.)\nWhen this creature enters, return target Sliver to its owner's hand.\nWizardcycling {3} ({3}, Discard this card: Search your library for a Wizard card, reveal it, put it into your hand, then shuffle.)",
+    "pt": "1/2",
+    "keywords": [
+      "Wizardcycling",
+      "Typecycling",
+      "Flash",
+      "Cycling"
+    ],
+    "verified": "Scryfall fetched 2026-12-24 (NO Flying)"
+  },
+  "tier": "Tier 2/3. Flash: Tier 1 (keyword; NO flying). The Sliver bounce: Tier 2 (the Brinelin enter-bounce body with a subtype filter and no decline -- inert in every current matchup, no Slivers in Wizards or the duel small set, but modelled for completeness, cheaply). WIZARDCYCLING: Tier 3 (NEW mechanic: typecycling = a cycling ability whose effect is a library TUTOR, not a draw; no card in cards.json has typecycling/landcycling today -- grep finds none; the cycling machinery is draw-only).",
+  "goldfish_behaviour": "Mostly a Wizardcycling {3} tutor: any Wizard (Azami, Naban, Patron Wizard, Thassa's Oracle, Triskaidekaphile, Archmage of Echoes, Sea Gate Oracle, ...) to hand, then SHUFFLE (destroys Sage/Faerie Seer set-ups). As a creature: a 2-mana 1/2 Wizard (Vial at 2; tap fodder for Azami/Patron). FLASH vs a passive opponent: a cast at the opponent's end step equals a cast in our own post-combat main (nothing happens in between), so the main-phase-only treatment (the Brainstorm 'INSTANT TIMING' fold) is a sound weak dominance in goldfish. The ETB Sliver bounce has no legal target (no Slivers) and does nothing (CR 603.3d).",
+  "duel_behaviour": "Flash matters: (a) an ambush 1/2 ground blocker after attackers (no flying); (b) end-step deploy with mana held up for Patron Wizard's counter tax ('Tap an untapped Wizard you control' is not a {T} cost, so a summoning-sick flashed-in AEthermage can pay it the same turn -- an interaction the response menu must see: flash in AEthermage, then tap it for Patron Wizard or Azami); (c) Wizardcycling at the opponent's end step (classic instant-speed use). The duel-stage3-final tree has a generic flash-creature option (OpponentResponses.cpp:2245, IsFlashCreature :1877: after attackers / end step, a vanilla PutFromHand inside `pay`), and end-step cycling in OwnActionOptions (:2131, draw only). Defects that bite here: D1 (the flash creature's PutFromHand runs in `pay`, so a countered AEthermage stays on the battlefield -- design fix R0 resolve_owner); typecycling needs a tutor option (one per folded Wizard name, or the decider's searched tutor pick) in the end-step menu. The tutor's reveal makes the card PUBLIC (HandEntryReason::Reveal, as the Silundi Vision draft proposes) and the shuffle clears known positions.",
+  "cards_json_entry": {
+    "name": "Vedalken AEthermage",
+    "mana_cost": "{1}{U}",
+    "types": [
+      "Creature"
+    ],
+    "subtypes": [
+      "Vedalken",
+      "Wizard"
+    ],
+    "keywords": [
+      "Flash"
+    ],
+    "power": 1,
+    "toughness": 2,
+    "oracle_text": "Flash\nWhen Vedalken Aethermage enters, return target Sliver to its owner's hand.\nWizardcycling {3} ({3}, Discard this card: Search your library for a Wizard card, reveal it, put it into your hand, then shuffle.) [Flash (keyword; the card has no flying). Enter trigger: the shared Brinelin enter-bounce body, MANDATORY and filtered to Slivers (etb_bounce_target_subtype Sliver): with no Sliver on the battlefield it has no target and does nothing -- inert in every current deck and matchup, modelled anyway. WIZARDCYCLING (cycling_cost {3} + cycling_tutor_types [Wizard]): a CYCLING ability (CR 702.29e/f: it IS cycling, so cycling watchers fire and cycling reducers apply) whose effect is a library tutor to hand -- the target is the SEARCHED tutor axis (every distinct Wizard name in the library, provider-ordered, no width cap), revealed (public), then the library is shuffled. The found card is playable this turn (breakpoint site 10). Goldfish: flash treated as main-phase timing (a sound weak dominance vs a passive opponent). Duel: flash blocker / end-step deploy and end-step Wizardcycling in the response menu.]",
+    "template": "vanilla_creature",
+    "parameters": {
+      "etb_bounce_target_subtype": "Sliver",
+      "cycling_cost": "{3}",
+      "cycling_tutor_types": [
+        "Wizard"
+      ]
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h + loader",
+      "function_or_struct": "CardParams: etb_bounce_target_subtype (string), cycling_tutor_types (vector<string>)",
+      "what": "etb_bounce_target_subtype: records a MANDATORY PendingEtbBounce with a subtype filter (shared with Aether Channeler's mandatory flag). cycling_tutor_types: requires cycling_cost; when non-empty the cycling resolution is PerformTutor(to hand, types via CardMatchesTypeName -- 'Wizard' already matches as a subtype through the fallback) + reveal + shuffle INSTEAD of the draw. Loader rejects cycling_tutor_types without cycling_cost.",
+      "why": "Typecycling is cycling with a search instead of a draw (CR 702.29e)."
+    },
+    {
+      "file": "src/ai/TurnSolver.h / TurnSolver.cpp (CollectActions + apply_one) and the executor",
+      "function_or_struct": "new Action kind TypeCycle (or a flag on the existing cycling action)",
+      "what": "A from-hand activated ability (the Channel kind is the closest template: pay cost + discard the card by hand_index) whose effect is the tutor. The TARGET rides the existing tutor axis (Plan::tutor_choice / tutor_target, MTG_TUTOR_AXIS default ON, TutorAxisResolveMode binding by index at the true per-plan state), every distinct name (identity fold), provider-ordered, NO width (USER 2026-11-22). Opens breakpoint site 10 (HandGainedACard) so the found Wizard can be cast/Vialed the same turn. Pays EffectiveCyclingCost (Fluctuator-style reducers apply), fires the cycle watchers (Drannith Stinger shape: 'whenever you cycle'), but NOT the cycling-draw replacements (Unpredictable Cyclone's replacement is for a cycling ability that would draw -- typecycling draws nothing). Both worlds in lockstep. 'Do nothing' remains (the action is optional).",
+      "why": "The autonomous search only cycles through the generic draw dig loop (DigDraw) or a provider's CyclesAreSearched list; neither can carry a tutor target."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "HumanPlayCycleSources / human cycle seeds",
+      "what": "Offer typecycling with its own label ('Wizardcycling {3}: search for a Wizard'); the tutor chooser asks the target at resolution.",
+      "why": "Viewer surfacing."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "PerformTutor for typecycling",
+      "what": "Fail-to-find (CR 701.19b) is legal; propose NO decline arm (tutor_optional false): finding is weakly dominant in this deck (more cards in hand helps Triskaidekaphile; a smaller library helps Thassa's Oracle; the only cost is decking one card earlier). Disclose. The found card enters with HandEntryReason::Reveal (public in the duel).",
+      "why": "Completeness with a stated dominance."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (duel-stage3-final tree)",
+      "function_or_struct": "OwnActionOptions end-step cycling (:2131) and the flash-creature option (:2245)",
+      "what": "(1) End-step typecycling: one Option per folded Wizard name (or one option whose resolution searches the tutor pick) -- pay = cost + discard; resolve_owner = tutor + reveal + shuffle (R0 split). (2) Flash creature: also offer it at the beginning of combat / draw step only when its ETB affects the other side (not here); keep after-attackers and end step. (3) The Patron/Azami composite 'flash a Wizard then tap it for the ability' -- belongs to WP-C4 composites (shared with Patron Wizard's agent).",
+      "why": "Instant-speed play is the reason for flash and typecycling in a control duel."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "cast normally vs Wizardcycling from hand",
+      "bucket": "A (main_phase plan variants; the cycle seed)",
+      "wiring": "HumanPlayCycleSources label for typecycling."
+    },
+    {
+      "choice": "which Wizard to fetch",
+      "bucket": "A (`tutor` decision)",
+      "wiring": "PerformTutor's human chooser over every legal Wizard; DECISIONS/MANIFEST row cycling_tutor_types -> tutor."
+    },
+    {
+      "choice": "Sliver target (if one ever exists)",
+      "bucket": "A (`target`/`bounce` board-click, min 1)",
+      "wiring": "Brinelin's chooser with the subtype filter."
+    },
+    {
+      "choice": "flash timing in the duel (block / end step)",
+      "bucket": "A (duel response-window priority frames)",
+      "wiring": "existing duel window asks."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "typecycle or not, when, and which Wizard",
+      "how searched": "TypeCycle action in the plan enumeration + tutor axis; site-10 re-solve with the found card."
+    },
+    {
+      "decision": "Sliver bounce target",
+      "how searched": "per-instance digit over legal Slivers (none today)."
+    },
+    {
+      "decision": "flash usage in the duel",
+      "how searched": "window options (blocker / end step); the window search scores each against pass."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Wizardcycling {3}: card to graveyard, one Wizard to hand (pin k picks the k-th folded name), library shuffled, cycle watchers fire, executor == rollout",
+      "fails_without": "TypeCycle"
+    },
+    {
+      "what": "Wizardcycling with no Wizard in the library: cost paid, card discarded, nothing found, library shuffled",
+      "fails_without": "fail-to-find path"
+    },
+    {
+      "what": "AEthermage enters with no Sliver: no bounce, no decline prompt",
+      "fails_without": "mandatory subtype bounce"
+    },
+    {
+      "what": "duel: AEthermage flashed in after attackers blocks a 1-power ground attacker",
+      "fails_without": "(existing flash option; regression guard)"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Step Through (Wizardcycling {2})",
+    "Aether Channeler (mandatory enter-bounce body)",
+    "Patron Wizard / Azami (tap untapped Wizards; a flashed-in summoning-sick Wizard can pay) -- other agent",
+    "Snapcaster Mage / Torrential Gearhulk (Counterspells drafts: flash creature composites, R0 resolve_owner)",
+    "Unpredictable Cyclone, Fluctuator, Drannith Stinger (cycling replacement/reducer/watcher interplay)"
+  ],
+  "risks": [
+    "Unpredictable Cyclone's replacement ('if a cycling ability of another nonland card would cause you to draw') must NOT apply to typecycling (it draws nothing) -- only relevant if a Cyclone-like card is ever on our side.",
+    "The goldfish flash-as-main-phase fold must be stated in code as a passive-opponent dominance (as the Brainstorm INSTANT TIMING fold is), never applied in a duel."
+  ]
+}

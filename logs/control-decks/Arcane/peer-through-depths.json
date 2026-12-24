@@ -1,0 +1,121 @@
+{
+  "name": "Peer Through Depths",
+  "scryfall": {
+    "mana_cost": "{1}{U}",
+    "type_line": "Instant \u2014 Arcane",
+    "oracle_text": "Look at the top five cards of your library. You may reveal an instant or sorcery card from among them and put it into your hand. Put the rest on the bottom of your library in any order.",
+    "pt": null
+  },
+  "tier": "Tier 2, a second consumer of Atemsis/silundi-vision.json's instant/sorcery look-take dig (cast_dig_count / cast_dig_types: PerformLookTakeDig in ResolveDrawSpell + apply_one, the searched pick axis, the reveal flag). Difference from Silundi: the rest go to the bottom IN ANY ORDER (Silundi: random order). The existing PerformLookTakeDig default (bottom in look order, bottom_random=false) is exactly that disposition with the order folded; Silundi's draft hard-codes bottom_random=true in ResolveDrawSpell, so the integrator must make it a param (cast_dig_bottom_random: Silundi true, Peer absent). NOTE: current Oracle text says BOTTOM (an older printing said back on top); Scryfall ruling 2004-12-01: with no instant/sorcery taken, all five go to the bottom in any order. No Tier 3/4.",
+  "goldfish_behaviour": "Instant, 2 mana: take the best instant/sorcery among the top five (Glacial Ray, Ire, Eerie Procession, Kodama's Reach, another host, or Evermind -- an Instant -- Arcane with no mana cost, a legal take useful only as a splice card); the other four go to the bottom, so the next draw is the sixth card (in the clairvoyant goldfish that is visible to the search, which is why the PICK, including whether to take at all, is searched). Also a splice host (Glacial Ray spliced = +2 damage), Pyromancer Ascension fuel (4 copies; the copy is a second dig on the NEXT five) and +1 Ire count. Without the goldfish opponent-end-step cast window it is cast in a main phase.",
+  "duel_behaviour": "Cast at the opponent's end step (shared own-side instant window, SelfInstantOptions) or in response, typically with a splice. Non-clairvoyant: the pick is re-decided after the look (AskBlindOutcome); the four bottomed cards become KNOWN BOTTOM positions for the caster (Library::m_bottom_known), so the NC sampler never deals them as upcoming draws; the TAKEN card is revealed (public-known in the opponent's model). Opponent counters answer the whole spell before the look.",
+  "cards_json_entry": {
+    "name": "Peer Through Depths",
+    "mana_cost": "{1}{U}",
+    "types": [
+      "Instant"
+    ],
+    "subtypes": [
+      "Arcane"
+    ],
+    "keywords": [],
+    "oracle_text": "Look at the top five cards of your library. You may reveal an instant or sorcery card from among them and put it into your hand. Put the rest on the bottom of your library in any order. [The shared instant/sorcery look-take dig (cast_dig_count 5, cast_dig_types Instant/Sorcery: PerformLookTakeDig, CardMatchesTypeName on the printed card -- Evermind and every Arcane spell here match). WHICH card is SEARCHED (one plan variant per distinct legal pick; identical names folded); the 'may' decline is folded as dominated (declining bottoms the same cards plus the instant) EXCEPT when the take could force a cleanup discard, where it is searched; human play: the `dig` chooser, -1 = decline. Rest to the BOTTOM in look order: the 'any order' choice is an IDENTITY FOLD (bottom order is unobservable unless the library is drawn down to those cards; no card in this deck reveals or draws from the bottom), recorded as such. With no instant/sorcery taken all five go to the bottom (ruling 2004-12-01). Fewer than five cards: look at all. The taken card is REVEALED (public in the duel); the bottomed cards are known-bottom for the caster. Arcane: splice host, Pyromancer Ascension fuel, Ire count, Eerie Procession target. Nothing deferred.]",
+    "template": "draw_spell",
+    "parameters": {
+      "draw": 0,
+      "cast_dig_count": 5,
+      "cast_dig_types": [
+        "Instant",
+        "Sorcery"
+      ]
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "(prerequisite) logs/control-decks/Atemsis/silundi-vision.json",
+      "function_or_struct": "CardParams::cast_dig_count / cast_dig_types; ResolveDrawSpell + apply_one DrawSpell branch; ETB-dig axis extended to cast digs; PerformLookTakeDig `revealed` flag; SpellPutsCardsInHand classifier; PutBackPredictionUnsafe",
+      "what": "Integrate Silundi's cast dig first; Peer is its second consumer.",
+      "why": "Shared body."
+    },
+    {
+      "file": "src/cards/CardDatabase.h / .cpp + src/core/EffectHandler.cpp ResolveDrawSpell + src/ai/TurnSolver.cpp apply_one DrawSpell branch",
+      "function_or_struct": "CardParams::cast_dig_bottom_random (bool, default false)",
+      "what": "Silundi's draft passes bottom_random=true unconditionally; make it def.params.cast_dig_bottom_random (Silundi Vision sets true; Peer leaves it false = bottom in look order, the existing default). Lockstep in both worlds.",
+      "why": "'Random order' (Silundi) vs 'any order' (Peer) differ: random consumes the RNG and is not chosen; any order is chosen and folded to look order."
+    },
+    {
+      "file": "src/core/Library.h (m_bottom_known / m_bottom_placed) + PerformLookTakeDig",
+      "function_or_struct": "known-bottom bookkeeping",
+      "what": "VERIFY the bottomed cards are marked known-bottom for the caster in non-clairvoyant play (and cleared by any shuffle).",
+      "why": "NC duel correctness: the sampler must not deal known-bottomed cards as near draws."
+    },
+    {
+      "file": "scripts/audit_viewer_decisions.py",
+      "function_or_struct": "MANIFEST",
+      "what": "cast_dig_count -> dig (Silundi row covers it); cast_dig_bottom_random -> note row (no decision).",
+      "why": "Self-guard exhaustive."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which instant/sorcery to take (or decline)",
+      "bucket": "A (existing `dig` chooser, -1 = decline), wired by Silundi's cast-dig change",
+      "wiring": "Human play: the dig chooser at resolution; plan variants under MTG_UNPRUNED."
+    },
+    {
+      "choice": "Bottom order of the rest",
+      "bucket": "identity fold (look order), disclosed -- not asked",
+      "wiring": "none"
+    },
+    {
+      "choice": "Splices onto it",
+      "bucket": "splice agent",
+      "wiring": "-"
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast now (main / instant window) or hold",
+      "how searched": "Ordinary cast; idle/pass always present; duel instant windows via SelfInstantOptions."
+    },
+    {
+      "decision": "Which card to take",
+      "how searched": "Cast-dig pick axis (one variant per distinct legal pick, no width cap); NC: AskBlindOutcome after the look; decline folded only when provably dominated (no cleanup-discard risk), searched otherwise."
+    },
+    {
+      "decision": "Bottom order",
+      "how searched": "Identity fold (unobservable)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: top five = [Island, Glacial Ray, Forest, Ire of Kaminari, Mountain]; pinned pick = Ire: hand gains Ire; the other four are the last four library cards in look order; the new top is the old sixth card -- identical in executor and rollout.",
+      "fails_without": "cast dig wiring with bottom in look order"
+    },
+    {
+      "what": "Unit: no instant/sorcery among the five -> nothing taken, all five to the bottom.",
+      "fails_without": "whiff path"
+    },
+    {
+      "what": "Unit: Silundi Vision still bottoms in RANDOM order (cast_dig_bottom_random true) after the param split; Peer in look order.",
+      "fails_without": "the param split"
+    },
+    {
+      "what": "NC: after Peer, the four bottomed cards are known-bottom for the caster; an Eerie Procession shuffle clears it.",
+      "fails_without": "known-bottom bookkeeping"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "glacial-ray.json (splice agent, SHARED SPLICE CORE): CardDefinition::is_arcane, SplicePack on Action/StackEntry, ResolveSplicedParts after the host's effect, duel ArcaneOptions responder menu, viewer `splice` decision -- this card is an Arcane HOST of that core; the host's own dig resolves BEFORE ResolveSplicedParts (CR 702.47b: host text first, then spliced text in order)",
+    "Atemsis/silundi-vision.json (cast_dig_count/types, revealed flag, pick axis) and Atemsis/narset-parter-of-veils.json (same look-take body)",
+    "Splice package agent (Glacial Ray, Psychic Puppetry, Evermind, Wear Away): Peer is an Arcane splice host; Evermind is a legal dig take (Instant -- Arcane)",
+    "Pyromancer Ascension: a copy is a second full dig on the reordered top",
+    "Ire of Kaminari / Eerie Procession: Arcane count / tutor target",
+    "Counterspells/fact-or-fiction.json: SelfInstantOptions and the goldfish opponent-end-step cast window"
+  ],
+  "risks": [
+    "The bottom-order identity fold is observable only if the library is drawn down to those cards within the game; if a long control game ever gets there, the fold becomes lossy (guard: fold only while library size exceeds the cards that can be drawn before end of game horizon, or accept and disclose).",
+    "Pick pins are global thread_locals: a Pyromancer Ascension copy of Peer resolves FIRST and must consume its own pin, not the original's."
+  ]
+}

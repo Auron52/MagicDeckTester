@@ -1,0 +1,102 @@
+{
+  "name": "Oriss, Samite Guardian",
+  "scryfall": {
+    "mana_cost": "{1}{W}{W}",
+    "type_line": "Legendary Creature \u2014 Human Cleric",
+    "oracle_text": "{T}: Prevent all damage that would be dealt to target creature this turn.\nGrandeur \u2014 Discard another card named Oriss, Samite Guardian: Target player can't cast spells this turn, and creatures that player controls can't attack this turn.",
+    "pt": "1/3",
+    "keywords": ["Grandeur"],
+    "source": "Scryfall /cards/named (saved by the sibling Grandeur agent at logs/control-decks/Grandeur/.sf/out.json, 2026-12-24)"
+  },
+  "tier": "Tier 3. (1) GRANDEUR cost/activation: shared with Linessa (see linessa-zephyr-mage.json: PermAbilityMode::Grandeur, PayGrandeurCost). (2) The lock effect is the UNKICKED+KICKED Orim's Chant effect scoped to ONE player: it reuses the Orim's Chant draft's GameState::all_cast_lock_mask (CastLocked at every paid and free cast site) and needs a PER-PLAYER can't-attack mask in place of the draft's global creatures_cant_attack_this_turn. (3) {T}: prevent all damage to target creature this turn: a new per-permanent turn shield (no per-creature prevention exists in src; only GameState::combat_damage_prevented_this_turn), read at every damage-to-creature site. Nothing is Tier 4.",
+  "goldfish_behaviour": "A 3-mana 1/3 body (a weak attacker). Against the passive opponent both abilities do nothing to the opponent: it casts no spells and never attacks, and no damage is ever dealt to our creatures (no opposing creatures or burn, and the deck has no self-damage). (a) The {T} prevention shield: inert in goldfish. It is folded out of the enumeration there by a SOUND guard: no source can deal damage to a creature this turn (no opposing creature, passive opponent, no damage effect in our own pool). A creature that could be dealt damage makes it live again. (b) Grandeur on the opponent: its only effect is the COST, an Oriss copy moving from hand to graveyard. That is real in this graveyard deck (Soul of Innistrad / Creeping Renaissance return it; reanimation targets), so it is kept, searched and ordered last; it is NOT folded. (c) Grandeur on SELF is DOMINATED by Grandeur on the opponent in every world: same cost, and the self effect can only forbid our own casts and attacks. Sound dominance fold: the target is the opponent whenever the opponent is targetable; self only when it is not (hexproof player), where it is the discard outlet plus a self-lock and still legal. The deck is likely parked goldfish:false (the Enchanted Evening precedent), but goldfish play must still be correct.",
+  "duel_behaviour": "The deck's LOCK. (1) On the OPPONENT's turn, Grandeur targeting the active player at its DrawStep window (the earliest responder window; the S1 Upkeep site's menu is empty, and the active player holds priority first in its upkeep anyway): that player can't cast spells for the rest of its turn (no main-phase spells, tricks, flash or free casts: cascade, suspend, flashback, etc. all refused via CastLocked) and its creatures can't attack. Lands, mana abilities and NON-SPELL abilities stay legal (Enchanted Evening's Parallax Wave fades, manlands, equip). With 4 Oriss + Soul of Innistrad / Creeping Renaissance returning them, this is a repeatable Time-Walk-shaped lock: one Oriss copy per opponent turn. Later windows: BeginCombat (still stops the attack and main 2), AfterCast (in response to their first spell: that spell resolves, the rest of the turn is locked, a ritual/cascade-chain stopper). After attackers are declared the no-attack half does nothing (CR 508.1 is past), so only the cast lock is live there (dominated duplicate options folded, the Orim's AfterAttackers rule). (2) On OUR turn, a main-phase activation targeting the opponent stops its instant-speed responses for our turn (Merfolk/Counterspell-style counters, Midrange Burn's instant removal), so a following Reanimate / Soul resolves. Its value is visible only if our own-turn search models the responder's answer (partly today; WP-C6). Searched either way. (3) It is an ABILITY: Counterspell-class answers cannot counter it (correct). The active side's instant-speed RESPONSE before the lock resolves (e.g. Midrange Burn casting Lightning Bolt with the Grandeur on the stack, its last chance that turn) is NOT modelled: the engine's one-level answer model only lets the active side counter spells. This is material against Burn: disclosed in risks, shared with Orim's Chant. (4) The {T} SHIELD: prevent all damage to target creature this turn. Responder uses: AfterCast vs. a burn spell at our creature (Midrange Burn's Bolt at Soul of Innistrad / Linessa / Oriss); AfterBlockers on the opponent's turn so our blocker survives (and deathtouch damage TO it is prevented too: prevented damage is not dealt, so it causes no deathtouch death, CR 702.2b); on our own turn after blockers, so our attacker survives the block. Targeting an OPPOSING creature is legal (it prevents damage our blockers/attackers would deal it): offered and ordered last, never useful in this pool but not provably dominated (e.g. keeping an opponent's creature alive to keep a Grandeur/lock target is fanciful). It is a {T} ability, so summoning sickness applies and it competes with Oriss attacking/blocking (tapping it does not remove it as a blocker if already blocking, CR 506.4).",
+  "cards_json_entry": {
+    "name": "Oriss, Samite Guardian",
+    "mana_cost": "{1}{W}{W}",
+    "types": ["Creature"],
+    "supertypes": ["Legendary"],
+    "subtypes": ["Human", "Cleric"],
+    "keywords": [],
+    "power": 1,
+    "toughness": 3,
+    "oracle_text": "{T}: Prevent all damage that would be dealt to target creature this turn.\nGrandeur \u2014 Discard another card named Oriss, Samite Guardian: Target player can't cast spells this turn, and creatures that player controls can't attack this turn. [SHIELD (tap_prevent_all_damage_target_creature): a {T} ability (summoning sickness applies), sets Permanent::all_damage_prevented_this_turn on the target (cleared at cleanup), read at every damage-to-creature site (combat incl. first strike and trample assignment, burn, pings, fight, Firebreathing, deathtouch: prevented damage is not dealt). A prevention shield, not a replacement of the 'can't be prevented' kind: damage_cant_be_prevented_this_turn / static_damage_cant_be_prevented override it. Searched target, our creatures first; inert and not enumerated while no source can deal damage to a creature this turn (goldfish: sound guard). GRANDEUR (grandeur_effect \"cant_cast_and_attack\"): cost = discard ANOTHER card with this name from hand (no {T}, no mana; repeatable; legal while summoning sick; the copy discarded is an identity fold). Effect on the TARGET PLAYER for the rest of the turn: GameState::all_cast_lock_mask bit (CastLocked: every paid AND free cast refused; lands and non-spell abilities stay legal) and GameState::cant_attack_mask bit (that player's creatures declare no attackers). Target: the opponent whenever targetable (dominates self: sound fold). A second activation on an already-locked player has the cost-only effect (identity fold with the discard-outlet line). Goldfish: no effect on the passive opponent; the discard still feeds the graveyard (kept, ordered last). Duel: a responder option at the active side's DrawStep (the lock), BeginCombat, AfterCast (cast lock only after attackers), and an own-turn main-phase action that shuts the responder's instants for our turn.]",
+    "template": "custom",
+    "parameters": {
+      "tap_prevent_all_damage_target_creature": true,
+      "grandeur_effect": "cant_cast_and_attack"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "(shared) src/cards/CardDatabase.*, src/core/Permanent.h, SpellEffects.h, TurnSolver.cpp",
+      "function_or_struct": "grandeur_effect / PermAbilityMode::Grandeur / PayGrandeurCost",
+      "what": "As specified in linessa-zephyr-mage.json; Oriss adds the enum value CantCastAndAttack and its resolver ApplyGrandeurLock(state, target_player).",
+      "why": "One Grandeur mechanism for both cards."
+    },
+    {
+      "file": "src/core/GameState.h (+ GameEngine UntapStep reset, TurnSolver turn-advance reset, Dominance.h, TT/SimKey, state diff, DuelChannel per-turn flag carry)",
+      "function_or_struct": "GameState::all_cast_lock_mask (from the Orim's Chant draft) + NEW GameState::cant_attack_mask (uint8, bit p = player p's creatures can't attack this turn)",
+      "what": "Generalise the Orim's Chant draft's global `creatures_cant_attack_this_turn` into the per-player mask (Orim's kicked sets every bit; Oriss sets the target's bit). Reset both at the untap step in both worlds; fold both into every identity the search merges on. If Orim's Chant lands first with the bool, convert it then.",
+      "why": "Oriss's no-attack is scoped to the target player's creatures; a global flag would wrongly stop OUR attack after an own-turn Oriss lock on the opponent."
+    },
+    {
+      "file": "every declare-attackers site (GameEngine combat, TurnSolver attack enumeration and rollout attack policy, DuelRunner attack declaration, the duel forecasts)",
+      "function_or_struct": "attack legality",
+      "what": "No attacker may be declared by a player whose cant_attack_mask bit is set. Must reach the rollout policy too (beyond-horizon greedy attacks).",
+      "why": "Turn-scoped legality must be identical in both worlds."
+    },
+    {
+      "file": "src/core/Permanent.h + every damage-to-creature site (combat damage resolution incl. first-strike step, DealDamageToCreature-style helpers, burn/ping/fight/Firebreathing resolvers in SpellEffects.h, the duel response options' Lethal() / CreatureTargets() previews in OpponentResponses.cpp)",
+      "function_or_struct": "Permanent::all_damage_prevented_this_turn (bool, cleared at cleanup)",
+      "what": "New shield flag; one helper `int DamageAfterPrevention(const GameState&, const Permanent&, int amount)` used at every site (returns 0 under the shield unless damage can't be prevented). Deathtouch and lifelink read the damage DEALT (after prevention). Combat damage assignment (trample) still assigns lethal by the rules ignoring prevention (CR 702.19c: assign lethal damage, prevention happens after). The duel's burn menu must not offer 'kill' against a shielded creature (Lethal() reads it).",
+      "why": "Partial prevention = a silent wrong outcome; every site must read the same helper."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "GrandeurOptions (Oriss lock) + ShieldOptions",
+      "what": "Lock: responder option at DrawStep / BeginCombat / AfterCast (cast-lock-only after attackers are declared; the no-attack half folded as a duplicate there), `pay` discards the Oriss copy on Y's state, `resolve` sets X's mask bits on X's state (the RangerOptions precedent sets noncreature_cast_lock on the active state from a DrawStep option). Shield: responder option at AfterCast (a damage spell aimed at our creature), AfterBlockers (our blocker), and as our own after-blockers action on our turn; `pay` taps Oriss on Y's state. spell_def unset (abilities), so no counter answers.",
+      "why": "Instant-speed use on the opponent's turn is the whole point of the lock."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "own-turn Grandeur lock action; after-blockers shield action",
+      "what": "Own main phase: Grandeur-lock action targeting the opponent (searched; idle pass present). Our combat: the shield is an action in the after-blockers step if the engine searches that step; otherwise it is a combat sub-decision (check how combat tricks after blocks are searched today and reuse it).",
+      "why": "No greedy pick: activation is searched."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Activate Grandeur (lock) and its target player", "bucket": "A (plan action / duel_window option) + player target (shared with Linessa; B if no player-target type exists)", "wiring": "main_phase plan variant; duel_window option on the opponent's turn"},
+    {"choice": "Activate the shield and its target creature", "bucket": "A (`target`; duel_window option on the opponent's turn)", "wiring": "existing target chooser; new option rows in the duel_window prompt"},
+    {"choice": "Which copy to discard", "bucket": "none (identity: same name)", "wiring": "no prompt"}
+  ],
+  "search_decisions": [
+    {"decision": "Lock the opponent at its DrawStep (or later window) or pass", "how searched": "GenericWindow max-min over {pass} U menu; the forecast playout of the locked turn scores it; pass wins ties"},
+    {"decision": "Lock on our own turn before a key spell", "how searched": "own-turn plan action (value visible as far as the own-turn search models the responder's answers)"},
+    {"decision": "Grandeur target player", "how searched": "sound dominance fold to the opponent when targetable, self otherwise"},
+    {"decision": "Shield: when and on which creature", "how searched": "responder option per target class at AfterCast / AfterBlockers; own after-blockers action; not enumerated while no damage source exists (sound guard)"}
+  ],
+  "tests": [
+    {"what": "Lock: after Grandeur on X at X's DrawStep, X has no castable spell (paid or free: cascade/flashback/suspend), lands and non-spell abilities stay legal, X declares no attackers; the masks reset at the next untap", "fails_without": "all_cast_lock_mask / cant_attack_mask + CastLocked at free-cast sites"},
+    {"what": "Own-turn lock on the opponent does NOT stop our own attack", "fails_without": "the per-player mask (a global flag fails this)"},
+    {"what": "Shield: a 3-damage burn at a shielded 1/3 Oriss leaves it alive; a deathtouch blocker's damage to a shielded creature does not kill it; damage_cant_be_prevented_this_turn overrides the shield", "fails_without": "DamageAfterPrevention at every site"},
+    {"what": "Duel burn menu: a shielded creature is not offered as a kill target (Lethal() reads the shield)", "fails_without": "the menu preview reading the shield"},
+    {"what": "Goldfish: the shield is never enumerated; Grandeur on the passive opponent moves exactly one Oriss to the graveyard", "fails_without": "the sound no-damage-source guard / the effect resolver"},
+    {"what": "Lockstep executor vs apply_one for the lock and the shield", "fails_without": "a shared helper"},
+    {"what": "Duel: with Oriss + a second Oriss in hand at the opponent's DrawStep, the lock is on Y's menu and pass is offered; the opponent's forecast after the lock has no casts and no attack", "fails_without": "GrandeurOptions"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Linessa, Zephyr Mage (Grandeur mechanism)",
+    "Orim's Chant (Boros Control draft: all_cast_lock_mask, CastLocked at every cast route, the can't-attack flag, which this draft asks to make per-player)",
+    "Ranger-Captain of Eos (RangerOptions: DrawStep lock applied to the active state; noncreature_cast_lock)",
+    "Soul of Innistrad / Creeping Renaissance (return Oriss copies: the lock loop), Pack Hunt / Intuition / Gifts Ungiven (find Oriss copies)"
+  ],
+  "risks": [
+    "One-level responses (shared with Orim's Chant): the active side cannot cast an instant in response to the lock before it resolves; against Midrange Burn this over-values the lock by one instant per turn. Recommend the duel's answer model gain a 'last-chance instants in response to a lock' option family (the active side's castable instants), or disclose.",
+    "Own-turn lock value depends on the own-turn search modelling the responder's counters/removal (WP-C6); until then it may be under-used on our turn. Not a correctness bug.",
+    "Shield coverage: any damage path that bypasses DamageAfterPrevention silently kills a shielded creature; grep-driven checklist + tests.",
+    "Projection state: a shield set on our creature during the opponent's turn lives on Y's permanent while X's state holds a projection of it; the projection must carry the shield (DuelChannel/DuelWire per-permanent flag) or X's combat damage kills the projection and the Diff kills the real creature.",
+    "Repeated locks are only as good as Oriss recursion; the search must see Soul of Innistrad's / Creeping Renaissance's returns (other agent) to value keeping copies vs. discarding."
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "name": "Humility",
+  "scryfall": {
+    "mana_cost": "{2}{W}{W}",
+    "type_line": "Enchantment",
+    "oracle_text": "All creatures lose all abilities and have base power and toughness 1/1.",
+    "pt": null,
+    "verified_against_scryfall": false,
+    "verification_note": "Scryfall returned HTTP 429 (rate_limited) on all 4 attempts this session (the IP is shared with the other fan-out agents); text is the well-known Oracle wording. The integrator MUST re-fetch (one /cards/collection POST for all six Humility-deck cards) and re-fetch Humility's RULINGS (/cards/<id>/rulings): the Opalescence interaction ruling is load-bearing for the duel vs Enchanted Evening."
+  },
+  "tier": "Tier 3 (new mechanic: a GLOBAL layer-6 'lose all abilities' static plus a layer-7b base-P/T set, folded into the existing type-statics refresh). Nothing Tier 4.",
+  "goldfish_behaviour": "Our list has NO creature cards. The only creatures on a goldfish board are (a) the passive opponent's scheduled spawn bodies (definition-less vanilla tokens: Humility makes them base 1/1, and they never block, so this is inert), and (b) under OUR Living Plane, every land on both sides. With Living Plane ours, Humility strips our own lands' mana abilities (basic-land intrinsic mana abilities included, CR 305.6 + 613.1f) and Utopia Sprawl / Wild Growth then never trigger: a self-inflicted mana lock. So in goldfish Humility is a near-dead draw whose only legal effect is harmful; the search must simply be able to not cast it ('do nothing' is always offered; no prune needed). Faithful.",
+  "duel_behaviour": "Symmetric and huge. Every creature (both sides; projections included) loses ALL abilities: keywords (flying, trample, haste, deathtouch, islandwalk, first strike, hexproof, protection, annihilator), static abilities (Merfolk lords Lord of Atlantis / Master of the Pearl Trident / Merfolk Mistbinder, Elvish Archdruid, Priest of Titania: no anthem, no mana), activated abilities (mana dorks Llanowar / Fyndhorn / Elvish Mystic cannot tap for mana; Grim Lavamancer cannot ping; Vodalian Hexcatcher cannot counter), triggered abilities (ETB triggers do not trigger for a creature entering under Humility: Craterhoof, Hornet Queen's insects, Silvergill Adept / Kumena's Speaker draws, Curator's... ; dies/leaves triggers do not trigger since they look back at an object with no abilities; Emrakul's graveyard-shuffle from the battlefield does not trigger), and every creature has base P/T 1/1 (layer 7b) with 7c (auras, pumps, Curse of Death's Hold -1/-1) and 7d counters on top. CAST triggers are unaffected (Emrakul's extra turn, Ulamog's cast exile: they trigger from the stack). Interactions in THIS deck: Humility + Curse of Death's Hold on the opponent = every opposing creature is 0/0 and dies continuously (a one-sided permanent sweeper); Humility + Living Plane = every land on both sides is a vanilla 1/1 with no mana ability (symmetric Armageddon-like lock; our deck's own mana dies too). VS ENCHANTED EVENING: EE's Opalescence makes our Humility (and Living Plane, Enchantress's Presence, Sterling Grove, Oblivion Ring) creatures; Humility then removes abilities from every creature INCLUDING itself and EE's animated Parallax Wave / Opalescence bodies, but keeps applying (CR 613.6: an effect that began applying in an earlier layer, and Humility's own effect once it begins in layer 6, continues in later layers). Layer 7b then follows TIMESTAMP order between Opalescence (P/T = MV) and Humility (1/1): Humility newer -> every creature 1/1 (Humility itself 1/1); Opalescence newer -> animated enchantments P/T = MV, other creatures 1/1. Our animated Enchantress's Presence loses its draw trigger, an animated Oblivion Ring loses its leave-return (the exiled card stays exiled for good), an animated Sterling Grove loses shroud grant and its sac-tutor, EE's animated Parallax Wave loses its fade exile (the lock loop dies).",
+  "cards_json_entry": {
+    "name": "Humility",
+    "mana_cost": "{2}{W}{W}",
+    "types": ["Enchantment"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "All creatures lose all abilities and have base power and toughness 1/1. [LAYER-6 + 7b TYPE STATIC (static_all_creatures_lose_abilities_base_1_1; RefreshTypeStatics, SpellEffects.h): every creature on the battlefield of BOTH sides (projections and the passive opponent's spawn bodies included) loses every ability -- its keywords are cleared on its own Card copy and its definition reads through the vanilla ability-loss twin (CardDefinition::creature_ability_loss_twin: params at defaults, NO mana production) -- and gets base P/T 1/1 (7b; 7c pumps, Auras, Curse of Death's Hold and 7d counters still apply on top). Applied AFTER every layer-4 type change (Living Plane's lands, Opalescence's enchantments, Enchanted Evening), so an animated land loses its mana ability and an animated enchantment loses its statics/triggers. A creature ENTERING under Humility has no ETB trigger and no as-enters replacement of its own (CR 603.6 / 614.12); a creature leaving has no leaves/dies trigger (look-back sees no abilities). CAST triggers still fire. Under an opposing Opalescence (Enchanted Evening duel), Humility itself becomes a creature and loses its ability but KEEPS APPLYING (CR 613.6); the 7b P/T between Opalescence (MV) and Humility (1/1) follows timestamp order. Goldfish: our list has no creatures, so it only matters beside our own Living Plane, where it removes our lands' mana -- harmful, and never forced.]",
+    "template": "custom",
+    "parameters": {
+      "static_all_creatures_lose_abilities_base_1_1": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams + param-name registry (the list at CardDatabase.cpp:115/645) + CardDefinition",
+      "what": "New bool static_all_creatures_lose_abilities_base_1_1. New CardDefinition::creature_ability_loss_twin, built at load for EVERY definition that can be a creature at some point (printed creatures, lands -- Living Plane --, enchantments -- Opalescence --, artifacts that animate), mirroring Blood Sun's land_ability_loss_twin (src/core/LandAbilityLoss.h): the same card (name, types, subtypes, colour, cost) with EVERY param at its default (produces EMPTY, tmpl Vanilla, not ManaDork), keyword mask 0. Stamp it into the deck-trait scan that sets deck_has_type_statics (GoldFishRunner.cpp:2008-2131) and into DuelChannel ArmCrossSide (DuelChannel.cpp:131) so either side's Humility arms the refresh in the other side's process.",
+      "why": "Layer 6 removes abilities implemented as params everywhere in the engine; the Blood Sun twin is the proven precedent for 'read a permanent's params as if it had lost them'."
+    },
+    {
+      "file": "src/core/Card.h",
+      "function_or_struct": "Card::m_ts_mask bits",
+      "what": "New bit kTsAbilitiesLost (=32). When set, the refresh has (a) cleared m_keyword_mask (the pre-refresh mask must be restorable: either widen the saved state -- a uint64 does not fit the 3 spare tail bytes, so re-derive it on restore from the definition's printed keywords plus a re-run of the other keyword refreshes RefreshCounterThresholdKeywords / temp grants -- or store a saved mask in Permanent, which is not size-constrained the same way) and (b) pointed m_def at the definition's creature_ability_loss_twin. RestoreTypeStatics undoes both (m_def = nullptr re-resolves by name).",
+      "why": "~750 copy readers and every LookupCached(p.card) reader then see the vanilla creature with no per-site edit -- the same trick the EE/Opalescence refresh uses for types and P/T. ALTERNATIVE the integrator must weigh: an explicit EffectiveCreatureDef(s, p) at chokepoints (the Blood Sun shape). The m_def route is broader but has one trap: a card that LEAVES the battlefield carries m_def = twin into the graveyard/exile/hand unless every leave chokepoint calls RestoreTypeStatics on the departing card (today the EE refresh tolerates stale P/T/type bits off-battlefield because those readers use the definition; with m_def hijacked they would read the twin). Also every Lookup(card.m_name) (by-name, not memo) reader of a BATTLEFIELD permanent bypasses the twin -- audit with grep 'Lookup(p.card.m_name' / 'Lookup(.*m_name.str())'."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "TypeStaticsPresent / TypeStaticsOnBattlefield / RefreshTypeStatics / RestoreTypeStatics / LandDiesUnderTypeStatics",
+      "what": "Extend the present-set with humility count, living_plane count, and the per-player Splendor / Death's Hold sets (see those drafts). Refresh order, all from the board: RESTORE all; LAYER 4: Enchanted Evening, then Opalescence(s) type, then Living Plane (lands -> creatures); LAYER 6: Humility (every creature) and Overwhelming Splendor (creatures of the enchanted player) -> kTsAbilitiesLost; LAYER 7b: base P/T set by TIMESTAMP among the sources that apply to the object (Opalescence: MV; Living Plane / Humility / Splendor: 1/1) -- the newest applicable source wins (only Opalescence-vs-the-1/1-sources can disagree). CR 613.6: an Opalescence or Living Plane whose own ability is removed in layer 6 (it is a creature under Humility) keeps applying in 7b because its effect began in layer 4; Humility keeps applying in 7b after removing its own ability. LandDiesUnderTypeStatics must become a general 'toughness after 7b + 7c <= 0' prediction for a land (Living Plane 1/1 + Curse of Death's Hold -1/-1 = dies; EE + Opal = 0/0 dies UNLESS a newer Living Plane / Humility sets 1/1 and nothing shrinks it).",
+      "why": "One refresh, one restore: the result stays a pure, idempotent function of the board, which is the invariant the existing EE/Opalescence code relies on."
+    },
+    {
+      "file": "src/core/Permanent.h + src/duel/DuelWire.cpp + src/duel/DuelChannel.cpp",
+      "function_or_struct": "timestamp for 7b ordering",
+      "what": "Battlefield index is the engine's timestamp convention (EnforceWorldRule, AuraBonusFor). That holds within one process, but in the DUEL the other side's permanents are PROJECTIONS rebuilt at each handoff (DuelChannel BuildView/Apply), so their battlefield order relative to ours is NOT a timestamp. Only the EE matchup needs it (Opalescence vs Humility / Living Plane). Add an explicit monotone entry ordinal per permanent (a game-wide counter shared through the wire), or carry the projection's ordinal; use it in the 7b pass. Until then, document the limit and default to 'Humility newer if it entered later by turn number'.",
+      "why": "The Humility/Opalescence 7b outcome is timestamp-dependent (the famous ruling) and decides whether EE's animated enchantments are 1/1 or MV-sized."
+    },
+    {
+      "file": "src/core/SpellEffects.h (FireOwnEtbTriggers / FireEtbWatchers / OnCreatureDies / the as-enters replacement sites)",
+      "function_or_struct": "enter cascade ordering",
+      "what": "Run RefreshTypeStatics (so the entrant carries kTsAbilitiesLost) BEFORE its own ETB triggers and before its own as-enters replacements (enters-with-counters, enters tapped as a creature's own text) are evaluated, when a Humility (or a Splendor on its controller) applies to it. Dies/leave triggers of a creature: evaluate from the look-back state (it had kTsAbilitiesLost -> no trigger). Watchers on OTHER permanents (Enchantress's Presence while it is not a creature) are unaffected.",
+      "why": "CR 603.6d/603.10 + 614.12: a creature entering under Humility never had its ETB ability; today's cascade fires own ETBs off the definition."
+    },
+    {
+      "file": "src/ai/ManaPayment.cpp ManaDefOf + EffectiveProducesFor + PermanentManaYield / AddSourceToPool (the land/dork mana chokepoints)",
+      "function_or_struct": "mana-source eligibility",
+      "what": "A permanent with kTsAbilitiesLost produces nothing (no land mana, no dork mana, no land-aura bonus because the land is never 'tapped for mana'). If the m_def route is taken this follows from the twin's empty produces; verify every pool/projection reader goes through LookupCached or ManaDefOf, not a by-name Lookup.",
+      "why": "Humility + Living Plane (both sides' lands) and every mana dork in Stompy."
+    },
+    {
+      "file": "src/duel/DuelChannel.cpp CrossSideCard / ArmCrossSide / BuildView (≈ lines 115-140, 225-320)",
+      "function_or_struct": "cross-side statics",
+      "what": "Add the new param to CrossSideCard so Humility keeps its definition in the other side's state (as Opalescence does) and arms deck_has_type_statics there. In BuildView the projection path already restores type-static bits before export (RestoreTypeStatics on the printed copy) -- extend it to the ability-loss bit so the receiving side re-applies Humility to the projection (the projection's baked keyword flags -- HasFlying etc. -- are computed in the owner's state, where Humility already applies, so they are already false; check that a projection's keywords are recomputed, not frozen, when Humility arrives mid-turn on the receiving side).",
+      "why": "Each duel side runs its own engine; our Humility must reach the opponent's own creatures in THEIR process (their dorks, their lords, their ETBs)."
+    },
+    {
+      "file": "src/ai/duel/OpponentProfile.h + the duel forecast (DuelRunner)",
+      "function_or_struct": "OpponentProfile / forecast",
+      "what": "No new profile bit is strictly required (the forecast runs the opponent's engine on a state that carries our Humility); check that the forecast state is refreshed after our Humility resolves so the opponent's predicted attack uses 1/1 vanilla bodies.",
+      "why": "Otherwise our search under-values Humility against Merfolk/Stompy."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "cast Humility (no modes, no targets)",
+      "bucket": "A (main_phase plan variant; nothing new)",
+      "wiring": "none"
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "whether/when to cast Humility (incl. NOT casting it beside our own Living Plane)",
+      "how searched": "Ordinary cast plan variants in TurnSolver; 'do nothing' is always offered. No provider prune proposed: the dead-in-goldfish case is found by search (Humility with Living Plane ours costs our mana)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: Humility on board; a Llanowar Elves (opponent) has no mana ability (ManaDefOf/EffectiveProducesFor empty), is 1/1; a Lord of Atlantis gives no +1/+1 and no islandwalk; Humility leaves -> all restored byte-for-byte (RestoreTypeStatics idempotence, refresh twice = same state).",
+      "fails_without": "the layer-6 refresh bit and the ability-loss twin"
+    },
+    {
+      "what": "Unit: Living Plane + Humility: every land (both sides) is a 1/1 creature and produces nothing; Utopia Sprawl on a Forest adds nothing.",
+      "fails_without": "LP layer 4 applied before Humility layer 6, and the twin's empty produces"
+    },
+    {
+      "what": "Unit: Humility + Curse of Death's Hold on the opponent: every opposing creature (incl. a 4/4 with a +1/+1 lord) dies at the next TypeStaticsSbaCheckpoint; our creatures (animated lands) survive.",
+      "fails_without": "7b 1/1 then 7c -1/-1 ordering, and lord loss in layer 6"
+    },
+    {
+      "what": "Unit: a Craterhoof / Silvergill Adept put onto the battlefield under Humility fires NO ETB; an Emrakul cast under Humility still gives the extra turn (cast trigger).",
+      "fails_without": "refresh-before-own-ETB ordering in the enter cascade"
+    },
+    {
+      "what": "Unit (duel/EE): Opalescence (older) + Humility (newer) -> Sterling Grove, Enchantress's Presence, Humility itself are 1/1 creatures with no abilities; swap timestamps -> they are MV-sized; Parallax Wave as a creature has no fade-exile activation.",
+      "fails_without": "timestamped 7b and CR 613.6 continuation"
+    },
+    {
+      "what": "Duel channel round-trip (test_duel.cpp style): our Humility crosses to the other side's state, their Elves cannot pay, their lord bonus is 0 in the projection we receive back.",
+      "fails_without": "CrossSideCard + ArmCrossSide entries"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Living Plane (same refresh: layer 4 lands-as-creatures feeds Humility's layer 6/7b)",
+    "Overwhelming Splendor (the SAME layer-6 ability loss + 7b 1/1, scoped to the enchanted player's creatures; same twin and same bit)",
+    "Curse of Death's Hold (7c -1/-1 on top of Humility's 1/1: the deck's one-sided sweeper)",
+    "Enchanted Evening's Opalescence + Enchanted Evening (existing RefreshTypeStatics; the duel interaction and the timestamp requirement)",
+    "Blood Sun (LandAbilityLoss.h: the ability-loss twin precedent)",
+    "Oko, Thief of Crowns elk_transform (an irreversible in-place 'loses all abilities' precedent: Card::Rename)",
+    "Pithing Needle / Karn drafts (Artifact Destruction): not the same mechanic, but a Needle on a creature's activated ability is moot under Humility"
+  ],
+  "risks": [
+    "Breadth: 'loses all abilities' touches every creature param in the engine. The m_def-twin route is the only way to get it everywhere at once; its trap is the leave path (stale twin pointer off-battlefield) and by-name Lookup readers. Budget an audit + a play-invariant check (a creature under Humility must never produce mana / trigger / grant).",
+    "Keyword restore: the copy's keyword mask is the merge of printed keywords and other refreshes' grants (counter-threshold keywords, temp grants). Restoring must re-run those, or save the mask in Permanent.",
+    "Layer 6 timestamp nuance NOT modelled: an ability GRANTED by another layer-6 effect with a LATER timestamp than Humility survives (e.g. an Aura granting trample attached after Humility). Rare in this pool (Stompy has no keyword Auras in the listed decklist); disclose.",
+    "Duel projections: 7b timestamp ordering across the channel (see cpp_changes).",
+    "Our own deck: Humility + Living Plane kills our mana; the search must see the mana loss in its plan application (the payer must read the post-refresh state the same instant the spell resolves -- the EE lock pre-float precedent: lands we control that are about to lose their mana ability could be tapped for mana in response; a sound pre-float fold like PrefloatLandsAtTypeStaticsLock should extend to 'about to lose mana abilities', not only 'about to die')."
+  ]
+}

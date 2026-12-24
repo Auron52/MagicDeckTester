@@ -1,0 +1,133 @@
+{
+  "name": "Torrential Gearhulk",
+  "scryfall": {
+    "mana_cost": "{4}{U}{U}",
+    "type_line": "Artifact Creature \u2014 Construct",
+    "oracle_text": "Flash\nWhen this creature enters, you may cast target instant card from your graveyard without paying its mana cost. If that spell would be put into your graveyard, exile it instead.",
+    "pt": "5/6",
+    "keywords": ["Flash"],
+    "cmc": 6
+  },
+  "tier": "3 (new ETB 'cast target instant card from your graveyard free' mechanic, plus a new duel-window option family and a one-field extension of duelresp::Option so the active side can answer the recast spell separately from the Gearhulk). Nothing is Tier 4.",
+  "clauses": [
+    "C1 Flash: castable whenever an instant is (CR 702.8). Goldfish: no opponent turn exists, so it is cast in our own mains (and post-combat when the deck runs a second main); duel: offered at the opponent's-turn windows and as an active-side answer.",
+    "C2 5/6 Artifact Creature - Construct body. ARTIFACT matters in the duel: Force of Vigor (Stompy / Cyclone side) and any artifact removal can hit it.",
+    "C3 ETB trigger (CR 603.3): targets an instant card in our graveyard when it goes on the stack (no instant in graveyard = no trigger). On resolution we MAY cast it without paying its mana cost (CR 118.9: X = 0, additional costs still paid, no other alternative cost combinable, so Force of Will is cast with no pitch and no life). Timing permissions are ignored because it is cast during resolution (CR 608.2g), but targeting is not: a counterspell needs a spell on the stack, so in goldfish every counter in the deck is uncastable (CR 601.2c, FreeCastHasLegalTargets already says false for counters).",
+    "C4 Replacement (CR 614.1a, not a trigger): if THAT SPELL would be put into the graveyard (it resolves, is countered to the graveyard or fizzles), it is exiled instead. It is NOT flashback's 'exile if it would leave the stack': a recast spell that Remand or Memory Lapse hits goes to the owner's hand or library top as normal. So StackEntry::cast_with_flashback must not be reused as-is."
+  ],
+  "goldfish_behaviour": "A 6-mana 5/6 that, on entering, may recast an instant from our graveyard for free. In goldfish the passive opponent casts nothing, so every counter in this list is uncastable from the graveyard (no legal spell target): Counterspell, Memory Lapse, Dismiss, Force of Will, Spell Snare, Miscalculation. The live goldfish recasts are the draw/value instants: Fact or Fiction, Archmage's Charm (draw-two mode), Cryptic Command (its draw mode with a second non-counter mode), Sublime Epiphany (draw mode; the copy-token mode copying the Gearhulk itself retriggers the ETB, since a token copy entering fires the copied ETB). Flash buys nothing in goldfish: there is no opponent turn to flash into, so it is cast in our main phase. The recast card ends in exile, not the graveyard (this matters later for Mystic Sanctuary and Snapcaster Mage, which want instants in the graveyard). If no instant is in the graveyard it is a vanilla 5/6. Not second-main-relevant (2c-bis): combat creates nothing it needs.",
+  "duel_behaviour": "The card's real role. (1) AfterCast window on the opponent's turn: in response to the opponent's spell, flash in the Gearhulk (6 mana, or 5 with Sapphire Medallion), let it resolve, then recast a counterspell from the graveyard aimed at that spell. Which counters are legal is the same CounterLegal test the hand counters use (Counterspell / Dismiss / FoW / Memory Lapse: any counterable spell; Spell Snare: MV exactly 2; Miscalculation: a tax-2 counter; the counter modes of Cryptic Command, Archmage's Charm and Sublime Epiphany). Destinations: hard counters to the graveyard, Memory Lapse to the library top. Dismiss also draws two. The recast card is exiled. (2) EndStep / DrawStep / BeginCombat windows: flash it in as a threat and recast a value instant (Fact or Fiction at the end step is the classic line; Archmage's Charm draw-two; Cryptic Command draw + tap or bounce). Or decline the recast and just take the 5/6 at instant speed. (3) AfterAttackers window: flash it in as an ambush 5/6 blocker before blocks, with or without a recast (Cryptic 'tap all creatures your opponents control' is moot after attackers are declared, but its bounce mode can still remove an attacker). (4) As the ACTIVE side's answer (AnswerOptions): when the opponent responds on our turn (e.g. a Force of Vigor), Gearhulk + a recast counter is an answer like a hand counter. (5) Being answered: the opponent may counter the Gearhulk spell (no ETB, so their spell resolves; the Gearhulk goes to our graveyard) OR counter the recast instant (the Gearhulk stays on the battlefield). These are distinct and both reachable: e.g. Merfolk's Vodalian Hexcatcher (noncreature only) can tax the recast Counterspell but not the Gearhulk, and Spell Snare (MV 2) can only hit a recast MV-2 counter. Today's Option carries one spell_def, so the second answer target needs the interface extension below. (6) Control mode (ctrlinject): it appears as the recast counter's effect (counter / counter_to_top kind) plus a `body` 5/6 from that round on. The schedule generator owns that, but the Gearhulk's cost (6, or 5 with Medallion) and its need for a counter already in the graveyard must gate it.",
+  "cards_json_entry": {
+    "name": "Torrential Gearhulk",
+    "mana_cost": "{4}{U}{U}",
+    "types": ["Artifact", "Creature"],
+    "subtypes": ["Construct"],
+    "keywords": ["Flash"],
+    "power": 5,
+    "toughness": 6,
+    "oracle_text": "Flash\nWhen this creature enters, you may cast target instant card from your graveyard without paying its mana cost. If that spell would be put into your graveyard, exile it instead. [MODELLED (etb_cast_instant_from_graveyard_free): the enter trigger offers every instant in our graveyard that has a legal target now, plus declining. WHICH card (and that card's own modes and targets) is a SEARCHED decision: a plan variant per card on our turn, a window option per card on the opponent's turn. The free cast waives only the mana cost (X = 0, no Force of Will pitch). The recast spell is EXILED whenever it would go to the graveyard (resolve, countered, fizzle). A Remand or Memory Lapse on it still sends it to hand or library top (a replacement on the graveyard event only, not flashback's leave-the-stack rule). Goldfish: the counters in this list have no spell to target and are never recast. Flash has no goldfish use (there is no opponent turn), so in goldfish it is cast in a main phase. In the duel it is offered at the AfterCast, EndStep, DrawStep, BeginCombat and AfterAttackers windows and as an active-side answer.]",
+    "template": "custom",
+    "parameters": {
+      "etb_cast_instant_from_graveyard_free": true,
+      "free_cast_exile_if_to_graveyard": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp (BuildParamsFromJson)",
+      "function_or_struct": "CardParams",
+      "what": "Add `bool etb_cast_instant_from_graveyard_free = false;`. Its 'etb_' prefix makes the existing ClassifySelfEtbKey loop set CardDefinition::self_etb_trigger automatically, so the duel EtbTrigger window opens for the opponent when our Gearhulk spell is about to resolve. `free_cast_exile_if_to_graveyard` is documentary on this card (the rider is per-spell, below). Drop it if the integrator prefers the behaviour implied by the first param.",
+      "why": "C3 and the duel priority point the enter trigger creates (CR 603.3)."
+    },
+    {
+      "file": "src/core/GameState.h",
+      "function_or_struct": "StackEntry; StackEntry::TriggerKind",
+      "what": "(a) New `bool exile_if_to_graveyard = false;` next to cast_with_flashback: MoveToGraveyard / the countered-to-graveyard path / the fizzle path send the card to exile when it is set. The countered-to-hand and library-top paths (Remand, Memory Lapse, Sink) ignore it. (b) New TriggerKind::EtbGyFreeCast, pushed from the enter drain (same shape as EtbExileFreeCast's g_pending_etb_free_casts, which FireOwnEtbTriggers records at every enter site, so a Sublime Epiphany token copy of the Gearhulk retriggers it). Add the new kind name to DuelWire kTriggerKindNames.",
+      "why": "C4 and C3. Reusing cast_with_flashback would wrongly exile a Remanded recast."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp (+ .h)",
+      "function_or_struct": "new ResolveEtbGyFreeCast; PushFreeCast",
+      "what": "Resolve the trigger: candidates = the controller's graveyard instants with FreeCastHasLegalTargets (distinct names; copies are identical). The pick comes from the entry's pinned rider (below). If the rider is unset, a ResolveProvider(state).GyFreeCastPick(...) default applies: the provider ORDERS only, and in autonomous play the pinned rider always exists. g_play_free_cast_chooser overrides at real human resolution with the full candidate list and -1 = decline. Move the chosen card graveyard -> hand-staging -> PushFreeCast (it already waives the mana cost, counts the cast and fires cast triggers). Give PushFreeCast a `bool exile_if_to_graveyard` parameter (default false, so every existing caller is byte-identical) that stamps the new StackEntry flag. Carry the recast's own mode/target riders through PushFreeCast's existing tutor_target / pin channel.",
+      "why": "C3 + C4 on the executor path."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "FreeCastHasLegalTargets",
+      "what": "Counters currently return false unconditionally ('the only legal target would be the spell that is casting it'). Add: a counter whose recast comes from the Gearhulk trigger (pass a flag or a separate helper) is legal iff a spell it can target is on the stack (FirstTargetSpellIndex / an opponent's spell). In goldfish this stays false, which is correct.",
+      "why": "C3 targeting (CR 601.2c). Without it the duel's real-resolution path can never recast a counter."
+    },
+    {
+      "file": "src/ai/TurnSolver.h / TurnSolver.cpp (CollectActions, CastRiders, apply_one)",
+      "function_or_struct": "Action + CastRiders: new rider `gy_free_cast` (the recast card's name; empty = decline) + the recast's own cast-variant riders",
+      "what": "In CollectActions, twin the Gearhulk's cast once per distinct graveyard instant with a legal target at that node, plus the decline variant. Also twin it over that instant's own cast variants (modes / X / targets), which you get by asking the instant's normal cast-variant enumeration with its cost cleared. Carry the choice through CastRiders to both worlds: the executor's StackEntry, and apply_one's enter drain, which recurses apply_one(name, ...) free exactly like drain_etb_free_casts, but from the GRAVEYARD and with the exile stamp. Late-bind check: if the pinned card has left the graveyard by resolution, decline. Fold the rider into plan_signature / ActionFoldSig. The provider hook `GyFreeCastCandidates(state, io)` may only RESTRICT or ORDER, and it is never consulted under human play / MTG_UNPRUNED. Decline is always one of the variants. A card the plan casts earlier this turn (e.g. FoF then Gearhulk) is in the graveyard at the Gearhulk's node, because CollectActions runs on the post-apply state.",
+      "why": "No-greedy rule: which instant, and its modes, are searched. TakeFreeCast's auto-yes is not acceptable here, because the choice is among several cards."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "new GyRecastFlashOptions (shared with Snapcaster Mage); CounterWindows / Windows; AnswerOptions",
+      "what": "A responder option family: a flash creature from hand whose ETB casts an instant from our graveyard. Gearhulk = free; Snapcaster = pay the instant's cost as flashback (the Snapcaster draft supplies its half). AfterCast: one option per distinct graveyard counter that CounterLegal allows against the spell (HandCounterKind + the modal-counter kinds the Cryptic/Charm/Epiphany drafts add + Spell Snare's MV==2 + Miscalculation's tax). pay = pay the Gearhulk's cost (EFFECTIVE, Medallion-reduced) via PayMana, PutFromHand(gearhulk) + FireOnCastTriggers(Gearhulk), then FireOnCastTriggers(recast), move the recast card graveyard -> exile, plus the instant's own pay-side effect (Dismiss: TrickDraw 2). pay_active = TapProjections + PutResolve (the new 5/6 projection). counter = DestOf(kind), with tax for Miscalculation. spell_def = Gearhulk. EndStep / DrawStep / BeginCombat / AfterAttackers: one option per (non-counter instant with a legal target x its modes), plus 'Gearhulk, no recast'. The value-instant effects reuse those cards' own resolve closures. Windows(): set the AfterCast | EndStep | DrawStep | BeginCombat | AfterAttackers bits when the Gearhulk is in hand and CanPayLive(effective cost). AnswerOptions: the same AfterCast family as an active-side answer.",
+      "why": "The card's whole duel value (instant-speed counter recursion, end-step card advantage, ambush blocker). No generic flash-creature window option exists today: Hexcatcher is hard-coded by name."
+    },
+    {
+      "file": "src/ai/duel/DuelResponse.h + src/duel/DuelRunner.cpp (GenericWindow answer loop)",
+      "function_or_struct": "duelresp::Option",
+      "what": "Add an optional INNER spell: `const CardDefinition* inner_spell_def = nullptr; int inner_spell_number = 0; std::function<void(GameState&)> resolve_if_inner_countered;`. DuelCounterMenu is asked for answers to BOTH the outer spell (the Gearhulk: countering it skips the whole resolve, and the Gearhulk card goes to our graveyard in `pay`) and the inner spell (the recast: countering it runs only resolve_if_inner_countered, i.e. the 5/6 stays and the opponent's spell is not countered; a hard counter exiles the recast via the replacement, a Remand sends it to our hand). Each answer stays one searched option; one level is kept (the answer is not itself answered).",
+      "why": "Clause C3/C5: the two stack objects are separately answerable, with different outcomes, and some answers can reach only one of them (Hexcatcher: noncreature only; Spell Snare: MV 2)."
+    },
+    {
+      "file": "src/main.cpp (RunClaudePlay) + tools/play/DECISIONS.md",
+      "function_or_struct": "free_cast decision emitter",
+      "what": "No new type. Make sure the free_cast decision's candidate list can hold several cards and a decline (it already takes a vector and -1). Set source = 'Torrential Gearhulk'. Label the candidates as a graveyard recast ('cast from graveyard, exiled after'). Add the param -> free_cast mapping to audit_viewer_decisions.py's manifest.",
+      "why": "2c-ter bucket A wiring confirmation."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Cast the Gearhulk on our own turn and with which recast (main-phase plan)", "bucket": "A", "wiring": "main_phase plan variants: the gy_free_cast rider gives one plan per graveyard instant (and its modes) plus decline. Human play runs unpruned, so every variant appears."},
+    {"choice": "ETB at real resolution: which graveyard instant to cast, or decline the 'may'", "bucket": "A", "wiring": "existing free_cast decision (g_play_free_cast_chooser): candidates = graveyard instants with a legal target, -1 = decline, source = 'Torrential Gearhulk'. Needs the call in the new ResolveEtbGyFreeCast and in apply_one's drain (the shared real path: claude-play executes through TurnSolver::ApplyPlan)."},
+    {"choice": "The recast instant's own modes / targets (Cryptic Command's two modes, Archmage's Charm mode, Sublime Epiphany modes, the counter's target spell)", "bucket": "A, delegated", "wiring": "each instant's own decision (its draft owns it: modal choice / target). The counter target in a one-level duel window is the single spell that opened it, so there is nothing extra to choose."},
+    {"choice": "On the opponent's turn: flash the Gearhulk in at a window (with which recast, or none)", "bucket": "A", "wiring": "the existing duel_window decision for a human responder (DuelRunner GenericWindow, MenuCtx::human): each GyRecastFlashOptions Option is one listed choice, labelled 'Torrential Gearhulk (flash) + <instant> from graveyard -> <spell>'. Pass is always listed."},
+    {"choice": "As the active side, answer the opponent's response with Gearhulk + recast counter", "bucket": "A", "wiring": "the existing duel_answer decision (AskActiveAnswer)."},
+    {"choice": "As the opponent answering our Gearhulk: counter the Gearhulk or the recast instant", "bucket": "A after the Option extension", "wiring": "duel_answer lists answers to both objects, labelled with the object each targets."}
+  ],
+  "search_decisions": [
+    {"decision": "Our turn: cast the Gearhulk or not, and when in the plan (before/after other spells, pre/post combat)", "how searched": "ordinary CastFromHand action in CollectActions; flash gives instant timing, so it is also legal mid-stack (already generic, TurnSolver 44927 / 49482)."},
+    {"decision": "Our turn: which graveyard instant the ETB recasts (or decline), and that instant's modes", "how searched": "gy_free_cast rider variants in CollectActions, one per distinct name x the instant's own cast variants, plus decline. Provider GyFreeCastCandidates may restrict or order only. No pick by TakeFreeCast."},
+    {"decision": "Opponent's turn: whether, at which window and with which recast to flash it in", "how searched": "GenericWindow max-min over {pass} U menu (GyRecastFlashOptions at each window), answered by the active side's {pass} U answers. Holding everything stays an option and is never penalised for an instant-heavy deck (USER 2026-12-22 Q15: 'Essentially the entire deck plays on the opponent's turn')."},
+    {"decision": "Opponent answering our Gearhulk: counter the outer Gearhulk or the inner recast", "how searched": "both offered as separate searched answers through the Option inner-spell extension."},
+    {"decision": "ETB trigger target is chosen when the trigger goes on the stack; the 'may' is decided at resolution", "how searched": "collapsed into one choice, since the target and the cast are made by the same player with no information arriving in between. In the one-level duel the opponent cannot remove the targeted graveyard card in response (no graveyard hate is modelled at the EtbTrigger window), so the collapse is a sound identity fold. Note it in 6a."}
+  ],
+  "tests": [
+    {"what": "cards.json load: types include Artifact and Creature, subtype Construct, Flash keyword, 5/6, and CardDefinition::self_etb_trigger == true (derived from the etb_ key)", "fails_without": "the entry / the param name with the etb_ prefix"},
+    {"what": "Goldfish fixture: graveyard = {Brainstorm, Counterspell}, 6 Islands, Gearhulk in hand. The plan variants include 'Gearhulk + Brainstorm' and 'Gearhulk (decline)' and NO 'Gearhulk + Counterspell'. After executing the Brainstorm variant: Brainstorm is in exile (not the graveyard), the hand is +3-2, spells_cast_this_turn counts 2, no mana was paid for Brainstorm", "fails_without": "the rider, the FreeCastHasLegalTargets counter rule, the exile_if_to_graveyard stamp"},
+    {"what": "Executor/rollout lockstep: the same fixture run through AIEngine (executor) and apply_one (rollout) gives identical end states (the existing lockstep harness pattern for drain_etb_free_casts)", "fails_without": "one of the two resolution twins"},
+    {"what": "Replacement scope: a recast spell that is countered to the graveyard ends in exile; one hit by Remand (to hand) ends in hand; one hit by Memory Lapse ends on library top", "fails_without": "a dedicated flag (cast_with_flashback reuse would exile the Remanded one)"},
+    {"what": "Duel unit (OpponentResponses menu): responder with Gearhulk in hand, 6 untapped Islands, Counterspell in the graveyard; the opponent casts a sorcery. The AfterCast menu contains 'Torrential Gearhulk ... Counterspell -> <spell>' with counter=Graveyard; with 5 Islands it is absent; with 5 Islands + Sapphire Medallion it is present. Applying it: our 5/6 projection is on X's battlefield, the Counterspell is in our exile, 6 (or 5) lands are tapped", "fails_without": "GyRecastFlashOptions; the effective-cost (Medallion) payment"},
+    {"what": "Duel unit: Spell Snare in the graveyard is offered only against an MV-2 spell; Memory Lapse gives counter=LibraryTop; Dismiss's option draws 2 in `pay`", "fails_without": "per-kind CounterLegal / destination reuse"},
+    {"what": "Duel unit: Merfolk's Vodalian Hexcatcher (as X) is offered a tax answer to the inner recast Counterspell but NOT to the Gearhulk spell. A hard-counter answer to the Gearhulk skips the whole resolve, so the opponent's spell resolves and the Gearhulk is in our graveyard", "fails_without": "the Option inner-spell extension"},
+    {"what": "Duel EndStep window: Gearhulk + Brainstorm and Gearhulk alone are offered; pass is always offered and wins ties", "fails_without": "the EndStep bits in Windows()"},
+    {"what": "5h viewer surface: forcing a game where the Gearhulk resolves with two graveyard instants emits a free_cast decision with 2 candidates + decline and source 'Torrential Gearhulk'", "fails_without": "the chooser call on the shared resolution path"},
+    {"what": "Force of Will recast: free, no blue card exiled and no life paid", "fails_without": "PushFreeCast's waiver ignoring FoW's pitch alternative cost"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Snapcaster Mage: the same 'flash creature whose ETB casts an instant from the graveyard' option family in the duel windows (GyRecastFlashOptions; Snapcaster pays the instant's cost as flashback and is exiled on leaving the stack, where the Gearhulk recast is free and exiled only on the graveyard event), and the same answer-the-inner-spell Option extension.",
+    "Every counter in the deck (Counterspell, Memory Lapse, Dismiss, Force of Will, Spell Snare, Miscalculation, and the counter modes of Cryptic Command / Archmage's Charm / Sublime Epiphany): the Gearhulk reuses their HandCounterKind / CounterLegal / DestOf classification and pay-side effects. Those drafts must expose a per-card 'counter kind + extra effect' that a graveyard-sourced option can call, not only a hand option.",
+    "Fact or Fiction, Archmage's Charm, Cryptic Command, Sublime Epiphany: their cast variants (modes) are reused as the recast's sub-variants, and their duel resolve closures as the end-step recast effect.",
+    "Sublime Epiphany's copy-token mode: a token copy of the Gearhulk must fire the ETB through the universal enter path (FireOwnEtbTriggers records it), giving a second recast.",
+    "Sapphire Medallion: the duel window menus pay the PRINTED m_mana_cost (CanPayLive(own, unusable, d->card.m_mana_cost) in CounterOptions). With Medallion, the Gearhulk and every hand counter cost {1} less. That is a shared fix for the window code (use the effective spell cost) and belongs to the Medallion draft or the integrator.",
+    "Mystic Sanctuary: it competes with the Gearhulk for the same graveyard instants. The Gearhulk exiles its recast, so ordering between the two is a real searched choice."
+  ],
+  "risks": [
+    "Two stack objects in a one-level window: without the inner-spell extension, the opponent's answers either miss the recast (Hexcatcher, Spell Snare) or treat countering the recast as countering the Gearhulk (wrongly sending the 5/6 to the graveyard). Both bias the duel in a measurable direction.",
+    "FreeCastHasLegalTargets currently rejects every counter for every free cast. Loosening it must stay scoped to a spell that is really on the stack (opponent's), or cascade / Breaching / Cyclone walks would start 'casting' counters at nothing.",
+    "Medallion cost reduction is not applied in the OpponentResponses windows (printed cost). The Gearhulk at 5 lands + Medallion would be wrongly unavailable on the opponent's turn.",
+    "Recast rider late binding: a plan that casts FoF and then the Gearhulk needs the FoF in the graveyard at the Gearhulk's node. Fine if CollectActions runs on the post-apply state; if any path enumerates the Gearhulk variants from the turn-start state, it would miss same-turn instants. Verify in the unit test.",
+    "Search width: graveyard instants x their modes x windows can be wide late in a long control game (8+ instants in the graveyard). Identity folds: copies of one name are one option; Counterspell vs Dismiss differ (Dismiss draws), so they are not folded. Cryptic's 4-choose-2 modes are the widest. Any narrowing beyond identity is a provider ORDER/RESTRICT, measured, and the USER's call.",
+    "Duel 'self_etb_trigger' now opens the opponent's EtbTrigger window on our Gearhulk spell. Check that WP10e's split (applied now vs after_resolve) does not double-resolve the free cast when an opponent option acts there.",
+    "Not second-main relevant and goldfish-weak: in goldfish the card is mostly a 6-mana 5/6 plus an occasional free draw spell. That is faithful, not a gap. The deck's real measurement is the duel / control mode."
+  ],
+  "user_questions": [
+    "None that block the implementation. Card-play fact worth confirming when convenient: in your games, do you ever flash the Gearhulk in purely as an ambush blocker or end-step threat WITHOUT a recast (decline the 'may'), or is it always with a recast? The draft offers both either way (no prune), so this only informs a possible provider ORDER later."
+  ]
+}

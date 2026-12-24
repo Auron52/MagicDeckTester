@@ -1,0 +1,79 @@
+{
+  "name": "Yavimaya, Cradle of Growth",
+  "scryfall": {
+    "mana_cost": "",
+    "type_line": "Legendary Land",
+    "oracle_text": "Each land is a Forest in addition to its other land types.",
+    "pt": null
+  },
+  "tier": 3,
+  "tier_reason": "Same new mechanic as Urborg, Tomb of Yawgmoth (global additive basic-land-type grant, CR 613.1d layer 4 + CR 305.6), with Forest/{G}. If Urborg's draft is integrated first, Yavimaya is Tier 1 data on top of it (one param value). The full mechanic design (CardParams key, per-game stamp, LandHasSubtypeNow / ControlsSubtype / EffectiveProducesFor changes, pain-site rule, raw-produces audit, Blood Sun classification) is in urborg-tomb-of-yawgmoth.json; it is not repeated here.",
+  "rules_notes": [
+    "CR 305.6: every land permanent (both players') gains Forest and the intrinsic '{T}: Add {G}' as a separate ability; it keeps all other types and abilities (CR 305.7 does not apply: 'in addition').",
+    "Yavimaya itself is a Forest on the battlefield and taps for {G}; no printed mana ability.",
+    "Battlefield only: Yavimaya in the library is not a Forest card -- Verdant Catacombs and Windswept Heath ('Forest card') cannot fetch it, nor Urborg, Field of the Dead, etc. Only Sylvan Scrying / Crop Rotation ('land card') find it.",
+    "With Urborg also out, every land taps for {B} or {G} (plus its printed modes); Urborg becomes a Forest-Swamp, Yavimaya a Swamp-Forest.",
+    "Ancient Tomb's granted {G} is painless and 1 mana; Maze of Ith, Strip Mine, Wasteland, Field of the Dead, Karakas, held fetchlands gain a {G} mode.",
+    "Thalia and The Gitrog Monster costs {1}{G}{W}{B}: Yavimaya/Urborg cover G and B but NOT W -- the W still comes from Karakas, Temple Garden, Indatha Triome, or a Windswept Heath fetch of a Plains-typed land.",
+    "Legendary; one copy; legend rule only in a mirror (per controller)."
+  ],
+  "goldfish_behaviour": "Pure mana fixing for our side: every land we control can tap for {G}. Notably fixes Azusa ({2}{G}), Abrupt Decay ({B}{G}), Maelstrom Pulse ({1}{B}{G}), Sylvan Scrying ({1}{G}), Crop Rotation ({G}), Exploration ({G}) off the colourless utility lands. The goldfish opponent's half is inert.",
+  "duel_behaviour": "Symmetric: the opponent's lands become Forests and tap for {G}. Inert for this pool's opponents' spells (no green in Boros Control, Atemsis, Swamps), but must be modelled on both sides (opponent colour supply in forecasts; any future forestwalk / Forest-count / Forest-matters card reads LandHasSubtypeNow). In a mirror or vs a deck with land destruction, losing Yavimaya turns the grant off for both players.",
+  "cards_json_entry": {
+    "name": "Yavimaya, Cradle of Growth",
+    "mana_cost": "",
+    "types": ["Land"],
+    "supertypes": ["Legendary"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Each land is a Forest in addition to its other land types. [GLOBAL ADDITIVE BASIC-LAND-TYPE GRANT (CR 613.1d layer 4, CR 305.6), the Urborg, Tomb of Yawgmoth mechanic with Forest: while Yavimaya is on the battlefield every land PERMANENT, BOTH controllers', Yavimaya itself included, has the Forest subtype (LandHasSubtypeNow / ControlsSubtype) and the intrinsic '{T}: Add {G}' as a separate, painless 1-mana mode (EffectiveProducesFor unions {G}; a battlefield fetchland gains it too). Printed subtypes stay EMPTY: in library/hand/graveyard Yavimaya is not a Forest card, and no library card becomes one (Verdant Catacombs / Windswept Heath cannot fetch it). produces ['G'] is its own Forest-granted mode (no printed mana ability) and what hand-side fixing estimates read. Supertypes unchanged. Legendary: legend rule per controller.]",
+    "template": "basic_land",
+    "parameters": {
+      "produces": ["G"],
+      "all_lands_gain_basic_land_type": "Forest",
+      "produces_only_via_land_type_grant": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "(see urborg-tomb-of-yawgmoth.json cpp_changes -- implement ONCE)",
+      "function_or_struct": "CardParams::all_lands_gain_basic_land_type, GameState::deck_has_land_type_grant, LandTypeGrantMask, LandHasSubtypeNow, ControlsSubtype, EffectiveProducesFor, pain sites, raw-produces audit, LandAbilityClasses.h",
+      "what": "No Yavimaya-specific code beyond the shared mechanic: the grant mask carries both Swamp and Forest bits (Urborg + Yavimaya together), and the colour union appends {B} and/or {G}.",
+      "why": "One mechanic, two type values."
+    },
+    {
+      "file": "src/core/SpellEffects.h (DefaultEtbDestroyVictimClass ~15164) and any other battlefield-land CardHasSubtype(..., \"Forest\") read",
+      "function_or_struct": "battlefield Forest checks via printed CardHasSubtype",
+      "what": "Audit battlefield-land Forest/Swamp checks that use CardHasSubtype(q.card, ...) (printed) instead of LandHasSubtypeNow; switch the ones that are rules reads. The ~15164 site is a provider-order class (victim ordering), not a rules read, so it may stay printed but should be noted.",
+      "why": "Forest-matters cards (land_tap_bonus_subtype Forest -- Wild Growth / Utopia Sprawl shape, Forest-cost alternatives) must see the granted Forest."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Play Yavimaya as the land drop / fetch it with Sylvan Scrying or Crop Rotation", "bucket": "A", "wiring": "Existing land-play and land-tutor decisions; only 'land card' searches list it (no printed subtype)."},
+    {"choice": "Tap mode per land ({G} granted vs printed modes; Ancient Tomb painless {G} vs {C}{C}+2)", "bucket": "A (verify in 5h)", "wiring": "Manual tap surface reads EffectiveProducesFor; verify Ancient Tomb's modes appear as distinct choices with correct amount and damage."},
+    {"choice": "Crack vs hold a fetchland (now a {G} source)", "bucket": "A", "wiring": "Existing fetch activation decision; needs the EffectiveProducesFor fetch early-return fix from the Urborg draft."}
+  ],
+  "search_decisions": [
+    {"decision": "Land drop Yavimaya vs others", "how searched": "Existing searched land-drop menu."},
+    {"decision": "Fetch crack/hold/target", "how searched": "Existing fetch slots; printed-type targets only."},
+    {"decision": "Which land pays a {G} pip (utility land vs Overgrown Tomb etc.)", "how searched": "Mana-payment exemption; provider/payer ordering should keep Maze of Ith, Strip Mine, Wasteland, Karakas (whose {T} is also their non-mana activation cost) as last-resort payers."}
+  ],
+  "tests": [
+    {"what": "Yavimaya on battlefield: our Wasteland and Field of the Dead pay a {G} pip; the opponent's Mountain has LandHasSubtypeNow(\"Forest\") true and EffectiveProducesFor contains {G}.", "fails_without": "the shared grant (Forest value)"},
+    {"what": "Urborg + Yavimaya both out: a Strip Mine's EffectiveProducesFor is {C, B, G} (printed first, then granted); removing Urborg leaves {C, G}.", "fails_without": "the grant MASK (two sources union) rather than a single grant"},
+    {"what": "Windswept Heath in play, Yavimaya in library: the fetch's candidates exclude Yavimaya (it is not a Forest card in the library) but include Indatha Triome, Temple Garden, Overgrown Tomb, Forest.", "fails_without": "a grant wrongly applied off the battlefield / printed subtypes wrongly set"},
+    {"what": "Ancient Tomb under Yavimaya pays {G} for 0 life, 1 mana.", "fails_without": "granted-mode painless/amount-1 rule"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Urborg, Tomb of Yawgmoth (same mechanic; full design lives in that draft)",
+    "Verdant Catacombs / Windswept Heath (battlefield fetch gains a {G} mode; library targets use printed types)",
+    "Ancient Tomb (painless granted mode)",
+    "Maze of Ith / Strip Mine / Wasteland / Karakas (gain a mana mode that competes with their {T} activation)"
+  ],
+  "risks": [
+    "Same as Urborg: hot-path cost, raw params.produces battlefield reads, per-definition mana caches/land signatures needing invalidation when a grant source enters/leaves (Crop Rotation can sacrifice Yavimaya; Wasteland can destroy it in a mirror).",
+    "Payer tapping Maze of Ith / Strip Mine / Wasteland for {G} in our main phase spends the {T} their non-mana ability needs; provider ordering must put them last (ordering only, never a greedy pick).",
+    "No Forest-matters opponent card in this pool, so a missed battlefield-Forest read would be silent in tests; the unit test above guards LandHasSubtypeNow directly."
+  ]
+}

@@ -1,0 +1,180 @@
+{
+ "name": "Dawn Charm",
+ "scryfall": {
+  "mana_cost": "{1}{W}",
+  "type_line": "Instant",
+  "oracle_text": "Choose one —\n• Prevent all combat damage that would be dealt this turn.\n• Regenerate target creature.\n• Counter target spell that targets you.",
+  "pt": null
+ },
+ "decks": [
+  "Isochron (1)"
+ ],
+ "tier": "Tier 3. Mode 1 (fog) is Tier 2: the state flag already exists (GameState::combat_damage_prevented_this_turn, set today by Kami of False Hope, read by Combat.cpp:371/593/892 and both turn resets) -- it needs a spell route and, in the duel, an own-instant option whose resolve stamps the ACTIVE state. Mode 3 (counter target spell that targets you) is Tier 2: a new counter kind whose legality reads the pending spell's TARGETS (site->spell->targets contains the responder as a player). Mode 2 (regenerate target creature) is Tier 3: the engine has regeneration only as a COMBAT-survival test for the attacker's own regen abilities (Blocking.cpp RegenerationFor / SurvivesCombatDeath); there is no regeneration SHIELD state consumed at the destroy / lethal-damage chokepoints. The modal shell reuses the architecture doc's one modal enumerator/resolver (section 8, ModalMode list + EnumerateModalPlans + ResolveModalSpell) with three new ModalMode values. Isochron Scepter copies reuse it unchanged.",
+ "goldfish_behaviour": "A faithful dead card. Fog: the passive opponent never attacks, and the Isochron list has no creatures, so preventing all combat damage changes nothing (casting it is a no-effect cast; sound fold: never offered in goldfish while the deck has no cast-count reader and no creature of ours will deal combat damage this turn -- if we ever had attackers it would only hurt us). Regenerate: no creature on either battlefield in this list (Copy Artifact could copy an artifact creature only if one existed). Counter target spell that targets you: the passive opponent casts nothing; our own spells that target US (Orim's Chant aimed at ourselves) are dominated. Mark goldfish_inert (the Memory Lapse precedent) so the goldfish never casts it on its own; it still matters as a Scepter imprint candidate (legal, goldfish-dead: the Scepter draft's no-effect activation fold) and as a Muddle transmute target.",
+ "duel_behaviour": "An instant whose value is on the OPPONENT's turn, and an Isochron Scepter imprint candidate (a Fog or a burn-counter every opponent turn for {2}). (1) FOG: offered at DrawStep, BeginCombat, AfterAttackers and AfterBlockers of the opponent's turn (after attackers/blockers is usually best: attackers are committed and stay tapped through our turn; earlier denies attack triggers / pump decisions -- a WINDOW choice the search makes, not a prune). Resolve = X.combat_damage_prevented_this_turn = true in the ACTIVE state (combat damage by both sides' creatures, to players, creatures and planeswalkers). Small set: the lock vs Stompy Surprise (all damage is combat; Craterhoof / Ghalta / World War Hulk turns) and Merfolk; vs EE prevents Opalescence/Parallax-animated attackers; vs Cyclone, Emrakul's annihilator TRIGGER still resolves (a fog does not stop annihilator -- it triggers on attack) but its 15 damage is prevented. Not castable usefully if 'damage can't be prevented this turn' is set (CR 615.12; GameState::damage_cant_be_prevented_this_turn): the fog is then a no-op and is folded out. (2) COUNTER TARGET SPELL THAT TARGETS YOU: at AfterCast (their turn) and in AnswerOptions (our turn), legal only against a spell with at least one target that is the Charm's controller as a PLAYER. Small set: Midrange Burn's Lightning Bolt / Chain Lightning / Magma Jet / Rift Bolt (cast from suspend) / Skewer the Critics / Fireblast when aimed at our face, Searing Blaze (it targets a player); NOT Price of Progress and Light Up the Stage (no target), not a Bolt aimed at a creature or at our planeswalker (none here). Other decks: discard spells (Thoughtseize-type) and Orim's Chant aimed at us. Countered spell to its owner's graveyard; re-checked on resolution (CR 608.2b: if the spell no longer targets us the Charm's target is illegal and it does nothing). (3) REGENERATE TARGET CREATURE: the Isochron list has no creatures, so the only targets are the opponent's creatures (or a Copy Artifact copy of an artifact creature, none in the small set). Regenerating an opposing creature only matters if something would destroy it before cleanup; it is offered (searched, ordered last) once the regeneration shield exists. Being answered: Dawn Charm is an instant spell (Remand, Counterspell, Hexcatcher's tax all apply; one level today).",
+ "isochron_scepter_copy": "Scepter-Dawn Charm: each activation CASTS a copy (CR 707.12), and modes and targets are chosen while casting (CR 601.2b-c), so every copy chooses its own mode; the imprint locks no mode. So one Scepter offers fog at the combat windows AND the burn counter at AfterCast; once tapped it is gone for that round. The copy costs {2} generic, colourless. A countered copy ceases to exist. See logs/control-decks/Isochron/muddle-the-mixture.json isochron_imprint_candidates for the deck-wide table.",
+ "cards_json_entry": {
+  "name": "Dawn Charm",
+  "mana_cost": "{1}{W}",
+  "types": [
+   "Instant"
+  ],
+  "subtypes": [],
+  "keywords": [
+   "Regenerate"
+  ],
+  "oracle_text": "Choose one —\n• Prevent all combat damage that would be dealt this turn.\n• Regenerate target creature.\n• Counter target spell that targets you. [MODAL (modal_modes PreventAllCombatDamage / RegenerateTargetCreature / CounterSpellThatTargetsYou, choose exactly 1; the architecture-doc modal shape, one enumerator + one resolver in both worlds and the duel menus). FOG: stamps GameState::combat_damage_prevented_this_turn (the Kami of False Hope flag: no combat damage by any creature this turn); a no-op when damage can't be prevented this turn. REGENERATE: the next time that creature would be destroyed this turn (destroy effect or lethal damage), instead tap it, remove all damage from it and remove it from combat (CR 701.19); a shield on Permanent, cleared at cleanup. COUNTER: target spell must target the caster as a player (CR 115), re-checked on resolution; countered to its owner's graveyard. GOLDFISH-INERT: the passive opponent never attacks or casts spells and this list has no creatures, so every mode is a no-op or has no target -- never cast on its own (a faithful dead draw); still a legal Isochron Scepter imprint and a Muddle transmute target. DUEL: fog at the opponent's draw step / beginning of combat / after attackers / after blockers; counter at the opponent's after-cast window and as our own-turn answer, only vs a spell that targets us; regenerate offered on any creature (ordered last). Isochron Scepter copy chooses its mode when cast.]",
+  "template": "custom",
+  "parameters": {
+   "goldfish_inert": true,
+   "modal_modes": [
+    "PreventAllCombatDamage",
+    "RegenerateTargetCreature",
+    "CounterSpellThatTargetsYou"
+   ],
+   "modal_choose_min": 1,
+   "modal_choose_max": 1
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h/.cpp (the architecture doc's ModalMode enum, section 8.1)",
+   "function_or_struct": "enum ModalMode + modal_modes parsing",
+   "what": "Add three modes: PreventAllCombatDamage, RegenerateTargetCreature, CounterSpellThatTargetsYou (an unknown string stays a load error). Dawn Charm is 'choose exactly 1'. Do NOT set counters_target_spell_to_graveyard (it would make CastableOnItsOwn false and hide the fog mode in the own-turn search; the architecture doc's rule).",
+   "why": "Reuse the one modal shape designed for Cryptic Command / Archmage's Charm / Sublime Epiphany instead of a fourth bespoke charm (Boros Charm's boros_charm_modal is the precedent NOT to copy)."
+  },
+  {
+   "file": "src/core/SpellEffects.h (ResolveModalSpell) + TurnSolver apply_one twin",
+   "function_or_struct": "ResolveModalSpell mode bodies",
+   "what": "PreventAllCombatDamage: if (!state.damage_cant_be_prevented_this_turn) state.combat_damage_prevented_this_turn = true (the Kami line at SpellEffects.h:28027 factored into one helper both call). RegenerateTargetCreature: re-find the target by number, ++Permanent::regen_shields (new). CounterSpellThatTargetsYou: in goldfish never reachable; in the duel it is the driver's counter move (counter_obj).",
+   "why": "Lockstep executor/rollout; one body."
+  },
+  {
+   "file": "src/ai/Combat.cpp (:371, :593, :892), SpellEffects.h:20820 / :34949, ControlInject.cpp:1039",
+   "function_or_struct": "readers of combat_damage_prevented_this_turn",
+   "what": "Verify every reader also honours damage_cant_be_prevented_this_turn (CR 615.12: if damage can't be prevented, the fog does nothing). Simplest: never SET the flag when damage can't be prevented, and clear it if a 'can't be prevented' effect resolves later the same turn (Skullcrack-type; none in the small set).",
+   "why": "Correctness once a fog can be cast at instant speed against a deck that can turn prevention off."
+  },
+  {
+   "file": "src/core/Permanent.h + the destroy / lethal-damage chokepoints (every PermanentIndestructible reader: ~25 in SpellEffects.h, GameEngine.cpp, Blocking.cpp, TurnSolver.cpp, DecisionProviders.cpp, ControlInject.cpp, OpponentResponses.cpp, EnchantedEveningDuel.cpp)",
+   "function_or_struct": "Permanent::regen_shields (new uint8_t) + ConsumeRegenShield(state, idx)",
+   "what": "A regeneration shield (CR 701.19a): the next time the permanent would be destroyed this turn, instead remove all damage from it, tap it and remove it from combat. Consumed at the same sites that test PermanentIndestructible for DESTROY and LETHAL DAMAGE (not for sacrifice, -X/-X toughness death, exile, bounce; not when 'can't be regenerated'). Cleared at cleanup (both GameEngine::UntapStep/cleanup and TurnSolver's SimulateEndAndStartNextTurn lockstep). Fold into the state hash / TT key / dominance (Dominance.h) and DuelWire. Blocking.cpp SurvivesCombatDeath reads a live shield as survival. Shared with Dimir House Guard's deferred 'Sacrifice a creature: Regenerate this creature' (Prevent Damage open question 2) and with Krosan Warchief / Ezuri regenerate abilities outside combat.",
+   "why": "Mode 2 cannot be modelled without it; partial implementations are bugs. If the USER prefers to defer it (see question), the mode must carry a bracketed PROVISIONAL DEFERRAL in oracle_text."
+  },
+  {
+   "file": "src/ai/duel/OpponentResponses.cpp (CounterOptions / AnswerOptions, CtrKind)",
+   "function_or_struct": "new counter legality: TargetsYou",
+   "what": "For a modal card with CounterSpellThatTargetsYou: legal iff the pending spell's StackEntry (site->spell in CounterOptions; the answered Option in AnswerOptions) has a Target::Type::Player target equal to the RESPONDER (player 1 in the active state for CounterOptions; player 0 in our own state for AnswerOptions -- the answered Option must carry its player targets, today it carries spell_def/spell_number only) and the spell is counterable. Extend SpellFacts with `bool targets_counter_caster`. Countered -> graveyard. Label 'Dawn Charm (counter) -> <spell>'. CounterWindows opens AfterCast while Dawn Charm (or an untapped Scepter imprinting it) is available.",
+   "why": "Mode 3 in both directions."
+  },
+  {
+   "file": "src/ai/duel/OpponentResponses.cpp (OwnInstantOptions per architecture doc section 5, on the duel branch's OwnActionOptions) + Windows()",
+   "function_or_struct": "fog and regenerate options on the opponent's turn",
+   "what": "Fog: an Option at DrawStep / BeginCombat / AfterAttackers / AfterBlockers whose resolve (X-state part) sets X.combat_damage_prevented_this_turn (folded out when no creature of X can deal combat damage this turn, or damage can't be prevented: sound no-op folds). Regenerate: one Option per legal creature target (identity-folded), resolve = shield in the state that holds the creature (X's creature: X state; our projection: resolve_owner). Window bits added while Dawn Charm (or a Scepter imprinting it) is available. `pay` holds costs only (fix D1: a countered Dawn Charm must not have fogged).",
+   "why": "Nothing offers a fog or a regeneration spell in the duel today; the fog lock is this card's (and Scepter-Dawn Charm's) duel role."
+  },
+  {
+   "file": "src/duel/DuelChannel.cpp (TricksOf ~:1227) / the active side's race lookahead",
+   "function_or_struct": "opponent's model of our instant-speed fog",
+   "what": "Count an available Dawn Charm / Scepter(Dawn Charm) as a combat trick (fog) in X's attack lookahead and the NC model (imprint is public; a hand Dawn Charm is hidden: sampled).",
+   "why": "Otherwise X attacks into a known Scepter fog every turn as if it did not exist (it still loses nothing but tempo; but planning e.g. Craterhoof turns around a visible Scepter fog matters)."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Cast Dawn Charm (which mode) or pass at each opponent-turn window",
+   "bucket": "A",
+   "wiring": "duel_window menu: 'Dawn Charm (fog)', 'Dawn Charm (counter) -> <spell>', 'Dawn Charm (regenerate) -> <creature>'; pass = index 0; no provider prune in human play."
+  },
+  {
+   "choice": "Counter the responder's spell that targets us (our turn)",
+   "bucket": "A",
+   "wiring": "duel_answer menu."
+  },
+  {
+   "choice": "Regenerate target",
+   "bucket": "A",
+   "wiring": "one menu entry per legal creature (identity-folded only by full-state identity)."
+  },
+  {
+   "choice": "Goldfish: casting it at all",
+   "bucket": "none",
+   "wiring": "goldfish_inert: never offered (faithful: no mode has an effect or a target); disclosed in oracle_text."
+  },
+  {
+   "choice": "Scepter(Dawn Charm) mode per activation",
+   "bucket": "A",
+   "wiring": "ScepterOptions entries per mode (Scepter draft)."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Fog now vs wait for a later combat window vs pass",
+   "how searched": "Offered at each combat-relevant window; SearchResponse/GenericWindow max-min vs pass (pass wins ties); a provider may ORDER after-attackers first."
+  },
+  {
+   "decision": "Counter a burn spell at our face vs save the Charm / Scepter for the fog",
+   "how searched": "Both offered at their windows; the forecast prices the life and the tapped Scepter."
+  },
+  {
+   "decision": "Regenerate which creature",
+   "how searched": "One option per legal target; no heuristic restriction (ordering last)."
+  },
+  {
+   "decision": "Sound folds",
+   "how searched": "Fog with damage-can't-be-prevented or with no creature of X able to deal combat damage this turn: no-op, not offered. Counter mode vs a spell that does not target us: illegal, not offered (rule)."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Duel: Stompy attacks with three creatures; Isochron (responder) with Dawn Charm + 1W at AfterAttackers: 'Dawn Charm (fog)' offered; taking it -> no combat damage dealt, attackers stay tapped.",
+   "fails_without": "the fog own-instant option"
+  },
+  {
+   "what": "Duel: Midrange Burn casts Lightning Bolt at our face -> 'Dawn Charm (counter) -> Lightning Bolt' offered; Bolt at a creature, or Price of Progress -> not offered.",
+   "fails_without": "the targets-you legality on the pending StackEntry"
+  },
+  {
+   "what": "Duel answer: on our turn the responder Bolts our face; AnswerOptions offers the Dawn Charm counter.",
+   "fails_without": "the answered Option carrying player targets"
+  },
+  {
+   "what": "Unit: regen shield -- a creature with a shield hit by a destroy effect is tapped, damage removed, removed from combat and survives; the second destroy that turn kills it; the shield is gone after cleanup; hash/TT differ with and without a shield.",
+   "fails_without": "Permanent::regen_shields + chokepoint consumption"
+  },
+  {
+   "what": "Unit: fog with damage_cant_be_prevented_this_turn set does not prevent combat damage.",
+   "fails_without": "CR 615.12 check"
+  },
+  {
+   "what": "Goldfish: Dawn Charm is never cast; it is offered as a Scepter imprint and as a Muddle transmute target.",
+   "fails_without": "goldfish_inert + modal CastableOnItsOwn"
+  },
+  {
+   "what": "Duel: a countered Dawn Charm (Remand) does not fog (resolution effects not in pay: D1).",
+   "fails_without": "resolve/resolve_owner split"
+  }
+ ],
+ "deferrals": [
+  {
+   "clause": "Regenerate target creature (ONLY if the USER prefers not to build the regeneration shield now)",
+   "why_tier4": "Not Tier 4: a shared Tier-3 mechanic (also owed to Dimir House Guard). Default taken: IMPLEMENT it. A deferral would be justified only on deck facts: the Isochron list has no creatures, so the only targets are opposing creatures, where regeneration helps the opponent; that is a USER-owned card deferral and needs a bracketed PROVISIONAL DEFERRAL note and the USER's sign-off."
+  }
+ ],
+ "shared_with": [
+  "Isochron Scepter (imprint: a fog / burn-counter every opponent turn)",
+  "Cryptic Command / Archmage's Charm / Sublime Epiphany (Counterspells drafts): the one modal shape (architecture doc section 8)",
+  "Kami of False Hope: the combat_damage_prevented_this_turn flag and its helper",
+  "Dimir House Guard (Prevent Damage open question 2), Krosan Warchief, Ezuri: the regeneration shield",
+  "Counterspell / Muddle / Memory Lapse: the CounterOptions / AnswerOptions menus (new legality kind)",
+  "Siren Stormtamer (Counterspells pool): 'counter target spell or ability that targets you or a creature you control' -- the same targets-you test (player half)"
+ ],
+ "risks": [
+  "The answered Option in AnswerOptions carries no player-target info today; the targets-you test there needs the responder's chosen targets on the Option (burn options know their target).",
+  "Fog vs triggers: attack triggers (Emrakul's annihilator) still resolve; 'whenever this deals combat damage' triggers must NOT fire because no damage is dealt (Combat.cpp's 'prevented' branch already skips them for Kami). Verify the duel's attack projection and the control-mode combat (ctrlblock) read the same flag.",
+  "Opponent awareness: a visible Scepter(Dawn Charm) should make the active side's attack planning see the fog (TricksOf); without it the opponent model attacks blindly every turn (it loses nothing except that its tapped attackers cannot block).",
+  "The regeneration shield touches ~38 PermanentIndestructible sites; a missed site is a silent survival bug. Keep it one helper (DestroyOrRegenerate) called where PermanentIndestructible is tested for destroy/lethal damage.",
+  "The modal shape (architecture doc R-stage) must land before this card; until then the integrator must not invent a Dawn-Charm-only modal encoding (chosen_x collides with real X, per the Archmage's Charm draft).",
+  "goldfish_inert is read by goldfish-oriented code (ManaPayment.cpp:9748, DecisionProviders.cpp:25171, the dead-card tiers) that also runs in the duel's own-turn search. Harmless on our own turn (fog/regenerate/counter-a-spell-targeting-us have no own-turn use in this list), but the integrator must confirm no DUEL menu (CounterOptions / own-instant options / ScepterOptions) or the Scepter imprint enumeration skips a goldfish_inert card -- Memory Lapse has the same exposure."
+ ]
+}

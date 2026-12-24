@@ -1,0 +1,46 @@
+{
+  "name": "Sculpting Steel",
+  "scryfall": {
+    "mana_cost": "{3}",
+    "type_line": "Artifact",
+    "oracle_text": "You may have this artifact enter as a copy of any artifact on the battlefield.",
+    "pt": null
+  },
+  "tier": "Tier 2 -- the SAME generalised enter-as-copy mechanic as Copy Artifact (enter_as_copy_of_types [Artifact]) with NO copy exception. Everything in the Copy Artifact draft applies; this draft only records the differences. SIDEBOARD-ONLY in Artifact Destruction (2 copies), reached only by Karn, the Great Creator's -2.",
+  "goldfish_behaviour": "Wished by Karn -2, cast for {3} (colourless: castable off any land). Copies an own artifact: Mycosynth Lattice (a redundant second Lattice; only as a Karn +1 6/6 body), Liquimetal Coating / Torque, Sword of Sinew and Steel (a second Sword), Isochron Scepter (with its own imprint), Sylvok Replica (1/3 body); with a coated own permanent (Coating) or under Lattice: any permanent (a second Trygon Predator, Birds, a land). Declining leaves a {3} artifact that Karn +1 animates as a 3/3 -- a real goldfish line (Scryfall ruling: 'You can choose not to copy anything'). Rulings carried: tapped state, counters, attachments and effects on the original are not copied; a copy of a copy enters as what that copied; a token's original characteristics; 'enters' and 'as enters'/'enters with' abilities of the copied artifact work. Weak in goldfish overall (a 4-mana Karn -2 plus {3} for a copy).",
+  "duel_behaviour": "Copies the opponent's artifacts (Stompy Sol Ring -> our own Sol Ring; Merfolk Aether Vial) and, with Coating or Lattice, any opposing permanent (Hornet Queen, Craterhoof, Chandra, a dual land). Unlike Copy Artifact the result is an ARTIFACT only (not an enchantment): immune to EE's Calming Verse, still hit by Force of Vigor. A Sculpting Steel copying a Copy Artifact-as-X becomes X + Enchantment (CR 707.9b: the exception is copiable). Under Karn the copy is ours, so our own Karn never restricts it. Second-main: same as Copy Artifact (copy a permanent coated in the same main).",
+  "cards_json_entry": {
+    "name": "Sculpting Steel",
+    "mana_cost": "{3}",
+    "types": ["Artifact"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "You may have this artifact enter as a copy of any artifact on the battlefield. [ENTER-AS-COPY (enter_as_copy_of_types [Artifact]), the Copy Artifact mechanic without the enchantment exception: one searched cast variant per artifact source identity class on either side by CURRENT type (Lattice / Coating / Torque grants count; same-plan sources via the same-line rule) + the decline (enters as a {3} artifact with no abilities -- a 3/3 for Karn's +1). Copiable values only (Scryfall rulings): not tapped state, counters, attachments or effects; a copy of a copy is what that copied (incl. Copy Artifact's enchantment exception, CR 707.9b); enters / as-enters abilities of the copied card work. SIDEBOARD card (2) in Artifact Destruction, reached only by Karn's -2.]",
+    "template": "custom",
+    "parameters": {
+      "enter_as_copy_of_types": ["Artifact"]
+    }
+  },
+  "cpp_changes": [
+    {"file": "(see copy-artifact.json)", "function_or_struct": "EntersAsCopy helper, ChooseCopyEntrantIndex type filter, copy swap with RestoreTypeStatics, TurnSolver copy variants", "what": "No additional code beyond the Copy Artifact generalisation; copy_adds_types empty.", "why": "Same mechanic."},
+    {"file": "src/ai/TurnSolver.cpp / SpellEffects.h (Karn +1 target menu)", "function_or_struct": "Karn +1 eligibility", "what": "A declined Sculpting Steel is a noncreature artifact with printed MV 3 -> a 3/3 under Karn's +1 (P/T reads the CURRENT card's printed MV: for a copy, the copied card's MV).", "why": "MV of a copy = the copied mana cost (CR 707.2)."}
+  ],
+  "viewer_decisions": [
+    {"choice": "Which artifact to copy, or none", "bucket": "A (Phantasmal Image copy chooser, extended to the type filter)", "wiring": "Shared with Copy Artifact."}
+  ],
+  "search_decisions": [
+    {"decision": "Copy source or decline", "how searched": "As Copy Artifact: variants per identity class + decline + same-plan sources; no heuristic variant."},
+    {"decision": "Whether Karn -2 fetches it", "how searched": "Karn's wish axis."}
+  ],
+  "tests": [
+    {"what": "Unit: Sculpting Steel declining the copy -> plain artifact MV 3; Karn +1 on it -> 3/3.", "fails_without": "decline path + Karn P/T = MV"},
+    {"what": "Unit: Sculpting Steel copying Copy-Artifact-as-Isochron Scepter -> Isochron Scepter that is an Artifact AND Enchantment with its own imprint ETB.", "fails_without": "copiable exception (CR 707.9b)"},
+    {"what": "Unit: Sculpting Steel copying the opponent's Sol Ring -> taps for {C}{C} for us; under our Karn it is unaffected (we control it).", "fails_without": "either-side source list; ActivationBlocked keyed on controller"}
+  ],
+  "deferrals": [],
+  "shared_with": ["Copy Artifact (same mechanic; Isochron, Blue Lifegain, Artifact Destruction)", "Phantasmal Image / Sakashima's Protege", "Karn, the Great Creator (wish source; +1 animates the declined body)", "Liquimetal Coating / Mycosynth Lattice"],
+  "risks": [
+    "Only reachable via Karn -2: if the USER rules the sideboard unreachable in goldfish (see Karn draft question), it is goldfish-dead.",
+    "Same unpinned-copy greedy risk as Copy Artifact."
+  ]
+}

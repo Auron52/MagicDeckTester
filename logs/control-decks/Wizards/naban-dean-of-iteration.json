@@ -1,0 +1,58 @@
+{
+  "name": "Naban, Dean of Iteration",
+  "scryfall": {
+    "mana_cost": "{1}{U}",
+    "type_line": "Legendary Creature \u2014 Human Wizard",
+    "oracle_text": "If a Wizard you control entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.",
+    "pt": "2/1"
+  },
+  "tier": "Tier 3 (new trigger-multiplier mechanic; the engine has no Panharmonicon-class effect yet). The own-ETB cascade is centralised (SpellEffects.h FireOwnEtbTriggers -> FireOwnEtbTriggersBody, called by every enter route, executor and rollout alike), and the 'other permanents' enter watchers are centralised too (FireEtbWatchers / FireCreatureEnterWatchers), so the multiplier has exactly two choke points. The work is separating TRIGGERED clauses from as-enters STATIC/replacement clauses inside the body so only triggers repeat.",
+  "goldfish_behaviour": "LIVE. While we control Naban, every Wizard entering under our control (cast, Aether Vial put, Archmage of Echoes token copy, any put) has each of its OWN enters triggers fire twice, and every OTHER permanent of ours whose trigger fires because that Wizard entered fires twice. In this list that doubles: Thassa's Oracle (two looks, two win checks, X recomputed per instance), and the other agent's ETB Wizards -- Sea Gate Oracle, Faerie Seer (scry), Serum Visionary (draw + scry), Sage of Epityr, Aether Channeler (modal: each instance chooses its own mode/target), Vedalken AEthermage (Sliver bounce: no Sliver, no legal target -> each instance does nothing). Naban's own entering doubles nothing (it has no enters trigger). Two Nabans cannot coexist (legend rule; an Archmage copy of Naban -> legend_keep), so the multiplier is x2 in practice; implement it as 1 + number of matching doublers for generality. Cast triggers (Archmage's 'whenever you cast') are NOT doubled (not caused by entering). Not second-main-relevant.",
+  "duel_behaviour": "Same doubling in our own state. Each doubled trigger is a separate stack object: in the duel the opponent's EtbTrigger window (Window::EtbTrigger / the S1 InlineTrigger points) sees each instance separately (relevant only if a small-set deck can counter/answer triggers -- none of Enchanted Evening, Stompy, Merfolk, Cyclone, Midrange Burn holds a Stifle effect, so this is a completeness note). Naban does NOT double triggers of permanents the OPPONENT controls (e.g. an opponent's 'whenever a creature enters' watcher) -- 'a triggered ability of a permanent YOU control'. As a 2/1 for {1}{U} ({U} with a Stonybrook Banneret) it is also an early blocker / Wizard body for Azami and Patron Wizard.",
+  "cards_json_entry": {
+    "name": "Naban, Dean of Iteration",
+    "mana_cost": "{1}{U}",
+    "types": ["Creature"],
+    "supertypes": ["Legendary"],
+    "subtypes": ["Human", "Wizard"],
+    "keywords": [],
+    "power": 2,
+    "toughness": 1,
+    "oracle_text": "If a Wizard you control entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time. [etb_trigger_doubler_subtype Wizard: EtbTriggerReps(state, controller, entrant) = 1 + (our permanents carrying the param whose subtype the entrant has), read at the moment of entry. (1) The entrant's OWN enters triggers (FireOwnEtbTriggers) resolve that many independent instances -- each with its own choices (modes, targets, look dispositions) and its own reads (Thassa's devotion and library size per instance); as-enters statics/replacements (enters-with counters, daybound face, haste derivation, as-enters choices) are applied ONCE. (2) Enter WATCHERS on other permanents we control fire that many times when the entrant is a Wizard (FireEtbWatchers / FireCreatureEnterWatchers). Opponent-controlled triggers are never doubled. Cast triggers (Archmage of Echoes) are not caused by entering and are not doubled.]",
+    "template": "vanilla_creature",
+    "parameters": {
+      "etb_trigger_doubler_subtype": "Wizard"
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/cards/CardDatabase.h / .cpp", "function_or_struct": "CardParams + loader + deck stamp", "what": "Add `std::string etb_trigger_doubler_subtype;`. Add GameState stamp bit `deck_has_etb_doubler` (StampDeckTraits: mainboard + sideboard, default TRUE for unstamped states, Garth holds it open -- the deck_has_islandize discipline) so every other deck pays one bool test.", "why": "Param + presence gate."},
+    {"file": "src/core/SpellEffects.h", "function_or_struct": "new inline int EtbTriggerReps(const GameState&, int controller, const Permanent& entrant)", "what": "Returns 1 when !deck_has_etb_doubler; else 1 + count of permanents controlled by `controller` (not def_absent, on the battlefield at the time of the entry event) whose etb_trigger_doubler_subtype is a subtype of the entrant (CardHasSubtype; changelings count).", "why": "One reader, both worlds."},
+    {"file": "src/core/SpellEffects.h", "function_or_struct": "FireOwnEtbTriggers / FireOwnEtbTriggersBody", "what": "Split the body into (a) as-enters statics/replacements that must run once (ApplyDayboundOnEnter, champion slot re-find, haste_if_opp_life derivation, enters_with_* counters, as-enters choices) and (b) TRIGGERED clauses. Add a `bool triggers_only` parameter: the wrapper calls the body once normally and then reps-1 more times with triggers_only = true (re-finding the entrant by card number each time, since an earlier instance may move it). Champion / Vexing Devil / Fleshbag tail triggers likewise run reps times. Audit every block of the body and tag it [static] or [trigger] in a comment; add a load-time check (CardDatabase) that a deck stamped deck_has_etb_doubler holds no Wizard whose ETB params include an UNAUDITED key (fail loud rather than silently single-firing).", "why": "Only triggered abilities are doubled (CR 603.2d style 'triggers an additional time'); doubling replacements would be a rules bug."},
+    {"file": "src/core/SpellEffects.h", "function_or_struct": "FireEtbWatchers / FireCreatureEnterWatchers (and the look-top queue recording)", "what": "For each watcher permanent controlled by the entrant's controller, fire its enter-watcher effect EtbTriggerReps times when the entrant is a Wizard (gate on deck_has_etb_doubler). Opponent watchers unchanged. The look-top queue (Risen Reef shape) records reps entries.", "why": "Clause covers 'a triggered ability of a permanent you control', not only the entrant's own. Inert in this list (no Wizard-enter watcher besides Naban-doubled own ETBs) but required for a faithful card."},
+    {"file": "src/core/SpellEffects.h", "function_or_struct": "CreateTokenCopyOfCard callers (Archmage of Echoes copies)", "what": "Token copies of Wizard spells must go through the same FireOwnEtbTriggers path (see Archmage draft) so the doubling applies to them.", "why": "Token copy entering is a Wizard entering."},
+    {"file": "src/main.cpp / tools/play", "function_or_struct": "human-play prompts of doubled triggers", "what": "No new type: each instance asks its card's own decision (scry/dig/target/modal) separately; the `source` string gets ' (Naban: 2nd trigger)' on the repeat so the human can tell the prompts apart.", "why": "2c-ter: no silent auto-choice on the second instance."}
+  ],
+  "viewer_decisions": [
+    {"choice": "Choices inside each doubled trigger (scry/dig/target/mode)", "bucket": "A (reuse each card's existing decision; asked once per instance)", "wiring": "Source-note suffix on the repeated instance; verify in 5h that the second prompt fires."},
+    {"choice": "Order of the two identical trigger instances", "bucket": "none (identical instances; order inert except through per-instance choices, which are asked in resolution order)", "wiring": "Disclose as an identity fold."}
+  ],
+  "search_decisions": [
+    {"decision": "Per-instance choices of each doubled trigger", "how searched": "Each instance's choices use that card's existing searched pins (ETB choice axis / scry pins), now one digit per instance; no shortcut that reuses instance 1's choice for instance 2 (they see different states)."},
+    {"decision": "Deploy order (Naban before ETB Wizards)", "how searched": "Ordinary main-phase cast ordering; nothing new."}
+  ],
+  "tests": [
+    {"what": "Unit: Naban + cast Faerie Seer (scry 2) -> two scry decisions/pins; without Naban one.", "fails_without": "own-ETB doubling"},
+    {"what": "Unit: Naban + a Wizard with an enters-with-counters replacement (synthetic def) -> counters applied once, its ETB trigger twice.", "fails_without": "static/trigger split"},
+    {"what": "Unit: Naban + Vial-put Thassa's Oracle -> two looks, devotion recomputed between them, win checked after each.", "fails_without": "reps on the put route"},
+    {"what": "Unit: opponent controls a 'whenever a creature enters' watcher; our Wizard enters under Naban -> opponent's watcher fires once.", "fails_without": "controller check"},
+    {"what": "Lockstep: executor and rollout produce the same state after a doubled Serum Visionary (draw + scry) under a pinned plan.", "fails_without": "shared cascade"}
+  ],
+  "deferrals": [],
+  "shared_with": ["Thassa's Oracle (doubled look/win)", "Archmage of Echoes (token copies entering are doubled)", "Aether Vial (put route doubled)", "Sea Gate Oracle, Faerie Seer, Serum Visionary, Sage of Epityr, Aether Channeler, Vedalken AEthermage (the other agent's ETB Wizards -- coordinate their param keys with the audited [trigger] list)"],
+  "risks": [
+    "The body is ~1700 lines; mis-tagging a static as a trigger double-applies it. The load-time unaudited-key guard limits the blast radius to decks with a doubler.",
+    "Per-instance searched pins: the ETB choice axis must allot one ordinal per instance; a pin sized for one instance would silently reuse it.",
+    "Simultaneous entry of Naban with a Wizard (no route in this list) -- CR 603.10 'look back' is not needed for ETB; EtbTriggerReps reads the battlefield after the entry, which includes Naban if it entered simultaneously (correct per the Panharmonicon rulings).",
+    "Perf: doubled dig/scry ETBs widen the ETB choice odometer; sound, but measure the deck's cost under the 3x rule."
+  ]
+}

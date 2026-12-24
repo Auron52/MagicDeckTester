@@ -1,0 +1,188 @@
+{
+  "name": "Teferi, Mage of Zhalfir",
+  "scryfall": {
+    "mana_cost": "{2}{U}{U}{U}",
+    "type_line": "Legendary Creature \u2014 Human Wizard",
+    "oracle_text": "Flash\nCreature cards you own that aren't on the battlefield have flash.\nEach opponent can cast spells only any time they could cast a sorcery.",
+    "pt": "3/4",
+    "rulings_2021_03_19": [
+      "In order for an opponent to cast a spell, it must be that opponent's turn, during a main phase, and the stack must be empty. True even if a rule or effect allows a sorcery to be cast at another time.",
+      "If a spell or ability lets an opponent cast a spell as part of its effect (suspend, rebound; by the same logic cascade, ripple, Unpredictable Cyclone, Breaching Dragonstorm), that opponent can't cast that spell, since the resolving ability is still on the stack. True even for an instant.",
+      "If an effect allows an opponent to cast spells any time they could cast an instant, Teferi's restriction takes precedence.",
+      "While you control Teferi you may suspend creature cards any time you could cast an instant (not reachable in this deck)."
+    ]
+  },
+  "tier": "Tier 3. Two new statics plus a responder option family. (1) A CASTING-TIMING LOCK on the other side, which the duel must honour at every site where that side can cast: its responder menus on our turn (no spell at all, since it is never its turn), its answers to our responses on its own turn (the stack is never empty then), the active engine's instant-timing sites (stack non-empty, upkeep tutor-to-top), and every cast-during-resolution walk (cascade, ripple, Cyclone, Dragonstorm, saga/suspend free casts). Abilities, special actions and mana abilities are untouched. (2) A FLASH GRANT for creature cards its controller owns (Atemsis, All-Seeing in this list). (3) Flash-creature-from-hand responder options (Teferi itself; Atemsis under the grant), the same family the Snapcaster Mage and Torrential Gearhulk drafts need, plus a countered-permanent-spell fixup on the answer side. The body (3/4 for 5, Legendary) is Tier 1.",
+  "goldfish_behaviour": "A 3/4 Legendary creature for {2}{U}{U}{U} ({1}{U}{U}{U} under Sapphire Medallion), no haste, no ETB: a real attacker in this creature-light list (only 2 Atemsis + 1 Teferi). All three abilities are provably inert in goldfish. (a) The lock: the passive opponent casts nothing. (b) Teferi's own flash: there is no opponent-turn priority window, and an end-step cast is weakly dominated by the same turn cycle's main-phase cast (same untapped mana; the body attacks the same next turn). This is the Cathar Commando / Ice-Fang Coatl / Snapcaster precedent. (c) Granted flash for Atemsis: same argument. Casting Atemsis with a non-empty stack in our own main buys nothing, because the engine never holds priority over its own object. Implement the grant through the shared timing helper anyway, so the goldfish timing sites read one rule. CONTROL-INJECT mode: when the goldfisher is the locked side, the only goldfisher plays the lock removes are its rare off-main casts (upkeep tutor-to-top instants, an instant over its own Triggered stack entry, cascade / Cyclone / ripple free casts). Those free casts are NOT rare for Unpredictable Cyclone or a cascade deck. So if Atemsis is ever scored in control mode, a `sorcery_lock:<rounds>` inject kind is owed (see cpp_changes, optional item).",
+  "duel_behaviour": "Teferi is the deck's lock piece, and the duel must honour all of it. LOCK, our turn (Atemsis active, Teferi on our battlefield): the opponent may cast NO spell in any window: no counterspell to our Dig Through Time / Atemsis / Cryptic, no instant burn at our attackers, no Force of Vigor, no flash creature (Hexcatcher's flash cast). It keeps every ABILITY: Aether Vial puts, Soulstoke, Pyrohemia, Grim Lavamancer, Hexcatcher's sacrifice counter, Mausoleum Wanderer, Ranger-Captain's sacrifice, Parallax Wave, firebreathing, cycling, fetch cracks. The lock starts when Teferi RESOLVES: the opponent may still counter Teferi itself (AfterCast for the Teferi spell). LOCK, the opponent's turn (Teferi is a projection, controller 1 in its state): the opponent casts only in its main phases with an empty stack. So (i) it cannot answer our responses: our Counterspell / Memory Lapse / Cryptic on its spell cannot be countered back, and our flashed Atemsis cannot be countered. The tax 'pay {N}' answer is not a cast and stays. (ii) It cannot cast an instant over its own Triggered stack entry or at its upkeep (tutor-to-top). (iii) It cannot take a free cast during a resolution: cascade bottoms the hit; Unpredictable Cyclone's cycled hit stays exiled and goes to the bottom, so Cyclone's whole engine stops, though it may still cycle. (iv) Force of Vigor at its own declare-attackers or end step (FovCounterStep, our Force answered) is gone. FLASH, the opponent's turn: Teferi from hand at EndStep (draw-go: hold counter mana, deploy if nothing needed countering), AfterAttackers (a 3/4 flash blocker), and DrawStep / BeginCombat / AfterCast (lands the lock early, so the counters we cast later that turn cannot be answered). Atemsis, with Teferi on our battlefield, flashes from hand at EndStep and AfterAttackers (4/5 flying blocker). Both are SPELLS: the opponent may counter them (when Teferi is not yet out), and a countered one goes to our graveyard. Pass is always offered and wins ties. MAIN 1 vs MAIN 2 on our own turn: casting Teferi in main 1 before combat denies the opponent's after-attackers / after-blockers instant burn and tricks against our attackers. This is a duel-relevant main-1 line (2c-bis), searched like any cast.",
+  "cards_json_entry": {
+    "name": "Teferi, Mage of Zhalfir",
+    "mana_cost": "{2}{U}{U}{U}",
+    "types": ["Creature"],
+    "supertypes": ["Legendary"],
+    "subtypes": ["Human", "Wizard"],
+    "keywords": ["Flash"],
+    "power": 3,
+    "toughness": 4,
+    "oracle_text": "Flash\nCreature cards you own that aren't on the battlefield have flash.\nEach opponent can cast spells only any time they could cast a sorcery. [MODELLED. FLASH (own keyword) and the GRANT (creature_cards_you_own_have_flash: a creature card owned by Teferi's controller, in any zone but the battlefield, passes the shared instant-timing test HasFlashNow while Teferi is on the battlefield). Both are live in the duel's responder windows (opresp FlashCreatureOptions: EndStep, AfterAttackers, plus DrawStep / BeginCombat / AfterCast for Teferi itself, since the lock arriving early is the point). Both are provably inert in goldfish: there is no opponent-turn window, and an end-step cast is weakly dominated by the same cycle's main-phase cast (the Cathar Commando / Snapcaster precedent). THE LOCK (opponents_cast_sorcery_speed_only: SorceryTimingLocked(state, p) is true for every player p other than the controller of an untapped-or-tapped Teferi on the battlefield, read off projections too). A locked player casts a spell only on its own turn, in a main phase, with an empty stack (2021-03-19 ruling). That removes: its responder casts on our turn (the duel menu filter; abilities and special actions stay), its answers to our responses on its turn (the answers filter; the tax 'pay {N}' stays), its instant-timing casts over a non-empty stack and at upkeep, and every cast during a resolution (cascade, ripple, Cyclone, Breaching Dragonstorm, saga and suspend free casts: the ruling's 'the resolving ability is still on the stack'; the hit takes the walk's not-cast route). Inert in goldfish (the passive opponent casts nothing). It begins on RESOLUTION: Teferi on the stack can be countered. Legendary, Human Wizard: faithful; read by nothing else in this list.]",
+    "template": "custom",
+    "parameters": {
+      "creature_cards_you_own_have_flash": true,
+      "opponents_cast_sorcery_speed_only": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams (+ parser, census params overlay)",
+      "what": "Two new bools, documented beside the other statics: creature_cards_you_own_have_flash and opponents_cast_sorcery_speed_only. Parse both from cards.json. Add both to the duel census overlay: the grant makes the controller's creature cards Flash for the census precheck; the lock makes the opponent's census precheck false.",
+      "why": "Data hooks for the two statics; the third clause (Teferi's own Flash) is already the keyword."
+    },
+    {
+      "file": "src/core/SpellEffects.h (or a small new src/core/CastTiming.h included by TurnSolver, GameEngine, EffectHandler, OpponentResponses, DuelRunner)",
+      "function_or_struct": "new inline SorceryTimingLocked(const GameState&, int player), HasFlashNow(const GameState&, int player, const CardDefinition&), InstantTimingOk(const GameState&, int player, const CardDefinition&)",
+      "what": "SorceryTimingLocked: any permanent on the battlefield whose definition has opponents_cast_sorcery_speed_only and whose controller_index != player. This includes projections: a projection's card keeps its name, so LookupCached finds the params. HasFlashNow: IsInstant() || HasKeyword(Flash) || (IsCreature() && a permanent controlled by `player` has creature_cards_you_own_have_flash). Owner == controller in every route this engine has; state the assumption. InstantTimingOk: if SorceryTimingLocked(s, player), return s.stack.empty() (the callers are main-phase sites of the player's own turn; a non-main or opponent-turn site must return false outright). Otherwise return HasFlashNow(...) || s.stack.empty(). Gate the battlefield scan behind a process-wide bit set at deck load when ANY loaded card carries either param (the duel loads both decklists), so every other deck pays one predictable branch. Hoist the lock bit once per enumeration call, not once per hand card.",
+      "why": "One rule read by every timing site; no new GameState field (the lock is derived from the battlefield, which is already in the state hash / TT key / Dominance, so nothing new needs hashing)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "the five instant-timing sites (~44926 hand-cast enumeration, ~49482 cast-from-library-top, ~49588 graveyard tutor-cast, ~49636 GyCastOptionsNow loop, ~59057 flashback-from-hand) and the rollout's equivalent cast filters",
+      "what": "Replace each `IsInstant() || HasKeyword(Keyword::Flash) || state.stack.empty()` with InstantTimingOk(state, state.active_player_index, def). Audit the rollout/playout policy for its own copy of the test (grep `HasKeyword(Keyword::Flash)` again after the edit) so the executor and the rollout stay lockstep.",
+      "why": "A locked active player must not cast over its own Triggered stack entry. The grant makes Atemsis pass the test, which is inert in goldfish but keeps one rule."
+    },
+    {
+      "file": "src/core/GameEngine.cpp + src/ai/AIEngine.cpp",
+      "function_or_struct": "UpkeepTutorOptions (~850), the upkeep tutor priority window (~1072), AIEngine's upkeep tutor gate (~11299)",
+      "what": "Offer no tutor-to-top instant at upkeep while SorceryTimingLocked(state, active).",
+      "why": "Upkeep is not a main phase; the ruling forbids it."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp + src/core/SpellEffects.h + src/ai/TurnSolver.cpp (rollout walks)",
+      "function_or_struct": "EffectHandler::PushFreeCast, FreeCastHasLegalTargets (the test the rollout walks share), PerformSagaFreeCast, the suspend / rebound cast routes if any deck has them, the Cyclone cycle walk (CycleFreeCastTakeDominated / kCycFcTake path)",
+      "what": "A cast during a resolution is refused when SorceryTimingLocked(state, controller). Put the test in FreeCastHasLegalTargets, or in a new FreeCastAllowed() it calls, so the executor and every rollout walk route the hit to their existing not-cast zone (cascade: bottom; Cyclone: bottom; Dragonstorm: hand; Creative Technique: stays exiled) and skip the human prompt. List every caller of TakeFreeCast / PushFreeCast (7 PushFreeCast sites, ~9 TakeFreeCast sites) and confirm each one passes through the test.",
+      "why": "The 2021-03-19 ruling: 'that opponent can't cast that spell since the resolving ability is still on the stack. This is true even if the spell is an instant.' Without this, Teferi does nothing against Unpredictable Cyclone, which is in the duel small set."
+    },
+    {
+      "file": "src/ai/duel/DuelResponse.h",
+      "function_or_struct": "duelresp::Option",
+      "what": "New `bool casts_spell = false;` set by EVERY option that casts a spell (burn, counters, Hexcatcher's FLASH cast, Force of Vigor in CastFov and in EnchantedEveningDuel, the new flash-creature options), and left false for abilities, puts and special actions. Assert in debug builds that spell_def != nullptr implies casts_spell.",
+      "why": "The driver can then filter casts centrally. spell_def alone misses Hexcatcher's flash cast (no spell_def under its one-level model) and every Answers option."
+    },
+    {
+      "file": "src/duel/DuelRunner.cpp",
+      "function_or_struct": "BuildWindowMenu, GenericWindow's DuelCounterMenu loop, FovCounterStep (~1187/1197), CombatResponse / CycleResponse / EndStepResponse (Force of Vigor), FovPayable / CastFov",
+      "what": "(a) After DuelResponseMenu: if SorceryTimingLocked(active state s, 1), meaning the active side controls the lock piece and the responder is controller 1 there, erase every option with casts_spell. (b) After each DuelCounterMenu: if SorceryTimingLocked(cast state, 0), meaning a projection of the responder's controls it, erase every answer with casts_spell. The synthetic 'pay {N}' tax answer is not a cast and stays. (c) The Force of Vigor sites: no Force when the responder is locked (on X's turn); no FovCounterStep answer cast when X is locked. An empty menu after filtering returns at once (the existing byte-for-byte path). Leave Windows() alone: it is an over-approximation and the menu re-checks, and Teferi can leave mid-turn (bounced, killed by an ability), so do not drop window bits on the lock.",
+      "why": "The lock in the two-state duel. A central filter means a future cast option cannot slip past it, as long as it sets casts_spell."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "new FlashCreatureOptions (+ Windows(), Menu())",
+      "what": "For each DISTINCT creature card in hand (identical copies fold) for which HasFlashNow(own, 0, def) holds, the window is one of the card's windows (Teferi: DrawStep, BeginCombat, AfterCast, AfterAttackers, EndStep; any other flash creature, Atemsis included: AfterAttackers and EndStep), and CanPayLive(own, unusable, EFFECTIVE cost) holds (Medallion-reduced, shared with the Gearhulk/Medallion drafts): pay = PayMana + PutFromHand + FireOnCastTriggers; pay_active = TapProjections in pay_active and PutResolve in RESOLVE (not pay_active), so a counter answer leaves no projection; casts_spell = true; spell_def = the card; spell_number = its number; counter = None. Windows(): set those bits when such a card is in hand and its effective cost is payable from own untapped sources, and set the grant's bits when Teferi is on our battlefield and Atemsis is in hand. When a window offers a flash creature and a counter together, they are separate options; each is searched against pass.",
+      "why": "Teferi's flash and the granted flash are only real on the opponent's turn. Why Atemsis gets only two windows (a stated sound dominance, per the no-greedy rule): Atemsis has no static, no ETB, and only a {T} ability that summoning sickness forbids until our turn. So an earlier window only spends mana earlier and exposes the body to the opponent's main-phase removal, except as a blocker, which AfterAttackers covers. Teferi's earlier windows are kept because its static is the reason to cast it early."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "AnswerOptions (back_to_hand and the other countered-card moves)",
+      "what": "A counter answer to a PERMANENT spell whose own-state `pay` already put the card on the battlefield (the flash-creature options; Hexcatcher's flash cast if it ever becomes answerable) must move that card battlefield -> destination (graveyard; hand for Remand / Memory Lapse-style; library top) in the responder's state. Today the closures look in the graveyard only. Generalise it to one helper MoveAnsweredCard(own, y_card, dest) that searches the graveyard, then the battlefield.",
+      "why": "Without it, a flashed Teferi or Atemsis that the opponent counters would still be on our battlefield in our own state after ApplyResponses."
+    },
+    {
+      "file": "src/duel/DuelChannel.cpp",
+      "function_or_struct": "TricksOf / PruneObviousNoBlocks (optional, soundness of the block prune)",
+      "what": "TricksOf: when the mainboard holds a creature_cards_you_own_have_flash card, count every creature card as a flash creature (Atemsis as a 6-MV trick). Optional tightening: a side that is SorceryTimingLocked at the declaration has no possible tricks.",
+      "why": "The block prune treats flash creatures as tricks. Without the first part it under-counts Atemsis. The second part is a sound extra prune and can wait."
+    },
+    {
+      "file": "src/core/ControlInject.cpp (optional, only if Atemsis is scored in control mode)",
+      "function_or_struct": "new inject kind sorcery_lock:<rounds>",
+      "what": "Sets a GameState flag that SorceryTimingLocked also reads, for the goldfisher, in both worlds (lockstep reset like noncreature_cast_lock).",
+      "why": "Control mode has no Teferi permanent on the goldfisher's battlefield. The effect is near zero except against free-cast decks (Cyclone, cascade)."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Duel, human RESPONDER (Atemsis side) on the opponent's turn: flash Teferi at DrawStep / BeginCombat / AfterCast / AfterAttackers / EndStep, flash Atemsis (with Teferi out) at AfterAttackers / EndStep, or pass",
+      "bucket": "A",
+      "wiring": "The existing duel_window responder prompt lists the menu; the new options carry labels such as 'Teferi, Mage of Zhalfir (flash)' and 'Atemsis, All-Seeing (flash, Teferi)'. Human play is unpruned: the menu must list every legal flash cast in every window it opens for a human (MenuCtx::human), including Atemsis at DrawStep / BeginCombat / AfterCast if the provider's two-window restriction is treated as a prune."
+    },
+    {
+      "choice": "Duel, human OPPONENT under the lock: its responder menu, its answers, its own-turn casts and its free-cast prompts",
+      "bucket": "A",
+      "wiring": "Nothing to build: the options disappear through the same filters (menu / answers / InstantTimingOk / FreeCastHasLegalTargets, which already skips the human prompt). Worth one viewer log line when a window or free cast is suppressed ('Teferi: spells only at sorcery speed'), so the human sees why."
+    },
+    {
+      "choice": "Own turn: cast Teferi in main 1 vs main 2 vs hold for the opponent's turn",
+      "bucket": "A",
+      "wiring": "The ordinary main_phase plan menu; holding it is the pass, and the opponent-turn windows then offer it."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Whether and in which opponent-turn window to flash Teferi / Atemsis",
+      "how searched": "GenericWindow's SearchResponse: max-min over {pass} U menu, each option answered by the active side's {pass} U answers (its counters, while Teferi is not yet out). Pass wins ties. Two-stage under NC."
+    },
+    {
+      "decision": "Cast Teferi in main 1 (lock before our combat), main 2, or hold mana for counters / an end-step flash",
+      "how searched": "The turn search's ordinary cast enumeration in both mains, plus the do-nothing pass. The opponent-turn deploy is decided later in the window search, not by a heuristic."
+    },
+    {
+      "decision": "Locked opponent: free-cast take/decline, answers, responses",
+      "how searched": "Not a decision any more: the illegal options are removed before any search, so nothing is picked greedily."
+    }
+  ],
+  "tests": [
+    {
+      "what": "SorceryTimingLocked: Teferi controlled by player 0 locks player 1, not player 0; it also locks when Teferi is a projection (controller 1) in the other side's state; nothing is locked once Teferi leaves the battlefield.",
+      "fails_without": "SorceryTimingLocked / opponents_cast_sorcery_speed_only"
+    },
+    {
+      "what": "Duel window menu: Atemsis active with Teferi on the battlefield; the opponent holds Counterspell + Lightning Bolt and controls an Aether Vial (with a matching creature) + Grim Lavamancer. AfterCast / AfterAttackers / EndStep menus hold no cast option, but still offer the Vial put and the Lavamancer activation.",
+      "fails_without": "the BuildWindowMenu casts_spell filter (and casts_spell set on Bolt / Counterspell)"
+    },
+    {
+      "what": "Lock starts on resolution: Atemsis casts Teferi; the opponent's AfterCast menu for the Teferi spell still offers Counterspell.",
+      "fails_without": "a lock read off the stack instead of the battlefield"
+    },
+    {
+      "what": "Answers: the opponent active with a Teferi projection; we cast Counterspell on its spell; DuelCounterMenu answers are filtered to none except 'pay {N}' for a tax counter (Hexcatcher / Wanderer).",
+      "fails_without": "the answers filter"
+    },
+    {
+      "what": "Free cast under the lock: a locked player's cascade hit (and an Unpredictable Cyclone cycle hit) is not cast and takes the walk's not-cast zone, in the executor AND the rollout walk (same post-state).",
+      "fails_without": "the lock test in FreeCastHasLegalTargets / PushFreeCast"
+    },
+    {
+      "what": "Timing sites: a locked active player with a Triggered entry on the stack enumerates no instant cast; UpkeepTutorOptions offers only hold.",
+      "fails_without": "InstantTimingOk at the TurnSolver sites / the upkeep gate"
+    },
+    {
+      "what": "Grant: HasFlashNow(Atemsis) is true with Teferi on our battlefield and false without; the EndStep responder menu offers 'Atemsis (flash)' only with Teferi out; Teferi's own flash option appears at EndStep with no grant needed.",
+      "fails_without": "creature_cards_you_own_have_flash / FlashCreatureOptions"
+    },
+    {
+      "what": "Countered flash creature: the opponent (no Teferi out) counters our end-step Teferi. In the active state no Teferi projection appears; after ApplyResponses Teferi is in our graveyard, not on the battlefield, and our mana is spent.",
+      "fails_without": "PutResolve in resolve (not pay_active) + MoveAnsweredCard searching the battlefield"
+    },
+    {
+      "what": "Byte-identity: smoke on decks without either param is unchanged (the load-time bit keeps the scan off).",
+      "fails_without": "an ungated battlefield scan that changes timing or cost"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Atemsis, All-Seeing: receives the flash grant; uses the same FlashCreatureOptions builder and the countered-permanent fixup.",
+    "Snapcaster Mage and Torrential Gearhulk (Counterspells deck): the same 'flash creature cast from hand on the opponent's turn' option family and the same answer-side fixup for a countered creature spell. Integrate one builder; Teferi / Atemsis are its no-ETB case.",
+    "Sapphire Medallion: the window menus must price Teferi / Atemsis at the EFFECTIVE (Medallion-reduced) cost (the shared fix the Gearhulk draft names).",
+    "Every counter in the deck (Counterspell, Memory Lapse, Dismiss, Cryptic Command, Archmage's Charm, Jwari Disruption): no code, but under the lock their counters on the opponent's turn become unanswerable (the answers filter).",
+    "Narset, Parter of Veils: another static on OUR permanent that restricts the opponent and must be read in the opponent's state off a projection. Same 'other side's static read from a projection' pattern; reuse the load-time gate bit.",
+    "Ranger-Captain of Eos (existing noncreature_cast_lock): the closest precedent for a cast lock, but it is a one-turn flag priced at 99 in ManaPayment. Teferi's is a timing restriction, not a pricing one, so it is not folded into that route."
+  ],
+  "risks": [
+    "Abilities must NOT be filtered: Vial, Soulstoke, Lavamancer, Pyrohemia, firebreathing, Hexcatcher's SACRIFICE counter, Wanderer, Ranger-Captain, Parallax Wave, cycling, fetches and loyalty abilities are all legal under the lock (it says 'cast spells'). A casts_spell default or a filter keyed on the wrong field would silently strip them.",
+    "Missed cast sites: any option builder that casts but forgets casts_spell escapes the lock. Add the debug assert (spell_def implies casts_spell) and grep every `Option o;` in src/ai/duel and src/duel during review.",
+    "Free-cast coverage: each free-cast route (cascade, ripple, Cyclone, Dragonstorm, saga, Creative Technique, suspend if any) must go through the one lock test, in both the executor and the rollout; a missed rollout twin makes the search plan a cast the executor refuses.",
+    "Hot path: the timing helper runs per hand card in TurnSolver enumeration. Without the load-time gate and the hoisted bit it costs every deck a battlefield scan.",
+    "Our own two-state model: in OUR state (Teferi controlled by us, player 0) the lock must not touch our own casts. In the opponent's state the projection is controller 1, so the lock applies to player 0 there. The sign of the controller test is the whole rule; test both states.",
+    "The lock also blocks the opponent's casting when THEY are the active side and our response is on the stack. A design that only filters responder menus would miss the answers, the main source of Teferi's value for a counter deck."
+  ]
+}

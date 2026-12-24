@@ -1,0 +1,180 @@
+{
+  "name": "Strip Mine",
+  "scryfall": {
+    "mana_cost": "",
+    "type_line": "Land",
+    "oracle_text": "{T}: Add {C}.\n{T}, Sacrifice this land: Destroy target land.",
+    "pt": null
+  },
+  "tier": "Tier 2 for the card itself (new land PermAbilityMode SacDestroyLand + one param pair, the Contested Cliffs TapFight shape); Tier 3 for its DUEL VALUE (the duel's search does not price an opponent's land today: ForecastAlt skips lands, DefenderLeaf prices creatures only -- docs/design/duel-fov-audit.md 'Lands are priced by neither'). Nothing Tier 4.",
+  "rules_notes": [
+    "Not a mana ability (it has a target and adds no mana, CR 605.1a): it uses the stack (CR 602.2) and may be activated any time its controller has priority (no sorcery restriction).",
+    "Order of activation (CR 602.2b -> 601.2c then 601.2h): the TARGET is chosen BEFORE the costs ({T}, sacrifice) are paid. So Strip Mine may TARGET ITSELF; it is then sacrificed as a cost, and on resolution its only target is illegal, so the ability does nothing (CR 608.2b). Net effect: 'sacrifice Strip Mine, destroy nothing' -- the Crucible / landfall replay line when no other target is worth hitting.",
+    "{T} is part of the cost: a tapped Strip Mine cannot activate, and its own {C} cannot help pay for anything in the same activation. A land that entered this turn CAN activate (lands have no summoning sickness, CR 302.6 applies to creatures only).",
+    "'Target land': any land on either side, basic or not, including an animated manland (it is still a land). Shroud / an opponent's hexproof make a land an illegal target. Indestructible: the activation is legal, the destroy does nothing, Strip Mine is still gone.",
+    "The opponent may respond (CR 117.3c): tap the targeted land for mana (it floats until the step ends), crack a targeted fetchland (the ability then fizzles), sac a Horizon land to draw. The engine has no response to an activated ability (duel-stack-priority.md G1) -- see risks.",
+    "Destroyed lands go to their OWNER's graveyard (CR 701.8a) -- an opponent's land never comes to ours."
+  ],
+  "goldfish_behaviour": "The goldfish opponent is a dealt real list (opponentdeck::Deal) that plays its leftmost land each turn, never casts, and has its turn simulated at the END of ours (ResolvePassiveOpponentLandTurn). So Strip Mine can hit a real opposing land in our main phase; there is NO window on the opponent's turn, and none should be added: a real opponent holds priority after its land drop and taps the land before we could respond, so destroying it on its own turn would be unfaithful (it would deny the scheduled spawn the land paid for). What destroying an opposing land buys in goldfish: (1) the FREE-TURN lock -- USER 2026-11-22 put every single-target land removal IN the lock trait ('Those decks need to lock out all lands and the turns where the opponent can play a land would still not be free'), so a free turn follows only when the opponent ends its turn with no land, i.e. once its hand runs out of lands while Strip Mine (re-bought by Crucible every turn) keeps its battlefield empty; (2) the spawn land requirement (freeturn::SpawnNeedsLand: a T1-T3 scheduled spawn appears only while the opponent controls a land). Self-use: with Crucible of Worlds / Icetill Explorer live and a land drop open (Exploration, Azusa, Icetill, Thalia and The Gitrog Monster give extra drops), Strip Mine is a repeatable landfall source: play it (landfall -> Field of the Dead zombie at 7+ names, Icetill mill), activate (on an opposing land, else on itself), replay it from the graveyard with the next drop. It is never second-main relevant (2c-bis: combat creates nothing it needs). Without a graveyard-land source, own-side targets are dominated (see search_decisions).",
+  "duel_behaviour": "Real mana denial and the classic Crucible + Strip Mine lock: every turn replay Strip Mine from the graveyard and destroy the opponent's best land, holding it to one new land per turn. Targets in the small set: EE's Temple Garden / Sunpetal Grove / fetches, Merfolk Turns' Cavern of Souls / Three Tree City / Rogue's Passage, Cyclone's shocks / Myriad Landscape / Xander's Lounge / its few red sources, Merfolk's Unclaimed Territory / Horizon lands; Strip Mine also hits basics (Stompy's 13 Forests, Midrange Burn's Mountains). Timing points: (a) our own main phases (a plan action; the usual case, it lets Crucible replay it the same turn); (b) the opponent's turn: DrawStep (deny the untapped land before its main phase while having kept Strip Mine as an instant-speed mana source / option through our turn -- we hold Abrupt Decay and Crop Rotation, both instants), AfterAttackers / AfterBlockers (kill an animated manland that attacks -- the only off-turn use the window scorer prices today, since it removes a creature), EndStep (the land it played this turn, before our turn). Crop Rotation can fetch Strip Mine at instant speed and activate it in the same window. In our state the opponent's lands are projections that are real lands (DuelChannel Snapshot: q.card = *base), so IsBasicLandCard / legality read correctly, and a destroyed projection lands in players[1].graveyard -> Diff emits MsgKind::Destroy -> the opponent's real state loses the land (the White Orchid / Fulminator path, already working). THE GAP: the search cannot see why destroying a land is good. ForecastAlt (DuelRunner.cpp ~3072) builds counterfactual forecasts only for NONLAND noncreature permanents (`p.card.IsLand() -> continue`), and DefenderLeaf prices creatures only, so today every land destruction scores as 'we lost a land' and the search never activates it except on a manland attacker.",
+  "cards_json_entry": {
+    "name": "Strip Mine",
+    "mana_cost": "",
+    "types": ["Land"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "{T}: Add {C}.\n{T}, Sacrifice this land: Destroy target land. [Both clauses modelled. (1) produces [C]. (2) PermAbilityMode::SacDestroyLand (tap_sac_destroy_land_cost {0}; tap_sac_destroy_land_nonbasic_only absent = ANY land): the TARGET is chosen first (CR 602.2b/601.2c), then {T} and the sacrifice are paid, so the land's own {C} never helps and Strip Mine may target ITSELF (the ability then fizzles, CR 608.2b: 'sacrifice, destroy nothing'). Legal set = every land on both sides that this controller can target (LandTargetLegal: shroud / an opponent's hexproof excluded), itself included. SEARCHED target (no greedy): one plan variant per opposing identity class (pinned 'OT<n>'), per own identity class ('OWN<n>'), and 'SELF'; whether to activate is the subset walk's empty choice; emitted in every main the enumerator serves, at instant speed in the duel's opponent-turn windows (DrawStep / AfterAttackers / AfterBlockers / EndStep). Own-side targets (itself included) are offered to the search only while a graveyard-land play source is live (play_lands_from_graveyard: Crucible of Worlds, Icetill Explorer) -- otherwise they are a lossless dominated-action removal (nothing in the deck reads a land leaving or a land in our graveyard); human play always sees the full legal set. Destroyed lands go to their owner's graveyard; indestructible = nothing happens. Goldfish: the passive opponent's lands are inert except for presence (the free-turn lock check, the spawn land requirement), so its legal lands are ONE identity class there (sound under the passive model); in the lock trait (DeckMayLockOpponent). Blood Sun suppresses it (Gated land key). DUEL GAP DISCLOSED: the opponent cannot respond to the activation (no fetch crack / mana float in response; duel-stack-priority.md G1).]",
+    "template": "basic_land",
+    "parameters": {
+      "produces": ["C"],
+      "tap_sac_destroy_land_cost": "{0}"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams: std::optional<ManaCost> tap_sac_destroy_land_cost; bool tap_sac_destroy_land_nonbasic_only = false",
+      "what": "Two new params, parsed like tap_fight_cost (ManaCostFromString) and a plain bool. Presence of the cost = the land has '{cost}, {T}, Sacrifice this land: Destroy target [nonbasic] land'.",
+      "why": "No existing land param destroys a land. sac_outlet_destroy_nonbasic_land is the CREATURE sac-outlet route (Fulminator: sac_creature_outlet + self_only), keyed on creatures throughout the SacCreatureOutlet enumeration, so it cannot be reused for a land."
+    },
+    {
+      "file": "src/core/Permanent.h",
+      "function_or_struct": "enum class PermAbilityMode",
+      "what": "Append SacDestroyLand (appended LAST: table slots are indices). PermAbilityTaps(SacDestroyLand) = true; PermAbilitySacrificesSelf = true.",
+      "why": "The ActivatePermAbility route (Contested Cliffs' TapFight is the exact template: a land {T} mode with a searched target, PermAbilityTapDebitOf debits its own mana)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "CollectActions (out-of-band block beside 'Contested Cliffs'), the PermAbility modes table (~36032), the ActKey liveness bits (~7196)",
+      "what": "Emit one ActivatePermAbility/SacDestroyLand variant per legal target: opposing lands folded by LandfallTargetFoldKey (in GOLDFISH, i.e. !ResolveProvider(state).SearchesOpposingEtbTargets() or a new hook, all opposing legal lands are ONE class -- the passive opponent's lands are read only for presence), own lands folded the same way, and 'SELF'; pin on tutor_target ('OT<n>' / 'OWN<n>' / 'SELF'; extend both plan signatures like #OT). Own and SELF variants only while a graveyard-land play source is live or castable this turn (DecisionProvider hook OfferOwnLandDestroy, root default: live play_lands_from_graveyard source; human play: always). Needs {T} untapped + CanTapNow; cost paid from OTHER sources (PermAbilityTapDebitOf). A Strip Mine that ARRIVES mid-plan (played from the graveyard via Crucible / fetched by Crop Rotation) must open site 9 like the Wolf Run row, and the sacrifice must re-open the land-drop breakpoint (site 10) when a graveyard-land source and an open drop exist, so 'activate, replay, activate' is findable.",
+      "why": "No greedy pick in the search window: which land is a real decision (duel: which land hurts most; goldfish: opponent vs own vs self for the Crucible loop)."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "ApplyPermAbility case SacDestroyLand; new LandTargetLegal(state, q, controller, nonbasic_only); ResolveSacDestroyLand",
+      "what": "Read the pin (the target is fixed BEFORE the cost); pay {T} + sacrifice (source to its owner's graveyard, NoteDuelLeave(Sacrifice) if a projection); then destroy the pinned land if still legal and not indestructible (to its OWNER's graveyard, EmitPlayEvent 'Strip Mine: destroys ...'); SELF or a gone target = fizzle (CR 608.2b), no substitution. Unpinned inside the search window: count it (must read 0) like g_tap_fight_unpinned. Human play: ask the board-click target (g_play_loyalty_chooser, label 'destroyed (target land)') over the FULL legal set INCLUDING the source, BEFORE the sacrifice. Generalise NonbasicLandTargetLegal into LandTargetLegal(nonbasic_only) and keep the old name as a wrapper.",
+      "why": "Fulminator's ResolveDestroyTargetNonbasicLand picks AFTER the sacrifice and through EtbDestroyTargetPick (a provider top pick, unbranched); Strip Mine needs the target first (self-target is legal) and a searched pin."
+    },
+    {
+      "file": "src/cards/LandAbilityClasses.h",
+      "function_or_struct": "kGatedKeys (or kSelfGuardKeys)",
+      "what": "Classify tap_sac_destroy_land_cost and tap_sac_destroy_land_nonbasic_only. Recommended Gated, with the enumeration and the duel option builder testing LandNonManaAbilitiesSuppressed, so a Blood Sun on EITHER side (a Blood Sun duel opponent) removes the ability; SelfGuard would instead refuse a Blood Sun LIST holding it.",
+      "why": "test_bloodsun_suppression fails on an unclassified land key."
+    },
+    {
+      "file": "src/runner/GoldFishRunner.cpp",
+      "function_or_struct": "DeckMayLockOpponent",
+      "what": "Add `|| p.tap_sac_destroy_land_cost.has_value()` to the lock trait (USER 2026-11-22: the single-target land removals are IN). DeckLockNeedsLandStrip needs no change for these cards (they touch no hand/library) -- but see risks re Thoughtseize / Inquisition in the same deck.",
+      "why": "The trait list must be complete or the deck gets no free turn at all (FreeTurns.h)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (+ .h)",
+      "function_or_struct": "opresp::Windows / opresp::Menu -- new card-driven LandDestroyOptions builder",
+      "what": "Deck-independent (the Lavamancer PingOptions shape): when the responder controls an untapped Strip Mine / Wasteland (not suppressed) with a legal opposing target, Windows() sets DrawStep | AfterAttackers | AfterBlockers | EndStep; Menu() lists one Option per opposing legal land identity class: pay_active removes our projected source from the active state (NoteDuelLeave Sacrifice) and resolve destroys the active side's land (to its own graveyard; an animated attacker leaves combat); pay moves our real source to our graveyard in our own state. answerable = true (it uses the stack). Human responders see every legal target (MenuCtx::human).",
+      "why": "The duel's instant-speed use (kill an attacking manland, deny an untapped land in the draw step, the land played this turn at end step). Pass stays first and wins ties."
+    },
+    {
+      "file": "src/duel/DuelRunner.cpp",
+      "function_or_struct": "the ForecastAlt loop (~3072, `p.controller_index != 0 || p.card.IsLand() -> continue`)",
+      "what": "When the OTHER side (X, the forecast's reader) holds a land-destruction source (a stamped deck trait: tap_sac_destroy_land_cost, sac_outlet_destroy_nonbasic_land, etb_destroy_artifact_enchantment_land ...), also build counterfactuals without each of Y's lands (LAZY, MTG_DUEL_ALT_LAZY: computed only when a line removed that land, so a deck without the trait pays nothing). Same seed (common random numbers) so the alternative differs only by the land.",
+      "why": "Without it the duel search cannot price mana denial at all ('Lands are priced by neither', duel-fov-audit.md), so Strip Mine / Wasteland on an opposing land always looks like a pure loss and is never chosen. This is a modelling change to the duel scorer: validate as a play change (A/B on the decks that move: Crucible only, since the trait gates it)."
+    },
+    {
+      "file": "src/duel/DuelChannel.cpp",
+      "function_or_struct": "DefenderLeaf (the window scorer)",
+      "what": "Price an opposing land for the off-turn windows (or score those windows with the same counterfactual forecast) -- the open item 'The response leaf' in duel-fov-audit.md section 6. Until then the DrawStep / EndStep denial options always tie pass (pass wins) and only the manland-attacker option is ever taken autonomously.",
+      "why": "Shared open item with Force of Vigor / Wave windows; listed so the integrator knows the off-turn denial is offered but unpriced."
+    },
+    {
+      "file": "src/main.cpp / tools/play",
+      "function_or_struct": "claude-play decision note for the 'destroyed (target land)' target decision; the SacDestroyLand plan label in the plan list",
+      "what": "Add the note text ('reply an examined index to DESTROY that land -- yours, the opponent's, or this land itself (then nothing is destroyed)'), as main.cpp:5091 does for White Orchid. The plan action label: 'Strip Mine: destroy target land'.",
+      "why": "2c-ter bucket A wiring: the decision type exists; the note and the self-target option are new."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp (mana payment order)",
+      "function_or_struct": "the land tap order (ORDER only)",
+      "what": "Tap a source with an unspent SacDestroyLand ability last among equivalent {C} sources (the Fiery Islet-last precedent), so paying a spell does not silently consume the activation (in the duel it also keeps the off-turn option).",
+      "why": "Mana-payment heuristics are an allowed exemption; ordering only."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Activate Strip Mine (and in which main phase / before or after which cast or land drop)",
+      "bucket": "A -- main_phase plan action",
+      "wiring": "One unpinned ActivatePermAbility/SacDestroyLand entry per untapped Strip Mine in human play (like Contested Cliffs' single unpinned entry); the target is asked at activation."
+    },
+    {
+      "choice": "Which land to destroy (any land on either side, INCLUDING Strip Mine itself = destroy nothing)",
+      "bucket": "A -- the board-click `target` decision (g_play_loyalty_chooser, the Fulminator / White Orchid shape)",
+      "wiring": "Asked BEFORE the sacrifice, over the full rules-legal set including the source; new note text in main.cpp. Unpruned in human play."
+    },
+    {
+      "choice": "Duel: activate at instant speed on the opponent's turn (draw step, after attackers / blockers, end step) and at which land",
+      "bucket": "A -- duel response-menu options (DuelResponseMenu, MenuCtx::human: every legal target listed, pass always offered)",
+      "wiring": "The new opresp LandDestroyOptions builder; labels 'Strip Mine -> <land>'."
+    },
+    {
+      "choice": "Tap Strip Mine for {C} instead",
+      "bucket": "A -- ordinary mana payment",
+      "wiring": "produces [C]; no new wiring."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Whether to activate at all",
+      "how searched": "Subset walk's empty choice (do nothing is always an option); the activation is one ActivatePermAbility family per source ({T} bounds it to once)."
+    },
+    {
+      "decision": "Which opposing land (duel)",
+      "how searched": "One variant per opposing identity class (LandfallTargetFoldKey), pinned 'OT<n>', in DuelBase::OpponentTargetOrder order -- RemovalValue ranks lands by MV only (0 for every land), so propose a land-aware ORDER (a utility / colour-unique / untapped land first) in the Crucible duel provider; ordering only, never a restriction."
+    },
+    {
+      "decision": "Which opposing land (goldfish)",
+      "how searched": "All opposing legal lands are ONE class (sound: the passive opponent never taps or reads its lands; only presence is read, by the lock check and SpawnNeedsLand). One variant."
+    },
+    {
+      "decision": "Own land / itself",
+      "how searched": "Variants 'OWN<n>' (identity-folded) and 'SELF', offered while a graveyard-land play source is live or castable this turn (Crucible of Worlds, Icetill Explorer); otherwise removed as dominated (lossless: nothing reads a land leaving or a land in our graveyard -- re-check if the deck gains such a reader). Human play: always offered."
+    },
+    {
+      "decision": "When (which main; duel: which opponent-turn window)",
+      "how searched": "Emitted in every main the enumerator serves; a Strip Mine arriving mid-plan (Crucible replay, Crop Rotation) opens site 9, its sacrifice with a graveyard-land source and an open drop opens site 10. Duel windows: searched by the driver's GenericWindow over the option menu (pass first, wins ties)."
+    }
+  ],
+  "tests": [
+    { "what": "Strip Mine destroys an opposing BASIC land in our main phase (goldfish dealt opponent); the land goes to the opponent's graveyard, Strip Mine to ours", "fails_without": "SacDestroyLand mode / tap_sac_destroy_land_cost parsing" },
+    { "what": "Self-target: Strip Mine targeting itself is legal, is sacrificed, and nothing else is destroyed; with Crucible + an open drop the plan 'activate SELF -> replay from graveyard -> landfall' is enumerated", "fails_without": "target-before-cost ordering + SELF pin + site-10 re-open" },
+    { "what": "No own/SELF variant without a graveyard-land source on board; with Crucible on board they appear; human play offers them always", "fails_without": "OfferOwnLandDestroy gate" },
+    { "what": "A tapped Strip Mine emits no activation; its own {C} cannot pay (PermAbilityTapDebitOf)", "fails_without": "PermAbilityTaps(SacDestroyLand)" },
+    { "what": "Two opposing Forests yield one variant (identity fold); goldfish: an opposing Forest and an opposing Temple Garden yield one variant, duel: two", "fails_without": "LandfallTargetFoldKey + the passive-opponent class fold" },
+    { "what": "An opponent's hexproof / shrouded land is not a legal target; an indestructible land survives and Strip Mine is still sacrificed", "fails_without": "LandTargetLegal / PermanentIndestructible check" },
+    { "what": "DeckMayLockOpponent is true for a deck holding Strip Mine; a game where the opponent's hand has no land and Strip Mine destroys its last land yields a free turn", "fails_without": "the lock-trait addition" },
+    { "what": "Blood Sun on the battlefield (either side) removes the activation", "fails_without": "Gated classification + LandNonManaAbilitiesSuppressed check" },
+    { "what": "Duel channel: destroying an opposing projection land in our turn removes it from the opponent's real state (MsgKind::Destroy) and puts it in ITS graveyard", "fails_without": "nothing today (regression pin for the existing path)" },
+    { "what": "Duel scenario: Cyclone with exactly one red source on board and a red-only threat in its forecast; Strip Mine on that land is chosen over passing", "fails_without": "ForecastAlt over Y's lands (today lands are skipped and the activation scores as a pure loss)" },
+    { "what": "Duel window: an animated manland attacks; the responder's menu offers 'Strip Mine -> <manland>' at AfterAttackers and the scorer takes it (a creature removal DefenderLeaf prices)", "fails_without": "the opresp LandDestroyOptions builder" },
+    { "what": "test_bloodsun_suppression: the two new keys are classified exactly once", "fails_without": "LandAbilityClasses.h entries" }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Wasteland (same mode, nonbasic_only = true; one implementation)",
+    "Maze of Ith, Karakas (targeted non-mana land activations at instant speed: the same opresp card-driven option-builder shape, the same LandAbilityClasses Gated choice, and target-before-cost ordering)",
+    "Crucible of Worlds, Icetill Explorer (play lands from the graveyard: the replay loop; the own/SELF gate reads their param; site-10 re-open after the sacrifice)",
+    "Exploration, Azusa Lost but Seeking, Thalia and The Gitrog Monster, Icetill Explorer (extra land drops that make the loop repeat within a turn)",
+    "Field of the Dead, Icetill Explorer landfall (each replay is a landfall)",
+    "Crop Rotation (instant-speed fetch of Strip Mine; then activate in the same duel window)",
+    "Golgari Rot Farm (bounce Strip Mine to hand for another drop)",
+    "Fulminator Mage / White Orchid Phantom / Acidic Slime (existing land removals: generalise NonbasicLandTargetLegal; share the lock trait and the ForecastAlt land counterfactual)",
+    "Thoughtseize, Inquisition of Kozilek (they touch the opponent's HAND: DeckLockNeedsLandStrip / DeckTouchesOpponentZones must count them or the free-turn reach certificate becomes unsound for this deck)"
+  ],
+  "risks": [
+    "DUEL VALUE IS INVISIBLE TODAY: ForecastAlt skips lands and DefenderLeaf prices creatures only, so without the ForecastAlt land counterfactual the search will (correctly by its own score) never destroy an opposing land except an attacking manland. The deck's primary plan (Crucible + Strip Mine lock) would then be unplayable by the search.",
+    "ForecastAlt approximates 'several removed in one line' by the first in board order; Strip Mine + Wasteland in one turn (or the replay loop destroying two lands) is under-priced.",
+    "No response to an activated ability (duel G1): a real opponent cracks a targeted fetchland in response (EE has 8 fetches, Cyclone 4 Scalding Tarn + 3 Myriad Landscape), floats the targeted land's mana for an instant (Cyclone's Brainsurge / Remand), or sacs a targeted Horizon land to draw (Merfolk's Waterlogged Grove). The engine lets the destroy land in full -- an overestimate of Strip Mine vs fetch / Horizon lands. Cheapest mitigation: treat a targeted uncracked opposing fetchland / Horizon land as answered (the opponent sacrifices it for value in response; the ability fizzles) -- a sound dominance for the opponent. Recommend it in the same change.",
+    "Free-turn credit vs fairness: a goldfish free turn needs the opponent to end its turn with no land; Strip Mine on our turn cannot do that while the opponent still has lands in hand, which matches the USER ruling ('the turns where the opponent can play a land would still not be free'). Do NOT add a goldfish opponent-turn window (it would deny the land the opponent's spawn was cast with).",
+    "Field of the Dead counts DIFFERENT NAMES: destroying our own land lowers the count; the own-target gate keeps those lines but the search must see the count (FotD is another agent's card).",
+    "Duel target order: DuelBase::RemovalValue gives every land the same value (MV 0), so at a small budget the first-tried land is engine order; a land-aware order (unique colour source, utility land, untapped) is a provider ORDER the USER should review for this deck.",
+    "Cross-side statics are not projected in the duel (duel-fov-audit.md): an opponent's Blood Sun would not suppress our Strip Mine in our state unless the projection carries it."
+  ]
+}

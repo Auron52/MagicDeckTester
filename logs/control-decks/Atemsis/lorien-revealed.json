@@ -1,0 +1,169 @@
+{
+  "name": "Lórien Revealed",
+  "scryfall": {
+    "mana_cost": "{3}{U}{U}",
+    "type_line": "Sorcery",
+    "oracle_text": "Draw three cards.\nIslandcycling {1} ({1}, Discard this card: Search your library for an Island card, reveal it, put it into your hand, then shuffle.)",
+    "pt": null,
+    "keywords": ["Islandcycling", "Landcycling", "Typecycling", "Cycling"]
+  },
+  "tier": "Tier 2 (the cast face is Tier 1; one new param routes the existing cycle sites to the existing land search). CAST: draw_spell draw 3 (Brainstorm's template without the put-back) -- Tier 1. ISLANDCYCLING: NO card in cards.json has landcycling/typecycling today (grep: 0 hits). It is a cycling ability (CR 702.29e: typecycling IS cycling -- cycling costs, cycling reducers and 'whenever you cycle' watchers apply), whose effect is a land search to HAND instead of a draw. Both halves already exist: the cycle sites (cycling_cost, EffectiveCyclingCost, CycleDiscardScope / OnCardCycled, FireCycleWatchers, the searched cycle seed chain cycle_chain_step, the executor's PerformDigFull, the human-play cycle seeds) and the searched land search to hand (LandSearchSpec{count 1, to_hand 1, subtype Island}, LandSearchPicks / PerformLandSearch / land_search_pins, Nature's Lore's 'a Forest card' subtype route, Cultivate's to_hand route). The new work is one param (landcycling_subtype) and a branch at each cycle-resolution site: 'search instead of draw'. Nothing deferred.",
+  "goldfish_behaviour": "Live both ways. (1) CAST {3}{U}{U} sorcery: draw three (draw_spell, the shared draw resolver, so draw breakpoints / 'whenever you draw' triggers behave as for every draw spell). (2) ISLANDCYCLING {1} at sorcery speed in our main phase (goldfish has no other window worth using -- against a passive opponent an end-step cycle equals a cycle at the end of our own turn, the Brainstorm instant-timing fold): pay {1} (EffectiveCyclingCost: Fluctuator-type cycling reducers apply, Sapphire Medallion does NOT -- it reduces SPELLS, CR 601.2f), discard (CycleDiscardScope -> OnCardCycled -> FireCycleWatchers; the card goes to the graveyard and fuels Treasure Cruise / Dig Through Time delve and is a sorcery Mystic Sanctuary can return), search for an ISLAND CARD (any card with the Island subtype, not only basics: in this deck basic Island and Mystic Sanctuary, 'Land -- Island'; Jwari Ruins is not an Island and is an instant in the library anyway), reveal, put it into HAND, shuffle (ShuffleAfterSearch). The pick between Island and Mystic Sanctuary is a genuine choice (Sanctuary enters untapped only with three other Islands and then returns an instant/sorcery to the top) -> the searched LandSearchPicks route. Cast vs cycle vs hold is a real decision (5-mana draw-three late vs a {1} land fix early; and for Atemsis, All-Seeing the card is the deck's MV-5 card in hand for the six-distinct-mana-values reveal, so HOLDING it is a third live option) -> searched (see search_decisions). Second-main relevance (2c-bis): the cast draws 3 -> a land among them can be the drop, and the cycle fetches a land that can be the turn's drop if it is still unused: both are already handled by the draw breakpoint / cycle re-solve (site-4) machinery; no main-2 specific work.",
+  "duel_behaviour": "Own turn: identical to goldfish (sorcery cast, or islandcycle as a searched cycle seed). Opponent's turn: islandcycling is an activated ability usable at instant speed, so the control line 'hold counter mana, islandcycle at the opponent's end step if unused' exists -- it needs the shared end-step instant-speed menu drafted for Miscalculation (CycleOptions at Window::EndStep), with the cycle's EFFECT branched to the land search (to hand, shuffle) for a landcycler. The pick (Island vs Mystic Sanctuary) inside that window must be searched too: one Option per legal pick class (folded copies), not the provider front. Not counterable (an activated ability; no counter in the pool can target abilities) -> answerable = true, spell_def = nullptr, as the Miscalculation draft. The CAST is a sorcery: counterable by the opponent's counters (normal AfterCast window). An opposing Narset, Parter of Veils ('each opponent can't draw more than one card each turn') would cut the cast to at most one card in the turn -- owned by the Narset draft; verify draw_spell's draw loop consults it. Library search is visible: the opponent learns the Island fetched (reveal) -- no hidden-information model needed.",
+  "cards_json_entry": {
+    "name": "Lórien Revealed",
+    "mana_cost": "{3}{U}{U}",
+    "types": ["Sorcery"],
+    "subtypes": [],
+    "keywords": ["Islandcycling", "Landcycling", "Typecycling", "Cycling"],
+    "oracle_text": "Draw three cards.\nIslandcycling {1} ({1}, Discard this card: Search your library for an Island card, reveal it, put it into your hand, then shuffle.) [CAST: draw_spell draw 3 (the shared draw resolver; Brainstorm's template without the put-back). ISLANDCYCLING = a CYCLING ability (CR 702.29e): cycling_cost {1} + landcycling_subtype 'Island' -- every cycle site (the searched cycle seed / cycle_chain_step, the executor's PerformDigFull, the human-play cycle seed, the duel end-step CycleOptions) pays EffectiveCyclingCost (cycling reducers apply; Sapphire Medallion does not -- it reduces spells), discards through CycleDiscardScope / OnCardCycled / FireCycleWatchers ('whenever you cycle' triggers fire), and then, INSTEAD OF the cycling draw, runs the shared land search LandSearchSpec{count 1, to_hand 1, subtype Island} (any ISLAND CARD, basic or not -- here Island and Mystic Sanctuary; reveal; shuffle). Because no card is drawn, draw replacements (Unpredictable Cyclone) and draw triggers do not apply. WHICH Island card is a SEARCHED pick (LandSearchPicks, copies folded; human: the tutor prompt). Cast vs islandcycle vs hold is a searched choice (the deck's provider searches its cycling: CyclesAreSearched); in hand the card is MV 5 for Atemsis, All-Seeing's reveal. Duel: islandcycling is also offered at the opponent's end step (draw-go menu). Goldfish: sorcery-speed only (an end-step cycle equals one at the end of our own turn against a passive opponent).]",
+    "template": "draw_spell",
+    "parameters": {
+      "draw": 3,
+      "cycling_cost": "{1}",
+      "landcycling_subtype": "Island"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h",
+      "function_or_struct": "CardParams",
+      "what": "Add `std::uint16_t landcycling_subtype_id = 0;` (SubtypeRegistry id; 0 = ordinary cycling) beside cycling_cost, with a comment: 'Landcycling / typecycling (CR 702.29e-f): a cycling ability whose effect is \"search your library for a <subtype> card, reveal it, put it into your hand, then shuffle\" INSTEAD of drawing. Paid and discarded exactly as cycling (EffectiveCyclingCost, CycleDiscardScope / OnCardCycled / FireCycleWatchers); resolved by PerformLandSearch with LandCyclingSpecOf(params). Lorien Revealed (Islandcycling).' Add `inline LandSearchSpec LandCyclingSpecOf(const CardParams&)` beside LandSearchSpecOf in SpellEffects.h: count 1, to_hand 1, subtype = landcycling_subtype_id, basic_only false, optional false (human may fail to find, CR 701.19b, via the existing human tutor prompt).",
+      "why": "Typecycling must route through the shared cycle path (it IS cycling) and the shared searched land search (the pick is a real choice), never a by-name branch."
+    },
+    {
+      "file": "src/cards/CardDatabase.cpp",
+      "function_or_struct": "params loader (near cycling_cost and land_search_subtype at ~2474)",
+      "what": "Parse `landcycling_subtype` (string -> SubtypeRegistry id, the land_search_subtype parser); REQUIRE cycling_cost alongside it (as cycling_life_cost does); reject an unknown subtype. Add the key to the known-params list (line ~134/571 lists).",
+      "why": "Data -> CardParams; a landcycling_subtype without a cycling cost is a data error."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "cycle_chain_step (the searched cycle seed, ~82955) and the executor's PerformDigFull (AIEngine) -- the SAME branch in both worlds",
+      "what": "After pay + discard + OnCardCycled, `if (sd->params.landcycling_subtype_id != 0) { PerformLandSearch(state, me, LandCyclingSpecOf(sd->params), pin); }` else the existing draw / Cyclone replacement. The pick pin: one plan variant per LandSearchPicks class (Island / Mystic Sanctuary), carried on the seed Action (the Plan::land_search_pins shape, or a new seed pin field next to the Curator scry pin) and recorded on the DigDraw record so the executor replays the SAME pick. Cyclone's draw replacement must NOT fire (no draw). The site-4 re-solve after the step stays (the hand changed: the fetched land may now be the turn's land drop -- the re-solve's continuation must be able to play it).",
+      "why": "Searched pick, lockstep between apply and executor; the fetched land enabling this turn's drop is the main value of a turn-2/3 islandcycle."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp / src/core/SpellEffects.h",
+      "function_or_struct": "legacy dig loop (SelectDigSource / HasAnyDigSource / ShouldConsiderDig), rollout auto-dig loop",
+      "what": "Exclude landcyclers (landcycling_subtype_id != 0) from SelectDigSource / HasAnyDigSource -- the legacy loop is a DRAW-dig policy for surplus cycling lands and must not greedily landcycle a 5-mana spell. For the PLAYOUT beyond the horizon (permitted greedy), add a provider-owned rule (DecisionProvider hook, base: never) such as 'landcycle when no land in hand, the land drop is unused and the cycle is payable' -- deck policy in the Atemsis provider, not the engine.",
+      "why": "NO-GREEDY rule: in-window landcycling is searched via cycle seeds; the playout may have a simple policy, but it belongs to the provider."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp (the Atemsis / control provider)",
+      "function_or_struct": "CyclesAreSearched / SearchedCycleSources",
+      "what": "The deck's provider returns CyclesAreSearched() == true and SearchedCycleSources = every distinct hand card with cycling (only Lorien Revealed in this list), unrestricted (the CycloneProvider precedent). Then cast-Lorien, islandcycle-Lorien and hold are sibling plans in the search; 'do nothing more' stays offered.",
+      "why": "Without it the deck's cycling goes through the legacy heuristic dig gate inside the search window. The DecisionProvider.h comment says opting OTHER existing cycling decks in is an open USER question; a NEW deck whose only cycler is a landcycler is not covered by that question, but say so to the USER with the integration."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "AppendHumanPlayDigPlans / human cycle seeds (HumanPlayCycleSources) and the human-play cycle executor",
+      "what": "Label a landcycler's seed 'islandcycle Lorien Revealed' (not 'cycle X to draw') and, on resolution, ask the existing tutor prompt (LandSearchHumanCandidates, the `tutor` chooser) for the Island card, with fail-to-find allowed.",
+      "why": "Viewer completeness (2c-ter)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "CycleOptions (the end-step instant-speed menu drafted for Miscalculation)",
+      "what": "For a landcycler: pay EffectiveCyclingCost {1}, discard (OnCardCycled / FireCycleWatchers), then PerformLandSearch(LandCyclingSpecOf) -- one Option per LandSearchPicks class ('islandcycle Lorien -> Island', '-> Mystic Sanctuary'), labels distinct; no TrickDraw.",
+      "why": "Draw-go: hold Counterspell/Jwari mana, islandcycle at the opponent's end step if nothing needed countering. Shared infrastructure; one menu."
+    },
+    {
+      "file": "src/ai/KeepModel.cpp / ExhaustiveKeepPolicy.h",
+      "function_or_struct": "keep bucket features",
+      "what": "Verify only: decide whether a hand landcycler counts toward the bucket's land features (it is a land for {1} on turn 2+, not on turn 1). Default: not a land (exact keep tables learn its value from play); flag if bucket features need a 'land-search card' slot.",
+      "why": "Keep-table bucketing could otherwise conflate Lorien with a dead 5-drop."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Cast Lorien Revealed (draw 3)",
+      "bucket": "A",
+      "wiring": "Ordinary cast in the main-phase plan list."
+    },
+    {
+      "choice": "Islandcycle Lorien Revealed in our main phase",
+      "bucket": "A",
+      "wiring": "Human cycle seed plan item (QR1 'Cycling should show in plans'), labelled 'islandcycle'."
+    },
+    {
+      "choice": "Which Island card to fetch (Island / Mystic Sanctuary / fail to find)",
+      "bucket": "A",
+      "wiring": "Existing `tutor` chooser via LandSearchHumanCandidates, asked on resolution of the islandcycle."
+    },
+    {
+      "choice": "Islandcycle at the opponent's end step (duel, human responder)",
+      "bucket": "A once CycleOptions exists",
+      "wiring": "duel_window Ask at Window::EndStep; each pick class is its own menu entry (or a follow-up tutor prompt)."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast Lorien vs islandcycle vs hold",
+      "how searched": "Own-turn TurnSolver: the cast is a normal cast option; the islandcycle is a cycle seed (provider CyclesAreSearched); holding is the plan without either; 'do nothing more' always offered."
+    },
+    {
+      "decision": "Which Island card to fetch",
+      "how searched": "LandSearchPicks classes (basic Island vs Mystic Sanctuary; copies folded), one plan variant per class via the seed's land-search pin; provider orders (LandSearchPickOrder), the search picks."
+    },
+    {
+      "decision": "What to do with the fetched land (play it now if the drop is unused) and the 3 drawn cards",
+      "how searched": "Site-4 re-solve after the cycle step / the draw breakpoint after the cast."
+    },
+    {
+      "decision": "Duel: islandcycle at the opponent's end step vs keep",
+      "how searched": "EndStep responder menu (shared CycleOptions), searched against pass by the window scorer."
+    }
+  ],
+  "tests": [
+    {
+      "what": "CardDatabase loads Lorien Revealed: draw 3, cycling_cost {1}, landcycling_subtype_id == Island; a landcycling_subtype without cycling_cost is rejected",
+      "fails_without": "the loader change"
+    },
+    {
+      "what": "Goldfish apply: hand {Lorien, Island}, 1 Island in play, library holds Islands + Mystic Sanctuary -> two islandcycle plan variants (fetch Island / fetch Mystic Sanctuary); taking one moves Lorien to the graveyard, taps 1, puts that land in hand, library shuffled, NO card drawn",
+      "fails_without": "the landcycling branch at cycle_chain_step (today it would draw a card)"
+    },
+    {
+      "what": "Executor replay: the recorded islandcycle DigDraw with pin = Mystic Sanctuary fetches Mystic Sanctuary in the real game (lockstep with apply)",
+      "fails_without": "the pin on the seed / PerformDigFull branch"
+    },
+    {
+      "what": "Fetched land can be the same turn's land drop: turn 2 with land drop unused, hand {Lorien} + no land -> islandcycle then play the fetched Island in the same main",
+      "fails_without": "the site-4 re-solve after the cycle step offering the land play"
+    },
+    {
+      "what": "Unpredictable Cyclone-style draw replacement and 'whenever you draw' triggers do NOT fire on an islandcycle; a 'whenever you cycle' watcher DOES",
+      "fails_without": "the branch placed after OnCardCycled but instead of the draw"
+    },
+    {
+      "what": "Sapphire Medallion on the battlefield: Lorien's cast costs {2}{U}{U}, the islandcycling cost stays {1}",
+      "fails_without": "a spell reducer wrongly applied to cycling (or the Medallion not applied to the cast)"
+    },
+    {
+      "what": "Legacy dig loop never landcycles Lorien (SelectDigSource / HasAnyDigSource skip landcyclers)",
+      "fails_without": "the exclusion (a greedy in-window landcycle)"
+    },
+    {
+      "what": "Duel: responder with Lorien + 1 untapped Island at the opponent's end step has 'islandcycle Lorien -> Island' options",
+      "fails_without": "CycleOptions landcycling branch"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Miscalculation (Counterspells): the duel end-step instant-speed CycleOptions menu (draw-go) -- build one menu, branch the effect for landcyclers.",
+    "Mystic Sanctuary: the other legal Island card (fetchable; its untapped-ETB condition counts Islands) and the recursion that can put Lorien (a sorcery) back on top.",
+    "Myriad Landscape: shared LandSearch machinery (Myriad uses share_land_type to battlefield; Lorien uses subtype to hand).",
+    "Treasure Cruise / Dig Through Time: delve fuel from the cycled/cast card in the graveyard.",
+    "Atemsis, All-Seeing: Lorien is the deck's MV-5 card in hand for the distinct-mana-value reveal (hold vs use).",
+    "Sapphire Medallion: reduces the cast, never the islandcycling.",
+    "Narset, Parter of Veils: an opposing Narset caps the cast's draws (duel mirror only); owned by the Narset draft.",
+    "Ponder / Flow of Knowledge / Silundi Vision / Archmage's Charm / Cryptic Command draw modes: shared draw resolver."
+  ],
+  "risks": [
+    "Opting the deck's provider into CyclesAreSearched: DecisionProvider.h records 'opting the other cycling decks in' as an open USER question. This is a new deck and the only cycler is a landcycler, so the searched route is the only rule-compliant option (the legacy loop is a greedy in-window dig); surface it to the USER with the integration rather than assume.",
+    "Playout (beyond the horizon) policy for landcycling is a provider greedy (permitted). A bad policy (never landcycle) makes the leaf undervalue land-short hands holding Lorien; a reasonable 'no land in hand + drop unused' rule is proposed, owned by the provider, and should be checked at d8 b0 on land-short seeds.",
+    "The pin must ride the cycle seed for BOTH the searched seed and the executor replay; a missing pin silently takes the provider front (basic Island), which is a greedy pick inside the window.",
+    "Shuffle after the search changes library order: the existing ShuffleAfterSearch keyed shuffle keeps the paired-seed property; verify the cycle path calls it exactly once (PerformLandSearch already does).",
+    "Keep model treats Lorien as a 5-drop unless bucket features know it is also a land source from turn 2; may under-keep 1-land hands with Lorien (exhaustive keep tables play it out, so this only matters for bucket conflation)."
+  ]
+}

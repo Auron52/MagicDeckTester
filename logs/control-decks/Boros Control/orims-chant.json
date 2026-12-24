@@ -1,0 +1,134 @@
+{
+  "name": "Orim's Chant",
+  "scryfall": {
+    "mana_cost": "{W}",
+    "type_line": "Instant",
+    "oracle_text": "Kicker {W} (You may pay an additional {W} as you cast this spell.)\nTarget player can't cast spells this turn. If this spell was kicked, creatures can't attack this turn.",
+    "pt": null
+  },
+  "tier": "Tier 3 (small, but cross-cutting). Kicker is Tier 1 (the existing kicker_cost '(Kicked)' face + searched kicked/unkicked cast variants). The two effects are new: (a) an ALL-SPELLS cast lock on a target player for the turn -- the WP10d Ranger-Captain lock (GameState::noncreature_cast_lock, priced as a 99 tax in ManaPayment CtrlInjectSpellTax) is the precedent, but it covers only the active player's NONCREATURE spells and only casts that pay a cost; Orim's Chant needs creatures too, BOTH sides (our own-turn Chant targets the responder), and every free-cast path closed; (b) a turn-scoped 'creatures can't attack' flag read at every attack declaration in both worlds. Nothing is Tier 4.",
+  "goldfish_behaviour": "A faithful dead draw, like Memory Lapse. The passive opponent casts no spells, so the unkicked effect does nothing; the kicked effect ('creatures can't attack this turn', global) only stops OUR attack. Casting it is dominated by not casting it (pass), so it is not enumerated in a goldfish game -- a sound fold, guarded on the deck having no cast-count reader (prowess / storm / Eidolon-style cast triggers would make a no-effect cast a real line; Boros Control has none). It remains a legal Isochron Scepter imprint in goldfish (searched; a provider may order it last), where the Scepter activation is likewise folded out as a no-effect action.",
+  "duel_behaviour": "(1) RESPONDER on the opponent's turn (hand cast, and -- the main use -- as a free Isochron Scepter copy with the {W} kicker paid on top, CR 118.9d): at DrawStep (the earliest window the engine opens on the other side's turn; the active player holds priority first in its upkeep anyway, so DrawStep loses nothing against an upkeep cast) the active player can't cast spells for the rest of its turn: no main-phase spells, no combat tricks, no main-2, no free casts (cascade / Breaching Dragonstorm / suspend's last-counter cast / Garth copies / flashback / retrace). Lands, mana abilities and other activated abilities (Aether Vial puts, equip, loyalty, manlands, Parallax Wave) are NOT spells and stay legal. Kicked: creatures can't attack this turn -> the whole turn is a 'skip' except lands and abilities. At BeginCombat: kicked still stops the attack (declare-attackers is later) and the lock stops combat tricks + main 2. At AfterCast (in response to their first spell): that spell still resolves, the rest of their turn's spells are locked (a storm / ritual chain stopper). At AfterAttackers/AfterBlockers: unkicked only (the creatures already attack; the kicked rider no longer does anything, so kicked there is a dominated duplicate). (2) ACTIVE side on our own turn: a main-phase cast targeting the opponent shuts the RESPONDER's spells for our turn -- its after-cast counterspells (Counterspells deck: Counterspell, Remand, Memory Lapse, FoW, Drown in the Loch...) and instant-speed removal -- so a following Wrath / Elspeth / Ajani / Assemble the Legion resolves. Kicked on our own turn also stops OUR attacks: a real trade the search prices. (3) Being answered: the opponent may counter the Chant (one-level answer model; an answer is not itself answered). An opponent locked by Chant cannot cast an answer to our later spells that turn (their answers are spells); abilities (Hexcatcher/Wanderer sacrifice-counter: abilities, not spells) still work -- correctly so. (4) Target player: the opponent is always the better target when it is targetable (self-target forbids OUR casting and gives the same global no-attack rider); the self target matters only when the opponent has hexproof (our own Everybody Lives! gives PLAYERS hexproof; Leyline of Sanctity), where kicked-self is the only way to buy the no-attack rider.",
+  "cards_json_entry": {
+    "name": "Orim's Chant",
+    "mana_cost": "{W}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": ["Kicker"],
+    "oracle_text": "Kicker {W} (You may pay an additional {W} as you cast this spell.)\nTarget player can't cast spells this turn. If this spell was kicked, creatures can't attack this turn. [KICKER: kicker_cost {W} -> the DB-synthesized 'Orim's Chant (Kicked)' face at {W}{W} (an additional cost, CR 601.2b; its MV stays 1, CR 202.3 -- readers of a kicked spell's MV must use the printed card), searched beside the unkicked cast, never gated. CAST LOCK (target_player_cant_cast_spells_this_turn): sets the target player's all-spell lock for the rest of the turn (GameState::all_cast_lock_mask, reset at the untap step in both worlds, like Ranger-Captain's noncreature_cast_lock): every spell of that player is unpayable at every pricing site AND every free-cast route refuses it (cascade, ripple, Breaching Dragonstorm, suspend, Garth, Isochron Scepter copies). Lands and non-spell abilities stay legal. NO-ATTACK (kicked_creatures_cant_attack_this_turn, read only on the kicked face): GameState::creatures_cant_attack_this_turn; the declare-attackers step of either world declares no attackers. TARGET: the opponent whenever targetable (dominates self); self only when the opponent has hexproof. Goldfish: no effect against the passive opponent, never cast (sound fold, guarded on no cast-count reader). Duel: a responder option at the other side's DrawStep / BeginCombat / AfterCast (and unkicked at AfterAttackers/AfterBlockers), and an own-turn main-phase cast that locks the responder's spells for our turn.]",
+    "template": "custom",
+    "parameters": {
+      "kicker_cost": "{W}",
+      "target_player_cant_cast_spells_this_turn": true,
+      "kicked_creatures_cant_attack_this_turn": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams",
+      "what": "New `bool target_player_cant_cast_spells_this_turn = false;` and `bool kicked_creatures_cant_attack_this_turn = false;` (the latter read only on the '(Kicked)' face, kicked_base_name set -- the kicked_creates_tokens / kicked_power_bonus convention). Parsed beside players_cant_gain_life_this_turn (CardDatabase.cpp:1640). Confirm the kicker face synthesis copies both params onto the face (it is a full copy).",
+      "why": "Data hooks."
+    },
+    {
+      "file": "src/core/GameState.h",
+      "function_or_struct": "GameState",
+      "what": "New `std::uint8_t all_cast_lock_mask = 0;` (bit p = player index p can't cast spells this turn) and `bool creatures_cant_attack_this_turn = false;` beside noncreature_cast_lock / players_cant_gain_life_this_turn. Reset at GameEngine::UntapStep (GameEngine.cpp:633-635) and the search's turn advance (TurnSolver.cpp:87520-87522) -- lockstep. Fold both into Dominance (Dominance.h:1030 precedent), the TT/SimKey (TurnSolver.cpp:114796 precedent) and the debug state diff (TurnSolver.cpp:141616). Check DuelChannel.cpp:558-602 (per-turn flags kept/restored around a Diff) and DuelWire for whether per-turn flags must cross. While there: noncreature_cast_lock is not in the Dominance/TT folds either -- fold it the same way (it changes what is payable).",
+      "why": "Turn-scoped state that changes legality must be in every identity the search merges on."
+    },
+    {
+      "file": "src/core/SpellEffects.h (new helper) + src/ai/ManaPayment.cpp CtrlInjectSpellTax (:4977)",
+      "function_or_struct": "inline bool CastLocked(const GameState& s, int caster, const CardDefinition& def)",
+      "what": "True when (all_cast_lock_mask & (1u << caster)) or (caster is the active player && noncreature_cast_lock && !def.card.IsCreature()). CtrlInjectSpellTax returns 99 when CastLocked(state, active, def) (generalising the Ranger line), so every pricing site (search + executor) sees the paid-cast lock as today.",
+      "why": "One predicate for both locks, so the free-cast sites below can test the same thing."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp PushFreeCast (:1422) + every TurnSolver free-cast twin (the casts_remaining_this_turn == 0 sites: TurnSolver.cpp:79570, 80210, 80310, 80384, 82740, 148774) + the suspend last-counter cast, GarthActivate's copy cast (ApplyGarthActivate), CastFromGraveyard (flashback/retrace/Lurrus), madness, miracle and morph face-down casts",
+      "function_or_struct": "free-cast and alternative-zone cast gates",
+      "what": "Add `if (CastLocked(state, controller, *def)) return false;` beside each `casts_remaining_this_turn == 0` check (a free cast is a cast; CR 101.2 -- a 'can't' beats a 'may'). The caller's existing fallback zone handling (cascade bottoms it, Dragonstorm hands it, suspend leaves it exiled with no counters) applies unchanged. In CollectActions add the same test at the hand-cast choke point (TurnSolver.cpp:45296 neighbourhood) and the graveyard/Garth/Scepter cast enumerators, so a locked turn enumerates no cast at all instead of relying on the 99 tax (sound legality gate, not a prune). Enumerate the cast routes with grep for every `++state.spells_cast_this_turn` site; each must be behind the gate.",
+      "why": "The existing Ranger lock is a tax, and 'without paying its mana cost' casts never read the tax, so a cascade/Dragonstorm/suspend deck would cast straight through Orim's Chant. Against the duel opponents (Cyclone, Burn, Merfolk, EE, Stompy...) this is the difference between a lock and no lock."
+    },
+    {
+      "file": "src/core/GameEngine.cpp (combat phase / declare attackers), src/ai/TurnSolver.cpp (SimulateCombat attack enumeration), src/ai/AIEngine.cpp / src/ai/Combat.cpp (executor attack choice), the duel opponent-combat forecast (duelhook::t_opp_combat) and the control-mode attack sweep (ctrlinject Attack)",
+      "function_or_struct": "attack declaration",
+      "what": "When state.creatures_cant_attack_this_turn: declare no attackers (skip the attack enumeration, keep the combat steps' other triggers as the engine already does for an empty attack). Applies to creatures with 'attacks each combat if able' too (a 'can't' wins, CR 101.2). Put the test inside CanAttackFull's callers or at the declare-attackers entry of each world, lockstep.",
+      "why": "The kicked rider; global ('creatures'), so it also binds our own creatures on our own turn."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp (Resolve) + TurnSolver apply_one resolution twin",
+      "function_or_struct": "resolution of target_player_cant_cast_spells_this_turn",
+      "what": "On resolution: target player p (the spell's player target; Target::Type::Player) -> all_cast_lock_mask |= 1u << p; on the kicked face also creatures_cant_attack_this_turn = true. If the target became illegal (hexproof gained in response) the spell fizzles entirely (single target, CR 608.2b) -- including the kicked rider.",
+      "why": "Goldfish-side resolution (own-turn duel search and executor)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp CollectActions (hand-cast loop; the kicker block at :47203)",
+      "function_or_struct": "Orim's Chant cast enumeration",
+      "what": "Emit unkicked and kicked variants (existing kicker block) with the player target pinned: the OPPONENT when targetable (opponent dominates self: same global rider, and only the self target forbids our own casts -- a sound dominance fold, engine-level), the SELF target only when the opponent is not a legal target (player hexproof). Goldfish fold: in a non-duel game with no cast-count reader in the deck, emit nothing (no effect -> pass dominates). Duel: always emitted on our own turn (its value is the responder lock).",
+      "why": "Completeness in the duel without wasting goldfish search."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (new ChantOptions beside RangerOptions; Windows / CounterWindows)",
+      "function_or_struct": "ChantOptions(c, unusable, gone, out) via the shared instant builder (see the Isochron Scepter draft: InstantOptionsFor(def, source = HAND | SCEPTER))",
+      "what": "For Orim's Chant in hand (and, through the Scepter wrapper, for a Scepter imprinted with it): windows DrawStep, BeginCombat, AfterCast: options 'Orim's Chant -> no spells' ({W}) and 'Orim's Chant kicked -> no spells, no attacks' ({W}{W}; from a Scepter {2}{W}); AfterAttackers / AfterBlockers: unkicked only (the kicked twin is a dominated duplicate there). EndStep: offered only when the responder has another spell option at that window (otherwise no effect -> dominated by pass). Not offered when X.all_cast_lock_mask bit 0 is already set (the RangerOptions `if (X.noncreature_cast_lock) return;` precedent; for kicked, unless creatures_cant_attack is still unset). pay: take from hand + pay mana (Scepter: tap Scepter + {2}(+{W})) + FireOnCastTriggers; pay_active = TapProjections(TapsOf). resolve: g.all_cast_lock_mask |= 1u (the active player is player 0 of the active state); kicked: g.creatures_cant_attack_this_turn = true. spell_def = the Chant def (or kicked face) so the active side may counter it. Two Chants in hand: identical (dedup). Windows(): add DrawStep|BeginCombat|AfterCast (+AfterAttackers|AfterBlockers) when a Chant is in hand or a Scepter holds one.",
+      "why": "The lock happens on the other side's turn; without a responder option the card does nothing in the duel."
+    },
+    {
+      "file": "src/duel/DuelRunner.cpp GenericWindow (~2112) + src/duel/DuelSplit.inc (:1934, :2292) -- the responder-menu and answer-menu call sites",
+      "function_or_struct": "lock filter on responder options and active answers",
+      "what": "After a deck's DuelResponseMenu fills `out`: when the ACTIVE state's all_cast_lock_mask has bit 1 (the responder is locked by our own-turn Chant), drop every Option that casts a spell (spell_def != nullptr, or a new explicit `bool casts_spell` that every spell-casting composite sets -- e.g. Snapcaster/Gearhulk composites whose cast part is a spell even though the creature is the spell_def). Likewise when bit 0 is set (the active side is locked), drop every spell answer from DuelCounterMenu. A tax payment ('pay {N}'), abilities and puts remain. Central, so every deck's menu obeys the lock without per-menu code.",
+      "why": "Our own-turn Chant must actually close the opponent's counter window; and an opponent locked by our draw-step Chant must not answer our later spells that turn."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp FactsOf (:798) / SpellFacts",
+      "function_or_struct": "kicked-spell MV",
+      "what": "Read MV off the printed card for a '(Kicked)' face (kicked_base_name -> base def), so Spell Snare ('MV 2') cannot hit a kicked Orim's Chant (MV 1, CR 202.3).",
+      "why": "The kicked face's synthesized cost includes the kicker; MV readers in the duel must not use it."
+    },
+    {
+      "file": "src/core/ControlInject.h/.cpp (Kind enum + parser + apply) and scripts/control_card_class.py",
+      "function_or_struct": "new kinds castlock:R[-R2] and noattack:R[-R2]",
+      "what": "castlock: at the start of the goldfisher's turn of round R (the at_start timing = a draw-step Chant), set all_cast_lock_mask bit for the goldfisher (free casts refused too -- the existing `tax:R:99` approximation lets free casts through). noattack: set creatures_cant_attack_this_turn for the goldfisher's turn. The classifier maps an Orim's Chant resolve on the opponent's turn to castlock (+noattack when kicked), and a Scepter(Chant) activation to the same, repeated each round while the Scepter (perm id) lives.",
+      "why": "Boros Control is also played in control-scoring mode; the Scepter-Chant lock is its central repeated effect."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Kicked or unkicked (own turn)", "bucket": "A", "wiring": "main_phase plan variants (existing kicker variants: Action::kicked)."},
+    {"choice": "Kicked or unkicked, and in which window (opponent's turn)", "bucket": "A", "wiring": "duel_window menu options (DuelHuman), one per (kicked, window)."},
+    {"choice": "Target player", "bucket": "A (folded)", "wiring": "Not surfaced: opponent dominates self whenever targetable; when the opponent has hexproof only self is legal (a single option). Disclose the fold in 6a. In human play the fold should still be reopened by MTG_UNPRUNED if the integrator treats it as a provider prune rather than an engine dominance."},
+    {"choice": "As an Isochron Scepter imprint / copy", "bucket": "A", "wiring": "see the Isochron Scepter draft (imprint variants; the copy's kicker variants)."}
+  ],
+  "search_decisions": [
+    {"decision": "Cast on the opponent's turn: which window (DrawStep / BeginCombat / AfterCast / combat), kicked or not, or hold", "how searched": "each window's GenericWindow search over the menu + pass (pass always offered and wins ties); the window's forecast playout scores the locked turn."},
+    {"decision": "Cast on our own turn before a key spell (to close the responder's counters)", "how searched": "an own-turn main-phase cast variant; its value is only visible if the own-turn search models the responder's counter on the following spell (today partially: the hexcatcher-in-search model; fully under WP-C6 / the opponent-response forecast). Searched either way."},
+    {"decision": "Kicker", "how searched": "both variants emitted, never gated (kicking costs {W} and, on our own turn, our attack)."},
+    {"decision": "Target", "how searched": "sound dominance fold to the opponent when targetable; self otherwise."}
+  ],
+  "tests": [
+    {"what": "Unit: with all_cast_lock_mask bit for the active player set, CollectActions emits no CastFromHand / CastFromGraveyard / Garth / Scepter-copy action; lands and an Aether Vial / equip / loyalty activation are still emitted.", "fails_without": "CastLocked enumeration gate"},
+    {"what": "Unit: under the lock a cascade (Annoyed Altisaur / Boarding Party) hits a castable card and does NOT cast it (bottomed); a Breaching Dragonstorm ETB free cast is refused; a suspended card losing its last counter is not cast. Executor and apply_one agree.", "fails_without": "free-cast gates (the Ranger lock's tax does not reach them)"},
+    {"what": "Unit: creatures_cant_attack_this_turn makes both worlds declare no attackers, including a must-attack creature; the flag clears at the next untap in both worlds.", "fails_without": "attack gate + lockstep reset"},
+    {"what": "Unit: Dominance/TT keys differ for states differing only in all_cast_lock_mask / creatures_cant_attack_this_turn.", "fails_without": "identity folds"},
+    {"what": "Unit: goldfish (non-duel, no cast-count reader): Orim's Chant in hand yields no cast action; in a duel state it yields kicked and unkicked variants targeting the opponent; with the opponent hexproof, only self-target variants.", "fails_without": "goldfish fold + target dominance"},
+    {"what": "Duel scenario: Boros responder with Chant + {W}{W} at the opponent's DrawStep; choosing kicked Chant leaves the opponent with only land drops / abilities, no attack, no spells (including a cascade spell in hand).", "fails_without": "ChantOptions + locks"},
+    {"what": "Duel scenario: Boros active casts Chant on the Counterspells side, then Wrath of God: the responder's AfterCast menu holds no counterspell (Counterspell/Remand/FoW dropped); a Hexcatcher sacrifice-counter (ability) is still offered.", "fails_without": "central responder-lock filter in GenericWindow"},
+    {"what": "Duel scenario: Spell Snare is not offered against a kicked Orim's Chant.", "fails_without": "FactsOf printed-MV fix"},
+    {"what": "Control mode: castlock:3 and noattack:3 parse and apply at the goldfisher's turn of round 3 only; free casts refused.", "fails_without": "ctrlinject kinds"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Isochron Scepter (the main delivery: Scepter-Chant; the kicker paid on a free copy)",
+    "Ranger-Captain of Eos (noncreature_cast_lock: the precedent this generalises; the free-cast gap fix covers it too)",
+    "Everybody Lives! (players gain hexproof -> Chant can only target self that turn)",
+    "Counterspells deck (Counterspell/Remand/Memory Lapse/FoW/Spell Snare: their responder/answer options must obey the lock; Spell Snare vs kicked-face MV)",
+    "Every duel opponent with free-cast routes (cascade, Breaching Dragonstorm, suspend, Garth, flashback/retrace) -- the lock must reach them",
+    "Kicker infrastructure (Saproling Migration, Vines of Vastwood, the Baloth MV caveat)"
+  ],
+  "risks": [
+    "Free-cast coverage: every `++spells_cast_this_turn` site must be gated; a missed route silently breaks the lock for one opponent deck. A grep-driven checklist plus the cascade/Dragonstorm/suspend tests are the guard.",
+    "One-level answers: the opponent may counter our Chant, but cannot respond to it with an instant of its own before the lock resolves (e.g. casting its own instant in response); the model under-values the opponent slightly. Shared engine limit (DuelResponse.h).",
+    "Own-turn value: the own-turn search sees no benefit from locking the responder unless it models the responder's counter on our later spell; the card may be under-cast on our own turn until WP-C6 / the response forecast lands. Not a correctness bug.",
+    "DrawStep is the earliest responder window (no upkeep window, duel-stack-priority.md G7 / the S1 Upkeep site's empty menu). Equivalent for Chant except against the opponent's own-upkeep casts (upkeep tutors), which the active player could cast before us anyway since it holds priority first.",
+    "The kicked face's synthesized MV (2) must not leak into any MV reader (Spell Snare, Eidolon-style 'MV 3 or less' triggers, Scepter imprint): read printed MV.",
+    "If CtrlInjectSpellTax's 99 is kept as the paid-cast mechanism, any cost reducer that could bring 99+cost under the pool is a latent hole (none in the pool today); the explicit CollectActions gate removes the dependence on the tax."
+  ]
+}

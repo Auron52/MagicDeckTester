@@ -1,0 +1,142 @@
+{
+ "name": "Molten Rain",
+ "scryfall": {
+  "mana_cost": "{1}{R}{R}",
+  "type_line": "Sorcery",
+  "oracle_text": "Destroy target land. If that land was nonbasic, Molten Rain deals 2 damage to the land's controller.",
+  "pt": null
+ },
+ "tier": "Tier 2 (the shared typed-destroy route + one rider param). Duel value Tier 3, shared (ForecastAlt land alts). Nothing Tier 4.",
+ "rules_notes": [
+  "'If that land was nonbasic' reads the land's last known information (Basic SUPERTYPE, not a land type: an Urborg-made Swamp is still nonbasic, a Snow-Covered basic is basic). Damage goes to the land's CONTROLLER (LKI), from Molten Rain (a red source).",
+  "Target illegal / gone at resolution: the spell does nothing at all, no damage (CR 608.2b). Indestructible target: not destroyed, but the spell resolved, so the 2 damage IS dealt if it was nonbasic (the second sentence does not depend on the destruction).",
+  "Targeting our own nonbasic (Strip Mine) deals 2 to us: legal, withheld from the search by the own-target prune, shown to a human."
+ ],
+ "goldfish_behaviour": "THE GOLDFISH OPPONENT HAS LANDS. Since USER 2026-11-17 every deck's passive opponent is a real list from the 50-list pool (opponentdeck::Deal, slot = seed % 50; GoldFishRunner.cpp ~2628 play_opponent_lands) that plays its LEFTMOST land from hand each turn at the end of ours (ResolvePassiveOpponentLandTurn, fetches cracked at once) and never casts; only a legacy reference replays the old 3-placeholder board. The pool averages 22.7 lands / 12.7 nonbasic per list (56% of its lands are nonbasic; 5 of 50 lists are all-basic). Under MTG_FREE_TURNS (default ON) a deck carrying the LOCK TRAIT (GoldFishRunner::DeckMayLockOpponent; USER 2026-11-22 put single-target land removal IN it) also gets: the opening-hand hurdles (opponent keeps >= 2 lands), the free-turn credit (at the END of the opponent's turn, (no land on its battlefield OR no nonland card in its hand) AND no opposing creature -> our next turn is free: the round does not advance), and the spawn land requirement (a scheduled spawn appears only while the opponent controls a land). The lock check runs in BOTH worlds (GameEngine::RunTurnFrom, TurnSolver SimulateEndAndStartNextTurn), so the goldfish search DOES see land destruction's value through it. Because the opponent plays its land at the end of OUR turn, a free turn needs its hand to hold no land (or no nonland) when its turn ends -- LD on our turn keeps the battlefield empty, the missed drop does the rest. Molten Rain adds a real CLOCK contribution: 2 damage whenever it hits an opposing nonbasic (56% of pool lands are nonbasic; 5/50 lists none). So the goldfish target split basic vs nonbasic is a real searched axis (destroying a nonbasic = 2 damage; a basic = only lock value), and in a list with only basics it is Stone Rain at {1}{R}{R}. Not second-main relevant.",
+ "duel_behaviour": "Stone Rain plus 2 face damage against a nonbasic: Merfolk (14/19 nonbasic), EE (13/21, its shocks Temple Garden and any fetched dual), Cyclone (13/21), Midrange Burn's Fiery Islet (4); vs Stompy (13 Forest) it is a plain Stone Rain. The face damage is already priced by the race leaf (life); the land loss needs the shared fix. Duel small set (main decks, cards.json types): Enchanted Evening 21 lands / 13 nonbasic (4 Temple Garden, 1 Sunpetal Grove, 4 Windswept Heath, 4 Wooded Foothills; 6 Forest, 2 Plains); Stompy Surprise 13 / 0 (13 Forest); Merfolk 19 / 14 (4 Botanical Sanctum, 2 Unclaimed Territory, 4 Secluded Courtyard, 4 Waterlogged Grove; 5 Island); Unpredictable Cyclone 21 / 13 (4 Scalding Tarn, 2 Steam Vents, 1 Watery Grave, 1 Cascade Bluffs, 3 Myriad Landscape, 1 Xander's Lounge, 1 Blood Crypt; 5 Island, 3 Mountain); Midrange Burn 22 / 4 (4 Fiery Islet; 18 Mountain). THE DUEL GAP (shared by every land-destruction card; checkpoint finding): DuelRunner.cpp MakeForecast ~3084 builds counterfactual forecasts only for Y's NONLAND permanents (`p.controller_index != 0 || p.card.IsLand() -> continue`), and DefenderLeaf / the race leaf price creatures and life only, so a lookahead line that destroys an opposing land is scored as if Y still had it: LD has zero search value in the duel today. ONE FIX serves Stone Rain, Molten Rain, Pillage (land half; its artifact half is already covered by the nonland alt), Roiling Terrain, Deus of Calamity's trigger, Strip Mine, Wasteland: when X's deck carries a land-destruction trait (stamped once per side from cards.json: destroy_target_types containing Land, destroy_all_of_types Land, damage_to_opponent_min_destroy_land, tap_sac_destroy_land_cost, sac_outlet_destroy_nonbasic_land, etb_destroy_*land*), ALSO build lazy alts (MTG_DUEL_ALT_LAZY) without each of Y's lands, keyed by the land's identity CLASS (LandfallTargetFoldKey on the forecast board) rather than per permanent, so two untapped Forests share one alt and an alt is computed only when a line actually removed a land of that class (a deck without the trait pays nothing). Ruination needs the second half of the fix: ForecastAlt today holds ONE removed number and LookaheadOpponentCombat (DuelChannel.cpp ~2440) picks, when several are gone, the single alt that burns least ('the removals' effects are not combined'), so a mass land destruction would be priced as one land. Generalise ForecastAlt to a removed SET (std::vector<int> nums) and select the alt whose whole set is gone with the LARGEST set (ties: least burn); add one set-alt 'all of Y's nonbasic lands' when X holds destroy_all_nonbasic (Ruination), 'all of Y's lands' for Jokulhaups / Ajani -7 (Boros). Optional, a budget PRICE not a gate: memoise alts by the removed set at read time so two LD spells in one turn are priced jointly. Validate as a play change (A/B on the decks that move: the LD decks only, since the trait gates it). Residual (disclosed): the denial is priced only over develop_turns; nothing after the forecast horizon reads Y's land count.",
+ "cards_json_entry": {
+  "name": "Molten Rain",
+  "mana_cost": "{1}{R}{R}",
+  "types": [
+   "Sorcery"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "Destroy target land. If that land was nonbasic, Molten Rain deals 2 damage to the land's controller. [destroy_target_types [Land] + destroy_target_nonbasic_damage_controller 2 -- the shared typed-destroy route: the nonbasic test reads the target's LKI (Basic supertype) and the damage goes to its LKI controller as noncombat damage from a red source, AFTER the destroy; indestructible target: not destroyed, damage still dealt; illegal/gone target: nothing at all (CR 608.2b). SEARCHED target, classes as Stone Rain plus a basic/nonbasic split in goldfish (the rider). Own lands withheld from the search (USER S13 own-target prune); human play sees all. In the lock trait. DUEL GAP DISCLOSED: no fetch crack / Horizon sac in response.]",
+  "template": "custom",
+  "parameters": {
+   "targeting": "typed_permanent",
+   "destroy_target_types": [
+    "Land"
+   ],
+   "destroy_target_nonbasic_damage_controller": 2
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+   "function_or_struct": "CardParams: std::uint8_t destroy_target_type_mask (from \"destroy_target_types\": [\"Land\"], [\"Artifact\",\"Land\"]); bool destroy_target_no_regenerate; int destroy_target_nonbasic_damage_controller; bool destroy_target_damage_controller_gy_lands; Targeting::TypedPermanent (\"typed_permanent\")",
+   "what": "ONE single-target 'destroy target <types>' spell route. Legality = the permanent has one of the mask's types on its CURRENT characteristics (IsLand() incl. an animated manland / Dryad Arbor; HasType(Artifact) incl. an artifact land or a Liquimetal-coated permanent) && SpellCanTargetPermanent (shroud, opposing hexproof; a Grove-shrouded EE land is illegal). Molten Rain / Roiling Terrain add their damage riders; Pillage sets no_regenerate.",
+   "why": "No spell in cards.json destroys a land (only Fulminator's sac outlet, White Orchid / Acidic Slime ETBs). Unify with the Crucible drafts' destroy_target_nonland_permanent (Maelstrom Pulse / Abrupt Decay) and the Artifact Destruction deck's 'destroy target artifact' spells: same resolver, same enumeration, different type mask."
+  },
+  {
+   "file": "src/core/SpellEffects.h",
+   "function_or_struct": "TypedDestroyTargetLegal(state, caster, def, q); ResolveDestroyTypedTarget(state, caster, def, target_number)",
+   "what": "Find the pinned target by m_number; gone or illegal -> the whole spell does nothing (CR 608.2b: no damage rider either). Else record LKI (controller, IsBasicLandCard, is a nonbasic land) BEFORE destroying; destroy through the shared DestroyRemoveTogether path (indestructible: stays, the riders still apply -- the second sentence does not depend on destruction; regeneration shield ignored when no_regenerate); the card goes to its OWNER's graveyard, a token ceases to exist. Then the rider: Molten Rain 2 damage to the LKI controller iff the land was nonbasic; Roiling Terrain damage = land CARDS in the LKI controller's graveyard counted after the destroy. Damage through the shared noncombat damage-to-player path (RecordNoncombatDamageToPlayer, opponent_lost_life_this_turn, 2HG team life). Emit one play event. Verify the land-leave bookkeeping (mana caches, land counts, Exploration-type OnStaticLandDropSourceLeft) as the Jokulhaups draft asks: ResolveDestroyTargetNonbasicLand just erases the battlefield entry.",
+   "why": "Both worlds (EffectHandler::ResolveImpl and TurnSolver apply_one) call one resolver: lockstep."
+  },
+  {
+   "file": "src/core/EffectHandler.cpp + src/ai/TurnSolver.cpp (apply_one) + src/ai/AIEngine.cpp (CastSpellFromHand)",
+   "function_or_struct": "removal-template dispatch; Targeting::TypedPermanent target selection",
+   "what": "Dispatch destroy_target_type_mask before the creature-removal branch, reading the pinned target (entry.targets / enchant_target). AIEngine: target = the pin; with g_play_target_chooser the human sees EVERY legal target on both sides (board click).",
+   "why": "Lockstep executor / rollout; human play sees the full legal set."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp",
+   "function_or_struct": "CastFromHand gate + per-target emission (the MillRemoval / Maelstrom shape)",
+   "what": "Castable iff a legal target exists (CR 601.2c). One cast Action per target CLASS, enchant_target = representative m_number. DUEL: classes = LandfallTargetFoldKey identity classes of the opposing lands (tapped/untapped kept apart: an untapped land is the opponent's mana for a response this turn). GOLDFISH: the passive opponent's lands are read only for presence (lock check, spawn requirement), so its lands fold to ONE class per head (2HG: per head -- the lock is per head) EXCEPT a land with a rule-visible property, which stays its own class: a creature land (Dryad Arbor -- the lock's 'no creature' clause), a land whose static reaches our board (Urborg / Yavimaya type grants, Blood Sun-type text), a token land. Molten Rain additionally splits basic vs nonbasic (the 2-damage rider). Own-side targets: withheld from the search by the provider (below), never from human play. The empty choice (do not cast) is always in the subset walk.",
+   "why": "No greedy pick: which land is a searched decision; the folds are sound identity folds."
+  },
+  {
+   "file": "src/ai/DecisionProvider.h / DecisionProviders.cpp + the deck's duel provider",
+   "function_or_struct": "TypedDestroyTargetOptions(state, controller, def, std::vector<int>& idx) -- RESTRICT/ORDER only",
+   "what": "Base: withhold OUR OWN targets whenever an opposing target exists, and the cast entirely when only own targets exist (USER S13 2026-11-29 for the nonland route: 'Hitting our own stuff is useless in most decks, so the default prune should be to treat it as not cast'; MTG_UNPRUNE=nldestroy restores; never under HumanPlayActive()). Duel ORDER (budget ordering only, never a restriction): a land that is the opponent's ONLY source of a colour it needs > a nonbasic utility land (Cavern of Souls, Three Tree City, Myriad Landscape) > untapped > the rest; Molten Rain/Roiling Terrain: nonbasic first. Uncracked opposing FETCHLAND targets ordered LAST (see risks: a real opponent cracks in response).",
+   "why": "Provider heuristics may only order/restrict; the search still branches over the admitted classes."
+  },
+  {
+   "file": "src/runner/GoldFishRunner.cpp",
+   "function_or_struct": "DeckMayLockOpponent; StampDeckTraits (new deck_has_land_destruction trait for the duel forecast)",
+   "what": "Add `(p.destroy_target_type_mask & Land)`, `destroy_all_nonbasic_only/destroy_all_type_mask & Land`, `damage_to_opponent_min_destroy_land > 0` to the lock trait (the trait must be COMPLETE or the deck gets no free turn, FreeTurns.h). DeckLockNeedsLandStrip unchanged (nothing in this deck touches the opponent's hand/library). Stamp the same predicate as a per-side duel trait for the ForecastAlt land alts.",
+   "why": "USER 2026-11-22 ruling: single-target land removal is IN the lock trait."
+  },
+  {
+   "file": "src/duel/DuelRunner.cpp (MakeForecast ~3072) + src/duel/DuelChannel.h (ForecastAlt) + DuelChannel.cpp (LookaheadOpponentCombat ~2440)",
+   "function_or_struct": "ForecastAlt over Y's lands (class-keyed, lazy) + removed-SET alts",
+   "what": "See duel_behaviour (THE DUEL GAP). The one fix serves every LD card in this deck.",
+   "why": "Without it the duel search can never prefer destroying a land."
+  },
+  {
+   "file": "src/core/SpellEffects.h",
+   "function_or_struct": "ResolveDestroyTypedTarget rider",
+   "what": "if (def.params.destroy_target_nonbasic_damage_controller > 0 && lki_land && !lki_basic) deal it to lki_controller (noncombat, from the spell; MarkPlayerDealtDamage / RecordNoncombatDamageToPlayer; Chandra's Incinerator-style watchers see noncombat damage).",
+   "why": "The rider is the card's goldfish clock."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp",
+   "function_or_struct": "goldfish target classes",
+   "what": "Split the passive opponent's one-class fold by IsBasicLandCard when the spell carries the nonbasic rider.",
+   "why": "Basic vs nonbasic differs by 2 damage."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Cast Molten Rain",
+   "bucket": "A -- main_phase plan action",
+   "wiring": "Existing."
+  },
+  {
+   "choice": "Which land (either side; label notes the 2-damage rider on a nonbasic)",
+   "bucket": "A -- board-click `target`",
+   "wiring": "Typed-destroy branch of AIEngine; note text 'nonbasic: 2 damage to its controller'."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Whether / when to cast",
+   "how searched": "Subset walk's empty choice."
+  },
+  {
+   "decision": "Which land",
+   "how searched": "Duel: LandfallTargetFoldKey classes (nonbasic first in the provider ORDER). Goldfish: opponent basic class vs nonbasic class (+ rule-visible singletons), per head."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Molten Rain on an opposing nonbasic: land destroyed AND opponent -2; on a basic: no damage",
+   "fails_without": "the LKI nonbasic rider"
+  },
+  {
+   "what": "Indestructible nonbasic target: stays, 2 damage dealt; target sacrificed in response (fixture): no damage",
+   "fails_without": "rider ordering / CR 608.2b"
+  },
+  {
+   "what": "Urborg-typed nonbasic counts as nonbasic; Snow-Covered Forest does not",
+   "fails_without": "supertype-based IsBasicLandCard"
+  },
+  {
+   "what": "Goldfish: opponent with Forest + Temple Garden -> two Molten Rain variants (basic, nonbasic)",
+   "fails_without": "the basic/nonbasic class split"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Stone Rain, Pillage, Roiling Terrain, Ruination, Deus of Calamity, Strip Mine (LD package)",
+  "Price of Progress / Sunspine Lynx (nonbasic counting via IsBasicLandCard)",
+  "Jaya -8 emblem (copies of Molten Rain each pick a new land)"
+ ],
+ "risks": [
+  "Duel: no opponent response to our sorcery LD in the AfterCast window beyond counterspells: a real opponent CRACKS a targeted uncracked fetchland in response (EE 8 fetches, Cyclone 4 Scalding Tarn + 3 Myriad Landscape; EndOfTurnFetchCracks holds them through our turn) and the spell fizzles (no Molten Rain / Roiling Terrain damage either), or sacs a targeted Horizon land (Merfolk's Waterlogged Grove) to draw. The engine lets the destroy land in full -- an overestimate. Fix: an opponent-side response option 'sacrifice the targeted land for value' (fetch crack / Horizon sac) in opresp's AfterCast window, priced like any response. It is NOT a sound prune on our side: casting into a fetch still triggers Shrine of Burning Rage and prowess.",
+  "ForecastAlt approximation (until the removed-set generalisation lands): two LD in one turn, or LD plus a creature kill, are priced as the single removal that burns least.",
+  "Cost: each land class an LD line removes is one lazy forecast game (develop_turns of Y's engine). Class-keyed alts bound it by the number of distinct opposing land classes (<= ~6 in the small set)."
+ ]
+}

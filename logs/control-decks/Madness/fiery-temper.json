@@ -1,0 +1,124 @@
+{
+  "name": "Fiery Temper",
+  "scryfall": {
+    "mana_cost": "{1}{R}{R}",
+    "type_line": "Instant",
+    "oracle_text": "Fiery Temper deals 3 damage to any target.\nMadness {R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
+    "pt": null,
+    "keywords": ["Madness"],
+    "rulings_used": [
+      "CR 702.35a-c: madness = a static replacement (discard into exile) + a triggered ability (cast it for the madness cost or put it into the graveyard). A madness card discarded still counts as discarded (Monument to Endurance, Chandra Ablaze's 'if a red card is discarded').",
+      "Madness casts ignore card-type timing (irrelevant for an instant); the cast happens while the trigger resolves; targets are chosen then.",
+      "Discard paid as a COST (Plargg rummage, Jaya's abilities): the madness trigger resolves BEFORE the ability it paid for. Discard during RESOLUTION (Chandra Ablaze +1 / -2): the card is exiled at once, the trigger goes on the stack after that ability has finished resolving.",
+      "Declining (or not paying) puts it into the graveyard; no second chance.",
+      "Madness cost is an alternative cost: cost increases/reductions apply on top (none in this list).",
+      "Scryfall rulings endpoint was rate-limited (HTTP 429) during this research; the rulings above are the madness rulings already verified in docs/design/vampires/design_A1_madness.md section 0, re-read for this draft."
+    ]
+  },
+  "tier": "Tier 3 (extension of an existing mechanic). Card data alone is Tier 1 (direct_damage + madness_cost, both params exist), BUT the existing madness core only knows how to madness-cast a PERMANENT: CastFromMadness (SpellEffects.h ~28961) pushes the card onto the battlefield. A madness INSTANT needs a non-permanent resolution branch with a SEARCHED target pin carried by MadnessPin, plus a duel AfterCast window for the madness-cast spell. Without that, discarding Fiery Temper would put an instant onto the battlefield as a permanent (a hard bug).",
+  "goldfish_behaviour": "Hard cast {1}{R}{R}: 3 damage, Lightning Bolt shape (goldfish burn points at the opponent's face: SearchesFixedBurnTargets false, one face target). The real value is MADNESS {R}: discarded to an outlet it becomes 3 face damage for {R} while the outlet's own effect still happens. Outlets in this list: Plargg's {T}, discard: draw (rummage -> 3 dmg + a card for {R}); Jaya Ballard's three abilities (discard is an additional cost; other agent); Chandra Ablaze +1 (Fiery Temper is red: Chandra deals 4 AND Temper is madness-cast for 3 more = 7 damage from one card + {R}); Chandra -2 (each player discards their hand); cleanup discard to hand size (provider's 'cast if payable' dominance fold: cleanup mana has no other use, face damage is never worse than the graveyard -- Chandra's -7 can still recast it from the graveyard after it resolves, so the fold stays sound for this list). Each madness cast also triggers Monument to Endurance (the discard event), and the madness cast IS a spell cast (spells_cast_this_turn, on-cast triggers). In goldfish the madness cast-or-decline at an outlet is searched (outlet Action madness pin: decline vs cast), and the target collapses to the face (one candidate), so the only new axis is the one the Vampires madness fan already carries.",
+  "duel_behaviour": "A 3-damage instant removal/burn spell. Hard cast at instant speed in the responder windows (OpponentResponses.cpp IsInstantBurn already accepts template direct_damage, no X, not divided, targeting Any -> the existing 'instant burn' menu offers it at an opposing creature after attackers / after blockers / at the end step, and at the face at the end step). Madness in the duel: (1) on OUR turn through Plargg / Jaya / Chandra outlets -- the madness cast's target must be SEARCHED over FixedBurnCandidates (opposing creatures and planeswalkers + face; the deck's duel class must answer SearchesFixedBurnTargets true and PrunesOwnFixedBurnTargets true, the burn-deck shape in DuelBase.h R2-40/R2-51); (2) during the OPPONENT's turn: Plargg's rummage and Jaya's abilities are instant-speed activated abilities, so 'rummage Fiery Temper at the attacker for {R}' is a real line that needs a responder-menu entry (the Grim Lavamancer {R},{T} ping is the precedent in the same menu) -- shared with the Jaya draft. (3) The madness-cast spell is a SPELL the opponent may respond to (counters in Merfolk-type lists, Mausoleum Wanderer / Siren Stormtamer style): CastFromMadness's disclosed 'does not traverse the stack' simplification (D-A1-1) is inert vs the passive goldfish but NOT in the duel -- the cast must open the same AfterCast window a hand cast opens. Vs the small set: Stompy (kill an attacker/mana creature, finish a pumped creature), Merfolk (lords: kill a lord to shrink the team), Enchanted Evening (creature-light; face or a Wave-protected creature: the Wave exile response), Unpredictable Cyclone (face / any creature), Midrange Burn (trade with creatures, kill a Chandra-type walker).",
+  "cards_json_entry": {
+    "name": "Fiery Temper",
+    "mana_cost": "{1}{R}{R}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": ["Madness"],
+    "oracle_text": "Fiery Temper deals 3 damage to any target.\nMadness {R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.) [direct_damage 3, targeting any: the Lightning Bolt shape on every hand-cast route (goldfish: face; duel: the fixed-burn target axis, every opposing creature / planeswalker and the face searched). MADNESS {R}: own madness_cost, read at every discard by MadnessCostsFor through the shared DiscardCardFromHand hook (outlets: Plargg's rummage, Jaya Ballard's abilities, Chandra Ablaze +1 / -2, the cleanup). A madness cast of an INSTANT resolves as a spell (CastFromMadness's non-permanent branch): on-cast triggers and prowess, then 3 damage to the PINNED target (MadnessPin::target, a stable id: 0 = opponent, -1 = self, >0 = permanent id; illegal at resolution -> the spell does nothing, CR 608.2b), then the graveyard. The cast-or-decline AND the target are SEARCHED on an outlet (the outlet Action's madness fan: decline + one cast per target class); at CLEANUP the provider's 'cast if payable' dominance fold applies with the face as the goldfish target, and in a duel the cleanup discard node fans the target too. Duel: the madness-cast spell opens the AfterCast response window like a hand cast.]",
+    "template": "direct_damage",
+    "parameters": {
+      "damage": 3,
+      "targeting": "any",
+      "madness_cost": "{R}"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "CastFromMadness (~28961)",
+      "what": "Branch on !d->card.IsPermanentCard(): do the cast bookkeeping already there (spells_cast_this_turn, mv_cast_this_turn, casts_remaining, FireOnCastTriggers, FireProwess), then RESOLVE the spell instead of pushing a Permanent: for template direct_damage call ResolveFixedBurnPin(state, controller, *d, pin, d->params.damage) with the target taken from the pin (new parameter), for damage_divided the divided-allocation resolver (see Violent Eruption draft), then put the card into its owner's graveyard (MoveToGraveyard semantics; Chandra Ablaze -7 can later recast it). If the pinned target is illegal (CR 608.2b) the spell does nothing and still goes to the graveyard. Play event 'cast for its madness cost (cause) -> 3 damage to X'. Keep the permanent branch byte-identical.",
+      "why": "Today a madness instant would become a battlefield permanent. Every madness card in the pool so far was a creature (D-A1-1 notes this)."
+    },
+    {
+      "file": "src/core/MadnessTypes.h",
+      "function_or_struct": "MadnessPin",
+      "what": "Add `std::int32_t target = 0;` (stable target id in the FixedBurnPin encoding: 0 opponent, -1 self, >0 permanent m_number; the D1 lesson: a pin names a thing on the board, never an index into a pre-plan list) and, for divided spells, a compact allocation code (or a small id->amount list; see Violent Eruption). MadnessPin is copied by value through MadnessHostScope; widening it is local. Fold `target` into every key that folds madness_choice (TurnSolver.cpp ~10373 tag '#M', ~23076 FoldMix, ~32648 'MADN', ~32999 diff, ~34192), so two variants that differ only by target are distinct plans.",
+      "why": "The madness cast's target is a decision the search must own (no greedy pick in the window)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "MadnessFanFor (~42484) / MadnessVariant",
+      "what": "For a pending card whose def is a targeted instant/sorcery, multiply each cast variant by the target classes from FixedBurnCandidates(post-discard probe, owner, def) -- in goldfish this is the single face candidate (FixedBurnSearchEnabled false), so the fan size is unchanged; in a duel class with SearchesFixedBurnTargets true it is face + each opposing creature/walker identity class (the existing fixed-burn target fold applies). Add `target` to MadnessVariant and to the cache key of CollectMemo::Fan.",
+      "why": "Search the target exactly where the fixed-burn axis is searched for a hand cast; zero growth in goldfish."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "ResolvePendingMadness (~28995) + MadnessCastDefault (DecisionProviders.cpp ~2434)",
+      "what": "Pass the pin's target into CastFromMadness. Unpinned (cleanup / beyond the horizon / human preselect): the default target = FixedBurnCandidates front (the face in goldfish), exposed as a provider hook MadnessBurnTargetDefault (beyond-horizon playout policy only). Human play: after the madness menu, call g_play_target_chooser with the legal set (the PrepareFixedBurnPin human route), so the viewer asks the target exactly as for a hand-cast Bolt.",
+      "why": "Unpinned only where the rules say the search has no axis; human play gets the real choice."
+    },
+    {
+      "file": "src/ai/AIEngine.cpp / src/core/GameEngine.cpp (cleanup discard node, MTG_DISCARD_NODE)",
+      "function_or_struct": "cleanup discard search node",
+      "what": "When the discarded card has a payable madness cost and FixedBurnSearchEnabled is true (duel), fan the node's children by madness target (decline + one per target class) instead of letting MadnessCastDefault pick the target. Goldfish: unchanged (one face target; the dominance fold casts).",
+      "why": "In the duel the cleanup madness target (kill a creature vs face) is a real decision."
+    },
+    {
+      "file": "src/duel/DuelRunner.cpp + src/core/DuelResponseHooks.h",
+      "function_or_struct": "AfterCast window for a madness cast",
+      "what": "Route the madness cast through the same priority hook a hand-cast spell gets (duelhook AfterCast) so the opponent's responder menu can counter it / respond; a countered madness spell goes to the graveyard. Only when duelhook is live (goldfish untouched: D-A1-1 stays provably inert there).",
+      "why": "D-A1-1 (no stack traversal) is inert vs the passive opponent only."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "responder menu (the Lavamancer ping shape)",
+      "what": "Shared with the Jaya draft: offer an instant-speed DISCARD OUTLET activation (Plargg's {T} rummage, Jaya's abilities) whose discard is a madness burn card in the burn windows (after attackers / after blockers / end step), one Option per (outlet, madness card, target class); the same 'kills it now / blocked attacker / face only at end step' prunes as instant burn. Pass always offered.",
+      "why": "The madness deck's main duel play: answer an attacker at instant speed for {R}."
+    },
+    {
+      "file": "src/ai/duel/<new MadnessDuel class> (DuelBase subclass)",
+      "function_or_struct": "SearchesFixedBurnTargets / PrunesOwnFixedBurnTargets",
+      "what": "true / true (the burn-deck duel shape), so the fixed-burn target axis (and with it the madness target fan) opens on opposing creatures/walkers.",
+      "why": "Goldfish providers point burn only at the face."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Hard cast Fiery Temper and its target", "bucket": "A (main_phase plan variant + `target` board click; duel: `duel_window` / `duel_answer` entries)", "wiring": "Existing direct_damage path (Lightning Bolt): no new wiring."},
+    {"choice": "Madness: cast for {R} or put into the graveyard", "bucket": "B existing type `madness` (ResolvePendingMadness -> g_play_madness_chooser modal)", "wiring": "Already wired for creatures; the modal shows the card image (it is in exile). No change except the follow-up target prompt."},
+    {"choice": "Madness cast's target", "bucket": "A (`target` board click via g_play_target_chooser, the PrepareFixedBurnPin human route)", "wiring": "Asked right after the madness modal returns 'cast'. Add the row to tools/play/DECISIONS.md and map madness_cost + targeting to madness/target in scripts/audit_viewer_decisions.py's manifest (madness_cost -> madness already exists)."},
+    {"choice": "Which card to discard to an outlet (Fiery Temper as fodder)", "bucket": "A (existing `discard` decision at the outlet)", "wiring": "Owned by the outlet drafts (Plargg, Jaya, Chandra)."}
+  ],
+  "search_decisions": [
+    {"decision": "Hard cast or not, when, target", "how searched": "Existing direct_damage cast variants; duel target axis via FixedBurnCandidates; do-nothing always offered."},
+    {"decision": "Discard Fiery Temper to an outlet (vs another card)", "how searched": "Outlet discard variant per distinct hand name (A2 outlet contract), never a provider pick inside the window."},
+    {"decision": "Madness cast or decline, and the target", "how searched": "Outlet Action madness fan: decline + cast x target class (MadnessFanFor). Cleanup: goldfish = the stated dominance fold (cast, face); duel = the cleanup discard node fans decline/cast x target. Beyond the horizon: provider default (permitted playout greedy)."}
+  ],
+  "tests": [
+    {"what": "Discard Fiery Temper to a rummage outlet with {R} open in a goldfish: pinned cast -> opponent life -3, Temper in the graveyard, NOT on the battlefield, spells_cast_this_turn +1.", "fails_without": "CastFromMadness non-permanent branch (today it would enter the battlefield)."},
+    {"what": "Pinned decline -> Temper in the graveyard, no damage, {R} unspent.", "fails_without": "pin plumbing"},
+    {"what": "Duel state with an opposing 2/2: madness fan offers face + creature; the creature-pinned variant kills it; a pin whose creature died before the trigger resolves does nothing (CR 608.2b) and the card still goes to the graveyard.", "fails_without": "MadnessPin::target + FixedBurnCandidates fan"},
+    {"what": "Executor/rollout lockstep: same plan with a madness Temper gives identical state in ApplyPlanDirect and AIEngine::TakeTurn (the test_vampires_madness.cpp lockstep sweep extended); g_madness_unpinned_in_window stays 0.", "fails_without": "target not threaded through both worlds"},
+    {"what": "Chandra Ablaze +1 discarding Fiery Temper: 4 damage then the madness trigger (Resolution window) casts Temper for 3 more = 7.", "fails_without": "loyalty-discard madness hosting (Chandra draft)"},
+    {"what": "Duel: madness-cast Temper opens the AfterCast window (opponent counter test double).", "fails_without": "duel stack routing of madness casts"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Violent Eruption (same madness-instant branch; adds the divided allocation)",
+    "Plargg, Dean of Chaos (rummage outlet; also the free-cast of a revealed Fiery Temper -- MV 3, nonlegendary)",
+    "Chandra Ablaze (+1 discard outlet, red card -> 4 damage; -2 wheel discards; -7 recasts Temper from the graveyard)",
+    "Jaya Ballard, Task Mage (other agent: three discard-cost abilities, instant speed -- the main madness outlet; responder-menu entry shared)",
+    "Monument to Endurance (every madness discard is a discard -> its trigger; ordering fold: Monument trigger before the madness cast so a Treasure can pay {R})",
+    "Squee, Goblin Nabob (the deck's repeatable fodder -- competes with Temper as the discard)",
+    "Rings of Brighthearth (other agent: copying an outlet ability does NOT copy the discard cost -> no extra madness)",
+    "Lightning Bolt / Magma Jet (existing fixed-burn target axis, IsInstantBurn responder menu)",
+    "Vampires madness core (Markov Baron / Asylum Visitor / Falkenrath Gorger: MadnessCostsFor, MadnessFanFor, the `madness` viewer modal)"
+  ],
+  "risks": [
+    "Highest: forgetting the non-permanent branch makes a discarded Temper a 'permanent' on the battlefield; a unit test must pin this.",
+    "MadnessPin widening touches every key/fold that reads madness_choice (5+ sites); a site that ignores target merges two different plans (one kills a creature, one hits face) -- the dominance/transposition keys must include it.",
+    "In-window unpinned counter: a resolution-window madness from Chandra +1 must carry the pin on the loyalty Action, or g_madness_unpinned_in_window becomes non-zero (no-greedy violation).",
+    "Duel AfterCast routing for a madness cast is new stack plumbing; the goldfish path must stay byte-identical (gate on duelhook live).",
+    "Cleanup dominance fold remains PROVISIONAL (Vampires ledger USER question 4); for burn it is sound in goldfish (face damage never hurts), and in the duel the fold must NOT apply to the target choice."
+  ],
+  "user_questions": []
+}

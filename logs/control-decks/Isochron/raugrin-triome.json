@@ -1,0 +1,112 @@
+{
+ "name": "Raugrin Triome",
+ "scryfall": {
+  "mana_cost": "",
+  "type_line": "Land — Island Mountain Plains",
+  "oracle_text": "({T}: Add {U}, {R}, or {W}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+  "pt": null
+ },
+ "decks": [
+  "Isochron (4)"
+ ],
+ "tier": "Tier 1. Data only: the exact shape of Zagoth Triome / Xander's Lounge / Jetmir's Garden already in cards.json (template basic_land, three PRINTED basic land types, produces, enters_tapped, cycling_cost {3}); see the Indatha Triome draft (Crucible). Every clause reuses existing code: mana by produces; enters tapped through LandWouldEnterTapped (fetched too); cycling as the existing hand ability; fetchability by PRINTED subtype (fetch_land_types vs card.m_subtypes).",
+ "rules_notes": [
+  "Printed basic land types Island, Mountain, Plains: a Island/Mountain/Plains card in every zone, so Flooded Strand (Plains/Island) and Scalding Tarn (Island/Mountain) each find it; it enters tapped when fetched.",
+  "Not basic (no Basic supertype): Wasteland / Strip Mine / Red Land Destruction's nonbasic hate can destroy it; 'basic land card' searches cannot find it.",
+  "Its mana ability is intrinsic to its types (CR 305.6). Merfolk's Spreading Seas makes it an Island only (loses its other types and their mana) -- existing type-setting machinery.",
+  "Cycling {3} is an instant-speed hand ability; cycling is an ability, so counterspells cannot answer it."
+ ],
+ "deck_note": "Isochron: the only land producing all three colours (Lightning Helix RW, Counterspell/Muddle/Boomerang UU, Dawn Charm/Orim's Chant W); Reflecting Pool reads it (run-time EffectiveProduces union, so a tapped-in Triome still widens the Pool's colours). Fetchable by all three of the deck's fetchlands (Flooded Strand x2, Scalding Tarn x1).",
+ "goldfish_behaviour": "A tapped tri-land: the land drop that fixes three colours, or {3} to cycle once lands are no longer needed. A fetch target (searched against the untapped shock lands, which cost 2 life, and basics). Cycling matters late with 4 Scepter-imprint plans needing cards. Reflecting Pool reads its colours.",
+ "duel_behaviour": "Same as goldfish for the land and the main-phase cycle. End-step cycling with unspent mana is offered by the duel branch's OwnActionOptions section-6 (a) cycling at the end step (architecture doc 1.2: it already exists at 2fb1076b4 on wip/duel-stage3-final, NOT on feature/control-mode's HEAD yet; the Indatha draft's 'main phase only' note is stale). The USER-owned MTG_DUEL_CYCLE_NEEDS_REPLACER prune applies only to a deck with a cycling-draw replacer (neither deck here), so it is inert. Nonbasic: exposed to land destruction (Red Land Destruction, Wasteland-type cards) and to Spreading Seas (Merfolk).",
+ "cards_json_entry": {
+  "name": "Raugrin Triome",
+  "mana_cost": "",
+  "types": [
+   "Land"
+  ],
+  "subtypes": [
+   "Island",
+   "Mountain",
+   "Plains"
+  ],
+  "keywords": [],
+  "oracle_text": "({T}: Add {U}, {R}, or {W}.) This land enters tapped. Cycling {3} ({3}, Discard this card: Draw a card.) [Tapped Triome, the Zagoth Triome shape; all clauses modelled, nothing deferred. Mana: produces U/R/W (the intrinsic ability of its printed basic types, CR 305.6). Enters tapped: enters_tapped, also when fetched (Flooded Strand (Plains/Island) and Scalding Tarn (Island/Mountain) find it by PRINTED subtype). Not basic: land destruction and Wasteland can hit it. Cycling {3}: the existing hand ability, searched against playing it as the land drop; in the duel also at the opponent's end step (the shared own-action cycling option).]",
+  "template": "basic_land",
+  "parameters": {
+   "produces": [
+    "U",
+    "R",
+    "W"
+   ],
+   "enters_tapped": true,
+   "cycling_cost": "{3}"
+  }
+ },
+ "cpp_changes": [],
+ "viewer_decisions": [
+  {
+   "choice": "Play it as the land drop vs cycle it for {3}",
+   "bucket": "A",
+   "wiring": "Existing land-play and cycling actions (Zagoth Triome precedent)."
+  },
+  {
+   "choice": "Fetch target: this Triome vs shock lands / basics",
+   "bucket": "A",
+   "wiring": "Existing fetch-target candidates (human play unpruned; the Triome must be listed for every fetch whose types it matches)."
+  },
+  {
+   "choice": "Which colour to tap it for",
+   "bucket": "A",
+   "wiring": "Existing manual tap surface."
+  },
+  {
+   "choice": "Duel: cycle at the opponent's end step",
+   "bucket": "A",
+   "wiring": "duel_window end-step menu entry (existing own-action cycling option on the duel branch)."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Land drop (tapped Triome now vs an untapped land) vs cycle {3}",
+   "how searched": "Existing searched land-drop menu + cycling action; provider may only order."
+  },
+  {
+   "decision": "Fetch target (tapped tri-colour vs 2-life untapped shock vs basic)",
+   "how searched": "Existing fetch candidates; every legal target branchable."
+  },
+  {
+   "decision": "Duel: cycle at end step vs keep mana open",
+   "how searched": "End-step window, pass always offered."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Flooded Strand (Plains/Island) and Scalding Tarn (Island/Mountain) each list Raugrin Triome as a fetch candidate; it enters tapped when fetched.",
+   "fails_without": "the printed subtypes + enters_tapped"
+  },
+  {
+   "what": "Raugrin Triome pays a {U}, a {R} and a {W} pip.",
+   "fails_without": "produces"
+  },
+  {
+   "what": "Cycling from hand with 3 mana discards it and draws one, offered alongside playing it.",
+   "fails_without": "cycling_cost {3}"
+  },
+  {
+   "what": "Wasteland / nonbasic land destruction can target it.",
+   "fails_without": "a wrongly added Basic supertype"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Indatha Triome (Crucible draft), Zagoth Triome / Xander's Lounge / Jetmir's Garden (identical data shape in cards.json)",
+  "Flooded Strand (Plains/Island) and Scalding Tarn (Island/Mountain) (fetch targets by printed subtype)",
+  "Miscalculation / Counterspells drafts: end-step own-action cycling family",
+  "Reflecting Pool (reads the Triome's produces at run time, EffectiveProduces)"
+ ],
+ "risks": [
+  "Fetch-target ranking in a provider must keep the Triome branchable even when an untapped shock land is ranked higher (ordering only).",
+  "Duel end-step cycling lives on the duel branch (wip/duel-stage3-final); until it is integrated into feature/control-mode the duel cycles only in our main phases."
+ ]
+}

@@ -1,0 +1,135 @@
+{
+  "name": "Dig Through Time",
+  "scryfall": {
+    "mana_cost": "{6}{U}{U}",
+    "type_line": "Instant",
+    "oracle_text": "Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nLook at the top seven cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order.",
+    "pt": null,
+    "keywords": ["Delve"],
+    "rulings": [
+      "Delve pays only GENERIC mana (max 6 for Dig: its {U}{U} can never be delved).",
+      "Delve is not an alternative cost; it combines with alternative/additional costs that include generic mana.",
+      "Delve does not change mana value: Dig is MV 8 however many cards were exiled."
+    ]
+  },
+  "tier": "Tier 3: (a) DELVE, the new cost-payment mechanic -- built once and SHARED with Treasure Cruise (see treasure-cruise.json; Dig uses the identical CardParams::delve, cost helper, cast-variant axis and exile pick, plus the instant-speed duel menu sites); (b) a new resolution branch 'look at the top N, put K into hand, rest on the bottom' with a SEARCHED K-of-N pick -- no existing param takes more than ONE card (etb_dig_count / activated_dig_count / attack_dig_hand_count all take the first/one match) and Expressive Iteration's split is a provider-ranked default, so a searched 2-of-7 pick is new (the Brainstorm put-back pin is the shape to copy). Nothing is Tier 4.",
+  "goldfish_behaviour": "Live: a 2-of-7 selection that digs for Atemsis, lands, or the missing distinct mana values for Atemsis's win; costs {U}{U} + (6 - delved). In goldfish the passive opponent gives Dig's instant speed one real use: casting it in the OPPONENT'S END STEP spends mana from lands that untap anyway, which is strictly better than casting it in our own main. The goldfish engine already has a searched opponent-end-step window (the BoundaryFan's EotFaceUpMenu: morph flips, Incandescent Soulstoke's put) but it casts no instants today; without that window Dig is only cast in our main phase (faithful legality, under-rated value). The 2-of-7 pick is not a draw (no draw triggers, not counted as a draw), so it does not fire a draw breakpoint by itself; it must be classified like Expressive Iteration (a reveal/dig resolution that re-solves the rest of the turn).",
+  "duel_behaviour": "Instant: castable in any window we hold priority -- mainly the opponent's end step (the hold-counter-mana-then-dig pattern, the Fact or Fiction SelfInstantOptions window), or in response on our own turn. The delve exile is paid at casting, so a countered Dig loses its exiled cards; MV stays 8 for Spell Snare / Mausoleum Wanderer / Drown in the Loch (Drown counts OUR post-delve graveyard at resolution, so a heavy delve protects Dig). The cards put into hand are NOT draws: an opposing Narset, Parter of Veils (mirror) does not limit Dig. In the non-clairvoyant duel the top 7 are hidden until resolution, so the pick must be re-decided after the look (the g_blind_draw_chooser path, as Brainstorm/Ponder are), not taken from a pin chosen blind. The five bottomed cards go to the bottom of OUR library; their order is hidden information to the opponent and invisible to us until ~50 draws (Ponder's shuffle and Myriad Landscape's search shuffle erase it).",
+  "cards_json_entry": {
+    "name": "Dig Through Time",
+    "mana_cost": "{6}{U}{U}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": ["Delve"],
+    "oracle_text": "Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nLook at the top seven cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order. [DELVE as Treasure Cruise: k <= the generic part left after every reducer (Sapphire Medallion first, CR 601.2f; at most 6 -- the {U}{U} is never delved), k <= graveyard size, the spell never delves itself, MV stays 8, exile at cost payment (a countered Dig does not return them). k is a searched cast-variant axis (Action::delve_count), WHICH cards a searched pin over distinct graveyard name-multisets, provider-ordered, never pruned. LOOK-TAKE (look_take_count 7, look_take_keep 2): its own resolution branch, NOT a draw (no draw triggers, not capped by Narset / Spirit of the Labyrinth, not counted in cards_drawn_this_turn): look at min(7, library) cards, put exactly min(2, looked) into hand (HandEntryReason::Dig) and the rest on the bottom. WHICH two is SEARCHED: a pin into LookTakeCandidates (every distinct name-multiset of size 2 among the looked cards -- at most 21 -- provider-ordered), computed at resolution, the Brainstorm put-back shape; in blind / non-clairvoyant play it is re-decided after the look by the blind resolution chooser. The bottom order is the look order (an identity fold: it is unobservable until the library is drawn through ~50 cards, and every Ponder shuffle or Myriad Landscape search erases it). With an empty library the spell does nothing (no deck-out loss: it is not a draw).]",
+    "template": "draw_spell",
+    "parameters": {
+      "draw": 0,
+      "delve": true,
+      "look_take_count": 7,
+      "look_take_keep": 2
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "(shared with Treasure Cruise -- see logs/control-decks/Atemsis/treasure-cruise.json)",
+      "function_or_struct": "CardParams::delve, Keyword::Delve (+ DuelWire name), DelveMaxFor / DelveReducedCost, Action::delve_count / delve_pick / delve_plan_arrivals, DelveExileCandidates / ApplyDelveExile, GyReader bits, KeepModel / provider castability audit",
+      "what": "Build once; Dig is the second consumer. Dig's k_max is 6 (its {U}{U} is coloured).",
+      "why": "One delve implementation for both delve cards."
+    },
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams::look_take_count (int, 0 = off), CardParams::look_take_keep (int)",
+      "what": "Two new params next to expressive_iteration (CardDatabase.h:3100). Loader: look_take_keep in [1, look_take_count]; template draw_spell with draw 0. Leave room for a future rest_to ('bottom' default; graveyard for Forbidden Alchemy-style cards) and a type filter, but do not add them now.",
+      "why": "A generic 'look N, take K, rest bottom' (Dig, Impulse = 4/1, Ancestral Memories = 7/2 to graveyard later) instead of a one-card hack."
+    },
+    {
+      "file": "src/core/SpellEffects.h (+ .cpp body like ResolveExpressiveIteration)",
+      "function_or_struct": "new LookTakeCandidates(const GameState&, int controller, const std::vector<Card>& looked, int keep) and ResolveLookTake(GameState&, int controller, const CardDefinition&); thread_local g_scripted_looktake_choice + ScriptedLookTake RAII (the ScriptedPutBack shape, SpellEffects.h ~58574)",
+      "what": "Take min(7, library) from the top; candidates = every distinct name-multiset of size min(keep, looked) (identical names fold), ordered by the provider (base: pair rank by SituationalCardRank; a deck provider may add Atemsis's distinct-MV preference -- ORDER only); the pin selects the rank (clamped, duplicate-not-whiff; -1 = the provider front). Move the picked cards to hand via EnterHand(..., HandEntryReason::Dig) (NOT a draw), the rest to the library bottom in look order. Human play: g_play_dragon_chooser (generic multi-pick) over the looked cards with max_puts = 2 and EXACT-count validation (default = the provider front); log via EmitReveal (kept / bottom lists).",
+      "why": "The pick is the card's whole value; a provider-ranked single pick inside the search window would be a greedy pick."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp ResolveDrawSpell (~1163) + src/ai/TurnSolver.cpp apply_one DrawSpell branch (~81460, the is_ei twin)",
+      "function_or_struct": "early-return branch for look_take_count > 0",
+      "what": "`if (def.params.look_take_count > 0) { ResolveLookTake(state, entry.controller_index, def); MoveToGraveyard(state, entry); return; }` placed like the expressive_iteration branch, and the identical branch in the rollout (lockstep). Extend the g_blind_draw_chooser predicate (EffectHandler.cpp ~1176) to include look_take_count so blind/NC mode re-decides the pick AFTER the look and writes g_scripted_looktake_choice.",
+      "why": "Executor and rollout must resolve identically; NC play must not pick from a blind pin."
+    },
+    {
+      "file": "src/ai/TurnSolver.h / TurnSolver.cpp",
+      "function_or_struct": "Plan::looktake_choice (+ looktake_group fold metadata), ContPins::looktake, the during-cast pin fan (Brainstorm putback_choice shape)",
+      "what": "Fan one plan variant per candidate rank for a Dig cast (one pinned Dig per plan; a second takes the default, as the put-back axis does). Size the fan off the predicted top 7 (clairvoyant goldfish search sees the library; clamp at apply). The pin rides ContPins inside a breakpoint continuation and is mixed into every memo/TT/dedup key the put-back pin is. Dig resolution must be classified as a breakpoint (reveal/dig) for the re-solve, like Expressive Iteration, in BOTH the executor and rollout classifiers.",
+      "why": "Without the fan the 2-of-7 decision is the provider's choice at every depth (forbidden greedy)."
+    },
+    {
+      "file": "src/ai/AIEngine.cpp, src/ai/KeepModel.cpp, src/ai/ManaPayment.cpp, src/ai/TurnSolver.h/.cpp, src/ai/DecisionProviders.cpp",
+      "function_or_struct": "every expressive_iteration / params.draw classification site (TurnSolver.h:2763 IsPlainCantripDef, AIEngine.cpp:6621 is_draw_engine and inline_class, KeepModel hand_draw, the readers of params.draw)",
+      "what": "Treat look_take_count like expressive_iteration: NOT a plain cantrip, IS a card-advantage/dig engine for breakpoint and keep-model classification; readers of params.draw must not read Dig (draw 0) as a do-nothing spell.",
+      "why": "Mis-classification makes the executor and rollout disagree on where a committed continuation re-solves (the AIEngine.cpp:6621 warning)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (+ .h Windows/Menu)",
+      "function_or_struct": "SelfInstantOptions (the shared own-state instant builder proposed in the Fact or Fiction draft) + delve-aware pricing",
+      "what": "Offer 'cast Dig Through Time' at the opponent's EndStep window (and wherever SelfInstantOptions is offered) once per affordable delve count k (provider order; the pick of WHICH cards is the provider front in the menu with the alternatives priced/staged, or fanned when the window search has budget -- never a single forced option when the search window has depth). pay = Dig leaves hand + PayMana(DelveReducedCost(EffectiveSpellCostFor(...), k)) + ApplyDelveExile on the responder's OWN state; resolve = ResolveLookTake on the responder's state, with the pick re-decided after the look (blind chooser); spell_def/spell_number set so the active side's counters can answer it. Windows() must include EndStep when the hand holds Dig.",
+      "why": "Dig's instant speed is most of its value in a counterspell deck: hold up Counterspell, and Dig at end of turn if nothing needed countering."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp BoundaryFan / src/core/SpellEffects.h EotFaceUpMenu (goldfish opponent-end-step window)",
+      "function_or_struct": "goldfish opponent-end-step instant cast (SHARED with Fact or Fiction, Cryptic Command draw mode, Archmage's Charm draw, Silundi Vision)",
+      "what": "Add 'cast an own draw/dig instant at the passive opponent's end step' to the searched opponent-end-step menu the goldfish already has (Morph flips, Soulstoke puts), with the same delve variants. 'Do nothing' stays in the menu.",
+      "why": "In goldfish the EOT cast is free mana; without the window the line is unfindable and Dig is under-rated (completeness). If the integrator defers it, disclose it as a known gap -- it is not Tier 4."
+    },
+    {
+      "file": "src/core/GameLogger.h / src/main.cpp / tools/play/index.html / tools/play/DECISIONS.md / scripts/audit_viewer_decisions.py",
+      "function_or_struct": "dragon chooser reuse with an exact count",
+      "what": "Either add `min_puts` to the dragon decision JSON (GUI enforces exactly k) or validate in the call sites (re-ask on a short reply). Register look_take_count -> dragon and delve -> dragon rows.",
+      "why": "Both Dig decisions are 'exactly N' while the dragon chooser is 'up to N'."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Cast Dig now (own main) or not; HOW MANY cards to delve", "bucket": "A (main_phase plan variants, '(delve k)' labels; the convoke label shape)", "wiring": "Every affordable k emitted unpruned in human play."},
+    {"choice": "Cast Dig at the opponent's end step / in response (duel)", "bucket": "A (the duel human response prompt for own instants -- whatever the FoF/Cryptic SelfInstantOptions wiring adds)", "wiring": "Menu options per k; then the delve pick below."},
+    {"choice": "WHICH graveyard cards to exile", "bucket": "A (dragon multi-pick, exact k)", "wiring": "ApplyDelveExile at payment, shared with Treasure Cruise."},
+    {"choice": "WHICH two of the top seven go to hand", "bucket": "A (dragon multi-pick over the looked cards, exact min(2, looked); card images)", "wiring": "ResolveLookTake when g_play_dragon_chooser is set; null in RevealLogPause so search is byte-identical."},
+    {"choice": "Order of the five bottomed cards", "bucket": "Not surfaced -- disclosed identity fold", "wiring": "Look order. Unobservable until ~50 draws and erased by any shuffle (Ponder, Myriad Landscape). Disclose in 6a; offer a reorder decision only if the user wants it."}
+  ],
+  "search_decisions": [
+    {"decision": "Cast Dig / when (own main, opponent end step, in response) / not at all", "how searched": "Main-phase plan enumeration (do-nothing always present); the duel response menus and the goldfish opponent-end-step BoundaryFan menu (pass always present)."},
+    {"decision": "Delve count k (0..6, affordable only)", "how searched": "Shared delve cast-variant axis (see treasure-cruise.json); provider orders, never prunes."},
+    {"decision": "Which cards are delved", "how searched": "Shared DelveExileCandidates pin (distinct name-multisets), provider-ordered."},
+    {"decision": "Which 2 of 7 to keep", "how searched": "Plan::looktake_choice pin into LookTakeCandidates (<= 21 distinct pairs), fanned per Dig cast, provider-ordered, carried in ContPins; NC/blind play re-decides after the look via the blind resolution chooser (trial resolutions with the pin, the Brainstorm/Ponder shape)."}
+  ],
+  "tests": [
+    {"what": "Resolution: library top 7 = [A,B,C,D,E,F,G]; pin rank r puts the r-th distinct pair in hand (HandEntryReason::Dig) and the other 5 on the bottom in look order; cards_drawn_this_turn unchanged.", "fails_without": "ResolveLookTake / treating it as a draw."},
+    {"what": "Short library: 1 card -> that card to hand, nothing bottomed, no loss; 0 cards -> nothing, no deck-out loss.", "fails_without": "Draw-path reuse (would lose to an empty library) or a fixed 2-card assumption."},
+    {"what": "Duplicate names fold: top 7 = 4 Island + 3 Counterspell -> exactly 3 candidates (II, IC, CC).", "fails_without": "Index-pair enumeration (21 variants of 3 outcomes)."},
+    {"what": "Lockstep: executor vs ApplyPlan for 'Dig k=3 delve pick p, looktake r' leave identical hand/library/graveyard (mismatch harness).", "fails_without": "Rollout twin missing in apply_one."},
+    {"what": "Delve bound: Medallion in play, graveyard 9 -> k <= 5 ({6} - 1); never touches {U}{U}.", "fails_without": "Delve reducing coloured pips or ignoring the Medallion first."},
+    {"what": "Narset (opponent's) on the battlefield with our first draw taken: Dig still puts two cards into hand.", "fails_without": "Routing Dig through the draw path / DrawCap."},
+    {"what": "Duel EOT: we hold Counterspell + Dig with 4 lands and graveyard 6; the opponent passes with nothing cast -> the end-step menu offers Dig with k in {4,5,6} (mana 4..2 + UU) and the responder casts it on its own state; the opponent can counter it.", "fails_without": "SelfInstantOptions not offering Dig / delve-unaware pricing."},
+    {"what": "NC duel: the keep pick is decided after the look (blind chooser), not from a pin chosen before the cards were known.", "fails_without": "g_blind_draw_chooser predicate not extended."},
+    {"what": "Goldfish EOT: a hand with Dig and spare mana at the passive opponent's end step finds 'cast Dig at EOT' and keeps it over the main-phase cast.", "fails_without": "Goldfish opponent-end-step instant window."},
+    {"what": "Viewer 5h: forced Dig emits '(delve k)' plan variants, a dragon delve pick (exact k) and a dragon look-take pick (exact 2).", "fails_without": "Chooser wired only on the autonomous path."}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Treasure Cruise (DELVE: identical mechanic, built once)",
+    "Fact or Fiction (Counterspells deck draft): SelfInstantOptions own-state instant at the opponent's EndStep, the blind post-reveal chooser, the non-draw reveal-to-hand classification",
+    "Cryptic Command, Archmage's Charm, Silundi Vision (own draw instants in the duel EOT window and the proposed goldfish EOT window)",
+    "Brainstorm / Ponder (the during-cast resolution pin + ContPins + blind chooser shape copied for looktake_choice)",
+    "Expressive Iteration (look-at-top resolution branch shape; same classification sites)",
+    "Mystic Sanctuary (graveyard instant names: delve pick must keep them distinguishable; Sanctuary can put Dig back on top)",
+    "Commit // Memory (aftermath from graveyard; Memory reshuffle never returns exiled cards)",
+    "Sapphire Medallion (reducer applied before delve; EffectiveSpellCostFor for responder-side pricing)",
+    "Atemsis, All-Seeing (Dig is MV 8 for the distinct-MV count; Dig is the deck's best tool to assemble six MVs, a provider ORDER hint for LookTakeCandidates)",
+    "Narset, Parter of Veils (its -2 is also a look-take: top 4, take one noncreature nonland -- could reuse look_take_count/keep with a type filter; its static does not affect Dig)"
+  ],
+  "risks": [
+    "Branching: delve k (<= 6) x delve picks x looktake (<= 21) per Dig. The look-take fan is the Brainstorm put-back's size class; keep the delve-pick axis provider-ordered with non-front ranks priced/staged (never refused at unlimited budget).",
+    "Goldfish search clairvoyance: sizing the looktake fan off the known library is the existing goldfish convention; the NC duel must use the post-look chooser instead.",
+    "The dragon chooser is 'up to N': without exact-count enforcement a human could take 0-1 cards (illegal: 'Put two of them').",
+    "draw 0 on a draw_spell: audit every reader of params.draw so Dig is not classified as a no-op or a plain cantrip.",
+    "If the goldfish opponent-end-step window is not built, Dig is legal but under-valued in goldfish (disclose as a known gap; not Tier 4).",
+    "Bottom order fixed to look order: a stated identity fold; revisit only if a deck ever draws through its library."
+  ]
+}

@@ -1,0 +1,207 @@
+{
+ "name": "Muddle the Mixture",
+ "scryfall": {
+  "mana_cost": "{U}{U}",
+  "type_line": "Instant",
+  "oracle_text": "Counter target instant or sorcery spell.\nTransmute {1}{U}{U} ({1}{U}{U}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)",
+  "pt": null
+ },
+ "decks": [
+  "Isochron (4)",
+  "Artifact Destruction (4)"
+ ],
+ "tier": "Tier 2 overall. TRANSMUTE = Tier 1 data: transmute_cost {1}{U}{U} reuses the Dimir House Guard / Dimir Machinations route (Action::Kind::Channel, ApplyTransmute -> PerformTutor over synthesized params with tutor_exact_mv = 2, TutorNumericFilterOk SpellEffects.h:3155). COUNTER = Tier 2: a TYPE-RESTRICTED hard counter. One new generic param counter_target_spell_types (['Instant','Sorcery']) enforced at the same two shared legality predicates the Spell Snare draft extends for its exact-MV filter (CounterRiderCanTarget in SpellEffects.h for the goldfish self-counter rider; OpponentResponses CounterLegal for both duel counter menus). The Isochron Scepter copy needs no Muddle-specific code beyond the Scepter draft's ScepterOptions wrapper calling the same counter builder. Nothing is Tier 4.",
+ "transmute_targets": {
+  "rule": "Same mana value as this card = exactly 2, read on the LIBRARY card (CR 202.3: X = 0 off the stack; an adventurer card outside the stack has only its creature characteristics, CR 715.4). ManaCost::ManaValue() excludes X (Card.h:300), so Unexpectedly Absent reads 2 as required.",
+  "Isochron": [
+   "Isochron Scepter",
+   "Muddle the Mixture (another copy)",
+   "Copy Artifact",
+   "Lightning Helix",
+   "Memory Lapse",
+   "Counterspell",
+   "Boomerang",
+   "Dawn Charm",
+   "Unexpectedly Absent ({X}{W}{W}: MV 2 in the library)"
+  ],
+  "Isochron_not": "Orim's Chant, Enlightened Tutor (MV 1); every land (MV 0). Muddle -> Isochron Scepter is the deck's second Scepter tutor after Enlightened Tutor (which only puts it on top).",
+  "Artifact Destruction": [
+   "Liquimetal Coating",
+   "Liquimetal Torque",
+   "Ancient Grudge",
+   "Shattering Pulse",
+   "Copy Artifact",
+   "Muddle the Mixture (another copy)",
+   "Embereth Shieldbreaker // Battle Display (MV 2: the creature half {1}{R} in the library, CR 715.4)"
+  ],
+  "Artifact Destruction_not": "Gorilla Shaman, Shattering Spree, Birds of Paradise (MV 1); Smash, Trygon Predator (MV 3); Karn, the Great Creator (MV 4); every land. Sideboard cards (e.g. its sideboard Isochron Scepter) are not in the library and are not found."
+ },
+ "isochron_imprint_candidates": {
+  "rules": [
+   "Legal imprint = an INSTANT card in hand with printed MV <= 2 (X = 0 in hand, CR 202.3b). Isochron list: Muddle the Mixture, Counterspell, Memory Lapse, Lightning Helix, Dawn Charm, Boomerang, Orim's Chant, Unexpectedly Absent, Enlightened Tutor (MV 1 instant: a LEGAL imprint the Boros list did not have; Scepter-Tutor = an artifact/enchantment to the top every turn, the price is our draw). Copy Artifact is an enchantment, not an imprint.",
+   "The activation ({2},{T}) is an ABILITY: Counterspell / Muddle / Memory Lapse / Remand cannot touch it. The COPY is a SPELL that is CAST (CR 707.12): cast triggers fire, it can be countered, it is cast 'without paying its mana cost' so X = 0 and no other alternative cost can be used (CR 118.9a). Colourless {2}: Scepter turns UU / 1W / RW cards into generic mana, so Reflecting Pool / Chancery / off-colour lands pay it.",
+   "A copy never reaches a zone (CR 704.5e / 707.10): after it RESOLVES it ceases to exist; if it is COUNTERED it ceases to exist (no Lightning Helix in our graveyard); Remand or Sink into Stupor on a copy 'returns it to hand' -> it ceases (Remand still draws its caster a card); Memory Lapse on a copy puts NOTHING on our library. So every opposing soft counter is a hard counter against a Scepter copy, and costs us only the {2} (the Scepter and imprint survive).",
+   "Vodalian Hexcatcher (Merfolk): 'counter target noncreature spell unless its controller pays {1}' can target the COPY (a noncreature spell); the tax-pay answer machinery (WP10d) applies with the Scepter's mana already spent.",
+   "Once per Scepter per round: the Scepter untaps only in OUR untap step, so each Scepter's copy is used either on our turn or on theirs. Copy Artifact copying a Scepter is a second Scepter with its OWN imprint (its own ETB, CR 707.2)."
+  ],
+  "per_candidate": {
+   "Counterspell": "Copy counters target spell (hard, to its owner's graveyard); {2} generic instead of UU. The classic Scepter lock: one hard counter per opponent turn per Scepter. Duel: AfterCast (their turn) and AnswerOptions (our turn, answering the responder's spell). A Counterspell copy countering THEIR counterspell is a counter war: one level today (G4), the exchange design WP-C5 for deeper levels. Goldfish: dead (no opposing spell; a self-counter of our own spell via a Scepter copy is not offered: dominated, the Remand-rider path is hand-cast only).",
+   "Memory Lapse": "Copy counters target spell and puts THAT spell (a real card of theirs) on top of its owner's library: the opponent redraws it, a repeatable soft lock (with Scepter every turn they never resolve their best spell, though they never lose the card). Needs counters_target_spell_to_library_top / CtrKind::LibraryTop (architecture doc C2) and its Scepter wrapper. Goldfish: dead.",
+   "Muddle the Mixture": "Copy counters target INSTANT or SORCERY spell (the type filter of this draft). Transmute does not exist on the copy (it is a hand ability; the copy is on the stack and the imprinted card is in exile). Strong vs Midrange Burn (all its burn is instant/sorcery), Cyclone (Brainstorm, Ponder, Brainsurge, Remand, Toxic Deluge, Seething Song, Long-Term Plans), EE (Idyllic Tutor, Calming Verse, Force of Vigor), Stompy (Natural Order, Worldly Tutor); useless vs Merfolk's creatures (only Sink into Stupor). Goldfish: dead.",
+   "Dawn Charm": "Copy chooses ONE mode when cast: (1) fog -- prevent all combat damage this turn (Scepter-Dawn Charm = a Fog every opponent turn, a lock vs Stompy and Merfolk, whose damage is combat), (2) regenerate target creature, (3) counter target spell that targets you (vs Midrange Burn: Lightning Bolt / Chain Lightning / Magma Jet / Rift Bolt / Skewer / Searing Blaze / Fireblast aimed at our face; NOT Price of Progress or Light Up the Stage, which do not target). See dawn-charm.json. Goldfish: dead.",
+   "Boomerang": "Copy returns target permanent to its owner's hand, for {2} generic. Repeatable: bounce their land in their draw step each turn (mana denial; bouncing an EE land enchanted by Utopia Sprawl / Wild Growth also sends the aura to the graveyard), bounce an attacker, bounce a token (ceases), bounce Ulamog (to hand; Emrakul, the Aeons Torn has protection from colored spells and is NOT a legal target -- the copy is blue). See boomerang.json. Goldfish: own targets only (re-imprint a Scepter, recast Copy Artifact).",
+   "Lightning Helix": "Copy deals 3 damage to any target and we gain 3 life. The deck's goldfish win route (3 face per turn per Scepter) and the duel's end-step burn / attacker kill. Same as the Boros Scepter draft.",
+   "Orim's Chant": "Copy: target player can't cast spells this turn; kicker {W} may be paid on top of the free cast (CR 118.9d) -> creatures can't attack this turn. The Boros Scepter-Chant lock (orims-chant.json); in this deck it combines with the counters (Chant at their draw step, counter what Chant does not stop: abilities, and their free casts are stopped too).",
+   "Unexpectedly Absent": "Copy with X = 0: put target nonland permanent on top of its owner's library: a repeatable 'they redraw it' lock on a permanent. Same as the Boros Scepter draft.",
+   "Enlightened Tutor": "Copy: search for an artifact or enchantment, put it on top (replacing our draw). Legal but rarely right; searched like any imprint, provider orders it last."
+  }
+ },
+ "goldfish_behaviour": "COUNTER: the passive opponent casts no spells, so the only legal target is one of OUR OWN instant/sorcery spells. counters_target_spell_to_graveyard makes Muddle a self-counter RIDER candidate (the Counterspell / Remand post-pass, TurnSolver rm_slots) exactly like Counterspell, but only on an instant or sorcery we cast (never on Isochron Scepter, Copy Artifact, a creature or Liquimetal Coating: the type filter must reach CounterRiderCanTarget). No card in either list pays off countering our own spell, so every such rider is dominated and is never chosen. TRANSMUTE is the card's whole goldfish value: a sorcery-speed tutor for 3 mana + the card. Isochron: find Isochron Scepter (the engine of the goldfish kill: Scepter-Helix 3 face per turn) or Lightning Helix (the imprint itself); Artifact Destruction: find a Liquimetal piece / Ancient Grudge / Copy Artifact / Embereth Shieldbreaker. The found card is a SEARCHED axis (one plan variant per distinct legal name, the Dimir House Guard shape); transmuting vs keeping Muddle (dead in goldfish) is also searched. Imprint on Isochron Scepter: legal, goldfish-dead (the Scepter draft's no-effect activation fold).",
+ "duel_behaviour": "COUNTER at instant speed vs instant and sorcery spells only. (a) Responder, AfterCast on the opponent's turn (CounterOptions): legal targets in the small set -- Midrange Burn: Lightning Bolt, Chain Lightning, Magma Jet, Rift Bolt (cast from suspend: still a spell), Skewer the Critics, Searing Blaze, Fireblast (its sacrifice-Mountains alternative cost still makes a spell), Price of Progress, Light Up the Stage; Unpredictable Cyclone: Brainstorm, Ponder, Brainsurge, Remand, Toxic Deluge, Seething Song, Long-Term Plans (NOT Unpredictable Cyclone itself, an enchantment, nor its Eldrazi, which are creatures); Enchanted Evening: Idyllic Tutor, Calming Verse, Force of Vigor (NOT Enchanted Evening / Opalescence / Parallax Wave, enchantments); Stompy: Natural Order, Worldly Tutor (NOT its creatures or Call of the Wild); Merfolk: Sink into Stupor only. (b) Active side, our own turn (AnswerOptions): counter the responder's instant (Cyclone's Remand on our Scepter / Copy Artifact, Merfolk's Sink into Stupor, Midrange Burn's Bolt at our face). (c) Countered spell -> its owner's graveyard (CtrKind::Hard semantics). (d) TRANSMUTE: sorcery speed, so only in our own main phases (the existing TurnSolver Channel action in the duel's own-turn search); the found card is revealed (public: the NC model of our hand should learn it -- see risks). Holding Muddle as a counter vs transmuting it is the WP-C6 hold-vs-deploy question; the own-turn search always offers not transmuting. (e) Isochron Scepter imprint: Scepter-Muddle = a repeatable {2} instant/sorcery counter (offered wherever the hand Muddle's counter is offered, priced {2} + tap). (f) Being answered: Muddle is an instant spell -- Remand / Memory Lapse / Counterspell / Hexcatcher can answer it (one level today, G4).",
+ "cards_json_entry": {
+  "name": "Muddle the Mixture",
+  "mana_cost": "{U}{U}",
+  "types": [
+   "Instant"
+  ],
+  "subtypes": [],
+  "keywords": [
+   "Transmute"
+  ],
+  "oracle_text": "Counter target instant or sorcery spell.\nTransmute {1}{U}{U} ({1}{U}{U}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.) [COUNTER (counters_target_spell_to_graveyard + counter_target_spell_types Instant/Sorcery): a hard counter whose target must be an instant or sorcery SPELL (CR 115.1: legality re-checked on resolution, CR 608.2b); countered spell to its owner's graveyard. Duel: offered in both counter menus (the responder's after-cast counter on the opponent's turn, the active side's answer on our turn) against instant/sorcery spells only. GOLDFISH: the passive opponent casts nothing, so the only target is one of our own instants/sorceries -- the Counterspell self-counter rider, type-filtered, never useful in these lists (dominated). TRANSMUTE {1}{U}{U}: the Dimir House Guard shape -- a from-HAND Channel activation (discard this card as a cost), sorcery speed (main phase, empty stack), ApplyTransmute -> PerformTutor, EXACT mana value 2 (X = 0 in the library; an adventurer card counts its creature half). The found card is a SEARCHED axis, one plan variant per distinct legal library name (Isochron: Isochron Scepter, Muddle, Copy Artifact, Lightning Helix, Memory Lapse, Counterspell, Boomerang, Dawn Charm, Unexpectedly Absent; Artifact Destruction: Liquimetal Coating, Liquimetal Torque, Ancient Grudge, Shattering Pulse, Copy Artifact, Muddle, Embereth Shieldbreaker); human play offers ONE transmute and asks the tutor chooser at resolution off the live library. ISOCHRON SCEPTER: a legal imprint (instant, MV 2); the copy counters an instant/sorcery for {2} and ceases to exist afterwards; it has no transmute.]",
+  "template": "counter_spell",
+  "parameters": {
+   "counters_target_spell_to_graveyard": true,
+   "counter_target_spell_types": [
+    "Instant",
+    "Sorcery"
+   ],
+   "transmute_cost": "{1}{U}{U}"
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h / CardDatabase.cpp (BuildParamsFromJson, beside counters_target_spell_to_graveyard)",
+   "function_or_struct": "CardParams",
+   "what": "New `std::vector<std::string> counter_target_spell_types;` (empty = any spell; ['Instant','Sorcery'] for Muddle). Match = the SPELL's card types on the stack (CR 115.1; an Adventure cast is a sorcery spell). Design together with the Spell Snare draft's `counter_target_spell_exact_mv` (one 'counter target-filter' group of params, both read by the same two predicates). Add to the census params overlay and the viewer MANIFEST if those gate unknown keys.",
+   "why": "No existing param restricts a counter's target by type; SpellFacts already carries instant_or_sorcery in the duel."
+  },
+  {
+   "file": "src/core/SpellEffects.h",
+   "function_or_struct": "CounterRiderCanTarget (~65557; the Spell Snare draft's site)",
+   "what": "Add: if (!counter.params.counter_target_spell_types.empty() && !CardMatchesAnyType(target.card, counter.params.counter_target_spell_types)) return false;",
+   "why": "The one predicate every goldfish self-counter rider site (searched collect, rollout apply_one, executor CastSpellFromHand) reads: without it Muddle would ride (and 'counter') our own Isochron Scepter, an illegal target."
+  },
+  {
+   "file": "src/ai/duel/OpponentResponses.cpp",
+   "function_or_struct": "CounterLegal + its two callers (CounterOptions, AnswerOptions)",
+   "what": "Pass the counter's def (as the Spell Snare draft proposes) and refuse a target whose SpellFacts types do not match counter_target_spell_types (extend SpellFacts with the full card-type mask, or reuse instant_or_sorcery for this card). Keep the legality test BEFORE the per-name dedup slot. Label unchanged ('Muddle the Mixture -> <spell>'). CounterWindows still opens AfterCast on HandCounterKind != None (a cheap over-approximation; the menu re-checks).",
+   "why": "Duel legality in both directions."
+  },
+  {
+   "file": "src/core/EffectHandler.cpp (counter resolution) + the rollout twin",
+   "function_or_struct": "counter resolution target re-check",
+   "what": "On resolution re-check the target is still an instant/sorcery spell on the stack (CR 608.2b); otherwise the counter fizzles. Today's counters only check 'still on the stack'; a spell does not change type on the stack in any current card, so this is belt-and-braces (assert-level) rather than reachable.",
+   "why": "Rules completeness."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp / AIEngine.cpp transmute emitter (Action::Kind::Channel with transmute_cost)",
+   "function_or_struct": "transmute action emission",
+   "what": "NONE expected: confirm the transmute emitter keys on params.transmute_cost for any template (Dimir House Guard and Machinations are 'custom'; Muddle is 'counter_spell'). If it is gated on template/type, widen it to instants. Also confirm human play badges the hand card 'transmute' (main.cpp:1509/3627 already key on transmute_cost).",
+   "why": "Tier-1 reuse must actually reach a counter_spell-template card."
+  },
+  {
+   "file": "src/ai/duel/OpponentResponses.cpp (Scepter wrapper, per the Isochron Scepter draft)",
+   "function_or_struct": "ScepterOptions / the factored counter builder",
+   "what": "Factor the CounterOptions / AnswerOptions per-card body (legality incl. the type filter, label, Option::counter destination) into a builder parameterised by the payment source (HAND or SCEPTER), so Scepter-Muddle / Scepter-Counterspell / Scepter-Memory Lapse are offered at AfterCast (their turn) and as answers (our turn), priced {2} + tap Scepter, spell_number = a copy marker (a countered copy moves nothing).",
+   "why": "Isochron's imprint plan; no Muddle-specific code."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Counter their instant/sorcery or pass (opponent's turn)",
+   "bucket": "A",
+   "wiring": "duel_window menu (CounterOptions; pass = index 0; no provider prune in human play)."
+  },
+  {
+   "choice": "Answer the responder's instant/sorcery on our turn",
+   "bucket": "A",
+   "wiring": "duel_answer menu (AnswerOptions)."
+  },
+  {
+   "choice": "Transmute or not, and which MV-2 card to find",
+   "bucket": "A",
+   "wiring": "Existing: main_phase plan variant (verb channel=, 'transmute' badge); human play: one transmute, then the tutor chooser at resolution over the live library (the Dimir House Guard wiring)."
+  },
+  {
+   "choice": "Goldfish claude-play self-counter rider (Muddle on our own instant/sorcery)",
+   "bucket": "A",
+   "wiring": "main_phase plan variant (remand_by), type-filtered; never useful."
+  },
+  {
+   "choice": "Imprint Muddle on Isochron Scepter; activate Scepter-Muddle",
+   "bucket": "A",
+   "wiring": "The Scepter draft's imprint variants and ScepterOptions duel_window entries."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Counter now vs pass (save it for a bigger spell this turn or next)",
+   "how searched": "GenericWindow / SearchResponse: pass always offered and wins ties; one option per legal spell per window."
+  },
+  {
+   "decision": "Transmute target",
+   "how searched": "One plan variant per distinct legal library name (existing transmute fan); a provider may ORDER (Scepter / Helix first in Isochron goldfish) but never drop a name in human play or at d8 b0."
+  },
+  {
+   "decision": "Transmute (sorcery speed) vs hold Muddle as a counter",
+   "how searched": "Own-turn plan always includes not transmuting (do nothing more always offered); the held value needs the WP-C6 response-aware lookahead (shared gap)."
+  },
+  {
+   "decision": "Which Isochron imprint",
+   "how searched": "Scepter draft: one cast variant per distinct legal instant name + decline."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Duel: responder holds Muddle + UU; the active side casts a creature spell -> no Muddle option; casts Lightning Bolt -> 'Muddle the Mixture -> Lightning Bolt' offered; taking it puts Bolt in its owner's graveyard and Muddle in ours.",
+   "fails_without": "counter_target_spell_types in CounterLegal (else Muddle counters creatures)"
+  },
+  {
+   "what": "Duel answer: Isochron (active) casts Isochron Scepter, Cyclone (responder) Remands it; AnswerOptions offers Muddle -> Remand; the Scepter resolves.",
+   "fails_without": "the AnswerOptions type filter + HandCounterKind for Muddle"
+  },
+  {
+   "what": "Goldfish: casting Isochron Scepter with Muddle in hand never emits a 'Scepter + Muddle on it' rider; casting Lightning Helix may (dominated, never chosen).",
+   "fails_without": "the filter in CounterRiderCanTarget"
+  },
+  {
+   "what": "Transmute in the Isochron list offers exactly the nine MV-2 names (Unexpectedly Absent included, Orim's Chant / Enlightened Tutor excluded); in the Artifact Destruction list it offers Embereth Shieldbreaker and not Smash / Gorilla Shaman.",
+   "fails_without": "tutor_exact_mv on library cards (X = 0; adventure creature half)"
+  },
+  {
+   "what": "Transmute is offered only in a main phase with an empty stack (sorcery speed) and discards Muddle as a cost (it is in the graveyard even if the search finds nothing).",
+   "fails_without": "the Channel/transmute route reaching a counter_spell-template card"
+  },
+  {
+   "what": "Scepter(Muddle) copy counters an instant; when Remanded the copy leaves no card anywhere.",
+   "fails_without": "ScepterOptions + copy-ceases"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Artifact Destruction (4 copies; transmute targets listed above; no Scepter in its main deck)",
+  "Isochron Scepter (Boros Control draft): Muddle is an imprint candidate; ScepterOptions must call the counter builder",
+  "Counterspell, Memory Lapse (Isochron): same counter menus; Memory Lapse needs CtrKind::LibraryTop (architecture doc C2)",
+  "Spell Snare (Counterspells draft): sibling target-filter param, same two predicates",
+  "Dimir House Guard / Dimir Machinations: transmute route (Tier 1 reuse)",
+  "Copy Artifact (both decks): an MV-2 transmute target; copying an Isochron Scepter makes a second Scepter with its own imprint",
+  "Force of Will / Foil drafts: the shared CounterOptions / AnswerOptions plumbing"
+ ],
+ "risks": [
+  "Counter-war depth is one level (G4): Muddle vs their Remand vs our Counterspell is not modelled until WP-C5's exchange lands.",
+  "Transmute reveals the found card: the opponent's NC model of our hand should add it (public information). If the duel's NC model does not consume tutor reveals today, the opponent plays as if blind to it (a pre-existing gap shared with every revealing tutor).",
+  "Adventure MV: the AD integrator must model Embereth Shieldbreaker // Battle Display so the library card's m_mana_cost is the creature's {1}{R} (the Brightcap Badger precedent); and on the stack a Battle Display cast must report SORCERY to the type filter.",
+  "Hold-vs-deploy (WP-C6): until the own-turn search sees the opponent-turn value of a held counter, it may transmute Muddle in main 1 too eagerly (or Scepter-imprint it) -- under-valued, not wrong."
+ ]
+}

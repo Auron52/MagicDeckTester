@@ -1,0 +1,169 @@
+{
+  "name": "Force of Will",
+  "scryfall": {
+    "mana_cost": "{3}{U}{U}",
+    "type_line": "Instant",
+    "oracle_text": "You may pay 1 life and exile a blue card from your hand rather than pay this spell's mana cost.\nCounter target spell.",
+    "pt": null
+  },
+  "tier": "Tier 2 (counter half = Tier 1 data reuse of CtrKind::Hard; the pitch alternative cost = Tier 2: a generic pitch-alt-cost param plus wiring it into the two generic duel counter menus, reusing Force of Vigor's existing duel pitch machinery: RespCtx::PitchChoice / OwnerPay, SearchPitch, PitchCandidates, the duel_fov_pitch human ask)",
+  "goldfish_behaviour": "Faithful (near-)dead draw, exactly like Counterspell. The passive opponent casts no spells, so the only legal target is one of OUR OWN spells. counters_target_spell_to_graveyard puts FoW in TurnSolver's rider slots (rm_slots, ~TurnSolver.cpp:58348): the search may offer 'cast X + Force of Will on it (countered to graveyard)' at FoW's HARD cost as a combined plan action (Action::remand_by), the same as Counterspell today. In this deck it is always dominated (no cast-trigger payoff: no prowess / storm / Niv; losing X plus a card buys nothing), so it is never chosen. The PITCH variant of that self-counter rider is NOT offered (eligible_base excludes alt-cost casts and the rider adds the rider's mana cost) -- disclosed gap, dominated in every deck that runs FoW today. Never cast on its own (no target). Counterspells will very likely be a duel/control-only deck (cf. Enchanted Evening's <Name>.modes.json goldfish-disabled marker); goldfish faithfulness here is just 'it is a dead card'.",
+  "duel_behaviour": "A hard counter at instant speed in BOTH duel counter sites (src/ai/duel/OpponentResponses.cpp): (1) CounterOptions, the RESPONDER's after-cast counter to the active side's spell; (2) AnswerOptions, the ACTIVE side's answer to the responder's spell (FoW has no 'not your turn' clause, so the own-turn answer may pitch too). HandCounterKind reads counters_target_spell_to_graveyard -> CtrKind::Hard: legal against every spell except cant_be_countered; countered spell to its owner's graveyard (Option::Counter::Graveyard). Two ways to pay, each a separate menu Option: HARD ({3}{U}{U}; {2}{U}{U} with one Sapphire Medallion -- the menus must price through the caster-aware EffectiveSpellCost the Sapphire Medallion draft proposes) and PITCH (no mana; pay 1 life + exile a blue card from hand other than this FoW; another FoW is a legal pitch). Paying life: the caster's life -1 at cast (CR 119.4: legal only with life >= 1; at 1 life it loses at the next SBA). The pitched card goes to its owner's exile face up (public: the NC model learns it). FoW itself goes to the graveyard on resolution (so Snapcaster / Gearhulk / Mystic Sanctuary can reuse it later, at full mana cost / free: CR 118.9a, the pitch never combines with flashback or 'without paying its mana cost'). A counter war is one level deep in today's engine (DuelResponse.h: an answer is never itself answered) -- shared engine limit, see risks.",
+  "cards_json_entry": {
+    "name": "Force of Will",
+    "mana_cost": "{3}{U}{U}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "You may pay 1 life and exile a blue card from your hand rather than pay this spell's mana cost.\nCounter target spell. [COUNTER: counters_target_spell_to_graveyard (CtrKind::Hard in the duel menus, OpponentResponses.cpp): any spell without cant_be_countered; countered to its owner's graveyard. ALTERNATIVE COST (pitch_alt_cost_color U, pitch_alt_cost_life 1): instead of the mana cost, pay 1 life and exile one OTHER blue card from hand (CR 601.2h: this card is on the stack while the cost is paid; another Force of Will is a legal pitch; colourless Island / Mystic Sanctuary / Sapphire Medallion are not blue). Legal only with life >= 1 (CR 119.4); an option that would take its caster to 0 is folded out (an immediate loss is dominated by pass). Offered as its own menu option beside the hard cast in both duel counter sites (the responder's after-cast counter, the active side's answer); WHICH blue card is pitched is a SEARCHED choice (SearchPitch, as Force of Vigor's; a human is asked). Never combined with another alternative cost (CR 118.9a): a flashback (Snapcaster Mage) pays {3}{U}{U}, a Torrential Gearhulk cast pays nothing and no life. Sapphire Medallion reduces only the hard cast. GOLDFISH: the passive opponent casts no spells, so the only target is our own spell (the Counterspell self-target rider, hard cost only, never useful in this deck): a faithful dead draw. The pitch variant of that self-counter rider is not offered (dominated: no cast-trigger payoff). A counter war is one level deep (DuelResponse.h).]",
+    "template": "counter_spell",
+    "parameters": {
+      "counters_target_spell_to_graveyard": true,
+      "pitch_alt_cost_color": "U",
+      "pitch_alt_cost_count": 1,
+      "pitch_alt_cost_life": 1
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / src/cards/CardDatabase.cpp",
+      "function_or_struct": "CardParams + its params parser (beside evoke_exile_color, CardDatabase.cpp ~2609)",
+      "what": "New generic pitch-alternative-cost params: std::string pitch_alt_cost_color (\"W\"/\"U\"/\"B\"/\"R\"/\"G\", empty = none); int pitch_alt_cost_count = 1 (Commandeer-style 'exile two'); int pitch_alt_cost_life = 0 (FoW 1); bool pitch_alt_cost_not_your_turn = false (Force of Vigor / Force of Negation / Commandeer-family 'If it's not your turn'). Comment block citing CR 118.9 / 601.2h / 119.4.",
+      "why": "FoW's alternative cost is NOT evoke (evoke_exile_color is a creature-ETB-then-sacrifice mechanism wired into CollectActions' evoke variants); a separate generic param lets Force of Vigor (already in cards.json, clause 1 bracketed as unmodelled in goldfish, modelled by a FoV-specific path in the duel) and future pitch spells reuse one route."
+    },
+    {
+      "file": "src/ai/duel/DuelResponse.h",
+      "function_or_struct": "duelresp::Option",
+      "what": "Add the pitch to an option: std::string pitch_color (empty = none), int pitch_life = 0, int pitch_exclude = 0 (the cast card's number, never pitchable). The driver resolves WHICH card through the existing RespCtx::PitchChoice route rather than a pure Option::pay closure (OwnerPay already takes a PitchChoice; today OwnerPayOf ignores it).",
+      "why": "Option::pay is a pure closure with no access to the searched pitch choice. Force of Vigor's duel path already solved this with RespCtx::OwnerPay(GameState&, const PitchChoice&) + FovPitch memo + SearchPitch + the human duel_fov_pitch ask; the generic menus need the same plumbing instead of a heuristic pick inside a closure (no-greedy rule)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "CounterOptions (~879-930) and AnswerOptions (~1057-1110)",
+      "what": "For a hand counter whose def has pitch_alt_cost_color: (a) keep the existing HARD option (gated on CanPayLive / AvailableManaPool with the caster-aware effective cost); (b) add a PITCH option when: the caster's life >= pitch_alt_cost_life + 1 (fold out the self-kill; see search_decisions), not pitch_alt_cost_not_your_turn-blocked (CounterOptions is always on the other side's turn; AnswerOptions is on our own turn, so a not-your-turn Force is not offered there), and the hand holds >= pitch_alt_cost_count OTHER cards of that colour (shared IsPitchableHandCard). Label 'Force of Will (pitch, 1 life) -> <spell>'. The per-name copy dedup ('copies: identical') stays: two FoW in hand give one hard and one pitch option (the second FoW is a pitch candidate). Pitch option's pay: take FoW from hand to graveyard, exile the chosen card (via PitchChoice), FireOnCastTriggers with mana spent 0. LIFE: in CounterOptions the responder is projected as player 1 of the active state, so pay_active does X.players[1].life -= 1 (the active side's lethal/combat checks see it at once) and the channel Diff carries the -1 back as a raw Life remainder (PushLife/ReplayLife); the owner-side pay must NOT also subtract (double count). In AnswerOptions the active side pays in its own state: pay_active does g.players[0].life -= 1. CounterWindows (~1175) needs no change (HandCounterKind already covers FoW) but must stay open with ZERO untapped mana: it already keys on the hand card, not mana -- confirm no upstream 'no untapped mana -> no window' shortcut exists for the after-cast window.",
+      "why": "The two generic counter sites are where every counterspell in the duel is cast; FoW's alternative cost is what makes it castable while tapped out, which is the whole point of the card in a control deck."
+    },
+    {
+      "file": "src/duel/DuelRunner.cpp",
+      "function_or_struct": "PitchCandidates (~1871), FovPitch/SearchPitch (~3496-3600), the ApplyResponses choose_pitch lambda (~4836-4870), GenericWindow's handling of a taken option (~2104+, owner_ops push ~1069)",
+      "what": "Generalise PitchCandidates from Color::Green to a colour argument (and a count; drop the IsLand() exclusion or justify it: a coloured land such as Dryad Arbor is a legal pitch -- irrelevant for blue today). When GenericWindow takes an option with pitch_color, push an OwnerPay that calls the PitchChoice with PitchCandidates(PaidOwnerState, {cast card}) so the scorer (FovPitch memo) and the real ApplyResponses (choose_pitch) agree on the same searched pick. Generalise the human ask: type duel_fov_pitch -> a colour-neutral prompt ('Force of Will: exile which blue card from your hand?'), or add duel_pitch with the same shape. Rename FovPitch/fov_cpu_pitch_us neutrally if desired (cosmetic).",
+      "why": "Reuse, not reinvention: SearchPitch is already a complete, budget-priced search over pitch candidates (one per distinct name, Y's next kPitchTurns turns played by Y's engine, common random numbers), and the memo already guarantees the window scorer and the real application pick the same card."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "rider eligibility (~58340-58420)",
+      "what": "No change required: FoW joins rm_slots via counters_target_spell_to_graveyard and is offered as a hard-cost self-counter rider like Counterspell. Optionally, the Counterspells goldfish provider may refuse every self-counter rider via DecisionProvider::AdmitRemandRider (a sound fold for a deck with no cast-trigger payoff) -- shared with Counterspell/Dismiss/etc., decide once for the deck.",
+      "why": "Keeps goldfish faithful and cheap; the pitch-rider gap is disclosed, not silent."
+    },
+    {
+      "file": "scripts/audit_viewer_decisions.py",
+      "function_or_struct": "MANIFEST (~2257 beside evoke_exile_color)",
+      "what": "Add rows for pitch_alt_cost_color (duel: hard-vs-pitch = two duel_window/duel_answer options; which card = the duel pitch ask) so the self-guard does not fail on the new choice-bearing param.",
+      "why": "2c-ter: a new choice-bearing param needs a manifest row."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Whether to counter at all, and with which counter (FoW vs Counterspell vs ...), at the after-cast window on the opponent's turn",
+      "bucket": "A",
+      "wiring": "duel_window ask (HumanAsk options built from the same CounterOptions menu; index 0 = pass). MenuCtx::human -> no provider prunes."
+    },
+    {
+      "choice": "Hard cast vs pitch (two options of the same card)",
+      "bucket": "A",
+      "wiring": "Two labelled entries in the duel_window / duel_answer menu ('Force of Will (mana)', 'Force of Will (pitch, 1 life)'). The mana-dominates fold (search_decisions) must NOT apply in human play."
+    },
+    {
+      "choice": "Which blue card to exile",
+      "bucket": "A (generalised existing type)",
+      "wiring": "Reuse the duel_fov_pitch ask (DuelRunner ~4840) with a colour-neutral prompt, or a renamed duel_pitch type with identical shape; options = every distinct blue hand card (no provider narrowing in human play). If the type is renamed, update tools/play/index.html's dispatch and tools/play/DECISIONS.md."
+    },
+    {
+      "choice": "Target spell",
+      "bucket": "A (inert as a separate choice)",
+      "wiring": "The after-cast window is opened per spell; the target is the spell that opened it (one level deep). No extra ask."
+    },
+    {
+      "choice": "Goldfish claude-play: self-counter rider 'X + Force of Will on it'",
+      "bucket": "A",
+      "wiring": "main_phase plan variant (remand_by), same as Counterspell; hard cost only."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Counter or pass, and which counter, at each after-cast window (responder) / answer (active)",
+      "how searched": "GenericWindow scores every menu option against pass (pass always offered, wins ties); FovCounterStep / DuelCounterMenu for the active side's answer."
+    },
+    {
+      "decision": "Hard vs pitch",
+      "how searched": "Both offered as separate options and scored by the window search. Neither dominates in general for this deck: hard spends mana that other instants (Counterspell, Memory Lapse, Cryptic, FoF, Snapcaster, Gearhulk, Miscalculation's cycling) could use later on the same opponent turn; pitch spends a card and 1 life. PROPOSED SOUND FOLD (default ON per CLAUDE.md 'sound fold defaults ON', but confirm in review): on the OTHER side's turn, when the caster can pay the hard cost and its hand (after FoW leaves) holds no other card castable/activatable at instant speed and no on-board mana sink exists, mana dominates the pitch (the lands untap before the caster can use them -- Force of Vigor's exchange argument, FovPayable ~943). In this deck the condition rarely holds. Never applied in human play, never in AnswerOptions (our own turn: mana also feeds main 2)."
+    },
+    {
+      "decision": "Which blue card to pitch",
+      "how searched": "SearchPitch over PitchCandidates (one per distinct blue name, excluding the FoW being cast; cheapest first as ORDER only), each candidate continued kPitchTurns of the caster's turns by a copy of its engine; memoised so scorer and real application agree."
+    },
+    {
+      "decision": "Pitch at life 1",
+      "how searched": "SOUND FOLD: not offered (paying to 0 loses at the next SBA, CR 704.5a; pass can never be worse than an immediate loss)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Responder hand [Force of Will, Counterspell], no untapped lands, active casts a creature: CounterOptions offers exactly one FoW pitch option; taking it -> FoW in Y's graveyard, Counterspell in Y's exile, Y life 19 after the channel applies (not 18), the creature in its owner's graveyard",
+      "fails_without": "pitch_alt_cost_* params and the CounterOptions pitch branch (today FoW at {3}{U}{U} is unpayable -> no option); the life assertion catches a double count between pay_active and pay"
+    },
+    {
+      "what": "Responder hand [Force of Will] only (or + Island / Sapphire Medallion / Mystic Sanctuary): no pitch option",
+      "fails_without": "the 'other card' exclusion and the colour test (FoW must not pitch itself; colourless cards are not blue)"
+    },
+    {
+      "what": "Responder hand [Force of Will, Force of Will], tapped out: one pitch option (pitch the other FoW); after it, no second FoW option in a later window that turn",
+      "fails_without": "the copy dedup / PaidOwnerState replay of the pitch"
+    },
+    {
+      "what": "Responder at 1 life: no pitch option; at 2 life: offered",
+      "fails_without": "the life >= cost+1 fold / CR 119.4 gate"
+    },
+    {
+      "what": "Responder with 5 untapped Islands and [FoW, Counterspell]: both hard and pitch FoW options plus Counterspell; with 5 Islands and [FoW, Island] only: hard only (the mana-dominates fold) unless human",
+      "fails_without": "the fold's precondition test"
+    },
+    {
+      "what": "Active side (own turn) answers the responder's Counterspell with a pitched FoW (AnswerOptions): its life -1, its pitched card exiled, the responder's Counterspell countered and our spell resolves",
+      "fails_without": "the AnswerOptions pitch branch"
+    },
+    {
+      "what": "Target has cant_be_countered: no FoW option (hard or pitch)",
+      "fails_without": "CounterLegal(Hard) reuse"
+    },
+    {
+      "what": "Scorer/real agreement: the card the window scorer assumed pitched (FovPitch memo) is the card ApplyResponses exiles",
+      "fails_without": "routing the generic pitch through RespCtx::PitchChoice instead of an in-closure pick"
+    },
+    {
+      "what": "(when Snapcaster / Gearhulk land) FoW cast from the graveyard never offers the pitch",
+      "fails_without": "CR 118.9a exclusivity in those cast routes"
+    }
+  ],
+  "deferrals": [
+    {
+      "clause": "Goldfish: the pitched self-counter rider (cast X, then pitch FoW on it)",
+      "why_tier4": "Not Tier 4 strictly; a disclosed dominated gap: with no cast-trigger payoff in any FoW deck it is never better than the same plan without it. Recommend a bracket note, revisit if a FoW deck with cast triggers appears."
+    }
+  ],
+  "shared_with": [
+    "Counterspell, Memory Lapse, Dismiss, Cryptic Command, Archmage's Charm, Sublime Epiphany, Spell Snare, Miscalculation (all ride the same CounterOptions / AnswerOptions menus and CtrKind; add their kinds once)",
+    "Sapphire Medallion (hard-cast price in the menus must be the caster-aware effective cost; the pitch is unaffected: no mana in it)",
+    "Snapcaster Mage, Torrential Gearhulk, Mystic Sanctuary (recasting FoW from the graveyard: full or free cost, never the pitch)",
+    "Force of Vigor (already in cards.json; its duel pitch path is the machinery to generalise; with pitch_alt_cost_not_your_turn it could later be moved onto the same param)"
+  ],
+  "risks": [
+    "COUNTER WAR DEPTH: the duel models one level (an answer is never answered). In a counterspell deck the second and third levels (FoW over their counter over our counter) are routine; this is an engine limit shared by every counter, not FoW-specific -- worth raising with the USER for this deck.",
+    "SearchPitch's horizon starts at the caster's NEXT turns; it does not value keeping a counter for the REST of the current opponent turn (e.g. pitch Memory Lapse vs keep Counterspell with two Islands still up for their second spell). The scorer does see the in-turn consequence of whichever card the memo picked, but the pick itself ignores it. Upgrade path if it measures badly: enumerate one menu option per distinct pitch name when the caster still has instant-speed plays this turn, and let GenericWindow score them (ties between them broken by SearchPitch).",
+    "Life payment must be applied exactly once (pay_active on the projection crossing via Diff, OR owner-side pay -- not both). Paying life is life LOSS, not damage: it must not go through MarkPlayerDealtDamage / DuelLifeEv::Damage (no Purity/Elderscale replacement applies).",
+    "Hidden information: the NC model of the caster's hand must drop the pitched card (now public in exile) and count FoW as castable with zero untapped mana. The designed-but-unbuilt 'counterspell not cast' inference (docs/design/duel-nc.md 7.6) must not read 'tapped out => cannot counter' when a FoW + blue card is possible.",
+    "Window opening: if any upstream gate opens the responder's after-cast window only when it has untapped mana, a tapped-out FoW is never offered. CounterWindows keys on hand cards today; verify the driver adds no mana precondition.",
+    "Menu cost: every counter window gains up to two FoW options plus a SearchPitch run per taken pitch (budget-priced, memoised). Watch per-game cost against the suite's 3x gate.",
+    "Control-scoring mode: its gauntlet counters are spec entries (ControlInject Counter kinds), not cards.json casts; FoW's card+life cost is not represented there."
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "name": "Maze of Ith",
+  "scryfall": {
+    "mana_cost": "",
+    "type_line": "Land",
+    "oracle_text": "{T}: Untap target attacking creature. Prevent all combat damage that would be dealt to and dealt by that creature this turn.",
+    "pt": null
+  },
+  "tier": "Tier 3 overall. (a) The land itself is Tier 1 shape (a REAL land with NO mana ability: template custom, the Evolving Wilds precedent, so no mana site credits a phantom {C}). (b) The ability needs a NEW per-creature effect -- 'combat damage dealt to AND by this creature this turn is prevented' plus an untap -- which no existing param provides (Kami of False Hope's combat_damage_prevented_this_turn is game-wide; Iroas's iroas_combat_guard is damage TO our attackers only, static). Tier 2-sized on its own (one Permanent flag, four readers), but it must be offered at TWO new decision sites: the responder's AfterAttackers/AfterBlockers windows (generic opresp menu + the Crucible duel provider) and an own-turn post-blocks activation on our own attacker (an attack-plan pin, the scripted_combat_* shape). Nothing is Tier 4.",
+  "goldfish_behaviour": "The passive goldfish opponent never attacks, so the defensive use never arises. Maze is therefore a land drop that produces NO mana. It still matters: it is a land for the land count (Exploration / Azusa / Thalia-and-Gitrog extra drops, Crucible of Worlds replays it from the graveyard), it is a DISTINCT NAME for Field of the Dead's 'seven or more lands with different names', it is the cheapest sacrifice for Thalia and The Gitrog Monster's attack trigger ('sacrifice a creature or land, then draw') and for Crop Rotation (both searched by those cards' own sacrifice choice; Maze is never protected by a heuristic), and it is a Sylvan Scrying / Crop Rotation target. Activating it on our OWN attacker in goldfish is strictly dominated (it prevents our damage and the untapped creature has no use: no opposing attackers to block, and none of this deck's creatures -- Thalia and The Gitrog Monster, Azusa, Field of the Dead Zombies -- has a {T} ability to use in main 2), so it is NOT offered in goldfish (sound dominance prune in the provider, premise checked per state: no opposing creature that could attack, and no own attacker with a {T} ability).",
+  "duel_behaviour": "The real card. ON THE OPPONENT'S TURN (we are the responder): after attackers are declared (and again after blockers) we may tap Maze to untap one attacking creature and prevent all combat damage dealt to and by it this turn -- a repeatable Fog for the biggest attacker every turn. Consequences that must be modelled: (1) the creature deals no combat damage to us, a planeswalker or our blocker (no trample spill, no lifelink, no 'deals combat damage' trigger, no Jitte counters, no infect/poison); (2) our blocker takes no damage from it, so a chump becomes a free block and a deathtouch/first-strike blocker of ours also deals it nothing (damage TO it is prevented too); (3) it is UNTAPPED: it can use {T} abilities in the opponent's main 2 and, importantly, it can BLOCK on our next turn (an attacker would normally stay tapped through our turn) -- a real cost the search must weigh; (4) it is still an attacking creature (CR 506.4 does not remove it from combat), so it can still be blocked and its attack triggers already happened; (5) if the opponent has made damage unpreventable this turn (Skullcrack: GameState::damage_cant_be_prevented_this_turn) the prevention does nothing but the untap still happens. Activation after attackers vs after blockers: after attackers lets our block search see a neutered attacker (no need to block it); after blockers lets us save a blocker we committed. Both are offered; pass is always offered and wins ties. The ability uses the stack (answerable: the active side may respond, e.g. Skullcrack in answer, or a pump that is then irrelevant). ON OUR TURN: Maze on our own attacker after blocks saves it from a lethal/deathtouch block (dealing nothing itself) or gives Thalia and The Gitrog Monster pseudo-vigilance (attack for the sacrifice-and-draw trigger, then untap it as a blocker for the opponent's turn). Opponent-side Maze (if Crucible ever sits in the gauntlet as the responder of the other deck's turn): identical, through the generic opresp menu. Opponents' Wasteland / Strip Mine can destroy it (nonbasic) through the existing channel Destroy route.",
+  "cards_json_entry": {
+    "name": "Maze of Ith",
+    "mana_cost": "",
+    "types": ["Land"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "{T}: Untap target attacking creature. Prevent all combat damage that would be dealt to and dealt by that creature this turn. [A REAL land with NO mana ability: template custom (the Evolving Wilds precedent; a basic_land template with empty produces would tap for a phantom {C}). The ability (maze_untap_prevent_attacker) is a {T}-only activation (no summoning sickness: it is not a creature) that untaps the target attacking creature and stamps Permanent::combat_damage_shield_eot on it: ResolveCombatDamage deals none of its combat damage (to the player, a planeswalker or a blocker: no trample spill, lifelink, combat-damage triggers or Jitte counters) and blockers deal it none; the block projection (ctrlblock) reads the same predicate. Unpreventable damage (damage_cant_be_prevented_this_turn, Skullcrack) defeats the prevention but not the untap. The creature stays attacking (CR 506.4) and stays UNTAPPED, so it can block on the next turn. Cleared at cleanup and at both untap sites. DUEL: offered in the responder's AfterAttackers and AfterBlockers windows (one option per legal attacking target; identical attackers folded), and on our own turn as an after-blocks pin on one of our attackers (duel only). GOLDFISH: the opponent never attacks, so it is a land drop that makes no mana: land count, a distinct name for Field of the Dead, sacrifice fodder for Thalia and The Gitrog Monster / Crop Rotation; the own-attacker use is strictly dominated there and not offered.]",
+    "template": "custom",
+    "parameters": {
+      "maze_untap_prevent_attacker": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams + the params loader",
+      "what": "bool maze_untap_prevent_attacker = false; read via params.value(\"maze_untap_prevent_attacker\", false).",
+      "why": "Arms the ability. Generic (Maze of Ith only today; Mystifying Maze / Kor Haven are different effects and not in scope)."
+    },
+    {
+      "file": "src/core/Permanent.h",
+      "function_or_struct": "Permanent",
+      "what": "bool combat_damage_shield_eot = false; -- 'combat damage dealt to and by this creature is prevented this turn'. Cleared in the cleanup step and at BOTH untap sites (GameEngine::UntapStep, TurnSolver::SimulateEndAndStartNextTurn), lockstep, like combat_damage_prevented_this_turn. Copied by the duel channel snapshot only if a window can be followed by more combat in the same turn (it cannot cross turns, so it never needs a Diff message).",
+      "why": "The per-creature prevention. Must be per-permanent because Maze names one creature, and must cover BOTH directions."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "new shared resolver ResolveMazeOfIth(GameState&, int target_number)",
+      "what": "Re-find the target by card number; if it is still an attacking creature, untap it (SetPermTapped false) and set combat_damage_shield_eot. One body for every caller (responder Option::resolve on the active state, the own-turn pin, the human path).",
+      "why": "Both worlds share one resolver (the house rule for every effect)."
+    },
+    {
+      "file": "src/ai/Combat.cpp",
+      "function_or_struct": "ResolveCombatDamage / ResolveCombatDamageTwoStep / the blocker-damage loop (~:371-395)",
+      "what": "An attacker with combat_damage_shield_eot (and !damage_cant_be_prevented_this_turn) deals 0 combat damage: to the defending player, to a planeswalker, to blockers (no trample assignment, no lifelink, no combat-damage triggers, no Jitte spend/earn -- the same consequences as the Kami 'prevented' branch at :593/:892, but per attacker). A blocker's damage to a shielded attacker is skipped (extend ctrlblock::CombatDamageToItPrevented to read the flag for ANY controller, not just the Iroas active-side case).",
+      "why": "The real combat and the rollout share ResolveCombatDamage, so one change covers both worlds."
+    },
+    {
+      "file": "src/ai/Blocking.cpp / Blocking.h",
+      "function_or_struct": "CombatDamageToItPrevented, SurvivesCombatDeath, OneOnOne / ResolveBlock / BestGang / Threatened projections",
+      "what": "Read combat_damage_shield_eot in both directions: a shielded attacker cannot kill a blocker and cannot be killed by one; the projection's expected damage from it is 0.",
+      "why": "The block search after an AfterAttackers Maze must see the neutered attacker, or it chump-blocks a creature that deals no damage."
+    },
+    {
+      "file": "src/ai/Dominance.h and DecisionProviders.cpp BuildSimKey",
+      "function_or_struct": "dominance::Build, BuildSimKey",
+      "what": "Fold combat_damage_shield_eot when true (the Kami precedent at Dominance.h:1158 / DecisionProviders.cpp:49192).",
+      "why": "A shielded attacker's board must not merge with an otherwise identical unshielded one within the turn."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (generic opresp::Windows / Menu) -- or a new CrucibleDuel provider that calls a shared helper",
+      "function_or_struct": "new MazeOptions(const MenuCtx&, unusable, out); Windows() adds AfterAttackers|AfterBlockers when an untapped Maze is on our battlefield",
+      "what": "At AfterAttackers and AfterBlockers: one Option per attacking creature of the active side that is a legal target (Maze's ability is colourless and from a land: hexproof/shroud stop it, protection from colours does not -- use an ABILITY target check, not BurnPermanentTargetLegal's red-source assumption), identical attackers folded (LegendCopiesInterchangeable), and attackers already shielded skipped. pay = tap the Maze in our state (the Lavamancer tap shape); pay_active = TapProjections; resolve = ResolveMazeOfIth on the active state. answerable = true (an activated ability uses the stack). Offered at BOTH windows (no prune between them: after attackers informs our blocks, after blockers saves a committed blocker; the search compares them). Order: biggest attacker first (ordering only).",
+      "why": "The card's whole duel value. A generic helper so any deck holding Maze (as the responder in any gauntlet pairing) gets it, the Lavamancer/Pyrohemia precedent."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp + GameState (new pin scripted_combat_maze) + Combat.cpp AfterBlockers point",
+      "function_or_struct": "attack-plan variants (the scripted_combat_dig / scripted_combat_aura_swap pin shape)",
+      "what": "OWN TURN, duel only (ctrl_block != 0): an attack plan may carry a pin 'Maze attacker #k after blocks' (k in {none} U our attackers, the none variant always present). Applied in ResolveCombatDamage after blocks (and after the responder's AfterBlockers window), through ResolveMazeOfIth; spent on every return path (SpendCombatDigPin pattern). Provider prune (sound, premise checked): not offered when the defender has no untapped potential blocker AND the attacker has no {T} ability AND the opponent has no creature that could attack next turn (then untapping and preventing is strictly dominated -- always the case in goldfish).",
+      "why": "Saving our attacker from a lethal block, and Thalia and The Gitrog Monster's pseudo-vigilance (attack trigger draw, then untapped to block). Searched, never greedy: the pin is a branched axis."
+    },
+    {
+      "file": "src/duel/DuelRunner.cpp (human responder) / tools/play",
+      "function_or_struct": "duel_window human menu",
+      "what": "No new decision type: the responder's options are already presented by label (\"Maze of Ith -> Ghalta, Stampede Tyrant\"). Confirm the label names the target.",
+      "why": "Viewer readiness (bucket A)."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Whether to activate Maze, and on WHICH attacking creature, on the opponent's turn (after attackers / after blockers)",
+      "bucket": "A",
+      "wiring": "The duel response window's human menu (duel_window, DuelRunner GenericWindow) lists every Option label plus pass; one label per legal target."
+    },
+    {
+      "choice": "Own turn: Maze one of our own attackers after blocks (duel only)",
+      "bucket": "A",
+      "wiring": "main_phase plan variant (the attack pin, like scripted_combat_dig): each {none, attacker k} is a distinct plan variant in unpruned human play (MTG_UNPRUNED keeps the goldfish-dominated variants visible only where legal: with ctrl_block)."
+    },
+    {
+      "choice": "Sacrificing Maze to Thalia and The Gitrog Monster's attack trigger / Crop Rotation",
+      "bucket": "A (owned by those cards' research)",
+      "wiring": "Their sacrifice choice; Maze is just a candidate land."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Responder: Maze at AfterAttackers / AfterBlockers, which attacker",
+      "how searched": "GenericWindow max-min over {pass} U menu, each answered by the active side's {pass} U answers; leaves scored by FovForecast (rest of the opponent's turn + our next turns) -- which is where the untap cost (the creature can block us) is priced."
+    },
+    {
+      "decision": "Own turn: Maze our own attacker after blocks",
+      "how searched": "TurnSolver attack-plan pin axis {none} U attackers, the none variant always present ('do nothing more')."
+    },
+    {
+      "decision": "Play Maze vs another land / sacrifice Maze vs another land",
+      "how searched": "Existing land-play and sacrifice-choice search; no heuristic protects or discards Maze."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: ResolveCombatDamage with one shielded attacker (5/5 trample) unblocked and one unshielded 2/2: the defender loses 2, no lifelink gain, no combat-damage trigger for the shielded one.",
+      "fails_without": "combat_damage_shield_eot reader in ResolveCombatDamage"
+    },
+    {
+      "what": "Unit: shielded 4/4 attacker blocked by a 1/1 deathtouch: neither dies (damage both ways prevented).",
+      "fails_without": "the to-and-by prevention (CombatDamageToItPrevented extension)"
+    },
+    {
+      "what": "Unit: Skullcrack (damage_cant_be_prevented_this_turn) then Maze: the attacker is untapped but its damage is dealt.",
+      "fails_without": "the unpreventable check"
+    },
+    {
+      "what": "Unit: the shield and the untap: after ResolveMazeOfIth the attacker is untapped and the flag is cleared at cleanup/untap (both sites, lockstep).",
+      "fails_without": "the cleanup/untap clears"
+    },
+    {
+      "what": "Duel scenario: Crucible with an untapped Maze vs Stompy, Ghalta attacks: the AfterAttackers menu contains 'Maze of Ith -> Ghalta' and the search takes it at low life; the leaf forecast sees Ghalta untapped (able to block) on our turn.",
+      "fails_without": "MazeOptions in the responder menu / Windows bit"
+    },
+    {
+      "what": "Block-projection test: after an AfterAttackers Maze, ctrlblock does not chump the shielded attacker.",
+      "fails_without": "Blocking.cpp reading the flag"
+    },
+    {
+      "what": "Goldfish byte-identity: decks without Maze unchanged (flag never set); Crucible goldfish never offers the own-attacker pin.",
+      "fails_without": "the goldfish dominance prune"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Karakas (same responder-window activated-land-ability plumbing: a {T} land ability as a duelresp::Option at AfterAttackers etc.; a colourless ABILITY target-legality check rather than BurnPermanentTargetLegal)",
+    "Thalia and The Gitrog Monster (sacrifice-a-land fodder; the own-turn Maze pseudo-vigilance line)",
+    "Crop Rotation (instant-speed: can fetch Maze in response to an attack, then Maze activates at once -- a land has no summoning sickness for {T} abilities; Crop Rotation's research must offer it in the AfterAttackers window for that line)",
+    "Sylvan Scrying (tutor target)",
+    "Field of the Dead (distinct land name)",
+    "Crucible of Worlds (replay from graveyard)",
+    "Kami of False Hope (the existing game-wide combat_damage_prevented_this_turn: same consequence list, per-creature here)"
+  ],
+  "risks": [
+    "Kami of False Hope's prevention does NOT honour damage_cant_be_prevented_this_turn today (Combat.cpp :593/:892 read only the prevention flag) -- the Maze reader should, and the Kami gap should be fixed in the same change or flagged.",
+    "Trample/planeswalker: a shielded trampler blocked by a small creature must assign 0 everywhere (prevention, not removal from combat) -- easy to get wrong if implemented as 'remove from atk_idx' (that would also make it unblockable and drop the 'still attacking' state; do not take that shortcut).",
+    "The untap cost: if the duel's next-turn block projection ignores the tapped state of the opponent's creatures, the search will see Maze as free. Verify the channel snapshot (DuelChannel.cpp:365 copies tapped) reaches our next turn's block/attack projections.",
+    "Target legality: Maze's source is a colourless land ability -- protection from colours does not stop it; hexproof/shroud do. Do not reuse BurnPermanentTargetLegal (red-source assumptions).",
+    "Responder windows open only when the provider's DuelResponseWindows names them before the turn: the mask must be set whenever an untapped (or untapping) Maze is on our battlefield, and also when Crop Rotation could fetch one (shared with Crop Rotation).",
+    "Several Mazes (Crucible returns it; still one per window since it taps). Two windows per combat (after attackers, after blockers) -- the second sees it tapped; no double use possible.",
+    "First-strike combats (TwoStep path): the shield must apply in both damage steps."
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "name": "Flow of Knowledge",
+  "scryfall": {
+    "mana_cost": "{4}{U}",
+    "type_line": "Instant",
+    "oracle_text": "Draw a card for each Island you control, then discard two cards.",
+    "pt": null,
+    "keywords": []
+  },
+  "tier": "Tier 2. The 'then discard two' half is Tier 1: Careful Study / Faithless Looting's post_draw_discard (aliased onto put_back_from_hand at load, CardDatabase.cpp ~2496), whose WHICH-two choice is the searched put-back fan and whose resolution goes through the shared discard hook; human play uses the discard prompt. The 'draw a card for each Island you control' half is new but small: a variable draw count read at resolution, CountControlledLandsWithSubtype(state, caster, \"Island\") (exists, SpellEffects.h ~18152; LandHasSubtypeNow so an Islandized land counts), routed through SpellDrawCount (the one count both resolvers read) -- plus making the put-back WIDTH prediction and the 'does this spell draw' classifiers aware of it. Nothing Tier 3/4; nothing deferred.",
+  "goldfish_behaviour": "The deck's big refuel: a 5-mana instant ({3}{U} with Sapphire Medallion) drawing one card per Island we control (basic Islands and Mystic Sanctuary, which is Land - Island; NOT Silundi Isle, Jwari Ruins, Myriad Landscape or Sol Ring), then discarding two. Cast in our main phase (instants resolve in main in goldfish); the land drop normally precedes it (Plan::land_slot 0 = land before casts), so an Island played this turn counts -- the 'land after the casts' variant is the existing land_slot axis and is never better here except to keep a Silundi Isle/Jwari in hand. The discard is the searched put-back fan: in goldfish the counters are dead cards and are the natural discards, but the search decides (discarding Commit // Memory enables Memory from the graveyard; any instant/sorcery discarded is delve fuel for Treasure Cruise / Dig Through Time and a Mystic Sanctuary target). Drawn cards are castable the same turn (draw-class breakpoint). With 0 Islands it is 'discard two' for 5 mana (legal, never chosen). Drawing past the library is a loss (DrawIntoHandDetailed sets player_lost_on_draw), so a late Flow with many Islands is a real decking risk the search sees. Not second-main relevant (2c-bis): nothing in combat changes the Island count.",
+  "duel_behaviour": "The canonical line is END-OF-TURN Flow: hold counter mana through the opponent's turn and, if nothing needed answering, cast Flow in their end step (draw N, discard two, untap with a full grip; our next cleanup trims the hand). That is the shared own-state instant option SelfInstantOptions at Window::EndStep (drafted for Fact or Fiction / Cryptic Command / Archmage's Charm in logs/control-decks/Counterspells/fact-or-fiction.json); Flow is a consumer: its pay closure resolves the draw + discard on the responder's OWN state with the CALLER as controller -- the Island count must be the caster's, never state.active_player_index (it is the opponent's turn). The discard choice there is decided after seeing the drawn cards: under NC play the existing g_blind_draw_chooser path in ResolveDrawSpell already re-decides a put-back/discard after the draw (it triggers on put_back_from_hand > 0, which post_draw_discard sets) -- the integrator must make sure the window's pay path installs it, or score one forecast per discard candidate on a BlindCopy. The discard is the deck's Atemsis enabler: keep cards of six distinct mana values in hand (the search's evaluation must see Atemsis's alt-win; owned by the Atemsis draft). Discarded cards are public (graveyard). The opponent can counter it (it is a spell); Island destruction in response would lower N (count at resolution). An opposing Narset, Parter of Veils caps us at one draw per turn (owned by the Narset draft: the cap must apply inside DrawIntoHandDetailed so Flow, Lorien and the draw step all respect it); the discard of two still happens in full.",
+  "cards_json_entry": {
+    "name": "Flow of Knowledge",
+    "mana_cost": "{4}{U}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Draw a card for each Island you control, then discard two cards. [draw_spell with a VARIABLE count: draw_per_controlled_land_subtype Island -> SpellDrawCount returns CountControlledLandsWithSubtype(caster, Island) AT RESOLUTION (basic Islands and Mystic Sanctuary; LandHasSubtypeNow, so an Islandized land counts; Silundi Isle / Jwari Ruins / Myriad Landscape do not), counted for the CASTER (a duel end-step cast is on the other side's turn). params.draw stays 0 (draw is the FIXED-count field; the keep model's fixed-draw sum must not credit a variable draw). Then post_draw_discard 2 (Careful Study's searched put-back fan picks WHICH two; the shared discard hook moves them to the graveyard; human play: the discard prompt; fewer than two in hand -> discard all). Over-drawing the library is a loss (CR 104.3c). The drawn cards are re-solved this turn (draw-class breakpoint). Duel: also cast at the opponent's end step through the own-state instant window (SelfInstantOptions, shared with Fact or Fiction / Cryptic Command / Archmage's Charm / Silundi Vision); the discard is re-decided after the draw under NC play.]",
+    "template": "draw_spell",
+    "parameters": {
+      "draw_per_controlled_land_subtype": "Island",
+      "post_draw_discard": 2
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / src/cards/CardDatabase.cpp (CardParams beside draw / post_draw_discard ~3116; loader ~1621 / ~2493; known-param registry)",
+      "function_or_struct": "CardParams::draw_per_controlled_land_subtype (std::string, empty = off)",
+      "what": "Parse and register; comment: 'Flow of Knowledge: the draw count is the number of LANDS the caster controls with this subtype at resolution (CountControlledLandsWithSubtype). Variable: params.draw stays 0, so fixed-draw readers (the keep model's PlanCardsDrawn) do not credit it.'",
+      "why": "No variable 'draw per permanent' count exists (the only variable draw today is the graveyard-threshold override in SpellDrawCount)."
+    },
+    {
+      "file": "src/core/SpellEffects.h (SpellDrawCount ~696) and its four callers: EffectHandler.cpp ~1167, TurnSolver.cpp ~81482 (apply_one DrawSpell), TurnSolver.cpp ~18180 (draw-spell value), AIEngine.cpp ~2301 (blind put-back chooser's seen count)",
+      "function_or_struct": "SpellDrawCount(const GameState&, const CardParams&, int controller)",
+      "what": "Add a controller argument; `if (!params.draw_per_controlled_land_subtype.empty()) return CountControlledLandsWithSubtype(state, controller, params.draw_per_controlled_land_subtype);` before the existing threshold logic. Executor passes entry.controller_index; apply_one passes the caster (active player in the main-phase rollout, but pass it explicitly); the blind chooser and the value site pass the caster.",
+      "why": "One count read by both worlds (lockstep), and correct when the caster is not the active player (duel EndStep)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (PutBackAxisWidthUncapped ~31582; PutBackExactWidth ~31839)",
+      "function_or_struct": "put-back fan width",
+      "what": "PutBackAxisWidthUncapped reads bd.params.draw as the cast's draw count (window = draw + 1) and d->params.draw for other same-plan cantrips -- both would read 0 for Flow and UNDER-size the discard fan. Use an UPPER BOUND for a variable-draw spell: Islands the caster controls now + 1 if the plan's land_to_play is an Island card played before the casts (or simply + 1) + any same-plan land-search/fetch slack (p.fetch_target already sets unsafe). PutBackExactWidth: add `|| !bp.draw_per_controlled_land_subtype.empty()` to its early `return -1` (fall back to the bound) unless the integrator computes the exact count. Apply the same bound when Flow is the OTHER cantrip in a plan whose put-back belongs to a Brainstorm/Careful Study.",
+      "why": "Completeness: an under-sized fan makes discard pairs unfindable at every budget (the clamp only protects over-wide indices)."
+    },
+    {
+      "file": "src/core/GameEngine.cpp (is_draw_spell ~2356), src/ai/DecisionProviders.cpp (IsIdealOrderDraw ~9318), src/ai/ManaPayment.cpp (~5545), src/ai/KeepModel.cpp (~430, ~538, ~602; NOT the fixed-draw sum at ~589)",
+      "function_or_struct": "classifiers keyed on params.draw > 0",
+      "what": "Route through one shared predicate SpellPutsCardsInHand(p) = p.draw > 0 || !p.draw_per_controlled_land_subtype.empty() || p.cast_dig_count > 0 (shared with Silundi Vision's draft), or add the clause at each site.",
+      "why": "draw = 0: the viewer/log hand-diff (GameEngine) would not log Flow's draws, the ideal cast order and the breakpoint-owned ordering (ManaPayment) would treat it as a non-draw, and the keep model's draw-spell flags would miss it."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "SelfInstantOptions (drafted in Counterspells/fact-or-fiction.json; build ONCE)",
+      "what": "Add Flow as a consumer: at Window::EndStep, when the caster can pay {4}{U} (Medallion-reduced {3}{U}) offer 'cast Flow of Knowledge (draw N)'; pay = card leaves hand + mana + the shared draw-spell resolution on the responder's own state with controller = caster (SpellDrawCount with the caster), then the post-draw discard -- decided through g_blind_draw_chooser (installed for the window path) or one forecast per discard candidate on a BlindCopy. spell_def / spell_number set so the active side's counters can answer it.",
+      "why": "End-of-turn card draw with counter mana held is the card's real use."
+    },
+    {
+      "file": "src/core/SpellEffects.h (PutBackCandidates ~58663 / PutBackPickAt) -- OPTIONAL collapse, shared with Careful Study / Faithless Looting",
+      "function_or_struct": "discard fan",
+      "what": "For a DISCARD (post_draw_discard) the fan enumerates ORDERED pairs, but 'discard A then B' and 'discard B then A' differ only in graveyard order. Where no graveyard-order reader exists (none in this deck: delve, Mystic Sanctuary and Memory's aftermath all pick by card, not position), fold to unordered pairs -- roughly halves the fan. If PutBackFoldMemo already dedups these post-apply, the saving is applies rather than rollouts; measure in the census.",
+      "why": "Collapse wasted search (CLAUDE.md): Flow's post-draw hand is large (often 9-12 cards), so the ordered fan is ~2x wider than the decision."
+    },
+    {
+      "file": "scripts/audit_viewer_decisions.py",
+      "function_or_struct": "MANIFEST notes",
+      "what": "post_draw_discard -> discard is already mapped; add a detail-note row for draw_per_controlled_land_subtype ('draw COUNT, no choice').",
+      "why": "Self-guard exhaustiveness."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which two cards to discard after drawing",
+      "bucket": "A (the existing `discard` prompt Careful Study / Faithless Looting use; post_draw_discard -> discard is mapped)",
+      "wiring": "None new; confirm in 5h that the prompt lists the whole post-draw hand (twice, one card per prompt) and appears in an opponent-end-step cast in the duel viewer too (SelfInstantOptions human path)."
+    },
+    {
+      "choice": "Cast now vs at the opponent's end step (duel viewer)",
+      "bucket": "Owned by the SelfInstantOptions human window prompt (Counterspells/fact-or-fiction.json)",
+      "wiring": "Shared."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast Flow this main phase or hold",
+      "how searched": "ordinary cast action; idle pass always present; drawn cards re-solved through the draw-class breakpoint (DrawSpell template)"
+    },
+    {
+      "decision": "Land drop before or after Flow (changes N when the land is an Island)",
+      "how searched": "existing Plan::land_slot axis (0 = before the casts, kLandSlotAfterCasts = after); no fold may treat the land's position as inert for a plan holding Flow (a variable-draw count reads the land count)"
+    },
+    {
+      "decision": "Which two to discard",
+      "how searched": "searched put-back fan (Plan::putback_choice over PutBackCandidates, provider-ORDERED by the deck's shed order, not width-capped); NC/blind: re-decided after the draw by g_blind_draw_chooser"
+    },
+    {
+      "decision": "Duel: cast at the opponent's end step or pass",
+      "how searched": "GenericWindow max-min over {pass} U SelfInstantOptions, each answered by the active side's {pass} U counters"
+    }
+  ],
+  "tests": [
+    {
+      "what": "Count: caster controls 3 basic Islands + Mystic Sanctuary + Silundi Isle + Myriad Landscape; resolve Flow -> draws exactly 4, then hand size drops by 2 into the graveyard; executor and apply_one agree.",
+      "fails_without": "draw_per_controlled_land_subtype in SpellDrawCount (draws 0)."
+    },
+    {
+      "what": "Caster != active player: SpellDrawCount(state, Flow, caster) counts the caster's Islands when the other side holds more Islands.",
+      "fails_without": "the controller argument (counts the active player's lands)."
+    },
+    {
+      "what": "Width: hand of 4 distinct cards, 3 Islands on the battlefield, plan = play Island then cast Flow -> the put-back fan width is >= the resolution's PutBackCandidates count (8 cards drawn+kept classes).",
+      "fails_without": "the variable-draw bound in PutBackAxisWidthUncapped / PutBackExactWidth (fan sized for 0 draws)."
+    },
+    {
+      "what": "Zero Islands: draws 0, discards 2; library shorter than N: player_lost_on_draw set.",
+      "fails_without": "-"
+    },
+    {
+      "what": "Viewer/log: a real-game Flow logs its N draws (GameEngine is_draw_spell hand diff) and the human discard prompt appears.",
+      "fails_without": "the SpellPutsCardsInHand classifier at GameEngine.cpp ~2356."
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Careful Study / Faithless Looting: post_draw_discard (searched put-back fan + discard hook + human discard prompt)",
+    "Silundi Vision (this deck): the SpellPutsCardsInHand classifier for draw_spell entries with draw = 0, and the SelfInstantOptions EndStep window",
+    "Fact or Fiction / Cryptic Command / Archmage's Charm (Counterspells drafts): the duel own-state instant EndStep window SelfInstantOptions",
+    "Mystic Sanctuary (this deck): counts as an Island for Flow (Land - Island) and its own untapped check counts the same Islands; it can put a discarded/used Flow back on top",
+    "Lorien Revealed (this deck): islandcycling fetches Islands that raise Flow's count; shared draw resolver",
+    "Myriad Landscape (this deck): fetches basic Islands (Myriad itself is not an Island)",
+    "Treasure Cruise / Dig Through Time / Commit // Memory: the two discards are delve fuel / an aftermath Memory cast from the graveyard",
+    "Atemsis, All-Seeing: the discard choice preserves six distinct mana values in hand; Flow is MV 5 in hand",
+    "Narset, Parter of Veils: an OPPOSING Narset caps the draw (owned by the Narset draft, inside DrawIntoHandDetailed)",
+    "Sapphire Medallion: reduces Flow to {3}{U}"
+  ],
+  "risks": [
+    "34 raw readers of params.draw: any that infers 'draws nothing' from draw <= 0 must use the shared predicate; the put-back WIDTH sites are the dangerous ones (under-sized fan = unfindable lines). The alternative of setting draw to a nominal 1 (the Expressive Iteration marker shape) is WORSE here: the width code reads draw as a count and would under-size the fan by N - 1.",
+    "Rollout counting: SpellDrawCount is the single count; any site that pre-computes a draw spell's draws from params.draw (deck-out projections, the draw-spell value at TurnSolver ~18180) must go through it.",
+    "Duel EndStep resolution must use the caster's index for the Island count, the hand, the library and the discard; a closure that reuses main-phase helpers keyed on state.active_player_index would count the OPPONENT's Islands and draw into the wrong hand.",
+    "Fan size: a 10-card post-draw hand gives up to ~90 ordered discard pairs per Flow (the optional unordered fold halves it); acceptable (sound, searched) but watch the odometer in the deck's first census.",
+    "Decking: Flow with 8+ Islands late in a long control game can deck the caster; the search sees it (player_lost_on_draw) -- not a bug if a game ends that way, but worth checking in the claude-play sweep."
+  ]
+}

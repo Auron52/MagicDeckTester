@@ -1,0 +1,171 @@
+{
+  "name": "Pyromancer Ascension",
+  "scryfall": {
+    "mana_cost": "{1}{R}",
+    "type_line": "Enchantment",
+    "oracle_text": "Whenever you cast an instant or sorcery spell that has the same name as a card in your graveyard, you may put a quest counter on this enchantment.\nWhenever you cast an instant or sorcery spell while this enchantment has two or more quest counters on it, you may copy that spell. You may choose new targets for the copy.",
+    "pt": null
+  },
+  "tier": "Tier 3. (a) Quest-counter half = Tier 2: a new cast-trigger param in FireOnCastTriggers (the Young Pyromancer / Aria of Flame instant-or-sorcery cast watcher) writing the EXISTING Permanent::quest_counters (Beastmaster Ascension; already folded into Dominance, DuelWire, viewer counters). (b) Copy half = Tier 3, a new mechanic: COPY AN ARBITRARY instant/sorcery SPELL WE CAST, with a searched 'may copy' and SEARCHED new targets for every targeted part of the copy (including spliced text). The executor half exists in shape (StackEntry::is_copy + ResolveDemonstrate pushes a copy Spell entry that resolves its payload and ceases to exist), but demonstrate copies ONE card's untargeted payload; the rollout twin (apply_one) is an inline per-card block. A generic copy needs the rollout to re-run any instant/sorcery payload with its own pins/targets. Nothing Tier 4.",
+  "goldfish_behaviour": "The deck's damage multiplier. Counters: casting a second Peer/Reach/Eerie/Rend/Glacial Ray/Ire/Kodama's Reach while one of the same name is in the graveyard puts a counter (4-ofs and 3-ofs make 2 counters plausible by turn ~4-6; spliced cards are NOT cast and never trigger it; copies are not cast and never trigger it). Once at 2+: every instant/sorcery we cast may be copied -- a Reach with Glacial Ray spliced becomes draw 2 + 4 damage (the copy carries the spliced text, each Glacial Ray part re-targetable), Eerie Procession = two tutors, Peer = two digs, Kodama's Reach = four lands, Ire = double the graveyard count. Two Ascensions copy twice. In goldfish the copy targets are the opponent's face for damage; 'may copy' is searched (decline matters only for self-harm: decking off a copied draw, a copied Psychic Puppetry with no useful target).",
+  "duel_behaviour": "Same engine at instant speed (end-step / response casts copy too). The two triggers and the copy are stack objects: the opponent may respond to the copy trigger; countering the ORIGINAL in response to the trigger does not stop the copy (Scryfall ruling 2017-03-14: 'The copy is created even if the original spell has been countered'), and the copy itself can be countered separately (Remand on a copy: the copy ceases to exist, nothing returns to hand). New targets matter a lot: a copied Rend Flesh / Glacial Ray / Ire kills a second creature (Merfolk lords, Stompy elves). The enchantment itself is a target for opposing enchantment removal (none in the small set as far as checked) and is public; quest counters are public (DuelWire already carries quest_counters).",
+  "cards_json_entry": {
+    "name": "Pyromancer Ascension",
+    "mana_cost": "{1}{R}",
+    "types": [
+      "Enchantment"
+    ],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Whenever you cast an instant or sorcery spell that has the same name as a card in your graveyard, you may put a quest counter on this enchantment.\nWhenever you cast an instant or sorcery spell while this enchantment has two or more quest counters on it, you may copy that spell. You may choose new targets for the copy. [Both are CAST triggers (FireOnCastTriggers, both worlds, once per REAL cast: a spell COPY is never cast (CR 707.10) and a SPLICED card is only revealed, so neither triggers anything). Clause 1 (cast_quest_counter_same_name_gy 1): the trigger condition is read AS THE SPELL IS CAST -- some card in the caster's graveyard with the spell's name (the spell itself is on the stack, not in the graveyard) -- and adds one Permanent::quest_counters to THIS Ascension (each Ascension triggers separately). The 'may' is folded TAKE: counters have no cost, no cap and no downside (the Beastmaster Ascension precedent). Clause 2 (cast_copy_spell_min_quest 2): triggers only if this Ascension had 2+ counters BEFORE this cast's own clause-1 counter (CR 603.2: both trigger on the same event; a counter added by clause 1 for this spell is too late). On resolution: 'may copy' is SEARCHED (copy / decline); the copy is put on the stack above the original and resolves first, copying every cast choice (mode, X, targets, SPLICED TEXT -- a Reach with Glacial Ray spliced copies as Reach + Glacial Ray), and for each targeted part the NEW TARGET is SEARCHED (every legal target, the original's included). The copy is not cast (no Ascension/storm/prowess-style triggers, not counted in spells cast) and ceases to exist on resolution (never reaches the graveyard: no Ire count, no same-name fuel). The copy is created even if the original was countered (Scryfall ruling 2017-03-14), from the spell's last known information; removing Ascension after the cast does not stop it. Modes, X, divided-damage split and the effects of alternative/additional costs paid are copied; for a target with no new legal choice the old one stays. Both triggers are stack objects in the duel (respondable). Nothing deferred.]",
+    "template": "custom",
+    "parameters": {
+      "cast_quest_counter_same_name_gy": 1,
+      "cast_copy_spell_min_quest": 2
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp (beside quest_counter_per_attacker ~604 and cast_trigger_instant_sorcery_tokens ~1319; loader; known-param registry; the CastSelf/OnCast trigger-class bitmask ~6198 so the deck is flagged as having cast watchers)",
+      "function_or_struct": "CardParams::cast_quest_counter_same_name_gy (int), CardParams::cast_copy_spell_min_quest (int, 0 = off)",
+      "what": "Parse + register; classify as an own-cast watcher (whatever bit makes FireOnCastTriggers scan the permanent).",
+      "why": "Data hooks."
+    },
+    {
+      "file": "src/core/SpellEffects.h (FireOnCastTriggers ~9057, the Young Pyromancer block ~9403)",
+      "function_or_struct": "FireOnCastTriggers",
+      "what": "For each Ascension we control, when cast_def is an Instant or Sorcery: SNAPSHOT its quest_counters first; (1) if cast_quest_counter_same_name_gy and any card in players[caster].graveyard has cast_def's name -> quest_counters += 1; (2) if cast_copy_spell_min_quest > 0 and snapshot >= min -> queue a copy request (per Ascension). Must not run for copies (it is already only called per real cast; assert). The CALLER passes the caster index (duel off-turn casts are not the active player's).",
+      "why": "Counters + the copy trigger condition, lockstep for executor and rollout."
+    },
+    {
+      "file": "src/core/GameState.h (StackEntry::TriggerKind) + src/core/EffectHandler.cpp (PushCastTriggers-style push, Resolve dispatch ~1500) + src/duel/DuelWire.cpp kTriggerKindNames",
+      "function_or_struct": "TriggerKind::CopySpell + EffectHandler::ResolveCopySpell",
+      "what": "Executor: push one Triggered entry per queued copy request ABOVE the cast spell (it points at the spell by number/stack position and remembers the spell's StackEntry as LKI). On resolution: decide copy (pin / human chooser / provider default beyond the horizon), then push a Spell entry that is a memberwise copy of the original's StackEntry (targets, chosen_x, modes, splice package fields, riders) with is_copy = true and the copy's own new targets / resolution pins applied. If the original has left the stack, copy from the LKI snapshot (pending ruling check). Add the new kind to DuelWire's name table.",
+      "why": "Real stack order; respondable in the duel; the copy resolves through the ordinary Resolve dispatch, so every template's executor payload works unchanged."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (apply_one's spell-resolution section; the demonstrate copy block ~80223 is the precedent)",
+      "function_or_struct": "apply_one: generic copy pass",
+      "what": "Factor the instant/sorcery PAYLOAD of apply_one (everything after cost payment and cast triggers, through resolution, excluding the move to graveyard / cast counters) into a callable run(pins) and, for each accepted copy (copy first, then the original -- stack order), run it with the copy's own target/resolution pins and without graveyard movement. Every template used by this deck must be covered: draw_spell (Reach, Peer's cast dig + order pins, Evermind text when spliced), tutor (Eerie Procession: its own tutor_choice pin), removal (Rend Flesh), direct_damage (Glacial Ray, Ire with the live count), Psychic Puppetry, Wear Away, Kodama's Reach (land search: its own fetch pins), and every spliced payload (splice agent's machinery).",
+      "why": "Lockstep with the executor; this is the Tier-3 core."
+    },
+    {
+      "file": "src/ai/TurnSolver.h / TurnSolver.cpp (Action + plan signature + ContPins + every memo/TT/dedup key the existing pins enter)",
+      "function_or_struct": "Action::spell_copy (int8: -1 none, 0 decline, 1 copy) + per-copy target pins (copy_target for the main target and one per spliced targeted part) + per-copy resolution pins (tutor/dig/order/fetch for the copy)",
+      "what": "CollectActions: for a cast while some Ascension has >= 2 counters (snapshot BEFORE this cast's clause-1 counter), emit variants: decline, and copy x every legal target assignment of the copy's targeted parts (target classes folded by identity, the existing burn/removal target folds). Admit the copy-target product in provider-ordered WAVES / per-link price under a finite budget (never a cap; complete at unlimited). Fold into ActionFoldSig / plan_signature / BpCandFingerprint / PlanDomKey only when spell_copy >= 0 (byte-identical for every other deck). Resolution pins of the copy are separate from the original's (two Peers resolving = two dig pins).",
+      "why": "No greedy pick inside the search window; completeness at large budget."
+    },
+    {
+      "file": "src/ai/DecisionProvider.h / DecisionProviders.cpp",
+      "function_or_struct": "SpellCopyDecision (provider default beyond the horizon; order hint)",
+      "what": "Default COPY beyond the horizon; order 'copy' before 'decline' and the original's target first among copy targets. OPTIONAL sound fold (default ON only if proven): copy is dominant when no legal outcome of the copy can hurt the caster -- face damage to the opponent, a tutor, a land search, a draw with library >= draws + 1. Anything else stays searched.",
+      "why": "Provider may only order/restrict; folds must be sound dominance."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp + DuelRunner (AfterCast / trigger windows)",
+      "function_or_struct": "copy trigger as a respondable object; copies in the active side's own-turn and responder casts",
+      "what": "When we cast at instant speed from the responder menu (SelfInstantOptions / BurnOptions), the Ascension clauses must fire too (counter + copy with searched targets), and the opponent's AfterCast window must see the copy as a counterable spell (spell_def/spell_number of the copy, is_copy so Remand does not return a card).",
+      "why": "Ascension must work on off-turn casts and copies must be answerable."
+    },
+    {
+      "file": "src/core/GameLogger.h + src/main.cpp + tools/play/index.html + tools/play/DECISIONS.md + scripts/audit_viewer_decisions.py",
+      "function_or_struct": "human copy decision",
+      "what": "Reuse the demonstrate chooser shape (g_play_demonstrate_chooser 'you may copy this spell') as a general `spell_copy` decision (label: 'Pyromancer Ascension: copy <spell>?'), then the existing `target` board-click chooser for each new target of the copy (default = the original's target). Manifest: cast_copy_spell_min_quest -> spell_copy (+ target); cast_quest_counter_same_name_gy -> note row (folded take).",
+      "why": "2c-ter: every human choice surfaced."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Put a quest counter (may)",
+      "bucket": "folded (dominated decline; Beastmaster Ascension precedent) -- disclosed, not asked",
+      "wiring": "none"
+    },
+    {
+      "choice": "Copy the spell (may)",
+      "bucket": "B-lite: reuse the demonstrate chooser shape as a `spell_copy` decision (new type row in DECISIONS.md)",
+      "wiring": "chooser at ResolveCopySpell (executor) and at apply_one's copy pass in human play; plan variants under MTG_UNPRUNED."
+    },
+    {
+      "choice": "New target(s) for the copy, including targets of spliced parts",
+      "bucket": "A (existing `target` board-click), new call site",
+      "wiring": "per targeted part of the copy, default = the original's target."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast Ascension (which main) or not",
+      "how searched": "Ordinary enchantment cast; idle always present."
+    },
+    {
+      "decision": "Quest counter 'may'",
+      "how searched": "Folded TAKE (sound: no downside)."
+    },
+    {
+      "decision": "Copy or decline",
+      "how searched": "Action::spell_copy variants on every instant/sorcery cast while an Ascension had 2+ counters; optional sound fold for provably harmless copies; provider default beyond the horizon."
+    },
+    {
+      "decision": "Copy's new targets (main target and each spliced targeted part)",
+      "how searched": "Copy-target pins, one variant per legal target assignment (identity-folded), staged by provider order under a finite budget, complete at unlimited."
+    },
+    {
+      "decision": "Copy's own resolution choices (dig pick/order, tutor target, land search)",
+      "how searched": "Separate per-copy resolution pins (the copy resolves first; the original's pins are untouched)."
+    },
+    {
+      "decision": "Duel: respond to the copy trigger / counter the copy (opponent side)",
+      "how searched": "Existing opponent responder windows (AfterCast) over the copy as a spell object."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: graveyard holds Reach Through Mists; cast Reach -> Ascension 0->1 counter; cast Peer (no Peer in graveyard) -> no counter.",
+      "fails_without": "clause 1"
+    },
+    {
+      "what": "Unit: Ascension at 1 counter, cast a same-name spell -> counter to 2 but NO copy of that spell (snapshot rule); the next instant is copied.",
+      "fails_without": "pre-counter snapshot"
+    },
+    {
+      "what": "Unit (executor + rollout lockstep): Ascension at 2, cast Reach spliced with Glacial Ray at the face -> copy draws 1 and deals 2, original draws 1 and deals 2: opponent -4, two cards drawn, Glacial Ray still in hand, graveyard gains ONE Reach (copy ceases to exist).",
+      "fails_without": "copy of spliced text / is_copy graveyard skip"
+    },
+    {
+      "what": "Unit: copy of Ire of Kaminari resolves first with the same live graveyard count; the copy does not add to the count.",
+      "fails_without": "copy payload + count at resolution"
+    },
+    {
+      "what": "Unit: a copy is not cast -- casting nothing else, Ascension counters do not change from the copy, spells_cast_this_turn increments once.",
+      "fails_without": "copy-not-cast rule"
+    },
+    {
+      "what": "Duel scenario: opponent has two Merfolk lords; Ascension at 2; cast Rend Flesh on lord A -> the search finds copy with new target lord B.",
+      "fails_without": "copy-target axis"
+    },
+    {
+      "what": "Two Ascensions at 2+: one cast makes two copies, each with its own target pin.",
+      "fails_without": "per-Ascension trigger"
+    },
+    {
+      "what": "Duel: opponent Remands the original in response to the copy trigger -> the copy still resolves (LKI); the original returns to hand; no card from the copy goes anywhere.",
+      "fails_without": "LKI copy source"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "glacial-ray.json (splice agent, SHARED SPLICE CORE): CardDefinition::is_arcane, SplicePack on Action/StackEntry, ResolveSplicedParts after the host's effect, duel ArcaneOptions responder menu, viewer `splice` decision -- this card is an Arcane HOST of that core; the Ascension copy must memberwise-copy StackEntry::SplicePack and offer a NEW target per spliced instance (ruling: any number of targets may change)",
+    "Splice package agent (Glacial Ray, Psychic Puppetry, Evermind, Wear Away, Kodama's Reach): the copy must carry the spliced payload and re-target each spliced targeted part; splice cards are never cast (no Ascension trigger)",
+    "All instants/sorceries in this deck (Peer Through Depths, Reach Through Mists, Eerie Procession, Rend Flesh, Ire of Kaminari, Glacial Ray, Psychic Puppetry, Wear Away, Kodama's Reach): copyable payloads with their own resolution pins",
+    "Creative Technique (demonstrate): StackEntry::is_copy + copy Spell entry precedent; Boros Control/isochron-scepter.json: StackEntry::cast_copy (a CAST copy, which WOULD trigger Ascension -- keep the two flags distinct)",
+    "Beastmaster Ascension / Khalni Heart Expedition: Permanent::quest_counters storage and folds",
+    "Young Pyromancer / Aria of Flame: FireOnCastTriggers instant-or-sorcery watcher",
+    "Zada / Mirrorwing / Frontline Heroism: existing copy-of-a-trick fan-out (ResolveSoloTargetTrick) -- a narrower precedent for copies with new targets",
+    "Madness/rings-of-brighthearth.json: the other new COPY mechanic (activated abilities) -- share the copy-target pin shape"
+  ],
+  "risks": [
+    "apply_one is inline per template; a missed template in the copy pass desyncs executor and rollout (executor copies via the generic Resolve dispatch, rollout would not). Needs a lockstep test per template in this deck.",
+    "Search width: copy x target product x splice targets x resolution pins on every cast once active -- must be staged (waves/price), never capped.",
+    "Resolution pins are global thread_locals consumed by the first resolution (ScriptedEtbDig etc.); the copy resolves FIRST and would eat the original's pin unless pins become per-resolution.",
+    "The 2+ counter condition is per Ascension and read before this cast's own counter trigger; a shared 'total counters' read would be wrong with two Ascensions."
+  ]
+}

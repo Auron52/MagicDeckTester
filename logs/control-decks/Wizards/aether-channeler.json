@@ -1,0 +1,149 @@
+{
+  "name": "Aether Channeler",
+  "scryfall": {
+    "mana_cost": "{2}{U}",
+    "type_line": "Creature — Human Wizard",
+    "oracle_text": "When this creature enters, choose one —\n• Create a 1/1 white Bird creature token with flying.\n• Return another target nonland permanent to its owner's hand.\n• Draw a card.",
+    "pt": "2/1",
+    "verified": "Scryfall fetched 2026-12-24"
+  },
+  "tier": "Tier 2 (a 3-mode generalisation of the existing modal-ETB vehicle: Trufflesnout's etb_modal_* + the ETB CHOICE AXIS (chosen_x -> etb_kx); each mode body exists: etb_self_creates_tokens + etb_created_token_* (Goblin Instigator / Abhorrent Overlord's flying token), the Brinelin enter-bounce body (PendingEtbBounce -> DrainPendingEtbBounces, per-instance searched target digit Plan::cast_trigger_target_choice), etb_self_draw (TriggeredDraw, site-10 re-solve)).",
+  "goldfish_behaviour": "3-mana 2/1 Wizard (Vial at 3, Azami/Patron fodder, Naban doubles it). Modes: a 1/1 flying Bird (clock +1, another body), DRAW (card advantage, site-10 re-solve), or BOUNCE an own nonland permanent to re-buy an ETB (Sea Gate Oracle / Faerie Seer / Serum Visionary / ANOTHER Channeler -- never itself: the printed text says 'another target', re-deployed with Vial or mana; with Naban the re-buy is doubled) -- a real goldfish line, so own targets stay searched. Bouncing the passive opponent's permanent is a sound fold into the other options (the existing BounceTriggerLegal opponent-side fold is valid ONLY in goldfish/control).",
+  "duel_behaviour": "The bounce mode is TEMPO REMOVAL: return an opposing creature/Aura/Parallax Wave/Opalescence (Enchanted Evening), a pumped Stompy threat (Rancor falls off), a Merfolk lord. The bounced opponent projection crosses to its owner through the existing duel Bounce channel verb (duel_leaves; a bounced token ceases to exist). DEFECT FOUND: BounceTriggerLegal (SpellEffects.h ~65811) drops EVERY opponent permanent when fold=true (`if (fold && q.controller_index != controller) continue;`, the 'sound opponent-side fold'), and BounceTriggerEnginePick always calls it with fold=true -- so in a duel the search could never bounce an opposing permanent with this (or Brinelin's) trigger. The fold must be gated on a passive opponent (e.g. !ResolveProvider(state).IsDuelProvider(), or the SearchesOpposingEtbTargets flag that Shriekmaw's opposing-target fan already uses). Mode choice and target in the duel: the active side's turn search fans mode x target; a Vial put of Channeler in a response window (end step / after attackers) is an Option whose ETB currently resolves with etb_kx 0 = EtbModalDefault (greedy) -- the window option builder must emit one option per (mode, folded target).",
+  "cards_json_entry": {
+    "name": "Aether Channeler",
+    "mana_cost": "{2}{U}",
+    "types": [
+      "Creature"
+    ],
+    "subtypes": [
+      "Human",
+      "Wizard"
+    ],
+    "keywords": [],
+    "power": 2,
+    "toughness": 1,
+    "oracle_text": "When this creature enters, choose one — • Create a 1/1 white Bird creature token with flying. • Return another target nonland permanent to its owner's hand. • Draw a card. [MODAL ETB, three modes (etb_modal_modes [token, bounce_other_nonland, draw]); the MODE is a SEARCHED axis -- the ETB CHOICE AXIS (EtbChoiceCandidates -> the LEGAL modes, chosen_x riding etb_kx to FireOwnEtbTriggers) on the cast AND on an Aether Vial put; token = the shared etb_created_token_* spec (1/1 white Bird, Flying); bounce = the Brinelin enter-bounce body made MANDATORY with the source EXCLUDED ('another'): the mode is legal only when another nonland permanent can be targeted (CR 700.2b -- a mode needing a target cannot be chosen without one), its target the per-instance searched digit over every legal OTHER nonland permanent (own included; the opponent side folded only against a passive goldfish opponent); draw = TriggeredDraw (site-10 re-solve). Naban: each instance chooses its own mode. Human play: the `attack_mode` decision (trigger etb, the legal modes), then `target` for the bounce.]",
+    "template": "vanilla_creature",
+    "parameters": {
+      "etb_modal_modes": [
+        "token",
+        "bounce_other_nonland",
+        "draw"
+      ],
+      "etb_created_token_power": 1,
+      "etb_created_token_toughness": 1,
+      "etb_created_token_subtypes": [
+        "Bird"
+      ],
+      "etb_created_token_keywords": [
+        "Flying"
+      ],
+      "created_token_color": "W",
+      "etb_modal_draw": 1
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h + loader",
+      "function_or_struct": "CardParams",
+      "what": "New `std::vector<EtbMode> etb_modal_modes` (enum EtbMode {Token, BounceNonland, Draw, ...}; unknown string = load error) and `int etb_modal_draw`. The token spec reuses etb_created_token_* (read only when a Token mode resolves -- NOT etb_self_creates_tokens, which fires unconditionally). Leave Trufflesnout's etb_modal_self_counters/etb_modal_lifegain as they are (or migrate them later onto the same list).",
+      "why": "A data-driven modal ETB instead of a per-card flag pair."
+    },
+    {
+      "file": "src/ai/DecisionProvider.h",
+      "function_or_struct": "EtbChoiceCandidates (~3776) + EtbModalDefault",
+      "what": "Return {1..modes.size()} for etb_modal_modes (provider may ORDER/restrict, never collapse to one); EtbModalDefault returns the playout default for an unpinned entry beyond the horizon (e.g. draw).",
+      "why": "The mode is searched; the default is only the beyond-horizon playout policy."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "ETB CHOICE AXIS post-pass (~58887)",
+      "what": "Fan ActivateVial actions as well as CastFromHand (today `actions[i].kind != CastFromHand -> continue`). The Vial put must carry chosen_x into FireOwnEtbTriggers in both worlds (the put path passes etb_kx today only for casts). Same gap exists for Trufflesnout / Utopia Sprawl puts but no other deck Vials them.",
+      "why": "4 Aether Vials in this deck; Channeler is MV 3. An unpinned put takes EtbModalDefault = a greedy pick inside the search window (CLAUDE.md hard rule)."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "FireOwnEtbTriggersBody (beside the Trufflesnout block ~16197)",
+      "what": "if (!p.etb_modal_modes.empty()): mode = etb_kx in 1..N ? etb_kx-1 : provider EtbModalDefault; human chooser (g_play_attack_mode_chooser, generalised to N options); Token -> CreateToken(etb_created_token_*, is_token) [fires FireEtbWatchers]; BounceNonland -> push PendingEtbBounce{..., mandatory=true} (drained after SBAs like Brinelin); Draw -> TriggeredDraw(state, controller, etb_modal_draw, true). Emit the etb_mode play event with the mode text.",
+      "why": "One resolver shared by executor and rollout (lockstep)."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "PendingEtbBounce / BounceTriggerLegal (~65811) / BounceTriggerEnginePick / DrainPendingEtbBounces",
+      "what": "(1) Add `bool mandatory`, `bool exclude_source` and optional `std::string subtype` (Vedalken AEthermage's 'target Sliver') to PendingEtbBounce; BounceTriggerLegal omits the DECLINE rep when mandatory, skips the source permanent when exclude_source, filters by subtype when set; a mandatory trigger with zero legal targets is removed from the stack (CR 603.3d). For a MODAL trigger the bounce mode must not even be offered when the legal set is empty (CR 700.2b): EtbChoiceCandidates drops it (a legality filter, not a heuristic). Note the legal set is read when the trigger is put on the stack (after the legend rule / SBAs), so an earlier same-plan entry (a Bird token, a Vial) counts. (2) DUEL FIX: gate the opponent-side fold `if (fold && q.controller_index != controller)` on a passive opponent (not a duel provider). (3) The human `target` chooser gets min 1 when mandatory.",
+      "why": "Channeler's bounce is not a 'may' and says 'another'; in the duel opposing permanents are the main targets."
+    },
+    {
+      "file": "src/main.cpp",
+      "function_or_struct": "attack_mode JSON for trigger etb (~5609)",
+      "what": "Emit one option per etb_modal_modes entry ('Create a 1/1 white Bird with flying' / 'Return target nonland permanent to its owner's hand' / 'Draw a card').",
+      "why": "Viewer surfacing of the 3-mode choice."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (duel-stage3-final tree)",
+      "function_or_struct": "Vial put options in the response windows",
+      "what": "For an etb_modal_modes creature put at instant speed, emit one Option per (mode, folded target) with the pins set around PutFromHand, instead of one option resolving the provider default.",
+      "why": "No greedy pick inside a window's real application."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "which mode",
+      "bucket": "A with a small extension (existing `attack_mode` type, trigger 'etb', generalised from 2 to N options)",
+      "wiring": "main.cpp option list + DECISIONS.md row + audit MANIFEST etb_modal_modes -> attack_mode."
+    },
+    {
+      "choice": "bounce target",
+      "bucket": "A (`target` board-click, as Brinelin)",
+      "wiring": "min 1 target (mandatory), full legal set both sides."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "mode (3)",
+      "how searched": "ETB CHOICE AXIS on cast and Vial put; candidate order provider-owned."
+    },
+    {
+      "decision": "bounce target",
+      "how searched": "per-instance digit over the folded legal set (identity fold CastTriggerTargetFoldKey; opponent-side fold only in goldfish)."
+    },
+    {
+      "decision": "Naban double (two modes)",
+      "how searched": "Two independent instances. SOUND fold: the two triggers' modes and targets are all chosen as both go on the stack and neither mode's result changes the other's legality (a Bird made by one cannot be the other's target), so ordered mode pairs fold to the MULTISET (9 -> 6 pairs) unless a watcher makes resolution order observable. Shared with Naban's agent (chosen_x must encode two modes)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "each mode in executor == rollout (Bird token 1/1 flying white; bounce own Sea Gate Oracle to hand; draw 1 + site-10)",
+      "fails_without": "etb_modal_modes resolver"
+    },
+    {
+      "what": "Vial put of Channeler fans 3 mode variants",
+      "fails_without": "ActivateVial in the ETB CHOICE AXIS"
+    },
+    {
+      "what": "duel provider: BounceTriggerLegal offers an opponent creature projection; goldfish: does not",
+      "fails_without": "passive-only opponent fold"
+    },
+    {
+      "what": "with no other nonland permanent on the battlefield the bounce mode is not offered (only token/draw); with a Vial out it is, and it can return the Vial",
+      "fails_without": "exclude_source + mode legality"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Vedalken AEthermage (mandatory, subtype-filtered enter bounce on the same body)",
+    "Step Through (creature bounce in duel; same duel opponent-fold fix)",
+    "Brinelin / Hullbreaker (existing bounce body; the duel fold fix changes their duel behaviour too)",
+    "Cryptic Command / Sublime Epiphany (Counterspells drafts: modal bounce, ModalMode enum) -- consider one mode enum for spells and ETBs",
+    "Trufflesnout / Voracious Hydra (modal ETB vehicle)",
+    "Naban, Dean of Iteration (two-mode encoding) -- other agent",
+    "Serum Visionary / Sea Gate Oracle (site-10 draw)"
+  ],
+  "risks": [
+    "The duel opponent-fold fix changes duel play for any deck with Brinelin/Hullbreaker (Sea Creatures) -- validate as a play change.",
+    "Vial-put fan also applies to Trufflesnout/Utopia Sprawl if they are ever Vialed (no current deck).",
+    "Mode x target width: 2 + (1 + #folded targets) per instance; with Naban doubled, quadratic -- budget re-prices it, nothing is capped."
+  ]
+}

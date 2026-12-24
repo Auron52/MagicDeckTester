@@ -1,0 +1,119 @@
+{
+  "name": "Urborg, Tomb of Yawgmoth",
+  "scryfall": {
+    "mana_cost": "",
+    "type_line": "Legendary Land",
+    "oracle_text": "Each land is a Swamp in addition to its other land types.",
+    "pt": null
+  },
+  "tier": 3,
+  "tier_reason": "No card in cards.json grants a land type to OTHER lands. The engine's land-type changers are all per-object: islandize (Spreading Seas / Tide Shaper, LandTypeChangedToIsland, a SETTING effect that replaces the type and the colour), Thran Portal (chosen_color_adds_basic_land_type, self only), Planar Nexus (all_nonbasic_land_types, self only, a CDA). A global ADDITIVE basic-land-type grant (CR 613.1d layer 4 + CR 305.6: a land with a basic land type has that type's intrinsic mana ability) over BOTH controllers' lands is a new mechanic. Yavimaya, Cradle of Growth is the same mechanic with Forest/{G}; build it once, parameterised by the type.",
+  "rules_notes": [
+    "CR 305.6: gaining the Swamp subtype gives the land the intrinsic ability '{T}: Add {B}'. 'In addition to its other land types' means it KEEPS every other type and ability (CR 305.7 removal applies only to effects that SET a land's subtype, e.g. Blood Moon / Spreading Seas).",
+    "'Each land' = every land PERMANENT on the battlefield, both players' (CR 611.3a; no 'you control'). Cards in library/hand/graveyard are NOT Swamps: Verdant Catacombs cannot fetch Urborg/Yavimaya/Field of the Dead etc. because of Urborg; Urborg in hand is not a Swamp card.",
+    "Urborg itself is a Swamp while on the battlefield (its own effect), so it taps for {B}. It has NO printed mana ability.",
+    "The granted '{T}: Add {B}' is a SEPARATE ability from any printed one: Ancient Tomb may tap for {B} with no damage (its printed {C}{C} still deals 2); Golgari Rot Farm gains a dominated '{T}: Add {B}'; a painland's granted mode is painless; Maze of Ith, Strip Mine, Wasteland, Field of the Dead, Karakas gain a {B} mode; a fetchland on the battlefield (Verdant Catacombs, Windswept Heath) gains '{T}: Add {B}' and can be held as a mana source instead of cracked.",
+    "Supertypes are untouched: Wasteland / Strip Mine targeting rules ('nonbasic') and Thalia and The Gitrog Monster's nonbasic clause are unaffected; Urborg is still nonbasic and Legendary (legend rule per controller; one copy each in this deck, so it bites only in a mirror where each player may still control their own).",
+    "Field of the Dead counts lands with DIFFERENT NAMES: unaffected by types. Urborg/Yavimaya each contribute one distinct name (and a fetch held on the battlefield as a {B}/{G} source contributes its name too).",
+    "Layer 4 timestamps: vs a type-SETTING effect (Spreading Seas, Blood Moon) the later timestamp wins. Under Blood Sun (layer 6, 'lose all abilities except mana abilities') Urborg loses its static ability, so nothing becomes a Swamp, Urborg included, and Urborg then has no mana ability at all. None of these cards is in the five control decks; see risks."
+  ],
+  "goldfish_behaviour": "Pure mana fixing for our side: every land we control taps for {B} in addition to its other modes, so the colourless utility lands (Strip Mine, Wasteland, Maze of Ith, Field of the Dead, Ancient Tomb, Karakas) and battlefield fetchlands become black sources. The passive goldfish opponent has no lands that matter, so the 'each land' half is inert there. No targeting, no trigger, no choice beyond the land drop and the tap.",
+  "duel_behaviour": "Symmetric: the opponent's lands also become Swamps and tap for {B}. In this pool that is near-inert for the opponent (Boros Control and Atemsis cast no black spells; the Swamps deck's lands are Swamps + Witch's Cottage already, so its Nightmare / Korlash / Consuming Corruption / Lashwrithe / Witch's Cottage counts do not change), but it must be modelled on both sides because (a) opponent colour availability is read by the opponent's payer and our forecasts of its castable responses, (b) a future opponent with swampwalk, Swamp-count or Swamp-sacrifice cards (Lake of the Dead, Korlash's grandeur is name-based) reads it, and (c) the Swamps deck's counts must read the CURRENT subtype (LandHasSubtypeNow / ControlsSubtype), not the printed one. Our Wasteland/Strip Mine on the opponent's Urborg (in a mirror) turns the grant off for both players.",
+  "cards_json_entry": {
+    "name": "Urborg, Tomb of Yawgmoth",
+    "mana_cost": "",
+    "types": ["Land"],
+    "supertypes": ["Legendary"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Each land is a Swamp in addition to its other land types. [GLOBAL ADDITIVE BASIC-LAND-TYPE GRANT (CR 613.1d layer 4, CR 305.6), shared with Yavimaya, Cradle of Growth: while Urborg is on the battlefield every land PERMANENT, BOTH controllers', Urborg itself included, has the Swamp subtype (LandHasSubtypeNow / ControlsSubtype) and the intrinsic '{T}: Add {B}' as a separate, painless mode (EffectiveProducesFor unions {B} into its colours; a battlefield fetchland gains it too). Printed subtypes stay EMPTY: in library/hand/graveyard Urborg is not a Swamp card, and no library card becomes one (Verdant Catacombs cannot fetch it). produces ['B'] is Urborg's own Swamp-granted mode (it has no printed mana ability) and is what hand-side fixing estimates read. Supertypes unchanged (Wasteland/Strip Mine 'nonbasic' unaffected). Legendary: legend rule per controller. Under Blood Sun the static is lost and Urborg makes no mana (not in any current pool).]",
+    "template": "basic_land",
+    "parameters": {
+      "produces": ["B"],
+      "all_lands_gain_basic_land_type": "Swamp",
+      "produces_only_via_land_type_grant": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp (CardParams + JSON load)",
+      "function_or_struct": "CardParams",
+      "what": "New `std::string all_lands_gain_basic_land_type` (one of Plains/Island/Swamp/Mountain/Forest; validated at load, abort on anything else) and `bool produces_only_via_land_type_grant` (Urborg/Yavimaya: the `produces` colour exists only while the grant is live -- used solely for the Blood Sun case and the risk audit; may be dropped if the integrator prefers to refuse Blood Sun + Urborg at setup).",
+      "why": "Data-driven: Urborg and Yavimaya are one mechanic with a different type."
+    },
+    {
+      "file": "src/core/GameState.h + src/runner/GoldFishRunner.cpp (StampDeckTraits) + src/duel/DuelProc.cpp + src/duel/DuelChannel.cpp",
+      "function_or_struct": "GameState::deck_has_land_type_grant (bit), stamped like deck_has_islandize",
+      "what": "A per-game bit set when either player's deck (or the duel opponent's list, the DuelProc/DuelChannel stamps that already carry islandize_seen) holds a card with all_lands_gain_basic_land_type. Plus a cheap query `LandTypeGrantMask(state)` -> 5-bit mask of basic types granted by grant sources currently on the battlefield (board walk, early-out on the clear bit; skip a source whose abilities are suppressed by LandNonManaAbilitiesSuppressed).",
+      "why": "Every other deck stays byte-identical and pays nothing on the hot path (EffectiveProducesFor is called per source per payment)."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "LandHasSubtypeNow (line ~2825) and ControlsSubtype",
+      "what": "After the islandize check and the printed scan: if the land is on the battlefield and LandTypeGrantMask has the requested basic type -> true. Layer-4 order vs islandize: islandize currently returns `subtype == \"Island\"` first, i.e. it behaves as the LATER timestamp; acceptable while no pool holds both (document), or compare entry order if one ever does.",
+      "why": "Swamp/Forest-subtype readers (checklands, Lake of the Dead victims, land_tap_bonus_subtype Forest, Utopia Sprawl hosts, the Swamps deck's counts, Baldur's Gate) must see the granted type. Note CardHasSubtype(p.card, ...) on a battlefield LAND reads printed types only; the integrator must audit battlefield-land call sites that use CardHasSubtype instead of LandHasSubtypeNow (grep shows ~20 CardHasSubtype sites; most are creature-type reads and fine)."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "EffectiveProducesFor (line ~54808)",
+      "what": "For perm != nullptr, a land, and a non-zero grant mask: return def's colours UNION the granted colours (Swamp->B, Forest->G), granted colours appended after the printed ones so 'commit to first colour' tap-aheads keep the printed colour first. Must sit BEFORE the fetchland early-return (a battlefield fetch gains '{T}: Add {B}') and before the enters_with_mana_counters empty return (a depleted/mana-counter land still has the intrinsic mode). Return a stable reference: a static table keyed by (printed colour bitmask in canonical order, grant mask) or a thread_local small cache keyed by (def*, mask) -- never a single thread_local buffer that a caller might hold across another call. islandize keeps priority (setting effect).",
+      "why": "This is THE colour chokepoint the payer (PayLedger, PayRollback, ManaPayment), the ManaOracle and the viewer's manual tap surface read."
+    },
+    {
+      "file": "src/core/SpellEffects.h / ManaPayment.cpp (pain sites) + DamageEvents.h",
+      "function_or_struct": "tap_self_damage / tap_self_damage_any_mode application",
+      "what": "A tap that produces a GRANTED colour is the granted intrinsic ability and deals no damage: Ancient Tomb tapped for {B} (Urborg) or {G} (Yavimaya) deals 0, tapped for {C}{C} deals 2; a painland tapped for a colour that is BOTH printed-painful and granted (Yavimaya Coast for {G} under Yavimaya) uses the painless granted mode. Produced AMOUNT for the granted mode is 1 (Ancient Tomb's produces_amount 2 applies only to {C}; Golgari Rot Farm's 2-for-1 is {B}{G}, its granted {B} is 1).",
+      "why": "Ancient Tomb x2 is in this deck; charging 2 life for a {B} tap is a real rules error, and treating the granted {B} as 2 mana would be a phantom-mana error."
+    },
+    {
+      "file": "src/ai/ManaOracle.cpp, src/ai/LandPlay.cpp, src/ai/duel/DuelProviders.cpp, src/core/OpponentDeck.h, src/core/SpellEffects.cpp",
+      "function_or_struct": "battlefield-side raw `params.produces` reads",
+      "what": "AUDIT the 266 raw `params.produces` reads: hand/library-side estimates are correct as-is (the grant is battlefield-only), but any read about a land ON THE BATTLEFIELD (colour availability, source counts, the land-class / mana-only identity signatures used by folds, the opponent model's colour supply) must go through EffectiveProducesFor or be shown not to matter. Mana-source caches keyed per definition or per game (e.g. a per-game mana cache) must invalidate when a grant source enters or leaves (Wasteland on Urborg, Crop Rotation saccing Urborg).",
+      "why": "A missed site gives a payer/forecast that disagrees with the executor -- the classic mismatch the harnesses flag."
+    },
+    {
+      "file": "src/cards/LandAbilityClasses.h + test/unit/test_bloodsun_suppression.cpp",
+      "function_or_struct": "landloss key classification",
+      "what": "Classify `all_lands_gain_basic_land_type` as Gated (the grant reader checks LandNonManaAbilitiesSuppressed for the SOURCE, so Blood Sun turns it off) or SelfGuard (refuse Blood Sun + Urborg at setup); classify `produces_only_via_land_type_grant` alongside it. The pinning test fails until a new land key is classified.",
+      "why": "Required by the existing inventory test; picks the Blood Sun semantics."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Play Urborg as the land drop (and Crop Rotation / Sylvan Scrying / Crucible-from-graveyard routes to it)", "bucket": "A", "wiring": "Existing land-play and land-tutor decisions; the candidates hooks must list Urborg (it has no subtypes, so only 'land card' searches find it)."},
+    {"choice": "Which mode to tap a land for (e.g. Strip Mine for {C} or {B}; Ancient Tomb {C}{C}+2 damage or painless {B})", "bucket": "A (verify in 5h)", "wiring": "The viewer's manual tap surface reads EffectiveProducesFor, so the granted colour appears once the chokepoint unions it. VERIFY that the tap surface offers Ancient Tomb's two modes as distinct choices with the correct amount/damage each (the Yavimaya Coast painless-{C}/painful-colour shape is the precedent)."},
+    {"choice": "Crack a fetchland vs hold it as a {B}/{G} source (and a Field of the Dead name)", "bucket": "A", "wiring": "Fetch activation is already a separate searched decision with its own viewer prompt; the hold option becomes meaningful only because the held fetch now taps for mana -- requires the EffectiveProducesFor fetch early-return fix."}
+  ],
+  "search_decisions": [
+    {"decision": "Land drop: Urborg vs other lands in hand", "how searched": "Existing searched land-drop menu; provider may only order."},
+    {"decision": "Fetch: crack now / hold (now a real mana source) / which target", "how searched": "Existing fetch activation slots + fetch target candidates (subtype-based, printed types: Urborg's grant never adds library targets)."},
+    {"decision": "Which land pays which pip (Ancient Tomb painless {B} vs {C}{C})", "how searched": "Mana payment is a standing exemption (the payer chooses); the payer must see the painless granted mode as a 1-mana {B} option distinct from the painful {C}{C}, else it overpays life."},
+    {"decision": "Wasteland/Strip Mine on an opposing Urborg (mirror) or our own sacrifice choices (Crop Rotation, Thalia and The Gitrog Monster's sacrifice) that remove Urborg", "how searched": "Existing target/sacrifice menus; the grant's loss is just a state change the search evaluates."}
+  ],
+  "tests": [
+    {"what": "Urborg on battlefield (player 0): player 0's Strip Mine / Wasteland / Field of the Dead / Maze of Ith each list {B} in EffectiveProducesFor and can pay a {B} pip; remove Urborg -> they cannot.", "fails_without": "the EffectiveProducesFor grant union"},
+    {"what": "Opponent's (player 1) Island under our Urborg: LandHasSubtypeNow(Island, \"Swamp\") true and it can pay {B}; ControlsSubtype(1, \"Swamp\") true.", "fails_without": "the both-controllers grant in LandHasSubtypeNow"},
+    {"what": "Verdant Catacombs on the battlefield with Urborg: EffectiveProducesFor returns {B} (not empty) and it can be tapped for mana without being sacrificed; without Urborg it returns empty.", "fails_without": "moving the grant ahead of the fetchland early-return"},
+    {"what": "Ancient Tomb under Urborg: paying a single {B} pip from it costs 0 life and adds 1 mana; paying {2} generic via its {C}{C} mode costs 2 life.", "fails_without": "the granted-mode painless/amount-1 rule at the pain sites"},
+    {"what": "Library-zone: with Urborg on the battlefield, Verdant Catacombs' search candidates do NOT include Urborg, Yavimaya, Field of the Dead or Strip Mine in the library (only printed Swamp/Forest cards).", "fails_without": "a grant wrongly applied to non-battlefield cards (regression guard)"},
+    {"what": "Urborg alone with no other lands: Urborg taps for {B} (via its own grant).", "fails_without": "produces ['B'] / self-inclusion"},
+    {"what": "test_bloodsun_suppression pin: the new keys are classified.", "fails_without": "LandAbilityClasses.h entry"},
+    {"what": "Duel: a DuelProc/DuelChannel round-trip keeps deck_has_land_type_grant stamped when only the OPPONENT's list holds Urborg.", "fails_without": "the duel-side stamp (islandize precedent)"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Yavimaya, Cradle of Growth (identical mechanic, Forest/{G}; implement once as all_lands_gain_basic_land_type)",
+    "Indatha Triome / Overgrown Tomb / Temple Garden / basics (their printed Swamp/Forest/Plains types are what Verdant Catacombs and Windswept Heath fetch; the grant must NOT widen library searches)",
+    "Verdant Catacombs / Windswept Heath (battlefield fetch gains a mana mode under the grant)",
+    "Ancient Tomb (painless granted mode)",
+    "Field of the Dead (name-count, unaffected by types; held fetches add names)",
+    "Swamps deck (Nightmare, Korlash, Consuming Corruption, Lashwrithe, Witch's Cottage read Swamp counts; must read LandHasSubtypeNow)"
+  ],
+  "risks": [
+    "Hot path: EffectiveProducesFor is per-source per-payment; the grant must be gated on a per-game bit and return a stable reference (no shared thread_local buffer a caller holds across calls).",
+    "Raw params.produces reads (266 sites) and per-definition mana caches/land signatures can disagree with the executor on the battlefield; needs an audit, and the mismatch harnesses should be run on Crucible after integration.",
+    "Maze of Ith gains a mana ability: the payer may now tap Maze for mana in our main phase, leaving it unable to untap an attacker on the opponent's turn. Mana payment is an exemption, but in the duel this is a real cost the payer's source ranking should order Maze last (provider ordering only).",
+    "Strip Mine / Wasteland as mana sources: the payer tapping them for {B} means they are tapped and cannot be activated that turn ({T} is part of their sacrifice cost) -- same ordering concern.",
+    "Layer-4 timestamp interactions with islandize / Blood Moon and the Blood Sun removal are approximated by fixed precedence; none of those cards is in the five control decks.",
+    "Opponent-model sites (OpponentDeck.h, DuelProviders.cpp) that compute the opponent's colour supply from printed produces would miss the {B} the grant gives the opponent; inert for this pool's opponents but a latent defect."
+  ]
+}

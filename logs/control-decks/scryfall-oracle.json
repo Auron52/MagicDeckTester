@@ -1,0 +1,1573 @@
+{
+ "Abrupt Decay": {
+  "mana_cost": "{B}{G}",
+  "type_line": "Instant",
+  "oracle_text": "This spell can't be countered.\nDestroy target nonland permanent with mana value 3 or less.",
+  "pt": null,
+  "faces": [
+   "Abrupt Decay"
+  ]
+ },
+ "Academy Ruins": {
+  "mana_cost": "",
+  "type_line": "Legendary Land",
+  "oracle_text": "{T}: Add {C}.\n{1}{U}, {T}: Put target artifact card from your graveyard on top of your library.",
+  "pt": null,
+  "faces": [
+   "Academy Ruins"
+  ]
+ },
+ "Aether Channeler": {
+  "mana_cost": "{2}{U}",
+  "type_line": "Creature \u2014 Human Wizard",
+  "oracle_text": "When this creature enters, choose one \u2014\n\u2022 Create a 1/1 white Bird creature token with flying.\n\u2022 Return another target nonland permanent to its owner's hand.\n\u2022 Draw a card.",
+  "pt": "2/1",
+  "faces": [
+   "Aether Channeler"
+  ]
+ },
+ "Aetherflux Reservoir": {
+  "mana_cost": "{4}",
+  "type_line": "Artifact",
+  "oracle_text": "Whenever you cast a spell, you gain 1 life for each spell you've cast this turn.\nPay 50 life: This artifact deals 50 damage to any target.",
+  "pt": null,
+  "faces": [
+   "Aetherflux Reservoir"
+  ]
+ },
+ "Ajani Vengeant": {
+  "mana_cost": "{2}{R}{W}",
+  "type_line": "Legendary Planeswalker \u2014 Ajani",
+  "oracle_text": "+1: Target permanent doesn't untap during its controller's next untap step.\n\u22122: Ajani deals 3 damage to any target and you gain 3 life.\n\u22127: Destroy all lands target player controls.",
+  "pt": null,
+  "faces": [
+   "Ajani Vengeant"
+  ]
+ },
+ "Alhammarret's Archive": {
+  "mana_cost": "{5}",
+  "type_line": "Legendary Artifact",
+  "oracle_text": "If you would gain life, you gain twice that much life instead.\nIf you would draw a card except the first one you draw in each of your draw steps, draw two cards instead.",
+  "pt": null,
+  "faces": [
+   "Alhammarret's Archive"
+  ]
+ },
+ "Ancient Grudge": {
+  "mana_cost": "{1}{R}",
+  "type_line": "Instant",
+  "oracle_text": "Destroy target artifact.\nFlashback {G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+  "pt": null,
+  "faces": [
+   "Ancient Grudge"
+  ]
+ },
+ "Animate Dead": {
+  "mana_cost": "{1}{B}",
+  "type_line": "Enchantment \u2014 Aura",
+  "oracle_text": "Enchant creature card in a graveyard\nWhen this Aura enters, if it's on the battlefield, it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura.\" Return enchanted creature card to the battlefield under your control and attach this Aura to it. When this Aura leaves the battlefield, that creature's controller sacrifices it.\nEnchanted creature gets -1/-0.",
+  "pt": null,
+  "faces": [
+   "Animate Dead"
+  ]
+ },
+ "Approach of the Second Sun": {
+  "mana_cost": "{6}{W}",
+  "type_line": "Sorcery",
+  "oracle_text": "If this spell was cast from your hand and you've cast another spell named Approach of the Second Sun this game, you win the game. Otherwise, put Approach of the Second Sun into its owner's library seventh from the top and you gain 7 life.",
+  "pt": null,
+  "faces": [
+   "Approach of the Second Sun"
+  ]
+ },
+ "Archmage of Echoes": {
+  "mana_cost": "{4}{U}",
+  "type_line": "Creature \u2014 Faerie Wizard",
+  "oracle_text": "Flying, ward {2}\nWhenever you cast a Faerie or Wizard permanent spell, copy it. (The copy becomes a token.)",
+  "pt": "4/4",
+  "faces": [
+   "Archmage of Echoes"
+  ]
+ },
+ "Archmage's Charm": {
+  "mana_cost": "{U}{U}{U}",
+  "type_line": "Instant",
+  "oracle_text": "Choose one \u2014\n\u2022 Counter target spell.\n\u2022 Target player draws two cards.\n\u2022 Gain control of target nonland permanent with mana value 1 or less.",
+  "pt": null,
+  "faces": [
+   "Archmage's Charm"
+  ]
+ },
+ "Assemble the Legion": {
+  "mana_cost": "{3}{R}{W}",
+  "type_line": "Enchantment",
+  "oracle_text": "At the beginning of your upkeep, put a muster counter on this enchantment. Then create a 1/1 red and white Soldier creature token with haste for each muster counter on this enchantment.",
+  "pt": null,
+  "faces": [
+   "Assemble the Legion"
+  ]
+ },
+ "Atemsis, All-Seeing": {
+  "mana_cost": "{3}{U}{U}{U}",
+  "type_line": "Legendary Creature \u2014 Sphinx",
+  "oracle_text": "Flying\n{2}{U}, {T}: Draw two cards, then discard a card.\nWhenever Atemsis deals damage to an opponent, you may reveal your hand. If cards with at least six different mana values are revealed this way, that player loses the game.",
+  "pt": "4/5",
+  "faces": [
+   "Atemsis, All-Seeing"
+  ]
+ },
+ "Azami, Lady of Scrolls": {
+  "mana_cost": "{2}{U}{U}{U}",
+  "type_line": "Legendary Creature \u2014 Human Wizard",
+  "oracle_text": "Tap an untapped Wizard you control: Draw a card.",
+  "pt": "0/2",
+  "faces": [
+   "Azami, Lady of Scrolls"
+  ]
+ },
+ "Azusa, Lost but Seeking": {
+  "mana_cost": "{2}{G}",
+  "type_line": "Legendary Creature \u2014 Human Monk",
+  "oracle_text": "You may play two additional lands on each of your turns.",
+  "pt": "1/2",
+  "faces": [
+   "Azusa, Lost but Seeking"
+  ]
+ },
+ "Basilisk Collar": {
+  "mana_cost": "{1}",
+  "type_line": "Artifact \u2014 Equipment",
+  "oracle_text": "Equipped creature has deathtouch and lifelink. (Any amount of damage it deals to a creature is enough to destroy it. Damage dealt by this creature also causes you to gain that much life.)\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
+  "pt": null,
+  "faces": [
+   "Basilisk Collar"
+  ]
+ },
+ "Boomerang": {
+  "mana_cost": "{U}{U}",
+  "type_line": "Instant",
+  "oracle_text": "Return target permanent to its owner's hand.",
+  "pt": null,
+  "faces": [
+   "Boomerang"
+  ]
+ },
+ "Buried Alive": {
+  "mana_cost": "{2}{B}",
+  "type_line": "Sorcery",
+  "oracle_text": "Search your library for up to three creature cards, put them into your graveyard, then shuffle.",
+  "pt": null,
+  "faces": [
+   "Buried Alive"
+  ]
+ },
+ "Chandra Ablaze": {
+  "mana_cost": "{4}{R}{R}",
+  "type_line": "Legendary Planeswalker \u2014 Chandra",
+  "oracle_text": "+1: Discard a card. If a red card is discarded this way, Chandra deals 4 damage to any target.\n\u22122: Each player discards their hand, then draws three cards.\n\u22127: Cast any number of red instant and/or sorcery cards from your graveyard without paying their mana costs.",
+  "pt": null,
+  "faces": [
+   "Chandra Ablaze"
+  ]
+ },
+ "Chandra's Spitfire": {
+  "mana_cost": "{2}{R}",
+  "type_line": "Creature \u2014 Elemental",
+  "oracle_text": "Flying\nWhenever an opponent is dealt noncombat damage, this creature gets +3/+0 until end of turn.",
+  "pt": "1/3",
+  "faces": [
+   "Chandra's Spitfire"
+  ]
+ },
+ "Commit // Memory": {
+  "mana_cost": "{3}{U} // {4}{U}{U}",
+  "type_line": "Instant // Sorcery",
+  "oracle_text": "Put target spell or nonland permanent into its owner's library second from the top.\n//\nAftermath (Cast this spell only from your graveyard. Then exile it.)\nEach player shuffles their hand and graveyard into their library, then draws seven cards.",
+  "pt": null,
+  "faces": [
+   "Commit",
+   "Memory"
+  ]
+ },
+ "Consuming Corruption": {
+  "mana_cost": "{B}{B}",
+  "type_line": "Instant",
+  "oracle_text": "Consuming Corruption deals X damage to target creature or planeswalker and you gain X life, where X is the number of Swamps you control.",
+  "pt": null,
+  "faces": [
+   "Consuming Corruption"
+  ]
+ },
+ "Copy Artifact": {
+  "mana_cost": "{1}{U}",
+  "type_line": "Enchantment",
+  "oracle_text": "You may have this enchantment enter as a copy of any artifact on the battlefield, except it's an enchantment in addition to its other types.",
+  "pt": null,
+  "faces": [
+   "Copy Artifact"
+  ]
+ },
+ "Creeping Renaissance": {
+  "mana_cost": "{3}{G}{G}",
+  "type_line": "Sorcery",
+  "oracle_text": "Choose a permanent type. Return all cards of the chosen type from your graveyard to your hand.\nFlashback {5}{G}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+  "pt": null,
+  "faces": [
+   "Creeping Renaissance"
+  ]
+ },
+ "Crucible of Worlds": {
+  "mana_cost": "{3}",
+  "type_line": "Artifact",
+  "oracle_text": "You may play lands from your graveyard.",
+  "pt": null,
+  "faces": [
+   "Crucible of Worlds"
+  ]
+ },
+ "Crumbling Necropolis": {
+  "mana_cost": "",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {U}, {B}, or {R}.",
+  "pt": null,
+  "faces": [
+   "Crumbling Necropolis"
+  ]
+ },
+ "Cryptic Command": {
+  "mana_cost": "{1}{U}{U}{U}",
+  "type_line": "Instant",
+  "oracle_text": "Choose two \u2014\n\u2022 Counter target spell.\n\u2022 Return target permanent to its owner's hand.\n\u2022 Tap all creatures your opponents control.\n\u2022 Draw a card.",
+  "pt": null,
+  "faces": [
+   "Cryptic Command"
+  ]
+ },
+ "Curse of Death's Hold": {
+  "mana_cost": "{3}{B}{B}",
+  "type_line": "Enchantment \u2014 Aura Curse",
+  "oracle_text": "Enchant player\nCreatures enchanted player controls get -1/-1.",
+  "pt": null,
+  "faces": [
+   "Curse of Death's Hold"
+  ]
+ },
+ "Curse of Misfortunes": {
+  "mana_cost": "{4}{B}",
+  "type_line": "Enchantment \u2014 Aura Curse",
+  "oracle_text": "Enchant player\nAt the beginning of your upkeep, you may search your library for a Curse card that doesn't have the same name as a Curse attached to enchanted player, put it onto the battlefield attached to that player, then shuffle.",
+  "pt": null,
+  "faces": [
+   "Curse of Misfortunes"
+  ]
+ },
+ "Dance of the Dead": {
+  "mana_cost": "{1}{B}",
+  "type_line": "Enchantment \u2014 Aura",
+  "oracle_text": "Enchant creature card in a graveyard\nWhen this Aura enters, if it's on the battlefield, it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura.\" Put enchanted creature card onto the battlefield tapped under your control and attach this Aura to it. When this Aura leaves the battlefield, that creature's controller sacrifices it.\nEnchanted creature gets +1/+1 and doesn't untap during its controller's untap step.\nAt the beginning of the upkeep of enchanted creature's controller, that player may pay {1}{B}. If the player does, untap that creature.",
+  "pt": null,
+  "faces": [
+   "Dance of the Dead"
+  ]
+ },
+ "Dawn Charm": {
+  "mana_cost": "{1}{W}",
+  "type_line": "Instant",
+  "oracle_text": "Choose one \u2014\n\u2022 Prevent all combat damage that would be dealt this turn.\n\u2022 Regenerate target creature.\n\u2022 Counter target spell that targets you.",
+  "pt": null,
+  "faces": [
+   "Dawn Charm"
+  ]
+ },
+ "Day of Judgment": {
+  "mana_cost": "{2}{W}{W}",
+  "type_line": "Sorcery",
+  "oracle_text": "Destroy all creatures.",
+  "pt": null,
+  "faces": [
+   "Day of Judgment"
+  ]
+ },
+ "Debt to the Deathless": {
+  "mana_cost": "{X}{W}{W}{B}{B}",
+  "type_line": "Sorcery",
+  "oracle_text": "Each opponent loses two times X life. You gain life equal to the life lost this way.",
+  "pt": null,
+  "faces": [
+   "Debt to the Deathless"
+  ]
+ },
+ "Deus of Calamity": {
+  "mana_cost": "{R/G}{R/G}{R/G}{R/G}{R/G}",
+  "type_line": "Creature \u2014 Spirit Avatar",
+  "oracle_text": "Trample\nWhenever this creature deals 6 or more damage to an opponent, destroy target land that player controls.",
+  "pt": "6/6",
+  "faces": [
+   "Deus of Calamity"
+  ]
+ },
+ "Dig Through Time": {
+  "mana_cost": "{6}{U}{U}",
+  "type_line": "Instant",
+  "oracle_text": "Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nLook at the top seven cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order.",
+  "pt": null,
+  "faces": [
+   "Dig Through Time"
+  ]
+ },
+ "Dimir Aqueduct": {
+  "mana_cost": "",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {U}{B}.",
+  "pt": null,
+  "faces": [
+   "Dimir Aqueduct"
+  ]
+ },
+ "Dismiss": {
+  "mana_cost": "{2}{U}{U}",
+  "type_line": "Instant",
+  "oracle_text": "Counter target spell.\nDraw a card.",
+  "pt": null,
+  "faces": [
+   "Dismiss"
+  ]
+ },
+ "Eerie Procession": {
+  "mana_cost": "{2}{U}",
+  "type_line": "Sorcery \u2014 Arcane",
+  "oracle_text": "Search your library for an Arcane card, reveal that card, put it into your hand, then shuffle.",
+  "pt": null,
+  "faces": [
+   "Eerie Procession"
+  ]
+ },
+ "Elspeth, Sun's Champion": {
+  "mana_cost": "{4}{W}{W}",
+  "type_line": "Legendary Planeswalker \u2014 Elspeth",
+  "oracle_text": "+1: Create three 1/1 white Soldier creature tokens.\n\u22123: Destroy all creatures with power 4 or greater.\n\u22127: You get an emblem with \"Creatures you control get +2/+2 and have flying.\"",
+  "pt": null,
+  "faces": [
+   "Elspeth, Sun's Champion"
+  ]
+ },
+ "Embereth Shieldbreaker // Battle Display": {
+  "mana_cost": "{1}{R} // {R}",
+  "type_line": "Creature \u2014 Human Knight // Sorcery \u2014 Adventure",
+  "oracle_text": "\n//\nDestroy target artifact. (Then exile this card. You may cast the creature later from exile.)",
+  "pt": "2/1",
+  "faces": [
+   "Embereth Shieldbreaker",
+   "Battle Display"
+  ]
+ },
+ "Evermind": {
+  "mana_cost": "",
+  "type_line": "Instant \u2014 Arcane",
+  "oracle_text": "(Nonexistent mana costs can't be paid.)\nDraw a card.\nSplice onto Arcane {1}{U} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)",
+  "pt": null,
+  "faces": [
+   "Evermind"
+  ]
+ },
+ "Everybody Lives!": {
+  "mana_cost": "{1}{W}",
+  "type_line": "Instant",
+  "oracle_text": "All creatures gain hexproof and indestructible until end of turn. Players gain hexproof until end of turn. Players can't lose life this turn and players can't lose the game or win the game this turn.",
+  "pt": null,
+  "faces": [
+   "Everybody Lives!"
+  ]
+ },
+ "Fabricate": {
+  "mana_cost": "{2}{U}",
+  "type_line": "Sorcery",
+  "oracle_text": "Search your library for an artifact card, reveal it, put it into your hand, then shuffle.",
+  "pt": null,
+  "faces": [
+   "Fabricate"
+  ]
+ },
+ "Fact or Fiction": {
+  "mana_cost": "{3}{U}",
+  "type_line": "Instant",
+  "oracle_text": "Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard.",
+  "pt": null,
+  "faces": [
+   "Fact or Fiction"
+  ]
+ },
+ "Faerie Seer": {
+  "mana_cost": "{U}",
+  "type_line": "Creature \u2014 Faerie Wizard",
+  "oracle_text": "Flying\nWhen this creature enters, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)",
+  "pt": "1/1",
+  "faces": [
+   "Faerie Seer"
+  ]
+ },
+ "Farewell": {
+  "mana_cost": "{4}{W}{W}",
+  "type_line": "Sorcery",
+  "oracle_text": "Choose one or more \u2014\n\u2022 Exile all artifacts.\n\u2022 Exile all creatures.\n\u2022 Exile all enchantments.\n\u2022 Exile all graveyards.",
+  "pt": null,
+  "faces": [
+   "Farewell"
+  ]
+ },
+ "Field of the Dead": {
+  "mana_cost": "",
+  "type_line": "Land",
+  "oracle_text": "This land enters tapped.\n{T}: Add {C}.\nWhenever this land or another land you control enters, if you control seven or more lands with different names, create a 2/2 black Zombie creature token.",
+  "pt": null,
+  "faces": [
+   "Field of the Dead"
+  ]
+ },
+ "Fiery Temper": {
+  "mana_cost": "{1}{R}{R}",
+  "type_line": "Instant",
+  "oracle_text": "Fiery Temper deals 3 damage to any target.\nMadness {R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
+  "pt": null,
+  "faces": [
+   "Fiery Temper"
+  ]
+ },
+ "Flow of Knowledge": {
+  "mana_cost": "{4}{U}",
+  "type_line": "Instant",
+  "oracle_text": "Draw a card for each Island you control, then discard two cards.",
+  "pt": null,
+  "faces": [
+   "Flow of Knowledge"
+  ]
+ },
+ "Foil": {
+  "mana_cost": "{2}{U}{U}",
+  "type_line": "Instant",
+  "oracle_text": "You may discard an Island card and another card rather than pay this spell's mana cost.\nCounter target spell.",
+  "pt": null,
+  "faces": [
+   "Foil"
+  ]
+ },
+ "Force of Will": {
+  "mana_cost": "{3}{U}{U}",
+  "type_line": "Instant",
+  "oracle_text": "You may pay 1 life and exile a blue card from your hand rather than pay this spell's mana cost.\nCounter target spell.",
+  "pt": null,
+  "faces": [
+   "Force of Will"
+  ]
+ },
+ "Gifts Ungiven": {
+  "mana_cost": "{3}{U}",
+  "type_line": "Instant",
+  "oracle_text": "Search your library for up to four cards with different names and reveal them. Target opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle.",
+  "pt": null,
+  "faces": [
+   "Gifts Ungiven"
+  ]
+ },
+ "Glacial Ray": {
+  "mana_cost": "{1}{R}",
+  "type_line": "Instant \u2014 Arcane",
+  "oracle_text": "Glacial Ray deals 2 damage to any target.\nSplice onto Arcane {1}{R} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)",
+  "pt": null,
+  "faces": [
+   "Glacial Ray"
+  ]
+ },
+ "Go for the Throat": {
+  "mana_cost": "{1}{B}",
+  "type_line": "Instant",
+  "oracle_text": "Destroy target nonartifact creature.",
+  "pt": null,
+  "faces": [
+   "Go for the Throat"
+  ]
+ },
+ "Goblin Sharpshooter": {
+  "mana_cost": "{2}{R}",
+  "type_line": "Creature \u2014 Goblin",
+  "oracle_text": "This creature doesn't untap during your untap step.\nWhenever a creature dies, untap this creature.\n{T}: This creature deals 1 damage to any target.",
+  "pt": "1/1",
+  "faces": [
+   "Goblin Sharpshooter"
+  ]
+ },
+ "Gorgon's Head": {
+  "mana_cost": "{1}",
+  "type_line": "Artifact \u2014 Equipment",
+  "oracle_text": "Equipped creature has deathtouch.\nEquip {2}",
+  "pt": null,
+  "faces": [
+   "Gorgon's Head"
+  ]
+ },
+ "Gorilla Shaman": {
+  "mana_cost": "{R}",
+  "type_line": "Creature \u2014 Ape Shaman",
+  "oracle_text": "{X}{X}{1}: Destroy target noncreature artifact with mana value X.",
+  "pt": "1/1",
+  "faces": [
+   "Gorilla Shaman"
+  ]
+ },
+ "Harbinger of the Seas": {
+  "mana_cost": "{1}{U}{U}",
+  "type_line": "Creature \u2014 Merfolk Wizard",
+  "oracle_text": "Nonbasic lands are Islands.",
+  "pt": "2/2",
+  "faces": [
+   "Harbinger of the Seas"
+  ]
+ },
+ "Humility": {
+  "mana_cost": "{2}{W}{W}",
+  "type_line": "Enchantment",
+  "oracle_text": "All creatures lose all abilities and have base power and toughness 1/1.",
+  "pt": null,
+  "faces": [
+   "Humility"
+  ]
+ },
+ "Hymn to Tourach": {
+  "mana_cost": "{B}{B}",
+  "type_line": "Sorcery",
+  "oracle_text": "Target player discards two cards at random.",
+  "pt": null,
+  "faces": [
+   "Hymn to Tourach"
+  ]
+ },
+ "Icetill Explorer": {
+  "mana_cost": "{2}{G}{G}",
+  "type_line": "Creature \u2014 Insect Scout",
+  "oracle_text": "You may play an additional land on each of your turns.\nYou may play lands from your graveyard.\nLandfall \u2014 Whenever a land you control enters, mill a card.",
+  "pt": "2/4",
+  "faces": [
+   "Icetill Explorer"
+  ]
+ },
+ "Imperial Recruiter": {
+  "mana_cost": "{2}{R}",
+  "type_line": "Creature \u2014 Human Advisor",
+  "oracle_text": "When this creature enters, search your library for a creature card with power 2 or less, reveal it, put it into your hand, then shuffle.",
+  "pt": "1/1",
+  "faces": [
+   "Imperial Recruiter"
+  ]
+ },
+ "Increasing Ambition": {
+  "mana_cost": "{4}{B}",
+  "type_line": "Sorcery",
+  "oracle_text": "Search your library for a card and put that card into your hand. If this spell was cast from a graveyard, instead search your library for two cards and put those cards into your hand. Then shuffle.\nFlashback {7}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+  "pt": null,
+  "faces": [
+   "Increasing Ambition"
+  ]
+ },
+ "Indatha Triome": {
+  "mana_cost": "",
+  "type_line": "Land \u2014 Plains Swamp Forest",
+  "oracle_text": "({T}: Add {W}, {B}, or {G}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+  "pt": null,
+  "faces": [
+   "Indatha Triome"
+  ]
+ },
+ "Inquisition of Kozilek": {
+  "mana_cost": "{B}",
+  "type_line": "Sorcery",
+  "oracle_text": "Target player reveals their hand. You choose a nonland card from it with mana value 3 or less. That player discards that card.",
+  "pt": null,
+  "faces": [
+   "Inquisition of Kozilek"
+  ]
+ },
+ "Intuition": {
+  "mana_cost": "{2}{U}",
+  "type_line": "Instant",
+  "oracle_text": "Search your library for three cards and reveal them. Target opponent chooses one. Put that card into your hand and the rest into your graveyard. Then shuffle.",
+  "pt": null,
+  "faces": [
+   "Intuition"
+  ]
+ },
+ "Ire of Kaminari": {
+  "mana_cost": "{3}{R}",
+  "type_line": "Instant \u2014 Arcane",
+  "oracle_text": "Ire of Kaminari deals damage to any target equal to the number of Arcane cards in your graveyard.",
+  "pt": null,
+  "faces": [
+   "Ire of Kaminari"
+  ]
+ },
+ "Isochron Scepter": {
+  "mana_cost": "{2}",
+  "type_line": "Artifact",
+  "oracle_text": "Imprint \u2014 When this artifact enters, you may exile an instant card with mana value 2 or less from your hand.\n{2}, {T}: You may copy the exiled card. If you do, you may cast the copy without paying its mana cost.",
+  "pt": null,
+  "faces": [
+   "Isochron Scepter"
+  ]
+ },
+ "Ivory Tower": {
+  "mana_cost": "{1}",
+  "type_line": "Artifact",
+  "oracle_text": "At the beginning of your upkeep, you gain X life, where X is the number of cards in your hand minus 4.",
+  "pt": null,
+  "faces": [
+   "Ivory Tower"
+  ]
+ },
+ "Jaya Ballard, Task Mage": {
+  "mana_cost": "{1}{R}{R}",
+  "type_line": "Legendary Creature \u2014 Human Spellshaper",
+  "oracle_text": "{R}, {T}, Discard a card: Destroy target blue permanent.\n{1}{R}, {T}, Discard a card: Jaya Ballard deals 3 damage to any target. A creature dealt damage this way can't be regenerated this turn.\n{5}{R}{R}, {T}, Discard a card: Jaya Ballard deals 6 damage to each creature and each player.",
+  "pt": "2/2",
+  "faces": [
+   "Jaya Ballard, Task Mage"
+  ]
+ },
+ "Jaya, Fiery Negotiator": {
+  "mana_cost": "{2}{R}{R}",
+  "type_line": "Legendary Planeswalker \u2014 Jaya",
+  "oracle_text": "+1: Create a 1/1 red Monk creature token with prowess.\n\u22121: Exile the top two cards of your library. Choose one of them. You may play that card this turn.\n\u22122: Choose target creature an opponent controls. Whenever you attack this turn, Jaya deals damage equal to the number of attacking creatures to that creature.\n\u22128: You get an emblem with \"Whenever you cast a red instant or sorcery spell, copy it twice. You may choose new targets for the copies.\"",
+  "pt": null,
+  "faces": [
+   "Jaya, Fiery Negotiator"
+  ]
+ },
+ "Jokulhaups": {
+  "mana_cost": "{4}{R}{R}",
+  "type_line": "Sorcery",
+  "oracle_text": "Destroy all artifacts, creatures, and lands. They can't be regenerated.",
+  "pt": null,
+  "faces": [
+   "Jokulhaups"
+  ]
+ },
+ "Jwari Disruption // Jwari Ruins": {
+  "mana_cost": "{1}{U} // ",
+  "type_line": "Instant // Land",
+  "oracle_text": "Counter target spell unless its controller pays {1}.\n//\nThis land enters tapped.\n{T}: Add {U}.",
+  "pt": null,
+  "faces": [
+   "Jwari Disruption",
+   "Jwari Ruins"
+  ]
+ },
+ "Karakas": {
+  "mana_cost": "",
+  "type_line": "Legendary Land",
+  "oracle_text": "{T}: Add {W}.\n{T}: Return target legendary creature to its owner's hand.",
+  "pt": null,
+  "faces": [
+   "Karakas"
+  ]
+ },
+ "Karn, the Great Creator": {
+  "mana_cost": "{4}",
+  "type_line": "Legendary Planeswalker \u2014 Karn",
+  "oracle_text": "Activated abilities of artifacts your opponents control can't be activated.\n+1: Until your next turn, up to one target noncreature artifact becomes an artifact creature with power and toughness each equal to its mana value.\n\u22122: You may reveal an artifact card you own from outside the game or choose a face-up artifact card you own in exile. Put that card into your hand.",
+  "pt": null,
+  "faces": [
+   "Karn, the Great Creator"
+  ]
+ },
+ "Ketria Triome": {
+  "mana_cost": "",
+  "type_line": "Land \u2014 Forest Island Mountain",
+  "oracle_text": "({T}: Add {G}, {U}, or {R}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+  "pt": null,
+  "faces": [
+   "Ketria Triome"
+  ]
+ },
+ "Kodama's Reach": {
+  "mana_cost": "{2}{G}",
+  "type_line": "Sorcery \u2014 Arcane",
+  "oracle_text": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
+  "pt": null,
+  "faces": [
+   "Kodama's Reach"
+  ]
+ },
+ "Korlash, Heir to Blackblade": {
+  "mana_cost": "{2}{B}{B}",
+  "type_line": "Legendary Creature \u2014 Zombie Warrior",
+  "oracle_text": "Korlash's power and toughness are each equal to the number of Swamps you control.\n{1}{B}: Regenerate Korlash.\nGrandeur \u2014 Discard another card named Korlash, Heir to Blackblade: Search your library for up to two Swamp cards, put them onto the battlefield tapped, then shuffle.",
+  "pt": "*/*",
+  "faces": [
+   "Korlash, Heir to Blackblade"
+  ]
+ },
+ "Land Tax": {
+  "mana_cost": "{W}",
+  "type_line": "Enchantment",
+  "oracle_text": "At the beginning of your upkeep, if an opponent controls more lands than you, you may search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle.",
+  "pt": null,
+  "faces": [
+   "Land Tax"
+  ]
+ },
+ "Lashwrithe": {
+  "mana_cost": "{4}",
+  "type_line": "Artifact \u2014 Equipment",
+  "oracle_text": "Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this to it.)\nEquipped creature gets +1/+1 for each Swamp you control.\nEquip {B/P}{B/P} ({B/P} can be paid with either {B} or 2 life.)",
+  "pt": null,
+  "faces": [
+   "Lashwrithe"
+  ]
+ },
+ "Linessa, Zephyr Mage": {
+  "mana_cost": "{3}{U}",
+  "type_line": "Legendary Creature \u2014 Human Wizard",
+  "oracle_text": "{X}{U}{U}, {T}: Return target creature with mana value X to its owner's hand.\nGrandeur \u2014 Discard another card named Linessa, Zephyr Mage: Target player returns a creature they control to its owner's hand, then repeats this process for an artifact, an enchantment, and a land.",
+  "pt": "3/3",
+  "faces": [
+   "Linessa, Zephyr Mage"
+  ]
+ },
+ "Liquimetal Coating": {
+  "mana_cost": "{2}",
+  "type_line": "Artifact",
+  "oracle_text": "{T}: Target permanent becomes an artifact in addition to its other types until end of turn.",
+  "pt": null,
+  "faces": [
+   "Liquimetal Coating"
+  ]
+ },
+ "Liquimetal Torque": {
+  "mana_cost": "{2}",
+  "type_line": "Artifact",
+  "oracle_text": "{T}: Add {C}.\n{T}: Target nonland permanent becomes an artifact in addition to its other types until end of turn.",
+  "pt": null,
+  "faces": [
+   "Liquimetal Torque"
+  ]
+ },
+ "Living Plane": {
+  "mana_cost": "{2}{G}{G}",
+  "type_line": "World Enchantment",
+  "oracle_text": "All lands are 1/1 creatures that are still lands.",
+  "pt": null,
+  "faces": [
+   "Living Plane"
+  ]
+ },
+ "L\u00f3rien Revealed": {
+  "mana_cost": "{3}{U}{U}",
+  "type_line": "Sorcery",
+  "oracle_text": "Draw three cards.\nIslandcycling {1} ({1}, Discard this card: Search your library for an Island card, reveal it, put it into your hand, then shuffle.)",
+  "pt": null,
+  "faces": [
+   "L\u00f3rien Revealed"
+  ]
+ },
+ "Maelstrom Pulse": {
+  "mana_cost": "{1}{B}{G}",
+  "type_line": "Sorcery",
+  "oracle_text": "Destroy target nonland permanent and all other permanents with the same name as that permanent.",
+  "pt": null,
+  "faces": [
+   "Maelstrom Pulse"
+  ]
+ },
+ "Master of Cruelties": {
+  "mana_cost": "{3}{B}{R}",
+  "type_line": "Creature \u2014 Demon",
+  "oracle_text": "First strike, deathtouch\nThis creature can only attack alone.\nWhenever this creature attacks a player and isn't blocked, that player's life total becomes 1. This creature assigns no combat damage this combat.",
+  "pt": "1/4",
+  "faces": [
+   "Master of Cruelties"
+  ]
+ },
+ "Maze of Ith": {
+  "mana_cost": "",
+  "type_line": "Land",
+  "oracle_text": "{T}: Untap target attacking creature. Prevent all combat damage that would be dealt to and dealt by that creature this turn.",
+  "pt": null,
+  "faces": [
+   "Maze of Ith"
+  ]
+ },
+ "Mind Twist": {
+  "mana_cost": "{X}{B}",
+  "type_line": "Sorcery",
+  "oracle_text": "Target player discards X cards at random.",
+  "pt": null,
+  "faces": [
+   "Mind Twist"
+  ]
+ },
+ "Miscalculation": {
+  "mana_cost": "{1}{U}",
+  "type_line": "Instant",
+  "oracle_text": "Counter target spell unless its controller pays {2}.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+  "pt": null,
+  "faces": [
+   "Miscalculation"
+  ]
+ },
+ "Molten Rain": {
+  "mana_cost": "{1}{R}{R}",
+  "type_line": "Sorcery",
+  "oracle_text": "Destroy target land. If that land was nonbasic, Molten Rain deals 2 damage to the land's controller.",
+  "pt": null,
+  "faces": [
+   "Molten Rain"
+  ]
+ },
+ "Monument to Endurance": {
+  "mana_cost": "{3}",
+  "type_line": "Artifact",
+  "oracle_text": "Whenever you discard a card, choose one that hasn't been chosen this turn \u2014\n\u2022 Draw a card.\n\u2022 Create a Treasure token.\n\u2022 Each opponent loses 3 life.",
+  "pt": null,
+  "faces": [
+   "Monument to Endurance"
+  ]
+ },
+ "Muddle the Mixture": {
+  "mana_cost": "{U}{U}",
+  "type_line": "Instant",
+  "oracle_text": "Counter target instant or sorcery spell.\nTransmute {1}{U}{U} ({1}{U}{U}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)",
+  "pt": null,
+  "faces": [
+   "Muddle the Mixture"
+  ]
+ },
+ "Murmuring Bosk": {
+  "mana_cost": "",
+  "type_line": "Land \u2014 Forest",
+  "oracle_text": "({T}: Add {G}.)\nAs this land enters, you may reveal a Treefolk card from your hand. If you don't, this land enters tapped.\n{T}: Add {W} or {B}. This land deals 1 damage to you.",
+  "pt": null,
+  "faces": [
+   "Murmuring Bosk"
+  ]
+ },
+ "Mutilate": {
+  "mana_cost": "{2}{B}{B}",
+  "type_line": "Sorcery",
+  "oracle_text": "All creatures get -1/-1 until end of turn for each Swamp you control.",
+  "pt": null,
+  "faces": [
+   "Mutilate"
+  ]
+ },
+ "Mycosynth Lattice": {
+  "mana_cost": "{6}",
+  "type_line": "Artifact",
+  "oracle_text": "All permanents are artifacts in addition to their other types.\nAll cards that aren't on the battlefield, spells, and permanents are colorless.\nPlayers may spend mana as though it were mana of any color.",
+  "pt": null,
+  "faces": [
+   "Mycosynth Lattice"
+  ]
+ },
+ "Mystic Sanctuary": {
+  "mana_cost": "",
+  "type_line": "Land \u2014 Island",
+  "oracle_text": "({T}: Add {U}.)\nThis land enters tapped unless you control three or more other Islands.\nWhen this land enters untapped, you may put target instant or sorcery card from your graveyard on top of your library.",
+  "pt": null,
+  "faces": [
+   "Mystic Sanctuary"
+  ]
+ },
+ "Naban, Dean of Iteration": {
+  "mana_cost": "{1}{U}",
+  "type_line": "Legendary Creature \u2014 Human Wizard",
+  "oracle_text": "If a Wizard you control entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.",
+  "pt": "2/1",
+  "faces": [
+   "Naban, Dean of Iteration"
+  ]
+ },
+ "Narset, Parter of Veils": {
+  "mana_cost": "{1}{U}{U}",
+  "type_line": "Legendary Planeswalker \u2014 Narset",
+  "oracle_text": "Each opponent can't draw more than one card each turn.\n\u22122: Look at the top four cards of your library. You may reveal a noncreature, nonland card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
+  "pt": null,
+  "faces": [
+   "Narset, Parter of Veils"
+  ]
+ },
+ "Nightmare": {
+  "mana_cost": "{5}{B}",
+  "type_line": "Creature \u2014 Nightmare Horse",
+  "oracle_text": "Flying (This creature can't be blocked except by creatures with flying or reach.)\nNightmare's power and toughness are each equal to the number of Swamps you control.",
+  "pt": "*/*",
+  "faces": [
+   "Nightmare"
+  ]
+ },
+ "Ob Nixilis Reignited": {
+  "mana_cost": "{3}{B}{B}",
+  "type_line": "Legendary Planeswalker \u2014 Nixilis",
+  "oracle_text": "+1: You draw a card and you lose 1 life.\n\u22123: Destroy target creature.\n\u22128: Target opponent gets an emblem with \"Whenever a player draws a card, you lose 2 life.\"",
+  "pt": null,
+  "faces": [
+   "Ob Nixilis Reignited"
+  ]
+ },
+ "Orim's Chant": {
+  "mana_cost": "{W}",
+  "type_line": "Instant",
+  "oracle_text": "Kicker {W} (You may pay an additional {W} as you cast this spell.)\nTarget player can't cast spells this turn. If this spell was kicked, creatures can't attack this turn.",
+  "pt": null,
+  "faces": [
+   "Orim's Chant"
+  ]
+ },
+ "Oriss, Samite Guardian": {
+  "mana_cost": "{1}{W}{W}",
+  "type_line": "Legendary Creature \u2014 Human Cleric",
+  "oracle_text": "{T}: Prevent all damage that would be dealt to target creature this turn.\nGrandeur \u2014 Discard another card named Oriss, Samite Guardian: Target player can't cast spells this turn, and creatures that player controls can't attack this turn.",
+  "pt": "1/3",
+  "faces": [
+   "Oriss, Samite Guardian"
+  ]
+ },
+ "Overwhelming Splendor": {
+  "mana_cost": "{6}{W}{W}",
+  "type_line": "Enchantment \u2014 Aura Curse",
+  "oracle_text": "Enchant player\nCreatures enchanted player controls lose all abilities and have base power and toughness 1/1.\nEnchanted player can't activate abilities that aren't mana abilities or loyalty abilities.",
+  "pt": null,
+  "faces": [
+   "Overwhelming Splendor"
+  ]
+ },
+ "Pack Hunt": {
+  "mana_cost": "{3}{G}",
+  "type_line": "Sorcery",
+  "oracle_text": "Search your library for up to three cards with the same name as target creature, reveal them, put them into your hand, then shuffle.",
+  "pt": null,
+  "faces": [
+   "Pack Hunt"
+  ]
+ },
+ "Paradox Haze": {
+  "mana_cost": "{2}{U}",
+  "type_line": "Enchantment \u2014 Aura",
+  "oracle_text": "Enchant player\nAt the beginning of enchanted player's first upkeep each turn, that player gets an additional upkeep step after this step.",
+  "pt": null,
+  "faces": [
+   "Paradox Haze"
+  ]
+ },
+ "Patron Wizard": {
+  "mana_cost": "{U}{U}{U}",
+  "type_line": "Creature \u2014 Human Wizard",
+  "oracle_text": "Tap an untapped Wizard you control: Counter target spell unless its controller pays {1}.",
+  "pt": "2/2",
+  "faces": [
+   "Patron Wizard"
+  ]
+ },
+ "Peer Through Depths": {
+  "mana_cost": "{1}{U}",
+  "type_line": "Instant \u2014 Arcane",
+  "oracle_text": "Look at the top five cards of your library. You may reveal an instant or sorcery card from among them and put it into your hand. Put the rest on the bottom of your library in any order.",
+  "pt": null,
+  "faces": [
+   "Peer Through Depths"
+  ]
+ },
+ "Phyrexian Arena": {
+  "mana_cost": "{1}{B}{B}",
+  "type_line": "Enchantment",
+  "oracle_text": "At the beginning of your upkeep, you draw a card and lose 1 life.",
+  "pt": null,
+  "faces": [
+   "Phyrexian Arena"
+  ]
+ },
+ "Pillage": {
+  "mana_cost": "{1}{R}{R}",
+  "type_line": "Sorcery",
+  "oracle_text": "Destroy target artifact or land. It can't be regenerated.",
+  "pt": null,
+  "faces": [
+   "Pillage"
+  ]
+ },
+ "Pithing Needle": {
+  "mana_cost": "{1}",
+  "type_line": "Artifact",
+  "oracle_text": "As this artifact enters, choose a card name.\nActivated abilities of sources with the chosen name can't be activated unless they're mana abilities.",
+  "pt": null,
+  "faces": [
+   "Pithing Needle"
+  ]
+ },
+ "Plargg, Dean of Chaos // Augusta, Dean of Order": {
+  "mana_cost": "{1}{R} // {2}{W}",
+  "type_line": "Legendary Creature \u2014 Orc Shaman // Legendary Creature \u2014 Human Cleric",
+  "oracle_text": "{T}, Discard a card: Draw a card.\n{4}{R}, {T}: Reveal cards from the top of your library until you reveal a nonlegendary, nonland card with mana value 3 or less. You may cast that card without paying its mana cost. Put all revealed cards not cast this way on the bottom of your library in a random order.\n//\nOther tapped creatures you control get +1/+0.\nOther untapped creatures you control get +0/+1.\nWhenever you attack, untap each creature you control, then tap any number of creatures you control.",
+  "pt": null,
+  "faces": [
+   "Plargg, Dean of Chaos",
+   "Augusta, Dean of Order"
+  ]
+ },
+ "Porphyry Nodes": {
+  "mana_cost": "{W}",
+  "type_line": "Enchantment",
+  "oracle_text": "At the beginning of your upkeep, destroy the creature with the least power. It can't be regenerated. If two or more creatures are tied for least power, you choose one of them.\nWhen there are no creatures on the battlefield, sacrifice this enchantment.",
+  "pt": null,
+  "faces": [
+   "Porphyry Nodes"
+  ]
+ },
+ "Promise of Power": {
+  "mana_cost": "{2}{B}{B}{B}",
+  "type_line": "Sorcery",
+  "oracle_text": "Choose one \u2014\n\u2022 You draw five cards and you lose 5 life.\n\u2022 Create an X/X black Demon creature token with flying, where X is the number of cards in your hand.\nEntwine {4} (Choose both if you pay the entwine cost.)",
+  "pt": null,
+  "faces": [
+   "Promise of Power"
+  ]
+ },
+ "Psychic Puppetry": {
+  "mana_cost": "{1}{U}",
+  "type_line": "Instant \u2014 Arcane",
+  "oracle_text": "You may tap or untap target permanent.\nSplice onto Arcane {U} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)",
+  "pt": null,
+  "faces": [
+   "Psychic Puppetry"
+  ]
+ },
+ "Pyromancer Ascension": {
+  "mana_cost": "{1}{R}",
+  "type_line": "Enchantment",
+  "oracle_text": "Whenever you cast an instant or sorcery spell that has the same name as a card in your graveyard, you may put a quest counter on this enchantment.\nWhenever you cast an instant or sorcery spell while this enchantment has two or more quest counters on it, you may copy that spell. You may choose new targets for the copy.",
+  "pt": null,
+  "faces": [
+   "Pyromancer Ascension"
+  ]
+ },
+ "Ratchet Bomb": {
+  "mana_cost": "{2}",
+  "type_line": "Artifact",
+  "oracle_text": "{T}: Put a charge counter on this artifact.\n{T}, Sacrifice this artifact: Destroy each nonland permanent with mana value equal to the number of charge counters on this artifact.",
+  "pt": null,
+  "faces": [
+   "Ratchet Bomb"
+  ]
+ },
+ "Raugrin Triome": {
+  "mana_cost": "",
+  "type_line": "Land \u2014 Island Mountain Plains",
+  "oracle_text": "({T}: Add {U}, {R}, or {W}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+  "pt": null,
+  "faces": [
+   "Raugrin Triome"
+  ]
+ },
+ "Razorfin Hunter": {
+  "mana_cost": "{U}{R}",
+  "type_line": "Creature \u2014 Merfolk Goblin",
+  "oracle_text": "{T}: This creature deals 1 damage to any target.",
+  "pt": "1/1",
+  "faces": [
+   "Razorfin Hunter"
+  ]
+ },
+ "Reach Through Mists": {
+  "mana_cost": "{U}",
+  "type_line": "Instant \u2014 Arcane",
+  "oracle_text": "Draw a card.",
+  "pt": null,
+  "faces": [
+   "Reach Through Mists"
+  ]
+ },
+ "Reanimate": {
+  "mana_cost": "{B}",
+  "type_line": "Sorcery",
+  "oracle_text": "Put target creature card from a graveyard onto the battlefield under your control. You lose life equal to that card's mana value.",
+  "pt": null,
+  "faces": [
+   "Reanimate"
+  ]
+ },
+ "Rend Flesh": {
+  "mana_cost": "{2}{B}",
+  "type_line": "Instant \u2014 Arcane",
+  "oracle_text": "Destroy target non-Spirit creature.",
+  "pt": null,
+  "faces": [
+   "Rend Flesh"
+  ]
+ },
+ "Rings of Brighthearth": {
+  "mana_cost": "{3}",
+  "type_line": "Artifact",
+  "oracle_text": "Whenever you activate an ability, if it isn't a mana ability, you may pay {2}. If you do, copy that ability. You may choose new targets for the copy.",
+  "pt": null,
+  "faces": [
+   "Rings of Brighthearth"
+  ]
+ },
+ "Roiling Terrain": {
+  "mana_cost": "{2}{R}{R}",
+  "type_line": "Sorcery",
+  "oracle_text": "Destroy target land, then Roiling Terrain deals damage to that land's controller equal to the number of land cards in that player's graveyard.",
+  "pt": null,
+  "faces": [
+   "Roiling Terrain"
+  ]
+ },
+ "Rugged Prairie": {
+  "mana_cost": "",
+  "type_line": "Land",
+  "oracle_text": "{T}: Add {C}.\n{R/W}, {T}: Add {R}{R}, {R}{W}, or {W}{W}.",
+  "pt": null,
+  "faces": [
+   "Rugged Prairie"
+  ]
+ },
+ "Ruination": {
+  "mana_cost": "{3}{R}",
+  "type_line": "Sorcery",
+  "oracle_text": "Destroy all nonbasic lands.",
+  "pt": null,
+  "faces": [
+   "Ruination"
+  ]
+ },
+ "Sage of Epityr": {
+  "mana_cost": "{U}",
+  "type_line": "Creature \u2014 Human Wizard",
+  "oracle_text": "When this creature enters, look at the top four cards of your library, then put them back in any order.",
+  "pt": "1/1",
+  "faces": [
+   "Sage of Epityr"
+  ]
+ },
+ "Sapphire Medallion": {
+  "mana_cost": "{2}",
+  "type_line": "Artifact",
+  "oracle_text": "Blue spells you cast cost {1} less to cast.",
+  "pt": null,
+  "faces": [
+   "Sapphire Medallion"
+  ]
+ },
+ "Scroll Rack": {
+  "mana_cost": "{2}",
+  "type_line": "Artifact",
+  "oracle_text": "{1}, {T}: Exile any number of cards from your hand face down. Put that many cards from the top of your library into your hand. Then look at the exiled cards and put them on top of your library in any order.",
+  "pt": null,
+  "faces": [
+   "Scroll Rack"
+  ]
+ },
+ "Sculpting Steel": {
+  "mana_cost": "{3}",
+  "type_line": "Artifact",
+  "oracle_text": "You may have this artifact enter as a copy of any artifact on the battlefield.",
+  "pt": null,
+  "faces": [
+   "Sculpting Steel"
+  ]
+ },
+ "Sea Gate Oracle": {
+  "mana_cost": "{2}{U}",
+  "type_line": "Creature \u2014 Human Wizard",
+  "oracle_text": "When this creature enters, look at the top two cards of your library. Put one of them into your hand and the other on the bottom of your library.",
+  "pt": "1/3",
+  "faces": [
+   "Sea Gate Oracle"
+  ]
+ },
+ "Semblance Anvil": {
+  "mana_cost": "{3}",
+  "type_line": "Artifact",
+  "oracle_text": "Imprint \u2014 When this artifact enters, you may exile a nonland card from your hand.\nSpells you cast that share a card type with the exiled card cost {2} less to cast.",
+  "pt": null,
+  "faces": [
+   "Semblance Anvil"
+  ]
+ },
+ "Serum Visionary": {
+  "mana_cost": "{2}{U}",
+  "type_line": "Creature \u2014 Vedalken Wizard",
+  "oracle_text": "When this creature enters, draw a card, then scry 2.",
+  "pt": "2/2",
+  "faces": [
+   "Serum Visionary"
+  ]
+ },
+ "Shattering Pulse": {
+  "mana_cost": "{1}{R}",
+  "type_line": "Instant",
+  "oracle_text": "Buyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)\nDestroy target artifact.",
+  "pt": null,
+  "faces": [
+   "Shattering Pulse"
+  ]
+ },
+ "Shattering Spree": {
+  "mana_cost": "{R}",
+  "type_line": "Sorcery",
+  "oracle_text": "Replicate {R} (When you cast this spell, copy it for each time you paid its replicate cost. You may choose new targets for the copies.)\nDestroy target artifact.",
+  "pt": null,
+  "faces": [
+   "Shattering Spree"
+  ]
+ },
+ "Shrine of Burning Rage": {
+  "mana_cost": "{2}",
+  "type_line": "Artifact",
+  "oracle_text": "At the beginning of your upkeep and whenever you cast a red spell, put a charge counter on this artifact.\n{3}, {T}, Sacrifice this artifact: It deals damage equal to the number of charge counters on it to any target.",
+  "pt": null,
+  "faces": [
+   "Shrine of Burning Rage"
+  ]
+ },
+ "Silundi Vision // Silundi Isle": {
+  "mana_cost": "{2}{U} // ",
+  "type_line": "Instant // Land",
+  "oracle_text": "Look at the top six cards of your library. You may reveal an instant or sorcery card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.\n//\nThis land enters tapped.\n{T}: Add {U}.",
+  "pt": null,
+  "faces": [
+   "Silundi Vision",
+   "Silundi Isle"
+  ]
+ },
+ "Slip Through Space": {
+  "mana_cost": "{U}",
+  "type_line": "Sorcery",
+  "oracle_text": "Devoid (This card has no color.)\nTarget creature can't be blocked this turn.\nDraw a card.",
+  "pt": null,
+  "faces": [
+   "Slip Through Space"
+  ]
+ },
+ "Smash": {
+  "mana_cost": "{2}{R}",
+  "type_line": "Instant",
+  "oracle_text": "Destroy target artifact.\nDraw a card.",
+  "pt": null,
+  "faces": [
+   "Smash"
+  ]
+ },
+ "Snapcaster Mage": {
+  "mana_cost": "{1}{U}",
+  "type_line": "Creature \u2014 Human Wizard",
+  "oracle_text": "Flash\nWhen this creature enters, target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost. (You may cast that card from your graveyard for its flashback cost. Then exile it.)",
+  "pt": "2/1",
+  "faces": [
+   "Snapcaster Mage"
+  ]
+ },
+ "Sorin the Mirthless": {
+  "mana_cost": "{2}{B}{B}",
+  "type_line": "Legendary Planeswalker \u2014 Sorin",
+  "oracle_text": "+1: Look at the top card of your library. You may reveal that card and put it into your hand. If you do, you lose life equal to its mana value.\n\u22122: Create a 2/3 black Vampire creature token with flying and lifelink.\n\u22127: Sorin deals 13 damage to any target. You gain 13 life.",
+  "pt": null,
+  "faces": [
+   "Sorin the Mirthless"
+  ]
+ },
+ "Soul of Innistrad": {
+  "mana_cost": "{4}{B}{B}",
+  "type_line": "Creature \u2014 Avatar",
+  "oracle_text": "Deathtouch\n{3}{B}{B}: Return up to three target creature cards from your graveyard to your hand.\n{3}{B}{B}, Exile this card from your graveyard: Return up to three target creature cards from your graveyard to your hand.",
+  "pt": "6/6",
+  "faces": [
+   "Soul of Innistrad"
+  ]
+ },
+ "Spell Snare": {
+  "mana_cost": "{U}",
+  "type_line": "Instant",
+  "oracle_text": "Counter target spell with mana value 2.",
+  "pt": null,
+  "faces": [
+   "Spell Snare"
+  ]
+ },
+ "Squee, Goblin Nabob": {
+  "mana_cost": "{2}{R}",
+  "type_line": "Legendary Creature \u2014 Goblin",
+  "oracle_text": "At the beginning of your upkeep, you may return this card from your graveyard to your hand.",
+  "pt": "1/1",
+  "faces": [
+   "Squee, Goblin Nabob"
+  ]
+ },
+ "Step Through": {
+  "mana_cost": "{3}{U}{U}",
+  "type_line": "Sorcery",
+  "oracle_text": "Return two target creatures to their owners' hands.\nWizardcycling {2} ({2}, Discard this card: Search your library for a Wizard card, reveal it, put it into your hand, then shuffle.)",
+  "pt": null,
+  "faces": [
+   "Step Through"
+  ]
+ },
+ "Stone Rain": {
+  "mana_cost": "{2}{R}",
+  "type_line": "Sorcery",
+  "oracle_text": "Destroy target land.",
+  "pt": null,
+  "faces": [
+   "Stone Rain"
+  ]
+ },
+ "Strip Mine": {
+  "mana_cost": "",
+  "type_line": "Land",
+  "oracle_text": "{T}: Add {C}.\n{T}, Sacrifice this land: Destroy target land.",
+  "pt": null,
+  "faces": [
+   "Strip Mine"
+  ]
+ },
+ "Sublime Epiphany": {
+  "mana_cost": "{4}{U}{U}",
+  "type_line": "Instant",
+  "oracle_text": "Choose one or more \u2014\n\u2022 Counter target spell.\n\u2022 Counter target activated or triggered ability.\n\u2022 Return target nonland permanent to its owner's hand.\n\u2022 Create a token that's a copy of target creature you control.\n\u2022 Target player draws a card.",
+  "pt": null,
+  "faces": [
+   "Sublime Epiphany"
+  ]
+ },
+ "Sword of Sinew and Steel": {
+  "mana_cost": "{3}",
+  "type_line": "Artifact \u2014 Equipment",
+  "oracle_text": "Equipped creature gets +2/+2 and has protection from black and from red.\nWhenever equipped creature deals combat damage to a player, destroy up to one target planeswalker and up to one target artifact.\nEquip {2}",
+  "pt": null,
+  "faces": [
+   "Sword of Sinew and Steel"
+  ]
+ },
+ "Sylvok Replica": {
+  "mana_cost": "{3}",
+  "type_line": "Artifact Creature \u2014 Shaman",
+  "oracle_text": "{G}, Sacrifice this creature: Destroy target artifact or enchantment.",
+  "pt": "1/3",
+  "faces": [
+   "Sylvok Replica"
+  ]
+ },
+ "Syphon Mind": {
+  "mana_cost": "{3}{B}",
+  "type_line": "Sorcery",
+  "oracle_text": "Each other player discards a card. You draw a card for each card discarded this way.",
+  "pt": null,
+  "faces": [
+   "Syphon Mind"
+  ]
+ },
+ "Teferi, Mage of Zhalfir": {
+  "mana_cost": "{2}{U}{U}{U}",
+  "type_line": "Legendary Creature \u2014 Human Wizard",
+  "oracle_text": "Flash\nCreature cards you own that aren't on the battlefield have flash.\nEach opponent can cast spells only any time they could cast a sorcery.",
+  "pt": "3/4",
+  "faces": [
+   "Teferi, Mage of Zhalfir"
+  ]
+ },
+ "Thalia and The Gitrog Monster": {
+  "mana_cost": "{1}{W}{B}{G}",
+  "type_line": "Legendary Creature \u2014 Human Frog Horror",
+  "oracle_text": "First strike, deathtouch\nYou may play an additional land on each of your turns.\nCreatures and nonbasic lands your opponents control enter tapped.\nWhenever Thalia and The Gitrog Monster attacks, sacrifice a creature or land, then draw a card.",
+  "pt": "4/4",
+  "faces": [
+   "Thalia and The Gitrog Monster"
+  ]
+ },
+ "Thassa's Oracle": {
+  "mana_cost": "{U}{U}",
+  "type_line": "Creature \u2014 Merfolk Wizard",
+  "oracle_text": "When this creature enters, look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a random order. If X is greater than or equal to the number of cards in your library, you win the game. (Each {U} in the mana costs of permanents you control counts toward your devotion to blue.)",
+  "pt": "1/3",
+  "faces": [
+   "Thassa's Oracle"
+  ]
+ },
+ "The One Ring": {
+  "mana_cost": "{4}",
+  "type_line": "Legendary Artifact",
+  "oracle_text": "Indestructible\nWhen The One Ring enters, if you cast it, you gain protection from everything until your next turn.\nAt the beginning of your upkeep, you lose 1 life for each burden counter on The One Ring.\n{T}: Put a burden counter on The One Ring, then draw a card for each burden counter on The One Ring.",
+  "pt": null,
+  "faces": [
+   "The One Ring"
+  ]
+ },
+ "Thoughtseize": {
+  "mana_cost": "{B}",
+  "type_line": "Sorcery",
+  "oracle_text": "Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life.",
+  "pt": null,
+  "faces": [
+   "Thoughtseize"
+  ]
+ },
+ "Timely Reinforcements": {
+  "mana_cost": "{2}{W}",
+  "type_line": "Sorcery",
+  "oracle_text": "If you have less life than an opponent, you gain 6 life. If you control fewer creatures than an opponent, create three 1/1 white Soldier creature tokens.",
+  "pt": null,
+  "faces": [
+   "Timely Reinforcements"
+  ]
+ },
+ "Tormod's Crypt": {
+  "mana_cost": "{0}",
+  "type_line": "Artifact",
+  "oracle_text": "{T}, Sacrifice this artifact: Exile target player's graveyard.",
+  "pt": null,
+  "faces": [
+   "Tormod's Crypt"
+  ]
+ },
+ "Torrential Gearhulk": {
+  "mana_cost": "{4}{U}{U}",
+  "type_line": "Artifact Creature \u2014 Construct",
+  "oracle_text": "Flash\nWhen this creature enters, you may cast target instant card from your graveyard without paying its mana cost. If that spell would be put into your graveyard, exile it instead.",
+  "pt": "5/6",
+  "faces": [
+   "Torrential Gearhulk"
+  ]
+ },
+ "Treasure Cruise": {
+  "mana_cost": "{7}{U}",
+  "type_line": "Sorcery",
+  "oracle_text": "Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nDraw three cards.",
+  "pt": null,
+  "faces": [
+   "Treasure Cruise"
+  ]
+ },
+ "Trinket Mage": {
+  "mana_cost": "{2}{U}",
+  "type_line": "Creature \u2014 Human Wizard",
+  "oracle_text": "When this creature enters, you may search your library for an artifact card with mana value 1 or less, reveal that card, put it into your hand, then shuffle.",
+  "pt": "2/2",
+  "faces": [
+   "Trinket Mage"
+  ]
+ },
+ "Triskaidekaphile": {
+  "mana_cost": "{1}{U}",
+  "type_line": "Creature \u2014 Human Wizard",
+  "oracle_text": "You have no maximum hand size.\nAt the beginning of your upkeep, if you have exactly thirteen cards in your hand, you win the game.\n{3}{U}: Draw a card.",
+  "pt": "1/3",
+  "faces": [
+   "Triskaidekaphile"
+  ]
+ },
+ "Trygon Predator": {
+  "mana_cost": "{1}{G}{U}",
+  "type_line": "Creature \u2014 Beast",
+  "oracle_text": "Flying\nWhenever this creature deals combat damage to a player, you may destroy target artifact or enchantment that player controls.",
+  "pt": "2/3",
+  "faces": [
+   "Trygon Predator"
+  ]
+ },
+ "Unburial Rites": {
+  "mana_cost": "{4}{B}",
+  "type_line": "Sorcery",
+  "oracle_text": "Return target creature card from your graveyard to the battlefield.\nFlashback {3}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+  "pt": null,
+  "faces": [
+   "Unburial Rites"
+  ]
+ },
+ "Urborg, Tomb of Yawgmoth": {
+  "mana_cost": "",
+  "type_line": "Legendary Land",
+  "oracle_text": "Each land is a Swamp in addition to its other land types.",
+  "pt": null,
+  "faces": [
+   "Urborg, Tomb of Yawgmoth"
+  ]
+ },
+ "Vedalken Aethermage": {
+  "mana_cost": "{1}{U}",
+  "type_line": "Creature \u2014 Vedalken Wizard",
+  "oracle_text": "Flash (You may cast this spell any time you could cast an instant.)\nWhen this creature enters, return target Sliver to its owner's hand.\nWizardcycling {3} ({3}, Discard this card: Search your library for a Wizard card, reveal it, put it into your hand, then shuffle.)",
+  "pt": "1/2",
+  "faces": [
+   "Vedalken Aethermage"
+  ]
+ },
+ "Venser's Journal": {
+  "mana_cost": "{5}",
+  "type_line": "Artifact \u2014 Book",
+  "oracle_text": "You have no maximum hand size.\nAt the beginning of your upkeep, you gain 1 life for each card in your hand.",
+  "pt": null,
+  "faces": [
+   "Venser's Journal"
+  ]
+ },
+ "Violent Eruption": {
+  "mana_cost": "{1}{R}{R}{R}",
+  "type_line": "Instant",
+  "oracle_text": "Violent Eruption deals 4 damage divided as you choose among any number of targets.\nMadness {1}{R}{R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
+  "pt": null,
+  "faces": [
+   "Violent Eruption"
+  ]
+ },
+ "Wasteland": {
+  "mana_cost": "",
+  "type_line": "Land",
+  "oracle_text": "{T}: Add {C}.\n{T}, Sacrifice this land: Destroy target nonbasic land.",
+  "pt": null,
+  "faces": [
+   "Wasteland"
+  ]
+ },
+ "Wear Away": {
+  "mana_cost": "{G}{G}",
+  "type_line": "Instant \u2014 Arcane",
+  "oracle_text": "Destroy target artifact or enchantment.\nSplice onto Arcane {3}{G} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)",
+  "pt": null,
+  "faces": [
+   "Wear Away"
+  ]
+ },
+ "Well of Lost Dreams": {
+  "mana_cost": "{4}",
+  "type_line": "Artifact",
+  "oracle_text": "Whenever you gain life, you may pay {X}, where X is less than or equal to the amount of life you gained. If you do, draw X cards.",
+  "pt": null,
+  "faces": [
+   "Well of Lost Dreams"
+  ]
+ },
+ "Witch's Cottage": {
+  "mana_cost": "",
+  "type_line": "Land \u2014 Swamp",
+  "oracle_text": "({T}: Add {B}.)\nThis land enters tapped unless you control three or more other Swamps.\nWhen this land enters untapped, you may put target creature card from your graveyard on top of your library.",
+  "pt": null,
+  "faces": [
+   "Witch's Cottage"
+  ]
+ },
+ "Wrath of God": {
+  "mana_cost": "{2}{W}{W}",
+  "type_line": "Sorcery",
+  "oracle_text": "Destroy all creatures. They can't be regenerated.",
+  "pt": null,
+  "faces": [
+   "Wrath of God"
+  ]
+ },
+ "Yavimaya, Cradle of Growth": {
+  "mana_cost": "",
+  "type_line": "Legendary Land",
+  "oracle_text": "Each land is a Forest in addition to its other land types.",
+  "pt": null,
+  "faces": [
+   "Yavimaya, Cradle of Growth"
+  ]
+ }
+}

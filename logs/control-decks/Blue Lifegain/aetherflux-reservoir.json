@@ -1,0 +1,135 @@
+{
+  "name": "Aetherflux Reservoir",
+  "scryfall": {
+    "mana_cost": "{4}",
+    "type_line": "Artifact",
+    "oracle_text": "Whenever you cast a spell, you gain 1 life for each spell you've cast this turn.\nPay 50 life: This artifact deals 50 damage to any target.",
+    "pt": null,
+    "verification_note": "Verified against Scryfall (cards/collection) 2026-12-24. CURRENT ORACLE counts every spell cast this turn INCLUDING the triggering one (the printed Kaladesh text said 'before it'; Oracle was updated). So the 1st spell gains 1, the 2nd 2, ... NOT legendary."
+  },
+  "tier": "Tier 2/3 (two clauses). Clause 1 (storm-count lifegain on cast) is Tier 2: a new watcher in FireOnCastTriggers reading the existing storm counter GameState::spells_cast_this_turn (++'d BEFORE FireOnCastTriggers at every shared cast site, so 'spells cast this turn' = the counter itself (it already includes the triggering spell)). Clause 2 (pay 50 life: 50 damage to any target) is Tier 2/3: a new PermAbilityMode with a LIFE cost and no tap, whose face activation is a proven-kill dominance fold; the creature/planeswalker target is a searched option in the duel.",
+  "rules_notes": [
+    "Clause 1 is a triggered ability on CAST (CR 601.2i, 603.2): it resolves before the spell. CURRENT ORACLE: 1 life per spell WE cast this turn, the triggering spell INCLUDED (the 1st spell of a turn gains 1, the 4th gains 4). Not the opponent's spells. It does not trigger on its own cast (it is not on the battlefield yet), but the Reservoir's own cast does count toward later triggers that turn. A land is not a spell; a copy is not cast (CR 707.10). Each Reservoir triggers separately (Copy Artifact).",
+    "The gain is one life-gain EVENT of N (N >= 1). Archive doubles it; Well of Lost Dreams triggers off it (X cap = the doubled amount).",
+    "Clause 2: paying life is a COST (CR 118.3, 119.4): legal only if our life >= 50. It is life LOSS, not damage. Activated at instant speed, no tap, repeatable while life lasts.",
+    "STATE-BASED ACTIONS: after paying, SBA are checked before the ability resolves (CR 704.3 / 117.5). At exactly 50 life we go to 0 and LOSE before the 50 damage is dealt. So the kill needs life >= 51 (51 -> 1).",
+    "'Any target' = a player, a creature, a planeswalker or a battle (CR 115.4). Damage, so prevention applies (relevant to the opponent having protection; not in the small set).",
+    "Turn timing for the win: the goldfish metric is the TURN of the kill, so the earliest priority at which life >= 51 within a turn is enough -- typically right after the upkeep gains (Ivory Tower / Venser's Journal) or mid-main after a cast chain."
+  ],
+  "goldfish_behaviour": "THE WIN CONDITION. The goldfish opponent has 20 life; 50 damage to its face wins the moment we have priority at >= 51 life. Before that, the Nth spell of a turn gains N life (a 4-spell turn = 1+2+3+4 = +10), doubled by Alhammarret's Archive, doubled again by a Copy Artifact copy of the Reservoir. The engine must arm our own death (paying to 0 loses), which this card's param should do by itself (GoldFishRunner life_cost_live) even without the Archive's dmg_events arming. Pre-kill, its life gain is progress toward 51, so the provider/leaf must value life toward the threshold (risk below).",
+  "duel_behaviour": "Same kill: as soon as we have priority at >= 51 life and the opponent's life <= 50, activating at the opponent's face wins -- at ANY priority, including in response on the opponent's turn (e.g. in response to a lethal Midrange Burn spell while we are still at >= 51). Against the aggro half of the small set the race is: gain to 51 before dying. The 50-damage ability can also kill a creature/planeswalker (an Emrakul from Unpredictable Cyclone, a big Stompy threat) at 50 life cost: legal, almost never right, but it is a legal option and must be SEARCHED (not pruned) in the duel; the provider orders it last. EE's Force of Vigor can destroy the Reservoir (not indestructible) -- a reason to hold Foil / counter mana for it. Our storm count in OUR state on the OPPONENT's turn: response casts (Foil) currently do NOT ++spells_cast_this_turn and the counter is not reset at the opponent's turn start in the owner's state (risk below).",
+  "cards_json_entry": {
+    "name": "Aetherflux Reservoir",
+    "mana_cost": "{4}",
+    "types": [
+      "Artifact"
+    ],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Whenever you cast a spell, you gain 1 life for each spell you've cast this turn.\nPay 50 life: This artifact deals 50 damage to any target. [FULLY MODELLED. cast_lifegain_per_spell_this_turn 1: a FireOnCastTriggers watcher, once per Reservoir per spell WE cast, one GainLife EVENT of spells_cast_this_turn -- the storm counter is ++'d at the cast site before the trigger, so it already includes the triggering spell (current Oracle: 'each spell you've cast this turn'); our own casts only (copies and lands are not casts); the Reservoir's own cast does not trigger it but counts for later spells. pay_life_damage 50 (+ pay_life_damage_cost 50): PermAbilityMode::PayLifeDamage, no tap, instant speed, legal at life >= 50; our own death is armed (paying to 0 loses before the damage resolves, CR 704.3), so the kill needs 51. FACE KILL = sound dominance fold (a proven win at the first priority where life >= 51 and the opponent's life <= 50 * reservoirs-affordable); any other target (creature, planeswalker, non-lethal face) is a SEARCHED activation in the duel, provider-ordered last. Human play: the shared `target` decision.]",
+    "template": "custom",
+    "parameters": {
+      "cast_lifegain_per_spell_this_turn": 1,
+      "pay_life_damage": 50,
+      "pay_life_damage_cost": 50,
+      "pay_life_damage_any_target": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams",
+      "what": "`int cast_lifegain_per_spell_this_turn = 0;` `int pay_life_damage = 0;` `int pay_life_damage_cost = 0;` `bool pay_life_damage_any_target = false;` (loader: cost defaults to the damage when absent).",
+      "why": "Two new clauses."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "FireOnCastTriggers",
+      "what": "In the battlefield walk: for each permanent WE control with cast_lifegain_per_spell_this_turn > 0 (not LegendRuleLoser, not def_absent): n = state.spells_cast_this_turn * per; if n > 0 GainLife(state, active, n). Defer the GainLife calls past the walk (collect then apply, like to_create), because a Well trigger inside GainLife can draw and its payment can't move the battlefield, but keep the walk-by-index invariant documented there. Must run at EVERY cast site that calls FireOnCastTriggers (madness, suspend, free casts, response casts) -- it already does by construction.",
+      "why": "Shared site for both worlds."
+    },
+    {
+      "file": "src/core/Permanent.h + SpellEffects.h ApplyPermAbility",
+      "function_or_struct": "PermAbilityMode::PayLifeDamage (append LAST: plan signatures / ActKey slots)",
+      "what": "Cost: players[ctrl].life -= cost (a raw life payment, see 'no central LoseLife' note in risks); then if own_death_live && life <= 0 -> we lose before resolution (return; SelfHasLost). Effect: DealPermanentAbilityDamage(state, ctrl, def, 50, target) (the shared ability-damage primitive: hexproof/shroud/protection/damage events already handled). No {T}: repeatable.",
+      "why": "New activation shape (life cost, no mana, no tap)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp + AIEngine (executor) + GameEngine upkeep/end step",
+      "function_or_struct": "Aetherflux lethal-finish fold (the PingDorkFinish / lethal-finish precedent)",
+      "what": "SOUND DOMINANCE FOLD: whenever we hold priority in our turn (after the upkeep triggers, after each action of a main-phase plan, after combat, at the end step) and life >= cost + 1 and 50 damage kills the opponent (opp life <= 50 and nothing prevents it), activate at the opponent's face: a proven win this turn, so every other line is dominated. Implement in BOTH worlds at the same points (a shared ReservoirLethalNow check), so the rollout sees the win the executor takes. In the duel also offer it at the opponent's-turn response points (OpponentResponses: a 'win now' response option whenever it is lethal).",
+      "why": "Without the fold the search would have to discover a 50-life activation as an ordinary action at the right moment; the fold is a proven kill, so it is not a heuristic."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp CollectActions",
+      "function_or_struct": "non-lethal PayLifeDamage targets",
+      "what": "Emit PayLifeDamage actions for the remaining legal targets (each opposing creature / planeswalker, the opponent's face when not lethal) ONLY when life >= cost (and, in goldfish, opponent creatures are inert spawns: a creature target there is dominated -- it costs 50 life and changes nothing the passive opponent does -- so the goldfish menu is face-only, a sound fold). In the duel all are searched, provider-ordered last. 'Do nothing' is unaffected.",
+      "why": "No greedy pick in the window; the duel option is legal and occasionally right."
+    },
+    {
+      "file": "src/runner/GoldFishRunner.cpp",
+      "function_or_struct": "StampDeckTraits: life_cost_live, deck_reads_life_total, deck_life_inert",
+      "what": "Add pay_life_damage_cost > 0 to life_cost_live (own death armed), to deck_reads_life_total (life is read), and cast_lifegain_per_spell_this_turn to the deck_life_inert non-inert list.",
+      "why": "Paying 50 at exactly 50 must lose; the sac-outlet / life-inert folds must not discard life."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp, src/duel/DuelRunner.cpp",
+      "function_or_struct": "owner-state storm counter on the opponent's turn",
+      "what": "The response `pay` lambdas (Counterspell/Foil/Remand/... at OR:547/915/979/1102) call FireOnCastTriggers but do NOT ++g.spells_cast_this_turn; and the owner's counter is reset only at its own turn start. For Aetherflux on the opponent's turn: reset our counter when the opponent's turn begins (in our state) and ++ it in every response pay lambda before FireOnCastTriggers.",
+      "why": "Otherwise a Foil on the opponent's turn gains our last turn's count + 1 instead of 1."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Activate (pay 50 life) and its target.",
+      "bucket": "A (reuse `target`: the Walking Ballista `remove_counter_ping_damage` row -- CollectDamageTargets lists opponent face, every creature on both sides, our face; planeswalkers a known gap there too). The activation itself is a main_phase plan action / a response option.",
+      "wiring": "Human play: the face-kill fold must NOT auto-fire (the human may want to wait); offer it as a plan ('Aetherflux: 50 to the opponent -- wins') and ask `target` at resolution. Confirm the audit manifest maps pay_life_damage -> target."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Activate at the opponent's face when it is lethal.",
+      "how searched": "Sound dominance fold (proven win), both worlds, every priority point of our turn; duel: also a response option on the opponent's turn."
+    },
+    {
+      "decision": "Activate at a creature / planeswalker / non-lethal face (duel only).",
+      "how searched": "Ordinary searched action (CollectActions) when life >= 50; provider orders it last. Goldfish: dominated (inert spawns), folded out."
+    },
+    {
+      "decision": "Cast ordering to maximise storm gains.",
+      "how searched": "Already searched: the main-phase plan enumerates cast orders; the gain is a function of the order (cheap spells first raise later gains). No new axis."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: Reservoir on board, cast 4 spells in one turn -> gains 1,2,3,4 (four events), life_gained_this_turn = 10; with Archive 20.",
+      "fails_without": "the FireOnCastTriggers watcher reading spells_cast_this_turn"
+    },
+    {
+      "what": "Unit: life 50, activate -> we lose (own death), opponent not damaged; life 51 -> opponent takes 50, we are at 1, game won.",
+      "fails_without": "own_death_live arming from pay_life_damage_cost / SBA before resolution"
+    },
+    {
+      "what": "Scenario: Ivory Towers push life from 45 to 53 in upkeep -> the kill happens in that upkeep / main 1 of the same turn in BOTH executor and rollout (turn-to-win identical).",
+      "fails_without": "the lethal-finish fold in one world"
+    },
+    {
+      "what": "Duel: Foil cast in response on the opponent's turn with 0 prior own spells that turn gains exactly 1 (not our previous turn's count + 1).",
+      "fails_without": "the owner-state counter reset / ++ in response lambdas"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Weather the Storm / Dragonstorm (spells_cast_this_turn storm counter)",
+    "Walking Ballista / Vulshok Sorcerer (any-target ability damage, `target` decision)",
+    "Copy Artifact (BL/Isochron/AD drafts): a copied Reservoir doubles the cast gains and offers a second 50",
+    "Alhammarret's Archive (doubles each cast gain), Well of Lost Dreams (triggers off each cast gain)",
+    "Fiery Islet / Voldaren Estate / Grim Tutor (own-death arming from a life payment)"
+  ],
+  "risks": [
+    "NO CENTRAL LoseLife (checkpoint: 92 raw `life -=` sites): it does not block this card. The pay-50 is a COST paid at ONE new site, so a raw `life -= 50` there is fine as long as (a) own_death_live is armed and the SBA check runs before resolution, and (b) in the duel the change crosses to the opponent (raw own-turn life deltas already cross through WP7 ReplayLife's raw remainder / src_life). Nothing in this deck or the small set watches life LOSS events (no 'whenever a player loses life'), so the lack of a LoseLife hook costs nothing here. It would matter only if a future card reacted to life loss.",
+    "Valuation: life is the deck's progress bar. The Blue Lifegain provider/leaf needs a life-toward-51 term (and a cards-in-hand term under Tower/Journal) or the search sees no progress until the kill is inside the horizon -- that is a provider heuristic, allowed.",
+    "Human play must not auto-fire the lethal fold.",
+    "Duel response casts do not count toward spells_cast_this_turn today (see cpp_changes)."
+  ]
+}

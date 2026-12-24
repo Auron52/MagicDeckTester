@@ -1,0 +1,161 @@
+{
+ "name": "Semblance Anvil",
+ "scryfall": {
+  "mana_cost": "{3}",
+  "type_line": "Artifact",
+  "oracle_text": "Imprint — When this artifact enters, you may exile a nonland card from your hand.\nSpells you cast that share a card type with the exiled card cost {2} less to cast.",
+  "pt": null
+ },
+ "tier": "Tier 2-3. Tier 3 only for the per-permanent IMPRINT-FROM-HAND storage, which is the SAME new Permanent field the Isochron Scepter draft (logs/control-decks/Boros Control/isochron-scepter.json) proposes (Permanent::imprinted_card + imprinted_card_number; the Extraplanar Lens lens_imprinted_land precedent: a searched cast variant per candidate + decline, chosen_x carrying the card number through etb_kx to FireOwnEtbTriggers). The discount itself is Tier 2: one more clause in the existing per-game-gated reducer walk (EffectiveSpellCostImpl, ManaPayment.cpp ~5120-5225, walks (1)-(3): Medallion colour / Warchief subtype / Ragemonger) keyed on the imprinted card's CARD TYPES, amount 2 generic, stacking per Anvil, floored once (CR 601.2f). The real cost is plumbing: the reducer predicate is open-coded at ~25 sites (same-turn credit, ManaPruneBound bail, scratch-board joins, cast-order rank, deck stamp), all of which must learn the new param. Nothing is Tier 4.",
+ "imprint_candidates_in_this_deck": {
+  "note": "Card types of the nonland cards in Reduce Cost Sorceries: Sorcery (Debt to the Deathless, Increasing Ambition, Timely Reinforcements, Farewell, Grim Tutor, Diabolic Revelation, Approach of the Second Sun, Mind Twist, Thoughtseize, Syphon Mind, Promise of Power, Search for Tomorrow, Toxic Deluge), Artifact (Semblance Anvil), Instant (Enlightened Tutor {W}), Enchantment (Utopia Sprawl {G}). Only the Sorcery and Artifact imprints can discount anything: the deck's only instant and only enchantment have no generic mana in their cost.",
+  "useful": [
+   "any sorcery name (discounts every sorcery by {2})",
+   "Semblance Anvil (discounts the other Anvils to {1})"
+  ],
+  "never_useful_in_this_list": [
+   "Enlightened Tutor",
+   "Utopia Sprawl"
+  ]
+ },
+ "goldfish_behaviour": "The deck's engine: a {3} artifact that turns almost every spell in the list into a {2}-cheaper sorcery. Approach {6}{W} -> {4}{W}; Grim Tutor {1}{B}{B} -> {B}{B}; Increasing Ambition {4}{B} -> {2}{B}, flashback {7}{B} -> {5}{B} (CR 601.2f: the reduction applies to the total cost after the alternative cost is chosen; GraveyardCastSpellCost already routes through EffectiveSpellCostImpl, so this is automatic once the walk clause exists); Diabolic Revelation and Debt to the Deathless lose {2} of the X-inclusive generic (XSpellUnabsorbedReduction already credits the part the printed generic cannot absorb); Promise of Power {2}{B}{B}{B} -> {B}{B}{B}, entwined {6}{B}{B}{B} -> {4}{B}{B}{B}; Syphon Mind {3}{B} -> {1}{B}; Timely {2}{W} -> {W}; Mind Twist X-inclusive. Search for Tomorrow's suspend is a special action, not a cast (no discount; its later free cast is already {0}). Two Anvils both imprinting sorceries: {4} off each sorcery, floored at 0 generic. Imprinting a second Anvil makes the remaining Anvils cost {1}. The imprinted card is lost (exiled face up for the rest of the game, CR 607.2a link): the search weighs which card to give up (a second Farewell or the goldfish-inert Toxic Deluge is the obvious fodder; Approach is the win condition and is almost never right, but stays on the menu). A noncreature artifact: the discount applies to spells cast later THE SAME TURN (on 5 mana: Anvil {3}, then Grim Tutor at {B}{B}; on 8: Anvil + Approach at {4}{W}), so the same-turn reducer credit in the subset payment walk must see it (the Urza's Incubator 2026-09-04 dragons gi431 bug is the exact precedent of what goes wrong when one site is missed).",
+ "duel_behaviour": "Same engine on our own turn (every spell it discounts is a sorcery, cast in our main phases). Opposing interaction in the small set: Enchanted Evening's Force of Vigor (destroy up to two artifacts/enchantments; pitch on our turn) and Oblivion Ring / Parallax Wave (Wave exiles creatures only: no effect), Stompy's Terastodon (destroy up to three noncreature permanents), Unpredictable Cyclone's Ulamog, the Ceaseless Hunger cast trigger (exile two target permanents) and Emrakul's annihilator (our sacrifice choice may give up an Anvil), Merfolk's Sink into Stupor (bounce: the Anvil returns to hand and re-imprints on recast; the first imprinted card stays exiled) and Vodalian Hexcatcher's tax counter on the Anvil SPELL. When the Anvil leaves, the discount ends at once; the exiled card never returns. The imprint is PUBLIC (exiled face up): the opponent's projection of our board must carry it (DuelWire), so its model prices our cheaper sorceries. The imprint ETB is a TRIGGER (CR 603): the duel EtbTrigger window opens for the opponent while it waits (no card in the small set counters a triggered ability, so the window is empty in practice). The ONLY instant-speed cast in this list is Enlightened Tutor ({W}, no generic), so the existing active-player keyed walk (ManaPayment.cpp ~5129 `p.controller_index != state.active_player_index`) is exact for this deck; share the Sapphire Medallion draft's EffectiveSpellCostFor(caster) fix anyway so an Anvil in another list (imprinting an instant) discounts responses on the opponent's turn. The Anvil never discounts the OPPONENT's spells ('spells you cast'; the walk's controller check).",
+ "cards_json_entry": {
+  "name": "Semblance Anvil",
+  "mana_cost": "{3}",
+  "types": [
+   "Artifact"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "Imprint — When this artifact enters, you may exile a nonland card from your hand.\nSpells you cast that share a card type with the exiled card cost {2} less to cast. [IMPRINT (etb_imprint_hand_nonland): the optional ETB choice is a SEARCHED cast variant per DISTINCT nonland card NAME in hand other than this Anvil's own slot (another Anvil copy is legal), plus the decline variant (the Extraplanar Lens precedent: chosen_x = the card's m_number, 0 = decline, riding etb_kx to FireOwnEtbTriggers). A pinned card no longer in hand at resolution (cast earlier in the same plan) fails the variant -- never a re-pick. Sound fold: an imprint whose card types are shared by NO card of the decklist with a generic mana component (here Enlightened Tutor's Instant and Utopia Sprawl's Enchantment) is dominated by declining (it only loses a card) and is not offered autonomously; a human is offered every nonland card. The card is exiled face up and its name stored on THIS Anvil (Permanent::imprinted_card, shared with Isochron Scepter); the link ends when the Anvil leaves (CR 607.2a), the card stays in exile. DISCOUNT (imprint_reduces_shared_type 2): every spell its controller casts whose card types intersect the imprinted card's (Artifact/Creature/Enchantment/Instant/Planeswalker/Sorcery/Battle/Kindred; never Land) costs {2} less GENERIC, per Anvil, applied to the total cost after X, kicker/entwine and flashback (CR 601.2f), floored once at 0 with every other reducer (EffectiveSpellCostImpl). Coloured pips are never reduced.]",
+  "template": "custom",
+  "parameters": {
+   "etb_imprint_hand_nonland": true,
+   "imprint_reduces_shared_type": 2
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h / CardDatabase.cpp (params block + kAuditedParams + ClassifySelfEtbKey)",
+   "function_or_struct": "CardParams",
+   "what": "New `bool etb_imprint_hand_nonland = false;` and `int imprint_reduces_shared_type = 0;` (generic amount). The etb_ prefix routes it through ClassifySelfEtbKey so self_etb_trigger is set (the duel EtbTrigger window, CR 603.3). Add a single `inline bool IsSpellCostReducer(const CardParams&)` (reduces_spell_color || reduces_spell_subtype || chooses_creature_type || Ragemonger pair || imprint_reduces_shared_type > 0) and route the open-coded sites below through it, so the NEXT reducer is a one-line change instead of another 25-site hunt.",
+   "why": "Data hook. One predicate because the walk's own comment (GameState.h ~1279, GoldFishRunner ~2440) warns that a stamp narrower than the walk silently UNDERCHARGES and changes play."
+  },
+  {
+   "file": "src/core/Permanent.h (+ every key/fold site listed in the Isochron Scepter draft)",
+   "function_or_struct": "Permanent::imprinted_card / imprinted_card_number (SHARED with Isochron Scepter) + new `uint8_t imprinted_type_mask`",
+   "what": "Reuse the Scepter draft's fields (one integrator lands them once). Add a cached card-type mask of the imprinted card (its Card::m_type_mask minus the Land bit; uint16_t) (set at imprint time from its definition) so the hot cost walk needs no extra LookupCached. Fold into state identity: TurnSolver.cpp:757 Mix, :113256, :115650 (TT), :116484 (string key), Dominance.h:1669, SpellEffects.h:66382, and the 'plain permanent' interchangeability tests at TurnSolver.cpp:22528 / SpellEffects.h:13489. For an Anvil the KEY may fold on imprinted_type_mask instead of the name (sound: nothing in the engine reads WHICH card an Anvil imprinted, only its types; two Anvils that imprinted Thoughtseize and Farewell are interchangeable). main.cpp:291 game JSON and DuelWire.cpp:265/303 carry the NAME (public, and the viewer shows it).",
+   "why": "Two Anvils with different imprint types are different permanents; one with none is a plain {3} rock without mana."
+  },
+  {
+   "file": "src/ai/ManaPayment.cpp (EffectiveSpellCostImpl reducer walk ~5120-5225)",
+   "function_or_struct": "clause (4) beside Medallion/Warchief/Ragemonger",
+   "what": "`if (pp.imprint_reduces_shared_type > 0 && p.imprinted_type_mask != 0 && (p.imprinted_type_mask & def.card.m_type_mask & ~LandBit) != 0) generic_reduction += pp.imprint_reduces_shared_type;` inside the existing `deck_has_cost_reducer` gate and controller check, summed under the ONE floor. Card::m_type_mask already holds the card TYPES as bits (Land, Creature, Instant, Sorcery, Enchantment, Artifact, Planeswalker, Battle, Kindred: the DuelWire kTypeNames order); supertypes live in m_supertype_mask, so no masking beyond Land is needed. Types are the printed type line of the spell being cast (a kicked/entwined synthesized face keeps the printed types). Nothing else: X spells already get the unabsorbed excess via XSpellUnabsorbedReduction, flashback via GraveyardCastSpellCost -> EffectiveSpellCostImpl, alternate bases via EffectiveSpellCostWithBase.",
+   "why": "The discount, in both worlds at once (executor and rollout share this function)."
+  },
+  {
+   "file": "src/runner/GoldFishRunner.cpp StampDeckTraits (~2450, `reduces` lambda)",
+   "function_or_struct": "deck_has_cost_reducer",
+   "what": "Use IsSpellCostReducer (adds imprint_reduces_shared_type). Confirm both duel side states are stamped through the same function (Sapphire Medallion draft note); the default TRUE keeps an unstamped state correct.",
+   "why": "Without it the walk is skipped for this deck and every discount is silently lost."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp (same-turn reducer machinery)",
+   "function_or_struct": "SameTurnReducerCounts (~9213) + its builder (~9255-9300) + CountSameTurnReducers consumers (~61153, 61281, 61366, 61450-61471) + ManaPruneBound bail (~61150-61170) + UnlockOrderDfsEligible (~14689) + EtbPutTargetReducesSpells / EtbPutReducerAmount / PushEtbPutPhantoms (~8637-8680) + joins_for_mana (~13748) + 72344, 75103, 90753, 92804, 93043",
+   "what": "Add `std::vector<std::pair<uint8_t,int>> type_red;` (imprint type mask, amount) to SameTurnReducerCounts, filled from an Anvil CAST action in the subset: the mask is that action's pinned imprint (chosen_x -> the hand card with that m_number -> its definition's types); decline contributes nothing. Every place that bails or credits for a same-turn reducer treats an Anvil action with chosen_x > 0 as a reducer (via IsSpellCostReducer + the pin). In the scratch-board joins (the Lens block at ~13683 is the template): push the Anvil Permanent with imprinted_type_mask stamped AND remove the pinned card from the scratch hand. Reducers are noncreature artifacts here, so no summoning-sickness subtlety.",
+   "why": "A same-turn Anvil then a discounted sorcery is the deck's core T3-T5 line; the bound/credit sites are exactly where the dragons gi431 Incubator win leaked (TurnSolver.cpp ~61153 comment)."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp CollectActions (the Lens variant block ~49007 is the template) + the apply twin (~13683) + apply_one + src/core/SpellEffects.h FireOwnEtbTriggers (Lens site ~17366)",
+   "function_or_struct": "Anvil imprint cast variants + ResolveImprintFromHand",
+   "what": "Emit `chosen_x = 0` (decline) plus one variant per DISTINCT nonland name in hand other than slot i, chosen_x = that card's m_number (fold same-name copies: identical cards, the RemovalSelfTargetFoldKey idea for hand cards = name). Drop (sound dominance, autonomous only) a name whose card-type mask intersects no decklist card with generic mana > 0 (a per-game deck constant computed at stamp time). Resolution (both worlds, lockstep): find the hand card by number; if absent, the imprint is declined in the executor and the rollout variant FAILS (a plan that cast that card earlier must not score as if both happened); else move it to state.exile as RevealedCard (face up), stamp the entering Anvil's imprinted_card/_number/_type_mask. Human play: re-ask at resolution with a hand-pick chooser (the g_play_lackey_chooser shape: candidates = every nonland hand card, -1 = decline, default = the pinned card).",
+   "why": "The imprint choice is a real decision with several options: searched, never a heuristic pick (no-greedy rule)."
+  },
+  {
+   "file": "src/ai/DecisionProviders.cpp (cast-order rank ~9405 / ~20147-20168 / 35165 / 39084 / 43879)",
+   "function_or_struct": "reducer rank + a new ImprintOrder hook (ORDER only)",
+   "what": "Rank an Anvil cast like a Medallion (early: it discounts what follows). Optional provider ORDER for the imprint variants (cheapest card to lose first: a duplicate Farewell, the goldfish-inert Toxic Deluge, a surplus Thoughtseize; Approach last). ORDER only -- every name stays on the menu.",
+   "why": "Cast order is USER-owned per deck (CLAUDE.md); this only supplies the reducer-first default the other reducers already get."
+  },
+  {
+   "file": "src/duel/DuelWire.cpp / DuelChannel (PubPerm) + tools/play viewer",
+   "function_or_struct": "imprinted_card on the wire",
+   "what": "Covered by the Scepter draft's DuelWire change (serialize + parse imprinted_card). The projection side recomputes imprinted_type_mask from the name on parse. Viewer: show 'Imprinted: <card>' on the Anvil (the Lens label precedent).",
+   "why": "Public information; the opponent's model must price our discounted spells."
+  },
+  {
+   "file": "scripts/audit_viewer_decisions.py (MANIFEST) + census params overlay",
+   "function_or_struct": "manifest rows",
+   "what": "etb_imprint_hand_nonland -> main_phase plan variants (bucket A) + the resolution hand-pick; imprint_reduces_shared_type -> no decision (static).",
+   "why": "2c-ter viewer bucket audit."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Which nonland card to imprint from hand (or none)",
+   "bucket": "A",
+   "wiring": "main_phase plan variants of the Anvil cast (decline + each distinct nonland name; MTG_UNPRUNED / human play: every nonland name, no dominance fold), then re-asked at the trigger's resolution via a hand-pick chooser (g_play_lackey_chooser shape, -1 = decline)."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "imprint choice",
+   "how searched": "one CastFromHand variant per distinct nonland name in hand + decline, sharing hand_index; the search picks. Provider may only ORDER. Sound fold (default ON, deck-scoped): names whose types discount nothing in the list are dominated by decline (they only lose a card)."
+  },
+  {
+   "decision": "whether/when to cast the Anvil",
+   "how searched": "ordinary plan subset; 'do nothing' stays offered."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Unit: Anvil imprinting Thoughtseize on the battlefield: Grim Tutor costs {B}{B}, Approach {4}{W}, Promise entwined {4}{B}{B}{B}, Increasing Ambition flashback {5}{B} (GraveyardCastSpellCost), Debt to the Deathless X=3 costs {1}{W}{W}{B}{B}, Enlightened Tutor still {W}, a second Anvil still {3}.",
+   "fails_without": "the ManaPayment walk clause"
+  },
+  {
+   "what": "Unit: two Anvils imprinting sorceries: Grim Tutor {B}{B} (floored, not negative generic); Anvil imprinting Anvil: the next Anvil costs {1}.",
+   "fails_without": "stacking/flooring"
+  },
+  {
+   "what": "Search: hand {Anvil, Grim Tutor, Farewell, ...}, 5 lands (3 + B B): the T5 plan Anvil(imprint Farewell) -> Grim Tutor is enumerated and payable at d1.",
+   "fails_without": "same-turn credit / ManaPruneBound bail / joins_for_mana"
+  },
+  {
+   "what": "Plan conflict: one Thoughtseize in hand; the plan {Anvil(imprint Thoughtseize), Thoughtseize} is never scored as both happening (either order).",
+   "fails_without": "the missing-pin failure path"
+  },
+  {
+   "what": "Anvil destroyed (Force of Vigor in a duel scenario): discount gone, imprinted card still in exile, not in graveyard/hand.",
+   "fails_without": "link handling"
+  },
+  {
+   "what": "Key/dominance: two states differing only in an Anvil's imprint type are not merged; same type different name ARE interchangeable.",
+   "fails_without": "Permanent key fold"
+  },
+  {
+   "what": "DuelWire round-trip carries imprinted_card; the opponent projection's walk computes the same type mask.",
+   "fails_without": "wire field"
+  },
+  {
+   "what": "Executor/rollout lockstep (smoke-style byte identity on a scenario): the imprint chosen by the plan is the one the executor performs.",
+   "fails_without": "etb_kx plumbing"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Isochron Scepter (Boros Control / Isochron draft): Permanent::imprinted_card storage, hashing, DuelWire, the imprint-from-hand cast variants and resolution chooser",
+  "Extraplanar Lens (existing): imprint precedent (chosen_x via etb_kx, decline variant)",
+  "Sapphire Medallion (Counterspells draft): EffectiveSpellCostFor(caster) and the reducer predicate sites",
+  "Ruby Medallion / Goblin Warchief / Urza's Incubator / Ragemonger (existing reducers): the walk, stamp and same-turn credit sites",
+  "Every spell in this deck (all discounted); Approach of the Second Sun, Promise of Power (entwine face cost), Increasing Ambition (flashback cost), Debt to the Deathless and Diabolic Revelation (X)"
+ ],
+ "risks": [
+  "~25 open-coded reducer sites in TurnSolver/DecisionProviders/GoldFishRunner: missing one under-credits a same-turn Anvil (a payable line never enumerated) or bails a bound needlessly (perf only). Factor IsSpellCostReducer first.",
+  "Tooth and Nail's entwine adds `cost.generic += 2` AFTER EffectiveCost (TurnSolver.cpp ~48393, ~13454, ~79690): under an Anvil whose reduction exceeds the printed generic this OVERCHARGES (reduction must apply to the total, CR 601.2f). Not in this deck, but Promise of Power must not copy that shape (see its draft).",
+  "The imprint removes a hand card: Promise of Power's demon X and the cleanup discard both read hand size; the search sees it through the resolution, nothing special needed, but the plan-conflict test above is essential.",
+  "Executor vs rollout: the executor's ETB fallback when the pin is missing must DECLINE (never re-pick a heuristic card): a re-pick would be a greedy choice inside the window.",
+  "Use Card::m_type_mask (card types only; supertypes are a separate mask), so Legendary/Snow/Basic never count as a shared type."
+ ],
+ "verified_against_scryfall": true
+}

@@ -1,0 +1,98 @@
+{
+  "name": "Imperial Recruiter",
+  "scryfall": {
+    "mana_cost": "{2}{R}",
+    "type_line": "Creature — Human Advisor",
+    "oracle_text": "When this creature enters, search your library for a creature card with power 2 or less, reveal it, put it into your hand, then shuffle.",
+    "pt": "1/1",
+    "VERIFY": "Scryfall returned HTTP 429 (shared rate limit, nine-agent fan-out) on every attempt this session. Oracle/cost/PT above are from recall and MUST be re-fetched by the integrator (analyze-deck 2a + the 2d-bis cost gate) before the entry is written. Key recall risks: the search is MANDATORY (no 'may', unlike Recruiter of the Guard), and power 1."
+  },
+  "tier": "Tier 2 (one new numeric tutor filter, tutor_max_power, mirroring tutor_max_toughness)",
+  "goldfish_behaviour": "ETB tutor to hand. In this deck the legal targets (printed power <= 2, creature cards in the library) are exactly: Jaya Ballard, Task Mage (2 power, recall), Squee, Goblin Nabob (1), Plargg, Dean of Chaos (front face 2; an MDFC in the library has only its front-face characteristics, CR 712.8a, so Augusta's back face is irrelevant), and Imperial Recruiter itself (1; chaining). Chandra Ablaze is a planeswalker, Lightning Greaves / Mind Stone / Rings / Monument are not creatures: not legal. In goldfish it mostly fetches Jaya (the clock: 3 damage per turn plus the madness outlet) or Squee (recurring discard fodder). The shuffle UNDOES a Magma Jet scry 2 set-up on top -- a real sequencing interaction the search already sees because the shuffle is modelled (tutor_shuffle_after).",
+  "duel_behaviour": "Same ETB. In the duel the 1/1 body also matters as a chump blocker (Stompy, Merfolk) and the fetch choice is matchup-dependent: Jaya vs Merfolk (destroy target blue permanent, 3 damage to x/2 lords), Squee vs a grindy / discard-heavy game, Plargg for card flow. 'Reveal it' is information to the opponent; the duel opponent model does not read reveals, so it is inert (disclose). Fail-to-find (CR 701.19b) is legal for a search with a stated quality but strictly dominated here (the shuffle happens either way and leaving the creature in the library gains nothing), so no decline arm: tutor_optional stays false. The ETB is a trigger; the duel has no response to it today (G1-style inline resolution); a Stifle effect does not exist in the small set.",
+  "cards_json_entry": {
+    "name": "Imperial Recruiter",
+    "mana_cost": "{2}{R}",
+    "types": ["Creature"],
+    "subtypes": ["Human", "Advisor"],
+    "keywords": [],
+    "power": 1,
+    "toughness": 1,
+    "oracle_text": "When this creature enters, search your library for a creature card with power 2 or less, reveal it, put it into your hand, then shuffle. [ETB tutor to HAND on the Recruiter of the Guard machinery (tutor_to_hand + tutor_types + tutor_shuffle_after), narrowed by the NEW tutor_max_power filter -- PRINTED power off the CardDefinition (no continuous effect applies to a card in a library; an MDFC in the library is its front face). WHICH creature: on a cast, the searched tutor_target plan axis; on a put, the provider's front pick with the human tutor_etb chooser override. The search is mandatory; fail-to-find (CR 701.19b) is dominated (the shuffle happens regardless), so no decline arm. 'Reveal it' unobservable (nothing reads reveals, the duel opponent model included).]",
+    "template": "custom",
+    "parameters": {
+      "tutor_to_hand": true,
+      "tutor_types": ["Creature"],
+      "tutor_max_power": 2,
+      "tutor_shuffle_after": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h",
+      "function_or_struct": "CardParams (beside tutor_max_toughness, ~line 1768)",
+      "what": "int tutor_max_power = -1;  // 'with power N or less' (Imperial Recruiter 2). Printed power off the CardDefinition.",
+      "why": "Recruiter's legality filter. -1 default keeps every existing tutor byte-identical."
+    },
+    {
+      "file": "src/cards/CardDatabase.cpp",
+      "function_or_struct": "BuildParamsFromJson (~line 2182) + the param-key list at ~line 133 (\"tutor_max_toughness\" sits there)",
+      "what": "p.tutor_max_power = params.value(\"tutor_max_power\", -1); and add \"tutor_max_power\" to the same key list as tutor_max_toughness.",
+      "why": "Parse the new key; the key list classifies tutor params (unknown keys there would mis-classify the card)."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "TutorNumericFilterOk (~line 3155)",
+      "what": "if (pp.tutor_max_power >= 0 && (!card.m_power.has_value() || card.m_power.value() > pp.tutor_max_power)) { return false; }",
+      "why": "One conjunct reaches every tutor filter site at once (both SpellEffects TutorCandidates branches, GenericProvider::TutorCandidates, the put route via TutorPutTargetMatches, PerformEtbTutorToHandMulti) -- the same move tutor_max_toughness made."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp",
+      "function_or_struct": "the two Recruiter-of-the-Guard role tables (~17102 'tutor_to_hand && tutor_max_toughness >= 0', ~66345 C_TUTOR rank)",
+      "what": "Only if a Madness provider reuses those deck-specific tables: extend the test to (tutor_max_toughness >= 0 || tutor_max_power >= 0). Otherwise nothing.",
+      "why": "Those are Soldiers/Recruiter-specific orderings; a new Madness provider should own its own ordering (ORDER only, never restrict)."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which creature to fetch (Jaya / Squee / Plargg / Imperial Recruiter, distinct names present in the library)",
+      "bucket": "A",
+      "wiring": "Cast: the existing tutor_target main_phase plan variants (provider TutorCandidates must return EVERY legal name in human play). Put / resolution: the existing `tutor` decision (g_play_tutor_chooser via PerformTutor). Nothing new to build once the filter is in TutorNumericFilterOk."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Fetch target",
+      "how searched": "tutor_target plan axis on the cast (one variant per distinct legal name, at most 4 in this deck). The provider may ORDER (e.g. Jaya first when none is in hand/battlefield) but must not drop a legal name; legend-rule duplicates are still legal fetches (a second Jaya is discard fodder) and must stay in the axis."
+    },
+    {
+      "decision": "Do nothing / not casting Recruiter",
+      "how searched": "Unchanged: casting is one plan option among others; the idle pass is always offered."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: library holding Jaya, Squee, Plargg, Imperial Recruiter, Chandra Ablaze and a hypothetical 3-power creature; Recruiter ETB candidates are exactly the four <=2-power creatures (Chandra and the 3-power card excluded).",
+      "fails_without": "tutor_max_power conjunct (a 3-power creature would be offered)"
+    },
+    {
+      "what": "Unit: MDFC Plargg // Augusta in library is matched on its front-face power 2.",
+      "fails_without": "front-face characteristics in the library"
+    },
+    {
+      "what": "Unit: the tutor_target axis carries one plan variant per distinct legal name; plan_signature differs between them.",
+      "fails_without": "tutor_target fold into the signature (the Gamble lesson)"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Recruiter of the Guard (tutor_max_toughness: same filter family, same ETB tutor machinery)",
+    "Ranger-Captain of Eos (tutor_max_mv)",
+    "Madness deck: Jaya Ballard, Task Mage / Squee, Goblin Nabob / Plargg, Dean of Chaos are the fetch targets; Squee and Plargg are researched by the madness-spells agent"
+  ],
+  "risks": [
+    "Oracle unverified this session (Scryfall 429); re-fetch before writing.",
+    "Plargg's printed power must be confirmed (recall: 2/2); if it is 3+ it drops out of the target list.",
+    "Shuffle after a Magma Jet scry: modelled already via tutor_shuffle_after; make sure the search does not treat the scried top as persistent past the shuffle (it would only matter if some cache keyed on the library top across an ETB tutor)."
+  ]
+}

@@ -1,0 +1,194 @@
+{
+  "name": "Crucible of Worlds",
+  "scryfall": {
+    "mana_cost": "{3}",
+    "type_line": "Artifact",
+    "oracle_text": "You may play lands from your graveyard.",
+    "pt": null
+  },
+  "tier": "3 (new mechanic: a GRAVEYARD source zone for the land drop). Not tier 2: the land drop's source zone is a Plan identity field threaded through ~160 sites (Courser of Kruphix's library-top source is the exact precedent, Plan::land_from_top). Not tier 4: everything is in scope.",
+  "rules_notes": [
+    "CR 305.1 / card rulings: Crucible grants NO additional land play. A land played from the graveyard spends the turn's normal (or an extra: Exploration / Azusa / Icetill Explorer / Gitrog) land drop. Timing is unchanged: own turn, main phase, empty stack.",
+    "Static ability of a permanent WE control: the opponent's Crucible does nothing for us; ours does nothing on the opponent's turn (no land plays then anyway).",
+    "Permission is a live board query: if Crucible leaves mid-turn the permission ends at once; lands already played stay played (nothing to unwind, unlike Exploration's drop count).",
+    "It is a land PLAY (special action), not a put: landfall fires, Fastbond-style 'whenever you play a land' fires, Burgeoning on the opponent side would fire, enters-tapped / shock / fetch-on-entry / Karoo bounce all apply exactly as from hand.",
+    "MDFC ruling (ZNR): an effect that lets you play lands from a zone lets you play a spell//land MDFC's land face from that zone -> use PlayableAsLand (the hand / Courser rule), not IsLand(). No MDFC in Crucible, but the predicate must be the shared one.",
+    "Graveyard copies of one name are interchangeable objects (public zone, no order dependence in this deck), so 'which copy' is a sound identity fold: offer one option per distinct playable land NAME (crossed with that land's own sub-choices). Hand vs graveyard copy of the same name are NOT interchangeable (different hand / graveyard / future) -> both branched, never folded; the provider may only ORDER them."
+  ],
+  "goldfish_behaviour": "Live and important. The passive opponent casts nothing, so Crucible is a pure engine: (a) fetchland recursion -- every cracked Verdant Catacombs / Windswept Heath (and every land sacrificed to Crop Rotation) can be replayed with a spare land drop, which is +1 land on the battlefield per extra drop (Exploration x4, Azusa +2, Icetill Explorer +1, Gitrog +1) and +1 landfall/entry per replay; (b) that feeds Field of the Dead (seven-plus distinct land names -> a 2/2 Zombie per land entry, the deck's goldfish win route), The Gitrog Monster (draw whenever a land card hits the graveyard -- every fetch crack and Wasteland/Strip Mine sacrifice), and Icetill Explorer's landfall mill (which itself puts lands in the graveyard to replay); (c) guarantees a land drop every turn once a land is in the graveyard. Wasteland / Strip Mine recursion in goldfish only matters if the opponent land model is on (Burgeoning's 50-card model) -- that is the Wasteland/Strip Mine researcher's question; Crucible just makes them replayable.",
+  "duel_behaviour": "Same engine plus the classic lock: Crucible + Strip Mine (any land) / Wasteland (nonbasic) replays the land-destruction land every turn -- one opposing land per turn, permanently, which against greedy-mana decks is the deck's control plan. It also makes our own fetches/Wastelands immune to card disadvantage, and lands the opponent destroys or makes us discard/sacrifice come back. Crucible itself is a 3-MV artifact: Abrupt Decay / Maelstrom Pulse / artifact removal on the opponent's side end the permission immediately (board query, no state to unwind). Graveyard hate from the opponent (exile our graveyard) crosses through the duel diff channel into our state and simply removes candidates. Each side has its own GameState; the permission and the graveyard read are both in the active side's own state, so no cross-side static is needed. In the duel's 'as late as legal' land timing (DuelLandTimingFold), a graveyard play is just another land option with its own source key.",
+  "cards_json_entry": {
+    "name": "Crucible of Worlds",
+    "mana_cost": "{3}",
+    "types": ["Artifact"],
+    "subtypes": [],
+    "keywords": [],
+    "template": "custom",
+    "parameters": {
+      "play_lands_from_graveyard": true
+    },
+    "oracle_text": "You may play lands from your graveyard. [GRAVEYARD LAND PLAY (play_lands_from_graveyard; the Courser of Kruphix library-top precedent, generalised to a land SOURCE ZONE): while we control a permanent with the param, every playable land NAME in our graveyard (PlayableAsLand, so a spell//land MDFC's land face too) is a land-drop option -- the SAME drop, never an additional one (CR 305.1; extra drops come from Exploration / Azusa / Icetill Explorer / Gitrog) -- played through the hand drop's own body (PlayLandFromGraveyard over the shared PlayLand core), so fetch-on-entry, shock / enters-tapped, Karoo bounce, every land ETB and the landfall dispatch fire exactly as for a hand land. One option per distinct graveyard name (copies of a name in the public graveyard are interchangeable: a sound identity fold), each with its own fetch-target / face / as-enters sub-choices. BRANCHED and never folded into a same-name hand land (they leave different hands and graveyards); on an exact tie the provider orders the graveyard copy first (GraveyardLandSourceFirstOnTie: it keeps the hand copy). A land that arrives in the graveyard mid-turn while a drop is open (a fetch cracked, Wasteland / Strip Mine sacrificed, Crop Rotation's sacrifice, Icetill Explorer's mill) or Crucible itself entering re-solves the turn (breakpoint site 10, GraveyardLandNewlyPlayable), and the extra-drop re-arm (LandDropNewlyOpen) counts a playable graveyard land like a hand land. Main 2 bars only graveyard lands already there as main 1 began (StampMain1Hand), exactly like held hand lands. Permission ends the moment the source leaves (a board query: nothing to unwind). Human play: the landgy= verb.]"
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams::play_lands_from_graveyard; BuildParamsFromJson",
+      "what": "New bool param `play_lands_from_graveyard` (read beside play_lands_from_library_top at CardDatabase.cpp:1764).",
+      "why": "The permission. Shared with Icetill Explorer (same clause)."
+    },
+    {
+      "file": "src/core/GameState.h + src/runner/GoldFishRunner.cpp (stamp block ~2076/2232)",
+      "function_or_struct": "GameState::deck_has_gy_land_play (default TRUE, Garth holds it open, mainboard + sideboard)",
+      "what": "Deck-constant gate, the deck_has_top_land_play twin.",
+      "why": "Every other deck pays one bool test; a clear bit proves the walk finds nothing (dead-code elimination, no lever)."
+    },
+    {
+      "file": "src/core/SpellEffects.h (next to TopLandPlayStaticSource / PlayableTopLandNumber, ~2899)",
+      "function_or_struct": "GyLandPlayStaticSource(s); PlayableGraveyardLandNames(s) / PlayableGraveyardLandIndex(s, name)",
+      "what": "The ONE legality predicate both worlds and the viewer read: the active player controls a play_lands_from_graveyard permanent (not def_absent), and the graveyard card is PlayableAsLand (skip m_impulse_no_land-style exclusions if any apply to graveyard cards). Returns distinct names (deterministic order) and, for a name, the graveyard index to play (deterministic: e.g. the most recent copy; prefer a copy NOT held since main 1 when in main 2).",
+      "why": "Courser's lesson: the search, the executor, the greedy drops and the viewer must never disagree about legality."
+    },
+    {
+      "file": "src/ai/LandPlay.h / LandPlay.cpp",
+      "function_or_struct": "PlayLandFromGraveyard(state, gy_index, def, opts); LandPlayOptions::from_graveyard (log only)",
+      "what": "Third entry point over the SAME templated core as PlayLandFromHand / PlayLandFromLibraryTop: erase the card from the graveyard (a zone move, new object), then the shared body (fetch, MDFC face, enters-tapped, depletion, ETBs, Karoo bounce, landfall, land_play_damage_after_first). PLAY_LAND log line names 'from graveyard'.",
+      "why": "Kaldring's gy-play path explicitly does NOT route through LandPlay and so skips land ETBs -- that shape must not be reused for Crucible (fetches and Field of the Dead depend on the ETB/landfall path)."
+    },
+    {
+      "file": "src/ai/TurnSolver.h / TurnSolver.cpp (+ AIEngine.cpp, main.cpp, Dominance/plan hashing)",
+      "function_or_struct": "Plan::land_from_top / Action::land_from_top -> generalise to a source-zone enum (e.g. `uint8_t land_source` {Hand=0, LibraryTop=1, Graveyard=2}) or add a parallel `land_from_gy` bool",
+      "what": "Thread the graveyard source through every site that already carries land_from_top (grep shows ~90 in TurnSolver.cpp, ~26 AIEngine.cpp, ~16 main.cpp: plan signatures/dedup keys (95647, 102381, 109573, 109674), hashing (29206, 32676, 32736, 34227), diff/describe (32879, 110219, 142984), record SPSX_FIELDS (14230), PlanCastsEnumeratedPostDrop (39787), karoo-deferred carry (78104-78184), continuation land (79180-79210), greedy tiebreak comparator (112333-112408), human line spec + validation (144459, 146002-146033), JSON emit (main.cpp 3019), log (main.cpp 729)). An enum is recommended over a second bool: a plan can never be both, and every key/hash site then needs one edit, not two.",
+      "why": "The record must carry the WHOLE land choice or the replay plays a hand copy the search never played (the Branchloft lesson recorded at TurnSolver.h:385-401)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp EnumeratePlansWithLand (~111793, after the TOP group)",
+      "function_or_struct": "GRAVEYARD group of add_for_land (LandOption gains a source field)",
+      "what": "For each distinct playable graveyard land name: the same sub-decision fans as a hand land (both MDFC faces; FetchResolvesOnPlay -> OnPlayFetchCandidates + human hold variant + ranked fetch lines; karoo_self_bounce prune; entry pins), stamped with source=Graveyard; main 2 bars a name only when EVERY graveyard copy of it was there as main 1 began (HeldLandBarredFromMain2 generalised over graveyard m_numbers; StampMain1Hand also stamps the graveyard's land numbers when deck_has_gy_land_play). The land-after-casts axis re-offers graveyard options from the graveyard.",
+      "why": "Every (zone, name, sub-choice) must be findable at an unlimited budget; one option per name is the sound identity fold."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (ApplyPlanDirect section/per-cast windows ~77760/78584/79405/85941) + AIEngine.cpp section twin",
+      "function_or_struct": "GraveyardLandNumbers(state) snapshot + TurnSolver::GraveyardLandNewlyPlayable(snapshot, state, drop_reserved)",
+      "what": "Arms breakpoint SITE 10 (no BpSiteMask renumbering) when the drop is open, not reserved, and a playable graveyard land exists now that was not playable at the snapshot -- a land card newly in the graveyard (fetch crack, Wasteland/Strip Mine/Crop Rotation sacrifice, mill) OR the permission newly live (Crucible / Icetill entering). Same function in both worlds so they count the same breakpoints. Deck-gated.",
+      "why": "'Crack the fetch, then replay it with Azusa's drop' and 'cast Crucible, then play the cracked fetch' are otherwise unfindable at any budget (a plan carries one land drop and enumerates candidates from the pre-section state). The TopLandNewlyPlayable / EquipmentReturnedFromGraveyard twins are the precedent."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp TurnSolver::LandDropNewlyOpen (39813) + DuelLandTimingFold (109651-109730)",
+      "function_or_struct": "the 'a land in hand' test",
+      "what": "Also true when a graveyard land is playable (GyLandPlayStaticSource != null and any PlayableAsLand graveyard card). DuelLandTimingFold's mirror of that test and its keys (109674 'top'/'hand') gain the graveyard source.",
+      "why": "With only graveyard lands left (the normal Crucible state: empty-handed, fetches in the yard) the extra-drop re-arm would never fire, so Azusa/Exploration drops spent on graveyard lands after the first are unfindable; the duel fold would drop the crack that the second graveyard play needs (the a10c83b00 bug class)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp:85964 and src/ai/AIEngine.cpp:10446 (TurnSolver::DropRearmUnbounded at 39807)",
+      "function_or_struct": "drop re-arm pass cap (top_reset_passes <= 4 / pass < 4)",
+      "what": "Make the cap not bind a DROP re-arm whenever LandDropsAvailable() exceeds what the cap covers (e.g. DropRearmUnbounded := LandDropsAvailable() > 5, which keeps Fastbond's case and is byte-identical for every deck with <= 5 drops). Termination is already guaranteed: each drop re-arm needs a land PLAYED by the previous pass, and every play spends one of finitely many drops.",
+      "why": "Crucible decks routinely exceed it: Azusa (+2) + two Explorations (+2) = 5 drops is the edge; Azusa + three Explorations / + Icetill / + Gitrog = 6-9 drops, and fetch recursion means a land can be played on every one of them. With the cap the 6th+ drop is unfindable at any budget (completeness invariant). Shared with Azusa, Exploration, Icetill Explorer, The Gitrog Monster."
+    },
+    {
+      "file": "src/ai/LandPlay.h/.cpp GreedyLandChoice (+ SimulateLandPlay beyond the horizon, AIEngine::TryPlayLand d0)",
+      "function_or_struct": "GreedyLandPick gains from_graveyard + gy_index",
+      "what": "The permitted greedy sites (depth-0 runner, beyond-horizon playout) rank graveyard lands with the same four passes; tie within a pass goes to the graveyard copy (provider GraveyardLandSourceFirstOnTie, default true). Byte-identical when no graveyard land is playable.",
+      "why": "Without it the playout under-values a Crucible board (never replays a fetch), biasing every searched choice that leads there."
+    },
+    {
+      "file": "src/ai/DecisionProviders.h/.cpp",
+      "function_or_struct": "DecisionProvider::GraveyardLandSourceFirstOnTie (ORDER only)",
+      "what": "Twin of TopLandSourceFirstOnTie; comparator last key only. Never removes the hand option.",
+      "why": "Playing the graveyard copy keeps the hand copy (near-always better: survives graveyard hate, keeps a land for a later drop); ordering only, so the no-greedy rule holds."
+    },
+    {
+      "file": "src/main.cpp (line-spec parser ~6409, plan JSON ~3019, describe ~729) + TurnSolver human validation (~143690-143710, ~146002) + tools/play/linebuild.js (~659, ~718-738) + the viewer board",
+      "function_or_struct": "`landgy=<name>` verb; plan JSON `\"land_from_graveyard\": true`; graveyard land cards marked playable in the board JSON",
+      "what": "Human play / claude-play surface, exactly the landtop= shape (validation: a gy-play permanent is controlled, the named card is a PlayableAsLand graveyard card, the drop is open).",
+      "why": "2c-ter: 'play a land from the graveyard, and which one' is a human choice that must be surfaced, not resolved by the engine."
+    },
+    {
+      "file": "src/ai/Dominance.h / board identity / TT keys",
+      "function_or_struct": "graveyard land composition in the position key",
+      "what": "CONFIRMED NEEDED: Dominance.h (~1496-1560) folds graveyard card identity only for names some reader observes (GyR_* bits stamped into deck_gy_readers: AllNames, RetraceNames, GyLandfallNames, EquipmentNames, ...). No bit covers playable LAND names. Add `GyR_PlayableLandNames` (stamped when the deck has play_lands_from_graveyard): a land card's name hash is observed (PlayableAsLand). Mirror it in TurnSolver's BuildSimKey twin.",
+      "why": "With Crucible, two positions differing only in which lands are in the graveyard have different futures (a Strip Mine vs a Forest to replay); without the bit the dominance/TT key would merge them -- an unsound fold."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Play a land from the graveyard instead of (or as well as, with extra drops) a hand land, and WHICH graveyard land",
+      "bucket": "B (new verb + GUI branch, mirroring Courser's landtop=)",
+      "wiring": "main_phase plan variants carry land_source=Graveyard; linebuild.js encodes `landgy=<name>` (+ landat= position like landtop); the board marks graveyard lands as playable while a gy-play permanent is out; main.cpp parses landgy= and validates through the shared predicate. Human play never narrows (unpruned)."
+    },
+    {
+      "choice": "Sub-choices of the replayed land (fetch target / hold, shock pay, MDFC face, Karoo bounce, entry pins)",
+      "bucket": "A (reused: the same plan variants and choosers as a hand land, because the play goes through the shared land core)",
+      "wiring": "Nothing new beyond the source flag riding on each variant."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Which land to play this drop: each hand land name, the library top (if Courser), each distinct graveyard land name -- or none (do nothing is always an option)",
+      "how searched": "EnumeratePlansWithLand offers every option; graveyard copies of one name folded (sound identity); hand vs graveyard never folded; provider may only order (graveyard first on exact tie)."
+    },
+    {
+      "decision": "Replay sequence across extra drops (crack fetch -> replay it -> crack again)",
+      "how searched": "Site-10 continuations via GraveyardLandNewlyPlayable and the extended LandDropNewlyOpen; re-arm cap made non-binding for drop re-arms beyond 5 drops so every drop is reachable at unlimited budget."
+    },
+    {
+      "decision": "Main-2 graveyard play of a land that arrived during combat / the opponent's response window (duel: opponent destroys our land; we crack a fetch at end of combat)",
+      "how searched": "Main-2 enumeration offers graveyard names not held since main 1 (2c-bis: yes, main-2 relevant)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit (test_crucible.cpp, modelled on test/unit/test_courser.cpp): Crucible on the battlefield, Verdant Catacombs in graveyard, empty hand -> the plan set contains a land_source=Graveyard Catacombs plan for each fetch target; executing it moves the card graveyard->battlefield, fetches, and Catacombs ends in the graveyard again with lands_played_this_turn == 1.",
+      "fails_without": "play_lands_from_graveyard param + graveyard enumeration group + PlayLandFromGraveyard"
+    },
+    {
+      "what": "Same-name hand + graveyard Wasteland: both a hand option and a graveyard option are enumerated (not folded), and the graveyard one sorts first on an exact tie.",
+      "fails_without": "source-zone identity in plan signatures/dedup keys"
+    },
+    {
+      "what": "Azusa + Crucible, hand = {Windswept Heath}, graveyard = {}: at d>=2 b0 the solver finds play Heath -> crack -> replay Heath from graveyard -> crack -> replay again (3 lands fetched in one main).",
+      "fails_without": "GraveyardLandNewlyPlayable site-10 arming and the LandDropNewlyOpen graveyard test"
+    },
+    {
+      "what": "Cast Crucible mid-main with a land drop still open and a land in the graveyard: the continuation plays the graveyard land the same main phase.",
+      "fails_without": "permission-newly-live half of GraveyardLandNewlyPlayable"
+    },
+    {
+      "what": "Crucible destroyed mid-turn (DestroyAll / Abrupt Decay fixture): no graveyard option is offered afterwards; lands already played stay.",
+      "fails_without": "board-query permission (fails if the permission were cached per turn)"
+    },
+    {
+      "what": "Six-drop turn (Azusa + 3 Exploration, six fetches/lands available via hand+graveyard) at d8 b0: the 6th land is played.",
+      "fails_without": "the drop re-arm cap change (top_reset_passes <= 4)"
+    },
+    {
+      "what": "Main 2: a land that entered the graveyard during combat is offered from the graveyard in main 2; a graveyard land present since main 1 is barred.",
+      "fails_without": "StampMain1Hand graveyard stamp"
+    },
+    {
+      "what": "Human/claude-play: `landgy=Wasteland` replays the graveyard copy; `landgy=Forest` with no Forest in the graveyard is rejected with a reason; executor and rollout lockstep (same record replays byte-identically).",
+      "fails_without": "landgy= verb + validation + record field"
+    },
+    {
+      "what": "Duel (test_duel.cpp): Crucible + Strip Mine side vs a side with one nonbasic land: each own turn the solver can replay Strip Mine from the graveyard and destroy the opposing land; DuelLandTimingFold keeps the crack/replay plan.",
+      "fails_without": "graveyard source in DuelLandTimingFold keys/mirror"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Icetill Explorer (identical clause 'You may play lands from your graveyard' -> same param; plus static_extra_land_drops: 1 and a landfall mill)",
+    "Azusa, Lost but Seeking / Exploration / The Gitrog Monster / Icetill Explorer (extra drops: the drop re-arm cap change and the LandDropNewlyOpen graveyard test)",
+    "Verdant Catacombs / Windswept Heath (fetch recursion; NOTE the two are modelled differently in cards.json -- Catacombs as template basic_land fetching on play via PerformFetch, Heath as a REAL battlefield fetchland with a separate activation; both must replay from the graveyard through the shared land core)",
+    "Wasteland / Strip Mine (the recursion lock; not yet in cards.json -- their researcher owns the activation and the goldfish opponent-land question)",
+    "Crop Rotation (its sacrificed land goes to the graveyard -> replayable)",
+    "Field of the Dead (landfall per replay; distinct names), The Gitrog Monster (draw on land-to-graveyard)",
+    "Courser of Kruphix (the land_from_top precedent being generalised; Kaldring's gy_play_cost path is NOT the model -- it bypasses land ETBs)"
+  ],
+  "risks": [
+    "Branching growth: every distinct graveyard land name x its fetch fan per drop, per site-10 continuation. In a long game the graveyard holds many fetches/Wastelands; fetch-target fans multiply. Mitigations that stay sound: the name fold; the existing ranked-fetch provider hook (FetchSearchCandidates / FetchLineRankEnabled) as an ORDER; and a possible sound fold where two graveyard fetches have identical target sets and identical post-crack states (Catacombs vs Heath are not identical: different target types). Any lossy narrowing (e.g. 'only replay a fetch if a drop remains') is a USER decision with an A/B.",
+    "Suite cost gate (3x Hinata): Crucible+Azusa+Exploration+fetch turns may be expensive; measure with suite_gate.py --cost before adding.",
+    "Converting land_from_top to an enum touches every Courser site -- must be byte-identical for Courser/Landfall decks (smoke + the Courser unit tests).",
+    "Graveyard identity in position keys (TT/dominance) -- if only a count is hashed today, two positions with different graveyard lands would merge unsoundly once Crucible is live.",
+    "Duel: our Strip Mine destroying the opponent's land crosses into the opponent's state via the diff channel (Wasteland researcher's area); Crucible itself needs no cross-side static.",
+    "Executor/rollout lockstep (the recurrent divergence class): PlayLandFromGraveyard must be the ONE body used by executor, rollout, greedy drops and human replay."
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "name": "Fabricate",
+  "scryfall": {
+    "mana_cost": "{2}{U}",
+    "type_line": "Sorcery",
+    "oracle_text": "Search your library for an artifact card, reveal it, put it into your hand, then shuffle.",
+    "pt": null
+  },
+  "tier": "Tier 1 (data only). The Steelshaper's Gift / Open the Armory shape: tutor_to_hand + tutor_types [Artifact] + tutor_shuffle_after. CardMatchesTypeName already matches 'Artifact' (the card TYPE branch; Enlightened Tutor uses it). The searched Plan::tutor_choice axis, the plan-signature folds, the human tutor chooser and GenericProvider's TutorCandidates all apply unchanged.",
+  "goldfish_behaviour": "Blue Lifegain (4 copies) is a lifegain-engine deck; Fabricate finds the missing engine piece. Library artifacts (by the decklist): The One Ring (4), Ivory Tower (4), Scroll Rack (1), Venser's Journal (2), Aetherflux Reservoir (1), Well of Lost Dreams (1), Alhammarret's Archive (1). (Copy Artifact, Porphyry Nodes, Paradox Haze, Land Tax are enchantments; Trinket Mage is a creature -- not targets.) Each distinct name is a searched variant; the shuffle is mandatory (it is not a 'may'), even when nothing is found, so it destroys a Scroll Rack top-stack -- the search must sequence Fabricate before a Rack activation. In goldfish the passive opponent cannot interact; the pick is the whole decision (e.g. Aetherflux Reservoir as the kill vs The One Ring for cards). Reaching 50 life with Reservoir is this deck's win (Reservoir is the other agents'). Not second-main relevant beyond ordinary sorcery placement (casting it after combat changes nothing in goldfish).",
+  "duel_behaviour": "A sorcery-speed tutor that can be countered (Cyclone's Remand; Merfolk's Vodalian Hexcatcher / Sink into Stupor bounce is a spell not a counter). In the duel the pick depends on the matchup: The One Ring for a protection turn vs Burn / Stompy's alpha strike (protection from everything until our next turn) + card flow; Aetherflux Reservoir as the finisher (pay 50 life: 50 damage to any target); Ivory Tower vs Burn (life each upkeep). Revealing tells the opponent what we fetched (public info: the duel projection could carry the revealed name; minor). Second-main relevant in the duel: holding mana for a counter (Foil) through combat, then Fabricate in main 2 -- both mains offer it.",
+  "cards_json_entry": {
+    "name": "Fabricate",
+    "mana_cost": "{2}{U}",
+    "types": ["Sorcery"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Search your library for an artifact card, reveal it, put it into your hand, then shuffle. [tutor_to_hand + tutor_types [Artifact] + tutor_shuffle_after -- the Steelshaper's Gift shape with the card TYPE Artifact (CardMatchesTypeName's type branch, as Enlightened Tutor). Target: one searched plan variant per distinct artifact NAME in the library (Blue Lifegain: The One Ring, Ivory Tower, Scroll Rack, Venser's Journal, Aetherflux Reservoir, Well of Lost Dreams, Alhammarret's Archive); the deck's provider may ORDER them, never drop them (human play unpruned). The shuffle is mandatory (a failed search still shuffles), which is why it sequences before a Scroll Rack top-stack.]",
+    "template": "custom",
+    "parameters": {
+      "tutor_to_hand": true,
+      "tutor_types": ["Artifact"],
+      "tutor_shuffle_after": true
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/ai/DecisionProviders.cpp (Blue Lifegain provider, when it is built)", "function_or_struct": "TutorCandidates", "what": "Optional ORDER only (e.g. a missing engine piece first). No code needed for correctness.", "why": "Generic provider already returns every legal name."}
+  ],
+  "viewer_decisions": [
+    {"choice": "Which artifact to fetch", "bucket": "A (main_phase plan variants, tutor_target)", "wiring": "Existing tutor chooser; confirm TutorCandidates returns every legal name in human play."}
+  ],
+  "search_decisions": [
+    {"decision": "Fetch target", "how searched": "Plan::tutor_choice variants per distinct artifact name."},
+    {"decision": "When to cast (vs Scroll Rack sequencing, vs holding counter mana)", "how searched": "Ordinary plan ordering in both mains."}
+  ],
+  "tests": [
+    {"what": "Unit: library with The One Ring + Ivory Tower + Copy Artifact -> exactly two Fabricate variants (Ring, Tower); Copy Artifact (enchantment) not offered.", "fails_without": "tutor_types Artifact"},
+    {"what": "Unit: the library is shuffled after Fabricate (search_count advances), including when no artifact remains.", "fails_without": "tutor_shuffle_after"}
+  ],
+  "deferrals": [],
+  "shared_with": ["Trinket Mage (artifact tutor, MV <= 1)", "Enlightened Tutor (Isochron; artifact-or-enchantment to top)", "Steelshaper's Gift / Open the Armory (tutor_to_hand precedent)", "Copy Artifact (copies what Fabricate fetches)"],
+  "risks": [
+    "Its targets are not in cards.json yet (The One Ring, Ivory Tower, Scroll Rack, Venser's Journal, Aetherflux Reservoir, Well of Lost Dreams, Alhammarret's Archive): an unimplemented library card has no definition and fails the type filter, so Fabricate would silently find nothing for it. Land those drafts first, or verify after integration that every name is offered."
+  ]
+}

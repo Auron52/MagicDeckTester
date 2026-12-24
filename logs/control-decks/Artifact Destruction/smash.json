@@ -1,0 +1,85 @@
+{
+  "name": "Smash",
+  "scryfall": {
+    "mana_cost": "{2}{R}",
+    "type_line": "Instant",
+    "oracle_text": "Destroy target artifact. It can't be regenerated.\nDraw a card.",
+    "pt": null,
+    "verification": "Scryfall HTTP 429 on every attempt during the fan-out; text from recall (Invasion), rules-checked. INTEGRATOR: re-fetch before applying -- confirm the mana cost {2}{R} and the 'can't be regenerated' clause."
+  },
+  "tier": "Tier 1 on top of the shared destroy_target_artifact route (ancient-grudge.json) + a small Tier-2 'then draw N' rider in that resolver (the draw lives in the DrawSpell template today -- SpellDrawCount is read only by ResolveDrawSpell / the rollout DrawSpell branch, so a custom-template destroy spell needs its own draw). 'Can't be regenerated' is inert: the engine has no destroy-time regeneration replacement (regeneration exists only as a Blocking.h combat projection, and Terror already discloses the clause as inert). Nothing Tier 4.",
+  "goldfish_behaviour": "A dead draw, faithfully. The cantrip cannot be reached on its own: with no legal target the spell cannot be cast (CR 601.2c), and with only own Coating/Torque-made artifacts the cast destroys our own permanent for one card -- withheld autonomously (USER S13 own-target prune) and offered to the human. NOTE for the USER (card fact, not a blocker): 'destroy our own Coating'd basic land to draw a card' is a legal cycling line the prune removes; it is almost always bad (land for a card at 3 mana), which is exactly what the S13 default assumes.",
+  "duel_behaviour": "Removal plus a card: {2}{R} instant, destroy target artifact (Aether Vial, Sol Ring, Vaultborn's artifact token, anything Liquimetal Coating / Torque / Mycosynth Lattice made an artifact -- so with Coating it is land destruction that replaces itself, and versus Enchanted Evening a Coating'd Parallax Wave / Opalescence / Enchanted Evening / Oblivion Ring), then draw. The draw happens only if the spell RESOLVES: a target that became illegal (Coating's effect ended, the target left, a Phantasmal Image copy sacrificed to its own targeting trigger) means the spell does nothing and draws nothing (CR 608.2b). Instant: our mains and the opponent's windows (upkeep/draw, combat, end step -- end step is the natural one: removal + card at no tempo cost). The mid-turn draw on OUR turn is a breakpoint for the search (the drawn card may change the rest of the line). On the opponent's turn the draw just goes to hand. Counter interactions: Hexcatcher / Wanderer / Remand as for any instant. 'Can't be regenerated': no small-set opponent has a regeneration source on an artifact, and the engine has no destroy-time regeneration; inert, disclosed.",
+  "cards_json_entry": {
+    "name": "Smash",
+    "mana_cost": "{2}{R}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Destroy target artifact. It can't be regenerated.\nDraw a card. [DESTROY TARGET ARTIFACT: the shared destroy_target_artifact route (see Ancient Grudge): legality on CURRENT types (Liquimetal Coating / Torque / Mycosynth Lattice-made artifacts, lands included), one required target, searched per identity class (FV<n>), own targets withheld autonomously (USER S13), re-checked on resolution. THEN DRAW (destroy_then_draw 1): only when the spell resolves -- an illegal target means it does nothing at all (CR 608.2b), so no card. Our-turn draw = a search breakpoint (Action::is_draw). 'It can't be regenerated': inert -- the engine has no destroy-time regeneration replacement (as Terror). Instant: the opponent's-turn duel windows through the generic instant-destroy response menu. GOLDFISH: no useful target, a dead draw.]",
+    "template": "custom",
+    "parameters": {
+      "destroy_target_artifact": true,
+      "destroy_then_draw": 1
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams::destroy_then_draw (int, default 0)",
+      "what": "New int read beside destroy_target_artifact. Deliberately NOT the generic `draw` key: `draw` is read by the DrawSpell template, the draw-engine census (ShouldCastDrawEngine), SpellDrawCount and several eval paths (TurnSolver.cpp ~18180) -- reusing it on a custom-template card would either do nothing (no DrawSpell resolution) or be counted as a pure draw spell by the heuristics.",
+      "why": "A rider owned by the destroy resolver, so 'only if it resolves' is enforced in one place."
+    },
+    {
+      "file": "src/core/SpellEffects.h (the generalised destroy resolver, ancient-grudge.json)",
+      "function_or_struct": "ResolveDestroyTarget (spec family)",
+      "what": "After the destroy, if the spell resolved (its target was legal at resolution, CR 608.2b) and destroy_then_draw > 0, draw that many for the controller through the shared draw primitive both worlds use (the DrawCards/ResolveDrawSpell path, so draw triggers, empty-library loss and the duel draw bookkeeping apply).",
+      "why": "Lockstep: the executor (EffectHandler ~860) and the rollout (apply_one ~82574) call the same resolver."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (Action construction for the cast; breakpoint draw sites)",
+      "function_or_struct": "Action::is_draw / the mid-turn draw breakpoint",
+      "what": "Set is_draw for a destroy_then_draw > 0 cast (hand or any variant), so the existing mid-turn-draw breakpoint/re-solve treats it like a cantrip. Count it in the deck's draw census so the draw-reveal breakpoint machinery is armed for this deck.",
+      "why": "Without it the search plans the rest of the turn blind to the drawn card -- a lossy horizon inside the turn."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp DestroyOptions",
+      "function_or_struct": "resolve closure",
+      "what": "The off-turn resolve runs the same resolver, so the responder draws on resolution (on the opponent's turn the drawn card is simply in hand for our next turn).",
+      "why": "Same resolver; no special casing."
+    },
+    {
+      "file": "scripts/control_card_class.py",
+      "function_or_struct": "PARAM_RULES",
+      "what": "destroy_target_artifact -> removal/art_ench (the row shared with Grudge); the draw rider is incidental.",
+      "why": "Control-scoring classification."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "which artifact to destroy (either side)", "bucket": "A -- target / FV<n> plan variants", "wiring": "as Ancient Grudge"},
+    {"choice": "when to cast (our main, an opponent window)", "bucket": "main_phase plan list / duel response window menu", "wiring": "existing"}
+  ],
+  "search_decisions": [
+    {"decision": "target", "how searched": "per identity class, spared fold, USER S13 own-target prune."},
+    {"decision": "cast now vs hold (do nothing always offered)", "how searched": "plan space; holding pays via the end-step window."},
+    {"decision": "rest of the turn after the draw", "how searched": "breakpoint re-solve after the cast resolves."}
+  ],
+  "tests": [
+    {"what": "Smash on an opposing Aether Vial: Vial destroyed, hand +1 (card drawn), Smash in graveyard.", "fails_without": "destroy_then_draw in the resolver"},
+    {"what": "Smash whose target is no longer an artifact at resolution (Coating's grant ended): no destroy AND no draw.", "fails_without": "resolved-only draw"},
+    {"what": "Own-turn Smash in main 1 draws a land: the re-solve can play that land in the same main.", "fails_without": "is_draw breakpoint arming"},
+    {"what": "Executor/rollout lockstep on library and hand after Smash.", "fails_without": "single shared resolver"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Ancient Grudge, Shattering Pulse, Shattering Spree, Embereth Shieldbreaker // Battle Display, Sylvok Replica (this deck): destroy_target_artifact route",
+    "Liquimetal Coating / Liquimetal Torque / Mycosynth Lattice (this deck; other agent): make the targets",
+    "Terror (existing): the 'can't be regenerated' inert disclosure precedent",
+    "Crucible Abrupt Decay / Maelstrom Pulse drafts: the generic duel instant-destroy menu"
+  ],
+  "risks": [
+    "Reusing the generic `draw` param would mis-classify Smash as a draw engine in heuristics and do nothing at resolution (custom template) -- use the resolver rider.",
+    "Same-main Coating -> Smash target re-root (ancient-grudge.json risks).",
+    "If a regeneration replacement on destroy is ever modelled (e.g. a wider duel pool with Ezuri / Krosan Warchief vs a Lattice'd board), Smash must set a no-regenerate flag on its destroy; note it in the resolver."
+  ]
+}

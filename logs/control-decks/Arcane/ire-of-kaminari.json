@@ -1,0 +1,127 @@
+{
+  "name": "Ire of Kaminari",
+  "scryfall": {
+    "mana_cost": "{3}{R}",
+    "type_line": "Instant \u2014 Arcane",
+    "oracle_text": "Ire of Kaminari deals damage to any target equal to the number of Arcane cards in your graveyard.",
+    "pt": null
+  },
+  "tier": "Tier 2: one new dynamic-amount param on the existing direct_damage template, the Skred (damage_equals_snow_permanents) shape: damage_equals_graveyard_subtype = \"Arcane\", counted on RESOLUTION (CR 608.2b) in both worlds plus the amount readers (target pick, reach estimates, duel BurnOptions).",
+  "goldfish_behaviour": "A 4-mana instant finisher at the face (any target; the goldfish target is the opponent). Damage = Arcane cards in OUR graveyard at resolution: Peer/Reach/Eerie/Rend Flesh/Glacial Ray/Psychic Puppetry/Wear Away/Kodama's Reach/Ire copies that were CAST and resolved. Spliced cards are NOT in the graveyard (splicing only reveals them; they stay in hand), so a deck that splices Glacial Ray every turn has fewer Arcane cards in the yard than spells cast. Ire itself is on the stack while resolving, so it never counts itself. A Pyromancer Ascension copy of Ire resolves first and counts the same graveyard; copies never go to the graveyard (they cease to exist), so they add nothing to later counts. It is also an Arcane splice host (Glacial Ray spliced onto Ire = +2). Timing of the cast is searched (late = bigger).",
+  "duel_behaviour": "Any target: opponent's face, a creature (Merfolk lords, Stompy's mana elves/big creatures), or a planeswalker. Instant speed: cast at end of turn, after attackers/blockers, or in response. Needs the duel responder menu to offer it with the LIVE amount: today IsInstantBurn (OpponentResponses.cpp ~60) requires params.damage > 0 and BurnOptions reads pp.damage, so Ire would never be offered off-turn and would be mispriced. In the non-clairvoyant duel our graveyard is public, so the count is exact on both sides. Opponent counters (Remand -> Ire back to hand; Hexcatcher) answer it; a Remanded Ire was never in the graveyard.",
+  "cards_json_entry": {
+    "name": "Ire of Kaminari",
+    "mana_cost": "{3}{R}",
+    "types": [
+      "Instant"
+    ],
+    "subtypes": [
+      "Arcane"
+    ],
+    "keywords": [],
+    "oracle_text": "Ire of Kaminari deals damage to any target equal to the number of Arcane cards in your graveyard. [direct_damage, targeting any, damage 0 + damage_equals_graveyard_subtype \"Arcane\": the amount is a LIVE count of cards with subtype Arcane in the CONTROLLER's graveyard, read on RESOLUTION (CR 608.2b), the Skred shape -- never baked at cast. Ire is on the stack while it resolves, so it never counts itself; spliced cards stay in hand and do not count; spell copies (Pyromancer Ascension) cease to exist and never reach the graveyard. 0 Arcane cards = 0 damage (it can still be cast as a splice host or Ascension fuel). TARGET is SEARCHED (face, each opposing creature, each opposing planeswalker; own permanents are legal targets too). Duel: offered at instant speed by the responder menu with the live amount. Arcane: splice host, Ascension fuel, Eerie Procession target. Nothing deferred.]",
+    "template": "direct_damage",
+    "parameters": {
+      "damage": 0,
+      "targeting": "any",
+      "damage_equals_graveyard_subtype": "Arcane"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h + CardDatabase.cpp (beside damage_equals_snow_permanents, CardDatabase.h ~1210 / loader ~1995 + known-param registry)",
+      "function_or_struct": "CardParams::damage_equals_graveyard_subtype (std::string, empty = off)",
+      "what": "Parse + register. Comment: Ire of Kaminari; live controller-graveyard count of the subtype, read at resolution.",
+      "why": "Data hook."
+    },
+    {
+      "file": "src/core/SpellEffects.h (beside SnowPermanentCount / CreatureBurnDamage ~6847)",
+      "function_or_struct": "new GraveyardSubtypeCount(const GameState&, int controller, std::string_view subtype); CreatureBurnDamage",
+      "what": "Count cards in players[controller].graveyard whose PRINTED definition has the subtype (CardHasSubtype on the def card). Add the branch to CreatureBurnDamage. NOTE CreatureBurnDamage uses state.active_player_index; for an off-turn duel cast the controller is NOT the active player -- the new helper must take the caster index (and the Skred branch has the same latent bug; flag to integrator).",
+      "why": "One predicate shared by every amount reader."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp (ResolveDirectDamage ~922)",
+      "function_or_struct": "ResolveDirectDamage",
+      "what": "`if (!def.params.damage_equals_graveyard_subtype.empty()) damage = GraveyardSubtypeCount(state, entry.controller_index, ...);` next to the Skred branch.",
+      "why": "Executor resolution."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (apply_one direct-damage block ~80824 and the creature-target pick ~81011; damage estimators ~17941 / ~48337)",
+      "function_or_struct": "rollout twin + reach/lethal estimators",
+      "what": "Same amount at the rollout's resolution point (lockstep); the creature target pick uses the live amount (FindBurnKillTarget(..., dmg)); every face-damage reach estimate (lethal detection, the burn-reach sums) reads the live count instead of params.damage (0).",
+      "why": "Otherwise the search sees a 0-damage spell and never finds the Ire kill; executor/rollout divergence."
+    },
+    {
+      "file": "src/ai/AIEngine.cpp (~11743 executor target pick)",
+      "function_or_struct": "creature-burn target selection",
+      "what": "Add the graveyard-count branch beside the Skred one.",
+      "why": "Lockstep with the rollout's pick."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (IsInstantBurn ~60, BurnOptions ~473)",
+      "function_or_struct": "IsInstantBurn / BurnOptions",
+      "what": "Admit a direct_damage instant whose amount is dynamic (damage_equals_graveyard_subtype non-empty; also Skred's flag) and price it with the live amount from the OWNER's state (own.players[0].graveyard). Skip it when the amount is 0 only if no splice/Ascension value exists (better: keep offering; the window search prices it).",
+      "why": "Ire is otherwise never offered at instant speed in the duel and would be read as 0 damage."
+    },
+    {
+      "file": "scripts/audit_viewer_decisions.py",
+      "function_or_struct": "MANIFEST",
+      "what": "Map damage_equals_graveyard_subtype as a note row (the decision is the existing `target` from targeting any).",
+      "why": "Self-guard exhaustive."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Target (any: player or creature/planeswalker)",
+      "bucket": "A (existing `target` board-click decision for targeting any)",
+      "wiring": "Already wired for direct_damage any-target burn; the displayed amount label should show the live count (cosmetic)."
+    },
+    {
+      "choice": "Splices onto it",
+      "bucket": "splice agent",
+      "wiring": "-"
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast now vs later (amount grows with the graveyard)",
+      "how searched": "Ordinary cast action in each main / the duel instant windows; idle always present."
+    },
+    {
+      "decision": "Target",
+      "how searched": "One plan variant per legal target class (face, each opposing creature/walker), the existing burn target axis; in the duel the responder menu offers each target as its own option beside pass."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: graveyard {Peer Through Depths, Reach Through Mists, Island, Glacial Ray}; Ire resolves for 3 at the face in BOTH executor and rollout.",
+      "fails_without": "damage_equals_graveyard_subtype branch (damage would be 0)"
+    },
+    {
+      "what": "Unit: Ire spliced with Glacial Ray: Glacial Ray stays in hand and is NOT counted; Ire's own card not counted while resolving; after resolution Ire is in the graveyard (next Ire counts it).",
+      "fails_without": "count at resolution off the graveyard only"
+    },
+    {
+      "what": "Scenario: opponent at 3, graveyard holds 3 Arcane cards, Ire + {3}{R}: the search finds the kill (reach estimator reads the live amount).",
+      "fails_without": "estimator update"
+    },
+    {
+      "what": "Duel: off-turn Ire offered at the opponent's end step with the live amount.",
+      "fails_without": "IsInstantBurn/BurnOptions change"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "glacial-ray.json (splice agent, SHARED SPLICE CORE): CardDefinition::is_arcane, SplicePack on Action/StackEntry, ResolveSplicedParts after the host's effect, duel ArcaneOptions responder menu, viewer `splice` decision -- this card is an Arcane HOST of that core; off-turn, BurnOptions (live amount) and ArcaneOptions must be one menu",
+    "Skred (existing): dynamic-amount direct damage shape; the active-vs-controller index issue in CreatureBurnDamage applies to both",
+    "Splice package agent: Ire is an Arcane splice host; splice cards stay in hand and never count",
+    "Pyromancer Ascension: a copy of Ire (with new target) counts the same graveyard",
+    "All Arcane cards in this deck (Peer Through Depths, Reach Through Mists, Eerie Procession, Rend Flesh, Glacial Ray, Psychic Puppetry, Wear Away, Kodama's Reach): fill the count",
+    "Counterspells/Atemsis drafts: SelfInstantOptions / BurnOptions responder menu"
+  ],
+  "risks": [
+    "CreatureBurnDamage and the rollout read state.active_player_index; a duel off-turn cast must count the CASTER's graveyard.",
+    "Every face-damage/lethal estimator that reads params.damage directly will under-read Ire (0); grep all readers of params.damage for direct_damage spells."
+  ]
+}

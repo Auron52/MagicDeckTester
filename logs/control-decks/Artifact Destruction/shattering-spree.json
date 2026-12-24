@@ -1,0 +1,95 @@
+{
+  "name": "Shattering Spree",
+  "scryfall": {
+    "mana_cost": "{R}",
+    "type_line": "Sorcery",
+    "oracle_text": "Replicate {R} (When you cast this spell, copy it for each time you paid its replicate cost. You may choose new targets for the copies.)\nDestroy target artifact.",
+    "pt": null,
+    "verification": "Scryfall HTTP 429 on every attempt during the fan-out; text from recall (Guildpact), rules-checked. INTEGRATOR: re-fetch before applying."
+  },
+  "tier": "Tier 2/3. The destroy is the shared destroy_target_artifact route (ancient-grudge.json). REPLICATE ON A SPELL is new: replicate exists only for CREATURES (has_replicate / grants_replicate_to_subtypes -- Hatchery Sliver; Action::replicate_count pinned and priced into the cast's bill, the count searched, docs/design/slivers-replicate-searched.md), where each copy becomes a TOKEN creature with no target. For Spree each copy is a COPY OF THE SPELL on the stack (CR 702.56b / 707.10) with its OWN target. The pieces exist: Action::replicate_count (the searched count), StackEntry::is_copy (demonstrate: a copy that was never cast, ceases to exist on resolution), the multi-number FV pin. New: per-copy target sets and pushing k copies. Sorcery: own main phases only, no duel off-turn work. Nothing Tier 4.",
+  "goldfish_behaviour": "A dead draw, faithfully (no artifact on the passive opponent's side; own Coating/Torque-made artifacts withheld by the USER S13 own-target prune; spawns made artifacts change no clock).",
+  "duel_behaviour": "Scalable sorcery-speed artifact removal: {R} per target. Without type-changers it hits Merfolk's Aether Vials (up to four -- one Spree with replicate x3 for {R}{R}{R}{R} wipes them all), Stompy's Sol Ring and the Vaultborn artifact token. With Liquimetal Coating / Liquimetal Torque it hits each permanent they made an artifact this turn (one per untapped Coating/Torque, plus Copy Artifact / Sculpting Steel copies of them), so it is one land per Coating. With MYCOSYNTH LATTICE (sideboard; every permanent is an artifact) it is a one-sided Armageddon/wrath at {R} per permanent -- the deck's sideboard finisher line, and the case that makes the target-set axis wide. COPIES: created on cast, each choosing its own target (the original's target first, then the copies'); they resolve before the original (LIFO), each re-checked on resolution. Copies are NOT cast (no cast triggers, no storm count) and are not cards: a countered copy ceases to exist. COUNTERS: the opponent's Hexcatcher / Wanderer / Counterspell / Remand target ONE spell -- countering the original leaves the copies on the stack (they still resolve); Remand on the original returns Spree to hand and the copies still resolve. (The duel AfterCast menu must present the cast with its copies so the opponent's model sees that countering the original does not stop the copies.) Pricing: destroyed noncreature artifacts priced by ForecastAlt; lands unpriced (shared Strip Mine open item).",
+  "cards_json_entry": {
+    "name": "Shattering Spree",
+    "mana_cost": "{R}",
+    "types": ["Sorcery"],
+    "subtypes": [],
+    "keywords": ["Replicate"],
+    "oracle_text": "Replicate {R} (When you cast this spell, copy it for each time you paid its replicate cost. You may choose new targets for the copies.)\nDestroy target artifact. [DESTROY TARGET ARTIFACT: the shared destroy_target_artifact route (see Ancient Grudge) -- legality on CURRENT types (Liquimetal Coating / Torque / Mycosynth Lattice-made artifacts, lands included). REPLICATE {R} ON A SPELL (spell_replicate_cost): the cast pays printed + k x {R}, k SEARCHED (Action::replicate_count, priced into the cast's own bill, the Hatchery Sliver route) and the target SET is searched with it: k+1 DISTINCT legal targets (a repeated target is strictly dominated -- the extra copy fizzles and only spends {R} -- so the fold is sound), identity-folded, pinned 'FV<n>,<m>,...' (first = the original's target, the rest the copies'). On cast, k COPIES are pushed above the original (StackEntry::is_copy: never cast, no cast triggers, cease to exist when they leave the stack), each with one target; each resolves on its own with the CR 608.2b re-check. Countering the original leaves the copies. Sorcery: our main phases only. Own targets withheld autonomously (USER S13). GOLDFISH: no useful target -- a dead draw.]",
+    "template": "custom",
+    "parameters": {
+      "destroy_target_artifact": true,
+      "spell_replicate_cost": "{R}"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams::spell_replicate_cost (std::optional<ManaCost>)",
+      "what": "New param, kept SEPARATE from has_replicate (the creature/token-copy route keyed on the card's own mana cost and the Sliver grant). Flat cost asserted. Only valid on an instant/sorcery (throw at load otherwise).",
+      "why": "has_replicate means 'cost = mana cost, copies become token creatures' throughout TurnSolver (~49128, ~9121, ~27546 rep_pending); overloading it would route Spree into the token-copy machinery."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp, the DV post-pass (~58705) for an exact destroy spec with spell_replicate_cost",
+      "function_or_struct": "target-SET x count fan",
+      "what": "For each count k = 0..K (K = the copies the turn pool could pay at all -- an affordability bound, not a heuristic cap: the bill check rejects the rest), list every set of k+1 DISTINCT target permanents drawn from the identity classes (multisets over classes, at most class-size members per class: the DestroyUpToArtEnchOptions n_max>=2 extension its own comment anticipates -- 'a larger N would extend the multisets here'), run FoldSparedDestroyTargets, the provider's restrict/order hook, and emit one CastFromHand variant per set with replicate_count = k, cost = EffectiveCost + k x {R}, pin 'FV<n0>,<n1>,...'. The count is NOT a separate free axis: it equals |set| - 1, so the variants are exactly the target sets. Beyond the horizon: the unpinned cast resolves on the provider pick (take k = 0 on its first admitted target, so the playout never spends {R}s on copies it did not plan).",
+      "why": "NO-GREEDY: the number of copies and their targets are a cast-time decision inside the search window; the Sliver lesson (greedy resolution-time replicate ate later casts' mana) applies directly."
+    },
+    {
+      "file": "src/core/SpellEffects.h + EffectHandler.cpp + TurnSolver.cpp apply_one",
+      "function_or_struct": "PushSpellReplicateCopies(state, entry) + resolution of a copy",
+      "what": "On cast (after the original is on the stack, CR 702.56b -- a cast trigger), push k StackEntry copies with is_copy = true, source = the spell's card (same m_number marker as the original for the log, never moved to a zone), tutor_target = 'FV<n_i>' (one target each). The original keeps 'FV<n0>'. Each copy and the original resolve through the same destroy resolver; a copy then ceases to exist (MoveToGraveyard already skips is_copy). The rollout (apply_one) resolves the copies then the original in the same order, in lockstep. Countered copy (ctrlinject::MoveCounteredSpell): ceases to exist (check the is_copy test exists there too).",
+      "why": "Per-copy re-check (one copy's target leaving does not stop the others) and correct counter interaction."
+    },
+    {
+      "file": "src/duel/DuelWire.cpp (StackEntry is_copy / tutor_target) + src/duel DuelSplit/AfterCast",
+      "function_or_struct": "duel stack transfer and AfterCast window",
+      "what": "Carry the copies across the channel (is_copy already a StackEntry bool -- confirm it is in MTG_SE_BOOLS); the responder's counter options target the original or a copy (each is a spell, CR 707.10), and countering one leaves the rest. Simplest faithful model: the AfterCast window opens once with the whole group; a counter option per stack object.",
+      "why": "Otherwise a single Counterspell would stop the whole Spree in the duel."
+    },
+    {
+      "file": "Action plumbing (SPSX_FIELDS already has replicate_count; plan signature, '**' grammar '*<count>' tail)",
+      "function_or_struct": "plan identity",
+      "what": "Make sure the '#DV' signature key includes the full FV pin so different target sets are distinct plans, and the replicate count's '*<count>' tail parses for a spell.",
+      "why": "Lossless dedup / replay."
+    },
+    {
+      "file": "src/main.cpp viewer + tools/play",
+      "function_or_struct": "cast label and target picker",
+      "what": "Label 'Shattering Spree x(k+1) -> A, B, C'. Human play: a COUNT then a per-copy target (the existing multi-target `target` decision, the Soulfire/Crackle EnumerateTargetSets route) over the full legal set, own permanents included.",
+      "why": "Bucket A reuse of the multi-target target decision."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "how many times to pay replicate", "bucket": "A -- main_phase plan variants (replicate_count, the Hatchery Sliver precedent: the human picks the count at queue time)", "wiring": "existing replicate_count label path; extend to spells"},
+    {"choice": "which artifacts the original and each copy target", "bucket": "A -- the multi-target `target` decision (EnumerateTargetSets, as Soulfire Eruption / Crackle with Power) or one plan variant per set", "wiring": "human play gets every legal set incl. own permanents; distinct targets (a repeat is offered? -- legal per rules; see risks)"}
+  ],
+  "search_decisions": [
+    {"decision": "replicate count + target set (one joint axis)", "how searched": "one CastFromHand variant per k+1-distinct-target set, each priced with its copies; spared and own targets folded/withheld; provider may order."},
+    {"decision": "cast now vs later / not at all (do nothing offered)", "how searched": "plan space."},
+    {"decision": "Coating/Torque activations before Spree to create targets", "how searched": "plan actions; needs the type-change re-root (ancient-grudge.json risks)."}
+  ],
+  "tests": [
+    {"what": "Duel vs Merfolk with three Aether Vials (one identity class) and {R}{R}{R}: variants k=0,1,2 (1, 2, 3 Vials); the k=2 cast destroys all three; Spree in graveyard, no copy in any zone.", "fails_without": "spell replicate copies + per-copy pins"},
+    {"what": "Opponent counters the ORIGINAL: the copies still resolve and destroy their targets.", "fails_without": "copies as separate stack objects in the duel"},
+    {"what": "One copy's target becomes illegal before it resolves: that copy does nothing; the others resolve.", "fails_without": "per-copy CR 608.2b re-check"},
+    {"what": "Mana: a plan with Spree k=2 and another {R} spell with 4 red sources pays all; with 3 it is not a plan (the copies are in the bill).", "fails_without": "pricing k into the cast's own cost"},
+    {"what": "With Mycosynth Lattice and a 10-permanent opposing board of 4 identity classes: the variant count equals the number of distinct multisets bounded by available {R} -- check it against a hand count.", "fails_without": "the multiset enumeration"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Ancient Grudge, Shattering Pulse, Smash, Embereth Shieldbreaker // Battle Display, Sylvok Replica (this deck): destroy_target_artifact route",
+    "Hatchery Sliver (existing): Action::replicate_count, the searched count priced into the bill",
+    "Creative Technique (existing demonstrate): StackEntry::is_copy, a spell copy that was never cast",
+    "Isochron Scepter draft (Boros Control): StackEntry::cast_copy -- keep the two copy flavours distinct (Scepter copies ARE cast; replicate copies are not)",
+    "Mycosynth Lattice / Liquimetal Coating / Torque (other agent): Lattice turns Spree into a scalable wipe",
+    "Enchanted Evening Force of Vigor: the multi-target set enumeration being extended"
+  ],
+  "risks": [
+    "Width with Mycosynth Lattice: the number of distinct target sets grows combinatorially with the opponent's board (bounded by red mana). Identity folding (CastTriggerTargetFoldKey) keeps identical Forests one class; no cap may be added (no generic truncation) -- if it is too wide, a PROVIDER restriction measured by an A/B, USER-approved, is the route.",
+    "Distinct-target fold: a set repeating a target is dominated only while no 'whenever this becomes the target' payoff exists on the target's side (DestroyTargetingObserved: Phantasmal Image copies, ward). For an Image copy, two Spree copies on the same Image is still dominated (the first targeting sacrifices it). Human play should still allow a repeated target (it is legal).",
+    "The duel AfterCast flow currently assumes one spell per cast; a group of copies needs care so the opponent's model counters the right object.",
+    "Same-main Coating -> Spree target re-root (ancient-grudge.json risks)."
+  ]
+}

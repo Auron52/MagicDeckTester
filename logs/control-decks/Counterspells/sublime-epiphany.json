@@ -1,0 +1,212 @@
+{
+  "name": "Sublime Epiphany",
+  "scryfall": {
+    "mana_cost": "{4}{U}{U}",
+    "type_line": "Instant",
+    "oracle_text": "Choose one or more —\n• Counter target spell.\n• Counter target activated or triggered ability.\n• Return target nonland permanent to its owner's hand.\n• Create a token that's a copy of target creature you control.\n• Target player draws a card.",
+    "pt": null,
+    "cmc": 6
+  },
+  "tier": "Tier 3 (new mechanic: a general 'choose one or more' MODE MASK with per-mode targets, resolved in printed order with per-mode target legality; plus a new counter-target-ABILITY effect that needs priority-point menus). Modes 1, 3, 4, 5 reuse existing bodies (hard counter to graveyard, owner-hand bounce, CreateTokenCopyOfCard, target-player draw). Mode 2 depends on the S1 priority points (triggers: exist, menus empty) and on G1 (activated abilities: no priority points yet except the Cyclone cycle site).",
+  "rules_notes": [
+    "CR 700.2 / 700.2d: modal, each mode at most once; 'one or more' = any nonempty subset of the 5 modes.",
+    "CR 601.2c: targets are chosen for the chosen modes only; a mode whose target has no legal choice cannot be chosen. Mode 5 (target player) is always choosable in 1v1 unless both players are hexproof, so Sublime is always castable as at least a 6-mana 'you draw a card'.",
+    "CR 608.2b/608.2c: on resolution the modes happen in PRINTED order (counter spell, counter ability, bounce, copy, draw). A mode whose target became illegal does nothing; the spell is countered on resolution only if EVERY target is illegal. Consequence: bounce X + copy X (same creature) -> the copy part does nothing (X left before the copy step).",
+    "Counter target spell: an uncounterable spell is a legal target but is not countered (CR 101.2-style 'can't be countered'); a countered spell goes to its owner's graveyard (a flashback spell to exile, a copy ceases to exist: the driver's existing Counter::Graveyard handling).",
+    "Counter target activated or triggered ability: mana abilities and static abilities cannot be targeted (CR 605.3a). Costs already paid stay paid (a cycled card stays discarded, a fade counter stays removed); the ability's effect never happens. A delayed trigger / ETB trigger counts.",
+    "Token copy (CR 707.2): copiable values only (printed card, not counters / damage / pumps / until-EOT effects); no haste and a new object (summoning sick for attacking/tapping, but it CAN block if created before blockers are declared). Its own ETB triggers fire: Torrential Gearhulk's ('you may cast target instant card with MV <= 6 from your graveyard without paying its mana cost; exile it if it would leave') and Snapcaster Mage's (target instant/sorcery in your graveyard gains flashback until EOT, cost = its mana cost). Timing: Sublime goes to the graveyard as the last step of its resolution (CR 608.2n) and the token's ETB trigger is put on the stack, with its target chosen, only afterwards (CR 603.3). So a token Gearhulk CAN target the very Sublime Epiphany that created it (MV 6 <= 6). The recast is exiled when it leaves the stack, so the chain ends; the line must be offered.",
+    "Token copy (CR 707.2): copiable values only (printed card, not counters / damage / pumps / until-EOT effects); no haste and it is a new object (summoning sick for attacking/tapping, but it CAN block if created before blockers are declared). Its own ETB triggers fire: Torrential Gearhulk's ('you may cast target instant card with MV <= 6 from your graveyard without paying its mana cost; exile it if it would leave') and Snapcaster Mage's (target instant/sorcery in your graveyard gains flashback until EOT, cost = its mana cost). The copy's ETB trigger goes on the stack ABOVE nothing (Sublime has finished resolving by then), so the Gearhulk token cannot target the Sublime that made it (Sublime is still resolving / not yet in the graveyard when the trigger targets are chosen? -- it IS in the graveyard by the time the trigger is put on the stack: CR 608.2n puts the instant into the graveyard as the final step of resolution, and the trigger is put on the stack the next time a player would receive priority, CR 603.3. So a token Gearhulk CAN target the very Sublime Epiphany that created it (MV 6 <= 6). That is a real loop-ish line (each recast exiles the recast copy, so it ends) and must be offered.)",
+    "Target player draws: drawing from an empty library is a loss at the next SBA (704.5b). Targeting the opponent is useful only when it decks them."
+  ],
+  "goldfish_behaviour": "In goldfish the passive opponent casts nothing and activates nothing, and our own spells/abilities never sit on the stack with priority for us (no own-priority window, gap G6), so modes 1 and 2 have NO legal target and cannot be chosen (CR 601.2c) -- faithful, not a deferral. Sublime is then a 6-mana instant cast in a main phase choosing a nonempty subset of: bounce one of OUR nonland permanents (Torrential Gearhulk / Snapcaster Mage to re-buy the ETB, a Sapphire Medallion -- rarely useful but legal; an opponent spawn token if the opponent model has one), copy one of OUR creatures (a Gearhulk token = a free instant from the graveyard, including this very Sublime after it hits the graveyard), and draw a card (self; the opponent target only where it decks them). Sapphire Medallion makes it {3}{U}{U}. Expectation: the deck is a control deck and will most likely carry a goldfish:false .modes.json marker like Enchanted Evening; if goldfish is run at all, Sublime is a live expensive cantrip/value spell, not a dead draw (unlike Memory Lapse, mode 5 is always legal).",
+  "duel_behaviour": "The deck is instant-heavy (USER 2026-12-22 Q15: essentially the whole deck plays on the opponent's turn), so Sublime's main home is the responder menu on the OPPONENT's turn plus the answer menu on our own turn. (a) AfterCast window (their spell about to resolve): counter it AND bounce one of their nonland permanents (tempo) AND copy our Gearhulk/Snapcaster AND draw -- one cast, one window action (gap G5 is fine: it is one stack object). (b) AfterAttackers: bounce an attacker (it is removed from combat) and/or make a token copy of Gearhulk as an extra 5/6 BLOCKER (created before blocks, so it can block), draw. (c) AfterBlockers: bounce an attacker or a blocker / a pumped creature; copy (cannot block any more). (d) EndStep: draw-go -- bounce + copy + draw with the mana held for counters (the 'holding mana is not a commitment' USER ruling, Q15 follow-up). (e) DrawStep / BeginCombat: bounce before attacks (pre-combat tempo). (f) EtbTrigger window and the S1 CastTrigger / InlineTrigger points: mode 2 counters the trigger (an attack trigger, an ETB trigger, a Cyclone trigger). Activated abilities (Parallax Wave's fade-counter exile, Vodalian Hexcatcher's sac-counter, cycling itself) need G1 priority points that do not exist yet except the card-specific Cyclone CycleResponse site. On OUR turn: (g) as the active side's answer to the opponent's response spell (opresp::Answers): counter it plus any other legal modes; (h) a main-phase cast through TurnSolver like the goldfish (bounce an opposing projection via the existing OpponentNonlandTargetIndex path, copy own creature, draw). The active side's turn search is response-blind (G9) and so never deliberately HOLDS 6 mana for Sublime -- a deck-level hold/deploy question (Q15), not this card's.",
+  "cards_json_entry": {
+    "name": "Sublime Epiphany",
+    "mana_cost": "{4}{U}{U}",
+    "types": [
+      "Instant"
+    ],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Choose one or more —\n• Counter target spell.\n• Counter target activated or triggered ability.\n• Return target nonland permanent to its owner's hand.\n• Create a token that's a copy of target creature you control.\n• Target player draws a card. [MODAL MASK (modes / modes_min / modes_max): every nonempty subset of the modes whose targets exist is a SEARCHED cast variant (goldfish/main phase: CollectActions cast variants, one per (mask, per-mode target)) or a searched window option (duel: the responder's opresp menu and the active side's answers), resolved in printed order with per-mode target legality (CR 608.2b: a bounced creature cannot then be copied). GOLDFISH: modes 1-2 have no legal target (the passive opponent casts and activates nothing; we never hold priority over our own stack objects), so they are never chosen -- faithful. Mode 3 returns to the OWNER's hand (a token ceases to exist). Mode 4 = CreateTokenCopyOfCard of the target's printed card (no haste, no exile; its own ETB fires: Torrential Gearhulk, Snapcaster Mage). Mode 5: self always offered; the opponent only at a decking count (OpponentDrawCandidates, USER 2026-11-17); human play offers both. DUEL mode 2: triggered abilities at the S1 priority points (cast, inline, ETB triggers); activated abilities only where a priority point exists (the Cyclone cycle site) until G1 lands -- PROVISIONAL, USER sign-off owed.]",
+    "template": "custom",
+    "parameters": {
+      "modes": [
+        "counter_target_spell",
+        "counter_target_ability",
+        "bounce_target_nonland_permanent",
+        "token_copy_own_creature",
+        "target_player_draws"
+      ],
+      "modes_min": 1,
+      "modes_max": 5,
+      "mode_draw_cards": 1
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams: new `std::vector<ModalMode> modes; int modes_min = 0; int modes_max = 0; int mode_draw_cards = 0;` + enum ModalMode {CounterSpell, CounterAbility, BounceNonland, TokenCopyOwnCreature, TargetPlayerDraws, ...}; BuildParamsFromJson reads the strings (hard error on an unknown mode string).",
+      "what": "A GENERAL modal-mode list, not a Sublime-only flag. Cryptic Command (choose two: counter spell / bounce nonland / tap all opposing creatures / you draw) and Archmage's Charm (choose one: counter spell / target player draws two / gain control of nonland permanent MV<=1) use the same struct with their own mode names, modes_min = modes_max = 2 or 1, and their own amounts (mode_draw_cards 2 for the Charm).",
+      "why": "Three cards in this deck are modal counters; bespoke per-card flags (Drown's / Boros Charm's style) would triple the work and the viewer wiring. Do NOT set counters_target_spell_to_graveyard on Sublime: that flag is read as 'a plain hard counter' at ~10 sites (Remand rider, TurnSolver rm_slots, HandCounterKind) and would mis-model the card."
+    },
+    {
+      "file": "src/ai/TurnSolver.h (Action) + TurnSolver.cpp CollectActions / ApplyPlan + the rollout twin",
+      "function_or_struct": "Action: `uint8_t mode_mask` + per-mode target fields (`bounce_target` card number incl. own permanents and opposing projections, `copy_target` own creature number, `draw_target` reuse the existing field, `counter_spell_target` / `counter_ability_target` stack ids, unused in goldfish).",
+      "what": "CollectActions emits one CastFromHand variant per legal (mask, targets) after the folds below; ApplyPlan/executor and the rollout resolve through ONE shared resolver (see next row). TurnSolver's lookahead must price the copy (a Gearhulk token = a free instant) and the bounce (opposing projection removed) -- reuse the bounce_opponent_nonland_permanent pricing at TurnSolver.cpp:48887 and the token-copy pricing at :18266 / :25828 as models.",
+      "why": "Main-phase casts (own turn, goldfish and duel) and the free casts via Torrential Gearhulk (MV 6 fits) and Snapcaster flashback ({4}{U}{U}) all need the same mode/target axis. No greedy pick: every legal mask/target is a variant; only the stated folds remove any."
+    },
+    {
+      "file": "src/core/SpellEffects.h (new shared resolver) + src/core/EffectHandler.cpp dispatch",
+      "function_or_struct": "ResolveModalSpell(state, entry, def): walk def.params.modes in PRINTED order, skip modes not in entry.mode_mask, re-check each mode's target legality (608.2b), apply: counter spell (existing counter-to-graveyard move; no-op on cant_be_countered), counter ability (remove the targeted Triggered/Activated stack entry or set the priority site's `countered`), bounce (new BounceNonlandToOwnersHand: owner's hand, token ceases, LTB triggers, attachments fall off -- generalise BounceOpponentNonlandAt so it also accepts own permanents and owner != controller), copy (CreateTokenCopyOfCard(state, controller, target.card) -- then FireOwnEtbTriggers for the token), draw (TrickDraw / the draw_target path; opponent library via opponentdeck::ForcedDraw). Fizzle only when every chosen target is illegal.",
+      "why": "One body shared by executor, rollout and the duel option lambdas (lockstep rule). VERIFY CreateTokenCopyOfCard fires the copied creature's OWN enters trigger (it calls FireEtbWatchers, the watcher cascade; Gearhulk's / Snapcaster's self ETB may be fired elsewhere, FireOwnEtbTriggers) -- the copy mode is worthless if the token's ETB does not fire."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "HandCounterKind -> new CtrKind::Modal; CounterOptions (responder, AfterCast) + new ModalOptions for AfterAttackers / AfterBlockers / EndStep / DrawStep / BeginCombat; AnswerOptions (active side); CounterWindows / Windows (open the windows when a modal card is in hand).",
+      "what": "Per window, enumerate the legal masks: mode 1 only at AfterCast (target = the window's spell; dropped when uncounterable); mode 2 only at trigger points (below); mode 3 over X's nonland permanents (active side's and our projections, kProjBase numbers -- bouncing our own projection = SacProjection-style removal in X + the card to our hand in `pay`); mode 4 over our creatures, the token entering as a projection in X via PutResolve (the Vial-put shape, so a token Gearhulk can block from AfterAttackers); mode 5 self (and the opponent at a decking count). Option.counter = Graveyard when mode 1 is in the mask; remap_spell_targets = true when mode 3 moves a permanent the pending spell targets; spell_def/spell_number set (it is a spell the active side may answer). As the active side's answer (AnswerOptions): counters_answered = true when mode 1 is in the mask, other modes resolve in the active state.",
+      "why": "The duel is where this card earns its slot. Pass is always offered by the driver and wins ties; every (mask, targets) is a searched option."
+    },
+    {
+      "file": "src/core/DuelResponseHooks.h + src/duel/DuelRunner.cpp (GenericWindow) + the S1 sites (GameEngine.cpp:1699/1840/1887/2376, SpellEffects.h inline-trigger sites, EtbTrigger window)",
+      "function_or_struct": "PrioritySite: `countered` honoured for Kind::CastTrigger / InlineTrigger (and EtbTrigger: skip the inline enters trigger); GenericWindow: drop the `site.kind != Window -> return false` early-out for a responder whose provider names a trigger-countering menu; a new responder menu entry point for those kinds.",
+      "what": "Mode 2 for TRIGGERED abilities: at a trigger point the responder may cast Sublime with mode 2 (+ any other legal modes); the engine site checks site.countered and skips the trigger's effect (CR 608.2b analogue for abilities). ACTIVATED abilities: add Sublime to the existing card-specific CycleResponse (Cyclone's cycling ability and its Cyclone trigger); general activation points are G1 (S1 stage), not built.",
+      "why": "Partial implementations are bugs; mode 2 is live against Unpredictable Cyclone (its Cyclone trigger), Enchanted Evening (Parallax Wave activations, Opalescence-era ETBs), Merfolk (Hexcatcher's sac-counter ability). Shares the S1 menu work with Cryptic Command? (no: Cryptic has no ability mode) -- with no other card in this deck; Stifle-class effects elsewhere would reuse it."
+    },
+    {
+      "file": "src/ai/DecisionProvider.h / DecisionProviders.cpp + the Counterspells duel provider",
+      "function_or_struct": "ModalTargetCandidates hook (restrict/order only) + reuse OpponentDrawCandidates for mode 5's opponent target.",
+      "what": "Where the folds below live (provider = the only narrower); human play (MenuCtx::human / MTG_UNPRUNED) returns every legal option.",
+      "why": "No-greedy rule: heuristics only restrict/order in a provider."
+    },
+    {
+      "file": "src/main.cpp (WriteDecisionJson / CheckLine `modal` sub) + tools/play/linebuild.js + index.html renderChooseDialog",
+      "function_or_struct": "Label the mask and each mode's target ('counter X; bounce Y; copy Z; you draw').",
+      "what": "Reuse the Boros Charm `modal` sub-kind of main_phase plan variants (DECISIONS.md row) extended to a multi-mode mask; add the `modes` param -> `main_phase(modal)` row to scripts/audit_viewer_decisions.py MANIFEST and to tools/play/DECISIONS.md.",
+      "why": "Human play must see every mode/target choice (2c-ter)."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which modes (nonempty subset) + each chosen mode's target, on a main-phase cast (own turn; goldfish or duel)",
+      "bucket": "A (reuse the main_phase `modal` sub kind, Boros Charm / Tooth and Nail shape) with a label + linebuild.js extension for a multi-mode mask",
+      "wiring": "CheckLine emits one modal sub per (mask, targets); human play unpruned; audit_viewer_decisions.py MANIFEST row for `modes`."
+    },
+    {
+      "choice": "Same, as the RESPONDER on the opponent's turn (counter + bounce + copy + draw)",
+      "bucket": "A (duel_window option list)",
+      "wiring": "opresp menu with c.human = true emits every legal (mask, targets), no provider prune. RISK: the flat list can reach ~100 entries (2 x ~8 bounce targets x ~3 copy targets x 2 draw); a staged mode-then-target dialog may be needed later (would be bucket B)."
+    },
+    {
+      "choice": "Same, as the ACTIVE side's answer to the responder's spell",
+      "bucket": "A (duel_answer)",
+      "wiring": "AnswerOptions entries; human active side asked via AskActiveAnswer."
+    },
+    {
+      "choice": "Mode 5 target player (self / opponent)",
+      "bucket": "A (draw_target variant, the Unite of the Coalition / Garth shape)",
+      "wiring": "Human play always offers the opponent target; autonomous restricted by OpponentDrawCandidates."
+    },
+    {
+      "choice": "Mode 2 target ability (which trigger/ability on the stack)",
+      "bucket": "A once the S1 point opens a duel_window for the human responder (the window names the object)",
+      "wiring": "Depends on the S1 trigger-point menus; no viewer work beyond the label."
+    },
+    {
+      "choice": "The token Gearhulk's free cast (which instant, its targets) / the token Snapcaster's flashback target",
+      "bucket": "Shared with Torrential Gearhulk and Snapcaster Mage drafts (their ETB decisions)",
+      "wiring": "Whatever those drafts wire for their own ETBs; Sublime only has to call the same ETB path."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast or not (and when: main phase vs held for a window)",
+      "how searched": "Main phase: a CastFromHand variant set in the plan search (do-nothing always present). Duel windows: pass is always offered and wins ties. The HOLD decision on our own turn is the deck-level response-blind gap G9 / Q15, not this card's."
+    },
+    {
+      "decision": "Mode mask + per-mode targets",
+      "how searched": "Every legal (mask, targets) is a variant/option. SOUND folds (default ON, identity/dominance with the premise stated): F1 bounce X + copy X of the same object is dropped (608.2b: identical to bounce X alone, which is offered); F2 mode 1 against an uncounterable spell is dropped (does nothing: identical to the mask without it); F3 identical targets folded (same name AND same tapped/damage/counters/attachments/sickness state -- the SacCandidates name fold is NOT enough here because tapped vs untapped bounce targets differ in value); F4 the opponent draw target only at a decking count (extends the USER 2026-11-17 OpponentDrawCandidates ruling; human unpruned)."
+    },
+    {
+      "decision": "PROPOSED heuristic prunes (default OFF until data + USER agreement, per the 2026-12-22 prune rule)",
+      "how searched": "P1 always include 'you draw' when own library >= some margin (drops the no-draw half of every mask: only decking can make it worse); P2 always include 'copy' when we control a creature and no opposing permanent punishes our creatures entering (premise-checked; the copy of Gearhulk/Snapcaster is never negative in this list). Each halves the option count; both would be measured by the held-out A/B and a d8 b0 / DPE check before asking."
+    },
+    {
+      "decision": "Which windows Sublime opens",
+      "how searched": "Provider window mask: AfterCast, AfterAttackers, AfterBlockers, EndStep, DrawStep, BeginCombat whenever a modal card is in hand and its cost (after Medallions) is payable from untapped sources. Restricting this set further would be a heuristic prune (USER-owned)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Resolution order: bounce own Gearhulk + copy the same Gearhulk + draw -> Gearhulk in hand, NO token, one card drawn, Sublime resolved (not fizzled).",
+      "fails_without": "printed-order resolver with per-mode 608.2b legality"
+    },
+    {
+      "what": "Copy own Torrential Gearhulk -> token Gearhulk enters and its ETB offers a free instant from the graveyard, including the Sublime Epiphany that just resolved (608.2n then 603.3).",
+      "fails_without": "token copy firing the copied card's own ETB; Sublime reaching the graveyard before the trigger targets"
+    },
+    {
+      "what": "Goldfish CollectActions: with a creature and a Medallion on board, Sublime variants contain no mode-1/2 masks, every mask contains at least one mode, and 'you draw' alone is offered.",
+      "fails_without": "601.2c target-availability gate on modes"
+    },
+    {
+      "what": "Duel AfterCast: Sublime counter+bounce option -> the spell goes to its owner's graveyard, the bounced opposing creature to its owner's hand, a bounced opposing TOKEN ceases to exist; the pending spell's permanent target that was bounced is dropped (remap).",
+      "fails_without": "CtrKind::Modal in CounterOptions + bounce-to-owner"
+    },
+    {
+      "what": "Duel AfterCast vs an uncounterable spell: masks with mode 1 absent from the menu; bounce/copy/draw masks present.",
+      "fails_without": "fold F2 / CounterLegal for Modal"
+    },
+    {
+      "what": "Duel AfterAttackers: copy Gearhulk -> the token appears as a projection in X's state and is a legal blocker in the following declare-blockers step.",
+      "fails_without": "PutResolve projection for the token"
+    },
+    {
+      "what": "Duel active-side answer: the responder casts Force of Vigor on our turn; AnswerOptions offers Sublime counter (+other modes) with counters_answered = true.",
+      "fails_without": "AnswerOptions Modal branch"
+    },
+    {
+      "what": "Mode 2 at an S1 trigger point (e.g. an attack token trigger / the Cyclone trigger): Sublime counters it, the trigger's effect does not happen, its cost stays paid.",
+      "fails_without": "site.countered for CastTrigger/InlineTrigger + CycleResponse Sublime entry"
+    },
+    {
+      "what": "Owner vs controller: a permanent stolen with Archmage's Charm, bounced by Sublime, goes to the OPPONENT's hand.",
+      "fails_without": "BounceNonlandToOwnersHand using owner_index"
+    },
+    {
+      "what": "Sapphire Medallion: Sublime costs {3}{U}{U}; via Snapcaster flashback the flashback cost {4}{U}{U} is also reduced; via Gearhulk free cast no mana.",
+      "fails_without": "Medallion reduction applying to the modal cast paths"
+    },
+    {
+      "what": "Opponent draw: with opponent library 0, the 'opponent draws' variant is offered and wins at SBA; with library > 0 it is not offered autonomously but is offered in human play.",
+      "fails_without": "OpponentDrawCandidates reuse"
+    },
+    {
+      "what": "Drawing from our own empty library via mode 5 loses the game at SBA (704.5b) and the variant set still contains masks without the draw.",
+      "fails_without": "draw mode honouring decking"
+    }
+  ],
+  "deferrals": [
+    {
+      "clause": "Counter target ACTIVATED ability, at activation sites other than the Cyclone cycle site",
+      "why_tier4": "NOT Tier 4 -- it is the planned S1 package (G1: 'descriptor points for activated abilities'), structural engine work across every activation site. If the integrator lands Sublime before S1's activation points exist, the remaining gap is PROVISIONAL and needs USER sign-off (bracket note already says so). Triggered abilities at existing S1 points are NOT deferred."
+    }
+  ],
+  "shared_with": [
+    "Cryptic Command and Archmage's Charm: the general `modes` mask, the shared ResolveModalSpell, CtrKind::Modal in the duel menus, the multi-mode viewer label. Cryptic also shares owner-hand bounce; Archmage's Charm shares target-player-draws and creates the owner != controller case Sublime's bounce must honour.",
+    "Counterspell, Dismiss, Force of Will, Spell Snare, Miscalculation, Memory Lapse: the AfterCast counter menu (CounterOptions/AnswerOptions) and its window mask.",
+    "Torrential Gearhulk: mode 4's token copy must fire its ETB (free instant from graveyard, MV<=6 -- Sublime itself qualifies), and Gearhulk can cast Sublime free (the modal choice at that cast).",
+    "Snapcaster Mage: mode 4 copy fires its flashback-grant ETB; Snapcaster can grant Sublime flashback {4}{U}{U}.",
+    "Mystic Sanctuary: can put Sublime from the graveyard on top of the library.",
+    "Sapphire Medallion: {1} reduction of the cast cost (and of the flashback cost)."
+  ],
+  "risks": [
+    "Option-count blow-up: up to 2 (counter) x 2 (ability) x (1 + bounce targets) x (1 + copy targets) x 2-3 (draw) masks per window, at up to six windows per opposing turn. Folds F1-F4 are sound; P1/P2 would halve it twice but are USER-owned prunes. The duel window search scores every (y, x) leaf, so cost scales directly.",
+    "CreateTokenCopyOfCard currently routes through FireEtbWatchers (the watcher cascade); confirm the copied creature's OWN enters trigger (Gearhulk, Snapcaster) fires, in the executor, the rollout and the duel `pay` lambda.",
+    "A Gearhulk-token free cast inside a duel window option is a nested choice (which instant, its targets) in the responder's own state; one-level (G4) means an instant cast that way cannot itself be answered. It must be enumerated in the option (or pinned by the Gearhulk draft's provider hook), never auto-picked.",
+    "Bouncing our own projection in X's state needs the SacProjection-style removal + rebake (a lord leaving), and the card must land in OUR hand in `pay`, not in X.",
+    "Do not reuse counters_target_spell_to_graveyard / bounce_opponent_nonland_permanent flags on this card: both carry 'plain hard counter' / 'opponent-only' semantics at many sites.",
+    "The duel turn search is response-blind (G9): without hold logic (Q15 / S7) the deck will tend to tap out on its own turn and rarely have 6 open for Sublime on the opponent's turn; the card's measured value will understate it until the hold/deploy work lands.",
+    "Goldfish: if the deck's goldfish is not disabled, mode 4 on a Gearhulk plus mode 5 makes Sublime a strong own-turn value spell; any goldfish ground truth would move when the modal mechanic lands for Cryptic/Charm too."
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "name": "Sorin the Mirthless",
+  "scryfall": {
+    "mana_cost": "{2}{B}{B}",
+    "type_line": "Legendary Planeswalker \u2014 Sorin",
+    "oracle_text": "+1: Look at the top card of your library. You may reveal that card and put it into your hand. If you do, you lose life equal to its mana value.\n\u22122: Create a 2/3 black Vampire creature token with flying and lifelink.\n\u22127: Sorin deals 13 damage to any target. You gain 13 life.",
+    "pt": null,
+    "loyalty": 4,
+    "note": "Brief paraphrased the +1 as 'play it this turn paying life'. Scryfall (every printing: VOW, PRM, DBL, PVOW) is 'reveal and put into your HAND; lose life equal to its MV'. Implemented from Scryfall. It is a hand entry, not an exile-and-play-this-turn, so an untaken card is NOT lost and a taken card is NOT restricted to this turn."
+  },
+  "tier": "Tier 2 (three small new loyalty effects in the existing walker subsystem, every one built from existing shared primitives: reveal_top dig + EnterHand(Reveal) from Frost Augur, CreateToken with Flying+Lifelink, DealPermanentAbilityDamage any-target + GainLife). Duel attackability of a walker is a SHARED dependency on wip/duel-midburn (not in HEAD), not new to this card.",
+  "goldfish_behaviour": "Enters at loyalty 4, never attacked (passive opponent), so loyalty only rises or is spent by choice. +1 is real card advantage: a searched take/leave (taking a land is free and may be played this turn if the land drop is unused; taking a spell costs life = MV and the card may be cast this main). Leave keeps the card on top for the next natural draw. Own death is already live in Swamps (Worldfire arms it; Phyrexian Arena also bleeds), so the life cost is priced. -2: 2/3 flying lifelink Vampire, summoning sick, attacks from next turn for 2 evasive (a Loxodon Warhammer / Lashwrithe carrier). -7 is reachable after three +1s (cast T, +1 on T, T+1, T+2, -7 on T+3 at loyalty 7 -> dies at 0) for 13 face damage: a near-finisher vs 20 life, which in a goldfish (no blockers, no removal) is the strongest single line of the card.",
+  "duel_behaviour": "All three abilities matter. +1: card advantage at a life cost -- life is a real resource vs Burn/aggro, so take/leave must be SEARCHED, never a default take (Frost Augur's 'take is weakly dominant' does NOT transfer: here take costs life). The revealed card becomes public (opponent knows one card of our hand). -2: a flying lifelink BLOCKER that protects Sorin and stabilises vs aggro; also a Warhammer carrier. -7: 13 damage to ANY target -- opponent's face, an opposing creature, or an opposing planeswalker (Chandra in Midrange Burn) -- and gain 13 life regardless of the damage target (but only if the ability resolves: illegal sole target -> fizzles, no life, CR 608.2b). Sorin himself is attackable (CR 506.3) and burnable (DealPermanentAbilityDamage already routes walker damage to loyalty); defending him with blockers is a real combat axis. Attacks on walkers in the duel exist ONLY on wip/duel-midburn (c112ce19c / a229c69b1 + SBA fixes 90e560156 / 0e4f305d2 / 07b639a00), none of which is in feature/control-mode HEAD -- until that lands, an opponent can never attack Sorin, which over-values him in the duel.",
+  "cards_json_entry": {
+    "name": "Sorin the Mirthless",
+    "mana_cost": "{2}{B}{B}",
+    "types": ["Planeswalker"],
+    "supertypes": ["Legendary"],
+    "subtypes": ["Sorin"],
+    "keywords": [],
+    "template": "custom",
+    "parameters": {
+      "loyalty_start": 4,
+      "loyalty_abilities": [
+        { "delta": 1,  "effect": "look_top_take_pay_life_mv" },
+        { "delta": -2, "effect": "vampire_token_23_flying_lifelink" },
+        { "delta": -7, "effect": "damage_any_target_gain_life", "amount": 13 }
+      ]
+    },
+    "oracle_text": "+1: Look at the top card of your library. You may reveal that card and put it into your hand. If you do, you lose life equal to its mana value.\n\u22122: Create a 2/3 black Vampire creature token with flying and lifelink.\n\u22127: Sorin deals 13 damage to any target. You gain 13 life. [Planeswalker subsystem: enters L4, one loyalty ability per turn, dies at loyalty <= 0, legend rule engine-enforced. +1 = look_top_take_pay_life_mv: the take/leave is a SEARCHED binary (two ActivateLoyalty variants, ponder_keep 1/0), NOT a default take -- unlike Frost Augur the take costs life equal to the card's mana value (read off the DEFINITION, library cards are placeholders), so it is not dominant. Take = EnterHand(HandEntryReason::Reveal) (a reveal-into-hand, NOT a draw: no draw watchers, no cards_drawn_this_turn, Phyrexian Arena-style triggers unaffected) then LIFE LOSS (not damage: no prevention, no damage watchers), which can kill us (own death live). Leave = the card stays on top, KNOWN (NoteKnownAt(0) under the blind search). A taken land may be played this turn (land drop permitting) and a taken spell cast this main: the take arms the hand-entry breakpoint (site 10). -2 = vampire_token_23_flying_lifelink via the SHARED CreateToken (Vampire subtype, black, Flying + Lifelink; the Mavren Fein lifelink-token precedent), ending in FireEtbWatchers. -7 = damage_any_target_gain_life: 13 damage through the shared any-target primitive DealPermanentAbilityDamage (opponent, a creature, or a planeswalker's loyalty), target SEARCHED; then GainLife 13 (one life-gain event). Not offered on the cast turn (needs loyalty 7). Duel: Sorin is attackable and burnable; walker combat in the duel depends on the planeswalker-attack work on wip/duel-midburn.]"
+  },
+  "cpp_changes": [
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "ApplyLoyaltyAbility (new branch 'look_top_take_pay_life_mv')",
+      "what": "Resolve: if library non-empty, top = library.front(); mv = LookupCached(top) definition's mana value (0 for lands; X counts 0). take = cast_take (the action's pinned choice; autonomous). Human: if g_play_dig_chooser, DigRoleScope role(\"reveal_top\") and ask (*g_play_dig_chooser)(state, controller, 'Sorin the Mirthless +1', {top}, {0}, take ? 0 : -1) == 0 -- the exact Frost Augur call shape at SpellEffects.h ~46045, but with the heuristic default = the searched pin, and a prompt that states the life cost. Blind search: re-decide at the real resolution after the look (the Ponder / put-back BlindDrawChooser pattern), since the plan's pin was made against a sampled library. If take: DrawTop, EnterHand(state, controller, card, HandEntryReason::Reveal), then lose mv life (LIFE LOSS, ApplyLoseLifeOnResolve shape: guard 'game already over', EmitPlayEvent lifeloss, dmgev::SbaCheckpoint when dmg_events_armed and controller is active). EmitPlayEvent 'tutor' naming the revealed card. Else: leave on top; if BlindSearchSalt() >= 0, library.NoteKnownAt(0). Plus a LoyaltyAbilityText label.",
+      "why": "The +1 is the card's main mode in a control deck; a fixed take would be a greedy pick and wrong whenever life is short (duel vs Burn) or the top card is a dead draw worth leaving."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "ApplyLoyaltyAbility (new branch 'vampire_token_23_flying_lifelink')",
+      "what": "CreateToken(state, controller, 2, 3, {\"Vampire\"}, \"B\", {\"Flying\", \"Lifelink\"}); LoyaltyAbilityText label 'create a 2/3 black Vampire with flying and lifelink'. Lifelink is already in BuildTokenProto's keyword subset (Mavren Fein) and read by CreatureHasLifelink in Combat.cpp.",
+      "why": "Body/blocker/Warhammer carrier; Flying must not be dropped (the make_token lambda carries no keywords -- use the shared CreateToken, the angel_token_44 precedent)."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "ApplyLoyaltyAbility (new branch 'damage_any_target_gain_life')",
+      "what": "Target pin = elk_target (0 = opponent face, otherwise a permanent m_number; kAbilitySelfTarget = own face is legal but never enumerated autonomously). Check target legality BEFORE paying loyalty like damage_target_creature does (a permanent target that is gone / untargetable -> ability does nothing). DealPermanentAbilityDamage(state, controller, *d, ab.amount, target, /*ask_human=*/true) -- the shared any-target primitive already handles player, planeswalker loyalty (and its death) and creature damage, plus the human board-click chooser. If it returned true (resolved), GainLife(state, controller, ab.amount) as ONE life-gain event. Label '13 damage to any target; you gain 13 life'.",
+      "why": "face_damage (Bolas -9) is face-only and gains nothing; Sorin's -7 is any-target with a life gain that matters in a duel. Reusing DealPermanentAbilityDamage keeps walker/creature/face damage in one place."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "loyalty-action enumeration (the per-effect chain near 'exile_top_cast_or_damage', ~line 51753)",
+      "what": "look_top_take_pay_life_mv: emit TWO ActivateLoyalty actions -- leave (ponder_keep 0) and take (ponder_keep 1, carried to cast_take at apply). Both always (the 'may' is always legal; library empty -> one action). Order by a provider-ordered eval (take: card value minus mv life; leave: 0) for budget ordering only. vampire_token_23_flying_lifelink: ev ~ 2*DMG (one action). damage_any_target_gain_life: one action per legal target -- opponent face (elk_target 0), each opposing creature and each opposing planeswalker not OpposingUntargetable, identity-folded over interchangeable copies (same definition, no counters/damage/attachments) -- each carrying elk_target; own permanents only under HumanPlayActive (the full rules-legal set is offered at resolution by the board-click chooser anyway). Make sure the apply sites (TurnSolver ~85354 and AIEngine ~9093) pass a.ponder_keep -> cast_take and a.enchant_target/elk_target for these effects.",
+      "why": "No greedy pick: take/leave and the -7 target are real decisions with several legal options."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "PlanOpensBreakpoint mask (near ~98047, the draw_greatest_power / regrow_multicolored clause)",
+      "what": "Add eff == \"look_top_take_pay_life_mv\" (take variant only) to the site-10 hand-entry clause (BpPutInHandEnabled() && BpHandEntryEnabled()).",
+      "why": "A taken land can be played and a taken spell cast in the same main; without the breakpoint the rest of the main is enumerated against the pre-take hand and that line is unfindable at any budget (completeness)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "cast + same-turn loyalty activation table (~49428-49460)",
+      "what": "Add entries: look_top_take_pay_life_mv (two variants: take/leave, as above) and vampire_token_23_flying_lifelink (extra ~2*DMG). damage_any_target_gain_life is unreachable on the cast turn (start 4 < 7) and is skipped by the existing delta check. NOTE the table is gated by DecisionProvider::SearchesWalkerCastActivation() (generic default OFF via MTG_WALKER_CAST_ACTIVATE); the Swamps provider (and any control-deck provider playing Sorin / Ob Nixilis) must return true, or cast-and-activate is unreachable for the autonomous search.",
+      "why": "Sorin's value on the turn he lands (+1 to 5, or -2 for an immediate blocker) is most of his duel case; idling a turn is the CritterLifegain 5d defect."
+    },
+    {
+      "file": "src/runner/GoldFishRunner.cpp",
+      "function_or_struct": "StampDeckTraits life_cost_live lambda (~2397)",
+      "what": "Arm own_death_live when a card's loyalty_abilities contain effect 'look_top_take_pay_life_mv' (the Grim Tutor lose_life_on_resolve precedent).",
+      "why": "Swamps is already armed via Worldfire, but a deck playing Sorin without another arming card would let the search pay life below 0 for free in goldfish. The duel sets own_death_live unconditionally (DuelChannel.cpp:2665)."
+    },
+    {
+      "file": "src/cards/CardDatabase.cpp",
+      "function_or_struct": "kSafeLoyalty (line 142) and the duel cross-side lists (kWatch etc.)",
+      "what": "Review only: do NOT add the new effects to kSafeLoyalty unless the integrator proves they read no put land (the +1 can put a LAND into hand, which interacts with the land drop -> not obviously safe). Confirm Sorin's projection into the other duel side carries his loyalty (part of the wip/duel-midburn work).",
+      "why": "Avoid an unsound fold."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp / duel provider",
+      "function_or_struct": "evaluation of walkers in the duel (DefenderLeaf)",
+      "what": "No new code here; note MTG_DUEL_PW_LEAF (HeuristicArm, DEFAULT OFF, USER-owned, on wip/duel-midburn) values a walker as MV + loyalty. Sorin's evaluation inherits whatever the USER decides there.",
+      "why": "Shared walker-eval question, not Sorin-specific."
+    }
+  ],
+  "viewer_decisions": [
+    { "choice": "Which loyalty ability to activate (+1 / -2 / -7) or none this turn", "bucket": "A", "wiring": "Existing ActivateLoyalty main_phase plan actions + main-phase re-prompt; LoyaltyActionLabel needs the three new LoyaltyAbilityText strings." },
+    { "choice": "+1: take the looked-at card into hand (paying life = MV) or leave it on top", "bucket": "A", "wiring": "Reuse g_play_dig_chooser with DigRoleScope(\"reveal_top\") exactly as Scrying Sheets / Frost Augur (SpellEffects.h ~46045): examined {top}, legal {0}, return 0 = take, -1 = leave. Prompt text should state the life cost ('lose N life'). For a human the plan-level pin is only the preselected default." },
+    { "choice": "-7: the target of 13 damage (opponent, any creature, any planeswalker, or ourselves)", "bucket": "A", "wiring": "DealPermanentAbilityDamage(..., ask_human=true) already calls g_play_target_chooser with the full any-target set; the searched pin is the heuristic default." },
+    { "choice": "-2: none (token is fixed)", "bucket": "A", "wiring": "No choice." },
+    { "choice": "Duel: which attackers go at Sorin vs the player (opponent side), and blocks to protect Sorin (our side)", "bucket": "A (once wip/duel-midburn lands)", "wiring": "Walker-attack assignment is a searched combat axis on wip/duel-midburn; viewer attack-target surfacing for walkers must come with that integration -- verify the GUI offers 'attack Sorin' to a human opponent." }
+  ],
+  "search_decisions": [
+    { "decision": "Activate Sorin this turn: which ability, or none ('do nothing' always available)", "how searched": "One ActivateLoyalty action per ability variant in CollectActions; the idle pass is always in the menu." },
+    { "decision": "+1 take vs leave", "how searched": "Two ActivateLoyalty variants (ponder_keep 1/0 -> cast_take). Clairvoyant search reads the real top (legitimate: Sorin looks at it). Under the blind search the take is re-decided at the real resolution against the revealed card (BlindDrawChooser pattern)." },
+    { "decision": "Same-turn continuation after a take (play the taken land / cast the taken spell)", "how searched": "Hand-entry breakpoint site 10 re-solve with searched bp_choice continuations." },
+    { "decision": "-7 target", "how searched": "One variant per legal target class (face, each opposing creature / walker), identity-folded; provider may ORDER (face first in goldfish), never collapse to one." },
+    { "decision": "Cast Sorin and activate the same turn (+1 take/leave or -2)", "how searched": "Cast-plan variants via SearchesWalkerCastActivation; the Swamps provider must opt in." },
+    { "decision": "Duel: whether to block an attacker aimed at Sorin with the Vampire / other creatures", "how searched": "Existing duel block search, with walker-directed attackers from the wip/duel-midburn combat suffix." }
+  ],
+  "tests": [
+    { "what": "+1 take: top = a 4-MV card; after activation hand +1, life -4, loyalty 5, library -1; no draw counted (cards_drawn_this_turn unchanged, no draw watcher fires)", "fails_without": "look_top_take_pay_life_mv branch (or if implemented via a draw)" },
+    { "what": "+1 take of a land: life unchanged (MV 0); the land can be played the same main (land drop unused) -- plan via site-10 continuation reaches 'take Swamp, play Swamp, cast X'", "fails_without": "site-10 PlanOpensBreakpoint clause" },
+    { "what": "+1 leave: top unchanged, life unchanged, loyalty 5; under blind search the position is marked known", "fails_without": "the leave variant / NoteKnownAt" },
+    { "what": "Enumeration offers both take and leave for +1 (two actions), and the search declines a take at life <= MV with own death live", "fails_without": "take/leave variant enumeration; own_death_live arming" },
+    { "what": "-2 creates a 2/3 black Vampire token with Flying and Lifelink, summoning sick; attacking next turn for 2 gains 2", "fails_without": "vampire_token branch with keyword list" },
+    { "what": "-7 at loyalty 7: opponent loses 13, we gain 13, Sorin dies (loyalty 0) to the graveyard; -7 at an opposing creature deals 13 (lethal) and still gains 13; -7 at an opposing walker removes its loyalty", "fails_without": "damage_any_target_gain_life branch" },
+    { "what": "-7 not offered at loyalty < 7; -7 not offered on the cast turn", "fails_without": "existing delta check" },
+    { "what": "Duel (after wip/duel-midburn): an opposing creature attacking Sorin reduces his loyalty; at 0 he dies (CR 704.5i)", "fails_without": "duel walker-combat integration" },
+    { "what": "Viewer: --claude-play emits a dig 'reveal_top' decision for +1 and a target decision for -7", "fails_without": "chooser wiring" }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Ob Nixilis Reignited (same deck): planeswalker subsystem in the duel -- walker attackability/burnability, loyalty crossing the duel channel, SearchesWalkerCastActivation opt-in for the Swamps provider, DefenderLeaf walker value; his -3 'destroy target creature' also needs a searched opposing-creature target (the damage_target_creature shape).",
+    "Phyrexian Arena / Thoughtseize / Witch's Cottage-style life & card-advantage pricing: own_death_live already armed in Swamps by Worldfire.",
+    "Loxodon Warhammer / Lashwrithe: the Vampire token is a flying equip carrier (lifelink duplicates with Warhammer's lifelink: redundant, no double gain).",
+    "Midrange Burn's Chandra, Torch of Defiance (other decks): the duel walker-combat + walker SBA work on wip/duel-midburn that Sorin depends on."
+  ],
+  "risks": [
+    "DUEL DEPENDENCY: planeswalker attacks, walker loyalty across the duel channel and zero-loyalty SBA fixes live on wip/duel-midburn{,-codex,-integrated} (c112ce19c, a229c69b1, 90e560156, 0e4f305d2, 07b639a00), NOT in feature/control-mode HEAD. Until integrated, opponents can never attack Sorin: the duel over-values him and the -7 becomes far too easy to reach.",
+    "The brief's paraphrase of the +1 ('play it this turn paying life') does not match Scryfall ('reveal and put into your hand'); drafted from Scryfall. A take is a HAND ENTRY (no this-turn restriction, not a draw).",
+    "Frost Augur's autonomous default 'take' must NOT be copied: Sorin's take costs life, so it must be searched both ways.",
+    "Blind search: the +1 pin was chosen against a sampled library; it needs the post-reveal re-decision (Ponder/BlindDrawChooser pattern), or the blind ensemble plays a clairvoyance-free plan with a clairvoyant-looking take.",
+    "The revealed card becomes public to the opponent in the duel (opponent knowledge of our hand, e.g. for their discard/target choices) -- check whether the duel models opponent hand knowledge; if not, disclose.",
+    "-7 fizzle: if its only target becomes illegal before resolution the life gain is lost too (CR 608.2b). Loyalty abilities resolve immediately in the current engine (no response window for them?) -- if the duel ever gives the opponent a response to a loyalty ability, the fizzle must be honoured.",
+    "SearchesWalkerCastActivation is default OFF generically; forgetting the Swamps provider opt-in leaves Sorin idle on his cast turn (a completeness hole the regression will not flag).",
+    "Single copy in the deck: low game-count signal; verify via targeted scenarios rather than aggregate win-rate."
+  ]
+}

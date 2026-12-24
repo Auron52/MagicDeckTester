@@ -1,0 +1,122 @@
+{
+  "name": "Inquisition of Kozilek",
+  "scryfall": {
+    "mana_cost": "{B}",
+    "type_line": "Sorcery",
+    "oracle_text": "Target player reveals their hand. You choose a nonland card from it with mana value 3 or less. That player discards that card.",
+    "pt": null
+  },
+  "decks": {
+    "Swamps": 4,
+    "Crucible": 2
+  },
+  "tier": "Tier 3, sharing ONE implementation with Thoughtseize (see thoughtseize.json, which carries the full cpp_changes). Inquisition adds only the mana-value filter (reveal_hand_choose_max_mv 3) and has no life loss. Goldfish half is near Tier 2 (the passive opponent already holds a real pool hand; DiscardCardFromHand exists); the duel half is Tier 3 (no opponent hand in the caster's state, no cross-side Discard message, no hand-card forecast counterfactual today).",
+  "goldfish_behaviour": "As Thoughtseize: the passive opponent holds a real seven-card pool hand but never casts, so the pick matters only to the free-turn lock (core/FreeTurns.h: locked when no land on its battlefield OR no nonland card in hand, AND no opposing creature), armed in Swamps by Worldfire. Inquisition can strip a nonland only if its front-face mana value is <= 3, so it cannot complete a lock against a hand holding a 4+ drop, and it can NEVER take the flood hurdle's 'Opponent Placeholder Spell' ({20}): a placeholder-holding opponent cannot be locked by Inquisition alone (faithful: the placeholder stands for an uncastable expensive card). With no eligible card it still resolves (the hand is revealed; nothing is discarded). There is no life cost, so without the lock it is a pure tie with not casting (costs {B} and a card the goldfish never needed), and the search may cast or hold it harmlessly; the do-nothing option stays available.",
+  "duel_behaviour": "As Thoughtseize minus the life: the opponent's real hand is revealed (all of it becomes public: m_public_known on the owner, known_hand export, kept in every later K sample), the caster chooses a nonland card with mana value <= 3 (front face, X = 0, split = combined), and the OWNER discards it through its own DiscardCardFromHand. Value to the search comes from the hand-card forecast counterfactual (the opponent's next turns without that card) and from stripping a cheap answer (a 2-mana counterspell, a removal spell) before we deploy later in the same turn. Against control mirrors this hits Counterspell / Memory Lapse / Remand / Go for the Throat-class answers; against Enchanted Evening its key 3-drops. The real pick is re-solved after the real reveal (breakpoint), because the committed line was planned on sampled hands.",
+  "cards_json_entry": {
+    "name": "Inquisition of Kozilek",
+    "mana_cost": "{B}",
+    "types": [
+      "Sorcery"
+    ],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Target player reveals their hand. You choose a nonland card from it with mana value 3 or less. That player discards that card. [ALL clauses modelled; the Thoughtseize resolver (ResolveRevealHandChooseDiscard) with reveal_hand_choose_max_mv 3 and no life loss. Target player (discard_target_player, searched axis): the opponent (autonomous; DecisionProvider::OffersDiscardSelfTarget default false: self-target is dominated by not casting in a deck with no discard / graveyard payoff; offered to a human). The reveal marks the whole revealed hand public (duel NC known cards, duel-nc.md 7.5). Eligible = nonland by FRONT face (CR 712.8a) with printed mana value <= 3 (an {X} card counts X = 0, CR 202.3e; split cards their combined value). The pick is SEARCHED, one branch per distinct eligible name; no eligible card = the hand is still revealed and nothing is discarded. The discard is the owner's (DiscardCardFromHand: madness and discard watchers fire in the owner's state). GOLDFISH: the passive opponent never casts, so the pick matters only to the free-turn lock; the flood hurdle's {20} placeholder is never eligible. DUEL: the caster's state carries the opponent's per-sample hand, the discard crosses as a Discard message, and a line that discards card c reads the forecast counterfactual without c.]",
+    "template": "custom",
+    "parameters": {
+      "targeting": "player",
+      "discard_target_player": true,
+      "reveal_hand_choose_discard": 1,
+      "reveal_hand_choose_nonland": true,
+      "reveal_hand_choose_max_mv": 3
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "RECONCILIATION with hymn-to-tourach.json / mind-twist.json (parallel drafts, same deck)",
+      "function_or_struct": "one opponent-discard mechanic, two pick modes (random / caster-chosen)",
+      "what": "Hymn's draft projects only a hand COUNT (GameState::duel_opp_hand) and draws its random discards from the forecast sample's hand inside a lazy ForecastDiscardAlt keyed on (sample, n). A CHOSEN discard needs the sample's hand CARDS in the caster's state (to enumerate the pick and to show the human the reveal), so the integrator should build the hand projection (PublicView hand cards from the same DeterminiseSample as the forecast) once and let Hymn/Mind Twist read its size and draw their random cards from it; the counterfactual forecast is then keyed on the SET of removed hand-card numbers (random or chosen), which subsumes Hymn's (sample, n) key. Shared names to keep: discard_target_player (target axis), DecisionProvider::OffersDiscardSelfTarget (self-target prune, default false), the owner op crossing as one Discard op, and the split nested request (Hymn's x_opp_discard, extended with a 'reveal' reply carrying the real hand for a chosen pick). Thoughtseize/Inquisition add: the reveal (m_public_known on every hand card in the owner's state) and the reveal breakpoint (re-solve on the real hand). NOTE Hymn reveals nothing (random discard reveals only the discarded cards), so the m_public_known marks are specific to the reveal_hand_* cards.",
+      "why": "Avoid two incompatible implementations of the same opponent-hand machinery."
+    },
+    {
+      "file": "(all shared) see logs/control-decks/Swamps/thoughtseize.json cpp_changes",
+      "function_or_struct": "CardParams reveal_hand_* params, ResolveRevealHandChooseDiscard, the discard_pick plan variant, PublicView hand projection, hand-card ForecastAlt, duelhook::t_reveal_hand + MsgKind::Discard, DeckLockNeedsLandStrip / DeckMayLockOpponent, the hand_pick viewer decision",
+      "what": "Implement once for both cards.",
+      "why": "One mechanic; two cards."
+    },
+    {
+      "file": "src/core/SpellEffects.h (inside ResolveRevealHandChooseDiscard) + the cast-time variant enumeration in TurnSolver",
+      "function_or_struct": "HandCardEligibleForPick(def, max_mv)",
+      "what": "Mana-value filter on the hand card's FRONT-face printed cost: ManaValue with X = 0; split / fused card = the sum of both halves; an adventurer = its main characteristics; an MDFC = its front face (a land front is ineligible as a land, a spell front eligible by its own MV). A card with no definition (an unresolvable placeholder) is ineligible for a capped pick. The same predicate is used at enumeration (cast variants) and at resolution (fallback re-ask), so the two can never disagree.",
+      "why": "The only clause Inquisition adds; a mismatch between the enumeration filter and the resolution filter would let the plan pin an ineligible card."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Cast Inquisition this main phase (and which main)",
+      "bucket": "A",
+      "wiring": "main_phase plans."
+    },
+    {
+      "choice": "Target player (opponent or yourself)",
+      "bucket": "A",
+      "wiring": "target_player plan variant (Stroke of Genius draw_target_player shape)."
+    },
+    {
+      "choice": "Which nonland card with MV <= 3 to take from the revealed hand",
+      "bucket": "B (shared with Thoughtseize)",
+      "wiring": "the new 'hand_pick' decision: whole hand shown as images, eligible cards (nonland, MV <= 3) clickable, lands and MV >= 4 greyed; mandatory when an eligible card exists, auto-'none' otherwise (still shows the reveal)."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast or not / when / main 1 vs main 2",
+      "how searched": "Ordinary cast action; do-nothing always available."
+    },
+    {
+      "decision": "Target player",
+      "how searched": "Opponent; self only with a discard/graveyard payoff in the deck (none in Swamps or Crucible)."
+    },
+    {
+      "decision": "The card taken",
+      "how searched": "One branch per distinct eligible name (nonland, MV <= 3), identity-folded; provider ORDER only (forecast-cast-first, threat rank, MV descending). In the duel per K sample on that sample's hand, re-solved on the real hand after the reveal."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Goldfish unit: opponent hand {Swamp, Counterspell (MV 2), Wrath of God (MV 4), Fireball (X: MV 1 in hand), Opponent Placeholder Spell}: Inquisition offers exactly {Counterspell, Fireball}; Wrath, the land and the placeholder are never offered; no life change.",
+      "fails_without": "reveal_hand_choose_max_mv + the front-face MV predicate"
+    },
+    {
+      "what": "A hand of only MV >= 4 nonlands and lands: Inquisition resolves, reveals, discards nothing; the cast is still legal.",
+      "fails_without": "the no-eligible path"
+    },
+    {
+      "what": "MDFC in hand with a spell front (MV <= 3) is eligible; a land-front MDFC is not.",
+      "fails_without": "front-face eligibility"
+    },
+    {
+      "what": "Enumeration/resolution agreement: for random hands, the set of cast variants equals the set the resolver would accept (MTG_..._VERIFY-style check in a unit test).",
+      "fails_without": "the shared HandCardEligibleForPick"
+    },
+    {
+      "what": "Duel and lock tests: as Thoughtseize's (hand-card ForecastAlt, reveal breakpoint, known_hand export, free-turn lock) with Inquisition in place of Thoughtseize.",
+      "fails_without": "the shared duel machinery"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Thoughtseize (the same resolver; full cpp_changes in thoughtseize.json) -- Swamps 1, Crucible 2",
+    "Hymn to Tourach, Mind Twist (random discard: projected hand, MsgKind::Discard, hand counterfactual, lock lists)",
+    "Worldfire (Swamps' free-turn trait)",
+    "Telepathy / NC known cards (m_public_known, known_hand)",
+    "Counterspells-deck response architecture (within-turn response samples must share the discarded-from hand)"
+  ],
+  "risks": [
+    "Same as Thoughtseize: without the hand-card ForecastAlt the duel search sees the spell as pure cost and never casts it.",
+    "Mana-value edge cases (split, adventure, MDFC, X) must use the hand-zone characteristics; the engine's Card::m_mana_cost of a projection card may be the baked front face only -- verify for projections before trusting the filter in the duel.",
+    "Goldfish lock: Inquisition can never take the {20} placeholder, so a flood-hurdle opponent is unlockable by Inquisition alone; faithful, but it makes Inquisition weaker than Thoughtseize in goldfish by construction (worth stating in the deck ledger).",
+    "Information value of the reveal is unpriced by the search (determinisation)."
+  ],
+  "user_question": "Shared with Thoughtseize (see thoughtseize.json user_question): goldfish free-turn fairness for discard-produced locks, and whether one-for-one discard puts a deck in the lock trait."
+}

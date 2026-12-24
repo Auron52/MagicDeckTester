@@ -1,0 +1,135 @@
+{
+ "name": "Psychic Puppetry",
+ "scryfall": {
+  "mana_cost": "{1}{U}",
+  "type_line": "Instant — Arcane",
+  "oracle_text": "You may tap or untap target permanent.\nSplice onto Arcane {U} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)",
+  "pt": null,
+  "verification": "UNVERIFIED vs Scryfall: HTTP 429 rate_limited on 4 attempts (shared IP); text as known from the Oracle card; the integrator must re-fetch before committing."
+ },
+ "tier": "Tier 2 (new param tap_or_untap_target_permanent + one shared resolver ResolveTapOrUntapTarget, built on the existing untap resolver ApplyActivatedUntap / Skateboard's etb_tap_target_permanent target set) on top of the Tier-3 shared splice core (glacial-ray.json). Nothing Tier 4.",
+ "goldfish_behaviour": "A MANA engine: untap our own tapped mana source. Spliced for {U} onto any Arcane host it nets mana when the target makes 2+ (Utopia Sprawl / Wild Growth Forest = 2, both = 3, Sol Ring = 2); hard-cast for {1}{U} it nets +1 only on a 3-mana land but still feeds Pyromancer Ascension (same-name counter) and Ire of Kaminari's Arcane count. Targets are chosen BEFORE costs are paid (CR 601.2c then 601.2g-h), so the land tapped to pay for this very spell is a legal, useful target. Opponent targets are provably nil in goldfish (no engine path reads an opponent permanent's tapped state) and are pruned as dominated. With Ascension the copy untaps first; the engine must let us tap the land for mana between the copy and the original (see cpp_changes) or the second untap is wasted.",
+ "duel_behaviour": "Tempo vs the small set (the deck has no creatures, so tapping blockers is irrelevant): at X's BeginCombat tap a would-be attacker (Stompy / Merfolk / Midrange Burn beaters; Enchanted Evening's animated Parallax Wave); at X's DrawStep tap one of X's lands or mana creatures, denying it for X's whole turn (it stays tapped until X's next untap step); untap our own mana source to keep mana for a later window. Spliced for {U} onto an end-step Reach Through Mists it adds a free-ish tap. Revealed when spliced (public).",
+ "cards_json_entry": {
+  "name": "Psychic Puppetry",
+  "mana_cost": "{1}{U}",
+  "types": [
+   "Instant"
+  ],
+  "subtypes": [
+   "Arcane"
+  ],
+  "keywords": [
+   "Splice"
+  ],
+  "oracle_text": "You may tap or untap target permanent.\nSplice onto Arcane {U} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.) [tap_or_untap_target_permanent: target ANY permanent (both sides); the 'may' choice (tap / untap / nothing) is pinned per target by a provider restriction -- own permanent -> untap, opponent permanent -> tap (MTG_UNPRUNED restores all modes); an untap aimed at our UNTAPPED mana source taps it for mana into the float first (we hold priority before it resolves), so targeting a land we tap to pay this spell is modelled. Goldfish: opponent targets nil (nothing reads their tapped state) -> pruned as dominated. SPLICE SOURCE {U} via the shared splice core (see Glacial Ray).]",
+  "template": "custom",
+  "parameters": {
+   "tap_or_untap_target_permanent": true,
+   "splice_onto_arcane": true,
+   "splice_cost": "{U}"
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "(shared) glacial-ray.json cpp_changes (THE SHARED SPLICE CORE: SplicePack on Action/StackEntry, summed splice cost, order-aware reveal legality, CollectActions package fan-out with identical-copy folds, ResolveSplicedParts with CR 608.2b fizzle, playout pack, duel ArcaneOptions, wire, viewer `splice` decision)",
+   "function_or_struct": "-",
+   "what": "Prerequisite.",
+   "why": "Puppetry is a splice source and an Arcane host."
+  },
+  {
+   "file": "src/cards/CardDatabase.h / .cpp",
+   "function_or_struct": "CardParams::tap_or_untap_target_permanent (bool)",
+   "what": "Parse beside etb_tap_target_permanent; mark targeted (legal set = every permanent on both sides, the Skateboard set).",
+   "why": "No spell-cast tap/untap-target param exists (etb_tap_target_permanent is ETB-only, untap_target_creature_cost is an activation, untap_target_land is a mana-dork model)."
+  },
+  {
+   "file": "src/core/SpellEffects.h",
+   "function_or_struct": "ResolveTapOrUntapTarget(GameState&, int target_number, uint8 mode) -- one resolver for the host cast and the spliced part, both worlds",
+   "what": "mode UNTAP: if the target is ours, untapped and a live mana source, first tap it for mana into the float (the ApplyActivatedUntap / Staff of Domination precedent; legal because we hold priority before the spell or part resolves), then untap. mode TAP: tap it (duel: an opposing creature tapped before attackers cannot attack; an opposing land/dork tapped in X's draw step stays tapped for X's turn). Target gone -> part does nothing. Mana float follows the phase/step emptying rules already modelled.",
+   "why": "CR 701.26 tap/untap; the float-first rule is what makes a Pyromancer-Ascension copy's untap of the same land worth mana instead of a no-op."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp CollectActions + DecisionProvider",
+   "function_or_struct": "target variants for a hard-cast Puppetry and for a spliced Puppetry instance (SpliceTargetOptions)",
+   "what": "Variant per target CLASS (identity fold: our permanents with the same card, attachments and tapped state are interchangeable -- e.g. two plain Forests). Goldfish candidates: our mana sources that are tapped now OR will be tapped by this cast's payment (the payment simulation runs first, the target is chosen on the post-payment state -- equivalent to choosing it before paying). Drop provably nil targets (our non-mana permanents; any opponent permanent in goldfish) as dominated by not splicing / not casting -- EXCEPT the bare host cast, which is never pruned for having a nil effect (it still triggers Ascension and adds an Arcane card to the graveyard). Provider ORDER: largest mana yield first. Duel candidates add X's untapped creatures (BeginCombat) and lands/dorks (DrawStep) in the response menu.",
+   "why": "Searched target (no greedy pick); folds and nil-dominance are sound."
+  },
+  {
+   "file": "src/ai/duel/OpponentResponses.cpp",
+   "function_or_struct": "ArcaneOptions (glacial-ray.json) -- Puppetry host/part targets per window",
+   "what": "BeginCombat: tap each untapped X creature that could attack; DrawStep: tap each untapped X land / mana creature (class-folded); any window: untap our tapped mana source. Windows() sets BeginCombat|DrawStep bits when Puppetry (host or splice with a castable host) is available.",
+   "why": "Today no response family taps anything; BeginCombat and DrawStep windows exist (DuelResponseHooks.h)."
+  },
+  {
+   "file": "src/main.cpp + tools/play",
+   "function_or_struct": "viewer",
+   "what": "Hard cast and spliced part: `target` board-click over both sides' permanents (reuse; Skateboard/Loran's Escape shape), then a resolution-time 'tap / untap / do nothing' choice for the human (small Bucket-B mode prompt, or a plan-variant pin `puppet=tap|untap` -- integrator picks the registry shape).",
+   "why": "The 'may' and the tap-vs-untap choice are the human's."
+  },
+  {
+   "file": "scripts/control_card_class.py",
+   "function_or_struct": "PARAM_RULES",
+   "what": "tap_or_untap_target_permanent -> tempo / mana.",
+   "why": "classification"
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Target permanent (either side)",
+   "bucket": "A (reuse `target`)",
+   "wiring": "board-click over both sides' permanents."
+  },
+  {
+   "choice": "Tap, untap, or nothing ('you may')",
+   "bucket": "B (small mode prompt) or A as a plan-variant pin",
+   "wiring": "human chooses at resolution; the search pins it per target side (provider restriction, unpruned in human play)."
+  },
+  {
+   "choice": "Splice Puppetry onto this Arcane cast",
+   "bucket": "B (shared `splice` decision)",
+   "wiring": "glacial-ray.json."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Target (and hence mode) of each Puppetry part",
+   "how searched": "variant per identity-folded target class; nil targets dominated; mode pinned by side (provider restriction, MTG_UNPRUNED restores)."
+  },
+  {
+   "decision": "Whether to splice it",
+   "how searched": "part of the splice package fan-out (glacial-ray.json)."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Unit: Reach Through Mists + Puppetry spliced, targeting the Utopia-Sprawl Forest tapped to pay -> Forest untapped at resolution, net mana +1 vs not splicing (executor and rollout lockstep).",
+   "fails_without": "target chosen on the post-payment state + untap resolver"
+  },
+  {
+   "what": "Unit: Ascension copy of Reach+Puppetry on one Sprawl Forest -> both untaps yield mana (float-first rule).",
+   "fails_without": "tap-into-float before untap"
+  },
+  {
+   "what": "Unit goldfish: no Puppetry variant targets an opponent permanent; the bare host cast with no useful target is still enumerated.",
+   "fails_without": "nil-dominance limited to splices / opponent targets"
+  },
+  {
+   "what": "Duel: at X's BeginCombat, tapping X's only creature yields no attack that turn.",
+   "fails_without": "BeginCombat Puppetry option + tapped-cannot-attack"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Splice core and other splice sources: Glacial Ray (design), Evermind, Wear Away",
+  "ARCANE HOSTS (all Arcane spells in the deck; Evermind is never a host): Peer Through Depths, Reach Through Mists, Eerie Procession, Rend Flesh, Ire of Kaminari, Glacial Ray, Psychic Puppetry, Wear Away, Kodama's Reach",
+  "Pyromancer Ascension (pyromancer-ascension.json): a copy carries the SplicePack; spliced cards are never cast, so give no quest counter",
+  "Staff of Domination ApplyActivatedUntap (untap resolver precedent), Skateboard etb_tap_target_permanent (both-sides target set)",
+  "Utopia Sprawl / Wild Growth / Sol Ring (this deck): the mana sources whose yield makes the untap worth splicing"
+ ],
+ "risks": [
+  "Mode pin by side is a provider restriction, not a proof: an opponent card with an untap/tap trigger would break it (none known in the small set) -- keep MTG_UNPRUNED restoring all modes.",
+  "If the float-first rule is omitted, Ascension double-untap lines are under-valued (lossy, not wrong-rules).",
+  "Duel windows lack an upkeep window; DrawStep tapping is the nearest (CR 504 after the draw) and denies the same land for X's main phases."
+ ]
+}

@@ -1,0 +1,146 @@
+{
+  "name": "Treasure Cruise",
+  "scryfall": {
+    "mana_cost": "{7}{U}",
+    "type_line": "Sorcery",
+    "oracle_text": "Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nDraw three cards.",
+    "pt": null,
+    "keywords": ["Delve"],
+    "rulings": [
+      "Delve pays only GENERIC mana; you cannot exile more cards than the generic requirement (max 7 for Cruise unless a cost increase applies).",
+      "Delve is not an alternative cost: it combines with alternative/additional costs that include generic mana.",
+      "Delve does not change mana cost or mana value: Cruise is MV 8 however many cards were exiled."
+    ]
+  },
+  "tier": "Tier 3 for DELVE (a new cost-payment mechanic: no delve/escape/exile-from-graveyard-as-cost exists -- grep finds only comments saying so; nearest shapes are Chord of Calling's CONVOKE count axis and Markov Baron's plan-arrival convoke arm). The effect itself is Tier 1 (draw_spell draw 3, existing). SHARED with Dig Through Time: build delve once, both cards use it. Nothing is Tier 4.",
+  "goldfish_behaviour": "Live. A sorcery-speed draw-3 whose real cost is {U} + (7 - cards exiled) generic, after Sapphire Medallion's {1}. The graveyard fills in goldfish from Ponder (x4), Flow of Knowledge (itself + its discard 2), Lorien Revealed (islandcycling or cast), Myriad Landscape sacrifice, Slip Through Space, cleanup discards of dead counterspells, Dig Through Time itself, and Jwari/Silundi when cast as spells -- so Cruise is typically castable for 1-4 mana from about turn 4-6. It digs toward Atemsis's win (six distinct mana values in hand) and is itself an MV-8 card for that count. Draw 3 is a real draw: it fires the draw breakpoint re-solve exactly like any draw_spell.",
+  "duel_behaviour": "Same sorcery-speed cast on our own main phase. Interactions that must be right in the duel: (1) the exiled cards are paid at CR 601.2h, BEFORE the spell can be responded to -- if the opponent counters Cruise (Counterspell, Memory Lapse to the top of our library, Dismiss) the exiled cards stay exiled; (2) MV stays 8 for every counter-legality check (Spell Snare cannot hit it; Mausoleum Wanderer needs power >= 8); (3) Drown in the Loch counts cards in the SPELL'S CONTROLLER'S graveyard at resolution -- delve SHRINKS our graveyard, so a heavy delve makes Cruise near-immune to Drown's counter mode; the engine must read the live post-delve graveyard size (verify modal_counter_or_destroy_by_controller_graveyard reads the current count, not a snapshot); (4) an opposing Narset, Parter of Veils (this deck runs it, so the mirror) caps Cruise at ONE card if we already drew this turn's first (Spirit of the Labyrinth's DrawCap.h shape, opponents-only variant -- Narset's own research); (5) the graveyard is PUBLIC, so the opponent's forecast of our castable Cruise may read our graveyard size; (6) Commit // Memory's Memory half shuffles graveyards into libraries -- exiled cards do NOT return, which is a real (small) cost of delving the deck's good cards.",
+  "cards_json_entry": {
+    "name": "Treasure Cruise",
+    "mana_cost": "{7}{U}",
+    "types": ["Sorcery"],
+    "subtypes": [],
+    "keywords": ["Delve"],
+    "oracle_text": "Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nDraw three cards. [draw_spell draw 3 + delve. DELVE (CR 702.66): while casting, exile any number k of cards from YOUR graveyard, each paying {1} of the GENERIC part of the cost; k <= the generic left AFTER every reducer (Sapphire Medallion's {1} is applied first, CR 601.2f, so Cruise delves at most 6 under one Medallion) and k <= graveyard size. The spell being cast is on the stack, never in the graveyard, so it cannot delve itself. Mana value stays 8 (counter legality, Atemsis's distinct-MV count). The exile happens at cost payment: a countered Cruise does not get its exiled cards back. SEARCHED: the count k (every affordable k from the minimum that makes the cast payable to the maximum) is a cast-variant axis (Action::delve_count, the Chord convoke-count shape: cost emitted already reduced), and WHICH k cards is a searched pin over distinct name-multisets of the graveyard, provider-ORDERED (cards no graveyard reader can use first: lands, permanents; then instants/sorceries, Commit // Memory last) and never pruned. Cards the SAME plan puts into the graveyard before the cast (Myriad Landscape's sacrifice, a Ponder resolved earlier) count as fuel (delve_plan_arrivals, the Markov Baron convoke_plan arm shape). Exiled cards leave the game (no exile-zone reader in this deck).]",
+    "template": "draw_spell",
+    "parameters": {
+      "draw": 3,
+      "delve": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / src/cards/CardDatabase.cpp (CardParams + BuildParamsFromJson + the known-param registry)",
+      "function_or_struct": "CardParams::delve (bool)",
+      "what": "New bool `delve`, parsed from cards.json, documented beside `convoke` (CardDatabase.h:1789). Loader validation: delve requires a mana cost with a generic part.",
+      "why": "The single gate for every delve site; false -> byte-identical for every other deck."
+    },
+    {
+      "file": "src/cards/CardDatabase.cpp (keyword parser ~1356), the Keyword enum, src/duel/DuelWire.cpp kKeywordNames",
+      "function_or_struct": "Keyword::Delve",
+      "what": "Add `if (s == \"Delve\") { return Keyword::Delve; } // inert tag; mechanic is param-modelled (delve)`; append \"Delve\" to kKeywordNames in enum order (the static_assert enforces it).",
+      "why": "Without it the loader throws `Unknown keyword: Delve` on cards.json load."
+    },
+    {
+      "file": "src/ai/ManaPayment.h / ManaPayment.cpp",
+      "function_or_struct": "new DelveMaxFor(const CardDefinition&, const GameState&, int controller, int plan_arrivals = 0) and DelveReducedCost(const ManaCost& effective, int k)",
+      "what": "DelveMaxFor = min(generic part of EffectiveSpellCost (after Medallion / every reducer), controller graveyard size + plan_arrivals). DelveReducedCost subtracts k from GENERIC only, floored at 0; coloured pips untouched. Every affordability pre-filter that today tests the printed/effective cost of a hand card (ManaPruneBound bail, the subset walk's reserve, CanCast/CanPayLive, KeepModel castability, census) must test the delve-MINIMUM cost for a delve card, or Cruise is never emitted at 8 mana (the Chord precedent, TurnSolver.cpp ~45239: 'the printed cost is no bound -- the convoke post-pass gates each arm on its REDUCED cost').",
+      "why": "One shared cost helper so executor, rollout, duel menus and the keep model agree (lockstep)."
+    },
+    {
+      "file": "src/ai/TurnSolver.h (Action) + TurnSolver.cpp CollectActions post-pass",
+      "function_or_struct": "Action::delve_count (int8), Action::delve_pick (int16, rank into DelveExileCandidates), Action::delve_plan_arrivals (int8); a DELVE post-pass beside the convoke post-pass",
+      "what": "For a CastFromHand of a delve card emit one variant per affordable k in [k_min, k_max] (k_min = the least k that makes the cast payable from the turn pool; k_max = DelveMaxFor), sharing hand_index (mutually exclusive), `cost` emitted ALREADY reduced by k (the convoke shape, so the payment machinery is untouched). For each k with a real choice of WHICH cards, fan the pick ranks of DelveExileCandidates (below). Signature keys '#DV<k>' / '#DP<rank>' folded into plan_signature / ActionFoldSig / BpCandFingerprint / PlanDomKey, gated on delve so every other deck keeps its exact keys. delve_plan_arrivals: also emit arms that count graveyard arrivals the SAME plan causes before the cast (Myriad Landscape's sacrifice, Lorien islandcycling, a resolved Ponder/Flow if no breakpoint re-solve intervenes) and order the cast after them (the ConvokeArrivalsFirst shape). HumanPlayActive(): emit every k, no pick fan (the human picks the cards at payment, below).",
+      "why": "Mana vs graveyard is a genuine trade (fuel for the other delve spell, Mystic Sanctuary targets, Memory's reshuffle, holding counter mana), so k is SEARCHED, not chosen by a rule. 'Ponder/Myriad, then Cruise' must be findable in one main phase (completeness invariant)."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "new DelveExileCandidates(const GameState&, int controller, int k) and ApplyDelveExile(GameState&, int controller, int k, int pick)",
+      "what": "Candidates = every DISTINCT name-multiset of size k drawn from the controller's graveyard (identical names are one choice: an identity fold), ordered by the provider's DelveExileOrder (base: cards no graveyard reader of the deck can use first -- lands, artifacts, creatures, planeswalkers -- then instants/sorceries by the provider's keep-rank, Commit // Memory and the other delve card last); rank clamps to the last (duplicate-not-whiff). ApplyDelveExile removes the chosen cards from the graveyard (most recent copy of a name first, the PerformTutor regrow convention), emits a play event 'delve: exiled ...', and is called at CAST (cost payment), never at resolution, in BOTH worlds: AIEngine::CastSpellFromHand (new delve_count/delve_pick args, the convoke_green/other shape) and TurnSolver apply_one's CastFromHand (lockstep). Human play: the generic multi-pick g_play_dragon_chooser over the graveyard with max_puts = k and an EXACT-count validation (re-ask or pad from the heuristic on a short reply). Beyond the horizon (playout, remaining depth <= 0): the provider front is the permitted greedy.",
+      "why": "Which cards leave matters in this deck: Mystic Sanctuary targets instants/sorceries in the graveyard, Commit // Memory's aftermath half is cast from the graveyard, Memory reshuffles the graveyard into the library, and the other delve card needs fuel."
+    },
+    {
+      "file": "src/core/GameState.h (GyReader bits) + StampDeckTraits",
+      "function_or_struct": "deck_gy_readers",
+      "what": "A deck holding a delve card sets a graveyard COUNT reader bit (any card = one fuel) and, because the pick is by name, the name bits the pick reads. Any graveyard-content fold elsewhere (BuildSimKey/TT graveyard abstraction) must not collapse graveyards of equal multiset but different SIZE, and must keep names when the deck also has Sanctuary / aftermath.",
+      "why": "A transposition key that ignored graveyard size would merge states with different delve fuel."
+    },
+    {
+      "file": "src/ai/AIEngine.cpp CastSpellFromHand + StackEntry",
+      "function_or_struct": "StackEntry::delve_exiled (int, informational)",
+      "what": "Record k on the stack entry for the log/viewer. No counter or copy reads it (MV is printed). A countered entry does NOT restore the exiled cards (ctrlinject::MoveCounteredSpell untouched).",
+      "why": "Rules: delve is a cost, paid and gone (CR 601.2h)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp + src/duel/DuelCensus.cpp",
+      "function_or_struct": "every response-window cast site that prices a hand card (via the Sapphire Medallion draft's shared EffectiveSpellCostFor helper)",
+      "what": "Treasure Cruise is a sorcery, so it never appears in a response menu; the duel's OWN-turn main phase uses the same CollectActions post-pass. Only change here for Cruise: the census/affordability helpers must use the delve-minimum cost, and a responder-side Memory Lapse that tops our Cruise leaves the exiled cards exiled (already true if the delve exile is in the cast path).",
+      "why": "Consistency with Dig Through Time, which DOES use these sites."
+    },
+    {
+      "file": "src/ai/KeepModel.cpp, src/ai/AIEngine.cpp classification sites, src/ai/DecisionProviders.cpp",
+      "function_or_struct": "castability / mana-curve readers that use m_mana_cost.ManaValue() as 'what it costs to cast'",
+      "what": "Audit readers that treat MV as the PAYMENT (mulligan castability, curve, 'cheapest castable'): for a delve card use the delve-minimum cost at the state; keep MV for every MV-semantic reader (counters, Atemsis distinct MVs, Spell Snare).",
+      "why": "Otherwise the keep model and providers price Cruise as an uncastable 8-drop."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Whether to cast Cruise this main phase and with HOW MANY delved cards (k)",
+      "bucket": "A (main_phase plan variants)",
+      "wiring": "One CastFromHand variant per legal k, labelled '(delve k)' in the plan tag (the convoke label shape, main.cpp ConvokeLabelsFor ~549). Human play is unpruned: every affordable k appears."
+    },
+    {
+      "choice": "WHICH graveyard cards to exile for delve",
+      "bucket": "A (reuse the generic multi-pick `dragon`, g_play_dragon_chooser) with a small extension",
+      "wiring": "Called from ApplyDelveExile at payment when the chooser is set (null in RevealLogPause, so search/rollout are byte-identical); candidates = the graveyard cards, max_puts = k, heuristic_subset = the provider's front pick. The dragon chooser is 'up to N'; delve needs EXACTLY k once k was committed by the plan -- validate the reply and re-ask/pad (or add a min_puts field to the decision JSON). Add the delve -> dragon row to tools/play/DECISIONS.md and the param->type mapping to scripts/audit_viewer_decisions.py."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast Cruise now vs not (do nothing is always an option)",
+      "how searched": "Ordinary main-phase plan enumeration; the base plan without the cast always exists."
+    },
+    {
+      "decision": "Delve count k",
+      "how searched": "Cast-variant axis Action::delve_count over every affordable k (mutually exclusive variants sharing hand_index). Provider may only ORDER (base: largest k that exiles only no-reader cards first). Sound fold (default ON): when no other delve card, Mystic Sanctuary, Memory (aftermath) or other graveyard reader can ever use the graveyard again (all accounted for in exile / not in the list), a larger k is weakly dominant (same result, more untapped mana) -> emit only k_max. In THIS deck that premise almost never holds (3 Commit // Memory, 2 Sanctuary), so k is normally fully searched."
+    },
+    {
+      "decision": "Which k graveyard cards are exiled",
+      "how searched": "Pin rank into DelveExileCandidates (distinct name-multisets, provider-ordered). Not a prune: every multiset is admitted; under a binding budget the non-front ranks may be PRICED or staged into a later wave (the sanctioned budget shape), never refused at unlimited budget."
+    },
+    {
+      "decision": "Draw 3",
+      "how searched": "No choice; the draw breakpoint re-solve re-plans with the drawn cards (existing)."
+    }
+  ],
+  "tests": [
+    {"what": "Load: cards.json with keywords [\"Delve\"] parses and Keyword::Delve round-trips on the duel wire.", "fails_without": "Unknown keyword: Delve throw; DuelWire static_assert."},
+    {"what": "Cost: graveyard of 5, no Medallion -> Cruise variants k=0..5 with costs {7}{U}..{2}{U}; with Medallion k_max = 6 and a graveyard of 9 offers k <= 6 only (ruling: no more than the generic requirement).", "fails_without": "Medallion applied after delve or k unbounded by generic."},
+    {"what": "Executor/rollout lockstep: a plan 'Cruise k=4 pick r' leaves the identical graveyard, hand, library and mana in ApplyPlan and the executor (mismatch harness).", "fails_without": "Delve exile only in one world."},
+    {"what": "Same-turn arrivals: board 3 untapped Islands + Myriad Landscape untapped, graveyard 2, hand Cruise; the plan 'Myriad sac-search, then Cruise delving 3' is found (and 'Ponder then Cruise' via the draw breakpoint).", "fails_without": "delve_plan_arrivals arm / affordability using turn-start graveyard."},
+    {"what": "Countered Cruise (duel): opponent Counterspells a k=5 Cruise -> the 5 cards stay exiled, Cruise to graveyard; with Memory Lapse Cruise on top of library and the 5 still exiled.", "fails_without": "Exile done at resolution instead of payment."},
+    {"what": "MV invariance: a k=7 Cruise is MV 8 for Spell Snare (illegal target) and Drown in the Loch (counter legal only if OUR post-delve graveyard >= 8).", "fails_without": "Reading MV off the reduced bill; Drown reading a pre-delve graveyard snapshot."},
+    {"what": "Self-exclusion: Cruise cannot exile itself (graveyard of 0, Cruise in hand -> k_max 0).", "fails_without": "Counting the cast card as graveyard fuel."},
+    {"what": "Pick matters: graveyard {Island, Counterspell}, Mystic Sanctuary in hand with 3 other Islands, k=1 -> both picks are emitted, and the 'exile Island, keep Counterspell for Sanctuary' line is found.", "fails_without": "A fixed exile order or a single-pick rule."},
+    {"what": "Viewer: claude-play forced Cruise cast emits a main_phase variant per k and a `dragon` decision with exactly-k validation (5h surface check).", "fails_without": "Chooser wired only on the autonomous path."}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Dig Through Time (the same delve mechanic: one CardParams::delve, one cost helper, one post-pass, one exile pick; Dig adds the instant-speed duel menu sites)",
+    "Mystic Sanctuary (reads instant/sorcery names in the graveyard -- the delve pick must keep them distinguishable; Sanctuary can also put Cruise/Dig back on top)",
+    "Commit // Memory (aftermath half castable from the graveyard; Memory shuffles graveyards back -- exiled cards never return)",
+    "Sapphire Medallion (reduces generic BEFORE delve: k_max is computed off the Medallion-reduced cost; its draft's EffectiveSpellCostFor helper is the one delve composes with)",
+    "Atemsis, All-Seeing (six distinct mana values in hand: Cruise and Dig are both MV 8 -- one value, whatever was delved)",
+    "Narset, Parter of Veils (opponent-side draw cap: in the mirror Cruise may draw only one; Dig is not a draw)",
+    "Ponder, Flow of Knowledge, Lorien Revealed, Myriad Landscape (the graveyard fillers whose same-turn arrivals must count as fuel)"
+  ],
+  "risks": [
+    "Variant blow-up: k range (up to 7) x distinct name-multisets can reach dozens of variants per Cruise. Mitigations that stay complete: identity fold on equal names, provider ORDER, and a per-rank price or wave for the non-front picks; never a hard cap.",
+    "Affordability pre-filters that test the printed cost will silently never emit Cruise (the Luxurious Libation / Chord trap): every gate must use the delve minimum.",
+    "Transposition / sim keys that abstract the graveyard (counts only, or names only for some decks) must include what the delve pick changes, or states differing in fuel merge.",
+    "Commit // Memory is a split card: if its graveyard identity is keyed by one face name, the delve pick and Sanctuary must still see it as one card.",
+    "Exactly-k validation on the reused dragon chooser: a human short reply must not under-pay the cost.",
+    "A Medallion cast the same turn changes k_max mid-plan; recompute at apply (clamp) like the other reducer-sensitive costs."
+  ]
+}

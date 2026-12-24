@@ -1,0 +1,148 @@
+{
+  "name": "The One Ring",
+  "scryfall": {
+    "mana_cost": "{4}",
+    "type_line": "Legendary Artifact",
+    "oracle_text": "Indestructible\nWhen The One Ring enters, if you cast it, you gain protection from everything until your next turn.\nAt the beginning of your upkeep, you lose 1 life for each burden counter on The One Ring.\n{T}: Put a burden counter on The One Ring, then draw a card for each burden counter on The One Ring.",
+    "pt": null,
+    "verification_note": "Verified against Scryfall 2026-12-24."
+  },
+  "tier": "Tier 3 overall. Indestructible: Tier 1 (keyword; destroy effects already read Keyword::Indestructible). Burden counters + {T} draw-per-counter + upkeep loss per counter: Tier 2 (a new counter field, a new PermAbilityMode beside TapDraw, an upkeep trigger at the lockstep upkeep sites). PLAYER protection from everything until our next turn: Tier 3 in the DUEL (no player-level protection exists anywhere in the engine: nothing prevents damage to a player, makes a player untargetable, or crosses such a status to the other side's state); goldfish-inert (the passive opponent never damages or targets us, and no card of ours targets us).",
+  "rules_notes": [
+    "Indestructible (CR 702.12): not destroyed by 'destroy' effects (EE's Force of Vigor) or lethal damage; it can still be exiled, bounced, or sacrificed.",
+    "ETB trigger with an intervening 'if you cast it' (CR 603.4): only when it entered as a resolved spell we cast. A Copy Artifact copy (enters, not cast) gets NO protection; a recast after Academy Ruins tucks it does.",
+    "PLAYER protection from everything (CR 702.16j-k): until our next turn begins, (a) all damage that would be dealt to us is prevented (combat and noncombat, from every source, including our own), (b) we can't be the target of spells or abilities (ours included), (c) we can't be enchanted by Auras. It does NOT stop: attacks being declared at us, life LOSS (not damage), sacrifice effects (annihilator), non-targeted effects ('each player discards'), or effects on our permanents.",
+    "Upkeep trigger: lose 1 life per burden counter ON RESOLUTION (life loss, CR 119.3; can kill us, CR 704.5a). Counters added in response (activating the Ring with the trigger on the stack) increase the loss.",
+    "{T} ability: no mana, instant speed, not summoning-sick (noncreature artifact, CR 302.6 applies to creatures only) -- usable the turn it is cast. Put a counter, THEN draw = (counters now) cards: 1st activation draws 1, 2nd 2, 3rd 3 ... (each draw doubled by Alhammarret's Archive).",
+    "Legendary (CR 704.5j): casting a second Ring lets us KEEP THE NEW ONE -- zero burden counters, a fresh protection trigger (it was cast) -- the old one, with its counters, goes to the graveyard. A Copy Artifact copy likewise enters with no counters (counters are not copiable values, CR 707.2) but without protection.",
+    "Paradox Haze: the burden loss triggers in EVERY upkeep step (twice a turn under Haze); the Ring does not untap in the additional upkeep (no untap step)."
+  ],
+  "goldfish_behaviour": "A free, accelerating card engine: activations draw 1, 2, 3, 4 ... (x2 under Archive), which is what fills the hand for Ivory Tower / Venser's Journal and finds Aetherflux Reservoir. Cost: 1, then 2, then 3 ... life per upkeep (twice under Paradox Haze) -- a real brake on reaching 51 life, and a real way to DIE in a long goldfish game (own death armed: Archive arms dmg_events/own_death_live; the Ring's own upkeep loss param should arm life_cost_live by itself for any deck without Archive). Decking is the other limit: a 53-card library goes fast at 1+2+3+4+5 (x2). The protection clause is goldfish-INERT (the passive opponent deals no damage and targets nothing; we target ourselves with nothing in this list). Upkeep-time activation is the strong line: activate after the burden-loss trigger resolves and BEFORE Ivory Tower / Venser's Journal resolve, so the gains read the bigger hand and the loss is not raised (see search_decisions).",
+  "duel_behaviour": "Protection from everything until our next turn = a full opponent turn in which Stompy's and Merfolk's attackers deal no damage, Midrange Burn's burn can't target us (and its non-targeted damage such as Sulfuric Vortex or Price of Progress is prevented), and Unpredictable Cyclone's Emrakul deals no combat damage (annihilator still forces sacrifices -- not prevented). It buys the turn the deck needs to stabilise or set up the Aetherflux kill. Indestructible: EE's Force of Vigor cannot remove it. The burden loss is the real cost against aggro; casting a second Ring and keeping the new one resets the burden and re-grants protection (a searched legend keep). The opponent's search must KNOW we are protected (its attacks and burn are pointless; it should hold burn until protection ends), so the status must cross to the opponent's state -- the Tier-3 part.",
+  "cards_json_entry": {
+    "name": "The One Ring",
+    "mana_cost": "{4}",
+    "types": ["Artifact"],
+    "supertypes": ["Legendary"],
+    "subtypes": [],
+    "keywords": ["Indestructible"],
+    "oracle_text": "Indestructible\nWhen The One Ring enters, if you cast it, you gain protection from everything until your next turn.\nAt the beginning of your upkeep, you lose 1 life for each burden counter on The One Ring.\n{T}: Put a burden counter on The One Ring, then draw a card for each burden counter on The One Ring. [FULLY MODELLED. Indestructible: the keyword. etb_cast_player_protection_everything: on resolution AS A CAST SPELL only (not a Copy Artifact copy / put), sets Player::protection_everything_until_turn = our next turn; while set, all damage to us is prevented (the shared damage-to-player primitives + duel ReplayLife), we are not a legal target (opponent burn / discard / our own target-player effects), the status crosses to the opponent's state (duel sync) so its search sees it; GOLDFISH-INERT (nothing damages or targets us). burden_draw: PermAbilityMode::TapBurdenDraw ({T}, no mana; Permanent::burden_counters += 1 then draw that many through the shared draw primitive -- Archive doubles each); SEARCHED as a main-phase action and as an upkeep-window activation (BoundaryFan digit). upkeep_life_loss_per_burden: our upkeep, lose burden_counters life (life loss, not damage), resolved by the shared upkeep-order routine; own death armed. Legendary: a new Ring cast beside an old one is the searched legend keep (keep-new resets burden + gives protection).]",
+    "template": "custom",
+    "parameters": {
+      "etb_cast_player_protection_everything": true,
+      "burden_draw": true,
+      "upkeep_life_loss_per_burden": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/core/Permanent.h",
+      "function_or_struct": "Permanent",
+      "what": "`int16_t burden_counters = 0;` in an existing padding hole (sizeof unchanged, the oil_counters pattern). Fold into the sim/dedup/dominance keys (it is future-determining: it sets the next draw count and the upkeep loss). Not copied by Copy Artifact (counters are not copiable).",
+      "why": "Per-kind counter fields are the engine's convention (charge/verse/lore/...)."
+    },
+    {
+      "file": "src/core/Permanent.h + SpellEffects.h ApplyPermAbility + TurnSolver CollectActions",
+      "function_or_struct": "PermAbilityMode::TapBurdenDraw (append LAST)",
+      "what": "{T} only, no mana, legal when untapped (no sickness check: noncreature). Resolution (shared, both worlds): ++burden_counters; DrawIntoHandDetailed(state, ctrl, burden_counters, HandEntryReason::Draw) -- unsatisfied draw -> player_lost_on_draw. CollectActions emits it as a main-phase action at every position of a plan (like TapDraw), so its ORDER relative to casts and other activations (Scroll Rack!) is searched; 'not activating' stays available (plans without it).",
+      "why": "Activation and its timing are decisions with several legal options."
+    },
+    {
+      "file": "src/core/SpellEffects.h + GameEngine.cpp UpkeepTail + TurnSolver.cpp SimulateEndAndStartNextTurn",
+      "function_or_struct": "shared upkeep-order routine (see Venser's Journal draft) -- Ring parts",
+      "what": "(1) Burden loss: per Ring we control, players[ctrl].life -= burden_counters (raw life loss; see risks on LoseLife), checked for own death. (2) UPKEEP-WINDOW ACTIVATION: the Ring may be activated in our upkeep with the other upkeep triggers still on the stack. Canonical sound order (a dominance fold, not a search): burden loss resolves FIRST (so the activation does not raise it) unless that would kill us (then after the gains); THEN the activation if chosen; THEN Land Tax / hand-count gains (Ivory Tower, Venser's Journal) read the larger hand. WHETHER to activate in the upkeep (vs later in the turn, vs not at all) is SEARCHED: a BoundaryFan digit at the crossing into our upkeep (Plan::upkeep_ring_choice -> GameState::scripted_upkeep_ring, consumed + cleared at that upkeep in both worlds; value-gated fold into the keys), the Herald's Horn / Echo shape. Under Paradox Haze the digit also chooses WHICH upkeep (first or additional).",
+      "why": "Upkeep activation is the strong line with Ivory Tower / Venser's Journal (more life, same cards) but costs the ability for the rest of the turn (e.g. after a Scroll Rack in main); both must be findable."
+    },
+    {
+      "file": "src/core/GameState.h (Player), damage-to-player sites, duel sync",
+      "function_or_struct": "Player::protection_everything_until_turn (NEW player-level protection)",
+      "what": "Set by the Ring's ETB-if-cast (the permanent-spell resolution path only; StackEntry knows it was cast). Cleared at the start of our next turn (UntapStep / rollout turn start). While set: (a) every damage-to-player primitive (DealPermanentAbilityDamage to a player, the spell burn resolver, combat damage to the defending player in Combat.cpp, the dmgev pain/Manabarbs sites) prevents damage to us; (b) target enumeration for 'target player' / 'any target' skips us (the opponent's BurnOptions / Hymn-style discard / our own target-player effects); (c) DUEL: our state's ReplayLife must prevent replayed Damage events while set, AND the opponent's state must know: add the flag to the duel state sync (DuelWire export / DuelProc import, like src_life) so the opponent's projection of us (player 1 in its state) is protected -- its search then sees attacks/burn at us deal 0 and holds burn. Goldfish: set but read by nothing reachable (inert).",
+      "why": "No player-level protection exists today; without the cross-side sync the opponent's search misplans (it thinks its damage lands) and our replay must silently drop it, desyncing the two views."
+    },
+    {
+      "file": "src/runner/GoldFishRunner.cpp",
+      "function_or_struct": "StampDeckTraits life_cost_live",
+      "what": "Add upkeep_life_loss_per_burden to life_cost_live (own death armed without needing Archive).",
+      "why": "The burden loss can kill us (CR 704.5a)."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp (Blue Lifegain provider)",
+      "function_or_struct": "LegendKeepIndex override + upkeep-ring order",
+      "what": "Beyond the horizon only (the permitted playout): keep the NEW Ring (fewer burden counters, protection) -- the in-window choice stays the searched legend keep. Order the upkeep-ring digit 'activate in upkeep' first when a hand-count gain is on board.",
+      "why": "Heuristics live in the provider and only order/restrict."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Activate the Ring (main phase).",
+      "bucket": "A (a main_phase plan action, like Mariposa's TapDraw).",
+      "wiring": "Plan label 'The One Ring: burden -> N, draw N'."
+    },
+    {
+      "choice": "Activate the Ring during the upkeep (with Ivory Tower / Journal triggers pending).",
+      "bucket": "B (no existing upkeep-window activation decision; the `tutor_etb upkeep_cast` row is the nearest sibling: an upkeep-time yes/no asked in GameEngine::UpkeepTail).",
+      "wiring": "New `upkeep_activate` decision (or extend the shared `upkeep_order` decision from the Venser's Journal draft with an 'activate The One Ring first' option): chooser nulled in RevealLogPause, asked in the shared upkeep routine, enumerated options on the integer --choices stream, default = the searched digit. Add to DECISIONS.md and the audit manifest."
+    },
+    {
+      "choice": "Legend rule when a second Ring (or a Copy Artifact copy) enters.",
+      "bucket": "A (`legend_keep`; the copies are NOT field-identical when burden counters differ, so the human is asked).",
+      "wiring": "WriteBounceDecisionJson already emits counters per copy; confirm burden_counters is included in the keep label."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Activate the Ring this turn, and when (upkeep window / any point of the main-phase plan / not at all).",
+      "how searched": "Main phase: an ordinary plan action at every position (order vs casts and Scroll Rack searched). Upkeep: a BoundaryFan digit. 'Not activating' always available (decking and burden life are real costs)."
+    },
+    {
+      "decision": "Burden-loss placement among our upkeep triggers.",
+      "how searched": "Sound dominance fold with a death guard (not searched)."
+    },
+    {
+      "decision": "Keep old vs new Ring (legend rule).",
+      "how searched": "Existing searched legend keep (Action::legend_keep)."
+    },
+    {
+      "decision": "Duel: activating at instant speed on the opponent's turn (e.g. end step).",
+      "how searched": "NOT needed as a separate option: the Ring untaps only in OUR untap step, so an opponent's-turn activation is the same draws one turn later than activating in our own upkeep/main (strictly later information, no mana saved since it costs none). The one exception -- in response to an exile/bounce of the Ring -- has no source in the small set. State as a sound timing fold."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: activate three turns in a row -> draws 1, 2, 3; upkeep losses 1, 2 (after turn 1 and 2 activations).",
+      "fails_without": "burden counter field + TapBurdenDraw + upkeep loss"
+    },
+    {
+      "what": "Unit: upkeep with 2 burden, Ivory Tower, hand 5, upkeep activation chosen -> loss 2 resolves first, activation draws 3 (hand 8), Tower gains 4; without the activation Tower gains 1.",
+      "fails_without": "the upkeep-window activation and its canonical order"
+    },
+    {
+      "what": "Unit: life 2, burden 3, Ivory Tower gain 4 pending -> gains resolve before the loss (death guard), we survive at 3.",
+      "fails_without": "the death guard in the loss placement"
+    },
+    {
+      "what": "Unit: Copy Artifact copy of the Ring -> no protection; a recast Ring -> protection; legend keep-new resets burden to 0.",
+      "fails_without": "the 'if you cast it' gate / counters not copied"
+    },
+    {
+      "what": "Duel: Ring cast on our turn vs Stompy -> the opponent's next combat deals 0 to us in BOTH its state (projection protected) and ours (ReplayLife prevents); Midrange Burn's BurnOptions does not list our face; protection gone at our next untap.",
+      "fails_without": "player protection + its cross-side sync"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Mariposa Military Base / Troyan (TapDraw activation family)",
+    "Phyrexian Arena (Swamps) and Asylum Visitor (upkeep life loss at the lockstep upkeep sites)",
+    "Ivory Tower, Venser's Journal, Land Tax, Paradox Haze, Well of Lost Dreams (the shared upkeep-order routine)",
+    "Alhammarret's Archive (doubled draws)",
+    "Copy Artifact (copy has no counters, no protection), Academy Ruins (recast -> protection again) -- BL-support / AD drafts",
+    "Scroll Rack (activation order vs the Ring's draws, searched as plan order)",
+    "Any future player-protection / player-hexproof card (Teferi's Protection, Leyline of Sanctity) reuses Player::protection_everything_until_turn and its duel sync"
+  ],
+  "risks": [
+    "NO CENTRAL LoseLife (checkpoint: 92 raw `life -=` sites): the burden loss is one new raw site and works -- own death arming + the WP7 raw-delta life sync cover it, and nothing in the deck or the small set watches life LOSS. Protection does NOT stop life loss, so the missing hook is not a protection hole either. But protection needs the OPPOSITE: a central damage-to-PLAYER choke point. Damage to a player is also applied at raw sites (combat, burn resolvers, dmgev pain); every one must check the new flag, and a missed site silently lets damage through. A central DealDamageToPlayer would make this safe; recommend the integrator grep every `players[...].life -=` that is DAMAGE (not loss/payment) and route them, or at least the ones reachable by the small-set opponents.",
+    "The upkeep-window activation and the shared upkeep-order routine are new machinery shared by four cards; implementing a fixed order instead is an in-window greedy pick wherever it matters.",
+    "Decking with Archive: burden 4 under Archive = 8 cards. The search must keep 'do not activate'.",
+    "The opponent AI must understand protection (hold burn, not attack pointlessly) only through the synced flag; without it the duel overstates the Ring (the opponent wastes burn into prevention) -- or understates it if ReplayLife does not prevent."
+  ]
+}

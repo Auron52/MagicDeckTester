@@ -1,0 +1,64 @@
+{
+  "name": "Trygon Predator",
+  "deck_copies": "2 main",
+  "scryfall": {
+    "mana_cost": "{1}{G}{U}",
+    "type_line": "Creature \u2014 Beast",
+    "oracle_text": "Flying\nWhenever Trygon Predator deals combat damage to a player, you may destroy target artifact or enchantment that player controls.",
+    "pt": "2/3",
+    "source_note": "Scryfall API rate-limited (HTTP 429) during research; text as known to the researcher. INTEGRATOR: verify with one Scryfall fetch."
+  },
+  "tier": "Tier 2: a new self combat-damage-to-player trigger param (the Hystrodon combat_damage_self_may_draw / Bloated Contaminator proliferate shape, fired from both damage-step shapes of the shared combat core), with a SEARCHED target pick carried on a combat-time trigger pin (the scripted_combat_dig shape). Body and Flying are data. Nothing Tier 4.",
+  "goldfish_behaviour": "A 2/3 flier for 3 -- the deck's best goldfish clock. The goldfish opponent controls no artifact or enchantment, so the trigger has no legal target and does nothing (CR 603.3d: a targeted trigger with no legal target is removed). Liquimetal Torque / Coating could make a goldfish opponent's creature spawn or land an artifact before combat, making it a legal target -- destroying a passive spawn or land is inert, so the provider's candidate list there is just 'decline' (a sound fold: nothing reads the passive opponent's spawns or lands except presence). Our own artifacts/enchantments are never legal ('that player controls').",
+  "duel_behaviour": "A flying clock that strips a permanent every time it connects. Enchanted Evening: the premier target pool -- Parallax Wave, Opalescence, Enchanted Evening itself, Enchantress's Presence, Sterling Grove, Utopia Sprawl / Wild Growth, Exploration, Oblivion Ring (returns our exiled card); once Enchanted Evening is out EVERY EE permanent (lands, creatures) is an enchantment and a legal target. Sterling Grove gives the opponent's OTHER enchantments shroud: while Grove is out only Grove itself is targetable (PermanentHasShroud already models it) -- the search must see that. Merfolk: Aether Vial. Stompy: Sol Ring. Midrange Burn / Cyclone: nothing unless Torque made one of their nonland permanents an artifact this turn (Torque in main 1 lasts through combat: Torque their Chandra, then Trygon connects and destroys Chandra). Survival: 2/3 dies to Lightning Bolt / Chain Lightning / Searing Blaze / Chandra -3, is blocked by Stompy's Hornet Queen (flying, deathtouch) and reach creatures, exiled by Parallax Wave. The 'may' is a real choice and stays searched (decline is always a variant): only the opponent's permanents are ever legal, so declining is almost never right, but no dominance proof covers every board (e.g. an opponent's leave-the-battlefield payoff), so it stays offered. Destroying EE's Oblivion Ring returns the card of ours it exiled.",
+  "cards_json_entry": {
+    "name": "Trygon Predator",
+    "mana_cost": "{1}{G}{U}",
+    "types": ["Creature"],
+    "subtypes": ["Beast"],
+    "keywords": ["Flying"],
+    "power": 2,
+    "toughness": 3,
+    "oracle_text": "Flying\nWhenever Trygon Predator deals combat damage to a player, you may destroy target artifact or enchantment that player controls. [MODELLED -- combat_damage_self_destroy_art_ench_of_player: one trigger per connecting combat-damage event (two under double strike), fired by the shared combat core in BOTH damage-step shapes, after the damage result. Legal targets = permanents the DAMAGED player controls that are an artifact or enchantment NOW (printed, Liquimetal Torque / Coating until end of turn, Enchanted Evening, Mycosynth Lattice), not shrouded / hexproof against us (Sterling Grove's shroud). The pick is SEARCHED: a combat-time trigger pin (Plan::combat_destroy_choice -> GameState::scripted_combat_destroy, rank + 1 into the provider's CombatDestroyCandidates list; rank 0 = DECLINE, the 'may'), decided in the main phase that declares the attack. Beyond the horizon / depth-0 runner the provider's front is taken. Goldfish: the passive opponent controls no artifact or enchantment, so the trigger has no target and is removed (CR 603.3d). Flying: real in the duel (blocks are modelled); inert in goldfish (the opponent never blocks).]",
+    "template": "custom",
+    "parameters": {
+      "combat_damage_self_destroy_art_ench_of_player": true
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/cards/CardDatabase.h / CardDatabase.cpp", "function_or_struct": "CardParams: bool combat_damage_self_destroy_art_ench_of_player", "what": "New param beside combat_damage_self_may_draw / combat_damage_self_proliferate (same comment block), parsed with params.value(..., false).", "why": "No existing combat-damage trigger destroys a permanent of the damaged player."},
+    {"file": "src/core/SpellEffects.h + src/ai/Combat.cpp", "function_or_struct": "new FireCombatDamageDestroyArtEnch(state, attacker_idx, damaged_player) called at the `power > 0` connector point of BOTH damage-step shapes (beside FireCombatDamageDig / FireCombatDamageProliferate)", "what": "Build the legal set (artifact-or-enchantment NOW on the damaged player's side, not shrouded/hexproof vs us), ask the pin for the rank (0 = decline), destroy via the shared destroy route (indestructible respected, leave triggers: Parallax Wave / Oblivion Ring return their exiled cards). Ordinal per trigger like CombatDigPinShift so two Trygons attacking resolve two independent picks.", "why": "Executor and rollout must resolve it identically (one shared function)."},
+    {"file": "src/core/GameState.h + dominance::Build / BuildDedupKey / plan-cache key", "function_or_struct": "std::int16_t scripted_combat_destroy (or a third packed half of scripted_combat_dig)", "what": "The searched combat-time pick: packed per-ordinal rank+1, 0 = unpinned, special 'decline' rank. FUTURE-DETERMINING: fold value-gated as scripted_combat_dig is. Cleared at both turn starts.", "why": "No greedy pick in the search window: which permanent dies (or none) is decided by the search, not at resolution."},
+    {"file": "src/ai/TurnSolver.cpp", "function_or_struct": "attack-plan variant enumeration (where Plan::combat_dig_choice is expanded)", "what": "When an attacking Trygon can connect, expand Plan::combat_destroy_choice over {decline} + one rank per candidate class (CastTriggerTargetFoldKey) from the provider's CombatDestroyCandidates on the PREDICTED pre-damage board; rank clamps at resolution if the board changed.", "why": "The same machinery as the Garruk's Harbinger dig / Bloated Contaminator proliferate picks."},
+    {"file": "src/ai/DecisionProvider.h / DecisionProviders.cpp", "function_or_struct": "virtual std::vector<int> CombatDestroyCandidates(const GameState&, int controller, const Permanent& src, const std::vector<int>& legal) const", "what": "Base = every legal target ordered by CtrlOrderOppTargets (ctrlperm::Value). Goldfish (no opposing searching side): collapse to decline (sound: the passive opponent's permanents are read only for presence). Duel provider ORDER for EE: Sterling Grove first when it shrouds the rest, then Parallax Wave / Opalescence / Enchanted Evening; never restrict.", "why": "Restrict/order only, per the no-greedy rule."},
+    {"file": "src/duel (DuelRunner / combat)", "function_or_struct": "none new expected", "what": "Verify: the destroy of an opponent PROJECTION inside our combat emits MsgKind::Destroy through the channel Diff and the opponent's real state loses the permanent (the existing removal path). The blocker forecast must treat Trygon's evasion (Flying vs Hornet Queen / reach) as it does any flier.", "why": "Duel correctness check, not new code."},
+    {"file": "tools/play + src/main.cpp", "function_or_struct": "combat-damage trigger chooser", "what": "Human play: at damage, the `target` chooser over the legal set with a 'decline' entry (the Foundation Breaker '(may destroy)' modal shape).", "why": "Viewer parity."}
+  ],
+  "viewer_decisions": [
+    {"choice": "attack with Trygon", "bucket": "attack declaration (standing attack exemption)", "wiring": "existing attack UI"},
+    {"choice": "on combat damage: destroy which artifact/enchantment of that player, or decline", "bucket": "target (dig-modal '(may destroy)', -1 declines)", "wiring": "new combat-damage trigger prompt, Foundation Breaker shape"}
+  ],
+  "search_decisions": [
+    {"decision": "which target or decline (the 'may')", "how searched": "combat-time trigger pin expanded per attack plan; decline is always a variant"},
+    {"decision": "Torque before combat to create a target (Chandra, a creature) for the trigger", "how searched": "Torque's retype is its own searched main-1 activation (see liquimetal-torque.json); the retype lasts until end of turn so main 1 covers combat"}
+  ],
+  "tests": [
+    {"what": "Trygon connects vs an opponent holding Parallax Wave + Sterling Grove under Enchanted Evening: legal set is {Sterling Grove} only; after Grove dies next connect can hit Wave", "fails_without": "shroud read in the legal-set builder"},
+    {"what": "Destroying an Oblivion Ring that exiled our Liquimetal Coating returns Coating", "fails_without": "shared destroy route's leave triggers"},
+    {"what": "Torque an opposing Chandra in main 1, Trygon connects, the pin can choose Chandra", "fails_without": "coated_artifact_eot read through IsArtifact()"},
+    {"what": "Goldfish: the trigger with no opposing artifact/enchantment adds no plan variants (byte-identical attack plans)", "fails_without": "empty legal set -> no expansion"},
+    {"what": "Executor and rollout resolve the same pinned rank to the same permanent", "fails_without": "shared FireCombatDamageDestroyArtEnch"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Liquimetal Torque / Liquimetal Coating / Mycosynth Lattice: create targets (artifact NOW predicate)",
+    "Ancient Grudge, Shattering Pulse, Smash, Shattering Spree, Embereth Shieldbreaker, Gorilla Shaman: shared artifact-NOW legality + shared destroy route",
+    "Garruk's Harbinger / Bloated Contaminator / Hystrodon (existing): combat-damage self-trigger + combat-time searched pin machinery",
+    "Sword of Sinew and Steel (other agent): another combat-damage-to-player trigger that destroys (artifact up to one + planeswalker) -- same connector point and pin; build one combat-destroy pin both use",
+    "Foundation Breaker (existing): human 'may destroy' modal"
+  ],
+  "risks": [
+    "The pin is decided at attack time on the predicted board; a response in the duel (Bolt on Trygon after blocks) changes nothing for the pin except clamping -- verify the clamp never picks an OWN permanent.",
+    "If Sword of Sinew and Steel gets its own separate pin field, two combat-time destroy pins will collide in the ordinal scheme; design one field for both."
+  ]
+}

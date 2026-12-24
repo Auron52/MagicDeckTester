@@ -1,0 +1,121 @@
+{
+  "name": "Elspeth, Sun's Champion",
+  "scryfall": {
+    "mana_cost": "{4}{W}{W}",
+    "type_line": "Legendary Planeswalker \u2014 Elspeth",
+    "oracle_text": "+1: Create three 1/1 white Soldier creature tokens.\n\u22123: Destroy all creatures with power 4 or greater.\n\u22127: You get an emblem with \"Creatures you control get +2/+2 and have flying.\"",
+    "pt": null,
+    "loyalty": 4
+  },
+  "tier": "Tier 2 (three new loyalty-effect branches on the existing planeswalker machinery + one new Player emblem field). No Tier 3/4 work: loyalty, one-activation-per-turn, loyalty death, legend rule + searched keep, simultaneous destroy, CreateToken and the team-pump emblem all exist. DUEL caveat: attacking/burning a planeswalker and loyalty crossing the duel channel are NOT on feature/control-mode HEAD; they are on wip/duel-int-stage3 (c112ce19c 'planeswalkers can be attacked and keep their loyalty across the channel' + 90e560156 zero-loyalty SBA fix). Elspeth's duel play is only faithful once that lands.",
+  "goldfish_behaviour": "Never attacked, so loyalty only rises or is spent by choice. Cast at 6 mana (Sol Ring / Boros Garrison make T4-T5 plausible), +1 every turn = three 1/1 Soldiers that attack from the next turn; the -7 emblem is reachable 3 turns after landing (4->5->6->7, then -7 kills her) or one turn later keeping her at 1 after 8. The search chooses between +1 forever and the emblem (+2/+2 and flying on a wide token board is a large clock jump). -3 vs goldfish only kills spawns of power>=4 (and our own big creatures, which this deck essentially never has); spawns never block, so it is near-inert there but still legal and still offered whenever a qualifying creature exists. Flying from the emblem is inert in goldfish (spawns never block) except where a reader of Keyword/evasion flying exists (Serra's flying_team_pump -- not in this deck).",
+  "duel_behaviour": "The deck's main finisher/stabiliser (4 copies). +1 makes three chump-blockers per turn that protect her and race; -3 is a one-sided-ish sweeper against big threats (Stompy's fatties; under Enchanted Evening's Opalescence every non-Aura enchantment is a creature with P/T = its MV, so a 4+ MV enchantment such as Parallax Wave / Opalescence animated by another copy dies to -3 -- the power read MUST be the live layer-7b value); -7 ends the game in the air. Opponents should attack her (CR 506.3) and burn her (Lightning Bolt/Helix 'any target'); tokens block to protect her. Synergies inside the deck: Jokulhaups destroys artifacts/creatures/lands but NOT planeswalkers, so Elspeth survives it and rebuilds alone; Farewell exiles artifacts/creatures/enchantments/graveyards, not planeswalkers; Wrath/Day of Judgment/Pyroclasm kill her own Soldier tokens (sequencing the sweeper before/after the +1 is a searched question); Everybody Lives! makes creatures indestructible, which DestroyRemoveTogether already respects for -3. Legend rule: with 4 copies, casting a fresh Elspeth over a low-loyalty one (keep the new copy) is a real line -- the existing searched legend_keep pin covers it.",
+  "cards_json_entry": {
+    "name": "Elspeth, Sun's Champion",
+    "mana_cost": "{4}{W}{W}",
+    "types": ["Planeswalker"],
+    "supertypes": ["Legendary"],
+    "subtypes": ["Elspeth"],
+    "keywords": [],
+    "oracle_text": "+1: Create three 1/1 white Soldier creature tokens.\n\u22123: Destroy all creatures with power 4 or greater.\n\u22127: You get an emblem with \"Creatures you control get +2/+2 and have flying.\" [Enters L4; one loyalty ability per turn, activatable the turn she lands (cast-carried variant + breakpoint post-entry site), dies at loyalty <= 0. +1 = soldier_tokens_11 x3 through the SHARED CreateToken (white, Soldier subtype, doublers respected, each token through FireEtbWatchers). -3 = destroy_all_creatures_min_power 4: SYMMETRIC, untargeted, simultaneous (DestroyRemoveTogether/DestroyFireTogether), the qualifying set fixed BEFORE anything leaves, power = full effective power (CombatPowerOf: counters, lords, anthems, emblems, layer-7b type statics such as Opalescence), indestructible respected (Everybody Lives!, Boros Charm). Planeswalkers are not creatures unless animated. -7 = emblem_team_pump_flying 2: Player::emblem_team_pump += 2 (the Gideon anthem path) AND Player::emblem_team_evasion |= kEvFlying, read by ctrlblock::EvasionOf, so the flying crosses the duel projection through HasFlying. Card data from Scryfall.]",
+    "template": "custom",
+    "parameters": {
+      "loyalty_start": 4,
+      "loyalty_abilities": [
+        { "delta": 1, "effect": "soldier_tokens_11", "amount": 3 },
+        { "delta": -3, "effect": "destroy_all_creatures_min_power", "amount": 4 },
+        { "delta": -7, "effect": "emblem_team_pump_flying", "amount": 2 }
+      ]
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "ApplyLoyaltyAbility",
+      "what": "New branch effect == \"soldier_tokens_11\": for (i < ab.amount) CreateToken(state, controller, 1, 1, {\"Soldier\"}, \"W\", {}); emit one play event 'Elspeth +1: create N 1/1 Soldiers'. Use the shared CreateToken (white colour path, doubler reps, FireEtbWatchers), NOT the local make_token lambda (no white path -- the angel_token_44 lesson).",
+      "why": "+1 clause. Soldier subtype must be stamped (Hero of Bladehold / any Soldier reader; Assemble the Legion makes the same token)."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "ApplyLoyaltyAbility (+ ideally a shared helper DestroyAllCreaturesWhere(state, controller, src, pred) usable by Wrath of God / Day of Judgment)",
+      "what": "New branch effect == \"destroy_all_creatures_min_power\": collect m_number of every battlefield permanent (BOTH controllers) with (card.IsCreature() || is_animated) && CombatPowerOf(q, state) >= ab.amount, computed for ALL before any leaves; then DestroyRemoveTogether(state, nums, src, gone, unearth_left) and DestroyFireTogether(state, controller, gone, unearth_left); play event 'Elspeth -3: destroys N creature(s) with power 4+'. amount <= 0 would mean 'all creatures' -- the same helper then serves Wrath of God / Day of Judgment (shared with those drafts). Wrath's 'can't be regenerated' is a separate flag if regeneration exists in the engine.",
+      "why": "-3 clause. Must be simultaneous (CR 608.2h, the lord-dies-with-its-team case: a 3/3 pumped to 4/4 by a lord dies even though the lord dies too) and must read live effective power, not printed (a Merfolk lord pump, Opalescence MV-power, counters)."
+    },
+    {
+      "file": "src/core/Player.h (+ src/ai/Dominance.h sizeof tripwire + fold, src/ai/TurnSolver.cpp BuildSimKey ~115078, src/ai/DecisionProviders.cpp ~49119 vector key, src/duel/FcDiagMembers.inc)",
+      "function_or_struct": "Player::emblem_team_evasion (std::uint16_t, kEv* bitmask, 0 default)",
+      "what": "New field set by the -7. Fold it into every key that already folds emblem_team_pump (Dominance.h 1434, TurnSolver 115078, DecisionProviders 49119) and add it to FcDiagMembers. Update the sizeof(Player) tripwire comment per its protocol.",
+      "why": "\"...and have flying\" is a player-level static (an emblem is not a permanent, CR 114), like emblem_team_pump. A generic evasion mask rather than a bool keeps it reusable."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "ApplyLoyaltyAbility + LoyaltyAbilityText",
+      "what": "New branch effect == \"emblem_team_pump_flying\": players[controller].emblem_team_pump += ab.amount; players[controller].emblem_team_evasion |= CardParams::kEvFlying; play event. LoyaltyAbilityText: 'create three 1/1 Soldiers' / 'destroy all creatures with power N or greater' / 'emblem: creatures you control get +2/+2 and have flying'.",
+      "why": "-7 clause; the +2/+2 rides the existing ComputeLordBonus emblem reader unchanged (stacks with Gideon emblems, correct per CR 114.3). Labels are the viewer/history source of truth (an unmapped effect prints its raw name)."
+    },
+    {
+      "file": "src/ai/Blocking.cpp",
+      "function_or_struct": "ctrlblock::EvasionOf",
+      "what": "After the static grants: if ((p.card.IsCreature() || p.is_animated) && s.players[p.controller_index].emblem_team_evasion != 0) ev |= emblem_team_evasion (before the Colossus Hammer loses_flying mask, which must still win per its existing disclosed order). Also consider the Serra flying_team_pump reader (SpellEffects ApplyLoyaltyAbility reads card.HasKeyword(Flying) directly) -- switch it to HasFlying-equivalent only if a deck holds both; not needed for this deck.",
+      "why": "Flying from the emblem must be seen by blocking legality (CanBlock line 228), by the duel projection (DuelChannel Snapshot uses ctrlblock::HasFlying, so it crosses automatically), and by the leaf/eval readers that use HasFlying."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "cast-turn walker variant table (~49435) and post-entry loyalty enumeration (~51450-51720)",
+      "what": "Price the three effects (ORDERING only -- every legal one is still enumerated): soldier_tokens_11 = amount * DMG * max(0, ExpectedAttacks-1) (tokens are sick this turn) with a floor of 1; destroy_all_creatures_min_power = count/power of OPPOSING qualifying creatures minus own qualifying (floor 1); emblem_team_pump_flying = amount * DMG * bodies * ExpectedAttacks (the emblem_team_pump formula) + evasion credit in the duel. SOUND DOMINANCE FOLD (default ON, no A/B needed): skip -3 autonomously when the qualifying set is EMPTY (no creature on either side with power >= amount) -- 'do not activate' then dominates it (same board, more loyalty); keep it in human play (HumanPlayActive) because narrowing a legal choice for the human is forbidden. Do NOT value-gate -3 when only OUR creatures qualify (legal, rarely right, searched). -7 needs loyalty >= 7 (existing delta check); at exactly 7 it kills her -- the existing loyalty-death tail handles it.",
+      "why": "No greedy pick: the activation choice (+1 / -3 / -7 / none) is a searched plan action; the eval only orders. The empty-set fold is an identity/dominance collapse, which the COLLAPSE-WASTED-SEARCH rule wants ON."
+    },
+    {
+      "file": "src/ai/duel/DuelProviders.cpp (~101/~125)",
+      "function_or_struct": "the per-effect lists that classify loyalty effects for the duel (currently only exile_all_opponent_artifacts_creatures)",
+      "what": "Check what those two predicates mean (they flag Ajani's 0 as a board-changing / removal effect) and add destroy_all_creatures_min_power to whichever lists 'this ability removes opposing creatures' so the duel response / threat logic sees -3 as removal.",
+      "why": "Duel providers decide what threatens/answers what; an unlisted sweeper would be priced as a no-op by them."
+    },
+    {
+      "file": "integration dependency (no new code): wip/duel-int-stage3",
+      "function_or_struct": "planeswalker attack axis + MsgKind::Loyalty + zero-loyalty SBA (c112ce19c, 90e560156, 07b639a00 paired burn on creature planeswalkers)",
+      "what": "Elspeth's duel behaviour needs the opponent able to attack her, burn to reach her loyalty, and loyalty to cross the channel. Integrate before measuring Boros Control in the duel. Also note MTG_DUEL_PW_LEAF (DefenderLeaf counts a walker as MV + loyalty) is DEFAULT OFF and USER-owned; without it the leaf does not value Elspeth's loyalty at all.",
+      "why": "On feature/control-mode HEAD Permanent::loyalty is documented as 'only changes via our own activations (the passive opponent never attacks or damages a walker)', which is false in a duel."
+    }
+  ],
+  "viewer_decisions": [
+    { "choice": "which loyalty ability (+1 / -3 / -7) or none", "bucket": "A", "wiring": "existing `activate` / main_phase plan action (PW#), one variant per affordable ability; the cast-carried variant for the landing turn. Only new work: LoyaltyAbilityText labels for the three effects." },
+    { "choice": "legend rule keep when a second Elspeth resolves", "bucket": "A", "wiring": "existing `legend_keep` board picker (LegendKeepPick / EnforceLegendRule); copies differ in loyalty/activated-this-turn, so LegendCopiesInterchangeable will not fold them and the human is asked; autonomous = searched Action::legend_keep pin." },
+    { "choice": "-3 and +1 have no targets; -7 none", "bucket": "none", "wiring": "no prompt (untargeted). -3 must still be OFFERED to the human when the qualifying set is empty (legal, does nothing)." }
+  ],
+  "search_decisions": [
+    { "decision": "Activate +1 / -3 / -7 / nothing, each main phase (sorcery speed, once per turn per walker)", "how searched": "one ActivateLoyalty action per legal ability plus the idle pass; eval orders only. -3 dropped autonomously only when no creature with power >= 4 exists (sound dominance fold)." },
+    { "decision": "Same-turn activation on the landing turn", "how searched": "existing cast-carried walker variant (SearchesWalkerCastActivation, provider-gated) + breakpoint post-entry site; add the new effects to the cast-turn table so they are offered (an effect missing from that table falls to `continue` and is NOT a cast variant -- -3 on the landing turn is a real Boros line vs a fatty)." },
+    { "decision": "Ordering of -3 / +1 against our own sweepers (Wrath, Day, Pyroclasm, Farewell, Jokulhaups) and against Everybody Lives!", "how searched": "ordinary plan sequencing in the main phase; no new axis." },
+    { "decision": "Legend-rule keep", "how searched": "existing searched legend_keep pin; keep-oldest default beyond the horizon (LegendKeepIndex). NOTE: the base keep-oldest is the wrong default for a re-cast over a depleted Elspeth -- a Boros provider override (keep the higher-loyalty / un-activated copy) is a provider ORDER, beyond-horizon only." }
+  ],
+  "tests": [
+    { "what": "+1: loyalty 4->5, exactly three 1/1 white Soldier tokens (is_token, Soldier subtype, White), entered_this_turn; with a token doubler 6 tokens", "fails_without": "soldier_tokens_11 branch (unknown effect strings silently no-op after paying loyalty)" },
+    { "what": "-3: destroys a 4/4 and a 6/6 on the opponent's side and our own lord-pumped 3/3->4/4, spares a 3/3; loyalty 4->1; can't activate at loyalty 2", "fails_without": "destroy_all_creatures_min_power branch; reading printed instead of effective power" },
+    { "what": "-3 simultaneity: a lord giving +1/+1 to a 3/3 -- both the 4/4 lord-pumped creature and a power-4 lord die together (set fixed before removal)", "fails_without": "sequential destroy (lord leaves first, follower shrinks to 3 and survives)" },
+    { "what": "-3 respects indestructible (Everybody Lives! / temp_indestructible) and does not touch non-animated planeswalkers", "fails_without": "bypassing DestroyRemoveTogether" },
+    { "what": "-3 under Opalescence (EE duel projection): a 4-MV non-Aura enchantment-creature dies, a 3-MV one survives", "fails_without": "power read that ignores layer-7b type statics" },
+    { "what": "-7 at loyalty 7: Elspeth goes to the graveyard (0 loyalty), Player emblem gives our Soldier token 3/3 and flying; a ground non-reach creature cannot block it (ctrlblock::CanBlock); a second emblem stacks to +4/+4; the emblem persists after Elspeth is gone; the duel Snapshot projects the token with Keyword::Flying", "fails_without": "emblem_team_pump_flying branch; EvasionOf reading emblem_team_evasion" },
+    { "what": "BuildSimKey / Dominance key differ for states differing only in emblem_team_evasion", "fails_without": "folding the new Player field (memo collision between flying and non-flying boards)" },
+    { "what": "Enumeration: on a board with no power>=4 creature, autonomous CollectActions omits -3 but HumanPlayActive offers it; -7 offered only at loyalty >= 7; all three appear as cast-turn variants when affordable", "fails_without": "the TurnSolver table entries / fold" },
+    { "what": "Jokulhaups resolves with Elspeth on board: she stays (planeswalker), our tokens die", "fails_without": "a Jokulhaups implementation that destroys 'all permanents' (shared with the Jokulhaups draft)" }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Ajani Vengeant (planeswalker: duel attack-a-walker axis, burn at walkers, loyalty crossing the channel -- wip/duel-int-stage3)",
+    "Wrath of God, Day of Judgment (destroy all creatures: the same simultaneous DestroyAllCreaturesWhere helper with min_power 0 / no filter)",
+    "Farewell, Jokulhaups (mass removal that leaves planeswalkers; ordering vs Elspeth)",
+    "Pyroclasm (already in cards.json: damage_all_creatures kills our Soldier tokens)",
+    "Assemble the Legion (1/1 white Soldier tokens via CreateToken; emblem pumps/flies them)",
+    "Everybody Lives!, Boros Charm (indestructible grants interacting with -3)",
+    "Lightning Bolt / Lightning Helix / Boros Charm opponents' copies (burn at planeswalkers in the duel)"
+  ],
+  "risks": [
+    "Unknown loyalty effect strings are silently ignored by ApplyLoyaltyAbility after the loyalty is paid; the integrator must add all three branches (and the cast-turn table entries -- an effect absent there is never a cast variant).",
+    "Duel faithfulness depends on integrating the stage-3 planeswalker attack/loyalty work; until then the opponent never pressures Elspeth and her duel value is overstated.",
+    "MTG_DUEL_PW_LEAF is default OFF and USER-owned: without it the duel leaf scores an Elspeth board only through its tokens, not her loyalty/emblem potential.",
+    "Legend-rule default keep-oldest beyond the horizon is wrong for a refresh re-cast; within the window it is searched, so this is a playout-quality issue only (provider override candidate, not engine).",
+    "Player struct size tripwire (Dominance.h sizeof(Player)) must be updated deliberately when adding emblem_team_evasion.",
+    "Serra the Benevolent's flying_team_pump reads card.HasKeyword(Flying) directly and would miss emblem flying -- not in this deck, but a latent inconsistency worth a one-line fix."
+  ]
+}

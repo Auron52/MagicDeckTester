@@ -1,0 +1,113 @@
+{
+  "name": "Well of Lost Dreams",
+  "scryfall": {
+    "mana_cost": "{4}",
+    "type_line": "Artifact",
+    "oracle_text": "Whenever you gain life, you may pay {X}, where X is less than or equal to the amount of life you gained. If you do, draw X cards.",
+    "pt": null,
+    "verification_note": "Verified against Scryfall 2026-12-24 (text matches)."
+  },
+  "tier": "Tier 3 (a new lifegain WATCHER whose payload is an optional variable MANA payment chosen at resolution, from ANY lifegain site: upkeep, a main-phase cast (Aetherflux), combat, and in the duel the opponent's turn. The pieces exist separately -- FireLifegainWatchers, the Mihail/Leaf-Crowned optional-payment searched pin, the Militia's Pride paid-count pin, the upkeep BoundaryFan -- but a searched X payment inside the lifegain watcher is new).",
+  "rules_notes": [
+    "Triggers once per life-gain EVENT (CR 119.10, 603.2), AFTER replacement (Alhammarret's Archive): 'the amount of life you gained' is the replaced amount (CR 614.1). A gain of 0 is no event.",
+    "On resolution we choose X with 0 <= X <= amount gained, and may pay {X} (generic). X = 0 / decline = draw nothing. The mana is paid at resolution, so the trigger cannot be paid with mana we do not have then; mana abilities may be activated during payment (CR 601.2g / 605.3a).",
+    "'Draw X cards' is X separate draws: each is doubled by Alhammarret's Archive (draw 2X).",
+    "Each Well (Copy Artifact) triggers separately; each lifegain event triggers each Well.",
+    "Timing consequence: the Well trigger goes on the stack ABOVE any remaining upkeep triggers, so its draws resolve before a later Ivory Tower / Venser's Journal trigger reads the hand."
+  ],
+  "goldfish_behaviour": "Converts spare mana into cards on every life-gain event: at upkeep the lands are untapped (upkeep follows untap), so the whole mana base is available for Well X -- but mana spent there is NOT available in the main phase (the pool empties between steps, CR 500.4), which is exactly the trade the search must weigh: X draws now (feeding Ivory Tower / Venser's Journal later in the same upkeep and digging for Aetherflux) vs casting in main 1. Main-phase Aetherflux storm gains also trigger it (small amounts, X capped by the gain). Library depletion is a real goldfish loss route with Archive doubling the draws (X cards becomes 2X).",
+  "duel_behaviour": "Same on our turn. On the OPPONENT's turn a gain can happen too (Aetherflux trigger from casting Foil in response; a future lifelink), and Well then lets us pay with the mana we held up -- spare counter mana at the opponent's end of turn becomes cards, the draw-go shape (duel-stack-priority row 14). In the small set: EE's Force of Vigor can destroy it; Burn/Stompy/Merfolk pressure makes tapping out at upkeep for cards risky because Foil / Counterspell mana is gone for the opponent's turn -- that is precisely why X must be searched, not set to 'max'.",
+  "cards_json_entry": {
+    "name": "Well of Lost Dreams",
+    "mana_cost": "{4}",
+    "types": [
+      "Artifact"
+    ],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Whenever you gain life, you may pay {X}, where X is less than or equal to the amount of life you gained. If you do, draw X cards. [FULLY MODELLED. lifegain_pay_x_draw: a watcher in FireLifegainWatchers, once per life-gain EVENT per Well, reading the event's amount AFTER replacement (Archive). X is SEARCHED: the plan carries a packed per-event X pin (Plan::lifegain_draw_x -> GameState::scripted_lifegain_draw_x, by watcher ordinal) for main-phase events, and a BoundaryFan digit for the next upkeep's events (the Herald's Horn / Echo pattern); X ranges 0..min(amount, mana payable at that moment); the provider only orders the values. Unpinned (beyond the horizon only: the permitted playout) = the provider's spare-mana policy (the Leaf-Crowned Visionary PayDrawPlayoutSpare precedent). X draws go through the shared draw primitive, so Archive doubles each. Human play: an x_value decision.]",
+    "template": "custom",
+    "parameters": {
+      "lifegain_pay_x_draw": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams",
+      "what": "`bool lifegain_pay_x_draw = false;` Add it to FireLifegainWatchers' cheap early-out `any` list and to GoldFishRunner's deck_life_inert 'payoff' list (so the lifegain-inert fold is off for this deck).",
+      "why": "New watcher."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "FireLifegainWatchers -> new ResolveLifegainPayXDraw",
+      "what": "For each Well we control (index walk, LegendRuleLoser skip): cap = min(amount, max payable generic mana NOW, library size + 1 is not a cap -- over-drawing loses, which the search must be free to avoid by choosing smaller X). Read X from the consuming pin (scripted_lifegain_draw_x[ordinal]) when pinned; human play: g_play_x_value_chooser (x_kind 'well_draw'); unpinned and outside the window: the provider's spare-mana default. Pay {X} through the shared payer (PayMana / the ledger the Mihail payment uses, so executor and rollout pay identically), then DrawIntoHandDetailed(state, ctrl, X, HandEntryReason::Draw). FireLifegainWatchers today has a depth>0 re-entrancy guard and a comment that 'no watcher gains life'; Well does not gain life either, so the guard stays valid, but its DRAWS can trigger other things (Archive's replacement is inside the draw, fine).",
+      "why": "One shared resolver for both worlds; X is a decision with several legal options, so it must be a pin the search branches on (NO GREEDY rule)."
+    },
+    {
+      "file": "src/ai/TurnSolver.h / TurnSolver.cpp",
+      "function_or_struct": "Plan::lifegain_draw_x + AppendSubdecisionAxes + BoundaryFan",
+      "what": "MAIN PHASE: the lifegain events a plan causes (each Aetherflux cast trigger, Copy Artifact-doubled) get an X axis: one plan clone per X value per event (packed small ints by event ordinal, like MihailPayChoices bits but a count -- the Militia's Pride int16 count is the nearest shape). Budget-priced, not capped: the provider ORDERS X values (e.g. max-spare first, then 0, then the rest) and a per-value node price keeps a finite budget on the high-yield values while unlimited budget reaches all (the user's 'a budget may re-price, never make unfindable' rule). UPKEEP: the events of the next upkeep (Tower/Journal copies) get a BoundaryFan digit per event, written at the crossing (the scripted_upkeep_horn shape), consumed by the shared upkeep routine. Fold the pin VALUE-gated into dominance::Build / BuildDedupKey / boundary keys (it is future-determining, like scripted_upkeep_horn).",
+      "why": "Upkeep mana vs main-phase mana is a real trade; a fixed X would be an in-window greedy pick."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp / src/duel/DuelChannel.cpp",
+      "function_or_struct": "owner-state lifegain during the opponent's turn",
+      "what": "When a gain happens in OUR state during the opponent's turn (an Aetherflux trigger off a Foil response cast), the Well trigger must be resolvable with the mana we held up: the response option's `pay` lambda runs FireOnCastTriggers -> GainLife -> FireLifegainWatchers; there is no searched pin at that site, so the response menu should carry Well's X as separate response OPTIONS (X = 0 and the payable values), the response-menu analogue of the plan axis.",
+      "why": "Otherwise an opponent-turn gain silently picks X (greedy) or never pays."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "X (0 = decline) for each Well trigger.",
+      "bucket": "A (reuse `x_value` with a new x_kind 'well_draw': options 0..cap, default = the searched pin; the Guild Summit `etb_tap_draw` x_kind is the closest sibling -- a count asked at trigger resolution, modal buttons).",
+      "wiring": "g_play_x_value_chooser call in ResolveLifegainPayXDraw (shared path, nulled during search), WriteXValueDecisionJson with x_kind 'well_draw' + `gained`, `payable`, `library_size`; xValuePanelHtml branch. Add the param -> x_value row to the audit manifest."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "X for each Well trigger caused by a main-phase action (Aetherflux cast gains, any other own-turn gain).",
+      "how searched": "Plan sub-decision axis (Plan::lifegain_draw_x by event ordinal), every X 0..cap admitted, provider-ordered and budget-priced; the 'pay nothing' option (X = 0) always present."
+    },
+    {
+      "decision": "X for each Well trigger at our next upkeep (Tower / Journal gains).",
+      "how searched": "BoundaryFan digit(s) at the crossing into that upkeep, like Herald's Horn's take/leave and the echo axis."
+    },
+    {
+      "decision": "X on the opponent's turn (duel).",
+      "how searched": "Response-menu options (X values) at the response site that caused the gain."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: Archive + Well, gain 3 -> doubled 6 -> X cap 6; pin X=2 -> pay {2}, draw 4 cards (Archive doubles each draw).",
+      "fails_without": "watcher reading the post-replacement amount / draws through the shared primitive"
+    },
+    {
+      "what": "Unit: X capped by payable mana (2 untapped lands, gain 5 -> cap 2).",
+      "fails_without": "the mana cap"
+    },
+    {
+      "what": "Search: with one Tower trigger and a castable 4-drop needing all lands, both 'X = max at upkeep' and 'X = 0, cast in main' are reachable at d2 b0.",
+      "fails_without": "the upkeep BoundaryFan digit"
+    },
+    {
+      "what": "Lockstep: executor vs rollout identical life / hand / mana after an Aetherflux-chain main phase with Well pins.",
+      "fails_without": "one shared resolver"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Leaf-Crowned Visionary / Emperor Mihail II (optional-payment cast trigger, MihailPayChoices pin) -- nearest searched-payment precedent",
+    "Militia's Pride (searched paid count)",
+    "Herald's Horn / Echo / Defense of the Heart (upkeep BoundaryFan digits)",
+    "Guild Summit (x_value x_kind for a trigger-time count)",
+    "Ivory Tower, Venser's Journal, Aetherflux Reservoir, Alhammarret's Archive (the gain sources / doubler)"
+  ],
+  "risks": [
+    "Branching: an Aetherflux turn can create a gain event per spell, each with its own X axis. The X axis must be budget-PRICED and provider-ORDERED, never capped by a heuristic prune unless the USER agrees after data (USER 2026-12-22 prune rule).",
+    "Payment inside a watcher: FireLifegainWatchers is called from deep inside other resolutions (combat lifelink, enter cascades). Paying mana there must use the same ledger as the enclosing plan (g_line_unpaid_cost / PayLedger), or a plan can spend the same land twice -- the FB double-spend class.",
+    "Duel: our state's storm/gain events on the opponent's turn come through response `pay` lambdas, not plans; without a response-menu X the Well silently does nothing there (state as known gap if deferred).",
+    "Decking: X larger than the library loses (CR 704.5b); the cap must not hide that the search can choose it, and the provider order should put library-safe values first."
+  ]
+}

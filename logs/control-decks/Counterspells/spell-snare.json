@@ -1,0 +1,130 @@
+{
+  "name": "Spell Snare",
+  "scryfall": {
+    "mana_cost": "{U}",
+    "type_line": "Instant",
+    "oracle_text": "Counter target spell with mana value 2.",
+    "pt": null
+  },
+  "tier": "Tier 2 (Counterspell's existing hard-counter machinery, plus ONE new int param: an exact-mana-value restriction on the targeted spell, enforced at the two shared legality predicates)",
+  "goldfish_behaviour": "Same route as Counterspell (counter_spell template, counters_target_spell_to_graveyard): the passive opponent casts nothing, so the only legal target is one of OUR OWN spells on the stack (CR 115.1). Spell Snare is never a cast of its own (CastableOnItsOwn already refuses counters_target_spell_to_graveyard; CR 601.2c, no target) and rides a hand cast of an own spell X as the Action::remand_by rider, but ONLY when X's mana value is exactly 2 (new check in CounterRiderCanTarget). In this list the eligible X are Sapphire Medallion and Snapcaster Mage (MV 2); Counterspell / Miscalculation are excluded by the rider's own 'a counter never rides a counter' rule and Memory Lapse is goldfish_inert. Countering our own Medallion/Snapcaster has no cast-trigger payoff in this deck, so the rider is a legal but dominated line the search can evaluate and reject: in practice Spell Snare is a near-dead draw in goldfish, like Memory Lapse, but modelled faithfully rather than declared inert (consistency with Counterspell, and it stays correct in a deck with cast triggers). Its only goldfish value is as graveyard fodder for Snapcaster Mage / Torrential Gearhulk / Mystic Sanctuary (those cards' drafts own that).",
+  "duel_behaviour": "HandCounterKind maps it to CtrKind::Hard (counters_target_spell_to_graveyard). CounterLegal(Hard) gains the exact-MV check: offered at the after-cast window only against a counterable spell whose mana value ON THE STACK is exactly 2 (FactsOf already folds chosen X in, CR 202.3b / 700.2-style: X counts on the stack, so an X=1 Stonecoming-style {X}{U} spell is a legal target and a printed-MV-2 X spell at X>0 is not). Cost {U}, countered spell to its owner's graveyard (Option::Counter::Graveyard). Both directions come for free from the shared code: (1) RESPONDER: our Spell Snare against the opponent's 2-drop (CounterOptions, OpponentResponses.cpp); (2) ACTIVE-SIDE ANSWER: we cast X, the opponent counters it with an MV-2 spell (Counterspell, Remand, Memory Lapse, Mana Leak...), and we Snare their counter (AnswerOptions) -- the classic Spell Snare use. One level only (DuelResponse.h): the opponent cannot answer our Snare. Pass is always offered and wins ties; copies are deduped by name (identity fold). CounterWindows already opens the AfterCast window for any hand card with a non-None CtrKind.",
+  "cards_json_entry": {
+    "name": "Spell Snare",
+    "mana_cost": "{U}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Counter target spell with mana value 2. [MODELLED as Counterspell with a target restriction: counter_target_spell_exact_mv 2 -- the targeted spell's mana value ON THE STACK (X included, CR 202.3) must be exactly 2, checked by the two shared legality predicates (CounterRiderCanTarget for the goldfish self-target rider, CounterLegal for the duel's after-cast counter and active-side answer). GOLDFISH: the passive opponent never casts, so the only legal target is our own MV-2 spell (Sapphire Medallion, Snapcaster Mage here), via the Action::remand_by rider exactly as Counterspell -- a legal, normally dominated line the search may evaluate; never a cast of its own (CR 601.2c). DUEL: counters an opposing MV-2 spell at the after-cast window, or (as the active side's answer) an opposing MV-2 counterspell aimed at our spell; the countered spell goes to its owner's graveyard. Instant timing: the duel's response windows; in goldfish it collapses to the main-phase rider (PROVISIONAL, as Counterspell). Target re-check on resolution (CR 608.2b) is inert: nothing in the engine changes a spell's mana value while it is on the stack, and the duel's response is one level.]",
+    "template": "counter_spell",
+    "parameters": {
+      "counters_target_spell_to_graveyard": true,
+      "counter_target_spell_exact_mv": 2
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h",
+      "function_or_struct": "CardParams (beside counters_target_spell_to_graveyard, ~line 2438)",
+      "what": "Add `int counter_target_spell_exact_mv = -1;` with a comment: -1 = any spell; N >= 0 = 'target spell with mana value N' (Spell Snare 2), mana value on the stack (X included). Read by CounterRiderCanTarget and OpponentResponses' CounterLegal.",
+      "why": "Spell Snare's only clause beyond Counterspell is the exact-MV target restriction; no existing param expresses it (tutor_exact_mv is the naming precedent)."
+    },
+    {
+      "file": "src/cards/CardDatabase.cpp",
+      "function_or_struct": "param parse (next to counters_target_spell_to_graveyard, ~line 2339)",
+      "what": "p.counter_target_spell_exact_mv = params.value(\"counter_target_spell_exact_mv\", -1);",
+      "why": "Wire the cards.json key."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "CounterRiderCanTarget (~line 65557)",
+      "what": "After the existing Drown check: `if (counter.params.counter_target_spell_exact_mv >= 0 && target.card.m_mana_cost.ManaValue() != counter.params.counter_target_spell_exact_mv) return false;`. For an X target the rider is attached before X is chosen: either pass the action's chosen X in (preferred: the caller at TurnSolver.cpp ~58491 / ~79640 and AIEngine.cpp ~11505 has the Action) or, minimally, refuse an X target whose printed MV differs AND document it. No X spell in this deck, so the minimal form is exact for Counterspells.",
+      "why": "The single shared predicate every rider site (searched collect, rollout apply_one, executor CastSpellFromHand) reads -- one edit keeps them in lockstep."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "CounterLegal(CtrKind, const SpellFacts&, int) and its two callers (CounterOptions ~line 894, AnswerOptions ~line 1082)",
+      "what": "Give CounterLegal the counter's CardDefinition (or the exact-MV int) and add: for Hard (and, generically, any kind) `if (d->params.counter_target_spell_exact_mv >= 0 && f.mv != d->params.counter_target_spell_exact_mv) return false;`. IMPORTANT: the name-dedup in both loops (`names`) runs BEFORE the legality test today only after CounterLegal passes -- keep the legality test first so a Spell Snare that cannot target does not consume the name slot (it does not today; just do not reorder). Also update the section-5 header comment to list Spell Snare.",
+      "why": "Duel legality for both directions (responder after-cast counter; active side's answer to an opposing counterspell)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "AnswerOptions: `FactsOf(c.answering->spell_def, 0)`",
+      "what": "PRE-EXISTING GAP, now load-bearing for an MV filter: the answered spell's X is taken as 0. If the responder's answer can be an X spell, carry its chosen X on the Option (or CounterCtx) and pass it. No X counterspell exists in the current pool, so this is a disclosed risk, not a required change for this deck.",
+      "why": "Exact-MV legality must read the stack MV (CR 202.3b)."
+    },
+    {
+      "file": "src/core/ControlInject.cpp (optional, control-scoring mode only)",
+      "function_or_struct": "selector parse (~line 132-143) + scripts/control_card_class.py counter_hard mapping",
+      "what": "Optional: add an `mv=N` selector (only `mv>=N` exists) so the injection harness can express 'counter target spell with mana value 2' when this deck is used as the injected control opponent; control_card_class.py should then emit `counter mv=2` for a card with counter_target_spell_exact_mv. Without it the classifier reports Spell Snare as a generic counter_hard (over-states it).",
+      "why": "Keeps the control-scoring classification faithful; not needed for goldfish or the duel."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Duel, responder: counter the opponent's MV-2 spell with Spell Snare, or pass",
+      "bucket": "response window (after-cast) -- surfaced to a human responder through the existing CounterOptions menu (DuelRunner HumanResponder path); label 'Spell Snare -> <spell>'",
+      "wiring": "automatic once CounterLegal accepts it; no new viewer code"
+    },
+    {
+      "choice": "Duel, active side: Snare the opponent's MV-2 counterspell aimed at our spell, or let it resolve",
+      "bucket": "answer window (active side's counter-response) -- existing AnswerOptions menu",
+      "wiring": "automatic"
+    },
+    {
+      "choice": "Goldfish: attach Spell Snare to our own MV-2 cast (Medallion / Snapcaster) as a self-counter rider",
+      "bucket": "main_phase (the rider is a variant of the hand cast; audit_viewer_decisions.py already maps counters_target_spell_to_graveyard -> main_phase)",
+      "wiring": "automatic via Action::remand_by; the new param needs no audit_viewer_decisions entry (it is a restriction, not a decision) -- add it to that script's inert/restriction list if the audit complains about an unknown key"
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Duel: whether to Snare (and which spell, when more than one MV-2 spell passes through windows over the turn)",
+      "how searched": "Each legal counter is a searched Option at the window beside pass (pass wins ties); holding Snare for a later, better 2-drop is the pass branch. No heuristic pick."
+    },
+    {
+      "decision": "Goldfish: whether to ride Spell Snare on an own MV-2 cast",
+      "how searched": "The rider variant is emitted beside the plain cast by the TurnSolver collect (rm_slots / eligible / picks); the search evaluates both. A deck provider MAY later prune 'self-counter with no on-cast payoff' as a dominance, but that is a provider restriction to be measured, not part of this card."
+    },
+    {
+      "decision": "Duel: Spell Snare vs Counterspell / Memory Lapse / Force of Will on the same MV-2 target (which counter to spend)",
+      "how searched": "Every counter kind in hand is a separate Option (dedup by name only), so the cheapest-counter choice is searched; no ordering heuristic needed."
+    }
+  ],
+  "tests": [
+    {
+      "what": "test_duel_wp10d.cpp-style: Spell Snare in the responder's hand is offered at AfterCast against an MV-2 spell (e.g. a 2-drop creature) and NOT against an MV-1 or MV-3 spell, NOT at EndStep, NOT against a cant_be_countered MV-2 spell; it costs {U}; the target goes to graveyard",
+      "fails_without": "the exact-MV check in CounterLegal (it would be offered against every spell, as Counterspell)"
+    },
+    {
+      "what": "Active-side answer: we cast X, the responder Counterspells it (MV 2); our hand holds Spell Snare -> an answer option 'Spell Snare -> Counterspell' with counters_answered; with Force of Will (MV 5) as the responder's counter there is none",
+      "fails_without": "the exact-MV check in AnswerOptions' CounterLegal call"
+    },
+    {
+      "what": "An X spell on the stack: an {X}{U} spell cast with X=1 (MV 2 on the stack) is a legal Snare target; with X=2 it is not (FactsOf chosen_x path)",
+      "fails_without": "reading printed MV instead of stack MV"
+    },
+    {
+      "what": "test_remand_self_target.cpp-style: goldfish rider -- Spell Snare rides a Sapphire Medallion cast (MV 2) and the Medallion goes to graveyard in both rollout and executor; it is NOT offered as a rider on a 1- or 3-MV own cast; never castable alone (CastableOnItsOwn false)",
+      "fails_without": "the exact-MV check in CounterRiderCanTarget (rider would attach to any own spell)"
+    },
+    {
+      "what": "CardDatabase parse: counter_target_spell_exact_mv defaults to -1 for Counterspell (unchanged behaviour) and reads 2 for Spell Snare",
+      "fails_without": "the parse line"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Counterspell (same template/param; Spell Snare = Counterspell + target filter)",
+    "Dismiss, Force of Will, Cryptic Command (counter mode), Archmage's Charm (counter mode), Sublime Epiphany (spell-counter mode): all 'counter target spell' to graveyard -> the same CtrKind::Hard / CounterRiderCanTarget machinery; a target-filter param introduced here could be generalised (e.g. Negate-style noncreature, Essence Scatter-style creature) if any of those drafts needs one",
+    "Snapcaster Mage / Torrential Gearhulk / Mystic Sanctuary: recast or recur Spell Snare from graveyard (flashback / free cast of an instant) -- those cast routes must reach the same CounterLegal / rider gate",
+    "Miscalculation (tax counter) is a different kind (Option.tax) but shares the CounterOptions loop"
+  ],
+  "risks": [
+    "Answer direction reads the responder's spell with X = 0 (AnswerOptions FactsOf(..., 0)); harmless today (no X counterspell), wrong if an X counter enters the pool.",
+    "Goldfish rider on an X spell: CounterRiderCanTarget gets only the definition, not the chosen X; the minimal implementation uses printed MV. No X spell in this deck.",
+    "The goldfish self-counter rider adds dominated branches (Medallion / Snapcaster self-counter) to the collect; cost is small (1-of) but it is work the census will show. A provider dominance prune is possible later; leave it searched for now.",
+    "Memory Lapse is goldfish_inert and so HandCounterKind returns None for it: it is NOT modelled as a duel counter today. Not Spell Snare's problem, but the Counterspells deck's duel play will be missing 4 counters unless the Memory Lapse/integrator work adds a LibraryTop kind (Option::Counter::LibraryTop already exists).",
+    "Control-scoring classification (control_card_class.py) will report Spell Snare as an unrestricted counter_hard unless the optional mv=N selector is added."
+  ]
+}

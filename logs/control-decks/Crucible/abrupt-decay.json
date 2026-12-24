@@ -1,0 +1,133 @@
+{
+  "name": "Abrupt Decay",
+  "scryfall": {
+    "mana_cost": "{B}{G}",
+    "type_line": "Instant",
+    "oracle_text": "This spell can't be countered.\nDestroy target nonland permanent with mana value 3 or less.",
+    "pt": null,
+    "rulings": [
+      "2024-04-12: targeting a ward creature -- you may pay ward, but Abrupt Decay won't be countered even if you don't.",
+      "2021-03-19: a counterspell can still TARGET Abrupt Decay; it is not countered, but the counterspell's additional effects still happen.",
+      "2021-03-19: a non-copy token has mana value 0; a copy token has the copied mana cost.",
+      "2021-03-19: X in a permanent's mana cost is 0."
+    ]
+  },
+  "tier": "Tier 2 on the own-turn side (the shared nonland-destroy route drafted for Maelstrom Pulse, plus destroy_target_max_mv and the existing cant_be_countered param). The OFF-TURN instant response is a Tier-2/3 addition to the generic duel response menu (src/ai/duel/OpponentResponses.cpp): a new 'instant destroy' option family on the existing BurnOptions / EE Force-of-Vigor shapes. No Tier-4 clause.",
+  "goldfish_behaviour": "Faithful dead draw, as Pulse: the passive opponent never casts spells (uncounterable is inert), its spawn bodies (MV 0 tokens, legal targets) never attack or block, and no own nonland permanent in this list pays off being destroyed (Crucible of Worlds MV3, Exploration MV1, Azusa MV3 and Zombie Tokens MV0 are legal own targets; none has a dies/leave payoff, and nothing reads a revolt flag or graveyard count). The provider restriction withholds the own-target and spawn-only casts in autonomous goldfish play; human play offers every legal target. Instant timing is collapsed to our main phases vs the passive opponent (every later window is equivalent -- the Path to Exile precedent).",
+  "duel_behaviour": "(1) OUR TURN: cast from hand in main 1 or main 2 by the active-side search, one variant per target identity class, at any opposing nonland permanent with MV <= 3 (Lord of Atlantis; Oblivion Ring MV3, returning our exiled card -- but NOT Parallax Wave or Opalescence, both MV4; Utopia Sprawl / Wild Growth / Exploration; Stompy's creatures; tokens MV 0; a copy token has the copied MV). (2) THEIR TURN: an instant response from the non-active side's window menu -- before attackers (BeginCombat: kill a would-be attacker or a lord), after attackers (kill an attacker, especially an aura'd / pumped one), after blockers, end step (main-phase-equivalent kill that keeps mana up all turn), and AfterCast (in response to an Aura or equip-style targeted spell, kill its host so the spell fizzles -- the EE Force-of-Vigor remap/drop_spell_targets mechanism; or kill a lord before a creature spell resolves). (3) CAN'T BE COUNTERED: CardParams::cant_be_countered already exists and the duel honours it: FactsOf (OpponentResponses.cpp:804) sets uncounterable, CounterLegal refuses Hard/Remand/Drown counters, Sink into Stupor (a bounce, not a counter) may still return it to hand -- correct per the card's text; Stormtamer / Hexcatcher / Wanderer are counters and are refused. The own-turn search already skips Remand-style counter modelling for cant_be_countered (TurnSolver.cpp:58765 etc.). Ward: irrelevant (it cannot be countered by the ward trigger) -- good, since ward is an inert tag in the engine. Destroys cross to the owner via the channel Diff; an O-Ring / Wave link returns through E10.",
+  "second_main": "Duel: relevant (as Pulse) -- and further, holding Decay through our turn for their turn is the classic instant-removal line; whether to deploy now or hold is a searched decision only if the response windows offer Decay on their turn (cpp_changes item 'DestroyOptions'). Goldfish: irrelevant.",
+  "cards_json_entry": {
+    "name": "Abrupt Decay",
+    "mana_cost": "{B}{G}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "This spell can't be countered.\nDestroy target nonland permanent with mana value 3 or less. [cant_be_countered (CR 101.2: every counter, the opponent's Counterspell / Remand / Drown / Stormtamer / Hexcatcher / Wanderer, refuses it in the duel menus; Sink into Stupor's bounce is not a counter and still applies). destroy_target_nonland_permanent + destroy_target_max_mv 3: ONE target, either side, nonland, MV <= 3 of the permanent as it is (a non-copy token 0, a copy token the copied cost, X = 0); SpellCanTargetPermanent (shroud binds us, an opponent's hexproof stops us); re-checked on resolution (CR 608.2b: gone, hexproof now, or MV now > 3 -> nothing happens). Resolution = the shared ResolveDestroyNonlandTarget (DestroyRemoveTogether / DestroyFireTogether: indestructible stays, tokens cease, leave/dies triggers, an Oblivion Ring / Parallax Wave returns its card). OUR TURN: searched target, one cast variant per identity class (CastTriggerTargetFoldKey), the provider may restrict/order (NonlandDestroyTargetOptions: own targets withheld by the S13 default prune, MTG_UNPRUNE=nldestroy). THEIR TURN (duel): an instant response option in the non-active side's windows (begin combat, after attackers, after blockers, end step, after a spell is cast -- killing a targeted spell's only target fizzles it), one option per legal opposing target class, pass always offered. Goldfish: a dead draw (spawns inert; instant timing collapsed to our main phases, every later window equivalent vs a passive opponent).]",
+    "template": "removal",
+    "parameters": {
+      "targeting": "nonland_permanent",
+      "destroy_target_nonland_permanent": true,
+      "destroy_target_max_mv": 3,
+      "cant_be_countered": true,
+      "allow_self_target": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h/.cpp, src/core/SpellEffects.h, src/core/EffectHandler.cpp, src/ai/TurnSolver.cpp, src/ai/AIEngine.cpp, src/ai/DecisionProvider.h/DecisionProviders.cpp, src/main.cpp",
+      "function_or_struct": "the shared nonland-destroy route (see maelstrom-pulse.json cpp_changes 1-9)",
+      "what": "Same params / NonlandDestroyTargetLegal / ResolveDestroyNonlandTarget / enumeration / AIEngine target branch / provider hook / viewer label. Decay sets destroy_target_max_mv = 3 (the legality MV test, at enumeration AND resolution) and no same-name sweep. Target classes = CastTriggerTargetFoldKey identity classes (the Force of Vigor fold, SpellEffects.h DestroyUpToArtEnchOptions) plus the spared-target fold (an indestructible target: casting is a no-op dominated by not casting, unless targeting is observable -- DestroyTargetingObserved).",
+      "why": "One implementation for both cards; Decay is the MV-capped, single-target, no-sweep instance."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "new DestroyOptions(c, unusable, gone, out) + IsInstantDestroy(d) + Windows()/Menu() wiring",
+      "what": "For each distinct-name instant in our hand with destroy_target_nonland_permanent (Abrupt Decay): payable via CanPayLive; targets = X's (active side's) nonland permanents legal for NonlandDestroyTargetLegal(X, /*caster=*/1, ...) [projection of us = controller 1 in X's state, as ForceMenuOptions uses], folded by CastTriggerTargetFoldKey, restricted by the provider's NonlandDestroyTargetOptions (own targets out; a human responder keeps all). One Option per target: label 'Abrupt Decay -> <name>', spell_def/spell_number set (so the active side's counter answers see it -- and CounterLegal refuses them via uncounterable), pay = take from hand to graveyard + PayMana (the BurnOptions pay), pay_active = TapProjections(TapsOf(...)), resolve = ResolveDestroyNonlandTarget(g, /*caster=*/1, def, target_number), resolve_with_departures likewise. Windows: BeginCombat, AfterAttackers, AfterBlockers, EndStep, AfterCast (+ DrawStep if cheap: kills a mana permanent before their main). In AfterCast set remap_spell_targets and drop_spell_targets for a target the pending spell holds (the EE ForceMenuOptions shape, EnchantedEveningDuel.cpp ~560) so a spell whose only target dies does not resolve (CR 608.2b). Windows(): add aa|ab|es|BeginCombat|AfterCast bits when such an instant is in hand.",
+      "why": "Today the generic non-active response menu offers only instant BURN (BurnOptions; IsInstantBurn), puts, pings, firebreathing and counters: there is no instant-speed destroy for a generic deck (the deferral audit lists 'instant-speed removal ... on the other player's turn' as missing, duel-deferral-audit.md:287). Without it Decay is a sorcery in the duel -- a partial implementation of an instant in a control deck."
+    },
+    {
+      "file": "src/duel/DuelChannel.cpp",
+      "function_or_struct": "TricksOf (~1144)",
+      "what": "Add p.destroy_target_nonland_permanent to the 'combat' trick predicate.",
+      "why": "So the OTHER side's opponent model (TrickPossible) knows Crucible may hold an instant answer with BG up, as it already does for Fatal Push / Sink / Unexpectedly Absent."
+    },
+    {
+      "file": "src/ai/duel/DuelProviders.cpp",
+      "function_or_struct": "IsExileRemoval (~116) and any 'removal class' census (OpponentProfile)",
+      "what": "Make sure a destroy_target_nonland_permanent removal-template card is NOT classified as exile removal (the current test treats a removal-template card with destroy_target_creature_max_mv == 0 and no bounce/modal flag as Swords/Path exile). Add !p.destroy_target_nonland_permanent to that condition.",
+      "why": "Otherwise Pulse/Decay are mis-tagged as exile removal in the opponent profile (ruling 7 / graveyard reasoning)."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "which nonland permanent with MV <= 3 to target (either side), own turn",
+      "bucket": "target (board click over the full legal set)",
+      "wiring": "AIEngine CastSpellFromHand NonlandPermanent destroy branch -> g_play_target_chooser; HumanPlayActive emits one cast (enchant_target 0)."
+    },
+    {
+      "choice": "whether / when / at what to cast Decay on the opponent's turn",
+      "bucket": "duel response window prompt (the human responder's window menu: c.human keeps every legal target, pass always offered)",
+      "wiring": "OpponentResponses DestroyOptions labels per target; the existing human window UI (as for Burn / Force of Vigor responses)."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "cast now (our main 1 / main 2) vs hold",
+      "how searched": "CastFromHand action in the plan space, 'do nothing' always offered; holding is valued only if the opponent-turn windows offer Decay (DestroyOptions), otherwise holding is never better (the hold-vs-deploy design, docs/design/duel-hold-vs-deploy.md)."
+    },
+    {
+      "decision": "which target",
+      "how searched": "one variant per identity class (sound fold), spared targets folded, provider restricts own targets (S13 default) and may order."
+    },
+    {
+      "decision": "which opponent-turn window and target",
+      "how searched": "each window's response menu lists one option per target class plus pass; the window's response leaf / forecast scores them (the same apparatus as Burn and Force of Vigor responses)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Legality: MV 3 Oblivion Ring legal, MV 4 Opalescence illegal, a 2/2 Zombie Token (MV 0) legal, a land creature illegal, an X creature cast with X=5 counts MV from its printed cost with X = 0.",
+      "fails_without": "destroy_target_max_mv check / !IsLand / token MV handling"
+    },
+    {
+      "what": "Resolution re-check: target's MV rises above 3 (or it gains hexproof) before resolution -> nothing destroyed.",
+      "fails_without": "CR 608.2b re-check in ResolveDestroyNonlandTarget"
+    },
+    {
+      "what": "Duel: opponent's Counterspell in its AfterCast answer menu is NOT offered against Abrupt Decay; Sink into Stupor IS offered.",
+      "fails_without": "cant_be_countered on the card (already honoured by FactsOf / CounterLegal)"
+    },
+    {
+      "what": "Duel off-turn: in the opponent's AfterAttackers window with BG open and Decay in hand, the menu offers 'Abrupt Decay -> <attacker>' for each legal attacker class, plus pass; resolving it removes the attacker from combat in X's state and crosses as Destroy.",
+      "fails_without": "DestroyOptions + Windows() bits"
+    },
+    {
+      "what": "Duel AfterCast: opponent casts an Aura on its creature; Decay on the creature in response -> the Aura spell does not resolve (goes to graveyard).",
+      "fails_without": "remap_spell_targets / drop_spell_targets wiring"
+    },
+    {
+      "what": "Decay on an opposing Oblivion Ring that exiled our Azusa: the Ring dies, Azusa returns as a new object.",
+      "fails_without": "the DestroyFireTogether route (leave triggers)"
+    },
+    {
+      "what": "Enumeration: two identical untapped opposing Lords fold to one variant; an indestructible-only board gives no cast variant.",
+      "fails_without": "identity fold / spared-target fold"
+    }
+  ],
+  "deferrals": [],
+  "open_gaps_for_integrator": [
+    "ACTIVE-SIDE COMBAT INSTANTS (engine-wide, not Decay-specific): the duel offers response windows only to the NON-active side. Decay on OUR turn after blockers (kill a blocker so our attacker's damage goes through... it is 'removed from combat', the attacker stays blocked -- so mainly to save our creature) is therefore not expressible. Every instant in every deck shares this gap; it is not a Tier-4 card clause. The integrator should record it against the duel stack-priority work (docs/design/duel-stack-priority.md) rather than as a Decay deferral, and confirm with the USER whether it is in scope."
+  ],
+  "shared_with": [
+    "Maelstrom Pulse (same new nonland-destroy route: params, legality, resolver, enumeration, provider hook)",
+    "Profane Tutor (searched tutor target that can name Decay)",
+    "Force of Vigor (EE) -- the off-turn AfterCast destroy response with remap/drop_spell_targets is the shape to generalise",
+    "Counterspells deck drafts (counter menus): cant_be_countered must stay honoured by any new counter mechanic they add (Force of Will, Miscalculation, Spell Snare, Dismiss, Cryptic Command, Archmage's Charm, Sublime Epiphany) -- CounterLegal's uncounterable test"
+  ],
+  "risks": [
+    "Uncounterable is honoured by the duel counter menus via FactsOf/CounterLegal; any NEW counter path the Counterspells drafts add (Force of Will pitch counter, Spell Snare, Miscalculation's soft counter, Cryptic/Sublime modes) must route through CounterLegal or re-check cant_be_countered. Per ruling, a counterspell may still TARGET Decay and its other effects happen (e.g. Cryptic Command's draw mode, Miscalculation's cycling is unrelated); the engine's counter options should therefore not be REFUSED wholesale for modal counters -- only the counter mode fails. Check Archmage's Charm / Cryptic Command drafts for this.",
+    "MV of a projection: read from the battlefield object's m_mana_cost (Snapshot copies base->m_mana_cost); do NOT re-look-up the definition by name (a '<name> (opp)' lookup or a face-down face may return a different cost). A face-down 2/2 has MV 0 (CR 708.2) -- legal Decay target; make sure the face-down face's m_mana_cost is empty.",
+    "Same pre-existing ResolveCreatureRemovalAt dies-trigger gap as noted in maelstrom-pulse.json (Fatal Push / Drown / Swords / Path).",
+    "Response-menu cost: five extra windows each with N target options on every opponent turn Decay is in hand; the identity fold and provider own-target prune keep N small. If the census shows the window menus dominating, that is a USER-owned prune question, not an agent call."
+  ]
+}

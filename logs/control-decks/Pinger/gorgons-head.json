@@ -1,0 +1,78 @@
+{
+  "name": "Gorgon's Head",
+  "scryfall": {
+    "mana_cost": "{1}",
+    "type_line": "Artifact — Equipment",
+    "oracle_text": "Equipped creature has deathtouch.\nEquip {2}",
+    "pt": null,
+    "verified": "fetched from Scryfall 2026-12-24 (matches)"
+  },
+  "tier": "Tier 1 once Basilisk Collar's PG5 (equip_grants_deathtouch) and PG1 (sourced ability damage) land; Tier 2 on its own (same two items).",
+  "goldfish_behaviour": "Faithfully dead: deathtouch has no reader against the passive goldfish (no creature). Castable for {1}, equippable for {2}; the search simply finds it worse than any other use of the mana. Note for Goblin Sharpshooter: deathtouch would let a Sharpshooter kill its OWN bigger creatures to untap other Sharpshooters (see goblin-sharpshooter.json); with only X/1 own creatures needed for that loop, Gorgon's Head adds nothing there.",
+  "duel_behaviour": "A Collar without lifelink: a Gorgon'd Vulshok/Razorfin/Sharpshooter (or Niv) ping kills any non-indestructible creature; in combat it trades with anything (blocker or attacker). See basilisk-collar.json for the per-matchup reading.",
+  "cards_json_entry": {
+    "name": "Gorgon's Head",
+    "mana_cost": "{1}",
+    "types": [
+      "Artifact"
+    ],
+    "subtypes": [
+      "Equipment"
+    ],
+    "keywords": [
+      "Equip"
+    ],
+    "oracle_text": "Equipped creature has deathtouch.\nEquip {2} [Equipment subsystem (Basilisk Collar's shape without lifelink): equip_grants_deathtouch -> CreatureHasDeathtouch (every combat site, the blocking AI, the duel projection) and the shared sourced ability-damage path, so any nonzero damage the equipped creature deals to a creature -- combat or a {T} ping -- destroys it (CR 702.2b/704.5h; indestructible survives). Equip is the searched per-(Equipment, creature) action; a Lightning Greaves'd creature (shroud) is not a legal target. Goldfish: inert (no opposing creature).]",
+    "template": "custom",
+    "parameters": {
+      "is_equipment": true,
+      "equip_cost_generic": 2,
+      "equip_grants_deathtouch": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "(see basilisk-collar.json)",
+      "function_or_struct": "PG5 + PG1",
+      "what": "No code of its own beyond the Collar's two items.",
+      "why": "Identical deathtouch grant."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "cast",
+      "bucket": "A",
+      "wiring": "main_phase plan."
+    },
+    {
+      "choice": "equip target",
+      "bucket": "A",
+      "wiring": "Existing Equip plan variants."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "cast / equip target / no equip",
+      "how searched": "Existing Equip action enumeration."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Gorgon's Head on Razorfin Hunter pings an opposing 3/3 -> it dies; no life gained.",
+      "fails_without": "PG1 deathtouch arm."
+    },
+    {
+      "what": "Gorgon'd Master of Cruelties (already deathtouch) -- no double effect; Gorgon'd 1/1 attacker blocked by a 4/4 kills it.",
+      "fails_without": "PG5."
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Basilisk Collar (PG5, PG1)",
+    "every pinger in the deck"
+  ],
+  "risks": [
+    "None beyond the Collar's."
+  ],
+  "shared_infrastructure_note": "Shared pinger work packages PG1-PG5 are specified in full in razorfin-hunter.json (PG2-PG4: searched ping target + timing + duel responder menu) and basilisk-collar.json (PG1, PG5: sourced ability damage with deathtouch/lifelink/Curiosity, equip-granted deathtouch)."
+}

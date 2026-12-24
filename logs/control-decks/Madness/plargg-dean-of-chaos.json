@@ -1,0 +1,145 @@
+{
+  "name": "Plargg, Dean of Chaos // Augusta, Dean of Order",
+  "scryfall": {
+    "mana_cost": "{1}{R} // {2}{W}",
+    "type_line": "Legendary Creature — Orc Shaman // Legendary Creature — Human Cleric",
+    "oracle_text": "PLARGG, DEAN OF CHAOS {1}{R} 2/2: {T}, Discard a card: Draw a card.\n{4}{R}, {T}: Reveal cards from the top of your library until you reveal a nonlegendary, nonland card with mana value 3 or less. You may cast that card without paying its mana cost. Put all revealed cards not cast this way on the bottom of your library in a random order.\n// AUGUSTA, DEAN OF ORDER {2}{W} 1/3: Other tapped creatures you control get +1/+0.\nOther untapped creatures you control get +0/+1.\nWhenever you attack, untap each creature you control, then tap any number of creatures you control.",
+    "pt": "2/2 // 1/3",
+    "layout": "modal_dfc",
+    "keywords": [],
+    "rulings_used": [
+      "CR 712 (modal DFC): you choose which face to cast/put onto the battlefield; in every zone but the stack/battlefield the card has only its FRONT face's characteristics (Plargg: red, MV 2, legendary, power 2 -- Imperial Recruiter can find it; Plargg's own reveal never takes it: legendary).",
+      "Both abilities need {T}: summoning sickness applies (Lightning Greaves' haste lifts it).",
+      "Rummage: the discard is a COST -> madness/Monument triggers resolve before the draw.",
+      "Reveal ability: MV <= 3 (inclusive, unlike cascade's strict <); 'you may cast' is decided after the reveal; cast during resolution, timing ignored, X = 0; the hit if declined also goes to the bottom with the rest in random order.",
+      "Augusta's 'Whenever you attack' triggers once per combat when you declare one or more attackers; untapping attackers does not remove them from combat; 'tap any number' is a free choice.",
+      "Scryfall rulings endpoint rate-limited during research; rules from CR."
+    ]
+  },
+  "tier": "Tier 2 (Plargg) + Tier 3 (MDFC spell face + Augusta). Plargg's rummage reuses the A2 discard-outlet contract (the Blood token's BloodDraw = {1},{T},discard,sac: draw; Plargg is the same minus mana and sacrifice, on a creature). The reveal ability reuses the cascade exile-walk + free-cast (PushFreeCast) with a different filter and an activation cost. NEW: a spell//spell MODAL DFC (the engine's MDFC support is land-back only: mdfc_back_name synthesizes a LAND back face) and Augusta's tapped/untapped static pumps plus the attack untap-then-tap choice.",
+  "goldfish_behaviour": "Plargg is the deck's free, repeatable discard outlet: {T}, discard: draw. Pitch Fiery Temper ({R} -> 3 face), Violent Eruption ({1}{R}{R} -> 4 face), Squee (returns next upkeep), excess lands; each discard also fires Monument to Endurance. It competes with ATTACKING for its {T} (2 power vs a rummage) -- a searched choice, and the rummage is most valuable post-combat or at the end of turn (instant speed collapses to the main phases' trailing passes vs the passive opponent). The {4}{R} reveal is a late-game card-advantage engine: free Bolt / Magma Jet / Fiery Temper to the face, free Mind Stone / Greaves / Monument / Rings / Imperial Recruiter; misses are lands, legendaries (Jaya, Squee, Plargg, Chandra) and MV>=4 (Chandra Ablaze, Violent Eruption). Augusta is castable only with white mana -- in this list ONLY a Treasure from Monument to Endurance makes {W} -- so the back face is rare but reachable; when cast she gives attackers +1/+0 (tapped) and pseudo-vigilance.",
+  "duel_behaviour": "Plargg's rummage is instant speed: in the opponent's turn it is the madness enabler (rummage Fiery Temper at an attacker for {R}) -- a responder-menu entry shared with fiery-temper.json / the Jaya draft (the Grim Lavamancer {R},{T} ping is the precedent). A 2/2 body that blocks small creatures (Stompy, Merfolk) -- blocking vs keeping it untapped for an end-step rummage is searched. Lightning Greaves (shroud) protects it from Midrange Burn's removal. The reveal ability at the opponent's end step is the natural play (card advantage without exposing mana on our turn). Augusta in a duel: untapped creatures +0/+1 makes blockers tougher; the attack trigger gives the whole team vigilance with a per-creature choice.",
+  "cards_json_entry": {
+    "_note": "TWO entries: the decklist card (front face, Plargg) and the linked back-face entry (Augusta), never in a decklist and never drawn (the Adventure / aftermath linked-entry precedent). Param names marked NEW do not exist yet.",
+    "entries": [
+      {
+        "name": "Plargg, Dean of Chaos",
+        "mana_cost": "{1}{R}",
+        "types": ["Creature"],
+        "supertypes": ["Legendary"],
+        "subtypes": ["Orc", "Shaman"],
+        "keywords": [],
+        "power": 2,
+        "toughness": 2,
+        "oracle_text": "{T}, Discard a card: Draw a card.\n{4}{R}, {T}: Reveal cards from the top of your library until you reveal a nonlegendary, nonland card with mana value 3 or less. You may cast that card without paying its mana cost. Put all revealed cards not cast this way on the bottom of your library in a random order. [MODAL DFC (CR 712): back face 'Augusta, Dean of Order' (mdfc_spell_back_name, NEW) -- WHICH face to cast is a SEARCHED cast variant (Action::cast_face); off the stack/battlefield the card is the front face only (red, MV 2, power 2, legendary). RUMMAGE: PermAbilityMode::TapDiscardDraw (NEW; the Blood token's BloodDraw contract without the mana and the sacrifice): {T} (summoning sickness gates it; Lightning Greaves' haste lifts it), the discard is a COST paid through the shared DiscardCardFromHand hook (madness and Monument to Endurance triggers resolve before the draw), then draw 1 (hand-entry breakpoint). WHICH card is discarded is SEARCHED (one variant per distinct hand name, the A2 outlet contract), with the madness fan and the Monument mode pin. Competes with attacking for {T}: the searched attack/hold. REVEAL: tap_reveal_until_freecast_cost {4}{R} (NEW) + reveal_until_max_mv 3 + reveal_until_nonlegendary + nonland -- the cascade exile-walk with an inclusive MV filter and an activation cost; the hit is cast free through PushFreeCast (burn target pinned on the activation, the fixed-burn axis; X = 0); 'you may' collapsed to CAST -- a stated weak-dominance fold for THIS list (every possible hit is a face-burn spell or a drawback-free permanent), PROVISIONAL pending user sign-off; the misses and a declined hit go to the bottom in a random order. Instant-speed timing: the duel responder menu offers the rummage (and the reveal at the end step); vs the passive goldfish opponent instant speed collapses to the main phases' trailing passes (provably inert).]",
+        "template": "vanilla_creature",
+        "parameters": {
+          "mdfc_spell_back_name": "Augusta, Dean of Order",
+          "tap_discard_draw": 1,
+          "tap_reveal_until_freecast_cost": "{4}{R}",
+          "reveal_until_max_mv": 3,
+          "reveal_until_nonlegendary": true
+        }
+      },
+      {
+        "name": "Augusta, Dean of Order",
+        "mana_cost": "{2}{W}",
+        "types": ["Creature"],
+        "supertypes": ["Legendary"],
+        "subtypes": ["Human", "Cleric"],
+        "keywords": [],
+        "power": 1,
+        "toughness": 3,
+        "oracle_text": "Other tapped creatures you control get +1/+0.\nOther untapped creatures you control get +0/+1.\nWhenever you attack, untap each creature you control, then tap any number of creatures you control. [BACK FACE of Plargg, Dean of Chaos (mdfc_spell_front_name, NEW; never in a decklist, never drawn; leaving the battlefield it becomes the whole card again, front face up -- the mdfc_front_name rule). STATICS: tapped_other_power_bonus 1 + untapped_other_toughness_bonus 1 (NEW), read by ComputeLordBonus off each OTHER creature's LIVE tapped state (so a creature that taps to attack or for an ability switches from +0/+1 to +1/+0). ATTACK TRIGGER: attack_untap_all_then_tap_any (NEW), fired at declare attackers in both worlds (the attack-trigger site): every creature we control untaps, then the SEARCHED subset is tapped again -- attackers stay attacking either way; tapped others hit for +1, untapped ones keep +0/+1, can block in the opponent's turn and can use a {T} ability after combat (Jaya Ballard). Identity-folded by creature class (same def, same state); human play: a multi-select `tap_any` decision. In this list {W} comes only from a Treasure (Monument to Endurance).]",
+        "template": "vanilla_creature",
+        "parameters": {
+          "mdfc_spell_front_name": "Plargg, Dean of Chaos",
+          "tapped_other_power_bonus": 1,
+          "untapped_other_toughness_bonus": 1,
+          "attack_untap_all_then_tap_any": true
+        }
+      }
+    ]
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams + load-time link validation",
+      "what": "NEW std::string mdfc_spell_back_name / mdfc_spell_front_name (assert the link both ways, like adventure_face_name/adventure_parent_name; the back entry is excluded from decklists and the coverage audit treats it as a face); int tap_discard_draw; std::optional<ManaCost> tap_reveal_until_freecast_cost; int reveal_until_max_mv; bool reveal_until_nonlegendary; int tapped_other_power_bonus, untapped_other_toughness_bonus; bool attack_untap_all_then_tap_any. Registry + play-digest list.",
+      "why": "Data-driven."
+    },
+    {
+      "file": "src/core/Permanent.h + SpellEffects.h ApplyPermAbility (~45158) + TurnSolver CollectActions ActivatePermAbility emission",
+      "function_or_struct": "PermAbilityMode::TapDiscardDraw (NEW)",
+      "what": "Clone the BloodDraw path: legality = untapped + CanTapNow (summoning sickness / haste) + ActivationDiscardPayable; pay {T}; DiscardCardFromHand with the searched pin (ActivationDiscardPinScope) and the madness queue; ResolvePendingMadness(..., TakeMadnessPin()) (cost seam: before the draw); draw 1 through the shared draw (hand-entry breakpoint site 10). Emission: one Action per distinct hand name x madness fan x Monument mode pin. Lockstep in ApplyPlanDirect and AIEngine::TakeTurn.",
+      "why": "Reuse the audited A2 outlet contract; no new search shape."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "NEW PermAbilityMode::TapRevealFreeCast (or a param-driven branch of the cascade walk)",
+      "what": "Pay {4}{R} + {T}; walk the library top revealing until a card that is nonland, mana value <= 3 (FRONT face MV for an MDFC), and (if reveal_until_nonlegendary) not legendary; cast it free via PushFreeCast (on-cast triggers, it is a cast; X = 0; burn target from the activation's pin -- face in goldfish, the fixed-burn axis in a duel); misses + a declined hit to the bottom in a random order (ShuffleAfterSearch-style salt; the engine-wide clairvoyance policy applies). Human play: g_play_free_cast_chooser (take/decline) then the target prompt.",
+      "why": "Cascade's walk is a cast trigger; this is an activated ability with a different filter."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp CollectActions cast loop + apply_one + AIEngine cast + ManaPayment",
+      "function_or_struct": "MDFC spell face choice",
+      "what": "For a hand card with mdfc_spell_back_name, emit cast variants for BOTH faces (Action::cast_face 0/1, folded into keys), each paying its own face's cost and colour (Augusta needs {W}: only a Treasure here); the permanent enters as the chosen face's def with the physical m_number; on leaving the battlefield it returns as the FRONT-face card (mdfc_front_name rule, as for Pathway lands). Imperial Recruiter / reveal filters read the front face.",
+      "why": "Existing MDFC support synthesizes only a land back face."
+    },
+    {
+      "file": "src/core/SpellEffects.h ComputeLordBonus + Combat.cpp attack-trigger site (ApplyAttackTriggerDamage neighbourhood) + TurnSolver PendingAttackDamage",
+      "function_or_struct": "Augusta statics + attack trigger",
+      "what": "Static: for each OTHER creature we control, +1/+0 if tapped, +0/+1 if untapped, per Augusta (two Augustas cannot coexist: legendary). Attack trigger: at declare attackers untap all our creatures, then tap the searched subset (Action/plan field augusta_tap_mask over identity classes; default fold: attackers tapped, non-attackers stay as the search pins). PendingAttackDamage reads the +1 for attackers that will be re-tapped.",
+      "why": "Augusta's full text."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "responder menu",
+      "what": "Offer Plargg's rummage (discard x madness x target x Monument pins) in the burn windows and the reveal ability at the end step; pass always offered. Shared with the Jaya draft.",
+      "why": "Instant-speed outlet in the opponent's turn."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Which face to cast (Plargg {1}{R} / Augusta {2}{W})", "bucket": "A (main_phase plan variants labelled by face; the MDFC land precedent labels both faces)", "wiring": "Plan tag 'Plargg, Dean of Chaos' vs 'Augusta, Dean of Order (back face)'; manifest mdfc_spell_back_name -> main_phase."},
+    {"choice": "Rummage: activate, and which card to discard", "bucket": "A (main_phase activation + existing `discard` decision at resolution)", "wiring": "Human play: one Action entry, the card asked at resolution (the A2 human-play collapse)."},
+    {"choice": "Madness cast/decline + target for a discarded Temper/Eruption", "bucket": "B `madness` + A `target`/`divide`", "wiring": "See fiery-temper.json."},
+    {"choice": "Reveal ability: cast the hit or not, and its targets", "bucket": "B existing `free_cast` (the cascade modal) + A `target`", "wiring": "g_play_free_cast_chooser with source 'Plargg, Dean of Chaos (reveal)'."},
+    {"choice": "Augusta attack trigger: which creatures to tap again", "bucket": "B new type `tap_any` (multi-select over our creatures) unless an existing multi-select chooser fits", "wiring": "Asked at declare attackers when Augusta is on the battlefield; preselect = attackers tapped."}
+  ],
+  "search_decisions": [
+    {"decision": "Cast Plargg vs Augusta", "how searched": "Two cast variants (face), do-nothing always offered."},
+    {"decision": "Rummage or attack (or block in the duel) with Plargg; which card to discard", "how searched": "Searched attack/hold; outlet variant per distinct hand name with the madness fan and Monument mode pin."},
+    {"decision": "Activate the reveal ability", "how searched": "Activation variant (cost {4}{R}); the take is the stated fold; the burn target pinned on the activation."},
+    {"decision": "Augusta re-tap subset", "how searched": "Plan field over identity classes; searched in the attack frame."}
+  ],
+  "tests": [
+    {"what": "Summoning-sick Plargg cannot rummage; with Lightning Greaves it can.", "fails_without": "CanTapNow gate"},
+    {"what": "Rummage discarding Fiery Temper: madness cast (pinned) resolves BEFORE the draw; the drawn card is the old top.", "fails_without": "cost seam ordering"},
+    {"what": "Reveal: library [Mountain, Squee, Chandra Ablaze, Magma Jet, ...] -> Magma Jet cast free (2 to face + scry 2), Mountain/Squee/Chandra on the bottom.", "fails_without": "inclusive MV<=3, nonlegendary, nonland filter"},
+    {"what": "Augusta cast with a Treasure for {W}; MDFC leaves the battlefield -> card in graveyard/hand is 'Plargg, Dean of Chaos'.", "fails_without": "MDFC spell face + front-face reversion"},
+    {"what": "Augusta: attackers re-tapped get +1/+0; a non-attacking untapped creature gets +0/+1; Jaya tapped in main 1 is untapped by the trigger.", "fails_without": "Augusta statics/trigger"},
+    {"what": "Lockstep executor vs rollout on a rummage + madness plan.", "fails_without": "twin apply"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Fiery Temper / Violent Eruption (rummage is their main madness outlet; the reveal can free-cast Temper -- not a madness cast)",
+    "Monument to Endurance (each rummage discard triggers it; its Treasure is the only {W} for Augusta)",
+    "Squee, Goblin Nabob (rummage fodder)",
+    "Jaya Ballard, Task Mage (other agent: the other instant-speed discard outlet; shared responder-menu entry; Augusta's untap lets Jaya activate twice)",
+    "Rings of Brighthearth (other agent: copying the rummage copies only 'draw a card' -- no second discard; copying the reveal = a second walk)",
+    "Imperial Recruiter (other agent: can tutor Plargg -- front face power 2)",
+    "Lightning Greaves (haste lets a fresh Plargg rummage; shroud vs duel removal)",
+    "Blood token BloodDraw / Vampires A2 outlet contract (existing)",
+    "Cascade exile-walk + PushFreeCast; Chandra, Torch of Defiance's exile-top cast (existing free-cast precedents)",
+    "Pathway MDFC lands (mdfc_back_name / mdfc_front_name precedent)"
+  ],
+  "risks": [
+    "The spell-MDFC face mechanism is new engine surface (every zone reader must see the front face off the battlefield); Augusta is reachable only via a Treasure in this list, so it is low-frequency but a wrong implementation could still corrupt the front face.",
+    "The reveal's 'may cast' fold is sound only for THIS list (every hit is face burn or a drawback-free permanent); state it per deck, not engine-wide.",
+    "Rummage fan multiplies with madness x targets x Monument modes; census the outlet variants.",
+    "Augusta's untap of tapped non-attackers is a real resource trick (re-use {T} abilities) -- the attack-trigger site must happen before post-combat activations are enumerated."
+  ],
+  "user_questions": [
+    "Augusta, Dean of Order (Plargg's back face) needs {W}; in this list the only white source is a Treasure from Monument to Endurance. Do you ever cast Augusta with this deck? Default taken until answered: the back face is modelled and offered to the search (no deferral), since it is legal and reachable."
+  ]
+}

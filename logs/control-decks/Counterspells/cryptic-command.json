@@ -1,0 +1,163 @@
+{
+  "name": "Cryptic Command",
+  "scryfall": {
+    "mana_cost": "{1}{U}{U}{U}",
+    "cmc": 4,
+    "type_line": "Instant",
+    "oracle_text": "Choose two —\n• Counter target spell.\n• Return target permanent to its owner's hand.\n• Tap all creatures your opponents control.\n• Draw a card.",
+    "pt": null,
+    "keywords": []
+  },
+  "tier": "3 (new shared MODAL-INSTANT mechanic: a 'choose N of these modes' spell whose modes are counter / bounce / tap-all / draw, castable in BOTH the active side's main phase (TurnSolver) and every duel responder window (OpponentResponses), plus one driver fix (Option::resolve_own). Every building block already exists: counter = Option::Counter::Graveyard (WP10d), bounce = ReturnPermanentToOwnersHand (Sink into Stupor / Sea Creatures), tap = the TapAllOppNonlandPermanents shape (Kiora II) restricted to creatures, draw = TrickDraw / draw path, mode encoding = the Boros Charm / Tooth and Nail chosen_x precedent.)",
+
+  "goldfish_behaviour": "The passive opponent casts nothing, so 'Counter target spell' has no opponent target; its only legal target would be one of OUR OWN spells (CR 115.1), which is not offered (see deferrals / USER question 1). The card is NOT goldfish-inert: the three non-counter pairs are real. {Tap, Draw} is a 4-mana instant cantrip (tap is a no-op: the goldfish opponent controls no creature that matters, and no engine path reads an opponent permanent's tapped state in goldfish). {Bounce, Draw} / {Bounce, Tap} may return OUR OWN permanent: Mystic Sanctuary (replay it as the land drop -> its ETB puts an instant/sorcery from the graveyard on top), Snapcaster Mage (recast -> grant flashback again), Torrential Gearhulk (recast -> free-cast an instant from the graveyard again); an opponent spawn token is also a legal target (it ceases to exist). The goldfish engine casts instants only in its own main phases, so Cryptic is a main-phase plan action there. A 1v1 control deck is presumably goldfish:false like Enchanted Evening (decks/<Deck>/<Deck>.modes.json) -- the integrator should confirm; the goldfish model above is still needed for the generic engine path (rollouts, control mode).",
+
+  "duel_behaviour": "The core of the deck. (A) AS THE RESPONDER on the opponent's turn (OpponentResponses.cpp Menu): AfterCast (the opponent's spell on top): {Counter, Draw}, {Counter, Tap}, {Counter, Bounce t} for every legal t, plus the non-counter pairs {Bounce t, Draw}, {Bounce t, Tap}, {Tap, Draw}. Tapping in response to a main-1 spell = the opponent cannot attack this turn and cannot use untapped mana creatures. DrawStep and BeginCombat: the non-counter pairs (the classic 'tap all their creatures' fog before attacks; bouncing a land at the draw step is mana denial). AfterAttackers / AfterBlockers: the non-counter pairs (bounce an attacker removes it from combat; tapping an attacker does NOT remove it from combat, CR 506.4, but taps their non-attacking tappers). EndStep: the non-counter pairs (the classic end-of-turn bounce + draw / tap + draw). Pass is always offered by the driver and wins ties. (B) AS THE ACTIVE SIDE in its own main phase (TurnSolver CollectActions): {Tap, Draw} / {Tap, Bounce t} pre-combat taps every opposing creature so none can block (alpha strike with Gearhulk 5/6 / Snapcaster 2/1); {Bounce t, Draw}; own-Sanctuary bounce + replay in the same turn when the land drop is unused. No counter pair: our own stack holds only our own spells (deferral / USER question 1). (C) AS THE ACTIVE SIDE'S ANSWER to the opponent's response on our turn (AnswerOptions): {Counter, Draw}, {Counter, Tap}, {Counter, Bounce t}, counters_answered = true. (D) Free / graveyard casts: Torrential Gearhulk's ETB and Snapcaster Mage's flashback can cast Cryptic, so it must be castable from the graveyard in the same windows with the same mode menu (shared with those drafts). Cryptic itself can be countered by the opponent's counters (Remand, Counterspell, Drown in the Loch, ... via AnswerOptions); the one-level stack means we can never counter-back (existing engine limitation, see risks).",
+
+  "cards_json_entry": {
+    "name": "Cryptic Command",
+    "mana_cost": "{1}{U}{U}{U}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Choose two —\n• Counter target spell.\n• Return target permanent to its owner's hand.\n• Tap all creatures your opponents control.\n• Draw a card. [MODAL INSTANT (modal_modes, exactly two, CR 700.2): the pair is chosen on cast and is a SEARCHED axis -- each legal pair and each legal bounce target is its own option (main phase: Action variants, chosen_x = the mode bitmask, enchant_target = the bounce target's card number; duel windows: one duelresp::Option each). Modes resolve in printed order (CR 700.2/608.2c). Counter = the duel window's spell (Option::Counter::Graveyard); never offered against our own spells (no opponent spell exists on our own stack). Bounce = any permanent, either side, lands included (ReturnPermanentToOwnersHand: a token ceases to exist). Tap = every creature (animated lands included) the caster's opponents control, untargeted (hexproof irrelevant). Draw = 1. If every chosen target is illegal on resolution the whole spell does nothing (CR 608.2b): {Bounce t, Draw} with t gone draws nothing; {Tap, Draw} has no target and always resolves. Goldfish: the counter mode has no opponent spell to target; the other pairs are real (draw; rebuy own Mystic Sanctuary / Snapcaster Mage / Torrential Gearhulk).]",
+    "template": "custom",
+    "parameters": {
+      "modal_modes": ["counter_target_spell", "bounce_target_permanent", "tap_all_opponent_creatures", "draw"],
+      "modal_choose_min": 2,
+      "modal_choose_max": 2,
+      "modal_draw": 1
+    }
+  },
+
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp (BuildParamsFromJson)",
+      "function_or_struct": "CardParams: new `unsigned modal_mode_mask` (parsed from the `modal_modes` string list into an enum ModalMode {CounterSpell=1, BounceTargetPermanent=2, TapAllOppCreatures=4, Draw=8, ...room for Sublime Epiphany's CounterAbility / TokenCopyOwnCreature / TargetPlayerDraws and Archmage's Charm's GainControlNonlandMvLe1}), `int modal_choose_min`, `int modal_choose_max`, `int modal_draw`",
+      "what": "A generic data-driven modal-spell descriptor. Unknown mode strings are a load error (fail closed). Do NOT reuse `modal_choose_n` (Unite the Coalition: modes may repeat, different semantics) and do NOT set `counters_target_spell_to_graveyard` on Cryptic (that flag makes CastableOnItsOwn() false and HandCounterKind() return Hard, which would hide the non-counter pairs).",
+      "why": "Cryptic, Sublime Epiphany (choose one or more of five) and Archmage's Charm (choose one of three) are all modal instants with counter/bounce/draw modes; one descriptor + one resolver serves all three."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "new inline `ResolveModalSpell(GameState&, int controller, unsigned mask, int bounce_target_number, const CardDefinition&)` + `ModalSpellPairs(const CardDefinition&)` (the legal mode subsets between min and max) + `ModalBounceTargets(state, controller)`",
+      "what": "Shared executor+rollout body. In printed order: (counter: no-op here, the duel driver moves the countered spell); bounce: re-find the target by card number, SpellCanTargetPermanent at resolution, ReturnPermanentToOwnersHand + SweepOrphanedAuras; tap: every permanent with controller != caster that IsCreature() or is_animated, untapped -> tapped (Kiora II's TapAllOppNonlandPermanents shape restricted to creatures; emit a play event); draw: modal_draw cards through the normal draw path (empty library -> the draw-from-empty loss rules). CR 608.2b: if the chosen modes had targets and ALL are illegal, nothing happens (no tap, no draw). Bounce-target enumeration: every permanent on both sides the caster can target (SpellCanTargetPermanent: hexproof/shroud/protection), lands included, identity-folded by FULL state (name, token-ness, tapped, damage, counters, attachments, sickness, controller) -- never by name alone.",
+      "why": "One body for executor (EffectHandler) and rollout (TurnSolver apply_one) keeps the two worlds in lockstep, as ApplyBorosCharm does."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp",
+      "function_or_struct": "EffectHandler::Resolve, the `custom` template branch (beside ApplyBorosCharm, ~line 545)",
+      "what": "`if (def.params.modal_mode_mask != 0) ResolveModalSpell(state, entry.controller_index, entry.chosen_x.value_or(0), entry.enchant_target, def);`",
+      "why": "Executor resolution of the main-phase cast."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "CollectActions (beside the boros_charm_modal block ~48639 and the bounce_opponent_nonland_permanent block ~48887), apply_one (rollout, beside ~82496/~81681), CheckLine `modal` sub (~145198/145232), FreeCastHasLegalTargets (SpellEffects.h ~65950)",
+      "what": "Emit one Action variant per legal NON-COUNTER mode subset (chosen_x = mask) and, for subsets containing bounce, one per folded bounce target (enchant_target = card number); human play: one variant per subset, the bounce target asked by board click through g_play_target_chooser (Sink into Stupor's kind-1 permanent shape, legal set = both sides incl. lands). apply_one calls ResolveModalSpell. FreeCastHasLegalTargets: a modal spell is castable whenever SOME legal subset exists ({Tap, Draw} needs no target -> always true for Cryptic) -- needed by Torrential Gearhulk / cascade-style free casts. Every variant is SEARCHED; no heuristic pick in the engine.",
+      "why": "The active side's own-turn uses (tap blockers pre-combat, bounce a blocker, rebuy own Sanctuary/Snapcaster/Gearhulk) and the goldfish path."
+    },
+    {
+      "file": "src/main.cpp",
+      "function_or_struct": "WriteDecisionJson plan labels (beside the boros_charm_modal tag ~820)",
+      "what": "Label the variant from the mask: e.g. ' (bounce Tarmogoyf + draw)', ' (tap their creatures + draw)'.",
+      "why": "Distinct human-readable plan variants; no twins in the plan picker."
+    },
+    {
+      "file": "src/ai/duel/DuelResponse.h + src/duel/DuelRunner.cpp (apply_pair ~2281, real-path owner_ops ~2584, probe paths ~2414-2458, FovForecast leaf replay)",
+      "function_or_struct": "duelresp::Option: new `std::function<void(GameState& owner)> resolve_own`",
+      "what": "The responder's OWN-state effects that happen on RESOLUTION (Cryptic's draw; bouncing our own permanent to our hand), as opposed to `pay` (costs, which stand even when answered). The driver pushes OwnerPayOf(resolve_own) only when the option was NOT answered (y_countered false) -- in the real path and in every probe/forecast path. Also move Remand's 'Draw a card' (OpponentResponses.cpp ~915, today inside `pay`) to resolve_own.",
+      "why": "LATENT BUG FOUND: DuelRunner always replays yo.pay (line ~2584) regardless of the answer, so today a responder's Remand that the active side counters STILL draws. Cryptic's draw / own-bounce would inherit the same defect."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "new `ModalOptions(const MenuCtx&, unusable, gone, out)` called from Menu() for EVERY window (CounterMenu() is gated to AfterCast/DrawStep/BeginCombat and must not be the only route); Windows()/CounterWindows(): a modal instant in hand -> AfterCast|DrawStep|BeginCombat|AfterAttackers|AfterBlockers|EndStep; AnswerOptions(): the counter subsets as the active side's answer",
+      "what": "Responder options, copies deduped by name: AfterCast + counterable spell -> {C,D}, {C,T}, {C,B t}; every window -> {B t,D}, {B t,T}, {T,D}. Each Option: `pay` = TakeFromHand + PayMana (with cost reductions, see Medallion) + FireOnCastTriggers; `pay_active` = TapProjections; `counter` = Graveyard for C subsets; `resolve` (active state X) = bounce an active-side permanent (ReturnPermanentToOwnersHand + SweepOrphanedAuras) or remove our own projection, then tap every controller-0 creature in X; `resolve_own` = draw (TrickDraw(g,0,1)) and, for an own-permanent bounce, move our real permanent to our hand. Bounce targets in X: the active side's permanents (incl. lands) + our projections (kProjBase), identity-folded by full state. remap_spell_targets = true when a bounce may hit a permanent the pending spell targets (WP10e). AnswerOptions: {C,D}/{C,T}/{C,B t} with counters_answered = true; the responder-side effect of bouncing a Y permanent goes through `pay` in Y's state like back_to_hand. Uncounterable spell: the C subsets are dropped and {C,Y} collapses to 'Y alone', offered only when it differs from {T,Y} (i.e. when Tap is a no-op, {T,Y} is that same outcome: identity fold).",
+      "why": "This is where a counterspell deck lives in the duel: every response is a searched option of GenericWindow's max-min (pass always offered)."
+    },
+    {
+      "file": "src/duel/DuelChannel.cpp",
+      "function_or_struct": "TricksOf (~1144)",
+      "what": "Count a modal instant with a bounce or tap mode as a combat trick.",
+      "why": "The active side's opponent model must know an untapped {U}{U}{U}(+1) can fog/bounce in combat."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp CounterOptions / ModalOptions (shared with Sapphire Medallion)",
+      "function_or_struct": "the cost passed to CanPayLive / PayMana",
+      "what": "Use the cost after static reductions (Sapphire Medallion: blue spells cost {1} less -> Cryptic {U}{U}{U}), not d->card.m_mana_cost raw, which every responder path uses today.",
+      "why": "Otherwise every responder counter in this deck is over-costed by 1 per Medallion."
+    }
+  ],
+
+  "viewer_decisions": [
+    {
+      "choice": "Human is the RESPONDER (opponent's turn): whether to cast Cryptic, which mode pair, which bounce target",
+      "bucket": "A (reuse `duel_window`)",
+      "wiring": "Every ModalOptions Option is one labelled entry in the existing duel_window menu (DuelRunner ~2473), e.g. 'Cryptic Command: counter Lightning Bolt + draw', 'Cryptic Command: bounce Goblin Guide + tap their creatures'. Works with no new type. INFORMATION: with many bounce targets the flat text list gets long (~2n+4 entries); a nicer GUI (modes dialog, then a board click for the bounce target) would be a bucket-B GUI improvement, not required for correctness."
+    },
+    {
+      "choice": "Human is the ACTIVE side (own main phase): mode pair and bounce target",
+      "bucket": "A (main_phase plan variants + `target` board click)",
+      "wiring": "One plan variant per legal non-counter subset (Boros Charm's `modal` sub + renderChooseDialog); the bounce target via g_play_target_chooser kind 1 over every legal permanent on both sides, lands included (Sink into Stupor's shape, legal set widened to own permanents and lands). Add a DECISIONS.md row and the audit_viewer_decisions.py manifest mapping modal_modes -> main_phase/target/duel_window."
+    },
+    {
+      "choice": "Human is the ACTIVE side answering the opponent's response on our turn: Cryptic counter subsets",
+      "bucket": "A (reuse `duel_answer`, AskActiveAnswer)",
+      "wiring": "Each AnswerOptions entry is a labelled answer."
+    },
+    {
+      "choice": "Cryptic cast from the graveyard (Torrential Gearhulk ETB, Snapcaster flashback): same mode/target choices",
+      "bucket": "A once those cards' casts route through the same modal option builder",
+      "wiring": "Shared with the Gearhulk / Snapcaster drafts: the free/flashback cast must enumerate ModalOptions-style subsets, not pick one."
+    }
+  ],
+
+  "search_decisions": [
+    { "decision": "Whether to cast at a window (vs pass / holding it for later)", "how searched": "GenericWindow max-min over {pass} ∪ menu; pass is always offered and wins ties. Holding mana through our own turn for a later window is the deck-level 'pass with mana up' question (duel-open-questions Q15 shape) -- start as an ORDER, not a prune." },
+    { "decision": "Which mode pair", "how searched": "Each legal subset is its own Option / Action variant; no heuristic picks one." },
+    { "decision": "Which permanent to bounce", "how searched": "One option per legal target after an IDENTITY fold on full permanent state (both sides, lands included). Candidate provider prunes for later, each needing data + USER agreement: own basic Islands as bounce targets (no land-leave / land-ETB synergy except Mystic Sanctuary) -- not a strict dominance, so not applied by default." },
+    { "decision": "Which spell to counter", "how searched": "Implicit: the window's spell (one level)." },
+    { "decision": "Which Islands to tap", "how searched": "Standing mana-payment exemption." },
+    { "decision": "Uncounterable spell", "how searched": "C subsets dropped; {C,Y} = 'Y alone' kept only when not identical to {T,Y} (identity fold, sound)." }
+  ],
+
+  "tests": [
+    { "what": "ResolveModalSpell {Bounce, Draw}: an opponent creature returns to its OWNER's hand, a token ceases to exist, caster draws 1", "fails_without": "ResolveModalSpell" },
+    { "what": "{Tap, Draw}: every opposing creature incl. an animated land is tapped, our creatures are not; no-op with none; always resolves", "fails_without": "the tap mode" },
+    { "what": "CR 608.2b: {Bounce t, Draw} with t gone before resolution draws nothing; {Bounce t, Tap} with t hexproof at resolution does nothing", "fails_without": "target re-check at resolution" },
+    { "what": "CollectActions offers exactly {B,T},{B,D},{T,D} (x folded targets, both sides, lands included) and no counter subset on our own turn; two identical opposing Islands fold to one target, a tapped and an untapped one do not", "fails_without": "the TurnSolver emitter / fold" },
+    { "what": "Duel: after our main-1 {Tap, Draw}, the opponent's projections cannot block", "fails_without": "tap reaching the projections' tapped state in the block code" },
+    { "what": "Duel AfterCast menu: 3 counter subsets + the non-counter subsets; EndStep / BeginCombat menus: non-counter only; no C subsets vs an uncounterable spell", "fails_without": "ModalOptions + Windows()" },
+    { "what": "Responder Cryptic {C,D} answered by the active side's Counterspell: the responder does NOT draw; responder Remand answered: does NOT draw", "fails_without": "Option::resolve_own (today's Remand draw is in pay and survives the answer)" },
+    { "what": "With Sapphire Medallion out, Cryptic is offered at exactly three untapped Islands in a response window", "fails_without": "reduced cost in responder pay paths" },
+    { "what": "Torrential Gearhulk ETB can free-cast Cryptic from the graveyard (FreeCastHasLegalTargets true)", "fails_without": "the modal branch of FreeCastHasLegalTargets" },
+    { "what": "Scryfall cost audit: mana_cost {1}{U}{U}{U}, cmc 4", "fails_without": "a recalled cost" }
+  ],
+
+  "deferrals": [
+    {
+      "clause": "Counter target spell, aimed at one of OUR OWN spells (on our own turn / in goldfish)",
+      "why_tier4": "NOT Tier 4 -- it is implementable via the Remand self-target rider (Action::remand_by). Proposed as NOT OFFERED, PROVISIONAL, pending the USER: countering our own spell X only moves X to the graveyard at the cost of X's mana and one Cryptic mode; this deck has no cast triggers (no storm/prowess) and every graveyard use of X (Snapcaster flashback, Gearhulk free cast, Sanctuary top) is reached as well or better by casting X for real. The one non-dominated corner is 'counter own instant so a later Gearhulk can cast it free', which is not a line anyone plays. This is a prune that removes lines, so per the 2026-12-22 rule it needs the USER's agreement (see USER question 1)."
+    }
+  ],
+
+  "shared_with": [
+    "Sublime Epiphany (modal: counter spell / counter ability / bounce nonland / token copy / target player draws; choose one or more) -- same modal_modes descriptor, ResolveModalSpell, ModalOptions",
+    "Archmage's Charm (modal choose one: counter spell / target player draws two / gain control of nonland MV<=1) -- same descriptor",
+    "Counterspell, Memory Lapse, Dismiss, Miscalculation (unless-pays tax), Spell Snare, Force of Will -- the responder/answer counter paths and Option::resolve_own (Dismiss's draw-2 has the same answered-still-draws defect if put in pay)",
+    "Sapphire Medallion -- cost reduction must reach CounterOptions/ModalOptions/AnswerOptions pay paths",
+    "Torrential Gearhulk, Snapcaster Mage -- casting Cryptic from the graveyard inside a response window with the full mode menu; Cryptic's own-permanent bounce rebuys their ETBs",
+    "Mystic Sanctuary -- Cryptic is a return target; Cryptic bouncing own Sanctuary re-triggers it",
+    "Force of Will -- Cryptic is a blue card it can pitch",
+    "Fact or Fiction, Snapcaster, Gearhulk -- they also need non-counter EndStep / flash windows for the responder (today Menu() offers no generic instant draw or flash creature at the end step)"
+  ],
+
+  "risks": [
+    "Option count per window: ~2n+4 Cryptic options with n folded bounce targets (both sides + lands), each scored by GenericWindow with K determinisations x the active side's answers x FovForecast. Measure window cost on the Counterspells pairings early; any narrowing beyond the identity fold is a provider prune needing data + USER agreement.",
+    "Existing one-level stack: the active side's answer to our Cryptic is never answered (no counter war). A counterspell deck vs Cyclone (Remand) / Merfolk will under-perform where real play would counter back. Not Cryptic-specific; flag to the integrator as a likely priority for this deck.",
+    "The active side never casts instants outside its main phases (duel-stack-priority.md 1.1), so 'our turn, after blockers: bounce their blocker' is not available. Existing engine limitation; disclose.",
+    "The active side's TurnSolver does not model the opponent's responses (1.5), so it will not hold Cryptic mana on its own turn unless the deck's provider orders it; holding is the deck's central decision (Q15 'passing with mana up is normal').",
+    "Remand's draw-in-pay defect (answered Remand still draws) exists today; fixing it via resolve_own moves duel play for every Remand deck (Cyclone) -> GT move, a play change to validate.",
+    "Tapped projections: confirm the duel block code and the race lookahead treat a projection tapped in the active state as unable to block (Kiora II's note says no goldfish path reads an opponent permanent's tapped state).",
+    "Bounce of our own permanent in a response window must move the REAL card in our state (resolve_own) and drop its projection in X's state; a Gearhulk bounced to hand must keep card identity (CR 400.7 new object).",
+    "NC/hidden information: the opponent's model of our hand must include Cryptic as a possible counter/fog (TricksOf + NcModelOf)."
+  ]
+}

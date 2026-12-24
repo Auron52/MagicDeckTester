@@ -1,0 +1,131 @@
+{
+  "name": "Narset, Parter of Veils",
+  "scryfall": {
+    "mana_cost": "{1}{U}{U}",
+    "type_line": "Legendary Planeswalker — Narset",
+    "oracle_text": "Each opponent can't draw more than one card each turn.\n−2: Look at the top four cards of your library. You may reveal a noncreature, nonland card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
+    "pt": null,
+    "loyalty": 5
+  },
+  "tier": "Tier 2 for goldfish/clairvoyant play (two small params over existing machinery: the Spirit of the Labyrinth draw cap made opponent-only, and a loyalty effect that calls the shared PerformLookTakeDig with an EXCLUSION filter). Tier 3 for a faithful DUEL: the shared planeswalker-in-the-duel gap (projection carries no loyalty; creatures cannot attack a planeswalker; no Loyalty message) is open work item R2-33 / WP19a in docs/design/duel-audit-round2.md and is needed by every walker in the five control decks.",
+  "goldfish_behaviour": "A 3-mana walker entering at loyalty 5 with NO plus ability: at most two -2 digs (5 -> 3 -> 1), then it sits at loyalty 1 doing nothing (1 < 2, so no further activation). Each -2 looks at the top four, puts a noncreature nonland card (any instant, sorcery, artifact, enchantment, planeswalker incl. another Narset, the front face of an MDFC such as Silundi Vision) into hand, and bottoms the rest in a random order. Against the passive opponent nothing attacks or burns her, so loyalty is worth only the remaining digs. The dug card matters for Atemsis All-Seeing's alt-win (six different mana values in hand) and for casting this turn (see search_decisions). A whiff still bottoms four cards, so even a no-hit activation is card selection (the search is clairvoyant), so it is NOT a dominated action and must not be whiff-gated. The STATIC is inert in goldfish: the passive opponent's only draw is its one notional draw per turn (opponentdeck::EndOfTurnDraw) and nothing in the Atemsis list makes the opponent draw. It must NOT cap our own draws (Flow of Knowledge, Treasure Cruise, Lórien Revealed, Ponder, Commit // Memory, Cryptic Command's draw mode, Slip Through Space).",
+  "duel_behaviour": "(1) Static: the opponent draws at most one card per turn. On the opponent's own turn the draw step uses it, so every further draw that turn (cantrips, card draw, Cryptic/FoF-style draws) is ignored (CR 101.2: not a replacement, never decks them, cannot be replaced by dredge/Unpredictable Cyclone; loot discards still happen). On OUR turn their first instant-speed draw is allowed. In the opponent's own duel state our Narset is a controller-1 projection; it must keep its definition there (duel::CrossSideCard) so their draw choke point (AttemptDrawIntoHand -> drawcap::Blocks) sees the cap; in our state it caps player 1 (opponentdeck draws already consult drawcap). (2) -2 dig: sorcery speed on our main phase, the pick searched (see below). Loyalty abilities use the stack but no card in the small duel set can counter an ability, so no response window is needed beyond the existing loyalty handling. (3) Narset as a target: Midrange Burn can burn her (fixed-burn target axis is on in the duel), and Stompy / Merfolk creatures should be able to ATTACK her. Today (verified in src/duel/DuelChannel.cpp Snapshot ~L226-420) the projection of a permanent carries neither Permanent::loyalty nor its counters, so in the opponent's state a projected Narset has loyalty 0: any burn at her kills her regardless of amount (SpellEffects.h ~L20945: loyalty -= amount; <= 0 -> graveyard, then crosses back as a leave-the-battlefield message), and the opponent's search sees a free kill. Attacking a planeswalker is not modelled at all (R2-33 open). Until WP19a lands, Narset in the duel is both too fragile (burn) and too safe (creatures cannot attack her). (4) The cast can be countered by an opposing counterspell (Counterspells mirror) through the normal spell path; nothing card-specific.",
+  "cards_json_entry": {
+    "name": "Narset, Parter of Veils",
+    "mana_cost": "{1}{U}{U}",
+    "types": ["Planeswalker"],
+    "supertypes": ["Legendary"],
+    "subtypes": ["Narset"],
+    "keywords": [],
+    "oracle_text": "Each opponent can't draw more than one card each turn.\n−2: Look at the top four cards of your library. You may reveal a noncreature, nonland card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. [MODELLED. Enters L5, one loyalty ability per turn, dies at loyalty <= 0; there is no plus ability, so she makes at most two -2 activations per copy (5 -> 3 -> 1). STATIC = each_opponent_draw_cap_per_turn 1: Spirit of the Labyrinth's per-turn draw cap (core/DrawCap.h, the same choke point AttemptDrawIntoHand, the same CR 101.2 semantics: an ignored draw never decks, cannot be replaced, a loot's discard still happens, put-into-hand effects are not draws) restricted to players OTHER than Narset's controller, so our own draws are never capped. Inert in goldfish (the passive opponent's one notional draw per turn is under the cap and nothing in the list makes it draw); live in the duel, where the projection keeps its definition (duel::CrossSideCard) so the opponent's own state caps its draws. -2 = look_take_dig 4 with exclude_types [Creature, Land]: the shared PerformLookTakeDig (Acclaimed Contender / Recruitment Officer body), legal set = every examined card that is neither a creature nor a land on its PRINTED front face (an MDFC with a land back such as Silundi Vision is a sorcery in the library, CR 712.8), the rest to the bottom in a random order (BottomInRandomOrder, bottom_random). WHICH card is taken is SEARCHED: the etbdig plan axis (every legal pick, the ActivatedDig width rule) in clairvoyant search, AskBlindOutcome at the reveal in non-clairvoyant play, the dig chooser (take any legal card or none) in human play. Declining is not offered autonomously: taking weakly dominates (a surplus card can still be discarded to hand size by choice, and nothing in the deck rewards a card left on the bottom). A whiff is NOT gated off: bottoming four known cards is card selection for a clairvoyant search. The dug card is castable the same turn (put-in-hand breakpoint, site 10). Legend rule: with two copies the keep is the existing searched legend-keep axis (copies differ in loyalty / activated-this-turn, so the keep-newest line -- -2 the old one, cast the new one, keep it, -2 again -- is findable). [PARTIAL in the DUEL, shared defect R2-33 / WP19a: a duel projection carries no loyalty, so in the opponent's state she is a loyalty-0 walker any burn kills, and opposing creatures cannot attack her. Not deferred: owed to the shared planeswalker-in-the-duel work.]]",
+    "template": "custom",
+    "parameters": {
+      "loyalty_start": 5,
+      "loyalty_abilities": [
+        { "delta": -2, "effect": "look_take_dig", "amount": 4, "dig_exclude_types": ["Creature", "Land"], "dig_bottom_random": true }
+      ],
+      "each_opponent_draw_cap_per_turn": 1
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams::each_opponent_draw_cap_per_turn (new int, default 0) + loader line beside each_player_draw_cap_per_turn (~CardDatabase.cpp:2052); add the key to the known-param list (~L193)",
+      "what": "New static param: per-turn draw cap that applies only to opponents of the permanent's controller.",
+      "why": "Reusing each_player_draw_cap_per_turn would cap OUR draws too (Spirit is symmetric) and break Flow of Knowledge / Treasure Cruise / Lórien Revealed / Ponder."
+    },
+    {
+      "file": "src/core/DrawCap.h",
+      "function_or_struct": "drawcap::CapPerTurn(state) -> CapPerTurn(state, player); Blocks / Allowed pass `player` through",
+      "what": "For each battlefield permanent: c = each_player_draw_cap_per_turn; if 0 and perm.controller_index != player, c = each_opponent_draw_cap_per_turn. Tightest cap wins. Every existing caller already has the player in hand (Blocks/Allowed take it); update the header comment to name Narset.",
+      "why": "One choke point for both cap cards, both worlds; the Spirit semantics (ignored draw, no deck-out, no replacement, prior draws count) are exactly Narset's."
+    },
+    {
+      "file": "src/runner/GoldFishRunner.cpp (~L1558) and src/duel/DuelChannel.cpp (CrossSideCard ~L114, ArmCrossSide ~L129)",
+      "function_or_struct": "deck_has_draw_cap stamp; duel::CrossSideCard; duel::ArmCrossSide",
+      "what": "Arm deck_has_draw_cap for each_opponent_draw_cap_per_turn > 0 too; OR the new param into CrossSideCard (so the projection of Narset keeps its definition in the opponent's state; its other keys loyalty_start/loyalty_abilities would fail DuelCrossSideFromJson, and the explicit OR in CrossSideCard is the Spirit precedent) and into ArmCrossSide.",
+      "why": "Without the stamp CapPerTurn returns 0 at once; without the cross-side keep, the opponent's own state never sees the cap and their draws are uncapped in the duel. Check that keeping a walker definition on a controller-1 projection is harmless (loyalty enumeration filters controller == active player; verify no other walker scan, e.g. the cast-turn table or a walker-count reader, treats the projection as ours)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (~L114952, BuildSimKeyBase drawn-count fold)",
+      "function_or_struct": "reads_drawn",
+      "what": "Recommended (perf, not correctness): fold p.cards_drawn_this_turn only for a player some cap in this game can reach. With only an opponent cap in our deck, our own count need not be folded. E.g. split the deck bit into symmetric vs opponent-only (or a helper drawcap::PlayerMayBeCapped(state, player) from deck constants; a cap that can be cast LATER this turn must still count, so use deck constants, not the current board).",
+      "why": "Atemsis is a draw-heavy deck; folding our own draw count under an opponent-only cap fragments the TT for nothing (sound, but wasted search: the collapse rule)."
+    },
+    {
+      "file": "src/cards/CardDatabase.h / .cpp (LoyaltyAbilityParam + its loader)",
+      "function_or_struct": "CardParams::LoyaltyAbilityParam",
+      "what": "Add std::vector<std::string> dig_types, dig_exclude_types; bool dig_bottom_random. Parse from the loyalty_abilities entries (default empty/false, so every existing walker is unchanged).",
+      "why": "The -2 needs a filter and the random-bottom rider carried per ability."
+    },
+    {
+      "file": "src/core/SpellEffects.cpp / SpellEffects.h",
+      "function_or_struct": "PerformLookTakeDig + LookTakeDigLegalNow (shared predicate)",
+      "what": "Add an exclude_types parameter (default empty => byte-identical). Predicate: match = types.empty() ? !exclude_types.empty() : any(CardMatchesTypeName(pc, t) for t in types); then if any(CardMatchesTypeName(pc, x) for x in exclude_types) match = false. Factor the predicate into one inline helper used by both functions so resolution and enumeration cannot drift. Pass through the AskBlindOutcome replay lambda as well.",
+      "why": "'noncreature, nonland' is a negative filter; a positive list [Artifact, Enchantment, Instant, Sorcery, ...] would wrongly admit artifact creatures and miss planeswalkers (CardMatchesTypeName has no Planeswalker branch; Narset's subtype is 'Narset'). Silundi Vision's search (instant or sorcery) can reuse the positive form of the same helper."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "ApplyLoyaltyAbility (~L19216) + LoyaltyAbilityText (~L19150)",
+      "what": "New effect 'look_take_dig': PerformLookTakeDig(state, controller, ab.amount, ab.dig_types, /*max_mv*/-1, d->card.m_name.str(), nullptr, ab.dig_bottom_random, ab.dig_exclude_types). Text: 'look at the top N; put a noncreature, nonland card into your hand'. Same code in both worlds (ApplyLoyaltyAbility is already shared by AIEngine:9093 and TurnSolver:85354).",
+      "why": "The -2."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "loyalty-action enumeration (~L51700-52005) and the plan-traits / etbdig axis (~L101690-101715, ~L102650-102700)",
+      "what": "(a) Emit the -2 whenever loyalty >= 2 with an ordering-only ev (e.g. DMG/2 when LookTakeDigLegalNow is non-empty, 1 otherwise; NO whiff gate, a whiff still filters). (b) Give an ActivateLoyalty whose ability effect is look_take_dig the kTrDig trait, and add a branch in the etbdig-axis loop that sizes the pick axis off LookTakeDigLegalNow(..., exclude) and EtbDigCandidates, EVERY legal pick (the ActivatedDig width rule, not the provider cap), one dig per variant. (c) Confirm the site-10 put-in-hand breakpoint arms after this activation in both worlds (rollout apply_one end + executor put_in_hand_armed) and that PlanOpensBreakpoint's site-10 route list names it, so the dug card (Sol Ring, Ponder, Counterspell to hold up) is castable the same turn.",
+      "why": "No greedy pick: which of up to four legal cards is taken is a searched decision; the BP_ETB_DIG ruling (USER 2026-09-26) says a dig must open the breakpoint."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (~L49428 cast-turn activation table) + the Atemsis / control DecisionProvider",
+      "function_or_struct": "SearchesWalkerCastActivation table; provider override",
+      "what": "Add look_take_dig to the cast-turn activation table (it is target-free; extra = the same ordering ev), carry the dig-pick axis onto that CastFromHand variant (the etbdig loop must recognise a CastFromHand with loyalty_ability pointing at look_take_dig), and have the deck's provider answer SearchesWalkerCastActivation() = true (generic default is MTG_WALKER_CAST_ACTIVATE OFF).",
+      "why": "Cast Narset and -2 the same turn is the card's main line; today the autonomous search can only activate a walker already on the battlefield at the root, so the same-turn -2 is unfindable (completeness defect, not a lever). The base cast without activation stays (do-nothing is preserved)."
+    },
+    {
+      "file": "src/duel/DuelChannel.cpp (Snapshot ~L226-420) + MsgKind (DuelChannel.h:126) -- SHARED, WP19a / R2-33",
+      "function_or_struct": "duel::Snapshot projection; Diff/Apply messages; combat attack-target",
+      "what": "Carry q.loyalty = p.loyalty and the Loyalty counter onto a projected planeswalker; send loyalty damage back as a Loyalty message rather than a death; add attack-a-planeswalker to combat (attacker chooses player or walker; blockers unchanged; combat damage to a walker removes loyalty).",
+      "why": "Without it every walker in the duel is mis-modelled (burn kills it at any amount; creatures can never pressure it). Not Narset-specific: belongs to the shared WP19a item; recorded here so the integrator does not ship the duel as faithful."
+    }
+  ],
+  "viewer_decisions": [
+    { "choice": "Cast Narset; whether/when to activate -2 (main 1 vs main 2, cast-turn or later)", "bucket": "A", "wiring": "main_phase plans + ActivateLoyalty actions (existing; human play reaches the activation through the main-phase re-prompt)" },
+    { "choice": "Which noncreature nonland card to take from the top four, or none", "bucket": "A", "wiring": "dig decision (g_play_dig_chooser, 23cf22a), already called inside PerformLookTakeDig with the full legal set and -1 = take nothing; make sure the src_name passed is 'Narset, Parter of Veils' and the legal set uses the new exclusion predicate" },
+    { "choice": "Legend rule: which Narset to keep when the second copy resolves", "bucket": "A", "wiring": "existing board-click legend keep (LegendKeepPick human path)" },
+    { "choice": "Random bottom order of the rest", "bucket": "none", "wiring": "not a choice (random order via BottomInRandomOrder)" },
+    { "choice": "Static draw cap", "bucket": "none", "wiring": "no choice" }
+  ],
+  "search_decisions": [
+    { "decision": "Whether to cast Narset, and whether to -2 on the cast turn or later (or never)", "how searched": "plan variants: base cast (no activation), cast+activate variant (SearchesWalkerCastActivation table), and ActivateLoyalty from a walker already in play at later roots; doing nothing is always a plan" },
+    { "decision": "Which legal card to take", "how searched": "etbdig plan axis (g_scripted_etbdig_choice pin, every legal pick) in clairvoyant search; AskBlindOutcome at the reveal (non-clairvoyant duel play); provider EtbDigCandidates only ORDERS" },
+    { "decision": "What to do with the dug card this turn", "how searched": "site-10 put-in-hand breakpoint re-solve (BP_ETB_DIG semantics)" },
+    { "decision": "Legend keep with two copies", "how searched": "existing searched legend-keep axis (copies differ in loyalty/activated-this-turn, so not folded as interchangeable)" }
+  ],
+  "tests": [
+    { "what": "Draw cap is opponent-only: Narset (controller 0) on battlefield, deck_has_draw_cap stamped; player 0 draws 3 in one turn (all succeed); player 1 draws twice (second ignored, library unchanged, no deck-out); counts reset at both turn boundaries", "fails_without": "controller-aware CapPerTurn (symmetric cap blocks our second draw; no cap lets theirs through)" },
+    { "what": "Cap counts draws made before Narset entered: player 1 drew once, then Narset enters, player 1's next draw is ignored", "fails_without": "reuse of cards_drawn_this_turn (Spirit test shape, test_spirit_labyrinth.cpp)" },
+    { "what": "Duel: CrossSideCard(Narset) true; ArmCrossSide arms deck_has_draw_cap; in the opponent's state (they are player 0) the controller-1 projection caps player 0's second draw", "fails_without": "CrossSideCard / ArmCrossSide additions (the projection would be vanilla)" },
+    { "what": "-2 legal set: top four = [Atemsis (creature), Island, Silundi Vision (MDFC sorcery/land), Sol Ring] -> legal = {Silundi Vision, Sol Ring}; an artifact creature is excluded; a Narset in the top four is legal", "fails_without": "exclude_types predicate (positive-only filter)" },
+    { "what": "-2 resolution: loyalty 5 -> 3, chosen card in hand, the other three on the bottom (random order via BottomInRandomOrder, identical across worlds for the same key), loyalty_activated_this_turn set; a second -2 at loyalty 1 is refused", "fails_without": "look_take_dig effect in ApplyLoyaltyAbility" },
+    { "what": "Searched pick: two legal picks produce two plan variants (etbdig_choice 0/1) and both reach different hands; and cast+(-2) same-turn variant exists under the provider flag", "fails_without": "kTrDig trait + axis branch for ActivateLoyalty, cast-turn table entry" },
+    { "what": "Byte-identity: every existing walker (Gideon, Jared, Bolas, Oko, Ajani, Serra, Nissa, Garruk, Chandra) and Recruitment Officer / Staunch Crewmate / Acclaimed Contender digs unchanged (smoke GT)", "fails_without": "defaults (empty exclude, false bottom flag) not preserving the old predicate" }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Spirit of the Labyrinth (existing): the per-turn draw cap core/DrawCap.h -- Narset is its opponent-only variant",
+    "Silundi Vision (Atemsis): look at the top six, take an instant or sorcery, rest to the bottom -- same PerformLookTakeDig/LookTakeDigLegalNow helper (positive filter), same dig chooser and pick axis",
+    "Recruitment Officer / Staunch Crewmate / Acclaimed Contender (existing): the shared dig body and the etbdig axis",
+    "Planeswalker-in-the-duel (R2-33/WP19a: projected loyalty, Loyalty message, attack a planeswalker): Ajani Vengeant and Elspeth, Sun's Champion (Boros Control), Ob Nixilis Reignited and Sorin the Mirthless (Swamps), and the existing Chandra, Torch of Defiance (Midrange Burn)",
+    "Cast-turn loyalty activation (SearchesWalkerCastActivation): the same walkers in the other control decks"
+  ],
+  "risks": [
+    "Using each_player_draw_cap_per_turn (the symmetric Spirit param) by mistake would cap Atemsis's own draw spells: Treasure Cruise / Flow of Knowledge would draw one card.",
+    "Duel projection loyalty is 0 (DuelChannel Snapshot copies neither loyalty nor counters): opposing burn kills Narset for any amount and the opponent's search sees a free kill; creatures cannot attack her. Shipping the duel measurement without WP19a over-/under-states her in opposite directions. The burn-to-walker death path on a projection should be confirmed with a unit test when WP19a is done.",
+    "Keeping Narset's definition on a controller-1 projection (needed for the cap) exposes a loyalty_abilities definition in the opponent's state; audit any reader that scans battlefield walkers by definition without a controller filter.",
+    "The duel draw count across turns: confirm the opponent's state resets cards_drawn_this_turn at THEIR turn start and that their draws on our turn (instant-speed responses) are counted in the state where the cap is checked (DuelProc carries cards_drawn as st.cards_drawn).",
+    "No whiff gate: a 'pure dominance' instinct to drop no-hit activations would be lossy for a clairvoyant search (bottoming four cards is selection) and the activation also matters to the legend-keep line.",
+    "Atemsis alt-win interaction: the dug card's mana value matters for 'six different mana values among cards in hand'; the pick axis must stay EVERY legal pick, not the provider-capped width (a 3-width cap could drop the one MV the alt-win needs).",
+    "If the sim key keeps folding our own draw count under the opponent-only cap, expect a TT hit-rate loss on this draw-heavy deck (perf only)."
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "name": "Master of Cruelties",
+  "scryfall": {
+    "mana_cost": "{3}{B}{R}",
+    "type_line": "Creature — Demon",
+    "oracle_text": "First strike, deathtouch\nThis creature can only attack alone.\nWhenever this creature attacks a player and isn't blocked, that player's life total becomes 1. This creature assigns no combat damage this combat.",
+    "pt": "1/4",
+    "verified": "fetched from Scryfall 2026-12-24 (matches)"
+  },
+  "tier": "Tier 3 (new mechanics): an attack restriction ('can only attack alone', CR 508.1c) and an unblocked-attack trigger that SETS the defending player's life to 1 and removes its combat damage. First strike and deathtouch are existing keywords.",
+  "goldfish_behaviour": "Attacks alone (no blockers vs the goldfish -> always unblocked): the opponent's life becomes 1 (if above 1), Master deals no combat damage, and any ready ping finishes (PingDorkFinish already taps pingers post-combat when their reach >= the remaining life, so the win is seen at combat; a Niv draw or a Curiosity draw also kills). The real decision is the ATTACK SET: {Master alone} vs {every other attacker, Master home} -- a searched two-way branch (never the standing attack-all pick, which would be illegal with Master in it). Master alone is right when the opponent's life exceeds the others' damage and a ping is available (now or next turn). With Lightning Greaves it attacks the turn it lands.",
+  "duel_behaviour": "Same threat, now blockable: the defender's block decision must know an unblocked Master sets its life to 1 (so it chump-blocks; with first strike + deathtouch Master kills the blocker before taking damage, unless the blocker also has first strike/deathtouch -- Hornet Queen tokens trade). It is the deck's best blocker (1/4 first strike deathtouch kills any attacker without damage back, except vs first strikers/tramplers: a trampler assigns 4 to Master and the rest through, CR 702.19). Vs Midrange Burn: setting life to 1 does not care about their life gain; vs EE: Parallax Wave can exile it. Life 'becomes 1' is life LOSS, not damage: no Spitfire pump, no Curiosity draw, no lifelink.",
+  "cards_json_entry": {
+    "name": "Master of Cruelties",
+    "mana_cost": "{3}{B}{R}",
+    "types": [
+      "Creature"
+    ],
+    "subtypes": [
+      "Demon"
+    ],
+    "keywords": [
+      "First strike",
+      "Deathtouch"
+    ],
+    "power": 1,
+    "toughness": 4,
+    "oracle_text": "First strike, deathtouch\nThis creature can only attack alone.\nWhenever this creature attacks a player and isn't blocked, that player's life total becomes 1. This creature assigns no combat damage this combat. [First strike and deathtouch are engine keywords (combat damage steps, KillsByDamage, the blocking AI). ATTACK RESTRICTION (attacks_alone_only, CR 508.1c): a declaration containing it has no other attacker -- the legal attack sets are {it alone} or sets without it; which one is a SEARCHED branch at every attack site (declaration, search projections, rollout combat, the duel), never the attack-all pick. UNBLOCKED TRIGGER (unblocked_attack_sets_life 1): once blockers are declared, if it attacks a player and is unblocked, that player's life total becomes 1 (CR 119.5: a loss of life-1 when above 1, nothing at 1; the opposing 2HG team's shared life becomes 1) and it assigns no combat damage this combat. It is life LOSS, not damage (no lifelink, no Spitfire / Curiosity / Incinerator triggers). Blocked: deals its 1 first-strike deathtouch damage normally. The opponent's block AI and our forecast of it value an unblocked Master as life -> 1.]",
+    "template": "vanilla_creature",
+    "parameters": {
+      "attacks_alone_only": true,
+      "unblocked_attack_sets_life": 1
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.{h,cpp}",
+      "function_or_struct": "CardParams::attacks_alone_only, unblocked_attack_sets_life",
+      "what": "MC0: new params (bool, int default -1/0) + allow-list; a GameState::deck_has_attack_alone flag from the deck scan so every other deck pays one bool test.",
+      "why": "New mechanics."
+    },
+    {
+      "file": "src/ai/AIEngine.cpp (DeclareAttackers), src/ai/TurnSolver.cpp (attack hold fan ~:108559, PendingAttackDamage, rollout combat), src/ai/Combat.cpp",
+      "function_or_struct": "attack-set construction",
+      "what": "MC1: enforce CR 508.1c at the ONE place the attack set is assembled for each world. With an attacks_alone_only creature among the would-attack creatures, generate the alternatives {each such creature alone} and {the rest without any of them} as SEARCHED plan variants (reuse the MayDeclineAttack hold-fan machinery: the Pinger provider names Master; the engine filters the fan to legal sets). The executor declares exactly the variant the plan carries. Beyond the horizon (playout policy, remaining depth <= 0) a greedy pick is permitted: choose Master-alone iff opp life > the rest's damage and a ping/finisher is ready (a playout policy, not in-window).",
+      "why": "Without it the attack-all exemption declares an illegal set; with a one-way pick it would be an in-window greedy (CLAUDE.md NO-GREEDY)."
+    },
+    {
+      "file": "src/ai/Combat.cpp (ResolveCombatDamage + the declare-blockers point) and its TurnSolver/rollout twin",
+      "function_or_struct": "unblocked trigger",
+      "what": "MC2: after blockers are declared (goldfish: no blockers -> immediately after declaration), for each attacking unblocked_attack_sets_life creature attacking a player: set that player's life to N if above N (record opponent_lost_life_this_turn; route through the duel life-event list DuelLife so the split route sees it) and mark it as assigning no combat damage this combat (skip it in both damage steps). 2HG: the team pool. Search side: PendingAttackDamage counts it as (life - 1) toward lethal reach so a Master-alone + ping plan is seen as lethal.",
+      "why": "Clause 3."
+    },
+    {
+      "file": "src/ai/Blocking.cpp",
+      "function_or_struct": "defender damage-through estimate / chump logic",
+      "what": "MC3: an unblocked attacker with unblocked_attack_sets_life N costs the defender max(0, life - N) life and contributes 0 damage; the 'prevent lethal'/chump logic and the trade value read that. Our side's forecast of the opponent's blocks uses the same module.",
+      "why": "Otherwise the duel opponent never blocks a 1-power Master and loses to life -> 1 + ping every time (a modelling bug, not a strategy)."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "attack with Master of Cruelties (alone) or with the others",
+      "bucket": "A with wiring (reuses the step-9e 'attack with X?' prompt)",
+      "wiring": "Ask Master FIRST ('attack with Master of Cruelties alone?'); yes -> no other attacker is asked or declared; no -> the normal per-creature prompts. Duel viewer: the duel attack-declaration UI must reject a set containing Master plus another attacker (validation in the declaration handler)."
+    },
+    {
+      "choice": "blocking Master (when the human is the defender in a duel)",
+      "bucket": "A",
+      "wiring": "Existing block prompt; the label should say 'unblocked: your life becomes 1'."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "attack set: Master alone vs the rest",
+      "how searched": "MC1 plan variants (two or more, every legal set offered), never a fixed pick in the search window."
+    },
+    {
+      "decision": "the finishing ping after life -> 1",
+      "how searched": "PingDorkFinish (proven lethal, sound) post-combat; PG2/PG4 otherwise."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Goldfish: Master + Fireslinger, opponent at 15 -> the search attacks with Master alone and wins this turn (life 1, ping).",
+      "fails_without": "MC1 + MC2."
+    },
+    {
+      "what": "Master and a 3-power Spitfire can attack: no plan/declaration ever contains both (lockstep: executor and search).",
+      "fails_without": "MC1."
+    },
+    {
+      "what": "Master unblocked: no combat damage dealt (Curiosity on Master does NOT draw; lifelink from Collar does NOT gain).",
+      "fails_without": "MC2 'assigns no combat damage'."
+    },
+    {
+      "what": "Opponent at 1 or below: no life change; Master blocked by a 2/2: the 2/2 dies to first-strike deathtouch, Master takes nothing.",
+      "fails_without": "MC2 guard / existing first strike."
+    },
+    {
+      "what": "Duel: the opponent's block AI chump-blocks an attacking Master when it has a spare creature.",
+      "fails_without": "MC3."
+    },
+    {
+      "what": "2HG goldfish: team life becomes 1.",
+      "fails_without": "MC2 2HG arm."
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Ignoble Hierarch's exalted (the other 'attacks alone' reader, CR 506.5 -- different rule: exalted is a bonus, this is a restriction)",
+    "Worldfire (each_player_life_becomes: the life-set precedent and its 2HG handling)",
+    "Basilisk Collar / Gorgon's Head (deathtouch already printed; equipping Master adds only lifelink -- which never fires when unblocked since it deals no damage)",
+    "Lightning Greaves (haste)"
+  ],
+  "risks": [
+    "The attack-set machinery today assumes attack-all + hold fans; adding a mutual-exclusion constraint touches every attack projection (search lethal estimate, rollout combat, executor). Keep it behind deck_has_attack_alone for byte-identity elsewhere.",
+    "Attacking a planeswalker would not trigger it; no planeswalker exists in the small set, so 'attacks a player' is always true there -- note it in the bracket if the attack-target choice ever includes planeswalkers.",
+    "Rules check for the integrator: the second sentence ('assigns no combat damage this combat') is part of the triggered ability, so it applies only when the trigger resolves (unblocked); if the trigger is countered (Sublime Epiphany counter-ability in the Counterspells deck), Master deals its 1 damage normally."
+  ]
+}

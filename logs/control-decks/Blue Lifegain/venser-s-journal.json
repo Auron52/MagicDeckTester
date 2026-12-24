@@ -1,0 +1,100 @@
+{
+  "name": "Venser's Journal",
+  "scryfall": {
+    "mana_cost": "{5}",
+    "type_line": "Artifact — Book",
+    "oracle_text": "You have no maximum hand size.\nAt the beginning of your upkeep, you gain 1 life for each card in your hand.",
+    "pt": null,
+    "verification_note": "Verified against Scryfall 2026-12-24."
+  },
+  "tier": "Tier 2 (no_max_hand_size already exists -- Reliquary Tower / Kruphix; the upkeep hand-count gain is the param pair shared with Ivory Tower). The shared UPKEEP-ORDER rule proposed here is the only new decision machinery, and it is needed only when Well of Lost Dreams or an upkeep-time The One Ring activation is in play.",
+  "rules_notes": [
+    "Static: no maximum hand size (CR 402.2) -- the cleanup discard (CR 514.1) does not happen while it is on the battlefield.",
+    "Upkeep trigger: gain 1 life per card in hand, counted on resolution. Hand of 0 = no event (CR 119.10).",
+    "One event per Journal (Copy Artifact can make a second one).",
+    "Triggers again in Paradox Haze's additional upkeep."
+  ],
+  "goldfish_behaviour": "The biggest single life source in the deck: a 10-card hand is +10 per upkeep (+20 under Alhammarret's Archive, twice under Paradox Haze). Combined with The One Ring and Well of Lost Dreams draws it is the main road to the 51 life Aetherflux Reservoir needs. No maximum hand size removes the cleanup discard, so the deck keeps every drawn card. Passive opponent: life is pure progress.",
+  "duel_behaviour": "Same on our own turn. Vs Stompy / Merfolk / Midrange Burn the gain is a real buffer (a 5-mana do-nothing-the-turn-it-lands artifact, though: the hold-vs-deploy question, docs/design/duel-hold-vs-deploy.md, is searched, not a card rule). Vs Enchanted Evening it is Aetherflux progress and protection from decking-by-discard. EE's Force of Vigor can destroy it. Life crosses to the opponent through the WP7 life sync.",
+  "cards_json_entry": {
+    "name": "Venser's Journal",
+    "mana_cost": "{5}",
+    "types": [
+      "Artifact"
+    ],
+    "subtypes": [
+      "Book"
+    ],
+    "keywords": [],
+    "oracle_text": "You have no maximum hand size.\nAt the beginning of your upkeep, you gain 1 life for each card in your hand. [FULLY MODELLED. no_max_hand_size (the Reliquary Tower / Kruphix static; the cleanup hand-limit walk already reads any permanent carrying it). upkeep_lifegain_per_hand_card 1 + upkeep_lifegain_hand_offset 0: the Ivory Tower upkeep trigger with no offset -- one GainLife EVENT per copy at OUR upkeep, amount = real hand size at RESOLUTION (staged cards excluded), 0 = no event. Shared resolver PerformUpkeepHandLifegain at both lockstep upkeep sites, again in each additional upkeep (Paradox Haze). Our upkeep triggers' ORDER is the shared upkeep-order rule: gains after any hand-raising effect, The One Ring's loss placement by dominance, and the residual order SEARCHED only when Well of Lost Dreams makes it matter.]",
+    "template": "custom",
+    "parameters": {
+      "no_max_hand_size": true,
+      "upkeep_lifegain_per_hand_card": 1,
+      "upkeep_lifegain_hand_offset": 0
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams",
+      "what": "Same two params as Ivory Tower (one change for both cards).",
+      "why": "Shared mechanic."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp, src/ai/LandPlay.cpp",
+      "function_or_struct": "existing no_max_hand_size readers",
+      "what": "AUDIT: several readers test `no_max_hand_size && IsLand()` (Reliquary Tower pre-pass, flood logic at DecisionProviders.cpp ~14337/14691/15247/15354/15423). Those are land-play heuristics in OTHER decks' providers and stay land-only; but the cleanup hand-limit check (GameEngine.cpp:2238) reads any permanent -- confirm the rollout's cleanup twin does too (no `IsLand()` filter), or the Journal's static is executor-only.",
+      "why": "A static read only in one world desyncs the hand size between executor and rollout."
+    },
+    {
+      "file": "src/core/SpellEffects.h + GameEngine.cpp + TurnSolver.cpp",
+      "function_or_struct": "NEW shared ResolveOwnUpkeepTriggers ordering routine (the 'upkeep-order rule')",
+      "what": "Collect this deck's own upkeep triggers that interact (hand-count gains: Tower, Journal; burden loss: The One Ring; Land Tax's put-into-hand -- BL-support agent; Paradox Haze's extra-upkeep grant) and resolve them in ONE shared function in both worlds. Order: (1) hand-RAISING effects first (Land Tax's basics, an upkeep The One Ring activation -- see that draft) so every hand-count gain reads the largest hand -- sound dominance: more life, same cards; (2) The One Ring's burden loss BEFORE an upkeep Ring activation adds a counter (saves 1 life per Ring, same draws), but AFTER the gains if resolving it first would put us at <= 0 (CR 704.5a) -- sound dominance with a death guard; (3) among the gains, the order is irrelevant unless Well of Lost Dreams is on board (no gain changes the hand otherwise: an identity fold); WITH Well on board the gain order is a real decision (Journal first gives Well a bigger X cap; Tower then reads the hand Well drew) -> SEARCHED as a BoundaryFan digit (Plan::upkeep_order_choice -> GameState::scripted_upkeep_order, the Herald's Horn / Echo / Defense of the Heart pattern), the provider only ORDERS the options (its pick first).",
+      "why": "CR 603.3b gives us the order; making it a fixed engine order would be a greedy pick inside the search window wherever it matters."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Upkeep trigger order (only when Well of Lost Dreams is on board, i.e. when it matters).",
+      "bucket": "B (no existing decision type orders our own upkeep triggers; `reorder` is library order). Copy the `gy_return_one` / `tutor_etb upkeep_cast` shape: an enumerated option list ('Journal then Towers', 'Towers then Journal') on the integer --choices stream.",
+      "wiring": "New `upkeep_order` decision: chooser g_play_upkeep_order_chooser (nulled in RevealLogPause), asked in the shared upkeep routine, WriteUpkeepOrderDecisionJson, an index.html modal with card images. Default = the searched pin. Add the param -> type row to audit_viewer_decisions.py's MANIFEST and DECISIONS.md."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Order of the hand-count gains vs each other when Well of Lost Dreams is on board.",
+      "how searched": "BoundaryFan digit at the crossing into our next upkeep (one variant per distinct order class: Journal-first / Towers-first; identical Towers are interchangeable, an identity fold). Without Well: folded (identity)."
+    },
+    {
+      "decision": "The One Ring's burden-loss placement relative to the gains / an upkeep Ring activation.",
+      "how searched": "Sound dominance fold (not searched): loss before the activation, gains after hand-raisers; loss after gains only when loss-first would kill us."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Cleanup with 10 cards and a Journal (no Reliquary): no discard in BOTH executor and rollout.",
+      "fails_without": "a world whose cleanup filters no_max_hand_size to lands"
+    },
+    {
+      "what": "Upkeep with Journal + Tower + Well (X paid 2): order Journal-first vs Tower-first yields the two different life totals the search fan must see.",
+      "fails_without": "the upkeep-order axis"
+    },
+    {
+      "what": "Hand 0: no gain, no Well trigger.",
+      "fails_without": "the zero-gain no-event guard"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Ivory Tower (same params)",
+    "Reliquary Tower / Kruphix (no_max_hand_size)",
+    "Well of Lost Dreams, The One Ring, Land Tax, Paradox Haze (upkeep-order rule)",
+    "Alhammarret's Archive (doubling)"
+  ],
+  "risks": [
+    "The upkeep-order rule is the one genuinely new piece; if the integrator ships a FIXED order instead, it is an in-window greedy pick only when Well of Lost Dreams is on board -- elsewhere the fixed order is a sound fold.",
+    "Life valuation in the leaf (see Ivory Tower risks).",
+    "Library depletion: no max hand + One Ring + Archive + Well draw very fast; decking (CR 704.5b) must stay live in the search (it is: a draw from an empty library sets player_lost_on_draw)."
+  ]
+}

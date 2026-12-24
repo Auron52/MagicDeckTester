@@ -1,0 +1,211 @@
+{
+  "name": "Everybody Lives!",
+  "scryfall": {
+    "mana_cost": "{1}{W}",
+    "type_line": "Instant",
+    "oracle_text": "All creatures gain hexproof and indestructible until end of turn. Players gain hexproof until end of turn. Players can't lose life this turn and players can't lose the game or win the game this turn.",
+    "pt": null,
+    "set": "Doctor Who (WHO), commander set, triangle security stamp. NOT an Un-set or acorn card: black-bordered, legal in Legacy, Vintage and Commander. One Scryfall ruling (2023-10-13): players can always concede, even if they can't otherwise lose."
+  },
+  "tier": 3,
+  "rules_notes": [
+    "CR 611.2c: 'All creatures gain ...' locks in the set of creatures on the battlefield at resolution. A creature entering later this turn gets neither hexproof nor indestructible.",
+    "Hexproof (CR 702.11b creatures, 702.11d players) stops only OPPONENTS' spells and abilities. A player can still target themselves and their own creatures. Planeswalkers are NOT protected (not creatures, not players).",
+    "Players can't lose life: damage is still DEALT to players (lifelink still gains, 'deals combat damage to a player' triggers still fire, infect still gives poison counters, Tamanoa still triggers) but the life total does not drop. It is not a prevention effect, so 'damage can't be prevented' (Skullcrack) does not get around it. Life GAIN is still allowed.",
+    "CR 119.8: a player who can't lose life can't PAY life (> 0). So this turn: no fetchland activation (Arid Mesa's 1 life), no shock-land untap payment (Sacred Foundry's 2 life), no Phyrexian-mana life, no Force of Will pitch (1 life), no 'pay N life' costs. Painlands (damage, not payment) still tap: the damage is dealt, no life is lost.",
+    "Players can't lose or win the game this turn: SBA 704.5a/b/c do nothing this turn. Life <= 0 cannot arise (no life loss). Poison >= 10 persists and kills at the first SBA check after the turn ends. A draw from an empty library during the lock is consumed by that turn's SBA check (Platinum Angel precedent), so it does not kill later; only a later empty draw does. Alternative wins ('you win the game': Maze's End, Thassa's Oracle) do nothing this turn. In 1v1 neither side can end the game this turn.",
+    "Damage to creatures is still marked; indestructible creatures with lethal damage survive (and keep the damage until cleanup). Destroy effects (Wrath of God, Day of Judgment, Jokulhaups, Unexpectedly-Absent-style tuck is NOT destroy) fail on them. Exile (Farewell), bounce, sacrifice, -X/-X to 0 toughness still remove them.",
+    "Our own side: after it resolves, our burn (Lightning Bolt, Lightning Helix, Magma Jet, Boros Charm mode 1, Ajani Vengeant -3) can no longer target the opponent or the opponent's creatures; it can still target planeswalkers. And we cannot win this turn."
+  ],
+  "goldfish_behaviour": "Almost always a faithful dead draw (like Memory Lapse): the passive opponent never attacks, burns or removes, so the protective clauses buy nothing, and casting it actively hurts the turn it is cast (our burn cannot target the opponent's face, our damage causes no life loss, we cannot win, Arid Mesa cannot be cracked, Sacred Foundry cannot be paid untapped). The only live goldfish interaction is that it keeps OUR creatures (Elspeth / Assemble the Legion soldiers) through OUR destroy sweepers (Wrath of God, Day of Judgment, Jokulhaups) and through Pyroclasm's damage. The search should be allowed to cast it and will learn it is (nearly) never worth it; no goldfish special case is needed. If the integrator models only the creature grants and not the player clauses, goldfish becomes UNFAITHFUL in the permissive direction (a fake 'cast it, then still burn face and win' line costs only 2 mana), so all clauses must land together.",
+  "duel_behaviour": "A strong defensive instant. Main uses, all on the OPPONENT's turn through the WP10 generic windows: (1) AfterCast in response to burn aimed at our face (Lightning Bolt, Lava Spike, Fireblast, Skullcrack, Boros Charm): players gain hexproof, so a player-only-target spell's only target becomes illegal and it does nothing at resolution (CR 608.2b), and any non-targeted burn this turn causes no life loss; (2) AfterCast in response to spot removal on our creature (hexproof makes it fizzle) or to a destroy sweeper (indestructible); (3) AfterAttackers / AfterBlockers as a 'fog' that is NOT a prevention: our life does not drop, our blocking creatures do not die, but combat damage to our PLANESWALKERS (Ajani Vengeant, Elspeth) still removes loyalty, the attackers' lifelink and combat-damage triggers still happen; (4) a one-turn stay against a lethal turn of any kind (burn, combat, Maze's End alt-win, a mill-out draw). On our own turn it is rarely useful: indestructible attackers into blockers, or keeping our tokens through our own sweeper (symmetrical: the opponent's creatures survive too). It is the burn matchups' (Burn, 1 Drop Burn, Modern RW Burn, Midrange Burn in the duel suite) key card, and it matters vs Mill (draw lock) and Maze's End (win lock).",
+  "cards_json_entry": {
+    "name": "Everybody Lives!",
+    "mana_cost": "{1}{W}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "All creatures gain hexproof and indestructible until end of turn. Players gain hexproof until end of turn. Players can't lose life this turn and players can't lose the game or win the game this turn. [Untargeted instant, three turn-scoped locks plus a mass creature grant. mass_temp_indestructible + mass_temp_hexproof: every creature on the battlefield AT RESOLUTION (CR 611.2c), both sides, gets Permanent::temp_indestructible (the Boros Charm / Loran's Escape field) and the new Permanent::temp_hexproof (read by Permanent::HasKeyword(Hexproof), so OpposingHexproof and every opposing-target legality site honour it); both clear at cleanup in both worlds. players_hexproof_this_turn -> GameState::players_hexproof_this_turn: an opponent's spell or ability cannot target a player (CR 702.11d), checked at enumeration and again at resolution (a face-only burn spell already on the stack does nothing, CR 608.2b); planeswalkers are not protected. players_cant_lose_life_this_turn -> GameState flag: damage to a player is still DEALT (lifelink, combat-damage triggers, poison from infect all happen) but the life total does not drop; no player may PAY life this turn (CR 119.8: Arid Mesa, Sacred Foundry's untap payment, Force of Will's pitch, Phyrexian mana). players_cant_lose_or_win_this_turn -> GameState flag: every loss/win check (life, poison, decking, won_by_effect) is suspended until the turn ends; poison >= 10 kills at the next check, an empty-library draw this turn is consumed. All three flags reset at both untap sites, are folded into dominance::Build and BuildSimKey, and are applied in the ACTIVE side's state when cast from a duel response window. Concession is not modelled.]",
+    "template": "custom",
+    "parameters": {
+      "mass_temp_indestructible": true,
+      "mass_temp_hexproof": true,
+      "players_hexproof_this_turn": true,
+      "players_cant_lose_life_this_turn": true,
+      "players_cant_lose_or_win_this_turn": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / src/cards/CardDatabase.cpp",
+      "function_or_struct": "CardParams + params parser (beside players_cant_gain_life_this_turn, CardDatabase.h:51 / CardDatabase.cpp:1640)",
+      "what": "Five new bools: mass_temp_indestructible, mass_temp_hexproof, players_hexproof_this_turn, players_cant_lose_life_this_turn, players_cant_lose_or_win_this_turn. Comment block citing CR 611.2c, 702.11b/d, 119.8, 104.3/704.5.",
+      "why": "Generic decomposition so Teferi's Protection-like / Angel's Grace / Platinum Angel / Heroic-Intervention-like cards can reuse the pieces later; no card-name dispatch."
+    },
+    {
+      "file": "src/core/Permanent.h",
+      "function_or_struct": "Permanent::temp_hexproof (new field beside temp_indestructible :587) and Permanent::HasKeyword (:996)",
+      "what": "Add bool temp_hexproof, honoured by HasKeyword(Keyword::Hexproof) exactly like temp_indestructible. Clear it wherever temp_indestructible is cleared (cleanup, both worlds) and on zone change. Fold it wherever temp_indestructible is folded (Dominance / BuildSimKey).",
+      "why": "Today grants_temp_hexproof (Loran's Escape) is 'recorded, inert (goldfish)'. In the duel the opponent DOES target our creatures, so hexproof must be real state. This also lets Loran's Escape's hexproof become real (check that its ArtifactOrCreatureTrickTargetLegal special case is then redundant, not double-counted)."
+    },
+    {
+      "file": "src/duel/DuelChannel.cpp",
+      "function_or_struct": "Snapshot / projection keyword baking (the site that bakes the other side's Grove/Greaves protection as Keyword::Hexproof, cited at SpellEffects.h:7693)",
+      "what": "Make sure the projection reads HasKeyword (so temp_hexproof and temp_indestructible cross), or bake temp_hexproof/temp_indestructible explicitly. Only matters if the grant is made on one side's turn and must be visible to the other side within the same turn (a response-window cast resolves in the ACTIVE side's state, where the projections live, so the main path is already covered).",
+      "why": "Cross-side consistency; avoid a protected creature that is protected in one state only."
+    },
+    {
+      "file": "src/core/GameState.h",
+      "function_or_struct": "GameState (beside players_cant_gain_life_this_turn :594)",
+      "what": "Three new turn-scoped bools: players_hexproof_this_turn, players_cant_lose_life_this_turn, players_cant_lose_or_win_this_turn (global, not per-player: the card affects all players). Reset at both untap sites in lockstep: GameEngine.cpp ~633-639 (beside players_cant_gain_life_this_turn / combat_damage_prevented_this_turn) and TurnSolver.cpp ~87520-87526. Fold into Dominance.h (beside :1030 / :1158) and TurnSolver BuildSimKey (beside :114796) and the DecisionProviders state vector (:49192). Add to the SpellEffects.h:1255 save/restore struct if that struct snapshots the turn locks.",
+      "why": "The Skullcrack lock (players_cant_gain_life_this_turn) is the exact template for a turn-scoped global lock."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp + src/ai/TurnSolver.cpp (simulated resolver)",
+      "function_or_struct": "custom-template resolution: the real resolver (EffectHandler, beside the players_cant_gain_life_this_turn block :897-975) and its TurnSolver twin (:80794-81094)",
+      "what": "On resolution: for every creature (IsCreature() || is_animated) on the battlefield, set temp_indestructible and temp_hexproof; set the three GameState flags. One shared helper (e.g. ApplyEverybodyLivesLocks(state)) called from both worlds, so they cannot drift.",
+      "why": "Two worlds must resolve identically (byte-identity of search vs real)."
+    },
+    {
+      "file": "src/core/*, src/ai/* (every life-decrement site; grep counts 92 raw '.life -=' sites: SpellEffects.h 50, TurnSolver.cpp 11, DamageEvents.h 7, Combat.cpp 4, EffectHandler.cpp 4, DuelChannel.cpp 4, AIEngine.cpp 3, DecisionProviders.cpp 3, SpellEffects.cpp 2, Blocking.cpp 1, DamageReflection.h 1, LandSearch.h 1, ManaPayment.cpp 1)",
+      "function_or_struct": "new inline LoseLife(GameState&, int player, int amount) (or a ReduceLife helper) in a core header",
+      "what": "Route every life DECREMENT through one helper that returns without changing life when players_cant_lose_life_this_turn is set. Keep the damage EVENT itself (lifelink gain, Tamanoa SourceDealt, combat-damage-to-player triggers, infect poison) outside the gate: only the life subtraction is suppressed. Add a grep guard (a unit test or a CI script) that fails on a new raw '.life -=' outside the helper. Projection/forecast sites (DuelChannel.cpp:1006-1042 lethal-turn forecasts, PendingAttackDamage-style projections, CastLoseLifeWouldKill SpellEffects.h:3615) must read the flag too, or the search will think a locked player is dead.",
+      "why": "There is no central life-loss chokepoint today. 'Can't lose life' must hold for combat, burn, drain, pain and payment alike; partial coverage would make a locked player die through an unrouted site."
+    },
+    {
+      "file": "src/core/LandSearch.h (:1348 fetch life cost), Sacred Foundry's etb_pay_life_to_untap sites, Phyrexian-mana / pay-life cost legality, Force of Will pitch_alt_cost_life (Counterspells draft)",
+      "function_or_struct": "life-PAYMENT legality checks (enumeration AND execution)",
+      "what": "A cost of N > 0 life is unpayable while players_cant_lose_life_this_turn holds (CR 119.8): Arid Mesa's activation is not offered; a shock land's 'pay 2 life to enter untapped' option is not offered (it enters tapped); a FoW pitch option is not offered. Grep found 56 references to etb_pay_life_to_untap / land_search_activation_life_cost; one shared predicate CanPayLife(state, player, n) should gate them.",
+      "why": "Otherwise the engine lets a player pay a life cost it cannot pay, or (worse) the LoseLife helper silently makes the payment free."
+    },
+    {
+      "file": "src/core/Player.h / GameState.h / DamageEvents.h / GameEngine.cpp / src/duel/DuelRunner.cpp / src/core/DuelResponseHooks.h (t_turn_over)",
+      "function_or_struct": "game-end checks: OpponentHasLost (GameEngine.cpp:2570), WonLocked (DamageEvents.h:153), the active-player death check (DamageEvents.h:1578, DamageReflection.h:229), t_turn_over (CR 704.5a ends the turn at once inside a duel window), DuelRunner's per-turn game-over test, won_by_effect setters, player_lost_on_draw / opponent_decked setters",
+      "what": "A single predicate GameEndLocked(state) = players_cant_lose_or_win_this_turn, consulted by every game-end check (both win and loss). Player::HasLost() has no GameState, so wrap at the GameState level (e.g. GameState::PlayerHasLostNow(p)) and route callers through it. Semantics: poison >= 10 is a persisting condition, checked again after the lock ends; an empty-library draw attempted during the lock is consumed (does not set a deferred loss); a 'you win the game' effect resolving during the lock does nothing (won_by_effect not set). The engine sets opponent_decked when the library EMPTIES (OpponentDeck.h:467) rather than on the empty draw; under the lock that early stamp must not end the game this turn, and must be re-derived at the next draw.",
+      "why": "'Can't lose or win the game this turn' covers every route to game end, not only life. Relevant duel opponents: Mill (decking) and Maze's End (alt win)."
+    },
+    {
+      "file": "src/core/SpellEffects.h / src/core/EffectHandler.cpp / TurnSolver.cpp CollectActions",
+      "function_or_struct": "player-target legality: enumeration of face targets for direct_damage (Targeting::Any / Player / Multi, 24 Targeting::Player|Any references) and ResolveDirectDamage; any other player-targeted effect (discard 'target player', drain 'target opponent', Ajani Vengeant -3, Boros Charm mode 1 target_number 0/-1, mill 'target player')",
+      "what": "New predicate PlayerTargetable(state, target_player, caster) = !(players_hexproof_this_turn && target_player != caster). Enumeration: a face target is not offered. Resolution: a spell whose ONLY target is a now-illegal player does nothing at all (CR 608.2b): Lightning Helix gains no life, Magma Jet does not scry, Skullcrack sets no lock. A multi-target spell (Searing Blaze) loses only the illegal part. Non-targeted damage ('each opponent', Eidolon, Sulfuric Vortex) is not affected by hexproof (the life lock still applies).",
+      "why": "In the duel, Y casting Everybody Lives! in response to X's face burn must fizzle it; in goldfish, our own burn must lose its face target for the rest of the turn."
+    },
+    {
+      "file": "src/duel/DuelChannel.cpp",
+      "function_or_struct": "ReplayLife (:545-605) and the life-event recorder (duel_life / DuelLifeEv)",
+      "what": "Under players_cant_lose_life_this_turn in the sender's (active) state, a Damage event to the other player must cross as 'dealt, no loss' (record the damage for SourceDealt/Tamanoa/lifelink bookkeeping but subtract 0 in the owner's state), mirroring how 'a prevented gain records no event'. The owner's own this-turn flags are its LAST turn's, so ReplayLife must not read the owner's players_cant_lose_life_this_turn (same keep/restore as keep_gain :558-602). The pay closure in the responder's own state must not set the three locks there (that state is idle and its flags reset only at its next untap).",
+      "why": "Otherwise the responder's life drops when the diff replays after the turn, undoing the card."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp + src/ai/duel/DuelProviders.cpp + a new src/ai/duel/BorosControlDuel.cpp/.h (or the control-deck provider the integrator settles on)",
+      "function_or_struct": "new ProtectOptions(const MenuCtx&, unusable, gone, out) menu builder, called from DuelResponseMenu beside BurnOptions / CounterOptions; window mask in the provider's DuelResponseWindows / CounterWindows (:1175)",
+      "what": "Offer 'Everybody Lives!' (cost {1}{W} via CanPayLive / PayMana, card from hand) in windows AfterCast, AfterAttackers, AfterBlockers. Option.resolve applies ApplyEverybodyLivesLocks in X's (active) state; Option.pay_active taps the projections; Option.pay moves the card hand -> graveyard and taps the lands in Y's own state WITHOUT setting the turn locks. The option is a normal max-min leaf (pass is always present; pass wins ties). X's answers come from DuelCounterMenu/AnswerOptions as usual (X may counter it; X's Orim's Chant-style answers apply). In AfterCast the apply_pair LIFO order already resolves Y's action before X's spell continues, so X's spell must re-check its targets on resolution (previous change).",
+      "why": "Without a window menu the card can never be cast on the opponent's turn, which is where all of its duel value is."
+    },
+    {
+      "file": "src/duel/DuelRunner.cpp FovForecast (:2901) and the DuelChannel lethal-turn forecasts (:1006-1042)",
+      "function_or_struct": "leaf scoring",
+      "what": "Forecasts that ask 'does X kill Y this turn' must see the three locks for the remainder of the current turn (and only that turn).",
+      "why": "Otherwise the window search scores the Everybody Lives! leaf as a loss and never picks it."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp (Boros Control provider)",
+      "function_or_struct": "optional own-turn cast prune",
+      "what": "OPTIONAL, default OFF, USER-owned: restrict own-turn casts of Everybody Lives! to turns where it can change something (we have a creature and a destroy/damage sweeper or a combat is ahead). Not proposed for adoption without an A/B and the USER's agreement; the plain search already handles it.",
+      "why": "Branch economy only; the no-greedy rule forbids it being anything but a restriction."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Cast Everybody Lives! now, in an opponent's-turn window (after a spell is cast, after attackers, after blockers), or pass",
+      "bucket": "A (duel window ask)",
+      "wiring": "duel_window HumanAsk built from the same ProtectOptions menu, index 0 = pass; MenuCtx::human -> no provider prune applies."
+    },
+    {
+      "choice": "Cast it on our own turn (main 1 / main 2 / combat) or not",
+      "bucket": "Existing main-phase cast menu (no new ask: no targets, no modes, no X)",
+      "wiring": "Standard castable-spell list; no target picker."
+    },
+    {
+      "choice": "As the active player, answer an opponent's Everybody Lives! (counter it)",
+      "bucket": "A (duel_answer)",
+      "wiring": "Existing duel_answer / AskActiveAnswer path; nothing card-specific."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Whether and in which opponent's-turn window to cast it",
+      "how searched": "WP10 SearchResponse max-min over {pass} U menu, answered by the active side's {pass} U answers, leaves scored by FovForecast (with the locks visible to the forecast). No heuristic pick."
+    },
+    {
+      "decision": "Whether to cast it on our own turn, and in which main phase",
+      "how searched": "Ordinary TurnSolver cast enumeration; casting it is one untargeted cast action; 'do nothing more' remains in every root."
+    },
+    {
+      "decision": "Holding {1}{W} up on our turn instead of tapping out (hold vs deploy)",
+      "how searched": "Not specific to this card; covered by the duel hold-vs-deploy work (docs/design/duel-hold-vs-deploy.md, untracked draft in the primary checkout). Name it there as one of the held instants."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Resolve: every creature on the battlefield (both sides, incl. an animated land) has temp_indestructible and temp_hexproof; a creature that enters afterwards has neither; all clear at cleanup in BOTH GameEngine and TurnSolver (lockstep).",
+      "fails_without": "mass grant + lockstep resets"
+    },
+    {
+      "what": "Then Wrath of God / Day of Judgment / Jokulhaups: no creature dies; Jokulhaups still destroys lands and artifacts. Farewell (exile) still removes them. Pyroclasm: damage marked, nobody dies.",
+      "fails_without": "temp_indestructible on all creatures"
+    },
+    {
+      "what": "Goldfish: after it resolves, Lightning Bolt / Lightning Helix / Boros Charm mode 1 offer no opponent-face target (planeswalker targets still offered); Arid Mesa activation and Sacred Foundry's untapped option are not offered.",
+      "fails_without": "players_hexproof_this_turn enumeration gate; CR 119.8 payment gate"
+    },
+    {
+      "what": "Combat damage to a locked player: life unchanged; the attacker's lifelink still gains; a 'deals combat damage to a player' trigger still fires; infect still adds poison; a planeswalker attacked still loses loyalty.",
+      "fails_without": "LoseLife helper gating only the subtraction"
+    },
+    {
+      "what": "Poison 10 during the lock: no loss that turn, loss at the next SBA check after cleanup. Empty-library draw during the lock: no loss, and no deferred loss. A won_by_effect resolution during the lock: no win.",
+      "fails_without": "GameEndLocked at every win/loss check"
+    },
+    {
+      "what": "Duel AfterCast: X casts Lightning Bolt at Y's face with Y at 3 life; Y's menu offers Everybody Lives!; the leaf with it ends with Y at 3 life and the Bolt having done nothing; after the turn's diff is replayed in Y's state, Y is still at 3.",
+      "fails_without": "ProtectOptions menu + resolution-time player-target recheck + ReplayLife 'dealt, no loss'"
+    },
+    {
+      "what": "Duel AfterAttackers: X swings for lethal at Y; Everybody Lives! option keeps Y alive; Y's blockers survive lethal damage; Y's planeswalker still takes damage if attacked.",
+      "fails_without": "combat routed through LoseLife + forecast honouring the lock"
+    },
+    {
+      "what": "Dominance / BuildSimKey: two otherwise identical states differing only in one of the three flags or in temp_hexproof never merge.",
+      "fails_without": "folding the new state"
+    },
+    {
+      "what": "Grep guard: no raw '.life -=' outside the LoseLife helper (whitelist the helper itself and any test fixture).",
+      "fails_without": "a future site bypassing the lock"
+    }
+  ],
+  "deferrals": [
+    {
+      "clause": "Players can always concede (Scryfall ruling)",
+      "why_tier4": "The engine has no concession action; irrelevant to simulated play."
+    }
+  ],
+  "shared_with": [
+    "Boros Charm (this deck): mode 2 already uses Permanent::temp_indestructible; reuse that field and its cleanup.",
+    "Wrath of God, Day of Judgment, Jokulhaups, Pyroclasm, Farewell (this deck): their interaction with indestructible must be tested (destroy fails, exile does not).",
+    "Lightning Bolt, Lightning Helix, Magma Jet, Boros Charm mode 1, Ajani Vengeant -3 (this deck): face targets gated by players_hexproof_this_turn.",
+    "Arid Mesa, Sacred Foundry (this deck): life payments gated by CR 119.8.",
+    "Orim's Chant (this deck): another opponent's-turn instant needing a WP10 window menu; build the menu helper once for both.",
+    "Force of Will (Counterspells draft): its 1-life pitch must be unpayable under the lock; the pitch_alt_cost_life gate should call the same CanPayLife predicate.",
+    "Loran's Escape (already in cards.json): its hexproof becomes real via temp_hexproof.",
+    "Skullcrack (already in cards.json): the turn-lock template; note Skullcrack's 'damage can't be prevented' does not override 'can't lose life'."
+  ],
+  "risks": [
+    "The 92 raw life-decrement sites are the main cost and the main risk: one missed site makes a locked player lose life. The grep guard is the mitigation.",
+    "Forecast/projection sites (lethal-turn checks, CastLoseLifeWouldKill, combat projections) that compute 'would die' without reading the lock will make the search undervalue the card or pick illegal lines; audit them with the same grep.",
+    "Duel cross-state: the responder's own state must not carry the locks (its flags reset only at its next untap), and ReplayLife must not apply damage the active state already declared lossless.",
+    "opponent_decked is stamped when the library empties, not on the empty draw (OpponentDeck.h:467). Under the lock this early stamp would end the game wrongly unless the game-end check is gated and the stamp re-derived.",
+    "Goldfish: if only the creature grants land and the player clauses do not, the card becomes a free combat trick with no downside: unfaithful in the permissive direction. Land all clauses together.",
+    "Loran's Escape: making temp_hexproof real may move goldfish play for decks holding it (Critter/Auras?). Check its ArtifactOrCreatureTrickTargetLegal special case; accept GT as a play change if it moves."
+  ]
+}

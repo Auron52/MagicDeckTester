@@ -1,0 +1,120 @@
+{
+  "name": "Jaya Ballard, Task Mage",
+  "scryfall": {
+    "mana_cost": "{1}{R}{R}",
+    "type_line": "Legendary Creature — Human Spellshaper",
+    "oracle_text": "{R}, {T}, Discard a card: Destroy target blue permanent.\n{1}{R}, {T}, Discard a card: Jaya Ballard deals 3 damage to any target. A creature dealt damage this way can't be regenerated this turn.\n{5}{R}{R}, {T}, Discard a card: Jaya Ballard deals 6 damage to each creature and each player.",
+    "pt": "2/2",
+    "VERIFY": "Scryfall returned HTTP 429 on every attempt this session (shared rate limit across the fan-out). Text above is from recall and MUST be re-fetched by the integrator (2a + 2d-bis cost gate). Recall risks: P/T (2/2 vs 1/1 -- either way Imperial Recruiter can fetch it), and whether the 3-damage mode reads 'any target' (current Oracle) -- it was 'target creature or player' in print, which Oracle errata turned into 'any target' (planeswalkers included)."
+  },
+  "tier": "Tier 3 (new activated-ability family: three {T} + Discard-a-card modes, a searched discard pin with the madness fan, instant-speed duel responses; reuses the damage/sweep/destroy primitives)",
+  "goldfish_behaviour": "A repeatable clock and THE deck's madness outlet. Mode 2 ({1}{R},T,discard: 3 to any target) aimed at the face is 3 damage per untap from the turn after Jaya lands (same turn with Lightning Greaves: equip haste already unlocks {T} abilities via CanTapNow, per the Greaves entry). Each activation discards a card as a COST, so a madness card (Fiery Temper {R}: 3 damage; Violent Eruption) can be cast for its madness cost off the discard, and Squee is the free recurring fodder. Mode 3 (6 to each creature and each player) is 6 face damage at {5}{R}{R} and also 6 to US and to every creature (Jaya herself, Squee, Recruiter, Plargg die); a real finisher when the opponent is at <= 6 (+3 with a Rings copy -> 12). Mode 1 (destroy target blue permanent) has NO legal target in goldfish: the goldfish spawns are colourless P/T tokens (GoldFishRunner::PopulateOpponentSpawns) -- so it is never emitted there (no legal target, not a prune). Mode 2 at a spawn is legal but outcome-inert (spawns never attack or block).",
+  "duel_behaviour": "All three modes are activated at INSTANT speed (no sorcery restriction), so in the duel Jaya belongs in BOTH the main-phase action set and the response menus (the Grim Lavamancer pattern: OpponentResponses.cpp PingOptions + the ResponseWindows mask). Mode 1: vs Merfolk (every Merfolk is blue; kill a lord or Merfolk Trickster / Hexcatcher at instant speed) and vs Unpredictable Cyclone (Curator of Mysteries; NOTE Islands / Steam Vents are colourless lands, not blue permanents). EE (G/W), Stompy (G), Midrange Burn (R): no blue permanents, so mode 1 is absent. Mode 2: kill x/3s (Merfolk lords, Stompy's small creatures, Burn's creatures), face at the opponent's end step, a planeswalker. Mode 3: a one-sided-ish wipe vs Stompy/Merfolk boards (our own creatures die too; 6 to us is a real cost vs Burn). In response windows the DISCARD is the interesting part: discarding Fiery Temper at the opponent's end step and casting it for {R} is the deck's core instant-speed play. G1: the opponent gets no response to the activation itself (abilities resolve inline today); EE's Parallax Wave cannot save a creature in response -- disclose as the standing G1 gap, not Jaya's. Shroud/hexproof targets are excluded (OpposingUntargetable), as for Lavamancer.",
+  "cards_json_entry": {
+    "name": "Jaya Ballard, Task Mage",
+    "mana_cost": "{1}{R}{R}",
+    "types": ["Creature"],
+    "supertypes": ["Legendary"],
+    "subtypes": ["Human", "Spellshaper"],
+    "keywords": [],
+    "power": 2,
+    "toughness": 2,
+    "oracle_text": "{R}, {T}, Discard a card: Destroy target blue permanent.\n{1}{R}, {T}, Discard a card: Jaya Ballard deals 3 damage to any target. A creature dealt damage this way can't be regenerated this turn.\n{5}{R}{R}, {T}, Discard a card: Jaya Ballard deals 6 damage to each creature and each player. [THREE {T} + DISCARD-A-CARD modes (tap_discard_abilities, applied by the shared ApplyTapDiscardAbility in both worlds). The {T} is paid first (summoning sickness applies, CR 302.6; Lightning Greaves' haste lifts it), then the mana, then the discard -- a COST (CR 602.2), so the discarded card is a SEARCHED pin (Action::discard_name, one variant per distinct hand name) crossed with the madness fan (PushWithMadnessFan) and a Rings of Brighthearth copy never discards again. Mode 1 targets a BLUE permanent (colour of the permanent, so lands are never legal); absent in goldfish (spawns are colourless). Mode 2 is DealPermanentAbilityDamage (any target: face, a creature, a planeswalker; shroud/hexproof excluded) and marks a creature it damages cant_regenerate_this_turn. Mode 3 is PerformDamageEachCreatureAndPlayer (the Pyrohemia primitive: 6 to every creature, to us and to the opponent; Jaya is dealt 6 too). Instant speed: also offered in the duel response menus (the Grim Lavamancer pattern).]",
+    "template": "custom",
+    "parameters": {
+      "tap_discard_abilities": [
+        { "cost": "{R}",       "effect": "destroy_target_color_permanent", "color": "U" },
+        { "cost": "{1}{R}",    "effect": "damage_any_target", "amount": 3, "no_regen": true },
+        { "cost": "{5}{R}{R}", "effect": "damage_each_creature_and_player", "amount": 6 }
+      ]
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams::TapDiscardAbilityParam {ManaCost cost; std::string effect; int amount; char color; bool no_regen;} + std::vector<...> tap_discard_abilities; parse in BuildParamsFromJson (and the key-classification list near line 133)",
+      "what": "A small table like loyalty_abilities: each entry is one '{cost}, {T}, Discard a card: <effect>' mode with a closed effect vocabulary (destroy_target_color_permanent, damage_any_target, damage_each_creature_and_player).",
+      "why": "One data shape for the three modes, extensible to other Spellshapers, and ONE effect dispatcher that Rings of Brighthearth can call again for a copy (see rings-of-brighthearth.json)."
+    },
+    {
+      "file": "src/core/Permanent.h",
+      "function_or_struct": "PermAbilityMode",
+      "what": "Append TapDiscardAbility LAST (plan signatures / ActKey slots unchanged); the mode index rides an existing small Action field (e.g. gy_exile_mode-like int8 or chosen_x) and the target rides enchant_target (0 face, kAbilitySelfTarget us, else a permanent id).",
+      "why": "Out-of-band per-source emission like TapPing/TapFight/Lavamancer; a {T} mode so PermAbilityTaps must treat it as tapping."
+    },
+    {
+      "file": "src/core/Permanent.h (Permanent) or the damage-marking struct",
+      "function_or_struct": "Permanent::cant_regenerate_this_turn (cleared in the cleanup step with damage)",
+      "what": "Set by mode 2 on a damaged creature; the regeneration replacement (regenerate_self_cost / regenerate_other_cost paths, SpellEffects.h ~5862) checks it.",
+      "why": "Faithful rider. Regeneration exists in the engine (it is not hypothetical). No small-set duel deck regenerates today, so it is outcome-inert in the current matchups -- implement anyway (cheap) rather than defer."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "CollectActions, the per-source ability block beside the Lavamancer emission (~line 52005)",
+      "what": "For each untapped, CanTapNow Jaya: for each mode whose cost is payable under the optimistic turn mana and that has a legal target: for each target (mode 1: opponent's blue permanents not shrouded/hexproof AND our own blue permanents -- none in this deck, so empty; mode 2: face 0, kAbilitySelfTarget, every targetable creature and planeswalker on either side; mode 3: no target) x each DISTINCT hand name as discard_name -> PushWithMadnessFan(action, MadnessFanFor(discarded card)). The provider may ORDER and RESTRICT targets via a GraveyardDamageTargetCandidates-like hook (human play and DecisionUnpruned keep all).",
+      "why": "Every legal (mode, target, discard, madness answer) is a searched variant -- no in-window greedy discard pick."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "new ApplyTapDiscardAbility(state, controller, source_id, mode, target, discard_name, madness pin, rings pin) shared by TurnSolver apply_one and the executor (AIEngine)",
+      "what": "Tap, pay mana, discard the pinned card (FireDiscardWatchers -> Monument to Endurance, madness exile + ResolvePendingMadness with the pin), then resolve the effect through a separate ResolveTapDiscardEffect(mode, target) that Rings can invoke again. Ability resolves even if Jaya has left (CR 113.7a); a target gone at resolution fizzles that instance (CR 608.2b).",
+      "why": "Single resolution site for both worlds and the human path (target via g_play_target_chooser with ask_human=true, discard via the existing discard chooser when unpinned in human play)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "PingOptions + ResponseWindows mask (~lines 630, 1219)",
+      "what": "Add Jaya options mirroring Lavamancer: modes 1/2 at AfterAttackers/AfterBlockers/EndStep (face only at EndStep, creatures any window), mode 3 at the same windows; one option per (mode, target, distinct discard name, madness answer). Mark aa|ab|es in the window mask when an untapped Jaya with a card in hand exists.",
+      "why": "Instant-speed use is the card's main duel value; without it the duel under-rates the deck. NOTE the Lavamancer graveyard-pick fold does NOT transfer: the discard is not read only by count (madness, Squee, red-card checks), so it must branch."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp / ActKey / plan_signature",
+      "function_or_struct": "fold keys",
+      "what": "Fold the mode index, target and discard_name (already folded when non-empty) and madness pins into plan_signature / ActionFoldSig / BpCandFingerprint / PlanDomKey.",
+      "why": "A sub-decision missing from the signature silently collapses to the first variant."
+    }
+  ],
+  "viewer_decisions": [
+    { "choice": "Activate which mode (or none)", "bucket": "A", "wiring": "main_phase plan variants (out-of-band action per source x mode), as TapFight / Lavamancer." },
+    { "choice": "Target for mode 2 (any target)", "bucket": "A", "wiring": "`target` decision via DealPermanentAbilityDamage(ask_human=true) / g_play_target_chooser, the Vulshok Sorcerer 'any target' row." },
+    { "choice": "Target for mode 1 (blue permanent)", "bucket": "A (with a new legality filter)", "wiring": "`target` decision; EnumerateTargetSets needs a 'permanent of colour U' predicate. Small extension of the existing chooser, not a new type." },
+    { "choice": "Which card to discard (cost)", "bucket": "A", "wiring": "Action::discard_name pin in the plan variant (search), the existing discard chooser when unpinned at resolution in human play (BloodDraw / Stromkirk Condemned precedent)." },
+    { "choice": "Cast the discarded madness card or not (and which cost)", "bucket": "A", "wiring": "Existing Vampires A1 madness chooser; depends on the madness-spells agent extending madness to instants/sorceries WITH TARGETS (Fiery Temper needs a target at the madness cast)." },
+    { "choice": "Instant-speed activation in the opponent's turn", "bucket": "A (duel response menu)", "wiring": "Response-menu options surfaced like Lavamancer's in the duel viewer." },
+    { "choice": "Rings of Brighthearth copy", "bucket": "B (see rings-of-brighthearth.json)", "wiring": "rings_copy pin / decision." }
+  ],
+  "search_decisions": [
+    { "decision": "Which mode, when, and at what target", "how searched": "Out-of-band per-source actions, one per (mode, target); provider may only order/restrict targets (never collapse to one)." },
+    { "decision": "Discard (cost)", "how searched": "discard_name pin: one variant per distinct hand name. Not foldable: madness cards, Squee, red cards for Chandra all differ." },
+    { "decision": "Madness answer for the discarded card", "how searched": "PushWithMadnessFan: decline + one cast variant per distinct madness cost (explicit pin; in-window unpinned count must read 0)." },
+    { "decision": "Use mode 3 at all (it hits us and our creatures)", "how searched": "Just another action; the 6 to ourselves goes through dmgev own-death SBA (both at 0 = draw)." },
+    { "decision": "Do nothing", "how searched": "Never removed: holding Jaya untapped for an end-step activation in the duel is often right, and the idle pass is offered at every root." },
+    { "decision": "Repeated activation", "how searched": "{T} in every cost, so at most one activation per untap; no repeat-K axis, no SpendRepeatActivations. Branching per Jaya per node ~ (1 + T) targets x D distinct hand names x M madness answers (+ Rings copy pins) -- with T~6, D~5, M~2 that is ~60-120 variants: expect this to dominate the deck's census; candidate SOUND folds: discard names whose cards are interchangeable for every reader (two non-madness, non-red, non-Squee lands are already one name); a provider ORDER that fronts madness/Squee discards." }
+  ],
+  "tests": [
+    { "what": "Unit: Jaya untapped, hand {Fiery Temper, Mountain}: actions include mode 2 face x {discard Fiery Temper: decline, cast-madness}, {discard Mountain}; all three have distinct plan signatures.", "fails_without": "discard_name / madness pin folding" },
+    { "what": "Unit: summoning-sick Jaya emits nothing; with Lightning Greaves equipped she emits.", "fails_without": "{T} + CanTapNow haste read" },
+    { "what": "Unit: mode 3 with opponent at 6 and us at 20: opponent dead, we are at 14, all creatures with toughness <= 6 die including Jaya; with us at 6 the game is a draw (CR 104.4a).", "fails_without": "PerformDamageEachCreatureAndPlayer + own-death SBA" },
+    { "what": "Unit: mode 1 has no legal target in goldfish (colourless spawns) and an Island is never a target; vs a Merfolk board it can destroy a blue creature.", "fails_without": "colour-of-permanent legality" },
+    { "what": "Unit: a creature with regenerate_self_cost dealt 3 by mode 2 dies even with regeneration mana available.", "fails_without": "cant_regenerate_this_turn" },
+    { "what": "Duel unit: at the opponent's EndStep the response menu offers 'Jaya -> face, discard Fiery Temper, cast it (madness {R})' and it resolves 6 total damage.", "fails_without": "PingOptions wiring + madness at instant speed" },
+    { "what": "Executor/rollout parity: ApplyTapDiscardAbility is the single resolution site (mismatch harness reads 0).", "fails_without": "shared resolver" }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Madness core (Vampires A1: discard_name, madness_choice, PushWithMadnessFan) -- the madness-spells agent's Fiery Temper / Violent Eruption need madness for INSTANTS/SORCERIES with targets; Jaya is their main outlet",
+    "Monument to Endurance (discard watcher fires off every Jaya activation)",
+    "Squee, Goblin Nabob (recurring discard fodder); Chandra Ablaze +1 (another discard + red-card check); Plargg, Dean of Chaos (another {T}, discard outlet)",
+    "Grim Lavamancer (main-phase + PingOptions instant-speed template), Pyrohemia (PerformDamageEachCreatureAndPlayer), Vulshok Sorcerer (any-target human target row)",
+    "Lightning Greaves (haste lets Jaya activate the turn she enters; shroud protects her from the opponent's removal in the duel -- Jaya's own abilities do not target her, so shroud costs nothing)",
+    "Rings of Brighthearth (copies every mode; the copy does not discard)",
+    "Imperial Recruiter (fetches Jaya)",
+    "Red Land Destruction's Jaya, Fiery Negotiator is a DIFFERENT card (planeswalker) -- no shared code beyond the name"
+  ],
+  "risks": [
+    "Oracle unverified this session (Scryfall 429): re-fetch before writing; confirm P/T and 'any target'.",
+    "Branching: (mode x target x discard x madness x Rings) per Jaya per node is the deck's dominant fan; measure the census early and look for sound folds before any lossy prune (a lossy target/discard prune needs A/B + d8 b0 + USER agreement).",
+    "Discard at instant speed needs madness for instants (Fiery Temper) to work in response windows: depends on the madness-spells agent's design landing first.",
+    "Mode 3 must use the dmgev own-death path (state.dmg_events_armed) -- the UNARMED legacy branch has no own-death model; arm damage events for this deck.",
+    "Legend rule: a second Jaya entering forces one to the graveyard (existing legend SBA) -- check the search can still cast the second copy as discard fodder rather than treating it as dead."
+  ]
+}

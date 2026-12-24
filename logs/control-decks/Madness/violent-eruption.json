@@ -1,0 +1,103 @@
+{
+  "name": "Violent Eruption",
+  "scryfall": {
+    "mana_cost": "{1}{R}{R}{R}",
+    "type_line": "Instant",
+    "oracle_text": "Violent Eruption deals 4 damage divided as you choose among any number of targets.\nMadness {1}{R}{R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
+    "pt": null,
+    "keywords": ["Madness"],
+    "rulings_used": [
+      "CR 601.2d: the division is announced as the spell is cast (each chosen target gets at least 1); 'any number of targets' means 1 to 4 targets here (a 4-damage division cannot cover more than 4 targets, and at least one target is required to deal any damage -- with 0 targets it does nothing).",
+      "CR 608.2b: if some targets become illegal, the remaining ones still receive their allotted damage; the illegal ones' share is not redistributed.",
+      "Madness rulings: see fiery-temper.json (cost discard -> trigger resolves before the outlet ability; resolution discard -> after it).",
+      "Scryfall rulings endpoint rate-limited (HTTP 429) during research; rules above are CR."
+    ]
+  },
+  "tier": "Tier 3 (shared with Fiery Temper): the madness-instant branch of CastFromMadness, plus a NEW searched divided-damage allocation for the duel. damage_divided exists today but is face-only everywhere (FixedTargetedBurn excludes damage_divided; IsInstantBurn excludes it from the responder menu), which is provably optimal only vs the passive goldfish opponent.",
+  "goldfish_behaviour": "Hard cast {1}{R}{R}{R}: 4 damage, all to the opponent's face -- the existing damage_divided model ('provably optimal vs a passive opponent': its spawn creatures never block or attack; Fiery Justice / Magma Opus precedent). MADNESS {1}{R}{R}: discarded to Plargg / Jaya / Chandra (+1 deals 4 as well: Eruption is red -> 8 damage from one card) / Chandra -2 / cleanup, it is cast for {1}{R}{R} for 4 to the face. Outlet madness cast-or-decline searched (the face is the only target class); cleanup uses the 'cast if payable' dominance fold.",
+  "duel_behaviour": "A flexible instant: up to four 1-toughness creatures, or 2+2, or 3+1 face, or 4 face / at a planeswalker. Vs Merfolk (X/1 and X/2 merfolk), Stompy (small creatures), Enchanted Evening (few creatures), Cyclone, Midrange Burn (creatures + walkers). The allocation is a real decision and must be SEARCHED. Proposed searched axis with only SOUND folds: every target receives either exactly its remaining lethal damage (LethalToughness minus marked damage; walkers: loyalty) or, when combat damage can still be dealt to it this turn (pre-combat main / before combat damage), any amount 1..lethal-1 (a partial plus combat finishes it); all damage not assigned to a creature/walker goes to the opponent's face. Folds: (1) overkill on a creature is dominated by moving the excess to the face (any target, the face is always legal); (2) sub-lethal damage to a creature that cannot be dealt combat damage again this turn is dominated by moving it to the face (damage wears off at cleanup); (3) identical opposing creatures (same def, same marked damage, same counters/attachments) fold by permutation; (4) our own creatures/face are pruned as targets by the duel class's PrunesOwnFixedBurnTargets (a disclosed provider restriction, the MidrangeBurn proof). Hard-cast in the responder windows needs the same allocation menu in OpponentResponses (today IsInstantBurn rejects damage_divided). Madness in the opponent's turn via Plargg/Jaya as in fiery-temper.json.",
+  "cards_json_entry": {
+    "name": "Violent Eruption",
+    "mana_cost": "{1}{R}{R}{R}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": ["Madness"],
+    "oracle_text": "Violent Eruption deals 4 damage divided as you choose among any number of targets.\nMadness {1}{R}{R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.) [direct_damage 4 + damage_divided. GOLDFISH: all 4 to the opponent's face -- PROVABLY OPTIMAL vs the passive opponent (the Fiery Justice precedent). DUEL: the division is SEARCHED (divided_burn_search via the duel class): each target gets exactly its lethal remainder, or a partial while combat can still finish it, the rest to the face; overkill and dead partials folded to the face (sound dominance), identical creatures folded by permutation; human play allocates freely through the `divide` decision. MADNESS {1}{R}{R}: own madness_cost through the shared discard hook; a madness cast of this instant resolves as a spell (CastFromMadness non-permanent branch) with the allocation PINNED on the outlet Action's madness fan; cleanup: the 'cast if payable' dominance fold (goldfish face), the cleanup discard node fans the allocation in a duel. Madness casts open the duel AfterCast window.]",
+    "template": "direct_damage",
+    "parameters": {
+      "damage": 4,
+      "targeting": "any",
+      "damage_divided": true,
+      "madness_cost": "{1}{R}{R}"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "NEW DividedBurnPin + EncodeDividedBurnPin/DecodeDividedBurnPin + DividedBurnCandidates + ResolveDividedBurnPin",
+      "what": "Pin format '@div/<id>:<amt>,<id>:<amt>,...;face:<amt>' (stable ids, never indices). DividedBurnCandidates(state, caster, def): goldfish (FixedBurnSearchEnabled false) -> the single all-face allocation (byte-identical); duel -> the folded allocation set above. ResolveDividedBurnPin: deal each amount to each still-legal target (an illegal target's share is lost, CR 608.2b), one damage event per target, then the lethality pass (LethalToughness / OnCreatureDies / walker loyalty to graveyard). Reuse DealPermanentAbilityDamage / the Fury ResolveEtbDividedCreatureDamage damage-and-death pass.",
+      "why": "The allocation is a decision; damage_divided has no pin today."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "CollectActions direct_damage cast (~46942 damage_divided branch) + apply_one",
+      "what": "When the divided spell is NOT a ScaledCastVariants card (Magma Opus keeps its route) and DividedBurnCandidates returns >1 allocation, emit one CastFromHand per allocation (pin in tutor_target, direct_damage = face share so the face-damage readers stay right); otherwise the current single face cast (byte-identical).",
+      "why": "Searched allocation on the hand-cast route."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp (~944) and the rollout twin",
+      "function_or_struct": "ResolveDirectDamage",
+      "what": "Decode a divided pin from entry.tutor_target and call ResolveDividedBurnPin; no pin -> current behaviour (all to face).",
+      "why": "Lockstep resolution."
+    },
+    {
+      "file": "src/core/MadnessTypes.h / TurnSolver.cpp MadnessFanFor",
+      "function_or_struct": "MadnessPin / MadnessVariant",
+      "what": "Carry the divided allocation for a madness cast (a small allocation id into a per-fan table keyed by stable ids, or the encoded string on the Action beside madness_choice). Shared with fiery-temper.json's `target`.",
+      "why": "Madness cast allocation searched like the hand cast."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "IsInstantBurn + burn menu",
+      "what": "Admit damage_divided instants with a per-window allocation menu built from DividedBurnCandidates under the window's existing prunes (kill now / blocked attacker / face only at end step).",
+      "why": "Instant-speed Eruption at attackers."
+    },
+    {
+      "file": "src/main.cpp (~8527 divide prompt) ",
+      "function_or_struct": "human divide decision",
+      "what": "Already enumerates allocations for damage_divided under --claude-play; extend its legal set to opposing creatures/walkers in a duel and route the madness cast through it.",
+      "why": "Viewer parity."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Hard cast and the division among targets", "bucket": "A (main_phase plan variant + existing `divide` decision)", "wiring": "Existing human divide route (main.cpp ~8527); legal set widened in a duel."},
+    {"choice": "Madness: cast for {1}{R}{R} or put into the graveyard", "bucket": "B existing type `madness`", "wiring": "No change."},
+    {"choice": "Madness cast's division", "bucket": "A (`divide`)", "wiring": "Asked after the madness modal returns cast."}
+  ],
+  "search_decisions": [
+    {"decision": "Cast (hand or madness) and the allocation", "how searched": "One variant per folded allocation (goldfish: one, all face); do-nothing always offered."},
+    {"decision": "Discard Eruption to an outlet", "how searched": "Outlet discard variant per distinct hand name."},
+    {"decision": "Madness cast or decline", "how searched": "Outlet madness fan; cleanup dominance fold (goldfish), cleanup discard node fan (duel)."}
+  ],
+  "tests": [
+    {"what": "Goldfish: hard cast and madness cast deal 4 to the face; card ends in the graveyard.", "fails_without": "non-permanent madness branch"},
+    {"what": "Duel: opposing 1/1 + 2/2 + face at 20: allocations include {1/1:1, 2/2:2, face:1}; no allocation puts 3 on a 2/2 (overkill fold) post-combat; pre-combat a 1-point partial on the 2/2 is offered.", "fails_without": "DividedBurnCandidates folds"},
+    {"what": "One target becomes illegal before resolution: the other target still takes its share; the lost share is not redistributed.", "fails_without": "ResolveDividedBurnPin CR 608.2b"},
+    {"what": "Byte-identity: Fiery Justice / Magma Opus decks unchanged (goldfish single allocation; Magma keeps ScaledCastVariants).", "fails_without": "gate"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Fiery Temper (madness instant branch, MadnessPin target)",
+    "Jaya Ballard, Task Mage / Plargg / Chandra Ablaze (discard outlets)",
+    "Monument to Endurance (discard trigger)",
+    "Chandra Ablaze -7 (recasts Eruption from the graveyard free: the allocation is searched there too)",
+    "Fury (etb_damage_divided_creatures: reuse the damage+death pass; its provider allocation is a goldfish fold, not this searched axis)",
+    "Fiery Justice / Magma Opus (existing damage_divided cards -- must stay byte-identical)"
+  ],
+  "risks": [
+    "Allocation fan size: 4 damage over k opposing classes can grow; the folds above keep it to 'kill-set + face remainder' post-combat. Census it (MTG_*_STATS) before adopting.",
+    "Partial-damage admission depends on 'combat can still damage this creature this turn' -- define it narrowly (pre-combat main or during combat before the damage step), else it is either lossy or bloated.",
+    "Magma Opus's scaled route must keep precedence (byte-identity for Hinata)."
+  ],
+  "user_questions": []
+}

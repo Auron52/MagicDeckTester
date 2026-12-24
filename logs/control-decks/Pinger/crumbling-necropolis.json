@@ -1,0 +1,58 @@
+{
+  "name": "Crumbling Necropolis",
+  "scryfall": {
+    "mana_cost": "",
+    "type_line": "Land",
+    "oracle_text": "This land enters tapped.\n{T}: Add {U}, {B}, or {R}.",
+    "pt": null,
+    "verified": "fetched from Scryfall 2026-12-24 (matches)"
+  },
+  "tier": "Tier 1 (data only): the Seaside Citadel / Mystic Monastery tapped tri-land shape.",
+  "goldfish_behaviour": "Enters tapped (LandEntersTapped), taps for ONE of U/B/R (produces_amount 1). Which land to play is the existing searched land drop.",
+  "duel_behaviour": "Same. No basic land types (not a Triome; immune to Islandize-type reads), so Merfolk's islandwalk and land-type hosers do not see it; nothing in the small set destroys nonbasic lands.",
+  "cards_json_entry": {
+    "name": "Crumbling Necropolis",
+    "mana_cost": "",
+    "types": [
+      "Land"
+    ],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "This land enters tapped.\n{T}: Add {U}, {B}, or {R}. [Tapped tri-land, the Seaside Citadel shape; both clauses modelled, nothing deferred. (1) 'This land enters tapped' -> enters_tapped via the shared LandEntersTapped / LandWouldEnterTapped predicate (no condition, no choice). (2) '{T}: Add {U}, {B}, or {R}' -> produces [U,B,R], produces_amount default 1: ONE mana of a chosen colour per tap (not a Karoo bundle). No basic land types, no cycling.]",
+    "template": "basic_land",
+    "parameters": {
+      "produces": [
+        "U",
+        "B",
+        "R"
+      ],
+      "enters_tapped": true
+    }
+  },
+  "cpp_changes": [],
+  "viewer_decisions": [
+    {
+      "choice": "play it (land drop) / which colour it taps for",
+      "bucket": "A",
+      "wiring": "Land drop = existing main_phase land plan; colour = mana payment (standing exemption)."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "land drop choice",
+      "how searched": "Existing searched land drop."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Scenario: Necropolis enters tapped; next turn pays {B} or {U} or {R}.",
+      "fails_without": "the cards.json entry."
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Seaside Citadel and the other Shards tri-lands (same params)",
+    "Indatha/Ketria Triome drafts (different: those have land types + cycling)"
+  ],
+  "risks": []
+}

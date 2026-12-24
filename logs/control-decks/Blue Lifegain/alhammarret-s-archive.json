@@ -1,0 +1,105 @@
+{
+  "name": "Alhammarret's Archive",
+  "scryfall": {
+    "mana_cost": "{5}",
+    "type_line": "Legendary Artifact",
+    "oracle_text": "If you would gain life, you gain twice that much life instead.\nIf you would draw a card except the first one you draw in each of your draw steps, draw two cards instead.",
+    "pt": null,
+    "verification_note": "Verified against Scryfall 2026-12-24."
+  },
+  "tier": "Tier 2. Clause 1 is Tier 1 (lifegain_multiplier 2 -- exactly Rhox Faithmender's replacement, applied inside the one GainLife hook before any watcher reads the amount; it also arms dmg_events_armed and therefore own_death_live). Clause 2 is Tier 2: a new draw-doubling REPLACEMENT in the shared draw primitive AttemptDrawIntoHand (HandEntry.h), beside the existing Blood Scrivener replacement chain, exempting the draw step's first draw.",
+  "rules_notes": [
+    "Both clauses are replacement effects (CR 614): no stack, cannot be responded to, applied before watchers see the event.",
+    "Lifegain: each life-gain EVENT is doubled (Ivory Tower copies separately, each Aetherflux cast trigger separately). Two Archives would multiply (x4) -- but it is LEGENDARY, so a Copy Artifact copy triggers the legend rule (CR 704.5j) and only one survives; the multiplier product code already handles any count.",
+    "Draw: each single draw ('draw X cards' is X draws, CR 121.2) except the FIRST draw of each of OUR draw steps becomes two draws. The two replacement draws are new events the same Archive cannot replace again (CR 614.5). The draw-step exemption is per draw step: the turn's normal draw is exempt; any other draw (One Ring, Well of Lost Dreams, Fabricate? -- no, Fabricate is a search, not a draw; Trinket Mage is a search) is doubled, including draws in the upkeep and on the opponent's turn.",
+    "Only OUR draws and OUR gains ('you'). The opponent's draws in the duel are untouched.",
+    "Interaction with Blood Scrivener-type replacements (not in this deck): the affected player orders the replacements (CR 616.1).",
+    "Library: drawing two from a library of one draws one, then the second draw is from an empty library -> loss at the next SBA check (CR 704.5b)."
+  ],
+  "goldfish_behaviour": "Doubles every upkeep gain (Ivory Tower, Venser's Journal), every Aetherflux cast gain, and the X cap of Well of Lost Dreams; doubles The One Ring's and Well's draws. It roughly halves the turns to 51 life once online, and doubles the library burn -- decking becomes a live goldfish loss route with The One Ring (burden 3 = 6 cards) and Well, so the search must be free to decline draws (Well X = 0, not activating the Ring). The turn's draw-step draw is not doubled.",
+  "duel_behaviour": "Same on our turn and on the opponent's (an upkeep or opponent's-turn draw from The One Ring activated at instant speed is doubled; Aetherflux gains from a Foil response cast are doubled). The life doubling is the anti-aggro engine vs Stompy / Merfolk / Midrange Burn. Legendary and 5 mana: EE's Force of Vigor can destroy it; the opponent's life sync sees our doubled totals through WP7 (the replacement runs in our own state's GainLife; a gain that happens in the OPPONENT's state on our behalf -- none in the small set -- is replayed through ReplayLife's GainLife and would also be doubled there, which is correct since 'the owner applies its own Faithmender' per the WP7 comment in GainLife).",
+  "cards_json_entry": {
+    "name": "Alhammarret's Archive",
+    "mana_cost": "{5}",
+    "types": ["Artifact"],
+    "supertypes": ["Legendary"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "If you would gain life, you gain twice that much life instead.\nIf you would draw a card except the first one you draw in each of your draw steps, draw two cards instead. [FULLY MODELLED. lifegain_multiplier 2: the Rhox Faithmender REPLACEMENT inside the one GainLife hook (CR 614.1: watchers -- Well of Lost Dreams' X cap -- see the doubled amount); it arms dmg_events_armed and so own_death_live. draw_doubler: a REPLACEMENT in the shared draw primitive (AttemptDrawIntoHand, HandEntry.h, both worlds): every draw of ours with reason Draw becomes two draws (the replacement draws are not replaced again by the same Archive, CR 614.5); the draw step's draw (reason DrawStep, the turn's first draw in that step) is exempt. Legendary: a Copy Artifact copy meets the legend rule (the searched legend_keep). No player decision.]",
+    "template": "custom",
+    "parameters": {
+      "lifegain_multiplier": 2,
+      "draw_doubler": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams",
+      "what": "`bool draw_doubler = false;` (Archive). Clause 1 reuses lifegain_multiplier (no code).",
+      "why": "Draw replacement is new; lifegain replacement exists."
+    },
+    {
+      "file": "src/core/HandEntry.h",
+      "function_or_struct": "AttemptDrawIntoHand",
+      "what": "Gated on a new deck stamp `deck_has_draw_doubler` (byte-identity for every other deck): when why == HandEntryReason::Draw (NOT DrawStep -- the draw step's single draw is the exempt 'first one'), count our draw_doubler permanents (k, legend-rule losers excluded) and replace the draw by 2^k draws, each a fresh AttemptOneDrawIntoHand (respecting drawcap::Blocks, stopping on an unsatisfied draw so the deck-out is reported), returning drawn_count and replacement_draws exactly as AttemptDrawReplacementChain does for Blood Scrivener. If both a Scrivener and an Archive apply, compose them in the order the player chooses (CR 616.1) -- no deck has both; assert/handle as 'Archive first' with a comment, or leave a TODO naming the rule. NOTE: any OTHER draw that happens during the draw step (none in this deck: no Howling Mine) uses reason Draw and is correctly doubled.",
+      "why": "One shared primitive covers every draw site in both worlds (One Ring, Well, cantrips), so nothing can be missed per card."
+    },
+    {
+      "file": "src/runner/GoldFishRunner.cpp",
+      "function_or_struct": "StampDeckTraits",
+      "what": "Stamp deck_has_draw_doubler (main + sideboard reach, as the Scrivener stamp at ~1536). lifegain_multiplier already arms dmg_events_armed (line ~2356) and already blocks the lifegain-inert fold (~1868).",
+      "why": "Gate."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp / DecisionProviders.cpp",
+      "function_or_struct": "draw-count projections",
+      "what": "AUDIT readers that PREDICT a draw count without calling the primitive (e.g. projections of 'cards drawn by this action' in plan valuation, library-size safety checks for X-draw spells, the deck-out guard for Stroke-style X). With an Archive they under-count by 2x; find them by grepping `cards_drawn_this_turn` predictions and `library.size()` comparisons near draw sites.",
+      "why": "A projection that ignores the replacement makes the search walk into a deck-out it thought was safe."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "None (both clauses are mandatory replacements; the legend rule for a copied Archive reuses `legend_keep`, bucket A).",
+      "bucket": "A",
+      "wiring": "nothing new"
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Which Archive to keep when Copy Artifact copies it (legend rule).",
+      "how searched": "Existing searched legend keep (Action::legend_keep / LegendKeepPick); the copies are field-identical, so LegendCopiesInterchangeable folds it (identity fold)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: Archive on board; draw step draws 1 (not 2); a One Ring activation with 1 burden draws 2; Well X = 2 draws 4.",
+      "fails_without": "draw_doubler in AttemptDrawIntoHand with the DrawStep exemption"
+    },
+    {
+      "what": "Unit: library of 1, a cantrip under Archive -> draws 1 then loses on the empty-library draw (player_lost_on_draw) in BOTH worlds.",
+      "fails_without": "unsatisfied-draw propagation in the replacement chain"
+    },
+    {
+      "what": "Unit: Ivory Tower gain 3 -> 6; a Well on board sees amount 6.",
+      "fails_without": "nothing new (regression pin for the reuse of lifegain_multiplier)"
+    },
+    {
+      "what": "Byte-identity: a deck without draw_doubler is unchanged (smoke).",
+      "fails_without": "the deck stamp gate"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Rhox Faithmender (lifegain_multiplier)",
+    "Blood Scrivener (draw replacement chain in AttemptDrawIntoHand)",
+    "The One Ring, Well of Lost Dreams (doubled draws)",
+    "Ivory Tower, Venser's Journal, Aetherflux Reservoir (doubled gains)",
+    "Copy Artifact (legend rule on a copy)"
+  ],
+  "risks": [
+    "Draw-count projections outside the primitive (see cpp_changes) are the likely bug source, not the primitive itself.",
+    "Decking: Archive doubles every non-draw-step draw; the search must keep 'draw less' options (Well X = 0, Ring not activated) -- it does if those stay searched.",
+    "own_death_live becomes true for this deck through dmg_events_armed; that is correct (Aetherflux pay 50, Ring burden, Hallowed Fountain's 2 life)."
+  ]
+}

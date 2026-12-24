@@ -1,0 +1,95 @@
+{
+ "name": "Timely Reinforcements",
+ "scryfall": {
+  "mana_cost": "{2}{W}",
+  "type_line": "Sorcery",
+  "oracle_text": "If you have less life than an opponent, you gain 6 life. If you control fewer creatures than an opponent, create three 1/1 white Soldier creature tokens.",
+  "pt": null
+ },
+ "tier": "Tier 2. Two INDEPENDENT intervening-free resolution conditions, each gating an existing body: GainLife(6) (one life-gain event) and CreateTokens(3 x 1/1 white Soldier) through the shared token cascade (doublers, enter watchers). New params: lifegain_if_less_life_than_opponent 6, tokens_if_fewer_creatures_than_opponent 3 + the token proto (the cast_created_token_* keys, which today mean 'unconditional' when cast_creates_tokens is set -- so use a separate count key and reuse only the proto keys). Both conditions are checked on RESOLUTION, in printed order; the life gain cannot change the creature comparison.",
+ "goldfish_behaviour": "Mostly a {2}{W} 'gain 6' ({W} under Anvil). The passive opponent starts at 20 and never loses life except to our Debt/Demon, so the life condition holds whenever we have paid life (fetches, Thoughtseize, Grim Tutor, Promise's 5) or been drained below them; it is FALSE after Debt to the Deathless or Approach's +7 puts us above them. The token half needs the opponent to control MORE creatures than we do: never in this list's goldfish (the passive opponent spawns no creatures here; decks with opponent spawn tokens, e.g. Forbidden Orchard, would make it live). Tokens, when made, attack the passive opponent (summoning-sick this turn). Life matters in this deck as a resource (Grim Tutor at <= 3 life is not cast; Promise's draw mode at <= 5 kills us). When NEITHER condition holds at cast time it does nothing: a sound no-op fold (nothing in the list reads spells cast except Approach's own-name count), so it is not offered then.",
+ "duel_behaviour": "A real card. vs Midrange Burn: we are usually below them -> +6 (and Swiftspear / Chandra's Incinerator make the token half live: three chump blockers). vs Stompy Surprise / Merfolk / Enchanted Evening (Opalescence-animated enchantments count as creatures): three 1/1 blockers. Conditions are evaluated on the REAL state at resolution (the opponent's public life duel_life and its projected creatures, including a flash creature or a Vial'd Merfolk that entered in response); the search projects them on its copy at the cast. Merfolk's Vodalian Hexcatcher tax counter can hit it.",
+ "cards_json_entry": {
+  "name": "Timely Reinforcements",
+  "mana_cost": "{2}{W}",
+  "types": [
+   "Sorcery"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "If you have less life than an opponent, you gain 6 life. If you control fewer creatures than an opponent, create three 1/1 white Soldier creature tokens. [Two independent checks ON RESOLUTION, in printed order: (1) lifegain_if_less_life_than_opponent 6 -- our life < ANY opponent's life -> GainLife 6 (one event, watchers fire); (2) tokens_if_fewer_creatures_than_opponent 3 -- creatures we control < creatures ANY one opponent controls -> three 1/1 white Soldier tokens through the shared token cascade (doublers apply). No target, no mode, no choice. When neither condition holds at the cast it is a no-op and is not offered autonomously (sound fold; a human is still offered it). Goldfish: the token half is dead unless the passive opponent controls creatures.]",
+  "template": "custom",
+  "parameters": {
+   "lifegain_if_less_life_than_opponent": 6,
+   "tokens_if_fewer_creatures_than_opponent": 3,
+   "cast_created_token_power": 1,
+   "cast_created_token_toughness": 1,
+   "cast_created_token_subtypes": [
+    "Soldier"
+   ],
+   "cast_created_token_color": "W"
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h / .cpp",
+   "function_or_struct": "CardParams",
+   "what": "`int lifegain_if_less_life_than_opponent = 0; int tokens_if_fewer_creatures_than_opponent = 0;` parsed; the proto reuses cast_created_token_power/toughness/subtypes/color. Check every reader of cast_created_token_* keys gates on cast_creates_tokens (so the proto alone does not create unconditional tokens).",
+   "why": "Data hook."
+  },
+  {
+   "file": "src/core/SpellEffects.h (new ResolveTimelyConditions) + EffectHandler.cpp ResolveImpl + TurnSolver.cpp apply_one",
+   "function_or_struct": "shared resolver",
+   "what": "life_lt = our life < max over opponent heads of their life (1v1: players[1].life; 2HG: the team pool comparison); if so GainLife(controller, n). creat_lt = count creatures we control < max over opponents of creatures they control (goldfish: the passive opponent's spawned creatures; duel: the projected opposing creatures, incl. animated permanents); if so CreateTokens(controller, 3, 1, 1, {Soldier}, W). Order: life first, then tokens. Event lines for the viewer ('Timely: +6 life' / '3 Soldiers' / 'no effect').",
+   "why": "One body for both worlds."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp CollectActions",
+   "function_or_struct": "no-op fold",
+   "what": "Do not emit the cast when, on the current state, neither condition can hold at resolution on our own turn (sorcery: nothing changes life or creature counts between cast and resolution in goldfish; in the duel a response could, so in a duel state keep it whenever either side could change -- simplest: fold only outside duels).",
+   "why": "Sound dominance (collapse wasted search); keep 'do nothing' semantics intact."
+  },
+  {
+   "file": "src/ai/DecisionProviders.cpp EvalCard / variant eval",
+   "function_or_struct": "lookahead value",
+   "what": "Resolver on the copied state prices it; give the token half ordinary token value (the Saproling Migration note: token spells fall through to cantrip value in EvalCard -- fix shared).",
+   "why": "Duel value of the blockers."
+  }
+ ],
+ "viewer_decisions": [],
+ "search_decisions": [
+  {
+   "decision": "cast or hold (and when)",
+   "how searched": "plan subset; folded out when it would do nothing."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Unit: life 15 vs 20 -> +6; life 20 vs 20 -> nothing (not 'less').",
+   "fails_without": "condition"
+  },
+  {
+   "what": "Unit: 0 creatures vs opponent 2 -> three 1/1 white Soldiers; 2 vs 2 -> none; under Doubling Season-style doubler -> 6.",
+   "fails_without": "token cascade"
+  },
+  {
+   "what": "Unit: both conditions -> both effects, life first.",
+   "fails_without": "ordering"
+  },
+  {
+   "what": "Duel scenario vs Midrange Burn: Swiftspear on their side, we at 12 vs their 20 -> +6 and 3 tokens.",
+   "fails_without": "projected opponent state"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Debt to the Deathless / Approach of the Second Sun (life sources; Approach's +7 can switch the life condition off)",
+  "Saproling Migration / Lingering Souls (token creation bodies)",
+  "Farewell / Toxic Deluge (our sweepers kill our own Soldiers)"
+ ],
+ "risks": [
+  "The life check must use the opponent's REAL/projected life at resolution, not a cast-time snapshot.",
+  "2HG semantics ('an opponent' with a shared team life) are only approximate; not this deck's format."
+ ],
+ "verified_against_scryfall": true
+}

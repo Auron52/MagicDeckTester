@@ -1,0 +1,135 @@
+{
+  "name": "Jwari Disruption",
+  "scryfall": {
+    "layout": "modal_dfc",
+    "mana_cost": "{1}{U} // (none)",
+    "type_line": "Instant // Land",
+    "oracle_text": "FRONT Jwari Disruption ({1}{U}, Instant): Counter target spell unless its controller pays {1}. // BACK Jwari Ruins (Land): This land enters tapped. {T}: Add {U}.",
+    "pt": null,
+    "keywords": []
+  },
+  "tier": "Tier 2 (two existing mechanics + the one small param it shares with Miscalculation). BACK FACE = Tier 1: the MDFC spell//land synthesis already exists (mdfc_back_name / mdfc_back_produces / mdfc_back_enters_tapped -- the Legion Leadership // Legion Stronghold shape, which is exactly 'enters tapped, taps for one colour'). FRONT FACE = the hand-cast TAX counter drafted for Miscalculation (logs/control-decks/Counterspells/miscalculation.json): new CardParams::counter_unless_pays read by OpponentResponses HandCounterKind -> CtrKind::Tax, with o.tax = 1. Jwari adds NO new C++ beyond that draft; it is the second consumer (tax 1 instead of 2, no cycling). Nothing deferred.",
+  "goldfish_behaviour": "FRONT goldfish-inert: the passive opponent never casts a spell, so the only legal target is our own spell and 'counter unless we pay {1}' buys nothing -- goldfish_inert (Memory Lapse / Miscalculation precedent), never cast. BACK FACE fully live: land enumeration offers 'Jwari Ruins' as the card's land face (enters tapped, {T}: Add {U}) as a distinct land-play option, so the SEARCH decides between this tapped blue source, an untapped Island, or no land drop. Holding the card is also a live option in goldfish because Atemsis, All-Seeing's reveal counts DISTINCT MANA VALUES in hand: in hand (and in every zone but the battlefield) the card is the FRONT face, MV 2 (CR 712.8a / 202.3 -- the back face has no mana cost but is not the face in hand), so Jwari in hand is an MV-2 card for Atemsis, while played it is a land. Keep evaluation: counts as a land (the Turntimber spell//land precedent), but an enters-tapped one. Not second-main relevant (2c-bis: only a land drop; a tapped land adds no mana this turn, so main 1 vs main 2 placement is irrelevant except for Atemsis-hold, which is the same hand either way).",
+  "duel_behaviour": "(1) AS THE RESPONDER (opponent's turn, AfterCast window): CounterOptions lists 'Jwari Disruption -> <spell>' for any counterable spell (no type restriction), o.counter = Graveyard, o.tax = 1; GenericWindow already gives the active side the searched 'pay {1}' answer when it can still pay after our pay_active; not paying = the spell goes to its graveyard. cant_be_countered spells: not offered (the Counterspell fold). Most effective early (opponent tapped out on curve) and against a spell cast with exactly its last mana -- the search sees that through payer_can_pay. (2) AS THE ACTIVE SIDE (answering the responder's instant on our turn, incl. FovCounterStep): offered only when the responder cannot pay {1} -- the existing WP10d tax-counter prune (one-level window), the same disclosed lossy prune Miscalculation extends (see risks). (3) OWN TURN: the real control decision 'play it as a tapped Island now vs keep it as a counter' is the land-drop choice the own-turn search already branches over (MDFC back face is a distinct land option; 'no land drop' / another land are siblings). Whether the leaf VALUES a held counter for the opponent's turn is the shared control-mode hold-up question (risk). (4) Sapphire Medallion: cast cost {U} (blue spell) -- shared reducer gap in the duel response paths (Medallion draft). (5) Mystic Sanctuary / Snapcaster-type recursion: it is an instant in the graveyard (front face), so Mystic Sanctuary may put it on top; Treasure Cruise / Dig Through Time delve may exile it.",
+  "cards_json_entry": {
+    "name": "Jwari Disruption",
+    "mana_cost": "{1}{U}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Counter target spell unless its controller pays {1}. // Jwari Ruins -- Land. This land enters tapped. {T}: Add {U}. [Modal double-faced SPELL//LAND (the Legion Leadership // Legion Stronghold shape): the back face is DB-synthesized from mdfc_back_* and offered by land enumeration as the card's only land face; mdfc_back_enters_tapped -> it ALWAYS enters tapped; it taps for {U}. Jwari Ruins has NO Island subtype, so Lorien Revealed's islandcycling cannot find it (and in the library it is the front-face instant anyway, CR 712.8a). In hand it is the FRONT face, MV 2 (Atemsis's distinct-mana-value count). FRONT, goldfish-inert: the passive opponent never casts, so the only target is our own spell and countering it unless we pay {1} buys nothing -- never cast in goldfish; the land face stays live. Duel (1v1 / control mode): a hand-cast TAX counter (counter_unless_pays 1 -> OpponentResponses HandCounterKind CtrKind::Tax, the Miscalculation route): as the responder it counters any counterable spell, and the active side may take the searched 'pay {1}' answer (GenericWindow); as the active side it answers the responder's spell only when the responder cannot pay {1} (one-level window). Sapphire Medallion reduces the cast cost to {U}.]",
+    "template": "custom",
+    "parameters": {
+      "goldfish_inert": true,
+      "counter_unless_pays": 1,
+      "mdfc_back_name": "Jwari Ruins",
+      "mdfc_back_produces": ["U"],
+      "mdfc_back_enters_tapped": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp / src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "CardParams::counter_unless_pays, its loader, CtrKind::Tax in HandCounterKind / CounterLegal / DestOf / CounterOptions / AnswerOptions",
+      "what": "NONE beyond the Miscalculation draft (logs/control-decks/Counterspells/miscalculation.json, cpp_changes 1-5). Jwari is a second consumer with N = 1. Make sure CounterOptions sets o.tax from the param (not a hard-coded 2) and AnswerOptions' prune uses can_pay(counter_unless_pays).",
+      "why": "Shared tax-counter route; no name checks."
+    },
+    {
+      "file": "src/cards/CardDatabase.cpp",
+      "function_or_struct": "MDFC back-face synthesis (mdfc_back_* loader)",
+      "what": "Verify only (expected no change): (a) a front face with goldfish_inert still gets its synthesized back face and land enumeration still offers it (goldfish_inert is read only by cast-ranking/never-cast sites, ManaPayment.cpp:9748 and provider ranks -- confirm none of them filters the hand card out of LAND enumeration); (b) the loader accepts counter_unless_pays on a card that also carries mdfc_back_* (no contradiction check should fire); (c) the synthesized 'Jwari Ruins' definition carries no Island subtype.",
+      "why": "First MDFC whose front is goldfish_inert; a filter that drops goldfish_inert hand cards before land enumeration would silently delete the only live use of the card in goldfish."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "Windows() / CounterWindows hand scan",
+      "what": "Verify only: the hand scan that sets the AfterCast bit (OpponentResponses.cpp ~1181, `HandCounterKind(Def(h)) != CtrKind::None`) reads the FRONT definition for an MDFC hand card (Def(h) of the hand Card's name = the front face), so a held Jwari opens the window. Expected to work once CtrKind::Tax exists.",
+      "why": "An MDFC in hand must be the front face for every hand reader (CR 712.8a)."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Play Jwari Ruins (the land face) as the land drop vs another land vs none",
+      "bucket": "A",
+      "wiring": "Existing MDFC land enumeration: the back face is a distinct land-play option in the main-phase plan list (same as Legion Stronghold / Pathways); no new prompt."
+    },
+    {
+      "choice": "Cast Jwari Disruption in response to the opponent's spell (human responder)",
+      "bucket": "A",
+      "wiring": "duel_window Ask via CounterOptions (the Miscalculation wiring); single target = the spell that opened the window."
+    },
+    {
+      "choice": "Pay {1} or let the spell be countered (human active side facing the engine's Jwari)",
+      "bucket": "A",
+      "wiring": "duel_answer Ask: GenericWindow's existing 'pay {N}' answer for tax > 0."
+    },
+    {
+      "choice": "Cast Jwari as the active side against the opponent's instant (human active side)",
+      "bucket": "A",
+      "wiring": "duel_answer Ask via AnswerOptions; in human play offer it regardless of the can_pay prune (as the Miscalculation draft notes)."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Own turn: land face now vs hold the counter (vs another land / no land)",
+      "how searched": "TurnSolver land-drop enumeration (MDFC back face is its own option; 'no land drop' always a sibling). Value of holding depends on the shared hold-up leaf question."
+    },
+    {
+      "decision": "Responder: counter with Jwari / another counter / pass",
+      "how searched": "GenericWindow over every listed option plus pass, with the active side's 'pay {1}' as a searched reply."
+    },
+    {
+      "decision": "Active side: pay {1} for our spell or not",
+      "how searched": "GenericWindow searched answer (existing WP10d)."
+    },
+    {
+      "decision": "Active side: answer the responder's spell with Jwari",
+      "how searched": "AnswerOptions (when responder cannot pay {1}) vs pass, searched by FovCounterStep / GenericWindow."
+    }
+  ],
+  "tests": [
+    {
+      "what": "CardDatabase loads Jwari Disruption: goldfish_inert, counter_unless_pays == 1, and synthesizes 'Jwari Ruins' (IsLand, produces {U}, enters tapped, no Island subtype, mdfc_front_name == 'Jwari Disruption')",
+      "fails_without": "the counter_unless_pays loader (Miscalculation draft) / the cards.json entry"
+    },
+    {
+      "what": "Goldfish: hand {Jwari Disruption, Island} on turn 1 -> the land options include 'Jwari Ruins' (enters tapped) and 'Island'; Jwari Disruption is never cast as a spell",
+      "fails_without": "mdfc_back_* entry, or a goldfish_inert filter wrongly applied to land enumeration"
+    },
+    {
+      "what": "Goldfish: Jwari Ruins played -> enters tapped, next turn taps for U",
+      "fails_without": "mdfc_back_enters_tapped"
+    },
+    {
+      "what": "Lorien Revealed islandcycling with Jwari Disruption in the library: Jwari is not a legal find",
+      "fails_without": "LandSearchLegal reading the library card's FRONT definition (already the case)"
+    },
+    {
+      "what": "Duel CounterOptions: responder holding Jwari + 2 untapped Islands at a creature spell's AfterCast lists 'Jwari Disruption -> <spell>' with tax == 1; active side with >= 1 spare mana gets the 'pay {1}' answer; with 0 spare mana the spell is countered to the graveyard",
+      "fails_without": "CtrKind::Tax with o.tax from counter_unless_pays"
+    },
+    {
+      "what": "Duel AnswerOptions: Jwari offered vs the responder's instant only when the responder has no {1} left",
+      "fails_without": "the Tax prune keyed on counter_unless_pays (without it Jwari would be an unconditional hard counter -- a correctness bug)"
+    },
+    {
+      "what": "Atemsis reveal count: Jwari Disruption in hand counts as MV 2",
+      "fails_without": "a hand MV reader that consults the land back face (owned by the Atemsis draft; listed here as the MDFC edge case)"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Miscalculation (Counterspells deck): counter_unless_pays / CtrKind::Tax -- Jwari is the second consumer, N = 1; build once.",
+    "Counterspell, Dismiss, Memory Lapse, Cryptic Command (counter mode), Archmage's Charm (counter mode): the HandCounterKind / CounterOptions / AnswerOptions counter route.",
+    "Legion Leadership // Legion Stronghold, Turntimber Symbiosis, Pathways: MDFC spell//land synthesis (mdfc_back_*); Jwari is the first MDFC whose front is goldfish_inert.",
+    "Atemsis, All-Seeing: hand mana-value count (Jwari = MV 2 in hand).",
+    "Sapphire Medallion: blue-spell cost reduction in the duel response paths.",
+    "Mystic Sanctuary / Treasure Cruise / Dig Through Time: Jwari as an instant in the graveyard (recursion target, delve fuel)."
+  ],
+  "risks": [
+    "AnswerOptions' can_pay prune extended to hand-cast tax counters is lossy at any budget (removes 'tax to drain the responder's last mana' lines). Same PRUNE-rule item as in the Miscalculation draft: needs data + USER agreement; flag with the integration, not silently.",
+    "Own-turn hold-up valuation: if the own-turn leaf does not value a held counter, the search will play Jwari as a tapped land whenever a land drop is short, systematically under-using it as a counter. Shared control-mode issue.",
+    "A {1} tax is weak after the opponent's early turns; the payer_can_pay check reads the active side's AvailableManaPool, so floating mana and untapped mana rocks (Sol Ring for us) count -- correct, but verify the tax payment is re-checked against mana the committed plan already allotted.",
+    "Keep model: the card counts as a land for keep evaluation (spell//land precedent), but it enters tapped; check the keep bucket features do not treat it as an untapped land (Turntimber has a pay-life untapped option, Jwari does not)."
+  ]
+}

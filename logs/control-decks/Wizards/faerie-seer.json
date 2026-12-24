@@ -1,0 +1,65 @@
+{
+  "name": "Faerie Seer",
+  "scryfall": {
+    "mana_cost": "{U}",
+    "type_line": "Creature — Faerie Wizard",
+    "oracle_text": "Flying\nWhen this creature enters, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)",
+    "pt": "1/1",
+    "keywords": ["Scry", "Flying"],
+    "verified": "Scryfall fetched 2026-12-24"
+  },
+  "tier": "Tier 2 (etb_scry exists but fires ONLY for lands -- LandPlay.cpp:281 and the fetch-entry path SpellEffects.h:61204; a creature's own ETB scry needs one firing site in FireOwnEtbTriggersBody plus the cast/Vial scry_pin twin)",
+  "goldfish_behaviour": "1-mana 1/1 flyer (a clock of 1, Wizard for Azami/Patron/Naban, Vial at 1) with scry 2 on entry. Goldfish search sees its real library (known-library simplification), so the disposition is scored against the real draws: 5 dispositions (both on top in 2 orders, one kept x2, none), fewer after the name fold. Flying is inert vs the passive opponent (no blockers) but stays printed.",
+  "duel_behaviour": "Flying matters in the duel (an evasive 1-power clock past ground boards such as Stompy's and Merfolk's, and a flying chump blocker). The scry under NC: decided AT THE REVEAL by the outcome chooser (ChooseTopDisposition's existing Scry branch -- already works for Scry kind once the ETB routes there), the plan's pin ignored, the kept cards marked known. In a response window (Vial put at the opponent's end step / after attackers as a flash blocker) no OutcomeScope is installed, so the real application takes HeuristicTopDisposition (greedy) -- see risks. Split route: when Wizards is the RESPONDER the window option's pay/resolve runs in its own process on its real library (fine); the D3 gap (active side's library ops sampled in the responder's process) only bites if Wizards' look happens inside the OTHER side's process, which a scry does not (it is never an answer cast inside the other side's window search except via Vial/flash, which run in Wizards' own process).",
+  "cards_json_entry": {
+    "name": "Faerie Seer",
+    "mana_cost": "{U}",
+    "types": ["Creature"],
+    "subtypes": ["Faerie", "Wizard"],
+    "keywords": ["Flying"],
+    "power": 1,
+    "toughness": 1,
+    "oracle_text": "Flying\nWhen this creature enters, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.) [etb_scry 2 on a NONLAND permanent: fired from FireOwnEtbTriggersBody on every enter route (cast, Aether Vial put, a Naban-doubled second instance), through ScryTop -> ChooseTopDisposition. The DISPOSITION is SEARCHED: the cast (and a Vial put) is twinned per candidate on Action::scry_pin (the Magma Jet / Loran's Escape post-pass extended to own-ETB looks), candidate 0 = the provider's ScryKeepOnTop disposition, same-name dispositions folded, firm ScryVerdict prunes honoured. NC/duel: decided at the reveal by the outcome chooser. Human play: the `scry` decision at resolution.]",
+    "template": "vanilla_creature",
+    "parameters": { "etb_scry": 2 }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "FireOwnEtbTriggersBody (beside etb_self_draw ~16441)",
+      "what": "if (p.etb_scry > 0 && !def->card.IsLand()) ScryTop(state, p.etb_scry, def->card.m_name.str()); (lands keep their LandPlay / fetch-entry sites, so no double fire). Alternative if the integrator prefers not to overload a land param: a new `etb_self_scry`; the overload is attractive because every scry consumer (ScryVerdict, Galadriel's scry watcher, snow scry, cantrip attribution) already keys on scry, but AUDIT every etb_scry reader for an implicit 'is a land' assumption: DecisionProviders.cpp ~10883/10915/10921/11147/11160/14753 all test IsLand() first (safe); DecisionProviders.cpp:70416 (`p.etb_scry == 0` in a creature predicate) and :31149 (a Treasure Hunt exclusion) must be read; TurnSolver land-scry axis keys on land_to_play only (safe).",
+      "why": "No creature ETB scry exists today."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "CollectActions scry twin post-pass (~59134)",
+      "what": "Generalise from DirectDamage cast_scry to: CastFromHand / ActivateVial of a NONLAND def with etb_scry (and Sage's etb_self_reorder); k = 1..ScryLookDispositionCount(min(n, library))-1 when the look is unseen, else the folded TopDispositionCandidates size; skip the fan under NC (the blind chooser ignores the pin). Rollout leaf: base only. Human play: none. Vial puts need the scry_pin rider in both worlds.",
+      "why": "In-window scry must be searched (no greedy pick in the window)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "PlanOpensBreakpoint",
+      "what": "An own-ETB scry before a same-plan draw changes what is drawn: list etb_scry (nonland) beside tutor_to_top in the 'crack before vs after sees a different top' predicate so the ordering of the Seer cast relative to a draw is enumerated.",
+      "why": "Seer then Azami-tap draws the scried card; the reverse does not."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "scry 2 disposition", "bucket": "A (existing `scry` decision, g_play_top_chooser)", "wiring": "ScryTop already asks the human chooser; add the nonland etb_scry -> scry row to the audit MANIFEST."}
+  ],
+  "search_decisions": [
+    {"decision": "scry disposition (<= 5, folded)", "how searched": "scry_pin twins on the cast and the Vial put; NC: outcome chooser at the reveal."},
+    {"decision": "Naban-doubled second scry", "how searched": "needs a per-instance pin (shared with Naban); the second scry sees the post-first-scry top, so it is NOT redundant like Sage's double reorder."},
+    {"decision": "cast timing (main 1 vs main 2), Vial put vs hard cast", "how searched": "existing plan enumeration; 'do nothing' stays offered."}
+  ],
+  "tests": [
+    {"what": "Faerie Seer cast scries 2 in executor and rollout identically under each scry_pin", "fails_without": "nonland etb_scry firing + twin"},
+    {"what": "A Temple land drop still scries exactly once (no double fire from FireOwnEtbTriggersBody)", "fails_without": "the !IsLand guard"},
+    {"what": "Vial put of Faerie Seer honours the pin", "fails_without": "scry_pin on ActivateVial"}
+  ],
+  "deferrals": [],
+  "shared_with": ["Sage of Epityr (reorder)", "Serum Visionary (etb draw + scry 2)", "Naban, Dean of Iteration (doubling; per-instance pins)", "Archmage of Echoes (Faerie/Wizard spell copy: a copied Seer spell becomes a token Seer whose ETB scry fires -- the token enter route must reach FireOwnEtbTriggersBody)"],
+  "risks": [
+    "Response-window real application (Vial/flash entries at instant speed in the duel) resolves the scry by heuristic: needs an OutcomeScope or option-level fan in the window (shared).",
+    "Overloading etb_scry on a creature: any reader that assumed land without testing IsLand must be found in the audit above."
+  ]
+}

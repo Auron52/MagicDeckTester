@@ -1,0 +1,78 @@
+{
+  "name": "Sapphire Medallion",
+  "scryfall": {
+    "mana_cost": "{2}",
+    "type_line": "Artifact",
+    "oracle_text": "Blue spells you cast cost {1} less to cast.",
+    "pt": null
+  },
+  "tier": "Tier 1 for the card itself (data only: reduces_spell_color 'U', the Ruby Medallion param, already parsed and applied in EffectiveSpellCostImpl in both worlds). Tier 2 for the DUEL: every instant-speed response cast site in src/ai/duel/OpponentResponses.cpp prices spells at the PRINTED cost (d->card.m_mana_cost), so the Medallion is silently ignored for every counterspell / flash cast made in a response window. That is a partial implementation in exactly the mode this deck plays and must be fixed (small shared helper, no new mechanic).",
+  "goldfish_behaviour": "The deck is a 1v1 control deck; by precedent (Enchanted Evening, decks/<Name>/<Name>.modes.json {goldfish:false, control_score:true}) it is expected to be goldfish-disabled. If it is ever goldfished: Medallion is a {2} colourless artifact with no other effect; every Medallion you control reduces the GENERIC part of each blue spell you cast by 1 (stacks per copy, floored at 0, coloured pips never reduced). The own-turn search already credits it (EffectiveSpellCost; a Medallion cast earlier in the same plan is handled by the ManaPruneBound bail exactly as for Ruby Medallion in Dragonstorm). In goldfish the counters are faithful dead draws (no target), so the Medallion only discounts Fact or Fiction, Snapcaster Mage, Torrential Gearhulk, Sublime Epiphany and Cryptic Command's non-counter modes.",
+  "duel_behaviour": "Discounts, per Medallion you control: Memory Lapse {1}{U}->{U}, Miscalculation {1}{U}->{U}, Snapcaster Mage {1}{U}->{U}, Cryptic Command {1}{U}{U}{U}->{U}{U}{U}, Dismiss {2}{U}{U}->{1}{U}{U}, Fact or Fiction {3}{U}->{2}{U}, Force of Will (hard cast) {3}{U}{U}->{2}{U}{U}, Torrential Gearhulk {4}{U}{U}->{3}{U}{U}, Sublime Epiphany {4}{U}{U}->{3}{U}{U}. NO effect on Counterspell {U}{U}, Archmage's Charm {U}{U}{U}, Spell Snare {U} (no generic part), on Medallion itself (colourless), on Force of Will's PITCH alternative cost (1 life + exile a blue card: no mana, CR 118.9/601.2f -- a reduction only reduces generic mana), on Torrential Gearhulk's free cast (already {0}), on Miscalculation's CYCLING {2} (an activated ability, not a spell), or on the 'unless its controller pays {2}' tax that Miscalculation demands (a payment, not a spell cost). Flashback (Snapcaster grant; CR 702.34 alternative cost) IS reduced: CR 601.2f applies reductions to the total cost after the alternative cost is chosen, so a flashed-back Fact or Fiction costs {2}{U}, Memory Lapse {U}, Counterspell still {U}{U}. Mystic Sanctuary returns to hand -- the later cast is a normal cast and is reduced. Opponent's Medallion projection (controller 1 in our state) never discounts our spells and ours never discounts theirs (controller check). THE GAP: on the opponent's turn every response cast goes through OpponentResponses' menus (CounterOptions, BurnOptions, AnswerOptions, PutOptions/flash) which test CanPayLive(own, unusable, d->card.m_mana_cost) and PayMana(.., cost) at the printed cost -- so with the shipped code, a Medallion would NOT let the deck hold up Memory Lapse + Dismiss on 4 Islands (it would think it needs 6), and every response would over-tap, under-crediting both the counter wars and the Medallion's value. On our own turn the TurnSolver path already prices correctly.",
+  "cards_json_entry": {
+    "name": "Sapphire Medallion",
+    "mana_cost": "{2}",
+    "types": ["Artifact"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Blue spells you cast cost {1} less to cast. [Static colour cost reducer (Ruby Medallion's reduces_spell_color, colour U): each Sapphire Medallion you control reduces the GENERIC part of the cost of each blue spell you cast by 1 (floored at 0, stacks per copy; coloured pips are never reduced -- Counterspell, Archmage's Charm and Spell Snare are unaffected). 'Blue spell' = a blue pip in the spell's printed mana cost (CR 202.2). Applied in EffectiveSpellCost at every cast site in both worlds -- own-turn plans, rollouts, the executor, graveyard casts (flashback via Snapcaster Mage: the flashback cost is an alternative cost and the reduction applies to the total, CR 601.2f) and the duel's instant-speed response menus (OpponentResponses, on the opponent's turn). A Medallion cast the SAME turn as a spell it discounts is credited by the ManaPruneBound bail. It never reduces an alternative cost with no generic part (Force of Will's pitch), an activated ability (Miscalculation's cycling), or a tax ('unless its controller pays'). Medallion itself is colourless and is not discounted.]",
+    "template": "custom",
+    "parameters": { "reduces_spell_color": "U" }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/ai/ManaPayment.h / src/ai/ManaPayment.cpp",
+      "function_or_struct": "new: ManaCost EffectiveSpellCostFor(const CardDefinition& def, const GameState& state, int caster) (or a `caster` argument on EffectiveSpellCostImpl, default state.active_player_index)",
+      "what": "Thread an explicit caster index through EffectiveSpellCostImpl's reducer walk (line ~5129 `p.controller_index != state.active_player_index`), the affinity walk (~5062), the Hollow One counter (~5199) and Bloodthirst/noncombat-damage read (~5204); the existing EffectiveSpellCost keeps passing state.active_player_index so every existing caller is byte-identical.",
+      "why": "In the duel a response is cast by the side that is NOT necessarily state.active_player_index of the state being priced. In the responder's own state the responder is player 0 (DuelResponse.h MenuCtx: 'the responder is player 0'); whether own.active_player_index is 0 at window time must be checked by the integrator (BuildWindowMenu copies *r.owner, a state 'as before the turn'). Passing the caster explicitly makes the price correct regardless, instead of relying on that convention."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "CounterOptions (~898), BurnOptions (~497/504/528), the Hexcatcher flash path (~962-964), AnswerOptions (~1086, the active side's counter to a response), PutOptions (~406-455 flash creatures / tap_put) and any new response-cast site the control deck adds (Snapcaster flash, Torrential Gearhulk flash, Cryptic Command, Dismiss, FoF at end step, Sublime Epiphany)",
+      "what": "Replace `const ManaCost cost = d->card.m_mana_cost;` with `const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);` (responder side; `act`/player 0 for AnswerOptions) for both the affordability test (CanPayLive / AvailableManaPool(act).CanPay) and the PayMana closure. FireOnCastTriggers keeps receiving cost.ManaValue() -- its contract is mana SPENT (SpellEffects.h ~8938), so the reduced bill is the right value; the spell's MANA VALUE (counter legality, Spell Snare / Drown checks via FactsOf) stays the printed one and must NOT be taken from the reduced cost.",
+      "why": "Every one of these sites prices at the printed cost, so any cost reducer (this Medallion; equally Ruby Medallion in a duel Dragonstorm deck) is ignored at instant speed -- a partial implementation in exactly the mode the deck is built for: the hold-up decision (how much to leave open) and every counter war would be wrong."
+    },
+    {
+      "file": "src/duel/DuelCensus.cpp",
+      "function_or_struct": "~line 36: Instant(*d) && pool.CanPay(d->card.m_mana_cost)",
+      "what": "Use the effective cost for the census 'can respond' bit.",
+      "why": "Census-only (diagnostic), but it would under-report the deck's live responses with a Medallion out."
+    },
+    {
+      "file": "(none needed) src/runner/GoldFishRunner.cpp StampDeckTraits",
+      "function_or_struct": "deck_has_cost_reducer",
+      "what": "No change: the stamp already scans reduces_spell_color on mainboard + sideboard. Integrator must confirm the DUEL side states are stamped through the same StampDeckTraits (main.cpp ~11262 / ~12464); if a duel side state is built without it, the default TRUE keeps the walk on (safe).",
+      "why": "A stamp narrower than the walk silently drops the discount."
+    }
+  ],
+  "viewer_decisions": [
+    { "choice": "Cast Sapphire Medallion (and when: main 1 vs main 2 vs not at all, i.e. tap out vs hold up counter mana)", "bucket": "standard cast-plan menu (no new decision type)", "wiring": "Already offered as a cast in the human plan menu like Ruby Medallion; nothing new. Sorcery-speed artifact, so it is never offered in a response window." },
+    { "choice": "Which Islands to tap for a discounted spell", "bucket": "mana payment (standing exemption; mono-blue so all sources are identical)", "wiring": "none" },
+    { "choice": "Force of Will: hard cast (now {2}{U}{U} with a Medallion) vs pitch", "bucket": "response-window menu option per payment way (owned by the Force of Will card's draft)", "wiring": "The FoW draft's 'ways' list must price the mana way via the effective cost so the hard-cast option appears when 4 lands + Medallion are open." }
+  ],
+  "search_decisions": [
+    { "decision": "Whether/when to cast the Medallion on our own turn (main 1, main 2, or hold mana for counters)", "how searched": "Own-turn TurnSolver plan enumeration offers the cast in both mains and the idle pass; the duel's control scorer / forecast prices held-up mana. No heuristic needed in the engine; a Counterspells provider may ORDER it (the generic cast-order tier 16 at DecisionProviders.cpp ~9405 currently ranks reducers early -- cast order is USER-owned per deck, so the per-deck order draft should place it)." },
+    { "decision": "Which response to cast at a window given the discounted costs (e.g. Memory Lapse + Miscalculation on 2 Islands with 2 Medallions)", "how searched": "OpponentResponses menu + SearchResponse already search over pass + each affordable option; the fix only makes the affordability/payment correct, widening the legal menu." }
+  ],
+  "tests": [
+    { "what": "Unit: EffectiveSpellCost of Dismiss with 1 and 2 Sapphire Medallions controlled by the caster = {1}{U}{U} / {U}{U}; Counterspell stays {U}{U}; Medallion controlled by the OTHER player (controller 1) gives no reduction; Sapphire Medallion does not reduce a red spell or itself.", "fails_without": "the cards.json entry (reduces_spell_color U)" },
+    { "what": "Unit (duel, test_duel_wp10*-style): responder (player 0) with 1 untapped Island, 1 Sapphire Medallion, Memory Lapse in hand; the active side casts a spell -> CounterOptions offers 'Memory Lapse -> <spell>' and its pay taps exactly that 1 Island. Second case: 3 Islands + Medallion + Dismiss -> offered ({1}{U}{U}).", "fails_without": "the OpponentResponses effective-cost fix (printed {1}{U} is unaffordable on 1 Island, so the option is missing)" },
+    { "what": "Unit: AnswerOptions (active side counter-back) with a Medallion on the active side prices at the reduced cost.", "fails_without": "the AnswerOptions fix" },
+    { "what": "Unit: a responder state whose active_player_index != 0 still gets the discount (guards the caster-index plumbing).", "fails_without": "EffectiveSpellCostFor / explicit caster" },
+    { "what": "Unit: flashback (Snapcaster grant) of Fact or Fiction with a Medallion costs {2}{U}; of Counterspell {U}{U}.", "fails_without": "Snapcaster's granted-flashback pricing routing through GraveyardCastSpellCost/EffectiveSpellCostWithBase (Snapcaster card's draft)" }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Every blue spell with a generic part (Memory Lapse, Miscalculation, Snapcaster Mage, Cryptic Command, Dismiss, Fact or Fiction, Force of Will hard cast, Torrential Gearhulk, Sublime Epiphany): all of their response-window cast sites must price through the effective cost -- one shared helper, used by every counter / flash cast site the other card drafts add.",
+    "Snapcaster Mage (granted flashback): its cost must go through GraveyardCastSpellCost / EffectiveSpellCostWithBase so the Medallion applies.",
+    "Force of Will: its hard-cast 'way' must use the effective cost; the pitch way is unaffected.",
+    "Spell Snare / Miscalculation / Memory Lapse (OPPONENT side): Medallion is MV 2, a legal Spell Snare target -- only relevant if a duel opponent runs Spell Snare."
+  ],
+  "risks": [
+    "OpponentResponses (and DuelCensus) price at the printed cost: without the fix the Medallion is inert at instant speed in the duel -- the deck's main mode. This also silently affects any other duel deck with a reducer (e.g. Ruby Medallion in Dragonstorm/Breaching Dragonstorm duels) and any instant-speed response the reducer would cheapen; those decks' duel play will move when fixed (validate as a play change, accept GT).",
+    "Convention risk: EffectiveSpellCostImpl keys every 'you' on state.active_player_index; the responder's own state's active index at a window must be verified (or the caster passed explicitly as proposed).",
+    "Latent, not this deck: GraveyardCastSpellCost overwrites pay_def.card.m_mana_cost with the flashback cost, so the Medallion colour test reads the FLASHBACK cost's pips, not the card's colour (CR 202.2). For a granted flashback (Snapcaster: cost = mana cost) this is identical; for a printed flashback in another colour (Lingering Souls {2}{W} / fb {1}{B}) a coloured Medallion would be misapplied. Fix if ever needed by passing the printed cost as the colour source (EffectiveSpellCostWithBase already does this right).",
+    "Cross-turn forecast: when the active side forecasts the Counterspells side's next turn from a controller-1 projection, the forecast must also credit the Medallion (only if that forecast casts spells through EffectiveSpellCost with the forecast player as active); the integrator should check FovForecast / the NC model.",
+    "Cast order is USER-owned: the generic cast-order tier (16 for reduces_spell_color) applies until a per-deck order is drafted and reviewed; in a control deck tapping out for a Medallion vs holding counters is the central decision, so the order/provider must not force it early (search already branches; the order only ranks)."
+  ]
+}

@@ -1,0 +1,213 @@
+{
+ "name": "Glacial Ray",
+ "scryfall": {
+  "mana_cost": "{1}{R}",
+  "type_line": "Instant — Arcane",
+  "oracle_text": "Glacial Ray deals 2 damage to any target.\nSplice onto Arcane {1}{R} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)",
+  "pt": null,
+  "verification": "UNVERIFIED vs Scryfall: the API returned HTTP 429 rate_limited on 4 attempts over ~6 min (many fan-out agents share this IP), so the text is from the printed/Oracle card as known; the integrator must re-fetch before committing."
+ },
+ "tier": "Tier 3 for the shared SPLICE CORE (generalising the existing Desperate-Ritual-only same-name splice into cross-card splice onto any Arcane host: SplicePack on Action/StackEntry, summed splice cost, order-aware reveal legality, spliced-part resolution with CR 608.2b fizzle, duel ArcaneOptions, viewer 'splice' decision). The card's own effect is Tier 1 (direct_damage 2, any target). THIS FILE CARRIES THE SHARED SPLICE DESIGN; the other splice drafts point here. Nothing Tier 4.",
+ "goldfish_behaviour": "Hard-cast: 2 to the face for {1}{R} (Lightning-Bolt shape; spawn-token targets withheld as for every burn spell). As a splice source it is the deck's goldfish clock: every Arcane spell cast (Reach Through Mists {U}, Peer, Eerie, Kodama's Reach, ...) can add 2 face damage for {1}{R}, and the Ray STAYS IN HAND to be spliced again. Several Rays splice together (each 2). Under Pyromancer Ascension each copy repeats the spliced damage. Ire of Kaminari does not count it (it never reaches the graveyard while spliced).",
+ "duel_behaviour": "Removal and reach vs the small set: kills x/2 creatures (Stompy's and Merfolk's small creatures, Cyclone/Midrange Burn creatures) at instant speed in AfterAttackers/AfterBlockers windows, alone or spliced onto any Arcane instant (Reach at their end step + Ray = draw + 2 damage). Two Rays on one spell, or a Ray host + spliced Ray, combine on one creature (4 damage). Face at EndStep. Revealing it tells the opponent it is in our hand (public). A spliced spell keeps the host's MV/colour for their counters (Merfolk). Vs Enchanted Evening it has few creature targets: mostly face.",
+ "cards_json_entry": {
+  "name": "Glacial Ray",
+  "mana_cost": "{1}{R}",
+  "types": [
+   "Instant"
+  ],
+  "subtypes": [
+   "Arcane"
+  ],
+  "keywords": [
+   "Splice"
+  ],
+  "oracle_text": "Glacial Ray deals 2 damage to any target.\nSplice onto Arcane {1}{R} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.) [direct_damage 2 any target. SPLICE SOURCE (splice_onto_arcane + splice_cost {1}{R}): as we cast ANY Arcane spell we may reveal any number of splice cards from hand (searched package per cast: count per name, a target per spliced instance; identical copies folded) and pay their splice costs; the Ray's 2 damage is added to that spell with the HOST as source (host's colour/MV, CR 702.47c), it stays in hand and may be spliced again. Fizzle per CR 608.2b over host + parts. Copied with the spell by Pyromancer Ascension. Requires the generalised splice core -- the Desperate-Ritual-only splice path would mis-model it.]",
+  "template": "direct_damage",
+  "parameters": {
+   "damage": 2,
+   "targeting": "any",
+   "splice_onto_arcane": true,
+   "splice_cost": "{1}{R}"
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+   "function_or_struct": "CardParams::splice_onto_arcane / splice_cost (EXIST) + derived CardDefinition::is_arcane, CardDefinition::no_mana_cost",
+   "what": "Keep the two existing params; GENERALISE their meaning from 'Desperate Ritual splices k same-named copies onto itself' to 'this card is a splice SOURCE: it can be revealed from hand and its effect added to ANY Arcane spell we cast'. splice_cost is set explicitly on every new splice card. Add a load-time cached bool is_arcane (CardMatchesTypeName(card,\"Arcane\") on the subtype list) so the host test is O(1). Add a derived no_mana_cost (JSON mana_cost == \"\" on a nonland, non-token card; CR 118.6/202.1b) consulted by every hand-cast site; Lotus Bloom/Profane Tutor's existing 'suspend_time_counters && MV==0' skip (TurnSolver.cpp ~44922) becomes the same test (byte-identical).",
+   "why": "Today splice_onto_arcane routes the card into the Desperate Ritual block in CollectActions (TurnSolver.cpp ~46854), which emits ONLY same-name k variants, scales COST by (k+1) and scales only ritual FLOAT -- a direct_damage Glacial Ray with the param would lose its target variants and its k splices would cost mana but deal no damage. Evermind's empty cost parses to {0}: without no_mana_cost it would be cast for free."
+  },
+  {
+   "file": "src/ai/TurnSolver.h (Action) + src/core GameState StackEntry",
+   "function_or_struct": "struct SplicePack { small array of {InternedName name; uint8 count; target per instance (permanent number / face / stack id); uint8 mode per instance} }; Action::splices, StackEntry::splices",
+   "what": "Replace the int splice_count with a SplicePack (Desperate Ritual = host Desperate + {Desperate x k}: the integrator keeps splice_count as an alias or migrates and proves Dragonstorm GT byte-identical). Include the pack in ActionFoldSig, the plan signature, the #DV signature, the memo/sim key and BuildSimKey of a stack entry. Copy effects (Pyromancer Ascension, CR 707.10) copy the pack memberwise.",
+   "why": "Cross-card splice needs WHICH splice cards, how many copies of each, and a target per spliced instance on the cast and on the stack; a count alone cannot express it."
+  },
+  {
+   "file": "src/ai/ManaPayment.cpp",
+   "function_or_struct": "EffectiveSpellCostImpl (~5009) + SpliceHandHasReveals (~5215)",
+   "what": "Cost: add SUM over the pack of count * splice_cost(name) into the RAW cost before every reduction (CR 601.2b/f; one floor). SpliceHandHasReveals(state, host, pack): for each name, count <= copies of that name in hand EXCLUDING the host card and staged cards. The splice costs ride the same lockstep sites as today: CollectActions a.cost, apply_one, CastSpellFromHand (AIEngine ~11406/11847), SubsetPayableSequential, the duel Option pay closures.",
+   "why": "CR 702.47a: splice cost is an additional cost; a spliced card must be in hand to be revealed (CR 702.47b)."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp",
+   "function_or_struct": "CollectActions -- a post-pass over every CastFromHand of an is_arcane host (after its own target / X / dig / tutor variants)",
+   "what": "Fan each host variant over splice PACKAGES: product over distinct splice-source names in hand (host card excluded; a same-name copy of the host IS a legal splice) of count c in 0..n_name, times a target multiset per spliced instance. SOUND folds (default ON): identical copies are interchangeable (count, not subset); identical-copy targets are an unordered multiset; spliced-effect ORDER is canonical (host first per CR 702.47b, then a fixed order) -- sound for this deck because the four splice texts (2 damage, tap/untap, destroy art/ench, draw 1) commute once targets are locked (none reads library order or another part's result); a future splice card whose text does not commute must add an order axis (assert at load: the splice-source set is a whitelist of commuting effect classes). LOSSLESS gates: affordability of base+sum(splice); a spliced instance needs a legal target (CR 601.2c); a spliced instance with a provably nil effect is dominated by not splicing it (Psychic Puppetry untap of a permanent that is untapped and not tapped by this payment, any opponent target in goldfish -- nothing reads an opponent permanent's tapped state there). The EMPTY package (no splice) is always emitted, and not casting at all stays in the subset search. Provider hook SpliceTargetOptions(state, splice_def, host) RESTRICTS/ORDERS each instance's targets (reusing the card's own target hooks); MTG_UNPRUNED gate UnprunedGate::SpliceTargets restores every legal target. Price each extra package through ChargeDecisionUnits (inert at unlimited budget) rather than capping.",
+   "why": "The splice choice is a SEARCHED subset decision per Arcane cast (NO GREEDY in the search window). Folding identical copies and fixed order removes only provably-identical work; the price keeps a binding budget from widening every cast while staying complete at b0."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp",
+   "function_or_struct": "SubsetHasIllegalSplice (~25343) + the exact-walk splice legality (ExactOrderFirstUnpayable / ArrangeCastOrder splice legality, docs/design/dragonstorm-d0-splice-refusal.md)",
+   "what": "Generalise the name-grouped triangular test into an ORDER-AWARE walk over the realised cast order: at each host cast, every pack entry needs count copies still in hand (not the host); a later hard-cast or discard of that name consumes a copy. E.g. {Reach Through Mists + splice Glacial Ray, hard-cast Glacial Ray} with ONE Ray is legal only Reach-first. The order-free subset test stays a necessary condition; the walk decides.",
+   "why": "Spliced cards stay in hand and are reusable across casts in the same turn; legality depends on order, as the Dragonstorm d0 refusal already found for the same-name case."
+  },
+  {
+   "file": "src/core/SpellEffects.h + src/core/EffectHandler.cpp (executor) + TurnSolver.cpp apply_one (rollout)",
+   "function_or_struct": "new ResolveSplicedParts(GameState&, const StackEntry&, const CardDefinition& host) called after the host's own effect, both worlds (lockstep)",
+   "what": "For each spliced instance in canonical order: skip if its target is now illegal (partial fizzle); else run that card's own resolver with the HOST spell as source (CR 702.47c: the spell keeps the host's name, colour, MV and types -- a spliced Glacial Ray on Reach Through Mists is BLUE damage). Whole-spell fizzle: if the spell (host + parts) has >= 1 target and ALL are illegal it does nothing at all (CR 608.2b), so Reach + Ray at a creature that died draws NOTHING. Resolvers reused: DirectDamage (Ray), DestroyTargetSpec (Wear Away, ancient-grudge.json family), DrawCards (Evermind, through the shared draw primitive so draw triggers / decking / breakpoints work), the new tap-or-untap resolver (Puppetry), ritual float (Desperate Ritual). The revealed cards never leave the hand.",
+   "why": "CR 702.47c-e: the spell carries the spliced text until it leaves the stack; targets are checked per part on resolution."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp",
+   "function_or_struct": "Action::is_draw / mid-turn draw breakpoint; plain-cantrip folds (IsPlainCantripDef ~2761)",
+   "what": "A cast whose pack includes Evermind (or any draw part) is a draw action: arm the mid-turn draw breakpoint / re-solve exactly as a cantrip. No cantrip fold may treat a bare Reach and a spliced Reach as interchangeable.",
+   "why": "The drawn card is hidden information that changes the rest of the turn."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp (playout policy, remaining depth <= 0 only) + DecisionProviders",
+   "function_or_struct": "PlayoutSplicePack (HorizonLeaf / D0Runner greedy only)",
+   "what": "Beyond the horizon the playout may pick a package greedily: after paying the host, splice in order Glacial Ray (provider target) > Evermind > Psychic Puppetry (when it nets mana) > Wear Away (opposing target) while affordable. Never consulted with depth remaining (GreedyPermit sites only).",
+   "why": "The rollout must still see the deck's damage engine or every Arcane host is under-valued at the leaf; the CLAUDE.md greedy exemption covers only the playout."
+  },
+  {
+   "file": "src/ai/duel/OpponentResponses.cpp (+ .h)",
+   "function_or_struct": "new ArcaneOptions(c, unusable, gone, out) beside BurnOptions; Windows(); IsInstantBurn",
+   "what": "For each DISTINCT-NAME castable Arcane INSTANT host in our hand (Reach Through Mists, Peer Through Depths, Glacial Ray, Psychic Puppetry, Wear Away, Ire of Kaminari; never Evermind) x the host's own target set (its family: burn/destroy/tap/none) x splice packages (count-folded) x per-instance targets restricted by a duel provider hook DuelSpliceOptions(window): Ray -> X's creatures killed by the SUMMED damage the spell assigns them (BurnOptions' CreatureTargets lethal filter, generalised to the total) and X's face at EndStep; Puppetry -> tap an untapped would-be attacker at BeginCombat, tap an untapped land of X at DrawStep, untap our tapped mana source in any window; Wear Away -> X's artifacts/enchantments; Evermind -> any window. pay: take the host from hand, PayMana(base + sum splice), set m_public_known on each revealed copy (duelhook::t_track_public), FireOnCastTriggers ONCE (one spell). resolve: host effect then ResolveSplicedParts (same fizzle rule). Option.spell_def = host def, spell_number = host card. Label 'Reach Through Mists + Glacial Ray -> Llanowar Elves + Evermind'. Windows(): set aa|ab|es (and BeginCombat/DrawStep when Puppetry can tap) when an Arcane instant host is castable. Glacial Ray stays in IsInstantBurn's family only as a HOST; with splices it is emitted by ArcaneOptions (dedupe so the bare Ray is offered once).",
+   "why": "In the duel every Arcane instant is a response option, and the splice package is part of that option; the window's max-min (DuelChannel SearchResponse) then searches it with 'pass' always present. Today BurnOptions would offer a bare Ray only."
+  },
+  {
+   "file": "src/ai/duel/OpponentResponses.cpp + DuelProviders",
+   "function_or_struct": "FactsOf / SpellFacts / CounterLegal",
+   "what": "A spliced spell's MV, colour and types are the HOST's (CR 702.47c): Spellstutter Sprite / Spell Pierce / Mana Leak legality reads the host only (Reach + two Rays is still MV 1). The other side's counter VALUE is the leaf score, which already applies the whole resolve closure. When the spell is countered the host goes to the graveyard and the spliced cards stay in our hand.",
+   "why": "Merfolk (small set) carries cheap counters keyed on MV."
+  },
+  {
+   "file": "src/duel/DuelChannel.cpp TricksOf (~1144) + DuelWire.cpp (StackEntry/Action serialisation ~504/~804)",
+   "function_or_struct": "held-trick census; wire format",
+   "what": "Count a castable Arcane instant host as a held trick, and a REVEALED splice card (m_public_known) as public knowledge of a reusable trick (e.g. the other side knows Glacial Ray is in our hand). Serialise SplicePack on StackEntry/Action across the process split (viewer-proc/DuelProc), including revealed card numbers.",
+   "why": "Revealing is public information (CR 702.47a 'reveal'); the separate-process duel loses the pack otherwise."
+  },
+  {
+   "file": "src/main.cpp (emitter ~3800) + tools/play (index.html) + tools/play/DECISIONS.md + scripts/audit_viewer_decisions.py",
+   "function_or_struct": "viewer: splice decision",
+   "what": "Emit the pack on every plan variant JSON ('splices': [{name, count, targets}]) where splice_count is emitted today. Human play: a NEW 'splice' decision (Bucket B) at the cast of an Arcane spell -- a multi-select over revealable splice cards in hand showing each splice cost and only payable combinations (reuse the `dragon` any-number modal shape), followed by one reused `target` board-click per spliced targeted instance. Register the row in DECISIONS.md and map splice_onto_arcane -> splice in the audit manifest. Duel windows: the `duel_window` prompt lists ArcaneOptions labels.",
+   "why": "A per-package plan-variant list is combinatorial once several different splice cards and targets combine; the human must be able to choose any legal package."
+  },
+  {
+   "file": "scripts/control_card_class.py",
+   "function_or_struct": "PARAM_RULES",
+   "what": "splice_onto_arcane -> 'engine/splice' tag in addition to the card's own effect class (burn / tempo / removal art_ench / draw).",
+   "why": "Control-mode classification of a reusable splice source."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Target of the hard-cast Ray",
+   "bucket": "A",
+   "wiring": "existing `target` board-click (Lightning Bolt shape)."
+  },
+  {
+   "choice": "Which splice cards to reveal for this Arcane cast (Ray among them, how many copies)",
+   "bucket": "B (new `splice` decision)",
+   "wiring": "see cpp_changes main.cpp/tools/play row: multi-select of revealable splice cards with costs, payable combinations only; human play never narrowed."
+  },
+  {
+   "choice": "Target of each spliced Ray instance",
+   "bucket": "A (reuse `target`), new call site",
+   "wiring": "one board-click per spliced instance after the splice selection; identical-copy targets may repeat (same creature twice)."
+  },
+  {
+   "choice": "Order of spliced effects",
+   "bucket": "none (disclosed)",
+   "wiring": "CR 702.47b lets the controller order the spliced effects; for this deck's four splice texts every order gives the same result, so no prompt (documented as a sound fold)."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Splice package per Arcane cast (0..n Rays, plus the other splice cards)",
+   "how searched": "CollectActions variants per package, identical copies counted not subset-enumerated, affordability + legal-target gates (lossless), empty package always present, priced per extra package (ChargeDecisionUnits), provider restricts targets only."
+  },
+  {
+   "decision": "Each spliced Ray's target",
+   "how searched": "variant per target class (goldfish: face; duel: face + creatures, lethal filter on SUMMED damage in the response menu), identical-copy targets as an unordered multiset."
+  },
+  {
+   "decision": "Hard-cast vs keep for splicing",
+   "how searched": "the subset/order search over the turn (hard-casting removes the reusable splice source; order-aware legality)."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Unit cost: EffectiveSpellCost(Reach Through Mists, pack {Glacial Ray x1}) == {1}{U}{R}; + Evermind == {2}{U}{U}{R}; Wear Away adds {3}{G}.",
+   "fails_without": "splice cost summed into the raw cost"
+  },
+  {
+   "what": "Unit legality: Glacial Ray host with pack {Glacial Ray x1} needs TWO Rays in hand; with one it is not enumerated.",
+   "fails_without": "host-excluded reveal count"
+  },
+  {
+   "what": "Unit lockstep (executor vs rollout): Reach + Ray(face) + Evermind -> opponent -2, two cards drawn, Ray and Evermind still in hand, Reach in graveyard; identical final states in both worlds.",
+   "fails_without": "ResolveSplicedParts in both worlds"
+  },
+  {
+   "what": "Unit fizzle: Reach + Ray targeting a creature removed before resolution -> nothing happens (no draw).",
+   "fails_without": "CR 608.2b whole-spell fizzle over host+parts"
+  },
+  {
+   "what": "Unit partial: Ray host at creature A + spliced Ray at face, A removed -> face takes 2 (spell has one legal target left).",
+   "fails_without": "per-part target check"
+  },
+  {
+   "what": "Unit: host Ray + spliced Ray both at one 4-toughness creature -> it dies; the duel ArcaneOptions lethal filter offers that target.",
+   "fails_without": "summed-damage lethal filter"
+  },
+  {
+   "what": "Unit plan order: {Reach+splice Ray, hard-cast Ray} with one Ray in hand is legal Reach-first and rejected Ray-first.",
+   "fails_without": "order-aware splice walk"
+  },
+  {
+   "what": "Unit colour: spliced Ray damage source is blue when the host is Reach (protection-from-red creature is a legal target and takes the damage).",
+   "fails_without": "host as damage source"
+  },
+  {
+   "what": "Unit search: a hand {Reach, Ray, Ray, Evermind} with 5 mana offers packages {}, {Ray}, {Ray x2}, {Evermind}, {Ray, Evermind} (affordable ones) once each, never two subsets of the two Rays.",
+   "fails_without": "identical-copy count fold"
+  },
+  {
+   "what": "Regression: Dragonstorm (Desperate Ritual) smoke/regression byte-identical after the SplicePack migration.",
+   "fails_without": "a faithful migration of splice_count"
+  },
+  {
+   "what": "Duel: Merfolk Spellstutter Sprite with 1 Faerie can counter Reach + two Rays (MV 1).",
+   "fails_without": "host-only MV in SpellFacts"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "SPLICE SOURCES (this agent): Psychic Puppetry, Evermind, Wear Away (and Desperate Ritual in Dragonstorm, which must stay byte-identical)",
+  "ARCANE HOSTS (every Arcane spell in the deck; Evermind is not castable so never a host): Peer Through Depths, Reach Through Mists, Eerie Procession, Rend Flesh, Ire of Kaminari, Glacial Ray, Psychic Puppetry, Wear Away, Kodama's Reach",
+  "Pyromancer Ascension (other Arcane agent, pyromancer-ascension.json): a copy carries the SplicePack with re-targetable parts; quest counters from the HOST name only",
+  "Ire of Kaminari: counts Arcane cards in the graveyard -- the host goes there, spliced cards never do",
+  "Eerie Procession: tutors any Arcane card (splice sources included)",
+  "Reach Through Mists / Peer Through Depths: cheapest hosts; Counterspells/fact-or-fiction.json SelfInstantOptions + goldfish opponent-end-step window for instant hosts",
+  "BurnOptions (OpponentResponses.cpp): the bare instant-burn response family ArcaneOptions extends"
+ ],
+ "risks": [
+  "Landing the JSON (splice_onto_arcane on a direct_damage card) before the C++ generalisation silently breaks the card: the Desperate Ritual block would emit same-name k variants with (k+1)x COST and no extra damage, and skip the normal target variants.",
+  "Variant width: per cast, packages x targets multiply (e.g. 2 Rays + Puppetry + Evermind in hand: up to 3x2x2 packages x targets); in duel windows every option is a scored leaf with K determinisations. Must be priced/staged (budget), never capped.",
+  "Leaf/eval: a splice source in hand is a reusable effect; EvalCard / discard-to-hand-size must not price it as a one-shot burn spell, or the search will hard-cast/discard it too eagerly.",
+  "The Desperate Ritual migration to SplicePack must be proven byte-identical on Dragonstorm GT (its splice-collapse provider hooks key on splice_count).",
+  "Oracle text not re-verified against Scryfall (rate-limited)."
+ ]
+}

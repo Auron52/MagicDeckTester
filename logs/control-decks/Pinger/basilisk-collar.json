@@ -1,0 +1,116 @@
+{
+  "name": "Basilisk Collar",
+  "scryfall": {
+    "mana_cost": "{1}",
+    "type_line": "Artifact — Equipment",
+    "oracle_text": "Equipped creature has deathtouch and lifelink. (Any amount of damage it deals to a creature is enough to destroy it. Damage dealt by this creature also causes you to gain that much life.)\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
+    "pt": null,
+    "verified": "fetched from Scryfall 2026-12-24 (matches)"
+  },
+  "tier": "Tier 2 (two small new params/handlers: equip-granted deathtouch PG5, sourced ability damage PG1) on top of the existing Equipment subsystem; the deck-level value additionally needs PG2-PG4 (searched pinger targets + duel responder menu, see razorfin-hunter.json).",
+  "goldfish_behaviour": "Faithfully near-dead. Equip {2} onto a creature is the existing searched Equip action (one per (Equipment, creature); Lightning Greaves' shroud makes a Greaves'd creature an illegal equip target, existing). Deathtouch is inert (the passive goldfish has no creature). Lifelink gains life on every damage the equipped creature deals, combat (existing equip_grants_lifelink path) AND noncombat pings (PG1) -- life is read only by own_death_live (fetch/shock payments: Bloodstained Mire, Steam Vents, Watery Grave, Blood Crypt) so it is almost always inert. The search should learn not to spend {1}+{2} on it; no prune needed (a pure-cost action is simply worse in the search).",
+  "duel_behaviour": "The deck's engine card. A Collar'd pinger (Vulshok, Razorfin, Sharpshooter; NOT Fireslinger, whose ping is 'target player or planeswalker') kills ANY creature with a 1-damage ping (indestructible excepted: Ulamog survives; Emrakul's protection is from colored SPELLS, so an ability ping kills it), gains 1 per ping. In combat a Collar'd blocker/attacker trades with anything (KillsByDamage). Vs Stompy: kills Hornet Queen + tokens, Elves, and the fatties; vs Merfolk: kills lords through their +1/+1; vs Cyclone: kills Emrakul/Curator (not Ulamog); vs Midrange Burn: kills Incinerator 6/6, and lifelink offsets burn; vs Enchanted Evening: kills animated enchantments. On a Niv-Mizzet, every draw-trigger ping is a deathtouch+lifelink ping (PG1 on the Niv path). Equip is sorcery-speed on our own turn; EE may respond to the equip with Parallax Wave only once G1 activated-ability priority points exist (duel-stack-priority.md row 3) -- a stated gap, not this card's.",
+  "cards_json_entry": {
+    "name": "Basilisk Collar",
+    "mana_cost": "{1}",
+    "types": [
+      "Artifact"
+    ],
+    "subtypes": [
+      "Equipment"
+    ],
+    "keywords": [
+      "Equip"
+    ],
+    "oracle_text": "Equipped creature has deathtouch and lifelink.\nEquip {2} [Equipment subsystem (Permanent::equipped_to + Action::Kind::Equip: sorcery-speed, one SEARCHED action per (Equipment, controlled creature); a Lightning Greaves'd creature has shroud and is not a legal equip target). DEATHTOUCH: equip_grants_deathtouch -> CreatureHasDeathtouch, the single oracle every combat site, the blocking AI and the duel projection read; and the shared sourced ability-damage path (DealPermanentAbilityDamage with its source) applies it to NONCOMBAT damage too: any nonzero damage the equipped creature deals to a creature destroys it (CR 702.2b/704.5h; indestructible survives) -- a Collar'd Vulshok/Razorfin/Sharpshooter ping kills any creature. LIFELINK: equip_grants_lifelink, combat AND noncombat (CR 702.15b: the controller gains the damage dealt, any target). Falls off a dead host (SBA), never sacrificed. Goldfish: deathtouch inert (no opposing creature), lifelink read only by own_death_live.]",
+    "template": "custom",
+    "parameters": {
+      "is_equipment": true,
+      "equip_cost_generic": 2,
+      "equip_grants_deathtouch": true,
+      "equip_grants_lifelink": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/core/SpellEffects.h + src/cards/CardDatabase.{h,cpp}",
+      "function_or_struct": "CardParams::equip_grants_deathtouch; CreatureHasDeathtouch; GatherBoardSources",
+      "what": "PG5 EQUIP-GRANTED DEATHTOUCH. New bool param equip_grants_deathtouch (parse + allow-list). CreatureHasDeathtouch gains the attached-equipment arm (a.equipped_to == creature.m_number && d->params.is_equipment && d->params.equip_grants_deathtouch, same controller -- mirror CreatureHasLifelink's equip arm). Add the param to the BoardSources union that pre-filters keyword granters (SpellEffects.h ~10541-10562) so the prefilter stays a superset (byte-identity proof).",
+      "why": "CreatureHasDeathtouch is the single oracle read by combat (Blocking.cpp KillsByDamage -> Combat.cpp first-strike/deathtouch assignment), the blocking AI's trade value, ResolveFight, and the duel's projection keyword export (DuelChannel.cpp:333). One arm there makes combat deathtouch correct everywhere; PG1 makes noncombat deathtouch correct."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "DealPermanentAbilityDamage / ResolveTapPing (+ RunDrawPingStack for Niv, ResolveSharedPings)",
+      "what": "PG1 SOURCED ABILITY DAMAGE. Give the shared any-target primitive the SOURCE permanent (new arg source_id, default 0 = unsourced = today's behaviour byte-identical). When the source is a permanent on the battlefield (or last-known information if it left, CR 113.7a/608.2h): (a) DEATHTOUCH (CR 702.2b/704.5h): a creature target dealt >0 damage (after prevention, i.e. dmgev's actual amount) is destroyed by the lethal-damage SBA path (CounterPingKillAt), indestructible survives (Ulamog); (b) LIFELINK (CR 702.15b): the source's controller gains the damage actually dealt, through GainLife (honours players_cant_gain_life_this_turn), to ANY target incl. creatures and players; (c) CURIOSITY / LOOKOUT hook: a face hit on an opponent calls OnCreatureDealtDamageToOpponent(state, src_idx, 1) exactly like ResolveCounterPing does (gated on deck_has_draw_ping). Source predicates are read via CreatureHasDeathtouch / CreatureHasLifelink on the source permanent. ResolveTapPing passes q.card.m_number; the Niv draw-trigger ping passes Niv's number; the duel PingOptions resolve passes the projection number.",
+      "why": "Basilisk Collar / Gorgon's Head on a pinger is THE point of the deck (deathtouch ping kills any creature; lifelink pings gain life). Today DealPermanentAbilityDamage takes only the CardDefinition, so no equipment keyword of the source is ever applied to noncombat damage; and ResolveTapPing never fires Curiosity, so Curiosity on Fireslinger/Vulshok/Razorfin/Sharpshooter draws NOTHING (Curiosity's own bracket says 'non-combat damage by a host that is not a Niv does not fire it -- no such host exists in any list running Curiosity'; Pinger is such a list: 15 hosts)."
+    },
+    {
+      "file": "src/ai/Combat.cpp / Blocking.cpp",
+      "function_or_struct": "(none -- verify only)",
+      "what": "No change: combat deathtouch/lifelink already read CreatureHasDeathtouch (via KillsByDamage) and CreatureHasLifelink(equip arm). Add a unit test that a Collar'd 1/1 blocking a 5/5 kills it and gains 1.",
+      "why": "Confirms PG5 reaches combat in both worlds."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "cast Basilisk Collar",
+      "bucket": "A",
+      "wiring": "main_phase plan (existing artifact cast)."
+    },
+    {
+      "choice": "which creature to equip (Equip {2}, re-point each turn)",
+      "bucket": "A",
+      "wiring": "Existing Equip action: one main_phase plan variant per (Equipment, legal creature); shroud excluded by LegalEquipTargets. Duel viewer: same plans on our own turn."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "cast or hold the Collar; equip target (or no equip -- 'do nothing' stays offered)",
+      "how searched": "Existing Equip action enumeration (one action per (Equipment, creature)), plan variants; nothing greedy."
+    },
+    {
+      "decision": "what the equipped pinger pings",
+      "how searched": "PG2/PG4 (razorfin-hunter.json): one action/option per legal target, deathtouch-aware lethality in CreatureTargets."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Collar on Vulshok Sorcerer (duel fixture with an opposing 4/4): ping the 4/4 -> it dies; controller gains 1.",
+      "fails_without": "PG1 (deathtouch + lifelink on noncombat damage)."
+    },
+    {
+      "what": "Collar'd 1/1 blocks a 5/5 -> the 5/5 dies, controller gains 1 (combat).",
+      "fails_without": "PG5 (CreatureHasDeathtouch equip arm)."
+    },
+    {
+      "what": "Collar'd pinger pings an indestructible creature (Ulamog) -> survives with 1 damage.",
+      "fails_without": "correct indestructible check in the deathtouch arm."
+    },
+    {
+      "what": "Collar'd Razorfin pings the opponent's face while hosting Curiosity -> draws 1, gains 1.",
+      "fails_without": "PG1 Curiosity hook (and lifelink arm)."
+    },
+    {
+      "what": "Collar cannot be equipped onto a Lightning Greaves'd creature.",
+      "fails_without": "(already passes; regression guard)"
+    },
+    {
+      "what": "Prevented damage (Prevent Damage fixture, dmg_events_armed) from a Collar'd pinger: no destroy, no life gained.",
+      "fails_without": "PG1 reading the ACTUAL amount dealt."
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Gorgon's Head (PG5, PG1 deathtouch arm)",
+    "Goblin Sharpshooter / Vulshok Sorcerer / Razorfin Hunter / Goblin Fireslinger / Niv-Mizzet (PG1 sourced damage)",
+    "Curiosity (PG1's OnCreatureDealtDamageToOpponent call closes Curiosity's noncombat-host gap)",
+    "Loxodon Warhammer / Shadowspear (existing equip_grants_lifelink -- PG1 extends their lifelink to noncombat damage too, but no pinger carries them in any list: inert)"
+  ],
+  "risks": [
+    "PG1 changes DealPermanentAbilityDamage, which many cards share: keep source_id default 0 = today's exact path so every other deck stays byte-identical; only callers that pass a source change.",
+    "Last-known information: a pinger that is killed in response still deals its damage with the deathtouch/lifelink it last had (CR 113.7a). Equipment falls off at SBA after the source dies, but the ability on the stack uses LKI -- read the keyword at activation time and carry it in the option/action.",
+    "Duel lifelink in a responder window: the life gain lands in OUR state while damage lands in X's state; until resolve_owner (duel-control-response-architecture.md, C3) exists it must ride in pay(), which is wrong if the ping is countered (Sublime Epiphany counter-ability) -- disclose.",
+    "Byte-identity: GatherBoardSources superset must include equip_grants_deathtouch or the prefilter silently drops it."
+  ],
+  "shared_infrastructure_note": "Shared pinger work packages PG1-PG5 are specified in full in razorfin-hunter.json (PG2-PG4: searched ping target + timing + duel responder menu) and basilisk-collar.json (PG1, PG5: sourced ability damage with deathtouch/lifelink/Curiosity, equip-granted deathtouch)."
+}

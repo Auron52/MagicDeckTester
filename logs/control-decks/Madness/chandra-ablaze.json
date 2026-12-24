@@ -1,0 +1,120 @@
+{
+  "name": "Chandra Ablaze",
+  "scryfall": {
+    "mana_cost": "{4}{R}{R}",
+    "type_line": "Legendary Planeswalker — Chandra",
+    "oracle_text": "+1: Discard a card. If a red card is discarded this way, Chandra deals 4 damage to any target.\n−2: Each player discards their hand, then draws three cards.\n−7: Cast any number of red instant and/or sorcery cards from your graveyard without paying their mana costs.",
+    "pt": null,
+    "loyalty": 5,
+    "keywords": [],
+    "rulings_used": [
+      "+1: the target ('any target') is chosen as the ability is ACTIVATED (CR 602.2b / 601.2c), before the discard happens on resolution; if the discarded card is not red, no damage. The ability can be activated with an empty hand (discard nothing, no damage). Colour of the discarded card is read as it is discarded (a madness card discarded into exile still counts as 'discarded this way').",
+      "+1 discarding a madness card: the discard happens during resolution -> the card is exiled at once and its madness trigger goes on the stack after the +1 has finished resolving (4 damage first, then the madness cast).",
+      "-2: each player (in turn order) discards their whole hand simultaneously, then each draws three; our madness cards discarded this way each get a madness trigger after the ability resolves; Monument to Endurance triggers once per card discarded.",
+      "-7: the cards are cast during the resolution in an order we choose, ignoring timing; X = 0; the spells go on the stack and resolve afterwards (last cast resolves first); they go to the graveyard after resolving (not exiled). With exactly 7 loyalty Chandra goes to the graveyard (SBA) but the cast spells are unaffected.",
+      "Loyalty abilities: once per turn per walker, sorcery speed; damage to a planeswalker removes loyalty.",
+      "Scryfall rulings endpoint rate-limited during research; rules from CR."
+    ]
+  },
+  "tier": "Tier 3: three new loyalty effects on the existing planeswalker subsystem (loyalty_start / loyalty_abilities / ApplyLoyaltyAbility / ActivateLoyalty). +1 = a searched discard (A2 outlet contract) + a searched any-target burn (fixed-burn pin) + madness hosting in the Resolution window; -2 = a symmetric wheel (shared with Commit // Memory's wheel and the Swamps opponent-discard drafts); -7 = multi free-cast from the graveyard (shared with Snapcaster / Torrential Gearhulk graveyard casts and Chandra ToD's free cast). Duel walker attacks / loyalty crossing the channel depend on c112ce19c ('planeswalkers can be attacked and keep their loyalty across the channel'), which is NOT an ancestor of feature/control-mode HEAD (verified with git merge-base).",
+  "goldfish_behaviour": "The deck's finisher/engine. +1 every turn: discard a red card for 4 to the face. With Squee (red, returns each upkeep) it is a free 4 damage per turn; with Fiery Temper it is 4 + a {R} madness cast for 3 = 7; with Violent Eruption 4 + {1}{R}{R} for 4 = 8; every +1 discard also fires Monument to Endurance (3 more drain on the first turn mode). Nonred cards in this list are Mind Stone, Lightning Greaves, Rings of Brighthearth, Monument (colourless artifacts) and lands -- discarding them deals nothing (a legal, sometimes right, choice: the search decides). -2 in goldfish: discard our hand (madness casts for each payable Temper/Eruption) and draw three; the opponent's hand is empty unless dealt (it then discards and draws three too -- outcome-neutral vs the passive opponent except deck-out arithmetic). -7 (reachable on the third turn of +1s: 5 -> 6 -> 7): recast every Lightning Bolt, Magma Jet, Fiery Temper, Violent Eruption in the graveyard free at the face -- usually lethal by then. Rings of Brighthearth can copy each loyalty ability for {2} (other agent).",
+  "duel_behaviour": "A 6-mana walker that must be protected: the opponent attacks it (Stompy, Merfolk) and burns it (Midrange Burn). On HEAD the duel cannot attack planeswalkers (c112ce19c not integrated), so Chandra is OVERVALUED in the duel until that lands -- an integration prerequisite, same as Ajani Vengeant / Ob Nixilis drafts. +1's 4 damage is removal: kill a lord / attacker / opposing walker, or face. -2 in the duel is a real symmetric wheel: it strips the OPPONENT's hand (Merfolk / Stompy dump fast, so often a small hand; vs Enchanted Evening / Cyclone it can strip a key card) and refills both to three; the opponent's discards/draws must cross the duel channel (opponent hand is real there). -7 recasts our burn at creatures and face (targets searched). Squee chump-blocks to protect her.",
+  "cards_json_entry": {
+    "name": "Chandra Ablaze",
+    "mana_cost": "{4}{R}{R}",
+    "types": ["Planeswalker"],
+    "supertypes": ["Legendary"],
+    "subtypes": ["Chandra"],
+    "keywords": [],
+    "oracle_text": "+1: Discard a card. If a red card is discarded this way, Chandra deals 4 damage to any target.\n−2: Each player discards their hand, then draws three cards.\n−7: Cast any number of red instant and/or sorcery cards from your graveyard without paying their mana costs. [PLANESWALKER (loyalty_start 5; once-per-turn sorcery-speed ActivateLoyalty variants, applied in ApplyLoyaltyAbility in both worlds). +1 discard_red_damage 4 (NEW): WHICH card is discarded is SEARCHED (one variant per distinct hand name, plus the empty-hand activation when the hand is empty); the 'any target' is chosen at ACTIVATION and SEARCHED on the fixed-burn axis (goldfish: the face; duel: face + every opposing creature / planeswalker class); the discard goes through the shared DiscardCardFromHand hook, so a madness card is exiled and its trigger resolves AFTER the ability (Resolution window) with its own searched pin carried on the same loyalty Action, and Monument to Endurance triggers with its mode pin; the colour test reads the discarded card (front face). -2 wheel_discard_hand_draw 3 (NEW): each player discards their whole hand (ours through the hook: every madness card queued, each payable cast searched by a per-card pin; Monument triggers once per card), then draws three (hand-entry breakpoint); the opponent's discard/draw is real in a duel (crosses the channel) and a no-op vs the hand-less goldfish opponent. -7 cast_gy_red_instants_sorceries_free (NEW): every red instant/sorcery card in our graveyard is cast free (X = 0) -- 'any number' collapsed to ALL, a sound weak-dominance fold for this list (each is burn whose damage can always go to the opponent's face), PROVISIONAL pending user sign-off; each one's target/division SEARCHED (duel) or the face (goldfish); they resolve after the ability and go to the graveyard. Duel: attackable walker -- needs the walker-attack integration (c112ce19c); burn at a walker removes loyalty.]",
+    "template": "custom",
+    "parameters": {
+      "loyalty_start": 5,
+      "loyalty_abilities": [
+        {"delta": 1, "effect": "discard_red_damage", "amount": 4},
+        {"delta": -2, "effect": "wheel_discard_hand_draw", "amount": 3},
+        {"delta": -7, "effect": "cast_gy_red_instants_sorceries_free", "amount": 0}
+      ]
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h",
+      "function_or_struct": "CardParams::LoyaltyAbilityParam (effect comment)",
+      "what": "Document the three new effect strings; no new fields needed (amount carries 4 / 3).",
+      "why": "Effect vocabulary."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "ApplyLoyaltyAbility (~19225 pre-cost block, ~19790 effect switch) + LoyaltyAbilityText (~19160)",
+      "what": "discard_red_damage: inside a MadnessHostScope (the loyalty Action's madness pin, like the outlet trailing passes) and an ActivationDiscardPinScope (the searched discard name): if the hand is non-empty discard the pinned card (PinnedDiscardIndex; human play: the `discard` decision) via DiscardCardFromHand with a local madness queue; if that card is red (front-face colour), deal 4 to the target pinned in elk_target / a FixedBurnPin token (stable id: 0 opponent, -1 self, >0 permanent; illegal at resolution -> no damage, CR 608.2b) via ResolveFixedBurnPin / DealPermanentAbilityDamage (walkers lose loyalty); THEN ResolvePendingMadness(state, mq, MadnessWindow::Resolution, pin, 'Chandra Ablaze'). wheel_discard_hand_draw: for each player in APNAP order discard the whole hand (ours through the hook with a queue; the opponent's: goldfish = its dealt hand if any; duel = the real hand), then each draws amount; then resolve our madness queue (per-card pins, see below) -- Monument triggers fire inside the hook per card. cast_gy_red_instants_sorceries_free: collect red instant/sorcery cards in our graveyard (snapshot at resolution), cast each free via the graveyard free-cast path (spells_cast_this_turn, on-cast triggers; X = 0) with per-card target pins, resolve them (last cast first), graveyard afterwards. Labels for the viewer.",
+      "why": "Three new loyalty primitives."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "planeswalker loyalty enumeration (~51444-51960) + apply_one twin",
+      "what": "+1: one ActivateLoyalty per (distinct hand name [+ empty-hand], target class when the card is red [goldfish: face only], madness fan when the card has a payable madness cost after the +1 resolves, Monument mode pin). Reuse ActivationDiscardClasses / MadnessFanFor (the probe must apply the 4 damage before probing the madness mana -- or simply probe on the post-activation state). -2: one variant (the wheel is forced) x a per-card madness pin vector for the madness cards in hand (NEW small field Action::madness_pins, or fold: with k madness cards and a mana budget, fan the cast subsets folded by name -- identical cards are interchangeable); breakpoint after the draw-three (site 10: hand entry). -7: one variant x the target pins of the graveyard burn (goldfish: one). Add the effects to the cast-carried walker estimate and SearchesWalkerCastActivation tables only if a cast-carried variant is offered; otherwise same-turn activation goes through breakpoint site 9 (kActLoyalty, generic).",
+      "why": "Every choice inside the window searched; no provider pick."
+    },
+    {
+      "file": "src/core/MadnessTypes.h + TurnSolver.h",
+      "function_or_struct": "multi-pin for a multi-discard event",
+      "what": "ResolvePendingMadness applies a pin only to q[0] (\"a pin names ONE discard\"); the -2 can queue several madness cards. Extend with a pin list (one MadnessPin per queued card in queue order) or a per-name pin map; an unpinned in-window madness trigger would increment g_madness_unpinned_in_window (no-greedy violation).",
+      "why": "The -2 is the first multi-madness discard in the pool."
+    },
+    {
+      "file": "src/duel (DuelChannel / Diff / Apply / Project)",
+      "function_or_struct": "opponent wheel crossing",
+      "what": "Shared with Commit // Memory's MsgKind::Wheel and the Swamps opponent-discard drafts (Hymn to Tourach / Mind Twist): the opponent's discard-hand + draw-three must reach its REAL state (and the active side's model of the opponent's hand must reset to three unknown cards).",
+      "why": "-2 strips the opponent's hand in the duel."
+    },
+    {
+      "file": "integration prerequisite",
+      "function_or_struct": "walker attacks in the duel",
+      "what": "Integrate c112ce19c (+ its follow-ups on wip/duel-midburn-integrated, as listed in the Ajani Vengeant draft) before measuring Chandra in the duel.",
+      "why": "Otherwise the opponent can never attack her (overvalued)."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Activate which loyalty ability (or none)", "bucket": "A (main_phase plan variants, existing ActivateLoyalty labels)", "wiring": "LoyaltyAbilityText labels: '+1: discard a card; if red, 4 damage to any target', '-2: each player discards their hand, then draws three', '-7: cast red instants/sorceries from your graveyard free'."},
+    {"choice": "+1 target (chosen at activation)", "bucket": "A (`target` board click via human_target / g_play_target_chooser)", "wiring": "Asked at resolution in the engine's order (before the discard prompt); the human chooses the discard anyway, so no information is gained -- disclosed."},
+    {"choice": "+1 which card to discard", "bucket": "A (existing `discard` decision)", "wiring": "Asked in ApplyLoyaltyAbility under human play."},
+    {"choice": "Madness casts after +1 / -2", "bucket": "B existing `madness` (+ `target`/`divide`)", "wiring": "ResolvePendingMadness chooser, per queued card."},
+    {"choice": "-7 which cards to cast (any number) and their targets / divisions", "bucket": "B existing `free_cast` per card (take/decline) + A `target`/`divide`", "wiring": "Human play asked per card (the fold applies only to autonomous play)."},
+    {"choice": "Monument to Endurance modes for the discards", "bucket": "see monument-to-endurance.json", "wiring": "-"}
+  ],
+  "search_decisions": [
+    {"decision": "Which ability (or none), main 1 or main 2", "how searched": "ActivateLoyalty variants beside every other main-phase action; do-nothing always offered; the deck's searched second main."},
+    {"decision": "+1 discard choice and target", "how searched": "Variant per distinct hand name x target class (goldfish: face) x madness fan x Monument mode pin."},
+    {"decision": "-2 madness casts after the wheel", "how searched": "Per-card madness pins (cast subset folded by name)."},
+    {"decision": "-7 targets", "how searched": "Per-card fixed-burn / divided pins (goldfish: face); the 'any number' is the stated fold."}
+  ],
+  "tests": [
+    {"what": "+1 discarding Squee (red): opponent -4; discarding Mind Stone: no damage; empty hand: loyalty +1, nothing else.", "fails_without": "discard_red_damage"},
+    {"what": "+1 discarding Fiery Temper with {R} open: 4 damage, THEN Temper madness-cast for 3 (order observable via an opposing 4-toughness creature + face pins in a duel fixture).", "fails_without": "Resolution-window madness hosting on the loyalty Action"},
+    {"what": "-2 with [Fiery Temper, Fiery Temper, Mountain] in hand and {R}{R} open: both Tempers castable (two pins), three new cards drawn; with Monument, three modes fire.", "fails_without": "multi-pin madness"},
+    {"what": "-7 at loyalty 7 with Bolt, Magma Jet, Temper in the graveyard: 3+2+3 face damage, Chandra to the graveyard, spells back in the graveyard.", "fails_without": "cast_gy_red_instants_sorceries_free"},
+    {"what": "g_madness_unpinned_in_window == 0 across a Madness goldfish sweep (no in-window default).", "fails_without": "pins threaded on loyalty Actions"},
+    {"what": "Lockstep executor vs rollout for each ability.", "fails_without": "twin apply"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Squee, Goblin Nabob (+1 fodder: free 4 damage per turn)",
+    "Fiery Temper / Violent Eruption (+1 red discard + madness; -2 madness; -7 recast)",
+    "Monument to Endurance (+1 and -2 discards trigger it)",
+    "Rings of Brighthearth (other agent: copies loyalty abilities -- a copied +1 discards another card and deals 4 more; the copy's target is new)",
+    "Jaya Ballard, Task Mage / Plargg (other discard outlets; same discard/madness/Monument pin bundle)",
+    "Lightning Bolt / Magma Jet (-7 recast targets)",
+    "Commit // Memory (Atemsis draft: wheel + channel MsgKind::Wheel), Hymn to Tourach / Mind Twist (Swamps drafts: opponent discard crossing the channel)",
+    "Chandra, Torch of Defiance / Ajani Vengeant / Ob Nixilis drafts (loyalty subsystem, walker-attack dependency c112ce19c)",
+    "Snapcaster Mage / Torrential Gearhulk drafts (graveyard free-cast path)"
+  ],
+  "risks": [
+    "Duel overvaluation until walker attacks (c112ce19c) are integrated.",
+    "MadnessFanFor's probe assumes a COST discard (madness before the effect); for the +1 the madness resolves AFTER the 4 damage, so the probe must run on the post-effect state (mana is unchanged by the +1, so the pins stay valid, but write the order explicitly).",
+    "The -2's multi-madness queue breaks the 'a pin names ONE discard' assumption in ResolvePendingMadness.",
+    "-7's 'any number' fold is sound for this list only (all red instants/sorceries are burn); state it per deck.",
+    "Rings of Brighthearth copying a loyalty ability must not spend loyalty or the once-per-turn flag (copies are not activations)."
+  ],
+  "user_questions": []
+}

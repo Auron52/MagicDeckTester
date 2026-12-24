@@ -1,0 +1,115 @@
+{
+  "name": "Ivory Tower",
+  "scryfall": {
+    "mana_cost": "{1}",
+    "type_line": "Artifact",
+    "oracle_text": "At the beginning of your upkeep, you gain X life, where X is the number of cards in your hand minus 4.",
+    "pt": null,
+    "verification_note": "Verified against Scryfall 2026-12-24 (text matches)."
+  },
+  "tier": "Tier 2 (a new upkeep lifegain trigger whose amount reads our hand size; the upkeep call sites, the GainLife hook and the lifegain-replacement/watcher machinery all exist). Shares ONE new param pair with Venser's Journal.",
+  "rules_notes": [
+    "Triggered ability at the beginning of OUR upkeep only (CR 503.1, 603.2). No intervening-if: it always triggers; X is computed ON RESOLUTION from the cards then in hand (CR 608.2h), so anything that resolves before it (a Well of Lost Dreams draw, a The One Ring activation in response) raises X.",
+    "X = hand - 4. If X <= 0 nothing happens: a gain of 0 is not a life-gain event (CR 119.10), so no Well of Lost Dreams / Archive interaction fires.",
+    "Each copy is its OWN trigger and its own life-gain EVENT (4 Towers = 4 events = 4 Well triggers, each doubled separately by Alhammarret's Archive).",
+    "Counts cards in hand only (not the library, not staged/impulse-exiled cards that the engine keeps in `hand` with m_is_staged).",
+    "Paradox Haze gives an additional upkeep step: every 'at the beginning of your upkeep' trigger, this one included, triggers AGAIN in the additional step (CR 503.1 applies to each upkeep step).",
+    "Several of our upkeep triggers (Tower, Venser's Journal, The One Ring's burden loss, Land Tax, Paradox Haze) are put on the stack in the order WE choose (CR 603.3b). See search_decisions for which orders are a real decision."
+  ],
+  "goldfish_behaviour": "Life gain on our own upkeep scaled by hand size: the deck's slow engine toward the 51 life Aetherflux Reservoir needs (pay 50 life without dying, CR 119.4 + 704.5a). With Reliquary Tower / Venser's Journal lifting the hand limit and The One Ring / Well of Lost Dreams drawing, a hand of 8-12 is normal by mid-game, so 4 Towers gain 16-32 per upkeep (doubled by Alhammarret's Archive, repeated in Paradox Haze's extra upkeep). The passive opponent never pressures life, so the life is purely progress toward the Aetherflux kill. IMPORTANT for the goldfish search: life is the deck's ONLY progress measure toward its win, so the leaf/eval must credit life toward the 51 threshold or the search will see no reason to hold cards (see risks).",
+  "duel_behaviour": "Same trigger on our own turn in our own state (DuelRunner plays our turn through GameEngine::UpkeepStep). Against the aggro half of the small set (Stompy, Merfolk, Midrange Burn) the gain is a real life buffer and the reason to hold a full hand instead of deploying; against Enchanted Evening it is mostly Aetherflux progress. Life crosses to the opponent's view through the WP7 life sync (DuelChannel ReplayLife: our own-turn gains cross as the raw delta / src_life), so the opponent's search sees the higher total. A {1} artifact: EE's Force of Vigor (artifact/enchantment destruction) can target it; nothing else in the small set removes artifacts. The opponent's discard (none in the small set today) would shrink X.",
+  "cards_json_entry": {
+    "name": "Ivory Tower",
+    "mana_cost": "{1}",
+    "types": [
+      "Artifact"
+    ],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "At the beginning of your upkeep, you gain X life, where X is the number of cards in your hand minus 4. [FULLY MODELLED. upkeep_lifegain_per_hand_card 1 + upkeep_lifegain_hand_offset 4: an unconditional trigger at OUR upkeep, one GainLife EVENT per copy (so Well of Lost Dreams, Alhammarret's Archive and every lifegain watcher see it), amount = max(0, real hand size at RESOLUTION - 4) -- staged/impulse cards excluded; 0 is no event (CR 119.10). Resolved by the shared PerformUpkeepHandLifegain at both lockstep upkeep sites (GameEngine::UpkeepTail and the rollout's SimulateEndAndStartNextTurn), and again in every additional upkeep step (Paradox Haze). Trigger ORDER among our upkeep triggers is handled by the shared upkeep-order rule (Venser's Journal / The One Ring / Well of Lost Dreams drafts).]",
+    "template": "custom",
+    "parameters": {
+      "upkeep_lifegain_per_hand_card": 1,
+      "upkeep_lifegain_hand_offset": 4
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams + loader",
+      "what": "Add `int upkeep_lifegain_per_hand_card = 0;` and `int upkeep_lifegain_hand_offset = 0;` (Ivory Tower 1/4, Venser's Journal 1/0). Loader reads both with default 0. Register in LandAbilityClasses.h's param-key list if that list must name every key (it does for land ability classes; check whether non-land keys are required there).",
+      "why": "One param pair expresses both cards: gain = max(0, per * (hand - offset))."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "new PerformUpkeepHandLifegain(GameState&)",
+      "what": "Walk our battlefield by index; for every permanent we control with upkeep_lifegain_per_hand_card > 0 (skip LegendRuleLoser / def_absent), compute the real hand count (exclude m_is_staged), amount = max(0, per*(n - offset)), and call GainLife(state, active, amount) -- one call per copy, so each is its own event. Between copies, flush any Well of Lost Dreams trigger (see that draft) so the NEXT copy reads the larger hand, matching the stack (Well's trigger goes on the stack above our remaining upkeep triggers and resolves first). Respect own death after each event only if a loss (One Ring) was ordered earlier.",
+      "why": "Shared resolver = executor and rollout cannot diverge."
+    },
+    {
+      "file": "src/core/GameEngine.cpp + src/ai/TurnSolver.cpp",
+      "function_or_struct": "GameEngine::UpkeepTail and SimulateEndAndStartNextTurn",
+      "what": "Call PerformUpkeepHandLifegain at the same relative position in both (the Phyrexian Arena / Asylum Visitor lockstep pattern), inside the shared upkeep-trigger ordering routine proposed in the Venser's Journal draft (gains vs The One Ring's loss vs Well draws). Gate on a deck stamp `deck_has_upkeep_hand_lifegain` so every other deck is byte-identical.",
+      "why": "Both worlds must see the same upkeep."
+    },
+    {
+      "file": "src/runner/GoldFishRunner.cpp",
+      "function_or_struct": "StampDeckTraits (deck_reads_life_total, deck_life_inert, own_death_live)",
+      "what": "Stamp deck_has_upkeep_hand_lifegain. deck_life_inert must be FALSE for this deck (it is, via Aetherflux/Archive/Well; add upkeep_lifegain_per_hand_card to the non-inert list anyway so a deck with only Towers is not treated as life-inert).",
+      "why": "The provider's life-inert fold would otherwise discard 'gain N life' value."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp (Blue Lifegain provider, new)",
+      "function_or_struct": "leaf/eval terms + discard doctrine",
+      "what": "The deck provider (heuristics live ONLY here) must value cards held in hand while a Tower/Journal is on board (hand size = future life) and life toward the Aetherflux threshold. Cleanup discard is moot with Reliquary Tower / Journal; without them the discard bucket should keep the hand at 7 (CR 514.1).",
+      "why": "Turn-to-win does not price resources; without a life/hand term the horizon search cannot see the Tower's value until the kill is inside the window."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "None on the card itself (X is computed, the trigger is mandatory).",
+      "bucket": "n/a",
+      "wiring": "The upkeep trigger ORDER (when Well of Lost Dreams or an upkeep The One Ring activation makes it matter) is a shared bucket-B decision described in the Venser's Journal draft (`upkeep_order`)."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "None on this card. Its X is determined by what resolved before it, which is the shared upkeep-order / upkeep-activation decision (Venser's Journal and The One Ring drafts).",
+      "how searched": "n/a"
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: hand of 7, one Tower: upkeep gains 3; hand of 4: no gain AND no lifegain event (a Well of Lost Dreams on board does not trigger; life_gained_this_turn unchanged).",
+      "fails_without": "PerformUpkeepHandLifegain / the X<=0 no-event guard"
+    },
+    {
+      "what": "Unit: two Towers + Alhammarret's Archive, hand 6: two events of 2 each doubled -> +8, two separate lifegain watcher firings.",
+      "fails_without": "per-copy GainLife calls through the replacement hook"
+    },
+    {
+      "what": "Lockstep: executor upkeep vs rollout SimulateEndAndStartNextTurn give identical life and hand for Tower + Journal + Well boards (byte-identity probe).",
+      "fails_without": "a missing call site in one world"
+    },
+    {
+      "what": "Unit: staged (impulse) cards in `hand` are not counted.",
+      "fails_without": "the m_is_staged exclusion"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Venser's Journal (same params: upkeep_lifegain_per_hand_card / upkeep_lifegain_hand_offset)",
+    "Well of Lost Dreams (lifegain watcher; its draws between Tower copies raise X)",
+    "Alhammarret's Archive (lifegain_multiplier 2 doubles each Tower event)",
+    "The One Ring (upkeep activation in response to Tower raises X; burden loss is another upkeep trigger to order)",
+    "Paradox Haze (additional upkeep: Tower triggers again; researched by the BL-support agent)",
+    "Reliquary Tower (no_max_hand_size, already modelled)",
+    "Phyrexian Arena draft (Swamps): same lockstep upkeep-trigger call sites"
+  ],
+  "risks": [
+    "Search valuation: the deck has no damage clock; the goldfish win is Aetherflux at life >= 51. Unless the Blue Lifegain provider/leaf credits life toward 51 and cards in hand under Tower/Journal, the search will not prefer holding cards and the deck will look far slower than it is.",
+    "Upkeep is BEFORE the draw step: X reads the pre-draw hand. Any implementation that runs the upkeep gain after the draw over-counts by one per Tower.",
+    "Paradox Haze's extra upkeep needs the upkeep trigger walk to run once per upkeep STEP, not once per turn; any per-turn 'already fired' flag on these triggers would be wrong.",
+    "The hand limit: without Reliquary Tower / Venser's Journal the cleanup discard caps hand at 7, so Tower gains at most 3 per copy."
+  ]
+}

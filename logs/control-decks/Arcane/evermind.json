@@ -1,0 +1,106 @@
+{
+ "name": "Evermind",
+ "scryfall": {
+  "mana_cost": "",
+  "type_line": "Instant — Arcane",
+  "oracle_text": "Draw a card.\nSplice onto Arcane {1}{U} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)",
+  "color_indicator": "U (blue)",
+  "pt": null,
+  "verification": "UNVERIFIED vs Scryfall: HTTP 429 rate_limited on 4 attempts (shared IP); text as known from the Oracle card; the integrator must re-fetch before committing."
+ },
+ "tier": "Tier 2: a 'no mana cost' castability rule (CR 118.6 / 202.1b -- a card with no mana cost cannot be cast normally) as a derived CardDefinition::no_mana_cost checked at every hand-cast site, plus colour-indicator data; its effect (draw 1) is the existing draw primitive; everything else is the shared splice core (glacial-ray.json). Nothing Tier 4.",
+ "goldfish_behaviour": "Never cast. Each Arcane spell we cast may splice it for {1}{U} to draw a card, and it stays in hand -- a repeatable card-draw rider (Reach Through Mists {U} + Evermind = draw 2 for {1}{U}{U}). A draw part arms the mid-turn draw breakpoint. Eerie Procession can tutor it; Peer Through Depths can take it (Instant). Without an Arcane host it is a dead card, so it is a natural cleanup-discard candidate only when no host remains. Ire of Kaminari never counts it unless it is discarded.",
+ "duel_behaviour": "Card advantage at instant speed: spliced onto an end-step Reach / Peer it draws an extra card each turn; spliced onto removal (Ray, Wear Away) it cantrips them. Revealing it is public. A counter on the host stops the draw too (Evermind stays in hand). The opponent's MV-keyed counters see only the host's MV.",
+ "cards_json_entry": {
+  "name": "Evermind",
+  "mana_cost": "",
+  "colors": [
+   "U"
+  ],
+  "types": [
+   "Instant"
+  ],
+  "subtypes": [
+   "Arcane"
+  ],
+  "keywords": [
+   "Splice"
+  ],
+  "oracle_text": "Draw a card.\nSplice onto Arcane {1}{U} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.) [NO MANA COST (blue by colour indicator): it can never be cast (CR 118.6, 202.1b) -- the derived no_mana_cost flag removes every hand-cast enumeration and duel menu entry. SPLICE SOURCE {1}{U}: adds 'draw a card' to any Arcane spell we cast (shared splice core, see Glacial Ray), staying in hand. The draw is the shared draw primitive and arms the mid-turn draw breakpoint.]",
+  "template": "draw_spell",
+  "parameters": {
+   "draw": 1,
+   "splice_onto_arcane": true,
+   "splice_cost": "{1}{U}"
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "(shared) glacial-ray.json cpp_changes (THE SHARED SPLICE CORE: SplicePack on Action/StackEntry, summed splice cost, order-aware reveal legality, CollectActions package fan-out with identical-copy folds, ResolveSplicedParts with CR 608.2b fizzle, playout pack, duel ArcaneOptions, wire, viewer `splice` decision)",
+   "function_or_struct": "-",
+   "what": "Prerequisite.",
+   "why": "Evermind exists only as a splice source."
+  },
+  {
+   "file": "src/cards/CardDatabase.cpp (~1532 mana_cost parse) + CardDatabase.h",
+   "function_or_struct": "CardDefinition::no_mana_cost (derived)",
+   "what": "Set when the JSON mana_cost is \"\" on a nonland, non-token, non-face card. Lotus Bloom / Profane Tutor already have \"\" and are suspend-only: fold their existing 'suspend_time_counters > 0 && MV == 0' skip into this flag (byte-identical). The 'colors' array gives the blue colour indicator (loader already prefers explicit colors).",
+   "why": "ManaCostFromString(\"\") is {0}: without the flag Evermind is a free draw-1 instant everywhere."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp CollectActions (hand cast ~44922) + AIEngine CastSpellFromHand + OpponentResponses (every hand-instant family) + main.cpp human cast list",
+   "function_or_struct": "castability",
+   "what": "Skip cards with no_mana_cost in every 'cast from hand paying the mana cost' route. (A 'cast without paying its mana cost' effect could cast it -- none in this deck; leave a comment.)",
+   "why": "CR 118.6."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp / DecisionProviders (draw-engine census: SpellDrawCount, ShouldCastDrawEngine, IsPlainCantripDef, ParamKeyedDrawClass)",
+   "function_or_struct": "census exclusions",
+   "what": "A no_mana_cost card must not count as a castable draw spell in any census or cast-order rule; its draw is counted only as a splice part. Mulligan / keep census: an Evermind is a draw source only with an Arcane host in hand.",
+   "why": "template draw_spell + draw:1 would otherwise read as a free cantrip to those classifiers."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Splice Evermind onto this Arcane cast",
+   "bucket": "B (shared `splice` decision)",
+   "wiring": "glacial-ray.json; Evermind never appears as a castable card in the viewer."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Whether to splice Evermind (draw for {1}{U}) onto each Arcane cast",
+   "how searched": "splice package fan-out (count-folded over copies); a draw part makes the cast a breakpoint so the rest of the turn is re-solved after the draw."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Unit: Evermind alone in hand with 5 lands -> no CastFromHand action; duel menu offers no Evermind option.",
+   "fails_without": "no_mana_cost castability rule"
+  },
+  {
+   "what": "Unit: Reach Through Mists + Evermind -> 2 cards drawn, Evermind still in hand, cost {1}{U}{U} (both worlds).",
+   "fails_without": "splice core"
+  },
+  {
+   "what": "Unit: Lotus Bloom still suspend-only and byte-identical (shared flag).",
+   "fails_without": "faithful fold of the suspend-only test"
+  },
+  {
+   "what": "Unit: Evermind's colour is blue (CardColor) despite no mana cost.",
+   "fails_without": "colors array"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Splice core: Glacial Ray (design), Psychic Puppetry, Wear Away",
+  "ARCANE HOSTS (all Arcane spells in the deck; Evermind is never a host): Peer Through Depths, Reach Through Mists, Eerie Procession, Rend Flesh, Ire of Kaminari, Glacial Ray, Psychic Puppetry, Wear Away, Kodama's Reach",
+  "Pyromancer Ascension (pyromancer-ascension.json): a copy carries the SplicePack; spliced cards are never cast, so give no quest counter",
+  "Eerie Procession (Arcane tutor can fetch it), Peer Through Depths (can take it: Instant)",
+  "Lotus Bloom / Profane Tutor: the existing empty-mana-cost cards the no_mana_cost flag subsumes"
+ ],
+ "risks": [
+  "Any hand-cast route that misses the no_mana_cost check casts a free draw spell (search, executor, duel menus, viewer, free-cast effects) -- grep every CastFromHand emission.",
+  "Hand-size discard: never castable, so a naive 'uncastable card' heuristic would discard it first even when a host is in hand; it is a reusable draw engine."
+ ]
+}

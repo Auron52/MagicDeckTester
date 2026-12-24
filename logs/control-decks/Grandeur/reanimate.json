@@ -1,0 +1,110 @@
+{
+  "name": "Reanimate",
+  "scryfall": {
+    "mana_cost": "{B}",
+    "type_line": "Sorcery",
+    "oracle_text": "Put target creature card from a graveyard onto the battlefield under your control. You lose life equal to that card's mana value.",
+    "pt": null
+  },
+  "tier": "Tier 3 (this draft OWNS the shared GY-REANIMATE design used by Unburial Rites, Animate Dead and Dance of the Dead). Data hooks are small, but three pieces are new: (1) a SEARCHED, cast-time graveyard TARGET that can see cards put there earlier in the same plan (Buried Alive -> Reanimate on one turn); the only existing reanimation SPELL, Unearth (reanimate_creature_max_mv), resolves via ReanimateTargetIndex = highest MV, a greedy pick; (2) life loss equal to the TARGET's mana value (lose_life_on_resolve is a fixed N); (3) 'from A graveyard' = the opponent's graveyard too, which the duel cannot do yet (DuelChannel PublicView carries no graveyard, and no Msg moves an opponent-owned card onto our battlefield).",
+  "goldfish_behaviour": "Core combo piece. Buried Alive (or a natural discard/grandeur pitch) puts Soul of Innistrad / Linessa / Oriss in the graveyard, then Reanimate for {B}: a turn-3/4 6/6 deathtouch Soul (lose 6) is the deck's fastest clock. Which creature, and whether the life is worth it, is searched. The goldfish opponent's graveyard is empty in practice (spawns never die), so only our own graveyard has targets. Reanimate cannot be cast with no legal target (CR 601.2c), so it is dead in hand until something is in a graveyard. Life loss matters only through own_death_live (a Soul at 6 life or less kills us: the cast is dominated and dropped, the CastLoseLifeWouldKill twin per target).",
+  "duel_behaviour": "Same line, but life is a real resource: vs Midrange Burn a 6-life Soul is often wrong and Linessa (4) or Oriss (3) can be right, so the target MUST be searched with the life loss priced in the leaf. Opponent graveyard targets (Stompy/Merfolk/Burn creatures that died; Cyclone's Emrakul/Ulamog shuffle themselves away on their own trigger) are legal and need the cross-side package below. The target is fixed at cast (CR 601.2c) and rechecked at resolution (CR 608.2b): an opposing graveyard-hate response (Tormod's Crypt, in the USER's Artifact Destruction deck, not the small set) makes it fizzle and NO life is lost. Reanimated creatures have summoning sickness; reanimating a second Linessa/Oriss hits the legend rule (searched keep). A reanimated opposing creature that dies goes to its OWNER's graveyard.",
+  "cards_json_entry": {
+    "name": "Reanimate",
+    "mana_cost": "{B}",
+    "types": ["Sorcery"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Put target creature card from a graveyard onto the battlefield under your control. You lose life equal to that card's mana value. [GY-REANIMATE spell. TARGET is SEARCHED at CAST (CR 601.2c): one candidate per distinct (graveyard owner, name) among creature cards in either graveyard, copies folded (sound identity fold), bound as a rank into GyReanimateCandidateNames evaluated on the LIVE in-plan state at the cast (so a card Buried Alive put there earlier in the same plan is a target); the chosen card number rides the stack entry and is rechecked at resolution (CR 608.2b: gone -> nothing happens, no life lost). Put via ResolveGyReanimate (universal enter cascade, legend rule, 0/0 drain). LIFE LOSS = the returned card's printed MV ({X}=0), LOSS not damage, via the shared lose-life helper; arms own_death_live; a target whose MV kills us is dropped (dominated). OPPONENT GRAVEYARD: duel cross-side package (PublicView graveyard + a steal message); until it lands, own graveyard only (disclosed gap).]",
+    "template": "custom",
+    "parameters": {
+      "reanimate_target_creature": true,
+      "reanimate_any_graveyard": true,
+      "reanimate_lose_life_mv": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams + JSON parse + known-param registry + play-digest param list",
+      "what": "New params: bool reanimate_target_creature (a SEARCHED-target 'return target creature card ... to the battlefield' spell); bool reanimate_any_graveyard ('from a graveyard': either player's; false = 'from your graveyard'); bool reanimate_lose_life_mv (Reanimate); bool reanimate_tapped (Dance of the Dead's put; also usable by the aura route). Loader refuses reanimate_target_creature together with reanimate_creature_max_mv (Unearth's legacy greedy route) on one card.",
+      "why": "Data-driven; every other deck byte-identical."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (CollectActions post-pass, beside the TIMELESS WITNESS post-pass ~58060) + TurnSolver.h Plan",
+      "function_or_struct": "new Plan::reanimate_choice (packed rank per in-plan reanimation ordinal, the Abiding Grace / attack-reanimate pin shape) + GameState::scripted_reanimate_choice",
+      "what": "Fan one variant per rank 0..K-1 where K is an UPPER BOUND on the distinct eligible (owner, name) set at the cast: distinct creature names in the graveyard(s) now, PLUS the library's creature names when the plan subset can put library cards in the graveyard before this cast (Buried Alive / any tutor_to_graveyard) and hand creature names when it can discard (grandeur, cleanup is later so not this turn). Rank clamps to the last candidate (duplicate-not-whiff; the dedup drops identical applies). Applied to CastFromHand AND CastFromGraveyard (Unburial Rites flashback). Rollout leaf beyond the horizon: unpinned = provider front (permitted playout). Human play: no rank variants; the gy_return_one chooser asks at the cast. Signature/dedup keys include the pin (the #G precedent) so no target is collapsed by a names-only dedup.",
+      "why": "CR 601.2c targets are chosen on cast; the enumeration-time graveyard misses cards the plan itself puts there (Buried Alive then Reanimate), and the only alternative for those would be a resolution-time provider pick = an in-window greedy (forbidden)."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "new GyReanimateFilter field 'any_graveyard' + GyReanimateCandidateNames(state, controller, filter) extended to scan players[1].graveyard when any_graveyard; ResolveGyReanimate gains an 'owner' argument (PutCardOntoBattlefield already takes owner) and erases from the OWNER's graveyard; new ResolveReanimateSpell(state, controller, def, target_number, owner)",
+      "what": "One resolver for both worlds (EffectHandler + TurnSolver apply_one, lockstep): recheck target present -> ResolveGyReanimate(owner) (enter cascade, legend rule, 0/0 drain) -> if reanimate_lose_life_mv lose life = ZoneCard(target).m_mana_cost.ManaValue() (X=0) through a generalised ApplyLoseLife(state, controller, n, source_name) factored out of ApplyLoseLifeOnResolve (same SbaCheckpoint, same 'lifeloss' play event); tapped put when reanimate_tapped. Retire ReanimateTargetIndex's greedy for Unearth by routing reanimate_creature_max_mv through the same searched pin (filter max_mv) -- a pre-existing no-greedy violation that is harmless only because Unearth's deck has one eligible name.",
+      "why": "Lockstep; no central LoseLife exists (92 raw sites, control-decks checkpoint), so add the helper here and let later cards adopt it."
+    },
+    {
+      "file": "src/core/SpellEffects.h + src/ai/TurnSolver.cpp (cast gate ~17757 / ~44898)",
+      "function_or_struct": "HasReanimateTarget / CastLoseLifeWouldKill twin",
+      "what": "Cast legality: at least one eligible creature card in a legal graveyard (CR 601.2c) -- with the same upper-bound rule as the fan (a pending Buried Alive in the subset counts), so the plan can hold 'Buried Alive, Reanimate' (superset test, never a miss). Per-variant own-death prune: with own_death_live, a candidate whose MV >= current life is dominated (the loss lands in the same resolution, before any ETB trigger) -- applied at the cast on the live state, never to a human.",
+      "why": "Legality + a sound dominance prune; keeps the fan honest."
+    },
+    {
+      "file": "src/runner/GoldFishRunner.cpp (StampDeckTraits ~2413)",
+      "function_or_struct": "own-death arming",
+      "what": "Add '|| d->params.reanimate_lose_life_mv' to the own-death-live arming list.",
+      "why": "Reanimating Soul at <= 6 life is a loss; the rollout must see it (Grim Tutor precedent)."
+    },
+    {
+      "file": "src/duel/DuelChannel.h/.cpp, DuelWire.cpp, DuelRunner.cpp",
+      "function_or_struct": "PublicView (+ graveyard), Project, Diff, Apply; new MsgKind::Reanimated",
+      "what": "CROSS-SIDE PACKAGE (shared with Animate Dead, Dance of the Dead, Tormod's Crypt's opponent-graveyard exile): (a) PublicView carries the owner's graveyard (public zone) as projection cards with definitions for TYPE/MV/P-T reads (no abilities run from them); Project rebuilds players[1].graveyard from it (EraseProjections already clears it). (b) When our resolution takes a projection card out of players[1].graveyard onto our battlefield, Diff emits MsgKind::Reanimated{owner number}; the owner's Apply removes the real card from its graveyard and records it as 'on the other side's battlefield, owned by me'. (c) Our permanent keeps owner_index = 1; when it leaves for a graveyard/hand/library, the existing where()/leave-cause messages route it back to the OWNER's zone (the owner re-adds its real card). Until this lands: reanimate_any_graveyard reads only our graveyard in the duel and the gap is disclosed.",
+      "why": "The opponent's graveyard is invisible to our side today (DuelChannel.cpp:400 only erases projections; nothing projects it), so 'a graveyard' is half-modelled in the duel."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp",
+      "function_or_struct": "GyReturnOrder (existing ordering hook) for the Grandeur provider",
+      "what": "ORDER only (never restrict below the legal set without a USER-agreed prune): Soul of Innistrad first when life allows, then Linessa, then Oriss, then opponent cards by MV. Beyond-horizon playout = the front.",
+      "why": "Search ordering under budget; the search still branches over all."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which creature card (and from which graveyard) to reanimate",
+      "bucket": "A (reuse gy_return_one, mandatory, no alt button; one image per legal copy, owner named in the label when any_graveyard) -- asked at CAST in human play",
+      "wiring": "g_play_gy_return_one_chooser from the cast site (both CastFromHand and the flashback cast for Unburial Rites); add the param -> gy_return_one row to audit_viewer_decisions.py's MANIFEST and a DECISIONS.md reuse row."
+    },
+    {
+      "choice": "Legend-rule keep when a second Linessa/Oriss enters",
+      "bucket": "A (existing legend-rule keep decision)",
+      "wiring": "Unchanged; ResolveGyReanimate already calls EnforceLegendRule."
+    }
+  ],
+  "search_decisions": [
+    {"decision": "Whether / when to cast (main 1 or main 2, or not at all)", "how searched": "Ordinary CastFromHand action; 'do nothing' (the idle pass) always remains."},
+    {"decision": "Which target", "how searched": "Plan::reanimate_choice rank fan over the live candidate list at the cast (upper-bound fan, clamped); copies are one candidate (sound identity fold)."},
+    {"decision": "Legend keep", "how searched": "Existing searched legend-rule keep."}
+  ],
+  "tests": [
+    {"what": "Buried Alive (Soul, Linessa, Oriss) then Reanimate on the same turn: the plan set contains all three targets as distinct variants", "fails_without": "the live-state rank pin (enumeration-time names see an empty graveyard)"},
+    {"what": "Reanimate Soul at 20 life -> 6/6 on battlefield, life 14; at 6 life with own_death_live the Soul variant is absent, Linessa (4) present", "fails_without": "MV life loss + per-target own-death prune"},
+    {"what": "Target removed before resolution (scripted graveyard exile) -> no creature, no life loss, Reanimate in graveyard", "fails_without": "CR 608.2b recheck"},
+    {"what": "Second Linessa reanimated with one on battlefield -> legend rule fires", "fails_without": "routing through ResolveGyReanimate"},
+    {"what": "Executor/rollout lockstep: same seed, same plan -> identical state hash after Reanimate", "fails_without": "single shared resolver"},
+    {"what": "(duel package) Reanimate an opponent's dead creature: owner's graveyard loses it, our battlefield gains it owned by the opponent; when it dies it lands in the owner's graveyard", "fails_without": "PublicView graveyard + MsgKind::Reanimated"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Unburial Rites, Animate Dead, Dance of the Dead (this deck): the same target pin, filter and resolver",
+    "Buried Alive (this deck): the upper-bound fan must count library creatures it can bin",
+    "Soul of Innistrad / Creeping Renaissance (this deck): graveyard -> hand targeting of the same candidates",
+    "Unearth (existing, Drannith deck): retire ReanimateTargetIndex onto this searched pin",
+    "Tormod's Crypt (Artifact Destruction draft): the opponent-graveyard cross-side projection; Crypt is the main hate that fizzles Reanimate",
+    "Grim Tutor (existing lose_life_on_resolve): generalise ApplyLoseLifeOnResolve into a shared ApplyLoseLife"
+  ],
+  "risks": [
+    "Upper-bound fan size: Buried Alive + Reanimate with 4 creature names gives K<=4 per reanimation; harmless, but two reanimations in one plan multiply (packed per ordinal, cap like kAttackReanimateMaxOrdinals).",
+    "own_death_live arming changes rollout/GT for the deck only; no other deck carries the param.",
+    "Duel cross-side ownership is the first 'their card on our battlefield' case: control-change and leave routing must be audited (bounce to owner's hand, exile-until-leaves returning under the OWNER's control).",
+    "The existing Unearth greedy (ReanimateTargetIndex) is a no-greedy-rule violation; moving it changes nothing for its deck (one eligible name) but must still be validated as a play change."
+  ]
+}

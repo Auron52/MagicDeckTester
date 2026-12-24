@@ -1,0 +1,154 @@
+{
+  "name": "Wrath of God",
+  "scryfall": {
+    "mana_cost": "{2}{W}{W}",
+    "type_line": "Sorcery",
+    "oracle_text": "Destroy all creatures. They can't be regenerated.",
+    "pt": null
+  },
+  "tier": "Tier 2 (small new param + one shared resolver over the EXISTING simultaneous-destroy chokepoint). No destroy-all-creatures param exists today: the only creature sweepers are damage (damage_all_creatures: Pyroclasm, Blasphemous Act, Chain Reaction, Gates Ablaze), bounce (Whelming Wave) and Toxic Deluge (goldfish_inert, effect unmodelled). The destroy halves DestroyRemoveTogether / DestroyFireTogether (src/core/SpellEffects.h ~23887-23960, used by Calming Verse, Force of Vigor and the duel channel's owner-side DoDestroy) already do everything the card needs: simultaneous, indestructible read before anything leaves (CR 702.12b), tokens cease to exist, cards to OWNER's graveyard, attachments fall off, unearth exiled instead, OnCreatureDies / FireOppCreatureDies cascade, orphaned Auras swept. Plus ~6 one-line additions to existing hand-written 'creature sweeper' predicates (duel profile, Boros Charm response, EE Wave-save menu, setup-before-sweeper ordering). The 'can't be regenerated' clause is carried as data; it is CURRENTLY INERT because the engine has no out-of-combat regeneration (see Day of Judgment's draft for the shared regeneration item, which is where the clause would start to matter).",
+  "goldfish_behaviour": "Destroys every creature on both sides. Against the passive goldfish opponent the only opposing creatures are the scheduled spawn bodies, which never attack or block, so killing them changes no outcome (the Pyroclasm disclosure). Our own creatures in this list are Elspeth's Soldier tokens, Assemble the Legion's Soldier tokens and nothing with a death trigger that pays us, so a resolved Wrath is a pure DRAWBACK (planeswalkers Elspeth / Ajani are not creatures and survive). Faithfully modelled it is a dominated cast the search will not choose except on an empty-of-our-creatures board, where it is a no-op costing 4 mana. Two options for the integrator, the second needs the USER: (a) leave it to the search (sound; costs a few branches per turn when 4 mana with WW is up); (b) a goldfish-only provider prune NeverCast (the Whelming Wave precedent, SeaCreaturesProvider::NeverCast, USER 2026-11-16; and the Toxic Deluge ruling 2026-10-27 'fine to prune, just like the do-nothing-in-goldfish cards'), with MTG_UNPRUNE / human play always offering it and the duel class overriding it back to searched. MUST NOT use goldfish_inert: that param is read by CastableOnItsOwn (SpellEffects.h ~65550), which the duel shares, so it would make Wrath uncastable in the duel too (exactly why Toxic Deluge is dead in the duel today, DuelProviders.cpp ~91). Otherwise a dead card in hand that can be bottomed / discarded.",
+  "duel_behaviour": "The deck's core answer. Cast in our main phase (sorcery, empty stack). In our own duel GameState the opponent's creatures are PROJECTIONS (DuelChannel Project); the resolver destroys every permanent that is a creature NOW (card.IsCreature() || is_animated -- an animated manland, an Opalescence-animated enchantment under Enchanted Evening's lock: Wrath destroys every animated non-Aura enchantment, which is a real EE-matchup line), our own tokens included; noncreature planeswalkers survive (Wrath + Elspeth / Ajani is the deck's plan). Diff then sends one Destroy message per destroyed projection (DuelChannel.cpp ~664-702: a token leaves no graveyard card and falls through to Destroy, a card is found in graveyard -> Destroy), and the owner applies them through ctrlinject DoDestroy, which observes indestructible and UMBRA ARMOR in the owner's real state. Opponent responses at the after-cast window: Boros Charm's indestructible mode (CtrKind::Charm) is offered only when DestroysPermanents(def) is true -- MUST be extended or a Boros-Charm opponent can never save its board from Wrath; counterspells already work generically (any spell); Enchanted Evening's Parallax Wave save is offered from MassThreat (EnchantedEveningDuel.cpp ~398), which must list Wrath's victims. Opponent profile: IsCreatureSweeper (DuelProviders.cpp ~94) must count it so an opposing creature deck's forecast/hold-back rules (has_sweepers: Ghalta hold-back, ruling 6) see Boros Control as a sweeper deck. Our own pre-Wrath setup: Boros Charm mode 2 ('permanents you control gain indestructible') or Everybody Lives! cast BEFORE Wrath in the same main makes it one-sided -- the searched setup-before-sweeper ordering (TurnSolver rfx_order_plan ~96755, keyed on grants_temp_indestructible) does not recognise either card today (Boros Charm is boros_charm_modal with chosen_x == 2), so the ordering is not expanded; see cpp_changes / shared_with.",
+  "cards_json_entry": {
+    "name": "Wrath of God",
+    "mana_cost": "{2}{W}{W}",
+    "types": ["Sorcery"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Destroy all creatures. They can't be regenerated. [destroy_all_types [Creature] -- an UNTARGETED, SYMMETRIC, simultaneous destroy through the shared ResolveDestroyAll (SpellEffects.h) over the destroy halves DestroyRemoveTogether / DestroyFireTogether, called from BOTH worlds' sorcery resolution (EffectHandler's Custom-spell resolution and the rollout's apply_one -- lockstep). Every permanent that is a creature AS IT RESOLVES is destroyed, both controllers: a printed creature, a token (ceases to exist, CR 111.7), an animated land, an Opalescence-animated enchantment. Indestructible is read for all of them before any leaves (CR 702.12b; Boros Charm's mode 2 and Everybody Lives! make it one-sided when cast first -- a SEARCHED ordering). Planeswalkers and other noncreatures stay. Each creature DIES (OnCreatureDies; FireOppCreatureDies for the opponent's), equipment and Auras fall off / go (CR 301.5c, 704.5m), unearthed creatures are exiled instead. In a duel the opponent's creatures are projections and their deaths cross as Destroy messages the owner applies with its own indestructible and umbra-armor checks. 'They can't be regenerated': destroy_all_cant_regenerate -- carried for the duel channel and the out-of-combat regeneration replacement; [PARTIAL-INERT until that replacement exists: the engine models regeneration only in combat (Blocking.cpp SaveFromCombatDeath), so today no destroy is ever regenerated and Wrath and Day of Judgment resolve identically]. GOLDFISH: the passive opponent's spawns never attack or block, and this list has no death payoff, so the only effect is destroying our own Soldier tokens -- a dominated cast left to the search (or pruned by the provider if the USER rules so). No targets, no modes: the only decisions are whether and when (main 1 / main 2) to cast it.]",
+    "template": "custom",
+    "parameters": {
+      "destroy_all_types": ["Creature"],
+      "destroy_all_cant_regenerate": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams + param parse + the known-params list (~3350)",
+      "what": "Add `std::vector<std::string> destroy_all_types;` (card types, matched on the permanent's live type: 'Creature' = card.IsCreature() || is_animated; 'Artifact' / 'Land' / 'Enchantment' via the existing type predicates incl. PermanentIsEnchantmentNow) and `bool destroy_all_cant_regenerate = false;`. Parse both; register both keys in the param-key whitelist.",
+      "why": "No destroy-all param exists. A type LIST rather than a bool so Jokulhaups (Artifact+Creature+Land, can't be regenerated) in this same deck reuses it; Elspeth's -3 (creatures with power >= 4) can reuse the resolver with a filter. Name avoids destroy_all_enchantments, which ManaPayment's wipe recheck and many Anti-Lifegain sites key on."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "new inline ResolveDestroyAll(GameState&, int controller, const CardDefinition&) next to ResolveCalmingVerse (~23960)",
+      "what": "Collect every battlefield permanent matching destroy_all_types (live type), call DestroyRemoveTogether(state, nums, name, gone, unearth_left) then DestroyFireTogether(state, controller, gone, unearth_left); EmitPlayEvent 'removal' line '<name>: destroys N creature(s) (k yours, m opposing); j indestructible stay' (guarded by g_play_event_sink && !g_tap_speculating like Calming Verse).",
+      "why": "One body for both worlds (executor + rollout) so they cannot diverge ([fd-diverge]); reuses the duel-proven simultaneous destroy halves."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp",
+      "function_or_struct": "Custom-spell resolution (beside the SweepDamageAmount / bounce_all_creatures branches, ~806-830)",
+      "what": "`if (!def.params.destroy_all_types.empty()) { ResolveDestroyAll(state, entry.controller_index, def); }`",
+      "why": "Executor resolution."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "apply_one sorcery dispatch (~81651, the SweepDamageAmount / bounce_all_creatures else-if chain)",
+      "what": "`else if (!def.params.destroy_all_types.empty()) { ResolveDestroyAll(state, state.active_player_index, def); }`",
+      "why": "Rollout lockstep twin. Omitting it scores a 4-mana sorcery that does nothing -- in goldfish that biases the search toward casting a pure drawback, in the duel it makes the search blind to its own best card."
+    },
+    {
+      "file": "src/ai/duel/DuelProviders.cpp",
+      "function_or_struct": "IsCreatureSweeper (~94)",
+      "what": "Add `|| std::find(p.destroy_all_types.begin(), p.destroy_all_types.end(), \"Creature\") != p.destroy_all_types.end()` (better: a shared CardParams helper DestroysAllCreatures(p)).",
+      "why": "OpponentProfile has_sweepers / creature_sweepers drive the opposing side's hold-back rules (ruling 6, Ghalta) -- without it a creature deck plays into Wrath as if Boros Control had no sweepers."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "DestroysPermanents (~782)",
+      "what": "Add `|| !d.params.destroy_all_types.empty()`.",
+      "why": "Boros Charm's indestructible mode is offered as a response ONLY against spells this predicate names (Calming Verse, Force of Vigor today). Without it an opponent holding Boros Charm can never save its board from Wrath / Day of Judgment / Jokulhaups. (Also relevant the other way: Boros Control's own Boros Charm vs an opponent's destroy spell.)"
+    },
+    {
+      "file": "src/ai/duel/EnchantedEveningDuel.cpp",
+      "function_or_struct": "MassThreat (~398)",
+      "what": "Add a destroy-all branch: every responder permanent that matches destroy_all_types live (CreatureNow for 'Creature') and is not PermanentIndestructible.",
+      "why": "EE's Parallax Wave save-in-response menu only offers saves for permanents MassThreat lists; under Opalescence Wrath destroys EE's animated enchantments, and the Wave flicker in response is EE's real answer."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "rfx_order_plan lambda (~96755) and OrderingPlacesSweeperBeforeGrant (~25496)",
+      "what": "Count destroy_all_types-with-Creature as a `sweep`; and count a Boros Charm cast with chosen_x == 2 (indestructible mode) and an all-creatures indestructible grant (Everybody Lives!, whatever param its researcher proposes) as `setup`.",
+      "why": "Without it a plan holding Charm-mode-2 + Wrath is not expanded into its orderings, so whether the Wrath is one-sided depends on the fixed cast order, not the search (NO-GREEDY: the order is a searched decision). Shared with Pyroclasm in this deck (already a damage sweeper, but Boros Charm is not recognised as setup)."
+    },
+    {
+      "file": "src/core/SpellEffects.h (shared, optional but recommended)",
+      "function_or_struct": "DestroyRemoveTogether (non-sba path)",
+      "what": "Apply UMBRA ARMOR here (destroy the Aura instead, remove damage), moving the check out of ctrlinject::DoDestroy so every destroy in every world reads it.",
+      "why": "Today umbra armor on a non-combat destroy is honoured only on the OWNER side of the duel channel (DoDestroy). The active side's own state, and therefore its search, believes an umbra-armored creature (Auras deck, in the duel pool) died to Wrath until the next Project corrects it. Pre-existing gap shared by Force of Vigor / Drown in the Loch; flag, not Wrath-specific."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Cast Wrath of God or not, and in which main phase (main 1 vs main 2)",
+      "bucket": "A",
+      "wiring": "Existing main_phase plan menu (goldfish and duel viewer). No targets, no modes, no X. If the goldfish NeverCast prune is adopted, human play must still offer it (MTG_UNPRUNE / human-play unpruned path, the Whelming Wave precedent)."
+    },
+    {
+      "choice": "Order Boros Charm (indestructible) / Everybody Lives! before Wrath in the same main",
+      "bucket": "A",
+      "wiring": "The human orders casts by sequence in the main_phase menu; nothing new."
+    },
+    {
+      "choice": "(Opponent side, duel) respond to Wrath with Boros Charm's indestructible mode / a counterspell / EE Parallax Wave save",
+      "bucket": "A",
+      "wiring": "Existing duel response menus (OpponentResponses CounterMenu, EE override) once DestroysPermanents / MassThreat recognise the param."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast Wrath now vs hold it (do nothing is always an option)",
+      "how searched": "Ordinary hand cast in CollectActions / the plan enumerator; the duel lookahead sees the opponent's projected creatures and the race. No heuristic in the engine."
+    },
+    {
+      "decision": "Main 1 vs main 2 (2c-bis)",
+      "how searched": "Duel: relevant whenever we control creatures -- attack with Soldier tokens that will die anyway, then Wrath in main 2 (combat damage first, then the wipe). Needs the duel side's searched second main (SideConfig::second_main / the deck's DeckUsesSecondMain). Goldfish: irrelevant (dominated cast)."
+    },
+    {
+      "decision": "Setup (Boros Charm mode 2 / Everybody Lives!) before vs after Wrath",
+      "how searched": "rfx_order expansion (cpp_changes) -- every ordering searched."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Resolution unit test (executor): own 2 Soldier tokens + equipment-free; opponent 2 creature cards, 1 indestructible creature, 1 animated land, 1 planeswalker, 1 Aura on a creature. Cast Wrath -> all non-indestructible creatures gone (tokens not in any graveyard, cards in OWNER's graveyard), animated land destroyed, planeswalker and indestructible creature stay, Aura in graveyard, OnCreatureDies fired per death (a dies-watcher counter).",
+      "fails_without": "ResolveDestroyAll + EffectHandler branch"
+    },
+    {
+      "what": "Lockstep: the same board through apply_one yields an identical battlefield / graveyards / life.",
+      "fails_without": "the TurnSolver apply_one branch"
+    },
+    {
+      "what": "Duel channel: Project an opponent view with 3 creatures (one a token), resolve Wrath in the active state, Diff -> exactly 3 Destroy messages; Apply in the owner's state with one creature carrying an umbra-armor Aura -> that creature survives, the Aura is destroyed.",
+      "fails_without": "the resolver (Diff sees nothing destroyed)"
+    },
+    {
+      "what": "OpponentResponses: a responder with Boros Charm and 2 untapped R/W sources is offered 'Boros Charm (indestructible) -> Wrath of God' at the after-cast window.",
+      "fails_without": "DestroysPermanents extension"
+    },
+    {
+      "what": "DuelProviders opponent profile of the Boros Control list reports has_sweepers and creature_sweepers >= 4 (Wrath 1 + Day of Judgment 3, plus Pyroclasm 2).",
+      "fails_without": "IsCreatureSweeper extension"
+    },
+    {
+      "what": "Plan with Boros Charm (chosen_x 2) + Wrath, own Soldier tokens on board: the enumerator emits both orderings, and the Charm-first one keeps the tokens.",
+      "fails_without": "rfx_order setup/sweep recognition"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Day of Judgment (identical resolver; differs only in destroy_all_cant_regenerate = false)",
+    "Jokulhaups (destroy_all_types [Artifact, Creature, Land], can't be regenerated -- same resolver)",
+    "Elspeth, Sun's Champion -3 (destroy all creatures with power >= 4 -- same destroy halves with a power filter)",
+    "Farewell (exile-all modes: the exile analogue; same 'creature now' set and the same duel-profile / response predicates)",
+    "Boros Charm mode 2 and Everybody Lives! (indestructible setup that makes the wipe one-sided -- rfx_order)",
+    "Pyroclasm (already modelled damage sweeper; shares the setup-before-sweeper ordering gap with Boros Charm)"
+  ],
+  "risks": [
+    "Goldfish search may waste branches on a dominated Wrath cast each turn with WW+2 up; harmless for quality, costs search. The NeverCast prune is a USER decision.",
+    "Out-of-combat regeneration is not modelled anywhere, so 'can't be regenerated' is inert today; carried as data so the Day of Judgment / regeneration work can read it.",
+    "Umbra armor on a non-combat destroy is honoured only owner-side in the duel; the active side's search over-credits Wrath against Auras until the shared DestroyRemoveTogether fix.",
+    "Opponent sacrifice-in-response (a sac outlet cashing in creatures before the wipe) is not offered by the duel response menus; a general duel gap, not Wrath-specific.",
+    "Several damage-specific sweeper lists (Stuffy Doll redirect, DamageReflection IsSweeper, Giants SweeperLive) must NOT gain the destroy param: Wrath deals no damage. Integrator: extend only the predicates listed above."
+  ]
+}

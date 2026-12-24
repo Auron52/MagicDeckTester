@@ -1,0 +1,158 @@
+{
+  "name": "Assemble the Legion",
+  "scryfall": {
+    "mana_cost": "{3}{R}{W}",
+    "type_line": "Enchantment",
+    "oracle_text": "At the beginning of your upkeep, put a muster counter on this enchantment. Then create a 1/1 red and white Soldier creature token with haste for each muster counter on this enchantment.",
+    "pt": null
+  },
+  "tier": "Tier 2. It adds two small params to the existing upkeep-token accumulator, which today serves Thrumming Hivepool (fixed count), Kemba (per Equipment) and Mycoloth (per +1/+1 counter). (a) `upkeep_muster_tokens` (bool): put one counter on this permanent through the counter-doubling chokepoint, then add the LIVE counter total to `count`. This is the Mycoloth `count +=` mode with a self-incrementing counter. (b) `upkeep_token_keywords` (string array): passed to CreateTokens' existing `keywords` argument, because the upkeep site passes none today, so the Soldiers would have no haste. Multicolour token colour \"RW\" already works (BuildTokenProto reads each letter, the Omnath precedent). The haste keyword already works (BuildTokenProto maps \"Haste\", and the SpellEffects.h:10811/10835 attack checks read Keyword::Haste). No new mechanic, so Tier 3 does not apply. Nothing is deferred.",
+  "goldfish_behaviour": "A 5-mana enchantment with no ETB. At each of OUR upkeeps (the active-player gate is already in the loop) it gains a muster counter, then makes N 1/1 red-white haste Soldiers, where N is the counter total. Tokens on the battlefield: 1, 3, 6, 10. Because they have haste they all attack the turn they are made, and the passive goldfish never blocks. Damage on successive turns is 1, 3, 6, 10, which totals 20 on the 4th upkeep after the cast. Cast T5 off lands means a T9 kill; with Sol Ring it can come down T3-T4, for a T7-T8 kill. It is the deck's main goldfish win condition, with burn and Elspeth. It is faithful in goldfish, not a dead draw. Our own Pyroclasm, Wrath, Day of Judgment and Jokulhaups kill the tokens but NOT the enchantment, and the muster counters stay, so the next upkeep rebuilds at counter+1. Farewell exiles it only if the enchantment mode is chosen.",
+  "duel_behaviour": "The same upkeep engine, now against an interactive opponent. (1) Casting it: a sorcery-speed 5-drop that competes with holding up instants (Lightning Helix, Bolt, Magma Jet, Boros Charm, Orim's Chant). The opponent may counter it (Counterspell, Memory Lapse, Remand and so on, through OpponentResponses.cpp) or later remove it with enchantment removal, if its deck has any. (2) The Soldiers are real 1/1 attackers and blockers. Haste lets the fresh ones attack into an opposing board, so attack/block search decides whether chump-trading is right. The haste tokens are also blockers on the opponent's turn. (3) Main control synergy: it survives our own sweepers. Wrath of God, Day of Judgment, Pyroclasm and Jokulhaups (artifacts/creatures/lands only) all leave it, and its counters keep growing. So 'Assemble first, then sweep' is a real line, and the sweep decisions (do I Wrath my own N Soldiers?) must see the enchantment's future output. The rollout's upkeep block must realize future tokens (lockstep twin, below), or the search will undervalue the card at the horizon. (4) Burn and sweepers from the opponent (their own Pyroclasm, for example) kill the Soldiers. The counters persist. (5) It does nothing on the opponent's upkeep: the existing `controller_index == active_player_index` gate gives this.",
+  "cards_json_entry": {
+    "name": "Assemble the Legion",
+    "mana_cost": "{3}{R}{W}",
+    "types": ["Enchantment"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "At the beginning of your upkeep, put a muster counter on this enchantment. Then create a 1/1 red and white Soldier creature token with haste for each muster counter on this enchantment. [Modelled by upkeep_muster_tokens on the shared upkeep-token accumulator (the Mycoloth/Kemba `count +=` site), in BOTH worlds (GameEngine::UpkeepTail and TurnSolver::SimulateEndAndStartNextTurn, lockstep). Each of our upkeeps puts one muster counter through the counter-doubling chokepoint (DoublerShift, as Doubling Season requires), then makes one token per LIVE counter. Its tokens are 1/1 red+white Soldiers (upkeep_token_color \"RW\"), and their haste (upkeep_token_keywords) lets each wave attack the turn it is made. The trigger is mandatory and has no choices. The counters stay on the enchantment through creature sweepers (Wrath, Pyroclasm, Jokulhaups do not touch enchantments).]",
+    "template": "custom",
+    "parameters": {
+      "upkeep_muster_tokens": true,
+      "upkeep_token_power": 1,
+      "upkeep_token_toughness": 1,
+      "upkeep_token_subtypes": ["Soldier"],
+      "upkeep_token_color": "RW",
+      "upkeep_token_keywords": ["Haste"]
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h",
+      "function_or_struct": "CardParams (beside upkeep_tokens_per_plus_one_counter, ~line 573)",
+      "what": "Add `bool upkeep_muster_tokens = false;` and `std::vector<std::string> upkeep_token_keywords;`. Each gets a comment in the Mycoloth style.",
+      "why": "Two new data hooks. Both default off/empty, so every existing upkeep-token card stays byte-identical."
+    },
+    {
+      "file": "src/cards/CardDatabase.cpp",
+      "function_or_struct": "param parse (~line 1801-1808) and the kSafe set (~line 113-135)",
+      "what": "Parse `upkeep_muster_tokens` (value, false) and `upkeep_token_keywords` (array of strings, the same loop as upkeep_token_subtypes). Add both keys to the kSafe 'reads no land' set beside the other upkeep_token_* keys at line ~129.",
+      "why": "Unparsed params do nothing. If the keys are missing from kSafe, the card is classified as a land-reader, which conservatively costs reach in whatever uses that set."
+    },
+    {
+      "file": "src/core/Permanent.h",
+      "function_or_struct": "counter storage for the muster counter",
+      "what": "RECOMMENDED: store the muster count in the existing `Permanent::age_counters` int. Cumulative upkeep's age counter has the same shape: +1 at each own upkeep, then act once per counter. Its reads are param-gated (only cumulative_upkeep_opp_token permanents read it), so a muster permanent never reaches cumulative-upkeep logic. The display name changes per card, following the `mana_counters_are_mining` relabel of charge_counters. The advantage: age_counters is ALREADY folded into BuildSimKey (TurnSolver.cpp:741), the board/TT fold (115556), BoardsEqual (75772), the dominance raw axes (Dominance.h:1737, default EqualRequired = fail-closed), the ManaPayment snapshots (570), ManaOracle (4962), DecisionProviders keys (49211, 52979) and the fixture loader. The future-determining count therefore cannot hit the storage-counter key-hole. ALTERNATIVE, if the integrator prefers a rules-pure name: a dedicated `int muster_counters` (or int16 in a pad hole, the oil_counters precedent). That means repeating every site `grep -rn time_counters src` lists, about 60 sites (keys, dominance DomAxis appended LAST, ManaPayment/ManaOracle snapshots, DuelWire X-macro, main.cpp fixtures and board JSON, GameEngine snapshot, DuelRunner JSON).",
+      "why": "The count is future-determining: it decides how many Soldiers every later upkeep makes. Any sim/memo/dominance key that omits it collides two different futures."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "new helper `PutMusterCounters(GameState&, Permanent&, int n)` next to PutSporeCounters/PutQuestCounters/PutOilCounters (~line 5576)",
+      "what": "`p.age_counters += n << DoublerShift(state, p.controller_index, /*for_tokens=*/false);` (or the dedicated field).",
+      "why": "'Put a muster counter' is a counter put (CR 122.6), so Doubling Season doubles it. Every other dedicated-counter put goes through this chokepoint."
+    },
+    {
+      "file": "src/core/GameEngine.cpp",
+      "function_or_struct": "UpkeepTail, upkeep token loop (~line 990-1018)",
+      "what": "The loop binds `const Permanent& p`. For the muster case, take `state.battlefield[i]` mutably. Before computing `count`: `if (def->params.upkeep_muster_tokens) { PutMusterCounters(state, state.battlefield[i], 1); count += state.battlefield[i].age_counters; }`. Do this before CreateTokens, because push_back invalidates the reference. Pass `def->params.upkeep_token_keywords` as CreateTokens' 8th argument (keywords). Copy it into a local first, the same way the loop already copies tok_subs/tok_col.",
+      "why": "This is the executor half. Without the keywords argument the Soldiers have no haste and cannot attack the turn they are made, which costs one full wave of damage every turn."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "SimulateEndAndStartNextTurn upkeep token loop (~line 87755-87795)",
+      "what": "The identical change, as the lockstep twin: muster put + count, and the keywords argument.",
+      "why": "The rollout must realize the future Soldiers, or the search undervalues casting Assemble and mis-prices sweeping our own tokens. This is the same lockstep obligation the Kemba comment states ('the search values equip-Kemba lines because this rollout block realizes the future Cats')."
+    },
+    {
+      "file": "src/main.cpp (~line 202), src/core/GameEngine.cpp (snapshot ~line 76-86), src/duel/DuelRunner.cpp (~line 455-462)",
+      "function_or_struct": "board counter serializers (viewer board JSON, play-event snapshot, duel JSON)",
+      "what": "Show the count as kind \"muster\" when the permanent's def has upkeep_muster_tokens, otherwise as \"age\". main.cpp already emits age; GameEngine.cpp's snapshot and DuelRunner's JSON do NOT emit age_counters today, so add the line in both, with the label switch (the mining/charge precedent at GameEngine.cpp:76).",
+      "why": "A human reads the threat level by the muster count (next upkeep = count+1 hasty Soldiers). Without it the viewer board is unreadable for the attack and sweep decisions."
+    },
+    {
+      "file": "src/ai/DecisionProviders.h (the Boros Control / control provider, when one exists)",
+      "function_or_struct": "DominanceAxisDirection",
+      "what": "OPTIONAL and not required for correctness: declare DomAxis::AgeCounters MoreDominates for this deck (the Creature Giving precedent at line 2432). More muster counters means strictly more Soldiers every future upkeep, at no cost.",
+      "why": "This is a sound collapse. Without it the axis stays EqualRequired, which is fail-closed and sound but has less reach."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "The upkeep trigger itself (counter + tokens)",
+      "bucket": "none: mandatory, with no targets, modes or 'may'",
+      "wiring": "None. Report it as an event line ('Assemble the Legion: muster N -> N Soldiers') and show the 'muster' counter badge."
+    },
+    {
+      "choice": "When to cast it (main 1 vs main 2, or hold mana for instants in the duel)",
+      "bucket": "existing cast decision (2c-ter: normal spell cast; main-phase choice per the deck's cast order and main split, which the USER owns)",
+      "wiring": "Existing cast surfacing. Nothing new."
+    },
+    {
+      "choice": "Attack with the fresh haste Soldiers",
+      "bucket": "existing attack declaration",
+      "wiring": "Existing. Haste is read by the attack-eligibility checks (SpellEffects.h:10811/10835)."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast Assemble the Legion now vs hold it (vs hold up instant-speed answers in the duel)",
+      "how searched": "The ordinary searched cast enumeration in TurnSolver, with 'do nothing more' always present. Its payoff is seen only through the rollout's upkeep block, which therefore must be the lockstep twin."
+    },
+    {
+      "decision": "Main 1 vs main 2 for the cast",
+      "how searched": "It has no same-turn effect, so this is a deck main-split question (USER-owned). Cast order position: the integrator drafts it, the USER reviews."
+    },
+    {
+      "decision": "Attacks and blocks with Soldier tokens (duel)",
+      "how searched": "The existing combat search (the standing attack exemption applies beyond the horizon)."
+    },
+    {
+      "decision": "Our own sweeper (Wrath/Day/Pyroclasm/Jokulhaups/Farewell modes) while Soldiers are out",
+      "how searched": "The sweeper card's own searched decision. It is correct only if the rollout sees the enchantment rebuild at counter+1, which this change provides."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: Assemble on the battlefield through 4 own upkeeps (GameEngine path). Muster goes 1, 2, 3, 4 and the Soldier totals are 1, 3, 6, 10. Every token is 1/1, red AND white, subtype Soldier, has Keyword::Haste, and is attack-eligible the turn it is made.",
+      "fails_without": "upkeep_muster_tokens (the param is unknown, so 0 tokens), PutMusterCounters, the upkeep_token_keywords pass-through (no haste)"
+    },
+    {
+      "what": "Lockstep: from the same state, GameEngine::UpkeepTail and TurnSolver::SimulateEndAndStartNextTurn produce identical boards (counter count, token count, colours, keywords).",
+      "fails_without": "the TurnSolver twin change"
+    },
+    {
+      "what": "Opponent's upkeep: with Assemble under player 0 and player 1 active, there is no counter and no token.",
+      "fails_without": "(guard regression test; the existing active-player gate)"
+    },
+    {
+      "what": "Counters persist through a sweep: Assemble at muster 3 with 6 Soldiers. Resolve Wrath of God (and separately Jokulhaups). The Soldiers die, Assemble stays at muster 3, and the next upkeep makes 4.",
+      "fails_without": "a design that recomputes the count from 'tokens made so far' or from turn count instead of the live counter"
+    },
+    {
+      "what": "Doubling Season: one Season puts 2 muster counters per upkeep, and each token creation is doubled (first upkeep: 2 counters, 4 tokens).",
+      "fails_without": "routing the put through DoublerShift"
+    },
+    {
+      "what": "Key soundness: two states that differ ONLY in Assemble's muster count (2 vs 3) produce different BuildSimKey / board-fold / BoardsEqual results.",
+      "fails_without": "the dedicated-field alternative, unless every key site is updated (inherited for free with the age_counters storage)"
+    },
+    {
+      "what": "Viewer/duel JSON: the board shows {kind:'muster', count:N} on Assemble (main.cpp board, GameEngine snapshot, DuelRunner JSON).",
+      "fails_without": "the serializer label switch and the missing age/muster lines in GameEngine.cpp and DuelRunner.cpp"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Elspeth, Sun's Champion (+1: three 1/1 white Soldier tokens). Both make Soldier tokens. NOTE the generated token NAME is '1/1 Soldier Token' for both (BuildTokenProto uses P/T + subtypes[0]), while colour (RW vs W) and haste differ. See risks.",
+    "Wrath of God / Day of Judgment / Pyroclasm / Jokulhaups / Farewell: sweepers that kill the Soldiers but (except Farewell's enchantment mode) leave Assemble and its counters. The Farewell research should make 'exclude the enchantment mode' a searched choice.",
+    "The upkeep-token accumulator (Thrumming Hivepool, Kemba, Mycoloth) and the self-counter puts (PutSporeCounters / PutQuestCounters / PutOilCounters)",
+    "Varchild's War-Riders: the age_counters storage, if the recommended alias is taken"
+  ],
+  "risks": [
+    "Token identity: Elspeth's '1/1 Soldier Token' (white, no haste) and Assemble's '1/1 Soldier Token' (red-white, haste) get the SAME generated name and name hash. The TT/sim keys fold card.m_name_hash, not the keyword mask (BuildTokenProto's own comment says so). So a state that differs only in WHICH kind of Soldier is present (haste matters on its creation turn; colour matters to any colour-sensitive effect) can collide. Mitigation: pass a printed_name (the CreateTokens 9th argument, the Koma's Coil route), e.g. 'Soldier Token (RW haste)', or have the integrator confirm that entered_this_turn plus the per-source timing (upkeep vs main phase) keeps them apart. Check this when Elspeth is integrated.",
+    "If the age_counters alias is taken: any FUTURE code that reads age_counters without checking cumulative_upkeep_opp_token would misread a muster count as an age count. The existing readers are all param-gated (DecisionProviders.cpp:23797, PerformUpkeepCumulativeGifts). Say this in the Permanent.h comment.",
+    "Pre-existing, separate from this card: PerformUpkeepCumulativeGifts increments age_counters with a bare ++ (no DoublerShift), so Doubling Season does not double War-Riders' age counters (CR 122.6 says it should). Inert unless a deck holds both. Worth a note.",
+    "Performance: a long game makes large token boards (10+ Soldiers by the 4th upkeep, 21 by the 6th). CreateTokens is already the bulk path, so this costs no more than Mycoloth's boards.",
+    "Duel valuation: the leaf/value of an on-board Assemble beyond the horizon comes only from the rollout's upkeep block. A profile or card_scores entry for the deck should score it as a growing threat, not as a vanilla 5-mana enchantment."
+  ]
+}

@@ -1,0 +1,85 @@
+{
+ "name": "Kodama's Reach",
+ "scryfall": {
+  "mana_cost": "{2}{G}",
+  "type_line": "Sorcery — Arcane",
+  "oracle_text": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
+  "pt": null,
+  "verification": "UNVERIFIED vs Scryfall: HTTP 429 rate_limited on 4 attempts (shared IP); text as known from the Oracle card; the integrator must re-fetch before committing."
+ },
+ "tier": "Tier 1 (data only): Cultivate's exact params (land_search_on_resolve, count 2, basic only, to_hand 1, tapped) + subtypes [\"Arcane\"]. It has NO splice ability; its only extra role -- an Arcane SPLICE HOST -- is the shared splice core (glacial-ray.json).",
+ "goldfish_behaviour": "Ramp: one basic tapped onto the battlefield + one to hand (the hand one can be the turn's land drop through the existing put-in-hand breakpoint). The deck runs only FOUR basics (Mountain, Island x2, Forest), so it often finds one or two; a lone find goes to the battlefield (existing Cultivate rule). Fetching the Forest enables Utopia Sprawl / Wild Growth. As a sorcery-speed host it can carry Glacial Ray / Evermind / Puppetry / Wear Away splices; a spliced Puppetry cannot target the land Reach puts onto the battlefield (targets are chosen at cast). Goes to the graveyard as an Arcane card (Ire of Kaminari count; Ascension same-name counter on a second Reach -- it is a 1-of, so only via a copy).",
+ "duel_behaviour": "Own main phase only (sorcery). Same ramp; thinning the four basics. With Pyromancer Ascension a copy searches again (up to four lands). No interaction with the small set beyond tempo cost of a 3-mana sorcery.",
+ "cards_json_entry": {
+  "name": "Kodama's Reach",
+  "mana_cost": "{2}{G}",
+  "types": [
+   "Sorcery"
+  ],
+  "subtypes": [
+   "Arcane"
+  ],
+  "keywords": [],
+  "oracle_text": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle. [Cultivate's model exactly (land_search_on_resolve + land_search_count 2 + land_search_basic_only + land_search_to_hand 1 + land_search_tapped): ordered (battlefield, hand) pick over identity-folded basics, lone find to the battlefield, one shuffle, the hand basic opens the put-in-hand breakpoint. ARCANE: a splice host for the deck's splice cards (shared splice core, see Glacial Ray); spliced parts resolve after the search.]",
+  "template": "custom",
+  "parameters": {
+   "land_search_on_resolve": true,
+   "land_search_count": 2,
+   "land_search_basic_only": true,
+   "land_search_to_hand": 1,
+   "land_search_tapped": true
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "(shared) glacial-ray.json cpp_changes (THE SHARED SPLICE CORE: SplicePack on Action/StackEntry, summed splice cost, order-aware reveal legality, CollectActions package fan-out with identical-copy folds, ResolveSplicedParts with CR 608.2b fizzle, playout pack, duel ArcaneOptions, wire, viewer `splice` decision)",
+   "function_or_struct": "is_arcane host test",
+   "what": "Nothing card-specific: Kodama's Reach becomes a host through is_arcane. Spliced parts resolve after the land search (host first, CR 702.47b).",
+   "why": "Host status is the only new behaviour."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Which basics (battlefield / hand)",
+   "bucket": "A (existing Cultivate `tutor_etb` prompts)",
+   "wiring": "as Cultivate."
+  },
+  {
+   "choice": "Splice cards onto it",
+   "bucket": "B (shared `splice` decision)",
+   "wiring": "glacial-ray.json."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Land pick (battlefield / hand split)",
+   "how searched": "existing LandSearchPicks axis (Cultivate)."
+  },
+  {
+   "decision": "Splice package on the Reach cast",
+   "how searched": "shared package fan-out."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Unit: Kodama's Reach with only one basic left -> it enters the battlefield tapped (Cultivate rule) and Reach is in the graveyard counted by Ire of Kaminari as Arcane.",
+   "fails_without": "subtypes Arcane"
+  },
+  {
+   "what": "Unit: Kodama's Reach + spliced Glacial Ray -> search then 2 damage; Ray in hand.",
+   "fails_without": "splice core host test"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Cultivate (existing): identical params",
+  "Splice core and sources: Glacial Ray (design), Psychic Puppetry, Evermind, Wear Away",
+  "ARCANE HOSTS (all Arcane spells in the deck; Evermind is never a host): Peer Through Depths, Reach Through Mists, Eerie Procession, Rend Flesh, Ire of Kaminari, Glacial Ray, Psychic Puppetry, Wear Away, Kodama's Reach",
+  "Pyromancer Ascension (pyromancer-ascension.json): a copy carries the SplicePack; spliced cards are never cast, so give no quest counter",
+  "Ire of Kaminari (Arcane graveyard count), Eerie Procession (tutor target)",
+  "Utopia Sprawl / Wild Growth: the fetched Forest enables them"
+ ],
+ "risks": [
+  "Only four basics: 'up to two' is mostly one or two finds; the existing collapse ('as many as the library allows') is still the right dominance."
+ ]
+}

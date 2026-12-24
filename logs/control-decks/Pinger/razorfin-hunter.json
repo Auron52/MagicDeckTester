@@ -1,0 +1,113 @@
+{
+  "name": "Razorfin Hunter",
+  "scryfall": {
+    "mana_cost": "{U}{R}",
+    "type_line": "Creature — Merfolk Goblin",
+    "oracle_text": "{T}: This creature deals 1 damage to any target.",
+    "pt": "1/1",
+    "verified": "fetched from Scryfall 2026-12-24 (matches)"
+  },
+  "tier": "Tier 1 for goldfish (Vulshok Sorcerer's params minus haste: tap_ping_damage 1, tap_ping_target any). The DECK needs the shared Tier-2/3 pinger work PG2-PG4 (defined here) before Razorfin or any pinger plays correctly in the duel or alongside Spitfire/Curiosity.",
+  "goldfish_behaviour": "A 1/1 {T} pinger, summoning-sick on entry (no haste; Lightning Greaves lifts it via CanTapNow). With the current folds: pings the face at the end step (PingDorkEndSweep) or post-combat when lethal (PingDorkFinish); attacks for 1 only if attacking deals at least its ping (AttackWith hold). With PG3: also offered as a main-1/main-2 searched ping when Spitfire can attack or Razorfin hosts Curiosity (each face ping then draws).",
+  "duel_behaviour": "'Any target' becomes a real searched decision (PG2 on our turn, PG4 on theirs): face vs each opposing creature (Llanowar/Fyndhorn/Elvish Mystic/Priest of Titania, Hornet Queen's insects, Merfolk 1/1s and Hexcatcher, Swiftspear 1/2 after damage, Lavamancer; with Collar/Gorgon anything but Ulamog), at our main phases and in the opponent's AfterAttackers/AfterBlockers/EndStep windows. Holding it untapped through the opponent's turn is the normal control play (PG3: no own end-step sweep in the duel). Dies to every ping/burn the opponents have (Lavamancer, Bolt) -- feeds Sharpshooter untaps.",
+  "cards_json_entry": {
+    "name": "Razorfin Hunter",
+    "mana_cost": "{U}{R}",
+    "types": [
+      "Creature"
+    ],
+    "subtypes": [
+      "Merfolk",
+      "Goblin"
+    ],
+    "keywords": [],
+    "power": 1,
+    "toughness": 1,
+    "oracle_text": "{T}: This creature deals 1 damage to any target. [Vulshok Sorcerer's shape without haste. tap_ping_damage 1 + tap_ping_target any: a free {T} ability (summoning sickness applies -- CanTapNow; Lightning Greaves' haste lifts it). TARGET: every ping is a SEARCHED action over the legal set (opponent's face; each opposing creature/planeswalker not hexproof/shroud from us, identical copies folded; our own creatures only when a death has a payoff on board, e.g. a tapped Goblin Sharpshooter) -- never a fixed face pick outside the sound goldfish folds; on the opponent's turn the duel response windows offer it (after attackers, after blockers, end step). Damage carries its source: deathtouch from Basilisk Collar / Gorgon's Head destroys any non-indestructible creature it damages, lifelink gains the damage, and a face hit fires a Curiosity on it. GOLDFISH FOLDS (sound only vs the passive opponent and only when no timing reader is live): the end-step sweep and the post-combat lethal finish of the tap-pinger family. HUMAN PLAY: every ping asks the board-click `target` decision over the full legal set.]",
+    "template": "vanilla_creature",
+    "parameters": {
+      "tap_ping_damage": 1,
+      "tap_ping_target": "any"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/ai/TurnSolver.cpp (+ AIEngine.cpp executor twin, SpellEffects.h apply)",
+      "function_or_struct": "action enumeration beside the Lavamancer GraveyardExileAbility block (~TurnSolver.cpp:52017); ApplyPermAbility TapPing; DecisionProvider::TapPingTargetCandidates (new hook)",
+      "what": "PG2 A TAP PING IS A SEARCHED ACTION WITH A TARGET (both worlds, autonomous play). One Action::Kind::ActivatePermAbility (ability_mode TapPing, sac_source_id = pinger, enchant_target = target pin: 0 = opponent face, else a permanent number) per (ready pinger, legal target). Legal targets: 'target player or planeswalker' (Fireslinger) = opponent face + opposing planeswalkers; 'any target' (Vulshok, Razorfin, Sharpshooter) = opponent face + every opposing creature/planeswalker not hexproof/shroud from us (OpposingUntargetable) + OWN creatures/planeswalkers. Sound folds only (default ON): (i) identical opposing permanents interchangeable (LegendCopiesInterchangeable / token identity) -> one; (ii) our own face never (no reader in the list: no 'whenever you are dealt damage'); (iii) an own creature only when a death of it has a payoff on board -- another of OUR tapped untap-on-death watchers (goblin-sharpshooter.json SS2) or a dies-trigger of the creature itself (none in this list); without one, killing an own creature is strictly dominated (a ping that hits nothing useful + a lost body). The provider may only RESTRICT/ORDER via TapPingTargetCandidates (human play and DecisionUnpruned(FixedBurnTarget) keep all). The idle pass ('do nothing more') stays offered at every root. Target pinned through the action so executor and search agree (the TapTargetPumpPin / CounterPingTargetPinScope shape).",
+      "why": "Today an autonomous tap ping ALWAYS hits the opponent's face (ResolveTapPing -> DealPermanentAbilityDamage target 0) -- correct only against the passive goldfish. In the duel the deck's whole plan is killing creatures (X/1 mana Elves, Merfolk 1/1s, Hornet Queen tokens, Swiftspear/Lavamancer; with Collar/Gorgon any creature). Lavamancer's own-turn action already enumerates {face, self, each creature} this way, so this is reuse of a proven shape, not a new mechanism."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "PingDorkEndSweep / PingDorkFinish / TapReadyPingDorks; GameState::deck_has_tap_ping consumers",
+      "what": "PG3 RE-SCOPE THE PING TIMING FOLDS. Their soundness argument (SpellEffects.h:44746: 'timing is otherwise inert; Browbeat is the ONE reader') is FALSE for this list: (a) Chandra's Spitfire gets +3/+0 per noncombat damage event to the opponent, read by its attack -> a ping BEFORE combat is worth +3 combat damage; (b) Curiosity on a pinger draws on a face ping -> pinging in main 1 lets the drawn card be cast this turn; (c) Goblin Sharpshooter untaps when a creature dies -> it should ping BEFORE a combat death untaps it. So: GOLDFISH -- whenever such a reader is live (Spitfire able to attack this turn, a Curiosity-hosting pinger, an untap-on-death watcher with a death still possible this turn), each ready ping is ALSO offered as a main-phase plan action (PG2) in main 1 / main 2; the end-step sweep remains as the last-chance fold (after the last main nothing reads, still sound vs the goldfish) and PingDorkFinish stays (a proven lethal). DUEL -- the OWN end-step sweep is not a dominance fold at all: an untapped pinger keeps real value through the opponent's turn (ping an attacker after blocks, a dork, or the face at THEIR end step for the same damage), so in a duel the sweep must not fire for tap pingers; the opponent's-turn windows (PG4) offer the ping instead. PingDorkFinish (lethal now) stays in the duel.",
+      "why": "CLAUDE.md NO-GREEDY: the sweep is a tap-everything pick at a node with search depth remaining unless it is a SOUND dominance fold, and with Spitfire/Curiosity/Sharpshooter (or any duel) it is not."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "PingOptions (:580) + CreatureTargets/Lethal (:287-330)",
+      "what": "PG4 DUEL RESPONDER MENU FOR TAP PINGERS. PingOptions covers Pyrohemia and Grim Lavamancer only; add a block for every own untapped tap_ping_damage creature that CanTapNow (the Lavamancer block minus mana/fuel): targets = face at Window::EndStep (and at AfterAttackers/AfterBlockers too when Spitfire or a Curiosity host makes face timing matter) + CreatureTargets(c, amount, false) for 'any target' pingers (players-only for Fireslinger). CreatureTargets' Lethal(X,p,amount) gets a deathtouch argument: with a deathtouch source (CreatureHasDeathtouch(source, own), PG5) any non-indestructible creature is lethal to a 1-damage ping. o.pay taps the pinger; o.resolve applies the PG1 sourced damage in X's state; lifelink gain and Curiosity draws belong to OUR state (resolve_owner when duel-control-response-architecture.md's C3 split lands; until then pay(), disclosed). One activation per option; several pingers in one window = the exchange re-offers the menu (or k-subset options until the exchange exists). Pass stays index 0. Also: Niv-Mizzet's draw-trigger ping target (face vs a creature) in the duel is the same face-collapse -- give it the same target set when a draw happens in a window.",
+      "why": "In the duel the pinger deck is a control deck: its pings happen on the OPPONENT's turn (kill the attacker after blocks, kill a fresh Elf at their end step, Sharpshooter chains after a combat death). Without this the deck never uses a pinger defensively."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "ping now (own turn) and its target",
+      "bucket": "A",
+      "wiring": "Existing human manual ping plans (AppendHumanManualPingPlans) + the board-click `target` decision over the full legal set (Vulshok precedent)."
+    },
+    {
+      "choice": "ping on the opponent's turn (duel) and its target",
+      "bucket": "A (reuses duel_window / duel_priority)",
+      "wiring": "PG4 options appear as labelled duel_window entries ('Razorfin Hunter -> Llanowar Elves', '... -> face'); pass = index 0."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "ping or not, when, and at what",
+      "how searched": "PG2 actions (one per target) on our turn, PG4 options in the opponent's windows; sound folds only; idle pass always offered."
+    },
+    {
+      "decision": "attack or hold for the ping",
+      "how searched": "Existing AttackWith hold for pingers + MayDeclineAttack fan if the provider names it (a 1/1 attacking vs holding to ping in the opponent's turn is a real duel choice -- name it in the Pinger duel provider)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Duel fixture: Razorfin vs an opposing Llanowar Elves -> the search offers 'ping Elves' and 'ping face' as distinct plans; executor kills the Elves when pinned.",
+      "fails_without": "PG2."
+    },
+    {
+      "what": "Duel: opponent attacks with a 1/1; at AfterAttackers the responder menu offers 'Razorfin -> attacker'.",
+      "fails_without": "PG4."
+    },
+    {
+      "what": "Duel: Razorfin untapped at our end step stays untapped (no sweep).",
+      "fails_without": "PG3 duel arm."
+    },
+    {
+      "what": "Goldfish: Razorfin hosting Curiosity, Spitfire on board -> a main-1 ping plan exists; Spitfire attacks for 4 after it.",
+      "fails_without": "PG3 goldfish arm + Spitfire param."
+    },
+    {
+      "what": "Summoning-sick Razorfin cannot ping; with Lightning Greaves it can.",
+      "fails_without": "(passes today; guard)"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Vulshok Sorcerer, Goblin Fireslinger (already in cards.json; PG2-PG4 change their duel play the same way)",
+    "Goblin Sharpshooter (same ping + SS1/SS2)",
+    "Niv-Mizzet, the Firemind (PG4's target set for its draw pings in the duel)",
+    "Basilisk Collar / Gorgon's Head (PG1/PG5)",
+    "Curiosity (PG1 hook, PG3 timing)",
+    "Chandra's Spitfire (PG3 timing reader)",
+    "Creature Burn deck (Fireslinger/Vulshok/Cinder Pyromancer): PG3 must stay byte-identical there -- its readers are absent, keep the fold"
+  ],
+  "risks": [
+    "Search width: PG2 multiplies plans by (#pingers x #targets). Identity folds and the 'own creature only with a payoff' fold keep it small; budget pricing (not gates) if it binds.",
+    "PG3 must be gated on a live reader in goldfish so Creature Burn's goldfish GT is byte-identical (its timing readers are only Browbeat, handled separately).",
+    "Duel crossing: damage to an opposing creature on OUR turn must reach X's real state the same way Lavamancer's own-turn creature ping / fixed burn targets do today -- verify that path is used, not a new one.",
+    "Removing the own end-step sweep in the duel changes every duel deck with tap pingers (Creature Burn's duel) -- validate as a play change on those decks."
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "name": "Goblin Sharpshooter",
+  "scryfall": {
+    "mana_cost": "{2}{R}",
+    "type_line": "Creature — Goblin",
+    "oracle_text": "This creature doesn't untap during your untap step.\nWhenever a creature dies, untap this creature.\n{T}: This creature deals 1 damage to any target.",
+    "pt": "1/1",
+    "verified": "fetched from Scryfall 2026-12-24"
+  },
+  "tier": "Tier 2 (two small new params: an untap-step skip and an any-creature-dies self-untap watcher) on top of the tap-pinger family (tap_ping_damage/any) and the shared pinger work PG1-PG4 (razorfin-hunter.json, basilisk-collar.json).",
+  "goldfish_behaviour": "Pings once (searched target per PG2; the face in practice) and then STAYS TAPPED: it skips every untap step and the only deaths against the passive goldfish are our own creatures'. Exact consequences the engine must reproduce: (1) a Sharpshooter that attacks is tapped for good -- same as pinging, so attack-vs-ping is a wash at 1 power; (2) with k OTHER tapped Sharpshooters, an untapped Sharpshooter pinging one of OUR OWN X/1s (Fireslinger/Razorfin/Vulshok after they have pinged) kills it and untaps all of them (k+1 pings for one body) -- a real line the search must be able to find, which is why own creatures are legal ping targets whenever such a payoff is on board (PG2 fold iii). With only one Sharpshooter, killing an own creature is strictly dominated (the kill ping is replaced by exactly one face ping and a body is lost) -> folded out. (3) Curiosity on a Sharpshooter draws per face ping. (4) The end-step sweep still pings with an untapped Sharpshooter (sound in goldfish at the end step).",
+  "duel_behaviour": "The deck's machine gun. Every creature death on EITHER side (combat trades, the opponent's burn on our creatures, our pings, tokens included -- CR 700.4) untaps it. With Basilisk Collar or Gorgon's Head it is a repeatable board wipe: ping a creature (deathtouch kills it) -> it dies -> untap -> ping the next, until no opposing creature is left, then one last ping (face or hold). Against Stompy it clears Elves and Hornet Queen + its 4 deathtouch insects; against Merfolk the whole board; against Cyclone everything but indestructible Ulamog (and Emrakul only with deathtouch); against Midrange Burn their removal on our creatures untaps it. Mostly played on the OPPONENT's turn (PG4) and held untapped (PG3: no own end-step sweep in a duel). TERMINATION: each untap needs a death and every death removes a creature from a finite battlefield (tokens are only created by the opponent's spells, which need priority), so the chain has at most (#creatures + 1) activations; implement it as iterated searched activations, never recursion.",
+  "cards_json_entry": {
+    "name": "Goblin Sharpshooter",
+    "mana_cost": "{2}{R}",
+    "types": [
+      "Creature"
+    ],
+    "subtypes": [
+      "Goblin"
+    ],
+    "keywords": [],
+    "power": 1,
+    "toughness": 1,
+    "oracle_text": "This creature doesn't untap during your untap step.\nWhenever a creature dies, untap this creature.\n{T}: This creature deals 1 damage to any target. [Three clauses, all modelled. (1) doesnt_untap_in_untap_step: the untap step skips it (both worlds' untap loops, lockstep; summoning sickness and per-turn flags still clear). (2) untap_self_on_any_creature_dies: a watcher on EVERY creature death, ours or the opponent's, tokens included (CR 700.4), fired from the shared death path (OnCreatureDies and the opponent-creature death sites; the duel's projection deaths too): the trigger untaps this permanent (mandatory). (3) tap_ping_damage 1 + tap_ping_target any: the tap-pinger family -- each ping is a SEARCHED action / response option over the legal targets (opponent's face, each opposing creature/planeswalker, own creatures only when a death has a payoff such as another tapped Sharpshooter); damage carries its source (Basilisk Collar / Gorgon's Head deathtouch kills any non-indestructible creature, lifelink, Curiosity). With deathtouch it chains: kill -> untap -> ping again, at most once per creature on the battlefield, each activation a fresh searched decision. HUMAN PLAY: every ping asks the board-click `target` decision.]",
+    "template": "vanilla_creature",
+    "parameters": {
+      "tap_ping_damage": 1,
+      "tap_ping_target": "any",
+      "doesnt_untap_in_untap_step": true,
+      "untap_self_on_any_creature_dies": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.{h,cpp}",
+      "function_or_struct": "CardParams::doesnt_untap_in_untap_step, untap_self_on_any_creature_dies",
+      "what": "SS0: two new bools (parse + allow-list); set a GameState::deck_has_death_untap flag in GoldFishRunner deck scan so the watcher costs one bool test for every other deck.",
+      "why": "New mechanics."
+    },
+    {
+      "file": "src/core/GameEngine.cpp (~:737) + src/ai/TurnSolver.cpp (~:87611)",
+      "function_or_struct": "untap step (lockstep pair)",
+      "what": "SS1: skip `p.tapped = false` for a permanent whose def has doesnt_untap_in_untap_step (beside the exert / Rimescale ice lock); everything else in the per-permanent reset still clears. The duel's untap uses the same engine step.",
+      "why": "Clause 1. Must be lockstep or the search predicts an untapped Sharpshooter."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "OnCreatureDies + FireOppCreatureDies / the opponent-creature death sites (CounterPingKillAt, SbaKillDeadCreatures, combat deaths in Combat.cpp)",
+      "what": "SS2: on any creature death (either controller), untap every permanent with untap_self_on_any_creature_dies (all of them, each its own trigger; untapping an untapped one is a no-op). Put it at the ONE place every creature death passes (OnCreatureDies is called for own deaths; confirm the opponent's creature deaths -- duel projections, CounterPingKillAt on an opposing creature -- also pass a shared point, else add the call at those sites). After the untap, OPEN A RE-SOLVE BREAKPOINT (the hand-entry/board-change breakpoint the Niv tap-draw already opens) so the next ping is a fresh searched decision rather than part of a pre-enumerated plan.",
+      "why": "Clause 2; the breakpoint is what makes the deathtouch chain searchable activation by activation (no greedy kill-everything loop)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp + DuelChannel",
+      "function_or_struct": "PG4 PingOptions + projection death propagation",
+      "what": "SS3: in a responder window our Sharpshooter's ping resolves in X's state; when the target dies there, our Sharpshooter must untap in OUR state (and its projection in X's state, so the exchange can re-offer it). Today pay_active mirrors OUR taps onto projections (TapProjections); the reverse direction (an untap caused by an event in X's state) needs a crossing (a resolve_owner effect, duel-control-response-architecture.md section 0) -- the same split C3 needs. Until then the exchange may model at most one Sharpshooter ping per window (a stated PARTIAL).",
+      "why": "The duel chain is where the card wins games."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "PG2 own-creature target fold",
+      "what": "SS4: the 'own creature only with a death payoff' admission test = some OTHER own permanent with untap_self_on_any_creature_dies that is tapped (or this one, if another Sharpshooter is tapped). Sound fold: without a tapped watcher, killing an own creature is strictly dominated.",
+      "why": "Keeps PG2 narrow while keeping the goldfish k+1-pings line findable."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "ping and its target (own turn / opponent's windows)",
+      "bucket": "A",
+      "wiring": "Same as Razorfin Hunter: manual ping plans + board-click `target`; duel_window options in the opponent's turn."
+    },
+    {
+      "choice": "the untap trigger",
+      "bucket": "none (mandatory, no choice)",
+      "wiring": "Log a play event 'Goblin Sharpshooter untaps (X died)' so the human sees it."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "each ping in a deathtouch chain: which creature next, or stop (hold / face)",
+      "how searched": "Each activation is a separate searched decision at the breakpoint after the untap (own turn) or a re-offered exchange option (opponent's turn); identical tokens folded; pass/stop always offered."
+    },
+    {
+      "decision": "kill an own creature to untap other tapped Sharpshooters (goldfish and duel)",
+      "how searched": "PG2 own-creature targets admitted only with that payoff (SS4)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Untap step: a tapped Sharpshooter stays tapped (executor and rollout agree: lockstep test).",
+      "fails_without": "SS1."
+    },
+    {
+      "what": "An opposing creature dies (duel fixture) -> our tapped Sharpshooter untaps; an own creature dies -> untaps.",
+      "fails_without": "SS2."
+    },
+    {
+      "what": "Collar'd Sharpshooter vs 3 opposing creatures: the search can kill all three and then ping face (4 activations); the loop terminates with no opposing creature left.",
+      "fails_without": "SS2 + breakpoint + PG1."
+    },
+    {
+      "what": "Goldfish: two tapped Sharpshooters + one untapped + an own tapped Fireslinger -> a plan pinging Fireslinger exists and yields 3 face pings.",
+      "fails_without": "SS4 / PG2 own-target admission."
+    },
+    {
+      "what": "Goldfish: one Sharpshooter, no other watcher -> no own-creature target is offered.",
+      "fails_without": "SS4 sound fold (width)."
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Razorfin Hunter / Vulshok Sorcerer / Goblin Fireslinger (tap-pinger family, PG2-PG4)",
+    "Basilisk Collar / Gorgon's Head (deathtouch chain)",
+    "Curiosity (host)",
+    "Master of Cruelties (deathtouch first-strike blocks feed deaths)"
+  ],
+  "risks": [
+    "The duel crossing of an untap triggered by a death in X's state (SS3) is new plumbing; until it exists the chain on the opponent's turn is partial and must be disclosed in the bracket.",
+    "Re-solve breakpoint per untap can be expensive on token-heavy boards (Hornet Queen + insects): identity-fold tokens; price, don't gate.",
+    "Rules subtlety: the untap is a TRIGGER (uses the stack); in a response window the opponent could respond between death and untap -- not modelled until the exchange (WP-C5); harmless for the small set (no instant-speed answers to a trigger)."
+  ]
+}

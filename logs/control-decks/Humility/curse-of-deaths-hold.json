@@ -1,0 +1,129 @@
+{
+  "name": "Curse of Death's Hold",
+  "scryfall": {
+    "mana_cost": "{3}{B}{B}",
+    "type_line": "Enchantment — Aura Curse",
+    "oracle_text": "Enchant player\nCreatures enchanted player controls get -1/-1.",
+    "pt": null,
+    "verified_against_scryfall": false,
+    "verification_note": "Scryfall HTTP 429 all session; Oracle wording recalled. Integrator re-fetches."
+  },
+  "tier": "Tier 3. Two pieces: (1) NEW SHARED MECHANIC 'Aura with Enchant player' (no player-attached Aura exists: Permanent::aura_attached_to is a creature/land card number; nothing in src/ reads an enchanted PLAYER) -- shared by all three Curses in this deck; (2) a per-player static -1/-1 (layer 7c) on that player's creatures (no static opponent-debuff param exists; etb_opp_creatures_debuff is a one-shot ETB). Nothing Tier 4.",
+  "goldfish_behaviour": "Cast targeting the passive opponent (a player target; CR 303.4a). Their creatures -1/-1: the scheduled spawn bodies with toughness 1 die at the SBA checkpoint, the rest shrink -- inert for the clock, since the passive opponent never blocks. Under OUR Living Plane every opponent land is a 1/1 creature -> 0/0 -> dies, and every land they play dies as it enters (inert in goldfish: they never cast; real in control-score mode). Enchantress's Presence draws (an enchantment SPELL cast). Cursing ourselves is legal but under Living Plane kills our own lands; never better here.",
+  "duel_behaviour": "A permanent one-sided -1/-1: kills every X/1 (Merfolk 1/1s without a lord, Stompy's elves: Llanowar/Fyndhorn/Elvish Mystic, Monastery Swiftspear, Grim Lavamancer, Hornet Queen's insect tokens as they enter, Phantasmal Image copies of 1-toughness creatures), shrinks the rest (a Merfolk lord offsets it unless Humility is out). With Humility (or Overwhelming Splendor on the same player) EVERY opposing creature is 1/1 - 1 = 0/0 and dies, now and as it enters. With Living Plane every opposing land dies, now and as it enters: one-sided Armageddon that keeps working. The opponent may respond to the Curse spell (Remand, counters, floating mana from doomed lands). The Curse is an enchantment we control attached to the opponent; their enchantment removal can hit it (EE's Parallax Wave cannot: not a creature; under EE's Opalescence it stays an Aura, so never animated).",
+  "cards_json_entry": {
+    "name": "Curse of Death's Hold",
+    "mana_cost": "{3}{B}{B}",
+    "types": ["Enchantment"],
+    "subtypes": ["Aura", "Curse"],
+    "keywords": ["Enchant"],
+    "oracle_text": "Enchant player\nCreatures enchanted player controls get -1/-1. [ENCHANT PLAYER (is_aura + aura_enchants_player; Permanent::aura_attached_player, the shared Curse mechanic): cast targeting a player (CR 303.4a) -- a SEARCHED target, the opponent and ourselves are both legal; the Aura is controlled by us and attached to that player (in 2HG, to one opposing HEAD: the creatures that head controls); it never falls off unless the player leaves the game (CR 303.4d / 704.5m). STATIC 7c (curse_enchanted_player_creatures_pt -1/-1; ComputeLordBonus / the LethalToughness readers): every creature the enchanted player controls -- printed creatures, tokens, Opalescence bodies, Living Plane's lands -- gets -1/-1; one at 0 toughness or less dies at the shared SBA checkpoint (TypeStaticsSbaCheckpoint / the toughness SBA) and, entering later, dies before its controller gets priority. With Humility or Overwhelming Splendor on the same player: all their creatures 0/0. With Living Plane: all their lands 0/0. Enchantress's Presence draws on the cast. Goldfish: shrinks the passive opponent's never-blocking spawn bodies -- inert for the clock.]",
+    "template": "custom",
+    "parameters": {
+      "is_aura": true,
+      "aura_enchants_player": true,
+      "curse_enchanted_player_creatures_power": -1,
+      "curse_enchanted_player_creatures_toughness": -1
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams",
+      "what": "New bool aura_enchants_player (an Aura whose enchant target is a PLAYER, CR 303.4a/303.4d; routes cast + resolution to the player-attach path, never LegalEnchantTargets' creature/land host list); new int curse_enchanted_player_creatures_power / _toughness (the 7c static). Registered in the param-name list. Deck-trait stamp: a new GameState bit deck_has_player_auras (set when either side's list holds an aura_enchants_player card; ArmCrossSide in the duel) so every other deck pays one bool test.",
+      "why": "No player-attached Aura exists anywhere in the engine."
+    },
+    {
+      "file": "src/core/Permanent.h + src/duel/DuelWire.cpp (static_assert + serialise) + src/ai/Dominance.h / BuildSimKey / dedup keys",
+      "function_or_struct": "Permanent::aura_attached_player",
+      "what": "New small field: 0 = not attached to a player, else (player index + 1), plus the 2HG head (opponentdeck::HeadOfNumber band) when the target is a 2HG opposing head. Folded into the sim/dominance/dedup keys nonzero-gated. DUEL: the player index is RELATIVE to each process (each side is player 0 in its own state), so DuelChannel must translate it on export/import (attached to 'me' in my state = attached to 'opponent' in theirs).",
+      "why": "Which player a Curse enchants is the whole effect."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp CollectActions (the Aura cast block: Action::enchant_target) + src/core/EffectHandler.cpp / TurnSolver apply_one (aura resolution) + StackEntry",
+      "function_or_struct": "cast + resolve a player Aura",
+      "what": "Emit one cast variant per legal PLAYER target (encode as a player target, e.g. Action::enchant_target = -(player+1), or reuse Target::Type::Player which Orim's Chant already uses -- see logs/control-decks/Boros Control/orims-chant.json). On resolution: if the player is still a legal target, the Aura enters attached (aura_attached_player); else it goes to the graveyard (CR 608.3b... an illegal-target Aura spell does not resolve). Enchantress's Presence's cast trigger fires as for any enchantment spell. Then RefreshTypeStatics / the SBA checkpoint (creatures may die).",
+      "why": "Casting a Curse."
+    },
+    {
+      "file": "src/core/SpellEffects.h ComputeLordBonus (or a new CurseBonusFor beside AuraBonusFor) + every LethalToughness / EffectivePower / EffectiveToughness / CombatPowerOf reader + TypeStaticsSbaCheckpoint + the toughness SBA",
+      "function_or_struct": "7c per-player debuff",
+      "what": "Sum, over Curses attached to the creature's CONTROLLER, the power/toughness deltas. Apply in every P/T reader (the lord/anthem path is the natural home: it is already summed in every combat/SBA reader). After the Curse enters, and whenever a creature enters under that player's control, the SBA kills toughness <= 0 (the existing toughness SBA + TypeStaticsSbaCheckpoint, which already runs at the opponent's land drop and spawns -- extend its gate from deck_has_type_statics to also deck_has_player_auras). LandDiesUnderTypeStatics generalised (see Living Plane draft) so a land entering under Living Plane + Hold is known to die (no fetchland crack, no mana).",
+      "why": "-1/-1 to that player's creatures, including animated lands."
+    },
+    {
+      "file": "src/duel/DuelChannel.cpp CrossSideCard / ArmCrossSide / BuildView",
+      "function_or_struct": "cross-side",
+      "what": "Add aura_enchants_player (with any curse_* param) to CrossSideCard so the Curse keeps its definition in the other side's state; the WP5b projection mods (mod_p / mod_t from CombatPowerOf / LethalToughness) are computed in the OWNER's state and already include the Curse's -1/-1 there -- make sure the receiving side does not apply the Curse a second time on our projections (it is attached to the other player in their state, and to us only if we cursed ourselves), and that the OWNER's state applies it to its own real creatures.",
+      "why": "Avoid double-counting or missing the debuff across the channel."
+    },
+    {
+      "file": "src/ai/duel/OpponentProfile.h + DuelRunner forecast",
+      "function_or_struct": "forecast",
+      "what": "The opponent's predicted attackers/blockers must be computed with the Curse applied (it is, if the forecast state carries the cross-side Curse).",
+      "why": "Search value of the Curse."
+    },
+    {
+      "file": "src/core/ControlInject.* + scripts/control_card_class.py",
+      "function_or_struct": "control-score mapping",
+      "what": "New inject kind 'shrink:R:P:T' (the goldfisher's creatures get P/T from round R; toughness <= 0 die as they enter), plus the composite with Living Plane -> zero_toughness Class::Land, with Humility -> zero_toughness on creatures.",
+      "why": "Control-score credit."
+    },
+    {
+      "file": "tools/play (viewer) + tools/play/DECISIONS.md + scripts/audit_viewer_decisions.py MANIFEST",
+      "function_or_struct": "player target",
+      "what": "A 'target player' decision for an Aura cast: if the viewer's board-click target decision already supports a PLAYER target (burn to face does), reuse it (bucket A) with the two players as options; else add the player-click branch (bucket B). Add aura_enchants_player -> target to the manifest.",
+      "why": "The human must be able to curse either player."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "which player the Curse enchants (opponent / self; in 2HG which opposing head)",
+      "bucket": "A if the target decision already accepts players (burn's 'any target' face option), else B (player-click branch)",
+      "wiring": "player-target chooser at the Aura cast; manifest row aura_enchants_player -> target"
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Curse target player",
+      "how searched": "one cast variant per legal player target. PROPOSED provider prune (USER-owned default, see question): offer only the opponent (and in 2HG both heads) -- self-cursing with -1/-1 is never better in this list (we have no creature cards; our only creatures are Living Plane lands, which it would kill). It is a heuristic prune, so it is the USER's call; until answered, default = prune ON in the Humility provider only (restrict, not pick: the search still branches over both heads in 2HG and over cast/not-cast)."
+    },
+    {
+      "decision": "when to cast (vs holding for Living Plane / Humility first)",
+      "how searched": "ordinary cast variants; do-nothing always offered"
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: cast Curse targeting player 1; a player-1 2/2 becomes 1/1, a 1/1 dies at the SBA; a player-0 creature unaffected; the Curse is ours (controller 0) attached to player 1.",
+      "fails_without": "aura_attached_player + the 7c per-player reader"
+    },
+    {
+      "what": "Unit: a 1-toughness creature (or a Living Plane land) entering under player 1's control dies before player 1 could tap it (opponent land drop path ResolvePassiveOpponentLandTurn and spawns).",
+      "fails_without": "the SBA checkpoint gate extended to deck_has_player_auras"
+    },
+    {
+      "what": "Duel round-trip: our Curse on the opponent crosses as attached-to-them in their state (index translated), their Llanowar Elves dies in their process, our projection of their lord is 1/1 not 2/2 + nothing double-applied.",
+      "fails_without": "CrossSideCard entry + index translation"
+    },
+    {
+      "what": "Enchantress's Presence draws when the Curse is cast, not when Curse of Misfortunes PUTS one.",
+      "fails_without": "cast-vs-put distinction on the player-aura path"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Overwhelming Splendor and Curse of Misfortunes (the same Enchant-player Aura mechanic: aura_enchants_player + Permanent::aura_attached_player)",
+    "Humility / Overwhelming Splendor (1/1 base then -1/-1 = the one-sided sweeper)",
+    "Living Plane (lands-as-creatures -> one-sided land destruction)",
+    "Orim's Chant draft (Boros Control): Target::Type::Player precedent for spells targeting a player",
+    "Enchantress's Presence (cast trigger on enchantment spells)",
+    "Sterling Grove (shroud for OUR other enchantments: the Curse is ours, so it is shrouded from opposing targeted removal)"
+  ],
+  "risks": [
+    "Player index is process-relative in the duel; a missed translation puts the curse on the wrong side silently.",
+    "2HG goldfish: a Curse on one head affects only that head's creatures (card-number band); the spawn bodies' head assignment must be known.",
+    "Double application of the -1/-1 via projection mods (owner-side computed) plus receiver-side re-application.",
+    "The 'self target' prune is a USER-owned default."
+  ]
+}

@@ -1,0 +1,82 @@
+=== Artifact Destruction
+      "status": "full",
+      "deferred": [
+        "REAL battlefield fetchland: its entry and searched activation are separate decisions; the activation pays 1 life and sacrifices this land as costs, then searches Mountain or Forest and shuffles. It cannot tap for mana. Instant-speed activation is collapsed to our searched main-phase activation slots. Keeps a W/B/R/G `produces` ONLY so a copy in HAND counts as a flexible colour source for fixing heuristics (its pre-2026-11-06 legacy hint; its Mountain/Forest-typed targets reach those colours via duals); a fetchland on the battlefield has no mana ability (EffectiveProducesFor). Restored 2026-11-22 with Windswept Heath (docs/design/heath-produces-2026-11-22.md)."
+      ]
+    },
+    {
+      "card": "Steam Vents",
+      "status": "full"
+    },
+    {
+      "card": "Breeding Pool",
+      "status": "full"
+    },
+    {
+      "card": "Forest",
+      "status": "full"
+    }
+  ],
+  "dependency_map": {
+    "edges": []
+  },
+  "fetch_hold_review": {
+    "required": true,
+    "cards": [
+      {
+        "name": "Scalding Tarn",
+        "hold_modelled": true
+      },
+      {
+        "name": "Misty Rainforest",
+        "hold_modelled": true
+      },
+      {
+        "name": "Wooded Foothills",
+        "hold_modelled": true
+      }
+    ],
+    "question": "Does battlefield fetch hold improve this deck over holding the land in hand, and in which states should its provider consider that timing?"
+  }
+}
+=== Red Land Destruction
+    "Molten Rain",
+    "Roiling Terrain",
+    "Pillage",
+    "Shrine of Burning Rage",
+    "Strip Mine",
+    "Deus of Calamity",
+    "Jaya, Fiery Negotiator",
+    "Ruination",
+    "Stone Rain"
+  ],
+  "coverage": [
+    {
+      "card": "Mountain",
+      "status": "full"
+    },
+    {
+      "card": "Pyroclasm",
+      "status": "full",
+      "deferred": [
+        "damage_all_creatures 2 -- a SYMMETRIC untargeted sweep: real marked damage to every creature on BOTH sides, indestructible respected, deaths resolved in a second pass (the rollout has no SBA pass) mirroring PerformMvCastDamageOppCreatures. Own-side deaths additionally detach equipment (CR 301.5c, Lightning Greaves) and fire OnCreatureDies. Damage wears off in CleanupStep (CR 514.2), so it does NOT accumulate across turns -- but it DOES within one turn, and this deck runs 2 copies: 4 damage kills our own Stinkdrinker Daredevil (1/3, a Goblin Rogue that Sunrise Sovereign's 'other Giant' pump never reaches) and unpumped Giant Harbinger / Tectonic Giant (3/4). A SINGLE copy kills nothing of ours (min toughness 3). The lethality test uses EffectiveToughness(), matching the executor's SBA exactly -- that excludes the lord bonus for a creature with positive printed toughness, a PRE-EXISTING engine-wide under-count vs CR 613 which is reproduced here deliberately so executor and rollout cannot diverge. OUTCOME-INERT FOR THE CLOCK, disclosed not simplified: it kills opponent spawn creatures in 6 of the 10 spawn patterns (GoldFishRunner::PopulateOpponentSpawns), but spawns never attack or block and no card in this deck watches opponent creature deaths -- so the board is faithful while the win turn is unchanged. Same standing as Call Forth the Tempest's damage clause."
+      ]
+    },
+    {
+      "card": "Lightning Bolt",
+      "status": "full"
+    },
+    {
+      "card": "Chandra, Torch of Defiance",
+      "status": "full"
+    }
+  ],
+  "dependency_map": {
+    "edges": []
+  },
+  "fetch_hold_review": {
+    "required": false,
+    "cards": [],
+    "question": ""
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "name": "Serum Visionary",
+  "scryfall": {
+    "mana_cost": "{2}{U}",
+    "type_line": "Creature — Vedalken Wizard",
+    "oracle_text": "When this creature enters, draw a card, then scry 2.",
+    "pt": "2/2",
+    "keywords": ["Scry"],
+    "verified": "Scryfall fetched 2026-12-24"
+  },
+  "tier": "Tier 2 (etb_self_draw exists -- Ice-Fang Coatl / Arcum's Astrolabe, with site-10 re-solve via PutBodyGainsCards; the nonland ETB scry is the same new firing site as Faerie Seer; the only new point is the ORDER: draw first, then scry)",
+  "goldfish_behaviour": "3-mana 2/2 Wizard that cantrips and sets up the next two draws. Vial at 3. The draw opens breakpoint site 10 (etb_self_draw is in PutBodyGainsCards), so the drawn card can be played this turn; the scry then looks at the NEW top two. Goldfish: the search sees the real library (clairvoyant), so both the drawn card and the scry are scored on real cards.",
+  "duel_behaviour": "A 2/2 body for the ground; card advantage + selection. NC: the draw is an unknown real draw (the executor re-enters TakeTurn after an unknown draw, duel-nc 2.2 MTG_NC_REDRAW), the scry decided at the reveal by the outcome chooser (existing Scry branch). Response-window entries (Vial at the opponent's end step) have no outcome chooser -> heuristic scry (shared gap).",
+  "cards_json_entry": {
+    "name": "Serum Visionary",
+    "mana_cost": "{2}{U}",
+    "types": ["Creature"],
+    "subtypes": ["Vedalken", "Wizard"],
+    "keywords": [],
+    "power": 2,
+    "toughness": 2,
+    "oracle_text": "When this creature enters, draw a card, then scry 2. [etb_self_draw 1 + etb_scry 2 on a NONLAND permanent, ONE trigger resolved in printed order: the draw (TriggeredDraw) THEN the scry (ScryTop -> ChooseTopDisposition), so the scry sees the post-draw top two. Every enter route (cast, Aether Vial put, a Naban-doubled instance). The draw opens breakpoint site 10 (the drawn card is playable this turn); the scry DISPOSITION is SEARCHED on Action::scry_pin (cast and Vial put), candidate 0 = the provider's ScryKeepOnTop, same-name dispositions folded; NC/duel decides it at the reveal. Human play: the `scry` decision.]",
+    "template": "vanilla_creature",
+    "parameters": { "etb_self_draw": 1, "etb_scry": 2 }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "FireOwnEtbTriggersBody",
+      "what": "Place the nonland etb_scry firing (Faerie Seer's change) IMMEDIATELY AFTER the etb_self_draw block (~16441) so a card carrying both resolves draw-then-scry as one trigger. Faerie Seer alone is unaffected by the position.",
+      "why": "Printed order: 'draw a card, then scry 2'. Scry-then-draw would let the scry select the drawn card -- a different (stronger) card."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "breakpoint interplay (site 10) and the scry_pin",
+      "what": "The site-10 re-solve after the draw must not lose the plan's scry_pin: the scry happens INSIDE the same ETB resolution as the draw, before control returns to the continuation, so the pin is consumed before the breakpoint fires (verify: the ScriptedTopChoice scope must wrap FireOwnEtbTriggers, not just the cast). If the implementation arms the breakpoint at the draw itself (mid-trigger), carry the scry pin in ContPins like the Brainstorm put-back.",
+      "why": "Lockstep executor/rollout; avoid the pin being eaten by a continuation's first look."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "scry 2 disposition after the draw", "bucket": "A (`scry`)", "wiring": "Via ScryTop's human chooser; the draw itself is not a choice."}
+  ],
+  "search_decisions": [
+    {"decision": "scry disposition", "how searched": "scry_pin twins (cast + Vial put); NC: outcome chooser at the reveal."},
+    {"decision": "what to do with the drawn card this turn", "how searched": "breakpoint site 10 re-solve (existing)."},
+    {"decision": "Naban double: draw, scry, draw, scry", "how searched": "two trigger instances in sequence; the second scry needs its own per-instance pin (shared with Naban)."}
+  ],
+  "tests": [
+    {"what": "Serum Visionary ETB: hand +1 (the old top), then the scry looks at the old 2nd and 3rd cards", "fails_without": "draw-before-scry ordering"},
+    {"what": "rollout and executor agree under every scry_pin with the site-10 continuation", "fails_without": "pin scope wrapping the ETB"}
+  ],
+  "deferrals": [],
+  "shared_with": ["Faerie Seer (nonland etb_scry firing + twin)", "Aether Channeler (draw mode via etb draw body)", "Sea Gate Oracle (site-10 ETB card advantage)", "Naban (per-instance pins)", "Triskaidekaphile (hand size), Thassa's Oracle (library count) -- other agent"],
+  "risks": ["Ordering of the two clauses inside one trigger is the only new correctness point; a test pins it."]
+}

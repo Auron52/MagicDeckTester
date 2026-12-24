@@ -1,0 +1,102 @@
+{
+  "name": "Shattering Pulse",
+  "scryfall": {
+    "mana_cost": "{1}{R}",
+    "type_line": "Instant",
+    "oracle_text": "Buyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)\nDestroy target artifact.",
+    "pt": null,
+    "verification": "Scryfall HTTP 429 on every attempt during the fan-out; text from recall, rules-checked. INTEGRATOR: re-fetch before applying."
+  },
+  "tier": "Tier 2: the destroy half is the shared destroy_target_artifact route (ancient-grudge.json). MANA BUYBACK is new but small: the only buyback in cards.json is Walk the Aeons' 'Buyback -- sacrifice three Islands' (buyback_sacrifice_islands, pinned 'buyback:' on tutor_target, IsWalkBuyback in apply_one), which cannot carry a mana cost and collides with the FV target pin on tutor_target. Model buyback {N} with the KICKER face trick instead (an optional additional mana cost, CR 702.27 / 601.2b-f): CardDatabase synthesizes 'Shattering Pulse (Buyback)' costing printed + {3}; resolution puts the card in its owner's hand. Duel off-turn use is the generic instant-destroy response family. Nothing Tier 4.",
+  "goldfish_behaviour": "A dead draw, faithfully (same reason as Ancient Grudge: the goldfish opponent never has an artifact; our own Coating/Torque-made artifacts are worthless targets and withheld by the USER S13 own-target prune). With buyback it would still be a dead draw.",
+  "duel_behaviour": "The deck's REPEATABLE removal engine. Without buyback: {1}{R} instant 'destroy target artifact' (Aether Vial, Sol Ring, a Vaultborn artifact token, anything Coating/Torque/Lattice made an artifact -- with Coating this is land destruction, and against Enchanted Evening it kills a Coating'd Parallax Wave / Opalescence / Enchanted Evening / Oblivion Ring). With buyback ({1}{R} + {3} = {4}{R} total) it returns to hand on resolution, so with five mana every turn it destroys one artifact (or one Coating'd land) per turn cycle -- in practice a land-destruction lock with Coating. The buyback choice is a SEARCHED cast axis (two variants: printed {1}{R}, or {4}{R} with return); neither dominates (the {3} competes with other plays). Instant: castable in our mains AND in the opponent's windows (upkeep/draw to deny a Coating'd land before their main, combat for an artifact creature, end step to keep mana open). COUNTER INTERACTIONS: a countered / fizzled Pulse never resolves, so buyback does nothing and the card goes to the graveyard (CR 702.27a 'as it resolves'); Remand (Cyclone) returns it to hand regardless (the buyback {3} is wasted); Hexcatcher / Wanderer counter it to the graveyard. A Scepter copy (sideboard Isochron Scepter, MV 2 imprint) may pay buyback but a copy ceases to exist instead of going to hand, so buyback on a copy is strictly dominated (never offered).",
+  "cards_json_entry": {
+    "name": "Shattering Pulse",
+    "mana_cost": "{1}{R}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": ["Buyback"],
+    "oracle_text": "Buyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)\nDestroy target artifact. [DESTROY TARGET ARTIFACT: the shared destroy_target_artifact route (see Ancient Grudge): legality on CURRENT types (Liquimetal Coating / Torque / Mycosynth Lattice make lands and other permanents artifacts), one required target, searched per identity class (FV<n> pin), own targets withheld autonomously (USER S13), re-checked on resolution. BUYBACK {3} (buyback_cost): an optional additional mana cost modelled with the kicker face trick -- CardDatabase synthesizes 'Shattering Pulse (Buyback)' at printed + {3} with buyback_paid set; the paid and unpaid casts are two SEARCHED variants sharing hand_index. Only a RESOLVING buyback cast returns to its owner's hand (CR 702.27a); countered, Remanded or fizzled (target illegal) it goes where it would have gone. A copy (Isochron Scepter) is never offered buyback (dominated: a copy ceases to exist). Instant: the opponent's-turn windows in the duel through the generic instant-destroy response menu, with both variants. GOLDFISH: no legal useful target -- a dead draw.]",
+    "template": "custom",
+    "parameters": {
+      "destroy_target_artifact": true,
+      "buyback_cost": "{3}"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams::buyback_cost (std::optional<ManaCost>) + internal bool buyback_paid; face synthesis beside the '(Kicked)' synthesis",
+      "what": "Parse buyback_cost (flat cost, asserted like kicker). Synthesize '<name> (Buyback)': cost = printed + buyback_cost, all params copied, buyback_paid = true (never read from JSON). A card carries at most one of kicker_cost / multikicker_cost / squad_cost / buyback_cost (throw at load). Keep buyback_sacrifice_islands (Walk the Aeons) as is -- its cost is not mana.",
+      "why": "The kicker face trick makes every cost reader (enumeration, whole-turn prepay, both cast sites, CR 601.2f reduction order) see an ordinary flat cost with no buyback awareness; the face carries the resolution flag."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp CollectActions (the KICKER block ~47181) + the DV post-pass",
+      "function_or_struct": "hand-cast variants",
+      "what": "Emit an extra CastFromHand variant per buyback card sharing hand_index (Action::buyback = true, cost = EffectiveCost(buyback face)), with the same legal-target gate; the DV post-pass then fans BOTH variants over the target classes (it already iterates every CastFromHand with an active spec). Add Action::buyback to SPSX_FIELDS, the action hash/FoldMix, ActKey, the serialised plan (in/out at ~44440/44479), the '**' list grammar (+buyback tail beside +kicked) and the plan signature. NO emission gate beyond the target gate: nothing dominates (3 mana now vs the card next turn).",
+      "why": "Buyback is a cast-time choice inside the search window (NO-GREEDY): a 'buy back when mana is spare' rule would be a heuristic pick."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp + AIEngine.cpp (KickedFaceFor equivalents) and the prepay (~12893 'THE FACE A CAST ACTION REALLY CASTS')",
+      "function_or_struct": "BuybackFaceFor / the cast-face swap",
+      "what": "Both cast sites and BatchPrepayMainCasts swap in the '(Buyback)' face for a buyback action (as for kicked / adventure). The StackEntry carries the face; the card that moves zones is the printed card (UnkickedSpellCard shape) with the cast's m_number.",
+      "why": "Executor/rollout lockstep and correct pricing of the {3}."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp MoveToGraveyard (~255-280) and TurnSolver.cpp apply_one (~82580-82605, beside IsWalkBuyback)",
+      "function_or_struct": "resolved-spell destination",
+      "what": "If the resolved entry's face has buyback_paid AND the spell resolved (not fizzled: the destroy resolver reports 'target illegal -> did nothing'), EnterHand(owner, printed card, HandEntryReason::Recur) instead of the graveyard. Generalise IsWalkBuyback into IsBuybackResolved(def, pin, resolved). Countered (ctrlinject::MoveCounteredSpell) / Remanded paths unchanged (graveyard / hand). A copy (StackEntry::is_copy or the Scepter draft's cast_copy) ceases to exist regardless.",
+      "why": "CR 702.27a: only on resolution."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp DestroyOptions (ancient-grudge.json) ",
+      "function_or_struct": "per-source variants",
+      "what": "For a buyback instant, list both the plain and the buyback option per target (labels '<name> -> X' / '<name> (buyback) -> X'); the buyback option's pay uses the face cost and its resolve returns the card to hand.",
+      "why": "Off-turn buyback is the deck's lock line (destroy a Coating'd land every opponent upkeep)."
+    },
+    {
+      "file": "src/duel/DuelWire.cpp (StackEntry bools ~804)",
+      "function_or_struct": "MTG_SE_BOOLS / face name",
+      "what": "Make sure the '(Buyback)' face name (or a buyback flag) crosses the wire so the opponent's counter on it resolves correctly and a resolved one returns to OUR hand.",
+      "why": "Duel channel fidelity."
+    },
+    {
+      "file": "src/main.cpp viewer labels",
+      "function_or_struct": "cast label",
+      "what": "'Shattering Pulse (buyback {3}) -> destroy <name>'.",
+      "why": "The human must see which variant is queued."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "pay buyback or not", "bucket": "A -- main_phase plan variants (the kicker precedent: separate plan entries) and the duel window menu (two options per target)", "wiring": "Action::buyback in the plan list label; no new decision type."},
+    {"choice": "which artifact to destroy (either side)", "bucket": "A -- target (g_play_target_chooser) / FV<n> plan variants", "wiring": "as Ancient Grudge"},
+    {"choice": "cast on the opponent's turn (window, target, buyback)", "bucket": "duel response window menu", "wiring": "DestroyOptions"}
+  ],
+  "search_decisions": [
+    {"decision": "buyback vs not", "how searched": "two CastFromHand variants sharing hand_index, each priced in the whole-turn bill; no provider pick."},
+    {"decision": "target", "how searched": "per identity class, spared fold, USER S13 own-target prune, provider order."},
+    {"decision": "now vs hold for an opponent window (do nothing offered)", "how searched": "plan space + response menus."}
+  ],
+  "tests": [
+    {"what": "With 5 mana and an opposing Aether Vial: two variants (plain, buyback) are offered; the buyback cast destroys the Vial and Pulse is back in hand; the plain cast leaves it in the graveyard.", "fails_without": "buyback face synthesis + MoveToGraveyard/apply_one return"},
+    {"what": "Buyback Pulse whose target became illegal (Coating's grant ended / target left): the card goes to the GRAVEYARD, not hand.", "fails_without": "resolved-only buyback"},
+    {"what": "Buyback Pulse countered by Hexcatcher in the duel: graveyard; Remanded: hand, with the {3} spent.", "fails_without": "the counter paths leaving buyback unread"},
+    {"what": "Prepay: a line casting buyback Pulse plus a 2-mana play with exactly 7 mana pays both; with 6 it is not a plan.", "fails_without": "the face cost in BatchPrepayMainCasts"},
+    {"what": "Lockstep: executor and rollout agree on hand contents after a buyback cast.", "fails_without": "both resolution sites"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Ancient Grudge, Smash, Shattering Spree, Embereth Shieldbreaker // Battle Display, Sylvok Replica (this deck): the destroy_target_artifact route",
+    "Liquimetal Coating / Liquimetal Torque / Mycosynth Lattice (this deck; other agent): buyback Pulse + Coating = a land each turn -- the deck's lock",
+    "Walk the Aeons (existing non-mana buyback): generalise IsWalkBuyback into one 'buyback resolved -> hand' destination test",
+    "Isochron Scepter (sideboard; Boros Control draft): Pulse is an imprint candidate; buyback on a copy is dominated and never offered",
+    "Kicker / multikicker face trick (Saproling Migration, Joraga Warcaller): the mechanism reused for the optional additional cost",
+    "Crucible Abrupt Decay draft: the generic duel instant-destroy menu"
+  ],
+  "risks": [
+    "tutor_target collision: Walk's buyback rides tutor_target ('buyback:') and so does the FV target pin; a mana buyback must NOT reuse tutor_target -- hence the face trick + Action::buyback.",
+    "Fizzle detection: the resolver must report 'did nothing because the target was illegal' to the destination code; a resolver that returns void makes buyback return a fizzled spell (wrong).",
+    "Same-main Coating -> Pulse target re-root (see ancient-grudge.json risks).",
+    "Plan-space width: two variants x target classes; with Lattice (every permanent an artifact) the class count grows with the opponent's board -- identity folding keeps it to distinct permanents; no cap (no generic truncation)."
+  ]
+}

@@ -1,0 +1,163 @@
+{
+  "name": "Liquimetal Torque",
+  "deck_copies": "4 main",
+  "scryfall": {
+    "mana_cost": "{2}",
+    "type_line": "Artifact",
+    "oracle_text": "{T}: Add {C}.\n{T}: Target nonland permanent becomes an artifact in addition to its other types until end of turn.",
+    "pt": null,
+    "source_note": "Scryfall API rate-limited (HTTP 429) during research; text as known to the researcher (Modern Horizons 2). INTEGRATOR: verify with one Scryfall fetch."
+  },
+  "tier": "Tier 2 for the mana rock half (mana_rock + produces C: data, the Mind Stone shape) plus Tier 3 for the retype: a new 'becomes an artifact in addition to its other types until end of turn' layer-4 effect on a permanent's own Card copy, with an end-of-turn revert -- the SAME mechanism Liquimetal Coating needs (Coating = any permanent incl. lands; Torque = nonland only), so build it once. The retype's value is entirely in what reads 'artifact' afterwards (Ancient Grudge, Shattering Pulse, Smash, Shattering Spree, Embereth Shieldbreaker's Battle Display, Gorilla Shaman, Trygon Predator, Karn's +1 and static, Copy Artifact, Sculpting Steel), and in the duel it needs combined response options. Nothing Tier 4.",
+  "goldfish_behaviour": "Mainly a {2} mana rock ({T}: Add {C}; it ramps Karn, Trygon, Shattering Spree replicate). The retype shares the {T}, so using it costs the mana. Goldfish payoffs for a retype are real only on OUR side: Torque one of our creatures (Trygon Predator, Embereth Shieldbreaker, Birds, Gorilla Shaman) and then Copy Artifact / Sculpting Steel copies it (a copy gets the copiable values -- the printed creature, not the artifact type -- plus Copy Artifact's enchantment type): a clone line. Retyping a goldfish opponent's creature spawn and then destroying it with an artifact-removal spell is inert (spawns never attack or block). So autonomously in goldfish the retype is offered only when a payoff that can use THAT target is castable/activatable later in the same turn (a sound dominance fold: a retype with no reader this turn only taps the Torque, which is strictly worse than tapping it for mana or not at all -- nothing else reads the artifact type until end of turn; the only extra reader, opponent artifact removal, cannot act in goldfish).",
+  "duel_behaviour": "Turns the deck's artifact removal into universal nonland removal. Our turn (main 1 / main 2): Torque an opposing creature / enchantment / planeswalker, then Ancient Grudge / Smash / Shattering Pulse / Shattering Spree (replicate hits several Torque'd things only with several Torques) / Battle Display / Gorilla Shaman (noncreature only) / Trygon's combat trigger (main-1 retype lasts through combat). Copy Artifact / Sculpting Steel can copy an OPPONENT's Torque'd creature (Craterhoof Behemoth, a Merfolk lord). Opponent's turn: Torque at instant speed then an instant answer in the SAME window (Torque + Ancient Grudge on an attacker at AfterAttackers; Torque + Shaman on Chandra at their EndStep), and with Karn, the Great Creator on our battlefield, Torque an opposing permanent in their DrawStep/upkeep window to SHUT OFF its activated abilities for that turn (Karn: 'Activated abilities of artifacts your opponents control can't be activated' -- mana abilities included: a Torque'd Elvish Archdruid / Priest of Titania produces no mana that turn; a Torque'd Parallax Wave cannot fade; a Torque'd Chandra cannot activate loyalty). Downsides the search must see: a Torque'd permanent of OURS becomes a legal target for the opponent's artifact removal (EE's Force of Vigor) until end of turn; Torque itself is an artifact the opponent can destroy. Cannot target lands (Liquimetal Coating does that).",
+  "cards_json_entry": {
+    "name": "Liquimetal Torque",
+    "mana_cost": "{2}",
+    "types": [
+      "Artifact"
+    ],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "{T}: Add {C}.\n{T}: Target nonland permanent becomes an artifact in addition to its other types until end of turn. [MODELLED -- mana_rock {C} + tap_grant_artifact_type_target 'nonland' (the Liquimetal Coating mechanism with a nonland filter). RETYPE = PermAbilityMode::TapGrantArtifact: shares the {T} with the mana ability, so one or the other per untap. Layer 4 on the target permanent's OWN Card copy (the Enchanted Evening kTsAddedEnchantment pattern: Card::kTsAddedArtifact + Permanent::coated_artifact_eot, shared with Liquimetal Coating and Mycosynth Lattice, re-applied by RefreshTypeStatics and cleared at the cleanup step), so every IsArtifact() reader sees it at once: Ancient Grudge, Shattering Pulse, Smash, Shattering Spree, Battle Display, Gorilla Shaman, Trygon Predator, Karn's +1 and static, Copy Artifact / Sculpting Steel (a copy takes only copiable values: the printed card, not the artifact type). Target SEARCHED: one variant per nonland target identity class on either side, not shrouded/hexproof against us; the provider offers a retype only while a reader that can use that target is reachable this turn (sound fold: an unread retype only spends the {T}). Duel: also COMBINED response options ('Torque -> X, then <answer> -> X') in the opponent-turn windows, and a lone Torque retype in the opponent's DrawStep/BeginCombat while Karn, the Great Creator is ours (shuts off X's activated abilities that turn). Goldfish: a mana rock; the retype's only live use is a clone line (Torque our creature, then Copy Artifact / Sculpting Steel).]",
+    "template": "custom",
+    "parameters": {
+      "mana_rock": true,
+      "produces": [
+        "C"
+      ],
+      "tap_grant_artifact_type_target": "nonland"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams::tap_grant_artifact_type_target (std::string; defined by the Liquimetal Coating draft)",
+      "what": "Torque sets it to \"nonland\" (Coating: \"any\"). No Torque-only param. The mana half is data (mana_rock + produces C, the Mind Stone shape).",
+      "why": "ONE retype mechanism for both Liquimetal cards (aligned with liquimetal-coating.json)."
+    },
+    {
+      "file": "src/core/Card.h + src/core/Permanent.h + src/duel/DuelWire.cpp + src/ai/Dominance.h",
+      "function_or_struct": "Card::kTsAddedArtifact + bool Permanent::coated_artifact_eot (both defined by the Coating draft)",
+      "what": "Use the Coating draft's fields unchanged: coated_artifact_eot is the per-object source of truth, RefreshTypeStatics re-applies AddType(Artifact)+kTsAddedArtifact, Mycosynth Lattice shares the bit, cleanup clears the flag in both worlds for both players, the flag is on the duel wire and in the sim/dominance keys. Torque adds only the 'nonland' legality filter.",
+      "why": "Every IsArtifact() reader must see it with no new call sites; per-object so a projection in the duel carries it."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "deck_has_type_statics stamp + RefreshTypeStatics + cleanup",
+      "what": "Stamp deck_has_type_statics when either list holds Liquimetal Torque / Coating / Mycosynth Lattice; extend RefreshTypeStatics's early-out ('!ts.ee && ts.opals == 0 && !dirty') to include 'any coated_artifact_eot or Lattice'. Note the dependency order: a retype is layer 4 like Enchanted Evening; Opalescence (layer 4 then 7b) affects enchantments only, so there is no dependency between the artifact retype and Opalescence. (Already in the Coating / Lattice drafts; listed here so the integrator sees Torque depends on it.)",
+      "why": "Today the refresh is EE/Opalescence-only."
+    },
+    {
+      "file": "src/core/Permanent.h",
+      "function_or_struct": "PermAbilityMode::TapGrantArtifact (Coating draft)",
+      "what": "Same mode; the target legality reads tap_grant_artifact_type_target ('nonland' refuses lands).",
+      "why": "One activation route."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp + src/ai/AIEngine.cpp",
+      "function_or_struct": "CollectActions activation block + rollout lockstep",
+      "what": "One TapGrantArtifact variant per target identity class (nonland, either side, not already an artifact -- retyping an artifact is a no-op and dominated, not shrouded/hexproof vs us). Provider hook RetypeTargets(state, controller, src, legal) applies the reader fold: keep a target only if a reader that could use it is castable/activatable THIS turn after the retype (artifact-removal spell or Shaman with mana for the target's MV, Copy Artifact / Sculpting Steel in hand for a creature, Trygon able to attack for an opposing target, Karn +1 for a noncreature target). Must leave the plan able to sequence retype -> reader (open the activation breakpoint after the retype, as the Strip Mine draft does for an arriving source). COORDINATE with the Coating draft's 'coat-dependent targets' design (reader menus list non-artifact targets gated on a coat action in the subset): that is the same fold from the reader's side. Build ONE of the two (recommended: the Coating draft's reader-side gating, which already pairs retype and reader inside one subset), not both.",
+      "why": "Searched target; the fold removes only retypes nothing can read (sound)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "ArtifactHateOptions (shared with Gorilla Shaman, Ratchet Bomb, Tormod's Crypt) + the instant-answer families (BurnOptions-style DestroyOptions of the Abrupt Decay draft)",
+      "what": "COMBINED options: for each untapped Torque we control and each opposing nonland target class, pair the retype with each instant answer that needs the artifact type (Ancient Grudge from hand or flashback, Smash, Shattering Pulse (buyback), Gorilla Shaman if noncreature) -> one Option with pay_active tapping Torque + paying the answer, resolve = retype then the answer. Windows: BeginCombat, AfterAttackers, AfterBlockers, EndStep, AfterCast (kill the host of a pending Aura). Lone retype option 'Torque -> X (Karn lock)' in DrawStep / BeginCombat only while Karn, the Great Creator is ours. Pass first, wins ties.",
+      "why": "The generic menu resolves one option per window; a retype alone is worthless without its reader in the same window (except under Karn)."
+    },
+    {
+      "file": "src/duel/DuelRunner.cpp / DuelChannel",
+      "function_or_struct": "projection retype",
+      "what": "A retype we make on an OPPONENT's projection must reach the opponent's real state (Diff: a type change on a permanent it controls) so its own engine sees its permanent is an artifact this turn: Karn's static must block ITS activations, which its own engine enumerates, and a retype of one of OUR permanents must be visible to its artifact removal (Force of Vigor). Verify the Diff carries Permanent field changes such as coated_artifact_eot, or add a MsgKind for it.",
+      "why": "Karn's lock acts in the OPPONENT's process."
+    },
+    {
+      "file": "tools/play",
+      "function_or_struct": "activation offer + target chooser + type badge",
+      "what": "Human: 'Torque: make artifact' with a board-click target over every nonland permanent; a visible 'artifact (until EOT)' badge.",
+      "why": "Viewer parity; the human must see the temporary type."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "tap Torque for {C} or to retype",
+      "bucket": "mana payment (standing exemption) vs searched activation",
+      "wiring": "mana_rock in the payer; TapGrantArtifact action"
+    },
+    {
+      "choice": "which nonland permanent becomes an artifact",
+      "bucket": "target (board click)",
+      "wiring": "new target chooser over the legal set, both sides"
+    },
+    {
+      "choice": "duel: Torque + answer in an opponent-turn window",
+      "bucket": "response window option",
+      "wiring": "ArtifactHateOptions combined options"
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "mana vs retype vs nothing",
+      "how searched": "the retype is a plan action; the mana use is the payer's (standing mana-payment exemption); do nothing always offered"
+    },
+    {
+      "decision": "which target",
+      "how searched": "one variant per identity class; provider keeps only targets a same-turn reader can use (sound fold)"
+    },
+    {
+      "decision": "sequencing retype -> reader",
+      "how searched": "plan order; activation breakpoint after the retype so the reader is enumerable"
+    },
+    {
+      "decision": "duel: window and pairing",
+      "how searched": "combined response options per window"
+    }
+  ],
+  "tests": [
+    {
+      "what": "Torque an opposing Craterhoof Behemoth, Ancient Grudge destroys it; next turn it would no longer be an artifact (flag cleared at cleanup)",
+      "fails_without": "coated_artifact_eot + cleanup clear"
+    },
+    {
+      "what": "Torque cannot target a land; Liquimetal Coating can (shared mechanism, different legality)",
+      "fails_without": "retype_target_nonland_only"
+    },
+    {
+      "what": "Under Enchanted Evening + Opalescence, a Torque'd EE enchantment is artifact AND enchantment AND creature; RefreshTypeStatics keeps all three after any battlefield change",
+      "fails_without": "RefreshTypeStatics re-applying the artifact bit"
+    },
+    {
+      "what": "Torque our Trygon Predator, then Copy Artifact copies it: the copy is a Trygon Predator Enchantment Creature, not an artifact",
+      "fails_without": "copiable-values rule in the copy cards (other agent)"
+    },
+    {
+      "what": "Karn on our battlefield, Torque the opponent's Elvish Archdruid in their draw step: Archdruid cannot tap for mana that turn",
+      "fails_without": "ActivationBlocked's Karn half reading artifact NOW + Diff of the retype to the opponent's process"
+    },
+    {
+      "what": "Goldfish: with no reader in hand, no TapGrantArtifact action is enumerated",
+      "fails_without": "RetypeTargets fold"
+    },
+    {
+      "what": "Duel AfterAttackers: combined 'Torque -> attacker, Ancient Grudge -> attacker' option kills the attacker before damage",
+      "fails_without": "combined option"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Liquimetal Coating (other agent): the SAME until-EOT artifact grant -- Torque uses the Coating draft's tap_grant_artifact_type_target ('nonland'), coated_artifact_eot, kTsAddedArtifact and TapGrantArtifact unchanged",
+    "Mycosynth Lattice (other agent): the permanent type static 'all permanents are artifacts' -- same ts bit, RefreshTypeStatics",
+    "Karn, the Great Creator (other agent): +1 targets a noncreature artifact (a Torque'd opposing enchantment / planeswalker); static activation lock (ActivationBlocked, shared with Pithing Needle) -- the Torque-in-their-upkeep line",
+    "Copy Artifact, Sculpting Steel (other agent): copy a Torque'd creature (copiable values only)",
+    "Ancient Grudge, Shattering Pulse, Smash, Shattering Spree, Embereth Shieldbreaker (other agent): the readers; the combined duel options",
+    "Gorilla Shaman, Trygon Predator (this agent): readers",
+    "Enchanted Evening / Opalescence (existing): the type-statics refresh this extends"
+  ],
+  "risks": [
+    "Biggest: a retype stored anywhere but the permanent's own Card copy (re-applied by the refresh) will be missed by some of the many IsArtifact() readers or wiped by RestoreTypeStatics.",
+    "The reader fold must stay in step with every reader card; a missing reader in RetypeTargets silently removes a real line. Unit-test the fold against each reader card.",
+    "Combined duel options multiply menu size (Torques x targets x answers); fold targets by identity class and answers by name.",
+    "The opponent-side Diff for a type change may not exist; without it Karn's lock via Torque is a silent no-op in the duel."
+  ]
+}

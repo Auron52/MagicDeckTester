@@ -1,0 +1,191 @@
+{
+  "name": "Commit // Memory",
+  "scryfall": {
+    "mana_cost": "{3}{U} // {4}{U}{U}",
+    "type_line": "Instant // Sorcery",
+    "layout": "split (aftermath)",
+    "cmc_combined": 10,
+    "oracle_text": "Commit {3}{U} Instant: Put target spell or nonland permanent into its owner's library second from the top. // Memory {4}{U}{U} Sorcery: Aftermath (Cast this spell only from your graveyard. Then exile it.) Each player shuffles their hand and graveyard into their library, then draws seven cards.",
+    "pt": null,
+    "keywords": ["Aftermath"],
+    "rulings_used": [
+      "CR 709.4 / ruling: off the stack the card's characteristics are the COMBINATION of both halves: blue, an Instant AND a Sorcery card, mana value 10 (this is what Atemsis, All-Seeing's reveal reads: the card is a distinct MV-10 card in hand).",
+      "On the stack only the cast half exists: Commit is a blue Instant MV 4, Memory a blue Sorcery MV 6.",
+      "Aftermath (CR 702.127): Memory may be cast ONLY from the graveyard; Commit may NOT be cast from the graveyard (absent another permission). Memory cast from the graveyard is EXILED whenever it would leave the stack (resolves, countered, or otherwise).",
+      "If another effect lets you cast it from a graveyard (Snapcaster's granted flashback, Torrential Gearhulk), either half may be cast; if an effect lets you cast it from a zone other than a graveyard, the aftermath half (Memory) cannot be cast.",
+      "Commit on a spell: the spell is removed from the stack and does not resolve; it is NOT countered, so it works on a spell that can't be countered. A copy put into a library ceases to exist (SBA).",
+      "A library with fewer than one card above the slot: the card goes in as the only card / at the bottom (min(1, size)).",
+      "Split card has two names; a name-choosing effect may name one, not both. It is one card for counting (discard one card, one instant-or-sorcery card in a graveyard)."
+    ]
+  },
+  "tier": "Tier 3 overall. Commit alone is Tier 2 (a fixed-depth variant of the existing tuck removal, tuck_to_library/TuckPermanentIntoLibrary from Unexpectedly Absent, plus a Sink-into-Stupor-shaped spell target whose destination is the library instead of the hand). Tier 3 parts: (a) the FIRST split card in cards.json: a split/aftermath card model (hand-castable half = the decklist entry, the aftermath half = its own linked entry never drawn, the Adventure / Fungus Frolic precedent) plus combined off-stack characteristics (MV 10, Instant+Sorcery) through one helper; (b) the aftermath graveyard cast (a CastFromGraveyard variant with a def swap to the Memory face, the face's own cost and SORCERY timing, exile-on-leave like flashback); (c) a new resolution effect, the symmetric wheel ('each player shuffles hand and graveyard into library, then draws N') -- nothing like it exists in cards.json; (d) duel: an instant-speed tuck at every responder window, a new counter destination 'library second from the top', and a new channel message so the wheel acts on the other side's REAL hand/graveyard/library. No Tier 4.",
+  "goldfish_behaviour": "COMMIT (hand, {3}{U}, instant collapsed to our main phases like every instant in goldfish): its legal targets are (1) the passive opponent's spawned creatures (TOKENS: a tucked spawn simply ceases to exist, CR 111.7 -- the Unexpectedly Absent precedent; zero clock value), (2) our OWN nonland permanents (Sol Ring, Sapphire Medallion, Narset, Atemsis, Teferi; the card goes 2nd from the top of our library), (3) our OWN spell on the stack (only reachable as a rider on our own cast, the Remand/Counterspell self-target shape: X never resolves and goes 2nd from top). Its goldfish purpose is almost never the tuck itself: it is the ROUTE INTO THE GRAVEYARD that unlocks Memory (Commit 4 + Memory 6 = 10 mana on one turn, or Commit now, Memory later). The search must be allowed to find that, so Commit is NOT goldfish-inert and must not inherit Unexpectedly Absent's default 'never cast autonomously' prune (OffersTuckRemovalCast). Other graveyard routes in this list: Flow of Knowledge's 'discard two', Atemsis's {2}{U},{T} loot (draw two, discard one), cleanup discard to hand size. MEMORY (graveyard only, {4}{U}{U}; {3}{U}{U} with Sapphire Medallion): sorcery timing, our main phase with an empty stack. Resolution: we shuffle our hand and graveyard (Memory itself is on the stack, then exiled -- not shuffled in) into our library and draw seven; the passive opponent does the same with its dealt library when opponent_library_dealt (its hand/graveyard are otherwise inert, so it is outcome-neutral except deck-out arithmetic). In goldfish this is a 6-mana 'refill to seven' that also recycles our used Treasure Cruise / Dig Through Time / counterspells -- real value for an Atemsis kill (a fresh seven gives more distinct mana values to reveal) and for a stalled hand. In hand the card counts as MANA VALUE 10 for Atemsis's reveal (a distinct value no other card in the list provides; it makes the six-distinct-MV kill easier).",
+  "duel_behaviour": "This is a draw-go control card; both halves matter. COMMIT as the RESPONDER (opponent's turn): (1) AfterCast: put the opponent's spell into its owner's library 2nd from the top -- a 'counter' that ignores 'can't be countered' (CounterLegal true like Sink), costs the opponent a future draw (they redraw it in two draws), a flashback/aftermath spell is exiled instead (MoveCounteredSpell's cast_with_flashback branch), a copy ceases; (2) every other window (BeginCombat, AfterAttackers -- removes an attacker from combat --, AfterBlockers, EndStep, DrawStep, EtbTrigger): tuck any nonland permanent (the active side's creature/planeswalker/artifact/enchantment; or our OWN permanent to save it from removal in the EtbTrigger/AfterCast window of a removal spell is legal but the one-level window rarely needs it). Unlike Cryptic it removes a permanent permanently-ish (2nd from top: the owner redraws it next-next draw), so the classic use is EndStep/AfterAttackers on a threat, AfterCast on a big spell. COMMIT as the ACTIVE side (our turn): (a) a main-phase tuck of an opposing nonland permanent (crosses via the existing MsgKind::Tuck with amount = 1); (b) an ANSWER to the responder's instant-speed spell (incl. a counterspell aimed at our spell: Commit the counterspell -> our spell resolves; works against uncounterable spells). MEMORY (our main phase only, sorcery, from our graveyard): both players wheel. Key interactions: NARSET, PARTER OF VEILS on our battlefield caps the opponent at ONE draw that turn (our turn: they have drawn 0, so they end with ONE card while we draw seven) -- the deck's signature lock; the cap must be read in the OWNER's state when the wheel crosses the channel. Memory also refills the opponent's graveyard-recursion-free hand and removes their graveyard (anti-delve/flashback/escape). Memory is a 6-mana sorcery the opponent can counter (Memory is then still exiled). Both players deck-check: a player who cannot draw seven loses at the next SBA (both can lose -> draw).",
+  "cards_json_entry": {
+    "_note": "TWO entries (the Brightcap Badger // Fungus Frolic shape: the decklist name is the half castable from HAND; the other half is its own linked entry, never in a decklist, never drawn). Param names below marked NEW do not exist yet.",
+    "entries": [
+      {
+        "name": "Commit // Memory",
+        "mana_cost": "{3}{U}",
+        "types": ["Instant"],
+        "subtypes": [],
+        "keywords": [],
+        "oracle_text": "Put target spell or nonland permanent into its owner's library second from the top. // Memory: Aftermath (Cast this spell only from your graveyard. Then exile it.) Each player shuffles their hand and graveyard into their library, then draws seven cards. [SPLIT CARD WITH AFTERMATH (CR 709 / 702.127) -- the first split card in this file. THIS entry is the physical card AND its hand-castable half, COMMIT (the Adventure precedent: the decklist name is the half you cast from hand); mana_cost/types are COMMIT's so every ON-STACK reader (cast cost, timing, Spell Snare / Drown in the Loch / Spell Pierce-style MV and type checks) sees an Instant of mana value 4. OFF the stack the card's characteristics are the COMBINATION of both halves (CR 709.4): split_combined_mana_value 10 and split_combined_types [Instant, Sorcery], read through the shared ZoneManaValue / ZoneCardHasType helpers -- Atemsis, All-Seeing's reveal counts this card as a distinct MV-10 card. [PARTIAL, disclosed: legacy off-stack MV readers that were not switched to the helper (cleanup-discard ordering, mulligan curve eval, tutor MV filters) still read 4; none is a rules reader in this list.] COMMIT: template removal + tuck_to_library with a FIXED depth (tuck_fixed_depth 1 = 'second from the top', TuckPermanentIntoLibrary at min(1, size); a token ceases to exist), allow_self_target (any nonland permanent, ours included) and tuck_target_spell (a spell on the stack goes into its owner's library at the same depth; not a counter, so it beats 'can't be countered'; a flashback/aftermath spell is exiled instead; a copy ceases). Never castable from the graveyard (no flashback here). MEMORY is the linked entry aftermath_face_name 'Memory': offered ONLY as a graveyard cast (CastFromGraveyard with a def swap to the Memory face, its own cost {4}{U}{U}, SORCERY timing), exiled whenever it leaves the stack. Goldfish: Commit's main value is putting the card into the graveyard for Memory (Flow of Knowledge / Atemsis loot / cleanup discards are the other routes); the search decides.]",
+        "template": "removal",
+        "parameters": {
+          "targeting": "nonland_permanent",
+          "tuck_to_library": true,
+          "tuck_fixed_depth": 1,
+          "tuck_target_spell": true,
+          "allow_self_target": true,
+          "aftermath_face_name": "Memory",
+          "split_combined_mana_value": 10,
+          "split_combined_types": ["Instant", "Sorcery"],
+          "split_face_names": ["Commit", "Memory"]
+        }
+      },
+      {
+        "name": "Memory",
+        "mana_cost": "{4}{U}{U}",
+        "types": ["Sorcery"],
+        "subtypes": [],
+        "keywords": ["Aftermath"],
+        "oracle_text": "Aftermath (Cast this spell only from your graveyard. Then exile it.)\nEach player shuffles their hand and graveyard into their library, then draws seven cards. [THE AFTERMATH HALF of Commit // Memory. NEVER in a decklist and never drawn: reached only by casting the physical card 'Commit // Memory' from its owner's GRAVEYARD (aftermath_parent_name links back; the link is asserted both ways at DB load). The cast swaps this def in for cost, timing (sorcery: own main phase, empty stack) and resolution; the physical card keeps its m_number and is EXILED as 'Commit // Memory' when it leaves the stack (resolved, countered, or removed), in both worlds. RESOLUTION (wheel_each_player_draw 7): in APNAP order each player puts their hand and graveyard into their library and shuffles it (ShuffleAfterSearch, the CRN reshuffle, per player's own ordinal), then each draws seven through the shared draw choke point (AttemptDrawIntoHand), so a draw cap (Narset, Parter of Veils for an opponent; Spirit of the Labyrinth) limits it and a player who cannot draw loses by the draw-from-empty rule. Duel: the other side's real zones are wheeled through the channel (MsgKind::Wheel).]",
+        "template": "custom",
+        "parameters": {
+          "aftermath_parent_name": "Commit // Memory",
+          "wheel_each_player_draw": 7
+        }
+      }
+    ]
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h + CardDatabase.cpp (param parse; known-param registry; load-time validation)",
+      "function_or_struct": "CardParams",
+      "what": "NEW: std::string aftermath_face_name, aftermath_parent_name (assert the link both ways at load, as adventure_face_name/adventure_parent_name do; the face must be a Sorcery/Instant with a mana cost); int split_combined_mana_value (0 = not split; validate == own MV + face MV at load); std::vector<std::string> split_combined_types; std::vector<std::string> split_face_names (each name is a legal 'choose a card name' answer); int tuck_fixed_depth (0 = use chosen X, Unexpectedly Absent unchanged; >0 = fixed cards above it); bool tuck_target_spell (spell-on-stack target -> owner's library at the tuck depth); int wheel_each_player_draw (0 = none). Register them in the census/param overlays and in the play-digest param list so a change is visible to GT.",
+      "why": "Data-driven split/aftermath card + the two effects; every existing card byte-identical (all defaults inert)."
+    },
+    {
+      "file": "src/core/SpellEffects.h (new helpers beside CleanupDiscardManaValue)",
+      "function_or_struct": "ZoneManaValue(const Card&), ZoneCardHasType(const Card&, type)",
+      "what": "Off-stack characteristics of a card in hand/library/graveyard/exile: split_combined_mana_value / split_combined_types when set, else the def's own. Use it in Atemsis's reveal (shared with the Atemsis draft), Mystic Sanctuary's / Snapcaster's / Gearhulk's 'instant or sorcery card' graveyard checks (Instant already true, so only type-count readers like delirium change), and anything counting card types in a graveyard. Do NOT use it for stack entries (on the stack the half's own def is correct).",
+      "why": "CR 709.4: MV 10 off the stack is what makes the card a distinct value for Atemsis."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp CollectActions graveyard-cast block (~49580, the retrace/flashback loop) + apply_one CastFromGraveyard (~82590) + src/ai/AIEngine.cpp graveyard cast (~6380) + ManaPayment.cpp GraveyardCastSpellCost (~5249)",
+      "function_or_struct": "graveyard cast enumeration / payment / resolution",
+      "what": "Treat a graveyard card whose def has aftermath_face_name as castable from the graveyard AS THE FACE: (1) enumeration: predicate `retrace || flashback_cost || !aftermath_face_name.empty()`; look up the face def FIRST and read timing from the FACE (Memory is a sorcery: state.stack.empty() and main phase; the joined entry's Instant type must not leak), the cost from the face via GraveyardCastSpellCost(face, state) (Sapphire Medallion and Patrician-Geist-style reductions apply), a.card_mv = face MV; one candidate per graveyard COPY (or identical copies collapsed to a prefix, the flashback convention), a.card_name = the physical name; new Action flag aftermath (signature key '#AM') so the dedup/TT keys separate it; (2) both apply worlds swap def -> face for payment and resolution (the adventure swap pattern, AIEngine.cpp ~11415 / TurnSolver ~12905), take the physical card out of the graveyard BY NUMBER; (3) leaving the stack: set StackEntry::cast_with_flashback (or a twin cast_with_aftermath read at the same three sites: EffectHandler::MoveToGraveyard, ctrlinject::MoveCounteredSpell, the rollout's from_graveyard exile at ~80785/~82592) so Memory is exiled -- push the PHYSICAL card 'Commit // Memory' (its number), not the face def's card; (4) never offer COMMIT from the graveyard, never offer MEMORY from hand (no hand-cast variant exists: the joined entry casts as Commit).",
+      "why": "Aftermath = cast only from graveyard, then exile; the existing flashback route is the right chokepoint, but it reads timing/cost/resolution off the graveyard card's own def, which for a split card is the wrong half."
+    },
+    {
+      "file": "src/runner/GoldFishRunner.cpp (~900 GyR stamping) + GameState GyReader bits",
+      "function_or_struct": "deck_gy_readers",
+      "what": "A deck holding an aftermath card sets GyR_RetraceNames (or a new GyR_AftermathNames) so graveyard-name folds do not merge states that differ by a castable Commit // Memory in the graveyard.",
+      "why": "Soundness of the graveyard dominance/identity folds."
+    },
+    {
+      "file": "src/core/SpellEffects.h (new ResolveWheelEachPlayer) + src/core/EffectHandler.cpp custom branch + TurnSolver.cpp apply_one custom branch (lockstep)",
+      "function_or_struct": "ResolveWheelEachPlayer(GameState&, int caster, int n)",
+      "what": "For each player in APNAP order from the caster (2HG: all players): move hand (the spell itself is on the stack, not in hand) and graveyard into the library (fire no 'put into graveyard' triggers; a 'leaves the graveyard' watcher if any), ShuffleAfterSearch(state, p) (per-player ordinal; the opponent's own ordinal already exists), then n draws through AttemptDrawIntoHand with the normal deck-out handling (a draw from an empty library marks that player for the SBA loss; both -> draw). Clear per-player graveyard-derived caches. Play event 'Memory: each player shuffles hand+graveyard into library, draws 7 (opponent drew k under a draw cap)'. The resolving face is EXILED (the aftermath flag above), not shuffled.",
+      "why": "New effect; no wheel exists (grep found no shuffle-hand-into-library / draw-seven param)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (draw-spell breakpoint classification) ",
+      "function_or_struct": "post-resolution breakpoint",
+      "what": "Memory's seven fresh cards are a DRAW breakpoint (the cantrip breakpoint the draw_spell template already opens): the plan re-solves after it so the rest of the turn is planned on the new hand. Verify the shuffle uses the search salt (g_shuffle_eval) and, under blind search / duel NC, ShuffleKnownIntoUnseen (the existing ShuffleAfterSearch behaviour) so the search is not clairvoyant beyond the existing mid-game-shuffle policy.",
+      "why": "A 7-card refill mid-plan must not be planned as if the hand were unchanged."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp removal branch (~1141) + TurnSolver.cpp removal resolution (~81709) + TurnSolver.cpp removal enumeration (~45349 / ~45785)",
+      "function_or_struct": "tuck removal (Unexpectedly Absent path)",
+      "what": "(1) Depth: `const int depth = def.params.tuck_fixed_depth > 0 ? def.params.tuck_fixed_depth : entry.chosen_x.value_or(0);` in both worlds. (2) Enumeration: when tuck_fixed_depth > 0, emit NO X fan (X candidates are only for {X} tuckers). (3) Targets: one variant per identity class of opposing nonland permanents (WP19e TuckTargetIndex) AND, because allow_self_target is the card's real scope (CR 115: any nonland permanent), one per identity class of OUR OWN nonland permanents in autonomous search too -- not only in unpruned/human play as Unexpectedly Absent does; a deck provider may ORDER them. (4) The default prune OffersTuckRemovalCast (USER doctrine 2026-08-14 'Unexpectedly Absent we can just not cast for now') must NOT apply to a card with aftermath_face_name (its cast has a graveyard purpose): base DecisionProvider returns true for it. (5) Spell target (tuck_target_spell): the Sink-into-Stupor shape (enchant_target = -1 - stack index, ~48906) with a new TuckTargetSpellAt(state, idx, depth) beside BounceTargetSpellAt (SpellEffects.h ~65773): a copy ceases, a flashback/aftermath-cast spell is exiled, otherwise the card goes into its OWNER's library at min(depth, size); not 'countered' (no counter watchers; works on cant_be_countered). In goldfish the own-spell target needs a spell on the stack, so additionally (lowest priority, completeness) let Commit ride our own hand cast as the Remand rider does (Action::remand_by with a library-depth destination; docs/design/remand-self-target.md).",
+      "why": "Commit = fixed-depth tuck of 'spell or nonland permanent', any controller."
+    },
+    {
+      "file": "src/main.cpp (plan tags ~990, ~8245 remove_desc, graveyard JSON ~1850)",
+      "function_or_struct": "viewer labels + castable graveyard list",
+      "what": "Tag the graveyard cast 'Commit // Memory (aftermath: Memory)'; tag the hand cast 'Commit // Memory (Commit)'; remove_desc for tuck_fixed_depth: 'put into its owner's library second from the top (a token ceases to exist)'; add the card to the clickable graveyard list (a new `aftermath_gy` key, or reuse `flashback_gy` with the label) so the GUI graveyard tile is clickable; update tools/play index.html, play_invariants.py and viewer_client_check.js readers if a new key is used.",
+      "why": "Viewer bucket A wiring."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (CtrKind / HandCounterKind / CounterLegal / DestOf / CounterOptions / Menu / Windows / AnswerOptions)",
+      "function_or_struct": "responder + active-answer menus",
+      "what": "(1) New CtrKind::Tuck for a hand card with tuck_target_spell: CounterLegal true for any spell (not a counter: ignores cant_be_countered, like Sink), DestOf -> new Option::Counter::LibraryDepth with a depth (=tuck_fixed_depth). (2) A new 'TuckPermanentOptions' builder for a hand instant with tuck_to_library (+fixed depth): at EVERY window (BeginCombat, AfterAttackers, AfterBlockers, EndStep, DrawStep, EtbTrigger, AfterCast), one option per identity class of the ACTIVE side's nonland permanents (and our own projections: legal, rarely useful -- offered, the search decides); resolve = TuckPermanentIntoLibrary(X, idx, 1) on the active state (a removed attacker leaves combat; leave triggers fire), for our own projection = remove it in X and move our real permanent in `resolve_own` (the resolve_own closure the Cryptic Command draft adds); pay = TakeFromHand + PayMana (cost AFTER Sapphire Medallion's reduction, the shared Medallion fix) + FireOnCastTriggers; spell_def/spell_number set so it is answerable. Windows(): a tuck instant in hand opens all those windows. (3) AnswerOptions (active side, our turn): Commit on the responder's spell -> counters_answered = true, and the responder's card must go to ITS library 2nd from top instead of the graveyard its `pay` sent it to: needs a responder-state closure on the answer (e.g. Option::answer_owner) -- today an answer can only skip `resolve`.",
+      "why": "Commit is an instant-speed spell-or-permanent answer at every window; none of the existing builders offers an instant tuck."
+    },
+    {
+      "file": "src/duel/DuelResponse.h + src/duel/DuelRunner.cpp (dest_of ~2218) + src/core/ControlInject.cpp MoveCounteredSpell (~1891)",
+      "function_or_struct": "Option::Counter / MoveCounteredSpell dest",
+      "what": "Add Option::Counter::LibraryDepth (+ int counter_depth) and a MoveCounteredSpell dest 3 = insert at min(depth, size) of the owner's library (the known-position card: mark it as a placement its owner knows, the LibraryTop branch's convention). Wire Memory Lapse's unwired LibraryTop at the same time (shared). Keep the cast_with_flashback-first exile branch (an aftermath/flashback spell is exiled).",
+      "why": "'second from the top' destination for a removed spell."
+    },
+    {
+      "file": "src/duel/DuelChannel.h/.cpp (MsgKind, Diff, Apply) + DuelWire (protocol version bump)",
+      "function_or_struct": "new MsgKind::Wheel",
+      "what": "When the active side's Memory resolves, the other side's REAL hand+graveyard go into its real library, it shuffles on its own ordinal and draws `amount` (7) through ITS AttemptDrawIntoHand, so a draw cap applies there: Narset, Parter of Veils is the SENDER's permanent, i.e. a projection in the owner's state -- add each_opponent_draw_cap (Narset's param, shared with the Narset draft) to the cross-side whitelist so the projection keeps the cap. In the active side's own state: clear players[1].graveyard (public), set the opponent's known hand to `drawn` unknown cards, and if the view carries its library (E8) fold the hand+graveyard cards into it. Symmetric if the opponent ever casts Memory on its turn (our real state receives Wheel).",
+      "why": "Memory changes hidden zones of BOTH players; the channel today carries no draw/shuffle message (MsgKind list: Life..Island)."
+    },
+    {
+      "file": "src/ai/duel/DuelProviders.cpp (IsExileRemoval ~121) + DuelChannel.cpp TricksOf (~1145) + OpponentProfile",
+      "function_or_struct": "classification",
+      "what": "No code: tuck_to_library already classes Commit as exile-type removal and as an instant trick. Verify the opponent profile/forecast models 'Commit held' as an instant-speed answer (the held-counter forecast reads HandCounterKind; add CtrKind::Tuck there).",
+      "why": "The active side's forecast of the responder's held answers."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Goldfish / own main: cast Commit and its target (opposing spawn, own nonland permanent, or a spell on the stack)", "bucket": "A (main_phase plan variant + `target` board click)", "wiring": "Sink into Stupor's kind-1 target chooser (g_play_target_chooser) with the legal set widened to own nonland permanents and stack spells; plan tag 'Commit // Memory (Commit)'. DECISIONS.md row + audit_viewer_decisions.py manifest: tuck_fixed_depth/tuck_target_spell -> main_phase/target."},
+    {"choice": "Cast Memory from the graveyard (and when: main 1 or main 2)", "bucket": "A (main_phase plan variant; clickable graveyard tile)", "wiring": "CastFromGraveyard action labelled 'Commit // Memory (aftermath: Memory)'; graveyard JSON key (aftermath_gy or flashback_gy) so the GUI tile is clickable; manifest maps aftermath_face_name -> main_phase."},
+    {"choice": "Memory's resolution", "bucket": "none (no choice: hidden shuffle, forced draw seven)", "wiring": "Play event only."},
+    {"choice": "Discarding Commit // Memory to Flow of Knowledge / Atemsis's loot / cleanup (the aftermath enabler)", "bucket": "A (existing discard decisions)", "wiring": "No new type; the card must appear as one discardable card named 'Commit // Memory'."},
+    {"choice": "Duel, human RESPONDER: Commit at a window (which spell / which permanent)", "bucket": "A (reuse `duel_window`)", "wiring": "One labelled entry per option: 'Commit -> Tarmogoyf (2nd from top)', 'Commit -> Lightning Bolt (spell, 2nd from top)'; pass first."},
+    {"choice": "Duel, human ACTIVE side answering the responder's spell with Commit", "bucket": "A (reuse `duel_answer`)", "wiring": "Labelled answer entry."}
+  ],
+  "search_decisions": [
+    {"decision": "Cast Commit or not, when (main 1 / main 2 / a duel window), and on which target", "how searched": "Own turn: one plan variant per target identity class (opposing nonland permanents, own nonland permanents, stack spells) beside the always-present do-nothing; duel windows: one Option per target class, pass always offered and winning ties. No provider pick; a provider may only order."},
+    {"decision": "Cast Memory or not, and in which main phase (before an Atemsis attack to refill distinct MVs vs after)", "how searched": "CastFromGraveyard candidate per graveyard copy (copies collapsed to a prefix), both mains (the deck needs DeckUsesSecondMain), do-nothing always offered; the post-resolution draw is a breakpoint re-solve."},
+    {"decision": "Which cards to discard (Flow of Knowledge two, Atemsis loot one, cleanup) -- Commit // Memory in the graveyard enables Memory", "how searched": "Existing searched discard fan / discard buckets (USER-owned bucket placement)."},
+    {"decision": "Delve (Treasure Cruise, Dig Through Time): whether to exile Commit // Memory as delve fodder (forfeits Memory)", "how searched": "The delve exile choice must treat Commit // Memory as a distinct, non-fungible graveyard card (shared with the delve drafts); never folded with blank fodder."},
+    {"decision": "Mystic Sanctuary's put-on-top target may be Commit // Memory (an Instant card)", "how searched": "Existing Sanctuary pin fan (shared)."}
+  ],
+  "tests": [
+    {"what": "DB load: 'Commit // Memory' resolves from the .cod name; aftermath link asserted both ways; split_combined_mana_value 10 == 4 + 6; ZoneManaValue(card in hand) == 10; on the stack Commit MV 4, Memory MV 6.", "fails_without": "split card model / helper"},
+    {"what": "Enumeration: hand offers Commit only (never Memory); graveyard offers Memory only (never Commit); Memory not offered with a non-empty stack or outside main phase; Memory cost {4}{U}{U}, {3}{U}{U} with Sapphire Medallion.", "fails_without": "aftermath gating + face-timing swap (the joined entry is an Instant, so the flashback loop's timing test would admit instant-speed Memory)"},
+    {"what": "Memory resolution (executor AND rollout, lockstep digest): our hand+graveyard shuffled into library, seven drawn, Memory card ends in EXILE as 'Commit // Memory' (not library, not graveyard); passive opponent with a dealt library also wheels; with Spirit of the Labyrinth on board each player draws 1; with a 5-card total library the player decks.", "fails_without": "ResolveWheelEachPlayer + aftermath exile"},
+    {"what": "Commit on own Sol Ring with 0 / 1 / 5 cards in library: index min(1,size); on an opponent spawn token: ceases; aura on target falls off; leave trigger (Parallax-Wave-style return) fires.", "fails_without": "tuck_fixed_depth"},
+    {"what": "Goldfish: with Commit in hand, 10 mana and no other play, the search can find 'Commit (any target) then Memory' in one turn; with Unexpectedly Absent in the same test deck its default never-cast prune still holds.", "fails_without": "OffersTuckRemovalCast scoping"},
+    {"what": "Duel: responder Commit at AfterCast on an uncounterable spell -> spell into the owner's library at index 1, not resolved; on a flashback spell -> exiled; at AfterAttackers on an attacker -> removed from combat, no damage; active-side Memory with Narset on our battlefield -> the opponent's REAL state holds 1 card in hand, its graveyard empty, our state's view agrees.", "fails_without": "CtrKind::Tuck, LibraryDepth dest, MsgKind::Wheel + Narset projection whitelist"},
+    {"what": "Duel: Memory countered by the opponent -> 'Commit // Memory' exiled (cast_with_flashback-style flag set on the graveyard-cast route).", "fails_without": "aftermath exile flag on the duel cast path"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Atemsis, All-Seeing (reads off-stack mana value: Commit // Memory is a distinct MV-10 card in hand -> ZoneManaValue helper; its loot is an aftermath enabler)",
+    "Narset, Parter of Veils (each-opponent draw cap: Memory + Narset = the opponent draws one; the cap must cross the channel as a projection param for MsgKind::Wheel)",
+    "Memory Lapse (library-placement counter destination: Option::Counter::LibraryTop is unwired today; same MoveCounteredSpell plumbing, depth 0 vs 1)",
+    "Cryptic Command / Archmage's Charm (Counterspells drafts: instant-speed targeted permanent options at every responder window, resolve_own closure, Medallion-reduced response cost)",
+    "Sapphire Medallion (reduction applies to Commit from hand and Memory from the graveyard: GraveyardCastSpellCost + the duel response cost)",
+    "Treasure Cruise / Dig Through Time (delve exile choice must not treat Commit // Memory as blank fodder)",
+    "Flow of Knowledge (discard two -> aftermath enabler; discard buckets)",
+    "Mystic Sanctuary (Commit // Memory is a legal instant target to put on top)",
+    "Jwari Disruption / Counterspell / Dismiss (the responder counters that can hit our Memory -- which is then exiled)",
+    "Snapcaster Mage / Torrential Gearhulk (Counterspells deck): a granted graveyard cast of a split aftermath card may cast EITHER half (ruling); their GyCastOptions builder must fan both halves for an aftermath card",
+    "Sink into Stupor (existing 'target spell or nonland permanent' enumeration shape reused for the spell target)",
+    "Unexpectedly Absent (existing tuck_to_library body reused; its autonomous-cast prune must stay scoped to it)"
+  ],
+  "risks": [
+    "Off-stack MV: ~1000 sites read def->card.m_mana_cost.ManaValue(); with the entry's cost = Commit's {3}{U}, every unconverted off-stack reader sees 4 instead of 10. Only Atemsis's reveal is a rules reader here; cleanup-discard ordering, mulligan eval and tutor MV filters are heuristic/unreachable. Any future off-stack MV rules reader (cascade from our library, Dark Confidant, Counterbalance reveal, Kolaghan's Command-style MV-in-graveyard) must use ZoneManaValue.",
+    "Type leakage: the joined entry declares only Instant; off-stack type-count readers (delirium) must use split_combined_types. Conversely nothing may read 'Sorcery' off the joined entry on the stack.",
+    "The flashback loop reads timing from the graveyard card's own def; without the face swap Memory would be castable at instant speed (and with no stack check) -- the test above guards it.",
+    "The Unexpectedly Absent default prune (OffersTuckRemovalCast false) would silently make Commit uncastable in autonomous play and thus Memory reachable only by discard.",
+    "Shuffle clairvoyance: Memory's reshuffle goes through ShuffleAfterSearch; with the default equal search/real salts the search sees the 7 cards it will draw (the existing engine-wide mid-game-shuffle policy; NC/blind search re-samples). Clairvoyant wins are not regressions, but report it.",
+    "Deck-out: a late Memory with fewer than 7 cards in library+hand+graveyard loses the game for that player; both players can lose (draw) -- check the SBA handles a simultaneous loss.",
+    "2HG: 'each player' is all four players; the wheel must loop over every player, not 0 and 1.",
+    "Duel: the active side's answer cannot today relocate the responder's answered card (it only skips `resolve`); Commit-as-answer needs a responder-state closure or the card lands in the graveyard instead of the library.",
+    "Duel opponent hand model after a wheel: the forecast / NC model must reset the opponent's hand to the drawn count of unknown cards and its graveyard to empty, or the active side's search keeps reading stale hidden-zone facts.",
+    "Physical identity: exile must push the PHYSICAL card ('Commit // Memory', its m_number), not the Memory face def's card (EffectHandler::MoveToGraveyard pushes entry.source, the rollout pushes def.card) -- otherwise exile holds a card named 'Memory' that no zone reader knows."
+  ],
+  "user_questions": [
+    "Discard buckets are USER-owned: should Commit // Memory be a PREFERRED discard for Flow of Knowledge / Atemsis's loot (it enables Memory from the graveyard) or kept like the other counters? Default taken until answered: no special bucket (the searched discard fan decides).",
+    "Goldfish self-targets: Commit may legally tuck our OWN nonland permanent (or own spell) just to reach Memory. Default taken: offered to the search like every legal target (no prune); the Unexpectedly Absent precedent ('just not cast') would make Memory reachable only by discard -- confirm you want Commit castable on own permanents in goldfish."
+  ]
+}

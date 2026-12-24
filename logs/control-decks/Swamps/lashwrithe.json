@@ -1,0 +1,176 @@
+{
+  "name": "Lashwrithe",
+  "scryfall": {
+    "mana_cost": "{4}",
+    "type_line": "Artifact \u2014 Equipment",
+    "oracle_text": "Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this to it.)\nEquipped creature gets +1/+1 for each Swamp you control.\nEquip {B/P}{B/P} ({B/P} can be paid with either {B} or 2 life.)",
+    "pt": null
+  },
+  "tier": "Tier 2 (three small additions on existing machinery, no new mechanic family): (a) LIVING WEAPON = a param on the shared own-ETB body (FireOwnEtbTriggersBody) that creates a token through the existing CreateToken/TokenProto path and attaches through the existing ApplyEquip -- no living-weapon card exists in cards.json yet; (b) a PER-LAND-SUBTYPE equip scaler beside the existing per-equipment (Golem-Skin Gauntlets) and per-artifact (Adaptive Omnitool) scalers, counted by the existing CountControlledLandsWithSubtype; (c) a NON-GENERIC EQUIP COST: equip is generic-only today (equip_cost_generic int; reconfigure_cost is load-guarded to pure generic), so equip gets an optional full ManaCost, and the existing Phyrexian post-pass (CollectActions, today CastFromHand + ActivatePod only) is extended to Action::Kind::Equip. Phyrexian mana itself is already modelled (Birthing Pod, Gitaxian Probe, Surgical Extraction, Spellskite).",
+  "goldfish_behaviour": "Cast for {4} (Sol Ring helps; it is colourless-castable). On entry a 0/0 black Phyrexian Germ token is created and Lashwrithe attached: the Germ is an N/N where N = Swamps we control (basic Swamps + Witch's Cottage), so typically a 4/4-6/6 summoning-sick body on the cast turn that attacks next turn and grows with every land drop. Equip {B/P}{B/P} moves it to Korlash (N/N + N/N), Nightmare, a Sorin Vampire token (flying + lifelink), or onto a host in a later main; moving it off the Germ kills the Germ (0/0) by SBA. The two pips are paid with {B}{B}, {B}+2 life, or 4 life -- a real search branch (life frees black mana for Hymn/Inquisition/Arena the same turn; in goldfish life is nearly free, but the search, not a heuristic, decides). Stacks with Loxodon Warhammer (+3/+0 trample lifelink) on the same host. Multiple Lashwrithes on one host add N each.",
+  "duel_behaviour": "Same, plus: the Germ is a creature token (not an artifact) and can be killed by the opponent's creature removal, blocks and burn, leaving Lashwrithe on the battlefield unattached to be re-equipped at {B/P}{B/P}. Life is now a real resource (Stompy / Burn / Merfolk race), so the mana-vs-life equip branch matters in both directions. The Germ blocks (N/N) and is read by ai/Blocking.cpp through the same EquipBonusFor every P/T reader uses. Our own Mutilate (-1/-1 per Swamp) exactly cancels Lashwrithe's +N/+N, so a Germ with only Lashwrithe dies to our own Mutilate and Toxic Deluge (pay life X >= N) -- the search must see that through the shared P/T + SBA helpers. If the opponent removes Lashwrithe (artifact removal), the Germ dies as a 0/0. Equip is sorcery speed (main phases only, either main).",
+  "cards_json_entry": {
+    "name": "Lashwrithe",
+    "mana_cost": "{4}",
+    "types": ["Artifact"],
+    "subtypes": ["Equipment"],
+    "keywords": ["Equip", "Living weapon"],
+    "oracle_text": "Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this to it.)\nEquipped creature gets +1/+1 for each Swamp you control.\nEquip {B/P}{B/P} ({B/P} can be paid with either {B} or 2 life.) [All clauses modelled. (1) LIVING WEAPON (living_weapon_token): in the shared own-ETB body (every enter route, both worlds) a 0/0 black Phyrexian Germ token is created through CreateToken and this Equipment is attached to it through ApplyEquip in the same resolution (no SBA between create and attach, CR 702.92a); if Lashwrithe later moves off it or leaves, the Germ dies to the toughness SBA (CR 704.5f) in both worlds. (2) +1/+1 PER SWAMP (equip_scale_per_land_subtype Swamp, power and toughness 1): summed in EquipBonusFor and priced in EquipAttachDeltaFor, counting lands the EQUIPMENT'S controller controls with the Swamp subtype NOW (LandHasSubtypeNow: basic Swamps and Witch's Cottage). (3) EQUIP {B/P}{B/P} (equip_cost): a full ManaCost carrying Phyrexian metadata; the Phyrexian post-pass emits the 2-life and 4-life twins of every Equip action (life-gated: never to 0), so mana-vs-life is a searched branch; metalcraft equip {0} still overrides.]",
+    "template": "custom",
+    "parameters": {
+      "is_equipment": true,
+      "equip_cost": "{B/P}{B/P}",
+      "equip_scale_power_per_land_subtype": 1,
+      "equip_scale_tough_per_land_subtype": 1,
+      "equip_scale_land_subtype": "Swamp",
+      "living_weapon_token": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h (equipment block ~2020-2115) + src/cards/CardDatabase.cpp (~2249 parse, ~471/~584 known-key lists, ~547 param_mana_costs, ~148/152 cost-key handling)",
+      "function_or_struct": "CardParams",
+      "what": "Add `std::optional<ManaCost> equip_cost;` (parsed with ManaCostFromString from the string key `equip_cost`; mutually exclusive with a nonzero equip_cost_generic -- load error if both), `int equip_scale_power_per_land_subtype = 0; int equip_scale_tough_per_land_subtype = 0; std::string equip_scale_land_subtype;`, and `bool living_weapon_token = false;`. Register all keys in the known/audited key lists (and in the fold/upkeep/hand-gain/seq-walk audit lists the integrator finds keyed on raw params). param_mana_costs picks up `equip_cost` mechanically (string of mana symbols) -- verify, and do not double-add it via the equip_cost_generic branch.",
+      "why": "Equip is generic-only today; the per-Swamp scaler and living weapon have no param."
+    },
+    {
+      "file": "src/core/SpellEffects.h (EquipCostGenericNow ~20043, EquipActionCostNow ~20066, the storied-waiver wrapper ~20127)",
+      "function_or_struct": "EquipActionCostNow / new EquipPrintedCost(def)",
+      "what": "Add `inline ManaCost EquipPrintedCost(const CardDefinition&)` returning *equip_cost when set, else {equip_cost_generic}. EquipActionCostNow returns {0} under live metalcraft (unchanged), else the reconfigure cost, else EquipPrintedCost with the Dragonfire per-colour reduction applied to the GENERIC part only. Keep EquipCostGenericNow for its int callers but make it return EquipPrintedCost(..).ManaValue() (or audit each caller: TurnSolver 7671, 9512, 10232, 30217, 50311, 50579/50588, 50974, 51064, 51119, 51144, 51200; SpellEffects.cpp 1795; SpellEffects.h 20312). EVERY site that builds an Equip Action's cost or re-prices it at payment must carry the full ManaCost (with phyrexian metadata), not `ManaCost{generic=N}`.",
+      "why": "A coloured/Phyrexian equip cost. A site left on the int path would price Lashwrithe's equip as {0} (equip_cost_generic default) -- a phantom free equip, the exact trap the reconfigure comment warns about."
+    },
+    {
+      "file": "src/ai/DecisionProvider.h ~4893, src/ai/DecisionProviders.cpp ~25205, src/ai/TurnSolver.cpp ~50210 / ~22839, src/ai/HeuristicArm.h EQUIP_POWER_FIRST rank",
+      "function_or_struct": "direct readers of equip_cost_generic",
+      "what": "Replace each direct `params.equip_cost_generic` read with EquipPrintedCost(def).ManaValue() (Lashwrithe = MV 2). In particular DecisionProviders ~25205 treats `equip_grants_haste && equip_cost_generic == 0` as a free equip; TurnSolver ~50210 uses `cost > 0 ? cost : 1` as a per-mana denominator; the regrow ranker at DecisionProvider.h ~4893 orders by cheaper attach.",
+      "why": "With equip_cost_generic left 0, each of these reads Lashwrithe as a FREE equip."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (CollectActions PHYREXIAN post-pass ~57699)",
+      "function_or_struct": "phyrexian post-pass",
+      "what": "Admit `Action::Kind::Equip` beside CastFromHand and ActivatePod, with the ActivatePod rollout rule (decision space: full fan k=1..pips; rollout leaf: twin only when the full-mana bill is unpayable from the pool). Life gate unchanged (life_now > 2k). Skip when the action's cost has no phyrexian pips (metalcraft {0} or a pure-generic equip).",
+      "why": "Mana-vs-life on the equip is a real searched decision (it frees B sources); today the pass ignores Equip actions so the life twins would never exist."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (SubsetPhyrexianDominated ~25300-25330)",
+      "function_or_struct": "SubsetPhyrexianDominated",
+      "what": "When restoring life-paid pips, take `mc` from EquipPrintedCost(*a.def) for Action::Kind::Equip (today: pod_activation_cost for ActivatePod, else the printed CAST cost). Also extend the 'subset casting a permanent with an activation mana cost keeps its life twin' exemption to casting an Equipment whose equip_cost has phyrexian pips (cast Lashwrithe {4} now, equip with life later in the turn).",
+      "why": "Without it the Equip twin's restored pips are read from Lashwrithe's {4} cast cost (no phyrexian pips), so the restore adds nothing and the dominance check is wrong; and the cast-then-equip-with-life line could be pruned as the Pod T3 line once was."
+    },
+    {
+      "file": "src/ai/AIEngine.cpp (executor Kind::Equip ~8994), src/ai/TurnSolver.cpp (rollout apply_one / ApplyPlanDirect / ApplyManaUnlockEquips; payment sites at ~10219, ~13869, ~21760, ~21805)",
+      "function_or_struct": "Equip payment (both worlds)",
+      "what": "After recomputing the cost with EquipActionCostNow, apply `StripPhyrexianForLife(a.phyrexian_life / 2)` (the ~13508 / ~40474 pattern) and deduct a.phyrexian_life from the controller's life (re-gated: life > phyrexian_life, else the equip is not activated -- mirror of the Pod executor at ~8024). Log '(paid N life)'. Lockstep in executor and rollout.",
+      "why": "The twin's life charge must be realised identically in both worlds; recomputing the cost at payment would otherwise re-add the stripped pips."
+    },
+    {
+      "file": "src/core/SpellEffects.h (EquipBonusFor ~7252, EquipAttachDeltaFor ~7313)",
+      "function_or_struct": "EquipBonusFor / EquipAttachDeltaFor",
+      "what": "EquipBonusFor: accumulate a third denominator pair per land subtype (l_pw/l_tb, plus the subtype string -- all current cards use one subtype; assert or accumulate per distinct subtype) and multiply once by CountControlledLandsWithSubtype(state, ctrl, sub) after the loop, gated on the accumulator being nonzero (keeps the hot path byte-identical). EquipAttachDeltaFor: add `incoming.equip_scale_*_per_land_subtype * CountControlledLandsWithSubtype(...)` (only the incoming card's scaler; an attach changes no land count).",
+      "why": "The +1/+1 per Swamp. EquipAttachDeltaFor is CRITICAL: a 0 delta trips the rider_delta `rd > 0` emission gate and the equip is never offered in the pruned search (the Golem-Skin Gauntlets / Omnitool shipped bug)."
+    },
+    {
+      "file": "src/core/SpellEffects.h (FireOwnEtbTriggersBody ~16019)",
+      "function_or_struct": "living weapon",
+      "what": "If p.living_weapon_token && p.is_equipment: remember the equipment's m_number, CreateToken(state, controller, 0, 0, {\"Phyrexian\",\"Germ\"}, \"B\", {}) (CreateToken, not the bulk CreateTokens, unless doublers must be honoured -- with a token doubler CR says attach to ONE Germ, the others die as 0/0), find the newest Germ by number, ApplyEquip(state, controller, eq_num, germ_num) bypassing cost (the Balan/attack-attach 'attach, not the Equip action' convention: Player::equip_activated_this_turn and first-equip waivers untouched). Must NOT let a 0-toughness sweep run between create and attach (the Germ's own FireEtbWatchers must not queue it as a doomed entrant -- DoomedEntrant is recorded only for enters_with_x entrants today; keep it that way for this token). Re-find the equipment slot by number after the token push (index shifts). Emit a play event ('living weapon: Germ token, Lashwrithe attached').",
+      "why": "Living weapon. The shared own-ETB body is reached by every enter route in both worlds, so executor and rollout stay lockstep."
+    },
+    {
+      "file": "src/core/SpellEffects.h (ApplyEquip ~20457) and the equipment leaves-the-battlefield detach path",
+      "function_or_struct": "toughness SBA after an equip move / equipment loss",
+      "what": "After ApplyEquip re-hosts an Equipment off a prior host, and after an Equipment leaves the battlefield, run SweepZeroToughnessSba(state, \"equipment moved\") when the prior host's toughness is now <= 0 (gate cheaply: prior host is a token with base toughness <= 0, or a deck stamp deck_has_living_weapon). The executor's GameEngine::CheckStateBasedActions already kills it; the ROLLOUT runs no SBA between actions (see the LORD_LEAVE_SBA comment ~22304), so without this the rollout keeps a dead 0/0 Germ alive as an attacker/blocker.",
+      "why": "Moving Lashwrithe to Korlash must kill the Germ in BOTH worlds (lockstep; and the search must price the lost body)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (equip host enumeration / rider_delta ~50300-50650; BuildFungibleEquipClasses ~22839)",
+      "function_or_struct": "equip enumeration",
+      "what": "Verify: (1) the Germ (a token host with def_absent) is a legal equip host for OTHER equipment (Loxodon Warhammer) and Lashwrithe's own re-equip offers every creature including the current host's alternatives; (2) the move-off-Germ delta prices the Germ's death (its whole P/T is lost) -- if rider_delta only adds the incoming host's gain, a move from a 5/5 Germ to Korlash reads as +5 instead of +5 -5 -body; that is the search's projection, it must at least not be a heuristic prune that drops either option; (3) the fungible-equip fold keys Lashwrithe copies by name/behaviour identity -- 4 copies are interchangeable, a sound fold.",
+      "why": "The equip decision must stay fully searched with correct pricing; no option may be gated out by a mis-priced delta."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Cast Lashwrithe (living weapon is mandatory, no choice; the Germ is the only host)",
+      "bucket": "A",
+      "wiring": "Existing cast option; the attach is automatic (no prompt). Play event names the Germ."
+    },
+    {
+      "choice": "Equip: which creature to move Lashwrithe onto (Germ / Korlash / Nightmare / Vampire token), or not to equip",
+      "bucket": "A",
+      "wiring": "Existing Equip actions (one per host) in main_phase options."
+    },
+    {
+      "choice": "Equip payment: {B}{B}, {B}+2 life, or 4 life",
+      "bucket": "A (reused: the Phyrexian twins appear as separate actions, as for Birthing Pod's activation)",
+      "wiring": "The post-pass emits the twins in the executor/human-play collect too, so the viewer lists 'equip (paid 2 life)' / '(paid 4 life)' variants. Confirm the viewer labels Equip twins distinctly (it does for casts and Pod via plan_signature #P / the log suffix)."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Whether/when to cast Lashwrithe (vs Arena, discard, holding mana)",
+      "how searched": "Existing cast enumeration."
+    },
+    {
+      "decision": "Equip target (including leaving it on the Germ = no equip action)",
+      "how searched": "Existing Equip action fan, one per legal host; 'do nothing' is always present. Requires EquipAttachDeltaFor to price the per-Swamp scaler so the actions are emitted."
+    },
+    {
+      "decision": "Equip payment: life-paid pip count k in {0,1,2}",
+      "how searched": "Phyrexian post-pass extended to Equip: base + k=1,2 twins as mutually exclusive actions (shared group keys); SubsetPhyrexianDominated prunes a life twin only when the full-mana twin is jointly payable in the same subset (weak dominance, off in human play). Rollout leaf: twin only when the full bill is unpayable (the ActivatePod rule)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Cast Lashwrithe with 4 Swamps: battlefield gains a black Phyrexian Germ token with Lashwrithe attached; Germ effective P/T == 4/4; with 3 Swamps + 1 Witch's Cottage also 4/4; play a 5th Swamp -> 5/5.",
+      "fails_without": "living_weapon_token in FireOwnEtbTriggersBody and the per-land-subtype term in EquipBonusFor."
+    },
+    {
+      "what": "Same in the rollout world (ApplyPlanDirect path) and the executor: identical battlefield (token, attach, P/T).",
+      "fails_without": "Living weapon placed outside the shared ETB body (lockstep)."
+    },
+    {
+      "what": "Equip Lashwrithe from the Germ to Korlash: the Germ is gone from the battlefield in BOTH the executor and the rollout state immediately after the equip; Korlash gets +N/+N.",
+      "fails_without": "The post-equip zero-toughness sweep (rollout runs no SBA between actions)."
+    },
+    {
+      "what": "Enumeration with Lashwrithe on the Germ, Korlash on the battlefield, BB available, life 20: Equip actions to Korlash exist in three variants (0, 2, 4 life); at life 4 only the 0- and 2-life variants; at life 2 only the mana variant.",
+      "fails_without": "Equip in the phyrexian post-pass; the life gate."
+    },
+    {
+      "what": "Equip payment with only {B} + 1 colourless available: the 2-life twin is payable, the full one is not; executing the twin deducts exactly 2 life and taps one black source.",
+      "fails_without": "Strip + life charge at the Equip payment sites (EquipActionCostNow recompute would otherwise re-add the pip)."
+    },
+    {
+      "what": "EquipAttachDeltaFor(state, ctrl, korlash, Lashwrithe params) == {N, N} with N Swamps (not 0).",
+      "fails_without": "The per-land term in EquipAttachDeltaFor (equip silently never offered in the pruned search)."
+    },
+    {
+      "what": "No direct equip_cost_generic reader treats Lashwrithe as free: EquipPrintedCost(Lashwrithe).ManaValue() == 2 at every former reader; a Greaves-haste 'free equip' check is false for Lashwrithe.",
+      "fails_without": "Migrating the direct readers to EquipPrintedCost."
+    },
+    {
+      "what": "Mutilate with 5 Swamps and a Germ carrying only Lashwrithe: Germ dies (5/5 - 5/5 = 0/0). With Loxodon Warhammer also on it: still dies (toughness 0).",
+      "fails_without": "Shared P/T + SBA for the token (shared with Mutilate's agent)."
+    },
+    {
+      "what": "Duel: opponent destroys the Germ; Lashwrithe stays on the battlefield unattached and can be re-equipped next main for {B/P}{B/P}.",
+      "fails_without": "Equipment detach on host death for a def_absent token host."
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Witch's Cottage, Korlash Heir to Blackblade, Nightmare, Consuming Corruption, Mutilate -- all count Swamps; use CountControlledLandsWithSubtype / LandHasSubtypeNow everywhere so Cottage counts",
+    "Loxodon Warhammer (the other Equipment; the Germ is a legal Warhammer host; the per-mana equip rank must use EquipPrintedCost)",
+    "Phyrexian mana machinery (Birthing Pod, Gitaxian Probe, Surgical Extraction, Spellskite) -- extended to Equip",
+    "Toxic Deluge / Mutilate (our own sweepers interact with the Germ's per-Swamp toughness)",
+    "Sorin the Mirthless (Vampire token = flying lifelink equip host)"
+  ],
+  "risks": [
+    "The equip_cost_generic = 0 default is a FREE-EQUIP trap: any site still reading the int (there are ~15 EquipCostGenericNow callers and ~5 direct readers) prices Lashwrithe's equip at {0}. The integrator should grep every reader; a unit test asserting MV 2 at each is the guard.",
+    "Phyrexian fan on Equip multiplies equip branches by up to 3 per Lashwrithe per host (4 copies, several hosts). The fan is sound (searched) and SubsetPhyrexianDominated + the rollout 'only when unpayable' rule bound it, as for Pod; watch the odometer census on the deck's first run.",
+    "Rollout no-SBA: every way the Germ can lose its toughness (equip moves, Lashwrithe leaving, Swamp count dropping to 0, -X/-X effects) must reach a sweep in the rollout or the rollout keeps a dead attacker/blocker. The equip-move case is in cpp_changes; the -X/-X cases belong to Toxic Deluge / Mutilate's implementations (they likely already run the toughness check).",
+    "Token doublers (not in this deck): with Doubling Season etc. CR attaches Lashwrithe to ONE Germ; the rest die. Using single CreateToken ignores doublers; if a doubler deck ever runs a living weapon, switch to CreateTokens + attach to one + sweep.",
+    "Equip host pricing: moving Lashwrithe off the Germ loses the Germ entirely; if the attach ranker ignores the loss it may OVER-rank moves -- an ordering issue, acceptable only if it does not prune; flag in the census if equip moves dominate the deck's plan count.",
+    "If the deck's duel opponent model gives the OPPONENT an artifact-removal response, Lashwrithe leaving must route through the same detach + sweep; verify in OpponentResponses / the duel removal path."
+  ]
+}

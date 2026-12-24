@@ -1,0 +1,24 @@
+=== Arcane
+MISSING: Peer Through Depths; Rend Flesh; Glacial Ray; Psychic Puppetry; Eerie Procession; Evermind; Pyromancer Ascension; Reach Through Mists; Wear Away; Ire of Kaminari; Ketria Triome; Kodama's Reach
+ALL: Breeding Pool; Eerie Procession; Evermind; Forest; Glacial Ray; Ire of Kaminari; Island; Ketria Triome; Kodama's Reach; Misty Rainforest; Mountain; Peer Through Depths; Psychic Puppetry; Pyromancer Ascension; Reach Through Mists; Reflecting Pool; Rend Flesh; Scalding Tarn; Sol Ring; Steam Vents; Stomping Ground; Utopia Sprawl; Watery Grave; Wear Away; Wild Growth; Wooded Foothills; Zagoth Triome
+SIDE: {'cards': [], 'reachable': False, 'reachable_names': [], 'unreachable_names': [], 'via': [], 'reason': 'deck has no sideboard'}
+=== Grandeur
+MISSING: Buried Alive; Pack Hunt; Linessa, Zephyr Mage; Intuition; Creeping Renaissance; Oriss, Samite Guardian; Soul of Innistrad; Gifts Ungiven; Unburial Rites; Dimir Aqueduct; Indatha Triome; Reanimate; Dance of the Dead; Animate Dead
+ALL: Animate Dead; Azorius Chancery; Birds of Paradise; Breeding Pool; Buried Alive; Creeping Renaissance; Dance of the Dead; Dimir Aqueduct; Forest; Gifts Ungiven; Godless Shrine; Hallowed Fountain; Indatha Triome; Intuition; Linessa, Zephyr Mage; Oriss, Samite Guardian; Overgrown Tomb; Pack Hunt; Polluted Delta; Reanimate; Reflecting Pool; Sol Ring; Soul of Innistrad; Swamp; Temple Garden; Unburial Rites; Windswept Heath; Zagoth Triome
+SIDE: {'cards': [], 'reachable': False, 'reachable_names': [], 'unreachable_names': [], 'via': [], 'reason': 'deck has no sideboard'}
+=== Humility
+MISSING: Curse of Misfortunes; Curse of Death's Hold; Humility; Living Plane; Murmuring Bosk; Overwhelming Splendor; Indatha Triome
+ALL: Curse of Death's Hold; Curse of Misfortunes; Enchantress's Presence; Enlightened Tutor; Forest; Humility; Idyllic Tutor; Indatha Triome; Living Plane; Murmuring Bosk; Oblivion Ring; Overgrown Tomb; Overwhelming Splendor; Plains; Reflecting Pool; Sterling Grove; Swamp; Temple Garden; Utopia Sprawl; Wild Growth
+SIDE: {'cards': [], 'reachable': False, 'reachable_names': [], 'unreachable_names': [], 'via': [], 'reason': 'deck has no sideboard'}
+=== Pinger
+MISSING: Basilisk Collar; Gorgon's Head; Goblin Sharpshooter; Chandra's Spitfire; Master of Cruelties; Dimir Aqueduct; Razorfin Hunter; Crumbling Necropolis
+ALL: Basilisk Collar; Blood Crypt; Bloodstained Mire; Cascade Bluffs; Chandra's Spitfire; Crumbling Necropolis; Curiosity; Dimir Aqueduct; Goblin Fireslinger; Goblin Sharpshooter; Gorgon's Head; Island; Izzet Boilerworks; Izzet Signet; Lightning Greaves; Master of Cruelties; Mind Stone; Mountain; Niv-Mizzet, the Firemind; Rakdos Carnarium; Razorfin Hunter; Steam Vents; Sulfur Falls; Swamp; Vulshok Sorcerer; Watery Grave
+SIDE: {'cards': [], 'reachable': False, 'reachable_names': [], 'unreachable_names': [], 'via': [], 'reason': 'deck has no sideboard'}
+=== Reduce Cost Sorceries
+MISSING: Semblance Anvil; Debt to the Deathless; Increasing Ambition; Timely Reinforcements; Farewell; Approach of the Second Sun; Mind Twist; Thoughtseize; Syphon Mind; Promise of Power; Indatha Triome
+ALL: Approach of the Second Sun; Debt to the Deathless; Diabolic Revelation; Enlightened Tutor; Farewell; Forest; Godless Shrine; Grim Tutor; Increasing Ambition; Indatha Triome; Marsh Flats; Mind Twist; Orzhov Basilica; Overgrown Tomb; Plains; Promise of Power; Reflecting Pool; Search for Tomorrow; Semblance Anvil; Swamp; Syphon Mind; Temple Garden; Thoughtseize; Timely Reinforcements; Toxic Deluge; Utopia Sprawl; Verdant Catacombs; Windswept Heath
+SIDE: {'cards': [], 'reachable': False, 'reachable_names': [], 'unreachable_names': [], 'via': [], 'reason': 'deck has no sideboard'}
+=== Wizards
+MISSING: Azami, Lady of Scrolls; Patron Wizard; Sage of Epityr; Faerie Seer; Step Through; Aether Channeler; Harbinger of the Seas; Naban, Dean of Iteration; Sea Gate Oracle; Serum Visionary; Thassa's Oracle; Triskaidekaphile; Vedalken AEthermage; Archmage of Echoes
+ALL: Aether Channeler; Aether Vial; Archmage of Echoes; Azami, Lady of Scrolls; Cavern of Souls; Faerie Seer; Harbinger of the Seas; Island; Naban, Dean of Iteration; Patron Wizard; Sage of Epityr; Sea Gate Oracle; Serum Visionary; Step Through; Stonybrook Banneret; Thassa's Oracle; Triskaidekaphile; Vedalken AEthermage
+SIDE: {'cards': [], 'reachable': False, 'reachable_names': [], 'unreachable_names': [], 'via': [], 'reason': 'deck has no sideboard'}

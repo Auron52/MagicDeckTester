@@ -1,0 +1,131 @@
+{
+  "name": "Fact or Fiction",
+  "scryfall": {
+    "mana_cost": "{3}{U}",
+    "type_line": "Instant",
+    "oracle_text": "Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard.",
+    "pt": null,
+    "keywords": [],
+    "rulings": ["2022-12-08: Piles may be empty."]
+  },
+  "tier": "Tier 3 (new mechanic: an OPPONENT-separated two-pile reveal, with the caster's searched pile pick; plus, shared with Cryptic Command / Archmage's Charm / Sublime Epiphany / Snapcaster Mage / Torrential Gearhulk, the duel's first OWN-STATE instant cast in the other side's EndStep window). Nothing is Tier 4.",
+
+  "goldfish_behaviour": "A live 4-mana instant card-selection spell (NOT goldfish-inert, unlike the counters): it digs for lands, Torrential Gearhulk (the only real goldfish clock besides Snapcaster beats) and, through the graveyard pile, Gearhulk/Snapcaster/Mystic Sanctuary targets. Cast in OUR main phases (main 1 by default; the Brainstorm card note's PROVISIONAL fold applies: against a passive opponent a cast at the opponent's end step equals a cast at the end of our own turn, EXCEPT that cards taken at the opponent's end step dodge one cleanup hand-size check -- material here only because this deck holds dead counters in goldfish, so its hand can exceed 7; disclosed, not modelled). The passive opponent must still SEPARATE the piles: an environment model of the opponent (the Vexing Devil / Browbeat precedent), proposed below as S0 and flagged as a USER-owned question. Our pile pick is SEARCHED (2 plan variants). Not second-main relevant (2c-bis): combat creates nothing FoF needs. NOTE: the deck is a control deck and is probably parked goldfish:false like Enchanted Evening (decks/<Deck>/<Deck>.modes.json) -- the behaviour above still has to be correct for control-scoring mode / any goldfish caller.",
+
+  "duel_behaviour": "The canonical line is END-OF-TURN FoF: hold Counterspell/Memory Lapse mana through the opponent's turn, and if nothing needed countering, cast FoF in the opponent's EndStep window (duelhook::Window::EndStep). Today the response menus (src/ai/duel/OpponentResponses.cpp: Put/Burn/Ping/Firebreath/Counter/Ranger) contain NO own-state instant like a draw spell, so this needs a new option family (cpp_changes #6). Also castable in our own main phases (finding the land drop / a threat before casting it). The ACTIVE side (the opponent) may counter it (DuelCounterMenu answers: FoF is a spell, so Option::spell_def must be set). The separation is the OPPONENT's decision: (a) cast on our turn -> the separator is the other side, a cross-side resolution choice like the Vexing Devil defender (DuelDefenderLetsDevilThrough + duelhook::t_devil): the caster's search copies see only a PUBLIC-information separator model; the real resolution asks the separating side (its searched choice, or a human prompt). (b) cast in the opponent's EndStep window -> the separator is the active side X; the revealed cards are Y's (the caster's) library top, so the reveal + separation + pick happen in the option's `pay` closure on Y's own state (and on the window scorer's copy), reading the top-5 from the state the closure is HANDED (never captured at menu time -- under NC the caster's window score must see a SAMPLED top 5: docs/design/duel-nc.md section 2.3). Cards put into hand enter with HandEntryReason::Reveal, which already marks Card::m_public_known under duelhook::t_track_public (HandEntry.h NotePublicEntry), so the opponent's NC model keeps them known; the graveyard pile is public anyway. FoF is NOT a draw: Spirit of the Labyrinth (an E3 cross-side card) does not stop it, it is not counted in cards_drawn_this_turn, and a short library reveals what is left with NO deck-out loss.",
+
+  "cards_json_entry": {
+    "name": "Fact or Fiction",
+    "mana_cost": "{3}{U}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard. [opp_separates_piles 5 + opp_piles_other_to \"graveyard\": its OWN resolution branch (the Expressive Iteration shape -- EffectHandler::ResolveDrawSpell early-returns into the shared ResolveOpponentSeparatedPiles in SpellEffects.h; lockstep twin in TurnSolver apply_one's DrawSpell branch), NOT the draw path: the cards are REVEALED and PUT into hand (HandEntryReason::Reveal), so this is not a draw (no 'whenever you draw', not stopped by Spirit of the Labyrinth, not counted in cards_drawn_this_turn) and a library under 5 reveals what is left with no deck-out loss. Piles may be empty (Scryfall ruling 2022-12-08), so all 2^5/2 = 16 splits are legal, from 5-0 to 3-2. THE SEPARATION IS THE OPPONENT'S CHOICE, so it is an environment model, never one of our options and not a greedy pick inside our search window (the Vexing Devil / Browbeat precedent): passive goldfish opponent and every search copy = the public-information rule OpponentSeparatesPiles (S0, see the USER question); a real duel opponent = that side's own decision (searched, or a human's `fof_separate` prompt). OUR PILE PICK IS SEARCHED: Plan pin fof_pile in {0,1} over the two piles in a CANONICAL order that is a function of the state alone (pile 0 = the pile the separator rule values higher, ties by lowest card number), both variants fanned, neither folded -- taking the graveyard pile is not dominated, because Torrential Gearhulk casts an instant from the graveyard for free and Snapcaster Mage / Mystic Sanctuary reuse it. Blind/NC search re-decides the pick AFTER the reveal through g_blind_draw_chooser. HUMAN PLAY: `fof_pile` decision (both piles as card images, mandatory). INSTANT TIMING: main phases in goldfish (the Brainstorm PROVISIONAL fold; an opponent-end-step cast differs only by dodging one cleanup hand-size check, disclosed); in the duel ALSO the other side's EndStep window. Sapphire Medallion makes it {2}{U}.]",
+    "template": "draw_spell",
+    "parameters": {
+      "draw": 0,
+      "opp_separates_piles": 5,
+      "opp_piles_other_to": "graveyard"
+    }
+  },
+
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp (CardParams + parse, beside expressive_iteration at CardDatabase.h:3100 / CardDatabase.cpp:2490)",
+      "function_or_struct": "CardParams::opp_separates_piles (int, 0 = off), CardParams::opp_piles_other_to (enum: Graveyard; leave room for Library-bottom so Truth or Tale / Steam Augury-style cards reuse it)",
+      "what": "Two new params; param-gated so every other deck is byte-identical.",
+      "why": "No pile / opponent-separation mechanic exists anywhere in src (grep 'pile' finds only Galadriel's known-bottom pile and comments)."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "new OpponentSeparatesPiles(const GameState&, int caster, const std::vector<Card>& revealed) -> 5-bit mask; new ResolveOpponentSeparatedPiles(GameState&, int caster, const CardDefinition&); thread_local g_scripted_fof_pile pin (+ ScriptedFofPile RAII, the ScriptedPutBack shape at SpellEffects.h:58574)",
+      "what": "Reveal min(5, library) from the top; ask the separator (duelhook::t_fof_separate if installed for the REAL resolution, a human chooser if one is installed, else S0); order the two piles canonically; take the pinned pile (default pile 0) into hand via EnterHand(..., HandEntryReason::Reveal), the other into the graveyard via the shared graveyard path; EmitReveal for the log/viewer with kept/other lists. S0 must be a PURE function of public information (the revealed cards, the caster's board/graveyard/hand SIZE, never hand contents) so executor, rollout, blind copies and the caster's own duel search all agree (the DuelDefenderLetsDevilThrough 'public part' rule).",
+      "why": "One shared body for both worlds (lockstep by construction), as Vexing Devil / Browbeat / Expressive Iteration do."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp",
+      "function_or_struct": "EffectHandler::ResolveDrawSpell (~line 1163)",
+      "what": "Early-return branch `if (def.params.opp_separates_piles > 0) { ResolveOpponentSeparatedPiles(...); MoveToGraveyard(state, entry); return; }` placed like the expressive_iteration branch; and extend the g_blind_draw_chooser predicate (line ~1176) so blind/NC mode re-decides the pile after the reveal.",
+      "why": "Executor resolution; NC duels must not choose the pile from a pre-reveal pin (duel-nc.md: 'A decision a real player makes after a reveal is re-decided at the reveal')."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp / TurnSolver.h",
+      "function_or_struct": "apply_one DrawSpell branch (rollout twin); Plan gains fof_pile (or reuses the putback_choice/ponder_choice variant-axis machinery: cantripattr axes, ContPins for breakpoint continuations, BuildDedupKey/memo key)",
+      "what": "Fan two plan variants per FoF cast (fof_pile 0/1), the Brainstorm putback_choice shape, ONE pinned FoF per plan (a second FoF in the same plan takes the default, as the put-back axis does); the pin rides ContPins inside a breakpoint continuation and is mixed into every memo/TT key that the put-back pin is mixed into.",
+      "why": "No greedy pick inside the search window: the pick has 2 legal options, both searched."
+    },
+    {
+      "file": "src/ai/AIEngine.cpp, src/ai/KeepModel.cpp, src/ai/ManaPayment.cpp, src/ai/TurnSolver.h/.cpp, src/ai/DecisionProviders.cpp",
+      "function_or_struct": "every `expressive_iteration` classification site: TurnSolver.h:2763 IsPlainCantripDef, TurnSolver.cpp:31811/31847/39087, AIEngine.cpp:6621 is_draw_engine, 6679 inline_class, 9225 partition cantrip, ManaPayment.cpp:5543, KeepModel.cpp:432/540/601, DecisionProviders.cpp:9326/18796/19323",
+      "what": "Treat opp_separates_piles like expressive_iteration: NOT a plain cantrip (its resolution is its own branch, not the plain-cantrip breakpoint), IS a draw engine / reveal for the breakpoint re-solve classification (executor and rollout must classify it the same way or a committed continuation replays at the wrong breakpoint -- the AIEngine.cpp:6621 comment), counts as hand_draw in KeepModel. Also audit the 34 readers of params.draw: with draw 0 they must not treat FoF as a do-nothing spell.",
+      "why": "A DrawSpell-template card with a bespoke resolution is otherwise mis-classified as a plain 'draw N' cantrip at a dozen sites."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (+ OpponentResponses.h, CounterWindows/Windows at :1175/:1193)",
+      "function_or_struct": "new SelfInstantOptions(const MenuCtx&, unusable, out) -- SHARED with Cryptic Command (draw mode), Archmage's Charm (draw 2), Sublime Epiphany, and the flash creatures Snapcaster Mage / Torrential Gearhulk",
+      "what": "At Window::EndStep (and only there for a pure card-selection spell, as a stated provider restriction -- see risks) offer 'cast Fact or Fiction' when CanPayLive: pay_active = tap the projected lands (TapProjections), resolve = empty in the active state, pay = the card leaving hand + mana + ResolveOpponentSeparatedPiles on the responder's OWN state, spell_def/spell_number set so the active side's counters can answer it. Windows() must include EndStep whenever the hand holds such an instant.",
+      "why": "The duel has no menu option today for an instant whose effect is in the caster's own state; end-of-turn card draw is the core control-deck play pattern."
+    },
+    {
+      "file": "src/duel/DuelRunner.cpp (ApplyResponses ~:1771, the t_devil install ~:4670) + src/core/DuelResponseHooks.h",
+      "function_or_struct": "duelhook::t_fof_separate {const GameState* real; separator callback; human_choice} -- the t_devil shape",
+      "what": "For the REAL resolution, the separating side decides: an AI separator SEARCHES its 16 splits (name-multiset folded: splits differing only by which copy of a same-name card are identical) as a max-min -- for each split the caster's predicted pick is the pile worse for the separator, both read from FovForecast -- with S0's ranking as the ORDER; a human separator gets the `fof_separate` prompt (HumanDevilChoice / AskActiveAnswer shape). Every copy (the caster's search, window scorers) uses S0. Then the caster's REAL pick is re-decided after the reveal by searching both piles (two forecasts on a BlindCopy of the caster's state).",
+      "why": "The separation is the other player's decision; in the duel that player is a real searched side (or a human), so its choice is its own search, not ours."
+    },
+    {
+      "file": "src/core/GameLogger.h, src/main.cpp (RunClaudePlay), tools/play/index.html, tools/play/DECISIONS.md, scripts/audit_viewer_decisions.py MANIFEST",
+      "function_or_struct": "FofPileChooser g_play_fof_chooser (null in RevealLogPause) + WriteFofPileDecisionJson; duel human separator prompt",
+      "what": "Bucket-B wiring for `fof_pile` (two piles shown as card images, enumerated index 0/1, heuristic_default = the search's/provider's pick) and `fof_separate` (the human separator: enumerated canonical splits, card images). Add the param->type rows (opp_separates_piles -> fof_pile) to the audit manifest and DECISIONS.md.",
+      "why": "2c-ter: two new interactive choices with no existing decision type (EI's `expressive_iteration` is the closest sibling, a 3-way split we make ourselves)."
+    }
+  ],
+
+  "viewer_decisions": [
+    {"choice": "Whether/when to cast FoF (main phase)", "bucket": "A", "wiring": "main_phase plans (cast vs do-nothing always present)"},
+    {"choice": "Cast FoF at the opponent's end step (duel, human caster)", "bucket": "A once SelfInstantOptions exists", "wiring": "existing `duel_window` prompt for a human responder (DuelRunner GenericWindow :2272); needs the new menu option to appear in it"},
+    {"choice": "Which pile to put into hand (caster)", "bucket": "B (new type `fof_pile`)", "wiring": "g_play_fof_chooser at the SHARED resolution site (ResolveOpponentSeparatedPiles, reached by both ApplyPlan's apply_one and EffectHandler), modal card-image dialog of both piles, mandatory, heuristic_default = provider front"},
+    {"choice": "How to separate the 5 revealed cards (human is the OPPONENT of an AI FoF caster, duel only)", "bucket": "B (new type `fof_separate`)", "wiring": "duelhook::t_fof_separate.human_choice -> HumanSide prompt with enumerated canonical splits (card images), the HumanDevilChoice pattern; in goldfish the passive opponent never asks"},
+    {"choice": "Answering an opponent's counter to FoF / paying a Miscalculation tax", "bucket": "A", "wiring": "existing duel_answer / tax-counter answer path (WP10d)"}
+  ],
+
+  "search_decisions": [
+    {"decision": "Cast FoF now or not (own main phases)", "how searched": "ordinary cast action in the turn search; the idle pass is always present"},
+    {"decision": "Cast FoF at the other side's end step or pass (duel)", "how searched": "GenericWindow max-min over {pass} U menu, each answered by the active side's {pass} U counters; pass wins ties"},
+    {"decision": "Which pile (pile 0 / pile 1)", "how searched": "goldfish/clairvoyant: Plan pin fof_pile fanned as 2 variants, both scored; blind/NC: re-decided at the reveal by g_blind_draw_chooser searching both; duel window path: two forecasts on a BlindCopy of the caster's state. No fold: neither pile is dominated (Gearhulk/Snapcaster/Sanctuary value the graveyard pile)"},
+    {"decision": "The separation (opponent's)", "how searched": "NOT our decision. Goldfish + every copy: environment model S0 (public information only). Duel real resolution: the separating side's own max-min over the 16 splits (name-multiset folded = a sound identity fold), S0 ranking as the order only"}
+  ],
+
+  "tests": [
+    {"what": "Resolution: with a fixed library and pin 0/1, the exact cards land in hand vs graveyard; pile order is canonical and independent of hand contents", "fails_without": "ResolveOpponentSeparatedPiles / the pin"},
+    {"what": "Library of 3 cards: reveals 3, no player_lost_on_draw; library of 0: no-op, no loss", "fails_without": "routing through the draw path (deck-out loss)"},
+    {"what": "Cards taken are not draws: cards_drawn_this_turn unchanged; HandEntryReason::Reveal; m_public_known set under t_track_public", "fails_without": "using DrawIntoHandDetailed"},
+    {"what": "S0 determinism + public-only: same revealed set and public board with different hidden hands gives the same split", "fails_without": "a separator that reads hand contents (an information leak into the caster's search)"},
+    {"what": "Lockstep: EffectHandler resolution and TurnSolver apply_one give byte-identical states for both pins", "fails_without": "a twin that diverges"},
+    {"what": "Search reaches the non-default pile: a scenario where pile 1 (e.g. the lone Island when land-short, or the graveyard pile holding an instant while Gearhulk is in hand) is the only winning line", "fails_without": "the fof_pile fan"},
+    {"what": "Classification: FoF is not IsPlainCantripDef, is a draw engine in AIEngine is_draw_engine/inline_class and the rollout alike", "fails_without": "the expressive_iteration-site edits"},
+    {"what": "Duel: at the opponent's EndStep with 4 open Islands FoF is on Y's menu, pass is also offered, and the active side's Counterspell answer is offered against it", "fails_without": "SelfInstantOptions"},
+    {"what": "Sapphire Medallion: FoF castable for {2}{U}; Snapcaster flashback {3}{U}; Gearhulk free cast from graveyard then exiled", "fails_without": "the shared cost-reducer / flashback-grant / gy-cast mechanics of those cards"},
+    {"what": "Viewer: claude-play repro emits `fof_pile` (and, in a human-separator duel, `fof_separate`); audit_viewer_decisions.py has no HARD MISS / SELF-GUARD failure", "fails_without": "bucket-B wiring + manifest row"}
+  ],
+
+  "deferrals": [],
+
+  "shared_with": [
+    "Cryptic Command, Archmage's Charm, Sublime Epiphany (own-state instant effects at the opponent's EndStep window: SelfInstantOptions)",
+    "Snapcaster Mage, Torrential Gearhulk (flash at the opponent's end step; both target FoF in the graveyard: flashback grant / free cast from graveyard; and they make the FoF graveyard pile valuable)",
+    "Mystic Sanctuary (puts FoF or another instant from the graveyard on top; can itself be revealed)",
+    "Sapphire Medallion (blue cost reduction applies to FoF and to its flashback)",
+    "Counterspell, Memory Lapse, Dismiss, Force of Will, Miscalculation, Spell Snare (the hold-mana-then-EOT-FoF pattern; the opponent's counters answering FoF)"
+  ],
+
+  "risks": [
+    "USER-OWNED opponent model: the passive goldfish opponent's separation rule S0 (and whether the in-search prediction in the duel uses it). Proposed S0: the separator scores each pile by a per-card public value V and picks the split minimising max(V(A), V(B)) (the adversarial balanced split; ties -> the split whose higher pile has fewer cards, then lowest card numbers). Proposed default V: nonland = 2; land = 1 while the caster controls fewer than 5 lands, else 0.5; a deck provider may override V (hook FofSeparationValue). Alternatives: (b) the classic 1-4 'best card alone' split; (c) exact worst case (min over 16 splits of the caster's searched max) -- most principled but a min node inside a max-only goldfish search, ~16x the cost of (a).",
+    "Duel real separator vs in-search prediction mismatch: the caster's search predicts S0 while the real AI separator runs its own max-min, so predicted and real piles can differ (the same accepted gap as Vexing Devil's public-part copies). Alternative: make the real AI separator S0 too -- cheaper and consistent, but then a searched duel side's 16-option decision is a fixed rule (USER rulings made the Devil/Browbeat rules; this would need the same).",
+    "EndStep-only menu placement is a provider RESTRICTION: FoF in response to an opponent's spell (find a counter, cast it while the spell is still on the stack) is a real line but unrepresentable anyway under the engine's one-level counter depth (DuelResponse.h:121); other windows (BeginCombat, AfterAttackers) only lose information vs EndStep for a pure selection spell. State it in the menu code; do not claim dominance.",
+    "params.draw = 0 on a DrawSpell template: 34 readers of params.draw; any that infer 'no effect' from draw <= 0 must be gated on opp_separates_piles. Alternatively set draw to 1 like Expressive Iteration does, but then every reader that uses draw as a COUNT is wrong (FoF gives 0-5 cards).",
+    "Pile canonical order must be a function of the state alone, or a pin chosen in a search copy indexes a different pile at execution (the put-back clamp lesson).",
+    "Cost: each FoF cast fans 2 plan variants; the duel AI separator costs up to 16 x 2 forecasts per real FoF (2 copies in the deck, rare). Under the RSS/one-big-process rules this is fine; measure in the census.",
+    "Goldfish hand size: main-phase FoF vs opponent-end-step FoF differ by one cleanup discard in a deck whose dead counters fill the hand; disclosed, not modelled (deck likely goldfish:false).",
+    "2HG: 'an opponent' -- the caster picks which opponent separates; irrelevant for a 1v1 deck, and S0 is team-agnostic."
+  ]
+}

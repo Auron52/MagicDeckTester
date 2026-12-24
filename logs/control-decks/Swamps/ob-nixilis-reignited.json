@@ -1,0 +1,192 @@
+{
+  "name": "Ob Nixilis Reignited",
+  "scryfall": {
+    "mana_cost": "{3}{B}{B}",
+    "type_line": "Legendary Planeswalker \u2014 Nixilis",
+    "oracle_text": "+1: You draw a card and you lose 1 life.\n\u22123: Destroy target creature.\n\u22128: Target opponent gets an emblem with \"Whenever a player draws a card, you lose 2 life.\"",
+    "pt": null,
+    "loyalty": 5
+  },
+  "tier": "3 (the +1 and -3 are Tier 2: two new loyalty effects on the existing loyalty machinery; the -8 is Tier 3: the first emblem given to an OPPONENT and the first per-draw trigger keyed on ANY player's draw, which needs a draw-primitive hook, goldfish opponent draws, and a new duel-channel message so the emblem exists in the opponent's own state)",
+  "goldfish_behaviour": "Enters at loyalty 5 (loyalty_start). +1 is the main line: a real CR 121 draw (TrickDraw, arms the site-10 hand-entry breakpoint so a drawn land/spell is playable that phase) plus 1 life LOSS (not damage) to us; own death is already live for this deck (Worldfire arms it) and the new param arms it too. -3 destroys a creature: in 8 of 10 game indices the goldfish opponent controls passive spawn creatures (GoldFishRunner::PopulateOpponentSpawns), so the -3 is legal but worth ~0 (spawns never attack/block) -- the search prices that through the rollout and will mostly +1. -8 (reachable on the 4th activation: 5 -> 6 -> 7 -> 8 -> -8 leaves him at 0 and he dies) gives the goldfish opponent the emblem: every one of OUR draws (draw step, Phyrexian Arena, a later +1 from another source) costs them 2 life, and every opponent draw too -- so the passive opponent must actually draw (opponentdeck::EndOfTurnDraw) for the emblem to be faithful, which requires DeckTouchesOpponentZones to deal the opponent library for a deck holding this ability. A real goldfish win path for a deck with few threats (with Worldfire's 'life becomes 1' the very next draw by either player kills).",
+  "duel_behaviour": "Same three abilities, sorcery speed, one per turn, searched among every other main-phase action with 'do nothing' always available. -3 enumerates one action per targetable creature (the Chandra -3 enchant_target shape); destroying an opponent's creature in our state removes its projection and Diff already sends MsgKind::Destroy to the owner. +1 drawing is hidden info on our side only; our life crosses via Snapshot. -8: the emblem goes on player 1 in OUR state (so our draws make player 1 lose 2 -> a Life message crosses) AND must reach the opponent's REAL state as an emblem on its player 0 (so its own draw step / cantrips cost it 2) -- that needs a new MsgKind::Emblem (or an emblem field on PublicView/Given) because PublicView carries only life/poison/perms today and no emblem crosses the channel at all. Own death is always live in duel states (DuelChannel.cpp sets own_death_live = true), so the emblem's loss can end the game in either state. The walker can be burned (DealPermanentAbilityDamage / damage-event paths decrement loyalty), but on feature/control-mode HEAD creatures CANNOT attack a planeswalker: the R2-33 fix (c112ce19c 'planeswalkers can be attacked and keep their loyalty across the channel') is on wip/duel-midburn / wip/duel-int-stage3, not on HEAD. Until it lands, Ob in the duel is overvalued (an attacker-backed opponent can never pressure him).",
+  "cards_json_entry": {
+    "name": "Ob Nixilis Reignited",
+    "mana_cost": "{3}{B}{B}",
+    "types": ["Planeswalker"],
+    "supertypes": ["Legendary"],
+    "subtypes": ["Nixilis"],
+    "keywords": [],
+    "oracle_text": "+1: You draw a card and you lose 1 life.\n\u22123: Destroy target creature.\n\u22128: Target opponent gets an emblem with \"Whenever a player draws a card, you lose 2 life.\" [Enters L5; one loyalty ability per turn (GameEngine resets loyalty_activated_this_turn), activatable the turn he lands through the breakpoint site-9 post-entry activation (MTG_POST_ENTRY_BP, default ON; the cast-carried variant SearchesWalkerCastActivation stays a provider opt-in and covers target-free abilities only); dies at loyalty <= 0. Card data from Scryfall. +1 = draw_lose_life (amount 1: draw 1, then lose 1 -- life LOSS, not damage, CR 119.3/120.3; a real CR 121 draw through TrickDraw, arming the site-10 hand-entry breakpoint). -3 = destroy_target_creature: ANY creature, own included (rules-legal); hexproof/shroud respected (OpposingUntargetable / CreatureHasShroud); destroyed through the shared DestroyRemoveTogether + DestroyFireTogether (indestructible stays, death triggers fire, Unearth exiles), so the duel channel's Diff sends Destroy. -8 = emblem_draws_lose_life (amount 2): the TARGET OPPONENT's Player::emblem_draw_life_loss += 2 (a count, emblems stack); every actual draw by ANY player (AttemptOneDrawIntoHand after a successful draw; a dredge-replaced draw is not a draw and does not trigger) makes the emblem holder lose 2 per emblem. Applied at the draw (disclosed: the trigger's stack timing is not modelled; no card in this deck observes life mid-resolution). In goldfish the passive opponent draws each notional turn (the deck is dealt an opponent library because it holds this emblem), so its own draws drain it too. 1v1: 'target opponent' has one choice. 2HG: either head (team life is shared, so the head choice is an identity fold). Duel: the emblem crosses the channel as MsgKind::Emblem. Duel caveat until R2-33 lands on this branch: creatures cannot attack a planeswalker.]",
+    "template": "custom",
+    "parameters": {
+      "loyalty_start": 5,
+      "loyalty_abilities": [
+        { "delta": 1, "effect": "draw_lose_life", "amount": 1 },
+        { "delta": -3, "effect": "destroy_target_creature", "amount": 0 },
+        { "delta": -8, "effect": "emblem_draws_lose_life", "amount": 2 }
+      ]
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h",
+      "function_or_struct": "CardParams::LoyaltyAbilityParam (comment)",
+      "what": "Document the three new effect strings: draw_lose_life (amount = cards drawn = life lost), destroy_target_creature, emblem_draws_lose_life (amount = life lost per draw per emblem).",
+      "why": "The effect list comment is the registry readers use."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "LoyaltyAbilityText",
+      "what": "Add the three printed lines: 'draw a card, lose 1 life' (amount-aware), 'destroy target creature', 'emblem to target opponent: whenever a player draws a card, you lose 2 life'.",
+      "why": "Single source of truth for the viewer's choose-variant dialog, the history label and the plan menu; an unmapped effect prints its raw param name."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "ApplyLoyaltyAbility",
+      "what": "(1) Pre-pay legality: extend the damage_target_creature 'no legal target -> no activation' check to destroy_target_creature (any creature; opposing hexproof/shroud and own shroud excluded). (2) draw_lose_life: TrickDraw(state, controller, ab.amount) then the controller loses ab.amount life (own_death_live early-out when already dead, a 'lifeloss' play event, dmgev::SbaCheckpoint when dmg_events_armed and controller is active -- the ApplyLoseLifeOnResolve shape; factor a shared LoseLife(state, player, n, src) helper with Phyrexian Arena). (3) destroy_target_creature: pick = the searched elk_target (Action::enchant_target) if still legal, then human_target(ab_sign, \"destroyed\", any-creature pred, pick); destroy through DestroyRemoveTogether({number}, name, gone, unearth_left) + DestroyFireTogether (indestructible stays, Unearth exiles, death triggers, equipment/aura detach). (4) emblem_draws_lose_life: state.players[1 - controller].emblem_draw_life_loss += ab.amount (target opponent; 1v1/goldfish have one; 2HG: the head choice is an identity fold because team life is shared -- write it to the shared-life player the engine already uses for opponent life).",
+      "why": "The resolver for all three new abilities, in the one function both worlds (rollout apply and executor) call -- lockstep by construction."
+    },
+    {
+      "file": "src/core/Player.h + src/ai/Dominance.h + the sim-key builder (BuildSimKey)",
+      "function_or_struct": "Player::emblem_draw_life_loss",
+      "what": "New int (or int16 packed into existing padding) beside emblem_team_pump / emblem_spell_cast_damage: total life lost per draw by this player (2 per emblem). Never reset. Folded into the state key only when nonzero (byte-identical keys for every other deck). Update Dominance.h's sizeof(Player)==216 tripwire and its player comparison (a state where the OPPONENT carries more emblem is better for us, never 'equal').",
+      "why": "An emblem is a player resource for the rest of the game (CR 114); the existing emblem fields are the precedent."
+    },
+    {
+      "file": "src/core/HandEntry.h",
+      "function_or_struct": "AttemptOneDrawIntoHand (or the batch wrapper DrawIntoHandDetailed)",
+      "what": "After each ACTUAL draw (ForEachActualDraw: result.drew or each replacement_draws entry; dredge-replaced and draw-cap-ignored draws do not count), for each player p with emblem_draw_life_loss > 0: p.life -= that amount (life loss; play event; SbaCheckpoint when armed). Gate behind a GameState deck byte (e.g. deck_has_draw_emblem, stamped in GoldFishRunner::StampDeckTraits from the decklist and set in the duel when either list holds the ability) so no other deck pays even the branch.",
+      "why": "'Whenever a player draws a card' must see every draw site; the many cards_drawn_this_turn increment sites all route their draws through AttemptOneDrawIntoHand. Verify the few raw sites (TurnSolver.cpp:81139/81530, ManaPayment.cpp:10102, OpponentDeck.h EndOfTurnDrawHead1/SecondHeadDraw which push opp.library.front() into hand directly) -- OpponentDeck's passive-opponent draws bypass the primitive and need the same hook."
+    },
+    {
+      "file": "src/runner/GoldFishRunner.cpp",
+      "function_or_struct": "DeckTouchesOpponentZones + StampDeckTraits (life_cost_live)",
+      "what": "(1) Return true for a deck holding a loyalty ability emblem_draws_lose_life, so opponentdeck::Deal gives the passive opponent a library and its notional turns draw (otherwise the emblem misses the opponent's own draw step: 2 life per turn). (2) Arm own_death_live from draw_lose_life (the Grim Tutor lose_life_on_resolve precedent: armed from the card's own param, even though Worldfire already arms Swamps).",
+      "why": "Faithful goldfish emblem; our own life can be lost to the +1."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "CollectActions planeswalker loyalty loop (~51444-51930)",
+      "what": "draw_lose_life: ev ordering score ~DMG/2 (ordering only; the rollout prices it); SOUND DOMINANCE PRUNE (autonomous only, the CastLoseLifeWouldKill twin): skip when own_death_live and our life - amount <= 0 (SBA kills us before any trigger; 'do nothing' dominates). destroy_target_creature: one Action per creature (both sides) with a.enchant_target = its number, the damage_target_creature shape; skip targets that DestroyLeavesInPlace (indestructible: the activation is then a pure loyalty loss, dominated by not activating -- human still gets the full set via human_target). emblem_draws_lose_life: ev ~ amount * DMG * (expected draws to horizon); target-free so also add it, draw_lose_life, to the SearchesWalkerCastActivation table only if a provider opts in.",
+      "why": "Every legal option enumerated; the search, not a heuristic, chooses among +1 / -3 (per target) / -8 / do nothing."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "PlanOpensBreakpoint mask (~98040-98050)",
+      "what": "Add eff == \"draw_lose_life\" to the (draw_greatest_power || regrow_multicolored) clause that sets mask |= 1 << 10 under BpPutInHandEnabled() && BpHandEntryEnabled().",
+      "why": "The +1's drawn card (often a land on a turn with the drop unused, or a cheap discard/removal spell) must be playable in the same phase by a searched continuation, not stranded."
+    },
+    {
+      "file": "src/cards/CardDatabase.cpp",
+      "function_or_struct": "BpPutLandReaderFromJson kSafeLoyalty (optional)",
+      "what": "Optionally whitelist draw_lose_life (a draw that arms site 10, reads no land) and destroy_target_creature after the three-way review; leaving them out is safe (fails toward reader, only declines a fold).",
+      "why": "Lets the site-10 inert-land fold apply to Swamps; purely a work collapse."
+    },
+    {
+      "file": "src/duel/DuelChannel.h/.cpp (+ DuelWire.cpp for the protocol name)",
+      "function_or_struct": "MsgKind, PublicView, Given, Snapshot, Project, Diff, Apply",
+      "what": "New MsgKind::Emblem (number = emblem kind id, amount = added life-loss): Diff sends it when player 1's emblem_draw_life_loss in the active side's state exceeds the Given baseline; Apply adds it to the owner's player 0. PublicView/Given carry emblem_draw_life_loss so Project keeps player 1's emblem in the viewer's state (our draws there make player 1 lose 2, which already crosses as a Life message). Add the wire name (MsgKindWire/MsgKindFromWire) and the census.",
+      "why": "Without it the emblem exists only in the activator's state: the opponent's own draw steps would never drain it, and a re-Project could drop it."
+    },
+    {
+      "file": "scripts/analyze_deck.py",
+      "function_or_struct": "trigger_implemented (~line 711)",
+      "what": "Treat loyalty effect emblem_draws_lose_life like emblem_spell_cast_damage (the emblem's 'Whenever a player draws' trigger is implemented by the loyalty primitive).",
+      "why": "Otherwise the coverage check flags the oracle's 'Whenever' as an unimplemented trigger."
+    },
+    {
+      "file": "src/ai/duel/DuelProviders.cpp (opponent profile) -- optional",
+      "function_or_struct": "IsCreatureSweeper / removal classes",
+      "what": "No change needed for Ob specifically; note the -3 is single-target creature removal if the opponent profile counts spot removal by loyalty ability.",
+      "why": "Profile completeness for the opponent's model of Swamps."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which loyalty ability to activate this turn (+1 / -3 / -8), or none",
+      "bucket": "A",
+      "wiring": "loyalty_abilities -> 'activate' (audit_viewer_decisions.py manifest); each ability is a main_phase plan variant labelled by LoyaltyAbilityText (add the three strings). Not activating is the idle pass."
+    },
+    {
+      "choice": "-3 target creature (any creature, own included)",
+      "bucket": "A",
+      "wiring": "ApplyLoyaltyAbility's human_target -> g_play_loyalty_chooser `target` board-click over the full RULES-legal set (opposing hexproof/shroud and own shroud excluded), the searched/enumerated target preselected; the Chandra -3 / Bolas -2 shape."
+    },
+    {
+      "choice": "-8 target opponent",
+      "bucket": "none (1v1/goldfish: one opponent). 2HG: identity fold (shared team life), disclosed",
+      "wiring": "No chooser."
+    },
+    {
+      "choice": "+1 draw",
+      "bucket": "none (no choice)",
+      "wiring": "The drawn card enters hand through the normal draw sinks (viewer + log)."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Activate +1 / -3 (per target) / -8 / nothing, on any turn Ob is on the battlefield, including the turn he is cast",
+      "how searched": "One ActivateLoyalty action per (ability, target) in CollectActions; the cast turn via breakpoint site 9 (post-entry activation, default ON). The idle pass always remains. Only sound dominance prunes: +1 that kills us at resolution; -3 at an indestructible creature (autonomous only)."
+    },
+    {
+      "decision": "-3 target",
+      "how searched": "enchant_target axis over every targetable creature, both sides (Chandra -3 shape). A provider prune of OWN targets (BurnProvider's PrunesOwnFixedBurnTargets precedent) would be a lossy heuristic prune: USER-owned, default OFF, not proposed for adoption here."
+    },
+    {
+      "decision": "Play the +1's drawn card this phase",
+      "how searched": "Site-10 hand-entry breakpoint continuation (mask bit 10 added for draw_lose_life)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: Ob +1 draws exactly one card (cards_drawn_this_turn +1, library -1) and our life -1, loyalty 5 -> 6, loyalty_activated_this_turn set; a second activation the same turn is a no-op.",
+      "fails_without": "draw_lose_life resolver"
+    },
+    {
+      "what": "Unit: +1 at our life 1 with own_death_live is not enumerated autonomously (and if forced, SelfHasLost after resolution).",
+      "fails_without": "the dominance prune / own-death arming"
+    },
+    {
+      "what": "Unit: -3 on an opposing creature (targeted via enchant_target) puts it in its owner's graveyard and fires its dies trigger; on an indestructible creature it stays and the action is not enumerated autonomously; on a hexproof opposing creature the action is not enumerated; with no creature on board -3 is illegal (loyalty not paid). Loyalty 5 -> 2.",
+      "fails_without": "destroy_target_creature resolver + legality"
+    },
+    {
+      "what": "Unit: -8 from loyalty 8 puts emblem_draw_life_loss = 2 on the opponent and Ob dies (loyalty 0 -> graveyard); thereafter each of OUR draws (TrickDraw and the draw step) makes the opponent lose 2; a dredge-replaced draw does not; two emblems -> 4 per draw.",
+      "fails_without": "emblem field + draw-primitive hook"
+    },
+    {
+      "what": "Unit (goldfish): with the emblem, the passive opponent's EndOfTurnDraw costs it 2 life per notional turn (the deck deals an opponent library).",
+      "fails_without": "DeckTouchesOpponentZones arming + OpponentDeck draw hook"
+    },
+    {
+      "what": "Unit (duel channel): -8 in side A's state produces MsgKind::Emblem; Apply in side B sets B's player 0 emblem; B's draw step in B's state costs B 2 life; a re-Project in A keeps player 1's emblem; A's draw makes a Life message of -2 for B.",
+      "fails_without": "MsgKind::Emblem + PublicView/Given emblem"
+    },
+    {
+      "what": "Unit: BuildSimKey differs between states that differ only by the opponent's emblem; Dominance never treats them as equal.",
+      "fails_without": "key/dominance fold of the new field"
+    },
+    {
+      "what": "Unit: the +1 arms site 10 -- a drawn land is played that main phase when the drop is unused.",
+      "fails_without": "mask |= 1 << 10 for draw_lose_life"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Sorin the Mirthless (planeswalker: loyalty machinery, site-9 same-turn activation, duel walker attack R2-33 dependency, life-paying +1)",
+    "Phyrexian Arena (draw + lose 1 life: share one LoseLife helper and the own-death arming; each Arena draw also triggers Ob's emblem)",
+    "Go for the Throat (destroy target creature through DestroyRemoveTogether/DestroyFireTogether; same target-legality helper)",
+    "Worldfire (each player's life becomes 1: with the emblem out the next draw by either player kills the opponent; own_death_live already armed by Worldfire)",
+    "Hymn to Tourach / Thoughtseize / Inquisition / Mind Twist (they also need the goldfish opponent's hand/library dealt: DeckTouchesOpponentZones)",
+    "Chandra, Torch of Defiance (the -3 target enumeration and emblem precedent), Bolas -2 (human_target shape)"
+  ],
+  "risks": [
+    "Duel: on feature/control-mode HEAD creatures cannot attack planeswalkers (R2-33 fix c112ce19c is on wip/duel-midburn / wip/duel-int-stage3, not HEAD). Ob (and Sorin) are overvalued in the duel until it lands; also MTG_DUEL_PW_LEAF (walker value in DefenderLeaf) is default OFF/USER-owned on that branch.",
+    "Leaf/evaluation horizon: the emblem's value is a recurring future drain; within the horizon the rollout sees it through actual draws, but a value leaf / no-leaf evaluator that prices only life and board will undervalue -8 at the leaf. Consider an emblem term in the duel leaf later (a quality question, not a correctness one).",
+    "Emblem trigger timing: applied at the draw instead of after the current resolution (CR 603.3). Harmless for this deck; a future card that reads life mid-resolution (or a Niv-style draw ping) would need the DrawTriggerFlushScope route instead.",
+    "sizeof(Player) tripwire in Dominance.h (216) and possibly GameState size comments: the new field must be placed deliberately (padding) or the assert updated.",
+    "Raw draw sites that bypass AttemptOneDrawIntoHand (OpponentDeck.h draws, any direct library->hand move counted as a draw) would silently miss the emblem; audit every cards_drawn_this_turn increment site listed in the cpp_changes entry.",
+    "Arming DeckTouchesOpponentZones for this deck changes Swamps' goldfish RNG/seed consumption (opponent deal); Swamps has no GT yet, so nothing to rebaseline, but no other deck may move."
+  ]
+}

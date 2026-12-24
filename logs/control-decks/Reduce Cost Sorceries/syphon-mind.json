@@ -1,0 +1,116 @@
+{
+ "name": "Syphon Mind",
+ "scryfall": {
+  "mana_cost": "{3}{B}",
+  "type_line": "Sorcery",
+  "oracle_text": "Each other player discards a card. You draw a card for each card discarded this way.",
+  "pt": null
+ },
+ "tier": "Tier 2 in goldfish (the passive opponent's dealt hand exists: core/OpponentDeck.h), Tier 3 in the duel, riding the SAME opponent-hand-discard mechanic the Swamps drafts propose (logs/control-decks/Swamps/hymn-to-tourach.json, mind-twist.json, thoughtseize.json: PublicView hand size -> GameState::duel_opp_hand, the owner op + nested request in the split route, MsgKind::Discard, the hand-card forecast counterfactual). Syphon Mind adds a THIRD pick mode -- the DISCARDING player chooses (Hymn: random; Thoughtseize: the caster chooses) -- and a draw count equal to the cards actually discarded. In 1v1 'each other player' is the one opponent: they discard 1 (if they have a card), we draw 1.",
+ "goldfish_behaviour": "A {3}{B} sorcery 'draw a card' ({1}{B} under Anvil): the passive opponent holds a dealt hand (7 + one draw per turn, never casts), so it always has a card to discard; its discard is irrelevant to the turn-to-win metric in this list (this deck carries no free-turn lock trait). We draw 1 -> the drawn-card breakpoint re-solves with the turn's remaining mana. With an EMPTY opponent hand (a pure goldfish with no dealt hand) it does nothing: a sound no-op fold, not offered. Its value: digging toward Approach's 7th-from-top slot or a missing Anvil/land.",
+ "duel_behaviour": "A 1-for-1 that converts into card parity: the opponent picks its worst card (a land late, a dead card), we draw. The OPPONENT chooses which card -- that is the opponent's decision, made in its own process on its REAL hand at resolution (owner op, the Hymn draft's RespCtx::owner_ops / split nested request, extended with an 'owner chooses' pick): the owner's deck provider ranks its own discard (its cleanup-discard ranking / the USER-owned discard buckets where the deck has them); a human owner in the viewer gets the discard chooser. Discard watchers fire in the owner's state (Cyclone's Curator of Mysteries scry; madness if any). Our search never sees the real hand: it projects hand count -1 (duel_opp_hand) and a forecast counterfactual made on each sampled hand with the card the owner's own ranking would discard removed (deterministic, common random numbers). The opponent's hand size is public, so 'they have a card' is known; an empty opponent hand -> no discard, no draw.",
+ "cards_json_entry": {
+  "name": "Syphon Mind",
+  "mana_cost": "{3}{B}",
+  "types": [
+   "Sorcery"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "Each other player discards a card. You draw a card for each card discarded this way. [each_other_player_discards 1 + draw_per_card_discarded: on resolution every OTHER player discards one card of THEIR choice (1v1: the opponent; 2HG: each opposing head -> up to 2 cards, 2 draws), then we draw one card per card actually discarded (an empty hand discards nothing and gives no draw). Goldfish: the passive opponent's dealt hand discards through opponentdeck (its pick is a deterministic canonical one -- it never casts, so which card is irrelevant to the metric; a land is never preferred over a nonland so its land drops are unchanged); we draw 1. Duel: the OWNER chooses in its own process (owner op; its provider's discard ranking; a human owner is asked), the card becomes public in its graveyard, our search sees only the hand count. Not offered when no opponent holds a card (no-op fold). No choice for the caster.]",
+  "template": "custom",
+  "parameters": {
+   "each_other_player_discards": 1,
+   "draw_per_card_discarded": true
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "(all of hymn-to-tourach.json's / thoughtseize.json's opponent-hand cpp_changes)",
+   "function_or_struct": "opponent discard mechanic",
+   "what": "Shared; land together. Syphon Mind needs: PublicView hand size -> duel_opp_hand, the owner op, MsgKind::Discard, the hand-card ForecastAlt, the reach-certificate 'touches opponent hand' list.",
+   "why": "One mechanic, three pick modes."
+  },
+  {
+   "file": "src/cards/CardDatabase.h / .cpp",
+   "function_or_struct": "CardParams",
+   "what": "`int each_other_player_discards = 0; bool draw_per_card_discarded = false;` + audit list.",
+   "why": "Data hook."
+  },
+  {
+   "file": "src/core/SpellEffects.h (new ResolveEachOtherPlayerDiscards) + EffectHandler + apply_one",
+   "function_or_struct": "shared resolver",
+   "what": "n_discarded = 0; for each opposing head: goldfish/control -> opponentdeck::DiscardChosenByOwner(state, head, 1) (canonical: highest-numbered nonland, else a land; returns cards discarded); duel REAL executor -> the owner-choice hook (duelhook, installed for the caster's real turn only, declines every search copy) which asks the owner side and applies the owner op; duel SEARCH copy -> duel_opp_hand -= min(1, duel_opp_hand) and bump the per-turn discard counter that selects the forecast counterfactual. Then if draw_per_card_discarded: DrawCards(controller, n_discarded) through the ordinary draw path (draw breakpoint, deck-out on an empty library = player_lost_on_draw).",
+   "why": "Both worlds; no clairvoyance (the search never reads the real hand)."
+  },
+  {
+   "file": "src/duel/DuelRunner.cpp + DuelSplit.inc (owner op 'discard chosen by owner')",
+   "function_or_struct": "OwnerChooseDiscard",
+   "what": "In-process: call the OWNER side's provider discard chooser on PaidOwnerState(r).players[0].hand (the same function its cleanup discard uses, so the USER-owned discard buckets apply), queue the owner op. Split/human route: nested request x_owner_discard -> the owner process (human: g_play_discard_chooser with 'Syphon Mind: discard a card'). Fail closed on an old peer.",
+   "why": "The pick belongs to the discarding player."
+  },
+  {
+   "file": "src/duel/DuelChannel (ForecastAlt keyed on owner-chosen discard)",
+   "function_or_struct": "counterfactual",
+   "what": "Reuse Thoughtseize's hand-card ForecastAlt: for each sample k, the removed card is the one the OWNER's chooser picks from sample k's hand (deterministic).",
+   "why": "So a line with Syphon Mind meets a forecast without the discarded card."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp CollectActions",
+   "function_or_struct": "no-op fold",
+   "what": "Not emitted when every opposing hand count is 0 (goldfish: players[1].hand empty; duel: duel_opp_hand == 0).",
+   "why": "Sound dominance."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "(opponent side) which card to discard",
+   "bucket": "duel owner decision",
+   "wiring": "the human owner in the duel viewer: g_play_discard_chooser through the nested owner request; never a decision for the caster."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "cast or hold",
+   "how searched": "plan subset; the draw is a breakpoint (re-solve with the drawn card)."
+  },
+  {
+   "decision": "opponent's discard",
+   "how searched": "not ours: made by the owner on its real hand; our search models only the count and a deterministic counterfactual."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Goldfish unit: dealt opponent hand of 7 -> 6, we draw 1, opponent's discarded card in its graveyard.",
+   "fails_without": "resolver"
+  },
+  {
+   "what": "Goldfish unit: empty opponent hand -> not offered (and if forced: no discard, no draw).",
+   "fails_without": "fold / count"
+  },
+  {
+   "what": "Duel: owner chooses (its provider), the card becomes public, our state's duel_opp_hand decrements; the search state holds no real hand card (no clairvoyance).",
+   "fails_without": "owner op"
+  },
+  {
+   "what": "Duel vs Cyclone: their Curator of Mysteries' discard scry fires in THEIR state.",
+   "fails_without": "owner-side DiscardCardFromHand"
+  },
+  {
+   "what": "2HG unit: two heads each discard 1 -> we draw 2.",
+   "fails_without": "per-head loop"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Hymn to Tourach / Mind Twist (random discard; Swamps drafts) and Thoughtseize / Inquisition of Kozilek (caster-chosen; Swamps + this deck's Thoughtseize)",
+  "Mind Twist (this deck too)",
+  "Neheb, the Worthy D10 (each player discards: opponent half)",
+  "Semblance Anvil ({1}{B})"
+ ],
+ "risks": [
+  "The owner's discard pick is a provider heuristic on the OWNER's side (its cleanup ranking): outside our search window and not a search node of the owner, but flag it to the integrator in case the USER wants the owner's own discard searched.",
+  "Without the duel opponent-hand mechanic landed, Syphon Mind in the duel would either do nothing (wrong) or read the real hand (clairvoyant): it must land with the Swamps package."
+ ],
+ "verified_against_scryfall": false
+}

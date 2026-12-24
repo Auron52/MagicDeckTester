@@ -1,0 +1,200 @@
+{
+  "name": "Atemsis, All-Seeing",
+  "scryfall": {
+    "mana_cost": "{3}{U}{U}{U}",
+    "type_line": "Legendary Creature \u2014 Sphinx",
+    "oracle_text": "Flying\n{2}{U}, {T}: Draw two cards, then discard a card.\nWhenever Atemsis deals damage to an opponent, you may reveal your hand. If cards with at least six different mana values are revealed this way, that player loses the game.",
+    "pt": "4/5"
+  },
+  "brief_correction": "The deck prompt summarised the alt-win as 'six or more cards with different mana values in hand'. The real card needs TWO things: Atemsis must DEAL DAMAGE TO AN OPPONENT (in this deck only possible by connecting in combat -- it is blocked => no trigger), and at the trigger's resolution the hand must hold cards with >= 6 DIFFERENT mana values. Holding the set without connecting does nothing.",
+  "tier": "Tier 2 overall. Flying 4/5 legendary body + the loot are Tier 1 data on existing params (keywords Flying; tap_draw_cost/tap_draw_count/tap_post_draw_discard = the Magus of the Bazaar route, whose discard is the SEARCHED put-back/discard axis). The alt-win is a small new param + one check in the existing creature-damage-to-opponent hook (SpellEffects.h OnCreatureDealtDamageToOpponent, fed by Combat.cpp FireCombatDamageDrawGrants and the non-combat creature-damage site), setting the existing GameState::won_by_effect (Maze's End's CR 104.2b flag, already folded into OpponentHasLost, dominance::Build, BuildSimKey, the game JSON 'alt_win', and the duel's x_won). Two dependencies outside this card: (a) Commit // Memory's hand mana value must read 10 (CR 709.4, split card) -- the split-card model is Commit // Memory's researcher's call, but Atemsis is the card that makes it game-relevant; (b) instant-speed loot at the opponent's end step is the shared own-side EndStep option family (Counterspells' SelfInstantOptions draft) -- a duel-quality gap, not Atemsis-specific. No Tier 3/4 part.",
+  "mana_values_in_this_deck": {
+    "0": "Island x16, Myriad Landscape x2, Mystic Sanctuary x2 (21 cards)",
+    "1": "Ponder x4, Slip Through Space, Sol Ring (6)",
+    "2": "Counterspell x4, Memory Lapse x4, Sapphire Medallion, Jwari Disruption (MDFC, front face {1}{U}: CR 712.8 -- the existing mdfc_back_* entries already carry the front cost) (10)",
+    "3": "Archmage's Charm, Narset Parter of Veils x2, Silundi Vision (MDFC front {2}{U}) (4)",
+    "4": "Cryptic Command x4, Dismiss (5)",
+    "5": "Teferi Mage of Zhalfir, Lorien Revealed x3, Flow of Knowledge x4 (8)",
+    "6": "Atemsis x2 (the SECOND copy in hand while the first is on the battlefield; legendary, so it is a natural hold) (2)",
+    "8": "Treasure Cruise, Dig Through Time (delve does not change MV) (2)",
+    "10": "Commit // Memory x3 (split/aftermath: {3}{U} + {4}{U}{U} combined in hand, CR 709.4; Scryfall cmc 10) (3)",
+    "note": "Nine classes available; the realistic set is 0-1-2-3-4-5, with 6/8/10 as substitutes. In goldfish the counterspells are dead draws that SIT in hand, which is exactly what fills 2 and 4."
+  },
+  "goldfish_behaviour": "Six-mana 4/5 flier, the deck's only real creature threat (Teferi/Narset are support). Typically cast turn 6 (turn 5 with Sol Ring/Medallion), attacks from the next turn: the passive opponent never blocks (IsGoldfishSpawn never blocks), so it connects every attack. Damage kill = 5 connects (20 life); the alt-win shortcuts that to the FIRST connect at which the hand holds >= 6 distinct mana values. With dead counterspells (Counterspell/Memory Lapse = 2, Cryptic/Dismiss = 4) piling up and Lorien Revealed / Flow of Knowledge / Treasure Cruise / Dig refilling the hand, the first connect is often already a win, so goldfish win turn is dominated by 'cast Atemsis + one untap + hold six MVs'. The search sees the win within the window (OpponentHasLost reads won_by_effect), so it will hold back a card whose MV class is a singleton rather than cast it before combat, and will choose loot (tap: no attack) vs attack per turn. Loot: {2}{U},{T} draw two, discard one; summoning-sick Atemsis cannot loot (CanTapNow gate, the Frost Augur precedent). Second-main: not relevant (the trigger ends the game in the combat damage step; a tapped attacker cannot loot afterwards).",
+  "duel_behaviour": "Same body and trigger in the attacker's (X's) real state; won_by_effect set in X.st makes DuelRunner's end-of-half-turn x_won = OpponentHasLost(X.st) true -> X wins (the Maze's End duel route, MazesEndDuel exists). Things that differ from goldfish: (1) the defender BLOCKS -- a flier is only blocked by flying/reach, and a blocked Atemsis deals no damage to the player, so no trigger; (2) the defender's block rule (Blocking.cpp Policy::Rule / the duel block hook) values a connect only by LIFE today, so it will not chump Atemsis to stop an alt-win: an 'other side' model gap (see risks); (3) Atemsis is a prime counter/removal target for the other control decks (Counterspells deck: Counterspell/FoW/Cryptic answer it on cast via AfterCast); (4) Teferi, Mage of Zhalfir grants creature cards flash -> Atemsis cast at the opponent's end step dodges sorcery-speed removal and attacks after one untap (Teferi's researcher owns that; Atemsis is the payoff); (5) the loot is an instant-speed ability -- the real control line is 'hold counter mana through their turn, loot at their end step with what is left' -- but the engine offers TapDraw only in our own main phase (duel-stack-priority.md 'Frost Augur, Scrying Sheets: activate at EE's EOT | main phase only'). Needs the shared own-side EndStep option family; until then the deck must choose between loot mana and counter mana on its own turn; (6) the trigger goes on the stack and the defender could in principle respond (discard us below six MVs, bounce/kill Atemsis does NOT stop an already-triggered ability); duel triggers have no priority window today (gaps G2/G3), disclosed as inert for the five-deck pool, which has no instant-speed discard; (7) Narset, Parter of Veils does not restrict OUR draws (opponents only).",
+  "cards_json_entry": {
+    "name": "Atemsis, All-Seeing",
+    "mana_cost": "{3}{U}{U}{U}",
+    "types": ["Creature"],
+    "supertypes": ["Legendary"],
+    "subtypes": ["Sphinx"],
+    "keywords": ["Flying"],
+    "power": 4,
+    "toughness": 5,
+    "oracle_text": "Flying\n{2}{U}, {T}: Draw two cards, then discard a card.\nWhenever Atemsis deals damage to an opponent, you may reveal your hand. If cards with at least six different mana values are revealed this way, that player loses the game. [Loot = the Magus of the Bazaar TapDraw route: tap_draw_cost {2}{U}, tap_draw_count 2, tap_post_draw_discard 1 (the SEARCHED put-back/discard axis; summoning sickness gates the {T}). Alt-win: damage_to_opp_hand_distinct_mv_lose = 6 -- on each damage event Atemsis deals to an opponent (combat via Combat.cpp FireCombatDamageDrawGrants, non-combat via the creature-damage site), the controller's hand is counted by DISTINCT mana value (lands 0; split cards combined, CR 709.4; MDFC front face, CR 712.8); >= 6 sets GameState::won_by_effect (CR 104.3e: an effect states that a player loses -> the opponent loses; in 2HG the team loses, CR 810.8a). 'You may reveal' is a DOMINANCE FOLD, not a greedy pick: revealing when the count is met wins at once (strictly dominant); revealing when it is not met changes no game state and only leaks hidden information (strictly dominated), so reveal iff met. Trigger ordering vs other combat-damage draw triggers: resolved LAST (draws first can only add a class) -- no such trigger in this deck. DUEL: the instant-speed loot at the opponent's end step is the shared own-side EndStep option family (not yet built; main-phase only until then).]",
+    "template": "custom",
+    "parameters": {
+      "tap_draw_cost": "{2}{U}",
+      "tap_draw_count": 2,
+      "tap_post_draw_discard": 1,
+      "damage_to_opp_hand_distinct_mv_lose": 6
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / src/cards/CardDatabase.cpp (beside combat_damage_self_may_draw, CardDatabase.h:4970 / .cpp:2648)",
+      "function_or_struct": "CardParams::damage_to_opp_hand_distinct_mv_lose (int, 0 = none) + parse",
+      "what": "New int param: the number of distinct mana values the controller's hand must show when this creature deals damage to an opponent for that opponent to lose. Add to LandAbilityClasses.h's param-name list if that list is exhaustive (alt_win_distinct_named_count is there).",
+      "why": "Param-gated so every other deck is byte-identical."
+    },
+    {
+      "file": "src/core/SpellEffects.h (beside AltWinDistinctNamedMet / ResolveAltWinDistinctNamed, ~45788)",
+      "function_or_struct": "new HandCardManaValue(const Card&), CountDistinctHandManaValues(const GameState&, int controller, int need), ResolveHandMvAltWin(GameState&, int src)",
+      "what": "HandCardManaValue reads the card's DEFINITION (LookupCached -- DeckLoader placeholders can carry empty data) and returns the printed MV in a non-stack zone: lands 0, X = 0 (CR 202.3e), MDFC front face (already the def's mana_cost), split cards the SUM of both halves (CR 709.4; needs the split-card representation Commit // Memory's draft chooses, e.g. its second-half cost param). CountDistinct uses a 16-bit mask over MV (clamp >15 into one bucket only if no card reaches it -- Commit//Memory is 10) and early-exits at `need`. ResolveHandMvAltWin: if !won_by_effect, the source permanent carries the param, its controller is the active player (the Maze's End restriction: only the active side wins in this engine; Atemsis can only deal damage to an opponent on our own turn in this deck), and the count >= param -> won_by_effect = true, emit a play event 'Atemsis: revealed hand -- N different mana values; opponent loses the game' (reveal-log only when it wins: the dominance fold).",
+      "why": "The whole alt-win, executed by the ONE shared resolution both worlds call, so executor, rollout, search and duel see the same win."
+    },
+    {
+      "file": "src/core/SpellEffects.h OnCreatureDealtDamageToOpponent (:37397) and its non-combat caller (:44410); src/ai/Combat.cpp FireCombatDamageDrawGrants (:205) and the place that fills damaging_events",
+      "function_or_struct": "the creature-damage-to-opponent hook",
+      "what": "Today the hook and the damaging_events collection are gated on GameState::deck_has_draw_ping (Curiosity/Lookout/Niv). Generalise the gate to (deck_has_draw_ping || deck_has_hand_mv_alt_win) -- or a combined deck_has_damage_to_opp_hook -- and call ResolveHandMvAltWin(state, src) once per damage event, AFTER that event's draw triggers resolve (draws can only add classes; the controller orders the triggers, and putting Atemsis last is dominant). Keep the existing OpponentHasLost early-return so a lethal hit or an earlier win stops it. A double striker would check twice (2 events) -- harmless for Atemsis.",
+      "why": "Combat.cpp's per-source damage loop is 'Executor + rollout share this'; the non-combat site covers any future fight/ping Atemsis might get."
+    },
+    {
+      "file": "src/core/GameState.h (beside deck_has_draw_ping :1507) + src/runner/GoldFishRunner.cpp (deck-flag setup ~:1848 / :1992) + every other setup path that sets deck_has_draw_ping (scenario harness, ControlInject, the duel side setup if separate)",
+      "function_or_struct": "GameState::deck_has_hand_mv_alt_win (deck constant)",
+      "what": "Set true when the decklist holds a card with damage_to_opp_hand_distinct_mv_lose > 0. grep every writer of deck_has_draw_ping and mirror it.",
+      "why": "One bool test for every other deck (byte-identical), the deck_has_draw_ping precedent."
+    },
+    {
+      "file": "src/runner/GoldFishRunner.cpp:355 / :2112 (the combat_damage_self_may_draw classification sites) and src/ai/DecisionProviders.cpp:31332 (the 'has a combat-damage trigger' list)",
+      "function_or_struct": "combat-damage-trigger classifiers",
+      "what": "Add damage_to_opp_hand_distinct_mv_lose > 0 wherever combat_damage_self_may_draw is listed as 'this creature has a damage trigger' (attack valuation / deck-uses-combat-trigger checks). Read each site: if it enables second-main, Atemsis does NOT need that (the trigger ends the game).",
+      "why": "Classifiers that miss the param would treat Atemsis as a vanilla 4/5 in any attack-priority or tractability logic."
+    },
+    {
+      "file": "src/ai/Blocking.cpp (Policy::Rule) / the duel defender's block decision (DuelRunner ctrlblock::SetDuelBlockHook path)",
+      "function_or_struct": "defender block rule -- OTHER-SIDE correctness",
+      "what": "Treat an attacker carrying damage_to_opp_hand_distinct_mv_lose as LETHAL-ON-CONNECT when a public-information test says the set may be complete: the attacker's hand SIZE >= the param (hand size is public; the contents are not, so a non-clairvoyant defender cannot do better without a reveal history). Then the defender's existing 'block a lethal attacker if able' logic (chump with a flier/reach) applies.",
+      "why": "Without it every opposing deck lets Atemsis through whenever its life total is safe, over-crediting Atemsis in the duel (the USER's 'the bug is not always for the current player' caution). The searched block choice must still be searched; this is an input to its evaluation, not a pick."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (shared SelfInstantOptions family from the Counterspells drafts: fact-or-fiction.json cpp_changes #6)",
+      "function_or_struct": "own-side EndStep options: add 'activate a TapDraw ability' (Atemsis, also Frost Augur / Scrying Sheets / Mariposa)",
+      "what": "At Window::EndStep of the opponent's turn offer 'activate Atemsis's loot' when Atemsis is untapped, not summoning-sick (it is the responder's own permanent: sickness does not matter for an untapped creature that has been under control since our last turn start -- use the real CanTapNow), and {2}{U} is payable from untapped lands NOT already committed this turn: pay = tap Atemsis + pay mana + draw 2 + discard 1 in the owner's state. Answerable = true (an activated ability; no counterspell in the pool targets abilities, so spell_def = null). The DISCARD is a choice: fan one Option per distinct-name discard candidate (name-multiset fold), so the window's search covers it rather than a provider single pick.",
+      "why": "The control deck's real loot timing; main-phase-only loot forces 'loot OR hold Counterspell'. Shared, not Atemsis-specific -- build once with FoF/Cryptic/Charm."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp (the Atemsis deck's provider, when one is built: discard buckets)",
+      "function_or_struct": "discard bucket ORDER for the loot / cleanup discard",
+      "what": "PROPOSE (USER-owned discard buckets): with Atemsis on the battlefield or in hand, order discard candidates so a card whose MV class has another copy in hand (a duplicate) goes before a singleton class. Ordering only -- the tap_post_draw_discard axis still branches over every candidate.",
+      "why": "Keeps the search's first-examined discard consistent with assembling six classes; the actual choice stays searched."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Cast Atemsis (and its target-less creature cast)",
+      "bucket": "A (main_phase plan)",
+      "wiring": "nothing new"
+    },
+    {
+      "choice": "Activate the loot ({2}{U},{T}) instead of attacking",
+      "bucket": "A (main_phase plan; tap_draw_cost -> main_phase in audit_viewer_decisions.py:430)",
+      "wiring": "nothing new for the own-main activation; the opponent-end-step activation joins the shared EndStep self-instant menu when that is built (human responder sees the duel window menu)"
+    },
+    {
+      "choice": "Which card to discard after the loot's draw",
+      "bucket": "A (`discard`; tap_post_draw_discard -> discard in audit_viewer_decisions.py:137, the Magus of the Bazaar precedent)",
+      "wiring": "nothing new; confirm in 5h that the discard decision fires for Atemsis (count 1)"
+    },
+    {
+      "choice": "Attack with Atemsis",
+      "bucket": "A (attack declaration)",
+      "wiring": "nothing new"
+    },
+    {
+      "choice": "'You may reveal your hand' on the trigger",
+      "bucket": "Auto-resolved by a dominance fold -- disclose in 6a, no chooser",
+      "wiring": "Reveal iff it wins (strictly dominant when met; strictly dominated -- information leak, no state change -- when not). Emit a play event on the win so the human sees why the game ended. The Curiosity kMayDraw fold precedent. Add the new param to audit_viewer_decisions.py's inert/no-decision list (the self-guard requires a manifest row for every choice-bearing param)."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Hold vs cast a card whose MV class is a singleton (keeps the six-class set for the next connect)",
+      "how searched": "No new code: within the window the search sees the win (OpponentHasLost reads won_by_effect) on lines that keep the set and attack; beyond the horizon the rollout runs the same Combat.cpp hook, so a playout that keeps the set credits the win."
+    },
+    {
+      "decision": "Loot (tap) vs attack this turn",
+      "how searched": "The TapDraw activation is an optional plan action in main 1; including it taps Atemsis, so the attack declaration loses it. Both lines are enumerated; 'do nothing' remains."
+    },
+    {
+      "decision": "Which card to discard to the loot",
+      "how searched": "The put-back/discard axis (TurnSolver PutBackAxisWidth, tap_loot branch: tap_post_draw_discard > 0), the Magus route -- branches over distinct candidates; the provider may only order (CantripFanCap may cap: check the cap does not drop the class-preserving discard)."
+    },
+    {
+      "decision": "Cast the second Atemsis (legend rule) vs hold it as the MV-6 class",
+      "how searched": "Ordinary cast/no-cast branching; the legend rule is existing engine behaviour."
+    },
+    {
+      "decision": "Reveal or not",
+      "how searched": "Not a search node: dominance fold (see viewer_decisions). Not a greedy pick under the no-greedy rule because the folded-away option is provably never better."
+    },
+    {
+      "decision": "Duel: chump-block Atemsis (the DEFENDER's decision)",
+      "how searched": "The defender's existing block choice; needs the lethal-on-connect input above so its evaluation sees the threat."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: board with Atemsis (not sick) attacking an empty-blocker goldfish opponent at 20 life; hand = Island, Ponder, Counterspell, Narset, Cryptic Command, Flow of Knowledge (classes 0,1,2,3,4,5). After combat: won_by_effect == true, OpponentHasLost == true, opponent life 16.",
+      "fails_without": "the new param + hook (opponent merely at 16)"
+    },
+    {
+      "what": "Unit: same with five classes (two Counterspells instead of Cryptic) -> no win; and with Commit // Memory replacing Flow of Knowledge plus Cryptic -> six classes (MV 10 counts as its own class)",
+      "fails_without": "the distinct-MV counter / the split-card combined MV (CR 709.4) -- a front-half-only model reads Commit as 4 and duplicates Cryptic"
+    },
+    {
+      "what": "Unit: Jwari Disruption and Silundi Vision in hand count as 2 and 3 (MDFC front face)",
+      "fails_without": "an MV read off the back (land) face"
+    },
+    {
+      "what": "Unit: Atemsis blocked by a flier -> no trigger, no win, even with six classes",
+      "fails_without": "a hook firing on 'attacked' rather than 'dealt damage to an opponent'"
+    },
+    {
+      "what": "Unit: loot -- {2}{U},{T} draws 2 and the discard axis offers every distinct hand card; summoning-sick Atemsis offers no loot",
+      "fails_without": "tap_draw_count/tap_post_draw_discard on a {2}{U} cost; the CanTapNow gate"
+    },
+    {
+      "what": "Unit (search): Atemsis on board, hand has six classes but a castable sorcery (e.g. Ponder, the only MV-1 card) and enough mana: the solved line attacks with the set intact and wins this turn (does not cast Ponder pre-combat unless Ponder's draw keeps six classes)",
+      "fails_without": "won_by_effect being read by the search's win test (already true via OpponentHasLost -- this guards it)"
+    },
+    {
+      "what": "Duel unit: X attacks with Atemsis holding six classes, Y has no flier -> DuelRunner result winner = X at that round (x_won path)",
+      "fails_without": "won_by_effect being carried through Diff/x_won"
+    }
+  ],
+  "deferrals": [
+    {
+      "clause": "Opponent responses to the Atemsis trigger on the stack (e.g. instant-speed discard to break the set)",
+      "why_tier4": "Not Tier 4 -- a general duel gap (no priority window on triggers, duel-stack-priority.md G2/G3). Inert in the five-control-deck pool (no instant-speed discard there); disclose in 6a rather than defer."
+    }
+  ],
+  "shared_with": [
+    "Commit // Memory (split card: hand MV must be 10 -- CR 709.4; whatever split representation its researcher chooses must expose the combined MV to HandCardManaValue)",
+    "Jwari Disruption, Silundi Vision (MDFC: front-face MV in hand, the existing mdfc_back_* shape)",
+    "Teferi, Mage of Zhalfir (flash for creature cards: end-step Atemsis)",
+    "Fact or Fiction / Cryptic Command / Archmage's Charm / Sublime Epiphany (Counterspells drafts): the shared own-side EndStep option family the instant-speed loot belongs to; also Frost Augur, Scrying Sheets (duel-stack-priority.md:386)",
+    "Magus of the Bazaar (the tap_draw_count + tap_post_draw_discard loot route, reused as data)",
+    "Maze's End (GameState::won_by_effect, the existing CR 104.2b alternate-win flag and its duel route)",
+    "Curiosity / Tandem Lookout / Hystrodon (the creature-damage-to-opponent hook whose gate this generalises)"
+  ],
+  "risks": [
+    "Split-card MV: if Commit // Memory lands as a Commit-only card (mana_cost {3}{U}), Atemsis silently undercounts (4 duplicates Cryptic/Dismiss, the 10 class vanishes). The integrator must apply Commit // Memory's model BEFORE trusting any Atemsis measurement, and the unit test above pins it.",
+    "Defender model (other side): today's block rule values a connect by life only, so opposing decks will not chump Atemsis to stop the alt-win -> Atemsis over-performs in the duel. The proposed public-info test (hand size >= 6) is itself a heuristic for the defender's evaluation; it may over-chump when the hand is six cards of four classes. Worth a USER look once measured.",
+    "Value leaf / rollout: beyond the horizon the greedy playout may cast away the singleton class before combat, under-valuing 'hold the set' lines; inside the window it is exact. A learned leaf for this deck should get a feature 'distinct hand MV classes (capped at 6) with Atemsis on board/in hand'.",
+    "CantripFanCap on the put-back axis could cap the loot's discard branches; check the cap keeps every distinct MV class's discard (a class-blind cap could drop the only set-preserving discard).",
+    "Only-the-active-player-wins restriction (copied from Maze's End): correct here because Atemsis can only deal damage to an opponent on our turn in this deck; if a future card lets it deal damage on the opponent's turn (fight at instant speed, a blocker can not damage a player), revisit.",
+    "Damage prevention on the defender's side in the duel (WP7: Y's own replay decides Y's life): a prevented hit deals no damage, so no trigger; X's state must see the prevention or it will fire the win on a hit Y prevented. No prevention effect in the five-deck pool; note for later gauntlets (Prevent Damage deck).",
+    "Hand size 7 at cleanup: cleanup discard is the deck's USER-owned bucketed discard; it should keep class diversity (proposal above) -- a USER decision when the deck's provider is drafted."
+  ]
+}

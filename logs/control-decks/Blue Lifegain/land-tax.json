@@ -1,0 +1,142 @@
+{
+ "name": "Land Tax",
+ "tier": "Tier 2 (an upkeep FIRE SITE for the existing land-search cluster -- PerformLandSearch already does 'up to N basic land cards into your hand, then shuffle' (to_hand = count), the searched optional decline (kLandSearchPinMask), the identity / maximal folds and the human prompts -- plus an intervening-if condition and a BoundaryFan digit for the upkeep pick. The Search for Tomorrow upkeep pin (Plan::upkeep_land_search_choice) is the precedent.)",
+ "goldfish_behaviour": "The passive opponent DOES have lands in goldfish: since 2026-11-17 every game deals it a pool decklist and it plays the leftmost land from hand each turn (GoldFishRunner opponent_plays_lands; ResolvePassiveOpponentLandTurn). So at our upkeep on the DRAW the opponent has one more land than we do whenever we have kept pace -> Land Tax triggers every turn; on the PLAY it triggers only when we are behind: a missed drop, a Karoo bounce land (Azorius Chancery / Dimir Aqueduct each cost one land drop net), or a land we deliberately HELD in hand (the search can choose no land drop -- add_for_land(\"\") -- which is a real Land Tax decision). The intervening if is checked as the trigger would go on the stack and again on resolution (CR 603.4). Up to three basic land cards (this deck: 5 Island, 6 Plains -- Hallowed Fountain / the Karoos are not basic) go to HAND, then the library is shuffled. 'You may search': declining skips the shuffle, which matters when Scroll Rack or Academy Ruins has stacked the top.",
+ "duel_behaviour": "Same rule against a real opponent's land count. In the small set the opponents (Stompy, Merfolk, Midrange Burn, Unpredictable Cyclone, Enchanted Evening) all make their drops, so Land Tax is live on the draw and whenever we hold lands; against Red Land Destruction (not in the small set) it rarely triggers. The trigger is OURS on our upkeep, so no cross-side timing issue; it reads the opponent's battlefield land count from our state (the opponent's permanents are mirrored there).",
+ "cards_json_entry": {
+  "name": "Land Tax",
+  "mana_cost": "{W}",
+  "types": [
+   "Enchantment"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "At the beginning of your upkeep, if an opponent controls more lands than you, you may search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle. [Upkeep fire site of the shared land-search cluster (PerformLandSearch, LandSearch.h): land_search_count 3, basic_only, to_hand 3 (all to HAND -- LandSearchBattlefieldCount = 0), optional. Intervening if (land_search_upkeep_if_opp_more_lands): an opponent's battlefield land count > ours, checked when the upkeep's triggers are put on the stack (start-of-step snapshot) AND again on resolution (CR 603.4); either failing -> nothing happens, no shuffle. WHICH basics (and decline: no search, no shuffle) is SEARCHED: one pin per trigger ordinal through the BoundaryFan upkeep land digit (the Search for Tomorrow upkeep pin generalised), provider-ordered, the 'up to' collapsed to the maximal picks (the cluster's sound dominance), the decline kept as a searched option because the shuffle it avoids can destroy a Scroll Rack / Academy Ruins top. Resolves BEFORE Ivory Tower / Venser's Journal (hand-raising first, the upkeep-order rule) except when Well of Lost Dreams makes the order a searched decision. Each Land Tax is its own trigger; Paradox Haze's additional upkeep fires them again.]",
+  "template": "custom",
+  "parameters": {
+   "land_search_count": 3,
+   "land_search_basic_only": true,
+   "land_search_to_hand": 3,
+   "land_search_optional": true,
+   "land_search_upkeep_if_opp_more_lands": true
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h / .cpp",
+   "function_or_struct": "CardParams (land-search cluster block)",
+   "what": "Add `bool land_search_upkeep_if_opp_more_lands = false;` as a new WHERE-it-fires flag beside land_search_on_resolve / on_enter_or_attack. Loader: refuse it together with another fire site on the same card.",
+   "why": "The fire site + its intervening-if condition (no generic 'condition' system needed; the precedent cards all use one flag per printed trigger)."
+  },
+  {
+   "file": "src/core/SpellEffects.h / LandSearch.h",
+   "function_or_struct": "new `PerformUpkeepLandTax(GameState&, snapshot)` + `OppHasMoreLands(state, me)`",
+   "what": "OppHasMoreLands: max over opponent heads (2HG: 'an opponent') of battlefield lands they CONTROL (controller, not owner; a stolen land counts for its controller) > our controlled lands. Snapshot at the start of the upkeep (like SnapshotUpkeepGyReanimate) the list of our Land Tax permanents whose condition holds; on resolution re-check, then PerformLandSearch(state, me, LandSearchSpecOf(params), name, pin) with the per-ordinal pin. One call per trigger.",
+   "why": "CR 603.4 intervening if, both checks; one body for both worlds."
+  },
+  {
+   "file": "src/core/GameEngine.cpp UpkeepTail + src/ai/TurnSolver.cpp SimulateUpkeepAfterArrivals",
+   "function_or_struct": "upkeep trigger sequence",
+   "what": "Call PerformUpkeepLandTax at the same point in both, inside the shared upkeep-order routine proposed by the Venser's Journal draft: hand-raisers (Land Tax) before hand-count gains (Ivory Tower, Venser's Journal).",
+   "why": "Lockstep; Land Tax-first is a sound dominance for the gains (more life, same cards, no other reader of the hand in between) -- EXCEPT with Well of Lost Dreams on board, whose lifegain draws read the library top that Land Tax's shuffle changes, so with Well the Land Tax position becomes part of that draft's searched upkeep-order digit."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp",
+   "function_or_struct": "UpkeepLandUncoveredPending / BoundaryFan land_ digit / Plan::upkeep_land_search_choice",
+   "what": "Count Land Tax triggers due at the next upkeep (condition evaluated on the crossing's pre-upkeep state; Haze multiplies the steps) and fan one digit per uncovered trigger ordinal, width = LandSearchPicks(...) + decline, learned per crossing (the Herald's Horn / Defense of the Heart shape). The pin packs one rank per ordinal (as the Search for Tomorrow stream already does per arrival).",
+   "why": "The pick is decided where the search crosses into the upkeep, never staged as a greedy front pick (no-greedy rule; USER 2026-11-04 'should not be staged upfront' applies to upkeep fetches)."
+  },
+  {
+   "file": "src/core/LandSearch.h",
+   "function_or_struct": "PerformLandSearch optional decline",
+   "what": "Today 'optional: only the HUMAN is offered the decline' for Primeval Titan; the searched decline pin (kLandSearchPinMask) already exists -- make sure LandSearchPicks' menu for an upkeep Land Tax ordinal INCLUDES the decline for the autonomous search (not human-only). For Land Tax the decline is not dominated (it keeps a stacked top).",
+   "why": "Completeness: a line that declines to keep a Scroll Rack / Ruins top must be findable."
+  },
+  {
+   "file": "src/ai/DecisionProviders.cpp (Blue Lifegain provider)",
+   "function_or_struct": "LandSearchPickOrder + land-drop ordering",
+   "what": "ORDER only: the basic mix the hand lacks first (Island when U is short, else Plains); decline last unless the top is stacked. For the land drop: order 'hold the land' early when Land Tax is on board and our land count would reach the opponent's (the search still branches).",
+   "why": "Provider heuristics only order."
+  },
+  {
+   "file": "src/runner/GoldFishRunner.cpp",
+   "function_or_struct": "StampDeckTraits",
+   "what": "deck_has_land_tax trait (gates the upkeep call and the fan).",
+   "why": "Zero cost elsewhere."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Search or decline (the 'may')",
+   "bucket": "A (`dig` '(search lands?)' tile + Decline, the Trench Gorger shape, or the land search's existing optional-decline first prompt -- PerformLandSearch's -1 on the first prompt of an optional search)",
+   "wiring": "Already in PerformLandSearch's g_play_tutor_chooser branch; confirm the upkeep fire site passes the human through it."
+  },
+  {
+   "choice": "Which basics (up to three)",
+   "bucket": "A (the land search's sequential tutor prompts over the live legal names, 'stop early' allowed)",
+   "wiring": "PerformLandSearch's human path (LandSearchHumanCandidates)."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Which basics / decline, per Land Tax trigger per upkeep step",
+   "how searched": "BoundaryFan upkeep land digit (above); provider-ordered; maximal-pick collapse (sound) + identity fold of copies; decline kept."
+  },
+  {
+   "decision": "Hold a land in hand to keep Land Tax live",
+   "how searched": "Existing: the no-land-drop plan (add_for_land(\"\")) is always enumerated; its value is only visible at the NEXT upkeep, so the search must reach the crossing (depth >= 1 turn boundary) -- leaf note for the provider."
+  },
+  {
+   "decision": "Order relative to Ivory Tower / Venser's Journal / Well of Lost Dreams",
+   "how searched": "Land Tax first (sound fold) unless Well is on board -> the Venser's Journal draft's upkeep-order digit."
+  }
+ ],
+ "tests": [
+  {
+   "what": "On the draw, opp 3 lands vs our 2: Land Tax fetches 3 basics to hand and shuffles; on equal counts nothing happens and the library is NOT shuffled.",
+   "fails_without": "the intervening-if"
+  },
+  {
+   "what": "Condition true at trigger, false at resolution (an earlier upkeep trigger put a land onto our battlefield): no search.",
+   "fails_without": "the resolution re-check"
+  },
+  {
+   "what": "Searched decline: no shuffle, the known top survives.",
+   "fails_without": "the autonomous decline option"
+  },
+  {
+   "what": "Two Land Taxes + Paradox Haze: four triggers per turn, each with its own pin ordinal; executor/rollout lockstep.",
+   "fails_without": "per-ordinal pins"
+  },
+  {
+   "what": "Library with 1 Plains: the pick is that Plains (up-to), then shuffle.",
+   "fails_without": "the up-to/partial handling"
+  },
+  {
+   "what": "2HG: either opponent head having more lands triggers it.",
+   "fails_without": "the 'an opponent' max"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Search for Tomorrow / Cultivate / every land-search cluster card (PerformLandSearch, LandSearchPicks)",
+  "Scroll Rack (the loop), Academy Ruins (decline keeps a stacked top)",
+  "Paradox Haze (doubled triggers)",
+  "Ivory Tower / Venser's Journal / Well of Lost Dreams (upkeep order)",
+  "Azorius Chancery / Dimir Aqueduct (Karoo lands lower our land count -> enable the trigger)",
+  "Red Land Destruction deck's targets (Land Tax is the classic answer, if that deck ever meets this one)"
+ ],
+ "risks": [
+  "The maximal-pick collapse (take three, never fewer) is the cluster's standing dominance argument; for Land Tax its only theoretical gap is DECKING in a very long game (a basic left in the library is one more draw before an empty library). Scroll Rack can always put cards back, and the deck has 11 basics, so I judge it sound in practice; flagged, not changed.",
+  "The value of holding lands is a next-turn effect; a shallow search will play the land every time unless the provider orders 'hold' early and the leaf credits a live Land Tax.",
+  "The opponent's land count must be read off the CONTROLLER on the battlefield (a passive-opponent land we stole, e.g. via a control effect, counts for us)."
+ ],
+ "scryfall": {
+  "mana_cost": "{W}",
+  "cmc": 1.0,
+  "type_line": "Enchantment",
+  "oracle_text": "At the beginning of your upkeep, if an opponent controls more lands than you, you may search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle.",
+  "pt": null,
+  "verification_note": "Fetched from the Scryfall API (cards/collection) 2026-12-24."
+ }
+}

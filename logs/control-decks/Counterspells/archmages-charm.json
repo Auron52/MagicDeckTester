@@ -1,0 +1,149 @@
+{
+  "name": "Archmage's Charm",
+  "scryfall": {
+    "mana_cost": "{U}{U}{U}",
+    "type_line": "Instant",
+    "oracle_text": "Choose one —\n• Counter target spell.\n• Target player draws two cards.\n• Gain control of target nonland permanent with mana value 1 or less.",
+    "pt": null
+  },
+  "tier": "Tier 3 overall. Mode 1 (counter) is Tier 1 reuse of CtrKind::Hard once the card can also be cast on its own (Tier 2 modal flag). Mode 2 (target player draws two) is Tier 2: draw_target_player extended from draw_x to draw_spell, plus a NEW shared Tier-3 duel window option (an instant draw spell at the other side's end step; nothing in OpponentResponses offers one today). Mode 3 (gain control) is Tier 2 in one state (GainControlOfPermanent already exists, Kiora III) but Tier 3 in the duel: control change does not cross the channel today (DuelChannel.cpp:711 logs 'unsupported: control change'). No Tier 4.",
+  "goldfish_behaviour": "Effectively an instant Divination for UUU. The goldfish opens no priority window outside our own main phases, so the draw mode is cast in main 1 (a cantrip breakpoint: drawn lands/Medallions are re-solved the same turn). Mode 1: the passive opponent casts nothing, so its only legal target is one of our own spells; with counters_target_spell_to_graveyard it becomes eligible as a self-counter RIDER (Remand post-pass, TurnSolver.cpp:58291) exactly like Counterspell today. In this deck nothing pays off a self-counter (no cast triggers, storm, prowess, Phyrexian life), so every such rider is dominated by not casting X -- wasted branching shared with Counterspell (see risks). Mode 3: the passive opponent controls no nonland permanent in this deck's goldfish (no gifts), and our own MV<=1 nonland permanents are none (Medallion is MV 2); taking control of our own permanent is legal but a no-op, so mode 3 has no useful target and is never offered autonomously. Draw-target-opponent is offered only when it decks them (the Stroke of Genius precedent); with ~50 cards in the passive library it never fires in goldfish.",
+  "duel_behaviour": "The card is an instant, so its real play is on the OPPONENT's turn. (a) AfterCast window: 'Archmage's Charm -> <spell>' counter option (graveyard destination), legal unless cant_be_countered, priced UUU, through the existing CounterOptions hand loop (HandCounterKind returns Hard via counters_target_spell_to_graveyard). Also in AnswerOptions (our own turn, countering the responder's spell). (b) EndStep window (NEW shared option): 'Archmage's Charm (draw two)' -- resolves TrickDraw(own, 0, 2) in our state; pass is always offered and wins ties, and per the USER 2026-12-22 ruling holding everything is never penalised for this instant-heavy deck. The draw window must also be offered as the FALLBACK use of mana held for a counter (USER Q15 follow-up: holding counter mana does not preclude casting something else at the end step). (c) Steal option at DrawStep / BeginCombat / AfterAttackers / AfterBlockers / EndStep (NEW): one option per legal target in X's state -- a nonland permanent with MV <= 1 (projections keep m_mana_cost, DuelChannel.cpp:267; tokens are MV 0), not shroud/hexproof to us (SpellCanTargetPermanent / OpposingHexproof). Real targets in the small set: Merfolk's Aether Vial (with its charge counters), Cosi's Trickster, Kumena's Speaker, Tide Shaper; Stompy's Sol Ring, Llanowar/Fyndhorn Elves, Elvish Mystic; Midrange Burn's Monastery Swiftspear, Grim Lavamancer; EE's Exploration, Wild Growth, Utopia Sprawl (usually shrouded by Sterling Grove). Stealing an attacker after attackers/blockers removes it from combat (CR 506.4). A creature stolen at their end step can attack on our next turn (we controlled it continuously since our turn began, CR 302.6); one stolen on our own main phase is sick (gained_control_this_turn). (d) Our own turn (TurnSolver): the draw mode and the steal mode are plan variants like any instant; the counter mode is only an answer (AnswerOptions). Target-player-draws on the opponent: offered only when it decks them, and needs a Draw message across the channel (their library lives in their state).",
+  "cards_json_entry": {
+    "name": "Archmage's Charm",
+    "mana_cost": "{U}{U}{U}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Choose one —\n• Counter target spell.\n• Target player draws two cards.\n• Gain control of target nonland permanent with mana value 1 or less. [MODAL (modal_spell): each mode is its own SEARCHED cast variant (Action::chosen_x = mode 1/2/3, the Boros Charm precedent), never a picked mode. MODE 1 counters target spell to its owner's graveyard (counters_target_spell_to_graveyard: CtrKind::Hard in the duel's AfterCast window and in the active side's answers; in goldfish its only legal target is our own spell, so it is a self-counter rider, as Counterspell is). MODE 2: draw_spell draw 2 with draw_target_player -- self and opponent variants; the opponent variant is offered by the provider only when it decks them (the Stroke of Genius DrawXCandidates precedent); human play sees both. MODE 3 (modal_gain_control_target_nonland_max_mv 1): any nonland permanent with MV <= 1 we can target (tokens MV 0), control changes permanently through GainControlOfPermanent WITHOUT untapping it (untap=false; Kiora III untaps, this card does not), owner unchanged, gained_control_this_turn set (CR 302.6); an attacking/blocking creature is removed from combat (CR 506.4). DUEL: the control change crosses the channel as a Steal message (the permanent moves, with counters, damage and tapped state, to the taker's state as a real def-present permanent, owner = the other side); an attached Aura/Equipment stays in its host's state with its controller flipped. Goldfish: the passive opponent controls no MV<=1 nonland permanent in this deck's games, so mode 3 has no useful target there.]",
+    "template": "draw_spell",
+    "parameters": {
+      "draw": 2,
+      "draw_target_player": true,
+      "modal_spell": true,
+      "counters_target_spell_to_graveyard": true,
+      "modal_gain_control_target_nonland_max_mv": 1
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams + BuildParamsFromJson",
+      "what": "Add bool modal_spell (generic: 'Choose one' card whose counter mode is not its only mode) and int modal_gain_control_target_nonland_max_mv = -1 (read with params.value(..., -1)). Add both to the param whitelist(s) near CardDatabase.cpp:118/580 if those lists gate unknown keys.",
+      "why": "Needed to express the 2nd/3rd modes; -1 = absent so MV-0 tokens stay a legal cap of 0 for some future card."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "CastableOnItsOwn (:65550)",
+      "what": "Return true when counters_target_spell_to_graveyard && modal_spell (mirror the Drown exception).",
+      "why": "Without it the card is a rider-only card in goldfish (and in TurnSolver's hand loop in the duel) and the draw mode is never cast."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "CollectActions hand-cast emission (near the boros_charm_modal block, :48639) + apply_one / EffectHandler resolution",
+      "what": "For a modal_spell: emit mode-2 variants (chosen_x=2; draw_target self, plus opponent only when the provider admits it) and mode-3 variants (chosen_x=3, enchant_target = each legal MV<=1 nonland target, identical permanents folded by the existing sound identity fold). Mode 1 is never a standalone cast (no spell of the other side on the stack inside our own turn search); it stays a Remand-post-pass rider in goldfish. Resolution: mode 2 -> the shared draw path (target player); mode 3 -> GainControlOfPermanent(state, idx, caster, /*untap=*/false, name) after re-checking legality (MV, nonland, targetable), plus removal from combat if attacking/blocking.",
+      "why": "Each mode/target must be a searched branch (no greedy pick); the steal must not untap (unlike Kiora)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp / src/core/SpellEffects.h",
+      "function_or_struct": "draw_target_player for draw_spell (today only DrawX: TurnSolver.h:1166 IsSelfDraw-style check, :46135, AIEngine.cpp:11677, main.cpp:769/3658)",
+      "what": "Generalise the target-player axis to the fixed-N draw_spell template: Action::draw_target 0=self / 1=opponent; opponent draw uses opponentdeck::ForcedDraw in goldfish; provider admission = lethal only (DrawXCandidates precedent).",
+      "why": "Mode 2 says 'target player'. Shared with Sublime Epiphany ('Target player draws a card') and Cryptic Command's draw mode if it is drafted the same way (Cryptic's is 'draw a card', no target -- check its draft)."
+    },
+    {
+      "file": "src/core/GainControl (SpellEffects.h:60354)",
+      "function_or_struct": "GainControlOfPermanent",
+      "what": "Emit a source-neutral event text (today it says '(Chapter III)'); take a reason string. Clear attacking/blocking state (CR 506.4) when the permanent is in combat.",
+      "why": "Reuse for Archmage's Charm without a misleading log line; combat removal is needed for the duel's after-attackers/after-blockers steals."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "HandCounterKind / CounterOptions / AnswerOptions",
+      "what": "No new CtrKind needed: counters_target_spell_to_graveyard already maps to Hard. Label the option 'Archmage's Charm (counter) -> <spell>' when modal_spell so the human sees the mode. Confirm CounterWindows sets AfterCast for it (it does via HandCounterKind).",
+      "why": "Mode 1 in the duel."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "NEW InstantDrawOptions (EndStep; also reachable as the fallback for held counter mana) + Windows()",
+      "what": "Offer each distinct instant draw card in hand that is payable: pay = TakeFromHand + PayMana + FireOnCastTriggers + TrickDraw(g, 0, draw) (the Remand pattern at :910-916). Add es (EndStep) to Windows() when such a card is in hand. Archmage's Charm: mode 2 self only (opponent target only when it decks them: needs a Draw message, below).",
+      "why": "Nothing offers an end-step draw today (grep: no draw option in OpponentResponses). SHARED infra: Fact or Fiction, Cryptic Command (draw modes), Sublime Epiphany, and Unpredictable Cyclone's Brainsurge/Brainstorm hold-fallback (USER Q15 follow-up)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "NEW StealOptions (DrawStep, BeginCombat, AfterAttackers, AfterBlockers, EndStep) + Windows()",
+      "what": "For each Archmage's Charm in hand (copies folded) and each legal target in X's state (nonland, MV <= cap via the projection's m_mana_cost, SpellCanTargetPermanent for controller 1 there, identical projections folded): pay = cast from hand (mana); resolve = in X's state, flip the permanent to the responder (controller_index 1 in X's view, removed from combat). Set the windows bit only when X has such a target is unknowable before X's turn, so set it whenever a Charm is in hand and UUU is available.",
+      "why": "Mode 3 at instant speed on the other side's turn."
+    },
+    {
+      "file": "src/duel/DuelChannel.h / DuelChannel.cpp",
+      "function_or_struct": "MsgKind + Diff (:711) + Apply + Project",
+      "what": "NEW MsgKind::Steal{number, Permanent snapshot}. Diff: a permanent whose controller flipped (today the 'unsupported: control change' branch) emits Steal. Apply in the OWNER's state: the permanent leaves the owner's battlefield WITHOUT a leave-the-battlefield event (no dies/LTB triggers, CR 701.x control change is not a zone change) and is kept as 'controlled by the other side' so it re-projects back as the taker's permanent; in the TAKER's state it becomes a real def-present permanent (counters, damage, tapped state, gained_control_this_turn), owner_index = the other side. Project must map a stolen permanent's projection back to its ORIGINAL owner number so later Destroy/Exile/Bounce messages route to the right object, and a stolen permanent leaving the taker's battlefield must go to its OWNER's zone (graveyard/hand/exile) in the owner's state (reuse the existing Destroy/Bounce/Exile Diff path keyed on that number). Attached Aura/Equipment (Wild Growth, Utopia Sprawl): stays in its host's state with controller flipped (its effect keys on the enchanted land's controller, which is correct there; Serra's Sanctum-style counts drop for the owner). Also NEW MsgKind::Draw{amount} for 'target opponent draws two' (only used when it decks them).",
+      "why": "Without it a duel steal is undone at the next projection (Project re-creates every foreign permanent). SHARED outside this deck: Kiora Bests the Sea God III, Captivating Vampire, Nicol Bolas Planeswalker -2 are all 'unsupported: control change' in the duel today (duel-deferral-audit.md:43)."
+    },
+    {
+      "file": "src/duel/DuelChannel.cpp",
+      "function_or_struct": "TrickCards (:1138)",
+      "what": "Count modal_gain_control_target_nonland_max_mv >= 0 as a combat trick (it removes a small attacker/blocker from combat).",
+      "why": "The race lookahead's defender-trick estimate should see the steal."
+    },
+    {
+      "file": "src/main.cpp",
+      "function_or_struct": "plan tag labelling (near :812 boros modal) + duel window option labels",
+      "what": "Label modal_spell variants: '(counter <spell>)', '(you draw two)' / '(opponent draws two)', '(gain control of <target>)'.",
+      "why": "Viewer: the human must see which mode a plan variant is."
+    },
+    {
+      "file": "src/ai/duel/ (Counterspells provider, new)",
+      "function_or_struct": "DecisionProvider hold-vs-deploy",
+      "what": "SHARED deck-level work, not this card's alone: the active side's turn search is response-blind (duel-stack-priority.md G9), so it will read 'cast Charm for two cards in main 1' as pure gain and never value holding UUU for the opponent's turn. The provider must offer the hold (pass with mana up) and it must be scored by the forecast including our response windows; per USER 2026-12-22 passing with mana up is a normal line for this instant-heavy deck and is never pruned or penalised.",
+      "why": "Without it the duel plays this card as a sorcery-speed Divination."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Cast now and which MODE (own turn)", "bucket": "A-pattern with small wiring", "wiring": "main_phase plan variants (chosen_x = mode, the Boros Charm precedent); add mode labels to the plan tag in main.cpp. Human play is unpruned, so every mode/target variant appears."},
+    {"choice": "Draw mode: which PLAYER draws", "bucket": "A (extend)", "wiring": "plan variant Action::draw_target, as Stroke of Genius; generalise to draw_spell. Human play offers both targets always."},
+    {"choice": "Steal mode: which permanent (own turn)", "bucket": "A", "wiring": "plan variant per legal target (enchant_target), unpruned in human play; or the board-click 'target' decision at resolution (g_play_target_chooser) if the integrator prefers -- one of the two, not both."},
+    {"choice": "Opponent's turn: whether to cast, which mode, which target (counter target spell / draw two / steal X)", "bucket": "A", "wiring": "existing duel_window decision (DuelRunner GenericWindow -> 'duel_window' for a human responder); each mode/target is its own labelled Option; pass is always present."},
+    {"choice": "Our turn: counter the opponent's response spell", "bucket": "A", "wiring": "existing duel_answer decision (AskActiveAnswer)."},
+    {"choice": "Recast from graveyard via Snapcaster flashback / Torrential Gearhulk / after Mystic Sanctuary: which mode", "bucket": "A (depends on those cards' drafts)", "wiring": "the same mode variants must be emitted on the graveyard-cast route."},
+    {"choice": "Force of Will pitch: Archmage's Charm is a blue card that may be exiled", "bucket": "per FoW's draft", "wiring": "Charm must appear in FoW's pitch candidate list."}
+  ],
+  "search_decisions": [
+    {"decision": "Cast on our own turn vs hold UUU for the opponent's turn", "how searched": "TurnSolver plan set always includes not casting it; the value of holding needs the response-aware forecast (shared G9 gap, see cpp_changes last item). Never pruned."},
+    {"decision": "Mode (counter / draw / steal) in a window", "how searched": "SearchResponse max-min over {pass} U menu; each mode/target a separate Option; pass wins ties."},
+    {"decision": "Which spell to counter", "how searched": "One spell per AfterCast window (one level, G4); the option exists per window; whether to spend it now or wait for a bigger spell is the pass-vs-counter branch at each window."},
+    {"decision": "Steal target", "how searched": "One Option / plan variant per legal target; identical permanents folded (sound identity fold: same name, P/T, counters, tapped, sickness, attachments). No heuristic restriction."},
+    {"decision": "Draw target player", "how searched": "Self always; opponent only when it decks them (provider restriction, Stroke precedent; human play sees both)."},
+    {"decision": "Window timing of the steal (draw step / combat / end step)", "how searched": "Offered at every window where it is legal; the forecast picks (end step usually dominates for creatures because it can attack next turn, but blockers/attackers mid-combat differ)."}
+  ],
+  "tests": [
+    {"what": "CastableOnItsOwn(Archmage's Charm) == true; Counterspell still false", "fails_without": "modal_spell exception in CastableOnItsOwn"},
+    {"what": "Goldfish: Charm in hand with UUU -> a plan casting it draws exactly 2 for the caster in main 1; no mode-3 variant with no legal target; opponent draw variant absent while opponent library > 2 and present (and decks them) at library <= 2", "fails_without": "draw_target_player on draw_spell + modal variants"},
+    {"what": "Duel AfterCast: opponent casts a creature; our menu has 'Archmage's Charm -> <creature>' costing UUU; absent with only UU untapped; absent vs a cant_be_countered spell; resolving it puts the spell in its owner's graveyard", "fails_without": "counters_target_spell_to_graveyard on a castable modal card (HandCounterKind)"},
+    {"what": "Duel EndStep: Charm in hand, UUU untapped -> a 'draw two' option exists beside pass; choosing it leaves us +1 card net (Charm out, two in) in our state", "fails_without": "InstantDrawOptions + EndStep window bit"},
+    {"what": "Duel steal: Merfolk's Aether Vial with 2 charge counters is stolen at the end step -> after the channel the Vial is in OUR state, def present, 2 counters, controller 0, owner 1, and is gone from the opponent's real battlefield; the next projection shows it in their state as ours; at our next upkeep we may add a counter and put a creature with it", "fails_without": "MsgKind::Steal + Project number mapping"},
+    {"what": "Stolen Llanowar Elves later destroyed in our state -> the card lands in the OPPONENT's graveyard (their state), not ours", "fails_without": "owner-zone routing for stolen permanents"},
+    {"what": "Steal an attacking Monastery Swiftspear at AfterBlockers -> it deals no combat damage (removed from combat, CR 506.4)", "fails_without": "combat removal in GainControlOfPermanent / the steal resolve"},
+    {"what": "Steal does NOT untap the permanent (a tapped Sol Ring stays tapped)", "fails_without": "untap=false at this call site (Kiora's untap=true must not leak)"},
+    {"what": "No steal option for an MV-2 permanent, a land, or a shrouded (Sterling Grove) enchantment; a token (MV 0) is a legal target", "fails_without": "MV/nonland/targetability checks"},
+    {"what": "claude-play: casting Charm on our turn offers distinct mode-labelled plan variants for draw-self, draw-opponent and each steal target", "fails_without": "main.cpp mode labels and unpruned human-play variants"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Counterspell, Dismiss, Miscalculation, Spell Snare, Memory Lapse, Force of Will, Cryptic Command, Sublime Epiphany (counter modes: the AfterCast/AnswerOptions path; hold-vs-deploy provider)",
+    "Fact or Fiction, Cryptic Command, Sublime Epiphany (instant draw at the opponent's end step: the new InstantDrawOptions window option)",
+    "Sublime Epiphany (target player draws; modal spell with several modes), Cryptic Command (modal choose-two: the modal_spell variant machinery should be designed for choose-N)",
+    "Snapcaster Mage, Torrential Gearhulk, Mystic Sanctuary (recasting the Charm from the graveyard must offer every mode)",
+    "Force of Will (Charm is a blue pitch card)",
+    "Outside the deck: Kiora Bests the Sea God, Captivating Vampire, Nicol Bolas Planeswalker (the duel Steal message)"
+  ],
+  "risks": [
+    "TurnSolver is response-blind in the duel (G9): until the hold-vs-deploy work lands, the draw mode will be cast in our main phase and UUU will rarely be held, making this card play like a sorcery Divination. This is the deck's dominant modelling risk, shared by every counter.",
+    "Goldfish rider waste: counters_target_spell_to_graveyard makes the Charm (like Counterspell) a self-counter rider candidate on every hand cast; nothing in this deck pays off countering its own spell, so all such riders are dominated. Candidate SOUND fold for the deck: no self-counter rider when X has no cast-time payoff and no deck card reads casts (to be proven and stated by the integrator; shared with Counterspell).",
+    "Setting draw_target_player makes GoldFishRunner::DeckTouchesOpponentZones true for this deck (the passive opponent gets a library in goldfish). Harmless for play (opponent variant only when lethal) but check it moves no other goldfish behaviour.",
+    "Steal numbering: a stolen permanent in the taker's state must keep a number that maps back to the owner's original object across Project; getting this wrong silently duplicates or loses the permanent at the next projection.",
+    "Stealing an attached Aura (Wild Growth / Utopia Sprawl): proposed model keeps it in its host's state with controller flipped; confirm no reader in that state assumes controller_index==0 objects are the state's own real permanents.",
+    "One level of response (G4): a counter-war (opponent's Hexcatcher / Remand / Sink into Stupor answering our Charm) is only partly modelled; Hexcatcher's tax answer exists.",
+    "Modal mode encoding via chosen_x (Boros precedent) collides with any card that also has a real X; Archmage's Charm has none, but Cryptic Command (choose two) needs a pair encoding -- design the modal field once for both."
+  ]
+}

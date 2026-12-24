@@ -1,0 +1,164 @@
+{
+  "name": "Miscalculation",
+  "scryfall": {
+    "mana_cost": "{1}{U}",
+    "type_line": "Instant",
+    "oracle_text": "Counter target spell unless its controller pays {2}.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+    "pt": null,
+    "keywords": ["Cycling"]
+  },
+  "tier": "Tier 2 (small new param + handler). The tax-counter machinery already exists end to end in the duel (WP10d: duelresp::Option::tax, GenericWindow's searched 'pay {N}' answer, AnswerOptions' payer_can_pay prune) but is reached only by NAME for two battlefield sacrifice-counters (Vodalian Hexcatcher, Mausoleum Wanderer). Miscalculation is the first HAND-CAST tax counter: it needs one cards.json param read by HandCounterKind into a new CtrKind::Tax. Cycling {2} is Tier 1 in goldfish/own turn (cycling_cost, Forsake the Worldly precedent) but its instant-speed use on the opponent's turn (draw-go at the opponent's end step) is a new duel responder option -- Tier 2, and shared infrastructure with every instant draw in this deck.",
+  "goldfish_behaviour": "CAST MODE goldfish-inert: the passive opponent never casts a spell, so the only legal target is one of our own spells, and countering our own spell 'unless we pay {2}' buys nothing (no draw, unlike Remand) -- strictly self-harmful or a no-op. Model with goldfish_inert (Memory Lapse / Forsake the Worldly precedent) so it is never cast. CYCLING MODE fully live: cycling_cost {2} makes it a dig action ({2}, discard, draw) at sorcery speed in our own main phase through the existing cycle sites (executor PerformDig, rollout dig loop, human-play dig action, FireCycleWatchers). Sapphire Medallion does NOT reduce cycling (it reduces blue SPELLS; cycling is an activated ability, CR 702.29a / 601.2f applies to spells only) -- confirm the goldfish cycle-cost path does not apply spell-cost reducers to it. Not second-main-relevant (2c-bis: nothing).",
+  "duel_behaviour": "(1) AS THE RESPONDER (opponent's turn, AfterCast window): Miscalculation targets the opponent's spell (any spell type, not 'noncreature' like Hexcatcher, not 'instant or sorcery' like Wanderer); option.tax = 2, option.counter = Graveyard, spell_def/spell_number set so the opponent may counter it. The driver (GenericWindow) already offers the active side the searched answer 'pay {2}' whenever it can still pay after our pay_active; not paying = the spell is countered to its graveyard. A spell with cant_be_countered is not a legal choice (targeting it is legal but it does nothing; not offered -- a dominance fold, same as Counterspell). (2) AS THE ACTIVE SIDE (our turn, answering the opponent's instant-speed spell, incl. a Force of Will / FovCounterStep): offered only when the responder cannot pay {2} (the existing WP10d prune: one level -- an answer is never itself answered, so the responder's pay decision cannot be searched there; with mana it would pay and our card + {1}{U} are wasted). (3) CYCLING on the opponent's turn: the real control play is 'hold {1}{U}/{2} up; if nothing worth countering was cast, cycle at the opponent's end step'. Today the duel offers cycling ONLY in our own main phase (duel-stack-priority.md gap table row 14, 'draw-go', M (EndStep), not built). Needs a new responder option at Window::EndStep: '{2}, discard Miscalculation: draw a card'. (4) Snapcaster Mage / Torrential Gearhulk can re-cast it from the graveyard (flashback / free cast) -- shared with those cards; cycling cannot be activated from the graveyard.",
+  "cards_json_entry": {
+    "name": "Miscalculation",
+    "mana_cost": "{1}{U}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": ["Cycling"],
+    "oracle_text": "Counter target spell unless its controller pays {2}.\nCycling {2} ({2}, Discard this card: Draw a card.) [Goldfish-inert CAST mode, live CYCLING mode. Goldfish: the passive opponent never casts, so the only legal target is our own spell and countering it unless we pay {2} buys nothing (no draw, unlike Remand) -- goldfish_inert (the Memory Lapse / Forsake the Worldly precedent) so it is never cast, while cycling_cost {2} keeps it a live sorcery-speed dig in our main phase. Duel (1v1 / control mode): a hand-cast TAX counter (counter_unless_pays 2, read by OpponentResponses HandCounterKind -> CtrKind::Tax): as the responder it counters any counterable spell of the active side, which may take the searched 'pay {2}' answer (GenericWindow); as the active side it answers the responder's spell only when the responder cannot pay {2} (one-level window: the responder's pay is not searched there). Cycling is also offered at the opponent's end step (draw-go). Sapphire Medallion reduces the cast cost to {U} but never the cycling cost.]",
+    "template": "custom",
+    "parameters": {
+      "goldfish_inert": true,
+      "cycling_cost": "{2}",
+      "counter_unless_pays": 2
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h",
+      "function_or_struct": "CardParams",
+      "what": "Add `int counter_unless_pays = 0;` beside counters_target_spell_to_hand/_to_graveyard (line ~2437), with a comment: 'Counter target spell unless its controller pays {N} generic (Miscalculation; CR 701.5 + the payment is chosen on resolution, CR 608.2). Duel-only reader (OpponentResponses HandCounterKind -> CtrKind::Tax); the goldfish never casts it (goldfish_inert).'",
+      "why": "The tax amount must come from card data, not a name check; Hexcatcher/Wanderer are by-name only because they are goldfish-omitted battlefield abilities."
+    },
+    {
+      "file": "src/cards/CardDatabase.cpp",
+      "function_or_struct": "params loader (where counters_target_spell_to_hand is read)",
+      "what": "Parse `counter_unless_pays` (int >= 1); reject it combined with counters_target_spell_to_hand / bounce_target_spell (a contradictory destination).",
+      "why": "Data -> CardParams."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "CtrKind / HandCounterKind / CounterLegal / DestOf",
+      "what": "Add CtrKind::Tax. HandCounterKind: `if (pp.counter_unless_pays > 0) return CtrKind::Tax;` checked BEFORE the Hard branch. CounterLegal: Tax -> !f.uncounterable (any spell type). DestOf: Tax -> Graveyard. CounterWindows already picks it up via HandCounterKind != None (AfterCast bit).",
+      "why": "Route the new card through the shared counter path without a name check."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "CounterOptions (responder, section (a) spells from hand)",
+      "what": "For k == CtrKind::Tax set `o.tax = d->params.counter_unless_pays;` (counter = Graveyard via DestOf; pay / pay_active unchanged: card to graveyard, pay {1}{U}, FireOnCastTriggers). Leave answerable = true and spell_def set, so the active side may counter it OR pay.",
+      "why": "GenericWindow already turns tax > 0 into the active side's searched 'pay {N}' answer (DuelRunner.cpp ~2183-2197); only the tax value is missing."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "AnswerOptions (active side answering the responder's spell)",
+      "what": "In the hand loop, `if (k == CtrKind::Tax && can_pay(d->params.counter_unless_pays)) continue;` -- the same stated prune the battlefield tax counters use (offered only when the responder cannot pay). Otherwise identical to the Hard branch (counters_answered = true).",
+      "why": "One-level windows: the responder's payment decision against OUR answer is not searchable; with the mana it would pay (its mana has no other use in this window), so the counter would only spend our card. This is an existing documented provider prune (OR:756), extended to the hand-cast case; disclose it."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "new CycleOptions(c, unusable, out) called from Menu(); Windows()",
+      "what": "Responder option at Window::EndStep (recommended also at Window::AfterCast for completeness -- dig for an answer to the opponent's NEXT spell this turn): for each distinct-name hand card with cycling_cost (and cycling_life_cost payable), CanPayLive(own, unusable, cycling_cost): label 'cycle <name>'; pay = TakeFromHand -> graveyard, PayMana(cycling_cost), PayCyclingLife, FireCycleWatchers(g, 0), cycle-trigger params (cycling_mill_opponent etc. via the shared cycle resolver if one exists, else refuse cards carrying them), TrickDraw(g, 0, 1); pay_active = TapProjections(TapsOf(own, after)); answerable = true but spell_def = nullptr (an activated ability: no counterspell in the suite can target it). Windows(): set the EndStep bit when the hand holds a card with a cycling cost. Copies fold (identical).",
+      "why": "Draw-go is the core control pattern (hold counter mana, cycle/draw at the opponent's end step if unused); without it the deck must choose at sorcery speed between holding Miscalculation and cycling it, which systematically misplays the card. Gap row 14 of docs/design/duel-stack-priority.md. Shared with Fact or Fiction, Archmage's Charm (draw mode), Cryptic Command (draw modes), Sublime Epiphany -- build ONE end-step instant-draw menu, not per-card."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "CounterOptions / AnswerOptions cost (shared, not Miscalculation-specific)",
+      "what": "Apply Sapphire Medallion's '{1} less for blue spells' (and any spell-cost reducer the engine models) to the response's cast cost: today both paths pay d->card.m_mana_cost raw (CanPayLive / AvailableManaPool(act).CanPay). Do NOT apply it to the cycling cost.",
+      "why": "With Medallion out Miscalculation costs {U}, Counterspell {U}; the duel currently under-counts how many counters the deck can hold up. Owned by the Sapphire Medallion research agent; listed here because Miscalculation is one of its main beneficiaries."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Cast Miscalculation in response to the opponent's spell (human responder)",
+      "bucket": "A",
+      "wiring": "duel_window Ask (DuelHuman.h): the option comes from CounterOptions like Counterspell; target is the spell that opened the window (single legal target, no extra choice). MenuCtx::human keeps it unpruned."
+    },
+    {
+      "choice": "Pay {2} or let the spell be countered (human active side facing the engine's Miscalculation)",
+      "bucket": "A",
+      "wiring": "duel_answer Ask: GenericWindow already appends the 'pay {N}' answer for tax > 0; pass = do not pay. Which lands pay is the standing mana-payment exemption."
+    },
+    {
+      "choice": "Cast Miscalculation as the active side against the opponent's instant (human active side)",
+      "bucket": "A",
+      "wiring": "duel_answer Ask via AnswerOptions. NOTE: the can_pay prune is a provider prune; in human play (HumanActive) consider offering it regardless (human play keeps every legal option) -- the pay then has no searched opponent decision; default the engine responder to pay when it can."
+    },
+    {
+      "choice": "Cycle Miscalculation in our own main phase",
+      "bucket": "A",
+      "wiring": "main_phase plan / dig action (cycle/sac-to-draw dig, commit 27f58f5), as Forsake the Worldly."
+    },
+    {
+      "choice": "Cycle Miscalculation at the opponent's end step (draw-go)",
+      "bucket": "A once CycleOptions exists",
+      "wiring": "duel_window Ask at Window::EndStep; the option is just another menu entry, no new decision type."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Responder: counter the opponent's spell with Miscalculation, with another counter, or pass",
+      "how searched": "GenericWindow searches every listed option plus pass (pass wins ties) with the window scorer, which includes the active side's 'pay {2}' answer as a searched reply (minimax over the answer). Copies fold by name."
+    },
+    {
+      "decision": "Active side facing our Miscalculation: pay {2} or not",
+      "how searched": "Searched answer in GenericWindow (existing WP10d); offered only when payable after our pay_active."
+    },
+    {
+      "decision": "Active side: answer the responder's spell with Miscalculation",
+      "how searched": "AnswerOptions lists it (when the responder cannot pay) and FovCounterStep / GenericWindow search answers vs pass."
+    },
+    {
+      "decision": "Hold Miscalculation mana up vs tap out on our own turn; cycle now vs hold",
+      "how searched": "Own-turn TurnSolver search over plans (cycle is a dig action; 'do nothing more' always offered). Whether the own-turn leaf VALUES mana left untapped for the opponent's turn (counter or end-step cycle) is a shared control-mode question, not this card's -- see risks."
+    },
+    {
+      "decision": "Cycle at the opponent's end step vs keep the card",
+      "how searched": "New EndStep responder option, searched against pass by the window scorer (forecast of our next turns values the drawn card)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "CardDatabase loads Miscalculation with counter_unless_pays == 2, goldfish_inert, cycling_cost {2}",
+      "fails_without": "the loader change"
+    },
+    {
+      "what": "CounterOptions: responder holding Miscalculation + 2 untapped Islands at the AfterCast window of a creature spell lists 'Miscalculation -> <spell>' with tax == 2 and counter == Graveyard; with 1 untapped Island it is absent; against a cant_be_countered spell it is absent",
+      "fails_without": "CtrKind::Tax / o.tax (today HandCounterKind returns None for it)"
+    },
+    {
+      "what": "GenericWindow: active side with >= 2 spare mana after the cast gets a 'pay {2}' answer; taking it leaves its spell resolving with 2 more mana spent; with 1 spare mana the spell goes to the graveyard",
+      "fails_without": "o.tax set for hand-cast counters"
+    },
+    {
+      "what": "AnswerOptions: Miscalculation is offered against the responder's instant when payer_can_pay(2) is false and withheld when true",
+      "fails_without": "the Tax branch in AnswerOptions (would otherwise be absent, or offered as an unconditional Hard counter -- a correctness bug)"
+    },
+    {
+      "what": "Goldfish: a hand with Miscalculation never casts it; with 2 spare mana a dig/cycle plan is offered (card to graveyard, one draw)",
+      "fails_without": "goldfish_inert / cycling_cost"
+    },
+    {
+      "what": "Goldfish/duel: with Sapphire Medallion on the battlefield the cycling cost stays {2}",
+      "fails_without": "a reducer wrongly applied to activated abilities"
+    },
+    {
+      "what": "Duel EndStep: responder with Miscalculation and 2 untapped lands has a 'cycle Miscalculation' option at the opponent's end step; Windows() sets the EndStep bit; applying it moves the card to the graveyard, taps 2, draws 1",
+      "fails_without": "CycleOptions"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Counterspell, Dismiss, Memory Lapse, Spell Snare, Force of Will, Cryptic Command (counter mode), Archmage's Charm (counter mode), Sublime Epiphany (counter mode): the HandCounterKind / CounterOptions / AnswerOptions counter route. Note Memory Lapse today has only goldfish_inert, so HandCounterKind returns None for it -- it is NOT a counter in the duel yet (Option::Counter::LibraryTop exists but is unwired); Spell Snare needs an MV==2 legality bound like Drown's.",
+    "Fact or Fiction, Archmage's Charm (draw two), Cryptic Command (draw), Sublime Epiphany, Snapcaster Mage (flash), Torrential Gearhulk (flash): the end-step instant-speed menu (draw-go) that Miscalculation's cycling also needs.",
+    "Sapphire Medallion: spell-cost reduction in the duel response paths (CounterOptions / AnswerOptions pay the printed cost today).",
+    "Snapcaster Mage / Torrential Gearhulk / Mystic Sanctuary: recasting Miscalculation from the graveyard / library top."
+  ],
+  "risks": [
+    "AnswerOptions' can_pay prune extended to a HAND-cast tax counter: it removes 'Miscalculation to drain the responder's mana' lines (forcing the responder to tap 2 so it cannot act at a later window this turn, e.g. an end-step burn spell). It is a consequence of the one-level window model and matches the existing battlefield tax-counter prune, but it is lossy at any budget, so it falls under the PRUNE rule (data + USER agreement) -- flag it to the USER with the integration rather than silently extending it. Alternative: offer it and assume the responder pays when able (a deterministic reply, not a search) -- that is a greedy pick for the responder inside the window and is not allowed either.",
+    "One-level windows: a counter war (opponent counters our Miscalculation, we counter back) is not modelled (DuelResponse.h). Shared with every counter.",
+    "Own-turn hold-up: unless the own-turn search's leaf/forecast values untapped mana for the opponent's turn (counter or end-step cycle), the deck will tap out at sorcery speed and under-use every counter. Shared control-mode issue; Miscalculation's cycling makes the 'hold up, then cycle at end step' line the canonical case to test it on.",
+    "Tax amount must be paid in GENERIC by the countered spell's controller; CanPayGenericActive uses the active side's AvailableManaPool, so floating mana / Treasures count -- correct, but verify that a tax paid in the active side's main phase does not double-spend mana the committed plan already allotted (the plan re-solve after a window).",
+    "Cycling at AfterCast as well as EndStep adds a branch at every opponent spell window; EndStep alone covers the common line. Recommend both for completeness (budget may re-price, not make unfindable); if the census shows it is noise, order AfterCast-cycle last rather than removing it."
+  ]
+}

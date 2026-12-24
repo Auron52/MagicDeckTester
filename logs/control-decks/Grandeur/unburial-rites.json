@@ -1,0 +1,64 @@
+{
+  "name": "Unburial Rites",
+  "scryfall": {
+    "mana_cost": "{4}{B}",
+    "type_line": "Sorcery",
+    "oracle_text": "Return target creature card from your graveyard to the battlefield.\nFlashback {3}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+    "pt": null
+  },
+  "tier": "Tier 1 on top of reanimate.json's Tier-3 work: the reanimation is Reanimate's resolver restricted to OUR graveyard (reanimate_any_graveyard false) with no life loss; flashback is existing (flashback_cost: Faithless Looting, Lingering Souls, Mystic Retrieval -- a TARGETED flashback whose both cast modes require a legal target). The only new requirement is that the reanimate rank fan also applies to CastFromGraveyard actions.",
+  "goldfish_behaviour": "Expensive reanimation (5 from hand) whose real use is flashback for {3}{W} after Intuition / Gifts Ungiven puts it in the graveyard (the other agent's cards), or after it was cast once. Targets Soul (6/6 deathtouch), Linessa, Oriss; searched. Can never target itself (it is on the stack when flashed back). Hand cast and the pending flashback in one plan (two reanimations) is findable via the existing in-sequence pending CastFromGraveyard (MTG_GY_CAST_IN_SEQUENCE).",
+  "duel_behaviour": "Sorcery-speed; own graveyard only, so no cross-side package needed. Fizzles if the target leaves (Tormod's Crypt in the USER's Artifact Destruction deck); flashback copy is exiled whether it resolves or is countered (StackEntry::cast_with_flashback). Opponents in the small set do not touch our graveyard; Cyclone/Merfolk counters (if any) counter it like any sorcery.",
+  "cards_json_entry": {
+    "name": "Unburial Rites",
+    "mana_cost": "{4}{B}",
+    "types": ["Sorcery"],
+    "subtypes": [],
+    "keywords": ["Flashback"],
+    "oracle_text": "Return target creature card from your graveyard to the battlefield.\nFlashback {3}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.) [GY-REANIMATE spell (reanimate.json), YOUR graveyard only, no life loss: target SEARCHED at cast by the shared rank pin on the live in-plan graveyard (a card put there earlier in the plan is a target), rechecked at resolution (CR 608.2b), put via ResolveGyReanimate. Both cast modes (hand {4}{B}; flashback {3}{W} from the graveyard, exiled as it leaves the stack) need a legal target before casting (CR 601.2c); the flashback cast cannot target itself (it is on the stack). Hand cast + its pending flashback in one plan rides the existing in-sequence CastFromGraveyard.]",
+    "template": "custom",
+    "parameters": {
+      "reanimate_target_creature": true,
+      "reanimate_any_graveyard": false,
+      "flashback_cost": "{3}{W}"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/ai/TurnSolver.cpp (flashback pending block ~59050, retrace/flashback graveyard block)",
+      "function_or_struct": "CastFromGraveyard legality + reanimate fan",
+      "what": "Apply the reanimate rank fan and HasReanimateTarget gate to CastFromGraveyard actions of reanimate_target_creature cards (Mystic Retrieval's tutor_from_graveyard target-count precedent: the pending flashback beside the hand cast needs a SECOND creature card target -- the first reanimation took one -- counting creatures the plan can put there first).",
+      "why": "Without it the flashback either has no target choice (greedy) or is offered with none."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp + TurnSolver apply_one",
+      "function_or_struct": "resolution dispatch",
+      "what": "reanimate_target_creature -> ResolveReanimateSpell (reanimate.json) for both cast modes; flashback exile already handled by cast_with_flashback.",
+      "why": "Shared resolver."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Hand cast vs flashback cast", "bucket": "A (existing main_phase plan list: cast= vs the flashback gycast action)", "wiring": "Existing flashback viewer path (Faithless Looting / Mystic Retrieval)."},
+    {"choice": "Which creature card", "bucket": "A (gy_return_one at cast, own graveyard)", "wiring": "Shared with Reanimate; must fire on the flashback cast too (5h check)."}
+  ],
+  "search_decisions": [
+    {"decision": "Cast from hand / flashback / not at all; main 1 vs main 2", "how searched": "CastFromHand + CastFromGraveyard actions; idle pass kept."},
+    {"decision": "Target", "how searched": "Shared reanimate rank pin on both cast modes."}
+  ],
+  "tests": [
+    {"what": "Flashback from graveyard with Soul in graveyard -> Soul returned, Rites exiled", "fails_without": "fan on CastFromGraveyard"},
+    {"what": "Rites alone in graveyard with no creature card -> no flashback offered", "fails_without": "target gate on graveyard cast"},
+    {"what": "Hand cast then flashback in one plan with two creature cards -> both returned, different targets", "fails_without": "second-target count on the pending flashback"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Reanimate / Animate Dead / Dance of the Dead (this deck): target pin + resolver",
+    "Creeping Renaissance (this deck): flashback from graveyard",
+    "Mystic Retrieval / Faithless Looting / Lingering Souls (existing): flashback_cost machinery",
+    "Intuition / Gifts Ungiven (other agent, this deck): put Rites in the graveyard for flashback",
+    "Snapcaster Mage (Counterspells draft): granted flashback shares the cast_with_flashback exile"
+  ],
+  "risks": [
+    "Flashback enumeration only sees the graveyard the plan STARTED from (plus the pending-after-hand-cast twin): Rites put into the graveyard by Intuition earlier in the same turn is not castable until a breakpoint/re-solve -- check the Intuition draft's acquisition re-solve covers graveyard arrivals."
+  ]
+}

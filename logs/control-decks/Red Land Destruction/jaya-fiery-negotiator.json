@@ -1,0 +1,184 @@
+{
+ "name": "Jaya, Fiery Negotiator",
+ "scryfall": {
+  "mana_cost": "{2}{R}{R}",
+  "type_line": "Legendary Planeswalker — Jaya",
+  "oracle_text": "+1: Create a 1/1 red Monk creature token with prowess.\n−1: Exile the top two cards of your library. Choose one of them. You may play that card this turn.\n−2: Choose target creature an opponent controls. Whenever you attack this turn, Jaya deals damage equal to the number of attacking creatures to that creature.\n−8: You get an emblem with \"Whenever you cast a red instant or sorcery spell, copy it twice. You may choose new targets for the copies.\"",
+  "pt": "loyalty 4"
+ },
+ "tier": "+1 Tier 1/2 (a token loyalty effect; add Prowess to BuildTokenProto's keyword list). −1 Tier 2 (Tectonic Giant's impulse staging: exile 2, searched keep, play THIS turn). −2 Tier 2 (a this-turn delayed attack trigger with a pinned target). −8 Tier 3 (the engine has NO spell-copy mechanic: copies with independently chosen targets must be built). Duel: walker attackability / loyalty crossing is the SHARED dependency on wip/duel-midburn-integrated (not on feature/control-mode HEAD). Nothing Tier 4.",
+ "rules_notes": [
+  "One loyalty ability per turn, sorcery speed, usable the turn she enters (CR 606.3). Starts at 4. Legendary (two copies: legend rule).",
+  "−1: both cards exiled face up; choose one; it may be PLAYED this turn only (a land uses a land drop; a spell is cast paying its costs); the other stays exiled. Unplayed by end of turn: stays exiled.",
+  "−2: 'Choose target creature an opponent controls' -- needs a legal target to activate. Creates a delayed trigger for THIS turn: whenever we attack (declare one or more attackers, once per combat), Jaya deals damage = attacking creatures (counted on resolution) to that creature; it resolves in the declare-attackers step, BEFORE blockers, so it can kill a would-be blocker. Fires even if Jaya has left (LKI source).",
+  "−8: emblem. Each red instant/sorcery WE CAST is copied twice (copies are not cast: no prowess, no Shrine counter, no further emblem copies); each copy may choose new targets (a copy whose target is illegal fizzles). Two emblems = four copies.",
+  "+1 Monk: 1/1 red, prowess (+1/+1 until EOT per noncreature spell we cast). Summoning sick the turn it is made."
+ ],
+ "goldfish_behaviour": "All four abilities matter for the goldfish clock. +1: a Monk per turn (1 power + prowess from this list's many noncreature spells; Pyroclasm kills unpumped Monks -- the search weighs it). −1: card advantage (play a land or a spell from two) -- searched keep. −2: legal only with an opposing creature, i.e. a scheduled spawn; spawns never block, so its only goldfish value is the free-turn lock's 'no opposing creature' clause -- keep it searched, do not prune (a lock turn is real clock). −8: reachable after four +1s (turn 5 of her life) in longer games; copying Lightning Bolt (3 x 3 = 9), Molten Rain (3 lands + up to 6 damage) and Roiling Terrain is a large clock gain. Goldfish opponents never attack walkers. Second-main: −1's exiled card is playable in main 2 too (staged until end of turn); −2 must precede the attack (main 1).",
+ "duel_behaviour": "A token engine + card advantage + pre-block removal. On feature/control-mode HEAD walkers cannot be attacked in the duel and loyalty is not projected (the fix is c112ce19c and follow-ups on wip/duel-midburn-integrated; MTG_DUEL_PW_LEAF default OFF is USER-owned), so Jaya is over-valued in the duel until that lands; burn at a walker already routes through DealPermanentAbilityDamage. −2 + attack kills a blocker before blocks (Stompy / Merfolk creatures; only creatures of the opponent are legal). Monks block. Chandra, Torch of Defiance in this deck shares every walker caveat.",
+ "cards_json_entry": {
+  "name": "Jaya, Fiery Negotiator",
+  "mana_cost": "{2}{R}{R}",
+  "types": [
+   "Planeswalker"
+  ],
+  "supertypes": [
+   "Legendary"
+  ],
+  "subtypes": [
+   "Jaya"
+  ],
+  "keywords": [],
+  "oracle_text": "+1: Create a 1/1 red Monk creature token with prowess.\n−1: Exile the top two cards of your library. Choose one of them. You may play that card this turn.\n−2: Choose target creature an opponent controls. Whenever you attack this turn, Jaya deals damage equal to the number of attacking creatures to that creature.\n−8: You get an emblem with \"Whenever you cast a red instant or sorcery spell, copy it twice. You may choose new targets for the copies.\" [loyalty 4; ActivateLoyalty, one per turn, sorcery speed. +1 monk_token_11_prowess: CreateToken 1/1 red Monk with Prowess (BuildTokenProto gains 'Prowess'; prowess fires through the shared prowess trigger). -1 impulse_exile_choose_one (amount 2): Tectonic Giant's staging -- exile two, the KEEP is SEARCHED (pin: cast_option index 0/1; human: dig chooser role 'impulse_keep'), the kept card staged (m_is_staged, expiry THIS turn: may be PLAYED -- a land uses a land drop), the other stays exiled. -2 attack_trigger_damage_target_creature: legal only with an opposing creature; target pinned (elk_target), a this-turn delayed trigger on each attack declaration deals damage = attacking creatures to it (before blocks; LKI source if Jaya has left). -8 emblem_copy_red_instant_sorcery (amount 2): each red instant/sorcery WE CAST is copied twice before it resolves; copies are not cast; each copy's target is SEARCHED (may differ from the original; an illegal one fizzles). DUEL GAP DISCLOSED: walkers cannot be attacked / loyalty does not cross on this branch until the wip/duel-midburn walker work lands.]",
+  "template": "custom",
+  "parameters": {
+   "loyalty_start": 4,
+   "loyalty_abilities": [
+    {
+     "delta": 1,
+     "effect": "monk_token_11_prowess",
+     "amount": 1
+    },
+    {
+     "delta": -1,
+     "effect": "impulse_exile_choose_one",
+     "amount": 2
+    },
+    {
+     "delta": -2,
+     "effect": "attack_trigger_damage_target_creature",
+     "amount": 0
+    },
+    {
+     "delta": -8,
+     "effect": "emblem_copy_red_instant_sorcery",
+     "amount": 2
+    }
+   ]
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/core/SpellEffects.h",
+   "function_or_struct": "BuildTokenProto keyword list (~12527)",
+   "what": "Add `else if (kw == \"Prowess\") token.card.AddKeyword(Keyword::Prowess);` (the prowess trigger reads HasKeyword on each creature, ~65170).",
+   "why": "Monk token; nothing else in the pool makes a prowess token, so existing play is byte-identical."
+  },
+  {
+   "file": "src/core/SpellEffects.h",
+   "function_or_struct": "ApplyLoyaltyAbility + LoyaltyAbilityText: monk_token_11_prowess",
+   "what": "CreateToken(controller, 1, 1, {\"Monk\"}, \"R\", {\"Prowess\"}); label 'create a 1/1 red Monk with prowess'.",
+   "why": "+1."
+  },
+  {
+   "file": "src/core/SpellEffects.h + TurnSolver.cpp",
+   "function_or_struct": "impulse_exile_choose_one",
+   "what": "Factor Tectonic Giant's mode-B body (SpellEffects.h ~31320) into a shared ImpulseExileChooseOne(state, controller, source, n, expiry_turns, keep_pin); Jaya calls it with expiry 0 (this turn). Enumeration: two ActivateLoyalty variants (keep 0 / keep 1) pinned via cast_option (or the existing tectonic keep pin), plus breakpoint site 10 hand-entry (the staged card is new mid-turn material: PlanOpensBreakpoint as for draw_greatest_power). Library with < 2 cards: one / zero variants.",
+   "why": "Searched keep; the staged card is played later in the turn by the normal enumerator."
+  },
+  {
+   "file": "src/core/GameState.h + Combat.cpp + SpellEffects.h",
+   "function_or_struct": "attack_trigger_damage_target_creature: GameState::jaya_attack_marks (vector of {target m_number, controller}), cleared at cleanup; fired at the attack-declaration point of the shared combat core (beside CountAttackTriggerLifeLoss / Tectonic Giant's attack trigger)",
+   "what": "Activation requires an opposing creature legal for OpposingUntargetable (pre-cost legality check like damage_target_creature); one ActivateLoyalty variant per opposing creature class (CastTriggerTargetFoldKey). On each attack declaration by the controller with >= 1 attacker, for each mark: if the target is still there and legal, DealPermanentAbilityDamage(amount = number of attacking creatures) from Jaya (LKI if gone). Both worlds; the duel's declare-attackers priority hook runs after it.",
+   "why": "−2 is a this-turn delayed trigger; it resolves before blocks."
+  },
+  {
+   "file": "src/core/GameState.h (Player) + SpellEffects.h cast path + TurnSolver.cpp",
+   "function_or_struct": "emblem_copy_red_instant_sorcery: Player::emblem_copy_red_is (count); a NEW spell-copy step",
+   "what": "At the cast of a red instant/sorcery by an emblem holder (after cast triggers, before resolution): resolve the spell's effect body copies = 2 x emblems times FIRST (copies are on top), each with its own target pin (Action::copy_targets, one entry per copy; one variant per combination of target classes, folded: copies of an untargeted spell (Pyroclasm, Ruination) have no choice; burn copies may all go face). A copy is not cast (no prowess / Shrine / storm / emblem recursion). Implement as a ResolveSpellBody(state, controller, def, pin) callable for the deck's red instants/sorceries (direct_damage burn, typed-destroy, damage_all_creatures, destroy-all); a red instant/sorcery whose body cannot be re-resolved must be listed and gated, not silently skipped. Human play: for each copy ask 'choose new targets?' + the board-click target. ActivateLoyalty -8 eval in the cast-carried table: ab.amount copies x the deck's red spell value.",
+   "why": "Tier 3: the engine has no spell copying (ContinueChainLightning is the only copy and is human-only). Partial implementation is a bug, and −8 is reachable in long goldfish games."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp",
+   "function_or_struct": "loyalty-action enumeration (~51740) + estimate switch (~51892) + SearchesWalkerCastActivation table",
+   "what": "Register the four effects with the target/keep variants above; cast-carried variants for +1 (no target) and −1 (keep pins).",
+   "why": "Same-turn activation on the cast turn."
+  },
+  {
+   "file": "src/duel/* (shared walker dependency)",
+   "function_or_struct": "walker attacks + loyalty crossing (wip/duel-midburn-integrated c112ce19c, 90e560156, 07b639a00, ...)",
+   "what": "No Jaya-specific code: integrate the walker work before the duel can value Jaya / Chandra correctly.",
+   "why": "Shared with Chandra (this deck), Ajani, Elspeth, Sorin, Ob Nixilis, Teferi, Narset, Karn."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Which loyalty ability",
+   "bucket": "A -- the choose-variant `loyalty` sub-decision",
+   "wiring": "LoyaltyAbilityText labels for the four new effects."
+  },
+  {
+   "choice": "−1: which of the two exiled cards to keep",
+   "bucket": "A -- dig chooser role 'impulse_keep' (Tectonic Giant)",
+   "wiring": "Shared ImpulseExileChooseOne asks g_play_dig_chooser."
+  },
+  {
+   "choice": "−1: play the kept card this turn (or not)",
+   "bucket": "A -- the staged card appears in the main-phase plan list",
+   "wiring": "Existing staged-card play."
+  },
+  {
+   "choice": "−2: target opposing creature",
+   "bucket": "A -- board-click `target`",
+   "wiring": "human_target in ApplyLoyaltyAbility (the damage_target_creature shape)."
+  },
+  {
+   "choice": "−8 emblem: for each copy, keep the target or choose a new one",
+   "bucket": "B -- NEW decision: per-copy retarget (no existing type covers 'copy of a spell')",
+   "wiring": "A new chooser (g_play_copy_target_chooser) + decision type 'copy_target' + GUI branch; add to tools/play/DECISIONS.md and the audit MANIFEST."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Activate or not; which ability",
+   "how searched": "ActivateLoyalty variants in the subset walk (do nothing always offered)."
+  },
+  {
+   "decision": "−1 keep",
+   "how searched": "Two pinned variants."
+  },
+  {
+   "decision": "−2 target",
+   "how searched": "One variant per opposing creature class."
+  },
+  {
+   "decision": "−8 copy targets",
+   "how searched": "Per-copy target pins, folded over identical classes."
+  }
+ ],
+ "tests": [
+  {
+   "what": "+1 makes a 1/1 Monk with prowess that gets +1/+1 when we cast Lightning Bolt",
+   "fails_without": "Prowess in BuildTokenProto"
+  },
+  {
+   "what": "−1 with a land and a spell on top: keep-land variant lets us play it as the land drop this turn; the staged card is gone next turn",
+   "fails_without": "expiry this turn / m_impulse_no_land unset"
+  },
+  {
+   "what": "−2 on an opposing 2/2 then attack with two Monks: 2 damage to it before blocks; no opposing creature -> −2 not offered",
+   "fails_without": "the delayed attack trigger + pre-cost legality"
+  },
+  {
+   "what": "−8 emblem: Lightning Bolt cast -> 9 damage to the face across original + 2 copies; Shrine gains ONE counter; Monks get ONE prowess trigger",
+   "fails_without": "copies are not cast"
+  },
+  {
+   "what": "−8 emblem: Molten Rain copies may pick three different lands",
+   "fails_without": "per-copy target pins"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Chandra, Torch of Defiance (this deck; same walker subsystem and duel dependency)",
+  "Tectonic Giant (impulse choose-one staging)",
+  "Boros Control Ajani Vengeant / Elspeth, Swamps Sorin / Ob Nixilis, Atemsis Teferi / Narset (walker duel work)",
+  "Madness deck Chandra Ablaze / Jaya Ballard Task Mage (red spell copying / walker effects, if they need copies)",
+  "Shrine of Burning Rage (red-cast reader)"
+ ],
+ "risks": [
+  "−8 copy mechanic is new engine surface: every red instant/sorcery in a deck holding the emblem must re-resolve; a card that cannot must be gated explicitly (list it), never silently skipped.",
+  "Pyroclasm kills our own unpumped Monks: the search must see the prowess pump ordering (prowess resolves before Pyroclasm).",
+  "Duel over-valuation until walker attacks land on this branch."
+ ]
+}

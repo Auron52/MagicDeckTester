@@ -1,0 +1,126 @@
+{
+  "name": "Rings of Brighthearth",
+  "scryfall": {
+    "mana_cost": "{3}",
+    "type_line": "Artifact",
+    "oracle_text": "Whenever you activate an ability, if it isn't a mana ability, you may pay {2}. If you do, copy that ability. You may choose new targets for the copy.",
+    "pt": null,
+    "VERIFY": "Scryfall returned HTTP 429 on every attempt this session. Text from recall (high confidence); the integrator must re-fetch (2a / 2d-bis)."
+  },
+  "tier": "Tier 3 (first ability-COPY mechanic in the engine: a 'may pay {2}' trigger on every non-mana activated ability you activate, with a searched copy pin and new targets). No existing card copies an activated ability (grep: no Lithoform Engine / Illusionist's Bracers / Strionic Resonator / Kurkesh in cards.json).",
+  "rules": [
+    "CR 602.1/605.1a: mana abilities (no target, could add mana, not loyalty) are exempt -- Mountain, Rakdos Carnarium, Mind Stone's {T}: Add {C}, Treasure's sacrifice-for-mana.",
+    "CR 606.3 + 707.10: loyalty abilities ARE activated abilities and can be copied; the copy has no loyalty cost (costs are never copied), so Chandra's loyalty is changed once.",
+    "CR 707.10: a copy copies the ability's EFFECT and its choices (modes, X, targets) -- costs are not paid again. Jaya's / Plargg's / Mind Stone's discard / sacrifice are COSTS, so the copy discards nothing; Chandra +1's 'Discard a card' is an EFFECT, so the copy discards again (and checks red again).",
+    "Ordering: the Rings trigger goes on the stack ABOVE the ability, so the copy is created on top and resolves FIRST, then the original. If the copy kills the original's target, the original fizzles (CR 608.2b).",
+    "One Rings in the deck = at most one copy per activation; the trigger is not itself an activated ability, so no Rings-on-Rings loop.",
+    "Ability source leaving play does not stop the copy (CR 113.7a)."
+  ],
+  "activated_abilities_in_this_deck": [
+    { "card": "Jaya Ballard, Task Mage", "ability": "{R}, {T}, Discard: destroy target blue permanent", "copyable": true, "value": "kill a second blue permanent (Merfolk); copy needs its own target; inert in goldfish (no blue permanent)" },
+    { "card": "Jaya Ballard, Task Mage", "ability": "{1}{R}, {T}, Discard: 3 damage to any target (no regen)", "copyable": true, "value": "6 damage for {1}{R}+{2} and one discard; the core Rings line; copy may pick a new target" },
+    { "card": "Jaya Ballard, Task Mage", "ability": "{5}{R}{R}, {T}, Discard: 6 to each creature and each player", "copyable": true, "value": "12 to each player (and us) for 9 mana; a finisher, and a self-kill risk the search must see" },
+    { "card": "Mind Stone", "ability": "{T}: Add {C}", "copyable": false, "value": "mana ability -- exempt" },
+    { "card": "Mind Stone", "ability": "{1}, {T}, Sacrifice: Draw a card", "copyable": true, "value": "draw 2 for {3}; sacrifice is a cost so the copy still draws (rides sacrifice_draw_cost / the Fiery Islet path, TurnSolver ~97375)" },
+    { "card": "Lightning Greaves", "ability": "Equip {0}", "copyable": true, "value": "NONE -- SOUND FOLD: the copy resolves first and attaches to X, then the original attaches to Y, ending exactly where the uncopied equip ends (or the original fizzles on a now-shrouded Y, same end state) for {2} more. Strictly dominated: never emit the copy variant (a sound dominance fold, default ON; it also stops a {0}-repeatable ability from multiplying branching)." },
+    { "card": "Chandra Ablaze", "ability": "+1: Discard a card; if red, 4 damage to any target", "copyable": true, "value": "a second discard (madness outlet again) + 4 more damage; copy has its own discard pin + target" },
+    { "card": "Chandra Ablaze", "ability": "-2: Each player discards their hand, then draws three cards", "copyable": true, "value": "copy resolves first: discard hand, draw 3; then original: discard those 3, draw 3 -- a 6-card wheel through madness (each discard is a madness trigger)" },
+    { "card": "Chandra Ablaze", "ability": "-7: Cast any number of red instant and/or sorcery cards from your graveyard without paying their mana costs", "copyable": true, "value": "copy resolves first, its casts go on the stack ABOVE the original and resolve back into the graveyard, then the original recasts them: doubles the ultimate" },
+    { "card": "Plargg, Dean of Chaos", "ability": "{T}, Discard a card: Draw a card", "copyable": true, "value": "draw an extra card for {2} (discard is the cost, not copied)" },
+    { "card": "Plargg, Dean of Chaos", "ability": "{4}{R}, {T}: reveal until a nonlegendary nonland MV<=3, may cast it free, rest to bottom random", "copyable": true, "value": "a second free spell for {2}" },
+    { "card": "Squee, Goblin Nabob", "ability": "none (upkeep return is a TRIGGERED ability)", "copyable": false, "value": "-" },
+    { "card": "Monument to Endurance", "ability": "none activated on the card itself (discard trigger) -- its Treasure tokens' sacrifice is a MANA ability", "copyable": false, "value": "confirmed against monument-to-endurance.json (its oracle: discard trigger only); nothing to copy" },
+    { "card": "Imperial Recruiter, Fiery Temper, Violent Eruption, Lightning Bolt, Magma Jet, Rings", "ability": "none (spells / triggers / static; madness is a static + trigger, not activated)", "copyable": false, "value": "-" },
+    { "card": "Rakdos Carnarium, Mountain", "ability": "mana abilities", "copyable": false, "value": "exempt" }
+  ],
+  "goldfish_behaviour": "A mana sink that doubles Jaya's 3-damage ping ({1}{R}+{2} = 6 to the face per untap), Mind Stone's cash-in, Plargg's rummage/free-cast, and Chandra's loyalty abilities. In goldfish the targeted copies all go face (or at a spawn, inert). Blue-destroy is absent (no blue permanent). The 'may' is a real decision every time: {2} spent on a copy is {2} not spent on a madness cost or a spell.",
+  "duel_behaviour": "Same, plus copy TARGETS diverge from the original: Jaya 3 + copy 3 kills two x/3 creatures (Merfolk lords, Stompy threats), or 6 to one 4-6 toughness creature by copying onto the same target (the copy resolves first; if it alone kills the creature the original fizzles -- the search sees that as wasted, so the split matters). In response windows (Jaya at instant speed) the copy is offered too when {2} more is available. G1: the opponent cannot respond to the activation or the copy today (abilities resolve inline); disclose as the standing G1 gap. The copy is not a spell, so Counterspell/Remand/Memory Lapse (Cyclone's Remand) cannot answer it.",
+  "cards_json_entry": {
+    "name": "Rings of Brighthearth",
+    "mana_cost": "{3}",
+    "types": ["Artifact"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Whenever you activate an ability, if it isn't a mana ability, you may pay {2}. If you do, copy that ability. You may choose new targets for the copy. [ABILITY COPY (copy_activated_ability_cost): every NON-MANA activated ability we activate carries a searched Action::rings_copy pin (0 = decline, 1 = pay {2} and copy, one variant per copy target where the ability targets). Applied in the shared activation resolvers: pay {2}, resolve the ability's EFFECT once more with the copy's own pins (target, Chandra +1's discard), THEN the original (the copy is above it on the stack, CR 707.10 / 603.3); costs ({T}, discard, sacrifice, loyalty) are not paid again. Copyable here: Jaya's three modes, Mind Stone's draw, Chandra Ablaze's three loyalty abilities, Plargg's two abilities. Lightning Greaves' equip is copyable but strictly dominated (the original re-attaches), so its copy variant is folded away (sound). Mana abilities are exempt (CR 605). One Rings: at most one copy per activation.]",
+    "template": "custom",
+    "parameters": {
+      "copy_activated_ability_cost": "{2}"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams::copy_activated_ability_cost (std::optional<ManaCost>) + parse + key list",
+      "what": "Marks a Rings-type permanent. Absent for every other card -> byte-identical.",
+      "why": "Data hook for the copy trigger."
+    },
+    {
+      "file": "src/ai/TurnSolver.h",
+      "function_or_struct": "Action",
+      "what": "std::int8_t rings_copy = 0; plus the copy's own pins: int copy_target (0 face, kAbilitySelfTarget, permanent id) and InternedName copy_discard_name / copy madness pin for Chandra +1. Fold into plan_signature / ActionFoldSig / BpCandFingerprint / PlanDomKey only when rings_copy != 0 (every other deck's keys unchanged). Check sizeof(Action) -- pack into existing padding where possible.",
+      "why": "The copy decision is SEARCHED (copy or not, and its new target); an unfolded pin collapses to the first variant."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "CollectActions emission sites for the copyable kinds present in this deck: the new Jaya TapDiscardAbility block, the sacrifice_draw_cost (Mind Stone) variant builder (~97375), ActivateLoyalty (Chandra), and Plargg's new ability kinds",
+      "what": "When the controller has an untapped-or-not Rings (it needs no tap) on the battlefield and the optimistic turn mana covers cost + {2}: emit, beside each base action, copy variants -- one per legal copy target (and per copy discard name + madness answer for Chandra +1). A non-targeted ability gets a single copy variant. Do NOT emit for Equip (sound dominance fold) or mana abilities.",
+      "why": "Every legal copy choice is a searched variant; the decline (rings_copy = 0) is the base action, so 'do not copy' is always present."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "a shared MaybeRingsCopy(state, controller, Action pins, resolve_effect callback) called inside ApplyTapDiscardAbility, the Mind Stone sac-draw apply, ApplyLoyaltyAbility, and Plargg's resolver -- after the activation COST is paid and BEFORE the original effect",
+      "what": "If rings_copy and a Rings is still on the battlefield under our control and {2} is payable: pay {2}, resolve the effect with the copy pins, then the caller resolves the original. ApplyLoyaltyAbility must be SPLIT into pay-delta and ResolveLoyaltyEffect(ab, pins) so the copy can run the effect without touching loyalty or loyalty_activated_this_turn. If {2} is not payable at resolution the copy is skipped (legal: the 'may pay' is just declined) and the variant scores as the duplicate it is.",
+      "why": "One copy site per resolver family, shared by both worlds and human play; no new stack machinery (G1: abilities resolve inline today)."
+    },
+    {
+      "file": "src/core/GameLogger.h + src/main.cpp + tools/play/index.html + tools/play/DECISIONS.md + scripts/audit_viewer_decisions.py",
+      "function_or_struct": "g_play_rings_copy_chooser / WriteRingsCopyDecisionJson / `rings_copy` GUI branch",
+      "what": "Human play: after a non-mana activation with a Rings in play and {2} available, ask `rings_copy` (enumerated: 0 decline, 1 copy; heuristic_default = decline) via the integer --choices stream, then reuse the existing `target` decision for the copy's new target (default = the original's target). Null in RevealLogPause (inert during search). Wire at the SHARED apply site (TurnSolver::ApplyPlan apply_one path), not the autonomous ExecutePlan.",
+      "why": "Bucket B: a new kind of interactive choice ('pay to copy this ability?') with no existing decision type. In main-phase plans it can ALSO surface as plan variants (rings_copy pinned), but the duel response menu and resolution-time activations need the chooser."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "PingOptions (Jaya entries)",
+      "what": "For each Jaya response option add a copy twin per copy target when cost + {2} is payable live (CanPayLive).",
+      "why": "Instant-speed Jaya + Rings is the deck's strongest duel interaction (two kills at end of turn)."
+    }
+  ],
+  "viewer_decisions": [
+    { "choice": "Pay {2} to copy (yes/no)", "bucket": "B", "wiring": "New `rings_copy` decision (enumerated index), plus main_phase plan variants carrying the pin." },
+    { "choice": "New target(s) for the copy", "bucket": "A", "wiring": "Existing `target` decision for the copy (default = original's target)." },
+    { "choice": "Copy of Chandra +1: which card to discard; madness answer", "bucket": "A", "wiring": "Existing discard chooser + madness chooser (same as the original +1)." },
+    { "choice": "Copy of Plargg's free-cast reveal: cast the revealed card or not", "bucket": "A (whatever Plargg's draft wires)", "wiring": "Same decision as Plargg's original resolution." }
+  ],
+  "search_decisions": [
+    { "decision": "Copy or not", "how searched": "Base action = decline; copy variants are separate actions. Never auto-take the copy (that would be an in-window greedy pick) and never auto-decline." },
+    { "decision": "Copy's target", "how searched": "One variant per legal target. Candidate SOUND fold (prove before enabling): for two DIFFERENT targets of the same non-lethal-interacting damage, (copy=A, orig=B) and (copy=B, orig=A) reach the same state when neither event's resolution changes the other's legality -- emit the unordered pair once. When one target dies to the first event, order matters (the original fizzles) -- keep both orders in that case or prove the fizzle arm dominated." },
+    { "decision": "Equip copy", "how searched": "Not emitted: strictly dominated (sound dominance fold). Without this fold Greaves' {0} equip x Rings would add a useless variant per creature per node." },
+    { "decision": "Repeated-activation cost", "how searched": "Every copyable ability here is once-per-untap ({T}), once-per-turn (loyalty) or once (sacrifice), so Rings multiplies each action by at most (1 + copy targets); no unbounded loop. Mind Stone's copy has no target: x2. Chandra +1 copy: x(targets x discard names x madness answers) -- the largest; consider a provider ORDER fronting face/lethal targets, never a restriction without A/B + USER." },
+    { "decision": "Do nothing", "how searched": "Unaffected; holding {2} for a madness cost instead of a copy is part of the same search." }
+  ],
+  "tests": [
+    { "what": "Unit: Rings + Jaya mode 2, opponent at 6: plan 'Jaya face, discard X, copy face' wins; the decline variant leaves the opponent at 3; both variants exist with distinct signatures.", "fails_without": "rings_copy pin + fold" },
+    { "what": "Unit: the copy does not discard (hand size drops by exactly one for Jaya + copy).", "fails_without": "costs-not-copied" },
+    { "what": "Unit: Jaya copy targets a 3-toughness creature and the original targets the same creature: copy kills it, original fizzles, opponent life unchanged.", "fails_without": "copy-first ordering + 608.2b fizzle" },
+    { "what": "Unit: Chandra -2 copied: hand discarded twice, 3 cards in hand at the end, 6 drawn total; loyalty changed by -2 once, loyalty_activated_this_turn still blocks a second activation.", "fails_without": "ApplyLoyaltyAbility split into cost + effect" },
+    { "what": "Unit: Mind Stone sac-draw copied: draws 2, pays {1}+{2}.", "fails_without": "copy hook at the sac-draw resolver" },
+    { "what": "Unit: no copy variant is emitted for Lightning Greaves' equip, or for any mana ability (Mind Stone {T}: Add {C}, Carnarium, Treasure).", "fails_without": "equip dominance fold / mana-ability exemption" },
+    { "what": "Unit: Rings removed between emission and resolution (or {2} not payable at resolution): the copy is skipped, the original still resolves.", "fails_without": "resolution-time Rings/payability check" },
+    { "what": "Human play (5h): driving the deck through --claude-play surfaces a `rings_copy` decision after a Jaya activation with Rings out.", "fails_without": "chooser wired at the shared apply site" }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Jaya Ballard, Task Mage (primary copy target; see jaya-ballard-task-mage.json)",
+    "Chandra Ablaze (loyalty copy; needs ApplyLoyaltyAbility split -- madness-spells agent's card)",
+    "Plargg, Dean of Chaos (both abilities copyable -- madness-spells agent's card)",
+    "Mind Stone (sacrifice_draw_cost path), Lightning Greaves (equip: folded)",
+    "Any future ability copier (Strionic Resonator copies TRIGGERS, a different hook; Lithoform Engine, Illusionist's Bracers would reuse rings_copy)",
+    "Other decks: none of the batch-3 decks share Rings (grep the coverage lists if the integrator finds otherwise)"
+  ],
+  "risks": [
+    "Scope creep: 'every non-mana activated ability' spans dozens of Action kinds engine-wide. Wire the copy hook only for the kinds this deck can activate (listed above) and ADD AN ASSERT/COUNTER at every other activation site that a Rings controller activating an unwired kind is counted (so a later deck adding Rings with, e.g., cycling or a fetchland does not silently lose copies). Fetchland / cycling copies are real (copying cycling draws a card) -- list the unwired kinds in the bracket note as a known gap until wired.",
+    "The ApplyLoyaltyAbility split touches every planeswalker deck: must be byte-identical when rings_copy == 0 (smoke/regression GT unchanged).",
+    "Branching growth from copy targets on Chandra +1 (target x discard x madness) and Jaya (target^2 x discard x madness): measure the census; sound folds first.",
+    "Oracle unverified this session (Scryfall 429)."
+  ]
+}

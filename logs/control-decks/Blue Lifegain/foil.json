@@ -1,0 +1,143 @@
+{
+ "name": "Foil",
+ "scryfall": {
+  "mana_cost": "{2}{U}{U}",
+  "type_line": "Instant",
+  "oracle_text": "You may discard an Island card and another card rather than pay this spell's mana cost.\nCounter target spell.",
+  "pt": null
+ },
+ "decks": [
+  "Blue Lifegain (3)"
+ ],
+ "tier": "Tier 2. The counter half is Tier 1 reuse (counters_target_spell_to_graveyard -> CtrKind::Hard in both duel counter menus, exactly as Counterspell). The ALTERNATIVE COST is Tier 2 and is the Force of Will draft's pitch-alternative-cost route (generic pitch_alt_cost_* params + RespCtx::PitchChoice / SearchPitch / PitchCandidates generalised), extended in two ways FoW does not need: (a) the pitched cards are DISCARDED (to the graveyard through DiscardCardFromHand: discard triggers and madness apply) instead of exiled, and (b) the pitch is TWO cards with a per-slot filter (one must be an ISLAND CARD -- the land subtype, not the colour blue -- and the other is any other card). Design both drafts' params together.",
+ "goldfish_behaviour": "A faithful dead draw, like Counterspell / Force of Will: the passive opponent casts no spells, so its only target is one of our own spells. counters_target_spell_to_graveyard makes Foil a self-counter RIDER candidate at its HARD cost (the Counterspell route); nothing in Blue Lifegain pays off countering its own spell, so it is dominated and never chosen. The DISCARD variant of that rider is not offered (the FoW draft's eligible_base excludes alt-cost casts) -- it would be a 2-card discard outlet, and this list has no discard payoff (Academy Ruins only returns an artifact to the TOP of the library, a pure card loss), so the omission is dominated; disclose it. Held in hand it still counts toward Ivory Tower / Venser's Journal hand-size life (the search sees the hand size).",
+ "duel_behaviour": "A hard counter castable while tapped out. Both duel counter sites (src/ai/duel/OpponentResponses.cpp): CounterOptions (the responder's after-cast counter on the opponent's turn) and AnswerOptions (our answer on our own turn -- Foil has no 'not your turn' clause). Two ways to pay, two menu options: HARD {2}{U}{U} and DISCARD (no mana): discard an Island card AND another card from hand (Foil itself is on the stack while costs are paid, CR 601.2h, so it can't be one of them; another Foil can be the 'other card'). ISLAND CARD in this list = Island (5) and Hallowed Fountain (2, Plains Island) -- NOT Dimir Aqueduct, Azorius Chancery, Reliquary Tower or Academy Ruins (no Island subtype); a Land Tax fetches basic Islands, which is the deck's natural Foil fuel. The discarded cards go to OUR graveyard face up (public: the NC model learns them; Academy Ruins can later put a discarded artifact on top). WHICH two cards is a searched choice: one candidate per distinct unordered name pair with at least one Island card. The cost is real in this deck: every card in hand is life at upkeep under Ivory Tower (hand size - 4) and Venser's Journal (+1 per card), with Reliquary Tower / The One Ring keeping the hand large, so the search must price the two cards against the countered spell. Small-set targets: everything castable -- Stompy's Natural Order / Craterhoof / Worldspine Wurm, Cyclone's Unpredictable Cyclone / Emrakul (uncounterable: not offered) / Remand / Brainsurge, EE's Enchanted Evening / Opalescence / Force of Vigor (aimed at our The One Ring / Aetherflux Reservoir / Ivory Towers), Merfolk lords and Sink into Stupor, Midrange Burn's burn. Countered spell to its owner's graveyard. A counter war is one level deep today (G4).",
+ "cards_json_entry": {
+  "name": "Foil",
+  "mana_cost": "{2}{U}{U}",
+  "types": [
+   "Instant"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "You may discard an Island card and another card rather than pay this spell's mana cost.\nCounter target spell. [COUNTER: counters_target_spell_to_graveyard (CtrKind::Hard in the duel menus): any spell without cant_be_countered, countered to its owner's graveyard. ALTERNATIVE COST (pitch_alt_cost_discard; slots: one ISLAND CARD -- the land subtype, e.g. Island or Hallowed Fountain -- plus one other card): instead of the mana cost, discard two OTHER cards from hand (CR 601.2h: Foil is on the stack; another Foil is a legal 'other card'), through the shared discard path (discard triggers / madness apply). Offered as its own option beside the hard cast in both duel counter sites (opponent's after-cast window and our own-turn answer). WHICH two cards is SEARCHED (SearchPitch over distinct unordered name pairs with at least one Island card; a human is asked for both). Never combined with another alternative cost (CR 118.9a). GOLDFISH: the passive opponent casts no spells, so the only target is our own spell (the Counterspell self-counter rider, hard cost only, dominated in this list); the discard variant of that rider is not offered (a dominated discard outlet here: no discard payoff). A counter war is one level deep.]",
+  "template": "counter_spell",
+  "parameters": {
+   "counters_target_spell_to_graveyard": true,
+   "pitch_alt_cost_discard": true,
+   "pitch_alt_cost_count": 2,
+   "pitch_alt_cost_subtype": "Island",
+   "pitch_alt_cost_subtype_count": 1
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+   "function_or_struct": "CardParams: the Force of Will draft's pitch_alt_cost_* group",
+   "what": "Extend the FoW group (pitch_alt_cost_color / _count / _life / _not_your_turn) with: bool pitch_alt_cost_discard (false = exile, FoW / Force of Vigor; true = discard, Foil); std::string pitch_alt_cost_subtype + int pitch_alt_cost_subtype_count (how many of the pitched cards must carry that card subtype; 'Island' x1 for Foil); pitch_alt_cost_count = total cards (2 for Foil). A Foil has no colour requirement (pitch_alt_cost_color empty). A pitch-enabled card is identified by pitch_alt_cost_count > 0 rather than by a non-empty colour. Comment: CR 118.9, 601.2h; 'Island card' = subtype (CR 205.3i), never the colour.",
+   "why": "One generic alternative-cost route for every pitch spell (Force of Will, Force of Vigor, Foil, later Daze-likes) instead of per-card code."
+  },
+  {
+   "file": "src/ai/duel/DuelResponse.h + src/duel/DuelRunner.cpp (PitchCandidates ~1871, FovPitch/SearchPitch, choose_pitch in ApplyResponses, the duel_fov_pitch human ask)",
+   "function_or_struct": "PitchChoice generalised to a SET of cards",
+   "what": "PitchChoice returns a vector of card numbers (size pitch_alt_cost_count). PitchCandidates(st, exclude, rule) enumerates distinct-NAME multisets that satisfy the rule (Foil: unordered pairs {a,b}, a != the cast Foil, at least pitch_alt_cost_subtype_count carry the subtype; two copies of one name only when two are in hand). SearchPitch scores each candidate as today (the caster's next kPitchTurns turns, common random numbers, memoised so scorer and real application agree). The human ask becomes colour/zone-neutral ('Foil: discard an Island card and another card') with two picks, the second constrained by the first (or a single pick among the enumerated pairs).",
+   "why": "The pick must be searched (no greedy in-closure pick) and the window scorer and the real application must agree (the FoW draft's FovPitch memo argument)."
+  },
+  {
+   "file": "src/ai/duel/OpponentResponses.cpp",
+   "function_or_struct": "CounterOptions and AnswerOptions (the FoW pitch branch)",
+   "what": "Reuse the FoW pitch branch: when pitch_alt_cost_count > 0 and the hand (minus this Foil) has a legal pitch set, add the DISCARD option beside the hard option ('Foil (discard 2) -> <spell>'). pay: Foil hand -> stack/graveyard (D2 stack zone when it lands), then DiscardCardFromHand(g, 0, idx) for each chosen card (NOT exile when pitch_alt_cost_discard), FireOnCastTriggers with mana spent 0. No life payment. pay_active: none (no lands tap). Per-name copy dedup as FoW: two Foils in hand give one hard and one discard option.",
+   "why": "The alternative cost is what makes Foil castable while tapped out, which is the point of the card in a control deck."
+  },
+  {
+   "file": "src/core/SpellEffects.h (DiscardCardFromHand ~26567)",
+   "function_or_struct": "discard as a COST",
+   "what": "Confirm DiscardCardFromHand is usable for a cost (no 'discard effect' assumptions: e.g. 'if a spell or ability an opponent controls causes you to discard' riders must NOT fire for a self-paid cost). Blue Lifegain has no such card; note for the integrator.",
+   "why": "Discard-as-cost vs discard-as-effect differ for madness-adjacent cards in other decks (the Madness deck)."
+  },
+  {
+   "file": "src/ai/duel/* NC model (docs/design/duel-nc.md 7.6) + DuelChannel facts",
+   "function_or_struct": "opponent's model of our counters",
+   "what": "The opponent's NC model must count a Foil as castable with ZERO untapped mana when the (sampled) hand holds an Island card + another card; the designed 'tapped out => no counter' inference must not apply. The two discarded cards become public (graveyard).",
+   "why": "Otherwise the opponent plays into a tapped-out Foil as if it could not exist."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Counter or pass, and with which payment (mana vs discard)",
+   "bucket": "A",
+   "wiring": "duel_window / duel_answer menu: 'Foil (mana) -> X', 'Foil (discard Island + card) -> X'; pass = index 0; no fold in human play."
+  },
+  {
+   "choice": "Which Island card and which other card to discard",
+   "bucket": "A (generalised existing type)",
+   "wiring": "The FoW draft's generalised pitch ask (duel_pitch), here with two picks: the first offered from Island cards, the second from every other hand card (or one pick over the enumerated legal pairs). Update tools/play/index.html dispatch and tools/play/DECISIONS.md if the type is renamed."
+  },
+  {
+   "choice": "Goldfish claude-play self-counter rider (hard cost)",
+   "bucket": "A",
+   "wiring": "main_phase plan variant (remand_by), same as Counterspell."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Counter or pass at each window",
+   "how searched": "GenericWindow / SearchResponse max-min, pass always offered and wins ties."
+  },
+  {
+   "decision": "Hard vs discard",
+   "how searched": "Both offered. The FoW draft's proposed SOUND fold (mana dominates the pitch on the opponent's turn when no other instant-speed use of the mana remains) applies here too and is stronger for Foil, since discarding two cards also costs Ivory Tower / Venser's Journal life; never applied in human play or in AnswerOptions."
+  },
+  {
+   "decision": "Which two cards",
+   "how searched": "SearchPitch over distinct unordered name pairs (>= 1 Island card), memoised; order (cheapest-looking first: an extra basic Island, a second Foil, a surplus land) is ORDER only. Identity fold: same-name cards are interchangeable; {Island, Hallowed Fountain} is a single unordered pair."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Responder hand [Foil, Island, The One Ring], no untapped lands, active casts a spell: one Foil discard option; taking it -> Foil, Island and The One Ring in our graveyard, the spell countered to its owner's graveyard, no life change.",
+   "fails_without": "the discard alternative cost in CounterOptions"
+  },
+  {
+   "what": "Hand [Foil, Dimir Aqueduct, Azorius Chancery]: no discard option (no Island card); hand [Foil, Hallowed Fountain, Foil]: one discard option (Fountain + the other Foil).",
+   "fails_without": "the subtype test (Island card = subtype, not colour) and the 'other card' exclusion of the cast Foil"
+  },
+  {
+   "what": "Hand [Foil, Island] only: no discard option (two OTHER cards needed).",
+   "fails_without": "pitch_alt_cost_count = 2"
+  },
+  {
+   "what": "Scorer/real agreement: the pair the window scorer assumed discarded is the pair ApplyResponses discards.",
+   "fails_without": "routing the pick through PitchChoice"
+  },
+  {
+   "what": "Our own turn: the responder counters our The One Ring; AnswerOptions offers a discard Foil on their counter.",
+   "fails_without": "the AnswerOptions pitch branch"
+  },
+  {
+   "what": "Target with cant_be_countered (Emrakul): no Foil option.",
+   "fails_without": "CounterLegal(Hard) reuse"
+  }
+ ],
+ "deferrals": [
+  {
+   "clause": "Goldfish: the discard self-counter rider (cast X, then Foil it by discarding two cards)",
+   "why_tier4": "Not Tier 4; a disclosed dominated gap (no discard or cast-trigger payoff in Blue Lifegain). Bracket note; revisit if a Foil deck with a discard payoff appears."
+  }
+ ],
+ "shared_with": [
+  "Force of Will (Counterspells draft): the pitch_alt_cost_* params, PitchChoice / SearchPitch / PitchCandidates generalisation, the human pitch ask",
+  "Force of Vigor (EE; already in cards.json): the existing duel pitch machinery being generalised",
+  "Counterspell / Memory Lapse / Muddle the Mixture: the shared CounterOptions / AnswerOptions menus",
+  "Land Tax (Blue Lifegain): fetches basic Islands, the Island-card fuel",
+  "Ivory Tower / Venser's Journal / Reliquary Tower / The One Ring: hand size has value, so the discard is priced by the search",
+  "Academy Ruins: a discarded artifact can be returned to the library top"
+ ],
+ "risks": [
+  "Pair enumeration width: a big hand (Reliquary Tower + The One Ring, 10+ distinct names) gives up to ~50 pairs; SearchPitch is budget-priced but per-window cost could spike. Sound folds: same-name identity; unordered pairs. Any narrowing beyond that (e.g. 'never discard an artifact') is a lossy prune: default OFF, A/B + USER.",
+  "SearchPitch's horizon starts at the caster's next turns (FoW draft risk): it does not value keeping a second counter for the rest of this turn.",
+  "Counter-war depth one level (G4) -- shared.",
+  "Discard-as-cost must not fire 'opponent caused you to discard' effects (none here; matters for the Madness deck's cards).",
+  "Hand-size life: the NC model of our hand loses two cards publicly; Ivory Tower's upkeep gain drops; the forecast must see it (it does: own state)."
+ ]
+}

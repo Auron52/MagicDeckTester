@@ -1,0 +1,106 @@
+{
+  "name": "Azusa, Lost but Seeking",
+  "scryfall": {
+    "mana_cost": "{2}{G}",
+    "type_line": "Legendary Creature — Human Monk",
+    "oracle_text": "You may play two additional lands on each of your turns.",
+    "pt": "1/2"
+  },
+  "tier": "1 (data only: static_extra_land_drops: 2 reuses Exploration's machinery, which is template-agnostic) PLUS one small shared engine change (tier-2-sized) that Azusa is the first card to expose: the drop re-arm pass cap.",
+  "rules_notes": [
+    "CR 305.2: additional land plays from several effects are cumulative (Azusa + Exploration x N + Icetill + Gitrog all add). Only on our own turns, main phase, empty stack -- timing unchanged.",
+    "The permission is a static ability: if Azusa leaves mid-turn the remaining extra plays go with her; lands already played stay (nothing retroactive). If she enters mid-turn (cast in main 1 after the first land) both extra drops are live that turn.",
+    "Legendary (CR 704.5j legend rule); a 1/2 body that can block and be killed by combat / Toxic Deluge / the opponent's removal.",
+    "No summoning-sickness interaction: the ability is static, not a tap ability."
+  ],
+  "existing_support_verified": [
+    "CardParams::static_extra_land_drops is parsed in BuildParamsFromJson regardless of template (CardDatabase.cpp:3222), so a vanilla_creature with the param works.",
+    "Untap seed: GameEngine.cpp:690 and the rollout twin TurnSolver.cpp:87575 set bonus_land_drops_this_turn = StaticExtraLandDrops(state, active) -- a battlefield walk over ANY permanent we control with the param (SpellEffects.h:3432), so a creature counts.",
+    "Mid-turn entry: FireEtbWatchers (SpellEffects.h:14341-14348) adds the entrant's drops for any permanent type.",
+    "Leaving: OnStaticLandDropSourceLeft is called from FireLeavesBattlefieldTriggers (SpellEffects.h:18057), and OnCreatureDies -> FireLeavesBattlefieldTriggers (SpellEffects.h:18722), which the SBA death path (GameEngine::CheckStateBasedActions -> OnCreatureDies) reaches -- so combat death, Toxic Deluge's -X/-X and destroy/exile/bounce all take the drops back. (DestroyAllEnchantments has its own explicit call; creature wipes go through SBA/dies.)",
+    "Deck stamp: GoldFishRunner.cpp:2077 sets deck_has_static_land_drops from the param (any card), so the gated walks and the site-10 extra-drop route (TurnSolver::LandDropNewlyOpen) are live for the deck.",
+    "Search: every extra drop is SEARCHED via the site-10 continuation (LandDropNewlyOpen: a land played or a drop OPENED by a cast -- Azusa's cast opens two -- with a drop still open and a land in hand). Duel: DuelLandTimingFold keeps a crack / paid shock when an extra drop is still open (a10c83b00)."
+  ],
+  "goldfish_behaviour": "Live: +2 land drops per turn from the turn she lands (including the turn she is cast, after the first land). With fetchlands and Crucible of Worlds she converts directly into extra land entries per turn (Field of the Dead Zombies, Gitrog draws, Icetill mills) and accelerates mana. The passive opponent never kills her, so in goldfish she stays for the game once cast.",
+  "duel_behaviour": "Same, but she is a fragile 1/2 legendary: opposing removal or combat ends the drops immediately (OnStaticLandDropSourceLeft through the dies/leave hooks); our own Toxic Deluge kills her too (a searched trade: X >= 2 kills Azusa). She can chump/block. In the duel the 'as late as legal' land timing (DuelLandTimingFold) already respects open extra drops.",
+  "cards_json_entry": {
+    "name": "Azusa, Lost but Seeking",
+    "mana_cost": "{2}{G}",
+    "types": ["Creature"],
+    "supertypes": ["Legendary"],
+    "subtypes": ["Human", "Monk"],
+    "keywords": [],
+    "power": 1,
+    "toughness": 2,
+    "template": "vanilla_creature",
+    "parameters": {
+      "static_extra_land_drops": 2
+    },
+    "oracle_text": "You may play two additional lands on each of your turns. [STATIC: static_extra_land_drops 2 -- Exploration's machinery (Maze's End I3), which is template-agnostic: the untap step seeds the controlled total, Azusa entering mid-turn adds both drops that turn, and her leaving (dies -- combat, Toxic Deluge --, sacrifice, exile, bounce) takes them back for the rest of the turn through the leave hook; copies of different drop-makers stack (CR 305.2). Every extra drop is SEARCHED: a plan carries one land drop, so a section that plays a land (or casts Azusa, opening drops) while another drop is open and a land is playable opens the site-10 breakpoint, whose continuation enumerates the next drop with its own fetch / as-enters choices; the drop re-arm pass cap does not bind beyond five drops (the lands bound it), so every drop is findable at an unlimited budget. Beyond the horizon the greedy drop takes every open drop (the permitted playout policy). Legendary: the legend rule applies. The 1/2 body is modelled.]"
+  },
+  "cpp_changes": [
+    {
+      "file": "src/ai/TurnSolver.cpp:85964 (ApplyPlanDirect deferred loop) and src/ai/AIEngine.cpp:10446 (exec_drop_rearm_loop); predicate TurnSolver::DropRearmUnbounded (TurnSolver.cpp:39807)",
+      "function_or_struct": "drop re-arm pass cap (`top_reset_passes++ <= 4` / `pass < 4`)",
+      "what": "Today the cap is lifted only under Fastbond (LandDropsAvailable() > kUnlimitedDrops). Lift it for a drop re-arm whenever the turn has more drops than the cap covers: DropRearmUnbounded := LandDropsAvailable() > 5 (keeps the Fastbond case; byte-identical for every deck with <= 5 drops, i.e. every current Exploration deck without Azusa). Termination unchanged in kind: each drop re-arm needs a land PLAYED by the previous pass, and every play spends one of finitely many drops.",
+      "why": "Azusa (+2) + Exploration x2 (+2) = 5 drops sits at the cap's edge; Azusa + 3 Exploration, + Icetill Explorer (+1) or + The Gitrog Monster (+1) reach 6-9 drops. The 6th+ land would be unfindable at ANY budget -- a completeness defect under the 'budget may re-price, never make unfindable' invariant. Normally a hand runs out of lands first, but with Crucible of Worlds and fetchlands the graveyard refills every crack, so the extra drops really are usable. Shared with Crucible / Exploration / Icetill / Gitrog."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp TurnSolver::LandDropNewlyOpen (39813) + DuelLandTimingFold mirror (~109705-109730)",
+      "function_or_struct": "'a land in hand' test",
+      "what": "Owned by the Crucible of Worlds draft (also count a playable graveyard land when a play-from-graveyard permanent is out). Listed here because Azusa's drops are the ones it unlocks.",
+      "why": "See crucible-of-worlds.json."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which land (and from which zone) for each additional drop, and whether to use it at all",
+      "bucket": "A (reused: the main_phase plan's land drop, re-offered by the site-10 continuation for each further drop; human play gets the same continuation)",
+      "wiring": "Nothing new. Verify in 5h that a human with Azusa can play three lands in one main (the Exploration path) -- and, with Crucible, from the graveyard via landgy= (Crucible draft)."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast Azusa before or after the first land; how many of the three drops to use and with which lands (do nothing is always an option)",
+      "how searched": "Cast order is the plan enumeration; Azusa's cast opens drops -> LandDropNewlyOpen arms site 10 -> continuation enumerates the next drop, repeated per drop (cap fix above for > 5 drops)."
+    },
+    {
+      "decision": "Toxic Deluge X when it would kill our own Azusa",
+      "how searched": "Toxic Deluge's X axis (its researcher); Azusa's loss is priced by the drops leaving via OnStaticLandDropSourceLeft."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: Azusa on battlefield at untap -> bonus_land_drops_this_turn == 2; hand of three lands -> at d>=2 b0 the solver plays all three in one main.",
+      "fails_without": "static_extra_land_drops on the entry (pure data); guards the creature-type path of StaticExtraLandDrops"
+    },
+    {
+      "what": "Unit: play land 1, cast Azusa, then two more lands the same main (both worlds, executor == rollout).",
+      "fails_without": "FireEtbWatchers mid-turn add for a creature entrant"
+    },
+    {
+      "what": "Unit: Azusa dies to Toxic Deluge (X=2) mid-turn after one land -> no further drop offered; and dies in combat on our turn before main 2 -> main 2 has no extra drop.",
+      "fails_without": "OnCreatureDies -> FireLeavesBattlefieldTriggers -> OnStaticLandDropSourceLeft"
+    },
+    {
+      "what": "Unit: Azusa + 3 Exploration with six lands available (hand or, with Crucible, graveyard fetches) -> the 6th land is played at d8 b0.",
+      "fails_without": "the DropRearmUnbounded > 5 change"
+    },
+    {
+      "what": "Legend rule: a second Azusa entering -> one goes to the graveyard and its drops are taken back.",
+      "fails_without": "legend-rule path calling the leave hook"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Exploration (same param, already shipped)",
+    "Icetill Explorer (static_extra_land_drops 1 + play lands from graveyard + landfall mill)",
+    "The Gitrog Monster ('You may play an additional land' -> static_extra_land_drops 1, plus its upkeep sacrifice and land-to-graveyard draw)",
+    "Crucible of Worlds (graveyard land source; the drop re-arm cap change)"
+  ],
+  "risks": [
+    "Legend-rule removal path CHECKED: EnforceLegendRule (SpellEffects.h:36518) fires OnCreatureDies for a doomed creature legend (CR 704.5j is a death), which reaches FireLeavesBattlefieldTriggers -> OnStaticLandDropSourceLeft, so a second Azusa does not leave stale drops. The unit test above guards it.",
+    "Branching: three drops per turn x fetch fans x (with Crucible) graveyard names -> continuation depth grows; cost gate (3x Hinata) to be measured.",
+    "FireEtbWatchers adds drops on entry regardless of whose turn it is; harmless (untap reseeds) and Azusa has no flash, so not reachable today."
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "name": "Step Through",
+  "scryfall": {
+    "mana_cost": "{3}{U}{U}",
+    "type_line": "Sorcery",
+    "oracle_text": "Return two target creatures to their owners' hands.\nWizardcycling {2} ({2}, Discard this card: Search your library for a Wizard card, reveal it, put it into your hand, then shuffle.)",
+    "pt": null,
+    "verified": "Scryfall fetched 2026-12-24"
+  },
+  "tier": "Tier 2/3. The cast mode: Tier 2 (a two-target creature bounce sorcery: the shared ReturnPermanentToOwnersHand body exists -- Sink into Stupor, Brinelin, the Counterspells drafts' ModalBounceTargets -- but no spell takes TWO targets; Distorting Wake is marked goldfish-inert and never cast). WIZARDCYCLING {2}: Tier 3, the same new typecycling mechanic as Vedalken AEthermage.",
+  "goldfish_behaviour": "Mostly Wizardcycling {2} (tutor any Wizard, shuffle). The cast mode is NOT goldfish-inert in this deck: bouncing two of OUR OWN ETB Wizards (Sea Gate Oracle, Serum Visionary, Aether Channeler, Faerie Seer; Naban doubles their re-entry) and recasting/Vialing them is a real (if rarely best) line, so own targets are searched. Requires two legal targets (CR 601.2c: 'two target creatures' needs two distinct targets; with fewer than two creatures it cannot be cast). The passive opponent has no creatures (spawn tokens at most: bouncing one is a sound fold into the other targets).",
+  "duel_behaviour": "Tempo removal: return two opposing creatures (a Rancor'd Stompy attacker -- Rancor returns to its owner's hand by its own trigger, a Merfolk lord pair, Enchanted Evening's animated enchantments under Opalescence are creatures too) or one opposing + one own ETB Wizard. A bounced token ceases to exist (CR 111.7). Opposing projections cross through the duel Bounce verb (duel_leaves). The cast is a sorcery (active side's main phase only). Wizardcycling at the opponent's end step is the instant-speed use (same OwnActionOptions typecycling option as AEthermage).",
+  "cards_json_entry": {
+    "name": "Step Through",
+    "mana_cost": "{3}{U}{U}",
+    "types": [
+      "Sorcery"
+    ],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Return two target creatures to their owners' hands.\nWizardcycling {2} ({2}, Discard this card: Search your library for a Wizard card, reveal it, put it into your hand, then shuffle.) [CAST: bounce_target_creatures 2 -- exactly two distinct target creatures, either side, hexproof/shroud honoured; castable only with two legal targets; each target re-checked at resolution (CR 608.2b: an illegal one is unaffected, both illegal = the spell does nothing); a token ceases to exist, an Aura on a returned creature goes to the graveyard (CR 704.5m), a card returned to OUR hand re-plans the phase (breakpoint site 10). The PAIR is SEARCHED: one cast variant per unordered, identity-folded pair (the opponent side folded only against a passive goldfish opponent). WIZARDCYCLING (cycling_cost {2} + cycling_tutor_types [Wizard]): the shared typecycling tutor (Vedalken AEthermage), target on the searched tutor axis, revealed, then shuffle.]",
+    "template": "custom",
+    "parameters": {
+      "bounce_target_creatures": 2,
+      "cycling_cost": "{2}",
+      "cycling_tutor_types": [
+        "Wizard"
+      ]
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h + loader",
+      "function_or_struct": "CardParams::bounce_target_creatures (int)",
+      "what": "N >= 1 target creatures returned to owners' hands (N = 2 here). Keep it separate from bounce_opponent_nonland_permanent (Sink: opponent-only, nonland).",
+      "why": "A multi-target creature bounce."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (CollectActions + apply_one), src/core/EffectHandler.cpp",
+      "function_or_struct": "cast variants + shared resolver ResolveBounceTargets",
+      "what": "Emit one CastFromHand variant per UNORDERED pair of legal targets after the identity fold (CastTriggerTargetFoldKey / LegendCopiesInterchangeable-style 'identical in all state' classes; a pair of two copies of one class is legal only when the class has two members). Encode the pair in two target fields (enchant_target + a second number field, or tutor_target 'BT<a>,<b>' like the OT<n> pin). Opponent permanents folded away only for a passive opponent (same predicate as the Channeler fix). Resolver re-finds each target by m_number, skips illegal ones, ReturnPermanentToOwnersHand each, one orphaned-Aura sweep. Plan signatures carry the pair (#BT). Human play: one variant per cast with the targets asked at resolution (board-click, exactly 2).",
+      "why": "No greedy target pick inside the window; pair, not ordered tuple (order of return is unobservable: both leave simultaneously)."
+    },
+    {
+      "file": "(shared) typecycling",
+      "function_or_struct": "TypeCycle action + tutor axis + duel end-step option",
+      "what": "As in vedalken-aethermage.json; the cost here is {2}.",
+      "why": "Shared mechanic."
+    },
+    {
+      "file": "src/ai/duel/DuelProviders.cpp / OpponentTargetOrder",
+      "function_or_struct": "duel target ordering",
+      "what": "Order opposing creatures by the duel value order (OpponentTargetOrder, an ORDER only) so a binding budget scores the strongest pairs first.",
+      "why": "Budget spending, not a prune."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "cast vs Wizardcycling",
+      "bucket": "A (main_phase variants / cycle seed)",
+      "wiring": "as AEthermage."
+    },
+    {
+      "choice": "the two targets",
+      "bucket": "A (`target` board-click with min = max = 2) -- confirm the board-click GUI accepts a fixed count of 2; if it only does 0..1, this is a small bucket-B extension (the `divide`/multi-target shape exists for damage division)",
+      "wiring": "g_play_target_chooser with count 2."
+    },
+    {
+      "choice": "which Wizard (cycling)",
+      "bucket": "A (`tutor`)",
+      "wiring": "shared."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "which pair of creatures",
+      "how searched": "cast variants per folded unordered pair; C(n,2) widths, budget-priced, no cap."
+    },
+    {
+      "decision": "cast, cycle, or hold",
+      "how searched": "plan enumeration; 'do nothing' always offered."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Step Through with one creature on the battlefield is not castable",
+      "fails_without": "two-target legality"
+    },
+    {
+      "what": "pair {own Sea Gate Oracle, own Faerie Seer} returns both to hand; site-10 re-solve can recast",
+      "fails_without": "resolver + breakpoint"
+    },
+    {
+      "what": "one target gone at resolution: the other still returns",
+      "fails_without": "per-target re-check"
+    },
+    {
+      "what": "duel: an opposing token returned ceases to exist and crosses as a Bounce/Exile leave",
+      "fails_without": "duel_leaves verb use"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Vedalken AEthermage (Wizardcycling)",
+    "Aether Channeler (bounce body; the duel opponent-fold fix)",
+    "Sink into Stupor / Cryptic Command / Sublime Epiphany (bounce + duel crossing)",
+    "Distorting Wake (multi-target bounce, today goldfish-inert): could reuse bounce_target_* if ever needed"
+  ],
+  "risks": [
+    "Pair widths grow as C(n,2) on wide boards (Stompy tokens / EE animated enchantments): the identity fold and a budget price, never a cap.",
+    "Own-target bounce lines add width to every Step Through plan in goldfish; they are real lines (ETB re-buy with Naban) and must stay."
+  ]
+}

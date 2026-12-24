@@ -1,0 +1,91 @@
+{
+  "name": "Soul of Innistrad",
+  "scryfall": {
+    "mana_cost": "{4}{B}{B}",
+    "type_line": "Creature — Avatar",
+    "oracle_text": "Deathtouch\n{3}{B}{B}: Return up to three target creature cards from your graveyard to your hand.\n{3}{B}{B}, Exile this card from your graveyard: Return up to three target creature cards from your graveyard to your hand.",
+    "pt": "6/6"
+  },
+  "tier": "Tier 2/3. Body: 6/6 deathtouch Avatar (keywords exist; deathtouch is read by Blocking.cpp CreatureHasDeathtouch). New: a MULTI-TARGET 'up to three' graveyard -> hand activation, (a) from the battlefield WITHOUT {T} (repeatable, instant speed) and (b) from the GRAVEYARD with 'exile this card' as part of the cost. Existing pieces: gy_return_cost (Haven / Lord of the Undead / Cid: one target, always taps), graveyard-zone activations (Eternalize, Unearth, Dread Wanderer: Action::Kind::Unearth / Eternalize enumerated off the graveyard), the multiset package enumerator (core/RevelationPackages.h).",
+  "goldfish_behaviour": "Two roles. (1) The reanimation target: Buried Alive bins it, Reanimate (lose 6) / Animate Dead (5/6) / Dance of the Dead (7/7 tapped) / Unburial Rites put a 6/6 deathtouch attacker out on turn 3-4 -- the deck's main goldfish clock. (2) The grandeur engine: from the graveyard, {3}{B}{B} + exile it returns up to three creature cards (Linessa / Oriss copies) to hand, i.e. grandeur discard fuel; on the battlefield the same ability repeats every turn without tapping. Which cards (and how many) is searched: returning a Soul copy to hand vs leaving it for Reanimate is a real choice, so 'fewer than three' is not dominated. Hard-casting it for 6 is also possible (Birds, Sol Ring, Reflecting Pool).",
+  "duel_behaviour": "A 6/6 deathtouch blocker walls Stompy and Merfolk ground attackers and survives most Midrange Burn spells. Both abilities are INSTANT speed: the natural play is at the opponent's end step (keeps mana up, avoids our own cleanup discard, hides information) or in response to graveyard hate (Tormod's Crypt -- Artifact Destruction deck, not the small set: activate in response to save three creatures). The duel response menu has no graveyard-source / own-effect end-step activation today (control-decks checkpoint: 'end-step own-effect instants, graveyard-source casts' are listed gaps) -- this card needs that window to play correctly. EE's Parallax Wave can exile it (fading creature exile, returns later). Returned cards are public (graveyard -> hand).",
+  "cards_json_entry": {
+    "name": "Soul of Innistrad",
+    "mana_cost": "{4}{B}{B}",
+    "types": ["Creature"],
+    "subtypes": ["Avatar"],
+    "keywords": ["Deathtouch"],
+    "power": 6,
+    "toughness": 6,
+    "oracle_text": "Deathtouch\n{3}{B}{B}: Return up to three target creature cards from your graveyard to your hand.\n{3}{B}{B}, Exile this card from your graveyard: Return up to three target creature cards from your graveyard to your hand. [Body 6/6 deathtouch (keyword). BOTH abilities: gy_return_hand_multi_cost {3}{B}{B}, up to gy_return_hand_multi_max 3 target CREATURE cards from our graveyard to hand. (a) Battlefield: no {T}, no summoning-sickness gate, repeatable, instant speed. (b) Graveyard (gy_return_hand_multi_from_graveyard): the source copy is exiled as a COST and is never one of its own targets (it would be illegal on resolution: a sound fold). The TARGET SET is searched as a multiset of creature NAMES within the graveyard copies (copies folded, sizes 1..3; size 0 dropped: dominated by not activating), the Revelation package enumerator with the graveyard as its pool, waved and priced; carried on the action, rechecked per target at resolution (CR 608.2b: an illegal target is skipped, the rest return). Main-phase enumeration in both worlds; duel end-step / in-response activation via the opresp own-effect window (see cpp_changes). Human: the dragon multi-pick over every graveyard creature copy, up to 3.]",
+    "template": "custom",
+    "parameters": {
+      "gy_return_hand_multi_cost": "{3}{B}{B}",
+      "gy_return_hand_multi_max": 3,
+      "gy_return_hand_multi_types": ["Creature"],
+      "gy_return_hand_multi_from_graveyard": true,
+      "gy_return_hand_multi_from_battlefield": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams",
+      "what": "New: std::optional<ManaCost> gy_return_hand_multi_cost; int gy_return_hand_multi_max; std::vector<std::string> gy_return_hand_multi_types; bool gy_return_hand_multi_from_graveyard (exile-self cost); bool gy_return_hand_multi_from_battlefield (no tap). Distinct from gy_return_cost (single target, taps, Haven semantics) so no existing card changes.",
+      "why": "Data hooks; byte-identical elsewhere."
+    },
+    {
+      "file": "src/core/Permanent.h (PermAbilityMode) + src/ai/TurnSolver.cpp CollectActions (battlefield activations; graveyard-zone block beside Eternalize/Unearth ~56750)",
+      "function_or_struct": "new PermAbilityMode::GyReturnHandMulti (append LAST) + new Action::Kind::GyActivateReturnHand (or reuse Unearth's graveyard-source shape with a mode tag)",
+      "what": "Battlefield: one activation per package per Soul on the battlefield (identical Souls share an equiv_tag: k-of-n fold), repeatable while mana lasts. Graveyard: one per package per distinct graveyard Soul (copies interchangeable: equiv_tag fold), cost exiles that copy. Packages = revpkg multisets over graveyard creature names, capped by copies (minus the exiled source), sizes 1..3, waves + ChargeDecisionUnits. In-plan graveyard arrivals: packages are re-derived at the activation's apply point when the plan pins a RANK into the live package list (the reanimate rank-pin rule), so a creature that died or was binned earlier in the turn is returnable.",
+      "why": "Complete, folded, no in-window pick."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "new ResolveGyReturnHandMulti(state, controller, encoded_package, source)",
+      "what": "For each name in the package take one graveyard copy (skip a name no longer present), move to hand as a Recur (public), play event. Lockstep executor/rollout.",
+      "why": "Shared resolver."
+    },
+    {
+      "file": "src/ai/OpponentResponses / src/ai/duel/* (opresp option builders) + duel response windows",
+      "function_or_struct": "own-effect instant-speed activation window (shared package)",
+      "what": "Add Soul's two abilities as responder options at the opponent's end step and after an opposing cast/activation that targets or exiles our graveyard (Tormod's Crypt); the Vial end-step deploy and the Hexcatcher flash composite are the option shapes. Pricing: the same leaf as the main-phase activation.",
+      "why": "The ability is instant speed; activating only in our main phase is a completeness gap in the duel (and in goldfish it loses the 'activate after cleanup' hand-size benefit -- see risks)."
+    },
+    {
+      "file": "src/runner/GoldFishRunner.cpp StampDeckTraits",
+      "function_or_struct": "GyR reader bits",
+      "what": "Mark GyR_CreatureNames (graveyard creature names are in the state key).",
+      "why": "Dominance soundness."
+    }
+  ],
+  "viewer_decisions": [
+    {"choice": "Activate (battlefield / from graveyard) and when", "bucket": "A (main_phase plan list: a new activation verb, e.g. gyact=Soul of Innistrad, beside cast=/gycast=)", "wiring": "claude-play verb + viewer button for the graveyard activation (the Eternalize / Unearth graveyard-action precedent)."},
+    {"choice": "Which up-to-three creature cards", "bucket": "A (reuse dragon multi-pick, 'to HAND' note as Diabolic Revelation)", "wiring": "g_play_dragon_chooser from ResolveGyReturnHandMulti; candidates = every graveyard creature copy except the source; max_puts 3; preselected = the plan's package; empty reply = return nothing (legal: 'up to'). MANIFEST row gy_return_hand_multi_cost -> dragon."}
+  ],
+  "search_decisions": [
+    {"decision": "Hard cast vs not; attack/block with the 6/6 deathtouch", "how searched": "CastFromHand; existing attack/block search."},
+    {"decision": "Activate the battlefield ability (how many times) / the graveyard ability, or not", "how searched": "Activation actions per package; idle pass kept."},
+    {"decision": "Which cards return", "how searched": "Package multiset axis over graveyard creature names (waves, complete at unlimited budget)."}
+  ],
+  "tests": [
+    {"what": "Graveyard: Soul, 2 Linessa, Oriss. Graveyard activation offers packages over {Linessa x2, Oriss} only (never the exiled Soul); after resolution Soul in exile, chosen cards in hand", "fails_without": "exile-self cost + self exclusion"},
+    {"what": "Battlefield Soul with 10 mana: two activations in one plan are reachable", "fails_without": "no-tap repeatable activation"},
+    {"what": "Package where one target left the graveyard before resolution -> the others still return", "fails_without": "per-target recheck"},
+    {"what": "Deathtouch blocker kills a 5/5 attacker in the duel", "fails_without": "keyword (regression check)"},
+    {"what": "(duel) opponent end step: Soul activation offered as an own-effect response option", "fails_without": "opresp window"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Reanimate / Animate Dead / Dance of the Dead / Unburial Rites / Buried Alive (this deck): Soul is the main target",
+    "Creeping Renaissance (this deck): the other mass creature graveyard -> hand",
+    "Linessa / Oriss grandeur, Intuition, Gifts Ungiven, Pack Hunt (other agent, this deck): grandeur fuel; Intuition/Gifts share the end-step own-effect instant window",
+    "Diabolic Revelation (existing): package enumerator",
+    "Eternalize / Unearth / Dread Wanderer (existing): graveyard-zone activations",
+    "Tormod's Crypt (Artifact Destruction): the in-response use case; trigger/response window gap"
+  ],
+  "risks": [
+    "Goldfish timing: activating at our end step after cleanup (or 'at the opponent's end step', folded into our turn in goldfish) avoids a cleanup discard; a main-phase-only enumeration may misprice big returns at 7+ cards in hand. Check whether the goldfish turn model can express an own end-step activation; if not, record it as a disclosed timing approximation (cards returned in main 2 then discarded at cleanup back to the graveyard -- the discard is searched, so the loss is bounded).",
+    "Package fan with two Soul abilities on one turn multiplies; waves price it."
+  ]
+}

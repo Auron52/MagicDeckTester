@@ -1,0 +1,169 @@
+{
+  "name": "Field of the Dead",
+  "scryfall": {
+    "mana_cost": "",
+    "type_line": "Land",
+    "oracle_text": "This land enters tapped.\n{T}: Add {C}.\nWhenever this land or another land you control enters, if you control seven or more lands with different names, create a 2/2 black Zombie creature token.",
+    "pt": null,
+    "rulings": [
+      "2019-07-12: the last ability counts itself and the land entering in addition to whichever other lands you control.",
+      "2019-07-12: several lands with the same name count once (4 Plains + 2 Island + Field = 3 names).",
+      "2019-07-12: lands entering simultaneously (possibly including Field itself) are all counted; Scapeshift for 5 basics + 2 Fields + 1 other = 16 Zombies."
+    ]
+  },
+  "tier": "Tier 2 -- one new param (an intervening-if gate on the EXISTING landfall-token payload) + one shared helper (distinct land-name census) + two census-timing fixes in the land-entry routes (fetch-on-play collapse, Karoo bounce ordering). Token payload, self-inclusion, per-land dispatch and simultaneous-put handling are all already in the landfall chokepoint (OnLandEntered -> FireLandfallTriggers, src/core/SpellEffects.h ~13698/14114).",
+  "goldfish_behaviour": "A colourless land that enters tapped. From the moment the deck controls 7+ distinctly named lands, every land entry under our control (the Field itself, a land drop, each fetchland's own entry AND its fetched land, Crop Rotation's put, Exploration/Azusa extra drops, Crucible replays of fetches/Wasteland/Strip Mine) makes a summoning-sick 2/2 black Zombie per Field on the battlefield (two Fields = two Zombies per land). This is the deck's main goldfish win condition besides Thalia and The Gitrog Monster: the Zombies attack the passive opponent from the next turn. The deck runs 16 distinct land names (Verdant Catacombs, Windswept Heath, Strip Mine, Wasteland, Urborg, Forest, Swamp, Field of the Dead, Golgari Rot Farm, Ancient Tomb, Overgrown Tomb, Maze of Ith, Karakas, Temple Garden, Indatha Triome, Yavimaya), so the threshold is reachable by mid-game; Crucible + a fetch is then 2 Zombies per Field per turn. Sacrificing Strip Mine/Wasteland or cracking a fetch removes a name and can drop the census back below 7 -- the existing searched land-drop / fetch / Strip-Mine decisions see that by execution.",
+  "duel_behaviour": "Same trigger. Per docs/design/duel-stack-priority.md G2, landfall triggers resolve inline with no stack entry and no priority, so the CR 603.4 double check (on trigger AND on resolution) collapses to one census at the entry, which is exactly right while no priority window exists (no opponent can Wasteland a land in response to drop the count). Zombies are blockers on the opponent's turn and attackers from our next turn; Toxic Deluge (searched X) kills them too. In the duel the fetch is HELD (FetchResolvesOnPlay false under duelhook::t_land_life) and cracked later through EnterLand, so the fetch is on the battlefield at its own landfall -- the fetch-collapse census bug below hits goldfish and human crack-on-play only. Two duel-side risks: (1) DuelLandTimingFold drops a crack-now plan when the held-fetch twin makes the same ACTIONS -- it is blind to a landfall payoff, so with a live Field a crack that makes a blocking Zombie now is folded into the EOT crack (Zombie arrives at opponent's end step: same attacker next turn, but no blocker this turn); (2) the opponent's own lands never count and its land entries never trigger our Field (controller filter already in place).",
+  "cards_json_entry": {
+    "name": "Field of the Dead",
+    "mana_cost": "",
+    "types": ["Land"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "This land enters tapped.\n{T}: Add {C}.\nWhenever this land or another land you control enters, if you control seven or more lands with different names, create a 2/2 black Zombie creature token. [LANDFALL TOKEN with an INTERVENING IF (CR 603.4): landfall_creates_tokens 1, 2/2 Zombie, colour B, dispatched by the ONE landfall chokepoint OnLandEntered (core/SpellEffects.h), once per land entering under our control on every route (land drop, fetch, EnterLand puts, simultaneous puts). 'This land or another land you control' = every land we control INCLUDING this one: the Field is on the battlefield when its own entry fires, so it triggers for itself. landfall_if_distinct_land_names 7 gates the payload on CountDistinctNamedLands (distinct interned NAMES among lands we control; duplicates count once, Urborg/Yavimaya add TYPES not names, so they change nothing). The census is taken AT THE ENTRY: the entering land counts even when the engine has already collapsed it away (a fetch cracked on play, a Karoo that bounced itself), and the land's own enter triggers (a Karoo's bounce) are ordered AFTER the Field trigger -- the controller's CR 603.3b order, a dominance (bouncing first can only lower the census). No priority window exists for landfall (duel G2), so the trigger-time and resolution-time checks coincide. Mandatory: no choice to surface. The Zombie is created through CreateTokens (Doubling Season, the enter cascade) and is SUMMONING SICK. Nothing deferred.]",
+    "template": "basic_land",
+    "parameters": {
+      "produces": ["C"],
+      "enters_tapped": true,
+      "landfall_creates_tokens": 1,
+      "landfall_token_power": 2,
+      "landfall_token_toughness": 2,
+      "landfall_token_subtypes": ["Zombie"],
+      "landfall_token_color": "B",
+      "landfall_if_distinct_land_names": 7
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h (CardParams, LANDFALL TRIGGERS block ~304) + src/cards/CardDatabase.cpp (~1737)",
+      "function_or_struct": "CardParams::landfall_if_distinct_land_names (int, default 0 = no condition)",
+      "what": "New int param read with params.value(\"landfall_if_distinct_land_names\", 0). No change to DefHasLandfallTrigger (landfall_creates_tokens > 0 already marks the watcher, so landfall_watcher / deck_has_landfall stamp correctly).",
+      "why": "The intervening-if clause; without it Field would make a Zombie on every land entry from turn 1."
+    },
+    {
+      "file": "src/core/SpellEffects.h (beside CountDistinctNamedLandsWithSubtype ~18179)",
+      "function_or_struct": "CountDistinctNamedLands(state, controller, stop_at, extra_name = nullptr)",
+      "what": "Generalise the Maze's End census: distinct interned names among lands `controller` controls, no subtype filter, early stop at stop_at; optional extra_name (the entering land when it is no longer on the battlefield) counted if not already seen. Refactor CountDistinctNamedLandsWithSubtype to share the loop (byte-identical). Note the existing 64-slot seen[] cap: names beyond 64 are not dup-checked -- harmless for a stop_at of 7 but worth a comment.",
+      "why": "One predicate for 'lands with different names'; reuse, not a second copy."
+    },
+    {
+      "file": "src/core/SpellEffects.h FireLandfallTriggers (~13698, token branch ~13840)",
+      "function_or_struct": "FireLandfallTriggers",
+      "what": "Compute the census lazily ONCE per call (only when a watcher has landfall_if_distinct_land_names > 0), with the entering land's name (looked up by land_number: battlefield first, else the controller's graveyard/hand, else the entry snapshot below) as extra_name. In the token branch, skip the payload when census < landfall_if_distinct_land_names, logging 'Field of the Dead (landfall: X): N land names < 7, no Zombie' to the play-event sink so a viewer/claude-play reader sees why nothing happened. Two Fields share the one census (tokens are not lands, so it cannot move between them).",
+      "why": "CR 603.4 intervening if; the rulings say the entering land and Field itself count."
+    },
+    {
+      "file": "src/ai/LandPlay.cpp (fetch-on-play collapse ~55-75)",
+      "function_or_struct": "PlayLandCore fetch branch",
+      "what": "The collapse pushes the fetchland to the graveyard BEFORE OnLandEntered, so the census at the fetch's own landfall misses the fetch's name. Either pass the fetch's name through to FireLandfallTriggers (an optional entering_name argument on OnLandEntered, or a thread_local entry-name scope set around that one call), so the fetch counts at its own entry. The FETCHED land's entry (PerformFetch -> EnterLand) correctly sees the fetch gone (it was sacrificed as the activation cost).",
+      "why": "Real game: play Verdant Catacombs as the 7th name -> Field trigger (7 names) resolves before you crack -> Zombie. Engine today: 6 names -> no Zombie. Goldfish and human crack-on-play are affected; the duel holds the fetch."
+    },
+    {
+      "file": "src/ai/LandPlay.cpp (~500-560, the Karoo bounce in the land drop) and src/core/SpellEffects.h EnterLand route 2 (~61210, ResolveLandEnterEtbExtras before OnLandEntered)",
+      "function_or_struct": "land-entry pipeline ordering: Karoo bounce vs landfall",
+      "what": "Both routes resolve the land's own enter extras (Golgari Rot Farm's bounce) BEFORE landfall; the existing comment claims 'no landfall payload in the pool can observe the order', which Field breaks (Rot Farm as the 7th name bouncing the only Urborg: correct order = Field trigger first -> Zombie, engine = 6 names -> none). It also already breaks Scute Swarm's landfall_copy_self_at_lands land count. Preferred fix: take the census snapshot right after the land is pushed onto the battlefield (before the ETB extras) whenever deck_has a distinct-name or land-count landfall watcher, and have FireLandfallTriggers use it for that land_number; alternative: fire OnLandEntered before the Karoo bounce on both routes (needs a byte-identity check across the suite since it reorders for every Karoo deck). Update the stale comments either way.",
+      "why": "CR 603.3b: we order our simultaneous triggers; Field-first weakly dominates (the bounce happens regardless, bouncing first can only lower the census), so a fixed order is a sound fold, not a greedy pick."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp DuelLandTimingFold (~109651)",
+      "function_or_struct": "DuelLandTimingFold",
+      "what": "Do not drop a crack-on-play / crack-now plan in favour of its held-fetch twin when a count-conditioned landfall token watcher of ours is on the battlefield (or more generally when deck_has_landfall and the crack would fire a landfall payload this turn). The twin key compares actions only; the Zombie made now (a blocker on the opponent's turn) is not an action.",
+      "why": "The fold's premise ('the twin makes the same actions') stops implying equal outcomes once a landfall payoff exists -- the doc's own 'known model limits' already names the land-count case. Without this the duel search cannot find 'crack now for a blocking Zombie'."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp provider signature (~31457: `landfall = true` on landfall_creates_tokens > 0)",
+      "function_or_struct": "archetype signature selection",
+      "what": "Field carries landfall_creates_tokens, so the Crucible deck would match the LANDFALL provider signature (the Rampaging Baloths / Omnath ramp deck's colour-sequence fetch rule, cast order, bounce rule). Exclude a land watcher from that term (e.g. require the carrier to be a creature, as IsLandfallPayoffDef does) or give Crucible its own provider above it.",
+      "why": "Otherwise an unrelated deck's heuristics (LandfallProvider::LandSearchPickOrder, BounceUserRulePick, CastOrderRank) silently steer Crucible."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "None on the trigger itself: the token is mandatory and untargeted.",
+      "bucket": "none (no decision)",
+      "wiring": "Play-event log line only (created / 'only N names, no Zombie')."
+    },
+    {
+      "choice": "Order of the Field trigger vs Golgari Rot Farm's bounce trigger (CR 603.3b)",
+      "bucket": "not surfaced -- dominance fold (Field first is never worse)",
+      "wiring": "Fixed order in the entry pipeline; disclose in the oracle bracket note. The Rot Farm's WHICH-land bounce stays the existing `bounce` decision (bucket A)."
+    },
+    {
+      "choice": "Which land to play / fetch / tutor (new name vs duplicate), crack-on-play vs hold, Strip Mine/Wasteland sacrifice",
+      "bucket": "A (existing land_to_play, fetch target + kFetchHoldTarget hold, tutor target, activation decisions)",
+      "wiring": "Nothing new; confirm in 5h that human play offers every fetch target (unpruned) so a human can fetch a NEW name for the census."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Land drop choice and timing (which land, main 1 vs main 2, Exploration/Azusa extra drops)",
+      "how searched": "Existing land_to_play / land_after_casts axes; the Zombie count is found by execution. Main-2 relevance: neutral for the token (summoning sick either way; it is a blocker on the opponent's turn either way)."
+    },
+    {
+      "decision": "Fetch target (a new name raises the census; a duplicate does not) and crack-now vs hold (a held fetch keeps its own name on the battlefield for later entries)",
+      "how searched": "Existing fetch-target axis (FetchSearchCandidates / LandSearchPickOrder are ORDER/width hooks) and the hold variant. A Crucible provider MAY order distinct-name targets first when a Field is in play or in hand -- ORDER only; if the goldfish OnPlayFetchWidth=1 top-pick applies, the provider's front must account for names or the width must include the best-name pick (flag for the provider author: width-1 is a lossy narrowing that now matters)."
+    },
+    {
+      "decision": "Golgari Rot Farm bounce target (bouncing the only copy of a name lowers the census for later entries; replaying it is another Zombie)",
+      "how searched": "Existing BounceSearchCandidates search; BounceLandCandidates ORDER may prefer a duplicate-name land when Field is live (provider-only)."
+    },
+    {
+      "decision": "Strip Mine / Wasteland activation and Toxic Deluge X (both can cost us Zombies / names)",
+      "how searched": "Existing searched activations / X axis."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Field + 5 other distinct names on battlefield; play a 7th-name untapped land -> exactly one 2/2 black Zombie, summoning sick.",
+      "fails_without": "param/handler (token never made or made unconditionally)"
+    },
+    {
+      "what": "Same board but the played land duplicates a name (6 distinct names among 7 lands) -> no Zombie.",
+      "fails_without": "the intervening-if gate / dedupe by name"
+    },
+    {
+      "what": "6 other distinct names on battlefield, play Field of the Dead itself as the 7th -> it triggers for itself: one Zombie.",
+      "fails_without": "self-inclusion (regression guard on the entering land being on the battlefield at OnLandEntered)"
+    },
+    {
+      "what": "Two Fields + 7 names; play an 8th land -> two Zombies.",
+      "fails_without": "per-watcher dispatch (guard)"
+    },
+    {
+      "what": "Goldfish fetch-on-play: 6 distinct names incl. Field; play Verdant Catacombs (7th name) fetching a Swamp already present -> 1 Zombie (fetch entry, census 7), 0 for the Swamp (fetch gone, 6). Fetching a NEW name instead -> 2 Zombies.",
+      "fails_without": "the fetch-collapse census fix (today the fetch's own entry sees 6 names)"
+    },
+    {
+      "what": "Exactly 7 names with Golgari Rot Farm the 7th; Rot Farm bounces the only Urborg -> one Zombie (Field ordered before the bounce); the next land entry then sees 6 names unless it is a new name.",
+      "fails_without": "the Karoo ordering / entry-snapshot fix"
+    },
+    {
+      "what": "Same via EnterLand (Crop Rotation putting a 7th-name land; Crucible-replayed fetch cracked later from the battlefield in the duel shape) -> Zombie.",
+      "fails_without": "route-2 coverage of the gate"
+    },
+    {
+      "what": "Opponent controls 7+ distinct names and plays a land -> our Field makes nothing; our census never counts opponent lands.",
+      "fails_without": "controller filter (guard)"
+    },
+    {
+      "what": "Duel: with Field live and a 7th name on board, the plan 'crack the held fetch now' survives DuelLandTimingFold and makes a Zombie before the opponent's turn.",
+      "fails_without": "the DuelLandTimingFold exemption"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Maze's End (CountDistinctNamedLandsWithSubtype -> generalised distinct-name census)",
+    "Golgari Rot Farm (Karoo bounce ordering vs landfall; also Scute Swarm's land-count landfall, same ordering defect)",
+    "Verdant Catacombs, Windswept Heath (fetch-on-play collapse census; DuelLandTimingFold)",
+    "Crucible of Worlds, Exploration, Azusa, Crop Rotation, Sylvan Scrying, Profane Tutor (they feed land entries / find Field; no new mechanic for Field)",
+    "Strip Mine, Wasteland (sacrificing them removes a name)"
+  ],
+  "risks": [
+    "Provider signature: landfall_creates_tokens flips the deck into the LandfallProvider unless excluded (see cpp_changes).",
+    "The Karoo-first / fetch-collapse comments in LandPlay.cpp and EnterLand assert that no landfall payload can observe the order -- Field (and already Scute Swarm) falsify that; reordering for every deck needs a smoke byte-identity check, the snapshot route does not.",
+    "Goldfish OnPlayFetchWidth top-pick (default width 1) is a provider narrowing: if the front pick ignores names, the census-raising fetch becomes unfindable in goldfish autonomous play -- the Crucible provider must order by name novelty or widen; check at d8 b0.",
+    "Future duel S1 priority points (stack for landfall): the intervening-if must then be re-checked at resolution (CR 603.4), and an opponent Wasteland in response becomes meaningful; today G2 makes one check correct.",
+    "Leaf/eval: Field's future Zombie stream is not priced in a static eval (a tapped colourless land); horizon rollouts find it by execution only. Watch for the search under-valuing a Field drop vs an untapped land at shallow depth.",
+    "CountDistinctNamedLandsWithSubtype's seen[64] array: names beyond 64 are not dup-checked (overcounts only past 64 distinct lands; harmless at stop_at 7)."
+  ]
+}
