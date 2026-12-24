@@ -17690,6 +17690,144 @@
    }
   },
   {
+   "name": "Cryptic Command",
+   "mana_cost": "{1}{U}{U}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Choose two —\n• Counter target spell.\n• Return target permanent to its owner's hand.\n• Tap all creatures your opponents control.\n• Draw a card. [MODAL MODE-MASK (P4: modal_modes, exactly two, CR 700.2): every legal PAIR x per-mode target is its own SEARCHED cast variant (own turn: TurnSolver CollectActions, Action::modal; duel: one window option each), resolved by the one shared ResolveModalSpell in printed order in both worlds. CR 608.2b: if every chosen target is illegal nothing happens ({bounce t, draw} with t gone draws nothing); {tap, draw} has no target. COUNTER: only against an OPPOSING spell (the duel's after-cast window, and our own turn's answer to the opponent's response); on our own turn there is no opposing spell, so the pairs holding it have no legal target (CR 601.2c; the 'counter our own spell' line is omitted provisionally, ledger Q2). BOUNCE: any permanent, lands included, either side on our own turn (a token ceases to exist; own Mystic Sanctuary / Snapcaster / Gearhulk rebuy); in the duel windows opposing permanents only (an own rebuy at instant speed: PROVISIONAL partial, P5/R7). TAP: every creature (animated included) the caster's opponents control, untargeted. DRAW 1. Identical targets fold (sound).]",
+   "template": "custom",
+   "parameters": {
+    "modal_modes": [
+     "CounterSpell",
+     "BouncePermanent",
+     "TapAllOppCreatures",
+     "YouDraw"
+    ],
+    "modal_choose_min": 2,
+    "modal_choose_max": 2,
+    "modal_you_draw": 1
+   }
+  },
+  {
+   "name": "Archmage's Charm",
+   "mana_cost": "{U}{U}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Choose one —\n• Counter target spell.\n• Target player draws two cards.\n• Gain control of target nonland permanent with mana value 1 or less. [MODAL MODE-MASK (P4: modal_modes, exactly one): each mode x target is a SEARCHED variant, never a picked mode. COUNTER: against an opposing spell only (duel after-cast window and our own turn's answer); never a self-counter. DRAW 2: self always; the OPPONENT as the target is offered by the provider only when it decks them (OpponentDrawCandidates, the Stroke of Genius / Unite precedent, ledger Q3; human play sees both); in the duel windows self only (opponent draw: PROVISIONAL, R4). STEAL (modal_steal_max_mv 1): a nonland permanent with MV <= 1 (tokens MV 0), control changes permanently WITHOUT untapping, owner unchanged, sick by control (CR 302.6); our own permanents are not offered while the self draw covers our library (a no-op steal is dominated: sound fold); in the duel it is NOT offered yet (C8: a control change does not cross the channel) -- PROVISIONAL.]",
+   "template": "custom",
+   "parameters": {
+    "modal_modes": [
+     "CounterSpell",
+     "TargetPlayerDraws",
+     "GainControlNonlandMvLe"
+    ],
+    "modal_choose_min": 1,
+    "modal_choose_max": 1,
+    "modal_target_player_draws": 2,
+    "modal_steal_max_mv": 1
+   }
+  },
+  {
+   "name": "Sublime Epiphany",
+   "mana_cost": "{4}{U}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Choose one or more —\n• Counter target spell.\n• Counter target activated or triggered ability.\n• Return target nonland permanent to its owner's hand.\n• Create a token that's a copy of target creature you control.\n• Target player draws a card. [MODAL MODE-MASK (P4: modal_modes, one to five): every nonempty subset whose modes have legal targets x per-mode target is a SEARCHED variant, resolved in printed order with per-mode target legality (CR 608.2b: bounce X then copy X -> the copy does nothing, so that plan folds into the one without the copy). COUNTER SPELL: an opposing spell only (duel). COUNTER ABILITY: no priority point offers an opposing ability object yet (S1 triggers / G1 activations) -- PROVISIONAL partial (ledger Q5). BOUNCE: either side on our own turn (a token ceases to exist); opposing only in the duel windows. TOKEN COPY: of our creature; its own enter trigger fires (an ETB sub-choice takes the provider's pick until P5 pins it); in the duel the copy enters our state and is projected (its enter trigger there: P5). DRAW: self always; the opponent only at a decking count (provider; human play sees both); self only in the duel windows.]",
+   "template": "custom",
+   "parameters": {
+    "modal_modes": [
+     "CounterSpell",
+     "CounterAbility",
+     "BounceNonland",
+     "TokenCopyOwnCreature",
+     "TargetPlayerDraws"
+    ],
+    "modal_choose_min": 1,
+    "modal_choose_max": 5,
+    "modal_target_player_draws": 1
+   }
+  },
+  {
+   "name": "Dawn Charm",
+   "mana_cost": "{1}{W}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Choose one —\n• Prevent all combat damage that would be dealt this turn.\n• Regenerate target creature.\n• Counter target spell that targets you. [MODAL MODE-MASK (P4: modal_modes, exactly one). FOG: stamps GameState::combat_damage_prevented_this_turn (the Kami of False Hope flag); nothing when damage can't be prevented this turn (CR 615.12); in the duel offered at the opponent's draw step / beginning of combat / after attackers / after blockers (and an after-cast window before combat). COUNTER: target spell must target the caster as a PLAYER (its target list or fixed-burn pin), at the opponent's after-cast window; as our own turn's ANSWER it is not offered yet (the answered option carries no player targets) -- PROVISIONAL. REGENERATE: needs package P9's regeneration shield; NOT OFFERED until P9 is integrated (kModalRegenerateWired) -- PROVISIONAL DEFERRAL. GOLDFISH-INERT: the passive opponent never attacks or casts, so every mode is a no-op or has no target -- never cast on its own (a faithful dead draw).]",
+   "template": "custom",
+   "parameters": {
+    "goldfish_inert": true,
+    "modal_modes": [
+     "PreventAllCombatDamage",
+     "RegenerateTargetCreature",
+     "CounterSpellThatTargetsYou"
+    ],
+    "modal_choose_min": 1,
+    "modal_choose_max": 1
+   }
+  },
+  {
+   "name": "Promise of Power",
+   "mana_cost": "{2}{B}{B}{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Choose one —\n• You draw five cards and you lose 5 life.\n• Create an X/X black Demon creature token with flying, where X is the number of cards in your hand.\nEntwine {4} (Choose both if you pay the entwine cost.) [MODAL MODE-MASK (P4: modal_modes, exactly one) with ENTWINE: three SEARCHED variants sharing the hand slot -- draw five then lose 5 life (life LOSS; own death live from modal_lose_life; a library under 5 decks us); the Demon, whose P/T is the hand size AT RESOLUTION (Promise already off the hand, staged cards excluded), locked at creation (CR 608.2h; an empty hand makes a 0/0 that dies); and the ENTWINED cast = the DB-synthesized 'Promise of Power (Entwined)' face (cost printed + {4}, an ADDITIONAL cost summed BEFORE reductions, CR 601.2f / 702.42 -- Semblance Anvil's reduction applies to all three) resolving both modes in printed order (the Demon counts the refilled hand). Human play: the three variants as main_phase plan variants.]",
+   "template": "custom",
+   "parameters": {
+    "modal_modes": [
+     "DrawCardsLoseLife",
+     "CreateTokenPtEqualsHandSize"
+    ],
+    "modal_choose_min": 1,
+    "modal_choose_max": 1,
+    "entwine_cost": "{4}",
+    "modal_draw_cards": 5,
+    "modal_lose_life": 5,
+    "modal_token_subtypes": [
+     "Demon"
+    ],
+    "modal_token_color": "B",
+    "modal_token_keywords": [
+     "Flying"
+    ]
+   }
+  },
+  {
+   "name": "Farewell",
+   "mana_cost": "{4}{W}{W}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Choose one or more —\n• Exile all artifacts.\n• Exile all creatures.\n• Exile all enchantments.\n• Exile all graveyards. [MODAL MODE-MASK (P4: modal_modes, one to four): the mask is chosen as it is CAST (CR 700.2) and every nonempty subset (15) is a SEARCHED plan variant, resolved by the shared resolver in PRINTED order in both worlds, each mode reading the board as it stands then (an artifact creature exiled by the artifact mode is gone for the creature mode). Live types, both controllers (an animated land is a creature; under Enchanted Evening every permanent is an enchantment). Exile, not destroy: indestructible / regeneration do not help, nothing dies, tokens cease to exist, leave triggers fire (an Oblivion Ring returns its card). GRAVEYARDS: every card of both graveyards to exile (Farewell itself is still on the stack). Planeswalkers and lands untouched except as enchantments under Enchanted Evening. DUEL: the opponent's graveyard is not projected, so the graveyards mode does not reach it yet (P2/W3's channel verb) -- PROVISIONAL.]",
+   "template": "custom",
+   "parameters": {
+    "modal_modes": [
+     "ExileAllArtifacts",
+     "ExileAllCreatures",
+     "ExileAllEnchantments",
+     "ExileAllGraveyards"
+    ],
+    "modal_choose_min": 1,
+    "modal_choose_max": 4
+   }
+  },
+  {
    "name": "Glimpse the Unthinkable",
    "mana_cost": "{U}{B}",
    "types": [

@@ -382,6 +382,13 @@
     "toughness": null,
     "type_line": "Instant — Trap"
   },
+  "Archmage's Charm": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{U}{U}{U}",
+    "oracle_text": "Choose one —\n• Counter target spell.\n• Target player draws two cards.\n• Gain control of target nonland permanent with mana value 1 or less.",
+    "type_line": "Instant"
+  },
   "Arcum's Astrolabe": {
     "cmc": 1.0,
     "keywords": [],
@@ -1671,6 +1678,13 @@
     "toughness": null,
     "type_line": "Instant"
   },
+  "Cryptic Command": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{1}{U}{U}{U}",
+    "oracle_text": "Choose two —\n• Counter target spell.\n• Return target permanent to its owner's hand.\n• Tap all creatures your opponents control.\n• Draw a card.",
+    "type_line": "Instant"
+  },
   "Cryptolith Rite": {
     "cmc": 2.0,
     "keywords": [],
@@ -1795,6 +1809,13 @@
     "power": "2",
     "toughness": "1",
     "type_line": "Creature — Human Knight"
+  },
+  "Dawn Charm": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{W}",
+    "oracle_text": "Choose one —\n• Prevent all combat damage that would be dealt this turn.\n• Regenerate target creature.\n• Counter target spell that targets you.",
+    "type_line": "Instant"
   },
   "Daxos, Blessed by the Sun": {
     "cmc": 2.0,
@@ -2602,6 +2623,13 @@
     "power": "4",
     "toughness": "2",
     "type_line": "Creature — Minotaur Shaman"
+  },
+  "Farewell": {
+    "cmc": 6.0,
+    "keywords": [],
+    "mana_cost": "{4}{W}{W}",
+    "oracle_text": "Choose one or more —\n• Exile all artifacts.\n• Exile all creatures.\n• Exile all enchantments.\n• Exile all graveyards.",
+    "type_line": "Sorcery"
   },
   "Fastbond": {
     "cmc": 1.0,
@@ -6222,6 +6250,15 @@
     "toughness": "10",
     "type_line": "Legendary Creature — Hydra Avatar"
   },
+  "Promise of Power": {
+    "cmc": 5.0,
+    "keywords": [
+      "Entwine"
+    ],
+    "mana_cost": "{2}{B}{B}{B}",
+    "oracle_text": "Choose one —\n• You draw five cards and you lose 5 life.\n• Create an X/X black Demon creature token with flying, where X is the number of cards in your hand.\nEntwine {4} (Choose both if you pay the entwine cost.)",
+    "type_line": "Sorcery"
+  },
   "Psychotrope Thallid": {
     "cmc": 3.0,
     "keywords": [],
@@ -7950,6 +7987,13 @@
     "power": "0",
     "toughness": "1",
     "type_line": "Artifact Creature — Construct"
+  },
+  "Sublime Epiphany": {
+    "cmc": 6.0,
+    "keywords": [],
+    "mana_cost": "{4}{U}{U}",
+    "oracle_text": "Choose one or more —\n• Counter target spell.\n• Counter target activated or triggered ability.\n• Return target nonland permanent to its owner's hand.\n• Create a token that's a copy of target creature you control.\n• Target player draws a card.",
+    "type_line": "Instant"
   },
   "Sulfur Falls": {
     "cmc": 0.0,

@@ -234,6 +234,13 @@ MANIFEST = {
     "land_aura_can_target_opponent": ("main_phase",     truthy),
     "reveal_subtype_or_pay": ("main_phase",             truthy),
     "kicker_cost": ("main_phase",                        truthy),
+    # ---- P4 modal mode-mask (control decks 2026-12-24) ----
+    # Cryptic Command / Archmage's Charm / Sublime Epiphany / Dawn Charm / Promise of Power / Farewell: every legal
+    # mode subset x per-mode target is a main_phase plan VARIANT on our own turn (Action::modal, "#MM"; human play gets
+    # every plan, labelled with its modes and targets), and one duel_window / duel answer option each in the duel.
+    "modal_modes": ("main_phase",                        truthy),
+    # Entwine (Promise of Power; Tooth and Nail's cost): the entwined cast is the "(Entwined)" face's plan variant.
+    "entwine_cost": ("main_phase",                       truthy),
     # ---- Elves (2026-11-26) ----
     # Joraga Warcaller's multikicker / Galadhrim Brigade's squad: the kick COUNT K is a main_phase plan VARIANT
     # (Action::kick_count, one per K = 0..kmax; human play is never pruned) and the GUI cycles K on the kicker
@@ -1190,6 +1197,17 @@ INERT_PARAMS = {
     "counters_target_spell_to_library_top": "Memory Lapse -- the duel counter kind (the countered spell to its library top); the card is goldfish_inert (never cast in goldfish); in a duel it is a searched duel-window option, no extra choice",
     "counter_unless_pays": "Miscalculation -- the duel tax amount; the card is goldfish_inert (never cast in goldfish); in a duel the payer's pay-or-not is the driver's searched answer, no choice for the caster",
     "checkland_min_count": "static land entry condition count (Mystic Sanctuary: three Islands), no choice",
+    # P4 modal mode-mask payload details (the CHOICE -- which modes, which targets -- rides modal_modes).
+    "modal_choose_min": "P4 modal: the choose range's floor (rides modal_modes), no choice of its own",
+    "modal_choose_max": "P4 modal: the choose range's ceiling (rides modal_modes), no choice of its own",
+    "modal_you_draw": "P4 modal payload: cards the YouDraw mode draws (rides modal_modes)",
+    "modal_target_player_draws": "P4 modal payload: cards the TargetPlayerDraws mode draws; the player is the mode's target (rides modal_modes)",
+    "modal_steal_max_mv": "P4 modal payload: the steal mode's MV cap, a target filter (rides modal_modes)",
+    "modal_draw_cards": "P4 modal payload: Promise of Power's draw count (rides modal_modes)",
+    "modal_lose_life": "P4 modal payload: Promise of Power's life loss (rides modal_modes)",
+    "modal_token_subtypes": "P4 modal payload: Promise of Power's Demon token (rides modal_modes)",
+    "modal_token_color": "P4 modal payload: Promise of Power's Demon token colour (rides modal_modes)",
+    "modal_token_keywords": "P4 modal payload: Promise of Power's Demon token keywords (rides modal_modes)",
     "pitch_alt_cost_count": "magnitude of the pitch alternative cost (rides pitch_alt_cost_color), no choice of its own",
     "pitch_alt_cost_life": "magnitude of the pitch alternative cost's life payment (rides pitch_alt_cost_color), no choice",
     "pitch_alt_cost_not_your_turn": "timing restriction of the pitch alternative cost, no choice",
@@ -2741,6 +2759,10 @@ def modeled_tokens(card):
     if p.get("attack_choose_one"):
         t.add("modal")
     if p.get("boros_charm_modal"):
+        t.update({"modal", "target"})
+    # P4 modal mode-mask: "choose one/two/one or more" IS the plan's mode subset, and every targeted mode's target is
+    # part of the same plan variant.
+    if p.get("modal_modes"):
         t.update({"modal", "target"})
     # Kitesail Larcenist: "for each player, choose up to one other target artifact or creature" IS
     # the treasurify choice (own side = chosen_x plan variants, both sides = the treasurify chooser),
