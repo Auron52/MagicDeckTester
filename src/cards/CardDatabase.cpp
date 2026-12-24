@@ -1634,6 +1634,11 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.modal_counter_or_destroy_by_controller_graveyard =
         params.value("modal_counter_or_destroy_by_controller_graveyard", false);
     p.destroy_target_creature_max_mv = params.value("destroy_target_creature_max_mv", 0);
+    // W1-3: Go for the Throat / Rend Flesh -- no MV cap (see CardParams::kDestroyAnyManaValue) + restrictions.
+    if (params.value("destroy_target_creature_any_mv", false))
+    { p.destroy_target_creature_max_mv = CardParams::kDestroyAnyManaValue; }
+    p.destroy_target_nonartifact = params.value("destroy_target_nonartifact", false);
+    p.destroy_target_non_subtype = params.value("destroy_target_non_subtype", std::string());
     p.revolt_destroy_max_mv = params.value("revolt_destroy_max_mv", 0);
     p.dredge      = params.value("dredge", 0);
     p.power_bonus = params.value("power_bonus", 0);

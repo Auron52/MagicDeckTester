@@ -78,6 +78,16 @@ struct CardParams
     bool modal_counter_or_destroy_by_controller_graveyard = false;
     int destroy_target_creature_max_mv = 0;
     int revolt_destroy_max_mv = 0;
+    // W1-3: the Fatal Push / Drown family's target RESTRICTIONS beyond mana value (MillRemovalTargetLegal reads
+    // them, so the enumerator, both worlds' casts, the resolution re-check and the viewer share one predicate).
+    //   destroy_target_creature_any_mv (JSON only) -- "destroy target creature" with NO mana-value cap: the loader
+    //     stores destroy_target_creature_max_mv = kDestroyAnyManaValue, so every family gate admits the card.
+    //   destroy_target_nonartifact  -- Go for the Throat: "target nonartifact creature" (the permanent's type NOW).
+    //   destroy_target_non_subtype  -- Rend Flesh: "target non-Spirit creature" (PermCountsAsSubtype: the live
+    //     subtypes, an all-types animation counts as a Spirit).
+    static constexpr int kDestroyAnyManaValue = 1000000;
+    bool destroy_target_nonartifact = false;
+    std::string destroy_target_non_subtype;
     int dredge       = 0; // optional replacement of one draw by milling this many cards
     int power_bonus  = 0;
     int tough_bonus  = 0;

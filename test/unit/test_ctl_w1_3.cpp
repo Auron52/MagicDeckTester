@@ -202,3 +202,38 @@ TEST_CASE("W1-3 E8: Skred fans one plan variant per legal creature; no player pi
     CHECK_FALSE(ResolveFixedBurnPin(r2, 0, skred, FixedBurnPin{ 0, -2, -1 }, 2));
     CHECK(r2.players[1].life == 20);
 }
+
+// ================================================================================================================
+// Go for the Throat / Rend Flesh -- the Fatal Push family with restrictions instead of an MV cap
+// ================================================================================================================
+
+TEST_CASE("W1-3 Go for the Throat / Rend Flesh: no MV cap; nonartifact / non-Spirit restrictions; searched target")
+{
+    const CardDefinition& gftt = W3Def("Go for the Throat");
+    const CardDefinition& rend = W3Def("Rend Flesh");
+    CHECK(gftt.params.destroy_target_creature_max_mv == CardParams::kDestroyAnyManaValue);
+    CHECK(gftt.params.destroy_target_nonartifact);
+    CHECK(rend.params.destroy_target_non_subtype == "Spirit");
+    CHECK(CardHasSubtype(rend.card, "Arcane"));
+
+    GameState s = W3Board();
+    W3Put(s, "Azami, Lady of Scrolls", 31, 1);           // MV 5, nonartifact, not a Spirit
+    W3Put(s, "Ornithopter of Paradise", 32, 1);          // an artifact creature
+    W3Put(s, "Hinata, Dawn-Crowned", 33, 1);             // a Spirit
+    auto legal = [&](const CardDefinition& d, int num)
+    { return MillRemovalTargetLegal(s, 0, d, s.battlefield[static_cast<std::size_t>(W3Index(s, num))]); };
+    CHECK(legal(gftt, 31));
+    CHECK_FALSE(legal(gftt, 32));
+    CHECK(legal(gftt, 33));
+    CHECK(legal(rend, 31));
+    CHECK(legal(rend, 32));
+    CHECK_FALSE(legal(rend, 33));
+    CHECK_FALSE(legal(W3Def("Fatal Push"), 31));         // the family's MV cap still binds Push
+
+    // Resolution: the shared ResolveCreatureRemovalAt destroys a legal target and refuses an illegal one.
+    GameState r = s;
+    ResolveCreatureRemovalAt(r, W3Index(r, 32), gftt, 0, -1);
+    CHECK(W3Index(r, 32) >= 0);                          // artifact: stays
+    ResolveCreatureRemovalAt(r, W3Index(r, 31), gftt, 0, -1);
+    CHECK(W3Index(r, 31) < 0);                           // destroyed
+}

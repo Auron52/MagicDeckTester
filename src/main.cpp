@@ -8350,6 +8350,10 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
                               "-- pick the (no target) option to decline")
                 : (IsSingleTargetBounceSpell(def.params) || def.params.bounce_target_creatures > 0)
                 ? std::string("returned to its owner's hand (tokens cease to exist)")
+                : mill_removal && def.params.destroy_target_nonartifact
+                    ? std::string("destroyed (target nonartifact creature)")
+                : mill_removal && !def.params.destroy_target_non_subtype.empty()
+                    ? std::string("destroyed (target non-" + def.params.destroy_target_non_subtype + " creature)")
                 : mill_removal ? std::string("destroyed if it still meets the mana-value limit at resolution")
                 : !exile_removal ? std::string()
                 : def.params.tuck_to_library

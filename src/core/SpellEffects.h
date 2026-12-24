@@ -67831,6 +67831,10 @@ inline bool MillRemovalTargetLegal(const GameState& s, int caster, const CardDef
     if (pp.destroy_target_creature_max_mv <= 0
         && !pp.modal_counter_or_destroy_by_controller_graveyard) { return false; }
     if (!target.card.IsCreature() || !SpellCanTargetPermanent(s, caster, target)) { return false; }
+    // W1-3: Go for the Throat ("nonartifact") / Rend Flesh ("non-Spirit") -- read off the permanent as it is now.
+    if (pp.destroy_target_nonartifact && target.card.HasType(CardType::Artifact)) { return false; }
+    if (!pp.destroy_target_non_subtype.empty() && PermCountsAsSubtype(target, pp.destroy_target_non_subtype))
+    { return false; }
     const CardDefinition* td = CardDatabase::Instance().LookupCached(target.card);
     const int mv = td != nullptr ? td->card.m_mana_cost.ManaValue()
                                  : target.card.m_mana_cost.ManaValue();
