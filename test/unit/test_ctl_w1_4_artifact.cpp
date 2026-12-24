@@ -6,9 +6,11 @@
 
 #include "mtg_test_seam.h"
 
+#include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
+#include "core/EffectHandler.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
@@ -432,5 +434,273 @@ TEST_CASE("W1-4 Gitrog: the PINNED victim is sacrificed, then a card is drawn; a
         FireAttackSacGitrog(g, 0, atk, 1);
         CHECK(AFind(g, 10) != nullptr);
         CHECK(g.scripted_fling_victim == 10);
+    }
+}
+
+// ---- Lashwrithe (W1-4): living weapon (FireOwnEtbTriggersBody), +1/+1 per Swamp (EquipBonusFor /
+// EquipAttachDeltaFor), and the {B/P}{B/P} equip: a full ManaCost (CardParams::equip_cost, EquipCostNow) whose Phyrexian
+// pips the CollectActions PHYREXIAN post-pass fans into pay-life twins, paid at both Equip apply sites
+// (EquipPhyrexianPayment: rollout trailing pass, AIEngine executor).
+namespace
+{
+const std::string kLash = "Lashwrithe";
+const Permanent* AGerm(const GameState& s)
+{
+    for (const Permanent& p : s.battlefield)
+    { if (p.is_token && p.card.m_name == "Phyrexian Germ") { return &p; } }
+    return nullptr;
+}
+Action ALashCast(const GameState& s, int number)
+{
+    const CardDefinition& d = ADef(kLash);
+    Action a;
+    a.kind       = Action::Kind::CastFromHand;
+    a.card_name  = d.card.m_name;
+    a.def        = &d;
+    a.cost       = d.card.m_mana_cost;
+    a.card_mv    = d.card.m_mana_cost.ManaValue();
+    for (int i = 0; i < static_cast<int>(s.players[0].hand.size()); ++i)
+    { if (s.players[0].hand[static_cast<std::size_t>(i)].m_number == number) { a.hand_index = i; } }
+    return a;
+}
+// Lashwrithe loose on the battlefield (no ETB), a non-sick Llanowar Elves, `swamps` untapped Swamps.
+GameState ALashBoard(int swamps, int life)
+{
+    GameState s = ABoard();
+    s.players[0].life = life;
+    APut(s, kLash, 100);
+    APut(s, "Llanowar Elves", 200);
+    for (int k = 0; k < swamps; ++k) { APut(s, "Swamp", 10 + k); }
+    return s;
+}
+std::vector<Action> ALashEquips(const GameState& s)
+{
+    std::vector<Action> out;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    { if (a.kind == Action::Kind::Equip && a.sac_source_id == 100) { out.push_back(a); } }
+    return out;
+}
+Action ALashEquip(int life_paid)
+{
+    const CardDefinition& d = ADef(kLash);
+    Action a;
+    a.kind           = Action::Kind::Equip;
+    a.card_name      = d.card.m_name;
+    a.def            = &d;
+    a.hand_index     = -1;
+    a.cost           = *d.params.equip_cost;
+    a.cost.StripPhyrexianForLife(life_paid / 2);
+    a.phyrexian_life = life_paid;
+    a.sac_source_id  = 100;
+    a.sac_victim_id  = 200;
+    a.is_noncreature = true;
+    return a;
+}
+int AUntappedSwamps(const GameState& s)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield) { if (p.card.m_name == "Swamp" && !p.tapped) { ++n; } }
+    return n;
+}
+void AResolveAll(GameState& st)
+{
+    while (!st.stack.empty())
+    {
+        const StackEntry e = st.stack.back();
+        st.stack.pop_back();
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(e.source);
+        if (d != nullptr) { EffectHandler::Resolve(st, e, *d); }
+    }
+}
+GameState AExec(const GameState& s, const TurnSolver::Plan& p)
+{
+    AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(eng, p, true);
+    GameState t = s;
+    eng.TakeTurn(t, true, AResolveAll);
+    return t;
+}
+}  // namespace
+
+TEST_CASE("W1-4 Lashwrithe: the equip cost is a full {B/P}{B/P} -- MV 2 for every int reader, never a free equip")
+{
+    const CardDefinition& d = ADef(kLash);
+    REQUIRE(d.params.equip_cost.has_value());
+    CHECK(d.params.equip_cost_generic == 0);
+    CHECK(d.params.equip_cost->black == 2);
+    CHECK(d.params.equip_cost->phyrexian_count == 2);
+    CHECK(EquipPrintedCost(d).ManaValue() == 2);
+    const GameState s = ALashBoard(2, 20);
+    CHECK(EquipCostGenericNow(s, 0, d, 200) == 2);      // fails on the int path: equip_cost_generic 0 = a phantom free equip
+    const ManaCost now = EquipCostNow(s, 0, d, 200);
+    CHECK(now.black == 2);
+    CHECK(now.phyrexian_count == 2);
+    CHECK(EquipActionCostNow(s, 0, 100, ManaCost{}, 200) == now);
+    // The payment helper: the 4-life twin pays no mana and 4 life; the base pays {B}{B}.
+    int life = -1;
+    CHECK(EquipPhyrexianPayment(now, 4, life).ManaValue() == 0);
+    CHECK(life == 4);
+    CHECK(EquipPhyrexianPayment(now, 2, life).black == 1);
+    CHECK(life == 2);
+    CHECK(EquipPhyrexianPayment(now, 0, life) == now);
+    CHECK(life == 0);
+    // A cost with no Phyrexian pips left (a metalcraft {0}) takes no life from a stale twin.
+    CHECK(EquipPhyrexianPayment(ManaCost{}, 4, life).ManaValue() == 0);
+    CHECK(life == 0);
+}
+
+TEST_CASE("W1-4 Lashwrithe: living weapon -- a Germ token wearing it, N/N per Swamp, in the executor and the rollout")
+{
+    GameState s = ABoard();
+    for (int k = 0; k < 4; ++k) { APut(s, "Swamp", 10 + k); }
+    Card lc = ADef(kLash).card;
+    lc.m_number = 100;
+    // Executor: the spell resolves through EffectHandler (EnterBattlefield -> the shared own-ETB cascade).
+    {
+        GameState ex = s;
+        StackEntry e;
+        e.type             = StackEntry::EntryType::Spell;
+        e.source           = lc;
+        e.controller_index = 0;
+        REQUIRE(EffectHandler::Resolve(ex, e, ADef(kLash)));
+        const Permanent* germ = AGerm(ex);
+        REQUIRE(germ != nullptr);                       // fails without living_weapon
+        REQUIRE(AFind(ex, 100) != nullptr);
+        CHECK(AFind(ex, 100)->equipped_to == germ->card.m_number);
+        CHECK(germ->card.IsCreature());
+        CHECK(germ->card.HasColor(Color::Black));
+        CHECK(EquipBonusFor(*germ, ex).first == 4);     // fails without the per-land term
+        CHECK(LethalToughness(*germ, ex) == 4);
+        // A fifth Swamp grows it (counted live).
+        APut(ex, "Swamp", 14);
+        CHECK(LethalToughness(*AGerm(ex), ex) == 5);
+    }
+    // Rollout: the same cast through ApplyPlan's apply_one.
+    {
+        GameState ro = s;
+        ro.players[0].hand.push_back(lc);
+        TurnSolver::ApplyPlan(ro, AOnePlan(ALashCast(ro, 100)), /*is_pre_combat=*/true);
+        const Permanent* germ = AGerm(ro);
+        REQUIRE(germ != nullptr);
+        REQUIRE(AFind(ro, 100) != nullptr);
+        CHECK(AFind(ro, 100)->equipped_to == germ->card.m_number);
+        CHECK(LethalToughness(*germ, ro) == 4);
+    }
+}
+
+TEST_CASE("W1-4 Lashwrithe: a Germ with no Swamp dies at once; moving Lashwrithe off a Germ kills it (CR 704.5f)")
+{
+    // No Swamp: the Germ is created, attached, and swept as a 0/0 inside the same resolution.
+    {
+        GameState s = ABoard();
+        for (int k = 0; k < 4; ++k) { APut(s, "Island", 10 + k); }
+        Card lc = ADef(kLash).card;
+        lc.m_number = 100;
+        StackEntry e;
+        e.type             = StackEntry::EntryType::Spell;
+        e.source           = lc;
+        e.controller_index = 0;
+        REQUIRE(EffectHandler::Resolve(s, e, ADef(kLash)));
+        CHECK(AGerm(s) == nullptr);
+        REQUIRE(AFind(s, 100) != nullptr);
+        CHECK(AFind(s, 100)->equipped_to == 0);         // the Germ's death detached it
+    }
+    // Re-host: ApplyEquip (the shared attach both worlds use) sweeps the prior host at 0 toughness.
+    {
+        GameState s = ABoard();
+        for (int k = 0; k < 3; ++k) { APut(s, "Swamp", 10 + k); }
+        Card lc = ADef(kLash).card;
+        lc.m_number = 100;
+        StackEntry e;
+        e.type             = StackEntry::EntryType::Spell;
+        e.source           = lc;
+        e.controller_index = 0;
+        REQUIRE(EffectHandler::Resolve(s, e, ADef(kLash)));
+        REQUIRE(AGerm(s) != nullptr);
+        APut(s, "Llanowar Elves", 200);
+        ApplyEquip(s, 0, 100, 200);
+        CHECK(AGerm(s) == nullptr);                     // fails without the re-host sweep (the rollout runs no SBA)
+        CHECK(AFind(s, 100)->equipped_to == 200);
+        CHECK(LethalToughness(*AFind(s, 200), s) == 1 + 3);
+    }
+}
+
+TEST_CASE("W1-4 Lashwrithe: the search fans each equip into mana / 2-life / 4-life twins, life-gated")
+{
+    auto count = [](const std::vector<Action>& eq, int life_paid) {
+        int n = 0;
+        for (const Action& a : eq) { if (a.phyrexian_life == life_paid) { ++n; } }
+        return n;
+    };
+    {
+        const std::vector<Action> eq = ALashEquips(ALashBoard(2, 20));
+        REQUIRE(count(eq, 0) >= 1);                     // the Elves host at least (rd = +2/+2 from 2 Swamps)
+        CHECK(count(eq, 2) == count(eq, 0));            // fails without Kind::Equip in the PHYREXIAN post-pass
+        CHECK(count(eq, 4) == count(eq, 0));
+        for (const Action& a : eq)
+        {
+            if (a.phyrexian_life == 0) { CHECK(a.cost.black == 2); CHECK(a.cost.phyrexian_count == 2); }
+            if (a.phyrexian_life == 2) { CHECK(a.cost.black == 1); }
+            if (a.phyrexian_life == 4) { CHECK(a.cost.ManaValue() == 0); }
+        }
+    }
+    {
+        const std::vector<Action> eq = ALashEquips(ALashBoard(2, 4));   // 4 life: paying 4 is never offered
+        REQUIRE(count(eq, 0) >= 1);
+        CHECK(count(eq, 2) == count(eq, 0));
+        CHECK(count(eq, 4) == 0);
+    }
+    {
+        const std::vector<Action> eq = ALashEquips(ALashBoard(2, 2));   // 2 life: mana only
+        REQUIRE(count(eq, 0) >= 1);
+        CHECK(count(eq, 2) == 0);
+        CHECK(count(eq, 4) == 0);
+    }
+}
+
+TEST_CASE("W1-4 Lashwrithe: the life twins pay life, not mana, in the rollout AND the executor; never to 0")
+{
+    for (const int life_paid : { 0, 2, 4 })
+    {
+        CAPTURE(life_paid);
+        const GameState s = ALashBoard(2, 20);
+        const TurnSolver::Plan p = AOnePlan(ALashEquip(life_paid));
+        GameState ro = s;
+        TurnSolver::ApplyPlan(ro, p, /*is_pre_combat=*/true);
+        const GameState ex = AExec(s, p);
+        for (const GameState* g : { &ro, &ex })
+        {
+            REQUIRE(AFind(*g, 100) != nullptr);
+            CHECK(AFind(*g, 100)->equipped_to == 200);
+            CHECK(g->players[0].life == 20 - life_paid);              // fails without EquipPhyrexianPayment's life
+            CHECK(AUntappedSwamps(*g) == 2 - (4 - life_paid) / 2);    // {B}{B} / {B} / nothing
+        }
+    }
+    // The life gate at apply: a stamped 4-life twin at 4 life is not activated (nothing paid, nothing attached).
+    {
+        const GameState s = ALashBoard(2, 4);
+        const TurnSolver::Plan p = AOnePlan(ALashEquip(4));
+        GameState ro = s;
+        TurnSolver::ApplyPlan(ro, p, true);
+        const GameState ex = AExec(s, p);
+        for (const GameState* g : { &ro, &ex })
+        {
+            CHECK(g->players[0].life == 4);
+            CHECK(AFind(*g, 100)->equipped_to == 0);
+            CHECK(AUntappedSwamps(*g) == 2);
+        }
+    }
+    // One Swamp: the all-mana equip is unpayable, the 2-life twin pays {B} + 2 life.
+    {
+        GameState s = ALashBoard(1, 20);
+        GameState ro = s;
+        TurnSolver::ApplyPlan(ro, AOnePlan(ALashEquip(0)), true);
+        CHECK(AFind(ro, 100)->equipped_to == 0);
+        CHECK(ro.players[0].life == 20);
+        GameState ro2 = s;
+        TurnSolver::ApplyPlan(ro2, AOnePlan(ALashEquip(2)), true);
+        CHECK(AFind(ro2, 100)->equipped_to == 200);
+        CHECK(ro2.players[0].life == 18);
+        CHECK(AUntappedSwamps(ro2) == 0);
     }
 }

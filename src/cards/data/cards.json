@@ -9490,6 +9490,29 @@
    }
   },
   {
+   "name": "Lashwrithe",
+   "mana_cost": "{4}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [
+    "Equipment"
+   ],
+   "keywords": [
+    "Equip"
+   ],
+   "oracle_text": "Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this to it.)\nEquipped creature gets +1/+1 for each Swamp you control.\nEquip {B/P}{B/P} ({B/P} can be paid with either {B} or 2 life.) [All clauses modelled. (1) LIVING WEAPON (living_weapon): in the shared own-ETB cascade (FireOwnEtbTriggersBody, every enter route of both worlds) a 0/0 black Phyrexian Germ token is created and this Equipment attached to it in the same resolution (CR 702.92a), then the toughness SBA runs at once (CR 704.5f): with no Swamp the Germ dies. (2) +1/+1 PER SWAMP (equip_scale_per_land_subtype Swamp, power / toughness 1 per land): summed in EquipBonusFor and priced in EquipAttachDeltaFor from CountControlledLandsWithSubtype (Swamp-typed lands the controller controls now). An equip move off the Germ kills it in both worlds (ApplyEquip runs the toughness SBA when the prior host would die). (3) EQUIP {B/P}{B/P} (equip_cost, a full ManaCost read through EquipCostNow at every Equip cost / payment site): CollectActions' PHYREXIAN post-pass emits the 2-life and 4-life twins of each Equip action exactly as for Birthing Pod's activation (full fan in the decision space, life-gated: never to 0 or below; a rollout leaf gets a twin only when the all-mana bill is unpayable; SubsetPhyrexianDominated drops a life twin only when the all-mana bill is jointly payable), so mana-vs-life is SEARCHED; the life is paid after the mana at both apply sites. Metalcraft's equip {0} still overrides. NOT MODELLED: Lashwrithe leaving the battlefield in the rollout does not sweep the Germ until the next SBA (only the duel opponent can remove it); a storied first-equip waiver never picks this coloured equip (no list holds both).]",
+   "template": "custom",
+   "parameters": {
+    "is_equipment": true,
+    "equip_cost": "{B/P}{B/P}",
+    "equip_scale_per_land_subtype": "Swamp",
+    "equip_scale_power_per_land": 1,
+    "equip_scale_tough_per_land": 1,
+    "living_weapon": true
+   }
+  },
+  {
    "name": "Arcum's Astrolabe",
    "mana_cost": "{S}",
    "types": [

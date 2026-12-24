@@ -1130,6 +1130,9 @@ BOARD_ACTIVATIONS = {
     # folds (the `target` row in the decision manifest above).
     "tap_ping_damage":                           ("verb:tapping",   positive, None),  # Fireslinger / Pyromancer / Vulshok {T}
     "equip_cost_generic":                        ("verb:equip",     truthy,   "equip_cost_generic"),
+    # Lashwrithe (W1-4): a full equip cost ("{B/P}{B/P}"); its Phyrexian pay-life twins are further equip= variants
+    # told apart by the plan JSON's phyrexian_life and the line's `phyrexian` sub (the Birthing Pod shape).
+    "equip_cost":                                ("verb:equip",     truthy,   "equip_cost"),
     # Lizard Blades: reconfigure's ATTACH half rides the Equip kind, so it is offered as verb:equip at
     # the reconfigure cost. (Its UNATTACH half is a verbless `activate` ActivatePermAbility on the
     # attached chip -- `cast=Lizard Blades` cannot collide with a hand copy on a one-copy list; a list
@@ -2102,6 +2105,7 @@ INERT_PARAMS = {
     "domain_mana": "domain-scaled mana production (Faeburrow/Bloom Tender); color/amount auto-resolved in payment (left to engine)",
     "domain_self_pump": "computed P/T (Faeburrow Elder +1/+1 per color among permanents), no choice",
     "equip_cost_generic": "equip cost detail (rides is_equipment)",
+    "equip_cost": "Lashwrithe (W1-4) -- full equip cost detail (rides is_equipment); mana vs life is the Phyrexian twin of each equip= variant (phyrexian_life), searched, never a prompt",
     "equip_grants_double_strike": "static grant detail (rides is_equipment): Lizard Blades' 'Equipped creature has double strike', no choice",
     "equip_grants_haste": "static grant detail (rides is_equipment)",
     "equip_grants_first_strike": "static grant detail (rides is_equipment)",

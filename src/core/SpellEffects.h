@@ -1737,6 +1737,8 @@ inline void FireOwnEtbTriggers(GameState&, int controller, int entered_index,
 // constraint the soulbond block beside it documents.
 inline void ApplyEquip(GameState& state, int controller, int equip_id, int creature_id);
 inline int  EquipGatePowerOf(const Permanent& host, const GameState& state);
+// W1-4 (Lashwrithe's Germ): the toughness SBA, defined below with the `why` default; callers above it pass `why`.
+inline int SweepZeroToughnessSba(GameState& state, const char* why);
 // Prevent Damage phase I3 ETBs (Shriekmaw / Acidic Slime / Timeless Witness), defined below.
 inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int source_id,
                                        const CardDefinition& def, const std::string& pin = std::string());
@@ -17450,6 +17452,14 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
             state.battlefield[static_cast<std::size_t>(entered_index)].equipped_to = germ;
             if (g_play_event_sink && !g_tap_speculating)
             { EmitPlayEvent(state.turn_number, "token", def->card.m_name.str() + ": living weapon -- a Germ, equipped"); }
+            // CR 704.5f right after the trigger resolves: a Germ the bonus leaves at 0 toughness (no Swamp for
+            // Lashwrithe) -- and, under a token doubler, every extra Germ (CR 702.92a attaches to ONE) -- dies before
+            // anyone acts. Both worlds (this is the shared own-ETB body); the rollout runs no SBA of its own here.
+            SweepZeroToughnessSba(state, "living weapon Germ at 0 toughness");
+            entered_index = -1;   // the sweep erases bodies: re-find the Equipment by number
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == self_number) { entered_index = i; break; } }
+            if (entered_index < 0) { return; }
         }
     }
 
@@ -21967,6 +21977,8 @@ inline bool IsReconfigureAttach(const GameState& state, int controller, int equi
     return false;
 }
 
+inline ManaCost EquipCostNow(const GameState& state, int controller, const CardDefinition& equip_def,
+                             int host_id = 0);   // W1-4, defined below
 inline int EquipCostGenericNow(const GameState& state, int controller,
                                const CardDefinition& equip_def, int host_id = 0)
 {
@@ -21976,6 +21988,9 @@ inline int EquipCostGenericNow(const GameState& state, int controller,
     // a phantom FREE equip. Pure generic by the load-time guard (CardDatabase.cpp). Dragonfire
     // Blade's per-colour reduction below names its OWN equip ability, so it does not apply here.
     if (equip_def.params.reconfigure_cost.has_value()) { return equip_def.params.reconfigure_cost->generic; }
+    // W1-4 Lashwrithe: a full (coloured / Phyrexian) equip cost -- its MANA VALUE for every int reader (a "free?"
+    // test, a rank, a per-mana denominator). Never its payment: the payment and the Action's cost read EquipCostNow.
+    if (equip_def.params.equip_cost.has_value()) { return EquipCostNow(state, controller, equip_def, host_id).ManaValue(); }
     int cost = equip_def.params.equip_cost_generic;
     if (equip_def.params.equip_cost_less_per_target_color > 0 && host_id != 0)
     {
@@ -21984,6 +21999,58 @@ inline int EquipCostGenericNow(const GameState& state, int controller,
         if (cost < 0) { cost = 0; }        // CR 601.2f: a reduction never goes below zero
     }
     return cost;
+}
+
+// W1-4 Lashwrithe: the PRINTED equip cost as a full ManaCost (Phyrexian metadata included) -- equip_cost when set,
+// else {equip_cost_generic}. For readers that need the cost's SHAPE rather than what it costs now (the Phyrexian
+// dominance restore, a provider's order key).
+inline ManaCost EquipPrintedCost(const CardDefinition& d)
+{
+    if (d.params.equip_cost.has_value()) { return *d.params.equip_cost; }
+    ManaCost c;
+    c.generic = d.params.equip_cost_generic;
+    return c;
+}
+
+// W1-4 Lashwrithe: the equip cost IN EFFECT right now as a full ManaCost -- the one source every Equip Action's cost
+// and every Equip payment reads. Metalcraft's granted equip {0} and a reconfigure attach win first (both pure
+// generic: EquipCostGenericNow answers them); a full printed equip_cost is returned whole, Phyrexian pips and all, with
+// Dragonfire Blade's per-colour reduction off its generic part only (CR 601.2f -- a generic reduction never reduces a
+// coloured pip). A card without equip_cost gets {EquipCostGenericNow} -- byte-identical for every existing Equipment.
+inline ManaCost EquipCostNow(const GameState& state, int controller, const CardDefinition& equip_def, int host_id)
+{
+    if (equip_def.params.equip_cost.has_value() && !MetalcraftEquipZeroLive(state, controller)
+        && !equip_def.params.reconfigure_cost.has_value())
+    {
+        ManaCost c = *equip_def.params.equip_cost;
+        if (equip_def.params.equip_cost_less_per_target_color > 0 && host_id != 0)
+        {
+            c.generic -= equip_def.params.equip_cost_less_per_target_color
+                       * EquipTargetColorCount(state, controller, host_id);
+            if (c.generic < 0) { c.generic = 0; }
+        }
+        return c;
+    }
+    ManaCost c;
+    c.generic = EquipCostGenericNow(state, controller, equip_def, host_id);
+    return c;
+}
+
+// W1-4 Lashwrithe: the PAYMENT of an Equip action at apply time, both worlds. `cost_now` is the unstripped cost in
+// effect (EquipActionCostNow / StoriedWaivedCost); `phyrexian_life` is the twin's stamped life (Action::phyrexian_life,
+// 2 per pip). The twin pays its life only while the cost in effect still carries those Phyrexian pips -- a metalcraft
+// {0} or a storied waiver that replaced the cost since enumeration takes no life (nothing left to pay with it). Returns
+// the MANA to pay and sets `life_out` to the life to deduct AFTER the mana payment succeeds (the caller gates
+// life > life_out first, as the Pod executor does: paying to 0 is never legal-and-alive). phyrexian_life == 0 (every
+// existing Equip action) returns cost_now unchanged with life_out 0.
+inline ManaCost EquipPhyrexianPayment(const ManaCost& cost_now, int phyrexian_life, int& life_out)
+{
+    life_out = 0;
+    if (phyrexian_life <= 0 || cost_now.phyrexian_count < phyrexian_life / 2) { return cost_now; }
+    ManaCost c = cost_now;
+    c.StripPhyrexianForLife(phyrexian_life / 2);
+    life_out = phyrexian_life;
+    return c;
 }
 
 // The Equip action's cost recomputed AT PAYMENT time. The enumeration bakes EquipCostGenericNow
@@ -22000,9 +22067,9 @@ inline ManaCost EquipActionCostNow(const GameState& state, int controller, int e
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d && d->params.is_equipment)
         {
-            ManaCost c;
-            c.generic = EquipCostGenericNow(state, controller, *d, host_id);
-            return c;
+            // The full cost in effect (W1-4: EquipCostNow; {EquipCostGenericNow} for every generic Equipment, as
+            // before). UNSTRIPPED: a Phyrexian twin's life-paid pips come off in EquipPhyrexianPayment, at the payer.
+            return EquipCostNow(state, controller, *d, host_id);
         }
     }
     return baked;
@@ -22447,6 +22514,23 @@ inline void ApplyEquip(GameState& state, int controller, int equip_id, int creat
     // 704.5n) -- and a piece that was attached to THIS piece is now stranded. Gated, one bool test
     // for every other deck. See RefreshReconfigureCreatures.
     RefreshReconfigureCreatures(state);
+    // W1-4 (Lashwrithe's living-weapon Germ): a RE-HOST can leave the PRIOR host at 0 toughness -- the 0/0 Germ whose
+    // only toughness was this Equipment. CR 704.5f kills it before anyone acts; the executor's SBA would, but the
+    // rollout runs no SBA between plan actions, so it kept a dead body as an attacker / blocker / sac victim. The
+    // shared sweep runs here, in both worlds, ONLY when the prior host would really die (the sweep's own predicate:
+    // raw toughness <= 0 and LethalToughness <= 0) -- so a move off any host that keeps a positive toughness, i.e.
+    // every move in every current list without a living weapon, takes one board scan and changes nothing.
+    if (prior != 0 && prior != creature_id)
+    {
+        bool prior_dies = false;
+        for (const Permanent& h : state.battlefield)
+        {
+            if (h.card.m_number != prior) { continue; }
+            prior_dies = h.card.IsCreature() && h.EffectiveToughness() <= 0 && LethalToughness(h, state) <= 0;
+            break;
+        }
+        if (prior_dies) { SweepZeroToughnessSba(state, "equipment moved off it"); }
+    }
 }
 
 // True when `equip_id` is ALREADY attached to `creature_id`. The Equip enumeration never offers a

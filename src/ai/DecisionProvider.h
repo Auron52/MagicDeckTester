@@ -5093,7 +5093,9 @@ public:
             const int bonus = d ? d->params.equip_power_bonus : 0;
             const int cost  = !d ? 0 : (d->params.reconfigure_cost.has_value()
                                             ? d->params.reconfigure_cost->generic
-                                            : d->params.equip_cost_generic);
+                                            : d->params.equip_cost.has_value()          // W1-4 Lashwrithe:
+                                                  ? d->params.equip_cost->ManaValue()   //   a full equip cost's MV
+                                                  : d->params.equip_cost_generic);
             // Larger bonus first, then cheaper attach, then the lower card number.
             const long long key = (static_cast<long long>(bonus + 1000) << 40)
                                 - (static_cast<long long>(cost) << 24)

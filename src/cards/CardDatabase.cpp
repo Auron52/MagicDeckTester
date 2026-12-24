@@ -2312,6 +2312,17 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.destroy_target_creature   = params.value("destroy_target_creature", false);
     p.is_equipment              = params.value("is_equipment", false);
     p.equip_cost_generic        = params.value("equip_cost_generic", 0);
+    if (params.contains("equip_cost"))   // W1-4 Lashwrithe: a full (coloured / Phyrexian) equip cost
+    {
+        p.equip_cost = ManaCostFromString(params["equip_cost"].get<std::string>());
+        // Two printed equip costs would be read inconsistently (the int readers vs EquipCostNow). THROWN, not
+        // asserted (the reconfigure_cost precedent). Neither may an {X} equip -- no payment site chooses an X for it.
+        if (p.equip_cost_generic != 0 || p.equip_cost->has_x || p.equip_cost->x_pips != 0)
+        {
+            throw std::runtime_error("equip_cost: must not be combined with equip_cost_generic and must not "
+                                     "carry {X}: " + params["equip_cost"].get<std::string>());
+        }
+    }
     p.equip_grants_haste        = params.value("equip_grants_haste", false);
     p.equip_grants_shroud       = params.value("equip_grants_shroud", false);
     p.equip_grants_first_strike = params.value("equip_grants_first_strike", false);

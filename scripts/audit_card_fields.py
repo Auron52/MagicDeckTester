@@ -180,6 +180,9 @@ MODELED_ELSEWHERE_KEYWORDS = {
     # keyword tag; grants no evasion and changes no combat legality, so stripping it cannot mask a
     # missing combat keyword.
     "emerge",
+    # Living weapon (CR 702.92, Lashwrithe -- W1-4): modeled structurally via the `living_weapon` param (the Germ token +
+    # attach in the shared own-ETB cascade). Not a combat/evasion keyword, so stripping it masks nothing.
+    "living weapon",
 }
 # Supertypes the engine does NOT model because they are inert in goldfishing: the World rule
 # never fires (one permanent). Legendary (legend rule), Snow (snow mana) and -- since 2026-10-15 --
