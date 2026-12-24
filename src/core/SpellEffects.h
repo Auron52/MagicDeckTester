@@ -68420,7 +68420,8 @@ inline void BounceTargetSpellAt(GameState& state, int index)
 // its target is not optional) and `exclude_number` (the source's m_number: "ANOTHER target nonland permanent").
 // THE OPPONENT-SIDE FOLD holds only against a PASSIVE opponent: under a provider that searches opposing ETB targets
 // (DecisionProvider::SearchesOpposingEtbTargets -- the duel classes) the opponent's permanents stay in the searched set
-// (tempo removal is a real line there; W1-1 B fixed the fold that made it unfindable for Brinelin / Hullbreaker too).
+// (tempo removal is a real line there) -- for now only for a MANDATORY instance (Aether Channeler). Brinelin /
+// Hullbreaker keep the passive fold in the duel too (byte-identical); lifting it for them is an owed duel play change.
 // A MANDATORY instance whose folded set is empty against a passive opponent (only opposing targets) takes them
 // unfolded-by-side: the rules require a target, and which passive permanent leaves is still searched.
 // =====================================================================================================================
@@ -68431,7 +68432,9 @@ inline void BounceTriggerLegal(const GameState& state, int controller, const Car
     if (!mandatory) { reps.push_back(-1); }   // DECLINE
     std::vector<int> linked;
     if (fold) { LandfallTargetLinks(state, linked); }
-    const bool opp_fold = fold && !ResolveProvider(state).SearchesOpposingEtbTargets();
+    // Gated on `mandatory` (Aether Channeler's bounce mode) so the existing Brinelin / Hullbreaker instances keep their
+    // duel behaviour byte-identical; lifting the gate for them is a separate duel play change (W1-1 report).
+    const bool opp_fold = fold && !(mandatory && ResolveProvider(state).SearchesOpposingEtbTargets());
     std::vector<std::uint64_t> keys;   // parallel to the permanent reps; 0 = singleton
     auto walk = [&](bool fold_opp)
     {

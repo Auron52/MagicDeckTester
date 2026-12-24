@@ -6347,8 +6347,8 @@ static long long RaggaUntapPumpAxisWidth(const GameState& state, const TurnSolve
 // AETHER CHANNELER (W1-1 B): a cast OR an Aether Vial put whose ETB CHOICE pin (chosen_x) is the bounce mode fires one
 // MANDATORY instance (no decline; the width stays an upper bound). Vial-put bodies widen the bound only when such an
 // instance exists, so every deck without the card keeps its width. DUEL: where the provider searches opposing ETB
-// targets (SearchesOpposingEtbTargets) BounceTriggerLegal keeps the opponent's nonland permanents, so they widen the
-// bound too (a goldfish never reads them: byte-identical there).
+// targets (SearchesOpposingEtbTargets) BounceTriggerLegal keeps the opponent's nonland permanents for a MANDATORY (Channeler)
+// instance, so they widen the bound too (a goldfish never reads them; Brinelin / Hullbreaker are unchanged).
 // W1-1 E: how many of the packed pin's instance digits (PER-INSTANCE ETB PINS: a Naban repeat, an Archmage token copy)
 // pick the bounce mode -- each is its own MANDATORY instance with its own target digit. A one-instance pin is digit 0
 // alone: exactly the old 0 / 1 answer.
@@ -6413,7 +6413,7 @@ static long long BounceTriggerAxisWidth(const GameState& state, const TurnSolver
     }
     if (!any || inst == 0) { return 0; }
     if (instances) { *instances = inst; }
-    return 1 + own + added + (modal ? vial_added : 0) + (prov.SearchesOpposingEtbTargets() ? opp : 0);
+    return 1 + own + added + (modal ? vial_added : 0) + (modal && prov.SearchesOpposingEtbTargets() ? opp : 0);
 }
 
 static void AppendRaggaInstanceVariants(const GameState& state, const TurnSolver::Plan& p, long long w, int instances,
@@ -70582,7 +70582,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
             {
                 if (cands[existing].kind == Action::Kind::ActivateVial
                     && cands[existing].tutor_target == cands[j].tutor_target   // White Orchid pins stay distinct
-                    && cands[existing].chosen_x == cands[j].chosen_x) { has_vial = true; break; }   // E5: ETB-choice pins too
+                    && cands[existing].chosen_x == cands[j].chosen_x   // E5: ETB-choice pins too
+                    && cands[existing].scry_pin == cands[j].scry_pin) { has_vial = true; break; }   // W1-1: own-ETB look pins
             }
             if (has_vial) { continue; }
         }
@@ -92652,7 +92653,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             {
                 if (cands[existing].kind == Action::Kind::ActivateVial
                     && cands[existing].tutor_target == cands[j].tutor_target   // White Orchid pins stay distinct
-                    && cands[existing].chosen_x == cands[j].chosen_x) { has_vial = true; break; }   // E5: ETB-choice pins too
+                    && cands[existing].chosen_x == cands[j].chosen_x   // E5: ETB-choice pins too
+                    && cands[existing].scry_pin == cands[j].scry_pin) { has_vial = true; break; }   // W1-1: own-ETB look pins
             }
             if (has_vial) { continue; }
         }

@@ -188,7 +188,8 @@ TEST_CASE("W1-1 Sea Gate Oracle: each pin takes one look into hand and bottoms t
         const std::string other = pin == 1 ? "Counterspell" : "Llanowar Elves";
         CHECK(HandNamesWb(s) == std::vector<std::string>{ want });
         CHECK(s.players[0].library.size() == lib0 - 1);
-        CHECK(s.players[0].library.back().m_name.str() == other);   // the other card on the BOTTOM
+        { const Library& L = s.players[0].library;
+          CHECK(L[L.size() - 1].m_name.str() == other); }   // the other card on the BOTTOM
         CHECK(s.players[0].library.front().m_name.str() == "Island");
     }
     // Executor (EffectHandler, the cast resolution) == rollout (TurnSolver::ApplyPlan) under each searched pin.
@@ -209,7 +210,8 @@ TEST_CASE("W1-1 Sea Gate Oracle: each pin takes one look into hand and bottoms t
             ExecResolveWb(ex, "Sea Gate Oracle", num, 0);
         }
         CHECK(HandNamesWb(roll) == HandNamesWb(ex));
-        CHECK(roll.players[0].library.back().m_name == ex.players[0].library.back().m_name);
+        { const Library& R = roll.players[0].library; const Library& E = ex.players[0].library;
+          CHECK(R[R.size() - 1].m_name == E[E.size() - 1].m_name); }
     }
     // The search fans BOTH picks: the base (the provider's front) and one variant for the second look.
     CHECK(pins == std::set<int>{ -1, 1 });
