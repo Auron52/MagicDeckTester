@@ -123,13 +123,34 @@ step 1 must re-choose inside the joint prepay, not per cast.
 - The mana oracle stays a separate implementation: the payer must not reuse oracle code.
 
 ## Running jobs
-- At handoff, the probe build (`box_lane.sh` PID 818945, log `build/scratch/line-payer/build2.log`) may still be
-  running or may have just ended. No engine batch has been launched.
+None. The probe build finished cleanly, and `build/scratch/line-payer/mtg.probe` is the binary at the WIP commit.
+Step 1 of the remaining steps is done.
 
 ## Measurements so far
-- None from the probe yet.
+- **Byte-identity (quick check): PASS.** Manifest `build/scratch/line-payer/identq.json`: stompy_surprise,
+  jumbo_cactuar, bruna, selesnya_lifegain, 3 games each, seed 7310001, 2 threads. The `base`, `off` and `on` arms
+  have identical `digest=` AND identical `units=` for every job (`identq.{base,off,on}.out`). CPU: on vs off
+  2.10 s vs 1.94 s user. The sample is too small to measure overhead; get it from the corpus run. Events:
+  `identq.on.jsonl` (1796 lines). The 13-deck identity run (`ident3.json`) was not run; the corpus off/on pair
+  covers it.
+- Quick-sample counts (12 games, NOT the report; drops include every rollout/search apply):
+  - bruna: applies 29,712; drops 1,046.
+    - single 472, root-infeasible 325, exhausted 249, realised 0, float_line 11.
+    - Hook B: 584 line-keep firings, all in recorded casts. 308 strand under the payer alone, and the backtracker
+      realised all 308 (mostly 5-16 payer calls, at most 139 µs). The other 276 are UNMODELED with
+      `perm-field:Remote Farm`.
+  - jumbo: drops 160, all root-infeasible (float_line 50); hook B 1 firing (realised).
+  - stompy: drops 5 (root-infeasible 3, exhausted 2).
+  - selesnya: 0 drops; 9 line-keep firings, none inside a recorded cast.
+- **Known gap to fix before the corpus run:** `Transfer`'s per-permanent field whitelist rejects a Remote Farm (karoo)
+  payment. Some field other than tapped / storage_counters / mana_flex / mana_tap_mark / pay_sac_eaten /
+  mana_tap_life_loss changes when it pays. Find the field (diff `a` vs `n` in `Transfer`) and whitelist it if it is
+  payment-only.
+- Early read, low confidence: hook A drops are dominated by `single` and `root-infeasible`. These are lines that no
+  payment re-choice in the given order can pay (PHANTOM-like gate admissions), not stranded payments. Hook B looks
+  promising: the backtracker reproduced every line-keep rescue it could model, cheaply. Confirm on the corpus.
 - First full worktree build (2-slot lane): ~10 min.
-- Baseline binary saved: `build/scratch/line-payer/mtg.base`.
+- Baseline binary saved: `build/scratch/line-payer/mtg.base` (pre-probe build of 98df6e3e6 src).
 
 ## Helper files
 - `logs/line-payer/make_manifest.py` (corpus manifest).
