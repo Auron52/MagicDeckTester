@@ -7363,14 +7363,16 @@ inline bool CanAutoFireAltPayload(const GameState& state, int controller_index,
 // Destroy all enchantment permanents (Reverent Silence) -- including the caster's own Aria of
 // Flame / Tainted Remedy. Each goes to its owner's graveyard. Shared by both paths.
 inline bool PermanentIndestructible(const GameState& state, const Permanent& q);   // defined below
+inline bool SurvivesDestroy(GameState& state, Permanent& q);                        // P9: defined below
 inline void DestroyAllEnchantments(GameState& state)
 {
     // Indestructible ones stay (CR 702.12b): read for every permanent BEFORE any leaves (the destroy is simultaneous),
-    // so under Enchanted Evening a Knight Exemplar destroyed here still protects its Knights from it.
+    // so under Enchanted Evening a Knight Exemplar destroyed here still protects its Knights from it. A regeneration
+    // shield (P9, CR 701.15) also keeps one (an animated enchantment creature), used up here.
     std::vector<int> spared;
-    for (const Permanent& q : state.battlefield)
+    for (Permanent& q : state.battlefield)
     {
-        if (q.card.HasType(CardType::Enchantment) && PermanentIndestructible(state, q))
+        if (q.card.HasType(CardType::Enchantment) && SurvivesDestroy(state, q))
         { spared.push_back(q.card.m_number); }
     }
     for (std::vector<Permanent>::iterator it = state.battlefield.begin();
@@ -8131,6 +8133,119 @@ inline bool CreatureIndestructibleFromLord(const GameState& state, const Permane
 // deliberately keep reading the keyword alone: a lord's grant can end mid-turn, so for them it is not a proof.
 inline bool PermanentIndestructible(const GameState& state, const Permanent& q)
 { return q.HasKeyword(Keyword::Indestructible) || CreatureIndestructibleFromLord(state, q); }
+
+// ==== P9: THE REGENERATION SHIELD (CR 701.15; docs/design/control-decks-integration-plan.md P9) ======================
+// "Regenerate [permanent]" sets up a replacement effect: THE NEXT TIME it would be destroyed this turn, instead tap it,
+// remove all damage marked on it and remove it from combat (701.15a/b). The shield is Permanent::RegenShields() (a
+// 2-bit saturating count, cleared at every cleanup site), for EITHER player's permanent, in or out of combat.
+//
+// WHERE IT IS CONSUMED: at every DESTROY chokepoint and every LETHAL-DAMAGE death (CR 704.5g; deathtouch damage, 704.5h,
+// is marked as lethal damage here), exactly the sites that read PermanentIndestructible for a destruction. Indestructible
+// is read FIRST (an indestructible permanent is not destroyed, so no shield is used). Never consumed by toughness 0 or
+// less (704.5f), a sacrifice, an exile, a bounce, a tuck or -X/-X: those sites never call in here.
+//
+// THE API OTHER PACKAGES CALL (P1 Pillage / Terror-likes, P2 Wrath of God / Jokulhaups, P4 Dawn Charm mode 2, P10 Korlash):
+//   * GrantRegenShield(state, card_number)   -- the RESOLUTION of "Regenerate target creature" / "Regenerate this":
+//                                               +1 shield on that permanent (false when it is gone). A spell's mode
+//                                               (Dawn Charm) or an ability (PermAbilityMode::Regenerate) calls it.
+//   * CantBeRegeneratedScope guard(bool)     -- wrap the destroy of a spell that says "It can't be regenerated" /
+//                                               "They can't be regenerated" (CardParams::cant_be_regenerated) in this
+//                                               scope: every chokepoint inside skips the shields (CR 701.15c), while
+//                                               indestructible still saves. E.g. in P2's resolver:
+//                                                 { CantBeRegeneratedScope nr(def.params.cant_be_regenerated);
+//                                                   DestroyRemoveTogether(...); }
+//                                               It is thread-local and nests; the executor and the rollout resolve on
+//                                               their own threads, so each sees only its own scope.
+//   * SurvivesDestroy(state, q)              -- THE chokepoint test for a NEW destroy / lethal-damage site: true =
+//                                               the permanent stays (indestructible, or a shield was CONSUMED: it is
+//                                               now tapped, its damage removed, out of combat). Call it only when the
+//                                               destruction is actually happening (it mutates).
+//   * SurvivesDestroyPredict(state, q)       -- the same answer WITHOUT consuming (projections, target-value reads).
+//   * RegenShieldUp(q)                       -- a shield exists and regeneration is not blocked by the scope.
+// Byte-identical for every game that never regenerates: every helper returns at once on a zero count.
+inline thread_local int t_cant_be_regenerated = 0;   // depth of CantBeRegeneratedScope (0 = shields apply)
+struct CantBeRegeneratedScope
+{
+    bool on;
+    explicit CantBeRegeneratedScope(bool cant) : on(cant) { if (on) { ++t_cant_be_regenerated; } }
+    ~CantBeRegeneratedScope() { if (on) { --t_cant_be_regenerated; } }
+    CantBeRegeneratedScope(const CantBeRegeneratedScope&) = delete;
+    CantBeRegeneratedScope& operator=(const CantBeRegeneratedScope&) = delete;
+};
+inline bool RegenerationBlocked() { return t_cant_be_regenerated > 0; }
+inline bool RegenShieldUp(const Permanent& q) { return q.RegenShields() > 0 && !RegenerationBlocked(); }
+
+// REMOVED FROM COMBAT (701.15b). The combat core (ai/Combat.cpp) installs a RegenCombatScope around one combat's damage
+// (from the after-blockers window to the last damage step); a shield consumed while it is installed records the
+// permanent here, and the combat core then treats it as no longer attacking or blocking: it deals and is dealt no
+// further combat damage (a blocked attacker stays blocked, CR 506.4). Outside combat nothing is recorded.
+inline thread_local std::vector<int>* t_regen_left_combat = nullptr;
+struct RegenCombatScope
+{
+    std::vector<int>  left;
+    std::vector<int>* prev;
+    RegenCombatScope() : prev(t_regen_left_combat) { t_regen_left_combat = &left; }
+    ~RegenCombatScope() { t_regen_left_combat = prev; }
+    RegenCombatScope(const RegenCombatScope&) = delete;
+    RegenCombatScope& operator=(const RegenCombatScope&) = delete;
+};
+// Was `number` removed from the current combat by a regeneration?
+inline bool RegenLeftCombat(int number)
+{
+    return t_regen_left_combat != nullptr
+        && std::find(t_regen_left_combat->begin(), t_regen_left_combat->end(), number) != t_regen_left_combat->end();
+}
+
+// The RESOLUTION of a regeneration: +1 shield on the permanent numbered `card_number` (saturating at 3). False when it is
+// not on the battlefield (the target left: CR 608.2b, the ability does nothing).
+inline bool GrantRegenShield(GameState& state, int card_number)
+{
+    for (Permanent& q : state.battlefield)
+    {
+        if (q.card.m_number != card_number) { continue; }
+        q.SetRegenShields(q.RegenShields() + 1);
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "ability", q.card.m_name.str() + ": regeneration shield (until end of turn)"); }
+        return true;
+    }
+    return false;
+}
+
+// The REPLACEMENT itself (CR 701.15a/b): one shield used; the permanent is tapped, all damage removed (which also
+// clears a deathtouch kill, marked here as lethal damage), and it leaves the current combat. False (nothing changed)
+// when no shield is up or a "can't be regenerated" scope is open.
+inline bool ConsumeRegenShield(GameState& state, Permanent& q)
+{
+    if (!RegenShieldUp(q)) { return false; }
+    q.SetRegenShields(q.RegenShields() - 1);
+    q.damage = 0;
+    q.tapped = true;
+    if (t_regen_left_combat != nullptr
+        && std::find(t_regen_left_combat->begin(), t_regen_left_combat->end(), q.card.m_number)
+           == t_regen_left_combat->end())
+    { t_regen_left_combat->push_back(q.card.m_number); }
+    if (g_play_event_sink && !g_tap_speculating)
+    { EmitPlayEvent(state.turn_number, "ability", q.card.m_name.str() + " regenerates (tapped, damage removed)"); }
+    return true;
+}
+
+// THE destroy / lethal-damage chokepoint test (see the block comment): indestructible first, then a shield (consumed).
+inline bool SurvivesDestroy(GameState& state, Permanent& q)
+{
+    if (PermanentIndestructible(state, q)) { return true; }
+    return ConsumeRegenShield(state, q);
+}
+// The same answer, read only (no shield is used).
+inline bool SurvivesDestroyPredict(const GameState& state, const Permanent& q)
+{ return PermanentIndestructible(state, q) || RegenShieldUp(q); }
+// A LETHAL-DAMAGE death (CR 704.5g) at a site that also reaches toughness <= 0: indestructible saves as before (these
+// sites always read it that way), but a shield is consumed only when toughness is above 0 -- a 0-toughness creature is
+// put into the graveyard by 704.5f, which is neither destruction nor regenerable (701.15).
+inline bool SurvivesLethalDamage(GameState& state, Permanent& q, int toughness)
+{
+    if (PermanentIndestructible(state, q)) { return true; }
+    return toughness > 0 && ConsumeRegenShield(state, q);
+}
 
 inline bool OpposingHexproof(const GameState& state, const Permanent& q, int controller)
 {
@@ -9159,9 +9274,9 @@ inline void FlushIncineratorDamageTriggers(GameState& state)
     ++state.noncombat_trigger_depth;
     for (std::size_t i = state.battlefield.size(); i-- > 0;)
     {
-        const Permanent& p = state.battlefield[i];
+        Permanent& p = state.battlefield[i];
         if ((p.card.IsCreature() || p.is_animated) && p.damage > 0
-            && p.damage >= LethalToughness(p, state) && !PermanentIndestructible(state, p))
+            && p.damage >= LethalToughness(p, state) && !SurvivesLethalDamage(state, p, LethalToughness(p, state)))
         { CounterPingKillAt(state, i, "lethal damage before Incinerator trigger"); }
     }
     --state.noncombat_trigger_depth;
@@ -9214,7 +9329,8 @@ inline void FlushIncineratorDamageTriggers(GameState& state)
                 const int before = p.damage;
                 p.damage += event.amount;
                 ApplyBurnToCreature(state, p, before, 0, event.controller);
-                dead = p.damage >= LethalToughness(p, state) && !PermanentIndestructible(state, p);
+                dead = p.damage >= LethalToughness(p, state)
+                    && !SurvivesLethalDamage(state, p, LethalToughness(p, state));
             }
             else { break; }
             if (dead)
@@ -12439,7 +12555,8 @@ inline bool LegendCopiesInterchangeable(const GameState& state, const std::vecto
             || !static_cast<const std::string&>(p.copy_printed_name).empty() || p.chosen_color != -1
             || p.chosen_subtype_id != 0 || p.chosen_keyword_mask != 0 || p.linked_exile_number != 0
             || p.chosen_player >= 0
-            || p.once_per_turn_used || p.skip_next_untap || p.paired_with != 0)
+            || p.once_per_turn_used || p.skip_next_untap || p.paired_with != 0
+            || p.RegenShields() != 0)   // P9: a regeneration shield is per-turn state the copy would not carry
         { return false; }
         if (p.tapped != a.tapped || p.entered_this_turn != a.entered_this_turn
             || p.gained_control_this_turn != a.gained_control_this_turn || p.is_token != a.is_token
@@ -14144,7 +14261,8 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
     if (p.aura_attached_to != 0 || p.equipped_to != 0 || p.paired_with != 0)      { return false; }
     if (p.temp_power_bonus != 0 || p.temp_tough_bonus != 0)                       { return false; }
     if (p.temp_lifelink || p.temp_double_strike || p.temp_vigilance || p.temp_evasion != 0 || p.return_at_end_step
-        || p.skip_next_untap || p.etb_tap_pending || p.temp_base_set)             { return false; }
+        || p.skip_next_untap || p.etb_tap_pending || p.temp_base_set
+        || p.RegenShields() != 0)                                                  { return false; }   // P9 shield
     if (!mix_doom && (p.temp_haste || p.exile_at_end || p.sac_at_end_step
                       || p.destroy_at_end_if_attacked || p.unearthed))           { return false; }
     if (p.is_animated || p.echo_resolved)                                         { return false; }
@@ -15947,7 +16065,7 @@ inline void AskHumanEtbDestroyVictims(GameState& state, int controller, const Ca
         {
             Permanent& q = state.battlefield[i];
             if (q.card.m_number != num) { continue; }
-            if (PermanentIndestructible(state, q)) { break; }
+            if (SurvivesDestroy(state, q)) { break; }   // indestructible, or a regeneration shield used (P9)
             const int ctrl = q.controller_index;
             if (g_play_event_sink && !g_tap_speculating)
             {
@@ -16372,7 +16490,7 @@ inline void PerformMvCastDamageOppCreatures(GameState& state, int controller,
         ++hit;
         q.damage += dmg;
         if (q.damage >= q.EffectiveToughness()
-            && !PermanentIndestructible(state, q))
+            && !SurvivesLethalDamage(state, q, q.EffectiveToughness()))
         {
             ++killed;
             const int dead_controller = q.controller_index;
@@ -18209,7 +18327,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
             if (q.controller_index != opp || !q.card.IsCreature()) { continue; }
             q.damage += p.etb_damage_each_opponent;
             if (q.damage >= q.EffectiveToughness()
-                && !PermanentIndestructible(state, q))
+                && !SurvivesLethalDamage(state, q, q.EffectiveToughness()))
             {
                 const int dead_controller = q.controller_index;
                 if (!UnearthExileDeferred(state, i, "would die (lethal damage)", unearth_left))
@@ -22292,7 +22410,7 @@ inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardD
         // paired spell the same permanent may be chosen for both target words
         // (CR 115.3), so defer its SBA until the second hit has resolved.
         if (!defer_sba && ((walker && p.loyalty <= 0)
-            || (p.damage >= LethalToughness(p, s) && !PermanentIndestructible(s, p))))
+            || (p.damage >= LethalToughness(p, s) && !SurvivesLethalDamage(s, p, LethalToughness(p, s)))))
         {
             // Duel sweep 11: name the source -- this path also deals SPELL damage (Chain Lightning, Skewer the Critics),
             // which the event called "lethal ability damage".
@@ -24428,7 +24546,7 @@ inline void DestroyAttackedAtEndStep(GameState& state)
     {
         if (!p.destroy_at_end_if_attacked) { continue; }
         p.destroy_at_end_if_attacked = false;   // the delayed trigger fires once, whatever it does
-        if (p.AttacksThisTurn() > 0 && !PermanentIndestructible(state, p))
+        if (p.AttacksThisTurn() > 0 && !SurvivesDestroy(state, p))   // P9: a regeneration shield is used here
         { due.emplace_back(p.card.m_number, p.controller_index); }
     }
     for (const std::pair<int, int>& d : due)
@@ -24569,7 +24687,7 @@ inline void PerformDamageAllCreatures(GameState& state, int controller,
         Permanent& q = state.battlefield[i];
         if (!q.card.IsCreature()) { continue; }
         if (q.damage < LethalToughness(q, state)) { continue; }
-        if (PermanentIndestructible(state, q)) { continue; }
+        if (SurvivesLethalDamage(state, q, LethalToughness(q, state))) { continue; }
         if (UnearthExileDeferred(state, i, "would die (lethal damage)", unearth_left)) { continue; }
         died.push_back({ q.card, q.controller_index, q.is_token,
                          MinusCountersOn(q), DyingCountersTotal(q), q.owner_index });
@@ -24769,7 +24887,7 @@ inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int sou
     }
     const int bi = legal[static_cast<std::size_t>(k)];
     Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
-    if (PermanentIndestructible(state, q)) { return; }   // targeted, not destroyed
+    if (SurvivesDestroy(state, q)) { return; }   // targeted, not destroyed (indestructible / regenerated, P9)
     const Card dead = q.card;
     const int  dead_ctrl = q.controller_index;
     const int  dead_owner = q.owner_index;
@@ -25131,10 +25249,10 @@ inline void ResolveCastTriggerTargets(GameState& state, int controller, const st
     std::vector<int> spared;
     if (destroy)
     {
-        for (const Permanent& q : state.battlefield)
+        for (Permanent& q : state.battlefield)   // P9: a regeneration shield also spares one (used up here)
         {
             if (std::find(numbers.begin(), numbers.end(), q.card.m_number) != numbers.end()
-                && PermanentIndestructible(state, q)) { spared.push_back(q.card.m_number); }
+                && SurvivesDestroy(state, q)) { spared.push_back(q.card.m_number); }
         }
     }
     for (int num : numbers)
@@ -25233,18 +25351,25 @@ inline bool DestroyLeavesInPlace(const GameState& state, const Permanent& q) { r
 // other caller destroys (false).
 inline int DestroyRemoveTogether(GameState& state, const std::vector<int>& numbers, const std::string& src_name,
                                  std::vector<DestroyedTogether>& gone, std::vector<Permanent>& unearth_left,
-                                 bool sba = false)
+                                 bool sba = false, bool may_regenerate = true)
 {
+    // P9: `may_regenerate` false = "They can't be regenerated" (Wrath of God, Jokulhaups: CR 701.15c) -- no regeneration
+    // shield is used by this destroy; indestructible still keeps a permanent. P2's DestroyAllTogether passes
+    // `!cant_regenerate` here.
+    CantBeRegeneratedScope no_regen(!may_regenerate);
     int n = 0;
     // The destroy is simultaneous: indestructibility is read for every permanent BEFORE any of them leaves, so a Knight
     // Exemplar destroyed in the same "destroy all" still protects the other Knights from it (CR 702.12b, 613.1f).
     std::vector<int> spared;
     if (!sba)
     {
-        for (const Permanent& q : state.battlefield)
+        // P9: a regeneration shield also keeps one (CR 701.15, used up here; skipped inside a CantBeRegeneratedScope).
+        // DestroyLeavesInPlace stays the indestructible test alone, since the Force of Vigor fold reads it as a
+        // rest-of-turn proof and a shield is a one-shot.
+        for (Permanent& q : state.battlefield)
         {
             if (std::find(numbers.begin(), numbers.end(), q.card.m_number) != numbers.end()
-                && DestroyLeavesInPlace(state, q)) { spared.push_back(q.card.m_number); }
+                && (DestroyLeavesInPlace(state, q) || ConsumeRegenShield(state, q))) { spared.push_back(q.card.m_number); }
         }
     }
     for (int num : numbers)
@@ -25259,7 +25384,9 @@ inline int DestroyRemoveTogether(GameState& state, const std::vector<int>& numbe
             if (g_play_event_sink && !g_tap_speculating)
             {
                 EmitPlayEvent(state.turn_number, "trigger",
-                              src_name + ": " + q.card.m_name.str() + " is indestructible -- it stays");
+                              src_name + ": " + q.card.m_name.str()
+                              + (DestroyLeavesInPlace(state, q) ? " is indestructible -- it stays"
+                                                                : " regenerates -- it stays"));
             }
             continue;
         }
@@ -25813,7 +25940,7 @@ inline void ResolveOptionalDestroyArtifactEnchantment(GameState& state, int cont
     }
     const int bi = legal[static_cast<std::size_t>(k)];
     Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
-    if (PermanentIndestructible(state, q)) { return; }   // targeted, not destroyed
+    if (SurvivesDestroy(state, q)) { return; }   // targeted, not destroyed (indestructible / regenerated, P9)
     const Card dead = q.card;
     const int  dead_ctrl = q.controller_index;
     const int  dead_owner = q.owner_index;
@@ -26794,13 +26921,14 @@ inline void ResolveEtbDestroyNonbasicLandOptional(GameState& state, int controll
         return;
     }
     const int bi = legal[static_cast<std::size_t>(k)];
-    const Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
+    Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
     const Card dead = q.card;
     const int  dead_ctrl = q.controller_index;
     const int  dead_owner = q.owner_index;
     // An indestructible target is not destroyed, but the ability still resolves: "its controller may
     // search" does not depend on the destruction (no "if you do"). Not reachable in the Spirits 60.
-    const bool destroyed = !PermanentIndestructible(state, q);
+    // A regeneration shield (P9) likewise keeps it, used up here.
+    const bool destroyed = !SurvivesDestroy(state, q);
     const bool was_creature = q.card.IsCreature();
     const bool was_token = q.is_token;
     const int  m1 = MinusCountersOn(q);
@@ -26908,7 +27036,7 @@ inline void ResolveEtbDividedCreatureDamage(GameState& state, int controller, co
     for (int i : legal)
     {
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-        const bool unkillable = PermanentIndestructible(state, q);
+        const bool unkillable = SurvivesDestroyPredict(state, q);   // P9: a shielded creature reads as unkillable too
         need.push_back(unkillable ? 0 : std::max(1, LethalToughness(q, state) - q.damage));
     }
     std::vector<int> alloc = ResolveProvider(state).EtbDividedDamageAlloc(state, controller, legal, need, total);
@@ -26966,7 +27094,7 @@ inline void ResolveEtbDividedCreatureDamage(GameState& state, int controller, co
         if (std::find(hit_numbers.begin(), hit_numbers.end(), q.card.m_number) == hit_numbers.end()) { continue; }
         if (!(q.card.IsCreature() || q.is_animated)) { continue; }
         if (q.damage < LethalToughness(q, state)) { continue; }
-        if (PermanentIndestructible(state, q)) { continue; }
+        if (SurvivesLethalDamage(state, q, LethalToughness(q, state))) { continue; }
         if (UnearthExileDeferred(state, i, "would die (lethal damage)", unearth_left)) { continue; }
         died.push_back({ q.card, q.controller_index, q.is_token,
                          MinusCountersOn(q), DyingCountersTotal(q), q.owner_index });
@@ -29129,8 +29257,8 @@ inline void ResolveDestroyTargetNonbasicLand(GameState& state, int controller, c
         if (c >= 0 && c < static_cast<int>(legal.size())) { k = c; }
     }
     const int bi = legal[static_cast<std::size_t>(k)];
-    const Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
-    if (PermanentIndestructible(state, q)) { return; }
+    Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
+    if (SurvivesDestroy(state, q)) { return; }   // indestructible, or a regeneration shield used (P9)
     const Card dead = q.card;
     const int  owner = q.owner_index;
     const bool own = q.controller_index == controller;
@@ -36764,6 +36892,7 @@ inline void DestroyLargestOppCreature(GameState& state, int controller)
     }
     if (pick >= 0)
     {
+        if (SurvivesDestroy(state, state.battlefield[pick])) { return; }   // P9: a regeneration shield keeps it
         const Permanent dead = state.battlefield[pick];
         if (!UnearthExileInstead(state, static_cast<std::size_t>(pick), "destroyed"))
         {
@@ -44617,6 +44746,7 @@ inline std::uint64_t StealAttackBodyKey(const GameState& s, const Permanent& q)
     c.temp_evasion = 0;
     c.temp_indestructible = false;
     c.once_per_turn_used = false;
+    c.SetRegenShields(0);   // P9: mixed below (gated)
     std::uint64_t k = 0;
     if (!LandfallTargetFoldKey(s, c, k))
     { return 0xA5A5000000000000ull ^ static_cast<std::uint64_t>(static_cast<std::uint32_t>(q.card.m_number)); }
@@ -44627,6 +44757,7 @@ inline std::uint64_t StealAttackBodyKey(const GameState& s, const Permanent& q)
         | (q.once_per_turn_used ? 8u : 0u) | (q.cond_haste ? 16u : 0u) | (q.temp_vigilance ? 32u : 0u)
         | (q.temp_base_set ? 64u : 0u));
     if (q.temp_evasion != 0) { mix(0xE7A5000u | q.temp_evasion); }   // ctrl_block only: 0 (unmixed) in goldfish
+    if (q.RegenShields() != 0) { mix(0x8E6E000u | static_cast<unsigned>(q.RegenShields())); }   // P9 (0 unmixed)
     return k;
 }
 
@@ -44953,12 +45084,33 @@ inline void RemovePlusCounters(Permanent& p, int n)
 // Would the toughness / lethal-damage SBA (CR 704.5f / 704.5g) kill `q` now? The SAME predicate the
 // executor's GameEngine::CheckStateBasedActions applies (LethalToughness, indestructible saves only
 // from damage), so an inline death here is the death the executor would apply.
-inline bool CounterPingSbaDead(const Permanent& q, const GameState& state)
+//
+// P9 (regeneration, CR 701.15): three readings of it.
+//   * CounterPingSbaLethal -- the raw SBA (toughness <= 0, or lethal damage on a non-indestructible creature).
+//   * CounterPingSbaDead   -- the PREDICTION: a lethal-damage death that a regeneration shield would replace reads as
+//                             surviving (a toughness-0 death never does). Read-only; every projection uses it.
+//   * CounterPingSbaDeadRegen -- the KILL SITE's test: as CounterPingSbaDead, but a shield that saves the creature is
+//                             USED (tapped, damage removed, out of combat). Every site that then kills calls this one,
+//                             so a shielded creature is never left standing with lethal damage and an unused shield.
+// With no shield anywhere all three are the old predicate (byte-identical).
+inline bool CounterPingSbaLethal(const Permanent& q, const GameState& state)
 {
     if (!q.card.IsCreature()) { return false; }
     const int t = LethalToughness(q, state);
     if (t <= 0) { return true; }
     return q.damage > 0 && q.damage >= t && !PermanentIndestructible(state, q);
+}
+inline bool CounterPingSbaDead(const Permanent& q, const GameState& state)
+{
+    if (!CounterPingSbaLethal(q, state)) { return false; }
+    if (q.RegenShields() == 0) { return true; }
+    return LethalToughness(q, state) <= 0 || !RegenShieldUp(q);
+}
+inline bool CounterPingSbaDeadRegen(GameState& state, Permanent& q)
+{
+    if (!CounterPingSbaLethal(q, state)) { return false; }
+    if (q.RegenShields() == 0) { return true; }
+    return LethalToughness(q, state) <= 0 || !ConsumeRegenShield(state, q);
 }
 
 // Put the creature at battlefield index `i` into the graveyard as an SBA death (the executor's SBA, exactly),
@@ -45005,8 +45157,8 @@ inline int SbaKillDeadCreatures(GameState& state, const char* why)
         std::vector<Permanent> unearth_left;   // unearthed: exiled instead (lockstep with the executor SBA)
         for (std::size_t i = 0; i < state.battlefield.size(); )
         {
-            const Permanent& q = state.battlefield[i];
-            if (!CounterPingSbaDead(q, state)) { ++i; continue; }
+            Permanent& q = state.battlefield[i];
+            if (!CounterPingSbaDeadRegen(state, q)) { ++i; continue; }   // P9: a shield is used here
             if (UnearthExileDeferred(state, i, why, unearth_left)) { continue; }
             if (LethalToughness(q, state) <= 0) { state.NoteDuelLeave(q.card.m_number, GameState::DuelLeave::Sba); }
             died.push_back({ q.card, q.controller_index, q.is_token, MinusCountersOn(q), DyingCountersTotal(q),
@@ -45056,7 +45208,7 @@ inline void DrainPendingZeroToughness(GameState& state)
             // The queue also holds FIGHT participants (the Voracious Hydra fight queues both bodies),
             // which die to marked lethal damage (CR 704.5g), not to 0 toughness (CR 704.5f). The
             // reason is display text only (the viewer's play event; no digest reads it).
-            if (CounterPingSbaDead(state.battlefield[i], state))
+            if (CounterPingSbaDeadRegen(state, state.battlefield[i]))
             {
                 const bool zero_t = LethalToughness(state.battlefield[i], state) <= 0;
                 CounterPingKillAt(state, i, zero_t ? "0 toughness" : "lethal damage");
@@ -45135,8 +45287,8 @@ inline int ResolveAllCreaturesMinusX(GameState& state, int controller, const Car
         std::vector<Permanent> unearth_left;
         for (std::size_t i = 0; i < state.battlefield.size(); )
         {
-            const Permanent& q = state.battlefield[i];
-            if (!CounterPingSbaDead(q, state)) { ++i; continue; }
+            Permanent& q = state.battlefield[i];
+            if (!CounterPingSbaDeadRegen(state, q)) { ++i; continue; }   // P9: a shield is used here
             if (UnearthExileDeferred(state, i, why.c_str(), unearth_left)) { continue; }
             // DUEL (R2-17, as SbaKillDeadCreatures): a toughness-0 death is an SBA, not a destroy, so the owner's
             // state replays it as Dies (no indestructible, no umbra armor). Lethal damage stays a destroy.
@@ -46503,7 +46655,7 @@ inline void ResolveCounterDestroyArtEnch(GameState& state, int controller, int s
     else
     {
         RemovePlusCounters(state.battlefield[static_cast<std::size_t>(si)], 1);
-        if (CounterPingSbaDead(state.battlefield[static_cast<std::size_t>(si)], state))
+        if (CounterPingSbaDeadRegen(state, state.battlefield[static_cast<std::size_t>(si)]))
         { CounterPingKillAt(state, static_cast<std::size_t>(si), "its last +1/+1 counter was removed"); }
     }
     int bi = -1;
@@ -46514,7 +46666,7 @@ inline void ResolveCounterDestroyArtEnch(GameState& state, int controller, int s
     }
     if (bi < 0) { return; }   // the target left: the ability does nothing (CR 608.2b)
     Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
-    if (PermanentIndestructible(state, q)) { return; }
+    if (SurvivesDestroy(state, q)) { return; }   // indestructible, or a regeneration shield used (P9)
     const Card dead = q.card;
     const int  dead_ctrl = q.controller_index;
     const int  dead_owner = q.owner_index;
@@ -46578,7 +46730,7 @@ inline bool ResolveCounterPing(GameState& state, int controller, int source_id, 
 
     // COST, then the SBA check before resolution.
     RemovePlusCounters(state.battlefield[si], 1);
-    if (CounterPingSbaDead(state.battlefield[si], state))
+    if (CounterPingSbaDeadRegen(state, state.battlefield[si]))
     { CounterPingKillAt(state, static_cast<std::size_t>(si), "its last +1/+1 counter was removed"); }
 
     // RESOLUTION. A creature target that left is an illegal target: the ability does nothing (CR 608.2b).
@@ -46614,7 +46766,7 @@ inline bool ResolveCounterPing(GameState& state, int controller, int source_id, 
             q.damage += dmg;
             dealt = true;
             what  = q.card.m_name.str();
-            if (CounterPingSbaDead(q, state)) { CounterPingKillAt(state, i, "lethal damage"); }
+            if (CounterPingSbaDeadRegen(state, q)) { CounterPingKillAt(state, i, "lethal damage"); }
             break;
         }
     }
@@ -56692,6 +56844,7 @@ inline void EotWindowEndOfTurnReset(GameState& state)
         p.temp_double_strike    = false;
         p.temp_evasion          = 0;
         p.temp_indestructible   = false;
+        p.SetRegenShields(0);   // P9: a regeneration shield lasts until end of turn (CR 701.15a, 514.2)
         p.is_animated           = false;
         p.animated_printed_types = false;
     }
@@ -64760,6 +64913,7 @@ inline bool SacLandTwins(const GameState& state, const Permanent& a, const Perma
             || p->storage_counters != 0 || p->charge_counters != 0 || p->verse_counters != 0
             || p->lore_counters != 0 || p->skip_next_untap || p->exile_at_end || p->sac_at_end_step
             || p->destroy_at_end_if_attacked || p->return_at_end_step || p->unearthed || p->temp_base_set
+            || p->RegenShields() != 0                                                  // P9 shield
             || p->marked_for_destruction || p->islandize_target != 0 || p->paired_with != 0
             || p->aura_attached_to != 0 || p->equipped_to != 0) { return false; }
     }
@@ -65930,7 +66084,7 @@ inline void PerformEndStepMorbidDestroy(GameState& state, int n_triggers)
             }
         }
         Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
-        if (PermanentIndestructible(state, q)) { continue; }   // targeted, not destroyed
+        if (SurvivesDestroy(state, q)) { continue; }   // targeted, not destroyed (indestructible / regenerated, P9)
         const Card dead      = q.card;
         const int  dead_ctrl = q.controller_index;
         const int  dead_owner = q.owner_index;
@@ -69016,6 +69170,7 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
     if (p.chosen_player >= 0) { k += "|cp"; add(p.chosen_player); }   // Stuffy Doll's chosen player (gated)
     if (p.temp_vigilance) { k += "|vig"; }   // End-Raze Forerunners' until-EOT vigilance (gated)
     if (p.temp_evasion != 0) { k += "|ev"; add(p.temp_evasion); }   // ctrl_block until-EOT evasion (gated)
+    if (p.RegenShields() != 0) { k += "|rg"; add(p.RegenShields()); }   // P9 regeneration shields (gated)
     add(p.damage); add(p.temp_power_bonus); add(p.temp_tough_bonus); add(p.pending_death_trigger);
     add(p.charge_counters); add(p.verse_counters); add(p.lore_counters); add(p.storage_counters);
     add(p.loyalty); add(p.ice_counters); add(p.age_counters); add(p.spore_counters);
@@ -69153,6 +69308,8 @@ inline void ResolveCreatureRemovalAt(GameState& state, int bi, const CardDefinit
     if (destroys && !MillRemovalTargetLegal(state, caster, def, target)) { return; }
     // Fatal Push / Drown in the Loch DESTROY (Swords / Path exile): an indestructible creature -- printed, or a Knight
     // under its controller's Knight Exemplar -- is targeted and stays (CR 702.12b). Neither card has a rider to run.
+    if (destroys && !PermanentIndestructible(state, target) && ConsumeRegenShield(state, target))
+    { return; }   // P9: a regeneration shield replaces the destroy (tapped, damage removed; the play event names it)
     if (destroys && PermanentIndestructible(state, target))
     {
         if (g_play_event_sink && !g_tap_speculating)

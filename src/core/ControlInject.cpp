@@ -665,6 +665,7 @@ void DoDestroy(GameState& s, const std::vector<int>& numbers, std::vector<std::s
         if (bi < 0) { outcome.push_back("gone"); continue; }
         Permanent& p = s.battlefield[static_cast<std::size_t>(bi)];
         if (PermanentIndestructible(s, p)) { outcome.push_back("indestructible"); continue; }   // read before any leaves
+        if (ConsumeRegenShield(s, p)) { outcome.push_back("regenerated"); continue; }          // P9 (CR 701.15)
         int umbra = 0;
         std::string umbra_name;
         for (const Permanent& a : s.battlefield)
@@ -2150,6 +2151,11 @@ int ApplyOwnerOp(GameState& state, OwnerOp op, const std::vector<int>& numbers)
     {
     case OwnerOp::Destroy:
     {
+        // P9: the destroy was already decided in the OTHER side's state, where a regeneration shield on the projection
+        // was used if it applied (the projection survived, so no Destroy crossed). A Destroy that crosses is therefore
+        // never regenerated again here: a real-state shield must not undo it (CR 701.15; this also carries "can't be
+        // regenerated" across with no flag on the message). Inert with no shield up.
+        CantBeRegeneratedScope no_regen(true);
         std::vector<std::string> outcome;
         DoDestroy(state, mine, outcome);
         for (const std::string& o : outcome) { if (o == "destroyed" || o.rfind("umbra armor", 0) == 0) { ++applied; } }
