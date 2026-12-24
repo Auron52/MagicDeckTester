@@ -1266,7 +1266,9 @@ SpellFacts FactsOf(const CardDefinition* d, int chosen_x)
     SpellFacts f;
     f.def = d;
     if (d == nullptr) { return f; }
-    f.mv = d->card.m_mana_cost.ManaValue() + (d->card.m_mana_cost.has_x ? chosen_x * std::max(1, d->card.m_mana_cost.x_pips) : 0);
+    // E19: a kicked spell's mana value is the printed card's (CR 202.3e), not the "(Kicked)" face's summed cost --
+    // Drown in the Loch's "mana value less than or equal to ..." bound reads it.
+    f.mv = PrintedSpellManaValue(*d) + (d->card.m_mana_cost.has_x ? chosen_x * std::max(1, d->card.m_mana_cost.x_pips) : 0);
     f.uncounterable = d->params.cant_be_countered;
     f.creature = d->card.IsCreature();
     f.instant_or_sorcery = d->card.IsInstant() || d->card.IsSorcery();
