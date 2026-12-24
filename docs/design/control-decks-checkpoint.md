@@ -327,3 +327,14 @@ Plan:
   (regen line then Chant loop); Korlash full, Oriss grandeur lock (shield owed), Linessa partial). **Parent ruling:
   Oriss grandeur targeting ourselves is a sound dominance fold, same as Orim's Chant (opp target never worse) -> fold ON
   at integration.** Linessa self-target in autonomous search is a completeness gap (deferred; human play offers it).
+
+## Update 2026-12-25 00:30 UTC: Windows CI as the compile oracle for write-ahead branches
+- Every wip/ctl-* push runs the Windows build + full mtg-test on GitHub Actions. The W1-1 base (39638cb25) COMPILES on
+  MSVC; its tests fail in ~25 cases (cast-order, dig searched choice (E7), equip host fold, fluct order, INT-9 ...) =
+  W1-1's to fix. Other branches show real compile errors (p15 sizeof asserts; p1a SigBucket::back).
+- **CI compile-fix agents** (brief logs/control-decks/ci-fix-brief.md; no local builds): A routing/w1-2/w1-3,
+  B w1-4/p1a/p2, C p9/p11/p20/p10 (p9+p11 fixes cherry-picked into p10), D w1-5/p4/p5/p8/p13 (green I1 base),
+  E p15/p14. p12 and p16 (still being written) get fixed after. Handoffs logs/control-decks/ci-fix-<group>-handoff.md.
+- **wip/ctl-p5 done** (Snapcaster, Gearhulk, Treasure Cruise, Commit//Memory; closes P4's ModalDefaultPlan gap at every
+  graveyard-cast site; residual: random-reveal free casts (cascade etc.) still default -- no deck can hit it; Dig
+  Through Time waits for W1-3's take-K).
