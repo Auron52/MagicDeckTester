@@ -260,3 +260,45 @@ TEST_CASE("W1-4 Tormod's Crypt: one variant per target player, folded to one whe
         CHECK(AFind(r, 100) == nullptr);
     }
 }
+
+TEST_CASE("W1-4 Aetherflux Reservoir: each spell we cast gains 1 life per spell cast this turn (one gain event)")
+{
+    GameState s = ABoard();
+    APut(s, "Aetherflux Reservoir", 100);
+    s.spells_cast_this_turn = 1;
+    FireOnCastTriggers(s, ADef("Brainstorm"), 1);
+    CHECK(s.players[0].life == 21);
+    s.spells_cast_this_turn = 3;
+    FireOnCastTriggers(s, ADef("Lightning Bolt"), 1);
+    CHECK(s.players[0].life == 24);
+    // The opponent's Reservoir does not see our casts.
+    GameState o = ABoard();
+    APut(o, "Aetherflux Reservoir", 101, 1);
+    o.spells_cast_this_turn = 2;
+    FireOnCastTriggers(o, ADef("Brainstorm"), 1);
+    CHECK(o.players[1].life == 20);
+}
+
+TEST_CASE("W1-4 Aetherflux Reservoir: pay 50 life for 50 damage -- payable only at 50+, searched target, rollout kill")
+{
+    GameState s = ABoard();
+    APut(s, "Aetherflux Reservoir", 100);
+    s.players[0].life = 49;
+    {
+        const CounterPingTargetPinScope pin(0);
+        CHECK_FALSE(PermAbilitySourceLive(s, 0, 100, PermAbilityMode::PayLifeDamage, nullptr));
+    }
+    CHECK(AModeActs(TurnSolver::CollectActionsForTest(s, true), Action::AbilityMode::PayLifeDamage).empty());
+    s.players[0].life = 60;
+    const std::vector<Action> acts = AModeActs(TurnSolver::CollectActionsForTest(s, true),
+                                               Action::AbilityMode::PayLifeDamage);
+    REQUIRE(acts.size() == 1);
+    CHECK(acts[0].sac_victim_id == 0);
+    CHECK(acts[0].direct_damage == 50);
+    GameState r = s;
+    TurnSolver::ApplyPlan(r, AOnePlan(acts[0]), true);
+    CHECK(r.players[0].life == 10);
+    CHECK(r.players[1].life == -30);
+    CHECK(AFind(r, 100) != nullptr);   // no sacrifice, no {T}
+    CHECK_FALSE(AFind(r, 100)->tapped);
+}
