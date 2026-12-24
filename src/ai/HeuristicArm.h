@@ -1291,7 +1291,6 @@ enum Slot : int
     CANTRIPS_REORDER_PRUNE,   // MTG_CANTRIPS_REORDER_PRUNE: own Ponder/Portent whole-choice prune, DEFAULT ON (USER 2026-12-23)
     CANTRIPS_RESPONSE_PRUNE,  // MTG_CANTRIPS_RESPONSE_PRUNE: instants only in an empty-stack main phase (no upkeep / in-response casts). DEFAULT ON (USER 2026-12-24: no responses needed in goldfish)
     CANTRIPS_PREP_CAST_PRUNE, // MTG_CANTRIPS_PREP_CAST_PRUNE: no instant casts in the owned priority window at all (main-phase casts come from the plan enumerator, which already casts instants with draw breakpoints). DEFAULT ON (USER 2026-12-24, same ruling)
-    NATIVE_WINDOW_PASS_FIDELITY, // MTG_NATIVE_WINDOW_PASS_FIDELITY: a native priority window met while a lookahead pass applies a candidate is searched at THAT pass's fidelity (sub_depth+1), not the host's full depth. A budget re-price (the final pass is unchanged), DEFAULT OFF while measured
     MANAMORPHOSE_HOLD_BLUE,   // MTG_MANAMORPHOSE_HOLD_BLUE: any-combination ritual float (Manamorphose) reserves only BLUE pips from the hand; another colour only when the current line's bill needs it now. USER 2026-12-24 recommendation, DEFAULT ON
     SCRY_TWIN_SINGLE_FOLD,    // MTG_SCRY_TWIN_SINGLE_FOLD: no cast-scry twins when the provider's ScrySingleCandidate leaves one disposition (each twin clamps to the base). SOUND identity fold, DEFAULT ON
     CANTRIPS_PROBE_LIFE,      // MTG_CANTRIPS_PROBE_LIFE: Cantrips casts Gitaxian Probe paying life only (no {U}/life payment branch; USER rule: no branching on mana). DEFAULT ON
@@ -2530,7 +2529,6 @@ inline const char* Name(int slot)
         "MTG_CANTRIPS_REORDER_PRUNE",
         "MTG_CANTRIPS_RESPONSE_PRUNE",
         "MTG_CANTRIPS_PREP_CAST_PRUNE",
-        "MTG_NATIVE_WINDOW_PASS_FIDELITY",
         "MTG_MANAMORPHOSE_HOLD_BLUE",
         "MTG_SCRY_TWIN_SINGLE_FOLD",
         "MTG_CANTRIPS_PROBE_LIFE",

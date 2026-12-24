@@ -128349,25 +128349,6 @@ static std::vector<TurnSolver::Plan> EnumeratePlansM2MemoizedBase(const GameStat
 // a parent plan's unpaid bill, reserved sources or resolution-choice cursors.
 // These ordinary scoped setters restore the parent when the prefix completes.
 
-// THE PASS FIDELITY OF A NATIVE WINDOW (MTG_NATIVE_WINDOW_PASS_FIDELITY, heurarm NATIVE_WINDOW_PASS_FIDELITY, DEFAULT
-// OFF while measured). SolveWithLookahead opens its window frame at its FULL depth, so a candidate applied by its pass k
-// (fidelity k+1: the rollout behind it runs at sub_depth k) met each native priority window -- every cast trigger above a
-// cantrip -- with a full-depth nested solve. Pass 0, which is never under an overrun ceiling (an aborted pass 0 has no
-// ranking to fall back on), then paid depth-5 searches per window: Cantrips s2047 gi45, 135-190x-budget decisions with
-// every unit in pass 0. Under the lever the window is searched at the open pass's fidelity (t_prep_host, kLa), exactly
-// the fidelity PrepPlyMerge already gives a stub that pass scores. The LAST pass (sub_depth = depth-1, fidelity =
-// depth) is unchanged, so at an unlimited budget, where the ladder always reaches it, the committed pass searches every
-// window as before: a budget RE-PRICE of the cheaper passes, never a cut.
-static int NativeWindowDepth()
-{
-    const int d = greedywindow::t_depth;
-    static const bool env = EnvOn("MTG_NATIVE_WINDOW_PASS_FIDELITY");   // DEFAULT OFF; =1 enables
-    if (!heurarm::Flag(heurarm::NATIVE_WINDOW_PASS_FIDELITY, env)) { return d; }
-    const PrepPlyHost* h = t_prep_host;
-    if (h == nullptr || h->kind != PrepPlyHost::kLa || h->depth <= 0) { return d; }
-    return std::min(d, h->depth);
-}
-
 static void RunNativeMainContinuation(const GameState& state, bool pre,
     const std::function<void(const TurnSolver::Plan&)>& apply)
 {
@@ -128393,7 +128374,7 @@ static void RunNativeMainContinuation(const GameState& state, bool pre,
     };
     int committed_sub = -1;
     t_prep_lone_window = true;   // consumed at the solve's entry (a lone stub there is returned unscored)
-    const auto plan = TurnSolver::SolveWithLookahead(state,pre,NativeWindowDepth(),
+    const auto plan = TurnSolver::SolveWithLookahead(state,pre,greedywindow::t_depth,
         t_main_continuation.max_turns,TurnSolver::DecisionBudget(),false,
         t_main_continuation.second_main,t_main_continuation.tt,nullptr,&committed_sub);
     if (!plan.main_preparation)
