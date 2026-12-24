@@ -1455,8 +1455,6 @@ inline std::uint8_t ActStaticBits(const CardParams& q)
     if (q.static_opp_artifact_abilities_cant_activate) { b |= GameState::kActStaticOppArtifacts; }
     for (const CardParams::LoyaltyAbilityParam& ab : q.loyalty_abilities)
     { if (ab.effect == "wish_artifact_or_own_exile") { b |= GameState::kActStaticName; } }
-    // P14 x P16 GLUE: Overwhelming Splendor's clause 3 (curse_enchanted_player_activation_lock, P14's param).
-    if (q.curse_enchanted_player_activation_lock) { b |= GameState::kActStaticPlayer; }
     return b;
 }
 // P16: the kind of ability an activation is (ActivationBlocked, defined beside LandTapSick below): a MANA ability
@@ -11475,19 +11473,10 @@ struct ActProhibitors
     std::uint8_t locked_players = 0;          // bit p = player p is activation-locked (Splendor; P14 glue)
     bool Any() const { return !needle_names.empty() || karn_ctrl_mask != 0 || locked_players != 0; }
 };
-// P14's hook (defined with the player Auras; declared again here so the order of the two blocks does not matter).
-inline bool PlayerActivationLocked(const GameState& state, int player);
 inline ActProhibitors GatherActProhibitors(const GameState& s)
 {
     ActProhibitors out;
     if (s.deck_act_statics == 0) { return out; }
-    // P14 x P16 GLUE: Overwhelming Splendor -- "Enchanted player can't activate abilities that aren't mana abilities or
-    // loyalty abilities." Keyed on the ACTIVATOR, any zone (ActivationBlockedBy's kind == Other clause).
-    if ((s.deck_act_statics & GameState::kActStaticPlayer) != 0)
-    {
-        for (int pl = 0; pl < static_cast<int>(s.players.size()) && pl < 8; ++pl)
-        { if (PlayerActivationLocked(s, pl)) { out.locked_players |= static_cast<std::uint8_t>(1u << pl); } }
-    }
     for (const Permanent& p : s.battlefield)
     {
         if (p.def_absent) { continue; }

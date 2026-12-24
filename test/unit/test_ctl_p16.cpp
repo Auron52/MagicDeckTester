@@ -347,22 +347,3 @@ TEST_CASE("P16 Karn -2: one variant per wished name plus the decline; one copy c
     CHECK(d.players[0].sideboard.size() == 1);
     CHECK(P16Find(d, 70)->loyalty == 3);
 }
-
-// P14 x P16 GLUE (needs wip/ctl-p14: Overwhelming Splendor's entry, Permanent::chosen_player, deck_has_player_auras).
-TEST_CASE("P16 x P14 Overwhelming Splendor: the enchanted player's non-mana, non-loyalty activations are stopped")
-{
-    GameState s = P16Board();
-    s.deck_has_player_auras = true;
-    const int vi = P16Put(s, kVial, 80);
-    P16Put(s, kKarn, 81);
-    P16Put(s, kElves, 82);
-    const int si = P16Put(s, "Overwhelming Splendor", 100083, 1);
-    s.battlefield[static_cast<std::size_t>(si)].chosen_player = 0;   // enchanting us
-    CHECK((ActStaticBits(P16Def("Overwhelming Splendor").params) & GameState::kActStaticPlayer) != 0);
-    CHECK(ActivationBlockedPerm(s, s.battlefield[static_cast<std::size_t>(vi)]));
-    CHECK(ActivationBlocked(s, P16Card(kWraith, 84), nullptr, 0, ActKind::Other));    // cycling from hand
-    CHECK_FALSE(ActivationBlocked(s, P16Card(kWraith, 85), nullptr, 1, ActKind::Other));   // not the enchanted player
-    CHECK_FALSE(ActivationBlockedPerm(s, *P16Find(s, 81), ActKind::Loyalty));          // loyalty abilities exempt
-    CHECK_FALSE(ManaAbilityBlocked(s, *P16Find(s, 82)));                               // mana abilities exempt
-    CHECK_FALSE(OfKind(TurnSolver::CollectActionsForTest(s, true), Action::Kind::ActivateLoyalty).empty());
-}
