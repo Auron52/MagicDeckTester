@@ -19529,6 +19529,20 @@
    }
   },
   {
+   "name": "Mutilate",
+   "mana_cost": "{2}{B}{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "All creatures get -1/-1 until end of turn for each Swamp you control. [W1-3. all_creatures_minus_x_per_land_subtype \"Swamp\": X = the lands with the Swamp type the CASTER controls, counted on RESOLUTION (CountControlledLandsWithSubtype; a nonbasic Swamp counts), then THE Toxic Deluge sweep ResolveAllCreaturesMinusX -- -X/-X until end of turn on every creature on the battlefield as it resolves (both sides, ours included; a creature that enters later is unaffected, CR 611.2c), then the SBA deaths at once (0 toughness kills through indestructible), each through OnCreatureDies. Executor and rollout share the helper (lockstep). No choice on resolution; casting it (and when) is the searched decision, with 'do nothing' always offered. X = 0 (no Swamp) still resolves as a no-op.]",
+   "template": "custom",
+   "parameters": {
+    "all_creatures_minus_x_per_land_subtype": "Swamp"
+   }
+  },
+  {
    "name": "Archdruid's Charm",
    "mana_cost": "{G}{G}{G}",
    "types": [

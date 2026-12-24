@@ -3293,6 +3293,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.all_nonbasic_land_types        = params.value("all_nonbasic_land_types", false);
     p.etb_tap_subtype_draw           = params.value("etb_tap_subtype_draw", std::string{});
     p.damage_all_creatures_x_per_subtype = params.value("damage_all_creatures_x_per_subtype", std::string{});
+    p.all_creatures_minus_x_per_land_subtype = params.value("all_creatures_minus_x_per_land_subtype", std::string{});   // W1-3 Mutilate
     p.tutor_land_enters_tapped       = params.value("tutor_land_enters_tapped", false);
     // Maze's End I2: the land-entry pipeline (see CardDatabase.h).
     p.gates_enter_untapped              = params.value("gates_enter_untapped", false);

@@ -300,3 +300,48 @@ TEST_CASE("W1-3 Ire of Kaminari: damage = Arcane cards in the caster's graveyard
     EffectHandler::Resolve(s, e, ire);
     CHECK(s.players[1].life == 18);
 }
+
+// ================================================================================================================
+// Mutilate -- symmetric -X/-X, X = the caster's Swamps at resolution
+// ================================================================================================================
+
+TEST_CASE("W1-3 Mutilate: every creature gets -X/-X (X = the caster's Swamps); executor and rollout agree")
+{
+    const CardDefinition& mut = W3Def("Mutilate");
+    GameState s = W3Board();
+    W3Put(s, "Swamp", 21, 0);
+    W3Put(s, "Swamp", 22, 0);
+    W3Put(s, "Swamp", 23, 0);
+    W3Put(s, "Swamp", 24, 0);
+    W3Put(s, "Swamp", 25, 1);                            // the opponent's Swamp does not count
+    W3Put(s, "Keldon Marauders", 31, 1);                 // 3/3: dies at -4
+    W3Put(s, "Tukatongue Thallid", 32, 0);               // ours too (symmetric)
+    W3Put(s, "Azami, Lady of Scrolls", 33, 1);           // 0/2? whatever its toughness, <= 4 dies
+    s.players[0].hand.push_back(W3Card("Mutilate", 41));
+
+    StackEntry e;
+    e.type             = StackEntry::EntryType::Spell;
+    e.source           = W3Card("Mutilate", 41);
+    e.controller_index = 0;
+    GameState ex = s;
+    ex.players[0].hand.clear();
+    EffectHandler::Resolve(ex, e, mut);
+    CHECK(W3Index(ex, 31) < 0);
+    CHECK(W3Index(ex, 32) < 0);
+    CHECK(W3CountSubtype(ex, "Saproling") == 1);         // the Thallid's dies trigger (the token enters after)
+
+    // The rollout's apply of the same cast.
+    bool found = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
+    {
+        if (p.actions.size() != 1 || p.actions[0].card_name.str() != "Mutilate") { continue; }
+        found = true;
+        GameState ro = s;
+        TurnSolver::ApplyPlan(ro, p, /*is_pre_combat=*/true);
+        CHECK(W3Index(ro, 31) < 0);
+        CHECK(W3Index(ro, 32) < 0);
+        CHECK(W3CountSubtype(ro, "Saproling") == 1);
+        break;
+    }
+    CHECK(found);
+}

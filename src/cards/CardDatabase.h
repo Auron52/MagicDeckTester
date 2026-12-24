@@ -5844,6 +5844,9 @@ struct CardParams
     std::string              etb_tap_subtype_draw;
     // Gates Ablaze: "deals X damage to each creature, where X is the number of <subtype>s you control."
     std::string              damage_all_creatures_x_per_subtype;
+    // Mutilate (W1-3): "All creatures get -1/-1 until end of turn for each <subtype> you control" -- X = the caster's
+    // lands with this subtype AT RESOLUTION, resolved by the Toxic Deluge sweep (ResolveAllCreaturesMinusX). No choice.
+    std::string              all_creatures_minus_x_per_land_subtype;
     // Archdruid's Charm mode 1 on the Crop Rotation route (tutor_land_to_battlefield): the land enters
     // TAPPED (the effect's own "tapped"), and a NONLAND find goes to hand instead of whiffing.
     bool                     tutor_land_enters_tapped = false;
