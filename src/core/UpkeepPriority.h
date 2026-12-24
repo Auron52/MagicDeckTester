@@ -218,9 +218,28 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
             {
                 const auto legal = RingBearerCandidates(state,top->controller_index);
                 if (legal.empty()) { Choice c; c.kind=Choice::Kind::RingResolve; out.push_back(std::move(c)); }
+                // IDENTITY FOLD (MTG_RING_BEARER_TWIN_FOLD, DEFAULT ON; =0 offers every candidate). Two candidates that
+                // are the same card apart from its number and are field-identical on the battlefield
+                // (LegendCopiesInterchangeable: tapped, age, counters, damage, attachments, pumps, riders...) reach
+                // the same board up to which copy carries the Ring, so every line from one is a line from the other.
+                // Only the first of each such class is offered. Talrand's Drake tokens made this menu ~6% of a
+                // Cantrips main-preparation walk's children. Fails closed on any difference (the current bearer
+                // included).
+                static const bool s_bearer_twin_fold = EnvOn("MTG_RING_BEARER_TWIN_FOLD", true);
+                std::vector<int> offered;
                 for (int index : legal)
                 {
                     const auto& chosen = state.battlefield[index];
+                    if (s_bearer_twin_fold)
+                    {
+                        const bool twin = std::any_of(offered.begin(), offered.end(), [&](int rep)
+                        {
+                            Card same = state.battlefield[rep].card; same.m_number = chosen.card.m_number;
+                            return same == chosen.card && LegendCopiesInterchangeable(state, {rep, index});
+                        });
+                        if (twin) { continue; }
+                        offered.push_back(index);
+                    }
                     bool legend = false;
                     for (const Permanent& other : state.battlefield)
                     { if (other.controller_index == top->controller_index && other.card.m_number != chosen.card.m_number
