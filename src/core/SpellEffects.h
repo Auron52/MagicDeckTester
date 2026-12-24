@@ -20577,6 +20577,9 @@ inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
         ab.effect == "damage_any_gain_life"    ? ("deal " + std::to_string(ab.amount) + " damage to any target and gain "
                                                   + std::to_string(ab.gain) + " life") :
         ab.effect == "destroy_lands_target_player" ? "destroy all lands target player controls" :
+        // W1-2 Sorin the Mirthless
+        ab.effect == "look_top_take_pay_life_mv" ? "look at the top card; you may put it into your hand and lose life equal to its mana value" :
+        ab.effect == "vampire_token_23_flying_lifelink" ? "create a 2/3 black Vampire with flying and lifelink" :
                                                  ab.effect;
     return (ab.delta >= 0 ? "+" : "") + std::to_string(ab.delta) + ": " + what;
 }
@@ -20753,6 +20756,64 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
             EmitPlayEvent(state.turn_number, "removal", d->card.m_name.str() + " -7: destroys every land "
                           + std::string(who == controller ? "you control" : "the opponent controls"));
         }
+    }
+    // ---- W1-2 SORIN THE MIRTHLESS ---------------------------------------------------------------------------------
+    // +1: "Look at the top card of your library. You may reveal that card and put it into your hand. If you do, you
+    // lose life equal to its mana value." The take/leave is SEARCHED (two ActivateLoyalty variants, ponder_keep 1/0 ->
+    // cast_take); never a default take (the take costs life, so it is not dominant -- unlike Frost Augur). A take is
+    // a reveal-into-hand (HandEntryReason::Reveal), NOT a draw (no draw watchers, no cards_drawn_this_turn), then LIFE
+    // LOSS (not damage) equal to the DEFINITION's mana value (library cards are placeholders; a land is 0). A leave
+    // keeps the card on top, KNOWN (marked under the blind search only). Human play: the shared dig chooser asks
+    // take/leave, the searched pin preselected.
+    else if (ab.effect == "look_top_take_pay_life_mv")
+    {
+        Player& ap = state.players[static_cast<std::size_t>(controller)];
+        if (!ap.library.empty())
+        {
+            const Card& top = ap.library.front();
+            const CardDefinition* td = CardDatabase::Instance().LookupCached(top);
+            const int mv = (td != nullptr && !td->card.IsLand()) ? PrintedSpellManaValue(*td) : 0;
+            bool take = cast_take;
+            if (g_play_dig_chooser != nullptr && !g_tap_speculating)
+            {
+                const std::vector<Card> examined{ top };
+                const std::vector<int>  legal{ 0 };
+                const DigRoleScope role("reveal_top");
+                take = (*g_play_dig_chooser)(state, controller,
+                                             d->card.m_name.str() + " " + ab_sign + " (take it: lose "
+                                                 + std::to_string(mv) + " life)",
+                                             examined, legal, take ? 0 : -1) == 0;
+            }
+            if (take)
+            {
+                Card c = ap.library.DrawTop();
+                const std::string cname = c.m_name.str();
+                EnterHand(state, controller, std::move(c), HandEntryReason::Reveal);
+                if (g_play_event_sink && !g_tap_speculating)
+                {
+                    EmitPlayEvent(state.turn_number, "tutor",
+                                  d->card.m_name.str() + " " + ab_sign + ": revealed " + cname + " into hand");
+                }
+                if (mv > 0 && !(state.own_death_live && ap.life <= 0))   // the ApplyLoseLifeOnResolve shape
+                {
+                    ap.life -= mv;
+                    if (g_play_event_sink && !g_tap_speculating)
+                    {
+                        EmitPlayEvent(state.turn_number, "lifeloss",
+                                      "\xF0\x9F\xA9\xB8 " + d->card.m_name.str() + ": you lose "
+                                          + std::to_string(mv) + " life");
+                    }
+                    if (state.dmg_events_armed && controller == state.active_player_index) { dmgev::SbaCheckpoint(state); }
+                }
+            }
+            else if (gamesetup::BlindSearchSalt() >= 0) { ap.library.NoteKnownAt(0); }
+        }
+    }
+    else if (ab.effect == "vampire_token_23_flying_lifelink")
+    {
+        // Sorin -2: the SHARED CreateToken (the angel_token_44 precedent: make_token carries no keywords, so Flying
+        // and Lifelink would be dropped). Ends in FireEtbWatchers, the universal enter cascade.
+        CreateToken(state, controller, 2, 3, {"Vampire"}, "B", {"Flying", "Lifelink"});
     }
     else if (ab.effect == "lifegain_creatures_plus_walkers")
     {

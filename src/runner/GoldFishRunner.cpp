@@ -2469,6 +2469,12 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                           || d->params.land_play_damage_after_first > 0     // Fastbond (step 4)
                           || d->params.lose_life_on_resolve > 0))           // Grim Tutor (step 5)
                 { return true; }
+                // W1-2 Sorin the Mirthless +1: a take loses life equal to the card's mana value.
+                if (d)
+                {
+                    for (const CardParams::LoyaltyAbilityParam& ab : d->params.loyalty_abilities)
+                    { if (ab.effect == "look_top_take_pay_life_mv") { return true; } }
+                }
             }
             return false;
         };

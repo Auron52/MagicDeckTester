@@ -7815,6 +7815,15 @@
     "toughness": "1",
     "type_line": "Creature — Human Druid"
   },
+  "Sorin the Mirthless": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{2}{B}{B}",
+    "oracle_text": "+1: Look at the top card of your library. You may reveal that card and put it into your hand. If you do, you lose life equal to its mana value.\n−2: Create a 2/3 black Vampire creature token with flying and lifelink.\n−7: Sorin deals 13 damage to any target. You gain 13 life.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Sorin"
+  },
   "Soul Warden": {
     "cmc": 1.0,
     "keywords": [],

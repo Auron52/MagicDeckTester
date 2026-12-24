@@ -20893,6 +20893,41 @@
      }
     ]
    }
+  },
+  {
+   "name": "Sorin the Mirthless",
+   "mana_cost": "{2}{B}{B}",
+   "types": [
+    "Planeswalker"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Sorin"
+   ],
+   "keywords": [],
+   "oracle_text": "+1: Look at the top card of your library. You may reveal that card and put it into your hand. If you do, you lose life equal to its mana value.\n−2: Create a 2/3 black Vampire creature token with flying and lifelink.\n−7: Sorin deals 13 damage to any target. You gain 13 life. [W1-2, 2026-12-24. Enters with loyalty 4; one loyalty ability per turn; legend rule engine-enforced. +1 look_top_take_pay_life_mv: take vs leave is SEARCHED (two ActivateLoyalty variants, ponder_keep 1/0), never a default take -- the take costs life, so it is not dominant. A take is a reveal-into-hand (not a draw: no draw watchers, no cards_drawn_this_turn) then LIFE LOSS equal to the card's mana value (read off its definition; a land is 0), which can kill us (own death armed by this effect); it opens the hand-entry breakpoint so a taken land / spell can be played the same main. A leave keeps the card on top, known. -2 vampire_token_23_flying_lifelink: the shared CreateToken (black Vampire, Flying + Lifelink), also a cast-turn variant under SearchesWalkerCastActivation. -7 damage_any_gain_life 13/13: the shared any-target primitive (a planeswalker loses loyalty), target SEARCHED (the opponent, plus each opposing creature / planeswalker class vs a live opponent; our own never: dominated), then ONE life gain only if it resolved (CR 608.2b). The +1 is not a cast-turn rider (no cast_take field): on the cast turn it is reached from the next main phase. Blind search: the take/leave pin is chosen in sampled worlds and the executor honours it against the real top card (no post-reveal re-decision yet). HUMAN PLAY: the dig chooser asks take/leave (role reveal_top, the life cost stated), the target chooser asks the -7 target. DUEL: an opponent cannot attack Sorin until the walker-combat work lands; the revealed card is not modelled as public.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 4,
+    "loyalty_abilities": [
+     {
+      "delta": 1,
+      "effect": "look_top_take_pay_life_mv"
+     },
+     {
+      "delta": -2,
+      "effect": "vampire_token_23_flying_lifelink"
+     },
+     {
+      "delta": -7,
+      "effect": "damage_any_gain_life",
+      "amount": 13,
+      "gain": 13
+     }
+    ]
+   }
   }
 ]
 }

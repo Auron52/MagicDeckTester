@@ -50445,6 +50445,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     else if (ab.effect == "lifegain_creatures_plus_walkers") { extra = DMG; }
                     else if (ab.effect == "pridemate_token")                { extra = 2 * DMG; }
                     else if (ab.effect == "knight_ally_token_22")           { extra = 2 * DMG; }
+                    else if (ab.effect == "vampire_token_23_flying_lifelink") { extra = 2 * DMG; }   // W1-2 Sorin -2
+                    // W1-2: Sorin's +1 (look_top_take_pay_life_mv) is deliberately ABSENT: its take/leave pin has no
+                    // cast-rider field (ApplyCastLoyaltyActivation passes no cast_take), and a leave-only variant would be
+                    // a one-sided pick. The +1 stays reachable on the cast turn from the next main phase's loyalty menu.
                     // animate_self_typed is deliberately ABSENT from this cast-turn table: the walker
                     // entered this turn, so CanAttackFull correctly refuses the attack (CR 302.6) and
                     // animating him on the cast turn is worth exactly nothing. Falling through to the
@@ -52929,6 +52933,28 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         actions.push_back(std::move(a));
                     }
                     continue;
+                }
+                else if (ab.effect == "look_top_take_pay_life_mv")
+                {
+                    // W1-2 SORIN +1: take vs leave is a SEARCHED binary (ponder_keep 1 = take, 0 = leave -> cast_take
+                    // at apply). Both always offered (the "may" is always legal) and neither reads the top card here,
+                    // so a human duel menu leaks nothing; an empty library offers the leave alone. The evals are an
+                    // ORDERING only (the rollout prices the life and the card).
+                    for (int keep : { 1, 0 })
+                    {
+                        if (keep == 1 && ap.library.empty()) { continue; }
+                        Action a; a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number; a.loyalty_ability = li;
+                        a.ponder_keep = keep; a.is_noncreature = true; a.eval = keep == 1 ? DMG / 2 : 1;
+                        actions.push_back(std::move(a));
+                    }
+                    continue;
+                }
+                else if (ab.effect == "vampire_token_23_flying_lifelink")
+                {
+                    // W1-2 SORIN -2: priced on the knight_ally_token_22 scale (its attacks after the sick turn).
+                    ev = 2 * DMG * std::max(0, ExpectedAttacks(state) - 1);
+                    if (ev <= 0) { ev = 1; }
                 }
                 else if (ab.effect == "freeze_target_permanent" || ab.effect == "damage_any_gain_life"
                          || ab.effect == "destroy_lands_target_player")
@@ -99943,7 +99969,8 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
                 // tap-draw clause below; the auras gi428 lesson).
                 // Jared Carthalion's -6 (regrow_multicolored: a multicolored card back to hand, plus a draw
                 // when it was all five colours) is the same class: a trailing activation that puts cards in hand.
-                if ((eff == "draw_greatest_power" || eff == "regrow_multicolored")
+                if ((eff == "draw_greatest_power" || eff == "regrow_multicolored"
+                     || (eff == "look_top_take_pay_life_mv" && a.ponder_keep == 1))   // W1-2 Sorin +1 take
                     && BpPutInHandEnabled() && BpHandEntryEnabled()) { mask |= 1 << 10; }
             }
         }
