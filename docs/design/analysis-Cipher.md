@@ -41,13 +41,18 @@ Checkpoint 2026-12-24. Worktree `.claude/worktrees/cipher`, branch `cipher-analy
 - Independent rules review (2026-12-24): Tower, Reservoir and cipher rules correct; cast order was wrong. Payoffs were never tried ahead of a sorcery when hand order said otherwise. Fixed in `CastOrderRank`, `MayPrecedeCantrip` and `UntapSorceryOrderDomain`, pinned by `test/scenarios/cipher_*.json` (seven of eight fail on the old binary).
 - Regression rows added to all three tiers; no GT yet, unbudgeted backstop rows still to screen.
 
-**Running**
-- Profile on the OLD binary (`logs/cipher/profile.err`), started before the review came back. Its result is void: regenerate after the fix.
-- `logs/cipher/build3.sh` (output `logs/cipher/build3.log`), queued on the heavy lock behind it. Ends with `BUILD3_DONE`.
+**Running (2026-12-24 10:50 UTC)**
+- The old-binary profile finished; its result is void (kept as `logs/cipher/VOID-old-castorder.profile.json`).
+- `logs/cipher/build3.sh` (`logs/cipher/build3.log`, ends `BUILD3_DONE`), then `logs/cipher/profile2.sh` (`profile2.log`, ends `PROFILE2_EXIT n`, or `PROFILE2_SKIPPED` if a unit case or scenario failed).
+- Backstop screen is prepared: `logs/cipher/screen_b0.json` (32 five-game blocks; run with `MTG_SLOW_GAME_MS=5000` after the profile).
+
+**Fetch-hold review**
+- Misty Rainforest and Scalding Tarn are cracked on play: the root default (`ConsiderFetchHold` false, USER 2026-11-14: "We shouldn't fetch hold for the decks. Only very specific decks care about the hold.").
+- No landfall or graveyard payoff here. The one state where holding could help is keeping Ponder's top cards from being shuffled away; the search can already keep the land in hand for that, at the cost of that land drop. Not measured. The viewer still offers the hold for Misty Rainforest.
 
 **Next, in order**
 1. All eight scenarios and the unit cases pass on the new binary.
 2. Regenerate the baseline profile; `audit_viewer_decisions.py`; `provider_audit.py --check`.
 3. Screen the backstop rows, run and accept the three tiers, `check_gt_logs.py`, `suite_gate.py --cost` with Hinata in the same run (limit 3x).
-4. `verify_deck.py`, budget-starvation check, `leaf_tiebreak_check.py`, claude-play sweep, fetch-hold review, discard-bucket proposal for the user.
+4. `verify_deck.py`, budget-starvation check, `leaf_tiebreak_check.py`, claude-play sweep, discard-bucket proposal for the user.
 5. Land through the push queue, watch CI, final report with the disclosures.
