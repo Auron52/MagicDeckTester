@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 31f3d0f8c  date 2026-12-24
+# Regression ground truth -- commit 30cc58b11  date 2026-12-24
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -88,9 +88,9 @@ hydras_smoke_d3_s1001=5.4800/dab3b33069bf94c7
 hydras_smoke_d5_s1001=5.4500/beb70bd1e4ec9d3a
 hydras2hg_smoke_d5_s1001=5.7600/e94a3174a70390d7
 extraturns_smoke_d0_s1001=5.5800/0b5bda3680cb3f1e
-extraturns_smoke_d3_s1001=4.7200/7f06503f3cdc295e
-extraturns_smoke_d5_s1001=4.6800/a05a9a23e071f31e
-extraturns2hg_smoke_d5_s1001=4.5200/35d534b4bd271428
+extraturns_smoke_d3_s1001=4.6800/8263710a1e7c2b93
+extraturns_smoke_d5_s1001=4.6700/b785c5203cb3da23
+extraturns2hg_smoke_d5_s1001=4.5200/ab76bdaa56155ed3
 gods_smoke_d0_s1001=8.7760/580029d960fab75d
 gods_smoke_d3_s1001=5.6500/f48a79a9fd3ce998
 gods_smoke_d5_s1001=5.8000/7f1043bde2e52ed7
