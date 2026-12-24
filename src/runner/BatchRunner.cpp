@@ -1385,6 +1385,14 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         ds.b_start_life = dj.value("b_start_life", -1);
         if (ds.a_start_life == 0 || ds.b_start_life == 0 || ds.a_start_life < -1 || ds.b_start_life < -1)
         { throw std::runtime_error("manifest job \"" + j.name + "\": duel a_start_life / b_start_life must be > 0 (or omitted)"); }
+        // "b_flags" is the ONE side-B lever key. An older WP-A build (ac2f001ea, never landed) spelled it
+        // "duel": {"flags"}; a manifest written for it would otherwise run side B on its env defaults without a word,
+        // i.e. the control arm silently played as the treatment. Refuse it.
+        if (dj.contains("flags"))
+        {
+            throw std::runtime_error("manifest job \"" + j.name
+                                     + "\": duel \"flags\" is not a key; side B's lever overrides are duel \"b_flags\"");
+        }
         if (dj.contains("b_flags"))
         {
             if (!dj["b_flags"].is_object())
