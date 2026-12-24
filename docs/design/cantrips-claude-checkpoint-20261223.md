@@ -222,3 +222,29 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   (handoff step 5).
 - To reach "done + in the viewer": prune defaults (USER), NWF measured, final profile, suite admission
   (`suite_gate --require` fails today), Stage5/Claude-play/viewer checks, then PRIVATE -> PRIMARY, rebuild, restart viewer.
+
+## 02:40 UTC (12-24) — USER rulings; C+NWF cohort; hold-blue; census running
+- USER (Q1/Q2): "We don't need to respond in this deck unless we were playing 1v1 against an opponent. So this mean we
+  don't need to search any such cases." -> RESPONSE_PRUNE + PREP_CAST_PRUNE DEFAULT ON (PRIVATE, UNCOMMITTED; unit
+  tests updated to default-on; goldfish-only note: feature/control-mode must turn them off).
+- USER: bar is now **0.65x Hinata excl bottoming** (43.0 s at the 66.2 s denominator): "make sure we have heavily
+  pruned all of our cantrips first"; moving on is possible since the old 3x bar passes.
+- USER: "holding blue if you don't immediately need the red" -> `MTG_MANAMORPHOSE_HOLD_BLUE` DEFAULT ON (PRIVATE,
+  UNCOMMITTED; ManaPayment.cpp AddAnyCombinationRitualMana: hand reserve keeps only blue pips; heurarm slot after
+  NATIVE_WINDOW_PASS_FIDELITY). Only Manamorphose / only Cantrips uses this path. Needs a paired check.
+- USER: no NEW mullgen while Cantrips is open; Donate's in-flight run continues (pause only during timing runs; USER:
+  pause completely if it causes CPU/memory issues -- it does not: 2 GB, 12+ GB free).
+- `prune-cost-n/` DONE (C vs C+NWF, 200 paired, Release @594c8a68c): C arm 200/200 digest+units identical to
+  prune-cost-c. N vs C: better 1, worse 3 (s2002 gi205 T6->7, s3003 gi335 T5->6, gi35 T5->6), same 196, turn-sum +2.
+  Total wall 231.3 -> 162.2 s (3.49x -> 2.45x: OLD 3x BAR PASSES); excl bottoming 50.0 -> 47.7 s (0.75x -> 0.72x);
+  units 5.92M -> 3.78M. Top-20 games = 48% of excl cost, all kept-7 (no bottoming).
+- Windows CI 51470977841 (594c8a68c): 5496/5497, only the known old-oracle negative (test_cantrips.cpp:3967).
+- RUNNING / STAGED (small lane, own experiments):
+  - `recover-c/d8b0` (C d8 b0 on gi65 [T5 done] / s3003 gi15 [T4?] / gi85 / gi115), since 20:42.
+  - `census-n/` census of 6 heavy kept-7 N games (s2002 gi460/295/230, s3003 gi280/325/480), Profile binary,
+    MTG_TURN_CENSUS + PREP_CENSUS -> census-n/{census.tsv,batch.err}, DONE marker. Purpose: find unpruned branching.
+  - `recover-n/rec.json` STAGED (b200 C/N + d8b0 N on NWF's 3 slower games, HOLD_BLUE pinned false):
+    `bash scripts/box_lane.sh --slots 2 --cap-gb 8 -- bash build/scratch/claude-cantrips-20261223/recover-n/run.sh rec`.
+  - Build of mtg + mtg-cantrips-test with defaults + hold-blue: build-holdblue.log.
+- NEXT: run mtg-cantrips-test (lane, 1 slot) -> commit defaults+hold-blue on PRIVATE, push; launch recover-n; read the
+  census and prune what is unreasonable; next cohort = all-ON vs HOLD_BLUE=0 (pause Donate via the run.sh trap).
