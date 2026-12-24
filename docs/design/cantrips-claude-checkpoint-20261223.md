@@ -423,3 +423,12 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   landing 1-2 days.
 - Also owed: delete own NWF lever (fails net<=0) once the per-node agent is out of TurnSolver.cpp; Donate VL relaunch
   (claude-donate-vl/chain.sh valueleaf step) when the box frees up.
+
+## 11:35 UTC (12-24) — USER ruling: quality gate cut down, applied to the full prune set
+- USER: "Yeah, let's cut it down and apply it to the larger set of prunes." The 33,650-game TRAIN/HELDOUT recipe
+  (four flags only; refuses newer levers) is RETIRED. Replacement, run AFTER Cantrips is in the viewer:
+  ONE held-out paired A/B on Cantrips, ~1,000 pairs, std + 2HG at the play shape (d5 b30), real profile, NWF off.
+  Arm ON = shipped defaults. Arm OFF = MTG_CANTRIPS_BUCKETS=0 CANTRIP_PRUNE=0 REORDER_PRUNE=0 SCRY_PRUNE=0
+  PROBE_LIFE=0 (Brainstorm put-back, Sleight cap, Ponder/Portent reorder, Opt/Preordain scry, Probe life,
+  Portent opp target). RESPONSE_PRUNE / PREP_CAST_PRUNE stay ON in both arms (USER-ruled sound in goldfish).
+  Bar: every slower game recovers at d8 b0; aggregate net <= 0. If it fails, bisect by flag and root-cause.
