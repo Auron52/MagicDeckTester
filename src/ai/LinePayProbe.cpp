@@ -505,19 +505,34 @@ enum class Tx { Ok, Conflict, Unmodeled };
 // restore_removed (the summed bound's carry only): a permanent of ours the alternative still holds that left between the
 // two casts (Natural Order's sacrifice) is put back, so the carried board over-admits -- a relaxation, never a refusal of
 // a line payable in the given order. `restored` counts them.
+// The battlefield's card numbers in index order (a contiguous copy: Find's scans over a board's Permanents stride
+// several cache lines per entry), and the first index holding `num` (Find's answer), -1 when none.
+void NumsOf(const GameState& s, std::vector<int>& v)
+{
+    v.clear();
+    for (const Permanent& p : s.battlefield) { v.push_back(p.card.m_number); }
+}
+int FindNum(const std::vector<int>& v, int num)
+{
+    for (std::size_t i = 0; i < v.size(); ++i) { if (v[i] == num) { return static_cast<int>(i); } }
+    return -1;
+}
 Tx Transfer(const GameState& a_post, const GameState& n_post, const GameState& n_next, GameState& out, std::string* why,
             bool restore_removed = false, int* restored = nullptr)
 {
     out = n_next;
     const int act = n_next.active_player_index;
+    thread_local std::vector<int> nn_post, na_post, nn_next, n_out;
+    NumsOf(n_post, nn_post);
+    NumsOf(a_post, na_post);
     std::vector<int> erase_idx;
     for (std::size_t i = 0; i < out.battlefield.size(); ++i)
     {
         Permanent& r = out.battlefield[i];
-        const int ni = Find(n_post, r.card.m_number);
+        const int ni = FindNum(nn_post, r.card.m_number);
         if (ni < 0) { continue; }   // entered between: as in the native world
         const Permanent& n = n_post.battlefield[ni];
-        const int ai = Find(a_post, r.card.m_number);
+        const int ai = FindNum(na_post, r.card.m_number);
         if (ai < 0) { erase_idx.push_back(static_cast<int>(i)); continue; }   // the alternative spent it
         const Permanent& a = a_post.battlefield[ai];
         Permanent a2 = a;
@@ -548,13 +563,17 @@ Tx Transfer(const GameState& a_post, const GameState& n_post, const GameState& n
         }
     }
     for (auto it = erase_idx.rbegin(); it != erase_idx.rend(); ++it) { out.battlefield.erase(out.battlefield.begin() + *it); }
+    NumsOf(out, n_out);
+    NumsOf(n_next, nn_next);
     for (const Permanent& a : a_post.battlefield)
     {
-        if (Find(out, a.card.m_number) >= 0 || Find(n_next, a.card.m_number) >= 0) { continue; }   // native's object stands
-        if (Find(n_post, a.card.m_number) < 0) { out.battlefield.push_back(a); continue; }   // native spent it, alt kept it
+        // n_out tracks `out` (the pushes below append to both)
+        if (FindNum(n_out, a.card.m_number) >= 0 || FindNum(nn_next, a.card.m_number) >= 0) { continue; }   // native's object stands
+        if (FindNum(nn_post, a.card.m_number) < 0) { out.battlefield.push_back(a); n_out.push_back(a.card.m_number); continue; }   // native spent it, alt kept it
         if (restore_removed && a.controller_index == act)
         {
             out.battlefield.push_back(a);   // left between the casts (a sacrifice): back on the bound's board
+            n_out.push_back(a.card.m_number);
             if (restored != nullptr) { ++*restored; }
         }
     }
@@ -714,24 +733,30 @@ bool SameSource(const Permanent& a, const Permanent& b)
 }
 // Per battlefield index: the m_number of the first identical permanent of the active player (tapped ignored; a
 // permanent something is attached to is its own class); -1 for other players' permanents.
+// (The candidates j < i are the class REPRESENTATIVES -- cls[j] is j's own number -- that are not hosts, scanned in index
+// order: kept in `reps` as they appear instead of re-testing every earlier permanent; the same first match.)
 std::vector<int> ClassOf(const GameState& s)
 {
     const int act = s.active_player_index;
-    std::set<int> hosts;
-    for (const Permanent& p : s.battlefield) { if (p.aura_attached_to != 0) { hosts.insert(p.aura_attached_to); } }
+    thread_local std::vector<int> hosts;
+    thread_local std::vector<std::size_t> reps;
+    hosts.clear();
+    reps.clear();
+    for (const Permanent& p : s.battlefield) { if (p.aura_attached_to != 0) { hosts.push_back(p.aura_attached_to); } }
+    auto is_host = [](int num) { return std::find(hosts.begin(), hosts.end(), num) != hosts.end(); };
     std::vector<int> cls(s.battlefield.size(), -1);
     for (std::size_t i = 0; i < s.battlefield.size(); ++i)
     {
         const Permanent& p = s.battlefield[i];
         if (p.controller_index != act) { continue; }
         cls[i] = p.card.m_number;
-        if (hosts.count(p.card.m_number) != 0) { continue; }
-        for (std::size_t j = 0; j < i; ++j)
+        if (is_host(p.card.m_number)) { continue; }
+        for (std::size_t j : reps)
         {
             const Permanent& q = s.battlefield[j];
-            if (cls[j] != q.card.m_number || hosts.count(q.card.m_number) != 0) { continue; }
             if (SameSource(p, q)) { cls[i] = q.card.m_number; break; }
         }
+        if (cls[i] == p.card.m_number) { reps.push_back(i); }
     }
     return cls;
 }
