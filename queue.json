@@ -1,12 +1,3 @@
 {
- "entries": [
-  {
-   "branch": "wip/firebreathing-ci-repair-rebased",
-   "head_since": "2026-12-24T14:28:50Z",
-   "host": "a7c2d36c718e",
-   "id": "a7c2d36c718e:wip/firebreathing-ci-repair-rebased",
-   "joined": "2026-12-24T14:28:50Z",
-   "note": "fix the two unit failures keeping shared CI red"
-  }
- ]
+ "entries": []
 }
