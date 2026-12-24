@@ -206,3 +206,22 @@ Plan:
 - **Next duel step (unchanged):** once wave + srace validate, stack them on 2fb1076b4, then the 200-game census
   (ATTACK_HOLD / DEATH_RANK arms) + verify_duel_small_set_census.py. The census pauses the K A/B (USER OK), then the
   K A/B, horizon and r6 resume afterwards.
+
+## Update 2026-12-24 20:50 UTC: W1-1 code written; 10-job build as the big job; K A/B paused
+- **W1-1 agent #1 handed off (274K).** All 17 cards are in on `wip/ctl-w1` 39638cb25 (pushed): 14 full, 3 partial
+  (Harbinger, AEthermage Sliver ETB, Patron duel tax). E5, E6 (confirmed real) and E7 are separate commits. Nothing
+  compiled yet. Handoff: logs/control-decks/w1-1-handoff.md.
+- **Lane builds at 2 jobs were the bottleneck** (W1 first build: 94/559 in 2 h, ~12 h projected). `burst_build.sh`
+  killed the lane build, touched 27 possibly-stale TUs, paused the K A/B (USER OK) and builds with
+  MTG_BUILD_JOBS=10 under both box locks. Then it resumes the K A/B (kab_resume12.sh).
+  - Markers: build/scratch/ctl-w1/{build_burst.rc, build_base.rc, BURST.DONE}.
+  - The script's K A/B pause matched the wrapper shell, not mtg.kab, so the lock was released with mtg.kab still
+    running. The parent killed mtg.kab (PID 310002) at once. K A/B stands at 345/600; markers are
+    batch.DONE.paused-burst2 and lock.log.
+- **W1-1 agent #2 launched** (handoff-2: logs/control-decks/w1-1-handoff-2.md). Parent rulings given to it:
+  - Q3 (Naban/Archmage 128 cap): make it a budget price, inert at unlimited budget (completeness rule).
+  - Q4 (Channeler goldfish bounce restriction): stays in the engine as a sound fold.
+  - Q2 (Treasure Hunt): unchanged.
+  - Q5/Q6: become E32/E33 in the plan addendum.
+  - E7: kept droppable. The default fix is to keep the 09-29 gate and search only WHICH cycler.
+- **USER question:** E7 vs the 2026-09-29 dig ruling (in the parent's message).
