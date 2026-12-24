@@ -16671,6 +16671,25 @@ inline int ChooseCopyEntrantIndex(GameState& state, int controller, int copy_tar
     return best;
 }
 
+// THE ENTER-AS-COPY SWAP, shared by every entry route (EffectHandler::EnterBattlefield, TurnSolver's apply_one creature
+// enter, the rollout's Vial put and AIEngine's deploy_via_vial): the entering card becomes the source's COPIABLE card
+// (CopiableCardOf), keeping this object's m_number, plus the copy's exception (Phantasmal Image's Illusion, CR 707.9b),
+// with display provenance (Permanent::copy_printed_name) and a sink-guarded history line (search byte-identical).
+// E24 (W1-4): copiable values exclude layer-4 effects (CR 707.2, 613.1d): an own source's card carries the type-static
+// grants of the last refresh (Card::m_ts_mask -- Enchanted Evening's Enchantment, Opalescence's Creature and base P/T),
+// and the copy took them as if printed. They are dropped here; the next RefreshTypeStatics re-applies whatever
+// statics are still on the battlefield to the newcomer as to anyone else.
+inline void ApplyEnterAsCopySwap(Permanent& perm, const Permanent& src, const CardDefinition& def, int number, int turn)
+{
+    perm.card = CopiableCardOf(src);   // printed card (duel projection too)
+    RestoreTypeStatics(perm.card);     // E24: not the source's layer-4 grants
+    perm.card.m_number = number;
+    if (def.params.enter_as_copy_of_creature) { perm.card.m_subtypes.push_back("Illusion"); }
+    perm.copy_printed_name = def.card.m_name;
+    EmitPlayEvent(turn, "copy", "\xF0\x9F\xAA\x9E " + def.card.m_name.str() + " enters as a copy of "
+                                + perm.card.m_name.str());
+}
+
 // THE ETB K OF A COPIED TERASTODON FACE. An enter-as-copy (Phantasmal Image) that became a Terastodon has no own-K axis
 // of its own -- the copier's cast carries no Terastodon K fan, and its chosen_x is 0 -- so an UNPINNED copy decides K at
 // resolution exactly as a put does (kEtbKxHeuristic: the provider's projection autonomously, the X chooser and the

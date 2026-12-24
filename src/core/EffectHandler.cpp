@@ -110,17 +110,9 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
                                                   entry.enchant_target, def);
         if (src_bi >= 0)
         {
-            perm.card          = CopiableCardOf(state.battlefield[src_bi]);   // printed card (duel projection too)
-            perm.card.m_number = entry.source.m_number;
-            if (def.params.enter_as_copy_of_creature)
-            { perm.card.m_subtypes.push_back("Illusion"); }
-            // Display provenance: the board now shows the COPIED card's name, so record the
-            // printed one (viewer "printed" badge) and narrate the swap in the play history --
-            // sink-guarded, so search/autonomous play is byte-identical. Lockstep: apply_one.
-            perm.copy_printed_name = def.card.m_name;
-            EmitPlayEvent(state.turn_number, "copy",
-                          "\xF0\x9F\xAA\x9E " + def.card.m_name.str() + " enters as a copy of "
-                          + perm.card.m_name.str());
+            // The shared swap (copiable card, E24's layer-4 strip, the Illusion exception, display provenance and the
+            // sink-guarded history line). Lockstep: apply_one.
+            ApplyEnterAsCopySwap(perm, state.battlefield[src_bi], def, entry.source.m_number, state.turn_number);
             const CardDefinition* cd = CardDatabase::Instance().LookupCached(perm.card);
             if (cd) { edef = cd; }
         }
