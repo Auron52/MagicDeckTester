@@ -11776,7 +11776,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
 
     int opp_index = 1 - state.active_player_index;
     FixedBurnPin fixed_burn_pin;
-    if (FixedTargetedBurn(*def) && FixedBurnSearchEnabled(state))
+    if (FixedTargetedBurn(*def) && FixedBurnSearchEnabled(state, *def))
     {
         if (!PrepareFixedBurnPin(state, state.active_player_index, *def, tutor_target, fixed_burn_pin)) { return; }
         entry.tutor_target = WithFixedBurnPin(tutor_target, fixed_burn_pin);
@@ -11895,12 +11895,9 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
                         // rollout apply and the value-model reach estimate (all use FindBurnKillTarget).
                         : def->params.death_trigger_damage > 0
                           ? FindBurnKillTarget(state, state.active_player_index, def->params.damage)
-                          // Skred: dynamic snow-count amount -- prefer a creature it kills.
-                          // Lockstep with the rollout's damage_equals_snow_permanents branch.
-                          : def->params.damage_equals_snow_permanents
-                            ? FindBurnKillTarget(state, state.active_player_index,
-                                                 CreatureBurnDamage(*def, state))
-                            : FindOpponentCreature(state);
+                          // (Skred's dynamic-amount target is the searched fixed-burn pin since E8 -- it never
+                          // reaches this switch.)
+                          : FindOpponentCreature(state);
             // Prowess line: a creature-burn with no opponent creature self-casts onto a surviving own
             // creature (the enumeration only offered it when such a target + a prowess attacker exist).
             // Lockstep with ApplyPlanDirect / the enumeration gate. Not for Invigorate/Swords.
