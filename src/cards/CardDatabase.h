@@ -2043,7 +2043,8 @@ struct CardParams
     {
         int         delta  = 0;   // signed loyalty change, paid as the activation cost (CR 606.5)
         std::string effect;       // kavu_token | counters_up_to_two | regrow_multicolored |
-                                  // destroy_own_noncreature | face_damage | food_token | elk_transform
+                                  // destroy_own_noncreature | face_damage | food_token | elk_transform |
+                                  // animate_target_noncreature_artifact_mv | wish_artifact_or_own_exile (P16 Karn)
         int         amount = 0;   // effect-specific magnitude (face_damage 7, counters cap 2, ...)
     };
     std::vector<LoyaltyAbilityParam> loyalty_abilities;
@@ -5654,6 +5655,24 @@ struct CardParams
     //     and EffectiveProducesFor adds the intrinsic one-mana colour (CR 305.6). Library / hand cards are unaffected.
     //     "" = none. Validated at load (one of the five basic land types).
     std::string              all_lands_gain_basic_land_type;
+    // P16 ACTIVATION PROHIBITIONS (control decks 2026-12-24; ONE predicate, ActivationBlocked in SpellEffects.h, read at
+    // every activation site of both worlds and of the duel response menus -- the site list is the comment above it):
+    //   as_enters_choose_card_name (Pithing Needle): "As this artifact enters, choose a card name." The name is stored
+    //     per OBJECT in Permanent::lens_imprinted_land (the shared per-permanent card-name slot: Extraplanar Lens's and
+    //     Isochron Scepter's imprint, P13; no card is two of them) and is SEARCHED -- one CastFromHand variant per
+    //     candidate name (Action::tutor_target "NAME:<name>"; NeedleNameMenu + DecisionProvider::NeedleNameCandidates),
+    //     read at the universal enter cascade (FireOwnEtbTriggers) in both worlds.
+    //   static_named_activations_blocked (Pithing Needle): "Activated abilities of sources with the chosen name can't be
+    //     activated unless they're mana abilities." Any zone (a card in hand cannot cycle), both players' sources.
+    //   static_opp_artifact_abilities_cant_activate (Karn, the Great Creator): "Activated abilities of artifacts your
+    //     opponents control can't be activated." Battlefield sources only, read against the CURRENT artifact type
+    //     (Mycosynth Lattice / Liquimetal grants count); MANA ABILITIES INCLUDED (Karn ruling: anything with a colon), so it
+    //     is also read by the mana chokepoints (ManaDefOf, the payer's usable(), the rollback / ledger source tests).
+    // All three default off; every reader is behind the per-game stamp GameState::deck_act_statics -> byte-identical
+    // for every list without such a card.
+    bool                     as_enters_choose_card_name                 = false;
+    bool                     static_named_activations_blocked           = false;
+    bool                     static_opp_artifact_abilities_cant_activate = false;
     // Calming Verse (lock cluster step 3; ResolveCalmingVerse in SpellEffects.h): "Destroy all enchantments you don't
     // control. Then if you control an untapped land, destroy all enchantments you control." Its OWN param, never
     // destroy_all_enchantments (ManaPayment's ApplyEnablerWipeRecheck and Reverent Silence's readers key on that one).
@@ -6344,6 +6363,14 @@ struct CardDefinition
         bool Has(std::uint32_t b) const { return (mask & b) != 0; }
     };
     CensusTraits census;
+    // P16 (Pithing Needle's name menu; NeedleNameMenu in SpellEffects.h): this card has at least one NON-MANA ACTIVATED
+    // ability -- a loyalty ability, a cycling / channel / other hand ability, an equip / unearth / eternalize keyword,
+    // or any "<cost>: <effect>" line whose effect is not "Add ..." (CR 602.1 / 605.1a). DERIVED at load from the oracle
+    // text (bracketed notes and reminder text stripped) OR'd with the params that create such an ability, by
+    // ClassifyNonManaActivation. Read ONLY by the Needle's candidate menu: a FALSE here drops the name from the menu
+    // (the name then behaves like the inert class, which is exactly right for a card with no such ability), so the
+    // classifier fails toward TRUE where the text is ambiguous (an extra candidate costs one branch, never a line).
+    bool nonmana_activation = false;
     // BLOOD SUN (core/LandAbilityLoss.h; docs/design/blood-sun-pipeline.md 2.3-2.4), all three DERIVED at load from
     // the raw `parameters` keys through the classification of cards/LandAbilityClasses.h:
     //   land_ability_loss_twin -- the MANA-ONLY PROJECTION of a land: a copy of this definition whose params drop
@@ -6385,6 +6412,9 @@ CardDefinition::CensusTraits ClassifyCensusOracle(const std::string& name, const
 // The params-first overlay (cards.json `parameters` / parsed keywords win over the oracle text where they encode the
 // trait: flash, cycling_cost / channel_cost, firebreathing_cost / team_pump_cost). Applied right after the classifier.
 void ApplyCensusParams(CardDefinition::CensusTraits& t, const CardDefinition& def);
+// P16: CardDefinition::nonmana_activation (see there). Public for the unit tests.
+bool ClassifyNonManaActivation(const std::string& name, const std::string& oracle,
+                               const std::vector<std::string>& keywords, const CardDefinition& def);
 
 // The lockstep disjunction for CardDefinition::enter_watcher: TRUE iff FireCreatureEnterWatchers
 // (core/SpellEffects.h) has a clause that could fire for this definition. Six terms, one per `if`

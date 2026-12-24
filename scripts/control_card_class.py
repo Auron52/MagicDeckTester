@@ -166,6 +166,11 @@ PARAM_RULES = [
      "{T}: target permanent becomes an artifact until end of turn (Liquimetal)"),
     (r"^all_lands_gain_basic_land_type$", TRUTHY, "lock_piece", "", "incidental",
      "every land gains a basic land type (Urborg / Yavimaya)"),
+    # P16 activation prohibitions (Pithing Needle, Karn, the Great Creator).
+    (r"^static_named_activations_blocked$|^as_enters_choose_card_name$", TRUTHY, "lock_piece", "", "incidental",
+     "activated abilities of the chosen name can't be activated (Pithing Needle)"),
+    (r"^static_opp_artifact_abilities_cant_activate$", TRUTHY, "lock_piece", "", "primary",
+     "activated abilities of opposing artifacts can't be activated (Karn, the Great Creator)"),
     (r"^grants_other_enchantments_shroud$", TRUTHY, "lock_piece", "", "incidental",
      "shrouds our enchantments (protects a lock; the gauntlet never targets us, design 6.2)"),
     # fog / prevention

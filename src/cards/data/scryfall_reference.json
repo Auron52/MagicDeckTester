@@ -4407,6 +4407,15 @@
     "toughness": "7",
     "type_line": "Legendary Enchantment Creature — God"
   },
+  "Karn, the Great Creator": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{4}",
+    "oracle_text": "Activated abilities of artifacts your opponents control can't be activated.\n+1: Until your next turn, up to one target noncreature artifact becomes an artifact creature with power and toughness each equal to its mana value.\n−2: You may reveal an artifact card you own from outside the game or choose a face-up artifact card you own in exile. Put that card into your hand.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Karn"
+  },
   "Karplusan Forest": {
     "cmc": 0.0,
     "keywords": [],
@@ -6235,6 +6244,15 @@
     "power": "5",
     "toughness": "5",
     "type_line": "Legendary Creature — Elemental"
+  },
+  "Pithing Needle": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{1}",
+    "oracle_text": "As this artifact enters, choose a card name.\nActivated abilities of sources with the chosen name can't be activated unless they're mana abilities.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
   },
   "Plague Drone": {
     "cmc": 4.0,

@@ -514,6 +514,11 @@ MANIFEST = {
     # USER 2026-09-08: "Coldsteel heart is also not asking for a colour. That is kind of an issue."
     "etb_choose_color":      ("choose_color",         truthy),
     "choose_type_on_enter":  ("choose_creature_type", truthy),
+    # P16 Pithing Needle: "As this artifact enters, choose a card name." Autonomously a SEARCHED CastFromHand variant
+    # per candidate name (Action::tutor_target "NAME:<n>"); under human play the name is asked at the universal enter
+    # cascade (g_play_card_name_chooser -> WriteCardNameDecisionJson), decision type `choose_card_name` (the viewer's
+    # as-enters list panel, shared with choose_creature_type), the menu = NeedleNameMenu's inert class + every candidate.
+    "as_enters_choose_card_name": ("choose_card_name", truthy),
     # Herald's Horn / Urza's Incubator ("as this enters, choose a creature type") and Metallic Mimic /
     # Adaptive Automaton (Boars I1, 2026-11-13). The same as-enters shape as Coldsteel Heart: asked at the
     # universal enter cascade (FireEtbWatchers -> g_play_creature_type_chooser), decision type
@@ -1869,6 +1874,8 @@ INERT_PARAMS = {
     "static_all_permanents_artifacts": "Mycosynth Lattice's layer-4 static (every permanent is also an artifact) -- no choice (P15)",
     "static_all_cards_colorless": "Mycosynth Lattice's colourless static -- no choice; read at the colour chokepoints (P15)",
     "static_spend_mana_any_color": "Mycosynth Lattice's spend-as-any-colour static -- no choice; it widens what each source can pay (P15)",
+    "static_named_activations_blocked": "Pithing Needle's activation prohibition (ActivationBlocked) -- no choice of its own; the name is the as_enters_choose_card_name decision (P16)",
+    "static_opp_artifact_abilities_cant_activate": "Karn, the Great Creator's static (opponents' artifacts' activated abilities, mana included, can't be activated) -- no choice; it only removes the opponent's activations (P16)",
     "all_lands_gain_basic_land_type": "Urborg / Yavimaya's layer-4 land-type grant -- no choice; it adds a subtype and an intrinsic mana colour to every land (P15)",
     "sac_tutor_top_types": "Sterling Grove's search spec (the activation's tutor types) -- the choice is the sac_tutor_top_cost main_phase variant",
     "equip_scale_power_per_equipment": "Golem-Skin Gauntlets' dynamic +1/+0 per Equipment attached to the host. A static characteristic-modifying value with no target, mode, division or 'may'; the only decision on the card is WHICH host, which is the existing equip plan-line axis",
@@ -2618,7 +2625,8 @@ def expected_for_card(card, deck_cards=None):
     loyalty_effects = {a.get("effect") for a in p.get("loyalty_abilities", [])}
     if "exile_top_cast_or_damage" in loyalty_effects:
         exp.add("free_cast")  # paid_cast=true; reuses the optional-cast protocol
-    if loyalty_effects & {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate"}:
+    if loyalty_effects & {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
+                           "animate_target_noncreature_artifact_mv"}:
         exp.add("target")   # Nissa +1: the land target, asked at resolution over the full legal set
     # X spells: {X} in the mana cost -> chosen_x plan variant (rides main_phase)
     if "{X}" in (card.get("mana_cost") or ""):
@@ -2708,7 +2716,8 @@ def modeled_tokens(card):
     p = card.get("parameters", {}) or {}
     t = set()
     if p.get("incinerator_damage_trigger") or p.get("tap_graveyard_exile_damage", 0) > 0 or any(
-        a.get("effect") in {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate"}
+        a.get("effect") in {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
+                           "animate_target_noncreature_artifact_mv"}
         for a in p.get("loyalty_abilities", [])
     ):
         t.add("target")

@@ -335,6 +335,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
                                      ? entry["oracle_text"].get<std::string>() : std::string();
             def.census = ClassifyCensusOracle(def.card.m_name.str(), oracle, kws);
             ApplyCensusParams(def.census, def);   // the structured params win where they encode the trait
+            def.nonmana_activation = ClassifyNonManaActivation(def.card.m_name.str(), oracle, kws, def);   // P16
         }
         // Planar Nexus: the CDA lives on the card's subtype set, where every subtype reader looks.
         if (def.params.all_nonbasic_land_types) { def.card.m_subtypes.SetAllNonbasicLandTypes(true); }
@@ -2619,6 +2620,11 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
         throw std::runtime_error("all_lands_gain_basic_land_type must be a basic land type, got \""
                                  + p.all_lands_gain_basic_land_type + "\"");
     }
+    // P16: activation prohibitions (Pithing Needle, Karn, the Great Creator; see CardParams).
+    p.as_enters_choose_card_name       = params.value("as_enters_choose_card_name", false);
+    p.static_named_activations_blocked = params.value("static_named_activations_blocked", false);
+    p.static_opp_artifact_abilities_cant_activate
+        = params.value("static_opp_artifact_abilities_cant_activate", false);
     p.destroy_opp_enchantments_then_own_if_untapped_land
         = params.value("destroy_opp_enchantments_then_own_if_untapped_land", false);
     p.destroy_up_to_artifacts_enchantments = params.value("destroy_up_to_artifacts_enchantments", 0);
@@ -3669,6 +3675,67 @@ void ApplyCensusParams(CardDefinition::CensusTraits& t, const CardDefinition& de
         { t.ability_cost = **c; t.ability_taps = false; }
         t.mask |= T::Ability;
     }
+}
+
+// P16: does this card have a NON-MANA ACTIVATED ability (CardDefinition::nonmana_activation)? Pithing Needle's name menu
+// reads it. Oracle half: per line (bracketed notes / reminder text stripped by CensusStripNotes), a loyalty ability
+// ("+1: ...", "-2: ...", "0: ..."), an activated KEYWORD at the line start (cycling and its kin, channel, equip,
+// unearth, eternalize, embalm, reconfigure, level up, outlast, scavenge, transmute, fortify, crew, encore, boast,
+// ninjutsu, forecast, transfigure, bloodrush, aura swap) or a "<cost>: <effect>" line whose cost starts like a cost and
+// whose effect is not a mana ability ("Add ..."). NOT activated abilities (CR 602 vs 116 / 601): morph / disguise
+// face-up (a special action), suspend (special action), flashback / retrace / madness / escape (casting a spell).
+// Params half: the params that create such an ability (the oracle text of a pool entry is human text and may omit one).
+// Fails toward TRUE: any line the reader cannot rule out as a mana ability counts.
+bool ClassifyNonManaActivation(const std::string& name, const std::string& oracle,
+                               const std::vector<std::string>& keywords, const CardDefinition& def)
+{
+    (void)name;
+    const CardParams& p = def.params;
+    if (!p.loyalty_abilities.empty() || p.cycling_cost.has_value() || p.channel_cost.has_value()
+        || p.firebreathing_cost.has_value() || p.team_pump_cost.has_value() || p.unearth_cost.has_value()
+        || p.eternalize_cost.has_value() || p.is_equipment)
+    { return true; }
+    for (const std::string& kw : keywords)
+    {
+        static const char* const kAct[] = { "Equip", "Cycling", "Unearth", "Eternalize", "Embalm", "Reconfigure",
+                                            "Level up", "Outlast", "Scavenge", "Transmute", "Fortify", "Crew",
+                                            "Encore", "Boast", "Ninjutsu", "Forecast", "Channel", "Bloodrush",
+                                            "Transfigure", "Aura swap", "Basic landcycling", "Plainscycling",
+                                            "Islandcycling", "Swampcycling", "Mountaincycling", "Forestcycling",
+                                            "Landcycling", "Typecycling", "Wizardcycling", "Slivercycling" };
+        for (const char* a : kAct) { if (kw == a) { return true; } }
+    }
+    const std::string text = CensusStripNotes(oracle);
+    const auto icase = std::regex::ECMAScript | std::regex::icase;
+    static const std::regex r_kw_act("^((basic )?\\w*cycling|channel|equip|unearth|eternalize|embalm|reconfigure|"
+                                     "level up|outlast|scavenge|transmute|fortify|crew|encore|boast|ninjutsu|"
+                                     "forecast|transfigure|bloodrush|aura swap)\\b", icase);
+    static const std::regex r_loyalty_line("^[+\\-\xE2\x88\x92]?(\\d+|X):");
+    static const std::regex r_act("^([^:\"]{1,160}):\\s*(.+)$");
+    static const std::regex r_cost_start("^(\\{|sacrifice|remove|pay|discard|exile|tap|untap|return|put|reveal|"
+                                         "collect|forage)", icase);
+    static const std::regex r_mana_eff("^add\\b", icase);
+    std::size_t start = 0;
+    while (start <= text.size())
+    {
+        std::size_t nl = text.find('\n', start);
+        if (nl == std::string::npos) { nl = text.size(); }
+        std::string line = text.substr(start, nl - start);
+        start = nl + 1;
+        while (!line.empty() && (line.front() == ' ' || line.front() == '\r')) { line.erase(line.begin()); }
+        if (line.empty()) { continue; }
+        if (std::regex_search(line, r_loyalty_line)) { return true; }
+        if (std::regex_search(line, r_kw_act)) { return true; }
+        std::smatch m;
+        if (!std::regex_match(line, m, r_act)) { continue; }
+        std::string cost = m[1].str();
+        // "At the beginning of your upkeep, ... . {T}: ..." (Aether Vial): the cost is the last sentence before the colon.
+        if (const std::size_t dot = cost.rfind(". "); dot != std::string::npos) { cost = cost.substr(dot + 2); }
+        if (!std::regex_search(cost, r_cost_start)) { continue; }
+        if (std::regex_search(m[2].str(), r_mana_eff)) { continue; }   // a mana ability (CR 605.1a)
+        return true;
+    }
+    return false;
 }
 
 // ---- "Your opponents play with their hands revealed." (RevealedHands.h) ----------------------------------------------

@@ -52,6 +52,8 @@ KNOWN_TYPES = {
     # heuristic_default (Elemental for this deck); the generic reply follows it.
     # The newer creature_type prompt uses the same single-index reply contract.
     "choose_creature_type", "creature_type",
+    # P16 Pithing Needle's as-enters card name (same single-index reply contract).
+    "choose_card_name",
     # Finale's optional library search after an empty graveyard choice; one
     # option index, with heuristic_default emitted by the spell decision.
     "attack_mode",
