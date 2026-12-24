@@ -119,7 +119,7 @@ bool IsExileRemoval(const CardDefinition& d)
     // mode (Drown in the Loch) or a bounce (Sink into Stupor) is not exile.
     if (d.tmpl == CardTemplate::Removal && p.destroy_target_creature_max_mv == 0
         && !p.modal_counter_or_destroy_by_controller_graveyard && !p.bounce_opponent_nonland_permanent
-        && !p.bounce_target_spell)
+        && !p.bounce_target_spell && !p.bounce_target_permanent)
     { return true; }
     if (p.etb_exile_nonland_until_leaves || p.fade_exile_target_creature || p.etb_exile_opp_nonland_nontoken_max_mv >= 0
         || p.cast_trigger_exile_target_permanents > 0 || p.tuck_to_library)
@@ -162,7 +162,8 @@ bool IsInteraction(const CardDefinition& d)
     if (d.tmpl == CardTemplate::DirectDamage && p.targeting != Targeting::None && p.targeting != Targeting::Player)
     { return true; }
     if (p.modal_counter_or_destroy_by_controller_graveyard || p.bounce_target_spell
-        || p.bounce_opponent_nonland_permanent || p.destroy_target_creature_max_mv > 0)
+        || p.bounce_opponent_nonland_permanent || p.bounce_target_permanent || p.bounce_target_creatures > 0
+        || p.destroy_target_creature_max_mv > 0)
     { return true; }
     if (IsCreatureSweeper(d) || IsExileRemoval(d)) { return true; }
     return d.card.IsCreature() && d.card.HasKeyword(Keyword::Flash);

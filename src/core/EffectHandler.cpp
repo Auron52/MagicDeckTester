@@ -826,6 +826,13 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     PerformBounceAllCreaturesExcept(state, def.card.m_name.str(),
                                                     def.params.bounce_all_creatures_except_subtypes);
                 }
+                // Step Through: the searched PAIR of target creatures (shared helper; rollout twin in apply_one's
+                // sorcery chain, lockstep).
+                if (def.params.bounce_target_creatures > 0)
+                {
+                    ResolveBounceTargetCreatures(state, entry.controller_index, def, entry.enchant_target,
+                                                 entry.tutor_target);
+                }
                 // Gates Ablaze: X to each creature, X = the Gates its controller controls AT
                 // RESOLUTION (shared helper; rollout twin in apply_one's sorcery dispatch, lockstep).
                 if (!def.params.damage_all_creatures_x_per_subtype.empty())
@@ -1144,11 +1151,14 @@ void EffectHandler::ResolveRemoval(GameState& state, const StackEntry& entry,
             // battlefield vector (appending tokens), which would dangle a held reference.
             TryPumpThenSwordsRedirect(state, entry.controller_index, t.permanent_index, def);
             Permanent& target = state.battlefield[t.permanent_index];
-            if (def.params.bounce_opponent_nonland_permanent)
+            if (IsSingleTargetBounceSpell(def.params))
             {
-                if (target.controller_index != entry.controller_index && !target.card.IsLand()
-                    && SpellCanTargetPermanent(state, entry.controller_index, target))
-                { BounceOpponentNonlandAt(state, t.permanent_index); }
+                // Sink into Stupor / Boomerang: re-checked at resolution (CR 608.2b) by the shared rule.
+                if (BounceTargetLegal(state, entry.controller_index, target, BounceScopeOf(def.params)))
+                {
+                    BounceOpponentNonlandAt(state, t.permanent_index);
+                    if (def.params.bounce_target_permanent) { SweepOrphanedAuras(state); }   // CR 704.5m
+                }
                 continue;
             }
             // Tuck removal (Unexpectedly Absent): put the target into its owner's library just

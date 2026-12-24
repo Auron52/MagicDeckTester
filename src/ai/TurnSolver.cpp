@@ -3720,6 +3720,7 @@ static std::vector<std::string> PlanActionKeys(const TurnSolver::Plan& p)
         // existing deck's signature moves.
         if (a.devour_count >= 0)      { k += "/D" + std::to_string(a.devour_count); }
         if (a.seed_pay_split != 0)    { k += "/PS" + std::to_string(a.seed_pay_split); }   // Q61, set only when on
+        if (a.kind == Action::Kind::DigDraw && !a.tutor_target.empty()) { k += "/F" + a.tutor_target.str(); }   // typecycle find
         // Magnetic Theft's (Equipment, creature) pair -- two pairs are a substitution, not a subset.
         if (a.attach_equip_id != 0)
         { k += "/MT" + std::to_string(a.attach_equip_id) + ">" + std::to_string(a.enchant_target); }
@@ -34804,6 +34805,7 @@ inline std::uint64_t LineHash(const TurnSolver::Plan& p, const std::vector<std::
         mix(static_cast<std::uint64_t>(a.hand_index + 2));
         mix(static_cast<std::uint64_t>(a.devour_count + 2) * 31 + static_cast<std::uint64_t>(a.ponder_keep + 2));
         if (a.seed_pay_split != 0) { mix(0x5053ull + static_cast<std::uint64_t>(static_cast<std::uint64_t>(a.seed_pay_split))); }   // Q61
+        if (a.kind == Action::Kind::DigDraw && !a.tutor_target.empty()) { mix(std::hash<std::string>{}(a.tutor_target.str()) ^ 0x7C1Eull); }   // typecycle find
     }
     return h;
 }
@@ -44725,6 +44727,51 @@ static std::vector<std::string> HumanPlayCycleSources(const GameState& state)
     return out;
 }
 
+// THE AUTONOMOUS SEARCH's CYCLE SEEDS: the provider's searched list (empty for a deck that does not search its
+// cycles), PLUS every TYPECYCLER in hand (Wizardcycling / Islandcycling, CardParams::cycling_search_subtype): a
+// typecycle is a library SEARCH, which the legacy draw-dig loop can never perform (::SelectDigSource skips it), so
+// the seed is its only route and it is searched for EVERY deck (control decks W1-1). Distinct names, hand order after
+// the provider's; the life half payable.
+static std::vector<std::string> AutonomousCycleSeedSources(const GameState& state)
+{
+    const DecisionProvider& prov = ResolveProvider(state);
+    std::vector<std::string> out = prov.SearchedCycleSources(state);
+    const int me = state.active_player_index;
+    for (const Card& c : state.players[static_cast<std::size_t>(me)].hand)
+    {
+        if (c.m_is_staged) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || !IsTypecycler(*d)) { continue; }
+        if (!CyclingLifePayable(state, me, *d)) { continue; }
+        const std::string nm = c.m_name.str();
+        if (std::find(out.begin(), out.end(), nm) == out.end()) { out.push_back(nm); }
+    }
+    return out;
+}
+
+// A TYPECYCLE's searched finds (TypecyclingResolve, SpellEffects.h), one per distinct NAME on the board the seed is
+// enumerated on: a land subtype -> the land search's identity-class representatives (LandSearchPicks, provider-
+// ordered); any other subtype -> the provider-ranked tutor candidates (RankedTutorCandidates). No width cap (the
+// provider may only order or restrict through its own hooks). Nothing to find -> { "" }: the cycle is still legal
+// (cost, discard, cycle watchers, the shuffle; CR 701.19b), so it stays one option.
+static std::vector<std::string> TypecyclingFindNames(const GameState& state, int me, const CardDefinition& cd)
+{
+    std::vector<std::string> out;
+    if (cd.params.cycling_search_is_land)
+    {
+        for (const std::vector<std::string>& pk : LandSearchPicksMemo(state, me, TypecyclingLandSpec(cd.params)))
+        { if (!pk.empty() && std::find(out.begin(), out.end(), pk[0]) == out.end()) { out.push_back(pk[0]); } }
+    }
+    else
+    {
+        for (const std::string& nm :
+             RankedTutorCandidates(ResolveProvider(state), state, me, TypecyclingTutorParams(cd.params)))
+        { if (std::find(out.begin(), out.end(), nm) == out.end()) { out.push_back(nm); } }
+    }
+    if (out.empty()) { out.push_back(std::string()); }
+    return out;
+}
+
 // SAME-PLAN X POTENTIAL (Hydras defect 6, 2026-11-11). An "enters with X" creature's max X is sized off
 // the board before the turn's casts, so a line that first casts a same-plan mana producer and then the
 // largest X was never emitted -- unfindable at any budget. This is an UPPER bound on the mana the OTHER
@@ -45718,8 +45765,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
         else if ((t == Targeting::Creature || t == Targeting::Multi
                   || t == Targeting::NonlandPermanent) && !(FixedTargetedBurn(def) && FixedBurnSearchEnabled(state)) && !has_creature_target
-                 && !(def.params.bounce_opponent_nonland_permanent
-                      && (OpponentNonlandTargetIndex(state, state.active_player_index, 0) >= 0
+                 && !(IsSingleTargetBounceSpell(def.params)
+                      && (BounceTargetIndex(state, state.active_player_index, 0, BounceScopeOf(def.params)) >= 0
                           || (def.params.bounce_target_spell && FirstTargetSpellIndex(state) >= 0)))
                  // Unexpectedly Absent targets any NONLAND PERMANENT: an opposing noncreature one (a duel
                  // opponent's Parallax Wave / Enchanted Evening) is a legal target with no opposing creature
@@ -49395,12 +49442,49 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             }
             continue;
         }
-        if (def.params.bounce_opponent_nonland_permanent)
+        if (def.params.bounce_target_creatures > 0)
         {
+            // STEP THROUGH ("return two target creatures"): castable only with two legal targets (CR 601.2c). The
+            // unordered PAIR is the searched axis: one cast variant per pair of target identity classes
+            // (TargetIdentityFoldKey; a class pairs with itself only when it has two members), either side -- our
+            // own enter-trigger creatures are real re-buy targets. No cap (C(n,2) after the fold; budget-priced).
+            // Human play: one cast, both targets picked at resolution (ResolveBounceTargetCreatures).
+            const int me = state.active_player_index;
+            const std::vector<int> cidx = BounceTargetCandidates(state, me, BounceScope::AnyCreature);
+            if (static_cast<int>(cidx.size()) < def.params.bounce_target_creatures) { continue; }
+            if (HumanPlayActive()) { actions.push_back(a); continue; }
+            std::vector<std::string> keys;
+            std::vector<std::vector<int>> members;
+            for (int bi : cidx)
+            {
+                const Permanent& p = state.battlefield[static_cast<std::size_t>(bi)];
+                std::string k = TargetIdentityFoldKey(state, p);
+                const auto it = std::find(keys.begin(), keys.end(), k);
+                if (it == keys.end()) { keys.push_back(std::move(k)); members.push_back({ p.card.m_number }); }
+                else { members[static_cast<std::size_t>(it - keys.begin())].push_back(p.card.m_number); }
+            }
+            for (std::size_t x = 0; x < members.size(); ++x)
+            {
+                for (std::size_t y = x; y < members.size(); ++y)
+                {
+                    if (x == y && members[x].size() < 2) { continue; }
+                    Action v = a;
+                    v.enchant_target = members[x][0];
+                    v.tutor_target   = BounceTargetPairEncode(x == y ? members[x][1] : members[y][0]);
+                    actions.push_back(std::move(v));
+                }
+            }
+            continue;
+        }
+        if (IsSingleTargetBounceSpell(def.params))
+        {
+            // Sink into Stupor (opponent nonland) and Boomerang (ANY permanent, either side, lands included): one
+            // route, the scope from the params (BounceScopeOf, the shared bounce-target helper in SpellEffects.h).
+            const BounceScope bscope = BounceScopeOf(def.params);
             // Human play asks once over the full legal set, including spells on the stack.
             if (HumanPlayActive())
             {
-                if (OpponentNonlandTargetIndex(state, state.active_player_index, 0) >= 0
+                if (BounceTargetIndex(state, state.active_player_index, 0, bscope) >= 0
                     || (def.params.bounce_target_spell && FirstTargetSpellIndex(state) >= 0))
                 { actions.push_back(a); }
                 continue;
@@ -49412,19 +49496,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // The opposing targets are first put in the provider's threat ORDER (E1, duel-threat-tiers-draft.md: the owner's
             // declared tiers read as a TEMPORARY answer -- the bounced permanent comes back; base / lever off:
             // battlefield order, unchanged); the fold keeps first-member order.
-            std::vector<int> bounce_idx;
-            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
-            {
-                const Permanent& target = state.battlefield[static_cast<std::size_t>(bi)];
-                if (target.controller_index == state.active_player_index || target.card.IsLand())
-                { continue; }
-                if (!SpellCanTargetPermanent(state, state.active_player_index, target)) { continue; }
-                bounce_idx.push_back(bi);
-            }
+            // Boomerang's OWN permanents are real targets too (re-buy an enter trigger, reset an imprint, replay a
+            // tapped land): every one is offered, identity-folded, never a provider pick.
+            std::vector<int> bounce_idx = BounceTargetCandidates(state, state.active_player_index, bscope);
             if (bounce_idx.size() > 1)
             { ResolveProvider(state).ThreatOrderTargets(state, state.active_player_index, bounce_idx, /*temporary=*/true); }
-            const int bounce_rank = HandFamilyRank(ap, i, [](const CardDefinition& kd)
-                                                   { return kd.params.bounce_opponent_nonland_permanent; });
+            const int bounce_rank = HandFamilyRank(ap, i, [bscope](const CardDefinition& kd)
+                                                   { return IsSingleTargetBounceSpell(kd.params)
+                                                         && BounceScopeOf(kd.params) == bscope; });
             for (int tnum : FoldedTargetNumbers(state, bounce_idx, bounce_rank))
             {
                 Action v = a;
@@ -57153,7 +57232,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         {
             const DecisionProvider& cyc_prov = ResolveProvider(state);
             const std::vector<std::string> cyc_names =
-                human_seeds ? HumanPlayCycleSources(state) : cyc_prov.SearchedCycleSources(state);
+                human_seeds ? HumanPlayCycleSources(state) : AutonomousCycleSeedSources(state);
             if (!cyc_names.empty())
             {
                 const int me = state.active_player_index;
@@ -57207,9 +57286,17 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     if (n_watch > 0 && !human_seeds && !cyc_prov.CycleScryPinHeuristic(state))
                     { for (int j = 0; j <= n_watch; ++j) { js.push_back(j); } }
                     else { js.push_back(-1); }
+                    // TYPECYCLING's searched FIND (Action::tutor_target): one seed per distinct find
+                    // (TypecyclingFindNames); human play asks at resolution (one seed, no pin). Plain cycling: { "" }.
+                    std::vector<std::string> finds;
+                    if (!cd->params.cycling_search_subtype.empty() && !human_seeds)
+                    { finds = TypecyclingFindNames(state, me, *cd); }
+                    if (finds.empty()) { finds.push_back(std::string()); }
                     // Cyclone's options for THIS cycler's walk.
                     std::vector<int> fcs;
                     if (human_seeds) { fcs.push_back(kCycFcDefault); }   // answered at resolution
+                    // A typecycle draws nothing, so Cyclone's draw replacement never applies to it.
+                    else if (!cd->params.cycling_search_subtype.empty()) { fcs.push_back(kCycFcDefault); }
                     else if (replacer_possible && !cd->card.IsLand())
                     {
                         fcs.push_back(kCycFcTake);
@@ -57235,6 +57322,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     std::vector<std::int32_t> pay_splits;
                     if (!human_seeds) { pay_splits = SeedPaySplits(state, me, cc, *cd); }
                     if (pay_splits.empty()) { pay_splits.push_back(0); }
+                    for (const std::string& find : finds)
                     for (std::int32_t ps : pay_splits)
                     for (int j : js)
                     {
@@ -57245,6 +57333,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                             a.dig_sacrifice  = false;
                             a.card_name      = cd->card.m_name;
                             a.def            = cd;
+                            if (!find.empty()) { a.tutor_target = find; }
                             a.hand_index     = -1;   // by NAME (copies fold); the copy count is kDupCopies'
                             // ...tagged on a deck that does not search its cycles (QR1: human play only), so the
                             // menu can append these plans after every older one (OrderHumanCycleSeedPlans).
@@ -82572,6 +82661,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // is a DRAWBACK would bias the search toward casting it.
             PerformDamageAllCreatures(state, state.active_player_index, def, sweep);
         }
+        else if (def.params.bounce_target_creatures > 0)
+        {
+            // Step Through: the plan's searched PAIR (enchant_target + tutor_target) -- the shared helper, executor
+            // twin in EffectHandler's Custom-spell resolution (lockstep).
+            ResolveBounceTargetCreatures(state, state.active_player_index, def, enchant_target, tutor_target);
+        }
         else if (def.params.bounce_all_creatures)
         {
             // Whelming Wave (shared helper -- executor twin in EffectHandler's Custom-spell resolution,
@@ -82599,10 +82694,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // resolution, lockstep): X to each creature and each player, ONE damage event.
             PerformDamageEachCreatureAndPlayer(state, state.active_player_index, def, chosen_x);
         }
-        else if (def.params.bounce_opponent_nonland_permanent)
+        else if (IsSingleTargetBounceSpell(def.params))
         {
+            // Sink into Stupor / Boomerang: the shared bounce-target helper (scope from the params) -- lockstep with
+            // the executor's cast target (AIEngine) and resolution (EffectHandler::ResolveRemoval).
+            const BounceScope bscope = BounceScopeOf(def.params);
             int ci = enchant_target < 0 ? -1
-                : OpponentNonlandTargetIndex(state, state.active_player_index, enchant_target);
+                : BounceTargetIndex(state, state.active_player_index, enchant_target, bscope);
             int spell_idx = def.params.bounce_target_spell
                 ? (enchant_target < 0 ? -1 - enchant_target : FirstTargetSpellIndex(state)) : -1;
             if (g_play_target_chooser && (ci >= 0 || spell_idx >= 0))
@@ -82615,7 +82713,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     && picked[0].index < static_cast<int>(state.battlefield.size()))
                 {
                     const int chosen = state.battlefield[picked[0].index].card.m_number;
-                    const int legal = OpponentNonlandTargetIndex(state, state.active_player_index, chosen);
+                    const int legal = BounceTargetIndex(state, state.active_player_index, chosen, bscope);
                     if (legal >= 0) { ci = legal; }
                 }
                 else if (!picked.empty() && picked[0].kind == 2
@@ -82624,7 +82722,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                          && state.stack[picked[0].index].type == StackEntry::EntryType::Spell)
                 { ci = -1; spell_idx = picked[0].index; }
             }
-            if (ci >= 0) { BounceOpponentNonlandAt(state, ci); }
+            if (ci >= 0)
+            {
+                BounceOpponentNonlandAt(state, ci);
+                // Boomerang can return a permanent with an Aura on it (CR 704.5m); Sink's targets never carried
+                // one in a goldfish, and the sweep is a no-op without an orphaned Aura.
+                if (def.params.bounce_target_permanent) { SweepOrphanedAuras(state); }
+            }
             else if (spell_idx >= 0) { BounceTargetSpellAt(state, spell_idx); }
         }
         else if (def.tmpl == CardTemplate::Removal && def.params.tuck_to_library)
@@ -83924,6 +84028,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             rec.devour_count  = seed.devour_count;   // the scry pin the executor's PerformDig replays
             rec.seed_pay_split = seed.seed_pay_split;   // ...and the payment split (ledger Q61)
             rec.ponder_keep   = seed.ponder_keep;    // overwritten with the REALISED free-cast choice
+            rec.tutor_target  = seed.tutor_target;   // a TYPECYCLE's searched find (empty for plain cycling)
             // Capture the context from BEFORE payment/paid-seed clearing. The executor installs
             // it for this step only, then PerformDigFull releases the paid seed in the same way.
             rec.rec_payment_traits = CapturePlanTraitsForRecord(cycle_traits);
@@ -83935,12 +84040,16 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         auto step_sink = [&]() -> std::vector<Action>*
         { return rec_idx < rec_sink->size() ? &(*rec_sink)[rec_idx].breakpoint_casts : nullptr; };
         int fc_real = kCycFcDefault;
-        const bool replaced = cyclone_replaced_draw(*sd, seed.ponder_keep, fc_real,
-                                                    rec_idx != std::numeric_limits<std::size_t>::max()
-                                                        ? step_sink() : nullptr);
+        // TYPECYCLING searches INSTEAD of the draw (no draw: no Cyclone replacement, no draw trigger), with the
+        // seed's searched find -- lockstep with the executor's PerformDigFull (TypecyclingResolve).
+        const bool typecycle = !sd->params.cycling_search_subtype.empty();
+        if (typecycle) { TypecyclingResolve(state, me, *sd, seed.tutor_target.str()); }
+        const bool replaced = !typecycle
+            && cyclone_replaced_draw(*sd, seed.ponder_keep, fc_real,
+                                     rec_idx != std::numeric_limits<std::size_t>::max() ? step_sink() : nullptr);
         if (rec_idx != std::numeric_limits<std::size_t>::max())
         { (*rec_sink)[rec_idx].ponder_keep = replaced ? fc_real : seed.ponder_keep; }
-        if (!replaced)
+        if (!replaced && !typecycle)
         {
             const DrawAttemptResult draw = AttemptDrawIntoHand(state, me, HandEntryReason::Draw);
             if (!draw.satisfied) { state.player_lost_on_draw = true; }
@@ -85041,6 +85150,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                                            DiscardScryTriggers(state, state.active_player_index), -1);
                 // D2 -- the human-play cycle site.
                 OnCardCycled(state, state.active_player_index, sd->params.cycling_mill_opponent);
+                // TYPECYCLING: the search replaces the draw; the human picks the find at resolution (the tutor
+                // chooser; a seed's own pin, if any, is the default). Lockstep with cycle_chain_step / PerformDigFull.
+                if (!sd->params.cycling_search_subtype.empty())
+                {
+                    TypecyclingResolve(state, state.active_player_index, *sd, a.tutor_target.str());
+                    continue;
+                }
                 // Unpredictable Cyclone replaces the draw (the human answers the free cast at resolution).
                 int fc_real = kCycFcDefault;
                 if (cyclone_replaced_draw(*sd, kCycFcDefault, fc_real, nullptr)) { continue; }
@@ -87300,6 +87416,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             if (src.empty()) { break; }
             const CardDefinition* sd = CardDatabase::Instance().Lookup(src);
             if (!sd) { break; }
+            // A TYPECYCLER is never a draw-dig (it searches; it is cycled only as a searched seed). ::SelectDigSource
+            // already skips it; this guards a provider override that does not.
+            if (!is_sac && !sd->params.cycling_search_subtype.empty()) { break; }
             // The dig fold's "this apply dug": set BEFORE any mutation, so a payment that fails after
             // tapping still reads as dug -- conservative (the twin is then applied, not declined).
             apd_dug = true;
@@ -90329,7 +90448,10 @@ static void PlanTargetSigTag(const CardDefinition& d, const Action& act, PutS pu
     if (d.params.expropriate_vote)
     { put("#EP"); put_int(act.chosen_x); put("/"); put_int(act.enchant_target); return; }
     if (act.enchant_target == 0) { return; }
-    if (d.params.bounce_opponent_nonland_permanent) { put("#BN"); put_int(act.enchant_target); }
+    if (IsSingleTargetBounceSpell(d.params)) { put("#BN"); put_int(act.enchant_target); }   // Sink / Boomerang
+    // Step Through's searched PAIR (#B2 first/second): every emitted pair is a distinct identity-class pair.
+    if (d.params.bounce_target_creatures > 0)
+    { put("#B2"); put_int(act.enchant_target); put("/"); put_int(BounceTargetPairSecond(act.tutor_target.str())); }
     if (d.tmpl == CardTemplate::Removal && d.params.tuck_to_library) { put("#TK"); put_int(act.enchant_target); }
     if (d.params.destroy_target_creature_max_mv > 0 || d.params.modal_counter_or_destroy_by_controller_graveyard)
     { put("#MR"); put_int(act.enchant_target); }
@@ -90554,6 +90676,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                     w.Begin(kSigS); w.Put("CYCLE#"); w.Put(act.card_name); w.Put('#'); w.Int(act.ponder_keep);
                     w.Put('#'); w.Int(act.devour_count);
                     if (act.seed_pay_split != 0) { w.Put("#PS"); w.Int(act.seed_pay_split); }   // Q61, set only when on
+                    // A TYPECYCLE's searched find: distinct finds are distinct plans (empty elsewhere: no bytes).
+                    if (!act.tutor_target.empty()) { w.Put("#F"); w.Put(act.tutor_target); }
                     w.End();
                 }
                 break;
@@ -96433,7 +96557,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                     {
                         s.push_back("CYCLE#" + act.card_name.str() + "#" + std::to_string(act.ponder_keep)
                                     + "#" + std::to_string(act.devour_count)
-                                    + (act.seed_pay_split != 0 ? "#PS" + std::to_string(act.seed_pay_split) : std::string()));
+                                    + (act.seed_pay_split != 0 ? "#PS" + std::to_string(act.seed_pay_split) : std::string())
+                                    + (!act.tutor_target.empty() ? "#F" + act.tutor_target.str() : std::string()));
                     }
                     break;
                 case Action::Kind::PlayLand: break;  // never appears in plan.actions

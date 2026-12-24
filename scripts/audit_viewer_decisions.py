@@ -230,6 +230,12 @@ MANIFEST = {
     "enter_as_copy_of_creature": ("main_phase",       truthy),
     "bounce_opponent_nonland_permanent": ("target",     truthy),
     "bounce_target_spell":     ("target",               truthy),  # Sink: spell and permanent options share one target chooser
+    # W1-1 C (2026-12-24): Boomerang ("return target permanent") rides Sink's single-target route over EVERY
+    # permanent (one searched cast variant per identity class, enchant_target); Step Through ("return up to two
+    # target creatures") is one cast variant per unordered creature pair; human play picks at resolution through
+    # the board-click target chooser (max 2 for Step Through).
+    "bounce_target_permanent": ("target",               truthy),
+    "bounce_target_creatures": ("target",               positive),
     "kicked_etb_target_land_island": ("main_phase",     truthy),
     "land_aura_can_target_opponent": ("main_phase",     truthy),
     "reveal_subtype_or_pay": ("main_phase",             truthy),
@@ -2273,6 +2279,10 @@ MAINPHASE_PARAMS = {
     # same cycling_cost main_phase play (offered only while life > N; the viewer's offer probe and every
     # payer read CyclingLifePayable), so it adds no decision of its own.
     "cycling_life_cost":   "life half of a cycling cost (Street Wraith); prices the cycling_cost main_phase play, no choice",
+    # W1-1 C (2026-12-24): TYPECYCLING (Wizardcycling / Islandcycling) -- the same cycling_cost main_phase play; its
+    # search's FIND is part of that play: one searched cycle seed per distinct find (Action::tutor_target), and the
+    # human picks through the tutor / land-search chooser at resolution.
+    "cycling_search_subtype": "typecycling: the cycling play's search for a <subtype> card (find = one cycle-seed variant per distinct name; human picks via the tutor/land-search chooser)",
     # Remand (2026-10-17): "Counter target spell ... put it into its owner's hand ... Draw a card." Its
     # only legal target is one of OUR OWN spells on the stack, so WHICH spell it answers is a main_phase
     # PLAN VARIANT -- Action::remand_by on the target's cast ("X + Remand on it"), one per legal target,

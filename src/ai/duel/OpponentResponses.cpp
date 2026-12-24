@@ -1767,7 +1767,8 @@ bool FreeCastUnsupported(const CardDefinition& d)
     const CardParams& p = d.params;
     return PutUnsupported(d) || p.cast_trigger_exile_target_permanents > 0 || p.cast_trigger_destroy_target_permanents > 0
         || p.put_back_from_hand > 0 || IsLibraryTutor(p) || p.cast_reorder > 0 || p.cast_scry > 0
-        || p.targeting != Targeting::None || p.bounce_opponent_nonland_permanent;
+        || p.targeting != Targeting::None || p.bounce_opponent_nonland_permanent || p.bounce_target_permanent
+        || p.bounce_target_creatures > 0;
 }
 
 // The cycling draw (or its replacement) in our state, after the cost and the discard: Curator's scry triggers (j
@@ -1864,7 +1865,8 @@ bool IsInstantDraw(const CardDefinition* d)
     if (d->tmpl != CardTemplate::DrawSpell || p.draw <= 0 || d->card.m_mana_cost.has_x) { return false; }
     return p.targeting == Targeting::None && p.cast_scry == 0 && p.cast_reorder == 0 && !p.stages_cards
         && !p.expressive_iteration && p.opp_may_take_damage_instead_of_draw == 0 && !p.counters_target_spell_to_hand
-        && !p.counters_target_spell_to_graveyard && !p.bounce_target_spell && !p.bounce_opponent_nonland_permanent;
+        && !p.counters_target_spell_to_graveyard && !p.bounce_target_spell && !p.bounce_opponent_nonland_permanent
+        && !p.bounce_target_permanent;
 }
 // An instant library tutor (Long-Term Plans): no target.
 bool IsInstantTutor(const CardDefinition* d)
@@ -1873,7 +1875,8 @@ bool IsInstantTutor(const CardDefinition* d)
         && d->params.targeting == Targeting::None && !d->card.m_mana_cost.has_x && d->params.draw == 0;
 }
 bool IsSacDrawLand(const CardDefinition* d) { return d != nullptr && d->card.IsLand() && d->params.sacrifice_draw_cost.has_value(); }
-bool IsSink(const CardDefinition* d) { return d != nullptr && d->params.bounce_opponent_nonland_permanent && d->card.IsInstant(); }
+// Sink into Stupor and Boomerang (the instant single-target bounces; IsSingleTargetBounceSpell).
+bool IsSink(const CardDefinition* d) { return d != nullptr && IsSingleTargetBounceSpell(d->params) && d->card.IsInstant(); }
 bool IsFlashCreature(const CardDefinition* d)
 { return d != nullptr && d->card.IsCreature() && d->card.HasKeyword(Keyword::Flash) && !PutUnsupported(*d); }
 
@@ -2199,7 +2202,12 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                 for (std::size_t i = 0; i < X.battlefield.size(); ++i)
                 {
                     const Permanent& p = X.battlefield[i];
-                    if (p.controller_index != 0 || p.card.IsLand() || !SpellCanTargetPermanent(X, 1, p)) { continue; }
+                    // Boomerang (bounce_target_permanent) also returns an opposing LAND (mana denial; the land drop
+                    // replays it). [Partial: only the windows Sink has (end step, after attackers), and only the
+                    // active side's permanents -- our own (resolve_owner) and the draw-step / begin-combat windows are
+                    // the deferred duel half; see the card's oracle bracket.]
+                    if (p.controller_index != 0 || (p.card.IsLand() && !d->params.bounce_target_permanent)
+                        || !SpellCanTargetPermanent(X, 1, p)) { continue; }
                     if (!end && std::find(atk.begin(), atk.end(), p.card.m_number) == atk.end()) { continue; }
                     bool dup = false;
                     for (int k : kept)
@@ -2228,11 +2236,11 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                     GameState after = own;
                     o.pay(after);
                     o.pay_active = TapProjections(TapsOf(own, after));
-                    o.resolve = [t](GameState& g)
+                    o.resolve = [t, dd](GameState& g)
                     {
                         const int i2 = BfIndex(g, t);
                         if (i2 < 0 || !SpellCanTargetPermanent(g, 1, g.battlefield[static_cast<std::size_t>(i2)])) { return; }
-                        (void)ReturnPermanentToOwnersHand(g, i2, std::string("Sink into Stupor"));
+                        (void)ReturnPermanentToOwnersHand(g, i2, dd->card.m_name.str());
                         SweepOrphanedAuras(g);
                         if (g.deck_has_type_statics) { (void)RefreshTypeStatics(g); }
                     };

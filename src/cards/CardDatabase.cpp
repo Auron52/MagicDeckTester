@@ -1649,6 +1649,11 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.reveal_subtype_or_pay = params.value("reveal_subtype_or_pay", std::string{});
     p.bounce_opponent_nonland_permanent = params.value("bounce_opponent_nonland_permanent", false);
     p.bounce_target_spell = params.value("bounce_target_spell", false);
+    p.bounce_target_permanent = params.value("bounce_target_permanent", false);
+    p.bounce_target_creatures = params.value("bounce_target_creatures", 0);
+    if (p.bounce_target_creatures != 0 && p.bounce_target_creatures != 2)
+        throw std::runtime_error("bounce_target_creatures supports exactly 2 (Step Through)");
+    p.tap_bounce_legendary_creature = params.value("tap_bounce_legendary_creature", false);
     p.cost_less_per_opponent_noncombat_damage = params.value("cost_less_per_opponent_noncombat_damage", false);
     p.incinerator_damage_trigger = params.value("incinerator_damage_trigger", false);
     p.damage_per_nonbasic_land = params.value("damage_per_nonbasic_land", 0);
@@ -1967,6 +1972,17 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.cycling_life_cost = params.value("cycling_life_cost", 0);
     if (p.cycling_life_cost > 0 && !p.cycling_cost.has_value())
         throw std::runtime_error("cycling_life_cost requires cycling_cost (use \"\" for a life-only cycle)");
+    // Typecycling (Wizardcycling / Islandcycling): the searched subtype; it IS cycling, so it needs the cost.
+    p.cycling_search_subtype = params.value("cycling_search_subtype", std::string());
+    if (!p.cycling_search_subtype.empty())
+    {
+        if (!p.cycling_cost.has_value())
+            throw std::runtime_error("cycling_search_subtype requires cycling_cost (typecycling is cycling)");
+        static const char* const kBasicLandTypes[] = { "Plains", "Island", "Swamp", "Mountain", "Forest" };
+        for (const char* t : kBasicLandTypes)
+        { if (p.cycling_search_subtype == t) { p.cycling_search_is_land = true; } }
+        if (SubtypeSet::IsNonbasicLandTypeName(p.cycling_search_subtype)) { p.cycling_search_is_land = true; }
+    }
     if (params.contains("sacrifice_draw_cost"))
         p.sacrifice_draw_cost = ManaCostFromString(params["sacrifice_draw_cost"].get<std::string>());
     p.enters_tapped_with_depletion = params.value("enters_tapped_with_depletion", 0);

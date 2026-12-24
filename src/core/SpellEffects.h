@@ -30217,6 +30217,65 @@ inline void ApplyTransmute(GameState& state, int controller, int hand_index,
     PerformTutor(state, controller, tp, target, card_name + " (transmute)", /*human_repick=*/true);
 }
 
+// ---- TYPECYCLING (CR 702.29e-f; CardParams::cycling_search_subtype) -------------------------------------------
+// "<Type>cycling {N} ({N}, Discard this card: Search your library for a <Type> card, reveal it, put it into your hand,
+// then shuffle.)" -- Wizardcycling (Step Through, Vedalken AEthermage), Islandcycling (Lorien Revealed). It is a
+// CYCLING ability: every cycle site pays it, discards through the shared cycle hook and fires OnCardCycled exactly as
+// for cycling, and then calls TypecyclingResolve INSTEAD of the draw (no card is drawn: no draw replacement, no draw
+// trigger). ONE shape, two existing resolvers:
+//   * a LAND subtype (Island) -> the shared land search (LandSearchSpec{1, to hand, that subtype}: every Island card,
+//     basic or not; LandSearchPicks' identity classes);
+//   * any other subtype (Wizard) -> the shared to-hand tutor (PerformTutor over synthesized params: to hand, shuffle
+//     after, tutor_types = { subtype }, the CardMatchesTypeName subtype fallback).
+// The FIND is searched: the cycle seed carries it by NAME (Action::tutor_target; CollectActions emits one seed per
+// distinct find, TypecyclingFindNames), recorded on the DigDraw record so the executor replays the same find. An
+// empty name = no pin: the provider's front (beyond the horizon) or, under human play, the tutor chooser at
+// resolution (fail to find allowed, CR 701.19b). A pinned name no longer in the library at resolution clamps onto
+// the provider's front (the duplicate-not-whiff rule of every searched pick).
+inline LandSearchSpec TypecyclingLandSpec(const CardParams& p)
+{
+    LandSearchSpec s;
+    s.count   = 1;
+    s.to_hand = 1;
+    s.subtype = SubtypeRegistry::Instance().Id(p.cycling_search_subtype);
+    return s;
+}
+inline CardParams TypecyclingTutorParams(const CardParams& p)
+{
+    CardParams tp;
+    tp.tutor_to_hand       = true;
+    tp.tutor_shuffle_after = true;
+    tp.tutor_types.push_back(p.cycling_search_subtype);
+    return tp;
+}
+inline bool IsTypecycler(const CardDefinition& d)
+{
+    return d.params.cycling_cost.has_value() && !d.params.cycling_search_subtype.empty();
+}
+inline void TypecyclingResolve(GameState& state, int controller, const CardDefinition& sd, const std::string& pick)
+{
+    const CardParams& p = sd.params;
+    if (p.cycling_search_is_land)
+    {
+        const LandSearchSpec spec = TypecyclingLandSpec(p);
+        int pin = -1;
+        if (!pick.empty())
+        {
+            const std::vector<std::vector<std::string>>& picks = LandSearchPicksMemo(state, controller, spec);
+            for (std::size_t k = 0; k < picks.size(); ++k)
+            { if (!picks[k].empty() && picks[k][0] == pick) { pin = static_cast<int>(k); break; } }
+        }
+        PerformLandSearch(state, controller, spec, sd.card.m_name.str(), pin, " (typecycling)");
+        return;
+    }
+    // The tutor's index pin belongs to the plan's own tutor CAST (Plan::tutor_choice): this search is the cycle's
+    // own, so it neither reads nor consumes it.
+    const int saved = g_scripted_tutor_choice;
+    g_scripted_tutor_choice = -1;
+    PerformTutor(state, controller, TypecyclingTutorParams(p), pick, sd.card.m_name.str() + " (typecycling)");
+    g_scripted_tutor_choice = saved;
+}
+
 // ETERNALIZE (Timeless Witness, CR 702.129): "{5}{G}{G}, Exile this card from your graveyard: Create
 // a token that's a copy of it, except it's a 4/4 black Zombie Human Shaman with no mana cost.
 // Eternalize only as a sorcery." The mana is paid by the caller. The card is EXILED (never back to
@@ -58708,6 +58767,8 @@ inline std::string SelectDigSource(const GameState& state, const ManaPool& pool,
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         if (!d || !d->params.cycling_cost.has_value()) { continue; }
+        // A TYPECYCLER searches instead of drawing: never a draw-dig source (it is cycled only as a searched seed).
+        if (!d->params.cycling_search_subtype.empty()) { continue; }
         // P5 -- affordability filter. MUST use the same reduced cost the payer will use
         // (EffectiveCyclingCost), or a Fluctuator-discounted cycle is filtered out here and the
         // dig loop breaks on a cost it could actually have paid; and the same life test, or a
@@ -58738,7 +58799,7 @@ inline bool HasAnyDigSource(const GameState& state)
     for (const Card& c : ap.hand)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (d && d->params.cycling_cost.has_value()) { return true; }
+        if (d && d->params.cycling_cost.has_value() && d->params.cycling_search_subtype.empty()) { return true; }
     }
     for (const Permanent& p : state.battlefield)
     {
@@ -58749,6 +58810,7 @@ inline bool HasAnyDigSource(const GameState& state)
     }
     return false;
 }
+
 
 // ---- "Look at the top N" disposition: shared apply + heuristic + enumeration ----------------
 // Scry / Surveil / Ponder-reorder all reduce to: remove the top `look` cards into a `looked`
@@ -67289,6 +67351,141 @@ inline void BounceOpponentNonlandAt(GameState& state, int index)
     ReturnPermanentToOwnersHand(state, index, std::string());
 }
 
+// ---- THE SHARED "RETURN TARGET <scope> TO ITS OWNER'S HAND" TARGET HELPER (control decks W1-1, 2026-12-24) ----
+// One legality rule, one candidate list and one resolve-by-number for every targeted single bounce, so the
+// enumeration (TurnSolver CollectActions / a duel menu), the executor and the rollout cannot disagree:
+//   * Sink into Stupor  (bounce_opponent_nonland_permanent) -> BounceScope::OpponentNonland (the historical rule);
+//   * Boomerang         (bounce_target_permanent)           -> BounceScope::AnyPermanent  (either side, lands too);
+//   * Step Through      (bounce_target_creatures)           -> BounceScope::AnyCreature;
+//   * Karakas           (tap_bounce_legendary_creature)     -> BounceScope::LegendaryCreature;
+//   * a nonland-permanent bounce mode (Aether Channeler)     -> BounceScope::AnyNonland.
+// Targeting (CR 115): SpellCanTargetPermanent -- shroud, and hexproof against the other side. The engine models
+// no protection (see AuraCouldEnchant), so a colourless ABILITY (Karakas) and a blue spell read the same rule; the
+// gap is shared with every targeted card. The target is SEARCHED by the caller (one variant per identity class,
+// FoldedTargetNumbers / TargetIdentityFoldKey) and carried as a card NUMBER; resolution re-finds it and re-checks
+// legality (CR 608.2b: an illegal target is unaffected). The orphaned-Aura sweep (CR 704.5m) is the CALLER's, once
+// after its last bounce (ReturnPermanentToOwnersHand's index rule).
+enum class BounceScope : std::uint8_t { OpponentNonland, AnyNonland, AnyPermanent, AnyCreature, LegendaryCreature };
+inline bool BounceTargetLegal(const GameState& state, int caster, const Permanent& p, BounceScope scope)
+{
+    const bool creature = p.card.IsCreature() || p.is_animated;
+    switch (scope)
+    {
+        case BounceScope::OpponentNonland:
+            if (p.controller_index == caster || p.card.IsLand()) { return false; }
+            break;
+        case BounceScope::AnyNonland:
+            if (p.card.IsLand() && !p.is_animated) { return false; }
+            break;
+        case BounceScope::AnyPermanent:
+            break;
+        case BounceScope::AnyCreature:
+            if (!creature) { return false; }
+            break;
+        case BounceScope::LegendaryCreature:
+            if (!creature || !p.card.HasSupertype(Supertype::Legendary)) { return false; }
+            break;
+    }
+    return SpellCanTargetPermanent(state, caster, p);
+}
+// The scope a spell's params name (OpponentNonland for Sink, the historical default).
+inline BounceScope BounceScopeOf(const CardParams& pp)
+{
+    if (pp.bounce_target_permanent) { return BounceScope::AnyPermanent; }
+    if (pp.bounce_target_creatures > 0) { return BounceScope::AnyCreature; }
+    if (pp.tap_bounce_legendary_creature) { return BounceScope::LegendaryCreature; }
+    return BounceScope::OpponentNonland;
+}
+// A single-target bounce SPELL routed through Sink into Stupor's cast/resolve sites (enchant_target = the number).
+inline bool IsSingleTargetBounceSpell(const CardParams& pp)
+{
+    return pp.bounce_opponent_nonland_permanent || pp.bounce_target_permanent;
+}
+// Battlefield indices of the legal targets, battlefield order.
+inline std::vector<int> BounceTargetCandidates(const GameState& state, int caster, BounceScope scope)
+{
+    std::vector<int> out;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        if (BounceTargetLegal(state, caster, state.battlefield[static_cast<std::size_t>(i)], scope)) { out.push_back(i); }
+    }
+    return out;
+}
+// OpponentNonlandTargetIndex generalised: `target_number` > 0 -> its battlefield index while it is still a legal
+// target, else -1; 0 -> the first legal target (the unpinned / human-default fallback), else -1.
+inline int BounceTargetIndex(const GameState& state, int caster, int target_number, BounceScope scope)
+{
+    int fallback = -1;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+        if (target_number > 0 && p.card.m_number != target_number) { continue; }
+        if (!BounceTargetLegal(state, caster, p, scope)) { continue; }
+        if (target_number > 0) { return i; }
+        if (fallback < 0) { fallback = i; }
+    }
+    return fallback;
+}
+// Re-find by number, re-check legality, return it to its owner's hand. True when something was returned.
+inline bool BounceTargetByNumber(GameState& state, int caster, int target_number, BounceScope scope,
+                                 const std::string& src_name)
+{
+    if (target_number <= 0) { return false; }
+    const int idx = BounceTargetIndex(state, caster, target_number, scope);
+    if (idx < 0) { return false; }
+    return ReturnPermanentToOwnersHand(state, idx, src_name);
+}
+
+// STEP THROUGH: "Return two target creatures to their owners' hands." (CardParams::bounce_target_creatures = 2.) The
+// unordered PAIR is the searched axis: the cast carries the first target's number in enchant_target and the second's
+// as a decimal in tutor_target (BounceTargetPairEncode; one cast variant per identity-folded pair, keyed #B2). ONE
+// resolution for the executor (EffectHandler's custom-spell resolution) and the rollout (apply_one's sorcery chain):
+// both numbers are taken first (the targets are chosen together, CR 601.2c), each is re-found and re-checked (CR
+// 608.2b: an illegal target is unaffected, the other still returns), then the orphaned Auras are swept once. HUMAN
+// play (a cast with no pins) picks both on the board through the target chooser (max 2).
+inline std::string BounceTargetPairEncode(int second_number) { return std::to_string(second_number); }
+inline int BounceTargetPairSecond(const std::string& pin)
+{
+    if (pin.empty()) { return 0; }
+    int v = 0;
+    for (char ch : pin) { if (ch < '0' || ch > '9') { return 0; } v = v * 10 + (ch - '0'); }
+    return v;
+}
+inline void ResolveBounceTargetCreatures(GameState& state, int caster, const CardDefinition& def,
+                                         int first_number, const std::string& second_pin)
+{
+    int nums[2] = { first_number, BounceTargetPairSecond(second_pin) };
+    if (g_play_target_chooser != nullptr)
+    {
+        std::vector<ChosenTarget> dflt;
+        for (int n : nums)
+        {
+            const int bi = n > 0 ? BounceTargetIndex(state, caster, n, BounceScope::AnyCreature) : -1;
+            if (bi >= 0) { dflt.push_back({ 1, bi, 0 }); }
+        }
+        if (dflt.empty())
+        {
+            for (int bi : BounceTargetCandidates(state, caster, BounceScope::AnyCreature))
+            { if (dflt.size() < 2) { dflt.push_back({ 1, bi, 0 }); } }
+        }
+        const std::vector<ChosenTarget> picked = (*g_play_target_chooser)(state, def, caster, 2, 0, dflt);
+        int k = 0;
+        nums[0] = nums[1] = 0;
+        for (const ChosenTarget& ct : picked)
+        {
+            if (k >= 2 || ct.kind != 1 || ct.index < 0 || ct.index >= static_cast<int>(state.battlefield.size())) { continue; }
+            const Permanent& p = state.battlefield[static_cast<std::size_t>(ct.index)];
+            if (!BounceTargetLegal(state, caster, p, BounceScope::AnyCreature)) { continue; }
+            if (k == 1 && nums[0] == p.card.m_number) { continue; }   // two DIFFERENT targets
+            nums[k++] = p.card.m_number;
+        }
+    }
+    if (nums[1] == nums[0]) { nums[1] = 0; }   // never the same creature twice
+    const std::string src = def.card.m_name.str();
+    for (int n : nums) { (void)BounceTargetByNumber(state, caster, n, BounceScope::AnyCreature, src); }
+    SweepOrphanedAuras(state);
+}
+
 // Whelming Wave: "Return all creatures to their owners' hands except for Krakens, Leviathans, Octopuses, and
 // Serpents." (CardParams::bounce_all_creatures*). THE one body for the executor's Custom-spell resolution and the
 // rollout's sorcery dispatch (lockstep by construction). Simultaneous (CR 608.2): every creature is SELECTED
@@ -67524,9 +67721,12 @@ inline bool FreeCastHasLegalTargets(const GameState& s, int controller, const Ca
     if (pp.counters_target_spell_to_hand || pp.counters_target_spell_to_graveyard) { return false; }
     if (pp.is_aura) { return !LegalEnchantTargets(s, controller, pp).empty(); }
     if (pp.attach_target_equipment) { return AttachSpellCastLegal(s, controller); }
-    if (pp.bounce_opponent_nonland_permanent)
-    { return OpponentNonlandTargetIndex(s, controller, 0) >= 0
+    if (IsSingleTargetBounceSpell(pp))
+    { return BounceTargetIndex(s, controller, 0, BounceScopeOf(pp)) >= 0
           || (pp.bounce_target_spell && FirstTargetSpellIndex(s) >= 0); }
+    if (pp.bounce_target_creatures > 0)
+    { return static_cast<int>(BounceTargetCandidates(s, controller, BounceScope::AnyCreature).size())
+             >= pp.bounce_target_creatures; }
     if (RemovalSearchesForController(d))
     {
         return RemovalControllerCastLegal(s, controller, 0, HumanPlayActive() || g_play_target_chooser != nullptr);

@@ -8282,7 +8282,7 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             const std::string remove_desc = bounce_trigger
                 ? std::string("returned to its owner's hand (a token ceases to exist; counters and Auras are lost) "
                               "-- pick the (no target) option to decline")
-                : def.params.bounce_opponent_nonland_permanent
+                : (IsSingleTargetBounceSpell(def.params) || def.params.bounce_target_creatures > 0)
                 ? std::string("returned to its owner's hand (tokens cease to exist)")
                 : mill_removal ? std::string("destroyed if it still meets the mana-value limit at resolution")
                 : !exile_removal ? std::string()
@@ -8526,15 +8526,29 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
                     }
                 }
             }
-            else if (def.params.bounce_opponent_nonland_permanent)
+            else if (def.params.bounce_target_creatures > 0)
             {
+                // Step Through: two target creatures, either side (the shared bounce rule, AnyCreature).
                 for (int bi = 0; bi < static_cast<int>(s.battlefield.size()); ++bi)
                 {
                     const Permanent& p = s.battlefield[bi];
-                    if (p.controller_index == controller || p.card.IsLand()
-                        || !SpellCanTargetPermanent(s, controller, p)) { continue; }
+                    if (!BounceTargetLegal(s, controller, p, BounceScope::AnyCreature)) { continue; }
                     legal.push_back({ 1, bi, 0 });
-                    legal_labels.push_back(ProtocolPTLabel(p, s) + " (opponent)");
+                    legal_labels.push_back(ProtocolPTLabel(p, s)
+                                           + (p.controller_index == controller ? " (yours)" : " (opponent)"));
+                }
+            }
+            else if (IsSingleTargetBounceSpell(def.params))
+            {
+                // Sink into Stupor (opponent nonland) / Boomerang (any permanent, either side): the shared rule.
+                const BounceScope bscope = BounceScopeOf(def.params);
+                for (int bi = 0; bi < static_cast<int>(s.battlefield.size()); ++bi)
+                {
+                    const Permanent& p = s.battlefield[bi];
+                    if (!BounceTargetLegal(s, controller, p, bscope)) { continue; }
+                    legal.push_back({ 1, bi, 0 });
+                    legal_labels.push_back(ProtocolPTLabel(p, s)
+                                           + (p.controller_index == controller ? " (yours)" : " (opponent)"));
                 }
                 if (def.params.bounce_target_spell)
                 {

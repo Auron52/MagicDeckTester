@@ -89,6 +89,8 @@ MODELED_ELSEWHERE_KEYWORDS = {
     "fight", "double", "exert",
     # Keyword abilities this engine models via params / oracle logic, not a tag:
     "cycling", "scry", "surveil", "cascade", "retrace", "replicate",
+    # Typecycling (cycling_search_subtype: Wizardcycling / Islandcycling), modelled by the shared cycle sites.
+    "typecycling", "landcycling", "wizardcycling", "islandcycling",
     # Walk's buyback cost, Mastery's first-draw miracle cost, and Part's awaken
     # alternative cost/counters are cast and resolution mechanics, not innate
     # battlefield keyword tags. Their CardParams paths are reviewed in the

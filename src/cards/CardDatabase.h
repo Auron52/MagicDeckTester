@@ -86,6 +86,21 @@ struct CardParams
     std::string reveal_subtype_or_pay;         // Silvergill Adept: reveal another card or pay surcharge
     bool bounce_opponent_nonland_permanent = false;
     bool bounce_target_spell = false;          // Sink into Stupor: return a spell from the stack
+    // Boomerang: "Return target permanent to its owner's hand." ANY permanent, either side, lands included
+    // (BounceScope::AnyPermanent, SpellEffects.h). Rides Sink into Stupor's single-target route
+    // (IsSingleTargetBounceSpell): the target is the searched enchant_target (one cast variant per identity
+    // class, keyed #BN), resolved by the shared BounceTargetIndex + ReturnPermanentToOwnersHand. Kept apart from
+    // bounce_opponent_nonland_permanent so Sink's opponent-nonland scope is unchanged. false = byte-identical.
+    bool bounce_target_permanent = false;
+    // Step Through: "Return two target creatures to their owners' hands." N > 0 = exactly N DISTINCT target
+    // creatures, either side (BounceScope::AnyCreature); castable only with N legal targets (CR 601.2c). N = 2 is
+    // the one supported count: the unordered pair is the searched axis (enchant_target = the first number,
+    // tutor_target = the second as a decimal, one cast variant per identity-folded pair, keyed #B2). 0 = off.
+    int  bounce_target_creatures = 0;
+    // Karakas: "{T}: Return target legendary creature to its owner's hand." A {T}-only activated ability of a
+    // permanent (PermAbilityMode::TapBounceLegend), target searched (one action per identity class,
+    // BounceScope::LegendaryCreature). The {T} is shared with the mana ability. false = byte-identical.
+    bool tap_bounce_legendary_creature = false;
     std::optional<ManaCost> spectacle_cost;  // alternate cost when opponent lost life this turn
     std::vector<Color> produces;   // mana colors this card produces
     std::optional<ManaCost> self_bounce_cost; // Oboro: {1}: return this land to hand
@@ -1060,6 +1075,18 @@ struct CardParams
     // anything -- a sound dominance prune, applied identically in human play. Fluctuator-style
     // reducers do not touch it (they reduce MANA, CR 601.2f). 0 = no life cost.
     int cycling_life_cost = 0;
+
+    // TYPECYCLING (CR 702.29e-f: Wizardcycling, Islandcycling): a CYCLING ability whose effect is "search your
+    // library for a <subtype> card, reveal it, put it into your hand, then shuffle" INSTEAD of the draw. It IS
+    // cycling: cycling_cost is its cost (the loader requires it), EffectiveCyclingCost reducers apply, the card is
+    // discarded through the shared cycle hook and "whenever you cycle" watchers fire (OnCardCycled); no card is
+    // drawn, so draw replacements (Unpredictable Cyclone) and draw triggers do not apply. Every cycle site branches
+    // on this one field (TypecyclingResolve, SpellEffects.h): a LAND subtype (Island) runs the shared land search
+    // (LandSearchSpec{1, to hand, that subtype}); any other subtype (Wizard) the shared to-hand tutor. The found
+    // card is a SEARCHED axis on the cycle seed (Action::tutor_target, one seed per distinct find). The legacy dig
+    // loop never typecycles (a draw-dig policy). Empty = ordinary cycling (byte-identical).
+    std::string cycling_search_subtype;
+    bool        cycling_search_is_land = false;   // derived: cycling_search_subtype is a land type
 
     // Sacrifice-to-draw activated ability (e.g. Fiery Islet: {1}, {T}, Sacrifice: draw
     // a card). Cost is this mana plus tapping and sacrificing the source.

@@ -4246,6 +4246,25 @@
    }
   },
   {
+   "name": "Karakas",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{T}: Add {W}.\n{T}: Return target legendary creature to its owner's hand. [Mana: basic_land producing {W}; legendary (the legend rule). DEFERRED: the '{T}: return target legendary creature' activation is NOT modelled yet (W1-1 follow-up: a PermAbilityMode whose target is searched over BounceScope::LegendaryCreature, the shared bounce-target helper's scope, plus the duel window options). In goldfish it never matters: the passive opponent has no creatures, and bouncing our own legends (Thalia and The Gitrog Monster, Azusa) -- none with an enter or cast trigger -- is strictly dominated. It matters in the duel (Emrakul / Ulamog on the other side).]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "W"
+    ]
+   }
+  },
+  {
    "name": "Hunted Phantasm",
    "mana_cost": "{1}{U}{U}",
    "types": [
@@ -14462,6 +14481,22 @@
    }
   },
   {
+   "name": "Lórien Revealed",
+   "mana_cost": "{3}{U}{U}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Draw three cards.\nIslandcycling {1} ({1}, Discard this card: Search your library for an Island card, reveal it, put it into your hand, then shuffle.) [CAST: draw_spell draw 3 (the shared draw resolver). ISLANDCYCLING: cycling_cost {1} + cycling_search_subtype Island -- a CYCLING ability (cycling reducers apply, Sapphire Medallion does not; 'whenever you cycle' watchers fire) whose effect, INSTEAD of the draw, is the shared land search LandSearchSpec{1, to hand, Island} (any Island CARD, basic or not -- Island, Mystic Sanctuary). No card is drawn, so draw replacements and draw triggers do not apply. WHICH Island card is a SEARCHED pick on the cycle seed (one seed per land-search identity class); cast vs islandcycle vs hold are sibling plans ('do nothing' stays). Human play: the land-search prompt at resolution. DEFERRED: islandcycling at the duel opponent's end step.]",
+   "template": "draw_spell",
+   "parameters": {
+    "draw": 3,
+    "cycling_cost": "{1}",
+    "cycling_search_subtype": "Island"
+   }
+  },
+  {
    "name": "Legion Lieutenant",
    "mana_cost": "{W}{B}",
    "types": [
@@ -15989,6 +16024,22 @@
     "bounce_opponent_nonland_permanent": true,
     "bounce_target_spell": true,
     "targeting": "nonland_permanent"
+   }
+  },
+  {
+   "name": "Boomerang",
+   "mana_cost": "{U}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Return target permanent to its owner's hand. [bounce_target_permanent: ANY permanent on either side, lands included (BounceScope::AnyPermanent, the shared bounce-target helper in SpellEffects.h; shroud / opposing hexproof respected by SpellCanTargetPermanent -- the engine models no protection). It rides Sink into Stupor's single-target route ('targeting: nonland_permanent' is only that route's dispatch kind; the param widens it to lands): the target is a SEARCHED axis, one cast variant per target identity class (FoldedTargetNumbers, keyed #BN), never a name-only fold; resolved by ReturnPermanentToOwnersHand (a token ceases to exist, a card goes to its OWNER's hand as a new object, a copy reverts, attachments fall off and an orphaned Aura is swept, leave triggers fire), re-checked at resolution (CR 608.2b). GOLDFISH: the passive opponent controls nothing, so the targets are our own permanents (re-imprint an Isochron Scepter, replay a tapped land): searched, mostly a faithful dead draw. DUEL: Sink into Stupor's window options (end step, after attackers) against the active side's permanents, LANDS included. DEFERRED duel half: the draw-step / beginning-of-combat windows (the land-denial timing) and bouncing our OWN permanent in response (resolve_owner), and the Isochron Scepter copy.]",
+   "template": "removal",
+   "parameters": {
+    "targeting": "nonland_permanent",
+    "bounce_target_permanent": true,
+    "allow_self_target": true
    }
   },
   {
@@ -18640,6 +18691,45 @@
      "Serpent"
     ]
    }
+  },
+  {
+   "name": "Step Through",
+   "mana_cost": "{3}{U}{U}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Return two target creatures to their owners' hands.\nWizardcycling {2} ({2}, Discard this card: Search your library for a Wizard card, reveal it, put it into your hand, then shuffle.) [CAST: bounce_target_creatures 2 -- exactly two DISTINCT target creatures, either side (BounceScope::AnyCreature; shroud / opposing hexproof respected); castable only with two legal targets (CR 601.2c). The unordered PAIR is SEARCHED: one cast variant per pair of target identity classes (enchant_target + tutor_target, keyed #B2), resolved by the shared ResolveBounceTargetCreatures in both worlds: each target re-checked (an illegal one is unaffected, the other still returns), a token ceases to exist, an orphaned Aura is swept. Human play picks both on the board. WIZARDCYCLING: cycling_cost {2} + cycling_search_subtype Wizard -- a CYCLING ability (cycle watchers fire, cycling reducers apply) whose effect is the shared to-hand tutor instead of the draw; the found Wizard is a SEARCHED axis on the cycle seed (one seed per distinct Wizard name), revealed, then shuffle. DEFERRED: the duel's opponent-turn options for both halves (sorcery-speed cast; instant-speed typecycling at the opponent's end step).]",
+   "template": "custom",
+   "parameters": {
+    "bounce_target_creatures": 2,
+    "cycling_cost": "{2}",
+    "cycling_search_subtype": "Wizard"
+   }
+  },
+  {
+   "name": "Vedalken AEthermage",
+   "mana_cost": "{1}{U}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Vedalken",
+    "Wizard"
+   ],
+   "keywords": [
+    "Flash"
+   ],
+   "power": 1,
+   "toughness": 2,
+   "oracle_text": "Flash\nWhen Vedalken AEthermage enters, return target Sliver to its owner's hand.\nWizardcycling {3} ({3}, Discard this card: Search your library for a Wizard card, reveal it, put it into your hand, then shuffle.) [Flash (keyword; no flying). WIZARDCYCLING: cycling_cost {3} + cycling_search_subtype Wizard -- the shared typecycling route (see Step Through): a cycling ability whose effect is a to-hand tutor for a Wizard card, the find SEARCHED on the cycle seed, revealed, then shuffle. DEFERRED (inert): the mandatory enter trigger 'return target Sliver' is NOT modelled -- no deck in the repo pairs this card with a Sliver (the Wizards list has none, and no small-set duel opponent plays one), so it has no legal target in any current game; it would use the shared bounce-target helper with a Sliver subtype filter.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "cycling_cost": "{3}",
+    "cycling_search_subtype": "Wizard"
+   },
+   "scryfall_name": "Vedalken Aethermage"
   },
   {
    "name": "Kiora Bests the Sea God",

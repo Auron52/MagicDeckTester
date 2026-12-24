@@ -127,6 +127,12 @@ struct MtgTestSeam
                                                bool is_sacrifice, int scry_pin, int fc_pin,
                                                const std::function<void(GameState&)>& resolve)
     { return e.PerformDigFull(s, source, is_sacrifice, scry_pin, fc_pin, resolve); }
+    // ...with the typecycling find pin (W1-1 C: the seed's tutor_target, the searched find name).
+    static AIEngine::DigOutcome PerformDigFull(AIEngine& e, GameState& s, const std::string& source,
+                                               bool is_sacrifice, int scry_pin, int fc_pin,
+                                               const std::function<void(GameState&)>& resolve,
+                                               const std::string& find_pin)
+    { return e.PerformDigFull(s, source, is_sacrifice, scry_pin, fc_pin, resolve, /*pay_split=*/0, find_pin); }
     // The reactive (uncommitted / d0) dig, with an optional cycle seed.
     static bool UseSurplusLandAbilities(AIEngine& e, GameState& s, const std::function<void(GameState&)>& resolve,
                                         int dig_choice, const Action* seed)

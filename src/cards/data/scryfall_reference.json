@@ -933,6 +933,15 @@
     "toughness": null,
     "type_line": "Artifact — Equipment"
   },
+  "Boomerang": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{U}{U}",
+    "oracle_text": "Return target permanent to its owner's hand.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Borderland Behemoth": {
     "cmc": 7.0,
     "keywords": [
@@ -4330,6 +4339,15 @@
     "toughness": "1",
     "type_line": "Creature — Spirit"
   },
+  "Karakas": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "{T}: Add {W}.\n{T}: Return target legendary creature to its owner's hand.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Land"
+  },
   "Karametra, God of Harvests": {
     "cmc": 5.0,
     "keywords": [
@@ -5068,6 +5086,20 @@
     "power": "3",
     "toughness": "3",
     "type_line": "Legendary Creature — Angel Knight"
+  },
+  "Lórien Revealed": {
+    "cmc": 5.0,
+    "keywords": [
+      "Islandcycling",
+      "Landcycling",
+      "Typecycling",
+      "Cycling"
+    ],
+    "mana_cost": "{3}{U}{U}",
+    "oracle_text": "Draw three cards.\nIslandcycling {1} ({1}, Discard this card: Search your library for an Island card, reveal it, put it into your hand, then shuffle.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Maelstrom Archangel": {
     "cmc": 5.0,
@@ -7927,6 +7959,19 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Step Through": {
+    "cmc": 5.0,
+    "keywords": [
+      "Wizardcycling",
+      "Typecycling",
+      "Cycling"
+    ],
+    "mana_cost": "{3}{U}{U}",
+    "oracle_text": "Return two target creatures to their owners' hands.\nWizardcycling {2} ({2}, Discard this card: Search your library for a Wizard card, reveal it, put it into your hand, then shuffle.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Sterling Grove": {
     "cmc": 2.0,
     "keywords": [],
@@ -9071,6 +9116,20 @@
     "power": "6",
     "toughness": "6",
     "type_line": "Creature — Dinosaur"
+  },
+  "Vedalken AEthermage": {
+    "cmc": 2.0,
+    "keywords": [
+      "Wizardcycling",
+      "Typecycling",
+      "Flash",
+      "Cycling"
+    ],
+    "mana_cost": "{1}{U}",
+    "oracle_text": "Flash (You may cast this spell any time you could cast an instant.)\nWhen this creature enters, return target Sliver to its owner's hand.\nWizardcycling {3} ({3}, Discard this card: Search your library for a Wizard card, reveal it, put it into your hand, then shuffle.)",
+    "power": "1",
+    "toughness": "2",
+    "type_line": "Creature — Vedalken Wizard"
   },
   "Venerable Knight": {
     "cmc": 1.0,

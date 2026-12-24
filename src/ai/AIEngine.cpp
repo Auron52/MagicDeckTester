@@ -7087,7 +7087,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 PlanTraitsScope cycle_scope(a.rec_payment_traits ? a.rec_payment_traits->get() : CurrentPlanTraits());
                 TapKeepLastScope cycle_keep(a.rec_payment_traits ? a.rec_pump_target : g_tap_keep_last_card);
                 PerformDigFull(state, a.card_name, a.dig_sacrifice, a.devour_count, a.ponder_keep, resolve_stack,
-                               a.seed_pay_split);
+                               a.seed_pay_split, a.tutor_target.str());
             }
             // A GO-OFF ROUTE recorded as the continuation. This branch was MISSING, and a missing
             // branch here is silent: the search's own continuation apply (apply_continuation_plan ->
@@ -10929,7 +10929,8 @@ bool AIEngine::UseSurplusLandAbilities(GameState& state,
     if (cycle_seed != nullptr)
     {
         const DigOutcome o = PerformDigFull(state, cycle_seed->card_name, false, cycle_seed->devour_count,
-                                            cycle_seed->ponder_keep, resolve_stack, cycle_seed->seed_pay_split);
+                                            cycle_seed->ponder_keep, resolve_stack, cycle_seed->seed_pay_split,
+                                            cycle_seed->tutor_target.str());
         // A failed searched pin means this plan performed NO cycle. It must not fall through
         // to SelectDigSource and cycle a different card (the rollout disables that loop too).
         if (ResolveProvider(state).CyclesAreSearched()) { return o != DigOutcome::Failed; }
@@ -11043,7 +11044,7 @@ bool AIEngine::PerformDig(GameState& state, const std::string& source, bool is_s
 AIEngine::DigOutcome AIEngine::PerformDigFull(GameState& state, const std::string& source, bool is_sacrifice,
                                               int scry_pin, int fc_pin,
                                               const std::function<void(GameState&)>& resolve_stack,
-                                              std::int32_t pay_split)
+                                              std::int32_t pay_split, const std::string& find_pin)
 {
     Player& ap = state.ActivePlayer();
     const CardDefinition* sd = CardDatabase::Instance().Lookup(source);
@@ -11129,6 +11130,16 @@ AIEngine::DigOutcome AIEngine::PerformDigFull(GameState& state, const std::strin
                                    DiscardScryTriggers(state, state.active_player_index), scry_pin);
         // D1 -- the executor's cycle site: Hollow One's counter + Drannith Stinger's trigger.
         OnCardCycled(state, state.active_player_index, sd->params.cycling_mill_opponent);
+        // TYPECYCLING (Wizardcycling / Islandcycling): the search REPLACES the draw entirely (no card is drawn,
+        // so no Cyclone replacement and no draw trigger), with the seed's searched find. Lockstep with the
+        // rollout's cycle_chain_step and human play's DigDraw pass (TypecyclingResolve, SpellEffects.h).
+        if (!sd->params.cycling_search_subtype.empty())
+        {
+            if (m_logger) { m_logger->LogAbility(0, source, "typecycling: search"
+                                                 + (find_pin.empty() ? std::string() : " -> " + find_pin)); }
+            TypecyclingResolve(state, state.active_player_index, *sd, find_pin);
+            return DigOutcome::Replaced;   // cycled, nothing drawn (hazard R1's tri-state)
+        }
         // UNPREDICTABLE CYCLONE: the draw is REPLACED (lockstep with TurnSolver's cyclone_replaced_draw:
         // walk -> cast the hit -> bottom the rest in a random order -> the Remand). The human never reaches
         // this site (human play applies through TurnSolver), so there is no chooser here.
@@ -11903,10 +11914,12 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         }
         case Targeting::NonlandPermanent:
         {
-            if (def->params.bounce_opponent_nonland_permanent)
+            if (IsSingleTargetBounceSpell(def->params))
             {
+                // Sink into Stupor / Boomerang (the shared bounce-target helper; lockstep with apply_one).
+                const BounceScope bscope = BounceScopeOf(def->params);
                 const int idx = enchant_target < 0 ? -1
-                    : OpponentNonlandTargetIndex(state, state.active_player_index, enchant_target);
+                    : BounceTargetIndex(state, state.active_player_index, enchant_target, bscope);
                 const int spell_idx = def->params.bounce_target_spell
                     ? (enchant_target < 0 ? -1 - enchant_target : FirstTargetSpellIndex(state)) : -1;
                 if (enchant_target < 0
@@ -11927,10 +11940,8 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
                     {
                         if (picked[0].kind == 1 && picked[0].index >= 0
                             && picked[0].index < static_cast<int>(state.battlefield.size())
-                            && state.battlefield[picked[0].index].controller_index != state.active_player_index
-                            && !state.battlefield[picked[0].index].card.IsLand()
-                            && SpellCanTargetPermanent(state, state.active_player_index,
-                                                       state.battlefield[picked[0].index]))
+                            && BounceTargetLegal(state, state.active_player_index,
+                                                 state.battlefield[picked[0].index], bscope))
                         { t.type = Target::Type::Permanent; t.permanent_index = picked[0].index; }
                         else if (picked[0].kind == 2 && picked[0].index >= 0
                                  && picked[0].index < static_cast<int>(state.stack.size())

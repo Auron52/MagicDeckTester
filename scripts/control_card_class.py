@@ -108,6 +108,8 @@ PARAM_RULES = [
      "destroy artifact / enchantment"),
     (r"^bounce_opponent_nonland_permanent$|^etb_bounce_nonland$|^cast_trigger_bounce_nonland$",
      TRUTHY, "removal", "bounce", "trigger", "return a nonland permanent to hand"),
+    (r"^bounce_target_permanent$|^bounce_target_creatures$", TRUTHY, "removal", "bounce", "primary",
+     "return target permanent(s) / creature(s) to hand (Boomerang, Step Through)"),
     (r"^bounce_all_creatures_except_subtypes$|^saga_ch1_bounce_creatures_except_subtypes$", None,
      "sweeper", "", "primary", "return all (other) creatures to hand"),
     (r"^cast_trigger_(exile|destroy)_target_permanents$", TRUTHY, "removal", "", "trigger",
@@ -242,7 +244,7 @@ def classify_card(card):
         found.append(_finding("removal", "", role, "template:direct_damage",
                               "damage, targeting %s" % p.get("targeting")))
     if tmpl == "removal" and not any(f["kind"] == "removal" for f in found):
-        var = "bounce" if p.get("bounce_opponent_nonland_permanent") else ""
+        var = "bounce" if (p.get("bounce_opponent_nonland_permanent") or p.get("bounce_target_permanent")) else ""
         found.append(_finding("removal", var, "primary", "template:removal",
                               "removal, targeting %s" % p.get("targeting")))
     if tmpl == "counter_spell" and not any(f["kind"].startswith("counter") for f in found):

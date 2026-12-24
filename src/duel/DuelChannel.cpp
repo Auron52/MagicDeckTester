@@ -1236,6 +1236,7 @@ TrickList TricksOf(const std::vector<Card>& mainboard)
         const CardParams& p = d->params;
         const bool combat = (flash && d->card.IsCreature()) || p.damage > 0 || p.power_bonus != 0 || p.tough_bonus != 0
                          || p.destroy_target_creature_max_mv > 0 || p.bounce_opponent_nonland_permanent
+                         || p.bounce_target_permanent
                          || p.tuck_to_library || p.boros_charm_modal || p.modal_counter_or_destroy_by_controller_graveyard;
         if (!combat) { continue; }
         out.push_back(TrickCard{ d->card.m_mana_cost.ManaValue(),
