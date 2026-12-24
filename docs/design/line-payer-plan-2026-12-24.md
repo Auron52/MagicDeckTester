@@ -125,3 +125,9 @@ rescues today, at an acceptable cost. Probe in the applier, flag default off, li
   - `MTG_PAY_ROLLBACK` deleted (byte-identical).
   - Adoption batch: `MTG_LINE_PAYER` default ON (search + real), rollouts off, demand on, the adopted drop set. GT is
     the parent's.
+- 2026-12-24: PREPAY_FLOAT_POOL gap closed (branch `wip/line-payer-float-20261224`, report
+  `logs/line-payer/float-report.md`). niv gi104's lost turn was a lost Generator Servant haste, not a payment: per cast,
+  Tandem Lookout's `{1}` drained the second tagged `{C}` and Servant #13 paid without haste, so the backtracker never
+  ran. `MTG_LINE_PAYER_HASTE` (default ON) makes such a haste strand run the backtracker (demand: take a tagged `{C}`,
+  then pay the rest) and makes the enumeration's set-aside keep the tag. Held-out 6,000 (223 vs 255): every deck net 0,
+  the one slower game (niv gi220) recovers at d8 b0; `kDropAdopted` now includes `kDropFloatPool`. GT is the parent's.
