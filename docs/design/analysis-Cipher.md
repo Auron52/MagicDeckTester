@@ -48,6 +48,11 @@ Checkpoint 2026-12-24. Worktree `.claude/worktrees/cipher`, branch `cipher-analy
 - `logs/cipher/profile2.sh` (`profile2.log`, ends `PROFILE2_EXIT n`), then `logs/cipher/screen.sh` (`screen.log`, ends `SCREEN_EXIT n`; results `screen_b0.out` / `.err`): 32 five-game budget-0 blocks to pick the backstop rows from.
 - The old-binary profile is void (`logs/cipher/VOID-old-castorder.profile.json`).
 
+**Side task: Firebreathing CI repair (handed over by the user 2026-12-24, no rush)**
+- d247f84f4 fixes both unit failures that keep shared-branch Windows CI red. Rebased onto fe9575704 as branch `wip/firebreathing-ci-repair-rebased` (885e62ab1), worktree `.claude/worktrees/fb-ci-repair`; Windows CI run 51577821235.
+- The paused smoke checkpoints are NOT reusable: 5dbefe836 changed payment after them. `logs/cipher/fb_build.sh` builds Release after the Cipher screen; then `push_queue.py join --urgent`, a fresh `MTG_PGO=0` full smoke under `hold`, `check_gt_logs.py`, and land if Windows CI is green.
+- The primary checkout holds an uncommitted pause entry in `analysis-Firebreathing.md` (Codex's) and three local commits: do not discard them. No Firebreathing mulligan profile.
+
 **Fetch-hold review**
 - Misty Rainforest and Scalding Tarn are cracked on play: the root default (`ConsiderFetchHold` false, USER 2026-11-14: "We shouldn't fetch hold for the decks. Only very specific decks care about the hold.").
 - No landfall or graveyard payoff here. The one state where holding could help is keeping Ponder's top cards from being shuffled away; the search can already keep the land in hand for that, at the cost of that land drop. Not measured. The viewer still offers the hold for Misty Rainforest.
