@@ -230,13 +230,15 @@
 // BoardSignature, FungibilityKey, FoldPhysicalCards, the legend interchangeability check and RouteSig.
 // Beasts E perf moved oil_counters into padding as an int16 and packed two activation flags. With
 // Creature Burn's time_counters also present, Permanent is 336 bytes; both counters are folded below.
-// 336 -> 336 (P15, 2026-12-24, control decks): Permanent gained `coated_artifact_eot` (Liquimetal's until-EOT grant: a
+// 336 -> 344 (P15, 2026-12-24, control decks): Permanent gained `coated_artifact_eot` (Liquimetal's until-EOT grant: a
 // BOUNDARY ASSERTION in AtCleanBoundary, the temp_vigilance argument), `mv_animated_p0/p1` (Karn +1 until its
-// controller's next turn: EXACT-MATCH, folded in Build when set) -- three bits of the bit-field byte after
-// temp_base_set -- and `ts_stamp` / `ts_anim_stamp` (uint16 each, the 7b TIMESTAMPS, in the pad after time_counters;
-// NOT folded: they only order 7b sets whose result is the folded P/T). INTEGRATOR: if this assert fires, the pad
-// was not where the layout notes say; take the measured size and keep this classification.
-static_assert(sizeof(Permanent) == 336,
+// controller's next turn: EXACT-MATCH, folded in Build when set) -- three bits of the bit-field run after
+// temp_base_set (20 bits, still 3 bytes) -- and `ts_stamp` / `ts_anim_stamp` (uint16 each, the 7b TIMESTAMPS;
+// NOT folded: they only order 7b sets whose result is the folded P/T). There was no pad after time_counters
+// (time_counters had taken it, 328 -> 336), so the 4 stamp bytes pushed the two 8-aligned InternedNames: 344.
+// MSVC confirmed by CI (the 336 assert fired, run 51683744145); GCC computed 344 from the same layout -- confirm at
+// the first local build.
+static_assert(sizeof(Permanent) == 344,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
 // The point of CounterList: this is what makes the erase path a memmove. If a future field breaks
