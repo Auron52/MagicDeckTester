@@ -5946,6 +5946,11 @@ struct CardParams
     // activation's put (and on a fail-to-find). Sets GameState::won_by_effect. Empty / 0 = none.
     std::string              alt_win_distinct_named_subtype;
     int                      alt_win_distinct_named_count = 0;
+    // Atemsis, All-Seeing (W1-4): "Whenever this creature deals damage to an opponent, you may reveal your hand. If
+    // cards with at least N different mana values are revealed this way, that player loses the game." N (6); 0 = none.
+    // Combat damage only today (Combat.cpp FireCombatDamageHandMvAltWin, both worlds); the "may" is the USER-settled
+    // sound fold (reveal iff the count is met). See SpellEffects.h ResolveHandMvAltWin.
+    int                      damage_to_opp_hand_distinct_mv_lose = 0;
     // Planar Nexus: "This land is every nonbasic land type." Copied onto Card::m_subtypes at load
     // (SubtypeSet::SetAllNonbasicLandTypes), which is where every reader sees it.
     bool                     all_nonbasic_land_types = false;

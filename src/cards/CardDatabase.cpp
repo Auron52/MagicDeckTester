@@ -3335,6 +3335,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.tap_tutor_put_return_self      = params.value("tap_tutor_put_return_self", false);
     p.alt_win_distinct_named_subtype = params.value("alt_win_distinct_named_subtype", std::string{});
     p.alt_win_distinct_named_count   = params.value("alt_win_distinct_named_count", 0);
+    p.damage_to_opp_hand_distinct_mv_lose = params.value("damage_to_opp_hand_distinct_mv_lose", 0);   // W1-4 Atemsis
     p.all_nonbasic_land_types        = params.value("all_nonbasic_land_types", false);
     p.etb_tap_subtype_draw           = params.value("etb_tap_subtype_draw", std::string{});
     p.damage_all_creatures_x_per_subtype = params.value("damage_all_creatures_x_per_subtype", std::string{});
