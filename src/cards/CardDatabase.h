@@ -59,6 +59,21 @@ struct CardParams
     bool target_player_cant_cast_spells_this_turn = false;
     bool kicked_creatures_cant_attack_this_turn = false;
     bool grandeur_cant_cast_and_attack = false;
+    // P10 GRANDEUR (CR 702.103; PermAbilityMode::Grandeur / GrandeurLandSearch; SpellEffects.h "P10 GRANDEUR"): an
+    // activated ability whose WHOLE cost is "Discard another card named <this>" (no {T}, no mana; repeatable, legal
+    // while summoning-sick). A card carries grandeur iff one of these effect params is set (CardHasGrandeur):
+    //   grandeur_cant_cast_and_attack (above, P11) -- Oriss: target player can't cast spells / attack this turn;
+    //   grandeur_bounce_each_type -- Linessa, Zephyr Mage: "Target player returns a creature they control to its
+    //     owner's hand, then repeats this process for an artifact, an enchantment, and a land" (the TARGET player
+    //     chooses each permanent -- ResolveGrandeurBounceEachType);
+    //   grandeur_land_search_count / grandeur_land_search_subtype -- Korlash, Heir to Blackblade: "Search your library
+    //     for up to N <Subtype> cards, put them onto the battlefield tapped, then shuffle" (GrandeurLandSearchSpecOf;
+    //     deliberately NOT land_search_count, whose many readers mean "this card's CAST or a land's crack searches").
+    // All false / 0 elsewhere: byte-identical for every other card.
+    bool grandeur_bounce_each_type = false;
+    int  grandeur_land_search_count = 0;
+    std::string   grandeur_land_search_subtype;
+    std::uint16_t grandeur_land_search_subtype_id = 0;
     bool attack_defending_player_reveal_land_to_hand = false;
     int damage_per_nonbasic_land = 0; // each player takes their own live nonbasic-land count
     // SUNSPINE LYNX. The ETB twin of damage_per_nonbasic_land: "When this creature enters, it deals
@@ -110,6 +125,10 @@ struct CardParams
     // permanent (PermAbilityMode::TapBounceLegend), target searched (one action per identity class,
     // BounceScope::LegendaryCreature). The {T} is shared with the mana ability. false = byte-identical.
     bool tap_bounce_legendary_creature = false;
+    // P10 Linessa, Zephyr Mage: "{X}{U}{U}, {T}: Return target creature with mana value X to its owner's hand." The
+    // non-X part of the cost ("{U}{U}"); X is the target's mana value (PermAbilityMode::TapBounceMvX, target searched
+    // per identity class over BounceScope::AnyCreature, either side). nullopt = off (byte-identical).
+    std::optional<ManaCost> tap_bounce_creature_mv_x_cost;
     std::optional<ManaCost> spectacle_cost;  // alternate cost when opponent lost life this turn
     std::vector<Color> produces;   // mana colors this card produces
     std::optional<ManaCost> self_bounce_cost; // Oboro: {1}: return this land to hand
@@ -1267,6 +1286,12 @@ struct CardParams
     // Rimefeather Owl (printed */*): as above but counting snow permanents ON THE BATTLEFIELD,
     // both players' -- global because the Owl's ice ability can make an OPPONENT permanent snow.
     bool pt_equals_snow_permanents_on_battlefield = false;
+    // P10 Korlash, Heir to Blackblade (printed */*): "Korlash's power and toughness are each equal to the number of
+    // Swamps you control." A CDA on both axes via DynamicBasePower/DynamicBaseToughness (JSON power/toughness 0):
+    // CountControlledLandsWithSubtype(controller, <subtype>) -- basic or not (Witch's Cottage counts), live, so an
+    // islandized Swamp stops counting. Korlash is not a land, so it never counts itself (0 Swamps = 0/0, SBA). Empty
+    // = off.
+    std::string pt_equals_lands_you_control_subtype;
 
     // Skred (direct_damage rider): damage = number of snow permanents you control, computed on
     // RESOLUTION (CR 608.2b) as a live battlefield scan, never baked at cast. JSON `damage` is 0.

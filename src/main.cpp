@@ -1353,6 +1353,19 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                     if (a.ability_mode == Action::AbilityMode::TargetPump && a.chosen_x > 1)
                     { tag += " x" + std::to_string(a.chosen_x); }
                 }
+                // P10 Linessa's X-bounce: the target and the X it fixes.
+                if (a.ability_mode == Action::AbilityMode::TapBounceMvX)
+                {
+                    tag += " -- X=" + std::to_string(a.chosen_x) + " \xE2\x86\x92 " + EnchantTargetName(s, a.sac_victim_id);
+                }
+                // P10 grandeur: the target player (Oriss / Linessa) and the activation count.
+                if (a.ability_mode == Action::AbilityMode::Grandeur)
+                {
+                    tag += std::string(" \xE2\x86\x92 ") + (a.draw_target != 0 ? "the opponent" : "yourself");
+                }
+                if ((a.ability_mode == Action::AbilityMode::Grandeur
+                     || a.ability_mode == Action::AbilityMode::GrandeurLandSearch) && a.chosen_x > 1)
+                { tag += " x" + std::to_string(a.chosen_x); }
                 break;
             // Birthing Pod: the VICTIM and the FETCH are the whole decision (the blink lesson
             // above) -- without both, every Pod variant renders identically.
@@ -3921,6 +3934,21 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             {
                 os << ", \"bounce_target\": " << ac.sac_victim_id
                    << ", \"bounce_target_name\": "; JsonStr(os, EnchantTargetName(s, ac.sac_victim_id));
+            }
+            if (ac.kind == Action::Kind::ActivatePermAbility
+                && ac.ability_mode == Action::AbilityMode::TapBounceMvX)        // Linessa's X-bounce (P10)
+            {
+                os << ", \"bounce_target\": " << ac.sac_victim_id
+                   << ", \"bounce_target_name\": "; JsonStr(os, EnchantTargetName(s, ac.sac_victim_id));
+                os << ", \"x\": " << ac.chosen_x;
+            }
+            if (ac.kind == Action::Kind::ActivatePermAbility
+                && (ac.ability_mode == Action::AbilityMode::Grandeur
+                    || ac.ability_mode == Action::AbilityMode::GrandeurLandSearch))   // P10 grandeur
+            {
+                os << ", \"grandeur_count\": " << ac.chosen_x;
+                if (ac.ability_mode == Action::AbilityMode::Grandeur)
+                { os << ", \"target_player\": \"" << (ac.draw_target != 0 ? "opponent" : "self") << "\""; }
             }
             if (ac.kind == Action::Kind::ActivatePermAbility
                 && ac.ability_mode == Action::AbilityMode::UntapLand)

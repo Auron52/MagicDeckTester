@@ -7044,7 +7044,7 @@ static std::vector<int> FadeExileAdmittedTargets(const GameState& state, int ctr
     }
     return out;
 }
-static_assert(static_cast<int>(PermAbilityMode::TapBounceLegend) < 64, "PermAbilityMode availability bits are a uint64");
+static_assert(static_cast<int>(PermAbilityMode::TapBounceMvX) < 64, "PermAbilityMode availability bits are a uint64");
 
 static bool SelfBounceOffered(const GameState& state, const CardDefinition& def)
 {
@@ -7290,6 +7290,21 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
         && !(src.card.IsLand() && LandTypeChangedToIsland(state, src))
         && TapBounceLegendTargetLive(state, ctrl, 0))
     { bits |= 1ull << static_cast<int>(PermAbilityMode::TapBounceLegend); }
+    // P10 grandeur (no {T}, no mana: another copy in hand is the whole cost) and Linessa's X-bounce ({T}: untapped,
+    // able to tap; some legal creature target whose {X}{U}{U} the pool covers). See EmitGrandeurVariants /
+    // EmitTapBounceMvXVariants.
+    if (CardHasGrandeur(sd.params) && GrandeurHandCopies(state, ctrl, src.card.m_name) >= 1)
+    { bits |= 1ull << static_cast<int>(GrandeurModeOf(sd.params)); }
+    if (sd.params.tap_bounce_creature_mv_x_cost.has_value() && !src.tapped && CanTapNow(src, state.battlefield))
+    {
+        for (const Permanent& q : state.battlefield)
+        {
+            if (!TapBounceMvXTargetLegal(state, ctrl, q, -1)) { continue; }
+            ManaCost c = EffectiveActivationCost(state, ctrl, src.card, *sd.params.tap_bounce_creature_mv_x_cost);
+            c.generic += q.card.m_mana_cost.ManaValue();
+            if (pool.CanPay(c)) { bits |= 1ull << static_cast<int>(PermAbilityMode::TapBounceMvX); break; }
+        }
+    }
     return bits;
 }
 
@@ -11570,6 +11585,8 @@ inline std::uint64_t ActSig(const Action& a)
             | (static_cast<std::uint64_t>(a.kick_count) << 8)); // multikicker / squad count (0 elsewhere)
     MixA(h, static_cast<std::uint64_t>(a.rock_mana.Total()) * 7 + static_cast<std::uint64_t>(a.splice_count));
     if (a.player_target != 0) { MixA(h, 0x9A7Eull + static_cast<std::uint64_t>(a.player_target)); }   // set -> folded
+    if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::Grandeur)
+    { MixA(h, 0x6A4Dull + static_cast<std::uint64_t>(a.draw_target)); }   // P10 grandeur's target player (mode-gated)
     if (a.emerge) { MixA(h, 0xE3E6ull + static_cast<std::uint64_t>(a.soulfire_own_targets)); }   // emerge + its victim (set-gated)
     if (a.dies_tuck != 0) { MixA(h, 0xD1E5ull + static_cast<std::uint64_t>(a.dies_tuck)); }   // Ilharg's death may (set-gated)
     if (a.legend_keep != 0) { MixA(h, 0x1E6Cull + static_cast<std::uint64_t>(a.legend_keep)); }   // CR 704.5j keep (set-gated)
@@ -18091,7 +18108,12 @@ static int EvalCard(const CardDefinition& def, const GameState& state, int chose
                   : def.params.pt_equals_snow_permanents_you_control
                   ? SnowPermanentCount(state, state.active_player_index) + 1
                   : def.params.pt_equals_snow_permanents_on_battlefield
-                  ? SnowPermanentCount(state, -1) + 1 : 0;
+                  ? SnowPermanentCount(state, -1) + 1
+                  // P10 Korlash (Swamps you control): not a land, so no +1 for itself.
+                  : !def.params.pt_equals_lands_you_control_subtype.empty()
+                  ? CountControlledLandsWithSubtype(state, state.active_player_index,
+                                                    def.params.pt_equals_lands_you_control_subtype)
+                  : 0;
         // "This creature enters with N +1/+1 counters on it" (Mossborn Hydra, a printed 0/0): price
         // the body it IS the instant it resolves (doubler-aware, exactly what PutPlusCounters will
         // put), or a 0/0 scores 0 here and the greedy leaf never deploys it. Its landfall doubling is
@@ -23189,6 +23211,8 @@ static std::uint64_t ActionFoldSig(const Action& a)
     // "Target player gains N life": the searched player target (folded only when set, so every
     // other action's signature -- the self-target cast included -- is byte-identical).
     if (a.player_target != 0) { FoldMix(h, 0x9A7Eull + static_cast<std::uint64_t>(a.player_target)); }
+    if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::Grandeur)
+    { FoldMix(h, 0x6A4Dull + static_cast<std::uint64_t>(a.draw_target)); }   // P10 grandeur's target player
     // Lurrus: the permission source of a graveyard cast (folded only when set -> every other key unchanged).
     if (a.gy_cast_source_id >= 0) { FoldMix(h, 0x1A7705ull + static_cast<std::uint64_t>(a.gy_cast_source_id)); }
     // Vampires A2: the searched discard pin, the Blood cost variant and a discard-cost outlet's
@@ -36114,7 +36138,11 @@ enum : uint64_t {
     kActFadeExile = 225,
     // W1-1 F: Azami's tap-a-Wizard draw is live (an untapped body of the subtype) -- an Azami CAST this main is newly
     // activatable (she may tap herself while sick), which opens site 9; and Karakas's legend bounce is live.
-    kActTapSubtypeDraw = 226, kActTapBounceLegend = 227
+    kActTapSubtypeDraw = 226, kActTapBounceLegend = 227,
+    // P10: a grandeur source with another copy in hand (a source CAST this main is newly activatable -- it may
+    // activate while summoning-sick -- which opens site 9), and Linessa's X-bounce live (untapped, able to tap, a
+    // legal creature target).
+    kActGrandeur = 228, kActTapBounceMvX = 229
 };
 inline uint64_t ActKey(int m_number, uint64_t ability)
 { return (static_cast<uint64_t>(static_cast<uint32_t>(m_number)) << 8) | ability; }
@@ -36434,6 +36462,13 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
     if (pp.tap_bounce_legendary_creature && !p.tapped && CanTapNow(p, state.battlefield)
         && TapBounceLegendTargetLive(state, ctrl, 0))
     { out.push_back(ActKey(num, kActTapBounceLegend)); }
+    // P10 grandeur: presence-only (a copy in hand) -- a grandeur creature CAST this plan presents a NEW key. Never per
+    // copy: a later activation's discard only removes keys.
+    if (CardHasGrandeur(pp) && GrandeurHandCopies(state, ctrl, p.card.m_name) >= 1)
+    { out.push_back(ActKey(num, kActGrandeur)); }
+    if (pp.tap_bounce_creature_mv_x_cost.has_value() && !p.tapped && CanTapNow(p, state.battlefield)
+        && TapBounceMvXTargetLive(state, ctrl, 0, -1))
+    { out.push_back(ActKey(num, kActTapBounceMvX)); }
     // Khalni Heart Expedition (QuestSacLandSearch): the same counter-gated shape as the spore clause.
     // A mid-plan landfall that brings the Expedition to its count makes the crack newly activatable,
     // and without this key the site-9 breakpoint never opens for it -- the crack would wait a turn
@@ -43306,6 +43341,116 @@ static void EmitTapBounceLegendVariants(const GameState& state, const Permanent&
         a.cost           = ManaCost{};
         a.is_noncreature = true;
         a.eval           = t.controller_index != me ? 2 : 1;   // order only: an opposing legend first
+        actions.push_back(std::move(a));
+    }
+}
+
+// P10 GRANDEUR: "Grandeur -- Discard another card named <this>: <effect>." (PermAbilityMode::Grandeur /
+// GrandeurLandSearch; resolver: SpellEffects.h "P10 GRANDEUR".) No {T}, no mana: offered whenever another copy is in
+// hand, summoning-sick or tapped alike, in every main this enumerator serves. THE SEARCHED AXES, one variant each, all
+// ONE activation family (ActivationFamilyKey keys on the source), so the subset walk takes at most one and "do nothing
+// more" (the empty choice) is always there:
+//   * the ACTIVATION COUNT K = 1..copies in hand (Action::chosen_x; the K-1 extras are SpendGrandeurActivations in
+//     both worlds): repeatable within one main, never a fixed count;
+//   * the TARGET PLAYER (Action::draw_target: 1 = the opponent, 0 = ourselves):
+//       - Oriss's lock: the opponent is the base, ourselves appended LAST with the lowest eval (an ORDER, not a
+//         restriction: P11's Orim's Chant shape -- locking ourselves only removes our own options; whether a sound
+//         dominance fold may drop it is the open USER question P11 raised for the Chant);
+//       - Linessa's bounce: the opponent; the SELF target (every step our own choice: a searched pin per type step)
+//         is NOT built -- DEFERRED, disclosed in the card's oracle bracket; human play offers it (the board click);
+//       - Korlash's search: no target ("your library");
+//   * WHICH Swamps (Korlash): the in-plan land-search pins, one ordinal per activation (the pin fan counts chosen_x).
+// WHICH identical copy is discarded is a sound identity fold (no axis). Eval is ORDER only (opponent first, fewer
+// activations first); the rollout scores the lines.
+static void EmitGrandeurVariants(const GameState& state, const Permanent& src, const CardDefinition* sd,
+                                 std::vector<Action>& actions)
+{
+    const int me = state.active_player_index;
+    if (sd == nullptr || !CardHasGrandeur(sd->params)) { return; }
+    const int copies = GrandeurHandCopies(state, me, src.card.m_name);
+    if (copies < 1) { return; }
+    const PermAbilityMode mode = GrandeurModeOf(sd->params);
+    int targets[2] = { 1, 0 };
+    int n_targets = 2;
+    if (sd->params.grandeur_land_search_count > 0) { targets[0] = 0; n_targets = 1; }
+    else if (sd->params.grandeur_bounce_each_type && !HumanPlayActive()) { n_targets = 1; }
+    for (int ti = 0; ti < n_targets; ++ti)
+    {
+        for (int k = 1; k <= copies; ++k)
+        {
+            Action a;
+            a.kind           = Action::Kind::ActivatePermAbility;
+            a.card_name      = src.card.m_name;
+            a.def            = sd;
+            a.hand_index     = -1;
+            a.sac_source_id  = src.card.m_number;
+            a.ability_mode   = mode;
+            a.chosen_x       = k;
+            a.draw_target    = targets[ti];
+            a.cost           = ManaCost{};   // the cost is the discard
+            a.is_noncreature = true;
+            a.eval           = (targets[ti] != 0 ? 100 : 0) - k;   // order only
+            actions.push_back(std::move(a));
+        }
+    }
+}
+
+// P10 LINESSA, ZEPHYR MAGE: "{X}{U}{U}, {T}: Return target creature with mana value X to its owner's hand."
+// (PermAbilityMode::TapBounceMvX; resolver: SpellEffects.h ResolveTapBounceMvX.) The Karakas shape with a mana cost:
+// the TARGET is SEARCHED, one variant per identity class of legal creature target (LandfallTargetFoldKey -- the sound
+// identity fold; an unkeyable one is its own class), EITHER side (an opposing blocker; our own creature to rebuy an
+// enter trigger or dodge removal), BounceScope::AnyCreature. X is the target's mana value (Action::chosen_x and the
+// pin's x), so Action::cost = {X} + {U}{U} is known here. One activation family (one {T} per plan); whether to activate
+// is the empty choice. Order only: an opposing creature first. HUMAN PLAY: every legal target is a plan variant.
+// DEFERRED (W3, oracle bracket): the duel's opponent-turn windows (bounce an attacker / in response to an Aura).
+static void EmitTapBounceMvXVariants(const GameState& state, const Permanent& src, const CardDefinition* sd,
+                                     std::vector<Action>& actions)
+{
+    const int me = state.active_player_index;
+    if (sd == nullptr || !sd->params.tap_bounce_creature_mv_x_cost.has_value() || src.tapped
+        || !CanTapNow(src, state.battlefield)) { return; }
+    std::vector<int> legal;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        if (TapBounceMvXTargetLegal(state, me, state.battlefield[static_cast<std::size_t>(i)], -1)) { legal.push_back(i); }
+    }
+    if (legal.empty()) { return; }
+    if (!HumanPlayActive())
+    {
+        std::vector<int> linked;
+        LandfallTargetLinks(state, linked);
+        std::vector<std::uint64_t> keys;
+        std::vector<int> kept;
+        for (int i : legal)
+        {
+            std::uint64_t k = 0;
+            if (LandfallTargetFoldKey(state, state.battlefield[static_cast<std::size_t>(i)], k, &linked))
+            {
+                if (std::find(keys.begin(), keys.end(), k) != keys.end()) { continue; }
+                keys.push_back(k);
+            }
+            kept.push_back(i);
+        }
+        legal.swap(kept);
+    }
+    const ManaCost base = EffectiveActivationCost(state, me, src.card, *sd->params.tap_bounce_creature_mv_x_cost);
+    for (int i : legal)
+    {
+        const Permanent& t = state.battlefield[static_cast<std::size_t>(i)];
+        const int x = t.card.m_mana_cost.ManaValue();
+        Action a;
+        a.kind           = Action::Kind::ActivatePermAbility;
+        a.card_name      = src.card.m_name;
+        a.def            = sd;
+        a.hand_index     = -1;
+        a.sac_source_id  = src.card.m_number;
+        a.sac_victim_id  = t.card.m_number;
+        a.ability_mode   = Action::AbilityMode::TapBounceMvX;
+        a.chosen_x       = x;
+        a.cost           = base;
+        a.cost.generic  += x;
+        a.is_noncreature = true;
+        a.eval           = t.controller_index != me ? 2 : 1;   // order only: an opposing creature first
         actions.push_back(std::move(a));
     }
 }
@@ -55079,6 +55224,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             { EmitTapSubtypeDrawVariants(state, src.card, sd, actions); }
             if (sd->params.tap_bounce_legendary_creature)
             { EmitTapBounceLegendVariants(state, src, sd, actions); }
+            // ---- P10: grandeur (Oriss / Linessa / Korlash) and Linessa's X-bounce (see EmitGrandeurVariants /
+            // EmitTapBounceMvXVariants). Out of band: one activation family per source per plan.
+            if (CardHasGrandeur(sd->params)) { EmitGrandeurVariants(state, src, sd, actions); }
+            if (sd->params.tap_bounce_creature_mv_x_cost.has_value()) { EmitTapBounceMvXVariants(state, src, sd, actions); }
 
             // ---- Voldaren Estate: "{5}, {T}: Create a Blood token. This ability costs {1} less to
             // activate for each Vampire you control." (PermAbilityMode::TapBlood; Vampires A2.) NOT in
@@ -86122,8 +86271,11 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                                   || a.ability_mode == Action::AbilityMode::TapBounceLegend         // Karakas's (W1-1 F)
                                   || a.ability_mode == Action::AbilityMode::GrantLifelink;          // Heliod's (duel, R2-64)
             const bool untap_land = a.ability_mode == Action::AbilityMode::UntapLand;
-            const TapTargetPumpPinScope _tpump_pin((tpump || target_pump || untap_land) ? a.sac_victim_id : 0,
-                                                   tpump ? a.chosen_x : 0);
+            // P10 Linessa's X-bounce: the searched target AND its X (the target's mana value, chosen_x). Twin in the other
+            // world.
+            const bool mvx_bounce = a.ability_mode == Action::AbilityMode::TapBounceMvX;
+            const TapTargetPumpPinScope _tpump_pin((tpump || target_pump || untap_land || mvx_bounce) ? a.sac_victim_id : 0,
+                                                   (tpump || mvx_bounce) ? a.chosen_x : 0);
             if (tpump && g_play_target_chooser != nullptr) { g_tap_target_pump_pin.target = 0; }
             // Contested Cliffs' searched fight pair (TapFight: ours on sac_victim_id, theirs on enchant_target),
             // read by the liveness check and the resolver. {0, 0} for every other mode. Twin in the other world.
@@ -86249,6 +86401,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                         {
                             SpendFadeActivations(state, state.active_player_index, src_id,
                                                  *a.def, a.chosen_x - 1);
+                        }
+                        // P10 grandeur: the cost is a DISCARD (executor twin: AIEngine, same helper).
+                        else if (a.ability_mode == Action::AbilityMode::Grandeur
+                                 || a.ability_mode == Action::AbilityMode::GrandeurLandSearch)
+                        {
+                            SpendGrandeurActivations(state, state.active_player_index, src_id, a.ability_mode,
+                                                     a.chosen_x - 1);
                         }
                         else
                         {
@@ -91375,8 +91534,12 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                     || act.ability_mode == Action::AbilityMode::UntapLand
                     || act.ability_mode == Action::AbilityMode::CounterDestroyArtEnch
                     || act.ability_mode == Action::AbilityMode::FadeExileCreature
-                    || act.ability_mode == Action::AbilityMode::TapBounceLegend)   // Karakas's target (W1-1 F)
+                    || act.ability_mode == Action::AbilityMode::TapBounceLegend    // Karakas's target (W1-1 F)
+                    || act.ability_mode == Action::AbilityMode::TapBounceMvX)      // Linessa's target (P10; X = 'x')
                 { w.Put("#P"); w.Int(act.sac_victim_id); }
+                // P10 grandeur: WHICH player is the target (Oriss's lock / Linessa's bounce). Lockstep with the legacy
+                // builder. Every other ability: no tag.
+                if (act.ability_mode == Action::AbilityMode::Grandeur) { w.Put("#G"); w.Int(act.draw_target); }
                 // Contested Cliffs' fight: WHICH of ours and WHICH of theirs are distinct plans. Lockstep with
                 // the legacy builder. Every other ability: no tag.
                 if (act.ability_mode == Action::AbilityMode::TapFight)
@@ -97330,8 +97493,12 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                       && act.ability_mode != Action::AbilityMode::UntapLand
                                       && act.ability_mode != Action::AbilityMode::CounterDestroyArtEnch
                                       && act.ability_mode != Action::AbilityMode::FadeExileCreature
-                                      && act.ability_mode != Action::AbilityMode::TapBounceLegend)
+                                      && act.ability_mode != Action::AbilityMode::TapBounceLegend
+                                      && act.ability_mode != Action::AbilityMode::TapBounceMvX)
                                      ? std::string() : "#P" + std::to_string(act.sac_victim_id))
+                                  // P10 grandeur's target player (writer twin).
+                                  + (act.ability_mode != Action::AbilityMode::Grandeur ? std::string()
+                                     : "#G" + std::to_string(act.draw_target))
                                   // Contested Cliffs' fight pair (TapFight). Every other ability: no tag.
                                   + (act.ability_mode != Action::AbilityMode::TapFight ? std::string()
                                      : "#F" + std::to_string(act.sac_victim_id) + "/" + std::to_string(act.enchant_target))
@@ -99416,6 +99583,9 @@ static bool CardHasPostEntryActivation(const CardParams& pp)
     // plan can activate in the same main (Azami may tap herself while summoning-sick) -- CollectActivationKeys
     // carries a PayDraw row and kActTapSubtypeDraw.
     if (pp.pay_draw_cost.has_value() || !pp.tap_subtype_draw_subtype.empty()) { return true; }
+    // P10: grandeur has no {T} (a copy cast this plan activates in the same main, discarding another copy) --
+    // CollectActivationKeys carries kActGrandeur.
+    if (CardHasGrandeur(pp)) { return true; }
     // Lurrus of the Dream-Den (2026-11-10): a cast Lurrus's graveyard-cast permission is live the moment
     // it lands -- CollectActivationKeys' kActGyCast -- so a plan that casts it must be fanned.
     if (pp.gy_cast_permanent_max_mv > 0) { return true; }
@@ -100403,7 +100573,8 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
             {
                 const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
                 if (d == nullptr) { continue; }
-                const bool puts_land = d->params.land_search_count > 0 || d->params.reveal_x_put_permanents;
+                const bool puts_land = d->params.land_search_count > 0 || d->params.reveal_x_put_permanents
+                                    || d->params.grandeur_land_search_count > 0;   // P10 Korlash's grandeur
                 if (puts_land && (a.kind == Action::Kind::CastFromHand
                                   || a.kind == Action::Kind::ActivatePermAbility))
                 { mask |= 1 << 9; break; }
@@ -109071,7 +109242,9 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         {
             ManaPool credit{};
             if (a != nullptr && a->rock_mana.Total() > 0 && LandSearchPutsUntapped(*d)) { credit = a->rock_mana; }
-            const LandSearchSpec spec = LandSearchSpecOf(d->params);
+            // P10 Korlash's grandeur search has its own spec (GrandeurLandSearchSpecOf; land_search_count stays 0).
+            const LandSearchSpec spec = d->params.grandeur_land_search_count > 0 ? GrandeurLandSearchSpecOf(d->params)
+                                                                                 : LandSearchSpecOf(d->params);
             // Whether a land may be in hand matters only to a list holding a Karoo pick: asked lazily.
             bool hand_land = false;
             if (credit.Total() <= 0 && !LandSearchMemoSlot(state, me, spec).karoo_picks.empty())
@@ -109270,6 +109443,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             {
                 if (!base_plan(p)) { continue; }
                 int n_cast = 0, n_act = 0;
+                bool grandeur_ls = false;   // P10: the plan holds a Korlash grandeur (a trailing activation)
                 std::vector<int> v_cast{ 0 }, v_act{ 0 };
                 const CardDefinition* karametra = CardDatabase::Instance().Lookup("Karametra, God of Harvests");
                 int karametra_sources = 0;
@@ -109354,6 +109528,18 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     if (a.kind == Action::Kind::CastFromHand && d->params.etb_exile_library_lands_set_base_pt
                         && d->card.IsCreature())
                     { ++n_cast; union_into(v_cast, gorger_values()); continue; }
+                    // P10 KORLASH'S GRANDEUR (PermAbilityMode::GrandeurLandSearch): K = chosen_x activations, each
+                    // resolving one search with the NEXT ordinal (ApplyPermAbility + SpendGrandeurActivations, both
+                    // worlds). A trailing activation, so its ordinals follow the casts'.
+                    if (a.kind == Action::Kind::ActivatePermAbility
+                        && a.ability_mode == Action::AbilityMode::GrandeurLandSearch
+                        && d->params.grandeur_land_search_count > 0)
+                    {
+                        n_act += std::max(1, a.chosen_x);
+                        grandeur_ls = true;
+                        union_into(v_act, values_of(d, nullptr, hand_land));
+                        continue;
+                    }
                     if (d->params.land_search_count <= 0) { continue; }
                     // Path to Exile: only a SELF-target cast (enchant_target names our creature) holds
                     // an ordinal -- the rule both resolutions consume by (ResolveCreatureRemovalAt's
@@ -109380,6 +109566,10 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 std::vector<const std::vector<int>*> w(static_cast<std::size_t>(n));
                 for (int i = 0; i < n; ++i)
                 {
+                    // P10: a Korlash grandeur always runs in the trailing pass, so beside a POSITIONED land-search
+                    // activation (slot != after-casts) the ordinal classes interleave: size every ordinal at the
+                    // wider class (generous, never a lost pick -- the mid-sequence rule below).
+                    if (grandeur_ls && p.land_search_act_slot != -1) { w[static_cast<std::size_t>(i)] = &v_both; continue; }
                     w[static_cast<std::size_t>(i)] =
                         // a pre-cast SUBSET (<= -2) interleaves some activations before the casts
                         // and the rest after: sized at the wider class, like a mid-sequence k
@@ -112142,8 +112332,11 @@ static std::string PlanDomKey(const Action& a)
             || a.ability_mode == Action::AbilityMode::UntapLand
             || a.ability_mode == Action::AbilityMode::CounterDestroyArtEnch
             || a.ability_mode == Action::AbilityMode::FadeExileCreature
-            || a.ability_mode == Action::AbilityMode::TapBounceLegend))   // Karakas (W1-1 F)
+            || a.ability_mode == Action::AbilityMode::TapBounceLegend     // Karakas (W1-1 F)
+            || a.ability_mode == Action::AbilityMode::TapBounceMvX))      // Linessa's X-bounce (P10)
     { k += "|T"; k += std::to_string(a.sac_victim_id); }   // Kessig Wolf Run: the pump's target
+    if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::Grandeur)
+    { k += "|G"; k += std::to_string(a.draw_target); }   // P10 grandeur: the target player
     if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TapFight)
     { k += "|F"; k += std::to_string(a.sac_victim_id); k += '/'; k += std::to_string(a.enchant_target); }   // Contested Cliffs
     if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::CounterPing
@@ -150800,7 +150993,7 @@ static const char* PlanDumpModeName(PermAbilityMode m)
         "SacNamedTutorPut", "TargetPump", "UntapLand", "FigureTwo", "FigureFour", "FigureEight",
         "ThresholdLoot", "CounterDestroyArtEnch", "TurnFaceUp", "TurnFaceUpLate", "SelfBounce", "TapTutorPut", "TapTreasure",
         "SelfPing", "TapPing", "TapFight", "SacTutorTop", "FadeExileCreature", "TeamBasePT",
-        "TapSubtypeDraw", "PayDraw", "TapBounceLegend"
+        "TapSubtypeDraw", "PayDraw", "TapBounceLegend", "Grandeur", "GrandeurLandSearch", "TapBounceMvX"
     };
     const int i = static_cast<int>(m);
     if (i >= 0 && i < static_cast<int>(sizeof(kNames) / sizeof(kNames[0]))) { return kNames[i]; }

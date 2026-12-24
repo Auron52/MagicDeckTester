@@ -160,6 +160,7 @@ static void ComputeNeedsDemandSupply(const GameState& state, int active, const M
             &q.drain_cost, &q.exile_opponent_top_cost, &q.blink_cost, &q.tap_damage_cost,
             &q.tap_investigate_cost, &q.tap_draw_cost, &q.sac_draw_cost,
             &q.pay_draw_cost,   // Triskaidekaphile (W1-1 F)
+            &q.tap_bounce_creature_mv_x_cost,   // Linessa's {U}{U} (P10; X is per target)
         };
         for (const std::optional<ManaCost>* c : costs)
         {

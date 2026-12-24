@@ -1831,6 +1831,52 @@ void ChantOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, 
     }
 }
 
+// P10 ORISS, SAMITE GUARDIAN'S GRANDEUR on the ACTIVE side's turn (CardParams::grandeur_cant_cast_and_attack; the
+// resolver is core/CastLock.h ApplyCastLock, the cost SpellEffects.h PayGrandeurCost): "Discard another card named Oriss,
+// Samite Guardian: Target player can't cast spells this turn, and creatures that player controls can't attack this
+// turn." THE DECK'S LOCK: with Oriss on our battlefield and another copy in hand, lock X on its own turn. The target is
+// the active side (player 0 of X's state): ApplyCastLock sets X's cast-lock bit and X's own no-attack bit, so X's engine
+// (the forecast, the real turn) casts nothing -- paid or free -- and declares no attacker; X's lands, abilities and Vial
+// put stay. THE MENU (a menu may restrict, never pick; pass is the driver's and wins ties) -- ChantOptions' windows:
+//   * DrawStep (the earliest window on X's turn; no upkeep window exists), BeginCombat, and AfterCast before combat:
+//     both halves live;
+//   * AfterAttackers / AfterBlockers, and AfterCast after combat: the attackers are declared, so only the cast lock
+//     still does anything -- the SAME option (the no-attack half is inert), offered while X is not yet locked;
+//   * nothing when X is already locked and the no-attack half is spent or already set.
+// It is an ABILITY (spell_def unset), so no counterspell answers it, and it stays usable while WE are cast-locked. The
+// cost touches only our own hand (pay_active empty). Targeting OURSELVES on X's turn is not offered: it locks only our
+// own later responses (dominated). Two copies in hand: identical (one option -- the copy discarded is an identity fold).
+// DEFERRED (W3): an instant-speed RESPONSE of X's to the grandeur (its last chance to cast; the one-level answer model),
+// the own-upkeep window, and Linessa's / Korlash's grandeur on the opponent's turn (Linessa's needs X's own searched
+// choice of what to return: the opponent-choice hook).
+void GrandeurLockOptions(const duelresp::MenuCtx& c, const std::vector<int>& gone, std::vector<Option>& out)
+{
+    const bool early = c.window == Window::DrawStep || c.window == Window::BeginCombat || c.window == Window::AfterCast;
+    const bool late = c.window == Window::AfterAttackers || c.window == Window::AfterBlockers;
+    if (!early && !late) { return; }
+    const GameState& X = *c.active;
+    const GameState& own = *c.owner;
+    const bool pre_combat = c.window == Window::DrawStep || c.window == Window::BeginCombat
+                         || (c.window == Window::AfterCast && (X.phase == Phase::Beginning || X.phase == Phase::PreCombatMain));
+    const bool no_attack_live = pre_combat && !CantAttackThisTurn(X, 0);
+    const bool x_locked = AllSpellsCastLocked(X, 0);
+    if (x_locked && !no_attack_live) { return; }
+    for (const Permanent& p : own.battlefield)
+    {
+        if (p.controller_index != 0 || std::find(gone.begin(), gone.end(), p.card.m_number) != gone.end()) { continue; }
+        const CardDefinition* d = Def(p.card);
+        if (d == nullptr || !d->params.grandeur_cant_cast_and_attack) { continue; }
+        if (GrandeurHandCopies(own, 0, p.card.m_name) < 1) { continue; }
+        const InternedName nm = p.card.m_name;
+        Option o;
+        o.label = p.card.m_name.str() + " (grandeur: discard another) -> no spells, no attacks this turn";
+        o.pay = [nm](GameState& g) { (void)PayGrandeurCost(g, 0, nm, nm.str()); };
+        o.resolve = [](GameState& g) { ApplyCastLock(g, 0, /*all_no_attack=*/false, /*target_no_attack=*/true); };
+        out.push_back(std::move(o));
+        break;   // legendary: one source
+    }
+}
+
 // The ACTIVE side's answers to the responder's SPELL (X = player 0 of `act`, the responder's projections controller 1).
 void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
 {
@@ -2953,6 +2999,13 @@ unsigned Windows(const GameState& own)
         if (d != nullptr && d->params.target_player_cant_cast_spells_this_turn)
         { m |= WindowBit(Window::DrawStep) | WindowBit(Window::BeginCombat) | WindowBit(Window::AfterCast) | aa | ab; break; }
     }
+    for (const Permanent& p : own.battlefield)   // P10: Oriss's grandeur (GrandeurLockOptions)
+    {
+        if (p.controller_index != 0) { continue; }
+        const CardDefinition* d = Def(p.card);
+        if (d != nullptr && d->params.grandeur_cant_cast_and_attack && GrandeurHandCopies(own, 0, p.card.m_name) >= 1)
+        { m |= WindowBit(Window::DrawStep) | WindowBit(Window::BeginCombat) | WindowBit(Window::AfterCast) | aa | ab; break; }
+    }
     return m | CounterWindows(own) | OwnActionWindows(own);   // WP10d, WP-C2
 }
 
@@ -2970,6 +3023,7 @@ void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
     RegenOptions(c, unusable, out);   // P9 / E16
     CounterMenu(c, out);   // WP10d
     ChantOptions(c, unusable, out);   // P11: Orim's Chant locks the active side
+    GrandeurLockOptions(c, Gone(*c.active, *c.owner), out);   // P10: Oriss's grandeur locks the active side
     OwnActionOptions(c, unusable, Gone(*c.active, *c.owner), out);   // WP-C2
     // Combat on the active turn reads the responder's projected permanents (player 1 here).
     // The responder's own state replays costs AFTER that turn, so an until-end-of-turn bonus there
