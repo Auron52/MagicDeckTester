@@ -45081,8 +45081,40 @@ static std::vector<std::string> HumanPlayCycleSources(const GameState& state)
 // under MTG_TH_DIG_PRUNE (USER 2026-10-14), or any deck under MTG_DIG_SEARCHED_CHOICE=0 (the automatic dig restored).
 // There the legacy in-window cycle IS the provider's restriction and stays. (CycloneProvider names its own seeds and
 // runs no in-window legacy loop at all: CyclesAreSearched, checked by the callers.)
+// MTG_HAND_CYCLE_SEARCH -- a TEMPORARY MEASUREMENT SELECTOR for E7, pending the USER's call on E7 against the USER's
+// 2026-09-29 generic dig ruling ("that would be mostly just when using clairvoyance. I believe a non-clairvoyant engine
+// would not want to do so (or only very rarely)"; docs/design/generic-dig-gate.md). Delete it, keeping the shape the
+// USER picks, once they have ruled (CLAUDE.md "Delete, don't lever").
+//   0 = pre-E7, byte-identical: the in-window legacy loop hand-cycles under the provider's gate (ShouldConsiderDig) and
+//       ::SelectDigSource makes ONE pick among several distinct cyclers -- the in-window greedy pick E7 removes.
+//   1 = E7 as written (d618bc1fd): every distinct hand cycler is a searched seed, with NO gate.
+//   2 = DEFAULT -- E7 RESTRICTED BY THE GATE (the parent's option (b), W1-1 2026-12-24): the same seeds, but a PLAIN
+//       hand-cycle seed cycles only where the provider's gate admits a dig at the seed's own apply position (after
+//       the plan's casts, exactly where the legacy loop asked it, so "cast, then cycle" stays findable) -- or where the
+//       deck's searched dig-while-affordable world already ignored the gate (DigDecisionSearched). The gate still
+//       decides WHETHER (a provider RESTRICTION, which the no-greedy rule allows); the search decides WHICH.
+//       Typecycling (a library search the legacy loop never performed) is never gated.
+// One reader for the rollout and the executor (AIEngine.cpp declares it): they cannot disagree on the world.
+int g_hand_cycle_mode_test = -1;   // unit-test override (>= 0 wins); never set in play
+int HandCycleSearchMode()
+{
+    static const int env = std::max(0, std::min(2, EnvInt("MTG_HAND_CYCLE_SEARCH", 2)));
+    return g_hand_cycle_mode_test >= 0 ? g_hand_cycle_mode_test : env;
+}
+// Mode 2's gate, read at the seed's apply position (TurnSolver's cycle_chain_step, the executor's uncommitted seed).
+// True = the seed may cycle. Always true outside mode 2, for a provider that names its own searched cyclers
+// (CyclesAreSearched: Cyclone), and for a typecycler.
+bool HandCycleSeedGateOpen(const GameState& state, const CardDefinition& cycler)
+{
+    if (HandCycleSearchMode() != 2) { return true; }
+    if (!cycler.params.cycling_search_subtype.empty()) { return true; }
+    const DecisionProvider& prov = ResolveProvider(state);
+    if (prov.CyclesAreSearched() || prov.DigDecisionSearched()) { return true; }
+    return prov.ShouldConsiderDig(state);
+}
 static bool InWindowHandCycleSearched(const GameState& state)
 {
+    if (HandCycleSearchMode() == 0) { return false; }   // pre-E7: the legacy in-window hand cycle
     return ResolveProvider(state).DigOfferAt(state).no_dig;
 }
 
@@ -45100,7 +45132,8 @@ static std::vector<std::string> AutonomousCycleSeedSources(const GameState& stat
 {
     const DecisionProvider& prov = ResolveProvider(state);
     std::vector<std::string> out;
-    if (prov.CyclesAreSearched() || InWindowHandCycleSearched(state)) { out = HumanPlayCycleSources(state); }
+    if (HandCycleSearchMode() == 0) { out = prov.SearchedCycleSources(state); }   // pre-E7 (the measurement selector)
+    else if (prov.CyclesAreSearched() || InWindowHandCycleSearched(state)) { out = HumanPlayCycleSources(state); }
     const int me = state.active_player_index;
     for (const Card& c : state.players[static_cast<std::size_t>(me)].hand)
     {
@@ -84510,6 +84543,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         };
         if (find_copy() == ap.hand.end()) { return; }
         if (!CyclingLifePayable(state, me, *sd)) { return; }
+        // MTG_HAND_CYCLE_SEARCH=2 (default): the provider's dig gate, read HERE -- after the plan's casts, the legacy
+        // loop's position -- restricts a plain hand-cycle seed. A refused seed cycles nothing (its plan then applies as
+        // its no-seed twin; the post-apply dedup drops the duplicate). Lockstep: the executor's uncommitted seed.
+        if (!HandCycleSeedGateOpen(state, *sd)) { return; }
         const PlanTraits* const cycle_traits = CurrentPlanTraits();
         {
             const CycleSeedPayScope _csp;   // the hold must not hold back this payment's own pips
@@ -102622,8 +102659,8 @@ static DigOffer DigOfferFor(const GameState& state)
 {
     if (HumanPlayActive()) { return DigOffer{}; }
     DigOffer o = ResolveProvider(state).DigOfferAt(state);
-    // (o.no_dig == InWindowHandCycleSearched: only where the loop no longer hand-cycles.)
-    if (o.no_dig && o.plans == DigOffer::Plans::All && !HasSacDrawDigSource(state))
+    // (InWindowHandCycleSearched == o.no_dig outside the pre-E7 selector mode: only where the loop no longer hand-cycles.)
+    if (o.no_dig && HandCycleSearchMode() != 0 && o.plans == DigOffer::Plans::All && !HasSacDrawDigSource(state))
     { o.plans = DigOffer::Plans::SacDrawDrop; }
     return o;
 }

@@ -395,8 +395,21 @@ TEST_CASE("W1-1 C: Wizardcycling -- the Wizard find is searched; fail to find st
     CHECK(n.players[0].library.size() == 1);
 }
 
+// MTG_HAND_CYCLE_SEARCH's unit-test override (TurnSolver.cpp; >= 0 wins over the env). 0 = pre-E7, 1 = E7 ungated,
+// 2 = E7 restricted by the provider's dig gate (the default).
+extern int g_hand_cycle_mode_test;
+namespace {
+struct HandCycleModeScope
+{
+    int saved;
+    explicit HandCycleModeScope(int m) : saved(g_hand_cycle_mode_test) { g_hand_cycle_mode_test = m; }
+    ~HandCycleModeScope() { g_hand_cycle_mode_test = saved; }
+};
+}   // namespace
+
 TEST_CASE("W1-1 E7: hand cycling is a searched seed for every deck; the in-window legacy loop no longer hand-cycles")
 {
+    const HandCycleModeScope mode(1);   // E7 as written (ungated); the gated default is the next case
     // A deck whose provider does not name its cyclers (GenericProvider): before E7 it had NO autonomous seed and
     // its in-window plans hand-cycled through the legacy gate + SelectDigSource pick.
     auto board = []() {
@@ -430,4 +443,55 @@ TEST_CASE("W1-1 E7: hand cycling is a searched seed for every deck; the in-windo
     GameState b = board();
     TurnSolver::ApplyPlan(b, p, true);
     CHECK(InGy(b, 50));
+}
+
+TEST_CASE("W1-1 E7(b): the provider's dig gate restricts the searched seed (default mode 2); mode 0 is the legacy loop")
+{
+    // GenericProvider's empty-of-gas gate (USER 2026-09-29): with the drop made, a lone land cycler is the LAST land in
+    // hand and the gate refuses; a second land in hand lets it pass. Either way the seed is enumerated (the search picks
+    // WHICH), and the gate -- read at the seed's apply position -- decides WHETHER.
+    auto board = [](bool spare_land) {
+        GameState s = WBoard();
+        for (int i = 0; i < 3; ++i) { WPut(s, "Island", 100 + i); }
+        s.players[0].lands_played_this_turn = 1;
+        WHand(s, "Lonely Sandbar", 50);
+        if (spare_land) { WHand(s, "Island", 51); }
+        for (int i = 0; i < 4; ++i) { WLib(s, "Island", 200 + i); }
+        return s;
+    };
+    {
+        const HandCycleModeScope mode(2);
+        GameState r = board(false);
+        REQUIRE_FALSE(r.m_provider->ShouldConsiderDig(r));
+        const std::vector<Action> seeds = SeedsOf(TurnSolver::CollectActionsForTest(r, true), "Lonely Sandbar");
+        REQUIRE(seeds.size() == 1);
+        TurnSolver::ApplyPlan(r, OnePlan(seeds[0]), true);
+        CHECK(InHand(r, 50));                                  // the gate refused: nothing cycled
+        CHECK(r.players[0].library.size() == 4);
+        GameState g = board(true);
+        REQUIRE(g.m_provider->ShouldConsiderDig(g));
+        const std::vector<Action> seeds2 = SeedsOf(TurnSolver::CollectActionsForTest(g, true), "Lonely Sandbar");
+        REQUIRE(seeds2.size() == 1);
+        TurnSolver::ApplyPlan(g, OnePlan(seeds2[0]), true);
+        CHECK(InGy(g, 50));                                    // the gate admits: the searched seed cycles
+        CHECK(g.players[0].library.size() == 3);
+    }
+    {   // Mode 1 (E7 ungated): the same refused board cycles.
+        const HandCycleModeScope mode(1);
+        GameState r = board(false);
+        const std::vector<Action> seeds = SeedsOf(TurnSolver::CollectActionsForTest(r, true), "Lonely Sandbar");
+        REQUIRE(seeds.size() == 1);
+        TurnSolver::ApplyPlan(r, OnePlan(seeds[0]), true);
+        CHECK(InGy(r, 50));
+    }
+    {   // Mode 0 (pre-E7): no plain-cycling seed; an in-window dig-while-affordable plan hand-cycles via the legacy loop.
+        const HandCycleModeScope mode(0);
+        GameState g = board(true);
+        CHECK(SeedsOf(TurnSolver::CollectActionsForTest(g, true), "Lonely Sandbar").empty());
+        TurnSolver::Plan p;
+        p.land_decided = true;
+        p.dig_choice   = 1;
+        TurnSolver::ApplyPlan(g, p, true);
+        CHECK(InGy(g, 50));
+    }
 }

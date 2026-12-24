@@ -10927,6 +10927,8 @@ bool AIEngine::TryPlayLand(GameState& state)
 
 // ---- Surplus land card-draw abilities (cycling, sacrifice-to-draw) ----
 
+int  HandCycleSearchMode();                                                        // TurnSolver.cpp (MTG_HAND_CYCLE_SEARCH)
+bool HandCycleSeedGateOpen(const GameState& state, const CardDefinition& cycler);  // TurnSolver.cpp
 bool AIEngine::UseSurplusLandAbilities(GameState& state,
                                        const std::function<void(GameState&)>& resolve_stack,
                                        int dig_choice, const Action* cycle_seed)
@@ -10940,14 +10942,21 @@ bool AIEngine::UseSurplusLandAbilities(GameState& state,
     // next dig was a decision the uncommitted path has no searched answer for, and the reactive gate below is
     // the PLAYOUT policy, not an in-window choice -- and asks for the second pass, which re-solves the main with
     // what the cycle brought.
-    if (cycle_seed != nullptr)
+    // MTG_HAND_CYCLE_SEARCH (TurnSolver.cpp's one reader; a temporary E7 measurement selector): 0 = pre-E7 (stop
+    // after the seed only for a CyclesAreSearched provider), 1/2 = E7 (stop for every deck). Under 2 a plain
+    // hand-cycle seed whose provider gate refuses at this position cycles nothing -- lockstep with the rollout's
+    // cycle_chain_step -- and the plan goes on as its no-seed twin would.
+    const CardDefinition* seed_def = cycle_seed != nullptr
+        ? CardDatabase::Instance().LookupInterned(cycle_seed->card_name) : nullptr;
+    if (cycle_seed != nullptr && (seed_def == nullptr || HandCycleSeedGateOpen(state, *seed_def)))
     {
         const DigOutcome o = PerformDigFull(state, cycle_seed->card_name, false, cycle_seed->devour_count,
                                             cycle_seed->ponder_keep, resolve_stack, cycle_seed->seed_pay_split,
                                             cycle_seed->tutor_target.str());
         // A failed searched pin means this plan performed NO cycle. It must not fall through
         // to SelectDigSource and cycle a different card (the rollout disables that loop too).
-        return o != DigOutcome::Failed;
+        if (HandCycleSearchMode() != 0 || ResolveProvider(state).CyclesAreSearched()) { return o != DigOutcome::Failed; }
+        if (o == DigOutcome::DrewLand) { dug_a_land = true; }
     }
     // THE SEARCHED CHOICE, REALISED (MTG_DIG_SEARCHED_CHOICE, default ON). This path runs only when the
     // turn carries no recorded script (d0, or the develop-when-stuck fallback), and there the plan's
