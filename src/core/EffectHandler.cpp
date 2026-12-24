@@ -1578,7 +1578,7 @@ void EffectHandler::PushCastTriggers(GameState& state, const CardDefinition& def
 
 bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int controller, bool push_triggers,
                                  int sac_victim_id, const std::string& tutor_target, const ModalPlan& modal,
-                                 bool exile_if_to_graveyard)
+                                 bool exile_if_to_graveyard, int scry_pin)
 {
     auto def = CardDatabase::Instance().LookupCached(card);
     if (!def) { return false; }
@@ -1609,17 +1609,25 @@ bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int control
     // Free targeted burn needs the same cast-time target selection as a hand cast.
     // Otherwise its empty stack-entry targets resolve no damage while the rollout's
     // recursive apply_one chooses a real target. Prepare before counting/firing CAST.
+    // E10 (P13): the caller's SEARCHED target, when it carries one ("@burn/" in tutor_target -- the Isochron
+    // Scepter copy's plan variant). Without one, PrepareFixedBurnPin takes the front of the menu exactly as before
+    // (DecodeFixedBurnPin fails on an empty or tutor token). Lockstep: the rollout's free cast hands the same token
+    // to apply_one, whose DirectDamage branch calls PrepareFixedBurnPin with it.
+    const bool burn_pinned = tutor_target.find("@burn/") != std::string::npos;
     if (FixedTargetedBurn(*def))
     {
         FixedBurnPin pin;
-        if (!PrepareFixedBurnPin(state, controller, *def, "", pin)) { return false; }
+        if (!PrepareFixedBurnPin(state, controller, *def, burn_pinned ? tutor_target : std::string(), pin))
+        { return false; }
         e.tutor_target = EncodeFixedBurnPin(pin);
     }
-    if (!tutor_target.empty()) { e.tutor_target = tutor_target; }   // a ripple free tutor's pick
+    if (!tutor_target.empty() && !burn_pinned) { e.tutor_target = tutor_target; }   // a ripple free tutor's pick
     // P5: a searched modal plan (Gearhulk's recast pin; an unpinned free cast keeps ResolveModalSpell's default) and
     // Gearhulk's "exile it if it would be put into your graveyard" (resolves, is countered or fizzles).
     if (!modal.Empty()) { e.modal = modal; }
     e.exile_if_to_graveyard = exile_if_to_graveyard;
+    // E10: a burn's own searched scry (StackEntry::scry_pin is int16 since W1-1 E; PREMERGE: P13 cast to int8).
+    if (scry_pin >= 0) { e.scry_pin = static_cast<std::int16_t>(scry_pin); }
 
     // A free cast IS a cast (CR 601.2 / 702.85a): count it and fire cast-time abilities
     // exactly as CastSpellFromHand does -- lockstep with the rollout's apply_one free-cast
