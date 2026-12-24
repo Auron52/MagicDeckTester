@@ -36117,7 +36117,9 @@ enum : uint64_t {
     // W1-2 E1: a tap pinger's searched ping is live (CollectTapPingTargets non-empty) -- a hasty Vulshok Sorcerer the
     // plan CAST, or a Lightning Greaves equip, makes a ping newly available, which opens site 9 so the same main can
     // aim it. (Numbered apart from the other write-ahead batches' additions to keep the cherry-pick conflict-free.)
-    kActTapPingLive = 240
+    kActTapPingLive = 240,
+    // W1-2: Goblin Sharpshooter's chain key -- 241..254, one per battlefield creature count mod 14 (see the clause).
+    kActTapPingChain = 241
 };
 inline uint64_t ActKey(int m_number, uint64_t ability)
 { return (static_cast<uint64_t>(static_cast<uint32_t>(m_number)) << 8) | ability; }
@@ -36441,6 +36443,18 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
     if (pp.tap_ping_damage > 0 && !p.tapped
         && TapPingSearchedLive(state, ctrl, p, state.phase != Phase::PostCombatMain))
     { out.push_back(ActKey(num, kActTapPingLive)); }
+    // W1-2 Goblin Sharpshooter: a death UNTAPS it, so a Sharpshooter that already pinged this plan (one TapPing per
+    // source per plan, kDupPermAbil) can ping AGAIN -- but its kActTapPingLive key was there at plan start too, so the
+    // key alone never opens site 9 for the second ping. This key carries the battlefield's creature count: a death
+    // changes it, the new key opens the re-plan, and the next ping of a (deathtouch) chain is a fresh searched decision.
+    // A creature cast changes it too (a spurious re-plan: a PRICE, never a gate). Holders of the watcher only.
+    if (pp.untap_self_on_any_creature_dies && pp.tap_ping_damage > 0 && !p.tapped
+        && TapPingSearchedLive(state, ctrl, p, state.phase != Phase::PostCombatMain))
+    {
+        int creatures = 0;
+        for (const Permanent& q : state.battlefield) { if (q.card.IsCreature() || q.is_animated) { ++creatures; } }
+        out.push_back(ActKey(num, kActTapPingChain + static_cast<uint64_t>(creatures % 14)));
+    }
     // Khalni Heart Expedition (QuestSacLandSearch): the same counter-gated shape as the spore clause.
     // A mid-plan landfall that brings the Expedition to its count makes the crack newly activatable,
     // and without this key the site-9 breakpoint never opens for it -- the crack would wait a turn
@@ -89258,7 +89272,8 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
             if (p.etb_tap_pending) { p.tapped = true; p.etb_tap_pending = false; }
             const bool exert_holds = p.skip_next_untap;
             p.skip_next_untap = false;
-            if (!exert_holds && !(ice_locks && p.ice_counters > 0 && p.card.IsCreature()))
+            if (!exert_holds && !(ice_locks && p.ice_counters > 0 && p.card.IsCreature())
+                && !SkipsUntapStep(state, p))   // W1-2: Goblin Sharpshooter (lockstep pair)
             { p.tapped = false; }
             p.entered_this_turn = false;
             p.fresh_hold_exempt = false;   // lockstep with GameEngine::UntapStep (Permanent.h)

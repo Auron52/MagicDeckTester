@@ -20020,6 +20020,36 @@ inline void ResolveDiesCountersToOwnCreature(GameState& state, int dead_controll
     }
 }
 
+// ---- W1-2 GOBLIN SHARPSHOOTER ---------------------------------------------------------------------------------------
+// "This creature doesn't untap during your untap step." Read by BOTH untap loops (GameEngine::UntapStep and the
+// rollout's SimulateEndAndStartNextTurn twin), lockstep: the permanent stays tapped; summoning sickness and the per-turn
+// flags still clear (the ice-lock / exert shape). Gated on deck_has_tap_ping (the only holder is a tap pinger), so every
+// other deck pays one bool test per permanent; a later non-pinger holder (Dance of the Dead) must widen the stamp.
+inline bool SkipsUntapStep(const GameState& state, const Permanent& p)
+{
+    if (!state.deck_has_tap_ping || !p.tapped || p.def_absent) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    return d != nullptr && d->params.doesnt_untap_in_untap_step;
+}
+// "Whenever a creature dies, untap this creature." Fired from OnCreatureDies (every creature death, either controller,
+// tokens included -- CR 700.4), after the dead creature has left. Every TAPPED holder untaps (each its own mandatory
+// trigger; an untapped one is a no-op). Resolved at once (no instant-speed response exists to the trigger in the
+// goldfish). A duel PROJECTION is skipped: the real permanent lives in the other side's state, and the crossing of an
+// untap caused by a death in that state is the duel layer's (a stated partial, see the card's bracket).
+inline void UntapOnAnyCreatureDies(GameState& state)
+{
+    if (!state.deck_has_tap_ping) { return; }
+    for (Permanent& w : state.battlefield)
+    {
+        if (!w.tapped || w.def_absent || IsDuelProjectionNumber(w.card.m_number)) { continue; }
+        const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
+        if (wd == nullptr || !wd->params.untap_self_on_any_creature_dies) { continue; }
+        w.tapped = false;
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "trigger", w.card.m_name.str() + " untaps (a creature died)"); }
+    }
+}
+
 // `dead_owner`: the dead card's OWNER, whose graveyard the death site pushed it into (CR 400.3) and whose
 // graveyard / library / control the "put into a graveyard" and "return it ... under its owner's control"
 // clauses below read. < 0 = the controller (equal for everything but a stolen creature).
@@ -20046,6 +20076,7 @@ inline void OnCreatureDies(GameState& state, int dead_controller, const Card& de
     // MORBID (GameState::creature_died_this_turn). Only a CREATURE dying counts: the shared
     // sacrifice chokepoint (SacrificePermanentAt) routes land / artifact sacrifices through here too.
     if (dead_card.IsCreature()) { state.creature_died_this_turn = true; }
+    if (dead_card.IsCreature()) { UntapOnAnyCreatureDies(state); }   // W1-2: Goblin Sharpshooter (deck-gated)
     // LTB triggers fire on every death (Reveillark sacrificed to Carrion Feeder / Pod / combat).
     // Before the persist block: independent mechanics, and Reveillark itself has no persist.
     FireLeavesBattlefieldTriggers(state, dead_controller, dead_card);
@@ -47094,23 +47125,36 @@ inline bool TapPingOpponentLive(const GameState& state)
 // Against the passive opponent an opposing creature's DEATH can still pay: an own opponent-creature-dies watcher
 // (opp_dies_life_loss -- the CollectCounterPingOffers precedent). Anything else about a goldfish spawn is inert, so a
 // ping that kills one without a payoff is weakly dominated by the same ping at the face.
+// A TAPPED own death-untap watcher (Goblin Sharpshooter) other than the pinger and the victim: the death untaps it, so
+// the kill buys that permanent another activation (the pinger itself untapping only replaces its own ping: no gain).
+inline bool TapPingDeathUntapsAnother(const GameState& state, int controller, int pinger_num, int victim_num)
+{
+    if (!state.deck_has_tap_ping) { return false; }
+    for (const Permanent& w : state.battlefield)
+    {
+        if (w.controller_index != controller || !w.tapped || w.def_absent) { continue; }
+        if (w.card.m_number == pinger_num || w.card.m_number == victim_num) { continue; }
+        const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
+        if (wd != nullptr && wd->params.untap_self_on_any_creature_dies) { return true; }
+    }
+    return false;
+}
 inline bool TapPingOppDeathPays(const GameState& state, int controller, const Permanent& pinger)
 {
-    (void)pinger;
     for (const Permanent& w : state.battlefield)
     {
         if (w.controller_index != controller || w.def_absent) { continue; }
         const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
         if (wd != nullptr && wd->params.opp_dies_life_loss > 0) { return true; }
     }
-    return false;
+    return TapPingDeathUntapsAnother(state, controller, pinger.card.m_number, 0);   // W1-2 Sharpshooter
 }
 // An OWN creature is a ping target only when the ping KILLS it and its death pays (SelfSacHasDeathPayoff: Daxos,
 // persist, an LTB return, Emeria, ...): otherwise the ping hits nothing useful and costs a body -- strictly dominated.
 inline bool TapPingOwnDeathPays(const GameState& state, int controller, const Permanent& victim, const Permanent& pinger)
 {
-    (void)pinger;
-    return SelfSacHasDeathPayoff(state, controller, victim.card.m_number);
+    return SelfSacHasDeathPayoff(state, controller, victim.card.m_number)
+        || TapPingDeathUntapsAnother(state, controller, pinger.card.m_number, victim.card.m_number);   // W1-2
 }
 // PG3: does a FACE ping's TIMING matter now? The end-step sweep (PingDorkEndSweep) is a dominance fold only while
 // nothing reads the ping before then. Readers modelled here, per pinger: it carries a damage-to-opponent draw

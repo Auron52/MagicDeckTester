@@ -3509,6 +3509,15 @@
     "toughness": "2",
     "type_line": "Creature — Goblin Warrior"
   },
+  "Goblin Sharpshooter": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{R}",
+    "oracle_text": "This creature doesn't untap during your untap step.\nWhenever a creature dies, untap this creature.\n{T}: This creature deals 1 damage to any target.",
+    "power": "1",
+    "toughness": "1",
+    "type_line": "Creature — Goblin"
+  },
   "Goblin Tomb Raider": {
     "cmc": 1.0,
     "keywords": [],

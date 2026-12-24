@@ -2284,6 +2284,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.equip_tough_bonus         = params.value("equip_tough_bonus", 0);
     p.equip_grants_lifelink     = params.value("equip_grants_lifelink", false);
     p.equip_grants_deathtouch   = params.value("equip_grants_deathtouch", false);   // W1-2 PG5
+    p.doesnt_untap_in_untap_step      = params.value("doesnt_untap_in_untap_step", false);        // W1-2 Sharpshooter
+    p.untap_self_on_any_creature_dies = params.value("untap_self_on_any_creature_dies", false);   // W1-2 Sharpshooter
     p.equip_grants_vigilance    = params.value("equip_grants_vigilance", false);
     p.equip_grants_tap_mana_any = params.value("equip_grants_tap_mana_any", false);
     p.equip_min_power           = params.value("equip_min_power", 0);

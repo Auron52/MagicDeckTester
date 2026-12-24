@@ -347,3 +347,65 @@ TEST_CASE("W1-2 PG5: a deathtouch equip is offered onto every host vs a live opp
         else      { CHECK(hosts.empty()); }                      // goldfish: no reader, byte-identical
     }
 }
+
+// =====================================================================================================================
+// Goblin Sharpshooter -- doesn't untap in the untap step; any creature death untaps it
+// =====================================================================================================================
+
+TEST_CASE("W1-2 Sharpshooter: it stays tapped through the untap step, in the rollout and the executor alike")
+{
+    const CardDefinition& d = W12Def("Goblin Sharpshooter");
+    CHECK(d.params.doesnt_untap_in_untap_step);
+    CHECK(d.params.untap_self_on_any_creature_dies);
+    CHECK(d.params.tap_ping_damage == 1);
+    GameState base = W12Board();
+    W12Put(base, "Goblin Sharpshooter", 11).tapped = true;
+    W12Put(base, "Goblin Fireslinger", 13).tapped = true;
+    GameState roll = base;
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(roll));
+    GameState exec = base;
+    exec.phase = Phase::Beginning;
+    AIEngine eng(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine ge(eng);
+    MtgTestSeam::GeUntapStep(ge, exec);
+    for (const GameState* g : { &roll, &exec })
+    {
+        CHECK(W12Find(*g, 11)->tapped);                  // fails without the skip
+        CHECK_FALSE(W12Find(*g, 13)->tapped);
+    }
+}
+
+TEST_CASE("W1-2 Sharpshooter: a creature death (either side) untaps every tapped Sharpshooter, the pinger included")
+{
+    GameState s = W12Board();
+    W12Put(s, "Goblin Sharpshooter", 11).tapped = true;
+    W12Put(s, "Goblin Sharpshooter", 12);
+    W12Put(s, "Goblin Fireslinger", 92, 1);              // an opposing 1/1
+    ResolveTapPing(s, 0, static_cast<std::size_t>(W12Index(s, 12)), W12Def("Goblin Sharpshooter"), false, 92);
+    CHECK(W12Find(s, 92) == nullptr);
+    CHECK_FALSE(W12Find(s, 11)->tapped);                 // fails without the watcher
+    CHECK_FALSE(W12Find(s, 12)->tapped);                 // its own kill untaps it too (it was tapped as the cost)
+    // An own creature's death untaps it the same way.
+    GameState o = W12Board();
+    W12Put(o, "Goblin Sharpshooter", 11).tapped = true;
+    W12Put(o, "Vulshok Sorcerer", 13);
+    ResolveTapPing(o, 0, static_cast<std::size_t>(W12Index(o, 13)), W12Def("Vulshok Sorcerer"), false, 13);
+    CHECK(W12Find(o, 13) == nullptr);
+    CHECK_FALSE(W12Find(o, 11)->tapped);
+}
+
+TEST_CASE("W1-2 Sharpshooter: vs the goldfish an own creature is a ping target only while its death untaps ANOTHER Sharpshooter")
+{
+    GameState s = W12Board();
+    W12Put(s, "Goblin Sharpshooter", 11);
+    Permanent& other = W12Put(s, "Goblin Sharpshooter", 12);
+    other.tapped = true;
+    W12Put(s, "Goblin Fireslinger", 13).tapped = true;   // an own 1/1 that already pinged
+    std::vector<int> t;
+    CollectTapPingTargets(s, 0, *W12Find(s, 11), true, t);
+    CHECK(t == std::vector<int>{ 13 });                 // fails without the admission (the k+1-pings line); #12's
+                                                         // own death untaps no OTHER tapped Sharpshooter
+    s.battlefield[static_cast<std::size_t>(W12Index(s, 12))].tapped = false;
+    CollectTapPingTargets(s, 0, *W12Find(s, 11), true, t);
+    CHECK(t.empty());                                    // one ready Sharpshooter alone: killing a body only replaces its ping
+}
