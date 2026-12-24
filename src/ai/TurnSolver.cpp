@@ -45322,7 +45322,8 @@ static bool LegendKeepOldDominates(const GameState& state, int me, const CardDef
         || q.destroy_at_end_if_attacked || q.return_at_end_step || q.AttacksThisTurn() != 0 || q.is_animated
         || !static_cast<const std::string&>(q.copy_printed_name).empty() || q.chosen_color != -1
         || q.chosen_subtype_id != 0 || q.chosen_keyword_mask != 0 || q.linked_exile_number != 0
-        || q.chosen_player >= 0 || q.once_per_turn_used || q.skip_next_untap || q.paired_with != 0)
+        || q.chosen_player >= 0 || q.once_per_turn_used || q.skip_next_untap || q.paired_with != 0
+        || q.RegenShields() != 0)   // P9: a regeneration shield (until end of turn)
     { return false; }
     for (const Permanent& o : state.battlefield)
     { if (o.aura_attached_to == q.card.m_number || o.equipped_to == q.card.m_number) { return false; } }
@@ -77190,6 +77191,7 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         && a.storied_draw_used_this_turn == b.storied_draw_used_this_turn
         && a.enduring_noncreature == b.enduring_noncreature
         && a.once_per_turn_used == b.once_per_turn_used && a.cond_haste == b.cond_haste
+        && a.RegenShields() == b.RegenShields()   // P9
         && a.landfall_resolved_once == b.landfall_resolved_once
         && a.landfall_resolved_twice == b.landfall_resolved_twice
         && a.AttacksThisTurn() == b.AttacksThisTurn()
