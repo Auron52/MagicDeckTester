@@ -7323,9 +7323,17 @@ inline bool HandReadsLandEnteredThisTurn(const Player& p)
 // player is the opponent, so a reader keyed on state.active_player_index counted the wrong side's permanents.
 // ONE helper for the executor (EffectHandler::ResolveDirectDamage, entry.controller_index), the rollout
 // (apply_one's DirectDamage branch) and the estimators (CreatureBurnDamage). -1 = a fixed-amount burn.
+inline int CountControlledLandsWithSubtype(const GameState& state, int controller, const std::string& sub);   // below
+inline int GraveyardSubtypeCount(const GameState& state, int controller, const std::string& sub);            // below
 inline int DynamicBurnAmount(const CardDefinition& def, const GameState& state, int caster)
 {
     if (def.params.damage_equals_snow_permanents) { return SnowPermanentCount(state, caster); }
+    // Consuming Corruption: "X is the number of Swamps you control" (W1-3).
+    if (!def.params.damage_x_per_land_subtype.empty())
+    { return CountControlledLandsWithSubtype(state, caster, def.params.damage_x_per_land_subtype); }
+    // Ire of Kaminari: "the number of Arcane cards in your graveyard" (W1-3).
+    if (!def.params.damage_equals_graveyard_subtype.empty())
+    { return GraveyardSubtypeCount(state, caster, def.params.damage_equals_graveyard_subtype); }
     return -1;
 }
 // `caster` < 0 = the active player (every main-phase caller, where the two are the same).
@@ -19528,6 +19536,21 @@ inline int CountControlledLandsWithSubtype(const GameState& state, int controlle
     return n;
 }
 
+// "<subtype> cards in your graveyard" (Ire of Kaminari: Arcane, W1-3). A graveyard card has its printed
+// characteristics (CR 400.7), so the PRINTED definition's subtypes are read (the definition the card names; the card
+// copy as a fallback).
+inline int GraveyardSubtypeCount(const GameState& state, int controller, const std::string& sub)
+{
+    if (sub.empty() || controller < 0 || controller > 1) { return 0; }
+    int n = 0;
+    for (const Card& c : state.players[static_cast<std::size_t>(controller)].graveyard)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (CardHasSubtype(d != nullptr ? d->card : c, sub)) { ++n; }
+    }
+    return n;
+}
+
 // IS THIS CARD A GATE (CR 205.3i nonbasic land type)? Reads the DEFINITION (a library / hand Card
 // can be a name-only placeholder), with Planar Nexus's every-nonbasic-type bit honoured through
 // CardHasSubtype. The ONE predicate for "Gate card" outside the battlefield (Maze's End's search
@@ -22644,8 +22667,10 @@ inline bool FixedBurnSearchEnabled(const GameState& s)
 // rider, WP12b) keep their own route.
 inline bool BurnAmountIsDynamic(const CardDefinition& d)
 {
-    return d.params.damage_equals_snow_permanents;
+    return d.params.damage_equals_snow_permanents || !d.params.damage_x_per_land_subtype.empty()
+        || !d.params.damage_equals_graveyard_subtype.empty();
 }
+// (Consuming Corruption's "target creature or planeswalker" is Targeting::Creature + target_creature_or_planeswalker.)
 inline bool CreatureOnlyDynamicBurn(const CardDefinition& d)
 {
     return d.tmpl == CardTemplate::DirectDamage && !d.card.m_mana_cost.has_x
@@ -22814,6 +22839,17 @@ inline std::vector<FixedBurnPin> FixedBurnCandidates(const GameState& s, int cas
     {
         // "Target creature" (E8): every legal creature, either side; no player, no noncreature walker.
         for (const auto& c : creatures) { out.push_back({c.first, -2, -1}); }
+        // "Target creature or planeswalker" (Consuming Corruption, W1-3): every legal walker too (a creature
+        // walker is already listed).
+        if (d.params.target_creature_or_planeswalker)
+        {
+            for (const auto& w : walkers)
+            {
+                bool seen = false;
+                for (const auto& p : out) { if (p.first == w.first) { seen = true; break; } }
+                if (!seen) { out.push_back({w.first, -2, -1}); }
+            }
+        }
     }
     else
     {
@@ -23034,7 +23070,9 @@ inline bool ResolveFixedBurnPin(GameState& s, int caster, const CardDefinition& 
                 && !q.card.HasType(CardType::Planeswalker)) { return false; }
             // "Target creature" (E8): re-checked on resolution (CR 608.2b) -- a creature no longer is no target.
             if (d.params.targeting == Targeting::Creature && FixedBurnCreatureOnly(d)
-                && !q.card.IsCreature() && !q.is_animated) { return false; }
+                && !q.card.IsCreature() && !q.is_animated
+                && !(d.params.target_creature_or_planeswalker && q.card.HasType(CardType::Planeswalker)))
+            { return false; }
             DealPermanentAbilityDamage(s, caster, d, damage, target, false, defer_sba);
             return true;
         }
@@ -69305,6 +69343,8 @@ inline bool FreeCastHasLegalTargets(const GameState& s, int controller, const Ca
     }
     // Needle Drop: "any target that was dealt damage this turn" -- some such target must exist.
     if (pp.target_dealt_damage_this_turn) { return DamagedThisTurnTargetExists(s, controller); }
+    // A creature-only dynamic burn (Skred, Consuming Corruption -- a walker is a target too): its legal pin list.
+    if (CreatureOnlyDynamicBurn(d)) { return !FixedBurnCandidates(s, controller, d, false, /*all_legal=*/true).empty(); }
     switch (pp.targeting)
     {
         case Targeting::Creature:

@@ -49344,6 +49344,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 direct = def.params.landfall_damage;
             }
+            // A dynamic-amount face burn (Ire of Kaminari, W1-3): the live count, as both resolutions read it.
+            {
+                const int dyn = DynamicBurnAmount(def, state, state.active_player_index);
+                if (dyn >= 0) { direct = dyn; }
+            }
             // Net the opponent-lifegain rider (see NetOpponentSwing): unbacked it is a gift, not
             // reach. subset_lethal_damage no longer adds the rider separately -- it is folded here.
             if (def.params.damage_per_nonbasic_land > 0)
@@ -82899,6 +82904,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             {
                 OpponentGainsLife(state, state.active_player_index, def.params.opponent_lifegain);
             }
+            // Consuming Corruption (W1-3): "and you gain X life", X = the damage's count. Lockstep with
+            // EffectHandler::ResolveDirectDamage.
+            if (def.params.cast_lifegain_equals_x && dmg > 0) { GainLife(state, state.active_player_index, dmg); }
             if (def.params.damage_per_nonbasic_land > 0)
             { ResolveNonbasicLandDamage(state, state.active_player_index, def.params.damage_per_nonbasic_land); }
             ContinueChainLightning(state, def, chain_hit_controller);

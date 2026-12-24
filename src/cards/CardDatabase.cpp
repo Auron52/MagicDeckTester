@@ -2028,6 +2028,11 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.pt_equals_snow_permanents_you_control   = params.value("pt_equals_snow_permanents_you_control", false);
     p.pt_equals_snow_permanents_on_battlefield = params.value("pt_equals_snow_permanents_on_battlefield", false);
     p.damage_equals_snow_permanents = params.value("damage_equals_snow_permanents", false);
+    // W1-3: Consuming Corruption / Ire of Kaminari dynamic burn amounts (see CardParams).
+    p.damage_x_per_land_subtype       = params.value("damage_x_per_land_subtype", std::string());
+    p.damage_equals_graveyard_subtype = params.value("damage_equals_graveyard_subtype", std::string());
+    p.cast_lifegain_equals_x          = params.value("cast_lifegain_equals_x", false);
+    p.target_creature_or_planeswalker = params.value("target_creature_or_planeswalker", false);
     if (params.contains("ice_counter_cost"))
         p.ice_counter_cost = ManaCostFromString(params["ice_counter_cost"].get<std::string>());
     p.ice_counters_are_snow   = params.value("ice_counters_are_snow", false);

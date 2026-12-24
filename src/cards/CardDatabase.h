@@ -1272,6 +1272,16 @@ struct CardParams
     // Skred (direct_damage rider): damage = number of snow permanents you control, computed on
     // RESOLUTION (CR 608.2b) as a live battlefield scan, never baked at cast. JSON `damage` is 0.
     bool damage_equals_snow_permanents = false;
+    // W1-3 dynamic burn amounts (DynamicBurnAmount, SpellEffects.h -- read for the CASTER on resolution):
+    //   damage_x_per_land_subtype     -- Consuming Corruption: X = lands with this subtype the caster controls.
+    //   damage_equals_graveyard_subtype -- Ire of Kaminari: X = cards with this subtype in the caster's graveyard.
+    //   cast_lifegain_equals_x        -- Consuming Corruption's "and you gain X life" (only when the spell resolves).
+    //   target_creature_or_planeswalker -- Targeting::Creature widened to planeswalkers ("target creature or
+    //     planeswalker"); the fixed-burn pin list (FixedBurnCandidates) adds every legal walker.
+    std::string damage_x_per_land_subtype;
+    std::string damage_equals_graveyard_subtype;
+    bool cast_lifegain_equals_x = false;
+    bool target_creature_or_planeswalker = false;
 
     // Rimefeather Owl: "{1}{S}: Put an ice counter on target permanent." Non-tap, repeatable
     // (bounded only by mana); rides PermAbilityMode::IceCounter with the K count capped by the
