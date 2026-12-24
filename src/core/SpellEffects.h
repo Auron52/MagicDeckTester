@@ -6350,6 +6350,14 @@ inline void PutFadeCounters(GameState& state, Permanent& p, int n)
     p.fade_counters += n << DoublerShift(state, p.controller_index, /*for_tokens=*/false);
 }
 
+// AGE counters (cumulative upkeep, CR 702.24a). E22 (W1-4): they are counters like any other (CR 122.1), so Doubling
+// Season doubles them -- the bare ++ in PerformUpkeepCumulativeGifts ignored it. The same chokepoint as fade / hone.
+inline void PutAgeCounters(GameState& state, Permanent& p, int n)
+{
+    if (n <= 0) { return; }
+    p.age_counters += n << DoublerShift(state, p.controller_index, /*for_tokens=*/false);
+}
+
 // HONE counters (Dwalin, Weaponmaster). Routed through the same doubling chokepoint as every other
 // counter put: hone counters ARE counters (CR 614), so Doubling Season doubles them.
 inline void PutHoneCounters(GameState& state, Permanent& p, int n)
@@ -36139,7 +36147,8 @@ inline void PerformUpkeepCumulativeGifts(GameState& state)
         // CreateToken APPENDS to state.battlefield, which reallocates it -- so the count is latched
         // here and no Permanent reference is held across the gifts (ASAN 2026-08-25). `d` points into
         // the CardDatabase and is unaffected.
-        const int gifts = ++state.battlefield[idx].age_counters;
+        PutAgeCounters(state, state.battlefield[idx], 1);   // E22 (W1-4): through the doubler, not a bare ++
+        const int gifts = state.battlefield[idx].age_counters;
         // WP20: the REAL duel state's upkeep takes the driver's searched pay / sacrifice (duelhook::t_gift_pin.cu_pay;
         // core/DuelHooks.h); every other state (goldfish, search and rollout copies) asks the provider, as before.
         const bool pinned = duelhook::t_gift_pin.real == &state && duelhook::t_gift_pin.cu_pay >= 0;
