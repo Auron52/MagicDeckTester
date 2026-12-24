@@ -965,8 +965,14 @@ struct Permanent
     // its exact prior key. Sits in the 8-byte slot before lens_imprinted_land (sizeof 328 -> 336, see
     // the Dominance.h note). Read only for a card with vanishing_counters -> inert elsewhere.
     int       time_counters        = 0;
-    // Extraplanar Lens: the name of the land exiled by this copy's optional imprint trigger.
-    // Empty means the trigger was declined or its target was no longer legal.
+    // THE PER-PERMANENT IMPRINT SLOT: the name of the card this permanent's optional imprint trigger exiled.
+    // Extraplanar Lens: a land; P13 (CardParams::etb_imprint_hand_nonland / etb_imprint_instant_max_mv): the hand
+    // card Semblance Anvil (any nonland card) or Isochron Scepter (an instant, MV <= 2) exiled. Empty means the
+    // trigger was declined or its target was no longer legal. Every reader with Lens-only semantics also checks
+    // the source's lens_imprint_land param, so the slot is shared; it is already folded into every state key,
+    // the dominance fold, the interchangeability tests, DuelWire and the viewer JSON (exact-match state: two
+    // otherwise identical imprint permanents with different imprints play differently). The name keeps its
+    // historical spelling so none of those sites moves.
     InternedName lens_imprinted_land;
     // Sakashima's Protege (CardParams::enter_as_copy_of_entrant): when the enter swap replaced the
     // entering card with the copied permanent's PRINTED card (CR 706.2), this holds the PRINTED

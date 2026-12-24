@@ -17969,6 +17969,64 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         }
     }
 
+    // P13: IMPRINT FROM HAND (Semblance Anvil: "you may exile a nonland card from your hand"; Isochron Scepter:
+    // "...an instant card with mana value 2 or less from your hand"). The searched cast carries the hand card's
+    // m_number in etb_kx (CollectActions' imprint variants; 0 / unpinned = decline). A pinned card no longer in hand
+    // -- cast earlier in the same plan -- is a DECLINE, never a re-pick (a re-pick would be an in-window greedy).
+    // An entry with no cast variant (a put: no route reaches either card today) also declines. Human play re-asks
+    // on the live hand (g_play_lackey_chooser, the plan's pick preselected, -1 = decline). The card is exiled face
+    // up and its name is stored on THIS permanent's imprint slot (Permanent::lens_imprinted_land); it stays in
+    // exile when the permanent leaves (CR 607.2a). Both worlds run this body (lockstep). Param-gated.
+    if (HasHandImprint(p))
+    {
+        const int self_num = state.battlefield[entered_index].card.m_number;
+        const int self_ctl = state.battlefield[entered_index].controller_index;
+        std::vector<Card>& hand = state.players[static_cast<std::size_t>(controller)].hand;
+        auto legal_at = [&](int h) -> bool
+        {
+            const Card& hc = hand[static_cast<std::size_t>(h)];
+            if (hc.m_is_staged) { return false; }   // a staged card sits in exile, not in hand
+            const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc);
+            return hd != nullptr && ImprintFromHandLegal(p, *hd);
+        };
+        int slot = -1;
+        if (etb_kx > 0)
+        {
+            for (int h = 0; h < static_cast<int>(hand.size()); ++h)
+            { if (hand[static_cast<std::size_t>(h)].m_number == etb_kx && legal_at(h)) { slot = h; break; } }
+        }
+        if (g_play_lackey_chooser != nullptr && !g_tap_speculating)
+        {
+            std::vector<Card> cards;
+            std::vector<int> slots;
+            int def_pick = -1;
+            for (int h = 0; h < static_cast<int>(hand.size()); ++h)
+            {
+                if (!legal_at(h)) { continue; }
+                if (h == slot) { def_pick = static_cast<int>(cards.size()); }
+                cards.push_back(hand[static_cast<std::size_t>(h)]);
+                slots.push_back(h);
+            }
+            if (!cards.empty())
+            {
+                const int r = (*g_play_lackey_chooser)(state, controller, def->card.m_name.str() + " (imprint)",
+                                                       cards, def_pick);
+                slot = (r >= 0 && r < static_cast<int>(slots.size())) ? slots[static_cast<std::size_t>(r)] : -1;
+            }
+        }
+        if (slot >= 0)
+        {
+            const Card exiled = hand[static_cast<std::size_t>(slot)];
+            hand.erase(hand.begin() + slot);
+            state.exile.push_back(RevealedCard(exiled));
+            for (Permanent& src : state.battlefield)
+            {
+                if (src.card.m_number == self_num && src.controller_index == self_ctl)
+                { src.lens_imprinted_land = exiled.m_name; break; }
+            }
+        }
+    }
+
     // Felidar Guardian: "When this creature enters, you may exile another target permanent you
     // control, then return that card to the battlefield under its owner's control." On a CAST
     // the target rode the searched chosen_x axis (etb_kx carries the target's m_number; 0 =

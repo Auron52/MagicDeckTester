@@ -3084,6 +3084,11 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     if (params.contains("miracle_cost"))
     { p.miracle_cost = ManaCostFromString(params["miracle_cost"].get<std::string>()); }
     p.lens_imprint_land = params.value("lens_imprint_land", false);
+    // P13: imprint from hand (Semblance Anvil / Isochron Scepter) and the Scepter's copy-cast activation.
+    p.etb_imprint_hand_nonland   = params.value("etb_imprint_hand_nonland", false);
+    p.etb_imprint_instant_max_mv = params.value("etb_imprint_instant_max_mv", -1);
+    if (params.contains("imprint_copy_cast_cost"))
+    { p.imprint_copy_cast_cost = ManaCostFromString(params["imprint_copy_cast_cost"].get<std::string>()); }
     p.horn_draw_on_land_play = params.value("horn_draw_on_land_play", false);
     p.mine_extra_draw = params.value("mine_extra_draw", false);
     p.cycle_or_discard_trigger_scry         = params.value("cycle_or_discard_trigger_scry", 0);

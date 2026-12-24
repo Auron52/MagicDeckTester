@@ -1717,6 +1717,12 @@ public:
     // Orders Extraplanar Lens's optional physical-land imprint variants. Zero
     // leaves the generic legal menu and its historical scores unchanged.
     virtual int LensImprintValueBonus(const GameState&, const Permanent&) const { return 0; }
+    // P13: orders the imprint-from-hand variants of a Semblance Anvil / Isochron Scepter cast (`source`) by the
+    // hand card they exile (`candidate`). ORDER ONLY -- every legal name and the decline are always emitted. Zero
+    // (the default) leaves hand order. A per-deck imprint order (the Isochron draft's goldfish / duel tables) is
+    // USER-owned and lands here once ruled.
+    virtual int HandImprintValueBonus(const GameState&, const CardDefinition& /*source*/,
+                                      const CardDefinition& /*candidate*/) const { return 0; }
 
     // UntapLoopRouteEnabled -- does this deck get the MECHANICAL UNTAP-LOOP GO-OFF (AccomplishedAlchemist,
     // 2026-10-20; AlchemistComboRouteOffer / AlchemistComboRouteApply in DecisionProviders.cpp) as a
