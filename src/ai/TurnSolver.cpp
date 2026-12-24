@@ -85674,6 +85674,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     } entry_lease;
     *entry_lease.g = state;
     const GameState& entry = *entry_lease.g;
+    live.SetEntry(&entry);   // the restart's hidden-information test (LinePayProbe.cpp HiddenKinds)
     const std::vector<Action> out_bp0 = out_breakpoint != nullptr ? *out_breakpoint : std::vector<Action>{};
     const bool pc0 = passive_complete != nullptr ? *passive_complete : false;
     std::optional<TurnSolver::PassiveBreakpointRecords> pe0;

@@ -50,6 +50,8 @@ struct LiveState
     Frame* parent = nullptr;        // kind 3: the apply's frame whose opener the demand walk follows
     bool demand_realised = false;   // kind 3: the backtracker realised the apply's line with the rest
     bool demand_done = false;       // kind 0: this apply already restarted (or counted) for a demand
+    const GameState* entry = nullptr;   // kind 0: the apply's entry board (SetEntry)
+    unsigned long long entry_epoch = 0; // kind 0: t_hidden_epoch at the entry
     std::vector<Pin> pins, next;
     int restarts = 0;
     std::size_t max_recs = 0;   // the most cast records an attempt made (the restart guard scales with it)
@@ -93,6 +95,9 @@ struct Stats
     std::atomic<long long> live_applies{0}, live_restarts{0}, live_stale{0}, live_guard{0}, live_pinned{0},
         live_inelig_ctx{0}, live_inelig_rollout{0}, live_inelig_bp{0}, live_inelig_short{0}, a_arrival{0},
         live_redrop{0};
+    // NC soundness of a restart (step 1c): realised restarts whose attempt saw hidden information between the apply's
+    // entry and the failing cast, by kind (HiddenKinds), and those the non-clairvoyant guard refused (native stands)
+    std::atomic<long long> h_any{0}, h_draw{0}, h_look{0}, h_opp{0}, h_flip{0}, h_blocked{0};
     // walks (MTG_LINE_PAYER_WALKS; counted under job@walk): pass2 = failed walks re-run recorded; flip = a pass 2 that
     // paid after a restart (the walk's verdict changed to agree with the apply); would = count-only realisations
     std::atomic<long long> w_pass2{0}, w_flip{0}, w_would{0}, w_frames{0};
@@ -173,14 +178,16 @@ struct Report
                     " inelig_ctx=%lld inelig_rollout=%lld inelig_bp=%lld inelig_short=%lld drops=%lld single=%lld"
                     " root_inf=%lld arrival=%lld realised=%lld exhausted=%lld capped=%lld unmod=%lld nodes=%lld us=%lld"
                     " max_us=%lld enum_trunc=%lld w_pass2=%lld w_frames=%lld w_flip=%lld w_would=%lld"
-                    " d_walks=%lld d_strands=%lld d_realised=%lld d_restarts=%lld\n",
+                    " d_walks=%lld d_strands=%lld d_realised=%lld d_restarts=%lld"
+                    " h_any=%lld h_draw=%lld h_look=%lld h_opp=%lld h_flip=%lld h_blocked=%lld\n",
                     job.c_str(), s.live_applies.load(), s.live_restarts.load(), s.live_redrop.load(), s.live_pinned.load(),
                     s.live_stale.load(), s.live_guard.load(), s.live_inelig_ctx.load(), s.live_inelig_rollout.load(),
                     s.live_inelig_bp.load(), s.live_inelig_short.load(), s.drops.load(), s.a_single.load(),
                     s.a_root_inf.load(), s.a_arrival.load(), s.a_realised.load(), s.a_exhausted.load(), s.a_capped.load(),
                     s.a_unmodeled.load(), s.a_nodes.load(), s.a_us.load(), s.a_max_us.load(), s.a_enum_trunc.load(),
                     s.w_pass2.load(), s.w_frames.load(), s.w_flip.load(), s.w_would.load(),
-                    s.d_walks.load(), s.d_strands.load(), s.d_realised.load(), s.d_restarts.load());
+                    s.d_walks.load(), s.d_strands.load(), s.d_realised.load(), s.d_restarts.load(),
+                    s.h_any.load(), s.h_draw.load(), s.h_look.load(), s.h_opp.load(), s.h_flip.load(), s.h_blocked.load());
                 if (!ProbeOn()) { continue; }
             }
             auto h = [](const std::atomic<long long>* a)
@@ -231,12 +238,13 @@ struct Rec
     std::string unmodeled;
     unsigned long long lrk0 = 0;
     int x = -1;   // the cast's chosen X (an X spell only; the oracle cross-check pairs plans on it)
+    bool after_hidden = false;   // NC guard only: hidden information was revealed between the apply's entry and this cast
     // Everything but the two snapshots (whose buffers a reused record keeps warm: SnapCopy copy-assigns into them, and
     // `post` is read only for a record that paid, which assigns it).
     void Reset()
     {
         pre_full.reset(); bill = ManaCost{}; for_creature = false; spell = Card{}; sac_victim = 0;
-        done = ok = lrk_fired = false; name.clear(); unmodeled.clear(); lrk0 = 0; x = -1;
+        done = ok = lrk_fired = false; name.clear(); unmodeled.clear(); lrk0 = 0; x = -1; after_hidden = false;
     }
 };
 // A frame's records: stable addresses (each record its own allocation), REUSED across applies -- the frames come from a
@@ -536,6 +544,7 @@ struct Run
     // (the live backtracker re-applies these payments for real; LinePayProbe.h, MTG_LINE_PAYER)
     std::vector<GameState> path_pre, path_post;
     int arrival_proofs = 0;   // RestBound refusals by the arrival-aware tightening (not the summed bill)
+    std::size_t fixed = 0;    // NC guard: the line's first `fixed` steps keep their recorded (native) payment
 };
 
 bool Pay(GameState& s, const Rec& r, Run& R)
@@ -1173,6 +1182,16 @@ bool Dfs(Run& R, const std::vector<const Rec*>& line, std::size_t t, const GameS
         }
         return ok;
     }
+    if (t < R.fixed)
+    {
+        // NC guard: a payment made before hidden information was revealed is not re-chosen after it (the replay keeps
+        // the recorded payment, so the restart reaches the reveal unchanged: "back to the event, never past it").
+        if (!(native_path && use_recorded)) { return false; }
+        R.choice[t] = 0; R.how[t].clear(); R.stage[t] = 0; R.alt_taps[t] = TapNames(a_pre, r.post);
+        if (!Dfs(R, line, t + 1, line[t + 1]->pre, true, use_recorded, native_only)) { return false; }
+        R.path_pre[t] = a_pre; R.path_post[t] = r.post;
+        return true;
+    }
     std::pair<std::size_t, std::vector<int>> memo{ t, Key(a_pre) };
     if (!native_only && R.dead.count(memo) != 0) { ++R.memo_hits; return false; }
     std::set<std::vector<int>> keys;
@@ -1306,6 +1325,47 @@ void InitRun(Run& R, std::size_t n)
     R.path_post.assign(n, GameState());
 }
 
+// HIDDEN INFORMATION SINCE THE APPLY'S ENTRY (NC soundness of a restart). A restart rewinds the apply -- in the real game
+// too -- and replays it with payments a trial run chose. If that trial saw hidden information, a non-clairvoyant player
+// has taken a move back. Bits: 1 our library lost cards (a draw, a dig, a mill), 2 our library changed otherwise (a
+// look that left a known top, a scry, a shuffle: Library::operator== compares the known-top / bottom flags too, and a
+// library search's shuffle bumps search_count), 4 an opponent's library changed, 8 a coin flip happened.
+int HiddenKinds(const GameState& e, const GameState& n)
+{
+    int m = 0;
+    const int a = n.active_player_index;
+    const Library& le = e.players[a].library;
+    const Library& ln = n.players[a].library;
+    if (ln.size() < le.size()) { m |= 1; }
+    else if (!(ln == le) || n.search_count != e.search_count) { m |= 2; }
+    if (!(n.players[1 - a].library == e.players[1 - a].library) || !(n.opponent2_library == e.opponent2_library)) { m |= 4; }
+    if (n.coin_flip_events_by_card != e.coin_flip_events_by_card) { m |= 8; }
+    return m;
+}
+// The guard: non-clairvoyant search (MTG_NC_SEARCH) and human play (the viewer). Clairvoyant play is untouched (its
+// search already sees the library), so its games stay byte-identical. USER 2026-12-24: under NC a restart past hidden
+// information is legitimate only when the payment choice does not depend on the revealed outcome (the world-robust
+// choice, to come); until then native's drop stands.
+// MTG_LINE_PAYER_NC_GUARD (DEFAULT ON; =0 lifts it -- measurement only, to show the guard's effect in an NC A/B).
+bool NcGuardOn()
+{
+    static const bool v = EnvOn("MTG_LINE_PAYER_NC_GUARD", true);
+    return v && (t_nc_force >= 0 ? t_nc_force != 0 : (NcSearchOn() || HumanPlayActive()));
+}
+// Counts a realised restart's hidden kinds (measurement; the guard itself is the fixed prefix, HookA).
+void HiddenCount(const LiveState* ls, const GameState* now)
+{
+    if (ls == nullptr || ls->entry == nullptr || now == nullptr) { return; }
+    const int h = HiddenKinds(*ls->entry, *now);
+    if (h == 0) { return; }
+    Stats& st = S();
+    st.h_any.fetch_add(1, std::memory_order_relaxed);
+    if (h & 1) { st.h_draw.fetch_add(1, std::memory_order_relaxed); }
+    if (h & 2) { st.h_look.fetch_add(1, std::memory_order_relaxed); }
+    if (h & 4) { st.h_opp.fetch_add(1, std::memory_order_relaxed); }
+    if (h & 8) { st.h_flip.fetch_add(1, std::memory_order_relaxed); }
+}
+
 // HOOK A: a dropped cast. The line is the frame's paid casts before it, then it.
 void HookA(Frame& f, Rec& dropped)
 {
@@ -1370,6 +1430,16 @@ void HookA(Frame& f, Rec& dropped)
         std::optional<ProbeScope> pscope;
         std::optional<LiveCalcScope> lscope;
         if (live) { lscope.emplace(); } else { pscope.emplace(); }
+        // NC GUARD (USER 2026-12-24: "we cannot really look forward and then decide after if we can roll back"): under
+        // non-clairvoyant play the casts paid before the first hidden-information event of this apply keep their
+        // native payments; only the casts after it may be re-chosen.
+        if (live && NcGuardOn())
+        {
+            std::size_t k = 0;
+            while (k < line.size() && !line[k]->after_hidden) { ++k; }
+            R.fixed = std::min(k, line.size() - 1);
+            if (R.fixed > 0 && k < line.size()) { st.h_blocked.fetch_add(1, std::memory_order_relaxed); }
+        }
         if (!RestBound(R, line, 0, line[0]->pre)) { res = "root-infeasible"; }
         else
         {
@@ -1388,6 +1458,9 @@ void HookA(Frame& f, Rec& dropped)
     st.a_pretaps.fetch_add(R.pretaps, std::memory_order_relaxed);
     st.a_arrival.fetch_add(R.arrival_proofs, std::memory_order_relaxed);
     if (R.restored > 0) { st.a_root_restored.fetch_add(1, std::memory_order_relaxed); }
+    // NC soundness (measurement): a realised restart whose attempt saw hidden information since the apply's entry. The
+    // walks (kinds 1, 2) pay on scratch boards that resolve no draw: no test.
+    if (ok && live) { if (parent != nullptr) { HiddenCount(parent->live, parent->s); } else if (f.live->kind == 0) { HiddenCount(f.live, f.s); } }
     if (ok && live && parent != nullptr)
     {
         // A demand walk: the apply's casts are pinned for the APPLY's re-attempt (DemandCheck throws Restart once the
@@ -1654,6 +1727,8 @@ void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const 
     r.x = spell.m_mana_cost.has_x ? chosen_x : -1;
     if (unmodeled_why != nullptr) { r.unmodeled = unmodeled_why; }
     r.lrk0 = t_lrk_fires;
+    if (f.live != nullptr && f.live->kind == 0 && f.live->entry != nullptr && NcGuardOn())
+    { r.after_hidden = t_hidden_epoch != f.live->entry_epoch || HiddenKinds(*f.live->entry, s) != 0; }   // NC guard only
     f.pending = true;
     if (f.live != nullptr) { f.live->max_recs = std::max(f.live->max_recs, f.recs.size()); }
     Stats& st = S();
@@ -1777,6 +1852,8 @@ LiveScope::LiveScope(bool allow, int kind) : st(nullptr)
     if (allow && kind == 0) { S().live_applies.fetch_add(1, std::memory_order_relaxed); }
 }
 int LiveScope::Restarts() const { return st != nullptr ? st->restarts : 0; }
+void LiveScope::SetEntry(const GameState* entry)
+{ if (st != nullptr) { st->entry = entry; st->entry_epoch = t_hidden_epoch; } }
 LiveScope::~LiveScope()
 {
     if (st == nullptr) { return; }

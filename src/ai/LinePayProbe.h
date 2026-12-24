@@ -51,6 +51,13 @@ inline bool LiveOn()
     static const bool v = EnvOn("MTG_LINE_PAYER");   // DEFAULT OFF; =1 enables
     return t_live_force >= 0 ? t_live_force != 0 : v;
 }
+// HIDDEN-INFORMATION EVENTS THE BOARD DOES NOT SHOW (the NC guard, LinePayProbe.cpp HiddenKinds). A library draw, look,
+// shuffle or coin flip is read off the board; an event that leaves no trace there -- an opponent's decision or response
+// in 1v1 play (origin/feature/control-mode) -- is reported here by the code that makes it, on the thread applying.
+inline thread_local unsigned long long t_hidden_epoch = 0;
+inline void NoteHiddenEvent() { ++t_hidden_epoch; }
+// Test seam: t_nc_force >= 0 pins the non-clairvoyant guard (MTG_NC_SEARCH / human play) on this thread; -1 = as run.
+inline thread_local int t_nc_force = -1;
 inline bool LiveRolloutOn() { static const bool v = EnvOn("MTG_LINE_PAYER_ROLLOUT"); return v; }   // DEFAULT OFF
 // Recording (frames, cast records) runs for either the count-only probe or the live backtracker.
 inline bool On() { return ProbeOn() || LiveOn(); }
@@ -115,6 +122,9 @@ public:
     ~LiveScope();
     bool Next();
     int Restarts() const;
+    // The apply's entry board (ApplyPlanDirect's rewind copy): the hidden-information test of a restart compares it
+    // with the board at the failing cast (HiddenKinds, LinePayProbe.cpp).
+    void SetEntry(const GameState* entry);
     LiveScope(const LiveScope&) = delete;
     LiveScope& operator=(const LiveScope&) = delete;
 private:

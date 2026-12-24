@@ -12,6 +12,7 @@
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -187,4 +188,94 @@ TEST_CASE("Line payer: the sequential payability walk agrees with the live apply
         t.battlefield.erase(t.battlefield.begin());
         CHECK_FALSE(TurnSolver::OrderPaysSequentially(t, FarmPlan(t).actions, order));
     }
+}
+
+// STEP 1c, NC SOUNDNESS OF A RESTART (USER 2026-12-24: "we cannot really look forward and then decide after if we can
+// roll back. We need to make the tricky payment decision before we reveal the new cards." and "Importantly we cannot
+// look at our actual future first."). The Remote Farm line paid cast by cast through the line payer's frame, with a
+// hidden-information event (a library draw) between Righteous Valkyrie and the stranded Lightstall Inquisitor. Under
+// the non-clairvoyant guard the payments made before the draw are not re-chosen after it, so no restart is triggered;
+// the decision and the pre-event payments are the same whatever the hidden library order is. Clairvoyant: the restart
+// fires as in the apply above. Without the event the NC guard restarts too (deciding after = deciding before).
+namespace
+{
+struct PaidLine
+{
+    bool restarted = false;
+    std::vector<int> board_after_pre_event;
+};
+PaidLine PayFarmLine(bool nc, bool draw_between, bool reverse_library)
+{
+    static const AngelsProvider prov;
+    ArmLP arm(1);
+    linepay::t_nc_force = nc ? 1 : 0;
+    GameState s = FarmBoard(prov);
+    // Two hidden orders of the same library: an Island on top of twenty Plains, or at the bottom.
+    {
+        Library l;
+        Card island = DefLP("Island").card;
+        island.m_number = 500;
+        if (reverse_library) { l.push_back(island); }
+        for (int k = 0; k < 20; ++k) { Card c = DefLP("Plains").card; c.m_number = 100 + k; l.push_back(c); }
+        if (!reverse_library) { l.push_back(island); }
+        s.players[0].library = std::move(l);
+    }
+    auto& lib = s.players[0].library;
+    const GameState entry = s;
+    PaidLine out;
+    linepay::LiveScope live(true);
+    live.SetEntry(&entry);
+    linepay::FrameScope frame(s, true, nullptr);
+    auto pay = [&](const char* name) -> bool
+    {
+        const CardDefinition& d = DefLP(name);
+        const ManaCost bill = EffectiveSpellCost(d, s);
+        linepay::CastPre(s, bill, d.card.IsCreature(), d.card, 0, 0, name, nullptr, -1);
+        const bool ok = TapForCostDirect(s, bill, d.card.IsCreature());
+        linepay::CastPost(s, ok);
+        if (ok)
+        {
+            for (std::size_t i = 0; i < s.players[0].hand.size(); ++i)
+            {
+                if (s.players[0].hand[i].m_name != name) { continue; }
+                Permanent p;
+                p.card = s.players[0].hand[i];
+                p.controller_index = 0;
+                p.owner_index = 0;
+                p.entered_this_turn = true;
+                s.battlefield.push_back(p);
+                s.players[0].hand.erase(s.players[0].hand.begin() + static_cast<std::ptrdiff_t>(i));
+                break;
+            }
+        }
+        return ok;
+    };
+    try
+    {
+        REQUIRE(pay("Sol Ring"));
+        REQUIRE(pay("Righteous Valkyrie"));
+        out.board_after_pre_event = BoardNums(s);
+        if (draw_between)
+        {
+            s.players[0].hand.push_back(lib.DrawTop());
+        }
+        CHECK_FALSE(pay("Lightstall Inquisitor"));   // the native payer strands it
+    }
+    catch (const linepay::Restart&) { out.restarted = true; }
+    linepay::t_nc_force = -1;
+    return out;
+}
+}   // namespace
+
+TEST_CASE("Line payer NC guard: no restart past a hidden-information event, independent of the hidden order")
+{
+    const PaidLine a = PayFarmLine(/*nc=*/true, /*draw_between=*/true, /*reverse_library=*/false);
+    const PaidLine b = PayFarmLine(/*nc=*/true, /*draw_between=*/true, /*reverse_library=*/true);
+    CHECK_FALSE(a.restarted);
+    CHECK(a.restarted == b.restarted);
+    CHECK(a.board_after_pre_event == b.board_after_pre_event);
+    // No event since the entry: deciding after equals deciding before, so the NC guard restarts as clairvoyant does.
+    CHECK(PayFarmLine(/*nc=*/true, /*draw_between=*/false, false).restarted);
+    // Clairvoyant: the information set includes the library, so the restart fires past the draw (unchanged play).
+    CHECK(PayFarmLine(/*nc=*/false, /*draw_between=*/true, false).restarted);
 }
