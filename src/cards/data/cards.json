@@ -17370,6 +17370,23 @@
    }
   },
   {
+   "name": "Shattering Spree",
+   "mana_cost": "{R}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Replicate {R} (When you cast this spell, copy it for each time you paid its replicate cost. You may choose new targets for the copies.)\nDestroy target artifact. [P12 REPLICATE ON A SPELL (CardParams::spell_replicate_cost, CR 702.56): the cast pays printed + k x {R}, k SEARCHED with the target SET -- CollectActions' SPELL REPLICATE post-pass turns the single-target variants into every set of k+1 DISTINCT legal targets (identity classes folded; a repeated target is dominated -- the extra copy fizzles and only spends {R}), pinned 'FV<n0>,<n1>,...' (first = the original's target), replicate_count = k, the copies' cost inside the cast's own bill. On cast the k COPIES go on the stack above the original (PushSpellCopies, StackEntry::is_copy: never cast, no cast triggers, cease to exist off the stack), each with its own target; rollout twin: apply_one's SPELL-COPY block. Countering the original leaves the copies. DESTROY TARGET ARTIFACT: P1a's typed destroy-target route (destroy_target_types, DestroyTargetSpec / ResolveDestroyTarget on wip/ctl-p1a) -- NOT on this branch: until P1a integrates the card has no resolver and no target fan (no variant emits, so it is never cast autonomously). Sorcery: our main phases only. GOLDFISH: no artifact on the passive side -- a dead draw.]",
+   "template": "custom",
+   "parameters": {
+    "destroy_target_types": [
+     "Artifact"
+    ],
+    "spell_replicate_cost": "{R}"
+   }
+  },
+  {
    "name": "Semblance Anvil",
    "mana_cost": "{3}",
    "types": [

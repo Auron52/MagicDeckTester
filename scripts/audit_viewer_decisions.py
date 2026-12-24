@@ -347,6 +347,10 @@ MANIFEST = {
     "expropriate_vote": ("main_phase",                   truthy),  # own vote and opponent-money permanent are separate plans
     "has_replicate":              ("replicate",       truthy),   # Hatchery Sliver's own replicate
     "grants_replicate_to_subtypes": ("replicate",     truthy),   # + grants it to Sliver spells
+    # P12 Shattering Spree: replicate on a SPELL -- the count and the copies' target set are one CastFromHand plan
+    # variant per distinct target set (replicate_count + the "FV<a>,<b>,..." pin), offered on the main-phase menu.
+    # (Its destroy_target_types key is registered by P1a.)
+    "spell_replicate_cost":       ("main_phase",      truthy),
     "etb_bounce_land":       ("bounce",               truthy),
     "sacrifice_land":        ("sacrifice",            truthy),
     "sacrifice_mountains_alternative": ("sacrifice", truthy),
@@ -489,7 +493,8 @@ MANIFEST = {
     # decline) with the pinned card preselected.
     "etb_imprint_hand_nonland":   ("lackey_put",      truthy),
     "etb_imprint_instant_max_mv": ("lackey_put",      positive),
-    # Isochron Scepter's copy-cast activation: one main-phase plan action per searched burn target (+ scry pin).
+    # Isochron Scepter's copy-cast activation: one main-phase plan action per searched burn target (+ scry pin), and
+    # (P12, the generic route) one per admitted hand-cast variant of any other instant imprint ("#CC ..." pin).
     "imprint_copy_cast_cost":     ("main_phase",      truthy),
     # Kitesail Larcenist: the OWN-side Treasure target on a cast rides the CastFromHand chosen_x
     # plan-variant axis (+ "none", + the human-only choose-on-resolution variant); the OPPONENT
