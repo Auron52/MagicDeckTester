@@ -226,6 +226,10 @@ struct Frame
     int uncaught = 0;
     int ctx = 0, saved_ctx = 0;
     LiveState* live = nullptr;   // MTG_LINE_PAYER: the attempt context this frame's apply restarts through
+    // Live only (no probe), the apply not restartable: the frame keeps its place on the stack (so a nested apply on the
+    // same board can never record into the enclosing frame) but records nothing -- the recording is most of the live
+    // overhead, and the beyond-horizon rollouts are most of the applies.
+    bool disabled = false;
     bool restart = false;        // HookA realised the drop live: CastPost throws Restart
 };
 thread_local std::vector<std::unique_ptr<Frame>> t_frames;
@@ -1490,6 +1494,7 @@ FrameScope::FrameScope(GameState& s, bool is_pre_combat, const void*)
     f->pre_combat = is_pre_combat;
     f->uncaught = std::uncaught_exceptions();
     if (LiveOn() && !t_live.empty() && !t_live.back()->bound) { f->live = t_live.back(); f->live->bound = true; }
+    f->disabled = !ProbeOn() && (f->live == nullptr || !f->live->allow);
     t_frames.push_back(std::move(f));
 }
 
@@ -1500,6 +1505,7 @@ FrameScope::~FrameScope()
     t_frames.pop_back();
     struct Restore { int v; ~Restore() { t_cur_ctx = v; } } restore{ f->saved_ctx };
     if (std::uncaught_exceptions() > f->uncaught) { return; }   // an aborted apply: nothing settled
+    if (f->disabled) { return; }
     if (!f->recs.empty()) { S().frames_rec.fetch_add(1, std::memory_order_relaxed); }
     if (!ProbeOn()) { return; }
     try { HookB(*f); } catch (...) { S().b_error.fetch_add(1, std::memory_order_relaxed); }
@@ -1517,7 +1523,7 @@ void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const 
 {
     if (!On() || t_busy != 0 || t_frames.empty()) { return; }
     Frame& f = *t_frames.back();
-    if (f.s != &s) { return; }
+    if (f.s != &s || f.disabled) { return; }
     f.recs.emplace_back();
     Rec& r = f.recs.back();
     SnapCopy(s, r.pre);
@@ -1551,7 +1557,7 @@ void CastPost(const GameState& s, bool ok)
 {
     if (!On() || t_busy != 0 || t_frames.empty()) { return; }
     Frame& f = *t_frames.back();
-    if (f.s != &s || !f.pending) { return; }
+    if (f.s != &s || !f.pending || f.disabled) { return; }
     f.pending = false;
     Rec& r = f.recs.back();
     r.done = true;
