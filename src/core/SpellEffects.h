@@ -46593,22 +46593,68 @@ inline const CardDefinition* ImprintCopyCastDef(const Permanent& src, const Card
     if (!sd.params.imprint_copy_cast_cost.has_value() || src.lens_imprinted_land.empty()) { return nullptr; }
     return CardDatabase::Instance().LookupInterned(src.lens_imprinted_land);
 }
-// Which imprints the copy activation is OFFERED for (P13, PARTIAL -- P12 owns spell copy in general). The copy's
-// cast-time choices must all be searched axes of the ACTION (the no-greedy rule): a fixed targeted burn spell's whole
-// choice is its target (FixedBurnCandidates -> Action::tutor_target "@burn/..") plus, for Magma Jet, its own scry
-// (Action::scry_pin). Every other imprint (modes, X, kicker, a tutor pick, a target spell) would need the hand cast's
-// variant fan reused for the copy, which is P12's work; until then its activation is not offered at all -- never a
-// defaulted choice. NOT a "you may" fold: activating without casting does nothing, so declining = not activating.
-inline bool ImprintCopyCastSupported(const CardDefinition& copy) { return FixedTargetedBurn(copy); }
+// Which imprints the copy activation is OFFERED for. The copy's cast-time choices must all be searched axes of the
+// ACTION (the no-greedy rule), and there are TWO routes that make them so (P13 + P12):
+//   * the BURN route (P13): a fixed targeted burn spell's whole choice is its target (FixedBurnCandidates ->
+//     Action::tutor_target "@burn/..") plus, for Magma Jet, its own scry (Action::scry_pin);
+//   * the GENERIC route (P12, "cast a copy", CR 707.12): every other instant or sorcery. The copy's cast-time choices
+//     (target, mode, kicker, X = 0, a tutor pick ...) are THE HAND CAST'S OWN VARIANT FAN for that card -- TurnSolver's
+//     CastCopyVariants runs the hand-cast enumeration (CollectActions) on a scratch board holding only the copy, and
+//     each admitted variant rides the activation encoded in Action::tutor_target ("#CC " + the nested cast, see
+//     TurnSolver::EncodeCastCopyOption); both apply worlds cast it through their ordinary hand-cast path (executor
+//     CastSpellFromHand with CastRiders::cast_copy, rollout apply_one with the free one-shot). A card whose resolver
+//     lives on another branch (Orim's Chant on P11, Dawn Charm's modes on P4) is copy-castable automatically once its
+//     hand cast is, because the copy IS that hand cast.
+// A permanent card is never copy-cast here (casting a copy of a permanent spell makes a token, CR 707.12 / 111.12 --
+// not modelled, and no imprint source admits one). NOT a "you may" fold: activating without casting does nothing, so
+// declining = not activating.
+inline bool ImprintCopyCastBurnRoute(const CardDefinition& copy) { return FixedTargetedBurn(copy); }
+inline bool ImprintCopyCastSupported(const CardDefinition& copy)
+{
+    return ImprintCopyCastBurnRoute(copy) || copy.card.IsInstant() || copy.card.IsSorcery();
+}
+inline bool CastableOnItsOwn(const CardDefinition& d);   // defined below
 // Offerable NOW (the CollectActions emission, the mode-bits mirror and the liveness check read this one predicate):
 // an own, untapped, able-to-{T} Scepter whose supported imprint has a legal target, with a cast left this turn
 // (the Irencrag budget; PushFreeCast refuses a forbidden cast too). The {2} is priced by each caller.
+// P12: a generic-route imprint must also be castable on its own (CastableOnItsOwn: a counterspell, Remand or a
+// goldfish-inert card has no cast of its own on our turn, so its hand cast emits nothing and neither does the copy --
+// the duel's opponent's-turn windows are W3's, see the integrator notes). The mode-bits mirror and the site-9 key are
+// still a SUPERSET of what CollectActions emits (the hand-cast fan may admit no variant, e.g. a provider restriction):
+// a spurious key only re-opens a re-solve that finds nothing new.
 inline bool ImprintCopyCastOfferable(const GameState& s, int controller, const Permanent& src, const CardDefinition& sd)
 {
     if (src.controller_index != controller || src.tapped || !CanTapNow(src, s.battlefield)) { return false; }
     const CardDefinition* cd = ImprintCopyCastDef(src, sd);
-    return cd != nullptr && ImprintCopyCastSupported(*cd) && s.casts_remaining_this_turn != 0
-        && FreeCastHasLegalTargets(s, controller, *cd);
+    if (cd == nullptr || !ImprintCopyCastSupported(*cd) || s.casts_remaining_this_turn == 0) { return false; }
+    if (!ImprintCopyCastBurnRoute(*cd) && !CastableOnItsOwn(*cd)) { return false; }
+    return FreeCastHasLegalTargets(s, controller, *cd);
+}
+// P12: the MANA a cast copy still pays (CR 118.9d: "without paying its mana cost" waives the mana cost only; an
+// ADDITIONAL cost may still be paid). `printed` = the copied card's printed definition (CardDatabase::Lookup of its
+// name -- a synthesized "(Kicked)" face has its kicker_cost reset). Summed for the variant the copy casts:
+//   * kicker (Orim's Chant: {W}) when `kicked` and no kick count; multikicker / squad: K x the repeat cost;
+//   * replicate on a spell (spell_replicate_cost): k x the replicate cost;
+//   * strive (each extra target): own_targets x strive_cost.
+// The activation's own cost (Isochron Scepter's {2}) is the caller's. Every other cost-bearing rider (an alternative
+// cost -- CR 118.9a: no two alternative costs --, splice, convoke, phyrexian / twobrid life, evoke, emerge, a Remand
+// rider, Spellskite's redirect pip) is filtered out of a copy's variants by CastCopyVariantAdmissible (TurnSolver).
+inline ManaCost CastCopyAdditionalManaCost(const CardDefinition& printed, bool kicked, int kick_count,
+                                           int replicate_count, int own_targets)
+{
+    ManaCost extra;
+    const CardParams& p = printed.params;
+    if (kicked && kick_count <= 0 && p.kicker_cost.has_value()) { AddManaCost(extra, *p.kicker_cost); }
+    if (kick_count > 0 && HasRepeatKicker(p))
+    {
+        const ManaCost rep = *RepeatKickerCost(p);
+        for (int k = 0; k < kick_count; ++k) { AddManaCost(extra, rep); }
+    }
+    if (replicate_count > 0 && p.spell_replicate_cost.has_value())
+    { for (int k = 0; k < replicate_count; ++k) { AddManaCost(extra, *p.spell_replicate_cost); } }
+    if (own_targets > 0 && p.strive_cost.has_value())
+    { for (int k = 0; k < own_targets; ++k) { AddManaCost(extra, *p.strive_cost); } }
+    return extra;
 }
 // The copy both worlds cast: the imprinted card's printed face under a FRESH object number (CR 707.12 -- a new
 // object). LOCKSTEP: each world mints exactly one number per resolved activation, at the same point (after the cost
@@ -46633,6 +46679,131 @@ inline void EraseCastCopy(GameState& s, int controller, int number)
     drop(pl.graveyard);
     drop(pl.hand);
     drop(s.exile);
+}
+
+// ---- SPELL COPY, NEW TARGETS (P12; CR 707.10: "copy a spell ... you may choose new targets for the copy") ----------
+// THE SECOND COPY CONCEPT, beside the cast copy above (CR 707.12, StackEntry::cast_copy). A COPY of a spell on the
+// stack copies the original's copiable values AND every choice made for it -- modes, X, kicked (CR 707.10) -- may take
+// NEW targets, is NOT cast (no cast count, no cast triggers, no storm, no Irencrag budget) and ceases to exist when it
+// leaves the stack (StackEntry::is_copy: MoveToGraveyard, BounceTargetSpellAt, Remand's search and P1a's fizzle
+// filing all skip it). The demonstrate copy (Creative Technique, EffectHandler::ResolveDemonstrate) is the oldest
+// instance; P12 makes it general:
+//   PRODUCERS (each supplies its copies' target pins, all SEARCHED on the cast Action):
+//     * replicate on a spell (CardParams::spell_replicate_cost -- Shattering Spree, P12): k copies, the pins split
+//       off the cast's multi-target pin (SplitReplicatePins);
+//     * Pyromancer Ascension's "you may copy that spell" (P19) and Jaya, Fiery Negotiator's -8 emblem ("copy it
+//       twice", P5/walkers): hooks only -- see docs/design/spell-copy-p12.md.
+//   EXECUTOR: PushSpellCopies(state, original_index, pins), called by the cast path right after the original is on
+//     the stack and BEFORE its cast triggers are pushed, so the triggers resolve first, then the copies (the last
+//     pushed first), then the original -- the replicate trigger ordered first among the cast triggers (CR 603.3b).
+//   ROLLOUT: apply_one's SPELL-COPY block (TurnSolver.cpp) resolves the same pins, in the same order, after the cast
+//     triggers and before the original, each through the apply_one recursion in resolve-only mode (ripple_precast:
+//     not counted, no cast triggers, nothing paid) -- the SAME resolver a hand cast of the card runs. LOCKSTEP by
+//     construction: same pins, same order, no new object numbers (a copy carries the original's card number, as the
+//     demonstrate copy does; it is never in a zone).
+// The copy's TARGET PIN rides StackEntry::tutor_target in the copied spell's own pin family. The FV family (the Force
+// of Vigor / P1a typed-destroy pin "FV<n>[,<m>...]") is split per target; any other family -- or an empty pin -- keeps
+// the original's target (legal: "you MAY choose new targets", CR 707.10c), until a producer needs a new family.
+
+// The k+1 single-target pins of a replicated cast: pins[0] = the original's, pins[1..k] = the copies'. "FV<a>,<b>,<c>"
+// -> {"FV<a>", "FV<b>", "FV<c>"}; a set shorter than k+1 pads with "" (a copy with no target: it resolves as the
+// card's unpinned resolution would, i.e. it does nothing for a pinned-target spell -- unreachable from a pinned plan,
+// whose sets are exactly k+1 long). A non-FV pin is kept by every copy.
+inline std::vector<std::string> SplitReplicatePins(const std::string& pin, int copies)
+{
+    std::vector<std::string> out;
+    const int want = std::max(0, copies) + 1;
+    std::vector<int> nums;
+    if (DestroyUpToArtEnchPinTargets(pin, nums) && !nums.empty())
+    {
+        for (int n : nums)
+        {
+            if (static_cast<int>(out.size()) >= want) { break; }
+            out.push_back(DestroyUpToArtEnchPin({ n }));
+        }
+        while (static_cast<int>(out.size()) < want) { out.emplace_back(); }
+        return out;
+    }
+    out.assign(static_cast<std::size_t>(want), pin);
+    return out;
+}
+
+// EXECUTOR: push one copy of state.stack[original_index] per pin (pins[0] -> pushed first, resolves LAST of the
+// copies). Copies every StackEntry field (the copiable values and choices, CR 707.10), then marks it a copy and sets
+// its new target pin. A copy was not cast from hand (Apex's float gate) and not cast with flashback.
+inline void PushSpellCopies(GameState& state, std::size_t original_index, const std::vector<std::string>& copy_pins)
+{
+    if (original_index >= state.stack.size() || copy_pins.empty()) { return; }
+    const StackEntry original = state.stack[original_index];   // a copy: the pushes below may reallocate
+    for (const std::string& pin : copy_pins)
+    {
+        StackEntry ce = original;
+        ce.is_copy             = true;
+        ce.cast_copy           = false;
+        ce.cast_from_hand      = false;
+        ce.cast_with_flashback = false;
+        ce.tutor_target        = pin;
+        state.stack.push_back(std::move(ce));
+    }
+}
+
+// THE REPLICATE TARGET SETS (Shattering Spree): every set of DISTINCT target permanents of size 2..max_size drawn
+// from `classes` (each class = the card numbers of interchangeable targets -- one identity class, its representative
+// first -- in the admitted order), taking the FIRST j members of a class (members are interchangeable: an identity
+// fold, sound). Size 1 is the plain cast the single-target fan already emitted. A REPEATED target is never listed:
+// the extra copy fizzles on resolution (CR 608.2b) and only spends its replicate cost, so it is dominated by the set
+// without it (a sound dominance fold while no "becomes the target" payoff is modelled on a destroy target -- P1a's
+// DestroyTargetingObserved classes are singletons). NO CAP: max_size is the caller's affordability bound (the copies
+// the turn's pool could pay at all), never a heuristic one; a width problem is a provider restriction (A/B + USER).
+// Order: by size, then a depth-first walk taking as many members of each earlier class as fit (an ordering hint only).
+inline std::vector<std::vector<int>> ReplicateTargetSets(const std::vector<std::vector<int>>& classes, int max_size)
+{
+    std::vector<std::vector<int>> out;
+    int total = 0;
+    for (const auto& c : classes) { total += static_cast<int>(c.size()); }
+    const int top = std::min(max_size, total);
+    std::vector<int> cur;
+    std::function<void(std::size_t, int)> walk = [&](std::size_t ci, int left)
+    {
+        if (left == 0) { out.push_back(cur); return; }
+        if (ci >= classes.size()) { return; }
+        const int have = static_cast<int>(classes[ci].size());
+        for (int j = std::min(left, have); j >= 0; --j)
+        {
+            for (int m = 0; m < j; ++m) { cur.push_back(classes[ci][static_cast<std::size_t>(m)]); }
+            walk(ci + 1, left - j);
+            cur.resize(cur.size() - static_cast<std::size_t>(j));
+        }
+    };
+    for (int size = 2; size <= top; ++size) { walk(0, size); }
+    return out;
+}
+
+// The identity class of the target permanent numbered `rep_number` (its representative): every permanent with the
+// same CastTriggerTargetFoldKey (the key P1a's DestroyTargetClassReps folds a destroy target's classes with), the
+// representative first, the rest in battlefield order. A permanent the key does not fold is a class of one. Empty if
+// `rep_number` is not on the battlefield.
+inline std::vector<int> ReplicateClassMembers(const GameState& state, int rep_number)
+{
+    std::vector<int> out;
+    int ri = -1;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == rep_number) { ri = i; break; } }
+    if (ri < 0) { return out; }
+    out.push_back(rep_number);
+    std::vector<int> linked;
+    LandfallTargetLinks(state, linked);
+    std::uint64_t rk = 0;
+    if (!CastTriggerTargetFoldKey(state, state.battlefield[static_cast<std::size_t>(ri)], rk, &linked) || rk == 0)
+    { return out; }
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        if (i == ri) { continue; }
+        std::uint64_t k = 0;
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (CastTriggerTargetFoldKey(state, q, k, &linked) && k == rk) { out.push_back(q.card.m_number); }
+    }
+    return out;
 }
 
 // Is an ActivatePermAbility's source still there and still activatable? Checked BEFORE paying in

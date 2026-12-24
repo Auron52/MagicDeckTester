@@ -1283,6 +1283,12 @@ struct CastRiders
     // Action::scry_pin (a spell's own searched scry, Loran's Escape): installed as a ScriptedTopChoice over the
     // trick's resolution by both worlds (rollout apply_one; executor StackEntry -> EffectHandler). -1 = unpinned.
     std::int8_t scry_pin       = -1;
+    // P12 (CR 707.12, "cast a copy"): this cast is a CAST COPY made by an effect (Isochron Scepter's generic route):
+    // free (the effect waives the mana cost -- the activation already paid every additional cost, see
+    // CastCopyAdditionalManaCost), and its StackEntry is marked cast_copy so the copy ceases to exist off the stack.
+    // Read by AIEngine::CastSpellFromHand only. NEVER set by Of() (no plan Action carries it): the executor's Scepter
+    // branch sets it on the riders it builds for the nested cast.
+    bool     cast_copy         = false;
 
     static CastRiders Of(const Action& a)
     {
@@ -4105,6 +4111,19 @@ public:
     // rules, `fast` the per-enumeration VampRulePre path (built over `cands` on `state`). Equal by design.
     // The raw candidate list CollectActions emits for `state` (test hook; what both subset walkers index).
     static Action ChandraNestedCastOption(const std::string& option);
+    // P12 -- "CAST A COPY" (CR 707.12; Isochron Scepter's generic route). A copy-cast option is one hand-cast variant
+    // of the copied card, serialized (the Chandra nested-cast format plus the riders a copy may carry: scry_pin,
+    // player_target, draw_target, browbeat_flip, attach_equip_id, dies_tuck, legend_keep) and prefixed "#CC ". It
+    // rides Action::tutor_target of the ImprintCopyCast activation; both worlds decode it and cast it through their
+    // ordinary hand-cast path. Decode returns a default Action (kind != CastFromHand) on a malformed string.
+    static std::string EncodeCastCopyOption(const Action& cast);
+    static Action DecodeCastCopyOption(const std::string& option);
+    static bool IsCastCopyOption(const std::string& option);
+    // The admitted hand-cast variants of a cast copy of `cd` for player `me` on `state` (CollectActions on a scratch
+    // board whose hand is only the copy; CastCopyVariantAdmissible filters what a copy cannot do). Deduplicated by
+    // their serialization, in the enumeration's order. Empty when the copy has no cast of its own here.
+    static std::vector<Action> CastCopyVariants(const GameState& state, int me, const CardDefinition& cd,
+                                                bool is_pre_combat);
     static std::vector<Action> CollectActionsForTest(const GameState& state, bool is_pre_combat);
     static std::vector<std::pair<std::string, int>> CallTerastodonMenu(
         const GameState& state, int controller, const CardDefinition& def);

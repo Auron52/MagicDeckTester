@@ -27655,6 +27655,7 @@ static void BuildReplicatePending(const GameState& state, const std::vector<Acti
         if (a.kind != Action::Kind::CastFromHand || a.replicate_count < 0) { continue; }
         const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
         if (d == nullptr || CanReplicate(*d, state.battlefield, state.active_player_index)) { continue; }
+        if (d->params.spell_replicate_cost.has_value()) { continue; }   // P12: a spell's own replicate, never pending
         if (out.empty()) { out.assign(cands.size(), 0); }
         out[j] = 1;
     }
@@ -44659,10 +44660,10 @@ static std::string SerializeChandraNestedCast(const Action& a)
     out << ' ' << a.cost.has_x;
     return out.str();
 }
-Action TurnSolver::ChandraNestedCastOption(const std::string& option)
+// P12: the reader half shared by Chandra's nested cast and the cast copy (DecodeCastCopyOption) -- the exact field
+// order SerializeChandraNestedCast writes. False on a short or malformed stream.
+static bool ReadNestedCastCore(std::istream& in, Action& a)
 {
-    Action a;
-    std::istringstream in(option);
     std::string name, tutor, color;
     in >> std::quoted(name) >> std::quoted(tutor) >> std::quoted(color);
     a.card_name = name; a.tutor_target = tutor; a.chosen_float_color = color;
@@ -44696,7 +44697,61 @@ Action TurnSolver::ChandraNestedCastOption(const std::string& option)
     in >> a.cost.green;
     in >> a.cost.colorless;
     in >> a.cost.has_x;
+    return static_cast<bool>(in);
+}
+
+// ---- P12: "CAST A COPY" (CR 707.12) -- the copy-cast option (TurnSolver.h EncodeCastCopyOption) -----------------
+// "#CC " + the Chandra nested-cast serialization + the riders a cast copy may carry that Chandra's walk never needed.
+// The extras are written as ints, each through decltype so a field widened on another branch (P11 / W1-1 widen
+// scry_pin to int16) keeps round-tripping. INTEGRATOR (P4): append the ModalPlan (mask + tgt[6]) here and in the
+// decoder, or a copy of Dawn Charm loses its searched mode -- the copy-variant dedup would then also merge modes.
+static const char kCastCopyPrefix[] = "#CC ";
+// The recursion guard of TurnSolver::CastCopyVariants: its nested CollectActions must not re-enter a Scepter's
+// generic copy fan (the scratch board still holds the Scepter). Thread-local: CollectActions runs on every worker.
+static thread_local bool t_cast_copy_nested = false;
+std::string TurnSolver::EncodeCastCopyOption(const Action& cast)
+{
+    std::ostringstream out;
+    out << kCastCopyPrefix << SerializeChandraNestedCast(cast);
+    out << ' ' << static_cast<int>(cast.scry_pin);
+    out << ' ' << static_cast<int>(cast.player_target);
+    out << ' ' << static_cast<int>(cast.draw_target);
+    out << ' ' << static_cast<int>(cast.browbeat_flip);
+    out << ' ' << static_cast<int>(cast.attach_equip_id);
+    out << ' ' << static_cast<int>(cast.dies_tuck);
+    out << ' ' << static_cast<int>(cast.legend_keep);
+    return out.str();
+}
+bool TurnSolver::IsCastCopyOption(const std::string& option)
+{
+    return option.compare(0, sizeof(kCastCopyPrefix) - 1, kCastCopyPrefix) == 0;
+}
+Action TurnSolver::DecodeCastCopyOption(const std::string& option)
+{
+    if (!IsCastCopyOption(option)) { return Action{}; }
+    Action a;
+    std::istringstream in(option.substr(sizeof(kCastCopyPrefix) - 1));
+    if (!ReadNestedCastCore(in, a)) { return Action{}; }
+    int v[7] = { 0, 0, 0, 0, 0, 0, 0 };
+    for (int& x : v) { in >> x; }
     if (!in) { return Action{}; }
+    a.scry_pin        = static_cast<decltype(a.scry_pin)>(v[0]);
+    a.player_target   = static_cast<decltype(a.player_target)>(v[1]);
+    a.draw_target     = static_cast<decltype(a.draw_target)>(v[2]);
+    a.browbeat_flip   = static_cast<decltype(a.browbeat_flip)>(v[3]);
+    a.attach_equip_id = static_cast<decltype(a.attach_equip_id)>(v[4]);
+    a.dies_tuck       = static_cast<decltype(a.dies_tuck)>(v[5]);
+    a.legend_keep     = static_cast<decltype(a.legend_keep)>(v[6]);
+    a.kind = Action::Kind::CastFromHand; a.hand_index = 0;
+    a.def = CardDatabase::Instance().Lookup(a.card_name);
+    return a;
+}
+
+Action TurnSolver::ChandraNestedCastOption(const std::string& option)
+{
+    Action a;
+    std::istringstream in(option);
+    if (!ReadNestedCastCore(in, a)) { return Action{}; }   // P12: the shared reader (field order unchanged)
     a.kind = Action::Kind::CastFromHand; a.hand_index = 0;
     a.def = CardDatabase::Instance().Lookup(a.card_name);
     return a;
@@ -54361,7 +54416,35 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 SubtractPoolClamped(others, PermAbilityTapDebitOf(state, turn_pool(), src.card.m_number));
                 const ManaCost icost = EffectiveActivationCost(state, me, src.card, *sd->params.imprint_copy_cast_cost);
                 const CardDefinition* cd = ImprintCopyCastDef(src, *sd);
-                if (cd != nullptr && others.CanPay(icost))
+                // P12 -- THE GENERIC ROUTE ("cast a copy", CR 707.12): every non-burn instant / sorcery imprint. The
+                // copy's cast-time choices are the HAND CAST'S OWN VARIANT FAN for the card (CastCopyVariants: the
+                // same enumeration, the same provider restrictions, nothing picked), one activation per admitted
+                // variant, the variant encoded in Action::tutor_target ("#CC ...", EncodeCastCopyOption). Each pays
+                // the {2} plus the variant's additional costs (CastCopyAdditionalManaCost: a kicked Orim's Chant's
+                // {W}), emitted only when that total is payable from the other sources. Skipped inside a copy's own
+                // nested enumeration (the recursion guard).
+                if (cd != nullptr && !ImprintCopyCastBurnRoute(*cd) && others.CanPay(icost))
+                {
+                    for (const Action& v : TurnSolver::CastCopyVariants(state, me, *cd, is_pre_combat))
+                    {
+                        ManaCost total = icost;
+                        AddManaCost(total, CastCopyAdditionalManaCost(*cd, v.kicked, v.kick_count, v.replicate_count,
+                                                                      v.soulfire_own_targets));
+                        if (!others.CanPay(total)) { continue; }
+                        Action a;
+                        a.kind           = Action::Kind::ActivatePermAbility;
+                        a.card_name      = src.card.m_name;
+                        a.def            = sd;
+                        a.hand_index     = -1;
+                        a.sac_source_id  = src.card.m_number;
+                        a.ability_mode   = Action::AbilityMode::ImprintCopyCast;
+                        a.tutor_target   = TurnSolver::EncodeCastCopyOption(v);
+                        a.cost           = total;
+                        a.is_noncreature = true;
+                        actions.push_back(std::move(a));
+                    }
+                }
+                else if (cd != nullptr && others.CanPay(icost))
                 {
                     std::vector<std::string> pins;
                     if (FixedTargetedBurn(*cd) && FixedBurnSearchEnabled(state))
@@ -57469,6 +57552,74 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.equiv_tag = static_cast<int>(h & 0x3FFFFFFFull) | 0x40000000;
             }
             actions.push_back(std::move(a));
+        }
+    }
+
+    // ---- P12: SPELL REPLICATE (CR 702.56 -- Shattering Spree "Replicate {R}"; CardParams::spell_replicate_cost) ------
+    // The number of replications is SEARCHED, and so is each copy's target: every hand-cast variant of a replicate
+    // spell that pins ONE destroy target (the P1a typed-destroy fan's "FV<n>" pin -- this pass must run AFTER that
+    // fan; INTEGRATOR: keep it below P1a's post-pass) is grouped by (hand slot, kicked); the group's pinned targets
+    // are the identity classes' representatives, ReplicateClassMembers widens each to its class, and every set of
+    // 2..K+1 DISTINCT targets (ReplicateTargetSets: interchangeable members folded, a repeated target never listed --
+    // both sound folds, see there) becomes a variant: tutor_target = the set's multi-target "FV<a>,<b>,..." pin
+    // (pins split at the cast: SplitReplicatePins), replicate_count = set size - 1, cost += k x the replicate cost.
+    // K is the AFFORDABILITY bound only (OptimisticTurnMana: copies the turn could pay at all) -- no heuristic cap.
+    // The single-target variants stay as they are (replicate_count -1 = no copies), so declining replicate is
+    // always offered. Inert on a branch without the FV pin (nothing matches) and for every card without the param.
+    {
+        const std::size_t base_n = actions.size();
+        struct RepGroup { std::size_t first; std::vector<int> reps; };
+        std::vector<RepGroup> groups;
+        std::vector<std::pair<int, int>> group_keys;   // (hand_index, kicked + 2 * kick_count)
+        for (std::size_t i = 0; i < base_n; ++i)
+        {
+            const Action& a0 = actions[i];
+            if (a0.kind != Action::Kind::CastFromHand || a0.alt_cost || a0.free_cast || a0.replicate_count >= 0
+                || !a0.remand_by.empty()) { continue; }
+            const CardDefinition* rd = CollectedActionDef(ap, a0);
+            if (rd == nullptr || !rd->params.spell_replicate_cost.has_value()) { continue; }
+            std::vector<int> nums;
+            if (!DestroyUpToArtEnchPinTargets(a0.tutor_target.str(), nums) || nums.size() != 1) { continue; }
+            const std::pair<int, int> key{ a0.hand_index, (a0.kicked ? 1 : 0) + 2 * a0.kick_count };
+            std::size_t g = 0;
+            while (g < group_keys.size() && group_keys[g] != key) { ++g; }
+            if (g == group_keys.size()) { group_keys.push_back(key); groups.push_back(RepGroup{ i, {} }); }
+            if (std::find(groups[g].reps.begin(), groups[g].reps.end(), nums.front()) == groups[g].reps.end())
+            { groups[g].reps.push_back(nums.front()); }
+        }
+        for (const RepGroup& g : groups)
+        {
+            const Action base = actions[g.first];
+            const CardDefinition* rd = CollectedActionDef(ap, base);
+            const ManaCost rc = *rd->params.spell_replicate_cost;
+            const int per = std::max(1, rc.ManaValue());
+            const int room = OptimisticTurnMana(state) - base.cost.ManaValue();
+            const int kmax = std::max(0, room / per);
+            if (kmax <= 0) { continue; }
+            // Disjoint classes: a representative already inside an earlier class (the fan did not fold it) and a
+            // member already listed are dropped, so no set can name one permanent twice.
+            std::vector<std::vector<int>> classes;
+            std::vector<int> used;
+            for (int rep : g.reps)
+            {
+                if (std::find(used.begin(), used.end(), rep) != used.end()) { continue; }
+                std::vector<int> cls;
+                for (int m : ReplicateClassMembers(state, rep))
+                {
+                    if (std::find(used.begin(), used.end(), m) != used.end()) { continue; }
+                    used.push_back(m);
+                    cls.push_back(m);
+                }
+                if (!cls.empty()) { classes.push_back(std::move(cls)); }
+            }
+            for (const std::vector<int>& set : ReplicateTargetSets(classes, kmax + 1))
+            {
+                Action v = base;
+                v.tutor_target    = DestroyUpToArtEnchPin(set);
+                v.replicate_count = static_cast<int>(set.size()) - 1;
+                for (int c = 0; c < v.replicate_count; ++c) { AddManaCost(v.cost, rc); }
+                actions.push_back(std::move(v));
+            }
         }
     }
 
@@ -73421,7 +73572,11 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         // Cavern {U} + Cavern {C} pays all three). Pricing the copies here makes the joint bill the
         // line's real bill, as the enumeration already prices it. Both apply worlds call this.
         static const bool s_prepay_replicate = EnvOn("MTG_PREPAY_REPLICATE", true);
-        if (a.replicate_count > 0 && heurarm::Flag(heurarm::PREPAY_REPLICATE, s_prepay_replicate))
+        // P12: a SPELL's replicate (Shattering Spree) pays its own replicate cost, inside the cast's bill in both
+        // apply worlds -- so it is always part of the joint bill (not the creature copies' printed cost, not gated).
+        if (a.replicate_count > 0 && d->params.spell_replicate_cost.has_value())
+        { for (int c = 0; c < a.replicate_count; ++c) { AddManaCost(ec, *d->params.spell_replicate_cost); } }
+        else if (a.replicate_count > 0 && heurarm::Flag(heurarm::PREPAY_REPLICATE, s_prepay_replicate))
         { for (int c = 0; c < a.replicate_count; ++c) { AddManaCost(ec, d->card.m_mana_cost); } }
         combined.generic += ec.generic; combined.white += ec.white; combined.blue += ec.blue;
         combined.black += ec.black; combined.red += ec.red; combined.green += ec.green;
@@ -80690,6 +80845,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             ec.red     += own_targets * sc.red;
             ec.green   += own_targets * sc.green;
         }
+        // P12: replicate on a spell -- k x the replicate cost joins this cast's one bill (CR 601.2f). Lockstep twin of
+        // AIEngine::CastSpellFromHand's identical surcharge and the enumeration's a.cost. Inert without the param.
+        if (replicate_count > 0 && def.params.spell_replicate_cost.has_value())
+        { for (int c = 0; c < replicate_count; ++c) { AddManaCost(ec, *def.params.spell_replicate_cost); } }
 
         // HUMAN PLAY ONLY: "target player draws X" (Stroke of Genius) takes its X HERE, at payment, from
         // the human (`x_value` decision) -- the menu carried one representative cast per target, see
@@ -80994,7 +81153,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // k x printed stays owed forever and the sink gate below can never clear it. (Measured:
             // every pinned count resolved to ZERO copies, i.e. the human picked "replicate twice"
             // and got a lone Sliver. The hold has to shrink by exactly what the plan priced.)
-            if (replicate_count > 0)
+            // P12: a SPELL's replicate cost is already inside `ec` (above) -- not decremented twice.
+            if (replicate_count > 0 && !def.params.spell_replicate_cost.has_value())
             {
                 ManaCost rep_share;
                 for (int c = 0; c < replicate_count; ++c)
@@ -81625,6 +81785,49 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // Top of the stack first (the executor pushed instance 0 first); instance 0 is the adjacent one.
             for (std::size_t k = rns.size(); k-- > 0;) { ripple_trigger(def, rns[k], k == 0); }
             if (state.own_death_live && SelfHasLost(state)) { return; }
+        }
+        // P12 -- THE SPELL-COPY BLOCK (CR 707.10: replicate on a spell, Shattering Spree). The executor pushed k copies
+        // above the original (PushSpellCopies, pins[1..k], the last pushed on top), below the cast triggers resolved
+        // just above; here they resolve in the same order, top first: pins[k] .. pins[1]. Each copy is the printed
+        // card under the ORIGINAL's number (the executor's copy entry keeps entry.source -- no new object number, so
+        // every later token number agrees), put in hand and RESOLVED through the apply_one recursion in resolve-only
+        // mode (ripple_precast: not counted, no cast triggers, no Irencrag check, no sacrifice costs; cascade_free:
+        // nothing paid; no breakpoint record -- the original's record replays it), with the original's choices
+        // (CR 707.10: the riders that are choices -- not its cost riders) and its own target pin. Then it ceases
+        // to exist (EraseCastCopy). The original resolves below with pins[0]. Inert unless a pinned count split.
+        if (replicate_count > 0 && def.params.spell_replicate_cost.has_value() && !rip_precast)
+        {
+            const std::vector<std::string> rep_pins = SplitReplicatePins(tutor_target, replicate_count);
+            const int me_rc = state.active_player_index;
+            for (int c = replicate_count; c >= 1; --c)
+            {
+                Card cc = def.card;
+                cc.m_number = cast_number;
+                state.players[static_cast<std::size_t>(me_rc)].hand.push_back(std::move(cc));
+                CastRiders cr = riders;
+                cr.remand_by = InternedName{};
+                cr.remand_chain_by = InternedName{};
+                cr.free_remand = false;
+                cr.free_cast = false;
+                cr.pitch_name = InternedName{};
+                cr.emerge = false;
+                cr.gy_cast_source_id = -1;
+                cr.cast_from_top = false;
+                cr.ripple_pinned = false;
+                cr.land_put = ManaPool{};
+                cr.loyalty_ability = -1;
+                cast_riders          = cr;
+                ripple_precast       = true;
+                cascade_free         = true;
+                suppress_cast_record = true;
+                ripple_cast_number   = cast_number;
+                apply_one(name, false, false, 0, false, 0, rep_pins[static_cast<std::size_t>(c)], chosen_x,
+                          own_targets, ponder_keep, crackle_targets, 0, chosen_float_color, enchant_target, bestow,
+                          -1, 0, 0, 0, evoke, adventure, kicked);
+                EraseCastCopy(state, me_rc, cast_number);
+                if (state.own_death_live && SelfHasLost(state)) { return; }
+            }
+            tutor_target = rep_pins.front();
         }
 
         // THE CANTRIP BREAKPOINT -- what a draw spell's resolution does once it has drawn: stop for the
@@ -85633,7 +85836,35 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                             cd = ImprintCopyCastDef(q, *a.def);
                             break;
                         }
-                        if (cd != nullptr && state.casts_remaining_this_turn != 0
+                        // P12 -- THE GENERIC ROUTE: the activation carries one hand-cast variant of the copy
+                        // ("#CC ...", TurnSolver::EncodeCastCopyOption). The copy enters the hand under its minted
+                        // number and is cast through the same apply_one recursion with THAT variant's every field
+                        // and rider (CastRiders::Of), free (cascade_free: the activation paid the {2} and every
+                        // additional cost), counted and with its cast triggers (CR 707.12: it IS cast), no breakpoint
+                        // record of its own. Executor twin: AIEngine (CastSpellFromHand with CastRiders::cast_copy).
+                        const bool generic_copy = TurnSolver::IsCastCopyOption(a.tutor_target.str());
+                        const Action inner = generic_copy ? TurnSolver::DecodeCastCopyOption(a.tutor_target.str())
+                                                          : Action{};
+                        if (generic_copy && cd != nullptr && inner.kind == Action::Kind::CastFromHand
+                            && inner.card_name == cd->card.m_name && state.casts_remaining_this_turn != 0
+                            && FreeCastHasLegalTargets(state, me_ic, *cd))
+                        {
+                            Card copy = MintImprintCopy(state, *cd);
+                            const int copy_num = copy.m_number;
+                            const std::string cname = cd->card.m_name.str();
+                            state.players[static_cast<std::size_t>(me_ic)].hand.push_back(std::move(copy));
+                            cast_riders          = CastRiders::Of(inner);
+                            cascade_free         = true;
+                            suppress_cast_record = true;
+                            ripple_cast_number   = copy_num;
+                            apply_one(cname, false, false, 0, false, inner.alt_lifegain, inner.tutor_target.str(),
+                                      inner.chosen_x, inner.soulfire_own_targets, inner.ponder_keep,
+                                      inner.crackle_targets, 0, inner.chosen_float_color.str(), inner.enchant_target,
+                                      false, inner.replicate_count, 0, 0, 0, false, false, inner.kicked);
+                            LegendRuleSbaCheckpoint(state);
+                            EraseCastCopy(state, me_ic, copy_num);
+                        }
+                        else if (!generic_copy && cd != nullptr && state.casts_remaining_this_turn != 0
                             && FreeCastHasLegalTargets(state, me_ic, *cd))
                         {
                             Card copy = MintImprintCopy(state, *cd);
@@ -90792,6 +91023,10 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 // every target folded onto the first library name. Gated on the return-self param so every
                 // other TapTutorPut (Seahunter) keeps its signature (see the ledger's open question).
                 if (TapTutorPutTargetTagged(act)) { w.Put("#F"); w.Put(act.tutor_target); }
+                // Isochron Scepter (P13 burn pin + scry twin; P12 generic "#CC" variant): WHICH copy cast is a
+                // decision -- without the tag every variant folded onto one plan. Lockstep with the legacy builder.
+                if (act.ability_mode == Action::AbilityMode::ImprintCopyCast)
+                { w.Put("#C"); w.Put(act.tutor_target); w.Put('/'); w.Int(static_cast<int>(act.scry_pin)); }
                 w.End(); break;
         }
     }
@@ -96723,7 +96958,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                      ? std::string() : "#N" + std::to_string(act.sac_victim_id)
                                                        + "#F" + act.tutor_target.str())
                                   // Maze's End's fetch target (writer twin; gated, see TapTutorPutTargetTagged).
-                                  + (TapTutorPutTargetTagged(act) ? "#F" + act.tutor_target.str() : std::string()));
+                                  + (TapTutorPutTargetTagged(act) ? "#F" + act.tutor_target.str() : std::string())
+                                  // Isochron Scepter's copy-cast variant (writer twin; P12 fixes P13's fold).
+                                  + (act.ability_mode != Action::AbilityMode::ImprintCopyCast ? std::string()
+                                     : "#C" + act.tutor_target.str() + "/"
+                                       + std::to_string(static_cast<int>(act.scry_pin))));
                     break;
             }
         }
@@ -145112,6 +145351,14 @@ static std::string LineSummaryOfPlan(const TurnSolver::Plan& p, const GameState*
             FixedBurnPin bp;
             if (st != nullptr && DecodeFixedBurnPin(a.tutor_target.str(), bp))
             { what += " \xE2\x86\x92 " + FixedBurnPinLabel(*st, st->active_player_index, bp); }
+            // P12: a generic-route variant names the copy's own cast as the hand cast's label would.
+            if (TurnSolver::IsCastCopyOption(a.tutor_target.str()))
+            {
+                TurnSolver::Plan ip;
+                ip.actions.push_back(TurnSolver::DecodeCastCopyOption(a.tutor_target.str()));
+                const std::string inner = LineSummaryOfPlan(ip, st);
+                if (!inner.empty()) { what += " \xE2\x86\x92 " + inner; }
+            }
             if (a.scry_pin >= 0) { what += " [scry " + std::to_string(a.scry_pin) + "]"; }
             cast_names.push_back(a.card_name + ": " + what + " (cast free)");
         }
@@ -150830,6 +151077,72 @@ void TurnSolver::ResetRevelationWaveCountersForTest()
 std::vector<Action> TurnSolver::CollectActionsForTest(const GameState& state, bool is_pre_combat)
 {
     return CollectActions(state, is_pre_combat);
+}
+
+// ---- P12: THE CAST-COPY VARIANT FAN (TurnSolver.h CastCopyVariants) --------------------------------------------
+// What a variant of the copied card's HAND cast may carry to be a cast COPY's variant. A copy cast "without paying its
+// mana cost" (Isochron Scepter) may not take a second alternative cost (CR 118.9a: alt_cost, alt_lifegain, free_cast,
+// evoke, bestow, face_down, emerge, awaken, a pitch), is not a card in a zone (no adventure, graveyard cast, cast from
+// the top), carries no other spell (a Remand rider, splice -- the spliced cards would be hand cards), and pays no
+// cost-reduction rider (convoke, phyrexian life, twobrid colour, Spellskite's redirect pip) because it pays no mana
+// cost to reduce. An {X} spell's copy has X = 0 (CR 107.3b; the Archangel free-variant precedent: its X = 0
+// CANDIDATES as enumerated -- an X spell with no X = 0 candidate has no copy variant). A same-plan hand target
+// (trick_hand_target / trick_put_target / attach_equip_hand) names a hand object the nested board does not hold.
+// The additional costs a copy CAN pay (kicker, multikicker, strive, spell replicate) are kept: the activation's cost
+// carries them (CastCopyAdditionalManaCost). A mandatory sacrifice / discard additional cost is filtered as not yet
+// modelled on a copy (no imprint card needs it; see docs/design/spell-copy-p12.md).
+static bool CastCopyVariantAdmissible(const Action& a, const CardDefinition& cd)
+{
+    if (a.kind != Action::Kind::CastFromHand || a.hand_index != 0) { return false; }
+    if (a.alt_cost || a.alt_lifegain > 0 || a.free_cast || a.evoke || a.bestow || a.adventure || a.face_down != 0
+        || a.emerge || a.awaken || !a.pitch_name.empty()) { return false; }
+    if (a.gy_cast_source_id >= 0 || a.cast_from_top) { return false; }
+    if (!a.remand_by.empty() || !a.remand_chain_by.empty() || a.splice_count > 0) { return false; }
+    if (a.convoke_green > 0 || a.convoke_other > 0 || a.phyrexian_life > 0 || a.twobrid_colored > 0
+        || a.trick_redirect != 0) { return false; }
+    if (!a.trick_hand_target.empty() || a.trick_put_target || !a.attach_equip_hand.empty()) { return false; }
+    if (a.sacrifice_land || a.discard_lands > 0) { return false; }
+    if (cd.card.m_mana_cost.has_x && a.chosen_x != 0) { return false; }
+    return true;
+}
+
+std::vector<Action> TurnSolver::CastCopyVariants(const GameState& state, int me, const CardDefinition& cd,
+                                                 bool is_pre_combat)
+{
+    std::vector<Action> out;
+    if (t_cast_copy_nested || state.active_player_index != me) { return out; }
+    // The scratch board: the live one with the copy as the ONLY hand card (hand_index 0), under a pool no variant
+    // can fail to afford -- the copy pays no mana cost, so the hand cast's affordability gates (the emit ceiling,
+    // a kicked variant's own CanPay) must not hide a variant; the caller prices what the copy really pays (the
+    // activation + CastCopyAdditionalManaCost) against the real pool. No banked free cast (its variants are
+    // filtered anyway). The copy's number is the one MintImprintCopy will give it if nothing mints before.
+    GameState nested = state;
+    Player& np = nested.players[static_cast<std::size_t>(me)];
+    np.hand.clear();
+    Card copy = cd.card;
+    copy.m_number = nested.next_token_number;
+    np.hand.push_back(std::move(copy));
+    ManaPool rich;
+    // 8 of each (48): more than any copy's additional costs need (the caller re-prices against the real pool), and
+    // small enough that an {X} card's X fan on the scratch board (filtered to X = 0 below) stays short.
+    rich.white = rich.blue = rich.black = rich.red = rich.green = rich.colorless = 8;
+    nested.floating_mana.AddPool(rich);
+    nested.free_casts_available = 0;
+    std::vector<Action> raw;
+    {
+        t_cast_copy_nested = true;
+        struct Reset { ~Reset() { t_cast_copy_nested = false; } } reset;
+        raw = CollectActions(nested, is_pre_combat);
+    }
+    std::unordered_set<std::string> seen;
+    for (Action& a : raw)
+    {
+        if (!CastCopyVariantAdmissible(a, cd)) { continue; }
+        a.cost = ManaCost{};   // the copy pays no mana cost; the encoding carries the (zeroed) cost fields
+        if (!seen.insert(EncodeCastCopyOption(a)).second) { continue; }
+        out.push_back(std::move(a));
+    }
+    return out;
 }
 
 void TurnSolver::FinalizeFoldTagsForTest(const GameState& state, std::vector<Action>& actions)

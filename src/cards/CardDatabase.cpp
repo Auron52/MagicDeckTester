@@ -841,6 +841,24 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             m_def_hash[bname] = CardDefHash(entry) ^ std::hash<std::string>{}(bname);
             m_cards[bname] = std::move(aura);
         }
+        // P12: replicate on a SPELL (CR 702.56 -- Shattering Spree "Replicate {R}"). The copies
+        // are CR 707.10 spell copies pushed at cast time (PushSpellCopies), so the key is only
+        // meaningful on an instant or sorcery; a permanent's replicate is Hatchery Sliver's
+        // grants_replicate_to_subtypes route. The cost is multiplied by the searched count, so it
+        // must be flat for the same reason kicker_cost must be.
+        if (def.params.spell_replicate_cost.has_value())
+        {
+            if (!def.card.IsInstant() && !def.card.IsSorcery())
+            {
+                throw std::runtime_error(
+                    "spell_replicate_cost is only valid on an instant or sorcery: " + def.card.m_name.str());
+            }
+            if (!def.params.spell_replicate_cost->IsFlat())
+            {
+                throw std::runtime_error(
+                    "spell_replicate_cost must be a flat generic/coloured cost: " + def.card.m_name.str());
+            }
+        }
         // KICKER (CR 702.33 -- Saproling Migration "Kicker {4}"): synthesize a "<name> (Kicked)"
         // face, the bestow trick directly above and the MDFC-back trick above that, and for the
         // identical reason -- every downstream reader resolves a spell's cost and params through a
@@ -3089,6 +3107,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.etb_imprint_instant_max_mv = params.value("etb_imprint_instant_max_mv", -1);
     if (params.contains("imprint_copy_cast_cost"))
     { p.imprint_copy_cast_cost = ManaCostFromString(params["imprint_copy_cast_cost"].get<std::string>()); }
+    // P12: replicate on a spell (Shattering Spree). Validated against the card's types in LoadFromJson.
+    if (params.contains("spell_replicate_cost"))
+    { p.spell_replicate_cost = ManaCostFromString(params["spell_replicate_cost"].get<std::string>()); }
     p.horn_draw_on_land_play = params.value("horn_draw_on_land_play", false);
     p.mine_extra_draw = params.value("mine_extra_draw", false);
     p.cycle_or_discard_trigger_scry         = params.value("cycle_or_discard_trigger_scry", 0);
