@@ -11795,11 +11795,14 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // P12 -- REPLICATE ON A SPELL (Shattering Spree, CR 702.56): a pinned count k > 0 splits the cast's multi-target
     // pin into the original's (pins[0], the entry's own tutor_target below) and the k copies' (pins[1..k], pushed by
     // PushSpellCopies once the original is on the stack). Rollout twin: apply_one's SPELL-COPY block (same split).
-    std::vector<std::string> spell_rep_pins;
+    // PRODUCERS fill spell_copy_pins (bottom-most copy first); INTEGRATOR (P19 / Jaya): append a producer's searched
+    // pins here AND in the rollout's twin list (apply_one's SPELL-COPY block), in the same order.
+    std::vector<std::string> spell_copy_pins;
     if (replicate_count > 0 && def->params.spell_replicate_cost.has_value())
     {
-        spell_rep_pins = SplitReplicatePins(tutor_target, replicate_count);
-        tutor_target = spell_rep_pins.front();
+        const std::vector<std::string> rep_pins = SplitReplicatePins(tutor_target, replicate_count);
+        spell_copy_pins.assign(rep_pins.begin() + 1, rep_pins.end());
+        tutor_target = rep_pins.front();
     }
     // MORPH (CR 702.37a): the FACE-DOWN cast -- swap in the synthesized "<name> (Face-down)" vanilla 2/2
     // for the whole cast; entry.source is then the face, so EffectHandler::EnterBattlefield enters the
@@ -12886,7 +12889,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // the stack above the original and below its other cast triggers (the replicate trigger ordered first, CR
     // 603.3b), so they resolve after those triggers and before the original. Rollout twin: apply_one's SPELL-COPY
     // block (same pins, same order). Inert unless a pinned spell replicate count split the pins above.
-    if (spell_rep_pins.size() > 1)
+    if (!spell_copy_pins.empty())
     {
         std::size_t orig_index = state.stack.size();
         for (std::size_t si = state.stack.size(); si-- > 0;)
@@ -12896,12 +12899,11 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         }
         if (orig_index < state.stack.size())
         {
-            PushSpellCopies(state, orig_index,
-                            std::vector<std::string>(spell_rep_pins.begin() + 1, spell_rep_pins.end()));
+            PushSpellCopies(state, orig_index, spell_copy_pins);
             if (m_logger)
             {
                 m_logger->LogAbility(cast_number, def->card.m_name,
-                                     "replicate \xc3\x97" + std::to_string(spell_rep_pins.size() - 1));
+                                     "replicate \xc3\x97" + std::to_string(spell_copy_pins.size()));
             }
         }
     }

@@ -84531,12 +84531,21 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // mode (ripple_precast: not counted, no cast triggers, no Irencrag check, no sacrifice costs; cascade_free:
         // nothing paid; no breakpoint record -- the original's record replays it), with the original's choices
         // (CR 707.10: the riders that are choices -- not its cost riders) and its own target pin. Then it ceases
-        // to exist (EraseCastCopy). The original resolves below with pins[0]. Inert unless a pinned count split.
+        // to exist (EraseCastCopy). The original resolves below with pins[0]. Inert unless a producer made copies.
+        // PRODUCERS fill spell_copy_pins (bottom-most copy first, the executor's push order); INTEGRATOR (P19 Pyromancer
+        // Ascension's "you may copy that spell", Jaya's -8 emblem "copy it twice"): append that producer's searched
+        // pins here AND in AIEngine::CastSpellFromHand's twin list, in the same order.
+        std::vector<std::string> spell_copy_pins;
         if (replicate_count > 0 && def.params.spell_replicate_cost.has_value() && !rip_precast)
         {
             const std::vector<std::string> rep_pins = SplitReplicatePins(tutor_target, replicate_count);
+            spell_copy_pins.assign(rep_pins.begin() + 1, rep_pins.end());
+            tutor_target = rep_pins.front();
+        }
+        if (!spell_copy_pins.empty())
+        {
             const int me_rc = state.active_player_index;
-            for (int c = replicate_count; c >= 1; --c)
+            for (std::size_t c = spell_copy_pins.size(); c-- > 0;)
             {
                 Card cc = def.card;
                 cc.m_number = cast_number;
@@ -84558,13 +84567,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 cascade_free         = true;
                 suppress_cast_record = true;
                 ripple_cast_number   = cast_number;
-                apply_one(name, false, false, 0, false, 0, rep_pins[static_cast<std::size_t>(c)], chosen_x,
+                apply_one(name, false, false, 0, false, 0, spell_copy_pins[c], chosen_x,
                           own_targets, ponder_keep, crackle_targets, 0, chosen_float_color, enchant_target, bestow,
                           -1, 0, 0, 0, evoke, adventure, kicked);
                 EraseCastCopy(state, me_rc, cast_number);
                 if (state.own_death_live && SelfHasLost(state)) { return; }
             }
-            tutor_target = rep_pins.front();
         }
 
         // THE CANTRIP BREAKPOINT -- what a draw spell's resolution does once it has drawn: stop for the
