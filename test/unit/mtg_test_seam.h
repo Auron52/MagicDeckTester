@@ -109,6 +109,17 @@ struct MtgTestSeam
                             false, false, -1, 0, 0, 0, false, false, false, riders);
     }
 
+    // P5: the executor's cast carrying an explicit CastRiders set (a graveyard cast's gy_cast_source_id /
+    // gy_card_number, a delve count + pick) and a tutor_target (Gearhulk's recast pin, a Snapcaster grant target) --
+    // exactly what cast_by_name passes. `card` is the zone copy (hand or graveyard). Pushes the StackEntry.
+    static void CastWithRidersForTest(AIEngine& e, GameState& s, Card& card, ManaPool& avail, const CastRiders& r,
+                                      const std::string& tutor_target = std::string())
+    {
+        (void)e.m_cast_riders.Take();
+        e.CastSpellFromHand(s, card, avail, 0, tutor_target, 0, 0, -1, -1, 0, std::string(), 0,
+                            false, false, -1, 0, 0, 0, false, false, false, r);
+    }
+
     // Commit ONE phase plan, so the engine's next TakeTurn for that phase EXECUTES it (the
     // committed-line pop) instead of searching -- the only way a test can hand the real executor a
     // specific plan, e.g. to check it realises a plan exactly as the rollout's ApplyPlan does.
