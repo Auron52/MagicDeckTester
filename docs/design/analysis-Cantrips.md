@@ -253,99 +253,6 @@ upfront payment. HeldTalrand may upgrade to Gutter/FI, but a deployedTalrand
 satisfies the one-threat quota; the stated floor remains3, not an extra held
 land automatically reserved for Talrand's4mana cost. These are important scope
 items for final disclosure and oracle inspection, not new USER questions yet.
-
-## Current PGO and full-unit work owned — 2026-12-22 17:17 UTC
-
-PRIVATE WIP head753bacc3713df53a93fb2a1eca0e4cdbef256b69 pushed; current
-Windows51119555556 watcher170487/session38332, completion903 +separate2h904
-VERIFIED (next19:12:21UTC). Exactheadstatus/log/pid/rc/receipt under
-OUTR/combined-windows-ci.*. ROOT owns followthrough; no currentWindowsverdictyet.
-PRIMARY docs pushed through42353af69; primaryruntime stillfrozen for STRICTstudy.
-
-ROOT current-sourcePGO wrapper170805/helper170807/session33533 actuallySTARTED
-17:14:44 after explicit measured allowedtail overlap. Five-second17:14:33 sample:
-baseline88332 only11CPU-consuming threads of freshnproc32,14.2556GiB available.
-OUTR/pgo-tail-overlap-approval.json and observation-1714.json preserve measurement;
-no change to baseline workers or counts. PGO holds cantrips-tail-next-big.lock,
-while oldbaseline holds cantrips-next-big.lock; this is CLAUDE longtail exception,
-not a second ordinary fullpool. Frozen no-trade3 also stillactive; timingsconfounded.
-Official ./build.sh pgo names9decks inclCantrips, compilejobs2 RAMcap/training32,
-normal48perdeck/432total GEN games. All4Cantrips experimentalflagsON for training
-paths, no policyadoption. Actual recipe/pins in pgo.STARTED.json; training preview
-pgo-training-preview.json9jobs432 validated before actualpool. No counts reduced.
-Logs pgo.log, pgo.{pid,rc},pgo.wrapper.{pid,rc}; completion908 and separate2h909
-VERIFIED (next19:14:04UTC). Source/test5bc/93 remain FROZEN. Do not copy/change
-private training inputs until PGO completes; baseline import may stage elsewhere.
-
-ROOT required freshFULL unit target build wrapper171589/session29899 active
-beside PGO in SMALLlane1/cap3/jobs1, official ./build.sh release -- --target mtg-test.
-Oneunitcompiler avoids four concurrent compilers on23GiB RAM whilePGOuses2.
-OUTR/build-full-unit.{log,rc},full-unit.wrapper.{pid,log,rc}. Then same1slot runs
-verify-full-unit.py: pin freshimmutable fullunit binary, fullflagsall4OFF expected
-allPASS, PRIVATEdefault expectedONLYunchangedRing1case/4asserts, fullcasecounts
-mustmatch (>5440) and everyunexpectedfailure stops. No fullunitresultclaim yet.
-Completion915 and separate recurring2h916 VERIFIED (next19:16:30UTC).
-
-ROOT lease618 fired17:10:25, next17:35:25. Backup43 actuallyfired17:12:15,
-replacement46 VERIFIED due17:37:30, same-typebackupACKtool+repoaccess.
-Overall852 next18:55:39; baseline874 next19:01:16; no-trade432 due17:28ish.
-Prepared future measurements stillNOTRUN; originalRingqualitydecisionOPEN.
-
-## Combined guard repair verified — 2026-12-22 17:11 UTC
-
-ROOT fourtargetbuild166679/session81221 finished normal0; full qualifiedmatrix
-normal0 with16/16 expected checks. Receipt OUTR/verification-followup.json status
-COMPLETE_WITH_ONE_OPEN_QUALITY_REGRESSION, bounded_correctness_checks_passed=true,
-all_checks_passed=false. SOURCE5bc27e0e274e851e462b6bb41055abadc60d021b,
-TEST93adb83c3652737c3d6d39f3375f314c550fd9ed. Completion849 settled;2h850 retired.
-Newfollowups3/470, response1/428, reorder5/1973, scry5/672, repairs3/792,
-flagsall4OFF full76/101157 PASS. PRIVATEdefault76/75pass/1fail with101049assertions/
-4fail ONLYoriginalunchangedRing. CSV1/23, HUMAN20/4625, UNPRUNED20/6169,
-humanpriority3/241, debug1/73, Triad4/262, ManaOracle72/68820, providerroute and
-actualCLI8groups allPASS. No mandatory overallgreen/profile/adoption claim.
-
-Exact pre-guard2 UNPRUNED+blindenv negative rerun after repair now3/492 PASS;
-OUTR/followup-matched-unpruned.{log,rc,receipt.json}, immutable unit4d54f7d0.
-Thus both old Niv single/pair settings now admit7 dispositions in that executed
-legacy seam; no claim about unrelated Niv Brainstorm caps.
-Immutable enginea5b2bbed46d25da5b2ea8441d5a8eec7386bd2eaec053bcae8366b68278d681a,
-analyzerba61a456f028185598ad47882b5740da5c3ecff1b803f43fdfc23cf5d3aab4f1,
-unit4d54f7d0b8a1285421e149b705952b8837d51de5c58029cc7bc41336ca690b23,
-regf16f6f8a25ef3dd4ac996982a44535651159b4ef1012088543ef8741546acea2.
-
-ROOT lease618 actually fired17:10:25 (fileverified), next17:35:25. Backup43 due
-17:12:16. Baseline stillfinishing CPU-active longgames; no finalprofileJSON/rc,
-no-trade last3 stillCPU-active. Next push PRIVATEWIP and ownexactheadWindowsCI;
-then current-sourcePGO once fullbaseline drains or measured allowedtailoverlap.
-PGOhelper alreadypins5bc. Prepared futurehelpers+hashes recorded in
-OUTR/prepared-followup-inputs-v2.json (NOT measurement execution). GoalACTIVE.
-
-## Unpruned repair and Windows evidence — 2026-12-22 17:04 UTC
-
-Pre-guard2 actualnegative is COMPLETE_EXPECTED_LEGACY_REORDER_NEGATIVE:
-ordinary3/470, response1/428, UNPRUNEDresponse1/492, HUMAN4/416 allPASS;
-UNPRUNED3followups has exactly2 expected assertions (Niv pair2vs7 andsingle1vs7).
-Immutable sourcef733/test93/binb36f3501, full receipt OUTR/verification-pre-guard2.json.
-ROOT fixed ONLY2legacy reorder host guards in e4a39819d, nowSOURCE
-5bc27e0e274e851e462b6bb41055abadc60d021b, TEST93unchanged. Fourtarget official
-Release build and qualified76/20-case matrix active as above. No broad response
-prune. Original strict-floor Ring4negative remains unchanged and unapproved.
-
-Older Windows priority-replay repair51083033934 passed all checks at16:58:50,
-including unit/viewer line/reference safety (source391/testb30). Older cleanup/
-Portent proposal51086039325 built successfully but fullunits5458/5457pass,
-3989566assertions/4fail ONLYoriginalRing, viewerchecks skipped (sourceb71/testd7).
-Neither certifies currentcombinedsource. Completion562/584 settled;2h563/585
-retired. Exact current receipts and logs in OUTR/windows-{menu,cleanup}-ci.*.
-
-Baseline scorer passed950/1000 and gi999 completed, but27 CPU-consuming threads
-stillactive on measured5second window17:03; normal final rc/JSON not yet present.
-No-trade last3 CPU-consuming workers remain active. No second big run started.
-Prepared PGO helper updated to5bc after qualifiedmatrix only; baseline profile
-import, measurement staging, discard bounds validator are prepared NOTRUN.
-Overall overnight-chain timer591 VERIFIED, next16:50UTC; ROOT25min owner
-618 actually fired16:20:25, next16:45:25. Same-type backup41 VERIFIED due
-16:47:04. Completed run timers are retired. No closed-host/container recovery
 Overall overnight-chain timer852 VERIFIED, next18:55:39UTC after manual16:55
 audit; ROOT25min owner618 next17:10:25. Same-type backup43 VERIFIED due17:12:16.
 Baseline recurring2h874 VERIFIED, next19:01:16, after manual17:01 audit (599 retired).
@@ -1131,6 +1038,9 @@ Strict3 remains. Correct/extend this fixture with reachable native mana and
 requalify after frozen builds; retain the Ring tail-replanning check. No rule
 change is needed on the strength of this constructed board. Other aggregate,
 cost, profile and convergence stages remain open.
+are in prototypehandoff/scratch focused-default.log. This is a quality regression,
+not a changed modeling assumption or permission to weaken the test.
+
 Root asked USER async whether guaranteed immediate lethal can override3mana
 (recommended) versus always3; pending. Latest explicitalways3 is retained until
 response, while independent R-fixer/Brainstorm/small-hand checks continue. No

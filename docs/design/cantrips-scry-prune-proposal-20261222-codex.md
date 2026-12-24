@@ -141,7 +141,6 @@ ROOT sole owner; source/test frozen through census. Same-type backup35 and
 ownership618 remain verified. Finish census before further source changes.
 
 ## Completed development census and Windows results — 15:43UTC
-## Completed development census and Windows results — 15:47UTC
 
 Three-arm development census151249/session1971 completed normal0 and all runtime
 pins/BATCHdone/three outcomes verified. Source2a006367/testc5c203; same Release,
