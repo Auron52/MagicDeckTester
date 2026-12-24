@@ -341,3 +341,6 @@ Plan:
 - 00:45 UTC: **Terastodon lower-cap chain DONE** (build/scratch/duel/tera_small_500/lower_comparison.md, head
   500583301): caps 2/3/4/6/8 give 0 winner changes and 0 state-digest changes vs 8 on the 20-game census; work units
   within 0.07%. Default stays 8 (no evidence for a narrower provider menu). Chain closed; the r6 A/B requeue is separate.
+- 01:00 UTC: **wip/ctl-p12 done** (generic Isochron cast-a-copy for every imprint (Chant/Dawn Charm/Boomerang once their
+  packages land; counters need the W3 opponent-turn window), spell replicate + Shattering Spree (destroy via P1a), fixed
+  a P13 bug: Scepter target/scry pins missing from both plan signatures). Added to CI-fix group D after p13.
