@@ -85385,11 +85385,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                                 const BpPrefixSnap* bp_resume, int caller_line, int m2_seen0, int* m2_seen_out,
                                 bool* passive_complete, TurnSolver::PassiveBreakpointRecords* passive_events);
 
-static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, bool is_pre_combat,
-                            std::vector<Action>* out_breakpoint,   // default args on the fwd decl
-                            BpPrefixSnap* bp_capture, const BpPrefixSnap* bp_resume,
-                            int caller_line, bool* passive_complete,
-                            TurnSolver::PassiveBreakpointRecords* passive_events)
+// One attempt of an apply (ApplyPlanDirect below is the line payer's restart loop around it).
+static void ApplyPlanDirectOnce(GameState& state, const TurnSolver::Plan& plan_in, bool is_pre_combat,
+                                std::vector<Action>* out_breakpoint,
+                                BpPrefixSnap* bp_capture, const BpPrefixSnap* bp_resume,
+                                int caller_line, bool* passive_complete,
+                                TurnSolver::PassiveBreakpointRecords* passive_events)
 try
 {
     // MTG_PREP_PLY: a preparation endpoint stub is searched here, when the host scores it (see PrepPlyMerge).
@@ -85465,6 +85466,111 @@ catch (const NativeMainCompleted&)
 {
     // The replacement continuation already owns the rest of this main. Every
     // old plan scope has unwound; no old trailing activation or deferred work runs.
+}
+
+// Is this apply part of a beyond-horizon rollout (the playout past the search's horizon)? Defined below, after the
+// rollout's own thread-locals.
+static bool InBeyondHorizonRollout();
+
+// THE LINE PAYER'S RESTART LOOP (MTG_LINE_PAYER, LinePayProbe.h; default OFF, one bool test when off). An attempt whose
+// cast is dropped for mana while the line backtracker realises the line throws linepay::Restart from the cast payment;
+// the apply is rewound to its entry (the board, the caller's output channels, the drop sinks, the live executor's
+// per-apply counters and, in the real game, the log) and run again with the realised payments pinned, so every cast
+// and everything between is replayed by this same applier. Eligible: the search's applies and the real game's apply;
+// the beyond-horizon rollouts only under MTG_LINE_PAYER_ROLLOUT (USER 2026-12-18: measure the search first).
+// Not eligible (and counted): the mana oracle's copies, a breakpoint prefix capture already holding a snapshot, and a
+// plan with fewer than two casts (no earlier payment to re-choose).
+static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, bool is_pre_combat,
+                            std::vector<Action>* out_breakpoint,   // default args on the fwd decl
+                            BpPrefixSnap* bp_capture, const BpPrefixSnap* bp_resume,
+                            int caller_line, bool* passive_complete,
+                            TurnSolver::PassiveBreakpointRecords* passive_events)
+{
+    if (!linepay::LiveOn())
+    {
+        ApplyPlanDirectOnce(state, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
+                            passive_complete, passive_events);
+        return;
+    }
+    int why = 0;
+    if (manaoracle::t_hook != nullptr || linepay::t_suppress_lrk != 0) { why = 1; }
+    else if (!linepay::IsRealBoard(state) && !linepay::LiveRolloutOn()
+             && (plan_in.horizon_leaf || InBeyondHorizonRollout())) { why = 2; }
+    else if (bp_capture != nullptr && bp_capture->valid) { why = 3; }
+    else
+    {
+        int casts = 0;
+        for (const Action& a : plan_in.actions)
+        { if (a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::CastFromGraveyard) { ++casts; } }
+        if (casts < 2 && plan_in.prep_ply_depth <= 0 && !plan_in.main_setup_prefix) { why = 4; }
+    }
+    linepay::LiveScope live(why == 0);
+    if (why != 0)
+    {
+        linepay::NoteIneligible(why);
+        ApplyPlanDirectOnce(state, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
+                            passive_complete, passive_events);
+        return;
+    }
+    // The rewind: everything an attempt writes that a re-attempt must find as it was at entry.
+    const GameState entry = state;
+    const std::vector<Action> out_bp0 = out_breakpoint != nullptr ? *out_breakpoint : std::vector<Action>{};
+    const bool pc0 = passive_complete != nullptr ? *passive_complete : false;
+    std::optional<TurnSolver::PassiveBreakpointRecords> pe0;
+    if (passive_events != nullptr) { pe0 = *passive_events; }
+    const int m2_in0 = t_m2_tail_seen0_in;
+    const std::uint64_t drops0 = g_dropped_cast_count;
+    auto sz = [](const std::vector<std::string>* v) { return v != nullptr ? v->size() : std::size_t(0); };
+    std::vector<std::string>* const sinks[5] = { g_enum_drop_names, g_line_order_capture, g_human_step_fail_sink,
+                                                 g_play_dropped_cast_sink, g_play_dropped_reason_sink };
+    std::size_t sink0[5];
+    for (int k = 0; k < 5; ++k) { sink0[k] = sz(sinks[k]); }
+    const int d0i0 = g_live_d0_inline_fired, d0d0 = g_live_d0_dug, pbm0 = g_live_playback_max_ord,
+              pbu0 = g_live_playback_used;
+    const std::uint64_t pbd0 = g_live_playback_done;
+    const bool rcf0 = g_live_record_close_fired;
+    // The real game's log (the search runs with no logger): the whole logger, and its tap's length.
+    std::optional<GameLogger> alog0, rlog0;
+    std::size_t atap0 = 0, rtap0 = 0;
+    if (g_apply_logger != nullptr)
+    { alog0 = *g_apply_logger; if (g_apply_logger->Tap() != nullptr) { atap0 = g_apply_logger->Tap()->size(); } }
+    if (g_reveal_logger != nullptr && g_reveal_logger != g_apply_logger)
+    { rlog0 = *g_reveal_logger; if (g_reveal_logger->Tap() != nullptr) { rtap0 = g_reveal_logger->Tap()->size(); } }
+    for (;;)
+    {
+        try
+        {
+            ApplyPlanDirectOnce(state, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
+                                passive_complete, passive_events);
+            return;
+        }
+        catch (const linepay::Restart&)
+        {
+            state = entry;
+            if (out_breakpoint != nullptr) { *out_breakpoint = out_bp0; }
+            if (bp_capture != nullptr) { *bp_capture = BpPrefixSnap{}; }
+            if (passive_complete != nullptr) { *passive_complete = pc0; }
+            if (passive_events != nullptr) { *passive_events = *pe0; }
+            t_m2_tail_seen0_in = m2_in0;
+            g_dropped_cast_count = drops0;
+            for (int k = 0; k < 5; ++k) { if (sinks[k] != nullptr && sinks[k]->size() > sink0[k]) { sinks[k]->resize(sink0[k]); } }
+            g_live_d0_inline_fired = d0i0; g_live_d0_dug = d0d0; g_live_playback_max_ord = pbm0;
+            g_live_playback_used = pbu0; g_live_playback_done = pbd0; g_live_record_close_fired = rcf0;
+            if (alog0)
+            {
+                std::vector<std::string>* tap = g_apply_logger->Tap();
+                *g_apply_logger = *alog0;
+                if (tap != nullptr && tap->size() > atap0) { tap->resize(atap0); }
+            }
+            if (rlog0)
+            {
+                std::vector<std::string>* tap = g_reveal_logger->Tap();
+                *g_reveal_logger = *rlog0;
+                if (tap != nullptr && tap->size() > rtap0) { tap->resize(rtap0); }
+            }
+            (void)live.Next();
+        }
+    }
 }
 
 // The innermost rollout turn's plan depth (t_echo_rollout_turn_depth, defined below with its census).
@@ -88755,13 +88861,18 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             NoteLineNoncreatureCast(def);   // MTG_LINE_NC_LEFT (executor twin: CastSpellFromHand)
             NoteLineSeqCast(def);           // MTG_LINE_SEQ_REST (executor twin: CastSpellFromHand)
             cast_haste_from_mana = is_creature && !bestow && TakeHasteFloatForCreatureSpell(state, pay_bill);
-            if (linepay::On())   // MTG_LINEPAY_PROBE: record the cast's payment (count-only)
+            bool paid_ok = false;
+            // MTG_LINEPAY_PROBE (count-only) / MTG_LINE_PAYER (live): record the cast's payment; on a live re-apply the
+            // line backtracker's pinned payment for this cast is applied instead of the payer's (LinePayProbe.h).
+            bool pin_paid = false;
+            if (linepay::On())
             {
                 linepay::CastPre(state, pay_bill, is_creature, def.card, g_pay_sac_victim, reserved_host, name.c_str(),
                                  (def.params.untap_x_mana_sources || def.params.etb_untap_lands > 0) ? "tap-ahead"
-                                                                                                 : nullptr);
+                                 : def.params.trick_double_power ? "doubler" : nullptr, chosen_x);
+                pin_paid = linepay::PinPay(state, reserved_host, paid_ok);
             }
-            bool paid_ok = false;
+            if (!pin_paid)
             {
                 ScarceHeldOnlyScope _sho(reserved_host > 0);   // the scarce hold outranks the host's (ManaPayment.h)
                 PayReservedHostScope _prh(reserved_host);   // the rest walk releases it (MTG_LINE_SEQ_LAND_AURA)
@@ -88771,7 +88882,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                                     [&] { return TapForCostDirect(state, pay_bill, is_creature); }, paid_ok))
                 { paid_ok = TapForCostDirect(state, pay_bill, is_creature); }
             }
-            if (reserved_host > 0)
+            if (reserved_host > 0 && !pin_paid)
             {
                 SetPermTapped(state, state.active_player_index, reserved_host, false);
                 if (!paid_ok) { paid_ok = TapForCostDirect(state, pay_bill, is_creature); }
@@ -97257,6 +97368,9 @@ static std::atomic<long long> g_echo_unc_searched{0}, g_echo_unc_narrow{0}, g_ec
 // still the searcher whose candidate launched the rollout. So the census asks this instead.
 static thread_local int t_echo_rollout_turn_depth = 1;
 static int RolloutTurnDepth() { return t_echo_rollout_turn_depth; }
+// MTG_LINE_PAYER's rollout split (ApplyPlanDirect): a rollout turn at depth <= 0 (the greedy playout past the
+// searcher's horizon) or the narrowed tail rollout.
+static bool InBeyondHorizonRollout() { return t_rollout_narrow || (g_rollout_nest > 0 && t_echo_rollout_turn_depth <= 0); }
 static void NoteEchoUncoveredSearch(const GameState& s, const Permanent& p, int ordinal, int pin)
 {
     if (ordinal < EchoPinCount(pin) || HumanPlayActive() || !greedywindow::InWindow(0)) { return; }
