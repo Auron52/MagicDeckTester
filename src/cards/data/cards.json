@@ -20964,6 +20964,41 @@
     "attacks_alone_only": true,
     "unblocked_attack_sets_life": 1
    }
+  },
+  {
+   "name": "Ajani Vengeant",
+   "mana_cost": "{2}{R}{W}",
+   "types": [
+    "Planeswalker"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Ajani"
+   ],
+   "keywords": [],
+   "oracle_text": "+1: Target permanent doesn't untap during its controller's next untap step.\n−2: Ajani deals 3 damage to any target and you gain 3 life.\n−7: Destroy all lands target player controls. [W1-2, 2026-12-24. Enters with loyalty 3; one loyalty ability per turn, the turn he lands too (all three TARGET, so the same-turn route is the site-9 post-entry activation); legend rule engine-enforced. +1 freeze_target_permanent: sets Permanent::skip_next_untap (the exert flag, consumed by the permanent's CURRENT controller's next untap step in both worlds -- the 2008-10-01 ruling); target SEARCHED: vs a LIVE opponent (a duel side, a blocking control replay) each opposing permanent class plus a no-effect representative (Ajani himself: he never taps; every own target folds to it), vs the passive goldfish the representative alone (every opposing permanent is inert there). -2 damage_any_gain_life 3/3: the shared any-target primitive (DealPermanentAbilityDamage; a planeswalker loses loyalty) then ONE life gain; a target illegal at resolution: no damage, no life (CR 608.2b), the loyalty stays paid; target SEARCHED (the opponent's face, plus each opposing creature / planeswalker class vs a live opponent; our own never: dominated). -7 destroy_lands_target_player: every land the chosen player controls, destroyed together (indestructible survives); target player SEARCHED (opponent / us). HUMAN PLAY: +1 a board click over every targetable permanent, -2 the target chooser over both players and every creature / planeswalker, -7 the player as a plan variant. DUEL: a frozen projection's flag does not cross to the owner's real state yet (the duel layer's Freeze message is not built), so the +1 on an opposing permanent is a stated partial there.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 3,
+    "loyalty_abilities": [
+     {
+      "delta": 1,
+      "effect": "freeze_target_permanent"
+     },
+     {
+      "delta": -2,
+      "effect": "damage_any_gain_life",
+      "amount": 3,
+      "gain": 3
+     },
+     {
+      "delta": -7,
+      "effect": "destroy_lands_target_player"
+     }
+    ]
+   }
   }
 ]
 }

@@ -52993,6 +52993,56 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     }
                     continue;
                 }
+                else if (ab.effect == "freeze_target_permanent" || ab.effect == "damage_any_gain_life"
+                         || ab.effect == "destroy_lands_target_player")
+                {
+                    // W1-2 AJANI VENGEANT (and Sorin the Mirthless -7): one action per searched TARGET on enchant_target.
+                    //   +1 freeze: 0 = the walker itself (the no-effect representative: it never taps; every own
+                    //      target folds to it -- freezing our own permanent never helps) and, vs a LIVE opponent
+                    //      (TapPingOpponentLive), each opposing permanent class (identical copies folded); vs the
+                    //      passive goldfish every opposing permanent is inert, so the representative alone.
+                    //   damage+gain: the opponent's face (0) and, vs a live opponent, each legal opposing creature /
+                    //      planeswalker class; never our own (dominated: damage to us or ours buys nothing here).
+                    //   -7 lands: the opponent (0) and us (kAbilitySelfTarget), two variants.
+                    // Human play: the board-click / target chooser asks the full legal set at resolution.
+                    std::vector<int> tg;
+                    if (ab.effect == "destroy_lands_target_player") { tg = { 0, kAbilitySelfTarget }; }
+                    else
+                    {
+                        tg.push_back(0);
+                        if (TapPingOpponentLive(state))
+                        {
+                            std::vector<int> kept;
+                            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+                            {
+                                const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+                                if (q.controller_index == state.active_player_index || q.card.m_number == 0) { continue; }
+                                if (ab.effect == "damage_any_gain_life"
+                                    ? !BurnPermanentTargetLegal(state, state.active_player_index, q)
+                                    : OpposingUntargetable(state, q, state.active_player_index)) { continue; }
+                                bool dup = false;
+                                for (int k : kept)
+                                {
+                                    const Permanent& r = state.battlefield[static_cast<std::size_t>(k)];
+                                    if (r.card.m_name != q.card.m_name || r.controller_index != q.controller_index) { continue; }
+                                    if (LegendCopiesInterchangeable(state, std::vector<int>{ k, i })) { dup = true; break; }
+                                }
+                                if (dup) { continue; }
+                                kept.push_back(i);
+                                tg.push_back(q.card.m_number);
+                            }
+                        }
+                    }
+                    for (int target : tg)
+                    {
+                        Action a; a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number; a.loyalty_ability = li;
+                        a.enchant_target = target; a.is_noncreature = true;
+                        a.eval = (ab.effect == "damage_any_gain_life" && target == 0) ? std::max(1, ab.amount * DMG) : 1;
+                        actions.push_back(std::move(a));
+                    }
+                    continue;
+                }
                 else if (ab.effect == "face_damage") { ev = ab.amount * DMG; }
                 else if (ab.effect == "food_token") { ev = DMG / 3; }
                 else if (ab.effect == "elk_transform")

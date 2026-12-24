@@ -168,6 +168,15 @@
     "toughness": "4",
     "type_line": "Creature — Elemental"
   },
+  "Ajani Vengeant": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{2}{R}{W}",
+    "oracle_text": "+1: Target permanent doesn't untap during its controller's next untap step.\n−2: Ajani deals 3 damage to any target and you gain 3 life.\n−7: Destroy all lands target player controls.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Ajani"
+  },
   "Ajani's Pridemate": {
     "cmc": 2.0,
     "keywords": [],

@@ -523,3 +523,79 @@ TEST_CASE("W1-2 Master: the block AI reads an unblocked Master as the life it ta
     W12Put(s, "Master of Cruelties", 30);
     CHECK(ctrlblock::UnblockedDamage(s, *W12Find(s, 30)) == 14);
 }
+
+// =====================================================================================================================
+// Ajani Vengeant -- +1 freeze, -2 damage + gain, -7 destroy all lands of target player
+// =====================================================================================================================
+
+TEST_CASE("W1-2 Ajani: +1 freezes the target through its controller's next untap step (rollout == executor)")
+{
+    GameState s = W12Board();
+    s.ctrl_block = 1;                                     // a live opponent: opposing targets are searched
+    W12Put(s, "Ajani Vengeant", 50);
+    Permanent& m = W12Put(s, "Mountain", 91, 1);
+    m.tapped = true;
+    std::set<int> tg;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        for (const Action& a : p.actions)
+        { if (a.kind == Action::Kind::ActivateLoyalty && a.loyalty_ability == 0) { tg.insert(a.enchant_target); } }
+    }
+    CHECK(tg.count(0) == 1);
+    CHECK(tg.count(91) == 1);                             // fails without the per-target emission
+    const TurnSolver::Plan pick = W12Plan({ W12Loyalty("Ajani Vengeant", 50, 0, 91) });
+    GameState ro = s;
+    TurnSolver::ApplyPlan(ro, pick, true);
+    AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(eng, pick, true);
+    GameState ex = s;
+    eng.TakeTurn(ex, true, [](GameState&) {});
+    for (const GameState* g : { &ro, &ex })
+    {
+        CHECK(W12Find(*g, 91)->skip_next_untap);
+        CHECK(W12Find(*g, 50)->loyalty == 4);
+    }
+    // Vs the passive goldfish: the representative alone.
+    GameState gf = s;
+    gf.ctrl_block = 0;
+    tg.clear();
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(gf, true))
+    {
+        for (const Action& a : p.actions)
+        { if (a.kind == Action::Kind::ActivateLoyalty && a.loyalty_ability == 0) { tg.insert(a.enchant_target); } }
+    }
+    CHECK(tg == std::set<int>{ 0 });
+}
+
+TEST_CASE("W1-2 Ajani: -2 deals 3 and gains 3; a target gone at resolution gains nothing; -7 destroys one player's lands")
+{
+    {
+        GameState s = W12Board();
+        W12Put(s, "Ajani Vengeant", 50);
+        ApplyLoyaltyAbility(s, 0, 50, 1, 0);
+        CHECK(s.players[1].life == 17);
+        CHECK(s.players[0].life == 23);
+        CHECK(W12Find(s, 50)->loyalty == 1);
+    }
+    {
+        GameState s = W12Board();
+        W12Put(s, "Ajani Vengeant", 50);
+        ApplyLoyaltyAbility(s, 0, 50, 1, 92);             // #92 is not on the battlefield
+        CHECK(s.players[0].life == 20);                   // fails without the fizzle gate on the gain
+        CHECK(s.players[1].life == 20);
+        CHECK(W12Find(s, 50)->loyalty == 1);              // the cost stays paid
+    }
+    {
+        GameState s = W12Board();
+        Permanent& aj = W12Put(s, "Ajani Vengeant", 50);
+        aj.loyalty = 7;
+        for (Counter& c : aj.counters) { if (c.type == Counter::Type::Loyalty) { c.count = 7; } }
+        W12Put(s, "Mountain", 91, 1);
+        W12Put(s, "Mountain", 92, 1);
+        W12Put(s, "Island", 30, 0);
+        ApplyLoyaltyAbility(s, 0, 50, 2, 0);
+        CHECK(W12Find(s, 91) == nullptr);
+        CHECK(W12Find(s, 92) == nullptr);
+        CHECK(W12Find(s, 30) != nullptr);                 // ours survive
+    }
+}
