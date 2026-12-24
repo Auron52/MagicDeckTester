@@ -714,6 +714,9 @@ bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck)
 //        saga_ch3_gain_control_opp_permanent (Kiora Bests the Sea God ch. III), cast_trigger_destroy_target_permanents
 //        (Ulamog's cast trigger). The lock test itself is unchanged: a turn the opponent ends with a land is never free.
 //        (White Orchid Phantom stays OUT for its own reason above: the opponent's land count never falls.)
+//   IN   the land destroy-alls (P2, 2026-12-24): destroy_all_type_mask with Land (Jokulhaups: every land, both sides)
+//        or NonbasicLand (Ruination: every nonbasic) -- under the same ruling as the single-target removals above (an
+//        underestimate: an opponent left with a basic still plays its next land, and that turn is not free).
 // MAIN, plus the SIDEBOARD only when a main-deck wish can fetch from it (DeckWishesFromSideboard): an unreachable
 // sideboard card never resolves (Vampires holds Worldfire in a wishless sideboard). A deck this misses still
 // receives the credit in play (the lock check is general, USER 2026-11-21); only the search's turn-edge prunes stay
@@ -736,7 +739,8 @@ bool GoldFishRunner::DeckMayLockOpponent(const Decklist& deck)
             if (p.exile_all_permanents_hands_graveyards || p.annihilator > 0
                 || (sire_in && p.endstep_each_player_discards_hand)
                 || p.etb_destroy_artifact_enchantment_land || p.sac_outlet_destroy_nonbasic_land
-                || p.saga_ch3_gain_control_opp_permanent || p.cast_trigger_destroy_target_permanents > 0)
+                || p.saga_ch3_gain_control_opp_permanent || p.cast_trigger_destroy_target_permanents > 0
+                || (p.destroy_all_type_mask & (CardParams::kDestroyAllLand | CardParams::kDestroyAllNonbasicLand)) != 0)
             { return true; }
         }
         return false;

@@ -638,6 +638,19 @@ std::vector<int> MassThreat(const GameState& act, const StackEntry& e, const Car
     else if (d.params.damage_opp_creatures_mv_cast) { dmg = act.mv_cast_this_turn - d.card.m_mana_cost.ManaValue(); }
     else if (d.params.destroy_all_enchantments) { ench = true; }
     else if (d.params.pay_x_life_all_creatures_minus_x) { minus = e.chosen_x.value_or(0); }
+    // P2 destroy all (Wrath of God, Day of Judgment, Jokulhaups, Ruination): every responder permanent of a listed type
+    // on its live copy (under Opalescence our non-Aura enchantments are creatures), less the indestructible -- the
+    // resolver's own predicate (DestroyAllMatches).
+    if (d.params.destroy_all_type_mask != 0 && dmg <= 0 && minus <= 0 && !ench)
+    {
+        for (const Permanent& p : act.battlefield)
+        {
+            if (p.controller_index == act.active_player_index) { continue; }
+            if (DestroyAllMatches(act, p, d.params.destroy_all_type_mask) && !PermanentIndestructible(act, p))
+            { out.push_back(p.card.m_number); }
+        }
+        return out;
+    }
     if (dmg <= 0 && minus <= 0 && !ench) { return out; }
     for (const Permanent& p : act.battlefield)
     {
