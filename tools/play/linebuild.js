@@ -1253,6 +1253,11 @@
                body: `Look at the top ${pl(ex.length, 'card')} of your library. Put one into your hand (it becomes playable ` +
                      'this turn); the other goes to the bottom. Taking one is mandatory.',
                no: "Use the AI's pick" };
+    if (role === 'fof_pile')   // P8 Fact or Fiction (core/OpponentChoice.h ResolveOpponentSeparatedPiles)
+      return { shape: 'pick', title: `${src.replace(/:.*$/, '')} — choose a pile`,
+               body: 'The opponent separated the revealed cards into two piles (see the prompt). Click any card: ' +
+                     'its whole pile goes into your hand and the other pile into your graveyard.',
+               no: "Use the AI's pick" };
     if (role === 'reveal_top')
       return { shape: 'yesno', title: `${src} — reveal the top card?`,
                body: `The top card of your library${first ? `, ${first},` : ''} qualifies. Reveal it and put it into ` +
