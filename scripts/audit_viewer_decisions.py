@@ -253,6 +253,9 @@ MANIFEST = {
     "tap_subtype_draw_subtype": ("main_phase",          truthy),
     "pay_draw_cost": ("main_phase",                     truthy),
     "tap_bounce_legendary_creature": ("main_phase",     truthy),
+    # P15: Liquimetal Coating / Torque's "{T}: target permanent becomes an artifact until end of turn": one plan variant
+    # per identity class of legal target (main.cpp shows the target), the Karakas shape.
+    "tap_grant_artifact_type_target": ("main_phase",   truthy),
     "kicked_etb_target_land_island": ("main_phase",     truthy),
     "land_aura_can_target_opponent": ("main_phase",     truthy),
     "reveal_subtype_or_pay": ("main_phase",             truthy),
@@ -1861,6 +1864,12 @@ INERT_PARAMS = {
     "grants_other_enchantments_shroud": "Sterling Grove's static shroud grant -- no choice; it only REMOVES our own enchantments from every targeting site's legal set",
     "static_all_permanents_enchantments": "Enchanted Evening's layer-4 static (every permanent is also an enchantment) -- no target, mode or 'may'; it only changes what the enchantment readers see",
     "static_animate_other_nonaura_enchantments_mv": "Opalescence's layer-4/7b static (other non-Aura enchantments are MV/MV creatures) -- no choice; the new attackers surface through the existing attackers decision",
+    "static_all_creatures_lose_abilities_base_1_1": "Humility's layer-6 + 7b static (creatures lose all abilities, base 1/1) -- no target, mode or 'may'; it only changes what the ability / P/T readers see (P15)",
+    "static_all_lands_creatures_1_1": "Living Plane's layer-4 + 7b static (lands are 1/1 creatures) -- no choice; the new attackers / blockers surface through the existing combat decisions (P15)",
+    "static_all_permanents_artifacts": "Mycosynth Lattice's layer-4 static (every permanent is also an artifact) -- no choice (P15)",
+    "static_all_cards_colorless": "Mycosynth Lattice's colourless static -- no choice; read at the colour chokepoints (P15)",
+    "static_spend_mana_any_color": "Mycosynth Lattice's spend-as-any-colour static -- no choice; it widens what each source can pay (P15)",
+    "all_lands_gain_basic_land_type": "Urborg / Yavimaya's layer-4 land-type grant -- no choice; it adds a subtype and an intrinsic mana colour to every land (P15)",
     "sac_tutor_top_types": "Sterling Grove's search spec (the activation's tutor types) -- the choice is the sac_tutor_top_cost main_phase variant",
     "equip_scale_power_per_equipment": "Golem-Skin Gauntlets' dynamic +1/+0 per Equipment attached to the host. A static characteristic-modifying value with no target, mode, division or 'may'; the only decision on the card is WHICH host, which is the existing equip plan-line axis",
     "equip_scale_tough_per_equipment": "toughness twin of equip_scale_power_per_equipment; same reasoning -- a static value, no choice",

@@ -4413,6 +4413,46 @@
    }
   },
   {
+   "name": "Urborg, Tomb of Yawgmoth",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Each land is a Swamp in addition to its other land types. [P15 GLOBAL ADDITIVE BASIC-LAND-TYPE GRANT (all_lands_gain_basic_land_type \"Swamp\"; CR 613.1d layer 4, CR 305.6): while it is on the battlefield every land PERMANENT of both sides, itself included, has the Swamp subtype (LandHasSubtypeNow / ControlsSubtype) and the intrinsic '{T}: Add {B}' (EffectiveProducesFor adds {B} after its own colours; a battlefield fetchland gains it too). Printed subtypes stay empty: in library / hand / graveyard it is not a Swamp card. produces ['B'] is its own granted mode and what hand-side estimates read. Legendary. APPROXIMATED, disclosed: a land tapped for the granted colour is charged as its printed mode would be (Ancient Tomb's damage / amount); fixed precedence against Spreading Seas-style Island setting (the setting effect wins); raw battlefield `produces` reads outside EffectiveProducesFor miss the grant.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "B"
+    ],
+    "all_lands_gain_basic_land_type": "Swamp"
+   }
+  },
+  {
+   "name": "Yavimaya, Cradle of Growth",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Each land is a Forest in addition to its other land types. [P15 GLOBAL ADDITIVE BASIC-LAND-TYPE GRANT (all_lands_gain_basic_land_type \"Forest\"; CR 613.1d layer 4, CR 305.6): while it is on the battlefield every land PERMANENT of both sides, itself included, has the Forest subtype (LandHasSubtypeNow / ControlsSubtype) and the intrinsic '{T}: Add {G}' (EffectiveProducesFor adds {G} after its own colours; a battlefield fetchland gains it too). Printed subtypes stay empty: in library / hand / graveyard it is not a Forest card. produces ['G'] is its own granted mode and what hand-side estimates read. Legendary. APPROXIMATED, disclosed: a land tapped for the granted colour is charged as its printed mode would be (Ancient Tomb's damage / amount); fixed precedence against Spreading Seas-style Island setting (the setting effect wins); raw battlefield `produces` reads outside EffectiveProducesFor miss the grant.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "G"
+    ],
+    "all_lands_gain_basic_land_type": "Forest"
+   }
+  },
+  {
    "name": "Hunted Phantasm",
    "mana_cost": "{1}{U}{U}",
    "types": [
@@ -7345,6 +7385,54 @@
      "C"
     ],
     "sacrifice_draw_cost": "{1}"
+   }
+  },
+  {
+   "name": "Mycosynth Lattice",
+   "mana_cost": "{6}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "All permanents are artifacts in addition to their other types.\nAll cards that aren't on the battlefield, spells, and permanents are colorless.\nPlayers may spend mana as though it were mana of any color. [P15 THREE GLOBAL SYMMETRIC STATICS. (1) static_all_permanents_artifacts: LAYER 4 via RefreshTypeStatics (Card::kTsAddedArtifact), every permanent of both sides, so every artifact reader (removal targets, Karn's static, Copy Artifact) sees it. (2) static_all_cards_colorless: AllCardsColorless(state), read at the colour chokepoints listed at its definition (the rest of the colour reads are a disclosed census owed with the first opposing colour-reading card). (3) static_spend_mana_any_color: while a Lattice is on the battlefield every mana SOURCE may pay any coloured pip (EffectiveProducesFor adds W/U/B/R/G after its own colours; a {C}-only cost still needs colourless). APPROXIMATED: mana already FLOATING keeps its colour. Sideboard card in Artifact Destruction (2), reached only by Karn, the Great Creator's -2 (P16).]",
+   "template": "custom",
+   "parameters": {
+    "static_all_permanents_artifacts": true,
+    "static_all_cards_colorless": true,
+    "static_spend_mana_any_color": true
+   }
+  },
+  {
+   "name": "Liquimetal Coating",
+   "mana_cost": "{2}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{T}: Target permanent becomes an artifact in addition to its other types until end of turn. [P15 LAYER-4 TARGETED TYPE GRANT (tap_grant_artifact_type_target \"any\"): PermAbilityMode::TapGrantArtifact, a {T}-only activation (a noncreature artifact: no summoning sickness, CR 302.6) whose TARGET is SEARCHED -- one plan variant per identity class of legal target, either side (shroud / hexproof respected; an artifact is a legal target but a provable no-op, folded away). The grant is Permanent::coated_artifact_eot, applied by RefreshTypeStatics as Card::kTsAddedArtifact (layer 4), cleared at both cleanup sites and NOT copiable (CR 707.2). Colour unchanged (Scryfall ruling). Not activating is the always-offered empty choice. DEFERRED: the duel's opponent-turn windows (coat in their upkeep under Karn; coat + instant removal in one response) -- a new responder option family.]",
+   "template": "custom",
+   "parameters": {
+    "tap_grant_artifact_type_target": "any"
+   }
+  },
+  {
+   "name": "Liquimetal Torque",
+   "mana_cost": "{2}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{T}: Add {C}.\n{T}: Target nonland permanent becomes an artifact in addition to its other types until end of turn. [Mana rock producing {C} (mana_rock + produces) PLUS the Liquimetal Coating grant with a nonland filter (tap_grant_artifact_type_target \"nonland\", PermAbilityMode::TapGrantArtifact): the {T} is shared, so one or the other per untap (the payment holds the Torque back when a plan carries the grant). Target searched as for Coating, layer 4 until end of turn, not copiable. DEFERRED as for Coating: opponent-turn windows.]",
+   "template": "custom",
+   "parameters": {
+    "mana_rock": true,
+    "produces": [
+     "C"
+    ],
+    "tap_grant_artifact_type_target": "nonland"
    }
   },
   {
@@ -20698,6 +20786,37 @@
    "template": "custom",
    "parameters": {
     "static_animate_other_nonaura_enchantments_mv": true
+   }
+  },
+  {
+   "name": "Humility",
+   "mana_cost": "{2}{W}{W}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "All creatures lose all abilities and have base power and toughness 1/1. [P15 LAYER-6 + 7b TYPE STATIC (static_all_creatures_lose_abilities_base_1_1; RefreshTypeStatics, SpellEffects.h). Every creature on the battlefield of BOTH sides, after every layer-4 type change (Living Plane's lands, Opalescence's and Karn's animations, Enchanted Evening), loses every ability: its keywords read as absent (Card::kTsAbilitiesLost) and its definition reads through its ability-loss twin (CardDefinition::ability_loss_twin: the same card with every param at its default, so no mana ability, trigger, static or activation), so an animated land makes no mana and a lord grants nothing. Then layer 7b base P/T 1/1, ordered against Opalescence's mana-value set and Living Plane's 1/1 by TIMESTAMP (CR 613.7; Permanent::ts_stamp), and 7c pumps / 7d counters apply on top. CR 613.6: an Opalescence or Humility that is itself a creature loses its ability yet KEEPS APPLYING. A creature entering under Humility has no ETB trigger (the refresh runs at the top of the enter cascade, before its own triggers); one dying under it has no dies trigger (look-back). CAST triggers still fire. APPROXIMATED, disclosed: an ability granted by another layer-6 effect with a LATER timestamp (an Aura, Equipment or until-EOT grant) survives regardless of timestamp order; a creature's own as-enters replacements (enters tapped / with counters) still apply as it enters; by-name definition reads of a battlefield permanent bypass the twin. Goldfish: our list has no creatures, so it matters only beside our own Living Plane, where it removes our lands' mana; never forced (do nothing is always offered).]",
+   "template": "custom",
+   "parameters": {
+    "static_all_creatures_lose_abilities_base_1_1": true
+   }
+  },
+  {
+   "name": "Living Plane",
+   "mana_cost": "{2}{G}{G}",
+   "types": [
+    "Enchantment"
+   ],
+   "supertypes": [
+    "World"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "All lands are 1/1 creatures that are still lands. [P15 LAYER-4 + 7b TYPE STATIC (static_all_lands_creatures_1_1; RefreshTypeStatics, SpellEffects.h): every land on the battlefield of BOTH sides gets Creature (Card::kTsAddedCreature) and base P/T 1/1 (Card::kTsSetPt, saved and restored like Opalescence's), ordered against Opalescence's mana-value set by TIMESTAMP (EE + Opalescence + Living Plane: the newer of the two decides 0/0 or 1/1). 7c pumps / 7d counters on top; a land made 0/0 dies at the shared SBA checkpoint (TypeStaticsSbaCheckpoint). SUMMONING SICKNESS (CR 302.6): a land creature that has not been controlled continuously since its controller's turn began cannot attack and cannot activate a {T} ability, its mana ability included (LandTapSick, read by ManaDefOf and the payer's source tests). Lands attack and block as 1/1s; attacking taps them. Humility then strips the animated lands' mana abilities. WORLD: EnforceWorldRule keeps only the newest World permanent. Goldfish: our lands attack the never-blocking passive opponent as 1/1s. DISCLOSED GAPS: raw land-source sites in the mana estimators that do not go through ManaDefOf / the payer's usable() still count a sick land creature (estimates only; the payer refuses it, so no illegal tap); attack / block enumerations that skip lands by type are an integration check.]",
+   "template": "custom",
+   "parameters": {
+    "static_all_lands_creatures_1_1": true
    }
   },
   {

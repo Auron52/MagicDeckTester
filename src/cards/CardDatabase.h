@@ -5625,6 +5625,35 @@ struct CardParams
     //     shared SBA checkpoint (TypeStaticsSbaCheckpoint) in both worlds.
     bool                     static_all_permanents_enchantments = false;
     bool                     static_animate_other_nonaura_enchantments_mv = false;
+    // P15: LAYERS 4 / 6 / 7b (control decks; the same RefreshTypeStatics apparatus, SpellEffects.h). Every key is false /
+    // empty for every pre-P15 card, so every existing deck takes none of the new branches (byte-identical); the per-game
+    // stamp GameState::deck_ctl_layers says which of them a game can meet at all.
+    //   Humility: "All creatures lose all abilities and have base power and toughness 1/1." Layer 6 on every creature
+    //     (both sides) after every layer-4 type change (Card::kTsAbilitiesLost: its keywords read as absent and its
+    //     definition reads through CardDefinition::ability_loss_twin), then layer 7b base 1/1, ordered against the
+    //     other 7b sets (Opalescence's mana value, Living Plane's 1/1) by TIMESTAMP (Permanent::ts_stamp; CR 613.7).
+    bool                     static_all_creatures_lose_abilities_base_1_1 = false;
+    //   Living Plane: "All lands are 1/1 creatures that are still lands." Layer 4 (Creature) + 7b (base 1/1), both
+    //     sides. A land creature is summoning sick for its {T} abilities, mana included (CR 302.6; LandTapSick).
+    bool                     static_all_lands_creatures_1_1 = false;
+    //   Mycosynth Lattice: "All permanents are artifacts in addition to their other types." Layer 4 (Artifact,
+    //     Card::kTsAddedArtifact), both sides. "All cards that aren't on the battlefield, spells, and permanents are
+    //     colorless." (AllCardsColorless; read at the colour chokepoints listed there.) "Players may spend mana as
+    //     though it were mana of any color." (EffectiveProducesFor: every source may pay any coloured pip.)
+    bool                     static_all_permanents_artifacts = false;
+    bool                     static_all_cards_colorless = false;
+    bool                     static_spend_mana_any_color = false;
+    //   Liquimetal Coating ("any") / Liquimetal Torque ("nonland"): "{T}: Target [nonland] permanent becomes an artifact
+    //     in addition to its other types until end of turn." A {T}-only activated ability
+    //     (PermAbilityMode::TapGrantArtifact), target SEARCHED (one variant per identity class of legal target, either
+    //     side); the grant is Permanent::coated_artifact_eot, applied as layer 4 by the refresh and cleared at cleanup.
+    //     "" = none.
+    std::string              tap_grant_artifact_type_target;
+    //   Urborg, Tomb of Yawgmoth ("Swamp") / Yavimaya, Cradle of Growth ("Forest"): "Each land is a <type> in addition to
+    //     its other land types." Layer 4 on every land on the battlefield, both sides: LandHasSubtypeNow sees the type
+    //     and EffectiveProducesFor adds the intrinsic one-mana colour (CR 305.6). Library / hand cards are unaffected.
+    //     "" = none. Validated at load (one of the five basic land types).
+    std::string              all_lands_gain_basic_land_type;
     // Calming Verse (lock cluster step 3; ResolveCalmingVerse in SpellEffects.h): "Destroy all enchantments you don't
     // control. Then if you control an untapped land, destroy all enchantments you control." Its OWN param, never
     // destroy_all_enchantments (ManaPayment's ApplyEnablerWipeRecheck and Reverent Silence's readers key on that one).
