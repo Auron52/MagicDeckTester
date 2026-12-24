@@ -3458,6 +3458,13 @@
     "toughness": "1",
     "type_line": "Enchantment Creature — Minotaur"
   },
+  "Go for the Throat": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{B}",
+    "oracle_text": "Destroy target nonartifact creature.",
+    "type_line": "Instant"
+  },
   "Goblin Chainwhirler": {
     "cmc": 3.0,
     "keywords": [
@@ -6849,6 +6856,13 @@
     "power": null,
     "toughness": null,
     "type_line": "Land"
+  },
+  "Rend Flesh": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{B}",
+    "oracle_text": "Destroy target non-Spirit creature.",
+    "type_line": "Instant — Arcane"
   },
   "Replenish": {
     "cmc": 4.0,

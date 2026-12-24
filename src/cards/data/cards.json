@@ -18437,6 +18437,42 @@
    }
   },
   {
+   "name": "Go for the Throat",
+   "mana_cost": "{1}{B}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy target nonartifact creature. [The Fatal Push / Drown in the Loch family (W1-3): destroy_target_creature_any_mv (no mana-value cap; the loader stores destroy_target_creature_max_mv = kDestroyAnyManaValue so every family gate admits it) + destroy_target_nonartifact, read by the ONE legality predicate MillRemovalTargetLegal (enumeration, executor cast, rollout, resolution re-check, viewer). The Artifact type is read off the permanent as it is now. Either side's creature is a legal target (allow_self_target); THE TARGET IS SEARCHED -- one plan variant per target identity class (FoldedTargetNumbers, #MR signature key). Checked again on resolution (CR 608.2b: an illegal target -> nothing happens, the card still goes to the graveyard). Indestructible: targeted, stays (CR 702.12b). A destroyed creature dies through OnCreatureDies (E15: dies / LTB triggers, morbid). DEFERRED (duel): the off-turn instant-speed use (after attackers / blockers, in response, end step) needs a responder RemovalOptions menu -- not built; in a duel it is cast in our own main phases only.]",
+   "template": "removal",
+   "parameters": {
+    "targeting": "creature",
+    "allow_self_target": true,
+    "destroy_target_creature_any_mv": true,
+    "destroy_target_nonartifact": true
+   }
+  },
+  {
+   "name": "Rend Flesh",
+   "mana_cost": "{2}{B}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [
+    "Arcane"
+   ],
+   "keywords": [],
+   "oracle_text": "Destroy target non-Spirit creature. [The Fatal Push / Go for the Throat family (W1-3): destroy_target_creature_any_mv + destroy_target_non_subtype \"Spirit\" -- MillRemovalTargetLegal refuses a permanent that counts as a Spirit NOW (PermCountsAsSubtype: its live subtypes, an all-creature-types animation included). Either side's creature is legal (allow_self_target); THE TARGET IS SEARCHED, one plan variant per identity class (#MR). Re-checked on resolution (CR 608.2b); indestructible stays; a destroyed creature dies through OnCreatureDies (E15). Arcane is a real subtype (Ire of Kaminari counts it in the graveyard). DEFERRED: splice onto Arcane (P19) and the duel's off-turn instant use (a responder RemovalOptions menu, not built -- own main phases only).]",
+   "template": "removal",
+   "parameters": {
+    "targeting": "creature",
+    "allow_self_target": true,
+    "destroy_target_creature_any_mv": true,
+    "destroy_target_non_subtype": "Spirit"
+   }
+  },
+  {
    "name": "Zhur-Taa Druid",
    "mana_cost": "{R}{G}",
    "types": [
