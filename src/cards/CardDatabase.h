@@ -593,6 +593,15 @@ struct CardParams
     // Empty = no such trigger (every pre-existing card: byte-identical).
     std::vector<std::string> cast_copy_permanent_spell_subtypes;
 
+    // P12: REPLICATE ON A SPELL (CR 702.56 -- Shattering Spree "Replicate {R}"): the replicate cost of an INSTANT or
+    // SORCERY, kept SEPARATE from has_replicate / grants_replicate_to_subtypes above (those mean "the cost is the
+    // card's own mana cost, and each copy becomes a TOKEN creature" throughout TurnSolver / AIEngine). Here each paid
+    // replicate makes a COPY OF THE SPELL (StackEntry::is_copy, CR 707.10, never cast) with its OWN target. The count
+    // is SEARCHED jointly with the target set (Action::replicate_count = k, Action::tutor_target = the k+1 distinct
+    // targets "FV<n0>,<n1>,..."), priced into the cast's own bill (cost + k x this), the CollectActions SPELL
+    // REPLICATE post-pass. Flat cost; THROWN at load on a non-instant/sorcery or a non-flat cost. nullopt = none.
+    std::optional<ManaCost> spell_replicate_cost;
+
     // Creature-only mana: if true, mana from this land may only be spent to cast creature
     // spells (e.g. Ancient Ziggurat). Enforced at payment time and in solver pool checks.
     bool creature_mana_only = false;

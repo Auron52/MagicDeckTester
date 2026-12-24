@@ -8709,6 +8709,12 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // stack resolves. Lockstep twin: the rollout's apply_one recursion (TurnSolver trailing pass).
                     int imprint_copy_num = 0;
                     std::string imprint_copy_name;
+                    // P12 -- THE GENERIC ROUTE: the activation's "#CC ..." variant (TurnSolver::EncodeCastCopyOption),
+                    // cast below, after the activation's log line, through CastSpellFromHand itself with that
+                    // variant's every field and rider plus CastRiders::cast_copy (free; a StackEntry::cast_copy).
+                    // Lockstep twin: the rollout's apply_one recursion with the same decoded variant.
+                    const CardDefinition* generic_copy_cd = nullptr;
+                    Action generic_copy_cast;
                     if (a.ability_mode == Action::AbilityMode::ImprintCopyCast)
                     {
                         const int me_ic = state.active_player_index;
@@ -8719,7 +8725,17 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             cd = ImprintCopyCastDef(q, *a.def);
                             break;
                         }
-                        if (cd != nullptr && state.casts_remaining_this_turn != 0
+                        const bool generic_copy = TurnSolver::IsCastCopyOption(a.tutor_target.str());
+                        if (generic_copy)
+                        {
+                            generic_copy_cast = TurnSolver::DecodeCastCopyOption(a.tutor_target.str());
+                            if (cd != nullptr && generic_copy_cast.kind == Action::Kind::CastFromHand
+                                && generic_copy_cast.card_name == cd->card.m_name
+                                && state.casts_remaining_this_turn != 0
+                                && FreeCastHasLegalTargets(state, me_ic, *cd))
+                            { generic_copy_cd = cd; }
+                        }
+                        else if (cd != nullptr && state.casts_remaining_this_turn != 0
                             && FreeCastHasLegalTargets(state, me_ic, *cd))
                         {
                             const Card copy = MintImprintCopy(state, *cd);
@@ -8752,6 +8768,29 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                                              : PermAbilityLabelForDigest(a.ability_mode, a.def);
                         m_logger->LogAbility(src_id, a.card_name.str(), shown, true,
                                              folded == shown ? nullptr : &folded);
+                    }
+                    // P12: the generic route's cast copy (its own cast line comes from CastSpellFromHand), then its
+                    // resolution. A cast CastSpellFromHand refused leaves the minted copy in hand: scrubbed (the
+                    // rollout's EraseCastCopy), so neither world keeps a phantom card.
+                    if (generic_copy_cd != nullptr)
+                    {
+                        const int me_ic = state.active_player_index;
+                        const Card copy = MintImprintCopy(state, *generic_copy_cd);
+                        const int copy_num = copy.m_number;
+                        auto& ic_hand = state.players[static_cast<std::size_t>(me_ic)].hand;
+                        ic_hand.push_back(copy);
+                        const int casts_before = state.spells_cast_this_turn;
+                        ManaPool ic_pool = AvailableManaPool(state);
+                        const Action& ca = generic_copy_cast;
+                        CastRiders ic_riders = CastRiders::Of(ca);
+                        ic_riders.cast_copy = true;
+                        CastSpellFromHand(state, ic_hand.back(), ic_pool, ca.alt_lifegain, ca.tutor_target.str(),
+                            ca.chosen_x, ca.soulfire_own_targets, ca.ponder_keep, ca.crackle_targets,
+                            0, ca.chosen_float_color.str(), ca.enchant_target, false, false,
+                            ca.replicate_count, 0, 0, 0, false, false, ca.kicked, ic_riders);
+                        if (state.spells_cast_this_turn > casts_before)
+                        { if (resolve_stack) { resolve_stack(state); } }
+                        else { EraseCastCopy(state, me_ic, copy_num); }
                     }
                     // Isochron Scepter (P13): the copy's cast line after the activation's, then its resolution.
                     if (imprint_copy_num != 0)
@@ -11753,6 +11792,15 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // Multikicker / squad (Elves): the "(Kicked xK)" face, K = riders.kick_count (KickedFaceFor) --
     // the exact twin of the rollout's apply_one swap.
     if (const CardDefinition* kdef = KickedFaceFor(*def, kicked, riders.kick_count)) { def = kdef; }
+    // P12 -- REPLICATE ON A SPELL (Shattering Spree, CR 702.56): a pinned count k > 0 splits the cast's multi-target
+    // pin into the original's (pins[0], the entry's own tutor_target below) and the k copies' (pins[1..k], pushed by
+    // PushSpellCopies once the original is on the stack). Rollout twin: apply_one's SPELL-COPY block (same split).
+    std::vector<std::string> spell_rep_pins;
+    if (replicate_count > 0 && def->params.spell_replicate_cost.has_value())
+    {
+        spell_rep_pins = SplitReplicatePins(tutor_target, replicate_count);
+        tutor_target = spell_rep_pins.front();
+    }
     // MORPH (CR 702.37a): the FACE-DOWN cast -- swap in the synthesized "<name> (Face-down)" vanilla 2/2
     // for the whole cast; entry.source is then the face, so EffectHandler::EnterBattlefield enters the
     // face-down permanent under the hand card's number. Exact twin of the rollout's apply_one swap.
@@ -11931,6 +11979,8 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // empty, cast_from_hand unused) for every non-impulse spell.
     entry.chosen_float_color = chosen_float_color;
     entry.cast_from_hand     = !riders.cast_from_top && !(*hand_card_p).m_is_staged;
+    // P12: a cast copy (CastRiders::cast_copy) ceases to exist off the stack (CR 704.5e), as P13's PushFreeCast copy.
+    entry.cast_copy          = riders.cast_copy;
     // Aura (Bogles): carry the searched creature to enchant so EffectHandler's aura-enter branch sets
     // aura_attached_to to the same creature the rollout's apply_one did (lockstep). 0 = not an aura /
     // heuristic fallback (ResolveEnchantTarget). Inert for every non-aura spell.
@@ -12251,6 +12301,10 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         effective.red     += own_targets * sc.red;
         effective.green   += own_targets * sc.green;
     }
+    // P12: replicate on a spell -- k x the replicate cost, an ADDITIONAL cost in this cast's one bill (CR 601.2f).
+    // Mirrors the enumeration's a.cost surcharge and the rollout's apply_one -> lockstep. Inert without the param.
+    if (replicate_count > 0 && def->params.spell_replicate_cost.has_value())
+    { for (int c = 0; c < replicate_count; ++c) { AddManaCost(effective, *def->params.spell_replicate_cost); } }
     // {X} is paid as generic mana, once per {X} pip (Crackle {X}{X}{X} -> 3X). Gated on the card
     // actually HAVING {X}: chosen_x is also the searched MODE COUNT for a modal split (Unite the
     // Coalition, modal_choose_n) whose cost is fixed -- charging it as X made the executor's
@@ -12343,6 +12397,9 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         spend_free = true;
         --state.free_casts_available;
     }
+    // P12: a CAST COPY (Isochron Scepter's generic route, CastRiders::cast_copy) is cast without paying its mana cost
+    // -- the activation paid the {2} and the variant's additional costs. Rollout twin: apply_one's cascade_free.
+    if (riders.cast_copy) { spend_free = true; }
     if (IsFireblastAlternative(*def, tutor_target)
         && !PayFireblastAlternative(state, state.active_player_index, tutor_target)) { return; }
     bool haste_from_mana = false;   // Generator Servant's rider, set at the payment below
@@ -12552,7 +12609,8 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         // printed) while the payment above spends only the effective half -- so the k x printed must
         // come off the hold here or the sink gate below can never clear it. Lockstep twin of
         // ApplyPlanDirect's identical decrement; inert when nothing pinned a count.
-        if (replicate_count > 0)
+        // P12: a SPELL's replicate cost is already inside `effective` (above), so it is not decremented twice.
+        if (replicate_count > 0 && !def->params.spell_replicate_cost.has_value())
         {
             ManaCost rep_share;
             for (int c = 0; c < replicate_count; ++c)
@@ -12630,6 +12688,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         }
         m_logger->LogCastSpell((*hand_card_p).m_number, (*hand_card_p).m_name,
                                alt_lifegain > 0 ? ("(alt: opp +" + std::to_string(alt_lifegain) + ")")
+                               : riders.cast_copy ? std::string("free copy")   // P12: Isochron's generic copy
                                                 : x_effective.ToString(),
                                logged_x, tgts);
     }
@@ -12823,6 +12882,29 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     StampRippleScript(state, *def, riders.ripple_pinned, riders.ripple_reveals, riders.ripple_take_cap,
                       riders.ripple_mask, riders.ripple_decline, riders.ripple_free_tutor,
                       riders.ripple_free_victim);
+    // P12 -- REPLICATE ON A SPELL: the k copies (CR 707.10: copiable values and choices, new targets, NOT cast) go on
+    // the stack above the original and below its other cast triggers (the replicate trigger ordered first, CR
+    // 603.3b), so they resolve after those triggers and before the original. Rollout twin: apply_one's SPELL-COPY
+    // block (same pins, same order). Inert unless a pinned spell replicate count split the pins above.
+    if (spell_rep_pins.size() > 1)
+    {
+        std::size_t orig_index = state.stack.size();
+        for (std::size_t si = state.stack.size(); si-- > 0;)
+        {
+            if (state.stack[si].type == StackEntry::EntryType::Spell
+                && state.stack[si].source.m_number == cast_number) { orig_index = si; break; }
+        }
+        if (orig_index < state.stack.size())
+        {
+            PushSpellCopies(state, orig_index,
+                            std::vector<std::string>(spell_rep_pins.begin() + 1, spell_rep_pins.end()));
+            if (m_logger)
+            {
+                m_logger->LogAbility(cast_number, def->card.m_name,
+                                     "replicate \xc3\x97" + std::to_string(spell_rep_pins.size() - 1));
+            }
+        }
+    }
     EffectHandler::PushCastTriggers(state, *def, state.active_player_index, cast_number);
     FlushNoncombatTriggersAtPriorityBoundary(state);
     if (state.own_death_live && SelfHasLost(state)) { return; }

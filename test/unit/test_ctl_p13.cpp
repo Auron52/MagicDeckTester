@@ -529,7 +529,7 @@ TEST_CASE("P13 StackEntry::cast_copy: a cast copy counts as a cast and ceases to
     {
         INFO("cast_copy: ", copy);
         GameState g = BaseP13();
-        REQUIRE(EffectHandler::PushFreeCast(g, CardP13("Lightning Bolt", 2), 0, true, 0, std::string(), -1, copy));
+        REQUIRE(EffectHandler::PushFreeCast(g, CardP13("Lightning Bolt", 2), 0, true, 0, std::string(), ModalPlan{}, false, -1, copy));
         CHECK(g.spells_cast_this_turn == 1);
         CHECK(g.stack.back().cast_copy == copy);
         ResolveAllP13(g);
@@ -538,7 +538,7 @@ TEST_CASE("P13 StackEntry::cast_copy: a cast copy counts as a cast and ceases to
     }
     // Returned to hand by a spell-bounce: a copy goes nowhere.
     GameState g = BaseP13();
-    REQUIRE(EffectHandler::PushFreeCast(g, CardP13("Lightning Bolt", 2), 0, true, 0, std::string(), -1, true));
+    REQUIRE(EffectHandler::PushFreeCast(g, CardP13("Lightning Bolt", 2), 0, true, 0, std::string(), ModalPlan{}, false, -1, true));
     BounceTargetSpellAt(g, static_cast<int>(g.stack.size()) - 1);
     CHECK(g.stack.empty());
     CHECK_FALSE(InZone(g.players[0].hand, 2));
