@@ -1,8 +1,9 @@
 // Control-deck project, routing write-ahead (2026-12-24): each of the sixteen new control decks routes to its OWN
 // DecisionProvider (an empty DeckProvider derivation; Wizards keeps W1-1's WizardsProvider) and its own duel class,
 // through ControlDeckProvider's name-keyed signatures (DecisionProviders.cpp), checked FIRST in DetectDecisionProvider.
-// Before this change the lists rode other decks' providers (measured on the W0+W1 binary, see the BEFORE column below):
-// Humility on EnchantedEvening, Pinger on CreatureBurn, and the fetchland / tutor lists on AntiLifegain and the like.
+// Before this change the lists rode other decks' providers: Humility on EnchantedEvening, Pinger on CreatureBurn, Swamps
+// on Worldfire, Crucible on ShadowbornApostle, Boros Control on ModernRwBurn, six fetchland / tutor lists on
+// AntiLifegain, four on Generic (DecisionProviders.cpp, the ControlDeckProvider note).
 //
 // What is pinned here:
 //   * every new deck's provider + duel class (and that it no longer IS-A the provider it was captured by, so a
@@ -283,6 +284,7 @@ TEST_CASE("ROUTING each new control deck routes to its own provider and its own 
         CHECK(dynamic_cast<const WorldfireProvider*>(&gold) == nullptr);
         CHECK(dynamic_cast<const ShadowbornProvider*>(&gold) == nullptr);
         CHECK(dynamic_cast<const NivMizzetComboProvider*>(&gold) == nullptr);
+        CHECK(dynamic_cast<const ModernRwBurnProvider*>(&gold) == nullptr);
         CHECK(dynamic_cast<const DeckProvider*>(&gold) != nullptr);
     }
     // Wizards: W1-1's WizardsProvider (the `wizards` param flag), untouched by this change.
