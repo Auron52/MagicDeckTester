@@ -31517,30 +31517,50 @@ static EtbInstanceLayout EtbInstanceLayoutFor(const GameState& state, const Card
     return L;
 }
 // The variant TUPLES over per-instance widths `w` (each instance's option count, >= 1): every tuple but the all-zero
-// one (the base action / plan, the provider's candidate 0 everywhere), the FULL cross product when it is at most
-// kEtbInstFanCap, else each instance varied ALONE with the rest at 0 -- independent axes in the existing one-axis-at-a-
-// time style (a joint deviation of two instances is then not offered: disclosed, and reachable only when four
-// instances are live, i.e. Archmage AND Naban both out). One instance = exactly the old 1..w-1 list, in that order.
+// one (the base action / plan, the provider's candidate 0 everywhere).
+//   * The FULL cross product when it is at most kEtbInstFanCap (every one-to-three-instance case in practice).
+//   * Past it (only with four or more live instances, i.e. Archmage of Echoes copies AND Naban both out) the joint
+//     deviations are BUDGET-STAGED, never cut (the completeness rule, CLAUDE.md "A BUDGET MAY RE-PRICE WORK, IT MAY NOT
+//     MAKE A LINE UNFINDABLE"; the parent's W1-1 ruling on handoff Q3, 2026-12-24): first each instance varied ALONE
+//     with the rest at 0 (the old one-axis-at-a-time list -- the admission order), then every remaining joint tuple in
+//     odometer order, each PRICED one decision unit (unitsite::kPlanPrice, a materialised-variant price) and admitted
+//     while the decision budget lasts. With no budget (`budget == nullptr`: `--budget-ms 0`, or no decision frame --
+//     the viewer's menus, the executor's committed apply) or an Unlimited one, the price is never read and the FULL
+//     cross product is emitted: the same shape as MTG_EQUIP_ROUTE_NODE_UNITS (inert at unlimited, monotone in budget
+//     below it -- a larger budget admits more joint lines, a large enough one admits them all).
+// One instance = exactly the old 1..w-1 list, in that order.
 constexpr long long kEtbInstFanCap = 128;
-static std::vector<std::vector<int>> EtbInstanceTuples(const std::vector<int>& w)
+static std::vector<std::vector<int>> EtbInstanceTuplesWith(const std::vector<int>& w, SearchBudget* budget)
 {
     std::vector<std::vector<int>> out;
     if (w.empty()) { return out; }
     long long prod = 1;
     for (int x : w) { prod *= std::max(1, x); if (prod > kEtbInstFanCap) { break; } }
-    if (prod <= kEtbInstFanCap)
+    const bool unlimited = budget == nullptr || budget->Unlimited();
+    auto odometer = [&](bool joint_only)
     {
         std::vector<int> t(w.size(), 0);
         for (;;)
         {
             std::size_t j = 0;
             while (j < t.size() && ++t[j] >= std::max(1, w[j])) { t[j] = 0; ++j; }
-            if (j == t.size()) { break; }
+            if (j == t.size()) { return; }
+            if (joint_only)
+            {
+                int nz = 0;
+                for (int x : t) { if (x != 0) { ++nz; } }
+                if (nz < 2) { continue; }   // a single-instance deviation: already admitted in the first stage
+                if (!unlimited)
+                {
+                    if (budget->Exhausted() || budget->Overrun()) { return; }
+                    ConsumeAt(budget, unitsite::kPlanPrice);
+                }
+            }
             out.push_back(t);
         }
-        return out;
-    }
-    for (std::size_t j = 0; j < w.size(); ++j)
+    };
+    if (prod <= kEtbInstFanCap) { odometer(false); return out; }
+    for (std::size_t j = 0; j < w.size(); ++j)   // stage 1: each instance alone (the admission order)
     {
         for (int k = 1; k < w[j]; ++k)
         {
@@ -31549,7 +31569,17 @@ static std::vector<std::vector<int>> EtbInstanceTuples(const std::vector<int>& w
             out.push_back(std::move(t));
         }
     }
+    odometer(true);   // stage 2: the joint deviations, priced (all of them at an unlimited budget)
     return out;
+}
+static std::vector<std::vector<int>> EtbInstanceTuples(const std::vector<int>& w)
+{
+    return EtbInstanceTuplesWith(w, g_decision_budget);
+}
+// Test hook (test_wizards_naban.cpp declares it; no header, so no rebuild fan-out).
+std::vector<std::vector<int>> EtbInstanceTuplesForTest(const std::vector<int>& w, SearchBudget* budget)
+{
+    return EtbInstanceTuplesWith(w, budget);
 }
 // Pack per-instance digits at layout positions `pos` in radix `radix`; -1 when it does not fit `limit`.
 static long long EtbInstancePack(const std::vector<int>& digits, const std::vector<int>& pos, int radix, long long limit)

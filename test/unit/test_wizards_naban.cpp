@@ -575,3 +575,45 @@ TEST_CASE("W1-1 per-instance pins: without Naban or Archmage every fan is the on
         CHECK(s.players[0].hand.size() == 1);
     }
 }
+
+// THE FAN CAP IS A PRICE, NOT A CUT (parent's ruling on W1-1 handoff Q3, 2026-12-24; CLAUDE.md completeness rule).
+// Past kEtbInstFanCap (128) per-instance combinations, a finite budget admits each instance alone first, then the joint
+// deviations one priced unit at a time while the budget lasts; no budget (or Unlimited) emits the full cross product.
+std::vector<std::vector<int>> EtbInstanceTuplesForTest(const std::vector<int>& w, SearchBudget* budget);   // TurnSolver.cpp
+
+TEST_CASE("W1-1 per-instance pins: the 128 fan cap is budget-staged -- full cross product at unlimited budget")
+{
+    const std::vector<int> w = { 3, 3, 3, 3, 3 };   // 243 combinations: past the cap
+    auto singles_first = [](const std::vector<std::vector<int>>& out, std::size_t n_single)
+    {
+        for (std::size_t i = 0; i < n_single && i < out.size(); ++i)
+        {
+            int nz = 0;
+            for (int x : out[i]) { if (x != 0) { ++nz; } }
+            if (nz != 1) { return false; }
+        }
+        return true;
+    };
+    // Unlimited (no budget, and an Unlimited object): every non-zero tuple, each exactly once.
+    const auto full = EtbInstanceTuplesForTest(w, nullptr);
+    CHECK(full.size() == 242);
+    CHECK(std::set<std::vector<int>>(full.begin(), full.end()).size() == 242);
+    CHECK(singles_first(full, 10));
+    SearchBudget unlimited;   // default: Unlimited()
+    CHECK(EtbInstanceTuplesForTest(w, &unlimited).size() == 242);
+    // A large finite budget admits every joint line too (monotone in budget), charging one unit per joint tuple.
+    SearchBudget big(1LL << 40);
+    const auto all = EtbInstanceTuplesForTest(w, &big);
+    CHECK(all.size() == 242);
+    CHECK(big.Used() >= 232);
+    // A spent budget admits the stage-1 singles only (the old one-axis-at-a-time list: the admission order).
+    SearchBudget spent(1);
+    spent.Consume(5);
+    const auto only_singles = EtbInstanceTuplesForTest(w, &spent);
+    CHECK(only_singles.size() == 10);
+    CHECK(singles_first(only_singles, 10));
+    // Under the cap the budget is never read: the full product either way.
+    const std::vector<int> small = { 3, 3, 3 };
+    CHECK(EtbInstanceTuplesForTest(small, nullptr).size() == 26);
+    CHECK(EtbInstanceTuplesForTest(small, &spent).size() == 26);
+}
