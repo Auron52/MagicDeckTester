@@ -280,3 +280,128 @@ TEST_CASE("Line payer NC guard: no restart past a hidden-information event, inde
     // Clairvoyant: the information set includes the library, so the restart fires past the draw (unchanged play).
     CHECK(PayFarmLine(/*nc=*/false, /*draw_between=*/true, false).restarted);
 }
+
+// HASTE AS PART OF THE LINE (MTG_LINE_PAYER_HASTE, LinePayProbe.h). NivMizzetCombo s8500105 gi104 T3, the board where
+// standing PREPAY_FLOAT_POOL down (MTG_LINE_PAYER_DROP bit 32) cost a turn even at --depth 8 --budget-ms 0: Sulfur Falls,
+// Ferrous Lake, a fresh Cascade Bluffs and an unsick Generator Servant #12; the line cracks #12 ({C}{C}, tagged), then
+// Tandem Lookout {2}{U} and Generator Servant #13 {1}{R}. Every land is needed (5 mana from {C}{C} + Falls + Lake fed +
+// Bluffs). Per cast, Lookout takes one tagged {C} and its {1} drains the second off the float, so Servant #13 pays but
+// arrives without haste: one attacker and one Tandem draw fewer. The whole-turn float prepay keeps both; with it down,
+// the line backtracker must: the strand runs it, and its SET ASIDE move keeps the tag on the {C} it holds back.
+namespace
+{
+GameState NivHasteBoard()
+{
+    EnsureCardsLP();
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 3;
+    s.game_seed = 8500105;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    s.players[0].lands_played_this_turn = 1;
+    PutLP(s, "Sulfur Falls", 56);
+    PutLP(s, "Ferrous Lake", 11);
+    PutLP(s, "Cascade Bluffs", 4);
+    s.battlefield.back().entered_this_turn = true;
+    PutLP(s, "Generator Servant", 12);
+    for (const auto& [n, num] : { std::make_pair("Tandem Lookout", 57), std::make_pair("Generator Servant", 13) })
+    {
+        Card c = DefLP(n).card;
+        c.m_number = num;
+        s.players[0].hand.push_back(c);
+    }
+    for (int k = 0; k < 10; ++k)
+    {
+        Card c = DefLP("Island").card;
+        c.m_number = 300 + k;
+        s.players[0].library.push_back(c);
+    }
+    return s;
+}
+// The plan that cracks Servant #12 and casts Tandem Lookout, then Servant #13 (the casts put in that order).
+TurnSolver::Plan NivHastePlan(const GameState& s)
+{
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    for (const TurnSolver::Plan& p : plans)
+    {
+        if (!p.land_to_play.empty()) { continue; }
+        bool crack = false;
+        std::vector<std::size_t> casts;
+        for (std::size_t i = 0; i < p.actions.size(); ++i)
+        {
+            const Action& a = p.actions[i];
+            if (a.kind == Action::Kind::SacForMana && a.sac_source_id == 12) { crack = true; }
+            if (a.kind == Action::Kind::CastFromHand) { casts.push_back(i); }
+        }
+        if (!crack || casts.size() != 2) { continue; }
+        TurnSolver::Plan q = p;
+        if (q.actions[casts[0]].card_name.str() != "Tandem Lookout") { std::swap(q.actions[casts[0]], q.actions[casts[1]]); }
+        if (q.actions[casts[0]].card_name.str() != "Tandem Lookout") { continue; }
+        return q;
+    }
+    FAIL("no plan cracks Servant #12 and casts Tandem Lookout and Servant #13");
+    return TurnSolver::Plan{};
+}
+const Permanent* FindLP(const GameState& s, int number)
+{
+    for (const Permanent& p : s.battlefield) { if (p.card.m_number == number) { return &p; } }
+    return nullptr;
+}
+struct FloatPoolArm
+{
+    explicit FloatPoolArm(int on) { heurarm::t_arm[heurarm::PREPAY_FLOAT_POOL] = on; }
+    ~FloatPoolArm() { heurarm::t_arm[heurarm::PREPAY_FLOAT_POOL] = -1; }
+};
+}   // namespace
+
+TEST_CASE("Line payer haste: the float pool rung down, both creatures of the Servant line keep their haste")
+{
+    REQUIRE(linepay::HasteOn());
+    // The native payer with the whole-turn float prepay down: the defect, pinned (Servant #13 pays, without haste).
+    {
+        linepay::LiveForce live(0);
+        FloatPoolArm fp(0);
+        GameState s = NivHasteBoard();
+        TurnSolver::ApplyPlan(s, NivHastePlan(s), /*is_pre_combat=*/true);
+        REQUIRE(FindLP(s, 57) != nullptr);
+        REQUIRE(FindLP(s, 13) != nullptr);
+        CHECK(FindLP(s, 57)->temp_haste);
+        CHECK_FALSE(FindLP(s, 13)->temp_haste);
+    }
+    // The line payer with the float prepay down, the search's apply: the haste strand is realised, both creatures hasty.
+    GameState searched;
+    {
+        linepay::LiveForce live(1);
+        FloatPoolArm fp(0);
+        searched = NivHasteBoard();
+        TurnSolver::ApplyPlan(searched, NivHastePlan(searched), /*is_pre_combat=*/true);
+        REQUIRE(FindLP(searched, 57) != nullptr);
+        REQUIRE(FindLP(searched, 13) != nullptr);
+        CHECK(FindLP(searched, 57)->temp_haste);
+        CHECK(FindLP(searched, 13)->temp_haste);
+        CHECK(searched.players[0].hand.empty());
+    }
+    // ... and the REAL apply (the same applier on the game's board) ends on the same board.
+    {
+        linepay::LiveForce live(1);
+        FloatPoolArm fp(0);
+        GameState real = NivHasteBoard();
+        const TurnSolver::Plan plan = NivHastePlan(real);
+        linepay::CtxScope ctx(real, 2);
+        TurnSolver::ApplyPlanLive(real, plan, /*is_pre_combat=*/true, nullptr, false, 0, false, nullptr, nullptr);
+        REQUIRE(FindLP(real, 13) != nullptr);
+        CHECK(FindLP(real, 13)->temp_haste);
+        CHECK(BoardNums(real) == BoardNums(searched));
+    }
+    // The whole-turn float prepay (the rung, on): both hasty as before.
+    {
+        linepay::LiveForce live(1);
+        FloatPoolArm fp(1);
+        GameState s = NivHasteBoard();
+        TurnSolver::ApplyPlan(s, NivHastePlan(s), /*is_pre_combat=*/true);
+        REQUIRE(FindLP(s, 13) != nullptr);
+        CHECK(FindLP(s, 57)->temp_haste);
+        CHECK(FindLP(s, 13)->temp_haste);
+    }
+}
