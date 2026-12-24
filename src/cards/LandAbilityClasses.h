@@ -43,11 +43,12 @@ inline constexpr std::string_view kManaKeys[] = {
 inline constexpr std::string_view kGatedKeys[] = {
     // G1: the enters-tapped authority (LandWouldEnterTapped and its wrappers; Gond Gate's grant)
     "enters_tapped", "etb_pay_life_to_untap", "etb_untap_reveal_subtypes", "etb_untap_control_subtypes",
-    "fastland_max_other_lands", "checkland_subtypes", "gates_enter_untapped",
+    "fastland_max_other_lands", "checkland_subtypes", "checkland_min_count", "gates_enter_untapped",
     // G2/G3: the land-entry replacements and enter triggers (PlayLandCore, EnterLand, ResolveLandEnterEtbExtras)
     "etb_replace_sacrifice_land_subtype", "etb_replace_sacrifice_untapped_lands", "etb_sacrifice_lands",
     "etb_optional_tapped_rad", "etb_energy", "etb_sacrifice_unless_pay", "etb_scry", "etb_surveil",
     "etb_bounce_land", "etb_lifegain", "etb_target_creature_pump_power",   // Teetering Peaks: ResolveLandEtbTargetPump
+    "etb_untapped_recur_to_top_types",   // Mystic Sanctuary: ResolveRecurToTopTrigger (PlayLandCore, EnterLand)
     // G5/G6: the tap TRIGGERS
     "taps_spawn_opp_token", "tap_self_damage_is_trigger",
 };

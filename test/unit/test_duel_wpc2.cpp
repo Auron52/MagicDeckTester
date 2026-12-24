@@ -152,7 +152,7 @@ TEST_CASE("Duel WP-C2: cycling at the end step -- Street Wraith pays 2 life, is 
     REQUIRE(o != nullptr);
     CHECK(!o->resolve);   // nothing in the active state (the channel carries what changed on our side)
     GameState g = own;
-    o->pay(g);
+    o->pay(g); if (o->resolve_own) { o->resolve_own(g); }   // WP-C3: the resolution
     CHECK(g.players[0].life == 18);
     CHECK(InZone(g.players[0].graveyard, 12));
     CHECK(InZone(g.players[0].hand, 30));
@@ -199,7 +199,7 @@ TEST_CASE("Duel WP-C2: Unpredictable Cyclone -- an end-step cycle walks to Emrak
     const Option* o = Labelled(menu, "cycle Street Wraith");
     REQUIRE(o != nullptr);
     GameState g = own;
-    o->pay(g);   // no chooser: the provider's default
+    o->pay(g); if (o->resolve_own) { o->resolve_own(g); }   // WP-C3: the resolution   // no chooser: the provider's default
     const bool cast = Find(g, 31) >= 0;
     if (cast) { CHECK(g.NextExtraTurnIsOurs()); }
     CHECK(!InZone(g.players[0].hand, 31));
@@ -208,7 +208,7 @@ TEST_CASE("Duel WP-C2: Unpredictable Cyclone -- an end-step cycle walks to Emrak
     {
         const duelresp::OwnerChooserScope scope(&p.fn);
         GameState h = own;
-        o->pay(h);
+        o->pay(h); if (o->resolve_own) { o->resolve_own(h); }   // WP-C3: the resolution
         REQUIRE(p.ns.size() == 1u);
         CHECK(p.ns[0] == 2);
         CHECK((Find(h, 31) >= 0) == !cast);
@@ -262,14 +262,14 @@ TEST_CASE("Duel WP-C2: Brainstorm at the end step -- draw three, put two back; t
     o->pay_active(x2);
     CHECK(x2.battlefield[static_cast<std::size_t>(Find(x2, kProjBase + 20))].tapped);
     GameState g = own;
-    o->pay(g);
+    o->pay(g); if (o->resolve_own) { o->resolve_own(g); }   // WP-C3: the resolution
     CHECK(InZone(g.players[0].graveyard, 12));
     CHECK(g.players[0].hand.size() == 2u);          // Mountain + 3 drawn - 2 put back
     CHECK(g.players[0].library.size() == 4u);       // 5 - 3 + 2
     Pick p(2);
     const duelresp::OwnerChooserScope scope(&p.fn);
     GameState h = own;
-    o->pay(h);
+    o->pay(h); if (o->resolve_own) { o->resolve_own(h); }   // WP-C3: the resolution
     REQUIRE(p.ns.size() == 1u);
     CHECK(p.ns[0] >= 3);
     CHECK(h.players[0].hand.size() == 2u);
@@ -301,7 +301,7 @@ TEST_CASE("Duel WP-C2: Long-Term Plans at the end step -- the chooser's card goe
     };
     const duelresp::OwnerChooserScope scope(&fn);
     GameState g = own;
-    o->pay(g);
+    o->pay(g); if (o->resolve_own) { o->resolve_own(g); }   // WP-C3: the resolution
     CHECK(named == "Emrakul, the Aeons Torn");
     REQUIRE(g.players[0].library.size() == 4u);
     CHECK(g.players[0].library[2].m_name == "Emrakul, the Aeons Torn");
@@ -353,7 +353,7 @@ TEST_CASE("Duel WP-C2: Vodalian Hexcatcher as a plain flash creature -- end step
     o->resolve(x2);
     CHECK(Find(x2, kProjBase + 12) >= 0);
     GameState g = own;
-    o->pay(g);
+    o->pay(g); if (o->resolve_own) { o->resolve_own(g); }   // WP-C3: the resolution
     CHECK(Find(g, 12) >= 0);
     // After attackers only when something attacked.
     CHECK(Labelled(MenuAt(X, own, Window::AfterAttackers), "Vodalian Hexcatcher (flash)") == nullptr);
@@ -403,7 +403,7 @@ TEST_CASE("Duel WP-C2: Waterlogged Grove's draw at the end step -- {1} from anot
     const Option* o = Labelled(menu, "Waterlogged Grove");
     REQUIRE(o != nullptr);
     GameState g = own;
-    o->pay(g);
+    o->pay(g); if (o->resolve_own) { o->resolve_own(g); }   // WP-C3: the resolution
     CHECK(Find(g, 20) < 0);
     CHECK(InZone(g.players[0].graveyard, 20));
     CHECK(InZone(g.players[0].hand, 30));

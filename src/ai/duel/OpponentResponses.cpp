@@ -802,14 +802,14 @@ void BurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, c
                                                                         : std::vector<int>{};
         if (pp.sacrifice_land)
         {
-            if (CanPayLive(own, unusable, d->card.m_mana_cost))
+            if (CanPayLive(own, unusable, EffectiveSpellCostFor(*d, own, 0)))
             {
                 // The sacrificed land is chosen after the mana (it may be one the mana just tapped): first of the order
                 // on the state after paying, a tapped land before an untapped one.
                 ways.push_back(Way{ true, { -1 }, "" });
             }
         }
-        else if (CanPayLive(own, unusable, d->card.m_mana_cost)) { ways.push_back(Way{ true, {}, "" }); }
+        else if (CanPayLive(own, unusable, EffectiveSpellCostFor(*d, own, 0))) { ways.push_back(Way{ true, {}, "" }); }
         if (mtn.size() >= 2) { ways.push_back(Way{ false, { mtn[0], mtn[1] }, " (sacrificing two Mountains)" }); }
         if (ways.empty()) { continue; }
         // Targets: X's face at the end step only; X's creatures per CreatureTargets. A HUMAN responder may aim at the
@@ -838,7 +838,7 @@ void BurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, c
                 // in the end-step window was offered at creatures only, never at the face).
                 if (t == 0 && !w.sac.empty() && X.players[0].life > amount && !c.human) { continue; }
                 const int hn = h.m_number;
-                const ManaCost cost = d->card.m_mana_cost;
+                const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);   // WP-C1: the caster's reducers
                 const int cast_draw = pp.cast_draw;
                 const int cast_scry = pp.cast_scry;   // Magma Jet's "Scry 2"
                 const CardDefinition* dd = d;
@@ -915,7 +915,7 @@ void PairedBurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusa
         if (!IsInstantPairedBurn(d)) { continue; }
         if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }
         names.push_back(h.m_name.str());
-        if (!CanPayLive(own, unusable, d->card.m_mana_cost)) { continue; }
+        if (!CanPayLive(own, unusable, EffectiveSpellCostFor(*d, own, 0))) { continue; }
 
         std::vector<int> targets;
         // Blaze needs a creature target even when its damage is not lethal.
@@ -939,7 +939,7 @@ void PairedBurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusa
             for (int player_target : player_targets)
             {
                 const int hn = h.m_number;
-                const ManaCost cost = d->card.m_mana_cost;
+                const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);   // WP-C1: the caster's reducers
                 const CardDefinition* dd = d;
                 Option o;
                 std::string target_label = NameOf(X, t);
@@ -1006,9 +1006,9 @@ void NonbasicBurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unu
         if (!IsInstantNonbasicBurn(d)) { continue; }
         const int mult = d->params.damage_per_nonbasic_land;
         if (NonbasicLandDamage(X, 0, mult) <= 0) { continue; }   // nothing to X: never better than holding it
-        if (!CanPayLive(own, unusable, d->card.m_mana_cost)) { continue; }
+        if (!CanPayLive(own, unusable, EffectiveSpellCostFor(*d, own, 0))) { continue; }
         const int hn = h.m_number;
-        const ManaCost cost = d->card.m_mana_cost;
+        const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);   // WP-C1: the caster's reducers
         const CardDefinition* dd = d;
         Option o;
         o.label = h.m_name.str() + " -> each player";
@@ -1226,7 +1226,13 @@ void FirebreathOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusa
 //     Vigor's destroy); its double-strike mode and its use in combat are not offered;
 //   * Ranger-Captain's lock is not offered once the lock is on.
 // One level: an answer is never itself answered (DuelResponse.h).
-enum class CtrKind { None, Hard, Drown, Remand, Sink, Charm };
+// Counterspells (2026-12-24): LibraryTop (Memory Lapse: countered onto its owner's library top) and Tax (Miscalculation:
+// "unless its controller pays {N}", from hand -- the responder's option carries Option::tax; as the active side's
+// answer it is offered only when the responder cannot pay, the battlefield tax counters' prune below). Dismiss is a
+// Hard counter whose card also draws (params.draw, read for Hard and Remand alike); Spell Snare a Hard counter with a
+// mana-value restriction (counter_target_spell_exact_mv, CounterLegal); Force of Will a Hard counter with a pitch
+// alternative cost (PitchOptions below).
+enum class CtrKind { None, Hard, Drown, Remand, Sink, Charm, LibraryTop, Tax };
 
 CtrKind HandCounterKind(const CardDefinition* d)
 {
@@ -1234,6 +1240,8 @@ CtrKind HandCounterKind(const CardDefinition* d)
     const CardParams& pp = d->params;
     if (pp.modal_counter_or_destroy_by_controller_graveyard) { return CtrKind::Drown; }
     if (pp.counters_target_spell_to_hand) { return CtrKind::Remand; }
+    if (pp.counter_unless_pays > 0) { return CtrKind::Tax; }
+    if (pp.counters_target_spell_to_library_top) { return CtrKind::LibraryTop; }
     if (pp.counters_target_spell_to_graveyard) { return CtrKind::Hard; }
     if (pp.bounce_target_spell) { return CtrKind::Sink; }
     if (pp.boros_charm_modal) { return CtrKind::Charm; }
@@ -1276,13 +1284,19 @@ SpellFacts FactsOf(const CardDefinition* d, int chosen_x)
 // Does a counter of kind `k` legally target and counter `f`? Drown's bound is the spell controller's graveyard size
 // (`ctrl_gy`, -1 = unknown: not offered). Sink is not a counter (it returns the spell), so "can't be countered" does
 // not stop it (CR 101.1 / the card's own text).
-bool CounterLegal(CtrKind k, const SpellFacts& f, int ctrl_gy)
+bool CounterLegal(CtrKind k, const CardDefinition* counter, const SpellFacts& f, int ctrl_gy)
 {
     if (f.def == nullptr) { return false; }
+    // Spell Snare: "target spell with mana value 2" -- the stack mana value (FactsOf: X included).
+    if (counter != nullptr && counter->params.counter_target_spell_exact_mv >= 0
+        && f.mv != counter->params.counter_target_spell_exact_mv)
+    { return false; }
     switch (k)
     {
         case CtrKind::Hard:
-        case CtrKind::Remand: return !f.uncounterable;
+        case CtrKind::Remand:
+        case CtrKind::LibraryTop:
+        case CtrKind::Tax: return !f.uncounterable;
         case CtrKind::Drown: return !f.uncounterable && ctrl_gy >= 0 && f.mv <= ctrl_gy;
         case CtrKind::Sink: return true;
         case CtrKind::Charm: return DestroysPermanents(*f.def);
@@ -1339,7 +1353,43 @@ std::function<void(GameState&)> SacProjection(const GameState& own, int num)
 std::string SpellLabel(const SpellFacts& f) { return f.def != nullptr ? f.def->card.m_name.str() : std::string("?"); }
 
 Option::Counter DestOf(CtrKind k)
-{ return (k == CtrKind::Remand || k == CtrKind::Sink) ? Option::Counter::Hand : Option::Counter::Graveyard; }
+{
+    if (k == CtrKind::Remand || k == CtrKind::Sink) { return Option::Counter::Hand; }
+    if (k == CtrKind::LibraryTop) { return Option::Counter::LibraryTop; }
+    return Option::Counter::Graveyard;
+}
+
+// The colour test of a pitch alternative cost (CardParams::pitch_alt_cost_color): a card of that colour (CR 105.2: a
+// coloured card, read off its definition; a land is colourless unless its definition says otherwise).
+bool PitchColorMatches(const CardDefinition* d, const std::string& col)
+{
+    if (d == nullptr || col.empty()) { return false; }
+    const Color c = col == "W" ? Color::White : col == "U" ? Color::Blue : col == "B" ? Color::Black
+                  : col == "R" ? Color::Red : Color::Green;
+    return d->card.HasColor(c);
+}
+// Distinct-name cards of `hand` a pitch cost may exile, never `exclude` (the card being cast): one card number per
+// name (identical copies are interchangeable -- an identity fold), in hand order.
+std::vector<int> PitchableHand(const std::vector<Card>& hand, const std::string& col, int exclude)
+{
+    std::vector<int> out;
+    std::vector<std::string> seen;
+    for (const Card& c : hand)
+    {
+        if (c.m_number == exclude || !PitchColorMatches(Def(c), col)) { continue; }
+        if (std::find(seen.begin(), seen.end(), c.m_name.str()) != seen.end()) { continue; }
+        seen.push_back(c.m_name.str());
+        out.push_back(c.m_number);
+    }
+    return out;
+}
+// Does the hand hold `count` cards (any names) a pitch cost may exile, other than `exclude`?
+bool PitchPayable(const std::vector<Card>& hand, const std::string& col, int count, int exclude)
+{
+    int n = 0;
+    for (const Card& c : hand) { if (c.m_number != exclude && PitchColorMatches(Def(c), col)) { ++n; } }
+    return n >= std::max(1, count);
+}
 
 // The responder's counters to X's spell at the after-cast window.
 void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, const std::vector<int>& gone,
@@ -1352,47 +1402,86 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
     const SpellFacts f = FactsOf(Def(e.source), e.chosen_x.value_or(0));
     if (f.def == nullptr) { return; }
     const int x_gy = static_cast<int>(X.players[0].graveyard.size());
-    // (a) Spells from hand.
+    // (a) Spells from hand. Priced at the CASTER's effective cost (WP-C1: our Sapphire Medallion discounts our
+    // counters on X's turn; we are player 0 of `own`). A counter with a pitch alternative cost (Force of Will) is also
+    // offered paid by the pitch -- a second option, never instead of the mana one.
+    const int y_life = X.players[1].life;   // our life now (X's view carries this turn's damage)
     std::vector<std::string> names;
     for (const Card& h : own.players[0].hand)
     {
         const CardDefinition* d = Def(h);
         const CtrKind k = HandCounterKind(d);
-        if (k == CtrKind::None || !CounterLegal(k, f, x_gy)) { continue; }
+        if (k == CtrKind::None || !CounterLegal(k, d, f, x_gy)) { continue; }
         if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }   // copies: identical
         names.push_back(h.m_name.str());
-        const ManaCost cost = d->card.m_mana_cost;
-        if (!CanPayLive(own, unusable, cost)) { continue; }
         const int hn = h.m_number;
-        const int draw = k == CtrKind::Remand ? d->params.draw : 0;
+        // The card's "Draw a card" (Remand, Dismiss): on RESOLUTION, in our own state -- resolve_own, which the driver
+        // skips when the active side counters this response (WP-C3). It never sat in `pay` (paid even when countered).
+        const int draw = (k == CtrKind::Remand || k == CtrKind::Hard) ? d->params.draw : 0;
         const CardDefinition* dd = d;
-        Option o;
-        o.label = h.m_name.str() + (k == CtrKind::Charm ? std::string(" (indestructible)") : std::string()) + " -> "
-                + SpellLabel(f);
-        o.spell_def = d;
-        o.spell_number = hn;
-        if (k != CtrKind::Charm) { o.counter = DestOf(k); }
-        o.pay = [hn, cost, unusable, dd, draw](GameState& g)
+        auto base = [&](const std::string& how)
         {
-            std::vector<Card> gy;
-            if (!TakeFromHand(g, hn, gy)) { return; }
-            (void)PayMana(g, unusable, cost);
-            for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
-            FireOnCastTriggers(g, *dd, cost.ManaValue());
-            if (draw > 0) { TrickDraw(g, 0, draw); }   // Remand's "Draw a card" (on resolution; one level: never answered)
-        };
-        GameState after = own;
-        o.pay(after);
-        o.pay_active = TapProjections(TapsOf(own, after));
-        if (k == CtrKind::Charm)
-        {
-            // "Permanents you control gain indestructible until end of turn" (CR 702.12b): our projections in X's state.
-            o.resolve = [](GameState& g)
+            Option o;
+            o.label = h.m_name.str() + how + (k == CtrKind::Charm ? std::string(" (indestructible)") : std::string())
+                    + " -> " + SpellLabel(f);
+            o.spell_def = d;
+            o.spell_number = hn;
+            if (k != CtrKind::Charm) { o.counter = DestOf(k); }
+            if (k == CtrKind::Tax) { o.tax = d->params.counter_unless_pays; }
+            if (draw > 0) { o.resolve_own = [draw](GameState& g) { TrickDraw(g, 0, draw); }; }
+            if (k == CtrKind::Charm)
             {
-                for (Permanent& p : g.battlefield) { if (p.controller_index == 1) { p.temp_indestructible = true; } }
+                // "Permanents you control gain indestructible until end of turn" (CR 702.12b): our projections in X.
+                o.resolve = [](GameState& g)
+                {
+                    for (Permanent& p : g.battlefield) { if (p.controller_index == 1) { p.temp_indestructible = true; } }
+                };
+            }
+            return o;
+        };
+        const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);
+        if (CanPayLive(own, unusable, cost))
+        {
+            Option o = base("");
+            o.pay = [hn, cost, unusable, dd](GameState& g)
+            {
+                std::vector<Card> gy;
+                if (!TakeFromHand(g, hn, gy)) { return; }
+                (void)PayMana(g, unusable, cost);
+                for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+                FireOnCastTriggers(g, *dd, cost.ManaValue());
             };
+            GameState after = own;
+            o.pay(after);
+            o.pay_active = TapProjections(TapsOf(own, after));
+            out.push_back(std::move(o));
         }
-        out.push_back(std::move(o));
+        // The PITCH (Force of Will: "pay 1 life and exile a blue card from your hand rather than pay this spell's mana
+        // cost"; CR 118.9). On X's turn, so a "not your turn" pitch is legal here. Offered while the hand holds the
+        // cards (never this one: it is on the stack, CR 601.2h) and the life leaves us above 0 (CR 119.4 allows paying
+        // to exactly 0, which loses at once -- dominated by pass: a sound fold). WHICH card is exiled is the driver's
+        // SEARCHED pitch (Option::pitch_color -> DuelRunner's PitchOp: SearchPitch, as Force of Vigor's, a human asked).
+        // The life is paid in X's view of us (pay_active: player 1 of X) and crosses back through the channel's raw
+        // life remainder -- paid exactly once (the owner-side `pay` does not touch life).
+        const CardParams& pp = d->params;
+        if (!pp.pitch_alt_cost_color.empty() && y_life > pp.pitch_alt_cost_life
+            && PitchPayable(own.players[0].hand, pp.pitch_alt_cost_color, pp.pitch_alt_cost_count, hn))
+        {
+            Option o = base(" (pitch" + (pp.pitch_alt_cost_life > 0 ? ", " + std::to_string(pp.pitch_alt_cost_life)
+                                                                       + " life" : std::string()) + ")");
+            o.pitch_color = pp.pitch_alt_cost_color;
+            o.pitch_count = std::max(1, pp.pitch_alt_cost_count);
+            o.pay = [hn, dd](GameState& g)
+            {
+                std::vector<Card> gy;
+                if (!TakeFromHand(g, hn, gy)) { return; }
+                for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+                FireOnCastTriggers(g, *dd, 0);   // no mana spent
+            };
+            const int life = pp.pitch_alt_cost_life;
+            if (life > 0) { o.pay_active = [life](GameState& g) { g.players[1].life -= life; }; }
+            out.push_back(std::move(o));
+        }
     }
     if (f.uncounterable) { return; }
     // (b) Vodalian Hexcatcher: "Sacrifice a Merfolk: Counter target noncreature spell unless its controller pays {1}."
@@ -1425,9 +1514,9 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
             {
                 if (!IsHexcatcher(h)) { continue; }
                 const CardDefinition* d = Def(h);
-                if (d == nullptr || !CanPayLive(own, unusable, d->card.m_mana_cost)) { break; }
+                if (d == nullptr || !CanPayLive(own, unusable, EffectiveSpellCostFor(*d, own, 0))) { break; }
                 const int hn = h.m_number;
-                const ManaCost cost = d->card.m_mana_cost;
+                const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);   // WP-C1: the caster's reducers
                 std::vector<int> sacs = SacCandidates(own, unusable, gone, [](const Card& cd) { return IsMerfolk(cd); });
                 sacs.insert(sacs.begin(), hn);   // the new Hexcatcher itself
                 for (int s : sacs)
@@ -1599,42 +1688,95 @@ void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
             return;
         }
     };
+    // Memory Lapse's answer: the responder's spell onto the top of ITS library (its state; known to both players).
+    auto back_to_top = [y_card](GameState& own)
+    {
+        Player& me = own.players[0];
+        for (std::size_t i = 0; i < me.graveyard.size(); ++i)
+        {
+            if (me.graveyard[i].m_number != y_card) { continue; }
+            Card top = me.graveyard[i];
+            me.graveyard.erase(me.graveyard.begin() + static_cast<std::ptrdiff_t>(i));
+            if (duelhook::t_track_public) { top.m_public_known = true; }
+            me.library.insert(me.library.begin(), std::move(top));
+            return;
+        }
+    };
     std::vector<std::string> names;
     for (const Card& h : act.players[0].hand)
     {
         const CardDefinition* d = Def(h);
         const CtrKind k = HandCounterKind(d);
-        if (k == CtrKind::None || !CounterLegal(k, f, y_gy)) { continue; }
+        if (k == CtrKind::None || !CounterLegal(k, d, f, y_gy)) { continue; }
+        // A hand TAX counter (Miscalculation) only when the responder cannot pay (THE PRUNES, as the battlefield tax
+        // counters below: one level, so the responder's pay is not searched here; with the mana it would pay).
+        if (k == CtrKind::Tax && can_pay(d->params.counter_unless_pays)) { continue; }
         if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }
         names.push_back(h.m_name.str());
-        const ManaCost cost = d->card.m_mana_cost;
-        if (!AvailableManaPool(act).CanPay(cost)) { continue; }
         const int hn = h.m_number;
-        const int draw = k == CtrKind::Remand ? d->params.draw : 0;
+        const int draw = (k == CtrKind::Remand || k == CtrKind::Hard) ? d->params.draw : 0;   // Remand, Dismiss
         const CardDefinition* dd = d;
-        Option o;
-        o.label = h.m_name.str() + (k == CtrKind::Charm ? std::string(" (indestructible)") : std::string()) + " -> "
-                + SpellLabel(f);
-        o.counters_answered = true;   // a Charm against a destroy-only spell: it destroys nothing (it then fizzles
-                                      // on its targets or hits nothing; the same as countered for the window)
-        o.pay_active = [hn, cost, none, dd](GameState& g)
+        auto base = [&](const std::string& how)
         {
-            std::vector<Card> gy;
-            if (!TakeFromHand(g, hn, gy)) { return; }
-            (void)PayMana(g, none, cost);
-            for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
-            FireOnCastTriggers(g, *dd, cost.ManaValue());
-        };
-        if (k == CtrKind::Charm)
-        {
-            o.resolve = [](GameState& g)
+            Option o;
+            o.label = h.m_name.str() + how + (k == CtrKind::Charm ? std::string(" (indestructible)") : std::string())
+                    + " -> " + SpellLabel(f);
+            o.counters_answered = true;   // a Charm against a destroy-only spell: it destroys nothing (it then fizzles
+                                          // on its targets or hits nothing; the same as countered for the window)
+            if (k == CtrKind::Charm)
             {
-                for (Permanent& p : g.battlefield) { if (p.controller_index == 0) { p.temp_indestructible = true; } }
+                o.resolve = [](GameState& g)
+                {
+                    for (Permanent& p : g.battlefield) { if (p.controller_index == 0) { p.temp_indestructible = true; } }
+                };
+            }
+            else if (draw > 0) { o.resolve = [draw](GameState& g) { TrickDraw(g, 0, draw); }; }
+            if (k == CtrKind::Remand || k == CtrKind::Sink) { o.pay = back_to_hand; }
+            if (k == CtrKind::LibraryTop) { o.pay = back_to_top; }
+            return o;
+        };
+        // WP-C1: our own reducers price it (we are player 0 of `act`, the active player).
+        const ManaCost cost = EffectiveSpellCostFor(*d, act, 0);
+        if (AvailableManaPool(act).CanPay(cost))
+        {
+            Option o = base("");
+            o.pay_active = [hn, cost, none, dd](GameState& g)
+            {
+                std::vector<Card> gy;
+                if (!TakeFromHand(g, hn, gy)) { return; }
+                (void)PayMana(g, none, cost);
+                for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+                FireOnCastTriggers(g, *dd, cost.ManaValue());
             };
+            out.push_back(std::move(o));
         }
-        else if (draw > 0) { o.resolve = [draw](GameState& g) { TrickDraw(g, 0, draw); }; }
-        if (k == CtrKind::Remand || k == CtrKind::Sink) { o.pay = back_to_hand; }
-        out.push_back(std::move(o));
+        // The PITCH on our own turn (Force of Will; a "not your turn" pitch is not legal here). WHICH card is exiled is
+        // searched as this answer menu is: one option per distinct pitchable name (the answer search scores each).
+        // Life: ours, in our own state, paid exactly once; never to 0 (dominated by pass, as in CounterOptions).
+        const CardParams& pp = d->params;
+        if (!pp.pitch_alt_cost_color.empty() && !pp.pitch_alt_cost_not_your_turn && pp.pitch_alt_cost_count <= 1
+            && act.players[0].life > pp.pitch_alt_cost_life)
+        {
+            for (int pn : PitchableHand(act.players[0].hand, pp.pitch_alt_cost_color, hn))
+            {
+                std::string pname = "?";
+                for (const Card& hc : act.players[0].hand) { if (hc.m_number == pn) { pname = hc.m_name.str(); break; } }
+                Option o = base(" (pitch " + pname + (pp.pitch_alt_cost_life > 0
+                                    ? ", " + std::to_string(pp.pitch_alt_cost_life) + " life" : std::string()) + ")");
+                const int life = pp.pitch_alt_cost_life;
+                o.pay_active = [hn, pn, life, dd](GameState& g)
+                {
+                    std::vector<Card> gy, ex;
+                    if (!TakeFromHand(g, hn, gy)) { return; }
+                    if (!TakeFromHand(g, pn, ex)) { g.players[0].hand.push_back(gy.front()); return; }
+                    for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+                    for (Card& c2 : ex) { g.exile.push_back(std::move(c2)); }
+                    g.players[0].life -= life;   // life LOSS (CR 119.4), not damage
+                    FireOnCastTriggers(g, *dd, 0);
+                };
+                out.push_back(std::move(o));
+            }
+        }
     }
     if (f.uncounterable) { return; }
     // Tax counters from our battlefield, only when the responder cannot pay (THE PRUNES).
@@ -1945,11 +2087,11 @@ struct HumanResolutionScope
     HumanResolutionScope& operator=(const HumanResolutionScope&) = delete;
 };
 
-// Cast `hn` (an instant in our hand) in our state and resolve it, with its resolution choice searched (a human
-// responder: asked, HumanResolutionScope).
-void CastOwnInstant(GameState& g, int hn, const ManaCost& cost, const std::vector<int>& unusable, bool human)
+// CASTING `hn` (an instant in our hand) in our state: its cost, its cast triggers (our own Eidolon / prowess resolve
+// first), and the card parked in our graveyard -- where it ends whether it resolves or is countered (WP-C3: the
+// option's `pay`, paid even when the active side counters it; X's Remand answer returns it from there).
+void CastOwnInstantPay(GameState& g, int hn, const ManaCost& cost, const std::vector<int>& unusable)
 {
-    const HumanResolutionScope human_scope(human);
     Player& me = g.players[0];
     auto it = std::find_if(me.hand.begin(), me.hand.end(), [hn](const Card& c) { return c.m_number == hn; });
     if (it == me.hand.end()) { return; }
@@ -1957,13 +2099,29 @@ void CastOwnInstant(GameState& g, int hn, const ManaCost& cost, const std::vecto
     if (d == nullptr || !PayMana(g, unusable, cost)) { return; }
     it = std::find_if(me.hand.begin(), me.hand.end(), [hn](const Card& c) { return c.m_number == hn; });
     if (it == me.hand.end()) { return; }
+    const Card card = *it;
+    me.hand.erase(it);
+    FireOnCastTriggers(g, *d, cost.ManaValue());
+    ResolveOwnStack(g);   // its cast triggers (our own Eidolon / prowess) resolve first
+    me.graveyard.push_back(card);
+}
+
+// RESOLVING it (the option's `resolve_own`: skipped when the active side counters it, WP-C3), with its resolution
+// choice searched (a human responder: asked, HumanResolutionScope). The card comes back off the graveyard first:
+// the resolution puts it there itself (EffectHandler::Resolve), exactly as the one-step cast always did.
+void CastOwnInstant(GameState& g, int hn, bool human)
+{
+    const HumanResolutionScope human_scope(human);
+    Player& me = g.players[0];
+    auto it = std::find_if(me.graveyard.rbegin(), me.graveyard.rend(), [hn](const Card& c) { return c.m_number == hn; });
+    if (it == me.graveyard.rend()) { return; }
+    const CardDefinition* d = Def(*it);
+    if (d == nullptr) { return; }
     StackEntry e;
     e.type = StackEntry::EntryType::Spell;
     e.source = *it;
     e.controller_index = 0;
-    me.hand.erase(it);
-    FireOnCastTriggers(g, *d, cost.ManaValue());
-    ResolveOwnStack(g);   // its cast triggers (our own Eidolon / prowess) resolve first
+    me.graveyard.erase(std::next(it).base());
     const CardParams& p = d->params;
     if (IsInstantTutor(d))
     {
@@ -2201,7 +2359,7 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
         // (b) Instant draws and tutors, at the end step.
         if (end && (IsInstantDraw(d) || IsInstantTutor(d)) && first_of(h.m_name.str()))
         {
-            const ManaCost cost = d->card.m_mana_cost;
+            const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);   // WP-C1: the caster's reducers
             if (CanPayLive(own, unusable, cost))
             {
                 Option o;
@@ -2209,7 +2367,10 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                 o.spell_def = d;   // a spell: the active side's counterspells may answer it
                 o.spell_number = hn;
                 const bool human = c.human;
-                o.pay = [hn, cost, unusable, human](GameState& g) { CastOwnInstant(g, hn, cost, unusable, human); };
+                // WP-C3: the cast (`pay`) and the resolution (`resolve_own`, skipped when the active side counters it)
+                // are separate, so a countered Brainstorm draws nothing.
+                o.pay = [hn, cost, unusable](GameState& g) { CastOwnInstantPay(g, hn, cost, unusable); };
+                o.resolve_own = [hn, human](GameState& g) { CastOwnInstant(g, hn, human); };
                 GameState after = own;
                 o.pay(after);
                 o.pay_active = TapProjections(TapsOf(own, after));
@@ -2219,7 +2380,7 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
         // (c) Sink into Stupor's permanent mode (its spell mode is section 5).
         if ((end || (c.window == Window::AfterAttackers && attacked)) && IsSink(d) && first_of(h.m_name.str()))
         {
-            const ManaCost cost = d->card.m_mana_cost;
+            const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);   // WP-C1: the caster's reducers
             if (CanPayLive(own, unusable, cost))
             {
                 std::vector<int> atk;
@@ -2286,7 +2447,7 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
         if ((end || (c.window == Window::AfterAttackers && attacked)) && IsFlashCreature(d)
             && first_of("flash " + h.m_name.str()))
         {
-            const ManaCost cost = d->card.m_mana_cost;
+            const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);   // WP-C1: the caster's reducers
             if (CanPayLive(own, unusable, cost))
             {
                 const CardDefinition* dd = d;
@@ -2294,16 +2455,33 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                 o.label = h.m_name.str() + " (flash)";
                 o.spell_def = d;
                 o.spell_number = hn;
+                // WP-C3: cast (`pay`: the mana, the card onto the "stack" -- parked in our graveyard, where a countered
+                // creature spell goes -- and its cast triggers) apart from resolving (`resolve_own`: it enters, with its
+                // enter cascade), which the driver skips when the active side counters it.
                 o.pay = [hn, cost, unusable, dd](GameState& g)
                 {
                     if (!PayMana(g, unusable, cost)) { return; }
-                    PutFromHand(g, hn, false);   // cast and resolved (one level: an answer is never answered)
+                    std::vector<Card> gy;
+                    if (!TakeFromHand(g, hn, gy)) { return; }
+                    for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
                     FireOnCastTriggers(g, *dd, cost.ManaValue());
+                };
+                o.resolve_own = [hn](GameState& g)
+                {
+                    Player& me = g.players[0];
+                    auto it = std::find_if(me.graveyard.rbegin(), me.graveyard.rend(),
+                                           [hn](const Card& x) { return x.m_number == hn; });
+                    if (it == me.graveyard.rend()) { return; }
+                    me.hand.push_back(*it);
+                    me.graveyard.erase(std::next(it).base());
+                    PutFromHand(g, hn, false);   // resolved: it enters (one level: an answer is never answered)
                 };
                 GameState after = own;
                 o.pay(after);
                 o.pay_active = TapProjections(TapsOf(own, after));
-                o.resolve = PutResolve(own, after, hn, false);
+                GameState resolved = after;
+                o.resolve_own(resolved);
+                o.resolve = PutResolve(own, resolved, hn, false);
                 out.push_back(std::move(o));
             }
         }

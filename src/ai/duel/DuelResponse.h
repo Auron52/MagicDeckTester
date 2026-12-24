@@ -43,6 +43,17 @@ struct Option
     // GenericWindow uses this only to invalidate the pending spell's targets; it invokes this INSTEAD of resolve.
     std::function<void(GameState& active, std::vector<int>& departed)> resolve_with_departures;
     std::function<void(GameState& owner)> pay;           // in the responder's own state, after the turn (may be empty)
+    // WP-C3 (Counterspells, 2026-12-24): the responder's OWN-state part of the action's RESOLUTION (Remand's and
+    // Dismiss's draw, Brainstorm's draws, a flash creature entering), as opposed to `pay` (its costs). Run after `pay`
+    // (and after the answer's own `pay`) ONLY when the active side's answer did not counter it -- before, a countered
+    // Remand still drew. A responder's option only (an answer is never answered). May be empty.
+    std::function<void(GameState& owner)> resolve_own;
+    // A PITCH alternative cost (Force of Will; CardParams::pitch_alt_cost_*): the colour ("W".."G") of the card(s) the
+    // responder exiles from its hand as it casts, and how many. WHICH card is the driver's SEARCHED pitch (DuelRunner
+    // PitchOp: SearchPitch, memoised, a human asked -- Force of Vigor's route with a colour), run in the responder's
+    // state right after `pay`. Empty = no pitch. The life it costs is the option's own `pay_active` (paid once).
+    std::string pitch_color;
+    int pitch_count = 0;
     // AfterCast, a responder's option only: it counters the spell that opened the window, which goes to this zone of
     // its owner's (the driver moves it: a copy ceases to exist, a flashback spell is exiled). None = not a counter.
     enum class Counter : std::uint8_t { None, Graveyard, Hand, LibraryTop };
@@ -94,6 +105,12 @@ struct Option
     // may continue the chain); -1 for every other option. Read by the driver only (PrioritySite::chain_next).
     int chain_hit = -1;
 };
+
+// WP-C3: does a responder's option RESOLVE, given the active side's answer `xo` (null = no answer)? Not when the answer
+// counters it (counters_answered) -- unless the answer is the resolution's own hand-off (resolves_after, the Chain
+// Lightning copy back), which acts after it. The driver runs the option's `resolve` (active state) and `resolve_own`
+// (its own state) only when this is true; its `pay` and `pay_active` always stand (CR 601.2h).
+inline bool OwnResolutionRuns(const Option* xo) { return xo == nullptr || !xo->counters_answered || xo->resolves_after; }
 
 // THE RESPONDER'S CHOICES AT RESOLUTION (WP-C2; docs/design/duel-review-set1-plan.md). Some actions carry a decision
 // that the rules make WHILE they resolve, after information the window did not have: Brainstorm's put-back (after the

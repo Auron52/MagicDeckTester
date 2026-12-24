@@ -769,7 +769,7 @@ void ForceMenuOptions(const duelresp::MenuCtx& c, const DecisionProvider& prov, 
     for (const Card& h : own.players[0].hand)
     { if (h.m_name.str() == "Force of Vigor") { forces.push_back(h.m_number); } }
     if (forces.empty()) { return; }
-    const ManaCost cost = force->card.m_mana_cost;
+    const ManaCost cost = EffectiveSpellCostFor(*force, own, 0);   // WP-C1: the caster's reducers (none in EE today)
     std::vector<int> lands;
     const bool mana = GrovePayLands(act, own, cost, lands);
     const SpellTargets pending = SpellTargetsOf(act, *c.site->spell);

@@ -4143,8 +4143,15 @@ inline bool OpponentLandEntersTapped(const GameState& state, const CardDefinitio
     }
     if (!pp.checkland_subtypes.empty())
     {
-        for (const std::string& want : pp.checkland_subtypes)
-        { if (HeadControlsLandSubtype(state, head, want)) { return false; } }
+        // checkland_min_count (Mystic Sanctuary: three or more other Islands); 1 = any one (every other check land).
+        int n = 0;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (!HeadControlsLand(p, head)) { continue; }
+            for (const std::string& want : pp.checkland_subtypes)
+            { if (LandHasSubtypeNow(state, p, want)) { ++n; break; } }
+            if (n >= pp.checkland_min_count) { return false; }
+        }
         return true;
     }
     return pp.enters_tapped;
@@ -59103,15 +59110,22 @@ inline bool LandWouldEnterTapped(const GameState& state, const CardDefinition& d
         // Check land (Rootbound Crag): "enters tapped unless you control a Mountain or a Forest" --
         // untapped iff a controlled LAND carries any of the listed land subtypes. Same shared-
         // predicate contract as the fastland branch: enumeration pricing and the real drop agree.
+        // COUNTED (checkland_min_count; Mystic Sanctuary: "three or more OTHER Islands"): untapped iff at least that
+        // many controlled lands carry one. The land is still in hand when judged, so every battlefield land is
+        // "other". Default 1 = the first match, exactly the old early return.
+        int matched = 0;
         for (const Permanent& p : state.battlefield)
         {
             if (p.controller_index != ctrl || !p.card.IsLand()) { continue; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
             const SubtypeSet& subs = d ? d->card.m_subtypes : p.card.m_subtypes;
+            bool hit = false;
             for (const std::string& want : pp.checkland_subtypes)
             {
-                for (const std::string& s : subs) { if (s == want) { return false; } }
+                for (const std::string& s : subs) { if (s == want) { hit = true; break; } }
+                if (hit) { break; }
             }
+            if (hit && ++matched >= pp.checkland_min_count) { return false; }
         }
         return true;
     }
@@ -63064,6 +63078,16 @@ inline bool LandHasEntryPinChoice(const CardDefinition& def)
     if (!def.card.IsLand()) { return false; }
     const CardParams& p = def.params;
     return (p.etb_choose_color && !EtbColorChoiceIsNonSource(p)) || p.etb_sacrifice_unless_pay.has_value()
+        || LandLotusSacrificeCount(p) > 0 || !p.etb_untapped_recur_to_top_types.empty();
+}
+// Does the land's entry pin change what MANA the drop gives (a colour, whether it stays, which lands it sacrifices)?
+// Mystic Sanctuary's pin (which graveyard card goes on top) does not: its drop is placed on the enumerator's optimistic
+// board like any plain land (TurnSolver's line-made-land credit is for the mana-changing pins).
+inline bool LandEntryPinAffectsMana(const CardDefinition& def)
+{
+    if (!def.card.IsLand()) { return false; }
+    const CardParams& p = def.params;
+    return (p.etb_choose_color && !EtbColorChoiceIsNonSource(p)) || p.etb_sacrifice_unless_pay.has_value()
         || LandLotusSacrificeCount(p) > 0;
 }
 // THE SHOCK LAND'S SEARCHED PAY (Blood Sun step 7). "As this land enters, you may pay N life. If you don't, it enters
@@ -63451,6 +63475,84 @@ inline bool ResolveLotusEntryReplacement(GameState& state, int controller, const
 inline void ResolveLotusFieldSacrifice(GameState& state, int controller, const CardDefinition& def, int self_index,
                                        int pin);
 
+// ---- MYSTIC SANCTUARY: "When this land enters untapped, you may put target instant or sorcery card from your graveyard
+// on top of your library." (CardParams::etb_untapped_recur_to_top_types; Counterspells 2026-12-24) ----------------------
+// The distinct NAMES of `controller`'s graveyard cards whose definition has one of the land's eligible card types, in
+// graveyard order (oldest first: the graveyard only grows at its end within a turn, so a pin's index is stable from the
+// land drop's enumeration to its apply). Identical copies are one choice (an identity fold).
+inline std::vector<std::string> RecurToTopNames(const GameState& state, int controller, const CardDefinition& land)
+{
+    std::vector<std::string> out;
+    const std::vector<std::string>& types = land.params.etb_untapped_recur_to_top_types;
+    if (types.empty() || controller < 0 || controller > 1) { return out; }
+    for (const Card& c : state.players[static_cast<std::size_t>(controller)].graveyard)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        bool ok = false;
+        for (const std::string& t : types)
+        {
+            if ((t == "Instant" && d->card.IsInstant()) || (t == "Sorcery" && d->card.IsSorcery())
+                || (t == "Creature" && d->card.IsCreature()) || (t == "Enchantment" && d->card.IsEnchantment()))
+            { ok = true; break; }
+        }
+        if (!ok || std::find(out.begin(), out.end(), c.m_name.str()) != out.end()) { continue; }
+        out.push_back(c.m_name.str());
+    }
+    return out;
+}
+// The trigger. `entered_tapped` = the land's ENTRY state (before an Amulet's untap: "enters untapped" is a condition on
+// the entry event). Fires only for an untapped entry whose abilities exist (Blood Sun removes it). Optional and
+// targeted: `pin` 0 = decline, k >= 1 = the k-th name of RecurToTopNames (clamped to the last), -1 = the provider's
+// front (LandEntryPinCandidates). No eligible card = no legal target = nothing (CR 603.3d). The card goes on top
+// KNOWN to its owner (Library::insert) and, in a duel NC game, to both players (it was in a public zone); the
+// deliberate-top-stack marker is set as a tutor_to_top does. A HUMAN picks at the entry (the tutor decision; -1 =
+// decline). Resolves inline, like every land enter trigger here.
+inline void ResolveRecurToTopTrigger(GameState& state, int controller, const CardDefinition& land, bool entered_tapped,
+                                     int pin)
+{
+    if (land.params.etb_untapped_recur_to_top_types.empty() || entered_tapped) { return; }
+    if (LandNonManaAbilitiesSuppressed(state)) { return; }
+    const std::vector<std::string> names = RecurToTopNames(state, controller, land);
+    const int n = static_cast<int>(names.size());
+    if (n == 0) { return; }
+    int k = pin;
+    if (k < 0)
+    {
+        const std::vector<int> cands = ResolveProvider(state).LandEntryPinCandidates(state, controller, land);
+        k = cands.empty() ? 0 : cands.front();
+    }
+    if (k > n) { k = n; }
+    if (g_play_tutor_chooser != nullptr && !g_tap_speculating)
+    {
+        const int h = (*g_play_tutor_chooser)(state, controller, land.card.m_name.str(), names, k > 0 ? k - 1 : -1,
+                                              std::vector<int>{});
+        k = h < 0 ? 0 : std::min(h + 1, n);
+    }
+    if (k <= 0)
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "trigger", land.card.m_name.str() + " -- puts nothing on top"); }
+        return;
+    }
+    const std::string& want = names[static_cast<std::size_t>(k - 1)];
+    Player& pl = state.players[static_cast<std::size_t>(controller)];
+    for (int i = static_cast<int>(pl.graveyard.size()) - 1; i >= 0; --i)
+    {
+        if (pl.graveyard[static_cast<std::size_t>(i)].m_name.str() != want) { continue; }
+        Card c = pl.graveyard[static_cast<std::size_t>(i)];   // the most recent copy (the regrow convention)
+        pl.graveyard.erase(pl.graveyard.begin() + i);
+        const int num = c.m_number;
+        if (duelhook::t_track_public) { c.m_public_known = true; }
+        pl.library.insert(pl.library.begin(), std::move(c));
+        state.top_stacked_turn        = state.TurnSeq();
+        state.top_stacked_card_number = num;
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "trigger", land.card.m_name.str() + " -- puts " + want + " on top of the library"); }
+        return;
+    }
+}
+
 // `entry_pin` = the land-entry pin of THIS entry (Lotus Field's pick; -1 = the provider's front).
 inline void ResolveLandEnterEtbExtras(GameState& state, const CardDefinition& def, int self_index, int entry_pin = -1)
 {
@@ -63651,6 +63753,8 @@ inline void EnterLand(GameState& state, const CardDefinition& def_in, int card_n
     if (resolve_full_etb)
     {
         ResolveLandEnterEtbExtras(state, def, static_cast<int>(state.battlefield.size()) - 1, entry_pin);
+        // Mystic Sanctuary's untapped-entry trigger (param-gated; `tapped` is the entry state, before an Amulet).
+        ResolveRecurToTopTrigger(state, ctrl, def, tapped, entry_pin);
     }
     // Gateway Plaza's "sacrifice it unless you pay {1}" (pipeline step 3). Resolved for every SINGLE put
     // (fire_landfall); a SIMULTANEOUS multi-put (fire_landfall = false: Genesis Wave, Manabond's dump)
@@ -68004,6 +68108,11 @@ inline bool CounterRiderCanTarget(const GameState& state, int controller,
     if (counter.params.modal_counter_or_destroy_by_controller_graveyard
         && target.card.m_mana_cost.ManaValue()
              > static_cast<int>(state.players[controller].graveyard.size())) { return false; }
+    // Spell Snare: "Counter target spell with mana value 2." The rider is attached before an {X} target's X is chosen,
+    // so the PRINTED mana value is read here (an X spell's stack value would need the action's X; no X spell meets a
+    // Snare in any deck today -- the duel menus read the stack value, OpponentResponses FactsOf).
+    if (counter.params.counter_target_spell_exact_mv >= 0
+        && target.card.m_mana_cost.ManaValue() != counter.params.counter_target_spell_exact_mv) { return false; }
     return true;
 }
 

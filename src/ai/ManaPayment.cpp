@@ -4994,14 +4994,23 @@ static int CtrlInjectSpellTax(const CardDefinition& def, const GameState& state)
 // part once X is chosen -- see XSpellUnabsorbedReduction. Summing each floored step's own excess is
 // exact: for a, b >= 0, max(0, a - g) + max(0, b - max(0, g - a)) == max(0, a + b - g).
 static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameState& state, int copies,
-                                       const ManaCost* alternate_base, int* x_excess = nullptr)
+                                       const ManaCost* alternate_base, int* x_excess = nullptr, int caster_in = -1)
 {
+    // THE CASTER (WP-C1, Counterspells 2026-12-24): whose permanents reduce this spell ("spells YOU cast"). -1 = the
+    // active player, which is every own-turn caller (byte-identical). A duel response is cast by the side that is NOT
+    // the turn's active player, so its menus name the caster (EffectiveSpellCostFor). The clauses that read the
+    // caster's board or counters (affinity, the reducer walk, Hollow One, the opponent's noncombat damage) take it;
+    // spectacle, the reveal-or-pay additional cost and Hinata's per-target discount are own-turn mechanics read off
+    // the active player and are applied only when the caster IS the active player.
+    const int caster = caster_in < 0 ? state.active_player_index : caster_in;
+    const bool caster_active = caster == state.active_player_index;
     // One floored generic reduction, recording what the floor discarded (the X-site excess).
     auto reduce_generic = [&](ManaCost& c, int r) {
         if (x_excess != nullptr && r > c.generic) { *x_excess += r - c.generic; }
         c.generic = std::max(0, c.generic - r);
     };
-    if (alternate_base == nullptr && def.params.spectacle_cost.has_value() && state.opponent_lost_life_this_turn)
+    if (caster_active && alternate_base == nullptr && def.params.spectacle_cost.has_value()
+        && state.opponent_lost_life_this_turn)
     {
         // An alternative cost still takes cost increases (CR 118.9d).
         ManaCost sc = def.params.spectacle_cost.value();
@@ -5038,7 +5047,7 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
     // hand at every cast site (enumeration a.cost, apply_one, CastSpellFromHand, SubsetPayable-
     // Sequential); the enumerator adds the same-turn ORDER effect separately (a Pirate cast or
     // Vial-put earlier leaves the hand -- see SameSubsetRevealSurcharge). Param-gated: inert elsewhere.
-    if (def.params.reveal_or_pay_cost.has_value() && !def.params.reveal_or_pay_subtype.empty()
+    if (caster_active && def.params.reveal_or_pay_cost.has_value() && !def.params.reveal_or_pay_subtype.empty()
         && !CanRevealForAdditionalCost(state, def))
     {
         const ManaCost& rc = *def.params.reveal_or_pay_cost;
@@ -5062,7 +5071,7 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
         int reduction = 0;
         for (const Permanent& p : state.battlefield)
         {
-            if (p.controller_index != state.active_player_index) { continue; }
+            if (p.controller_index != caster) { continue; }
             for (const std::string& sub : def.params.subtypes_affected)
             {
                 bool matches = p.AnimatedAllTypes();
@@ -5129,7 +5138,7 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
         int generic_reduction = 0;
         for (const Permanent& p : state.battlefield)
         {
-            if (p.controller_index != state.active_player_index) { continue; }
+            if (p.controller_index != caster) { continue; }
             const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
             if (!pd) { continue; }
             const CardParams& pp = pd->params;
@@ -5199,16 +5208,16 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
     // Generic half only, floor 0 (a {5} Hollow One is free after three cycles).
     if (def.params.cost_less_per_cycle_or_discard > 0)
     {
-        const int events = state.players[state.active_player_index].cards_cycled_or_discarded_this_turn;
+        const int events = state.players[caster].cards_cycled_or_discarded_this_turn;
         reduce_generic(cost, def.params.cost_less_per_cycle_or_discard * events);
     }
     if (def.params.cost_less_per_opponent_noncombat_damage)
     {
-        reduce_generic(cost, state.noncombat_damage_received_this_turn[1 - state.active_player_index]);
+        reduce_generic(cost, state.noncombat_damage_received_this_turn[1 - caster]);
     }
     // Hinata's per-target cost reduction (fixed-cost spells; {X} spells apply it at the X-cost
     // sites where the whole generic, incl. X, is known -- CastSpellFromHand / apply_one).
-    if (!def.card.m_mana_cost.has_x)
+    if (caster_active && !def.card.m_mana_cost.has_x)
     {
         cost.generic = std::max(0, cost.generic - HinataGenericDiscount(def, state, 0));
     }
@@ -5230,6 +5239,9 @@ bool SpliceHandHasReveals(const GameState& state, const Card& base, int splice_c
 ManaCost EffectiveSpellCost(const CardDefinition& def, const GameState& state, int copies)
 { return EffectiveSpellCostImpl(def, state, copies, nullptr); }
 
+ManaCost EffectiveSpellCostFor(const CardDefinition& def, const GameState& state, int caster)
+{ return EffectiveSpellCostImpl(def, state, 1, nullptr, nullptr, caster); }
+
 ManaCost EffectiveSpellCostWithBase(const CardDefinition& def, const GameState& state,
                                     const ManaCost& alternate_base)
 { return EffectiveSpellCostImpl(def, state, 1, &alternate_base); }
@@ -5248,14 +5260,16 @@ int GraveyardCastGenericDiscount(const GameState& state, int controller)
 
 ManaCost GraveyardCastSpellCost(const CardDefinition& def, const GameState& state, int copies)
 {
+    // The flashback cost is an ALTERNATIVE cost (CR 702.34a, 118.9): it replaces the mana cost as the BASE, and every
+    // reduction then applies to the total (CR 601.2f). It does not change the spell's colour (CR 202.2: the colour
+    // comes from the printed mana cost), so a colour reducer (a Medallion) reads the PRINTED pips -- the base is passed
+    // as `alternate_base` on the unchanged definition. (Fixed 2026-12-24: this used to copy the definition with the
+    // flashback cost swapped into m_mana_cost, so the Medallion tested the FLASHBACK cost's colours: Lingering Souls
+    // ({2}{W}, flashback {1}{B}) was discounted by a black reducer and not by a white one. The copy also kept a
+    // spectacle cost live on a flashback cast.)
     ManaCost cost;
     if (!def.params.flashback_cost.has_value()) { cost = EffectiveSpellCostImpl(def, state, copies, nullptr); }
-    else
-    {
-        CardDefinition pay_def = def;
-        pay_def.card.m_mana_cost = *def.params.flashback_cost;
-        cost = EffectiveSpellCostImpl(pay_def, state, copies, nullptr);
-    }
+    else { cost = EffectiveSpellCostImpl(def, state, copies, &*def.params.flashback_cost); }
     // Patrician Geist: "Spells you cast from your graveyard cost {1} less" -- per Geist the CASTER
     // controls, generic only, one more floored reduction (max(0, max(0, g - a) - b) == max(0, g - a - b),
     // so applying it after EffectiveSpellCost's own reductions is CR 601.2f's single floor). The walk

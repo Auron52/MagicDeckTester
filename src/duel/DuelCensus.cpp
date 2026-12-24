@@ -33,7 +33,8 @@ void HandChecks(const GameState& g, int holder, const ManaPool& pool, Pre& out)
     {
         const CardDefinition* d = Def(c);
         if (d == nullptr || d->card.IsLand()) { continue; }
-        if (Instant(*d) && (d->census.Has(CT::AltCost) || pool.CanPay(d->card.m_mana_cost))) { out.spell = true; }
+        if (Instant(*d) && (d->census.Has(CT::AltCost) || pool.CanPay(EffectiveSpellCostFor(*d, g, holder))))
+        { out.spell = true; }   // WP-C1: the holder's reducers (Sapphire Medallion)
         if (d->census.Has(CT::HandAbility) && pool.CanPay(d->census.hand_cost)) { out.hand = true; }
     }
 }

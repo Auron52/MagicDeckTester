@@ -78315,7 +78315,7 @@ bool PlanUnpayableImpl(const GameState& state, const std::vector<Action>& acts, 
         for (const Card& c : state.players[static_cast<std::size_t>(state.active_player_index)].hand)
         { if (c.m_name.str() == land) { ld = CardDatabase::Instance().LookupCached(c); break; } }
         if (ld == nullptr) { return false; }
-        if (LandHasEntryPinChoice(*ld)) { place.clear(); drop_wild = land_credit; }
+        if (LandEntryPinAffectsMana(*ld)) { place.clear(); drop_wild = land_credit; }   // not Sanctuary's pin
         else { drop_wild = amulets_seen; }   // placed untapped; under k Amulets a tapped entry floats up to k more
     }
     // The optimistic base for this (land, set-aside) -- shared by the plans of one list with the same pair.
@@ -113305,6 +113305,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         // whose lands carry none of them keeps its byte-identical signature.
         // Checkland (Dragonskull Summit): untapped only alongside a matching subtype.
         for (const std::string& cs : pp.checkland_subtypes)  { s += "ck" + cs; }
+        // Mystic Sanctuary: a COUNTED check land (three Islands, not one) and its untapped-entry recur-to-top trigger.
+        if (pp.checkland_min_count != 1)      { s += "ckn" + std::to_string(pp.checkland_min_count); }
+        if (!pp.etb_untapped_recur_to_top_types.empty()) { s += "rtt"; }
         // Energy (Aether Hub): ETB energy + per-coloured-tap energy cost.
         if (pp.etb_energy > 0)                { s += "ee" + std::to_string(pp.etb_energy); }
         if (pp.energy_per_colored_tap > 0)    { s += "ep" + std::to_string(pp.energy_per_colored_tap); }

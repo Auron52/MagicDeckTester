@@ -345,6 +345,10 @@ MANIFEST = {
     # belongs to. The human path could already decline (TutorAskResult::Declined); this param is
     # what let the SEARCH decline too, so both sides now express the same choice.
     "tutor_optional":        ("main_phase",           truthy),
+    # Mystic Sanctuary (Counterspells 2026-12-24): "you may put target instant or sorcery card from your graveyard on
+    # top of your library" when it enters untapped -- WHICH card or none is the land-entry pin (one land option per
+    # name + decline, autonomous); a human is asked at the entry through the tutor chooser (-1 = decline).
+    "etb_untapped_recur_to_top_types": ("tutor_etb",     truthy),
     # Zada/Mirrorwing solo-target trick: WHICH creature the trick targets is a plan-variant
     # sub-decision (an `enchant`-kind choose sub, one main_phase variant per legal target incl.
     # same-plan hand creatures; Action::enchant_target reused). Twinflame's strive extra-target
@@ -1219,6 +1223,14 @@ INERT_PARAMS = {
     "upkeep_win_exact_hand_size": "Triskaidekaphile -- the mandatory upkeep win check (exactly N cards in hand), no choice",
     "nonbasic_lands_are_islands": "Harbinger of the Seas -- a static type-changing effect on every nonbasic land, no choice",
     "etb_trigger_doubler_subtype": "Naban, Dean of Iteration -- a static trigger multiplier (a Wizard entering makes our triggers it causes trigger an additional time), no choice of its own; each repeated instance asks its card's own decision (scry / reorder / dig / attack_mode / target) again",
+    # Counterspells (2026-12-24).
+    "counter_target_spell_exact_mv": "Spell Snare -- a target-legality filter (mana value 2) on the counter rider and the duel counter menus, no choice of its own",
+    "counters_target_spell_to_library_top": "Memory Lapse -- the duel counter kind (the countered spell to its library top); the card is goldfish_inert (never cast in goldfish); in a duel it is a searched duel-window option, no extra choice",
+    "counter_unless_pays": "Miscalculation -- the duel tax amount; the card is goldfish_inert (never cast in goldfish); in a duel the payer's pay-or-not is the driver's searched answer, no choice for the caster",
+    "checkland_min_count": "static land entry condition count (Mystic Sanctuary: three Islands), no choice",
+    "pitch_alt_cost_count": "magnitude of the pitch alternative cost (rides pitch_alt_cost_color), no choice of its own",
+    "pitch_alt_cost_life": "magnitude of the pitch alternative cost's life payment (rides pitch_alt_cost_color), no choice",
+    "pitch_alt_cost_not_your_turn": "timing restriction of the pitch alternative cost, no choice",
     # Elves (2026-11-26) -- payloads and magnitudes of choices classified in MANIFEST.
     "multikick_enter_counters": "Joraga Warcaller -- enters with K +1/+1 counters, K fixed by the kick count already chosen (multikicker_cost -> main_phase), no choice of its own",
     "lord_per_own_plus_counter": "Joraga Warcaller -- a static lord whose bonus scales with the counters on it, no choice",
@@ -2290,6 +2302,11 @@ INERT_PARAMS = {
 # MAPPED (they pass the guard); the per-deck obligation is that every legal variant/activation
 # is OFFERED (unpruned) in the plan list -- verified in the sweep, not by a distinct type.
 MAINPHASE_PARAMS = {
+    # Force of Will (Counterspells 2026-12-24): the pitch alternative cost is a DUEL response choice only (the goldfish
+    # self-counter rider pays the mana cost; the pitched rider is a disclosed dominated gap). Hard vs pitch = two duel
+    # window / answer options; WHICH blue card = the responder's searched pitch (a human is asked: duel_fov_pitch) or,
+    # as the active side's answer, one answer option per distinct blue name.
+    "pitch_alt_cost_color": "FORCE OF WILL PITCH: duel-only -- hard vs pitch are separate duel_window/duel answer options; which blue card is the duel pitch ask (duel_fov_pitch) or one answer option per name",
     "boros_charm_modal": "Boros Charm modes and double-strike creature target are separate main_phase plan variants (chosen_x and enchant_target)",
     # Fury (2026-10-18): "Evoke--Exile a red card from your hand" -- WHICH red card is exiled is one
     # main_phase CastFromHand evoke variant per distinct legal red hand name (Action::pitch_name, #EX in

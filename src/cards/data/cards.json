@@ -2971,10 +2971,11 @@
    ],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "Counter target spell. If that spell is countered this way, put it on top of its owner's library instead of into that player's graveyard. [Goldfish-inert: the passive opponent casts no spells, so Memory Lapse has no legal target and is never cast. A faithful dead draw.]",
+   "oracle_text": "Counter target spell. If that spell is countered this way, put it on top of its owner's library instead of into that player's graveyard. [GOLDFISH-INERT: the passive opponent casts no spells, so the only legal target would be our own spell (a dominated self-counter onto our own library); never cast, a faithful dead draw. DUEL (counters_target_spell_to_library_top -> OpponentResponses CtrKind::LibraryTop): a searched counter at the after-cast window of the opponent's turn and as our own turn's answer to the opponent's response; the countered spell goes on top of its owner's library, known to both players (a public placement). Not offered against a can't-be-countered spell. The duel stack is one level deep.]",
    "template": "custom",
    "parameters": {
-    "goldfish_inert": true
+    "goldfish_inert": true,
+    "counters_target_spell_to_library_top": true
    }
   },
   {
@@ -18144,6 +18145,111 @@
    "template": "counter_spell",
    "parameters": {
     "counters_target_spell_to_graveyard": true
+   }
+  },
+  {
+   "name": "Sapphire Medallion",
+   "mana_cost": "{2}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Blue spells you cast cost {1} less to cast. [Static colour cost reducer (Ruby Medallion's reduces_spell_color, colour U): each Sapphire Medallion you control reduces the GENERIC part of the cost of each blue spell you cast by 1 (floored at 0, stacks per copy; coloured pips are never reduced -- Counterspell, Archmage's Charm and Spell Snare are unaffected). 'Blue spell' = a blue pip in the spell's PRINTED mana cost (CR 202.2), also for a spell cast for an alternative cost (a flashback: CR 601.2f applies the reduction to the total). Applied in EffectiveSpellCost at every cast site in both worlds -- own-turn plans, rollouts, the executor, graveyard casts -- and, through the caster-aware EffectiveSpellCostFor, at every duel response cast site on the OPPONENT's turn (the responder's counter / burn / flash / instant-draw menus and the active side's answers: affordability and payment alike). A Medallion cast the SAME turn as a spell it discounts is credited by the ManaPruneBound bail. It never reduces an alternative cost with no generic part (Force of Will's pitch), an activated ability (Miscalculation's cycling), or a tax ('unless its controller pays'). Medallion itself is colourless and is not discounted.]",
+   "template": "custom",
+   "parameters": {
+    "reduces_spell_color": "U"
+   }
+  },
+  {
+   "name": "Dismiss",
+   "mana_cost": "{2}{U}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Counter target spell.\nDraw a card. [GOLDFISH: the passive opponent casts no spells, so the only legal target (CR 115.1, 'target spell' is any spell) is one of YOUR OWN spells on the stack; like Counterspell it is never offered as a cast of its own and rides the hand cast of another spell X as the self-target counter rider (Action::remand_by, CastAndResolveRemand): X's cost plus {2}{U}{U}, X's cast-time effects happen, Dismiss resolves first, X is countered to its owner's graveyard, and Dismiss draws a card (cantrip breakpoint). A can't-be-countered X resolves normally after Dismiss draws. DUEL: a searched hard counter (OpponentResponses CtrKind::Hard) at the after-cast window of the opponent's turn and as our own turn's answer to the opponent's response; countered to graveyard; the draw is part of its RESOLUTION, so it does not happen when the opponent's answer counters Dismiss (Option::resolve_own). The duel stack is one level deep (an answer is never answered). Not offered against a can't-be-countered spell in the duel (a legal 'pay 4, draw 1' line the menus do not list).]",
+   "template": "counter_spell",
+   "parameters": {
+    "counters_target_spell_to_graveyard": true,
+    "draw": 1
+   }
+  },
+  {
+   "name": "Spell Snare",
+   "mana_cost": "{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Counter target spell with mana value 2. [Counterspell with a target restriction: counter_target_spell_exact_mv 2 -- read by both counter legality predicates (CounterRiderCanTarget for the goldfish self-target rider: PRINTED mana value, the rider is attached before an X is chosen; OpponentResponses CounterLegal for the duel's counter and answer menus: the mana value ON THE STACK, X included, CR 202.3). GOLDFISH: the only legal target is our own MV-2 spell (Sapphire Medallion, Snapcaster Mage), via the Action::remand_by rider exactly as Counterspell -- a legal, normally dominated line the search may evaluate; never a cast of its own (CR 601.2c). DUEL: counters an opposing MV-2 spell at the after-cast window, or (as our own turn's answer) an opposing MV-2 response; to its owner's graveyard. The active side's answer reads the response's X as 0 (no X counterspell exists in any pool).]",
+   "template": "counter_spell",
+   "parameters": {
+    "counters_target_spell_to_graveyard": true,
+    "counter_target_spell_exact_mv": 2
+   }
+  },
+  {
+   "name": "Miscalculation",
+   "mana_cost": "{1}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [
+    "Cycling"
+   ],
+   "oracle_text": "Counter target spell unless its controller pays {2}.\nCycling {2} ({2}, Discard this card: Draw a card.) [Goldfish-inert CAST mode, live CYCLING mode. GOLDFISH: the passive opponent never casts, so the only legal target is our own spell, and countering it unless we pay {2} buys nothing (no draw, unlike Remand) -- goldfish_inert (the Memory Lapse / Forsake the Worldly precedent), never cast; cycling_cost {2} keeps it a live dig in our own main phase. DUEL: a hand TAX counter (counter_unless_pays 2 -> OpponentResponses CtrKind::Tax): as the responder it counters any counterable spell of the active side, which gets the driver's searched 'pay {2}' answer; as the active side's answer it is offered only when the responder CANNOT pay {2} (the stated prune shared with the battlefield tax counters, Vodalian Hexcatcher / Mausoleum Wanderer: the one-level window cannot search the responder's payment, and with the mana it would pay -- open USER question 1 in docs/design/analysis-Counterspells.md). Cycling in the duel: on our own turn in a main phase, and at the OPPONENT's end step through the generic duel cycling response (OpponentResponses section 6). PROVISIONAL pending WP-C4 (response architecture): cycling at instant speed in any OTHER window (in response to a spell, in combat, in our own end step) is not offered. Sapphire Medallion reduces the cast cost to {U}, never the cycling cost.]",
+   "template": "custom",
+   "parameters": {
+    "goldfish_inert": true,
+    "cycling_cost": "{2}",
+    "counter_unless_pays": 2
+   }
+  },
+  {
+   "name": "Mystic Sanctuary",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [
+    "Island"
+   ],
+   "keywords": [],
+   "oracle_text": "({T}: Add {U}.)\nThis land enters tapped unless you control three or more other Islands.\nWhen this land enters untapped, you may put target instant or sorcery card from your graveyard on top of your library. [All clauses modelled. (1) Island subtype + produces U: it counts as an Island for its siblings and every Island check. (2) Enters tapped: a COUNTED check land (checkland_subtypes [Island] + checkland_min_count 3) in the shared LandWouldEnterTapped predicate (and its opponent-head, bounce-replay and Wf mirrors) -- untapped iff the entering land's controller controls >= 3 OTHER lands with the Island subtype (the land is still in hand when judged); enumeration pricing and the real drop agree by construction. (3) Enter trigger (etb_untapped_recur_to_top_types [Instant, Sorcery]): fires ONLY when the land actually entered untapped (not under Blood Sun, which removes it; not when an Amulet of Vigor untaps a tapped entry). Optional and targeted: WHICH distinct instant/sorcery name (or none) is the SEARCHED land-entry pin (0 = decline, k >= 1 = the k-th distinct eligible name in graveyard order), fanned on the land drop by LandEntryPinCandidates (every name, then decline); a human picks at the entry through the tutor decision with a decline. The card goes on top KNOWN (to both players in a duel NC game) and sets the deliberate top-stack marker. Resolves inline like every land enter trigger here (no priority window for a land trigger: duel-stack-priority.md G2/G3).]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "U"
+    ],
+    "checkland_subtypes": [
+     "Island"
+    ],
+    "checkland_min_count": 3,
+    "etb_untapped_recur_to_top_types": [
+     "Instant",
+     "Sorcery"
+    ]
+   }
+  },
+  {
+   "name": "Force of Will",
+   "mana_cost": "{3}{U}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "You may pay 1 life and exile a blue card from your hand rather than pay this spell's mana cost.\nCounter target spell. [COUNTER: counters_target_spell_to_graveyard (CtrKind::Hard in the duel menus): any spell without cant_be_countered, to its owner's graveyard. ALTERNATIVE COST (pitch_alt_cost_color U, _count 1, _life 1; CR 118.9): instead of the mana cost, pay 1 life and exile one OTHER blue card from hand (CR 601.2h: this card is on the stack while the cost is paid, so a second Force of Will is a legal pitch; Island / Mystic Sanctuary / Sapphire Medallion are colourless). Offered as its own menu option beside the hard cast in both duel counter sites, only while the life stays above 0 (paying to 0 loses at once: dominated by pass). As the responder (the opponent's turn) WHICH blue card is pitched is the driver's SEARCHED pitch (Force of Vigor's SearchPitch route, with a colour; a human is asked); as our own turn's answer it is one option per distinct blue name, searched by the answer search. The 1 life is life LOSS, paid exactly once (the responder's: in the active side's view, crossing back through the channel). Never combined with another alternative cost (CR 118.9a): no graveyard cast route exists for it. Sapphire Medallion reduces only the hard cast. GOLDFISH: the passive opponent casts no spells, so the only target is our own spell (the Counterspell self-target rider, hard cost only): a faithful dead draw; the pitched self-counter rider is not offered (dominated: no cast-trigger payoff in the deck). The duel stack is one level deep.]",
+   "template": "counter_spell",
+   "parameters": {
+    "counters_target_spell_to_graveyard": true,
+    "pitch_alt_cost_color": "U",
+    "pitch_alt_cost_count": 1,
+    "pitch_alt_cost_life": 1
    }
   },
   {

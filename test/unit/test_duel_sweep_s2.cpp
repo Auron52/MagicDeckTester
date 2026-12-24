@@ -199,7 +199,7 @@ TEST_CASE("Duel sweep S2 flag 4: a human's end-step Long-Term Plans asks ONCE (t
         {
             const duelresp::OwnerChooserScope scope(&fn);
             GameState g = own;
-            o->pay(g);
+            o->pay(g); if (o->resolve_own) { o->resolve_own(g); }   // WP-C3: the resolution
             REQUIRE(g.players[0].library.size() == 4u);
             CHECK(g.players[0].library[2].m_name == "Emrakul, the Aeons Torn");
         }
@@ -255,7 +255,7 @@ TEST_CASE("Duel sweep S2 flag 4: a human's end-step Brainstorm asks its put-back
         GameState g = own;
         {
             const duelresp::OwnerChooserScope scope(&fn);
-            o->pay(g);
+            o->pay(g); if (o->resolve_own) { o->resolve_own(g); }   // WP-C3: the resolution
         }
         REQUIRE(g.players[0].hand.size() == 5u);   // 5 - Brainstorm + 3 drawn - 2 put back
         if (!human) { engine_n = owner_asks == 0 ? 1 : n; continue; }

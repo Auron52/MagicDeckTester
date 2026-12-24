@@ -3542,6 +3542,19 @@ int LotusSacrificePickCountFor(const GameState& s, int controller, const CardDef
     return LotusSacrificePickCount(s, controller, def);
 }
 
+std::vector<int> RecurToTopPinsFor(const GameState& s, int controller, const CardDefinition& def)
+{
+    std::vector<int> out;
+    if (def.params.etb_untapped_recur_to_top_types.empty() || LandNonManaAbilitiesSuppressed(s)) { return out; }
+    const int ctrl = LandEntryController(s, controller);
+    if (LandWouldEnterTapped(s, def, true, ctrl)) { return out; }   // enters tapped: no trigger, nothing to fan
+    const int n = static_cast<int>(RecurToTopNames(s, ctrl, def).size());
+    if (n == 0) { return out; }
+    for (int k = 1; k <= n; ++k) { out.push_back(k); }
+    out.push_back(0);
+    return out;
+}
+
 void BounceKarooLand(GameState& state, int controller, int self_index)
 {
     // Depletion-sack timing parity (fd-diverge root cause, Mirrorwing 2026-08-11): the EXECUTOR
