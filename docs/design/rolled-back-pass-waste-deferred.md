@@ -1,7 +1,10 @@
 # Deferred: wall time spent on search passes that are rolled back
 
 Status: DEFERRED, 2026-12-24. The USER expects a quality loss from changing this. A similar attempt on Flicker,
-made on another machine, gave mixed results at best. Cantrips already measures under its cost bar without it.
+made on another machine, gave mixed results at best. CORRECTION, same day: Cantrips does NOT measure under its
+0.65x bar without it. The full 200-game cohort with every prune ON measured 0.784x Hinata excluding bottoming. An
+earlier 0.41x read came from the first 58 games, which were the cheap ones. The deck's own prunes come first (USER:
+"make sure we have heavily pruned all of our cantrips first"). This lever is the fallback if they fall short.
 
 ## Finding (Cantrips census, 2026-12-23, d5 b20)
 
