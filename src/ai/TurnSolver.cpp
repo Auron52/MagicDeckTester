@@ -13482,7 +13482,12 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             // Entwined Tooth and Nail adds {2} to the printed cost in the real
             // cast path. The rescue walk must pay it too, or it can certify a
             // plan that the executor necessarily drops.
-            if (def.params.tooth_and_nail && a.chosen_x == 2) { ec.generic += 2; }
+            // E21: priced off the "(Entwined)" face, so a reducer applies to printed + {2} (CR 601.2f).
+            if (def.params.tooth_and_nail && a.chosen_x == 2)
+            {
+                if (const CardDefinition* tf = EntwinedFaceFor(def)) { ec = EffectiveCost(*tf, cp, a.splice_count + 1); }
+                else { ec.generic += 2; }
+            }
             if (!seq_rv_charged.empty()
                 && std::find(seq_rv_charged.begin(), seq_rv_charged.end(), j) != seq_rv_charged.end())
             { AddManaCost(ec, *def.params.reveal_or_pay_cost); }
@@ -48912,7 +48917,13 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             for (int mode = 0; mode <= 2; ++mode)
             {
                 ManaCost cost = EffectiveCost(def, state);
-                if (mode == 2) { cost.generic += 2; }
+                // E21: the entwined mode is priced off the "(Entwined)" face -- printed + {2} BEFORE the reductions
+                // (CR 601.2f, 702.42); adding {2} after them overcharged once a reducer exceeded the printed {5}.
+                if (mode == 2)
+                {
+                    if (const CardDefinition* tf = EntwinedFaceFor(def)) { cost = EffectiveCost(*tf, state); }
+                    else { cost.generic += 2; }
+                }
                 for (const auto& lib : (mode == 1
                          ? std::vector<std::vector<std::string>>(1) : lib_sets))
                 {
@@ -80569,7 +80580,16 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // executor's cast_from_graveyard and the enumeration read the same helper -> lockstep).
         ManaCost ec = from_graveyard ? GraveyardCastSpellCost(def, state, splice_count + 1)
                                      : EffectiveCost(def, state, splice_count + 1);
-        if (def.params.tooth_and_nail && chosen_x == 2) { ec.generic += 2; }
+        // E21: the entwined Tooth and Nail pays the "(Entwined)" face's cost (printed + {2}, reductions on the total).
+        if (def.params.tooth_and_nail && chosen_x == 2)
+        {
+            if (const CardDefinition* tf = EntwinedFaceFor(def))
+            {
+                ec = from_graveyard ? GraveyardCastSpellCost(*tf, state, splice_count + 1)
+                                    : EffectiveCost(*tf, state, splice_count + 1);
+            }
+            else { ec.generic += 2; }
+        }
         // EVOKE (Reveillark): the alternate cost replaces the printed one wholesale (CR 702.75;
         // lockstep with the enumeration's a.cost and the executor's CastSpellFromHand).
         if (evoke && def.params.evoke_cost.has_value()) { ec = *def.params.evoke_cost; }

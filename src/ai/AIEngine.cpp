@@ -12055,7 +12055,17 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         effective.has_x  = false;
         effective.x_pips = 0;
     }
-    if (def->params.tooth_and_nail && chosen_x == 2) { effective.generic += 2; }
+    // E21: the entwined Tooth and Nail pays the "(Entwined)" face's cost -- printed + {2} with the reductions applied
+    // to the TOTAL (CR 601.2f, 702.42) -- the exact twin of the enumeration and the rollout's apply_one.
+    if (def->params.tooth_and_nail && chosen_x == 2)
+    {
+        if (const CardDefinition* tf = EntwinedFaceFor(*def))
+        {
+            effective = gy_cast_src >= 0 ? GraveyardCastSpellCost(*tf, state, splice_count + 1)
+                                         : EffectiveCost(*tf, state, splice_count + 1);
+        }
+        else { effective.generic += 2; }
+    }
     // Convoke (Chord of Calling): the committed taps reduce this cast's cost -- the SAME shared
     // reduction the enumeration emitted (5d dropped-cast bug: pricing the FULL cost here dropped
     // a mana-legal convoke cast after its bodies were already tapped).
