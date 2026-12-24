@@ -12438,7 +12438,17 @@ std::atomic<unsigned long long> g_lkx[3][4][10]{};
 static void LkxBump(int phase, const GameState& state)
 {
     const int ctx = TurnSolver::InRolloutPlayout() ? 0 : TurnSolver::InD0Runner() ? 1 : linepay::IsRealBoard(state) ? 2 : 3;
-    g_lkx[phase][ctx][linepay::LiveFrameWhy(state)].fetch_add(1, std::memory_order_relaxed);
+    const int why = linepay::LiveFrameWhy(state);
+    g_lkx[phase][ctx][why].fetch_add(1, std::memory_order_relaxed);
+    // MTG_LKX_TRACE (print-only): each firing, with the real game's turn (the decision it serves) and the paying spell.
+    static const bool s_trace = EnvOn("MTG_LKX_TRACE");
+    if (s_trace && phase == 2)
+    {
+        const Card* pc = PayingSpellCard();
+        std::fprintf(stderr, "[lkx] fired ctx=%d why=%d real_t=%d t=%d spell=%s line_unpaid=%s\n", ctx, why,
+                     linepay::t_ctx_state != nullptr ? linepay::t_ctx_state->turn_number : -1, state.turn_number,
+                     pc != nullptr ? pc->m_name.str().c_str() : "-", g_line_unpaid_cost.ToString().c_str());
+    }
 }
 struct LineReducerKeepStats
 {
