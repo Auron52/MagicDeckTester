@@ -108,7 +108,8 @@ Work units -0.32%, CPU +11.48% (block-2 user s: off 9,505, search-only 9,995, wi
 ## Slower-game recoveries (`--depth 8 --budget-ms 0`, on arm)
 Block 1: search-only niv gi310 4->5 recovers (turn 4 = off). Search+rollouts: bruna gi134 6->7, cyclone gi220 4->5,
 niv gi200 5->6, niv gi310 4->5 all recover (on arm reaches the off turn at d8 b0: 6, 4, 5, 4).
-Block 2: see below.
+Block 2: search-only had no slower game. Search+rollouts: niv gi163 4->5 and gi370 4->5 both recover (turn 4 at d8 b0).
+Every slower game in both blocks and both arms recovers.
 
 ## Oracle cross-check (6 decks x 20, `MTG_MANA_ORACLE=2`)
 Probe arm: every class identical to step 1a. Live arm: **APPLY-DROP 43 -> 15**; APPLY-DROP-ORDER 47 unchanged (order is
@@ -141,7 +142,7 @@ activation (Generator Servant sac, Wirewood Lodge, Signet): needs activations in
   +5..+8%. It repairs 28 of 43 oracle APPLY-DROPs and breaks nothing in any other class. Recommend adopting it as the
   default (USER decision), then running the walks and continuation sections behind the same flag.
 - **Search + rollouts arm** is net better overall (-7 turns) but **nivmizzetcombo is net +2** (2 faster, 4 slower over
-  800), so it does not meet "every deck net <= 0". All slower games recover at d8 b0 (see the recovery section), so
+  800), so it does not meet "every deck net <= 0". All six slower niv games recover at d8 b0 (see the recovery section), so
   they are horizon noise, not lost lines; it also costs about twice the CPU of the search-only arm on niv/elves
   (+23..+31%). Recommend keeping rollouts OFF for now (the USER's split), and revisiting once the walks land.
 - **First rungs to delete** (after adoption, one at a time with a regression check each, per the convergence ruling):
