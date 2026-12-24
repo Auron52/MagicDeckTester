@@ -2607,6 +2607,17 @@ unsigned CounterMenuWindows(const GameState& own) { return CounterWindows(own); 
 // (docs/design/duel-vial-instant-speed.md; USER 2026-12-22, Q9.)
 unsigned ActiveWindows(const GameState& active)
 {
+    // The active side's own fade-exile answer to blocks (ActiveBlockExiles): a source with a counter now. A cheap
+    // over-approximation (the upkeep's fading may take the last counter; the window re-checks when it opens).
+    if (active.duel_hex_search)
+    {
+        for (const Permanent& p : active.battlefield)
+        {
+            if (p.controller_index != 0 || p.fade_counters < 1) { continue; }
+            const CardDefinition* d = Def(p.card);
+            if (d != nullptr && d->params.fade_exile_target_creature) { return WindowBit(Window::AfterBlockers); }
+        }
+    }
     for (const Permanent& v : active.battlefield)
     {
         if (v.controller_index != 0 || v.tapped || !IsVial(v, Def(v.card))) { continue; }
@@ -2690,6 +2701,167 @@ void ActivePuts(const GameState& active, const duelhook::PrioritySite& site, std
                 out.push_back(std::move(o));
             }
         }
+    }
+}
+
+// ---- THE ACTIVE SIDE'S OWN FADE-EXILE ANSWER TO BLOCKS (USER 2026-12-24; Blocking.h "THE ATTACKER'S OWN ANSWER") ------
+namespace
+{
+struct FadeSrc { int num = 0; int counters = 0; std::uint32_t colors = 0; };
+
+std::vector<FadeSrc> OwnFadeSources(const GameState& s, int me)
+{
+    std::vector<FadeSrc> out;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.fade_counters < 1) { continue; }
+        const CardDefinition* d = Def(p.card);
+        if (d == nullptr || !d->params.fade_exile_target_creature) { continue; }
+        out.push_back(FadeSrc{ p.card.m_number, p.fade_counters, p.card.m_color_mask });
+    }
+    return out;
+}
+
+bool SrcCanExile(const GameState& s, const FadeSrc& src, const Permanent& b, int me)
+{
+    return FadeExileTargetLegal(s, b, me) && !ProtectedFromSource(b, src.colors, /*is_spell=*/false);
+}
+}   // namespace
+
+void ActiveBlockExiles(const GameState& active, const duelhook::PrioritySite& site, std::vector<Option>& out)
+{
+    if (site.window != Window::AfterBlockers || site.atk_idx == nullptr || site.atk_idx->empty() || site.blocks == nullptr
+        || site.blocks->size() != site.atk_idx->size() || !active.duel_hex_search)
+    { return; }
+    const int me = active.active_player_index;
+    const std::vector<FadeSrc> srcs = OwnFadeSources(active, me);
+    int cap = 0;
+    for (const FadeSrc& f : srcs) { cap += f.counters; }
+    if (cap <= 0) { return; }
+    const std::vector<int>& atk = *site.atk_idx;
+    const std::vector<std::vector<int>>& rows = *site.blocks;
+    // The candidates: every blocker still on the battlefield that one of our sources can target.
+    std::vector<int> cand;
+    for (const std::vector<int>& row : rows)
+    {
+        for (int num : row)
+        {
+            const int bi = BfIndex(active, num);
+            if (bi < 0 || std::find(cand.begin(), cand.end(), num) != cand.end()) { continue; }
+            const Permanent& b = active.battlefield[static_cast<std::size_t>(bi)];
+            if (b.controller_index == me) { continue; }
+            for (const FadeSrc& f : srcs) { if (SrcCanExile(active, f, b, me)) { cand.push_back(num); break; } }
+        }
+    }
+    // More than 12 exilable blockers: the subsets are not enumerated (a stated bound; never met in the suite's decks).
+    if (cand.empty() || cand.size() > 12) { return; }
+    // THIS COMBAT'S OUTCOME after exiling the subset `m` of `cand`: per attacker (dies, damage through), then the
+    // defender's lifelink gain. A blocker that left keeps its attacker blocked (CR 509.1h / 506.4): no damage unless it
+    // tramples, then all of it to the player (CR 702.19e).
+    auto outcome = [&](unsigned m)
+    {
+        std::vector<int> o;
+        int life = 0;
+        for (std::size_t k = 0; k < atk.size(); ++k)
+        {
+            const Permanent& a = active.battlefield[static_cast<std::size_t>(atk[k])];
+            std::vector<int> rest;
+            for (int num : rows[k])
+            {
+                if (BfIndex(active, num) < 0) { continue; }
+                const auto it = std::find(cand.begin(), cand.end(), num);
+                if (it != cand.end() && (m & (1u << static_cast<unsigned>(it - cand.begin()))) != 0) { continue; }
+                rest.push_back(num);
+            }
+            if (rows[k].empty()) { o.push_back(0); o.push_back(-1); continue; }   // unblocked: no exile changes it
+            if (rest.empty())
+            {
+                o.push_back(0);
+                o.push_back(ctrlblock::HasTrample(a, active) ? ctrlblock::UnblockedDamage(active, a) : 0);
+                continue;
+            }
+            const ctrlblock::GangOutcome g = ctrlblock::ResolveBlock(active, a, rest);
+            o.push_back(g.a_dies ? 1 : 0);
+            o.push_back(g.to_player);
+            life += g.lifelink;
+        }
+        o.push_back(life);
+        return o;
+    };
+    const unsigned n_sets = 1u << cand.size();
+    std::vector<std::vector<int>> oc(n_sets);
+    for (unsigned m = 0; m < n_sets; ++m) { oc[m] = outcome(m); }
+    // THE PRUNE (a provider restriction): offered are the subsets every member of which changes this combat's outcome
+    // (oc[S] != oc[S minus it]). A member that changes nothing is dominated by exiling the same creature after combat,
+    // in main 2, with the same counter and more information -- or by not exiling it at all if it dies in the combat,
+    // which is better for us (a Wave's exile returns its card when the Wave leaves). Edges not priced, stated: a
+    // creature's own death trigger, and the other side's after-blockers response in between. Pass is the driver's.
+    std::vector<unsigned> sets;
+    for (unsigned m = 1; m < n_sets; ++m)
+    {
+        int n = 0;
+        for (unsigned b = m; b != 0; b &= b - 1) { ++n; }
+        if (n > cap) { continue; }
+        bool minimal = true;
+        for (std::size_t j = 0; j < cand.size() && minimal; ++j)
+        {
+            const unsigned bit = 1u << j;
+            if ((m & bit) != 0 && oc[m ^ bit] == oc[m]) { minimal = false; }
+        }
+        if (minimal) { sets.push_back(m); }
+    }
+    // Smaller sets first (an ORDER only).
+    std::stable_sort(sets.begin(), sets.end(), [](unsigned a, unsigned b)
+    {
+        int na = 0, nb = 0;
+        for (unsigned x = a; x != 0; x &= x - 1) { ++na; }
+        for (unsigned x = b; x != 0; x &= x - 1) { ++nb; }
+        return na < nb;
+    });
+    for (unsigned m : sets)
+    {
+        std::vector<int> targets;
+        for (std::size_t j = 0; j < cand.size(); ++j) { if ((m & (1u << j)) != 0) { targets.push_back(cand[j]); } }
+        // Each exile paid by the source with the most counters left that can target it (which source pays is folded:
+        // a stated simplification -- it decides only which source's leaving returns the card).
+        std::vector<FadeSrc> left = srcs;
+        bool payable = true;
+        std::string label;
+        for (int t : targets)
+        {
+            const Permanent& b = active.battlefield[static_cast<std::size_t>(BfIndex(active, t))];
+            int pick = -1;
+            for (std::size_t q = 0; q < left.size(); ++q)
+            {
+                if (left[q].counters <= 0 || !SrcCanExile(active, left[q], b, me)) { continue; }
+                if (pick < 0 || left[q].counters > left[static_cast<std::size_t>(pick)].counters) { pick = static_cast<int>(q); }
+            }
+            if (pick < 0) { payable = false; break; }
+            --left[static_cast<std::size_t>(pick)].counters;
+            label += (label.empty() ? std::string() : std::string(", ")) + b.card.m_name.str();
+        }
+        if (!payable) { continue; }
+        const InternedName wave_name = active.battlefield[static_cast<std::size_t>(BfIndex(active, srcs.front().num))].card.m_name;
+        Option o;
+        o.label = wave_name.str() + ": exile blocker" + (targets.size() > 1 ? "s " : " ") + label;
+        o.pay_active = [targets, me](GameState& g)
+        {
+            for (int t : targets)
+            {
+                const int ti = BfIndex(g, t);
+                if (ti < 0) { continue; }
+                const std::vector<FadeSrc> now = OwnFadeSources(g, me);
+                int pick = -1;
+                for (std::size_t q = 0; q < now.size(); ++q)
+                {
+                    if (!SrcCanExile(g, now[q], g.battlefield[static_cast<std::size_t>(ti)], me)) { continue; }
+                    if (pick < 0 || now[q].counters > now[static_cast<std::size_t>(pick)].counters) { pick = static_cast<int>(q); }
+                }
+                if (pick < 0) { continue; }
+                ResolveFadeExileCreature(g, me, now[static_cast<std::size_t>(pick)].num, t);
+            }
+        };
+        out.push_back(std::move(o));
     }
 }
 

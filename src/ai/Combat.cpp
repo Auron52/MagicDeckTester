@@ -357,6 +357,9 @@ static void ApplyRampage(GameState& s, const std::vector<int>& atk_idx, const Bl
     }
 }
 
+static void RebuildAfterBlockers(GameState& s, const std::vector<int>& nums, const std::vector<std::vector<int>>& rows,
+                                 int& declared_n, BlockCtx& bc, std::vector<int>& atk_out);
+
 // DUEL WINDOW, AFTER BLOCKERS (core/DuelResponseHooks.h, WP10a). The blocks are declared (and their triggers, rampage,
 // resolved); the other side may act before combat damage (CR 509.6). Returns false (nothing changed) on every state but
 // a duel side's real one. After a change: the attackers still on the battlefield are re-found by card number into
@@ -377,8 +380,52 @@ static bool AfterBlockersWindow(GameState& s, const std::vector<int>& atk_in, in
     std::vector<int> nums;
     for (int i : atk_in) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
     if (!duelhook::t_priority(s, site)) { return false; }
+    RebuildAfterBlockers(s, nums, rows, declared_n, bc, atk_out);
+    return true;
+}
+
+// THE ATTACKER'S OWN ANSWER IN THE LOOKAHEAD COMBAT (ctrlblock::AttackerBlockAnswer, Blocking.h; USER 2026-12-24): on a
+// duel side's state inside TurnSolver's SimulateCombat (AttackerAnswerModelScope), after the blocks, the attacker's
+// fade-exile sources exile the blockers that policy picks (one counter each, linked to the paying source, CR 602.2b /
+// 607.2a). The attackers stay blocked (their rows keep the departed blockers). The real game never comes here: its
+// active side answers in the searched after-blockers window (DuelRunner ActiveAfterBlockersPut). Returns true iff
+// something was exiled (then `atk_out` / `bc` / `declared_n` are rebuilt as after a window).
+static bool AttackerAnswerModel(GameState& s, const std::vector<int>& atk_in, int& declared_n, BlockCtx& bc,
+                                std::vector<int>& atk_out)
+{
+    if (!bc.on || atk_in.empty() || !s.duel_hex_search || !ctrlblock::AttackerAnswerModelled()) { return false; }
+    const int me = s.battlefield[static_cast<std::size_t>(atk_in[0])].controller_index;
+    if (ctrlblock::OwnFadeExileCapacity(s, me) <= 0) { return false; }
+    const ctrlblock::BlockAnswer ans = ctrlblock::AttackerBlockAnswer(s, atk_in, bc.plan);
+    if (ans.exiles.empty()) { return false; }
+    const std::vector<std::vector<int>> rows = bc.plan.by_atk;
+    std::vector<int> nums;
+    for (int i : atk_in) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+    const bool spec = g_tap_speculating;
+    g_tap_speculating = true;   // the lookahead's model of our answer: no play events, ever
+    bool any = false;
+    for (const ctrlblock::OwnExile& e : ans.exiles)
+    {
+        const int si = FindPermNumber(s, e.source);
+        if (si < 0 || s.battlefield[static_cast<std::size_t>(si)].fade_counters < 1) { continue; }
+        Permanent& w = s.battlefield[static_cast<std::size_t>(si)];
+        --w.fade_counters;   // the cost (CR 602.2b)
+        const std::string name = w.card.m_name.str();
+        if (FadeExilePermanent(s, me, e.source, name, e.target, /*linked=*/true)) { any = true; }
+    }
+    g_tap_speculating = spec;
+    if (!any) { return false; }
+    RebuildAfterBlockers(s, nums, rows, declared_n, bc, atk_out);
+    return true;
+}
+
+// After a window or answer changed the board: the attackers still there re-found by card number (`atk_out`, declared_n
+// recounted) and the block context rebuilt on the live board (see AfterBlockersWindow).
+static void RebuildAfterBlockers(GameState& s, const std::vector<int>& nums, const std::vector<std::vector<int>>& rows,
+                                 int& declared_n, BlockCtx& bc, std::vector<int>& atk_out)
+{
     duelhook::RefindAttackers(s, nums, declared_n, atk_out, declared_n);
-    if (!bc.on) { return true; }
+    if (!bc.on) { return; }
     BlockCtx nb;
     for (std::size_t k = 0; k < nums.size(); ++k)
     {
@@ -400,7 +447,6 @@ static bool AfterBlockersWindow(GameState& s, const std::vector<int>& atk_in, in
     }
     nb.on = nb.plan.Any();
     bc = std::move(nb);
-    return true;
 }
 
 // Attacker k (battlefield index idx) deals `power` this step: returns its damage to the player and queues its
@@ -855,11 +901,16 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     // combat reads the attackers it re-found when the other side's action changed the board.
     std::vector<int> atk_after;
     if (duelcensus::On() && !atk_idx_in.empty()) { duelcensus::Note(state, duelcensus::Ev::Blockers); }   // WP-S0 census
-    const bool atk_refound = duelhook::t_priority != nullptr && !atk_idx_in.empty()
-                          && AfterBlockersWindow(state, atk_idx_in, declared_n, exalted_bonus, bc, atk_after);
+    // DUEL, the lookahead's model of the ATTACKER's own answer to the blocks (it has priority first, CR 509.6 / 117.3b):
+    // inert outside TurnSolver's SimulateCombat on a duel side's state (AttackerAnswerModel).
+    std::vector<int> atk_answered;
+    const bool answered = bc.on && AttackerAnswerModel(state, atk_idx_in, declared_n, bc, atk_answered);
+    const std::vector<int>& atk_pre = answered ? atk_answered : atk_idx_in;
+    const bool atk_refound = duelhook::t_priority != nullptr && !atk_pre.empty()
+                          && AfterBlockersWindow(state, atk_pre, declared_n, exalted_bonus, bc, atk_after);
     // ...and a response that ended the game (CR 704.5a: duelhook::TurnOver) leaves no combat damage to deal.
     if (atk_refound && duelhook::TurnOver()) { return out; }
-    const std::vector<int>& atk_idx = atk_refound ? atk_after : atk_idx_in;
+    const std::vector<int>& atk_idx = atk_refound ? atk_after : atk_pre;
     // MTG_COMBAT_STABLE_SOURCES: each connector's card number, aligned with damaging_idx, so the hooks after the Lackey
     // put re-find their sources by identity (RefindCombatSources) -- a put's enter cascade can remove a permanent.
     // Forced on for a combat with blocks, whose deaths remove permanents.

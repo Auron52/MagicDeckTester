@@ -9,6 +9,7 @@
 #include "../core/RouteTape.h"
 #include "TurnSolver.h"
 #include "DuelDefenderModel.h"   // duel review set 1 WP-A: the defender's public Wave in the rollout combat
+#include "Blocking.h"            // ctrlblock::AttackerAnswerModelScope (the attacker's own answer to blocks, duel)
 #include "EscStats.h"               // per-thread escalation taken/discarded tallies (diagnostic)
 #include "ContPinScope.h"
 #include "ManaPayment.h"
@@ -87924,7 +87925,13 @@ static void SimulateOneCombatAfterTitan(GameState& state, int active, std::vecto
 
     // Damage, remaining attack triggers and the Goblin Lackey cheat are shared with the
     // executor (ResolveCombatDamage, Combat.cpp). The rollout wants no play-viewer descriptions.
-    ResolveCombatDamage(state, atk_idx, exalted_bonus, /*collect_descs=*/false, declared_n);
+    // DUEL (USER 2026-12-24; Blocking.h "THE ATTACKER'S OWN ANSWER TO BLOCKS"): in this search / rollout combat the
+    // attacker answers the blocks with its own fade-exile sources (ctrlblock::AttackerBlockAnswer), as the real game's
+    // searched after-blockers window can. Inert outside a duel side's state.
+    {
+        const ctrlblock::AttackerAnswerModelScope answer_model;
+        ResolveCombatDamage(state, atk_idx, exalted_bonus, /*collect_descs=*/false, declared_n);
+    }
     // Walking Ballista's post-combat-damage lethal finish (shared; executor twin: GameEngine::CombatPhase).
     CounterPingFinish(state, active);
     if (jorn_untap) { UntapSnowPermanents(state, active); }   // Jorn, see above

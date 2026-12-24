@@ -325,6 +325,56 @@ bool HoldBackAttackerOld(const GameState& s, const Permanent& attacker);
 // The team's held set (card numbers) for `me` on this board (the cached decision HoldBackAttacker reads).
 std::vector<int> TeamHeld(const GameState& s, int me, const AttackOracle& oracle);
 
+// ---- THE ATTACKER'S OWN ANSWER TO BLOCKS (duel; USER 2026-12-24) ------------------------------------------------------
+// USER: "With the combo active we should be attacking with at least Parallax Wave every turn." / "there is no
+// disadvantage to attacking with Parallax Wave unless there is an untargetable creature that can attack or block or some
+// other way we get punished." After blockers are declared the ACTIVE player gets priority first (CR 509.6 / 117.3b), so
+// the attacker's own "remove a fade counter: exile target creature" sources (CardParams::fade_exile_target_creature --
+// Parallax Wave; card-driven, no {T}, no mana, so usable while the source is tapped and attacking) may exile blockers.
+// The attacker stays blocked (CR 509.1h / 506.4: no damage unless it tramples, then all of it to the player) but
+// survives. A blocker the source cannot TARGET (hexproof against the attacker, shroud: FadeExileTargetLegal, CR
+// 702.11b / 702.18a) is no use to it, which is the USER's counterexample (an aura deck's hexproof creature).
+// Generalising to other "activated: exile / destroy target creature" permanents needs their mana and {T} costs priced at
+// this point (a tap ability of an attacking creature is unusable, a mana cost competes with main 2): not done, stated.
+//
+// Applied ONLY on a duel side's state (GameState::duel_hex_search, duel::PrepareDuelState): goldfish and control-mode
+// games are untouched. Three consumers share the policy below:
+//   * the REAL game: the duel driver's searched after-blockers option for the active side (DuelRunner.cpp
+//     ActiveAfterBlockersPut, menu opresp::ActiveBlockExiles) -- every exile subset it does not prune, beside "pass";
+//   * RuleKills (hence HoldBackAttacker / TeamHeld): an attacker the rule's declaration would kill is NOT threatened
+//     when the attacker's sources can exile enough of its (targetable) blockers to save it;
+//   * the attacker's LOOKAHEAD combat (TurnSolver SimulateCombat, inside AttackerAnswerModelScope): after the blocks,
+//     the exiles AttackerBlockAnswer picks are applied -- the combat's standing model of our own answer, as
+//     DuelDefenderModel models the defender's Wave (search and rollout only; the real game asks the searched window).
+struct OwnExile
+{
+    int source = 0;   // the paying fade-exile source (card number)
+    int target = 0;   // the exiled blocker (card number)
+};
+struct BlockAnswer
+{
+    std::vector<OwnExile> exiles;
+    std::vector<int> saved;   // the attackers (card numbers) the exiles keep alive
+};
+// The fade counters `me` can spend now on its fade-exile sources (0 = none, or not a duel side's state).
+int OwnFadeExileCapacity(const GameState& s, int me);
+// The policy: attackers most valuable first; for each one the declaration `plan` (aligned with atk_idx) kills, the
+// fewest of its targetable blockers whose exile lets it survive (ties: the most valuable blockers), while counters
+// last. `only` (card numbers) restricts the attackers it tries to save (RuleKills passes its killed set); nullptr =
+// every attacker that dies in the declared combat. Each exile is paid by the source with the most counters left.
+BlockAnswer AttackerBlockAnswer(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan,
+                                const std::vector<int>* only = nullptr);
+// While alive on this thread, ResolveCombatDamage applies AttackerBlockAnswer after the blocks on a duel side's state
+// (TurnSolver's SimulateCombat opens it; the executor's real combat never does).
+struct AttackerAnswerModelScope
+{
+    AttackerAnswerModelScope();
+    ~AttackerAnswerModelScope();
+    AttackerAnswerModelScope(const AttackerAnswerModelScope&) = delete;
+    AttackerAnswerModelScope& operator=(const AttackerAnswerModelScope&) = delete;
+};
+bool AttackerAnswerModelled();
+
 // The REAL game's attack declaration under ctrl_block (AIEngine::DeclareAttackers): the candidate list is the natural
 // declaration (`natural_idx`, the hold-back suppressed) plus anything the provider declared beyond it, in battlefield
 // order; `declared_idx` is what the provider declared. An `attack:R:M` pin of round R's first real-game declaration
