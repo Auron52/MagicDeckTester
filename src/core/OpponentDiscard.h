@@ -1,0 +1,486 @@
+#pragma once
+// P20: OPPONENT DISCARD (control decks; docs/design/control-decks-integration-plan.md section 5, row P20; card drafts
+// logs/control-decks/Swamps/hymn-to-tourach.json, thoughtseize.json, mind-twist.json, inquisition-of-kozilek.json and
+// Reduce Cost Sorceries/syphon-mind.json).
+//
+// Three resolution shapes, each ONE body that BOTH worlds call (EffectHandler::ResolveImpl / ResolveDrawSpell for the
+// executor, TurnSolver's apply_one for the rollout), so the search and the real game cannot disagree:
+//
+//   * RANDOM ("Target player discards N cards at random": Hymn to Tourach N = 2, Mind Twist N = X). The engine has NO
+//     chance nodes: a random event is a deterministic seeded value that the clairvoyant goldfish search reads exactly
+//     as it reads the library (Gamble's random discard, Haunted Fengraf's GyReturnRandomPick, the dice stream). This
+//     follows Fengraf's rule, not Gamble's: the draw is over the hand in CANONICAL order (card number, then name), so a
+//     rollout/executor storage-order difference cannot re-deal it, and the key holds no search_count (no intra-turn
+//     lever to steer it beyond the ones a real player also pulls blind).
+//   * REVEAL AND CHOOSE ("Target player reveals their hand. You choose a nonland card [with mana value N or less]
+//     from it. That player discards that card.": Thoughtseize, Inquisition of Kozilek). The pick is SEARCHED: one cast
+//     variant per distinct eligible name (CollectActions' P20 post-pass), carried on Action::tutor_target as
+//     PickPin(name); the resolution discards the lowest-numbered copy of that name (the identity fold that makes one
+//     variant per NAME sound). Only an unpinned resolution (a pick that left the hand before resolution, or no plan
+//     pin at all) takes the provider's first (DecisionProvider::OrderHandDiscardPicks); a human picks off the
+//     revealed hand (the `dig` chooser, role "hand_pick").
+//   * EACH OTHER PLAYER ("Each other player discards a card. You draw a card for each card discarded this way.":
+//     Syphon Mind). The OWNER chooses: the passive opponent through its own cleanup policy
+//     (opponentdeck::CleanupShedIndex) -- the opponent model's decision, not ours, so there is nothing to search.
+//
+// GOLDFISH: the passive opponent holds a real dealt hand (core/OpponentDeck.h) but never casts, so a discard changes
+// the race only through the FREE-TURN LOCK (core/FreeTurns.h): a deck holding one of these cards carries the lock trait
+// (GoldFishRunner::DeckMayLockOpponent) and, by the USER's Q6 default ("veto ON, trait IN"), a lock is vetoed for the
+// opponent's next turn when one of the cards our discard took was a nonland permanent the opponent could have cast
+// (GameState::discard_lock_veto; the Sire of Insanity fairness rule, SireDeployablePermanent).
+//
+// DUEL (W3, DEFERRED): a duel side's state holds no opponent hand (duel::Project / PrepareDuelState erase it), so the
+// casts are not offered there (CollectActions' post-pass: an empty target hand is a no-op). The hand count, the discard
+// over the REAL hand, the chance node over the K hand samples and the reveal crossing to the owner's state are the
+// duel hidden-hand route (plan section 6, "Opponent graveyard / hand ... on the wire"). The one duel-visible piece that
+// falls out here: a reveal of a hand this state DOES hold (our own, under the self target) marks those cards public
+// (Card::m_public_known) on a non-clairvoyant duel side (duelhook::t_track_public), the NC model's existing hook.
+#include "SpellEffects.h"
+#include <algorithm>
+#include <string>
+#include <vector>
+
+namespace oppdiscard {
+
+// ---- the pin a reveal-and-choose cast carries (Action::tutor_target / StackEntry::tutor_target) ----------------------
+// A prefix, so no reader of tutor_target that expects one of OUR card names (a tutor, an alternative-cost pin) can
+// mistake an opposing card name for its own pin.
+inline constexpr const char* kPickPrefix = "@hand/";
+inline std::string PickPin(const std::string& name) { return std::string(kPickPrefix) + name; }
+inline bool IsPickPin(const std::string& s) { return s.rfind(kPickPrefix, 0) == 0; }
+inline std::string PickName(const std::string& s)
+{
+    return IsPickPin(s) ? s.substr(std::string(kPickPrefix).size()) : std::string();
+}
+
+// ---- classification ---------------------------------------------------------------------------------------------
+inline bool IsRandomDiscard(const CardParams& p) { return p.opp_discard_random > 0 || p.opp_discard_random_x; }
+inline bool IsRevealPick(const CardParams& p)    { return p.reveal_hand_choose_discard; }
+// "Target player discards ...": the shapes ResolveTargetedDiscard resolves.
+inline bool IsTargetedDiscard(const CardParams& p) { return IsRandomDiscard(p) || IsRevealPick(p); }
+// Every P20 card (the deck-trait scans read this).
+inline bool IsOpponentDiscardCard(const CardParams& p)
+{
+    return IsTargetedDiscard(p) || p.each_other_player_discards > 0;
+}
+
+// The player index a cast's Action::player_target names: 0 = the caster, anything else = the opponent.
+inline int TargetIndex(int controller, int player_target) { return player_target != 0 ? 1 - controller : controller; }
+
+// Cards in `who`'s hand a discard can take. A staged card (Light Up the Stage) sits in EXILE, castable from there; it
+// is never in the hand proper. `skip` = a hand index to leave out (the card being cast, at enumeration time).
+inline int DiscardableCount(const GameState& s, int who, int skip = -1)
+{
+    int n = 0;
+    const std::vector<Card>& hand = s.players[static_cast<std::size_t>(who)].hand;
+    for (int i = 0; i < static_cast<int>(hand.size()); ++i)
+    {
+        if (i != skip && !hand[static_cast<std::size_t>(i)].m_is_staged) { ++n; }
+    }
+    return n;
+}
+
+// ---- the free-turn fairness veto (USER Q6 default: ON) -------------------------------------------------------------
+// Called by every resolver below with the cards it is about to take from `who`'s hand, BEFORE they leave it. When the
+// target is the passive opponent (player 1) and the free-turn rule is armed for this deck, a card that is a NONLAND
+// PERMANENT the opponent could have cast with the lands on its battlefield (opponentdeck::CastableWith: mana value <=
+// land count, each coloured pip covered) is one a real opponent would already have deployed: the lock at the end of
+// the opponent's next turn does not hold (freeturn::LockHolds reads GameState::discard_lock_veto; NoteOpponentTurnEnd
+// clears it). A CHECK only: the discard itself is unchanged. Live at search nodes (our turn -> the opponent's turn
+// end), so it is folded value-gated in every state key, exactly like annihilator_lock_veto.
+inline void NoteDiscardLockVeto(GameState& state, int who, const std::vector<Card>& taken)
+{
+    if (who != 1 || taken.empty() || !state.deck_has_free_turn || !FreeTurnsOn()) { return; }
+    const opponentdeck::HeadMana m = opponentdeck::HeadManaOf(state, 1);
+    for (const Card& c : taken)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && !d->card.IsLand() && d->card.IsPermanentCard() && opponentdeck::CastableWith(d, m))
+        {
+            state.discard_lock_veto = true;
+            return;
+        }
+    }
+}
+
+// ---- the target player in HUMAN play (the Glimpse the Unthinkable shape, ResolveOpponentLibrarySpell) -------------
+// The autonomous search carries the target on the plan (Action::player_target); human play enumerates only the base
+// cast (its target defaulting to the opponent), so the human is asked HERE, at resolution, over both players, with
+// the plan's target preselected. g_play_target_chooser is
+// null in every search / rollout / enumeration scope (RevealLogPause), so autonomous play never reaches the prompt.
+inline int HumanTargetIndex(GameState& state, const CardDefinition& def, int controller, int planned)
+{
+    if (g_play_target_chooser == nullptr || !def.params.discard_target_player) { return planned; }
+    const int opp = 1 - controller;
+    const std::vector<ChosenTarget> picked = (*g_play_target_chooser)(
+        state, def, controller, 1, 0, { ChosenTarget{ 0, planned, 0 } });
+    if (!picked.empty() && picked[0].kind == 0 && (picked[0].index == controller || picked[0].index == opp))
+    { return picked[0].index; }
+    return planned;
+}
+
+// ---- RANDOM ----------------------------------------------------------------------------------------------------
+// THE RANDOM DRAW: the hand indices of the min(n, discardable) cards `who` discards at random. Canonical order (card
+// number, then name) over the discardable cards, then a seeded partial Fisher-Yates. The seed: the game seed, the turn
+// (TurnSeq), the discardable count, n and the target, under a domain tag of its own, salted like every mid-game random
+// event (shuffle_salt / the search-only shuffle_salt_search under g_shuffle_eval). Deterministic, so both worlds and
+// every replay take the same cards. Returned in DESCENDING index order (erase-safe).
+inline std::vector<int> RandomDiscardIndices(const GameState& state, int who, int n)
+{
+    const std::vector<Card>& hand = state.players[static_cast<std::size_t>(who)].hand;
+    std::vector<int> elig;
+    for (int i = 0; i < static_cast<int>(hand.size()); ++i)
+    {
+        if (!hand[static_cast<std::size_t>(i)].m_is_staged) { elig.push_back(i); }
+    }
+    if (n <= 0 || elig.empty()) { return {}; }
+    if (n < static_cast<int>(elig.size()))
+    {
+        std::sort(elig.begin(), elig.end(), [&hand](int a, int b)
+        {
+            const Card& x = hand[static_cast<std::size_t>(a)];
+            const Card& y = hand[static_cast<std::size_t>(b)];
+            if (x.m_number != y.m_number) { return x.m_number < y.m_number; }
+            return x.m_name.str() < y.m_name.str();
+        });
+        uint64_t mix = static_cast<uint64_t>(state.game_seed) * 0x9E3779B97F4A7C15ull
+                     + (static_cast<uint64_t>(state.TurnSeq()) + 1) * 0xD1B54A32D192ED03ull
+                     + static_cast<uint64_t>(elig.size()) * 0xCA5A826395121157ull
+                     + static_cast<uint64_t>(n) * 0x94D049BB133111EBull
+                     + static_cast<uint64_t>(who + 1) * 0xBF58476D1CE4E5B9ull
+                     + 0x48594D4E00ull;   // domain tag "HYMN": a stream distinct from Gamble's / Fengraf's / the dice
+        mix ^= mix >> 30; mix *= 0xBF58476D1CE4E5B9ull;
+        mix ^= mix >> 27; mix *= 0x94D049BB133111EBull;
+        mix ^= mix >> 31;
+        uint64_t x = SaltSeed(mix, g_shuffle_eval ? state.shuffle_salt_search : state.shuffle_salt);
+        auto next = [&x]()
+        {
+            x += 0x9E3779B97F4A7C15ull;   // splitmix64
+            uint64_t z = x;
+            z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+            z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+            return z ^ (z >> 31);
+        };
+        const int m = static_cast<int>(elig.size());
+        for (int k = 0; k < n; ++k)
+        {
+            const int j = k + static_cast<int>(next() % static_cast<uint64_t>(m - k));
+            std::swap(elig[static_cast<std::size_t>(k)], elig[static_cast<std::size_t>(j)]);
+        }
+        elig.resize(static_cast<std::size_t>(n));
+    }
+    std::sort(elig.begin(), elig.end(), std::greater<int>());
+    return elig;
+}
+
+// Discard the cards at `idx_desc` (descending hand indices) from `who`'s hand, each through its owner's
+// DiscardCardFromHand. Our own discards host madness (resolved as a resolving effect's); the passive opponent never
+// casts, so its discards have no host (a madness card it owns is treated as declined, the shared rule). Returns the
+// discarded cards' names, in discard order, for the log.
+inline std::vector<std::string> DiscardIndices(GameState& state, int controller, int who,
+                                               const std::vector<int>& idx_desc, const std::string& source)
+{
+    std::vector<std::string> names;
+    std::vector<MadnessPending> mq;
+    for (const int idx : idx_desc)
+    {
+        const std::vector<Card>& hand = state.players[static_cast<std::size_t>(who)].hand;
+        if (idx < 0 || idx >= static_cast<int>(hand.size())) { continue; }
+        names.push_back(hand[static_cast<std::size_t>(idx)].m_name.str());
+        DiscardCardFromHand(state, who, idx, who == controller ? &mq : nullptr, source);
+    }
+    if (who == controller) { ResolveEffectMadness(state, mq, source); }
+    return names;
+}
+
+inline void LogDiscard(const GameState& state, int controller, int who, const std::string& source,
+                       const std::vector<std::string>& names, const char* how)
+{
+    if (!g_play_event_sink || g_tap_speculating) { return; }
+    std::string list;
+    for (const std::string& n : names) { if (!list.empty()) { list += ", "; } list += n; }
+    EmitPlayEvent(state.turn_number, "discard",
+                  source + ": " + (who == controller ? std::string("you discard ") : std::string("the opponent discards "))
+                  + (names.empty() ? std::string("nothing") : list) + " (" + how + ")");
+}
+
+// ---- REVEAL AND CHOOSE ------------------------------------------------------------------------------------------
+// May the caster choose this hand card? Nonland by FRONT face (CR 712.8a: in the hand only the front face's
+// characteristics exist, so a spell//land MDFC is a nonland card) and, with a cap, printed mana value <= cap (an {X}
+// counts 0, CR 202.3e -- ManaCost::ManaValue ignores X). The passive opponent's cards are name-only placeholders: the
+// characteristics come from the card database.
+inline bool RevealPickEligible(const CardParams& p, const Card& c)
+{
+    if (c.m_is_staged) { return false; }
+    if (p.reveal_hand_choose_nonland && opponentdeck::HandCardIsLandFront(c)) { return false; }
+    if (p.reveal_hand_choose_max_mv >= 0)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        const int mv = d != nullptr ? d->card.m_mana_cost.ManaValue() : c.m_mana_cost.ManaValue();
+        if (mv > p.reveal_hand_choose_max_mv) { return false; }
+    }
+    return true;
+}
+// Every distinct eligible name in `who`'s hand, in the provider's ORDER (all of them: the search branches over each).
+// `skip` = a hand index to leave out (the card being cast, at enumeration time).
+inline std::vector<std::string> RevealPickNames(const GameState& state, int who, const CardDefinition& def,
+                                                int skip = -1)
+{
+    std::vector<std::string> names;
+    const std::vector<Card>& hand = state.players[static_cast<std::size_t>(who)].hand;
+    for (int i = 0; i < static_cast<int>(hand.size()); ++i)
+    {
+        if (i == skip) { continue; }
+        const Card& c = hand[static_cast<std::size_t>(i)];
+        if (!RevealPickEligible(def.params, c)) { continue; }
+        const std::string nm = c.m_name.str();
+        if (std::find(names.begin(), names.end(), nm) == names.end()) { names.push_back(nm); }
+    }
+    ResolveProvider(state).OrderHandDiscardPicks(state, who, def, names);
+    return names;
+}
+// The hand index of the copy of `name` a pick discards: the eligible copy with the LOWEST card number (canonical, so
+// the identity fold over same-name copies is exact even for a later seeded draw). -1 = none in hand.
+inline int RevealPickIndex(const GameState& state, int who, const CardDefinition& def, const std::string& name)
+{
+    const std::vector<Card>& hand = state.players[static_cast<std::size_t>(who)].hand;
+    int best = -1;
+    for (int i = 0; i < static_cast<int>(hand.size()); ++i)
+    {
+        const Card& c = hand[static_cast<std::size_t>(i)];
+        if (c.m_name.str() != name || !RevealPickEligible(def.params, c)) { continue; }
+        if (best < 0 || c.m_number < hand[static_cast<std::size_t>(best)].m_number) { best = i; }
+    }
+    return best;
+}
+
+// ---- THE TARGETED RESOLVER (both worlds) -------------------------------------------------------------------------
+// `player_target`: the cast's Action::player_target (0 = the caster, 1 = the opponent). `chosen_x`: the cast's X (Mind
+// Twist). `pin`: the cast's tutor_target (PickPin(name) for a reveal-and-choose cast; anything else = unpinned).
+// Thoughtseize's "You lose 2 life" is the LAST clause (lose_life_on_resolve, after the discard; ApplyLoseLifeOnResolve,
+// the existing life-loss path -- P3's central LoseLife is not built yet). Returns the number of cards discarded.
+inline int ResolveTargetedDiscard(GameState& state, int controller, const CardDefinition& def, int player_target,
+                                  int chosen_x, const std::string& pin)
+{
+    const CardParams& p = def.params;
+    if (!IsTargetedDiscard(p)) { return 0; }
+    const std::string src = def.card.m_name.str();
+    const int who = HumanTargetIndex(state, def, controller, TargetIndex(controller, player_target));
+    int discarded = 0;
+    if (IsRandomDiscard(p))
+    {
+        const int n = p.opp_discard_random_x ? std::max(0, chosen_x) : p.opp_discard_random;
+        const std::vector<int> idx = RandomDiscardIndices(state, who, n);
+        std::vector<Card> taken;
+        for (const int i : idx) { taken.push_back(state.players[static_cast<std::size_t>(who)].hand[static_cast<std::size_t>(i)]); }
+        NoteDiscardLockVeto(state, who, taken);
+        const std::vector<std::string> names = DiscardIndices(state, controller, who, idx, src);
+        LogDiscard(state, controller, who, src, names, "at random");
+        discarded += static_cast<int>(names.size());
+    }
+    if (IsRevealPick(p))
+    {
+        // THE REVEAL. On a non-clairvoyant duel side (t_track_public) every revealed card becomes public knowledge
+        // (duel-nc.md 7.5: what a reveal shows is remembered, not resampled). Nowhere else is anything marked.
+        if (duelhook::t_track_public)
+        {
+            for (Card& c : state.players[static_cast<std::size_t>(who)].hand)
+            { if (!c.m_is_staged) { c.m_public_known = true; } }
+        }
+        const std::vector<std::string> names = RevealPickNames(state, who, def);
+        std::string pick = PickName(pin);
+        if (std::find(names.begin(), names.end(), pick) == names.end())
+        {
+            pick = names.empty() ? std::string() : names.front();   // unpinned / the pin left the hand
+        }
+        // HUMAN PLAY: the revealed hand as a `dig` prompt, only the eligible cards selectable; the plan's pick (or the
+        // provider's first) preselected. The choice is mandatory while an eligible card exists, so a decline keeps it.
+        if (g_play_dig_chooser != nullptr && !names.empty())
+        {
+            const std::vector<Card>& hand = state.players[static_cast<std::size_t>(who)].hand;
+            std::vector<Card> examined;
+            std::vector<int> legal;
+            int heur = -1;
+            for (const Card& c : hand)
+            {
+                if (c.m_is_staged) { continue; }
+                if (RevealPickEligible(p, c))
+                {
+                    legal.push_back(static_cast<int>(examined.size()));
+                    if (heur < 0 && c.m_name.str() == pick) { heur = static_cast<int>(examined.size()); }
+                }
+                examined.push_back(c);
+            }
+            const DigRoleScope role("hand_pick");
+            const int r = (*g_play_dig_chooser)(state, controller, src + " (revealed hand)", examined, legal, heur);
+            if (std::find(legal.begin(), legal.end(), r) != legal.end())
+            { pick = examined[static_cast<std::size_t>(r)].m_name.str(); }
+        }
+        if (!pick.empty())
+        {
+            const int idx = RevealPickIndex(state, who, def, pick);
+            if (idx >= 0)
+            {
+                NoteDiscardLockVeto(state, who, { state.players[static_cast<std::size_t>(who)].hand[static_cast<std::size_t>(idx)] });
+                const std::vector<std::string> gone = DiscardIndices(state, controller, who, { idx }, src);
+                LogDiscard(state, controller, who, src, gone, "chosen from the revealed hand");
+                discarded += static_cast<int>(gone.size());
+            }
+        }
+        else
+        {
+            LogDiscard(state, controller, who, src, {}, "no eligible card in the revealed hand");
+        }
+    }
+    ApplyLoseLifeOnResolve(state, controller, def);   // Thoughtseize's "You lose 2 life" (no-op at 0)
+    return discarded;
+}
+
+// ---- EACH OTHER PLAYER (Syphon Mind) ----------------------------------------------------------------------------
+// Each OTHER player discards `each_other_player_discards` cards of its own choice. The passive opponent's choice is
+// its cleanup policy (opponentdeck::CleanupShedIndex: oldest first; under the free-turn rule the more common kind), the
+// opponent model's own decision. 2HG: the second head discards too (into no modelled zone, as its cleanup does).
+// Returns the number of cards discarded (Syphon Mind's draw count, draw_per_card_discarded). Called by both draw
+// resolutions (EffectHandler::ResolveDrawSpell, apply_one's DrawSpell branch) right where Browbeat's choice is.
+inline int ResolveEachOtherPlayerDiscards(GameState& state, int controller, const CardDefinition& def)
+{
+    const int each = def.params.each_other_player_discards;
+    if (each <= 0) { return 0; }
+    const std::string src = def.card.m_name.str();
+    const bool by_kind = FreeTurnHurdlesOn() && state.deck_has_free_turn;
+    const int opp = 1 - controller;
+    int discarded = 0;
+    std::vector<std::string> names;
+    for (int k = 0; k < each; ++k)
+    {
+        const std::vector<Card>& hand = state.players[static_cast<std::size_t>(opp)].hand;
+        if (DiscardableCount(state, opp) == 0) { break; }
+        int at = opp == 1 && state.opponent_library_dealt ? opponentdeck::CleanupShedIndex(state, hand, 1, by_kind) : 0;
+        while (at < static_cast<int>(hand.size()) && hand[static_cast<std::size_t>(at)].m_is_staged) { ++at; }
+        if (at >= static_cast<int>(hand.size())) { break; }
+        NoteDiscardLockVeto(state, opp, { hand[static_cast<std::size_t>(at)] });
+        const std::vector<std::string> gone = DiscardIndices(state, controller, opp, { at }, src);
+        names.insert(names.end(), gone.begin(), gone.end());
+        discarded += static_cast<int>(gone.size());
+    }
+    if (controller == 0 && opponentdeck::HasSecondHead(state))
+    {
+        for (int k = 0; k < each && !state.opponent2_hand.empty(); ++k)
+        {
+            const int at = opponentdeck::CleanupShedIndex(state, state.opponent2_hand, 2, by_kind);
+            names.push_back(state.opponent2_hand[static_cast<std::size_t>(at)].m_name.str());
+            state.opponent2_hand.erase(state.opponent2_hand.begin() + at);
+            ++discarded;
+        }
+    }
+    LogDiscard(state, controller, opp, src, names, "its own choice");
+    return discarded;
+}
+// Do the opponents hold a card Syphon Mind's discard could take? (The post-pass's no-op fold.)
+inline bool OpponentsHoldCards(const GameState& state, int controller)
+{
+    if (DiscardableCount(state, 1 - controller) > 0) { return true; }
+    return controller == 0 && opponentdeck::HasSecondHead(state) && !state.opponent2_hand.empty();
+}
+
+// ---- THE SEARCH'S AXES (CollectActions' P20 post-pass; TurnSolver.cpp) ----------------------------------------------
+// Expand one base cast of a "target player discards" card (Hymn, Thoughtseize, Inquisition; Mind Twist's X variants are
+// emitted by CollectActions' X branch, which sets the target itself) into the variants the search branches over, appended
+// to `out`. `ActionT` is TurnSolver's Action (a template, so this header needs no TurnSolver include).
+//   * TARGET: the opponent; the caster too when `admit_self` (the provider's OffersDiscardSelfTarget, MTG_UNPRUNED).
+//   * A target whose hand holds nothing the spell can take is NOT offered (a sound no-op fold: the cast would only
+//     spend mana -- and, for Thoughtseize, 2 life -- for no effect; no list holding these cards reads spells cast).
+//     In a duel side's state the opponent's hand is not projected, so there the opponent target is never offered
+//     (the W3 deferral; see the header comment).
+//   * PICK (reveal-and-choose): one variant per distinct eligible name, provider-ordered, tutor_target = PickPin(name);
+//     eval steps down by one per position so the playout beyond the horizon takes the provider's front (ORDER only).
+//   * HUMAN play: offered while either player's hand holds something to take, the plan's target defaulting to the
+//     opponent and asked again at resolution over both players (never pruned to the opponent); a reveal-and-choose
+//     card carries one named variant per eligible opposing card, re-asked at resolution (the tutor shape).
+//   * Thoughtseize at 2 life or less with own death live: not offered autonomously (CastLoseLifeWouldKill, the Grim
+//     Tutor dominance).
+template <class ActionT>
+inline void ExpandTargetedDiscardCast(const GameState& state, const ActionT& base, bool human, bool admit_self,
+                                      std::vector<ActionT>& out)
+{
+    const CardDefinition& def = *base.def;
+    const int me = state.active_player_index;
+    const int opp = 1 - me;
+    auto holds = [&](int who)
+    {
+        const int skip = who == me ? base.hand_index : -1;
+        if (IsRevealPick(def.params)) { return !RevealPickNames(state, who, def, skip).empty(); }
+        return DiscardableCount(state, who, skip) > 0;
+    };
+    if (human)
+    {
+        // The plan's default target is the OPPONENT (a viewer search-from-here, which has no chooser, must never
+        // resolve a discard at ourselves by default); the human may switch at resolution. A reveal-and-choose card also
+        // carries one named variant per eligible opposing card, the tutor shape (named plan variants, re-asked at
+        // resolution with the plan's pick preselected), so a viewer search still branches over the pick.
+        if (!holds(opp) && !holds(me)) { return; }
+        const std::vector<std::string> names = IsRevealPick(def.params) ? RevealPickNames(state, opp, def)
+                                                                        : std::vector<std::string>{};
+        if (names.empty())
+        {
+            ActionT v = base;
+            v.player_target = static_cast<decltype(v.player_target)>(1);
+            out.push_back(std::move(v));
+            return;
+        }
+        for (std::size_t k = 0; k < names.size(); ++k)
+        {
+            ActionT v = base;
+            v.player_target = static_cast<decltype(v.player_target)>(1);
+            v.tutor_target  = PickPin(names[k]);
+            v.eval          = base.eval - static_cast<int>(k);
+            out.push_back(std::move(v));
+        }
+        return;
+    }
+    if (CastLoseLifeWouldKill(state, me, def)) { return; }
+    for (const int who : { opp, me })
+    {
+        if (who == me && !admit_self) { continue; }
+        if (!holds(who)) { continue; }
+        if (!IsRevealPick(def.params))
+        {
+            ActionT v = base;
+            v.player_target = static_cast<decltype(v.player_target)>(who == me ? 0 : 1);
+            out.push_back(std::move(v));
+            continue;
+        }
+        const std::vector<std::string> names = RevealPickNames(state, who, def, who == me ? base.hand_index : -1);
+        for (std::size_t k = 0; k < names.size(); ++k)
+        {
+            ActionT v = base;
+            v.player_target = static_cast<decltype(v.player_target)>(who == me ? 0 : 1);
+            v.tutor_target  = PickPin(names[k]);
+            v.eval          = base.eval - static_cast<int>(k);
+            out.push_back(std::move(v));
+        }
+    }
+}
+
+// Mind Twist's X candidates for one target (CollectActions' X branch): every X in 1..min(the target's discardable
+// count, x_max). FOLDS, both sound: an X above the hand discards exactly the same cards for more mana, so it folds to
+// X = hand -- UNLESS the deck reads the mana value cast (deck_reads_mv_cast: the spell's mana value is X + 1 on the
+// stack), where every affordable X is kept; X = 0 discards nothing (dominated by not casting). Human play: every legal X,
+// 0..x_max (the viewer is never narrowed). Empty when the target holds nothing (the no-op fold).
+inline std::vector<int> RandomXCandidates(const GameState& state, int who, int skip, int x_max, bool human)
+{
+    std::vector<int> xs;
+    if (x_max < 0) { return xs; }
+    if (human)
+    {
+        for (int x = 0; x <= x_max; ++x) { xs.push_back(x); }
+        return xs;
+    }
+    const int hand_n = DiscardableCount(state, who, skip);
+    if (hand_n <= 0) { return xs; }
+    const int top = state.deck_reads_mv_cast ? x_max : std::min(hand_n, x_max);
+    for (int x = top; x >= 1; --x) { xs.push_back(x); }   // larger X first (ordering only)
+    return xs;
+}
+
+}  // namespace oppdiscard

@@ -31,6 +31,7 @@
 #include "../core/MemBudget.h"
 #include "AIEngine.h"
 #include "../core/SpellEffects.h"
+#include "../core/OpponentDiscard.h"   // P20: opponent discard (resolvers + the search axes; lockstep with EffectHandler)
 #include "../core/FreeTurns.h"   // MTG_FREE_TURNS: the end-of-opponent-turn lock check (executor twin: RunTurnFrom)
 #include "../core/Companion.h"
 #include "../core/RevelationPackages.h"   // Blood Sun step 6: the Diabolic Revelation package axis
@@ -47386,6 +47387,51 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // a {R} cast trigger = one more Tamanoa / Dina event). Any narrowing is the provider's.
             // The subset bill carries one cast; the X part is paid as generic. Without this branch
             // the terminal `continue` below dropped the card from enumeration entirely.
+            // P20 MIND TWIST ({X}{B}: "Target player discards X cards at random"; opp_discard_random_x). WITHOUT THIS
+            // BRANCH THE CARD IS UNCASTABLE (the terminal `continue` below). TWO SEARCHED AXES, every (target, X) its own
+            // cast variant sharing hand_index (mutually exclusive): the TARGET (the opponent; the caster too when the
+            // provider admits it, OffersDiscardSelfTarget / MTG_UNPRUNED) and X (oppdiscard::RandomXCandidates: every X
+            // in 1..min(the target's hand, max X), the two sound folds argued there; human play: every legal X, the
+            // target asked at resolution). A target holding no card gets no variant (the no-op fold; in a duel side's
+            // state the opponent's hand is not projected -- the W3 deferral). a.eval is ORDERING only.
+            if (def.params.opp_discard_random_x)
+            {
+                const ManaCost mbase = EffectiveCost(def, state);
+                ManaPool mpool = turn_pool();
+                mpool.AddPool(state.floating_mana);
+                int mpips = def.card.m_mana_cost.x_pips; if (mpips < 1) { mpips = 1; }
+                const int mx   = XSpellUnabsorbedReduction(def, state);   // CR 601.2f excess (0: no reducer)
+                const int mmax = (mpool.Total() - mbase.ManaValue() + mx) / mpips;
+                if (mmax < 0) { continue; }   // cannot pay even the base -> uncastable now
+                const int me = state.active_player_index;
+                const bool human = HumanPlayActive();
+                const bool admit_self = human || DecisionUnpruned()
+                                     || ResolveProvider(state).OffersDiscardSelfTarget(state, def);
+                for (const int tgt : { 1, 0 })   // 1 = the opponent (first), 0 = the caster
+                {
+                    if (human && tgt == 0) { continue; }   // human: one set of X variants; the target is asked
+                    if (tgt == 0 && !admit_self) { continue; }
+                    const int who = tgt != 0 ? 1 - me : me;
+                    for (const int xv : oppdiscard::RandomXCandidates(state, who, who == me ? i : -1, mmax, human))
+                    {
+                        if (xv < 0 || xv > mmax) { continue; }
+                        Action a;
+                        a.kind           = Action::Kind::CastFromHand;
+                        a.card_name      = ap.hand[i].m_name;
+                        a.hand_index     = i;
+                        ManaCost c = mbase; c.generic = std::max(0, c.generic + xv * mpips - mx);
+                        a.cost           = c;
+                        a.chosen_x       = xv;
+                        a.player_target  = static_cast<std::int8_t>(tgt);
+                        a.eval           = xv;   // ordering only
+                        a.direct_damage  = 0;
+                        a.is_noncreature = true;
+                        a.card_mv        = def.card.m_mana_cost.ManaValue();
+                        actions.push_back(std::move(a));
+                    }
+                }
+                continue;
+            }
             if (def.params.x_damage_each_creature_and_player)
             {
                 const ManaCost qbase = EffectiveCost(def, state);
@@ -60367,6 +60413,47 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             v.player_target = 0;
             v.eval          = std::min(v.eval, 0);
             actions.push_back(std::move(v));
+        }
+    }
+
+    // P20 OPPONENT DISCARD post-pass (control decks; core/OpponentDiscard.h). Each base cast of a "target player
+    // discards" card (Hymn to Tourach, Thoughtseize, Inquisition of Kozilek) is REPLACED IN PLACE by the variants the
+    // search branches over (oppdiscard::ExpandTargetedDiscardCast): the TARGET (Action::player_target -- the opponent;
+    // the caster too only when the provider admits it, OffersDiscardSelfTarget / MTG_UNPRUNED) and, for a reveal-and-
+    // choose card, the PICK (one variant per distinct eligible name, Action::tutor_target = oppdiscard::PickPin, provider-
+    // ORDERED, never narrowed). A target whose hand holds nothing the spell can take gets no variant (the sound no-op fold;
+    // in a duel side's state the opponent's hand is not projected -- the W3 deferral). Syphon Mind
+    // (each_other_player_discards) has no axis: its base cast is kept while an opponent holds a card. Mind Twist's
+    // variants come from the X branch above (it sets its own target) and pass through untouched. Human play keeps the
+    // base cast (the target and the pick are asked at resolution). Rebuilt only when such a cast exists, so every other
+    // deck's enumeration is untouched.
+    {
+        bool any = false;
+        for (const Action& a : actions)
+        {
+            if (a.kind == Action::Kind::CastFromHand && a.def != nullptr
+                && ((oppdiscard::IsTargetedDiscard(a.def->params) && !a.def->params.opp_discard_random_x)
+                    || a.def->params.each_other_player_discards > 0)) { any = true; break; }
+        }
+        if (any)
+        {
+            const bool human = HumanPlayActive();
+            std::vector<Action> out;
+            out.reserve(actions.size() + 8);
+            for (Action& a : actions)
+            {
+                if (a.kind != Action::Kind::CastFromHand || a.def == nullptr) { out.push_back(std::move(a)); continue; }
+                const CardParams& pp = a.def->params;
+                if (pp.each_other_player_discards > 0 && !oppdiscard::IsTargetedDiscard(pp))
+                {
+                    if (oppdiscard::OpponentsHoldCards(state, state.active_player_index)) { out.push_back(std::move(a)); }
+                    continue;
+                }
+                if (!oppdiscard::IsTargetedDiscard(pp) || pp.opp_discard_random_x) { out.push_back(std::move(a)); continue; }
+                const bool admit_self = DecisionUnpruned() || ResolveProvider(state).OffersDiscardSelfTarget(state, *a.def);
+                oppdiscard::ExpandTargetedDiscardCast(state, a, human, admit_self, out);
+            }
+            actions.swap(out);
         }
     }
 
@@ -84368,6 +84455,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             if (!is_ei && def.params.opp_may_take_damage_instead_of_draw > 0
                 && ResolveDamageInsteadOfDraw(state, state.active_player_index, def, riders.browbeat_flip != 0))
             { n = 0; }
+            // P20 SYPHON MIND: each other player discards first; the draw count is the number discarded. Lockstep twin:
+            // EffectHandler::ResolveDrawSpell (the same resolver). n = 0 leaves every breakpoint below on the old hand.
+            if (!is_ei && def.params.each_other_player_discards > 0)
+            {
+                const int gone = oppdiscard::ResolveEachOtherPlayerDiscards(state, state.active_player_index, def);
+                if (def.params.draw_per_card_discarded) { n = gone; }
+            }
             if (def.params.stages_cards)
             { n = std::min(n, static_cast<int>(ap.library.size())); }
             if (!is_ei && def.params.stages_cards)
@@ -85454,6 +85548,14 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             const int me_idx = state.active_player_index;
             const int who = HumanLookTargetPlayer(state, def, me_idx, cast_player_target != 0 ? 1 - me_idx : me_idx);
             LookTopExileReorder(state, who, def.params.look_top_target_player_exile_reorder, def.card.m_name.str());
+        }
+        // P20 OPPONENT DISCARD (Hymn to Tourach, Mind Twist, Thoughtseize, Inquisition of Kozilek): the plan's target
+        // (cast_player_target), X (chosen_x) and searched pick (tutor_target = oppdiscard::PickPin). ONE resolver,
+        // lockstep with EffectHandler::ResolveImpl. Human play asks the target and the pick inside it.
+        if (!remand_countered && oppdiscard::IsTargetedDiscard(def.params))
+        {
+            oppdiscard::ResolveTargetedDiscard(state, state.active_player_index, def, cast_player_target, chosen_x,
+                                               tutor_target);
         }
         if (!remand_countered && (def.params.spell_mill_opponent > 0
                                   || def.params.spell_exile_opponent_until_mv > 0))

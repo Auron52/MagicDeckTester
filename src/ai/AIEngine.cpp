@@ -11855,6 +11855,14 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
                 t.player_index = riders.player_target != 0 ? opp_index : state.active_player_index;
                 entry.player_target = riders.player_target;
             }
+            else if (def->params.discard_target_player)
+            {
+                // P20 opponent discard (Hymn to Tourach, Mind Twist, Thoughtseize, Inquisition of Kozilek): the searched
+                // target player (Action::player_target). A human is asked at resolution (oppdiscard::HumanTargetIndex),
+                // the Glimpse shape, so nothing is asked here.
+                t.player_index = riders.player_target != 0 ? opp_index : state.active_player_index;
+                entry.player_target = riders.player_target != 0 ? 1 : 0;
+            }
             else if (def->params.look_top_target_player_exile_reorder > 0)
             {
                 // Dimir Machinations (Blood Sun step 5): the searched target player (Action::player_target), or the

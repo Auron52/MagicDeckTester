@@ -2991,6 +2991,43 @@ public:
         return false;
     }
 
+    // P20: OffersDiscardSelfTarget -- whether the AUTONOMOUS search enumerates the SELF-target variant of a "target
+    // player discards" spell (CardParams::discard_target_player: Hymn to Tourach, Mind Twist, Thoughtseize, Inquisition
+    // of Kozilek). The engine treats the target as a real two-way choice (Action::player_target, resolved identically in
+    // both worlds by oppdiscard::ResolveTargetedDiscard); this hook only RESTRICTS it: the opponent variant is always
+    // emitted, the self variant only when this returns true (or under MTG_UNPRUNED).
+    // DEFAULT false, a provider PRUNE. Why it is safe for the lists that hold these cards today (Swamps, Crucible,
+    // Reduce Cost Sorceries): discarding OUR OWN cards is weakly dominated by not casting -- none of them holds madness,
+    // a discard watcher or a graveyard payoff for a discarded card. A deck that does (a madness list, Curator of
+    // Mysteries) overrides this to admit the self target. Human play never asks: the human is offered both players at
+    // resolution (the `target` decision), default the opponent.
+    virtual bool OffersDiscardSelfTarget(const GameState& s, const CardDefinition& def) const
+    {
+        (void)s; (void)def;
+        return false;
+    }
+    // P20: OrderHandDiscardPicks -- the ORDER of the searched pick of a reveal-and-choose discard (Thoughtseize,
+    // Inquisition of Kozilek): `names` holds every distinct eligible card name in `target`'s hand, and the search
+    // branches over ALL of them (one cast variant each). This hook may only reorder (a binding budget and the playout
+    // beyond the horizon spend on the front; a pick that left the hand before resolution falls back to the front).
+    // Default: highest printed mana value first, ties by name (deterministic). Must not add or remove names.
+    virtual void OrderHandDiscardPicks(const GameState& s, int target, const CardDefinition& def,
+                                       std::vector<std::string>& names) const
+    {
+        (void)s; (void)target; (void)def;
+        auto mv = [](const std::string& n)
+        {
+            const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+            return d != nullptr ? d->card.m_mana_cost.ManaValue() : 0;
+        };
+        std::stable_sort(names.begin(), names.end(), [&mv](const std::string& a, const std::string& b)
+        {
+            const int ma = mv(a), mb = mv(b);
+            if (ma != mb) { return ma > mb; }
+            return a < b;
+        });
+    }
+
     // OffersExtraTurnOpponentTarget -- whether the AUTONOMOUS search enumerates the OPPONENT-target
     // variant of a "target player takes an extra turn after this one" spell (extra_turns_on_resolve
     // with targeting Player: Time Warp, Walk the Aeons). The engine offers both recipients

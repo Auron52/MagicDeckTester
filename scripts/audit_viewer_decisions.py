@@ -544,6 +544,12 @@ MANIFEST = {
     # is asked at resolution over BOTH players through the shared `target` decision (ApplyCastLifegain ->
     # g_play_target_chooser, a `lifegain` prompt) -- no new type, the Path to Exile shape.
     "cast_lifegain_target_player": ("target",          truthy),
+    # P20 opponent discard (control decks, 2026-12-24): "Target player discards / reveals ..." -- the target is asked at
+    # resolution over BOTH players through the shared `target` decision (oppdiscard::HumanTargetIndex ->
+    # g_play_target_chooser, default the opponent), the Glimpse shape. Thoughtseize / Inquisition of Kozilek's pick is
+    # the revealed hand as a `dig` prompt (role hand_pick; only eligible cards selectable; mandatory while one exists).
+    "discard_target_player":      ("target",           truthy),
+    "reveal_hand_choose_discard": ("dig",              truthy),
     # Kaldring: WHICH graveyard snow permanent is played -- one main_phase plan variant per
     # legal name (GYP# in the plan signature, gyplay= verb), the Haven convention.
     "gy_play_cost":          ("main_phase",           truthy),
@@ -1322,6 +1328,12 @@ INERT_PARAMS = {
     "kicker_is_buyback": "Shattering Pulse -- marks the kicker face as a buyback (the card returns to hand on resolution); WHETHER to pay it is kicker_cost's main_phase variant, no choice of its own",
     # P2 destroy all (2026-12-24).
     "destroy_all_cant_regenerate": "Wrath of God / Jokulhaups / Porphyry Nodes -- 'can't be regenerated', a fixed rider on the destroy (no choice); inert until P9's regeneration shield",
+    # P20 opponent discard (control decks, 2026-12-24).
+    "opp_discard_random": "Hymn to Tourach -- the discarded cards are RANDOM (a seeded canonical draw, oppdiscard::RandomDiscardIndices), no pick; the target rides discard_target_player -> target",
+    "reveal_hand_choose_nonland": "Thoughtseize / Inquisition -- the eligibility filter of the pick (rides reveal_hand_choose_discard -> dig)",
+    "reveal_hand_choose_max_mv": "Inquisition of Kozilek -- the mana-value cap of the pick (rides reveal_hand_choose_discard -> dig)",
+    "each_other_player_discards": "Syphon Mind -- each OTHER player discards a card of ITS choice (the passive opponent's cleanup policy); no choice for the caster",
+    "draw_per_card_discarded": "Syphon Mind -- the draw count is the number discarded, automatic; the drawn cards are an ordinary cantrip draw",
     # Wizards (W1-1, 2026-12-24).
     "cast_copy_permanent_spell_subtypes": "Archmage of Echoes -- the mandatory cast copy (no 'may', no target); a copied legend's keep is the `legend_keep` decision (LegendKeepPick), the copy's own ETB choices are that card's",
     "etb_devotion_look_color": "Thassa's Oracle -- the devotion colour X counts, a printed constant (the keep-on-top choice rides etb_devotion_look_keep_top_max -> dig)",
@@ -2439,6 +2451,7 @@ MAINPHASE_PARAMS = {
     # window / answer options; WHICH blue card = the responder's searched pitch (a human is asked: duel_fov_pitch) or,
     # as the active side's answer, one answer option per distinct blue name.
     "pitch_alt_cost_color": "FORCE OF WILL PITCH: duel-only -- hard vs pitch are separate duel_window/duel answer options; which blue card is the duel pitch ask (duel_fov_pitch) or one answer option per name",
+    "opp_discard_random_x": "Mind Twist -- X = a main_phase plan variant (chosen_x, every legal X 0..max in human play); the target rides discard_target_player -> target, the discarded cards are random",
     "boros_charm_modal": "Boros Charm modes and double-strike creature target are separate main_phase plan variants (chosen_x and enchant_target)",
     # Fury (2026-10-18): "Evoke--Exile a red card from your hand" -- WHICH red card is exiled is one
     # main_phase CastFromHand evoke variant per distinct legal red hand name (Action::pitch_name, #EX in
