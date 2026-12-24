@@ -1,0 +1,51 @@
+#pragma once
+// LINE-PAYER STEP-0 PROBE (MTG_LINEPAY_PROBE, DIAGNOSTIC, DEFAULT OFF; =1 enables). Count-only: play is byte-identical
+// with it on. docs/design/line-payer-plan-2026-12-24.md, "Step 0".
+//
+// The plan's riskiest assumption: a bounded, native-first, line-complete payment backtracker inside the one applier
+// (ApplyPlanDirect) realises (a) the casts the applier drops for mana and (b) what the line-keep rung
+// (LineReducerKeepHold) rescues today. This probe measures that without changing a game:
+//   * every ApplyPlanDirectBody opens a FRAME; every cast payment apply_one makes on the frame's board is recorded
+//     (the board before and after it, the bill, the paying context);
+//   * HOOK A: a cast the applier drops because its payment failed runs the line backtracker on scratch copies, over
+//     the frame's paid casts and the dropped one, in the applier's order (never permuted);
+//   * HOOK B: at the frame's end, a frame whose recorded payments fired the line-keep rung replays the line with the
+//     rung suppressed: does the per-cast payer alone strand it, and does the backtracker realise it without the rung?
+// Alternatives come from the PAYER (TapForCostDirect with sources held out, breadth-first), never from the mana oracle.
+// Everything runs under the observer isolation (TurnSolver::ObserverIsolationScope), on copies.
+//
+// Output: per-event JSON lines to $MTG_LINEPAY_PROBE_OUT (appended; nothing when unset) and a per-job summary on stderr
+// at process exit. MTG_LINEPAY_PROBE_NODES (int, default 3000): payer calls per backtrack before it is CAPPED.
+#include "../core/EnvFlags.h"
+
+struct GameState;
+struct ManaCost;
+struct Card;
+
+namespace linepay
+{
+inline bool On() { static const bool v = EnvOn("MTG_LINEPAY_PROBE"); return v; }   // DEFAULT OFF; =1 enables
+// > 0 while a probe payment runs: the line-keep rung stands down (ManaPayment.cpp TapForCostSharedCore). 0 always when
+// the probe is off, so the rung's gate reads the same as before.
+inline thread_local int t_suppress_lrk = 0;
+// Line-keep rung firings (TapForCostSharedCore's lrk.Any() branch) on this thread; counted only with the probe on.
+inline thread_local unsigned long long t_lrk_fires = 0;
+
+// The line-keep rung fired (TapForCostSharedCore, outermost payment). Call only with On().
+void NoteLrkFire();
+// ApplyPlanDirectBody's frame (RAII). Inert (one bool test) with the probe off.
+struct FrameScope
+{
+    bool armed = false;
+    FrameScope(GameState& s, bool is_pre_combat, const void* plan);
+    ~FrameScope();
+    FrameScope(const FrameScope&) = delete;
+    FrameScope& operator=(const FrameScope&) = delete;
+};
+// apply_one's cast payment: CastPre right before the payment (the board as the payer will find it, `reserved_host`
+// still held tapped -- the record releases it), CastPost right after with the outcome. A failed CastPost is a drop:
+// hook A runs there. `name` is the cast's card name.
+void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const Card& spell, int sac_victim,
+             int reserved_host, const char* name, const char* unmodeled_why);
+void CastPost(const GameState& s, bool ok);
+}   // namespace linepay

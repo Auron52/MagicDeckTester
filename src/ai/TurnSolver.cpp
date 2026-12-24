@@ -14,6 +14,7 @@
 #include "ContPinScope.h"
 #include "ObservedBreakpointFrame.h"
 #include "ManaPayment.h"
+#include "LinePayProbe.h"           // MTG_LINEPAY_PROBE: the line-payer step-0 probe (count-only)
 #include "ManaOracle.h"             // MTG_MANA_ORACLE: the batch prepay stands down on the oracle's copy
 #include "PayLedger.h"   // MTG_PAY_ROLLBACK_AUDIT: the dig-gate half of the count-only instrument
 #include "PayRollback.h" // MTG_PAY_ROLLBACK: the dig-gate rescue (lockstep with AIEngine's twin)
@@ -85474,6 +85475,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // draw) pings before the plan's outcome is read. Executor twin: AIEngine::TakeTurn's scope.
     DrawTriggerFlushScope _dtf_apply(state);
     struct ApdDepth { ApdDepth() { ++g_apd_depth; } ~ApdDepth() { --g_apd_depth; } } _apd_depth;
+    linepay::FrameScope _linepay_frame(state, is_pre_combat, &plan);   // MTG_LINEPAY_PROBE (count-only; inert off)
     // The dig fold's channel (g_apd_last_dug): set the moment THIS apply's dig loop first changes the
     // state (a successful cost payment), published on every exit.
     bool apd_dug = false;
@@ -88728,6 +88730,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             NoteLineNoncreatureCast(def);   // MTG_LINE_NC_LEFT (executor twin: CastSpellFromHand)
             NoteLineSeqCast(def);           // MTG_LINE_SEQ_REST (executor twin: CastSpellFromHand)
             cast_haste_from_mana = is_creature && !bestow && TakeHasteFloatForCreatureSpell(state, pay_bill);
+            if (linepay::On())   // MTG_LINEPAY_PROBE: record the cast's payment (count-only)
+            {
+                linepay::CastPre(state, pay_bill, is_creature, def.card, g_pay_sac_victim, reserved_host, name.c_str(),
+                                 (def.params.untap_x_mana_sources || def.params.etb_untap_lands > 0) ? "tap-ahead"
+                                                                                                 : nullptr);
+            }
             bool paid_ok = false;
             {
                 ScarceHeldOnlyScope _sho(reserved_host > 0);   // the scarce hold outranks the host's (ManaPayment.h)
@@ -88744,6 +88752,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 if (!paid_ok) { paid_ok = TapForCostDirect(state, pay_bill, is_creature); }
             }
             _esp.End(paid_ok);
+            if (linepay::On()) { linepay::CastPost(state, paid_ok); }   // MTG_LINEPAY_PROBE (hook A on a drop)
             if (!paid_ok && cast_haste_from_mana) { UndoHasteFloatTake(state); cast_haste_from_mana = false; }
             if (paid_ok)
             {
