@@ -3609,6 +3609,9 @@ inline bool TutorNumericFilterOk(const Card& card, const CardParams& pp)
     if (pp.tutor_max_toughness >= 0
         && (!card.m_toughness.has_value()
             || card.m_toughness.value() > pp.tutor_max_toughness)) { return false; }
+    // W1-3 Imperial Recruiter: "a creature card with POWER 2 or less" -- printed power, the toughness conjunct's twin.
+    if (pp.tutor_max_power >= 0
+        && (!card.m_power.has_value() || card.m_power.value() > pp.tutor_max_power)) { return false; }
     // "...a card NAMED X" (Legion Angel: "you may reveal a card you own named Legion Angel from
     // outside the game"). One more CONJUNCT on top of the type/colour/MV filters -- the same move
     // tutor_max_mv and tutor_max_toughness made -- which is what makes it reach every tutor filter
