@@ -30,6 +30,7 @@
 #include "core/OpponentDeck.h"
 #include "core/GameLogger.h"
 #include "core/SpellEffects.h"   // LookKind / TopDisposition / EnumerateTopDispositions for look-top decisions
+#include "core/RevelationPackages.h"   // W1-3: label a graveyard cast's package (Increasing Ambition)
 #include "core/FreeTurns.h"      // MTG_FREE_TURNS: the scenario loader applies the opening hurdles
 #include "core/HardwareConcurrency.h"
 #include "ai/MulliganProfileIO.h"
@@ -942,6 +943,11 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                         tag += ")";
                     }
                 }
+                else if (IsChosenTypePin(a.tutor_target.str()))   // W1-3 Creeping Renaissance's searched type
+                {
+                    tag += a.tutor_target.str() == "CR:-" ? " (choose a type you own none of: returns nothing)"
+                                                          : " (choose " + a.tutor_target.str().substr(3) + ")";
+                }
                 else if (const CardDefinition* xd = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
                          xd && xd->params.modal_exile_target_artifact_enchantment
                          && ModalExileArtEnchPinTarget(a.tutor_target.str()) > 0)
@@ -1025,6 +1031,19 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                 tag = a.card_name + (a.gy_cast_source_id == kGySelfCastSourceId ? " (from graveyard)"
                                    : a.gy_cast_source_id >= 0 ? " (from graveyard, Lurrus)"
                                    : gd && gd->params.flashback_cost ? " (flashback)" : " (retrace)");
+                // W1-3: a graveyard cast's searched choice (Creeping Renaissance's type, Increasing Ambition's package).
+                if (IsChosenTypePin(a.tutor_target.str()))
+                {
+                    tag += a.tutor_target.str() == "CR:-" ? " (choose a type you own none of: returns nothing)"
+                                                          : " (choose " + a.tutor_target.str().substr(3) + ")";
+                }
+                else if (revpkg::IsPackage(a.tutor_target.str()))
+                {
+                    const std::vector<std::string> names = revpkg::DecodePackage(a.tutor_target.str());
+                    tag += " (fetch ";
+                    for (std::size_t k = 0; k < names.size(); ++k) { tag += (k ? " + " : "") + names[k]; }
+                    tag += ")";
+                }
                 break;
             }
             case Action::Kind::ActivateVial:      tag = a.card_name + " (vial)"; break;

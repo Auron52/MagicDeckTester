@@ -3856,6 +3856,11 @@ struct CardParams
     // fixed-size PACKAGE of min(N, library) cards (the Diabolic Revelation package machinery: names on tutor_target,
     // PerformTutorPackageToHand, ONE shuffle), searched at the cast as one CastFromGraveyard per multiset. 0 = not such.
     int                      tutor_count_if_cast_from_graveyard = 0;
+    // Creeping Renaissance (W1-3): "Choose a permanent type. Return all cards of the chosen type from your graveyard to
+    // your hand." The type is a SEARCHED pin on the cast (Action/StackEntry tutor_target "CR:<type>" or "CR:-" for a
+    // type no card of ours has = return nothing), one cast variant per type (ChosenTypePinMenu); resolved by the shared
+    // ResolveReturnAllOfChosenType in both worlds off the LIVE graveyard. false = not such a spell.
+    bool                     gy_return_all_of_chosen_type = false;
 
     // BRIGHTCAP BADGER's static grant: "Each Fungus and Saproling you control has '{T}: Add {G}'."
     // A layer-6 ability grant (CR 611), NOT an ability of the granter -- the Badger may be tapped

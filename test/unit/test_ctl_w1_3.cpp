@@ -665,3 +665,69 @@ TEST_CASE("W1-3 Increasing Ambition: the flashback cast fans one variant per two
     }
     CHECK(pkgs.size() == 3);
 }
+
+// ================================================================================================================
+// Creeping Renaissance -- the chosen permanent type is a searched pin; everything of that type returns
+// ================================================================================================================
+
+TEST_CASE("W1-3 Creeping Renaissance: one variant per owned permanent type (+ none), each returns that type")
+{
+    const CardDefinition& cr = W3Def("Creeping Renaissance");
+    REQUIRE(cr.params.gy_return_all_of_chosen_type);
+    GameState s = W3Board(3, "Forest");
+    s.players[0].graveyard.push_back(W3Card("Tukatongue Thallid", 61));
+    s.players[0].graveyard.push_back(W3Card("Forest", 62));
+    s.players[0].graveyard.push_back(W3Card("Keldon Marauders", 63));
+    s.players[0].graveyard.push_back(W3Card("Mutilate", 64));          // a sorcery: never returned
+
+    const std::vector<std::string> menu = ChosenTypePinMenu(s, 0);
+    CHECK(std::find(menu.begin(), menu.end(), "CR:Creature") != menu.end());
+    CHECK(std::find(menu.begin(), menu.end(), "CR:Land") != menu.end());
+    CHECK(std::find(menu.begin(), menu.end(), "CR:Battle") == menu.end());   // folded into CR:-
+    CHECK(std::find(menu.begin(), menu.end(), "CR:-") != menu.end());
+
+    auto hand_count = [](const GameState& g) { return static_cast<int>(g.players[0].hand.size()); };
+    GameState a = s;
+    ResolveReturnAllOfChosenType(a, 0, cr, "CR:Creature");
+    CHECK(hand_count(a) == 2);
+    CHECK(a.players[0].graveyard.size() == 2);
+    GameState b = s;
+    ResolveReturnAllOfChosenType(b, 0, cr, "CR:Land");
+    CHECK(hand_count(b) == 1);
+    GameState c = s;
+    ResolveReturnAllOfChosenType(c, 0, cr, "CR:-");
+    CHECK(hand_count(c) == 0);
+
+    // Executor resolution reads the pin on the entry.
+    GameState e = s;
+    StackEntry en;
+    en.type             = StackEntry::EntryType::Spell;
+    en.source           = W3Card("Creeping Renaissance", 41);
+    en.controller_index = 0;
+    en.tutor_target     = "CR:Creature";
+    EffectHandler::Resolve(e, en, cr);
+    CHECK(hand_count(e) == 2);
+
+    // Rollout: the hand cast fans one variant per menu entry; no unpinned cast is left.
+    GameState r = s;
+    for (int k = 0; k < 5; ++k) { W3Put(r, "Forest", 21 + k, 0); }
+    r.players[0].hand.push_back(W3Card("Creeping Renaissance", 41));
+    std::set<std::string> pins;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(r, /*is_pre_combat=*/true))
+    {
+        if (p.actions.size() != 1 || p.actions[0].card_name.str() != "Creeping Renaissance") { continue; }
+        pins.insert(p.actions[0].tutor_target.str());
+        if (p.actions[0].tutor_target.str() == "CR:Creature")
+        {
+            GameState ro = r;
+            TurnSolver::ApplyPlan(ro, p, /*is_pre_combat=*/true);
+            int creatures = 0;
+            for (const Card& h : ro.players[0].hand) { if (ZoneCardHasType(h, CardType::Creature)) { ++creatures; } }
+            CHECK(creatures == 2);
+        }
+    }
+    CHECK(pins.count("") == 0);
+    CHECK(pins.count("CR:Creature") == 1);
+    CHECK(pins.count("CR:Land") == 1);
+    CHECK(pins.count("CR:-") == 1);
+}

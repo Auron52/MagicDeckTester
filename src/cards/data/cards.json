@@ -18038,6 +18038,21 @@
    }
   },
   {
+   "name": "Creeping Renaissance",
+   "mana_cost": "{3}{G}{G}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Choose a permanent type. Return all cards of the chosen type from your graveyard to your hand.\nFlashback {5}{G}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.) [W1-3. MASS REGROWTH BY TYPE (gy_return_all_of_chosen_type). The permanent type (artifact, battle, creature, enchantment, land, planeswalker; CR 110.4) is a SEARCHED pin carried on the cast (tutor_target 'CR:<Type>'): one cast variant per type some card we OWN has (any zone -- a card can reach the graveyard before the spell resolves), plus one folded 'CR:-' (a type we own none of = return nothing; every absent type is identical, a sound identity fold). Hand and flashback casts alike (#CR / #IA in the plan signatures); no unpinned base cast survives. Resolution (shared ResolveReturnAllOfChosenType, EffectHandler + apply_one lockstep) reads the LIVE graveyard: every card whose PRINTED type line has the type moves to hand as a Recur (multi-typed cards match any of their types), graveyard order kept. The choice is made with the cast rather than at resolution: identical in a goldfish (nothing acts in between); in a duel a response that changes our graveyard before resolution is not re-chosen (simplification). Hand cast goes to the graveyard; the flashback cast {5}{G}{G} is exiled as it leaves the stack. Untargeted: castable with an empty graveyard. Human: the same variants in the plan menu, labelled '(choose <Type>)'.]",
+   "template": "custom",
+   "parameters": {
+    "gy_return_all_of_chosen_type": true,
+    "flashback_cost": "{5}{G}{G}"
+   }
+  },
+  {
    "name": "Patrician Geist",
    "mana_cost": "{2}{U}",
    "types": [
