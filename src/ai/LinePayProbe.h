@@ -300,4 +300,20 @@ private:
     LiveState* st;
 };
 void SetDemandWalk(DemandWalkFn fn);
+// ---- the hook-A verdict memo (MTG_LINE_PAYER_MEMO, DEFAULT ON; =0 disables, byte-identical to before it) ----
+// A NEGATIVE verdict of the line backtracker (HookA: root-infeasible, exhausted, capped) is a function of its input --
+// the line's mana snapshots, bills, spells, the haste demand, the NC guard's fixed prefix, the caps and the payer's
+// thread context -- so a repeat of an equal input in the same game is answered from a per-thread memo instead of
+// re-running the backtracker (72-94% of hook-A calls repeat one: logs/line-payer/perf-report.md). Snapshots compare
+// EXACTLY (interned, GameState::operator==); the context by digest. A sound identity fold that re-prices the search
+// (the skipped payer calls no longer count workctr::kPay). Also skips the rest bound on a board the run already proved
+// dead (MTG_LINE_PAYER_MEMO_DEADSKIP, default on). MTG_LINE_PAYER_MEMO_VERIFY=1 (diagnostic) recomputes every hit and
+// counts a differing verdict ([linepay-memo] mismatch=). LinePayProbe.cpp, "THE HOOK-A VERDICT MEMO".
+// Per game: TurnSolver::ClearPerGameCaches empties it; the observer isolation swaps it aside.
+void MemoClearPerGame();
+void MemoObserverSwap(bool restore);
+// Test seams: pin the memo / its verify mode on this thread (-1 = the environment); this thread's counts.
+void MemoForceForTest(int on, int verify);
+struct MemoCounts { long long lookups = 0, hits = 0, stores = 0, verified = 0, mismatches = 0, entries = 0; };
+MemoCounts MemoCountsForTest();
 }   // namespace linepay

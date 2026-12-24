@@ -132095,6 +132095,7 @@ void TurnSolver::ClearPerGameCaches(bool reset_work_stats)
     FluctKeepPayableClearMemo();               // Fluctuator's keep-needed payability memo
     g_incinerator_pin_cursor = 0;              // advances unpinned on every Incinerator trigger (see BuildBreakpointKey)
     manaoracle::ClearRefineMemoPerGame();      // the mana oracle's payment-refine memo
+    linepay::MemoClearPerGame();               // the line backtracker's verdict memo (MTG_LINE_PAYER_MEMO)
     // The hybrid's per-game learned cost model (emulated ladder R/G, single-pass R, research R).
     HybridLearnedStateClear();
     // The payable-mana cache (SpellEffects.cpp): pure in design, but every key hole it has had was a
@@ -169762,6 +169763,7 @@ void SwapAll(bool restore)
     RouteMemosObserverSwap(restore);
     FluctKeepPayableObserverSwap(restore);
     manaoracle::RefineMemoObserverSwap(restore);
+    linepay::MemoObserverSwap(restore);
     if (restore) { s = Stash{}; }   // what the observer stored
 }
 }   // namespace observeriso
