@@ -39183,6 +39183,34 @@ int DecisionProvider::CipherHost(const GameState& s, int controller) const
     return best;
 }
 
+// THE CIPHER CAST ORDER (MTG_CIPHER_ORDER, DEFAULT ON; =0 restores the generic tiers). USER 2026-12-24: "Wild Growth
+// should go at the start." Everything on one line, never hand order:
+//   Wild Growth -> Aetherflux Reservoir -> Invisible Stalker -> Silhana Ledgewalker -> Venomthrope -> Sentinel Tower
+//   -> Stolen Identity -> Hidden Strings -> Ponder -> Last Thoughts -> Hands of Binding
+// Creatures go cheapest first, then by name. Hidden Strings leads the plain sorceries because its untap can pay for the
+// draws after it; when only that untap pays for an earlier card, the payable-order search still moves it ahead
+// (UntapSorceryOrderDomain). The order binds in plans that hold a draw too (OrderOpaqueCastsByRank).
+static bool CipherOrderOn() { static const bool on = EnvOn("MTG_CIPHER_ORDER", true); return on; }
+
+int CipherProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!CipherOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    const CardParams& p = def.params;
+    if (p.is_land_aura && p.land_aura_extra_mana > 0) { return 3; }                             // Wild Growth
+    if (p.cast_lifegain_per_spell_this_turn)          { return 4; }                             // Aetherflux Reservoir
+    if (def.card.IsCreature())                        { return 10 + std::min(def.card.m_mana_cost.ManaValue(), 6); }
+    if (p.instant_sorcery_cast_count_damage)          { return 17; }                            // Sentinel Tower
+    if (p.copy_token_target_artifact_creature)        { return 19; }                            // Stolen Identity
+    if (p.cipher && p.etb_untap_lands > 0)            { return 20; }                            // Hidden Strings
+    if (p.cast_reorder > 0)                           { return 21; }                            // Ponder
+    if (p.cipher && p.draw > 0)                       { return 22; }                            // Last Thoughts
+    if (p.tap_freeze_opponent_creature)               { return 23; }                            // Hands of Binding
+    return DeckProvider::CastOrderRank(s, def);
+}
+
+bool CipherProvider::CastOrderTotalByName() const { return CipherOrderOn(); }
+bool CipherProvider::OrderOpaqueCastsByRank() const { return CipherOrderOn(); }
+
 // Tower, then Reservoir, then ONE creature: a token copies printed values, evasion and keywords are inert against a
 // passive opponent, and every body can carry an encoding, so the highest printed power dominates the other creatures.
 // A hand creature stays only when it beats the board's best (the plan that does not cast it still needs the board's).

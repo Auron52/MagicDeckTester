@@ -3501,6 +3501,10 @@ class CipherProvider : public DeckProvider
 {
 public:
     const char* Name() const override { return "Cipher"; }
+    // The deck's TOTAL cast order (MTG_CIPHER_ORDER, DEFAULT ON). See the definition's header.
+    int  CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
     void RestrictCopyTokenTargets(const GameState& s, int controller, std::vector<CopyTokenCand>& cands) const override;
     bool ComboCardValue(const GameState& s, const CardDefinition& def, int dmg_unit, int& out) const override;
     CertStance Certificate() const override
