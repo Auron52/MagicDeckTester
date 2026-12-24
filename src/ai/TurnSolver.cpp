@@ -52952,6 +52952,79 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     }
                     ev = 1;   // the zero-target action (banks the loyalty), emitted below
                 }
+                else if (ab.effect == "animate_target_noncreature_artifact_mv")
+                {
+                    // P16 Karn, the Great Creator +1 (SpellEffects.h ApplyLoyaltyAbility). The TARGET is searched:
+                    // one action per IDENTITY CLASS of legal target (KarnAnimateTargetLegal: either side's
+                    // noncreature artifact we can target; opposing duel projections deferred), plus the "up to one"
+                    // ZERO-target action (always offered; emitted below by the generic tail).
+                    // THE TARGET FOLD IS AN EXACT IDENTITY FOLD (the Nissa +1 shape): two "plain" permanents of the
+                    // same definition and controller -- no counters of any kind, nothing attached to or by them, no
+                    // chosen colour or name, the same tapped / entered-this-turn state -- differ only by their
+                    // per-copy number, so animating either reaches the same board up to that number. Any other
+                    // target is its own class. HUMAN PLAY: one representative target plus the zero-target action;
+                    // the full legal set is asked at resolution.
+                    struct KarnCls { const CardDefinition* def; int ctrl; bool tapped; bool fresh; };
+                    std::vector<KarnCls> seen;
+                    for (const Permanent& q : state.battlefield)
+                    {
+                        if (!KarnAnimateTargetLegal(state, state.active_player_index, q)) { continue; }
+                        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+                        bool attached = q.equipped_to != 0 || q.aura_attached_to != 0;
+                        for (const Permanent& e : state.battlefield)
+                        {
+                            if (attached) { break; }
+                            if (e.aura_attached_to == q.card.m_number || e.equipped_to == q.card.m_number)
+                            { attached = true; }
+                        }
+                        const bool plain = qd != nullptr && q.counters.empty() && !attached
+                                        && q.storage_counters == 0 && q.charge_counters == 0
+                                        && q.chosen_color < 0 && q.lens_imprinted_land.empty();
+                        if (plain)
+                        {
+                            bool dup = false;
+                            for (const KarnCls& c : seen)
+                            {
+                                if (c.def == qd && c.ctrl == q.controller_index && c.tapped == q.tapped
+                                    && c.fresh == q.entered_this_turn) { dup = true; break; }
+                            }
+                            if (dup) { continue; }
+                            seen.push_back({ qd, q.controller_index, q.tapped, q.entered_this_turn });
+                        }
+                        const int mv = q.card.m_mana_cost.ManaValue();
+                        Action a;
+                        a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
+                        a.loyalty_ability = li; a.enchant_target = q.card.m_number;
+                        // Ordering score only (the rollout prices the body and the dead 0/0): our own artifact as an
+                        // attacker, an opposing 0-mana-value one as a kill.
+                        a.eval = q.controller_index == state.active_player_index
+                                     ? std::max(1, mv * DMG * std::max(0, ExpectedAttacks(state) - 1))
+                                     : (mv == 0 ? DMG : 1);
+                        a.is_noncreature = true;
+                        actions.push_back(std::move(a));
+                        if (HumanPlayActive()) { break; }
+                    }
+                    ev = 1;   // the zero-target action (banks the loyalty), emitted below
+                }
+                else if (ab.effect == "wish_artifact_or_own_exile")
+                {
+                    // P16 Karn, the Great Creator -2: one action per searched PIN (KarnWishPins: the decline, then
+                    // each distinct sideboard artifact name, then each distinct own face-up exile artifact name),
+                    // carried as Action::tutor_target -- the cast_option both worlds' ApplyLoyaltyAbility calls
+                    // already pass. Offered to a human alike (every pin is a legal choice).
+                    for (const std::string& pin : KarnWishPins(state, state.active_player_index))
+                    {
+                        Action a;
+                        a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
+                        a.loyalty_ability = li; a.tutor_target = pin;
+                        a.eval = pin.empty() ? 1 : DMG;   // ordering only
+                        a.is_noncreature = true;
+                        actions.push_back(std::move(a));
+                    }
+                    continue;
+                }
                 else if (ab.effect == "fetch_forests_tapped")
                 {
                     // Nissa -8: the COUNT of Forest cards to put is the searched choice (any number, 0..F),
@@ -89486,6 +89559,10 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
             p.loyalty_activated_this_turn = false;   // planeswalkers: one loyalty ability per turn
         }
     }
+    // P16 Karn, the Great Creator +1 ("until your next turn"): the animation it gave ends as its controller's turn
+    // begins (CR 611.2b), before anything in this turn can see it. Lockstep twin: GameEngine::UntapStep. One bool test for every deck
+    // without a type static (Karn's +1 stamps one: CtlLayerBits).
+    if (state.deck_has_type_statics) { ExpireMvAnimations(state, state.active_player_index); }
     // Maelstrom Archangel: an unspent banked free cast expires with the turn (lockstep with
     // GameEngine::UntapStep).
     state.free_casts_available = 0;
@@ -100065,7 +100142,10 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
                 // tap-draw clause below; the auras gi428 lesson).
                 // Jared Carthalion's -6 (regrow_multicolored: a multicolored card back to hand, plus a draw
                 // when it was all five colours) is the same class: a trailing activation that puts cards in hand.
-                if ((eff == "draw_greatest_power" || eff == "regrow_multicolored")
+                // P16 Karn, the Great Creator -2 (wish_artifact_or_own_exile) puts its wished card in hand: the
+                // same class (a non-empty pin only; the decline puts nothing anywhere).
+                if ((eff == "draw_greatest_power" || eff == "regrow_multicolored"
+                     || (eff == "wish_artifact_or_own_exile" && !a.tutor_target.empty()))
                     && BpPutInHandEnabled() && BpHandEntryEnabled()) { mask |= 1 << 10; }
             }
         }
@@ -145977,7 +146057,9 @@ static std::string LineSummaryOfPlan(const TurnSolver::Plan& p, const GameState*
         else if (a.kind == Action::Kind::ActivateLoyalty)
         {
             cast_names.push_back(LoyaltyActionLabel(a.card_name.str(), a.loyalty_ability)
-                                 + (a.chosen_x > 0 ? " (" + std::to_string(a.chosen_x - 1) + ")" : std::string()));
+                                 + (a.chosen_x > 0 ? " (" + std::to_string(a.chosen_x - 1) + ")" : std::string())
+                                 + LoyaltyVariantSuffix(a.card_name.str(), a.loyalty_ability,   // P16 Karn
+                                                        a.enchant_target, a.tutor_target.str()));
         }
         else if (a.kind == Action::Kind::AttachAllEquipment)
         { cast_names.push_back(a.card_name + ": attach all Equipment"); }
@@ -148568,9 +148650,13 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                     // permanent", the only ability of the three walkers that read as source code.)
                     // An "any number" COUNT (Nissa -8, chosen_x = count + 1) is part of the decision, so it
                     // rides the description or the dedup would fold every count onto the first.
+                    // P16: Karn's zero-target +1 and each -2 name are separate decisions too (LoyaltyVariantSuffix;
+                    // empty for every other walker, so every existing description is unchanged).
                     const std::string desc =
                         LoyaltyAbilityText(adef->params.loyalty_abilities[a.loyalty_ability])
-                        + (a.chosen_x > 0 ? " -- " + std::to_string(a.chosen_x - 1) + " Forest(s)" : std::string());
+                        + (a.chosen_x > 0 ? " -- " + std::to_string(a.chosen_x - 1) + " Forest(s)" : std::string())
+                        + LoyaltyVariantSuffix(a.card_name.str(), a.loyalty_ability, a.enchant_target,
+                                               a.tutor_target.str());
                     addSub(a.card_name + " " + desc, a.card_name + " ability", desc,
                            a.card_name, "loyalty");
                 }

@@ -1067,6 +1067,8 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                 tag = LoyaltyActionLabel(a.card_name.str(), a.loyalty_ability);
                 if (a.chosen_x > 0) { tag += " (" + std::to_string(a.chosen_x - 1) + ")"; }   // Nissa -8's count
                 if (a.enchant_target > 0) { tag += " \xE2\x86\x92 " + EnchantTargetName(s, a.enchant_target); }
+                // P16: Karn's "up to one" zero-target +1 and its -2's wished name (empty for every other walker).
+                tag += LoyaltyVariantSuffix(a.card_name.str(), a.loyalty_ability, a.enchant_target, a.tutor_target.str());
                 if (a.card_name == "Chandra, Torch of Defiance" && a.loyalty_ability == 0)
                 {
                     // Duel sweep 12: a human duel side sees ONE +1 (TurnSolver never fans it out by the library's top

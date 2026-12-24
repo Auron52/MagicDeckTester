@@ -765,6 +765,10 @@ void GameEngine::UntapStep(GameState& state)
             p.loyalty_activated_this_turn = false;   // planeswalkers: one loyalty ability per turn
         }
     }
+    // P16 Karn, the Great Creator +1 ("until your next turn"): the animation it gave ends as its controller's turn
+    // begins (CR 611.2b), before anything in this turn can see it. Lockstep twin: the rollout's SimulateEndAndStartNextTurn untap. One bool test for every deck
+    // without a type static (Karn's +1 stamps one: CtlLayerBits).
+    if (state.deck_has_type_statics) { ExpireMvAnimations(state, state.active_player_index); }
     // Maelstrom Archangel: an unspent banked free cast expires with the turn (lockstep with the
     // rollout's per-turn reset).
     state.free_casts_available = 0;
