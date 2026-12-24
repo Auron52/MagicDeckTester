@@ -166,3 +166,110 @@ TEST_CASE("W1-2 E2: a lifelink pinger gains what its ping deals (face and creatu
         CHECK(s.players[0].life == 20);
     }
 }
+
+// =====================================================================================================================
+// E1 -- the searched tap ping; PG3 -- the end-step sweep's premise
+// =====================================================================================================================
+
+TEST_CASE("W1-2 E1: the passive goldfish with no timing reader offers no searched ping (the folds keep it, byte-identical)")
+{
+    GameState s = W12Board();
+    W12Put(s, "Vulshok Sorcerer", 11);
+    W12Put(s, "Gray Merchant of Asphodel", 90, 1);
+    std::vector<int> t{ 7 };
+    CollectTapPingTargets(s, 0, *W12Find(s, 11), true, t);
+    CHECK(t.empty());
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        for (const Action& a : p.actions)
+        { CHECK_FALSE((a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == PermAbilityMode::TapPing)); }
+    }
+}
+
+TEST_CASE("W1-2 E1: vs a LIVE opponent the ping's target is searched -- the face and each opposing creature, copies folded")
+{
+    GameState s = W12Board();
+    s.ctrl_block = 1;                                    // a blocking control replay: the opponent is live
+    W12Put(s, "Vulshok Sorcerer", 11);                   // "any target"
+    W12Put(s, "Cinder Pyromancer", 12);                  // "target player"
+    W12Put(s, "Gray Merchant of Asphodel", 90, 1);
+    W12Put(s, "Gray Merchant of Asphodel", 91, 1);       // field-identical to #90: folded
+    W12Put(s, "Goblin Fireslinger", 92, 1);
+    std::vector<int> t;
+    CollectTapPingTargets(s, 0, *W12Find(s, 11), true, t);
+    CHECK(t == std::vector<int>{ 0, 90, 92 });           // fails without E1 (no such enumeration)
+    CollectTapPingTargets(s, 0, *W12Find(s, 12), true, t);
+    CHECK(t == std::vector<int>{ 0 });                   // a player-only pinger: the face alone
+    // A damaged copy is no longer interchangeable: both are offered.
+    s.battlefield[static_cast<std::size_t>(W12Index(s, 91))].damage = 1;
+    CollectTapPingTargets(s, 0, *W12Find(s, 11), true, t);
+    CHECK(t == std::vector<int>{ 0, 90, 91, 92 });
+    // The enumeration emits one TapPing action per target, the target on sac_victim_id.
+    std::set<int> seen;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        for (const Action& a : p.actions)
+        {
+            if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == PermAbilityMode::TapPing
+                && a.sac_source_id == 11)
+            { seen.insert(a.sac_victim_id); }
+        }
+    }
+    CHECK(seen == std::set<int>{ 0, 90, 91, 92 });
+}
+
+TEST_CASE("W1-2 E1: a searched creature ping resolves the same in the rollout and the executor; a gone target fizzles")
+{
+    GameState s = W12Board();
+    s.ctrl_block = 1;
+    W12Put(s, "Vulshok Sorcerer", 11);
+    W12Put(s, "Goblin Fireslinger", 92, 1);              // a 1/1
+    const TurnSolver::Plan pick = W12Plan({ W12Ping("Vulshok Sorcerer", 11, 92) });
+    GameState ro = s;
+    TurnSolver::ApplyPlan(ro, pick, true);
+    AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(eng, pick, true);
+    GameState ex = s;
+    eng.TakeTurn(ex, true, [](GameState&) {});
+    for (const GameState* g : { &ro, &ex })
+    {
+        CHECK(W12Find(*g, 92) == nullptr);               // fails without the pin: the ping went to the face
+        CHECK(g->players[1].life == 20);
+        REQUIRE(W12Find(*g, 11) != nullptr);
+        CHECK(W12Find(*g, 11)->tapped);
+    }
+    // The target left before the ping: not activated (the Sorcerer stays untapped), nothing dealt.
+    GameState z = s;
+    z.battlefield.erase(z.battlefield.begin() + W12Index(z, 92));
+    TurnSolver::ApplyPlan(z, pick, true);
+    CHECK_FALSE(W12Find(z, 11)->tapped);
+    CHECK(z.players[1].life == 20);
+}
+
+TEST_CASE("W1-2 E1: a Curiosity on the pinger makes the face ping's TIMING live -- offered in the main vs the goldfish")
+{
+    GameState s = W12Board();
+    s.deck_has_draw_ping = true;
+    W12Put(s, "Vulshok Sorcerer", 11);
+    W12Put(s, "Gray Merchant of Asphodel", 90, 1);
+    std::vector<int> t;
+    CollectTapPingTargets(s, 0, *W12Find(s, 11), true, t);
+    CHECK(t.empty());                                    // no Curiosity yet
+    Permanent& cur = W12Put(s, "Curiosity", 12);
+    cur.aura_attached_to = 11;
+    CollectTapPingTargets(s, 0, *W12Find(s, 11), true, t);
+    CHECK(t == std::vector<int>{ 0 });                   // the face only: a goldfish creature is not a target
+}
+
+TEST_CASE("W1-2 PG3: the end-step sweep taps a pinger vs the goldfish, never vs a live opponent (it may block)")
+{
+    for (const int live : { 0, 1 })
+    {
+        GameState s = W12Board();
+        s.ctrl_block = static_cast<std::uint8_t>(live);
+        W12Put(s, "Goblin Fireslinger", 11);
+        PingDorkEndSweep(s, 0);
+        CHECK(W12Find(s, 11)->tapped == (live == 0));
+        CHECK(s.players[1].life == (live == 0 ? 19 : 20));
+    }
+}
