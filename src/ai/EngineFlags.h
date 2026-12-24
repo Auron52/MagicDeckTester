@@ -1989,14 +1989,6 @@ inline bool RampFeedRouteOn()
     return heurarm::Flag(heurarm::RAMP_FEED_ROUTE, env_on);
 }
 
-// MTG_PAY_ROLLBACK -- DEFAULT OFF until measured. The same-turn mana-payment rollback: see
-// src/ai/PayRollback.h. Read in the shared payment entry and both dig-gate twins (lockstep).
-inline bool PayRollbackOn()
-{
-    static const bool env_on = EnvOn("MTG_PAY_ROLLBACK");
-    return heurarm::Flag(heurarm::PAY_ROLLBACK, env_on);
-}
-
 // MTG_ETB_WATCHER_GATES (DEFAULT ON) -- stamp the two remaining ETB-cascade presence gates
 // (GameState::deck_has_subtype_enter_counters / deck_has_etb_counter_payer) from the decklist
 // instead of leaving them unconditionally open.

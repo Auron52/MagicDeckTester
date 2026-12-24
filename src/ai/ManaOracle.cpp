@@ -476,8 +476,8 @@ const char* const kRbName[RB_N] = {
 };
 std::atomic<long long> g_rb[RB_N];
 // ...whether the action it lost was declared IN THE PLAN before the payment that must be re-made (so a
-// smarter first payment could have known), and whether MTG_PAY_ROLLBACK (forced on) recovers the line.
-std::atomic<long long> g_rb_need_plan{0}, g_rb_need_later{0}, g_rb_rescue_tried{0}, g_rb_rescued{0};
+// smarter first payment could have known).
+std::atomic<long long> g_rb_need_plan{0}, g_rb_need_later{0};
 std::mutex             g_print_mu;
 std::atomic<long long> g_cap_retry{0}, g_cap_retry_ok{0};   // the CAPPED escalation (see its site)
 std::atomic<long long> g_mem_capped{0}, g_hit_only_released{0}, g_front_released{0};   // the board budget (BoardAcct)
@@ -571,10 +571,8 @@ struct Reporter
         std::string rb;
         for (int k = 0; k < RB_N; ++k)
         { lost += g_rb[k].load(); rb += std::string(" ") + kRbName[k] + "=" + std::to_string(g_rb[k].load()); }
-        std::fprintf(stderr, "=== MANA ORACLE rollback census: lost=%lld%s need_in_plan=%lld need_later=%lld "
-                             "pay_rollback_rescued=%lld/%lld ===\n",
-                     lost, rb.c_str(), g_rb_need_plan.load(), g_rb_need_later.load(), g_rb_rescued.load(),
-                     g_rb_rescue_tried.load());
+        std::fprintf(stderr, "=== MANA ORACLE rollback census: lost=%lld%s need_in_plan=%lld need_later=%lld ===\n",
+                     lost, rb.c_str(), g_rb_need_plan.load(), g_rb_need_later.load());
     }
 };
 Reporter g_reporter;   // defined after everything it reads, so it is destroyed first
@@ -819,7 +817,6 @@ std::uint64_t CoreKey(const GameState& s, bool canonical = true)
     n.floating_haste_c = 0;
     n.players[a].life            = 0;
     n.players[a].energy_counters = 0;
-    n.pay_ledger = PayRollbackLedger{};
     // Mid-plan (the frontier's Pareto prune) ids DO matter: a later action can name a permanent by
     // number (a sac source), so two states that differ only in which copy is where may not finish alike.
     if (!canonical) { return TurnSolver::MidTurnStateKeyOfPayment(n); }
@@ -4895,7 +4892,6 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
                     if (done) { continue; }
                     if (b.stack != a.stack) { ++why["stack"]; continue; }
                     if (b.exile != a.exile) { ++why["exile"]; continue; }
-                    if (!(b.pay_ledger == a.pay_ledger)) { ++why["pay_ledger"]; continue; }
                     ++why["other GameState member"];
                 }
                 std::string w;
@@ -6777,7 +6773,6 @@ struct Census
     std::vector<PayOption> script;         // ...and how it pays (k engine steps, then the oracle's)
     std::string            detail;         // why, for every bucket that is not a depth
     bool                   later = false;  // a lost cast the plan did not declare
-    bool                   rescued = false;// MTG_PAY_ROLLBACK (forced on) recovers it
 };
 // A lost cast the plan does not name (RollbackCore's `later`): it came from a continuation, after the plan's payments.
 bool LostUndeclared(const TurnSolver::Plan& plan, const EngineReal& er)
@@ -6796,13 +6791,6 @@ Census RollbackCore(const GameState& root, bool pre, const TurnSolver::Plan& pla
     std::multiset<std::string> declared;
     for (const Action& a : plan.actions) { declared.insert(a.kind == Action::Kind::CastFromHand ? a.card_name.str() : ActionKey(a)); }
     for (const std::string& x : er.cast) { if (declared.count(x) == 0) { c.later = true; } }
-    // MTG_PAY_ROLLBACK, forced on for one engine apply: does the shipped one-swap rescue recover it?
-    // (Its ledger starts at this decision: a rescue reaching an earlier decision's payment is not seen.)
-    const std::int8_t saved_arm = heurarm::t_arm[heurarm::PAY_ROLLBACK];
-    heurarm::t_arm[heurarm::PAY_ROLLBACK] = 1;
-    const EngineReal rb = EngineApply(root, pre, plan);
-    heurarm::t_arm[heurarm::PAY_ROLLBACK] = saved_arm;
-    c.rescued = rb.Full() && Includes(LeftHand(root, rb.st), e_want);
     const Realization all = Realize(root, plan, pre, /*stop_at_full=*/false, {}, /*all_engine=*/true);
     auto sorted = [](std::vector<std::string> v) { std::sort(v.begin(), v.end()); return v; };
     if (all.outcomes.size() != 1 || all.outcomes[0].St().battlefield.size() != er.st.battlefield.size()
@@ -6857,16 +6845,13 @@ std::string RollbackCensus(const GameState& root, bool pre, const TurnSolver::Pl
 {
     const Census c = RollbackCore(root, pre, plan, er, e_want);
     (c.later ? g_rb_need_later : g_rb_need_plan).fetch_add(1, std::memory_order_relaxed);
-    g_rb_rescue_tried.fetch_add(1, std::memory_order_relaxed);
-    if (c.rescued) { g_rb_rescued.fetch_add(1, std::memory_order_relaxed); }
     g_rb[c.bucket].fetch_add(1, std::memory_order_relaxed);
     const std::string t = c.keep < 0 ? c.detail
         : "keep the engine's first " + std::to_string(c.keep) + " mana decision" + (c.keep == 1 ? "" : "s")
           + ", re-make the rest (decision #" + std::to_string(c.failed + 1) + " is the payment that failed) "
           + "and every action pays: " + ScriptText(c.script);
     return std::string(" || ROLLBACK ") + kRbName[c.bucket] + ": " + t
-         + (c.later ? "; a lost action was not declared in the plan" : "")
-         + (c.rescued ? "; MTG_PAY_ROLLBACK (forced on) recovers it" : "; MTG_PAY_ROLLBACK (forced on) does not recover it");
+         + (c.later ? "; a lost action was not declared in the plan" : "");
 }
 
 // One decision's record of its menu plans' hit-only payment searches (AuditPlan's sibling-payment check).
@@ -8817,7 +8802,6 @@ LineAudit AuditLine(const GameState& state, bool pre, const TurnSolver::Plan& pl
         a.keep         = c.keep;
         a.failed       = c.failed;
         a.later        = c.later;
-        a.pay_rollback = c.rescued;
         return a;
     }
     for (const TurnSolver::Plan& alt : OtherOrders(plan, /*with_acts=*/true))

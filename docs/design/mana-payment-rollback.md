@@ -1,5 +1,19 @@
 # Mana-payment rollback: a rare, needs-based repair of past generic-pip payments
 
+**Status (2026-12-24): DELETED. The lever (`MTG_PAY_ROLLBACK`), its audit instrument (`MTG_PAY_ROLLBACK_AUDIT`,
+`PayLedger.h`), the state ledger (`GameState::pay_ledger`) and the mana oracle's forced-on probe are gone. Its job is
+done by the LINE PAYER** (`src/ai/LinePayProbe.h`, `docs/design/line-payer-plan-2026-12-24.md`): when a cast of a line
+drops, the line backtracker re-chooses the earlier casts' payments (not just one swap) and the applier restarts from
+the entry with those payments pinned, in search and in real play alike.
+
+Why the rollback could not stay as it was: its dig-reveal site re-paid an earlier pip AFTER seeing the dug card. That
+is sound for non-clairvoyant play only when the swap is better in EVERY world (source A's units pay every cost source
+B's could, so freeing A can never hurt), and the rollback's test was weaker (B merely cannot make the colour the found
+card needs; a later card needing B's colour makes the swap a loss). The line payer's NC rule (USER 2026-12-24) replaces
+it: under non-clairvoyant play a restart never re-chooses a payment made before a hidden-information event (the
+pre-event casts keep their native payments; `LinePayProbe.cpp` HookA, `R.fixed`), and a restart with no event since the
+apply's entry is unrestricted. The rest of this document is the historical design and measurement record.
+
 **Status (2026-10-05): heuristic layer BUILT (A/B round 2 running); the INSTRUMENT (step 2) and
 the ROLLBACK itself (step 3) BUILT, both default OFF, unmeasured.** Origin: USER, 2026-10-05,
 prompted by the Snow reference `references/Snow/claude_s4_gi3.json` (see "Worked example").

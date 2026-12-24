@@ -8,8 +8,6 @@
 #include "../core/WorkCounters.h"
 #include "DecisionProviders.h"   // IdealOrderSuppressScope (the range's cost-efficient end)
 #include "EngineFlags.h"
-#include "PayLedger.h"            // MTG_PAY_ROLLBACK_AUDIT: the rollback's count-only instrument
-#include "PayRollback.h"          // MTG_PAY_ROLLBACK: the rollback itself (ledger on the state)
 #include "ManaOracle.h"           // MTG_MANA_ORACLE: the scripted-payment hook (null unless the oracle runs)
 #include "PostApplyOracle.h"      // MTG_POST_APPLY_ORACLE: the real board's payment recorder (null unless armed)
 #include "LinePayProbe.h"         // MTG_LINEPAY_PROBE: the line-payer step-0 probe (count-only)
@@ -668,11 +666,6 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
     if (LandTypeChangedToIsland(state, p))
     {
         p.tapped = true;
-        if (payledger::On() && g_real_resolution)
-        { payledger::Record(state, active, p, def, Color::Blue, payledger::t_cur_pip_any); }
-        if (PayRollbackOn())
-        { state.pay_ledger.Push(state.turn_number, active, p.card.m_number,
-                                static_cast<int>(Color::Blue), payledger::t_cur_pip_any); }
         if (state.dmg_events_armed) { dmgev::ArmedManaTap(state, active, p, 0); }
         floating.Add(Color::Blue);
         if (available) { available->Add(Color::Blue, -1); }
@@ -709,12 +702,6 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
                      def.card.m_name.str().c_str(), p.card.m_number, (int)col,
                      state.players[active].energy_counters, p.charge_counters); } }
     p.tapped = true;
-    // Rollback audit (count-only, real play): this tap and the alternatives it had.
-    if (payledger::On() && g_real_resolution)
-    { payledger::Record(state, active, p, def, col, payledger::t_cur_pip_any); }
-    // Rollback ledger (MTG_PAY_ROLLBACK, both worlds): the committed tap, on the state.
-    if (PayRollbackOn())
-    { state.pay_ledger.Push(state.TurnSeq(), active, p.card.m_number, static_cast<int>(col), payledger::t_cur_pip_any); }
     // CRACK FLAG: a pay-sac source (Treasure / Eldrazi Spawn) is SACRIFICED, not left tapped, and
     // the erase is deferred to CommitPaySacSacrifices -- which uses this flag to skip its whole
     // battlefield walk on the overwhelmingly common board that cracked nothing. Set here because
@@ -4244,10 +4231,8 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
 
     auto pay = [&](Color needed, bool any) -> bool
     {
-        payledger::t_cur_pip_any = any;     // rollback audit: what kind of pip this tap pays
         spare_take = -1;
         const bool produced = produce(needed, any, true);
-        payledger::t_cur_pip_any = false;
         if (!produced) { spare_take = -1; return false; }
         const bool ok = any ? [&]{
                                   // MTG_LINE_SPARE_GENERIC_FIRST: the spare unit pays this pip.
@@ -4836,7 +4821,6 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
     auto snow_backtrack_ok = [&]() -> bool { return !snow_strict && g_pay_fodder_cap < 0; };
     ManaPool bt_leftover;
     if (tapstats::Enabled()) { tapstats::g_site_percast.fetch_add(1, std::memory_order_relaxed); }
-    const PayRollbackLedger ledger_pre = state.pay_ledger;   // (the give-back below re-solves from here)
     if (snow_backtrack_ok()
         && TapForCostBacktrack(state, cost, for_creature, ManaPool{}, nullptr, nullptr, &bt_leftover,
                                /*tapped_mask=*/0, /*untapped_max=*/-1, reserved_mask))
@@ -4895,7 +4879,6 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 bool              best_oll    = state.opponent_lost_life_this_turn;
     auto best_oll_noncombat = NoncombatStateSnapshot(state);
                 int               best_e      = state.players[active].energy_counters;
-                PayRollbackLedger best_ledger = state.pay_ledger;
                 ManaPool          best_lo     = bt_leftover;
                 std::uint64_t hold = 0;
                 for (int i : cand)
@@ -4906,7 +4889,6 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                     state.players[1 - active].life     = opp_pre;
                     state.opponent_lost_life_this_turn = oll_pre; oll_pre_noncombat.Restore(state);
                     if (s_energy_refund) { state.players[active].energy_counters = energy_pre; }
-                    state.pay_ledger   = ledger_pre;
                     g_pay_remaining_mv = pay_full_mv;
                     ManaPool lo2;
                     const std::uint64_t trial = hold | (1ull << i);
@@ -4922,7 +4904,6 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                         best_opp    = state.players[1 - active].life;
                         best_oll    = state.opponent_lost_life_this_turn; best_oll_noncombat = NoncombatStateSnapshot(state);
                         best_e      = state.players[active].energy_counters;
-                        best_ledger = state.pay_ledger;
                         best_lo     = lo2;
                     }
                 }
@@ -4933,7 +4914,6 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 state.players[1 - active].life     = best_opp;
                 state.opponent_lost_life_this_turn = best_oll; best_oll_noncombat.Restore(state);
                 state.players[active].energy_counters = best_e;
-                state.pay_ledger                   = best_ledger;
                 bt_leftover                        = best_lo;
             }
         }
@@ -11810,7 +11790,6 @@ struct PayRefineSnap
     bool                     oll = false;
     decltype(GameState::player_dealt_damage_this_turn) pdd{};   // Needle Drop's damaged-this-turn bits ride with oll
     std::size_t              gy = 0;
-    PayRollbackLedger        ledger;
 
     void Take(const GameState& s, const ManaPool* available)
     {
@@ -11825,7 +11804,6 @@ struct PayRefineSnap
         life = s.players[a].life; opp_life = s.players[1 - a].life; energy = s.players[a].energy_counters;
         oll = s.opponent_lost_life_this_turn; pdd = s.player_dealt_damage_this_turn;
         gy = s.players[a].graveyard.size();
-        ledger = s.pay_ledger;
     }
     void RestoreAvailable(ManaPool* available) const { if (available != nullptr) { *available = av; } }
     // In place, field by field (the size invariant holds: the caller checked the battlefield did not change size).
@@ -11840,7 +11818,6 @@ struct PayRefineSnap
         if (available != nullptr) { *available = av; }
         s.players[a].life = life; s.players[1 - a].life = opp_life; s.players[a].energy_counters = energy;
         s.opponent_lost_life_this_turn = oll; s.player_dealt_damage_this_turn = pdd;
-        s.pay_ledger = ledger;
     }
 };
 
@@ -12296,7 +12273,6 @@ static void HoldUndoDiff(const char* where, const GameState& got, const GameStat
     if (got.floating_haste_c != want.floating_haste_c) { std::fprintf(stderr, " floating_haste_c"); }
     if (got.floating_prepay_c != want.floating_prepay_c) { std::fprintf(stderr, " floating_prepay_c"); }
     if (!(got.prepay_wild_true == want.prepay_wild_true)) { std::fprintf(stderr, " prepay_wild_true"); }
-    if (!(got.pay_ledger == want.pay_ledger)) { std::fprintf(stderr, " pay_ledger"); }
     if (got.mv_cast_this_turn != want.mv_cast_this_turn) { std::fprintf(stderr, " mv_cast_this_turn"); }
     if (got.scripted_early_ondemand_crack != want.scripted_early_ondemand_crack) { std::fprintf(stderr, " early_crack"); }
     if (got.opponent_lost_life_this_turn != want.opponent_lost_life_this_turn) { std::fprintf(stderr, " oll"); }
@@ -14860,20 +14836,6 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
         // (The pain-aware payment policy runs per ATTEMPT, inside TapForCostSharedOnce -- see there.)
         ok = TapForCostSharedDiag(state, cost_in, for_creature, available, honor_legacy_cco);
         if (ok && t_pay_nest == 1) { dmgev::FlushDamageEvents(state); }
-    }
-    // Rollback audit (count-only, real play): would one same-turn re-pay have rescued this?
-    if (!ok && t_pay_nest == 1 && payledger::On() && g_real_resolution)
-    { payledger::NoteFailure(state, cost_in); }
-    // MANA-PAYMENT ROLLBACK (MTG_PAY_ROLLBACK): the outermost payment failed -- if one earlier
-    // same-turn pip can be re-paid so the colour this cost lacks comes free, do it and pay again.
-    // Once (TryRescue caps itself at one rescue per turn), never nested (depth 1 only).
-    if (!ok && t_pay_nest == 1 && PayRollbackOn() && payroll::TryRescue(state, cost_in, nullptr))
-    {
-        ok = TapForCostSharedDiag(state, cost_in, for_creature, available, honor_legacy_cco);
-        if (ok && state.dmg_events_armed) { dmgev::FlushDamageEvents(state); }
-        // The retry still failed: a failed payment must leave the game exactly as it found it,
-        // so the re-pay is undone too (its own taps were restored by the failure path above).
-        if (!ok) { payroll::UndoLast(state); }
     }
     if (ok && refine_pre)
     {

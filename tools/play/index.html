@@ -4399,9 +4399,6 @@ function rollbackHtml(sl) {
     out.push(`Rollback census: ${sl.rollback}.`);
   }
   if (sl.later) out.push('The lost spell is one the line picked after a draw, not one it named up front, so no earlier payment could plan for it.');
-  out.push(sl.pay_rollback
-    ? 'The engine’s one-swap payment rollback (MTG_PAY_ROLLBACK, off by default) would recover it.'
-    : 'The engine’s one-swap payment rollback (MTG_PAY_ROLLBACK) would not recover it.');
   return `<div class="hint" style="margin-top:6px">${out.map(esc).join('<br>')}</div>`;
 }
 // The note for one committed plan, or null when the search pays for it (or nothing was checked).

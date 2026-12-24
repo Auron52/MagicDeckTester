@@ -14,7 +14,6 @@
 #include "MainSetupPayment.h"
 #include "LinePayProbe.h"
 #include "ManaOracle.h"   // MTG_MANA_ORACLE: the real-decision audit hook
-#include "PayRollback.h"   // MTG_PAY_ROLLBACK: the dig-gate rescue (lockstep with TurnSolver's twin)
 #include "LandPlay.h"
 #include "Combat.h"
 #include "EngineFlags.h"

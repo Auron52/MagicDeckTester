@@ -501,7 +501,6 @@ TEST_CASE("Triad permission: literal untap uses the stack and survives source de
     REQUIRE(game.PassUpkeepPriority(state));
     REQUIRE(state.stack.size() == 1);
     CHECK_FALSE(state.battlefield[0].tapped);
-    CHECK(state.pay_ledger.untap_effect);
     CHECK(state.battlefield[1].tapped);
     CHECK(state.players[0].hand.front().m_number == 21);
     CHECK(state.exile.empty());

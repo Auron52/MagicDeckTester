@@ -25,6 +25,7 @@
 #include "core/SpellEffects.h"
 #include "ai/AIEngine.h"
 #include "ai/HeuristicArm.h"
+#include "ai/LinePayProbe.h"   // linepay::LiveForce: the native payer's hole, pinned with the line payer off
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
 #include "mtg_test_seam.h"
@@ -229,6 +230,7 @@ TEST_CASE("Niv payment hole 1: a floated Generator Servant no longer disables th
         ArmNp off(heurarm::PREPAY_FLOAT_POOL, false);
         ArmNp multi_off(heurarm::LINE_KEEP_CRIT_MULTI, false);
         ArmNp filter_off(heurarm::LINE_KEEP_CRIT_FILTER, false);
+        linepay::LiveForce lp_off(0);   // the line payer (default ON) closes it a fourth way: the native hole, pinned
         GameState r0 = s;
         TurnSolver::ApplyPlan(r0, *p, true);
         const GameState e0 = RunExecutorNp(s, *p);
@@ -375,6 +377,7 @@ TEST_CASE("Niv payment hole 2: Izzet Signet's {2} routes the last feeder through
         ArmNp off(heurarm::RAMP_FEED_ROUTE, false);
         ArmNp rock(heurarm::LINE_KEEP_ROCK, false);
         ArmNp walk(heurarm::LINE_KEEP_SEQ_WALK, false);
+        linepay::LiveForce lp_off(0);   // the line payer (default ON) closes it a fourth way: the native hole, pinned
         GameState r0 = s;
         TurnSolver::ApplyPlan(r0, *p, true);
         const GameState e0 = RunExecutorNp(s, *p);

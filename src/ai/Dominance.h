@@ -438,12 +438,8 @@ static_assert(sizeof(Player) == 232,
 // Cathar, CR 726) is GAME STATE and IS folded above (nonzero-gated). Permanent gained
 // `chosen_keyword_mask` (Rick) and `linked_exile_number` (Brutal Cathar), both in existing padding
 // (sizeof(Permanent) unchanged) and both folded above, nonzero-gated.
-// +104 bytes (2026-10-05; size set from a measured sizeof): `pay_ledger` (PayRollbackLedger, the
-// same-turn mana-payment rollback's record of this turn's committed taps -- src/ai/PayRollback.h).
-// Classification: MID-TURN SCRATCH, DEAD AT THE BOUNDARY. It is stamped by (turn, player) and reset
-// the moment a new turn starts, and this comparator only ever compares END-OF-TURN states (mid-turn
-// state is refused outright, see the boundary assertion), where the ledger's content has no effect on
-// any future line. With MTG_PAY_ROLLBACK off it is never written at all. Nothing to fold.
+// -104 bytes (2026-12-24): `pay_ledger` (the MTG_PAY_ROLLBACK ledger) deleted with the lever; the line payer
+// (LinePayProbe.h) re-chooses a line's payments instead. It was mid-turn scratch, never folded.
 // +48 bytes (2026-10-05, Bruna): `floating_creature_mana` (a ManaPool, the creature-only float --
 // Somberwald Sage) plus two ints, `scripted_bruna_gather` and `scripted_combat_aura_swap`.
 // Classification: the creature-only float is MID-TURN state exactly like floating_mana -- a BOUNDARY
@@ -762,7 +758,7 @@ static_assert(sizeof(Player) == 232,
 // FoldTriadRulesState below; explicit physical origins also join local hand identity.
 // +48 bytes: owned current declaration numbers and waiting trigger entries;
 // exact-folded by FoldTriadRulesState and refused by AtCleanBoundary.
-static_assert(sizeof(GameState) == 2088,
+static_assert(sizeof(GameState) == 1984,
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
