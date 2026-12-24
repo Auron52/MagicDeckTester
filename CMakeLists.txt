@@ -628,6 +628,7 @@ add_executable(mtg-test
     test/unit/test_ctl_w1_4_artifact.cpp
     test/unit/test_ctl_p2.cpp   # P2: control-deck destroy-all / sweepers
     test/unit/test_ctl_p3.cpp
+    test/unit/test_ctl_p14.cpp
     test/unit/test_sea_sin.cpp
     test/unit/test_sea_gorger.cpp
     test/unit/test_sea_sin_dies.cpp
