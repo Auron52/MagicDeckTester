@@ -2653,7 +2653,17 @@ int DevelopTo(GameState& s, const PublicView& v, const std::vector<int>& prev, c
 }
 }  // namespace
 
+// The hook proper (below); this wrapper only counts (LookaheadCfg::hook_calls / kills: instrumentation, no behaviour).
+static bool LookaheadOpponentCombatImpl(GameState& s);
 bool LookaheadOpponentCombat(GameState& s)
+{
+    ++t_lookahead.hook_calls;
+    const bool alive = LookaheadOpponentCombatImpl(s);
+    if (!alive) { ++t_lookahead.kills; }
+    return alive;
+}
+
+static bool LookaheadOpponentCombatImpl(GameState& s)
 {
     LookaheadCfg& cfg = t_lookahead;
     // DEVELOPMENT (cfg.forecast): this notional turn is the opponent's k-th after the real turn the forecast was made

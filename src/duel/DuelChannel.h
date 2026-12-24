@@ -775,6 +775,8 @@ struct LookaheadCfg
     long long dev_added = 0;           // instrumentation: forecast permanents added in the lookahead
     long long dev_alt_used = 0;        // instrumentation: lookahead turns that read a counterfactual forecast
     long long calls = 0;               // instrumentation: combats resolved / block declarations scored
+    long long hook_calls = 0;          // instrumentation: notional opponent turns this hook ran (attack or not)
+    long long kills = 0;               // instrumentation: notional opponent turns that killed us (the hook returned false)
     long long cands = 0;
 };
 inline thread_local LookaheadCfg t_lookahead;
