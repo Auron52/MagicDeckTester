@@ -57,5 +57,17 @@
  },
  "Bloated Contaminator": {
   "keywords": "Toxic and Proliferate are not engine keywords (the loader has no tag for either): toxic 1 is the toxic param (ApplyToxicPoison, both combat damage-step shapes) and the proliferate is combat_damage_self_proliferate (FireCombatDamageProliferate, a searched subset). Trample is tagged (inert vs the goldfish, which never blocks). Reviewed 2026-11-22 (Beasts G)."
+ },
+ "Treasure Cruise": {
+  "keywords": "Delve is FULLY MODELLED via the `delve` CardParam (SpellEffects.h 'P5 DELVE': searched exile count + exile multiset, generic-only reduction after every other reduction, exiled at cast in both worlds), not via a Keyword enumerator -- the loader rejects an unknown keyword string, and no engine path reads a Delve keyword tag. The Mycoloth / devour by-param precedent."
+ },
+ "Commit // Memory": {
+  "mana_cost": "SPLIT CARD WITH AFTERMATH (CR 709 / 702.127), authored as TWO entries -- 'Commit // Memory' (the physical card AND its hand-castable half Commit, {3}{U}) and 'Memory' (the {4}{U}{U} aftermath half, cast only from the graveyard). Scryfall reports the COMBINED card's cost pair '{3}{U} // {4}{U}{U}'; every on-stack reader must see Commit's {3}{U}. The off-stack combined mana value 10 rides split_combined_mana_value (ZoneManaValue). The Brightcap Badger // Fungus Frolic two-entry precedent.",
+  "keywords": "Aftermath is FULLY MODELLED structurally (aftermath_face_name / aftermath_parent_name, the kGyAftermathSourceId graveyard-cast source, exile on leaving the stack), not via a Keyword enumerator (the loader rejects an unknown keyword string)."
+ },
+ "Memory": {
+  "mana_cost": "The AFTERMATH HALF of Commit // Memory -- see that entry. Scryfall's combined cost is '{3}{U} // {4}{U}{U}'; this entry models the {4}{U}{U} half.",
+  "types": "Memory is a SORCERY (the aftermath half; CR 709.3: on the stack only the cast half's characteristics exist). Scryfall's combined type line 'Instant // Sorcery' parses to the left half (Instant), which is Commit's.",
+  "keywords": "Aftermath is modelled structurally (see Commit // Memory), not via a Keyword enumerator."
  }
 }
