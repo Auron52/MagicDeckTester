@@ -107,3 +107,5 @@ Copy Artifact and Muddle the Mixture shared). Nine Opus research agents, by mech
 - BL support: Paradox Haze, Scroll Rack, Land Tax, Porphyry Nodes, Academy Ruins, Dimir Aqueduct
 - Isochron + misc: Muddle the Mixture, Dawn Charm, Boomerang, Raugrin Triome (Isochron), Foil (BL), Ketria Triome (AD)
 Drafts land in logs/control-decks/<Deck>/. Next: collect, then docs/design/control-decks-integration-plan.md.
+
+- USER ruling 2026-12-24 (Wizards legend rule: keep the card, not the Archmage token): see logs/control-decks/USER-RULINGS.md
