@@ -70,11 +70,9 @@ Checkpoint 2026-12-24. Worktree `.claude/worktrees/cipher`, branch `cipher-analy
 **Cost check**
 - d3 b10 games average about 58 CPU-s, up to 444 s (seed 910204, game index 4). The turn census puts that game at 82 decisions with fewer than five candidates per list: it mulliganed to five, and each candidate bottom is played out as a full game. No branching defect found; a keep table would remove most of that cost.
 
-**Side task: Firebreathing CI repair (handed over by the user 2026-12-24, no rush)**
-- **Windows CI green on the rebased branch (run 51577821235, 2026-12-24), unit tests included.** Left: local build, fresh smoke, land.
-- d247f84f4 fixes both unit failures that keep shared-branch Windows CI red. Rebased onto fe9575704 as branch `wip/firebreathing-ci-repair-rebased` (885e62ab1), worktree `.claude/worktrees/fb-ci-repair`; Windows CI run 51577821235.
-- The paused smoke checkpoints are NOT reusable: 5dbefe836 changed payment after them. `logs/cipher/fb_build.sh` builds Release after the Cipher screen; then `push_queue.py join --urgent`, a fresh `MTG_PGO=0` full smoke under `hold`, `check_gt_logs.py`, and land if Windows CI is green.
-- The primary checkout holds an uncommitted pause entry in `analysis-Firebreathing.md` (Codex's) and three local commits: do not discard them. No Firebreathing mulligan profile.
+**Side task: Firebreathing CI repair (closed 2026-12-24)**
+- Another session landed the same two fixes first (d462dbb24, a superset of ours), so `wip/firebreathing-ci-repair-rebased` (885e62ab1) is redundant and was not landed. Only its "mana pays before life" unit check is kept, on this branch.
+- The primary checkout still holds Codex's uncommitted pause entry in `analysis-Firebreathing.md` and local commits: do not discard them. No Firebreathing mulligan profile.
 
 **Fetch-hold review**
 - Misty Rainforest and Scalding Tarn are cracked on play: the root default (`ConsiderFetchHold` false, USER 2026-11-14: "We shouldn't fetch hold for the decks. Only very specific decks care about the hold.").
