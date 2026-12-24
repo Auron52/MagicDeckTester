@@ -186,11 +186,11 @@ TEST_CASE("Copy targets: both artifacts and one creature, the largest")
     CHECK(c[2].number == s.battlefield[static_cast<std::size_t>(big)].card.m_number);
 }
 
-TEST_CASE("Cast order: one slot per card, Wild Growth first")
+TEST_CASE("Cast order: one slot per card")
 {
     const GameState s = CiState();
     const CipherProvider prov;
-    const std::vector<std::string> want = { "Wild Growth", "Aetherflux Reservoir", "Invisible Stalker",
+    const std::vector<std::string> want = { "Aetherflux Reservoir", "Wild Growth", "Invisible Stalker",
         "Silhana Ledgewalker", "Venomthrope", "Sentinel Tower", "Stolen Identity", "Hidden Strings", "Ponder",
         "Last Thoughts", "Hands of Binding" };
     CHECK(prov.CastOrderTotalByName());

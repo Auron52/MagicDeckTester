@@ -39184,11 +39184,12 @@ int DecisionProvider::CipherHost(const GameState& s, int controller) const
 }
 
 // THE CIPHER CAST ORDER (MTG_CIPHER_ORDER, DEFAULT ON; =0 restores the generic tiers). USER 2026-12-24: "Wild Growth
-// should go at the start." Everything on one line, never hand order:
-//   Wild Growth -> Aetherflux Reservoir -> Invisible Stalker -> Silhana Ledgewalker -> Venomthrope -> Sentinel Tower
+// should go after Aetherflux when we can afford it", otherwise at the start. Everything on one line, never hand order:
+//   Aetherflux Reservoir -> Wild Growth -> Invisible Stalker -> Silhana Ledgewalker -> Venomthrope -> Sentinel Tower
 //   -> Stolen Identity -> Hidden Strings -> Ponder -> Last Thoughts -> Hands of Binding
 // Creatures go cheapest first, then by name. Hidden Strings leads the plain sorceries because its untap can pay for the
-// draws after it; when only that untap pays for an earlier card, the payable-order search still moves it ahead
+// draws after it. When Wild Growth's mana is what pays for the Reservoir, the payable-order search casts it first
+// (LandAuraOrderDomain); when only Hidden Strings' untap pays for an earlier card, the payable-order search still moves it ahead
 // (UntapSorceryOrderDomain). The order binds in plans that hold a draw too (OrderOpaqueCastsByRank).
 static bool CipherOrderOn() { static const bool on = EnvOn("MTG_CIPHER_ORDER", true); return on; }
 
@@ -39196,8 +39197,8 @@ int CipherProvider::CastOrderRank(const GameState& s, const CardDefinition& def)
 {
     if (!CipherOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
     const CardParams& p = def.params;
-    if (p.is_land_aura && p.land_aura_extra_mana > 0) { return 3; }                             // Wild Growth
-    if (p.cast_lifegain_per_spell_this_turn)          { return 4; }                             // Aetherflux Reservoir
+    if (p.is_land_aura && p.land_aura_extra_mana > 0) { return 4; }                             // Wild Growth
+    if (p.cast_lifegain_per_spell_this_turn)          { return 3; }                             // Aetherflux Reservoir
     if (def.card.IsCreature())                        { return 10 + std::min(def.card.m_mana_cost.ManaValue(), 6); }
     if (p.instant_sorcery_cast_count_damage)          { return 17; }                            // Sentinel Tower
     if (p.copy_token_target_artifact_creature)        { return 19; }                            // Stolen Identity

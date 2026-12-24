@@ -23,7 +23,7 @@
 - Copy targets: Tower, Reservoir, and only the largest creature.
 - Inert: hexproof, unblockable, flying, deathtouch.
 - Hands of Binding is castable in most games. The simulator gives the opponent creatures in 8 of every 10 games (`GoldFishRunner::PopulateOpponentSpawns`), and the search casts it (seed 910010, game index 2). The tap and freeze do nothing here, because those creatures never attack or block; its value is as a cipher body and a Tower / Reservoir trigger. In the 2 of 10 games with no opposing creature it cannot be cast. (An earlier note, from the rules review, called it dead in every game. That was wrong.)
-- Cast order (`MTG_CIPHER_ORDER`, default on): Wild Growth, Aetherflux Reservoir, Invisible Stalker, Silhana Ledgewalker, Venomthrope, Sentinel Tower, Stolen Identity, Hidden Strings, Ponder, Last Thoughts, Hands of Binding. Wild Growth first is the USER's (2026-12-24); the order inside the creatures and inside the last four sorceries is proposed, awaiting the USER. Hidden Strings moves ahead when its untap pays for an earlier card.
+- Cast order (`MTG_CIPHER_ORDER`, default on): Aetherflux Reservoir, Wild Growth, Invisible Stalker, Silhana Ledgewalker, Venomthrope, Sentinel Tower, Stolen Identity, Hidden Strings, Ponder, Last Thoughts, Hands of Binding. Reservoir ahead of Wild Growth when both are affordable, Wild Growth first when its mana is needed, is the USER's (2026-12-24); the order inside the creatures and inside the last four sorceries is proposed, awaiting the USER. Hidden Strings moves ahead when its untap pays for an earlier card.
 - A fourth Stolen Identity copy resolving in one combat takes the provider's first target (`kCombatDigMaxOrdinals` = 3).
 
 ## Known gaps no card in this list can reach
