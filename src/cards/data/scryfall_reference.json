@@ -5786,6 +5786,15 @@
     "toughness": "1",
     "type_line": "Legendary Creature — Human Wizard"
   },
+  "Narset, Parter of Veils": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{U}{U}",
+    "oracle_text": "Each opponent can't draw more than one card each turn.\n−2: Look at the top four cards of your library. You may reveal a noncreature, nonland card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Narset"
+  },
   "Natural Order": {
     "cmc": 4.0,
     "keywords": [],

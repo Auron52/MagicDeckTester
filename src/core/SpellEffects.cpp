@@ -1439,9 +1439,7 @@ bool PerformLookTakeDig(GameState& state, int controller_index, int count,
         // Artifact but NOT a Pirate (its chosen type exists only on the battlefield).
         const CardDefinition* d = CardDatabase::Instance().LookupCached(examined[i]);
         const Card& pc = d ? d->card : examined[i];
-        bool match = false;
-        for (const std::string& want : types)
-        { if (CardMatchesTypeName(pc, want)) { match = true; break; } }
+        bool match = DigFilterMatches(pc, types);   // W1-2: shared with LookTakeDigLegalNow ("-" excludes)
         // Recruitment Officer: "a creature card with mana value 3 or less" -- the PRINTED mana
         // value (a DFC in the library is its front face, CR 712.8). -1 = no filter (every ETB dig).
         if (match && max_mv >= 0 && pc.m_mana_cost.ManaValue() > max_mv) { match = false; }

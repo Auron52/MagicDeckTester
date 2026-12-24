@@ -1447,6 +1447,9 @@ struct CardParams
     // (AttemptDrawIntoHand) plus the opponent's raw draws. Armed by the deck constant
     // GameState::deck_has_draw_cap. Full rule set and wiring: core/DrawCap.h.
     int                      each_player_draw_cap_per_turn = 0;
+    // W1-2 Narset, Parter of Veils: "Each opponent can't draw more than one card each turn" -- the same cap, applied
+    // only to players other than the permanent's controller (drawcap::CapPerTurn's per-player read). Same deck gate.
+    int                      each_opponent_draw_cap_per_turn = 0;
     std::vector<std::string> attack_token_keywords;
     bool                     attack_token_exile_end_of_combat = false;
 
@@ -2048,6 +2051,11 @@ struct CardParams
         // W1-2: the life a damage-and-gain ability gains (damage_any_gain_life: Ajani Vengeant -2 3/3, Sorin the
         // Mirthless -7 13/13) -- its own field so the two magnitudes are never coupled.
         int         gain   = 0;
+        // W1-2 Narset, Parter of Veils -2 (look_take_dig): the dig filter (DigFilterMatches: any positive name matches,
+        // a "-Name" entry excludes -- {"Card","-Creature","-Land"} = "a noncreature, nonland card") and "the rest on
+        // the bottom in a random order". `amount` = cards looked at.
+        std::vector<std::string> dig_types;
+        bool        dig_bottom_random = false;
     };
     std::vector<LoyaltyAbilityParam> loyalty_abilities;
 

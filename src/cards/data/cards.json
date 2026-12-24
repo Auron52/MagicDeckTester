@@ -20963,6 +20963,39 @@
      }
     ]
    }
+  },
+  {
+   "name": "Narset, Parter of Veils",
+   "mana_cost": "{1}{U}{U}",
+   "types": [
+    "Planeswalker"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Narset"
+   ],
+   "keywords": [],
+   "oracle_text": "Each opponent can't draw more than one card each turn.\n−2: Look at the top four cards of your library. You may reveal a noncreature, nonland card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. [W1-2, 2026-12-24. Enters with loyalty 5 (no plus ability: at most two -2s); legend rule engine-enforced. STATIC each_opponent_draw_cap_per_turn 1: the per-turn draw cap (core/DrawCap.h) bound to every player but Narset's controller -- a draw past it is IGNORED (no deck-out, no replacement, a loot's discard still happens); our own draws are never capped. Arms deck_has_draw_cap; in the duel the projection keeps its definition in the opponent's state (CrossSideCard) so its draw choke point sees the cap. Inert in the goldfish (the passive opponent draws once a turn). -2 look_take_dig: the shared PerformLookTakeDig with the filter {Card, -Creature, -Land} (a noncreature, nonland card; an MDFC by its front face), the rest on the bottom in a random order; the PICK is the searched etbdig axis over EVERY legal match (no provider cap); no whiff gate (a whiff still bottoms four cards); opens the hand-entry breakpoint so the dug card can be cast the same main. Not a cast-turn rider (the dig axis does not read a cast variant): on the cast turn the -2 is reached from the next main phase. HUMAN PLAY: the dig chooser picks the card (or none). DUEL: an opponent cannot attack Narset until the walker-combat work lands.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 5,
+    "loyalty_abilities": [
+     {
+      "delta": -2,
+      "effect": "look_take_dig",
+      "amount": 4,
+      "dig_types": [
+       "Card",
+       "-Creature",
+       "-Land"
+      ],
+      "dig_bottom_random": true
+     }
+    ],
+    "each_opponent_draw_cap_per_turn": 1
+   }
   }
 ]
 }

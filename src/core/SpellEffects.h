@@ -3512,6 +3512,23 @@ inline bool CardMatchesTypeName(const Card& card, const std::string& type_name)
     return false;
 }
 
+// THE LOOK-AND-TAKE DIG FILTER (PerformLookTakeDig + LookTakeDigLegalNow share it, so resolution and the axis sizing
+// cannot drift). Any positive name matching (CardMatchesTypeName) admits the card; W1-2 (Narset, Parter of Veils):
+// an entry "-Name" EXCLUDES a card matching Name ({"Card","-Creature","-Land"} = "a noncreature, nonland card"). With
+// no "-" entry this is exactly the old any-match loop (same calls, same order, stops calling once matched).
+inline bool DigFilterMatches(const Card& pc, const std::vector<std::string>& types)
+{
+    bool match = false;
+    bool excluded = false;
+    for (const std::string& want : types)
+    {
+        if (!want.empty() && want[0] == '-')
+        { if (!excluded && CardMatchesTypeName(pc, want.substr(1))) { excluded = true; } }
+        else if (!match && CardMatchesTypeName(pc, want)) { match = true; }
+    }
+    return match && !excluded;
+}
+
 // Enchantress's Presence (CardParams::draw_on_cast_types): does a cast of `cast` set off this
 // watcher's "whenever you cast a <type> spell, draw a card"? Read off the CAST card's printed type
 // line (the spell on the stack -- a static changing permanents' types never reaches a spell). The
@@ -20583,6 +20600,9 @@ inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
         ab.effect == "destroy_target_creature" ? "destroy target creature" :
         ab.effect == "emblem_draws_lose_life"  ? ("target opponent gets an emblem: whenever a player draws a card, you lose "
                                                   + std::to_string(ab.amount) + " life") :
+        // W1-2 Narset, Parter of Veils
+        ab.effect == "look_take_dig"           ? ("look at the top " + std::to_string(ab.amount)
+                                                  + "; you may put a matching card into your hand, the rest on the bottom") :
         // W1-2 Sorin the Mirthless
         ab.effect == "look_top_take_pay_life_mv" ? "look at the top card; you may put it into your hand and lose life equal to its mana value" :
         ab.effect == "vampire_token_23_flying_lifelink" ? "create a 2/3 black Vampire with flying and lifelink" :
@@ -20610,6 +20630,10 @@ inline int  GreatestPowerAmongOwnCreatures(const GameState& s, int controller);
 
 // W1-2 Ajani Vengeant -7: destroy every land `who` controls, simultaneously (defined below, beside DestroyFireTogether).
 inline void DestroyAllLandsOf(GameState& state, int controller, int who, const std::string& src);
+// W1-2 Narset -2: the shared look-and-take dig (declared with its default arguments further down; every argument is
+// passed here).
+bool PerformLookTakeDig(GameState& state, int controller_index, int count, const std::vector<std::string>& types,
+                        int max_mv, const std::string& src_name, int* took_number, bool bottom_random, bool mandatory);
 // W1-2 Ob Nixilis -3: destroy the listed permanents simultaneously (defined beside DestroyAllLandsOf).
 inline void DestroyNumbersTogether(GameState& state, int controller, const std::vector<int>& numbers,
                                    const std::string& src);
@@ -20817,6 +20841,16 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
                           d->card.m_name.str() + " " + ab_sign + ": the opponent gets an emblem (each draw: lose "
                               + std::to_string(ab.amount) + " life)");
         }
+    }
+    // ---- W1-2 NARSET, PARTER OF VEILS -2 ------------------------------------------------------------------------------
+    // "Look at the top four cards of your library. You may reveal a noncreature, nonland card from among them and put
+    // it into your hand. Put the rest on the bottom of your library in a random order." The shared PerformLookTakeDig
+    // (provider-ranked pick, the plan's searched etbdig pin, the blind re-decision, the human dig chooser).
+    else if (ab.effect == "look_take_dig")
+    {
+        (void)PerformLookTakeDig(state, controller, ab.amount, ab.dig_types, /*max_mv=*/-1,
+                                 d->card.m_name.str() + " " + ab_sign, /*took_number=*/nullptr,
+                                 ab.dig_bottom_random, /*mandatory=*/false);
     }
     // ---- W1-2 SORIN THE MIRTHLESS ---------------------------------------------------------------------------------
     // +1: "Look at the top card of your library. You may reveal that card and put it into your hand. If you do, you
@@ -40397,9 +40431,7 @@ inline std::vector<int> LookTakeDigLegalNow(const GameState& state, int controll
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(ap.library[i]);
         const Card& pc = d ? d->card : ap.library[i];
-        bool match = false;
-        for (const std::string& want : types)
-        { if (CardMatchesTypeName(pc, want)) { match = true; break; } }
+        bool match = DigFilterMatches(pc, types);   // W1-2: shared with PerformLookTakeDig ("-" excludes)
         if (match && max_mv >= 0 && pc.m_mana_cost.ManaValue() > max_mv) { match = false; }
         if (match) { legal.push_back(i); }
     }

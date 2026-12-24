@@ -1564,7 +1564,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
             for (const Card& c : *zone)
             {
                 const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-                if (d && d->params.each_player_draw_cap_per_turn > 0) { return true; }
+                if (d && (d->params.each_player_draw_cap_per_turn > 0
+                          || d->params.each_opponent_draw_cap_per_turn > 0)) { return true; }   // W1-2 Narset
             }
         return false;
     }();

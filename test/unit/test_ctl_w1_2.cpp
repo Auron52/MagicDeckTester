@@ -775,3 +775,76 @@ TEST_CASE("W1-2 Ob Nixilis: -8 gives the opponent the emblem; OUR draws and THEI
     EnterHand(s, 0, W12Card("Island", 99), HandEntryReason::Reveal);
     CHECK(s.players[1].life == 16);
 }
+
+// =====================================================================================================================
+// Narset, Parter of Veils -- opponent-only draw cap, -2 noncreature-nonland dig (searched pick)
+// =====================================================================================================================
+
+TEST_CASE("W1-2 Narset: the static caps the OPPONENT's draws at one a turn, never ours")
+{
+    GameState s = W12Board();
+    s.deck_has_draw_cap = true;                           // StampDeckTraits' stamp for a list holding Narset
+    W12Put(s, "Narset, Parter of Veils", 50);
+    const std::size_t opp0 = s.players[1].hand.size();
+    DrawIntoHand(s, 1, 2, HandEntryReason::Draw);
+    CHECK(s.players[1].hand.size() == opp0 + 1);          // fails without the opponent-only cap
+    const std::size_t me0 = s.players[0].hand.size();
+    DrawIntoHand(s, 0, 2, HandEntryReason::Draw);
+    CHECK(s.players[0].hand.size() == me0 + 2);           // fails if the cap were symmetric
+    CHECK(drawcap::CapPerTurn(s, 1) == 1);
+    CHECK(drawcap::CapPerTurn(s, 0) == 0);
+}
+
+TEST_CASE("W1-2 Narset: -2 takes a noncreature nonland card, bottoms the rest; the pick is a searched axis")
+{
+    GameState s = W12Board();
+    W12Put(s, "Narset, Parter of Veils", 50);
+    auto& lib = s.players[0].library;
+    lib.insert(lib.begin(), W12Card("Island", 73));
+    lib.insert(lib.begin(), W12Card("Gorgon's Head", 72));
+    lib.insert(lib.begin(), W12Card("Basilisk Collar", 71));
+    lib.insert(lib.begin(), W12Card("Goblin Sharpshooter", 70));
+    const std::vector<std::string> filt{ "Card", "-Creature", "-Land" };
+    CHECK(LookTakeDigLegalNow(s, 0, 4, filt, -1) == std::vector<int>{ 1, 2 });   // creature and land excluded
+    {
+        GameState t = s;
+        const std::size_t lib0 = t.players[0].library.size();
+        ApplyLoyaltyAbility(t, 0, 50, 0, 0);
+        REQUIRE(t.players[0].hand.size() == 1);
+        const int took = t.players[0].hand.back().m_number;
+        CHECK((took == 71 || took == 72));
+        CHECK(t.players[0].library.size() == lib0 - 1);
+        CHECK(t.players[0].library.front().m_number == 40);   // the three others went to the bottom
+        CHECK(W12Find(t, 50)->loyalty == 3);
+    }
+    std::set<int> pins;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        for (const Action& a : p.actions)
+        { if (a.kind == Action::Kind::ActivateLoyalty && a.sac_source_id == 50) { pins.insert(p.etbdig_choice); } }
+    }
+    CHECK(pins.count(-1) == 1);
+    CHECK(pins.count(1) == 1);                            // fails without the loyalty branch of the etbdig axis
+    // Rollout == executor under the second pick.
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        bool narset = false;
+        for (const Action& a : p.actions)
+        { if (a.kind == Action::Kind::ActivateLoyalty && a.sac_source_id == 50) { narset = true; } }
+        if (!narset || p.etbdig_choice != 1 || p.actions.size() != 1) { continue; }
+        GameState ro = s;
+        TurnSolver::ApplyPlan(ro, p, true);
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+        MtgTestSeam::CommitPhasePlan(eng, p, true);
+        GameState ex = s;
+        eng.TakeTurn(ex, true, [](GameState&) {});
+        std::set<int> rh, eh;
+        for (const Card& c : ro.players[0].hand) { rh.insert(c.m_number); }
+        for (const Card& c : ex.players[0].hand) { eh.insert(c.m_number); }
+        if (W12Find(ex, 71) != nullptr) { eh.insert(71); }   // the executor may also cast what it dug
+        if (W12Find(ex, 72) != nullptr) { eh.insert(72); }
+        CHECK(rh.size() == 1);
+        CHECK(eh.count(*rh.begin()) == 1);
+        break;
+    }
+}
