@@ -2764,6 +2764,8 @@ public:
     // shifts every later bp_at index -- which is how the first cut of this rule cost Mirrorwing
     // +0.1266 at every budget.
     static bool ParamKeyedDrawClass(const GameState& state, const CardDefinition& def);
+    // W1-3 (Increasing Ambition): the package a graveyard cast carries to resolution (empty for every other cast).
+    static std::string GyCastPackageTarget(const Action& a);
     // A PLAIN CANTRIP by definition: the DrawSpell template, neither staging nor Expressive Iteration -- the
     // casts whose resolution opens the plain cantrip breakpoint (apply_one's DrawSpell branch, plain_cantrip
     // = true). The Remand-on-Remand rider admits exactly these among the draw classes (see BpNameOf).

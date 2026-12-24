@@ -3851,6 +3851,11 @@ struct CardParams
     // the total lost as ONE life-gain event (shared ResolveDrainXEachOpponent, both worlds). X is the cast's searched
     // chosen_x (GenericProvider::XCandidates returns the whole range for it). 0 = not such a spell.
     int                      drain_x_each_opponent_multiplier = 0;
+    // Increasing Ambition (W1-3): "If this spell was cast from a graveyard, instead search your library for N cards and
+    // put those cards into your hand." A graveyard cast (flashback) of a tutor_to_hand spell with this param fetches a
+    // fixed-size PACKAGE of min(N, library) cards (the Diabolic Revelation package machinery: names on tutor_target,
+    // PerformTutorPackageToHand, ONE shuffle), searched at the cast as one CastFromGraveyard per multiset. 0 = not such.
+    int                      tutor_count_if_cast_from_graveyard = 0;
 
     // BRIGHTCAP BADGER's static grant: "Each Fungus and Saproling you control has '{T}: Add {G}'."
     // A layer-6 ability grant (CR 611), NOT an ability of the granter -- the Badger may be tapped

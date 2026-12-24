@@ -6485,7 +6485,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // additional cost. The card is removed from the graveyard onto the stack; on
     // resolution EffectHandler::MoveToGraveyard returns it (Retrace does not exile),
     // so it remains available to retrace again on a later turn.
-    auto cast_from_graveyard = [&](const std::string& name, int discard_lands)
+    auto cast_from_graveyard = [&](const std::string& name, int discard_lands,
+                                   const std::string& gy_tutor_target = std::string())   // W1-3 Ambition package
     {
         Player& ap = state.ActivePlayer();
         // Same pre-cast snapshot cast_by_name takes -- without it a later put_in_hand_armed()
@@ -6569,6 +6570,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         entry.source.m_number  = number;
         entry.controller_index = state.active_player_index;
         entry.cast_with_flashback = flashback;
+        if (!gy_tutor_target.empty()) { entry.tutor_target = gy_tutor_target; }   // W1-3: a graveyard-cast package
         // Retrace cards in this set (Throes of Chaos) target nothing; if a future
         // retrace card needs targets, mirror CastSpellFromHand's targeting switch here.
 
@@ -6606,7 +6608,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                          a.phyrexian_life, a.evoke, a.adventure, a.kicked);
             return;
         }
-        cast_from_graveyard(a.card_name, a.discard_lands);
+        cast_from_graveyard(a.card_name, a.discard_lands, TurnSolver::GyCastPackageTarget(a));   // W1-3
     };
 
     // Note whether an action casts a draw-engine spell (DrawUntilNonland / cascade /
