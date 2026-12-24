@@ -330,7 +330,7 @@ cmcburn_smoke_d0_s1001	1
 cmcburn_smoke_d3_s1001	3323
 cmcburn_smoke_d5_s1001	2433
 coinflip2hg_regression_d5_s2002	147547
-coinflip2hg_smoke_d5_s1001	122767
+coinflip2hg_smoke_d5_s1001	122587
 coinflip_regression_d0_s2002	1
 coinflip_regression_d3_s2002	24499
 coinflip_regression_d3_s30001	16188
@@ -340,8 +340,8 @@ coinflip_regression_d5_s30001	10215
 coinflip_regression_d5_s3003	222442
 coinflip_regression_d5_s30341	3403
 coinflip_smoke_d0_s1001	1
-coinflip_smoke_d3_s1001	37956
-coinflip_smoke_d5_s1001	140384
+coinflip_smoke_d3_s1001	38062
+coinflip_smoke_d5_s1001	139731
 colossus2hg_smoke_d3_s1001	7474
 colossus2hg_smoke_d5_s1001	6906
 colossus_overnight_d0_s10010	1
@@ -1252,7 +1252,7 @@ merfolkturns_regression_d5_s3003	25035
 merfolkturns_regression_d5_s30131	4983
 merfolkturns_smoke_d0_s1001	1
 merfolkturns_smoke_d3_s1001	13260
-merfolkturns_smoke_d5_s1001	29839
+merfolkturns_smoke_d5_s1001	29837
 midrangeburn2hg_overnight_d5_s4004	44865
 midrangeburn2hg_overnight_d5_s5005	40977
 midrangeburn2hg_overnight_d5_s6006	41292
@@ -1939,7 +1939,7 @@ walls_regression_d5_s3003	19560
 walls_regression_d5_s30071	96489
 walls_smoke_d0_s1001	1
 walls_smoke_d3_s1001	13540
-walls_smoke_d5_s1001	23953
+walls_smoke_d5_s1001	23888
 whiteknights2hg_overnight_d5_s4004	1158
 whiteknights2hg_overnight_d5_s5005	1238
 whiteknights2hg_overnight_d5_s6006	1168
