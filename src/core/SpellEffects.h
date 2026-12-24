@@ -49937,6 +49937,74 @@ inline void UndoActivationOtherTap(GameState& state, int controller, int tapped_
     { if (q.card.m_number == tapped_number && q.controller_index == controller) { q.tapped = false; break; } }
 }
 
+// ==== P10 GRANDEUR (CR 702.103; docs/design/control-decks-integration-plan.md P10) ==================================
+// "Grandeur -- Discard another card named <this>: <effect>." An ACTIVATED ability whose whole cost is the discard:
+// no {T}, no mana, so it is legal while the source is summoning-sick or tapped (CR 302.6 restricts only {T}) and
+// REPEATABLE, bounded by the same-name copies in the controller's hand. The source is on the battlefield, so every hand
+// card with its name is "another" card. Three effects (CardParams, all param-gated):
+//   * Oriss, Samite Guardian (grandeur_cant_cast_and_attack): ApplyCastLock(target, false, true) -- P11's lock;
+//   * Linessa, Zephyr Mage (grandeur_bounce_each_type): ResolveGrandeurBounceEachType (the target player chooses);
+//   * Korlash, Heir to Blackblade (grandeur_land_search_count): the shared land search, in-plan pin per activation.
+// THE SEARCHED AXES (TurnSolver CollectActions, EmitGrandeurVariants): the target player (Action::draw_target, read
+// here through g_threshold_loot_target -- ThresholdLootTargetScope is installed with a.draw_target by BOTH trailing
+// passes right before ApplyPermAbility), the activation count K (Action::chosen_x; the K-1 extras are
+// SpendGrandeurActivations in both worlds), and for Korlash WHICH lands (Plan::land_search_pins). WHICH identical copy
+// is discarded is NOT an axis: a sound identity fold (same name = same card for every reader; the lowest-index
+// non-staged copy is taken, the same in both worlds).
+inline bool CardHasGrandeur(const CardParams& p)
+{
+    return p.grandeur_cant_cast_and_attack || p.grandeur_bounce_each_type || p.grandeur_land_search_count > 0;
+}
+// The mode a grandeur card activates through (Korlash's land search has its own, for the pin plumbing).
+inline PermAbilityMode GrandeurModeOf(const CardParams& p)
+{ return p.grandeur_land_search_count > 0 ? PermAbilityMode::GrandeurLandSearch : PermAbilityMode::Grandeur; }
+// Copies of `name` in `controller`'s hand that can pay the cost (a staged card is in exile, never a legal discard).
+inline int GrandeurHandCopies(const GameState& state, int controller, const InternedName& name)
+{
+    int n = 0;
+    for (const Card& c : state.players[static_cast<std::size_t>(controller)].hand)
+    { if (!c.m_is_staged && c.m_name == name) { ++n; } }
+    return n;
+}
+// Korlash's search spec: "up to N <Subtype> cards, put them onto the battlefield TAPPED, then shuffle" -- basic or not
+// (a Witch's Cottage is a Swamp card), every pick onto the battlefield.
+inline LandSearchSpec GrandeurLandSearchSpecOf(const CardParams& p)
+{
+    LandSearchSpec s;
+    s.count   = p.grandeur_land_search_count;
+    s.tapped  = true;
+    s.subtype = p.grandeur_land_search_subtype_id;
+    return s;
+}
+// THE COST (CR 602.2b / 601.2h), shared by both worlds: discard one other card named like the source, through the
+// shared discard hook (discard watchers fire; madness would exile and trigger -- resolved here, above the ability).
+// False (nothing paid) when no copy is in hand: a stale activation is a clean no-op.
+inline bool PayGrandeurCost(GameState& state, int controller, const InternedName& name, const std::string& src_name)
+{
+    Player& pl = state.players[static_cast<std::size_t>(controller)];
+    int hi = -1;
+    for (int i = 0; i < static_cast<int>(pl.hand.size()); ++i)
+    {
+        const Card& c = pl.hand[static_cast<std::size_t>(i)];
+        if (!c.m_is_staged && c.m_name == name) { hi = i; break; }
+    }
+    if (hi < 0) { return false; }
+    std::vector<MadnessPending> mq;
+    DiscardCardFromHand(state, controller, hi, &mq, src_name);
+    ++pl.cards_cycled_or_discarded_this_turn;
+    ResolvePendingMadness(state, mq, MadnessWindowNow(state), TakeMadnessPin(), src_name);
+    if (g_play_event_sink && !g_tap_speculating)
+    { EmitPlayEvent(state.turn_number, "ability", src_name + ": grandeur -- discarded another " + name.str()); }
+    return true;
+}
+// Linessa's effect (defined beside the shared bounce helper, far below): `target` (absolute player index) returns a
+// creature, then an artifact, an enchantment and a land it controls to their owners' hands -- its own choice each.
+inline void ResolveGrandeurBounceEachType(GameState& state, int controller, int target, const std::string& src_name);
+// Linessa's X-bounce (PermAbilityMode::TapBounceMvX; defined beside the shared bounce helper): is `want` (> 0) still a
+// legal creature target with mana value `x`, or (0) is there any legal creature target at all? And the resolution.
+inline bool TapBounceMvXTargetLive(const GameState& state, int controller, int want, int x);
+inline bool ResolveTapBounceMvX(GameState& state, int controller, const std::string& src_name, int want, int x);
+
 // Karakas (PermAbilityMode::TapBounceLegend; W1-1 F) -- defined beside the shared bounce-target helper (BounceScope
 // is declared far below): is `want` (> 0) still a legal legendary-creature target, or (0) is there any?
 inline bool TapBounceLegendTargetLive(const GameState& state, int controller, int want);
@@ -50277,6 +50345,23 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
             if (p.card.IsLand() && LandTypeChangedToIsland(state, p)) { return false; }
             if (!ActivatedDestroyTargetLive(state, controller, *ad, mode, g_tap_target_pump_pin.target)) { return false; }
         }
+        // P10 GRANDEUR: the source carries the grandeur effect of this mode, and ANOTHER card with its name is in hand
+        // (the cost, CR 602.2b). A stale plan (the copy was cast or discarded earlier in the line) is a clean no-op.
+        if (mode == PermAbilityMode::Grandeur || mode == PermAbilityMode::GrandeurLandSearch)
+        {
+            const CardDefinition* gd = CardDatabase::Instance().LookupCached(p.card);
+            if (gd == nullptr || !CardHasGrandeur(gd->params) || GrandeurModeOf(gd->params) != mode) { return false; }
+            if (GrandeurHandCopies(state, controller, p.card.m_name) < 1) { return false; }
+        }
+        // P10 Linessa's X-bounce: the source carries it, and the pinned target (TapTargetPumpPinScope's target; its x =
+        // the X the plan paid) is still a legal creature target with mana value X. Unpinned (human play): any target.
+        if (mode == PermAbilityMode::TapBounceMvX)
+        {
+            const CardDefinition* bd = CardDatabase::Instance().LookupCached(p.card);
+            if (bd == nullptr || !bd->params.tap_bounce_creature_mv_x_cost.has_value()) { return false; }
+            if (!TapBounceMvXTargetLive(state, controller, g_tap_target_pump_pin.target, g_tap_target_pump_pin.x))
+            { return false; }
+        }
         // Shadowborn Apostle: "Sacrifice six creatures named ~" is part of the COST (CR 602.2b), so the
         // activation is impossible without six copies -- checked before the {B} is paid. Pinned (the
         // searched readiness-count code): THAT composition must still be realisable (ResolveSacNamedBodies),
@@ -50541,6 +50626,9 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::SacDestroyLand:     return "sacrifice it: destroy target land";               // P1b
         case PermAbilityMode::SacDestroyTarget:   return "sacrifice it: destroy target artifact or enchantment";
         case PermAbilityMode::DestroyArtifactMvX: return "destroy target noncreature artifact with mana value X";
+        case PermAbilityMode::Grandeur:        return "grandeur (discard another copy)";
+        case PermAbilityMode::GrandeurLandSearch: return "grandeur (discard another copy): search for lands";
+        case PermAbilityMode::TapBounceMvX:    return "return target creature with mana value X to its owner's hand";
         case PermAbilityMode::PingLoop:       return "Heliod loop: ping until the opponent is dead";
         case PermAbilityMode::SacNamedTutorPut:
                                               return "sacrifice six of them: search for a Demon, put it onto the battlefield";
@@ -50659,6 +50747,19 @@ inline bool PayTapSubtypeCost(GameState& state, int controller, const CardDefini
 // PermAbilityLabel text (log digests stay put).
 inline std::string PermAbilityLabelFor(PermAbilityMode mode, const CardDefinition* d)
 {
+    // P10 grandeur: the printed effect (the target player is shown by the plan summary).
+    if (mode == PermAbilityMode::Grandeur && d != nullptr)
+    {
+        if (d->params.grandeur_cant_cast_and_attack)
+        { return "grandeur: target player can't cast spells and its creatures can't attack this turn"; }
+        if (d->params.grandeur_bounce_each_type)
+        { return "grandeur: target player returns a creature, an artifact, an enchantment and a land"; }
+    }
+    if (mode == PermAbilityMode::GrandeurLandSearch && d != nullptr)
+    {
+        return "grandeur: search for up to " + std::to_string(d->params.grandeur_land_search_count) + " "
+             + d->params.grandeur_land_search_subtype + " cards, onto the battlefield tapped";
+    }
     // Kessig Wolf Run: the printed pump, read off the params ("+X/+0 and gains trample").
     if ((mode == PermAbilityMode::TapTargetPump || mode == PermAbilityMode::TargetPump)
         && d != nullptr && (d->params.tap_target_pump_cost.has_value()
@@ -52143,6 +52244,58 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             (void)ResolveActivatedDestroy(state, controller, idx, *d, mode, want);
             break;
         }
+        case PermAbilityMode::Grandeur:
+        {
+            // P10 GRANDEUR (Oriss / Linessa). No mana, no {T}; the caller checked PermAbilitySourceLive. 1. THE COST:
+            // discard another card with this name (PayGrandeurCost). 2. THE EFFECT on the searched target player
+            // (Action::draw_target through ThresholdLootTargetScope, installed by both trailing passes: 0 = the
+            // controller, 1 = its opponent). The ability uses the stack and resolves even if the source left meanwhile
+            // (CR 113.7a): nothing below reads the source again.
+            const InternedName nm = state.battlefield[static_cast<std::size_t>(idx)].card.m_name;
+            const int target = g_threshold_loot_target != 0 ? 1 - controller : controller;
+            if (!PayGrandeurCost(state, controller, nm, src_name)) { break; }
+            if (d->params.grandeur_cant_cast_and_attack)
+            {
+                // Oriss: "Target player can't cast spells this turn, and creatures that player controls can't attack
+                // this turn" -- P11's lock with the target's own no-attack bit (core/CastLock.h).
+                ApplyCastLock(state, target, /*all_no_attack=*/false, /*target_no_attack=*/true);
+                if (g_play_event_sink && !g_tap_speculating)
+                {
+                    EmitPlayEvent(state.turn_number, "ability",
+                                  src_name + ": " + (target == controller ? std::string("you") : std::string("the opponent"))
+                                  + " can't cast spells, and those creatures can't attack, this turn");
+                }
+            }
+            else if (d->params.grandeur_bounce_each_type)
+            {
+                ResolveGrandeurBounceEachType(state, controller, target, src_name);
+            }
+            break;
+        }
+        case PermAbilityMode::GrandeurLandSearch:
+        {
+            // P10 Korlash, Heir to Blackblade: "Grandeur -- Discard another card named Korlash: Search your library for
+            // up to two Swamp cards, put them onto the battlefield tapped, then shuffle." The cost, then the shared land
+            // search with the NEXT in-plan pin (Plan::land_search_pins: one ordinal per activation -- the K extras of
+            // SpendGrandeurActivations each consume their own, in apply order, in both worlds). A stale activation
+            // (no copy in hand) pays nothing and consumes nothing.
+            const InternedName nm = state.battlefield[static_cast<std::size_t>(idx)].card.m_name;
+            if (!PayGrandeurCost(state, controller, nm, src_name)) { break; }
+            const int pin = ConsumeScriptedLandSearchPin();
+            PerformLandSearch(state, controller, GrandeurLandSearchSpecOf(d->params), src_name, pin);
+            break;
+        }
+        case PermAbilityMode::TapBounceMvX:
+        {
+            // P10 Linessa: "{X}{U}{U}, {T}: Return target creature with mana value X to its owner's hand." The {T} and
+            // the {X}{U}{U} were paid by the caller; the target and X are the searched pin (TapTargetPumpPinScope:
+            // target, x), CONSUMED here; the resolver re-checks legality and the mana value (CR 608.2b).
+            const int want = g_tap_target_pump_pin.target;
+            const int x = g_tap_target_pump_pin.x;
+            g_tap_target_pump_pin.target = 0;
+            (void)ResolveTapBounceMvX(state, controller, src_name, want, x);
+            break;
+        }
         case PermAbilityMode::TapBounceLegend:
         {
             // Karakas: "{T}: Return target legendary creature to its owner's hand." The {T} was paid by the caller.
@@ -52612,6 +52765,25 @@ inline int SpendFadeActivations(GameState& state, int controller, int source_id,
         }
         if (!live) { break; }
         ApplyPermAbility(state, controller, source_id, PermAbilityMode::FadeSaproling);
+        ++fired;
+    }
+    return fired;
+}
+
+// P10 GRANDEUR's K-1 extra activations (PermAbilityMode::Grandeur / GrandeurLandSearch; Action::chosen_x = K), shared
+// by BOTH worlds' trailing repeat branches (AIEngine::TakeTurn and TurnSolver's apply) -- lockstep. The cost is a
+// DISCARD, not mana, so it must not go through SpendRepeatActivations (which prices in mana and bails at a zero mana
+// value). Each extra re-checks the source and a copy in hand (PermAbilitySourceLive) and stops at the first that
+// cannot pay: a copy cast or discarded earlier in the line is never paid for twice. The target player is whatever
+// ThresholdLootTargetScope the caller still has installed (the same as the first activation's). Returns the number
+// fired.
+inline int SpendGrandeurActivations(GameState& state, int controller, int source_id, PermAbilityMode mode, int want)
+{
+    int fired = 0;
+    for (int i = 0; i < want; ++i)
+    {
+        if (!PermAbilitySourceLive(state, controller, source_id, mode, nullptr)) { break; }
+        ApplyPermAbility(state, controller, source_id, mode);
         ++fired;
     }
     return fired;
@@ -71418,6 +71590,132 @@ inline bool ResolveTapBounceLegend(GameState& state, int controller, const std::
         target = state.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(pick)])].card.m_number;
     }
     if (!BounceTargetByNumber(state, controller, target, BounceScope::LegendaryCreature, src_name)) { return false; }
+    SweepOrphanedAuras(state);
+    return true;
+}
+
+// ==== P10 LINESSA, ZEPHYR MAGE (Grandeur deck) ======================================================================
+// (1) GRANDEUR: "Target player returns a creature they control to its owner's hand, then repeats this process for an
+// artifact, an enchantment, and a land." Not targeted at the permanents (no hexproof / shroud check: the PLAYER is the
+// target). One step per type in the printed order; each step reads the board as the earlier steps left it, so a
+// permanent returned at an earlier step is gone (an artifact creature can satisfy only one step; under Enchanted
+// Evening every permanent is an enchantment, so the creature step and the enchantment step pick two different ones);
+// a type the player controls none of is skipped (CR 609.3). Each pick is the TARGET PLAYER's choice:
+//   * human play, the human targeted ITSELF (only human play offers that; g_play_loyalty_chooser, more than one
+//     candidate): a board click;
+//   * otherwise the PUBLIC PREDICTION RULE GrandeurReturnPick -- the target's least costly return: a nontoken before a
+//     token (a returned token ceases to exist), then a tapped permanent before an untapped one (its use this turn is
+//     spent), then the lowest mana value (the cheapest to replay), then the lowest card number. This is an OPPONENT
+//     MODEL (the attacker's prediction of the defender; the Annihilator oldest-first precedent), never one of OUR
+//     options: the engine never enumerates a self-targeted grandeur for Linessa (see EmitGrandeurVariants).
+//   DEFERRED (W3, disclosed in the card's oracle bracket): on the REAL duel resolution the opponent side should make
+//   its own SEARCHED choice (a duelhook like t_annihilator / SearchAnnihilator); until then the prediction rule
+//   answers for it there too.
+inline int GrandeurReturnPick(const GameState& state, const std::vector<int>& cand)
+{
+    int best = -1;
+    auto better = [&state](int a, int b)   // is candidate a a cheaper return than b?
+    {
+        const Permanent& x = state.battlefield[static_cast<std::size_t>(a)];
+        const Permanent& y = state.battlefield[static_cast<std::size_t>(b)];
+        const bool xc = x.is_token || GameState::IsSpawnNumber(x.card.m_number);
+        const bool yc = y.is_token || GameState::IsSpawnNumber(y.card.m_number);
+        if (xc != yc) { return !xc; }
+        if (x.tapped != y.tapped) { return x.tapped; }
+        const int xm = x.card.m_mana_cost.ManaValue(), ym = y.card.m_mana_cost.ManaValue();
+        if (xm != ym) { return xm < ym; }
+        return x.card.m_number < y.card.m_number;
+    };
+    for (int i : cand) { if (best < 0 || better(i, best)) { best = i; } }
+    return best;
+}
+inline void ResolveGrandeurBounceEachType(GameState& state, int controller, int target, const std::string& src_name)
+{
+    if (target < 0 || target > 1) { return; }
+    static const CardType kSteps[4] = { CardType::Creature, CardType::Artifact, CardType::Enchantment, CardType::Land };
+    static const char* const kStepNames[4] = { "creature", "artifact", "enchantment", "land" };
+    for (int st = 0; st < 4; ++st)
+    {
+        std::vector<int> cand;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (q.controller_index != target) { continue; }
+            const bool is = kSteps[st] == CardType::Creature ? (q.card.IsCreature() || q.is_animated)
+                                                             : q.card.HasType(kSteps[st]);
+            if (is) { cand.push_back(i); }
+        }
+        if (cand.empty()) { continue; }
+        int pick = GrandeurReturnPick(state, cand);
+        if (target == controller && g_play_loyalty_chooser != nullptr && !g_tap_speculating && cand.size() > 1
+            && HumanPlayActive())
+        {
+            int heur = 0;
+            for (int k = 0; k < static_cast<int>(cand.size()); ++k) { if (cand[static_cast<std::size_t>(k)] == pick) { heur = k; } }
+            const int c = (*g_play_loyalty_chooser)(state, target, src_name,
+                                                     std::string("returned to its owner's hand (a ") + kStepNames[st]
+                                                     + " you control)", cand, heur);
+            if (c >= 0 && c < static_cast<int>(cand.size())) { pick = cand[static_cast<std::size_t>(c)]; }
+        }
+        ReturnPermanentToOwnersHand(state, pick, src_name);
+    }
+    SweepOrphanedAuras(state);
+}
+
+// (2) "{X}{U}{U}, {T}: Return target creature with mana value X to its owner's hand." (PermAbilityMode::TapBounceMvX.)
+// The target is SEARCHED (one ActivatePermAbility per identity class of legal creature target, either side --
+// TurnSolver EmitTapBounceMvXVariants) and X is the target's mana value, fixed at activation (Action::chosen_x, the
+// pin's x; a token's mana value is 0, so X = 0 and the cost is {U}{U}). At resolution the target must still be a legal
+// creature target with mana value X (CR 608.2b); otherwise the ability does nothing.
+inline bool TapBounceMvXTargetLegal(const GameState& state, int controller, const Permanent& q, int x)
+{
+    if (!BounceTargetLegal(state, controller, q, BounceScope::AnyCreature)) { return false; }
+    return x < 0 || q.card.m_mana_cost.ManaValue() == x;
+}
+inline bool TapBounceMvXTargetLive(const GameState& state, int controller, int want, int x)
+{
+    for (const Permanent& q : state.battlefield)
+    {
+        if (want > 0 && q.card.m_number != want) { continue; }
+        if (TapBounceMvXTargetLegal(state, controller, q, want > 0 ? x : -1)) { return true; }
+    }
+    return false;
+}
+inline bool ResolveTapBounceMvX(GameState& state, int controller, const std::string& src_name, int want, int x)
+{
+    int idx = -1;
+    if (want > 0)
+    {
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (q.card.m_number == want && TapBounceMvXTargetLegal(state, controller, q, x)) { idx = i; break; }
+        }
+    }
+    else
+    {
+        // Unpinned: human play (the board click; the X paid was the human's target's mana value) -- or, beyond the
+        // horizon only, the first legal target (the playout policy). The mana value must match what was paid when
+        // the caller fixed one (x >= 0).
+        std::vector<int> legal;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            if (TapBounceMvXTargetLegal(state, controller, state.battlefield[static_cast<std::size_t>(i)], x))
+            { legal.push_back(i); }
+        }
+        if (legal.empty()) { return false; }
+        int pick = 0;
+        if (g_play_loyalty_chooser != nullptr && !g_tap_speculating && legal.size() > 1)
+        {
+            const int c = (*g_play_loyalty_chooser)(state, controller, src_name,
+                                                     "returned to its owner's hand (target creature with mana value X)",
+                                                     legal, 0);
+            if (c >= 0 && c < static_cast<int>(legal.size())) { pick = c; }
+        }
+        idx = legal[static_cast<std::size_t>(pick)];
+    }
+    if (idx < 0) { return false; }
+    if (!ReturnPermanentToOwnersHand(state, idx, src_name)) { return false; }
     SweepOrphanedAuras(state);
     return true;
 }

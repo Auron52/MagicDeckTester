@@ -8576,8 +8576,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                   || IsTypedDestroyAbilityMode(a.ability_mode)                      // P1b destroy targets
                                   || a.ability_mode == Action::AbilityMode::GrantLifelink;          // Heliod's (duel, R2-64)
             const bool untap_land = a.ability_mode == Action::AbilityMode::UntapLand;
-            const TapTargetPumpPinScope _tpump_pin((tpump || target_pump || untap_land) ? a.sac_victim_id : 0,
-                                                   tpump ? a.chosen_x : 0);
+            // P10 Linessa's X-bounce: the searched target AND its X (the target's mana value, chosen_x). Twin in the other
+            // world.
+            const bool mvx_bounce = a.ability_mode == Action::AbilityMode::TapBounceMvX;
+            const TapTargetPumpPinScope _tpump_pin((tpump || target_pump || untap_land || mvx_bounce) ? a.sac_victim_id : 0,
+                                                   (tpump || mvx_bounce) ? a.chosen_x : 0);
             if (tpump && g_play_target_chooser != nullptr) { g_tap_target_pump_pin.target = 0; }
             // Contested Cliffs' searched fight pair (TapFight: ours on sac_victim_id, theirs on enchant_target),
             // read by the liveness check and the resolver. {0, 0} for every other mode. Twin in the other world.
@@ -8705,6 +8708,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             : (a.ability_mode == Action::AbilityMode::FadeSaproling)
                             ? SpendFadeActivations(state, state.active_player_index,
                                                    src_id, *a.def, a.chosen_x - 1)
+                            // P10 grandeur: the cost is a DISCARD (rollout twin: TurnSolver, same helper).
+                            : (a.ability_mode == Action::AbilityMode::Grandeur
+                               || a.ability_mode == Action::AbilityMode::GrandeurLandSearch)
+                            ? SpendGrandeurActivations(state, state.active_player_index,
+                                                       src_id, a.ability_mode, a.chosen_x - 1)
                             // MTG_REPEAT_EXTRAS_RESERVE: capped so the pass's later owed activations
                             // stay payable (rollout twin: apply_trailing_activations, same helper).
                             : SpendRepeatActivations(state, state.active_player_index,

@@ -2108,6 +2108,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (d->params.opponent_land_play_put_land_from_hand
                     || d->params.endstep_may_dump_hand_lands_discard_hand) { crossing_land_put = true; }
                 if (d->params.land_search_count > 0)       { land_search = true; }
+                if (d->params.grandeur_land_search_count > 0) { land_search = true; }   // P10 Korlash's grandeur search
                 if (d->params.etb_destroy_nonbasic_land_optional) { land_search = true; }   // White Orchid Phantom's basic search
                 if (d->params.etb_exile_library_lands_set_base_pt) { land_search = true; }   // Trench Gorger's exile search (the in-plan pin fan)
                 if (!d->params.draw_on_other_subtype_enter.empty()) { subtype_enter_draw = true; }

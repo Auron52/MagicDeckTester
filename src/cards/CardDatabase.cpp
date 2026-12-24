@@ -1654,6 +1654,13 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.target_player_cant_cast_spells_this_turn = params.value("target_player_cant_cast_spells_this_turn", false);
     p.kicked_creatures_cant_attack_this_turn = params.value("kicked_creatures_cant_attack_this_turn", false);
     p.grandeur_cant_cast_and_attack = params.value("grandeur_cant_cast_and_attack", false);
+    // P10: grandeur (SpellEffects.h "P10 GRANDEUR").
+    p.grandeur_bounce_each_type = params.value("grandeur_bounce_each_type", false);
+    p.grandeur_land_search_count = params.value("grandeur_land_search_count", 0);
+    p.grandeur_land_search_subtype = params.value("grandeur_land_search_subtype", std::string());
+    p.grandeur_land_search_subtype_id = SubtypeRegistry::Instance().Intern(p.grandeur_land_search_subtype);
+    if (p.grandeur_land_search_count < 0 || p.grandeur_land_search_count > 3)
+        throw std::runtime_error("grandeur_land_search_count supports 0..3");
     p.attack_defending_player_reveal_land_to_hand =
         params.value("attack_defending_player_reveal_land_to_hand", false);
     p.sacrifice_land = params.value("sacrifice_land", false);
@@ -1665,6 +1672,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     if (p.bounce_target_creatures != 0 && p.bounce_target_creatures != 2)
         throw std::runtime_error("bounce_target_creatures supports exactly 2 (Step Through)");
     p.tap_bounce_legendary_creature = params.value("tap_bounce_legendary_creature", false);
+    if (params.contains("tap_bounce_creature_mv_x_cost"))   // P10 Linessa: the {U}{U} of "{X}{U}{U}, {T}"
+        p.tap_bounce_creature_mv_x_cost = ManaCostFromString(params["tap_bounce_creature_mv_x_cost"].get<std::string>());
     p.cost_less_per_opponent_noncombat_damage = params.value("cost_less_per_opponent_noncombat_damage", false);
     p.incinerator_damage_trigger = params.value("incinerator_damage_trigger", false);
     p.damage_per_nonbasic_land = params.value("damage_per_nonbasic_land", 0);

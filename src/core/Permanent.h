@@ -482,6 +482,28 @@ enum class PermAbilityMode
     SacDestroyLand,
     SacDestroyTarget,
     DestroyArtifactMvX,
+    // GRANDEUR -- Discard another card named <this>: <effect>  (CR 702.103; P10: Oriss, Samite Guardian --
+    // CardParams::grandeur_cant_cast_and_attack; Linessa, Zephyr Mage -- grandeur_bounce_each_type). The WHOLE cost is
+    // a DISCARD of another card with this permanent's name from hand (PayGrandeurCost, SpellEffects.h): no {T}, no
+    // mana, so it is legal while summoning-sick or tapped and REPEATABLE, bounded by the copies in hand -- in
+    // PermAbilityTaps' exclusion list. WHICH copy is discarded is a sound identity fold (identical cards). The TARGET
+    // PLAYER is SEARCHED (Action::draw_target: 0 = the controller, 1 = its opponent), installed as
+    // ThresholdLootTargetScope's target by both trailing passes; the activation COUNT K rides Action::chosen_x
+    // (1..copies in hand), the extra K-1 paid by SpendGrandeurActivations in both worlds. Appended LAST.
+    Grandeur,
+    // GRANDEUR whose effect is a land search  (Korlash, Heir to Blackblade: "Search your library for up to two Swamp
+    // cards, put them onto the battlefield tapped, then shuffle"; CardParams::grandeur_land_search_count /
+    // grandeur_land_search_subtype). Same cost and K as Grandeur; its own mode because the search consumes the
+    // in-plan land-search pins (Plan::land_search_pins, one ordinal per activation -- WHICH Swamps is searched).
+    // A trailing activation (never TurnSolver::IsLandSearchActivation's position axis). Appended LAST.
+    GrandeurLandSearch,
+    // {X}<cost>, {T}: Return target creature with mana value X to its owner's hand  (Linessa, Zephyr Mage, "{X}{U}{U}";
+    // CardParams::tap_bounce_creature_mv_x_cost). A {T} mode (summoning sickness applies). The TARGET is SEARCHED
+    // (Action::sac_victim_id through TapTargetPumpPinScope, the Karakas shape) and X is DERIVED from it (the target's
+    // mana value, carried in Action::chosen_x and the pin's x, so the cost Action::cost = {X} + <cost> is known at
+    // enumeration). Resolution re-checks that the target is still a creature with mana value X (CR 608.2b).
+    // Appended LAST.
+    TapBounceMvX,
 };
 // P1b: is `m` one of the typed destroy-target ACTIVATIONS (its target rides Action::sac_victim_id)? One predicate for
 // every pin / signature / label site that lists the target-carrying modes.
@@ -539,6 +561,8 @@ inline bool PermAbilityTaps(PermAbilityMode m)
         && m != PermAbilityMode::TapSubtypeDraw       // Azami: taps ANOTHER Wizard (or itself), no {T} symbol
         && m != PermAbilityMode::PayDraw              // Triskaidekaphile: "{3}{U}: Draw a card" -- no {T}
         && m != PermAbilityMode::PayLifeDamage        // Aetherflux Reservoir: "Pay 50 life:" -- no {T} (W1-4)
+        && m != PermAbilityMode::Grandeur             // P10 grandeur: the cost is a discard -- no {T}
+        && m != PermAbilityMode::GrandeurLandSearch   // P10 Korlash's grandeur: the same discard cost -- no {T}
         && m != PermAbilityMode::TurnFaceUp           // morph: a special action, no {T} (CR 702.37e)
         && m != PermAbilityMode::TurnFaceUpLate
         && m != PermAbilityMode::SacDestroyTarget     // P1b Sylvok Replica: "{G}, Sacrifice this creature" -- no {T}

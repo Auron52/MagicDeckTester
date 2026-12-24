@@ -745,6 +745,7 @@ int UnmetActivationColorMask(const GameState& state)
             &q.pay_token_cost, &q.ping_all_cost, &q.life_gated_put_creatures_cost,
             &q.sac_lifegain_per_creature_cost, &q.tap_lifegain_cost, &q.activated_dig_cost,
             &q.pay_draw_cost,   // Triskaidekaphile (W1-1 F)
+            &q.tap_bounce_creature_mv_x_cost,   // Linessa's {U}{U} (P10; X is per target)
             // The other battlefield activations.
             &q.blink_cost, &q.team_pump_cost, &q.pod_activation_cost, &q.sac_creature_cost,
             &q.firebreathing_cost, &q.animate_cost, &q.tap_token_cost, &q.attach_all_equipment_cost,
