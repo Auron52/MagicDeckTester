@@ -11717,6 +11717,7 @@ static int RunScenario(const std::filesystem::path& scenario_path)
             p.temp_lifelink     = e.value("temp_lifelink", false);
             p.temp_vigilance    = e.value("temp_vigilance", false);   // End-Raze until-EOT grant (Boars I3a)
             p.temp_evasion      = static_cast<std::uint8_t>(e.value("temp_evasion", 0));   // ctrl_block evasion
+            p.SetRegenShields(e.value("regen_shields", 0));                                 // P9 regeneration shields
             p.hone_counters     = e.value("hone_counters", 0);
             p.oil_counters      = e.value("oil_counters", 0);   // Migloz (Beasts E)
             // A staged planeswalker's loyalty (Permanent::loyalty is the source of truth; the Loyalty counter

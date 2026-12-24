@@ -22810,6 +22810,7 @@ inline std::string AttachHostClassKey(const GameState& state, const Permanent& p
        + (p.temp_haste ? "h" : "") + (p.temp_lifelink ? "L" : "") + (p.temp_double_strike ? "D" : "")
        + (p.temp_vigilance ? "V" : "")
        + (p.temp_evasion != 0 ? "E" + std::to_string(p.temp_evasion) : std::string())   // ctrl_block only
+       + (p.RegenShields() != 0 ? "G" + std::to_string(p.RegenShields()) : std::string())   // P9 shields (gated)
        + "/c" + p.counters.KeyFragment();
     std::vector<std::string> worn;
     for (const Permanent& q : state.battlefield)

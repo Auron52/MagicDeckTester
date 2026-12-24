@@ -49942,6 +49942,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         if (p.oil_counters != 0) { v.push_back(0x011C0); v.push_back(p.oil_counters); }   // Migloz (Beasts E; gated)
         v.push_back(p.linked_exile_number);
         if (p.time_counters != 0) { v.push_back(0x7133E); v.push_back(p.time_counters); }   // vanishing (gated)
+        if (p.RegenShields() != 0) { v.push_back(0x2E6E5); v.push_back(p.RegenShields()); }   // P9 shields (gated)
         v.push_back(static_cast<long long>(std::hash<std::string>{}(p.copy_printed_name.str())));
         v.push_back(static_cast<long long>(p.counters.size()));
         for (std::size_t i = 0; i < p.counters.size(); ++i)
