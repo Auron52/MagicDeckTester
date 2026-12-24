@@ -89017,7 +89017,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             {
                 linepay::CastPre(state, pay_bill, is_creature, def.card, g_pay_sac_victim, reserved_host, name.c_str(),
                                  (def.params.untap_x_mana_sources || def.params.etb_untap_lands > 0) ? "tap-ahead"
-                                 : def.params.trick_double_power ? "doubler" : nullptr, chosen_x);
+                                 : def.params.trick_double_power ? "doubler" : nullptr, chosen_x,
+                                 /*haste_missed=*/is_creature && !bestow && !cast_haste_from_mana);
                 pin_paid = linepay::PinPay(state, reserved_host, paid_ok);
             }
             if (!pin_paid)

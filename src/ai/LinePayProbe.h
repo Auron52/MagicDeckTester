@@ -146,8 +146,11 @@ struct FrameScope
 // apply_one's cast payment: CastPre right before the payment (the board as the payer will find it, `reserved_host`
 // still held tapped -- the record releases it), CastPost right after with the outcome. A failed CastPost is a drop:
 // hook A runs there. `name` is the cast's card name.
+// `haste_missed`: a creature spell (not bestowed) that took NO haste-tagged {C} at the cast site
+// (TakeHasteFloatForCreatureSpell returned false). See HasteOn().
 void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const Card& spell, int sac_victim,
-             int reserved_host, const char* name, const char* unmodeled_why, int chosen_x = -1);
+             int reserved_host, const char* name, const char* unmodeled_why, int chosen_x = -1,
+             bool haste_missed = false);
 void CastPost(const GameState& s, bool ok);
 
 // ---- live (MTG_LINE_PAYER) ----
@@ -184,6 +187,23 @@ inline bool IsRealBoard(const GameState& s) { return t_ctx_state == &s && t_ctx_
 // applies the pinned payment to `s` (the reserved Aura host released first) and sets paid_ok; returns false (and
 // leaves `s` as it was) otherwise, so the caller pays as ever.
 bool PinPay(GameState& s, int reserved_host, bool& paid_ok);
+
+// ---- the haste-tagged {C} as part of the line (MTG_LINE_PAYER_HASTE) ----
+// Generator Servant's {C}{C} hastes every creature spell it is spent on (CR: "if any of that mana is spent on a
+// creature spell, it gains haste"); a creature spell takes ONE tagged unit first (TakeHasteFloatForCreatureSpell), the
+// rest of every bill takes the untagged {C} first. Per cast, the payer still drains the float first, so an earlier
+// creature's {1} (or a noncreature's generic) spends the tagged unit a LATER creature of the same line needed: that
+// later cast PAYS, so it was no drop and the line backtracker never ran -- but it lost its haste (NivMizzetCombo
+// s8500105 gi104 T3: crack Servant #12, Tandem Lookout {2}{U} took both tagged {C}, Servant #13 {1}{R} lost its haste,
+// one attacker and one card fewer -> T5 for T4; only the whole-turn float prepay, MTG_PREPAY_FLOAT_POOL, kept both).
+// With this on (DEFAULT ON under MTG_LINE_PAYER; =0 disables), such a HASTE STRAND -- a creature cast of a live,
+// restartable apply that could take a tagged unit, finds none, while an earlier paid cast of the same apply still saw
+// one -- runs the line backtracker like a drop, with the stranded cast's demand being "take a tagged {C}, then pay the
+// rest"; a realised line restarts the apply with its payments pinned. And the enumeration's SET ASIDE move keeps the
+// tag on the {C} it sets aside (tagged units first; the payer's clamp otherwise erased the tag while the unit was off
+// the pool), so a payment that leaves a tagged unit for a later creature is expressible at all. Only Generator Servant
+// makes tagged mana, so every deck without it is unchanged by construction.
+inline bool HasteOn() { static const bool v = EnvOn("MTG_LINE_PAYER_HASTE", true); return v; }   // DEFAULT ON; =0 disables
 
 // ---- the payability walks (MTG_LINE_PAYER; step 1c) ----
 // The enumeration's payment walks (SubsetPayableWithFilters* -- SubsetPayableAsExecuted's per-cast walk -- and

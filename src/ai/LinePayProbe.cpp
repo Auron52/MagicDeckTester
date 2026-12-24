@@ -104,6 +104,9 @@ struct Stats
     // demand (MTG_LINE_PAYER_DEMAND; counted under the apply's ctx): walks = opener rests walked; strands = rests the
     // payer's payments strand; realised = strands the backtracker realises (restarts when live)
     std::atomic<long long> d_walks{0}, d_strands{0}, d_realised{0}, d_restarts{0};
+    // haste (MTG_LINE_PAYER_HASTE; under the apply's ctx): strands = creature casts that found no tagged {C} an earlier
+    // cast of the apply still saw; realised = strands the backtracker realised with the tag (restarts when live)
+    std::atomic<long long> hs_strands{0}, hs_realised{0};
 };
 std::mutex g_mu;
 std::map<std::string, std::unique_ptr<Stats>>& Table()
@@ -179,7 +182,8 @@ struct Report
                     " root_inf=%lld arrival=%lld realised=%lld exhausted=%lld capped=%lld unmod=%lld nodes=%lld us=%lld"
                     " max_us=%lld enum_trunc=%lld w_pass2=%lld w_frames=%lld w_flip=%lld w_would=%lld"
                     " d_walks=%lld d_strands=%lld d_realised=%lld d_restarts=%lld"
-                    " h_any=%lld h_draw=%lld h_look=%lld h_opp=%lld h_flip=%lld h_blocked=%lld\n",
+                    " h_any=%lld h_draw=%lld h_look=%lld h_opp=%lld h_flip=%lld h_blocked=%lld hs_strands=%lld"
+                    " hs_realised=%lld\n",
                     job.c_str(), s.live_applies.load(), s.live_restarts.load(), s.live_redrop.load(), s.live_pinned.load(),
                     s.live_stale.load(), s.live_guard.load(), s.live_inelig_ctx.load(), s.live_inelig_rollout.load(),
                     s.live_inelig_bp.load(), s.live_inelig_short.load(), s.drops.load(), s.a_single.load(),
@@ -187,7 +191,8 @@ struct Report
                     s.a_unmodeled.load(), s.a_nodes.load(), s.a_us.load(), s.a_max_us.load(), s.a_enum_trunc.load(),
                     s.w_pass2.load(), s.w_frames.load(), s.w_flip.load(), s.w_would.load(),
                     s.d_walks.load(), s.d_strands.load(), s.d_realised.load(), s.d_restarts.load(),
-                    s.h_any.load(), s.h_draw.load(), s.h_look.load(), s.h_opp.load(), s.h_flip.load(), s.h_blocked.load());
+                    s.h_any.load(), s.h_draw.load(), s.h_look.load(), s.h_opp.load(), s.h_flip.load(), s.h_blocked.load(),
+                    s.hs_strands.load(), s.hs_realised.load());
                 if (!ProbeOn()) { continue; }
             }
             auto h = [](const std::atomic<long long>* a)
@@ -239,12 +244,14 @@ struct Rec
     unsigned long long lrk0 = 0;
     int x = -1;   // the cast's chosen X (an X spell only; the oracle cross-check pairs plans on it)
     bool after_hidden = false;   // NC guard only: hidden information was revealed between the apply's entry and this cast
+    bool haste_strand = false;   // MTG_LINE_PAYER_HASTE: a creature cast that could take a tagged {C} and found none
     // Everything but the two snapshots (whose buffers a reused record keeps warm: SnapCopy copy-assigns into them, and
     // `post` is read only for a record that paid, which assigns it).
     void Reset()
     {
         pre_full.reset(); bill = ManaCost{}; for_creature = false; spell = Card{}; sac_victim = 0;
         done = ok = lrk_fired = false; name.clear(); unmodeled.clear(); lrk0 = 0; x = -1; after_hidden = false;
+        haste_strand = false;
     }
 };
 // A frame's records: stable addresses (each record its own allocation), REUSED across applies -- the frames come from a
@@ -545,6 +552,9 @@ struct Run
     std::vector<GameState> path_pre, path_post;
     int arrival_proofs = 0;   // RestBound refusals by the arrival-aware tightening (not the summed bill)
     std::size_t fixed = 0;    // NC guard: the line's first `fixed` steps keep their recorded (native) payment
+    // MTG_LINE_PAYER_HASTE: the line's last cast is a haste strand. Its demand is "take one tagged {C}
+    // (TakeHasteFloatForCreatureSpell), then pay the rest": `haste_rec` is that cast with the rest as its bill.
+    const Rec* haste_rec = nullptr;
 };
 
 bool Pay(GameState& s, const Rec& r, Run& R)
@@ -951,6 +961,10 @@ struct GenEnum
                 held.push_back(x.battlefield[i].card.m_number);
             }
             if (!okh) { continue; }
+            // MTG_LINE_PAYER_HASTE: a {C} set aside is a haste-TAGGED one first (the same mana, plus its rider; the
+            // tag is a subset count of the {C}), and it keeps its tag while it is off the pool -- otherwise the payer's
+            // clamp (ClampHasteFloat) erases the tag of a unit it cannot see.
+            const int hs = HasteOn() ? std::min(nd.stash[5], HasteFloatUnits(x)) : 0;
             bool oks = true;
             for (int c = 0; c < 6; ++c)
             {
@@ -959,6 +973,7 @@ struct GenEnum
                 *fld -= nd.stash[c];
             }
             if (!oks) { continue; }
+            x.floating_haste_c -= hs;
             x.floating_mana.snow_units = std::min(x.floating_mana.snow_units, x.floating_mana.Total());
             const Pool6 pre_pool = P6(x.floating_mana);
             std::vector<int> untapped_before;
@@ -976,6 +991,7 @@ struct GenEnum
                 if (it != cls_of.end()) { paid_cls.push_back(it->second); }
             }
             for (int c = 0; c < 6; ++c) { *PoolField(x.floating_mana, c) += nd.stash[c]; }
+            x.floating_haste_c += hs;
             for (int n : held) { const int i = Find(x, n); if (i >= 0) { x.battlefield[i].tapped = false; } }
             // children first (they do not depend on whether this outcome is yielded)
             std::sort(paid_cls.begin(), paid_cls.end());
@@ -1163,22 +1179,35 @@ bool Dfs(Run& R, const std::vector<const Rec*>& line, std::size_t t, const GameS
     const Rec& r = *line[t];
     if (t + 1 == line.size())
     {
-        GameState x = a_pre;
-        bool ok = Pay(x, r, R);
+        // A haste strand (MTG_LINE_PAYER_HASTE): the cast takes one tagged {C} first, exactly as the cast site does,
+        // and the rest of its bill is what the payer pays; no tagged unit left -> this path fails.
+        const GameState* base = &a_pre;
+        const Rec* pr = &r;
+        GameState hb;
+        if (R.haste_rec != nullptr)
+        {
+            hb = a_pre;
+            ManaCost b = r.bill;
+            if (!TakeHasteFloatForCreatureSpell(hb, b)) { return false; }
+            base = &hb;
+            pr = R.haste_rec;
+        }
+        GameState x = *base;
+        bool ok = Pay(x, *pr, R);
         R.stage[t] = 0;
         R.how[t].clear();
         if (!ok && !native_only)
         {
             // The last cast: any enumerated payment that pays it (the first one found).
             std::set<std::vector<int>> keys;
-            GenEnum g(R, a_pre, r, nullptr, keys);
+            GenEnum g(R, *base, *pr, nullptr, keys);
             std::string h;
             if (g.Next(x, h)) { ok = true; R.stage[t] = 1; R.how[t] = h; R.last_float = true; }
         }
         if (ok)
         {
-            R.alt_taps[t] = TapNames(a_pre, x); R.final_key = Key(x);
-            R.path_pre[t] = a_pre; R.path_post[t] = std::move(x);
+            R.alt_taps[t] = TapNames(*base, x); R.final_key = Key(x);
+            R.path_pre[t] = *base; R.path_post[t] = std::move(x);
         }
         return ok;
     }
@@ -1367,10 +1396,12 @@ void HiddenCount(const LiveState* ls, const GameState* now)
 }
 
 // HOOK A: a dropped cast. The line is the frame's paid casts before it, then it.
-void HookA(Frame& f, Rec& dropped)
+// `haste`: `dropped` PAID but is a haste strand (MTG_LINE_PAYER_HASTE, CastPost): the line is realised only if that cast
+// also takes a tagged {C}.
+void HookA(Frame& f, Rec& dropped, bool haste = false)
 {
     Stats& st = S();
-    st.drops.fetch_add(1, std::memory_order_relaxed);
+    (haste ? st.hs_strands : st.drops).fetch_add(1, std::memory_order_relaxed);
     if (!ProbeOn() && (f.live == nullptr || !f.live->allow)) { return; }   // live, not restartable: nothing to count
     std::vector<const Rec*> line;
     bool after_drop = false;
@@ -1408,6 +1439,17 @@ void HookA(Frame& f, Rec& dropped)
     const std::string fx = std::string(float_line ? ",\"float_line\":1" : "") + (float_pre ? ",\"float_pre\":1" : "");
     Run R;
     InitRun(R, line.size());
+    Rec hr;   // the haste strand's demand: the cast with the rest of its bill after the tagged {C} it takes
+    if (haste)
+    {
+        hr.bill = dropped.bill;
+        if (hr.bill.colorless > 0) { --hr.bill.colorless; } else { --hr.bill.generic; }   // CastPre checked it takes one
+        hr.for_creature = dropped.for_creature;
+        hr.spell = dropped.spell;
+        hr.sac_victim = dropped.sac_victim;
+        hr.name = dropped.name;
+        R.haste_rec = &hr;
+    }
     const std::string um = UnmodeledIn(line);
     if (!um.empty())
     {
@@ -1502,7 +1544,8 @@ void HookA(Frame& f, Rec& dropped)
         f.restart = true;
     }
     const bool used_float = ok && PathUsedFloat(R);
-    if (ok)
+    if (haste) { if (ok) { st.hs_realised.fetch_add(1, std::memory_order_relaxed); } }
+    else if (ok)
     {
         st.a_realised.fetch_add(1, std::memory_order_relaxed);
         st.a_realised_nodes.fetch_add(R.calls, std::memory_order_relaxed);
@@ -1520,7 +1563,7 @@ void HookA(Frame& f, Rec& dropped)
         else { st.a_exhausted.fetch_add(1, std::memory_order_relaxed); }
     }
     if (!ok && R.enum_trunc) { st.a_enum_trunc.fetch_add(1, std::memory_order_relaxed); }
-    Log(st, "A", f, line, res, R, us,
+    Log(st, haste ? "H" : "A", f, line, res, R, us,
         std::string(R.enum_trunc ? ",\"enum_trunc\":1" : "") + (used_float ? ",\"float\":1" : "")
         + (R.last_float ? ",\"last_float\":1" : "") + (R.restored > 0 ? ",\"restored\":1" : "")
         + std::string(after_drop ? ",\"after_drop\":1" : "") + ",\"memo_hits\":" + std::to_string(R.memo_hits)
@@ -1700,7 +1743,7 @@ void NoteLrkFire()
 }
 
 void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const Card& spell, int sac_victim,
-             int reserved_host, const char* name, const char* unmodeled_why, int chosen_x)
+             int reserved_host, const char* name, const char* unmodeled_why, int chosen_x, bool haste_missed)
 {
     t_cast_live = false;
     if (!On() || t_busy != 0 || t_frames.empty()) { return; }
@@ -1731,6 +1774,10 @@ void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const 
     r.lrk0 = t_lrk_fires;
     if (f.live != nullptr && f.live->kind == 0 && f.live->entry != nullptr && NcGuardOn())
     { r.after_hidden = t_hidden_epoch != f.live->entry_epoch || HiddenKinds(*f.live->entry, s) != 0; }   // NC guard only
+    // A haste strand candidate (MTG_LINE_PAYER_HASTE): the cast site's take found no tagged {C} for a bill that takes one.
+    if (haste_missed && LiveOn() && HasteOn() && f.live != nullptr && f.live->kind == 0 && f.live->allow
+        && (bill.colorless > 0 || bill.generic > static_cast<int>(bill.snow_pips)) && HasteFloatUnits(s) == 0)
+    { r.haste_strand = true; }
     f.pending = true;
     if (f.live != nullptr) { f.live->max_recs = std::max(f.live->max_recs, f.recs.size()); }
     Stats& st = S();
@@ -1767,6 +1814,27 @@ void CastPost(const GameState& s, bool ok)
             st.snap_checks.fetch_add(1, std::memory_order_relaxed);
             if (!same) { st.snap_bad.fetch_add(1, std::memory_order_relaxed); }
             r.pre_full.reset();
+        }
+        if (r.haste_strand && f.live != nullptr && f.live->kind == 0 && f.live->allow)
+        {
+            // MTG_LINE_PAYER_HASTE: a strand only if an earlier paid cast of this apply still saw a tagged {C} (the line
+            // spent it; with none ever seen there is nothing to re-choose).
+            bool saw = false;
+            for (const Rec& q : f.recs)
+            {
+                if (&q == &r) { break; }
+                if (q.done && q.ok && HasteFloatUnits(q.pre) > 0) { saw = true; break; }
+            }
+            if (saw)
+            {
+                try { HookA(f, r, true); } catch (...) { S().a_error.fetch_add(1, std::memory_order_relaxed); f.restart = false; }
+                if (f.restart)
+                {
+                    f.restart = false;
+                    S().live_restarts.fetch_add(1, std::memory_order_relaxed);
+                    throw Restart{};
+                }
+            }
         }
         if (f.live != nullptr && f.live->kind == 0 && f.live->allow && !f.live->demand_done && DemandMode() > 0)
         { DemandCheck(f, s); }   // MTG_LINE_PAYER_DEMAND: may throw Restart
