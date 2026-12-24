@@ -6625,6 +6625,15 @@
     "toughness": "3",
     "type_line": "Creature — Human Soldier Ranger"
   },
+  "Ratchet Bomb": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{2}",
+    "oracle_text": "{T}: Put a charge counter on this artifact.\n{T}, Sacrifice this artifact: Destroy each nonland permanent with mana value equal to the number of charge counters on this artifact.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
+  },
   "Raubahn, Bull of Ala Mhigo": {
     "cmc": 2.0,
     "keywords": [

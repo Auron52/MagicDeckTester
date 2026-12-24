@@ -165,3 +165,48 @@ TEST_CASE("W1-4 Shrine of Burning Rage: the search fans the face + one variant p
     // No Shrine-on-our-side variant ever targets our own face.
     for (const Action& a : acts) { CHECK(a.sac_victim_id != kAbilitySelfTarget); }
 }
+
+TEST_CASE("W1-4 Ratchet Bomb: {T} ticks a charge counter; {T},sac destroys each nonland permanent of mana value X")
+{
+    GameState s = ABoard();
+    APut(s, "Ratchet Bomb", 100);
+    ApplyPermAbility(s, 0, 100, PermAbilityMode::TapChargeSelf);
+    CHECK(AFind(s, 100)->charge_counters == 1);
+    APut(s, "Llanowar Elves", 200, 0);     // MV 1, ours
+    APut(s, "Llanowar Elves", 201, 1);     // MV 1, theirs
+    APut(s, "Sol Ring", 202, 1);           // MV 1 artifact
+    APut(s, "Mountain", 204, 1);           // a land is never destroyed
+    APut(s, kShrine, 205, 1);              // MV 2: survives X = 1
+    for (Permanent& p : s.battlefield) { p.tapped = false; }
+    REQUIRE(PermAbilitySourceLive(s, 0, 100, PermAbilityMode::SacDestroyNonlandMvCharge, nullptr));
+    ApplyPermAbility(s, 0, 100, PermAbilityMode::SacDestroyNonlandMvCharge);
+    CHECK(AFind(s, 100) == nullptr);
+    CHECK(AInGraveyard(s, 0, 100));
+    CHECK(AFind(s, 200) == nullptr);
+    CHECK(AFind(s, 201) == nullptr);
+    CHECK(AFind(s, 202) == nullptr);
+    CHECK(AFind(s, 204) != nullptr);
+    CHECK(AFind(s, 205) != nullptr);
+    CHECK(AInGraveyard(s, 1, 201));
+}
+
+TEST_CASE("W1-4 Ratchet Bomb: X = 0 sweeps tokens; the search offers tick AND detonate (one family), none when tapped")
+{
+    GameState s = ABoard();
+    APut(s, "Ratchet Bomb", 100);
+    Permanent& tok = APut(s, "Llanowar Elves", 300, 1);
+    tok.is_token = true;
+    tok.card.m_mana_cost = ManaCost{};   // a token created without a mana cost: MV 0
+    const std::vector<Action> acts = TurnSolver::CollectActionsForTest(s, true);
+    CHECK(AModeActs(acts, Action::AbilityMode::TapChargeSelf).size() == 1);
+    CHECK(AModeActs(acts, Action::AbilityMode::SacDestroyNonlandMvCharge).size() == 1);
+    GameState r = s;
+    TurnSolver::ApplyPlan(r, AOnePlan(AModeActs(acts, Action::AbilityMode::SacDestroyNonlandMvCharge)[0]), true);
+    CHECK(AFind(r, 300) == nullptr);
+    CHECK(AFind(r, 100) == nullptr);
+    GameState t = s;
+    for (Permanent& p : t.battlefield) { if (p.card.m_number == 100) { p.tapped = true; } }
+    const std::vector<Action> none = TurnSolver::CollectActionsForTest(t, true);
+    CHECK(AModeActs(none, Action::AbilityMode::TapChargeSelf).empty());
+    CHECK(AModeActs(none, Action::AbilityMode::SacDestroyNonlandMvCharge).empty());
+}
