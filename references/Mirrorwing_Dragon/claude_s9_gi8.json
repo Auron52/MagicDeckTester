@@ -1,0 +1,419 @@
+{
+  "seed": 9, "game_index": 8, "win_turn": 5, "won": true,
+  "mulligan": { "count": 0, "bottom": [] }, "karoo_float": 1, "fetch_activation": 1, "opponent_land_model": 1, "opponent_land_entry": 1, "free_turns": 1, "opponent_spawn_land": 1, "opponent_bounce_opening": 1, "opponent_shuffle_ordinal": 1, "fetch_on_play": 1, "combat_damage_steps": 1, "orchard_tap_trigger": 1, "pain_defer": 1, "gsz_copy_id": 1, "spell_copy_id": 1, "cavern_type": 1, "magus_upkeep_prompt": 1,
+  "decisions": [
+    { "chosen": 1, "decision": {
+  "decision_index": 0,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 0,
+  "on_the_play": false,
+  "to_bottom": 0,
+  "hand": [{ "num": 29, "name": "Game Trail" }, { "num": 13, "name": "Forest" }, { "num": 5, "name": "Elvish Mystic" }, { "num": 43, "name": "Mirrorwing Dragon" }, { "num": 14, "name": "Forest" }, { "num": 1, "name": "Ancestral Anger" }, { "num": 9, "name": "Fists of Flame" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 0 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Game Trail", "cast=Elvish Mystic"], "decision": {
+  "decision_index": 1,
+  "main_ordinal": 0,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 1, "card": "Zada, Hedron Grinder" }],
+  "events": [{ "turn": 0, "kind": "land", "text": "opponent plays Haven of the Spirit Dragon" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [], "vial_counters": [], "hand": [{ "num": 1, "name": "Ancestral Anger", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 5, "name": "Elvish Mystic", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Fists of Flame", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 13, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 14, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 29, "name": "Game Trail", "cost": "", "mv": 0, "kind": "land" }, { "num": 43, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Zada, Hedron Grinder", "cost": "{3}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 52, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "Haven of the Spirit Dragon", "idx": 0, "num": 100058, "is_land": true }], "library_size": 53, "hand_size": 6, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Game Trail; cast: Elvish Mystic", "declared_order_payability": "not_verified", "land": "Game Trail", "casts": ["Elvish Mystic"], "actions": [{ "card": "Elvish Mystic" }] },
+    { "index": 1, "summary": "land=Forest; cast: Elvish Mystic", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Elvish Mystic"], "actions": [{ "card": "Elvish Mystic" }] },
+    { "index": 2, "summary": "land=Game Trail; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Game Trail", "casts": [], "actions": [] },
+    { "index": 3, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 4, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 2,
+  "type": "land_entry",
+  "source": "Game Trail",
+  "turn": 1,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [], "vial_counters": [], "hand": [{ "num": 1, "name": "Ancestral Anger", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 5, "name": "Elvish Mystic", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Fists of Flame", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 13, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 14, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 29, "name": "Game Trail", "cost": "", "mv": 0, "kind": "land" }, { "num": 43, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Zada, Hedron Grinder", "cost": "{3}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 52, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "Haven of the Spirit Dragon", "idx": 0, "num": 100058, "is_land": true }], "library_size": 53, "hand_size": 6, "graveyard": [] },
+  "pay_life": 0,
+  "reveal_types": ["Mountain", "Forest"],
+  "heuristic_default": 1,
+  "note": "reply 1 to enter UNTAPPED (reveal a Mountain or a Forest card from your hand), or 0 to enter tapped. Default = the AI's pick."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 3,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Mystic", "idx": 2, "num": 5, "sick": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Game Trail", "idx": 1, "num": 29, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 1, "name": "Ancestral Anger", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 9, "name": "Fists of Flame", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 13, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 14, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 43, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Zada, Hedron Grinder", "cost": "{3}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "Haven of the Spirit Dragon", "idx": 0, "num": 100058, "is_land": true }], "library_size": 53, "hand_size": 6, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 4,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Mystic", "idx": 2, "num": 5, "sick": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Game Trail", "idx": 1, "num": 29, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 1, "name": "Ancestral Anger", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 9, "name": "Fists of Flame", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 13, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 14, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 43, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Zada, Hedron Grinder", "cost": "{3}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "Haven of the Spirit Dragon", "idx": 0, "num": 100058, "is_land": true }], "library_size": 53, "hand_size": 6, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 3, "cast_order": ["**", "land=Forest", "cast=Elvish Mystic"], "decision": {
+  "decision_index": 5,
+  "main_ordinal": 1,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 2, "card": "Elvish Mystic" }],
+  "events": [{ "turn": 1, "kind": "land", "text": "opponent plays Gruul Turf (tapped, returns Haven of the Spirit Dragon to hand)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Mystic", "idx": 2, "num": 5, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Game Trail", "idx": 1, "num": 29, "is_land": true, "taps": "RG" }], "vial_counters": [], "hand": [{ "num": 1, "name": "Ancestral Anger", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 6, "name": "Elvish Mystic", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Fists of Flame", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 13, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 14, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 43, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Zada, Hedron Grinder", "cost": "{3}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "Gruul Turf", "idx": 0, "num": 100036, "tapped": true, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Forest; cast: Elvish Mystic, Fists of Flame → Elvish Mystic #1", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Elvish Mystic", "Fists of Flame"], "cast_order_canonical": ["Elvish Mystic", "Fists of Flame"], "actions": [{ "card": "Elvish Mystic" }, { "card": "Fists of Flame", "enchant_target": 5, "enchant_target_name": "Elvish Mystic", "enchant_target_label": "Elvish Mystic #1", "trick": true }] },
+    { "index": 1, "summary": "land=Forest; cast: Ancestral Anger → Elvish Mystic #1, Elvish Mystic", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Ancestral Anger", "Elvish Mystic"], "cast_order_canonical": ["Ancestral Anger", "Elvish Mystic"], "actions": [{ "card": "Ancestral Anger", "enchant_target": 5, "enchant_target_name": "Elvish Mystic", "enchant_target_label": "Elvish Mystic #1", "trick": true }, { "card": "Elvish Mystic" }] },
+    { "index": 2, "summary": "land=none; cast: Ancestral Anger → Elvish Mystic #1, Elvish Mystic", "declared_order_payability": "not_verified", "land": null, "casts": ["Ancestral Anger", "Elvish Mystic"], "cast_order_canonical": ["Ancestral Anger", "Elvish Mystic"], "actions": [{ "card": "Ancestral Anger", "enchant_target": 5, "enchant_target_name": "Elvish Mystic", "enchant_target_label": "Elvish Mystic #1", "trick": true }, { "card": "Elvish Mystic" }] },
+    { "index": 3, "summary": "land=Forest; cast: Elvish Mystic", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Elvish Mystic"], "actions": [{ "card": "Elvish Mystic" }] },
+    { "index": 4, "summary": "land=none; cast: Elvish Mystic", "declared_order_payability": "not_verified", "land": null, "casts": ["Elvish Mystic"], "actions": [{ "card": "Elvish Mystic" }] },
+    { "index": 5, "summary": "land=Forest; cast: Fists of Flame → Elvish Mystic #1", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Fists of Flame"], "actions": [{ "card": "Fists of Flame", "enchant_target": 5, "enchant_target_name": "Elvish Mystic", "enchant_target_label": "Elvish Mystic #1", "trick": true }] },
+    { "index": 6, "summary": "land=none; cast: Fists of Flame → Elvish Mystic #1", "declared_order_payability": "not_verified", "land": null, "casts": ["Fists of Flame"], "actions": [{ "card": "Fists of Flame", "enchant_target": 5, "enchant_target_name": "Elvish Mystic", "enchant_target_label": "Elvish Mystic #1", "trick": true }] },
+    { "index": 7, "summary": "land=Forest; cast: Ancestral Anger → Elvish Mystic #1", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Ancestral Anger"], "actions": [{ "card": "Ancestral Anger", "enchant_target": 5, "enchant_target_name": "Elvish Mystic", "enchant_target_label": "Elvish Mystic #1", "trick": true }] },
+    { "index": 8, "summary": "land=none; cast: Ancestral Anger → Elvish Mystic #1", "declared_order_payability": "not_verified", "land": null, "casts": ["Ancestral Anger"], "actions": [{ "card": "Ancestral Anger", "enchant_target": 5, "enchant_target_name": "Elvish Mystic", "enchant_target_label": "Elvish Mystic #1", "trick": true }] },
+    { "index": 9, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 10, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 42,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 6,
+  "main_ordinal": 2,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Mystic", "idx": 2, "num": 5, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Elvish Mystic", "idx": 4, "num": 6, "sick": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Forest", "idx": 3, "num": 13, "tapped": true, "is_land": true }, { "name": "Game Trail", "idx": 1, "num": 29, "is_land": true, "taps": "RG" }], "vial_counters": [], "hand": [{ "num": 1, "name": "Ancestral Anger", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 9, "name": "Fists of Flame", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 14, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 43, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Zada, Hedron Grinder", "cost": "{3}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "Gruul Turf", "idx": 0, "num": 100036, "tapped": true, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Fists of Flame → Elvish Mystic #1", "declared_order_payability": "not_verified", "land": null, "casts": ["Fists of Flame"], "actions": [{ "card": "Fists of Flame", "enchant_target": 5, "enchant_target_name": "Elvish Mystic", "enchant_target_label": "Elvish Mystic #1", "trick": true }] },
+    { "index": 1, "summary": "land=none; cast: Ancestral Anger → Elvish Mystic #1", "declared_order_payability": "not_verified", "land": null, "casts": ["Ancestral Anger"], "actions": [{ "card": "Ancestral Anger", "enchant_target": 5, "enchant_target_name": "Elvish Mystic", "enchant_target_label": "Elvish Mystic #1", "trick": true }] }
+  ],
+  "plans_hidden": 12,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 7,
+  "main_ordinal": 3,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 2, "kind": "combat", "text": "⚔ attacked: Elvish Mystic (1) — 1 to opponent (20→19)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Mystic", "idx": 2, "num": 5, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Elvish Mystic", "idx": 4, "num": 6, "sick": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Forest", "idx": 3, "num": 13, "tapped": true, "is_land": true }, { "name": "Game Trail", "idx": 1, "num": 29, "is_land": true, "taps": "RG" }], "vial_counters": [], "hand": [{ "num": 1, "name": "Ancestral Anger", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 9, "name": "Fists of Flame", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 14, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 43, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Zada, Hedron Grinder", "cost": "{3}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Gruul Turf", "idx": 0, "num": 100036, "tapped": true, "is_land": true }], "library_size": 52, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Ancestral Anger → Elvish Mystic #1", "declared_order_payability": "not_verified", "land": null, "casts": ["Ancestral Anger"], "actions": [{ "card": "Ancestral Anger", "enchant_target": 5, "enchant_target_name": "Elvish Mystic", "enchant_target_label": "Elvish Mystic #1", "trick": true }] }
+  ],
+  "plans_hidden": 6,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Forest", "cast=Zada, Hedron Grinder"], "decision": {
+  "decision_index": 8,
+  "main_ordinal": 4,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 3, "card": "Mirrorwing Dragon" }],
+  "events": [{ "turn": 2, "kind": "land", "text": "opponent plays Haven of the Spirit Dragon" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Mystic", "idx": 3, "num": 5, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Elvish Mystic", "idx": 5, "num": 6, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Forest", "idx": 4, "num": 13, "is_land": true, "taps": "G" }, { "name": "Game Trail", "idx": 2, "num": 29, "is_land": true, "taps": "RG" }], "vial_counters": [], "hand": [{ "num": 1, "name": "Ancestral Anger", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 9, "name": "Fists of Flame", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 14, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 43, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 44, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Zada, Hedron Grinder", "cost": "{3}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 50, "land_drops_left": 1 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "1/1 Creature", "idx": 7, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "6/6 Creature", "idx": 6, "num": 500000, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Gruul Turf", "idx": 0, "num": 100036, "is_land": true }, { "name": "Haven of the Spirit Dragon", "idx": 1, "num": 100058, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Forest; cast: Zada, Hedron Grinder", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Zada, Hedron Grinder"], "actions": [{ "card": "Zada, Hedron Grinder" }] },
+    { "index": 1, "summary": "land=none; cast: Zada, Hedron Grinder", "declared_order_payability": "not_verified", "land": null, "casts": ["Zada, Hedron Grinder"], "actions": [{ "card": "Zada, Hedron Grinder" }] },
+    { "index": 2, "summary": "land=Forest; cast: Fists of Flame → Elvish Mystic #1", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Fists of Flame"], "actions": [{ "card": "Fists of Flame", "enchant_target": 5, "enchant_target_name": "Elvish Mystic", "enchant_target_label": "Elvish Mystic #1", "trick": true }] },
+    { "index": 3, "summary": "land=none; cast: Fists of Flame → Elvish Mystic #1", "declared_order_payability": "not_verified", "land": null, "casts": ["Fists of Flame"], "actions": [{ "card": "Fists of Flame", "enchant_target": 5, "enchant_target_name": "Elvish Mystic", "enchant_target_label": "Elvish Mystic #1", "trick": true }] },
+    { "index": 4, "summary": "land=Forest; cast: Ancestral Anger → Elvish Mystic #1", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Ancestral Anger"], "actions": [{ "card": "Ancestral Anger", "enchant_target": 5, "enchant_target_name": "Elvish Mystic", "enchant_target_label": "Elvish Mystic #1", "trick": true }] },
+    { "index": 5, "summary": "land=none; cast: Ancestral Anger → Elvish Mystic #1", "declared_order_payability": "not_verified", "land": null, "casts": ["Ancestral Anger"], "actions": [{ "card": "Ancestral Anger", "enchant_target": 5, "enchant_target_name": "Elvish Mystic", "enchant_target_label": "Elvish Mystic #1", "trick": true }] },
+    { "index": 6, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 7, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 24,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 9,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Mystic", "idx": 3, "num": 5, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Elvish Mystic", "idx": 5, "num": 6, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Forest", "idx": 4, "num": 13, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 8, "num": 14, "tapped": true, "is_land": true }, { "name": "Game Trail", "idx": 2, "num": 29, "tapped": true, "is_land": true }, { "name": "Zada, Hedron Grinder", "idx": 9, "num": 57, "sick": true, "is_land": false, "power": 3, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 1, "name": "Ancestral Anger", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 9, "name": "Fists of Flame", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 43, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 44, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 50, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "1/1 Creature", "idx": 7, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "6/6 Creature", "idx": 6, "num": 500000, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Gruul Turf", "idx": 0, "num": 100036, "is_land": true }, { "name": "Haven of the Spirit Dragon", "idx": 1, "num": 100058, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 10,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 3, "kind": "combat", "text": "⚔ attacked: Elvish Mystic (1) — 1 to opponent (19→18)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Mystic", "idx": 3, "num": 5, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Elvish Mystic", "idx": 5, "num": 6, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Forest", "idx": 4, "num": 13, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 8, "num": 14, "tapped": true, "is_land": true }, { "name": "Game Trail", "idx": 2, "num": 29, "tapped": true, "is_land": true }, { "name": "Zada, Hedron Grinder", "idx": 9, "num": 57, "sick": true, "is_land": false, "power": 3, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 1, "name": "Ancestral Anger", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 9, "name": "Fists of Flame", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 43, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 44, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 50, "land_drops_left": 0 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "1/1 Creature", "idx": 7, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "6/6 Creature", "idx": 6, "num": 500000, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Gruul Turf", "idx": 0, "num": 100036, "is_land": true }, { "name": "Haven of the Spirit Dragon", "idx": 1, "num": 100058, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 11,
+  "main_ordinal": 5,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Zada, Hedron Grinder" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Mystic", "idx": 3, "num": 5, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Elvish Mystic", "idx": 5, "num": 6, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Forest", "idx": 4, "num": 13, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 8, "num": 14, "is_land": true, "taps": "G" }, { "name": "Game Trail", "idx": 2, "num": 29, "is_land": true, "taps": "RG" }, { "name": "Zada, Hedron Grinder", "idx": 9, "num": 57, "is_land": false, "power": 3, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 1, "name": "Ancestral Anger", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 9, "name": "Fists of Flame", "cost": "{1}{R}", "mv": 2, "kind": "nonpermanent" }, { "num": 43, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 44, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 58, "name": "Zada, Hedron Grinder", "cost": "{3}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 49, "land_drops_left": 1 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "1/1 Creature", "idx": 7, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "6/6 Creature", "idx": 6, "num": 500000, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Gruul Turf", "idx": 0, "num": 100036, "is_land": true }, { "name": "Haven of the Spirit Dragon", "idx": 1, "num": 100058, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": ["Dragon Tempest"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Fists of Flame → Zada, Hedron Grinder #1", "declared_order_payability": "not_verified", "land": null, "casts": ["Fists of Flame"], "actions": [{ "card": "Fists of Flame", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }] },
+    { "index": 1, "summary": "land=none; cast: Ancestral Anger → Zada, Hedron Grinder #1", "declared_order_payability": "not_verified", "land": null, "casts": ["Ancestral Anger"], "actions": [{ "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }] },
+    { "index": 2, "summary": "land=none; cast: Zada, Hedron Grinder", "declared_order_payability": "not_verified", "land": null, "casts": ["Zada, Hedron Grinder"], "actions": [{ "card": "Zada, Hedron Grinder" }] },
+    { "index": 3, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 12,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 2, "decision": {
+  "decision_index": 12,
+  "type": "target",
+  "source": "Fists of Flame",
+  "turn": 4,
+  "per_target_damage": 0, "max_targets": 1, "min_targets": 1,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Mystic", "idx": 3, "num": 5, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Elvish Mystic", "idx": 5, "num": 6, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Forest", "idx": 4, "num": 13, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 8, "num": 14, "is_land": true, "taps": "G" }, { "name": "Game Trail", "idx": 2, "num": 29, "tapped": true, "is_land": true }, { "name": "Zada, Hedron Grinder", "idx": 9, "num": 57, "is_land": false, "power": 3, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 1, "name": "Ancestral Anger", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 43, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 44, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 58, "name": "Zada, Hedron Grinder", "cost": "{3}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 49, "land_drops_left": 1 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "1/1 Creature", "idx": 7, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "6/6 Creature", "idx": 6, "num": 500000, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Gruul Turf", "idx": 0, "num": 100036, "is_land": true }, { "name": "Haven of the Spirit Dragon", "idx": 1, "num": 100058, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": ["Dragon Tempest"] },
+  "legal_targets": [{ "kind": "permanent", "index": 3, "label": "Elvish Mystic (yours)" }, { "kind": "permanent", "index": 5, "label": "Elvish Mystic (yours)" }, { "kind": "permanent", "index": 9, "label": "Zada, Hedron Grinder (yours)" }],
+  "heuristic_default": 2,
+  "options": [{ "index": 0, "label": "Elvish Mystic (yours)", "targets": [{ "kind": "permanent", "index": 3 }] }, { "index": 1, "label": "Elvish Mystic (yours)", "targets": [{ "kind": "permanent", "index": 5 }] }, { "index": 2, "label": "Zada, Hedron Grinder (yours)", "targets": [{ "kind": "permanent", "index": 9 }] }],
+  "note": "reply an option index (options[].index, NOT legal_targets[].index -- that is the game-object index). Choose the target(s) for Fists of Flame (up to 1). Default = the AI's pick."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 13,
+  "main_ordinal": 6,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Gruul Turf" }, { "turn": 4, "card": "Ancestral Anger" }, { "turn": 4, "card": "Ignoble Hierarch" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Mystic", "idx": 3, "num": 5, "is_land": false, "taps": "G", "power": 3, "toughness": 1 }, { "name": "Elvish Mystic", "idx": 5, "num": 6, "is_land": false, "taps": "G", "power": 4, "toughness": 1 }, { "name": "Forest", "idx": 4, "num": 13, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 8, "num": 14, "is_land": true, "taps": "G" }, { "name": "Game Trail", "idx": 2, "num": 29, "tapped": true, "is_land": true }, { "name": "Zada, Hedron Grinder", "idx": 9, "num": 57, "is_land": false, "power": 7, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 1, "name": "Ancestral Anger", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 2, "name": "Ancestral Anger", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 37, "name": "Gruul Turf", "cost": "", "mv": 0, "kind": "land" }, { "num": 39, "name": "Ignoble Hierarch", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 43, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 44, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 58, "name": "Zada, Hedron Grinder", "cost": "{3}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": ["Fists of Flame"], "library_size": 46, "land_drops_left": 1 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "1/1 Creature", "idx": 7, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "6/6 Creature", "idx": 6, "num": 500000, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Gruul Turf", "idx": 0, "num": 100036, "is_land": true }, { "name": "Haven of the Spirit Dragon", "idx": 1, "num": 100058, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": ["Dragon Tempest"] },
+  "plans": [
+    { "index": 0, "summary": "land=Gruul Turf; cast: Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "casts": ["Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }] },
+    { "index": 1, "summary": "land=Gruul Turf (before Ignoble Hierarch); cast: Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 1, "casts": ["Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }] },
+    { "index": 2, "summary": "land=none; cast: Ignoble Hierarch", "declared_order_payability": "not_verified", "land": null, "casts": ["Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }] },
+    { "index": 3, "summary": "land=Gruul Turf; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Gruul Turf", "casts": [], "actions": [] },
+    { "index": 4, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 14,
+  "main_ordinal": 7,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 4, "kind": "combat", "text": "⚔ attacked: Elvish Mystic (3), Elvish Mystic (4), Zada, Hedron Grinder (7) — 14 to opponent (18→4)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Mystic", "idx": 3, "num": 5, "tapped": true, "is_land": false, "power": 3, "toughness": 1 }, { "name": "Elvish Mystic", "idx": 5, "num": 6, "tapped": true, "is_land": false, "power": 4, "toughness": 1 }, { "name": "Forest", "idx": 4, "num": 13, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 8, "num": 14, "is_land": true, "taps": "G" }, { "name": "Game Trail", "idx": 2, "num": 29, "tapped": true, "is_land": true }, { "name": "Zada, Hedron Grinder", "idx": 9, "num": 57, "tapped": true, "is_land": false, "power": 7, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 1, "name": "Ancestral Anger", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 2, "name": "Ancestral Anger", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 37, "name": "Gruul Turf", "cost": "", "mv": 0, "kind": "land" }, { "num": 39, "name": "Ignoble Hierarch", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 43, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 44, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 58, "name": "Zada, Hedron Grinder", "cost": "{3}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": ["Fists of Flame"], "library_size": 46, "land_drops_left": 1 },
+  "opponent": { "life": 4, "battlefield": [{ "name": "1/1 Creature", "idx": 7, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "6/6 Creature", "idx": 6, "num": 500000, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Gruul Turf", "idx": 0, "num": 100036, "is_land": true }, { "name": "Haven of the Spirit Dragon", "idx": 1, "num": 100058, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": ["Dragon Tempest"] },
+  "plans": [
+    { "index": 0, "summary": "land=Gruul Turf; cast: Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "casts": ["Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }] },
+    { "index": 1, "summary": "land=Gruul Turf (before Ignoble Hierarch); cast: Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 1, "casts": ["Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }] },
+    { "index": 2, "summary": "land=none; cast: Ignoble Hierarch", "declared_order_payability": "not_verified", "land": null, "casts": ["Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }] },
+    { "index": 3, "summary": "land=Gruul Turf; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Gruul Turf", "casts": [], "actions": [] },
+    { "index": 4, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 25, "decision": {
+  "decision_index": 15,
+  "main_ordinal": 8,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 5, "card": "Ignoble Hierarch" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Mystic", "idx": 3, "num": 5, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Elvish Mystic", "idx": 5, "num": 6, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Forest", "idx": 4, "num": 13, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 8, "num": 14, "is_land": true, "taps": "G" }, { "name": "Game Trail", "idx": 2, "num": 29, "is_land": true, "taps": "RG" }, { "name": "Zada, Hedron Grinder", "idx": 9, "num": 57, "is_land": false, "power": 3, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 1, "name": "Ancestral Anger", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 2, "name": "Ancestral Anger", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 37, "name": "Gruul Turf", "cost": "", "mv": 0, "kind": "land" }, { "num": 39, "name": "Ignoble Hierarch", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 40, "name": "Ignoble Hierarch", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 43, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 44, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 58, "name": "Zada, Hedron Grinder", "cost": "{3}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": ["Fists of Flame"], "library_size": 45, "land_drops_left": 1 },
+  "opponent": { "life": 4, "battlefield": [{ "name": "1/1 Creature", "idx": 7, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "6/6 Creature", "idx": 6, "num": 500000, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Gruul Turf", "idx": 0, "num": 100036, "is_land": true }, { "name": "Haven of the Spirit Dragon", "idx": 1, "num": 100058, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Dragon Tempest", "Dragon Tempest"] },
+  "plans": [
+    { "index": 0, "summary": "land=Gruul Turf; cast: Ancestral Anger → Zada, Hedron Grinder #1, Ignoble Hierarch, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "casts": ["Ancestral Anger", "Ignoble Hierarch", "Ignoble Hierarch"], "cast_order_canonical": ["Ancestral Anger", "Ignoble Hierarch", "Ignoble Hierarch"], "actions": [{ "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }, { "card": "Ignoble Hierarch" }, { "card": "Ignoble Hierarch" }] },
+    { "index": 1, "summary": "land=Gruul Turf; cast: Ignoble Hierarch, Ancestral Anger → Zada, Hedron Grinder #1, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "casts": ["Ignoble Hierarch", "Ancestral Anger", "Ignoble Hierarch"], "cast_order_canonical": ["Ignoble Hierarch", "Ancestral Anger", "Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }, { "card": "Ignoble Hierarch" }] },
+    { "index": 2, "summary": "land=Gruul Turf; cast: Ignoble Hierarch, Ignoble Hierarch, Ancestral Anger → Zada, Hedron Grinder #1", "declared_order_payability": "not_verified", "land": "Gruul Turf", "casts": ["Ignoble Hierarch", "Ignoble Hierarch", "Ancestral Anger"], "cast_order_canonical": ["Ignoble Hierarch", "Ignoble Hierarch", "Ancestral Anger"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ignoble Hierarch" }, { "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }] },
+    { "index": 3, "summary": "land=Gruul Turf (before Ancestral Anger); cast: Ancestral Anger → Zada, Hedron Grinder #1, Ignoble Hierarch, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 1, "casts": ["Ancestral Anger", "Ignoble Hierarch", "Ignoble Hierarch"], "cast_order_canonical": ["Ancestral Anger", "Ignoble Hierarch", "Ignoble Hierarch"], "actions": [{ "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }, { "card": "Ignoble Hierarch" }, { "card": "Ignoble Hierarch" }] },
+    { "index": 4, "summary": "land=Gruul Turf (before Ignoble Hierarch); cast: Ancestral Anger → Zada, Hedron Grinder #1, Ignoble Hierarch, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 2, "casts": ["Ancestral Anger", "Ignoble Hierarch", "Ignoble Hierarch"], "cast_order_canonical": ["Ancestral Anger", "Ignoble Hierarch", "Ignoble Hierarch"], "actions": [{ "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }, { "card": "Ignoble Hierarch" }, { "card": "Ignoble Hierarch" }] },
+    { "index": 5, "summary": "land=Gruul Turf (before Ignoble Hierarch); cast: Ancestral Anger → Zada, Hedron Grinder #1, Ignoble Hierarch, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 3, "casts": ["Ancestral Anger", "Ignoble Hierarch", "Ignoble Hierarch"], "cast_order_canonical": ["Ancestral Anger", "Ignoble Hierarch", "Ignoble Hierarch"], "actions": [{ "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }, { "card": "Ignoble Hierarch" }, { "card": "Ignoble Hierarch" }] },
+    { "index": 6, "summary": "land=Gruul Turf (before Ignoble Hierarch); cast: Ignoble Hierarch, Ancestral Anger → Zada, Hedron Grinder #1, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 1, "casts": ["Ignoble Hierarch", "Ancestral Anger", "Ignoble Hierarch"], "cast_order_canonical": ["Ignoble Hierarch", "Ancestral Anger", "Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }, { "card": "Ignoble Hierarch" }] },
+    { "index": 7, "summary": "land=Gruul Turf (before Ancestral Anger); cast: Ignoble Hierarch, Ancestral Anger → Zada, Hedron Grinder #1, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 2, "casts": ["Ignoble Hierarch", "Ancestral Anger", "Ignoble Hierarch"], "cast_order_canonical": ["Ignoble Hierarch", "Ancestral Anger", "Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }, { "card": "Ignoble Hierarch" }] },
+    { "index": 8, "summary": "land=Gruul Turf (before Ignoble Hierarch); cast: Ignoble Hierarch, Ancestral Anger → Zada, Hedron Grinder #1, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 3, "casts": ["Ignoble Hierarch", "Ancestral Anger", "Ignoble Hierarch"], "cast_order_canonical": ["Ignoble Hierarch", "Ancestral Anger", "Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }, { "card": "Ignoble Hierarch" }] },
+    { "index": 9, "summary": "land=Gruul Turf (before Ignoble Hierarch); cast: Ignoble Hierarch, Ignoble Hierarch, Ancestral Anger → Zada, Hedron Grinder #1", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 1, "casts": ["Ignoble Hierarch", "Ignoble Hierarch", "Ancestral Anger"], "cast_order_canonical": ["Ignoble Hierarch", "Ignoble Hierarch", "Ancestral Anger"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ignoble Hierarch" }, { "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }] },
+    { "index": 10, "summary": "land=Gruul Turf (before Ignoble Hierarch); cast: Ignoble Hierarch, Ignoble Hierarch, Ancestral Anger → Zada, Hedron Grinder #1", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 2, "casts": ["Ignoble Hierarch", "Ignoble Hierarch", "Ancestral Anger"], "cast_order_canonical": ["Ignoble Hierarch", "Ignoble Hierarch", "Ancestral Anger"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ignoble Hierarch" }, { "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }] },
+    { "index": 11, "summary": "land=Gruul Turf (before Ancestral Anger); cast: Ignoble Hierarch, Ignoble Hierarch, Ancestral Anger → Zada, Hedron Grinder #1", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 3, "casts": ["Ignoble Hierarch", "Ignoble Hierarch", "Ancestral Anger"], "cast_order_canonical": ["Ignoble Hierarch", "Ignoble Hierarch", "Ancestral Anger"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ignoble Hierarch" }, { "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }] },
+    { "index": 12, "summary": "land=none; cast: Ancestral Anger → Zada, Hedron Grinder #1, Ignoble Hierarch, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": null, "casts": ["Ancestral Anger", "Ignoble Hierarch", "Ignoble Hierarch"], "cast_order_canonical": ["Ancestral Anger", "Ignoble Hierarch", "Ignoble Hierarch"], "actions": [{ "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }, { "card": "Ignoble Hierarch" }, { "card": "Ignoble Hierarch" }] },
+    { "index": 13, "summary": "land=none; cast: Ignoble Hierarch, Ancestral Anger → Zada, Hedron Grinder #1, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": null, "casts": ["Ignoble Hierarch", "Ancestral Anger", "Ignoble Hierarch"], "cast_order_canonical": ["Ignoble Hierarch", "Ancestral Anger", "Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }, { "card": "Ignoble Hierarch" }] },
+    { "index": 14, "summary": "land=none; cast: Ignoble Hierarch, Ignoble Hierarch, Ancestral Anger → Zada, Hedron Grinder #1", "declared_order_payability": "not_verified", "land": null, "casts": ["Ignoble Hierarch", "Ignoble Hierarch", "Ancestral Anger"], "cast_order_canonical": ["Ignoble Hierarch", "Ignoble Hierarch", "Ancestral Anger"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ignoble Hierarch" }, { "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }] },
+    { "index": 15, "summary": "land=Gruul Turf; cast: Ancestral Anger → Zada, Hedron Grinder #1, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "casts": ["Ancestral Anger", "Ignoble Hierarch"], "cast_order_canonical": ["Ancestral Anger", "Ignoble Hierarch"], "actions": [{ "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }, { "card": "Ignoble Hierarch" }] },
+    { "index": 16, "summary": "land=Gruul Turf; cast: Ignoble Hierarch, Ancestral Anger → Zada, Hedron Grinder #1", "declared_order_payability": "not_verified", "land": "Gruul Turf", "casts": ["Ignoble Hierarch", "Ancestral Anger"], "cast_order_canonical": ["Ignoble Hierarch", "Ancestral Anger"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }] },
+    { "index": 17, "summary": "land=Gruul Turf (before Ancestral Anger); cast: Ancestral Anger → Zada, Hedron Grinder #1, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 1, "casts": ["Ancestral Anger", "Ignoble Hierarch"], "cast_order_canonical": ["Ancestral Anger", "Ignoble Hierarch"], "actions": [{ "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }, { "card": "Ignoble Hierarch" }] },
+    { "index": 18, "summary": "land=Gruul Turf (before Ignoble Hierarch); cast: Ancestral Anger → Zada, Hedron Grinder #1, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 2, "casts": ["Ancestral Anger", "Ignoble Hierarch"], "cast_order_canonical": ["Ancestral Anger", "Ignoble Hierarch"], "actions": [{ "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }, { "card": "Ignoble Hierarch" }] },
+    { "index": 19, "summary": "land=Gruul Turf (before Ignoble Hierarch); cast: Ignoble Hierarch, Ancestral Anger → Zada, Hedron Grinder #1", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 1, "casts": ["Ignoble Hierarch", "Ancestral Anger"], "cast_order_canonical": ["Ignoble Hierarch", "Ancestral Anger"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }] },
+    { "index": 20, "summary": "land=Gruul Turf (before Ancestral Anger); cast: Ignoble Hierarch, Ancestral Anger → Zada, Hedron Grinder #1", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 2, "casts": ["Ignoble Hierarch", "Ancestral Anger"], "cast_order_canonical": ["Ignoble Hierarch", "Ancestral Anger"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }] },
+    { "index": 21, "summary": "land=none; cast: Ancestral Anger → Zada, Hedron Grinder #1, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": null, "casts": ["Ancestral Anger", "Ignoble Hierarch"], "cast_order_canonical": ["Ancestral Anger", "Ignoble Hierarch"], "actions": [{ "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }, { "card": "Ignoble Hierarch" }] },
+    { "index": 22, "summary": "land=none; cast: Ignoble Hierarch, Ancestral Anger → Zada, Hedron Grinder #1", "declared_order_payability": "not_verified", "land": null, "casts": ["Ignoble Hierarch", "Ancestral Anger"], "cast_order_canonical": ["Ignoble Hierarch", "Ancestral Anger"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }] },
+    { "index": 23, "summary": "land=Gruul Turf; cast: Ancestral Anger → Zada, Hedron Grinder #1", "declared_order_payability": "not_verified", "land": "Gruul Turf", "casts": ["Ancestral Anger"], "actions": [{ "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }] },
+    { "index": 24, "summary": "land=Gruul Turf (before Ancestral Anger); cast: Ancestral Anger → Zada, Hedron Grinder #1", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 1, "casts": ["Ancestral Anger"], "actions": [{ "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }] },
+    { "index": 25, "summary": "land=none; cast: Ancestral Anger → Zada, Hedron Grinder #1", "declared_order_payability": "not_verified", "land": null, "casts": ["Ancestral Anger"], "actions": [{ "card": "Ancestral Anger", "enchant_target": 57, "enchant_target_name": "Zada, Hedron Grinder", "enchant_target_label": "Zada, Hedron Grinder #1", "trick": true }] },
+    { "index": 26, "summary": "land=Gruul Turf; cast: Ignoble Hierarch, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "casts": ["Ignoble Hierarch", "Ignoble Hierarch"], "cast_order_canonical": ["Ignoble Hierarch", "Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ignoble Hierarch" }] },
+    { "index": 27, "summary": "land=Gruul Turf (before Ignoble Hierarch); cast: Ignoble Hierarch, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 1, "casts": ["Ignoble Hierarch", "Ignoble Hierarch"], "cast_order_canonical": ["Ignoble Hierarch", "Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ignoble Hierarch" }] },
+    { "index": 28, "summary": "land=Gruul Turf (before Ignoble Hierarch); cast: Ignoble Hierarch, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 2, "casts": ["Ignoble Hierarch", "Ignoble Hierarch"], "cast_order_canonical": ["Ignoble Hierarch", "Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ignoble Hierarch" }] },
+    { "index": 29, "summary": "land=none; cast: Ignoble Hierarch, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": null, "casts": ["Ignoble Hierarch", "Ignoble Hierarch"], "cast_order_canonical": ["Ignoble Hierarch", "Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ignoble Hierarch" }] },
+    { "index": 30, "summary": "land=Gruul Turf; cast: Zada, Hedron Grinder", "declared_order_payability": "not_verified", "land": "Gruul Turf", "casts": ["Zada, Hedron Grinder"], "actions": [{ "card": "Zada, Hedron Grinder" }] },
+    { "index": 31, "summary": "land=Gruul Turf (before Zada, Hedron Grinder); cast: Zada, Hedron Grinder", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 1, "casts": ["Zada, Hedron Grinder"], "actions": [{ "card": "Zada, Hedron Grinder" }] },
+    { "index": 32, "summary": "land=none; cast: Zada, Hedron Grinder", "declared_order_payability": "not_verified", "land": null, "casts": ["Zada, Hedron Grinder"], "actions": [{ "card": "Zada, Hedron Grinder" }] },
+    { "index": 33, "summary": "land=Gruul Turf; cast: Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "casts": ["Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }] },
+    { "index": 34, "summary": "land=Gruul Turf (before Ignoble Hierarch); cast: Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 1, "casts": ["Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }] },
+    { "index": 35, "summary": "land=none; cast: Ignoble Hierarch", "declared_order_payability": "not_verified", "land": null, "casts": ["Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }] },
+    { "index": 36, "summary": "land=Gruul Turf; cast: Ignoble Hierarch, Zada, Hedron Grinder", "declared_order_payability": "not_verified", "land": "Gruul Turf", "casts": ["Ignoble Hierarch", "Zada, Hedron Grinder"], "cast_order_canonical": ["Ignoble Hierarch", "Zada, Hedron Grinder"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Zada, Hedron Grinder" }] },
+    { "index": 37, "summary": "land=Gruul Turf (before Ignoble Hierarch); cast: Ignoble Hierarch, Zada, Hedron Grinder", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 1, "casts": ["Ignoble Hierarch", "Zada, Hedron Grinder"], "cast_order_canonical": ["Ignoble Hierarch", "Zada, Hedron Grinder"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Zada, Hedron Grinder" }] },
+    { "index": 38, "summary": "land=Gruul Turf (before Zada, Hedron Grinder); cast: Ignoble Hierarch, Zada, Hedron Grinder", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 2, "casts": ["Ignoble Hierarch", "Zada, Hedron Grinder"], "cast_order_canonical": ["Ignoble Hierarch", "Zada, Hedron Grinder"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Zada, Hedron Grinder" }] },
+    { "index": 39, "summary": "land=none; cast: Ignoble Hierarch, Zada, Hedron Grinder", "declared_order_payability": "not_verified", "land": null, "casts": ["Ignoble Hierarch", "Zada, Hedron Grinder"], "cast_order_canonical": ["Ignoble Hierarch", "Zada, Hedron Grinder"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Zada, Hedron Grinder" }] },
+    { "index": 40, "summary": "land=Gruul Turf; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Gruul Turf", "casts": [], "actions": [] },
+    { "index": 41, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 96,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 2, "decision": {
+  "decision_index": 16,
+  "type": "target",
+  "source": "Ancestral Anger",
+  "turn": 5,
+  "per_target_damage": 0, "max_targets": 1, "min_targets": 1,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Mystic", "idx": 3, "num": 5, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Elvish Mystic", "idx": 5, "num": 6, "is_land": false, "taps": "G", "power": 1, "toughness": 1 }, { "name": "Forest", "idx": 4, "num": 13, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 8, "num": 14, "is_land": true, "taps": "G" }, { "name": "Game Trail", "idx": 2, "num": 29, "tapped": true, "is_land": true }, { "name": "Zada, Hedron Grinder", "idx": 9, "num": 57, "is_land": false, "power": 3, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 2, "name": "Ancestral Anger", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 37, "name": "Gruul Turf", "cost": "", "mv": 0, "kind": "land" }, { "num": 39, "name": "Ignoble Hierarch", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 40, "name": "Ignoble Hierarch", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 43, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 44, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 58, "name": "Zada, Hedron Grinder", "cost": "{3}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": ["Fists of Flame"], "library_size": 45, "land_drops_left": 1 },
+  "opponent": { "life": 4, "battlefield": [{ "name": "1/1 Creature", "idx": 7, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "6/6 Creature", "idx": 6, "num": 500000, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Gruul Turf", "idx": 0, "num": 100036, "is_land": true }, { "name": "Haven of the Spirit Dragon", "idx": 1, "num": 100058, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Dragon Tempest", "Dragon Tempest"] },
+  "legal_targets": [{ "kind": "permanent", "index": 3, "label": "Elvish Mystic (yours)" }, { "kind": "permanent", "index": 5, "label": "Elvish Mystic (yours)" }, { "kind": "permanent", "index": 9, "label": "Zada, Hedron Grinder (yours)" }],
+  "heuristic_default": 2,
+  "options": [{ "index": 0, "label": "Elvish Mystic (yours)", "targets": [{ "kind": "permanent", "index": 3 }] }, { "index": 1, "label": "Elvish Mystic (yours)", "targets": [{ "kind": "permanent", "index": 5 }] }, { "index": 2, "label": "Zada, Hedron Grinder (yours)", "targets": [{ "kind": "permanent", "index": 9 }] }],
+  "note": "reply an option index (options[].index, NOT legal_targets[].index -- that is the game-object index). Choose the target(s) for Ancestral Anger (up to 1). Default = the AI's pick."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 17,
+  "main_ordinal": 9,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 5, "card": "Forest" }, { "turn": 5, "card": "Mirrorwing Dragon" }, { "turn": 5, "card": "Zada, Hedron Grinder" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Elvish Mystic", "idx": 3, "num": 5, "is_land": false, "taps": "G", "power": 2, "toughness": 1 }, { "name": "Elvish Mystic", "idx": 5, "num": 6, "is_land": false, "taps": "G", "power": 2, "toughness": 1 }, { "name": "Forest", "idx": 4, "num": 13, "is_land": true, "taps": "G" }, { "name": "Forest", "idx": 8, "num": 14, "is_land": true, "taps": "G" }, { "name": "Game Trail", "idx": 2, "num": 29, "tapped": true, "is_land": true }, { "name": "Zada, Hedron Grinder", "idx": 9, "num": 57, "is_land": false, "power": 4, "toughness": 3 }], "vial_counters": [], "hand": [{ "num": 2, "name": "Ancestral Anger", "cost": "{R}", "mv": 1, "kind": "nonpermanent" }, { "num": 15, "name": "Forest", "cost": "", "mv": 0, "kind": "land" }, { "num": 37, "name": "Gruul Turf", "cost": "", "mv": 0, "kind": "land" }, { "num": 39, "name": "Ignoble Hierarch", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 40, "name": "Ignoble Hierarch", "cost": "{G}", "mv": 1, "kind": "permanent", "is_creature": true }, { "num": 43, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 44, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 45, "name": "Mirrorwing Dragon", "cost": "{3}{R}{R}", "mv": 5, "kind": "permanent", "is_creature": true }, { "num": 58, "name": "Zada, Hedron Grinder", "cost": "{3}{R}", "mv": 4, "kind": "permanent", "is_creature": true }, { "num": 59, "name": "Zada, Hedron Grinder", "cost": "{3}{R}", "mv": 4, "kind": "permanent", "is_creature": true }], "graveyard": ["Ancestral Anger", "Fists of Flame"], "library_size": 42, "land_drops_left": 1 },
+  "opponent": { "life": 4, "battlefield": [{ "name": "1/1 Creature", "idx": 7, "num": 500001, "is_land": false, "power": 1, "toughness": 1 }, { "name": "6/6 Creature", "idx": 6, "num": 500000, "is_land": false, "power": 6, "toughness": 6 }, { "name": "Gruul Turf", "idx": 0, "num": 100036, "is_land": true }, { "name": "Haven of the Spirit Dragon", "idx": 1, "num": 100058, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Dragon Tempest", "Dragon Tempest"] },
+  "plans": [
+    { "index": 0, "summary": "land=Gruul Turf; cast: Ignoble Hierarch, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "casts": ["Ignoble Hierarch", "Ignoble Hierarch"], "cast_order_canonical": ["Ignoble Hierarch", "Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ignoble Hierarch" }] },
+    { "index": 1, "summary": "land=Gruul Turf (before Ignoble Hierarch); cast: Ignoble Hierarch, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 1, "casts": ["Ignoble Hierarch", "Ignoble Hierarch"], "cast_order_canonical": ["Ignoble Hierarch", "Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ignoble Hierarch" }] },
+    { "index": 2, "summary": "land=Gruul Turf (before Ignoble Hierarch); cast: Ignoble Hierarch, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 2, "casts": ["Ignoble Hierarch", "Ignoble Hierarch"], "cast_order_canonical": ["Ignoble Hierarch", "Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ignoble Hierarch" }] },
+    { "index": 3, "summary": "land=Forest; cast: Ignoble Hierarch, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Ignoble Hierarch", "Ignoble Hierarch"], "cast_order_canonical": ["Ignoble Hierarch", "Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ignoble Hierarch" }] },
+    { "index": 4, "summary": "land=none; cast: Ignoble Hierarch, Ignoble Hierarch", "declared_order_payability": "not_verified", "land": null, "casts": ["Ignoble Hierarch", "Ignoble Hierarch"], "cast_order_canonical": ["Ignoble Hierarch", "Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }, { "card": "Ignoble Hierarch" }] },
+    { "index": 5, "summary": "land=Gruul Turf; cast: Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "casts": ["Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }] },
+    { "index": 6, "summary": "land=Gruul Turf (before Ignoble Hierarch); cast: Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Gruul Turf", "karoo_before": 1, "casts": ["Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }] },
+    { "index": 7, "summary": "land=Forest; cast: Ignoble Hierarch", "declared_order_payability": "not_verified", "land": "Forest", "casts": ["Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }] },
+    { "index": 8, "summary": "land=none; cast: Ignoble Hierarch", "declared_order_payability": "not_verified", "land": null, "casts": ["Ignoble Hierarch"], "actions": [{ "card": "Ignoble Hierarch" }] },
+    { "index": 9, "summary": "land=Gruul Turf; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Gruul Turf", "casts": [], "actions": [] },
+    { "index": 10, "summary": "land=Forest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Forest", "casts": [], "actions": [] },
+    { "index": 11, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+}
+  ],
+  "final_events": [
+    { "turn": 5, "kind": "combat", "text": "⚔ attacked: Elvish Mystic (2), Elvish Mystic (2), Zada, Hedron Grinder (4) — 8 to opponent (4→-4)" }
+  ]
+}
