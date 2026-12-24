@@ -2334,6 +2334,10 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.equip_scale_tough_per_equipment = params.value("equip_scale_tough_per_equipment", 0);
     p.equip_scale_power_per_artifact  = params.value("equip_scale_power_per_artifact", 0);
     p.equip_scale_tough_per_artifact  = params.value("equip_scale_tough_per_artifact", 0);
+    p.equip_scale_per_land_subtype = params.value("equip_scale_per_land_subtype", std::string());   // W1-4 Lashwrithe
+    p.equip_scale_power_per_land   = params.value("equip_scale_power_per_land", 0);
+    p.equip_scale_tough_per_land   = params.value("equip_scale_tough_per_land", 0);
+    p.living_weapon                = params.value("living_weapon", false);   // W1-4 Lashwrithe
     p.equip_combat_damage_charges = params.value("equip_combat_damage_charges", 0);
     p.charge_pump_power         = params.value("charge_pump_power", 0);
     p.charge_pump_tough         = params.value("charge_pump_tough", 0);
