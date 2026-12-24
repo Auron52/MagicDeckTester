@@ -189,7 +189,8 @@ five-game NC tail, the on arm ran beside that tail on 24 threads; user s 34,105 
 * The diagnostic / measurement commits change nothing by default: `mtg.d1` (stats split) == `mtg.r0` on the corpus in
   both rollout settings; `mtg.d3` (+ bit 512) == `mtg.d2` on the corpus.
 * Scenarios: 797/797 default, 797/797 with `MTG_LINE_PAYER_ROLLOUT=0` (`mtg.d2`).
-* Unit target: UNIT_PLACEHOLDER
+* Unit target (full `mtg-test`, built from this branch's head, default = rollouts ON): **5414/5414 test cases,
+  3,892,993 assertions pass** (includes `test_line_payer.cpp` and the four pinned native-hole blocks).
 
 ## 7. Recommendation
 
@@ -212,3 +213,17 @@ five-game NC tail, the on arm ran beside that tail on 24 threads; user s 34,105 
    it to recover on the tractable decks) or a guard-safe demand: the same one-cast/opener demand above uses only the
    line's known casts and the board, never the library, so it is NC-safe by construction and could replace the rung
    under NC for payments before the first hidden event. NC semantics are unchanged here.
+
+## Files
+
+Scratch `/workspaces/MagicDeckTester/build/scratch/line-payer-rollouts/`: `ab.{off,on}` (main A/B, `mtg.r0`),
+`ab2.{on,lk}` (bit 256, `mtg.d2`), `ab3.{on,all}` (bit 512, `mtg.d3`), `ncab.{off,on}` (NC), `rec*.{on,off,lk,all}`
+(d8 b0 recoveries), `cs.*` (corpus identity + line-keep stats), `nc.d1.on` (NC line-keep stats), `lkx290/` and
+`rep290/` (gi290 traces), `scen_{def,off}.log`, `unit.log`. Manifests `ab.json`, `ncab.json`, `corpus.json`, `rec*.json`.
+
+## Commits (branch `wip/line-payer-rollouts-20261224`)
+
+* `807b78f77` line-keep per-context stats (`MTG_LINE_REDUCER_KEEP_STATS`) + measurement bit 256 (print-only / off by default)
+* `81c96500e` **`MTG_LINE_PAYER_ROLLOUT` default ON** (the play change)
+* `6c9cefe67` measurement bit 512 (off by default)
+* `864136c04`, `dbf8cd482` `MTG_LKX_TRACE` (print-only firing trace)
