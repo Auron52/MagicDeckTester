@@ -23,7 +23,7 @@
 - Copy targets: Tower or Reservoir (searched); a creature (the largest, either side) when no artifact is in play, or when we control no creature to encode on (USER 2026-12-24; `MTG_CIPHER_COPY_ARTIFACTS`, default on). Open: offering an opposing 4+ power creature with an artifact out (`MTG_CIPHER_COPY_BIG`, off), being measured on the 6/6 and 4/4 boards.
 - Inert: hexproof, unblockable, flying, deathtouch.
 - Hands of Binding is castable in most games. The simulator gives the opponent creatures in 8 of every 10 games (`GoldFishRunner::PopulateOpponentSpawns`), and the search casts it (seed 910010, game index 2). The tap and freeze do nothing here, because those creatures never attack or block; its value is as a cipher body and a Tower / Reservoir trigger. In the 2 of 10 games with no opposing creature it cannot be cast. (An earlier note, from the rules review, called it dead in every game. That was wrong.)
-- Cast order (`MTG_CIPHER_ORDER`, default on): Aetherflux Reservoir, Wild Growth, Invisible Stalker, Silhana Ledgewalker, Venomthrope, Sentinel Tower, Stolen Identity, Hidden Strings, Ponder, Last Thoughts, Hands of Binding. Reservoir ahead of Wild Growth when both are affordable, Wild Growth first when its mana is needed, is the USER's (2026-12-24). The whole order is APPROVED by the USER (2026-12-24), with the land drop before the casts. Hidden Strings moves ahead when its untap pays for an earlier card. The USER confirmed that option (2026-12-24). Wild Growth's early move first worked only beside Hidden Strings; fixed with `RampAuraAfterPayoffDomain`.
+- Cast order (`MTG_CIPHER_ORDER`, default on): Aetherflux Reservoir, Wild Growth, Invisible Stalker, Silhana Ledgewalker, Sentinel Tower, Stolen Identity, Hidden Strings, Ponder, Last Thoughts, Hands of Binding. Reservoir ahead of Wild Growth when both are affordable, Wild Growth first when its mana is needed, is the USER's (2026-12-24). The whole order is APPROVED by the USER (2026-12-24), with the land drop before the casts. Hidden Strings moves ahead when its untap pays for an earlier card. The USER confirmed that option (2026-12-24). Wild Growth's early move first worked only beside Hidden Strings; fixed with `RampAuraAfterPayoffDomain`.
 - A fourth Stolen Identity copy resolving in one combat takes the provider's first target (`kCombatDigMaxOrdinals` = 3).
 
 ## Known gaps no card in this list can reach
@@ -103,6 +103,9 @@ Checkpoint 2026-12-24. Worktree `.claude/worktrees/cipher`, branch `cipher-analy
 - Misty Rainforest and Scalding Tarn are cracked on play: the root default (`ConsiderFetchHold` false, USER 2026-11-14: "We shouldn't fetch hold for the decks. Only very specific decks care about the hold.").
 - No landfall or graveyard payoff here. The one state where holding could help is keeping Ponder's top cards from being shuffled away; the search can already keep the land in hand for that, at the cost of that land drop. Not measured. The viewer still offers the hold for Misty Rainforest.
 
+**List change (USER 2026-12-24): 61 -> 60, the single Venomthrope is out** ("half-baked potential modification state ... leave it without that card for now"). Every Cipher number, the baseline profile and all accepted Cipher rows above are for the 61-card list and are superseded. The card stays implemented.
+
 **Next, in order**
-1. Read `logs/cipher/build6.out`; compare Cipher and Hinata regression rows with GT, run Cipher smoke, re-accept Cipher rows if sound; run `verify_deck.py decks/Cipher/Cipher.cod`.
+0. `logs/cipher/build8.sh` (output `build8.out`): build, tests, NEW baseline profile, one arm per USER ruling, the big-creature copy arm, cost, consistency, leaf tie-break. Then run and accept all three tiers for the 60-card list.
+1. Run `verify_deck.py decks/Cipher/Cipher.cod`.
 2. Land through the push queue (full smoke under the lease), watch CI, final report with the disclosures.
