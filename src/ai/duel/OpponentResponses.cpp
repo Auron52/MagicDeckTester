@@ -1712,6 +1712,7 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
                     Option o;
                     o.label = "Vodalian Hexcatcher (flash; sacrificing "
                             + (s == hn ? std::string("itself") : NameOf(X, kProjBase + s)) + ") -> " + SpellLabel(f);
+                    o.cast_def = d;   // P11: casting the Hexcatcher is a spell (DropLockedCasts)
                     o.counter = Option::Counter::Graveyard;
                     o.tax = 1;
                     const CardDefinition* dd = d;
@@ -1854,6 +1855,71 @@ void RangerOptions(const duelresp::MenuCtx& c, const std::vector<int>& gone, std
     }
 }
 
+// P11 ORIM'S CHANT on the ACTIVE side's turn (CardParams::target_player_cant_cast_spells_this_turn; core/CastLock.h):
+// "Target player can't cast spells this turn. If this spell was kicked, creatures can't attack this turn." The target is
+// the active side (player 0 of X's state): ApplyCastLock sets its cast-lock bit, and the kicked face every no-attack bit,
+// so X's own engine (the forecast, the real turn) offers no cast -- paid or free -- and declares no attacker. Lands,
+// abilities and the Vial put stay X's. THE MENU (a menu may restrict, never pick; pass is the driver's and wins ties):
+//   * DrawStep (the earliest window on X's turn: no upkeep window exists, and X holds priority first in its upkeep
+//     anyway), BeginCombat, AfterCast (in response to X's spell: that spell resolves, the rest of X's turn is locked):
+//     unkicked ({W}) and kicked ({W}{W}, the "(Kicked)" face);
+//   * AfterAttackers / AfterBlockers: unkicked only -- the attackers are declared, so the kicked rider does nothing
+//     there (a dominated duplicate: same effect, more mana); likewise an AfterCast in X's post-combat main;
+//   * nothing when X is already locked, except the kicked face while the rider is still live (the unkicked one would
+//     change nothing). Targeting OURSELVES on X's turn is not offered: it locks only our own later responses (dominated).
+// spell_def is the cast face, so the active side may counter it (one level). Two copies in hand: identical (one each).
+// DEFERRED (W3): an instant-speed RESPONSE of X's to the Chant (its last chance to cast) -- the one-level answer model
+// lets X counter it, not cast something else first; the own-upkeep window; Isochron Scepter delivery (P13).
+void ChantOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, std::vector<Option>& out)
+{
+    const bool early = c.window == Window::DrawStep || c.window == Window::BeginCombat || c.window == Window::AfterCast;
+    const bool late = c.window == Window::AfterAttackers || c.window == Window::AfterBlockers;
+    if (!early && !late) { return; }
+    const GameState& X = *c.active;
+    const GameState& own = *c.owner;
+    const bool pre_combat = c.window == Window::DrawStep || c.window == Window::BeginCombat
+                         || (c.window == Window::AfterCast && (X.phase == Phase::Beginning || X.phase == Phase::PreCombatMain));
+    const bool rider_live = pre_combat && !CantAttackThisTurn(X, 0);
+    const bool x_locked = AllSpellsCastLocked(X, 0);
+    if (x_locked && !rider_live) { return; }
+    for (const Card& h : own.players[0].hand)
+    {
+        const CardDefinition* d = Def(h);
+        if (d == nullptr || !d->params.target_player_cant_cast_spells_this_turn || !d->params.kicked_base_name.empty())
+        { continue; }
+        const int hn = h.m_number;
+        const CardDefinition* kd = d->params.kicker_cost.has_value()
+            ? CardDatabase::Instance().Lookup(d->card.m_name.str() + " (Kicked)") : nullptr;
+        for (int kicked = 0; kicked < 2; ++kicked)
+        {
+            const CardDefinition* cd = kicked ? kd : d;
+            if (cd == nullptr) { continue; }
+            if (kicked ? !rider_live : x_locked) { continue; }   // see THE MENU above
+            const bool rider = kicked != 0 && cd->params.kicked_creatures_cant_attack_this_turn;
+            const ManaCost cost = cd->card.m_mana_cost;
+            if (!CanPayLive(own, unusable, cost)) { continue; }
+            Option o;
+            o.label = h.m_name.str() + (kicked ? " (kicked) -> no spells, no attacks this turn" : " -> no spells this turn");
+            o.spell_def = cd;   // a spell: the active side's counterspells may answer it
+            o.spell_number = hn;
+            o.pay = [hn, cost, unusable, cd](GameState& g)
+            {
+                std::vector<Card> gy;   // the PRINTED card (the hand card), never the kicked face (CR 608.2m)
+                if (!TakeFromHand(g, hn, gy)) { return; }
+                (void)PayMana(g, unusable, cost);
+                for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+                FireOnCastTriggers(g, *cd, cost.ManaValue());
+            };
+            GameState after = own;
+            o.pay(after);
+            o.pay_active = TapProjections(TapsOf(own, after));
+            o.resolve = [rider](GameState& g) { ApplyCastLock(g, 0, rider, false); };
+            out.push_back(std::move(o));
+        }
+        break;   // two copies: identical
+    }
+}
+
 // The ACTIVE side's answers to the responder's SPELL (X = player 0 of `act`, the responder's projections controller 1).
 void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
 {
@@ -1910,6 +1976,7 @@ void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
             Option o;
             o.label = h.m_name.str() + how + (k == CtrKind::Charm ? std::string(" (indestructible)") : std::string())
                     + " -> " + SpellLabel(f);
+            o.cast_def = d;               // P11: a spell answer (DropLockedCasts: none while the active side is cast-locked)
             o.counters_answered = true;   // a Charm against a destroy-only spell: it destroys nothing (it then fizzles
                                           // on its targets or hits nothing; the same as countered for the window)
             if (k == CtrKind::Charm)
@@ -3058,6 +3125,12 @@ unsigned Windows(const GameState& own)
     for (const Card& h : me.hand) { if (IsInstantBurn(Def(h)) || IsInstantPairedBurn(Def(h))) { m |= aa | ab | es; break; } }
     for (const Card& h : me.hand) { if (IsInstantNonbasicBurn(Def(h))) { m |= es; break; } }   // Price of Progress
     if (ControlsRegenSource(own)) { m |= ab | WindowBit(Window::AfterCast); }   // P9 / E16: regeneration (section 4b)
+    for (const Card& h : me.hand)   // P11: Orim's Chant (ChantOptions)
+    {
+        const CardDefinition* d = Def(h);
+        if (d != nullptr && d->params.target_player_cant_cast_spells_this_turn)
+        { m |= WindowBit(Window::DrawStep) | WindowBit(Window::BeginCombat) | WindowBit(Window::AfterCast) | aa | ab; break; }
+    }
     return m | CounterWindows(own) | OwnActionWindows(own);   // WP10d, WP-C2
 }
 
@@ -3074,6 +3147,7 @@ void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
     FirebreathOptions(c, unusable, out);
     RegenOptions(c, unusable, out);   // P9 / E16
     CounterMenu(c, out);   // WP10d
+    ChantOptions(c, unusable, out);   // P11: Orim's Chant locks the active side
     OwnActionOptions(c, unusable, Gone(*c.active, *c.owner), out);   // WP-C2
     // Combat on the active turn reads the responder's projected permanents (player 1 here).
     // The responder's own state replays costs AFTER that turn, so an until-end-of-turn bonus there
