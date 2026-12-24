@@ -117096,6 +117096,9 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
     // P11 THE CAST LOCK (core/CastLock.h): turn-scoped legality of casts and attacks. Folded only when nonzero.
     if (state.all_cast_lock_mask != 0 || state.cant_attack_mask != 0)
     { Fold(k, 0xCA571C00ull + (static_cast<uint64_t>(state.all_cast_lock_mask) << 4) + state.cant_attack_mask); }
+    // E18: Ranger-Captain of Eos's noncreature lock (duel only; set between re-solves of the same turn by the other
+    // side's response, so a cached pre-lock entry must not answer a locked state). Folded only when set.
+    if (state.noncreature_cast_lock) { Fold(k, 0xCA571C500ull); }
     // Screaming Nemesis's rest-of-game lock (GameState::cant_gain_life_rest_of_game_mask): folded only
     // when set, like the turn-scoped lock above -> every other deck keeps its exact prior key.
     if (state.cant_gain_life_rest_of_game_mask != 0)
@@ -141768,6 +141771,7 @@ static TranspositionTable::Key BuildBreakpointKey(const GameState& state, bool i
     // P11 THE CAST LOCK: what may still be cast / declared this turn (core/CastLock.h). Folded only when nonzero.
     if (state.all_cast_lock_mask != 0 || state.cant_attack_mask != 0)
     { Fold(k, 0xCA571C00ull + (static_cast<uint64_t>(state.all_cast_lock_mask) << 4) + state.cant_attack_mask); }
+    if (state.noncreature_cast_lock) { Fold(k, 0xCA571C500ull); }   // E18: the Ranger-Captain lock (as above)
     // MV-cast accumulator: same mid-turn-scalar rationale as the storm fold above it; deck-gated
     // so every existing deck keeps the exact prior key (see GameState::deck_reads_mv_cast).
     if (state.deck_reads_mv_cast)
