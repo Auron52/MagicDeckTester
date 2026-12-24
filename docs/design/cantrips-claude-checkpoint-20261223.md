@@ -248,3 +248,33 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   - Build of mtg + mtg-cantrips-test with defaults + hold-blue: build-holdblue.log.
 - NEXT: run mtg-cantrips-test (lane, 1 slot) -> commit defaults+hold-blue on PRIVATE, push; launch recover-n; read the
   census and prune what is unreasonable; next cohort = all-ON vs HOLD_BLUE=0 (pause Donate via the run.sh trap).
+
+## 03:00 UTC (12-24) — census read; two new folds; test fix
+- census-n (6 heavy N games, Profile binary) + a single-threaded re-run of s3003 gi280 (census-agent/, digest
+  8a0d9fd1a0024cee = the 2-thread run). Findings (agent report, verified against code by line):
+  - 51 decisions ran to the 25x overrun ceiling (~450K units at d5 b20) = 66-69% of wall; in 8/10 of gi280's,
+    lad_commit_units=0 (pass rolled back). 91-93% of units are spent after the budget is exhausted. Only the 25x
+    ceiling (kOverrunBudgetMult) stops a pass: the native-window endpoint solve (PrepPlyMerge -> SolveWithLookahead
+    enforce_budget=false, ~128440) scores every candidate regardless.
+  - u_dead_cross (78-84% of a heavy decision's units) = one unit per child step of the main-preparation window walk
+    (TurnSolver ~130178), not DeadCrossMeter. stack_rules_observable is set from game start (Opt is an instant with
+    scry, GoldFishRunner ~1700), so EVERY cast opens a native window; with the response prunes ON nearly all are lone.
+  - Preordain drives 25.5M of 61M odometer: the CastScrySearchOn post-pass (~65307) twins Preordain x5 / Opt x2 even
+    when ScrySingleCandidate leaves one disposition (each twin clamps to the base) -> 46% of gi280's final plans.
+  - Gitaxian Probe {U}/life twins (~63398); MTG_PHY_DOMPRUNE keeps the {U} cast whenever payable.
+  - Ring-bearer menu offers identical Drake tokens (RingResolve 5.8% of child steps); smaller.
+- NEW (PRIVATE, UNCOMMITTED, building -> build-folds.log):
+  - `MTG_SCRY_TWIN_SINGLE_FOLD` (heurarm SCRY_TWIN_SINGLE_FOLD, DEFAULT ON, SOUND identity fold): no cast-scry twins when
+    the provider's ScrySingleCandidate holds.
+  - `MTG_CANTRIPS_PROBE_LIFE` (heurarm CANTRIPS_PROBE_LIFE, DEFAULT ON): CantripsProvider::LifeOnlyPhyrexianCast -> Probe
+    paid with life only (USER no-mana-branching rule; keeps the Island for the drawn card). A play change -> A/B arm.
+  - Unit tests: 15 host-capability tests (upkeep lethal, in-response Opt/Bolt, singleton draft...) failed once the
+    response prunes went default ON; they now pin both prunes off via `NoResponsePrune` (test_cantrips.cpp). With the
+    prunes off by env the suite was 95/98: the two default-on prune tests (expected under env=0) + the known OLD oracle.
+- recover-n re-pinned (HOLD_BLUE, SCRY_TWIN_SINGLE_FOLD, PROBE_LIFE all false); relaunch after the build.
+- NOT YET DONE, largest lever (~50% of wall, gi280 256 of 481 s): stop starting/continuing passes that will be rolled
+  back (start gate kDefaultGrowth=6 ~147430, or the overrun multiplier at these hosts). A budget re-price (inert at
+  b0) but it loses anytime rescues -> needs an A/B. Also: lone-window overhead (order keys only once a 2nd endpoint
+  exists; hand the walk's endpoint board/key to PrepPlyMerge), first-window endpoint dedupe, Ring identical tokens.
+- NEXT: build -> unit tests -> commit + push PRIVATE; identity check of SCRY_TWIN fold (paired digests); cohort
+  all-ON vs {HOLD_BLUE=0, PROBE_LIFE=0, SCRY_TWIN=0} (pause Donate via the run.sh trap).
