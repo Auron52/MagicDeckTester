@@ -116,6 +116,8 @@ bool GlobalRungDropped(int bit);
 // 5 frame disabled (records nothing), 6 the frame's apply was ineligible (no live scope), 7 restart not allowed,
 // 8 a counting walk / demand walk, 9 the NC guard.
 int LiveFrameWhy(const GameState& s);
+// Diagnostic (MTG_LKX_TRACE): the plan of the innermost frame on `s` (FrameScope's `plan`), or nullptr.
+const void* InnermostFramePlan(const GameState& s);
 // The line-keep bind (LineKeepBound) of an apply / walk on `s`: kDropCrit / kDropRock read through t_bind_drop.
 inline thread_local int t_bind_drop = 0;
 struct BindDropScope
@@ -321,4 +323,38 @@ private:
     LiveState* st;
 };
 void SetDemandWalk(DemandWalkFn fn);
+
+// ---- the known rest of a line at a cast that cannot restart (MTG_LINE_PAYER_ONECAST) ----
+// The line backtracker re-chooses EARLIER payments of a restartable apply, so an apply that cannot restart -- a plan
+// with fewer than two casts (ApplyPlanDirect's `why` 4), a breakpoint prefix capture already holding a snapshot (3),
+// an apply past its restart guard -- had no line payer at all: its casts paid as the per-cast payer chose, and only the
+// line-keep rung (LineReducerKeepHold, with the oracle's MinimalPayments) kept the rest of the line payable there. The
+// common case is a one-cast plan whose cast opens a breakpoint: its CONTINUATION's casts are paid inside the same apply
+// (NivMizzetCombo s8600291 gi290, a rollout's T5 [Brainstorm] -> continuation [Tandem Lookout, Brainstorm]: the
+// Lookout's {2}{U} took the last {U}, and the second Brainstorm dropped).
+// With this on, such a cast -- in an apply whose frame cannot restart, while the bound sequence (LineSeq) holds a KNOWN
+// REST after it (its later hand casts matched by name to cards in hand now, the cast's own card excluded) -- is paid
+// FORWARD: the payer's own payment on a scratch copy first; when the rest's sequential walk pays after it, the payer
+// pays as ever (nothing else is searched). When the walk strands, the line backtracker runs over this cast plus the
+// rest (the payer's choice first, then its generic per-cast enumeration, a summed bound; never the mana oracle) and the
+// first payment of this cast with which the whole known line pays is applied (as PinPay applies a pinned one). Nothing
+// already paid is re-chosen and nothing is restarted, so no rewind snapshot is needed, and the demand reads only the
+// line's known casts and the visible board, never a library: non-clairvoyant by construction (it runs under the NC
+// guard too). MTG_LINE_PAYER_ONECAST (read only with MTG_LINE_PAYER on): DEFAULT OFF; =1 enables.
+// Test seam: t_onecast_force >= 0 pins MTG_LINE_PAYER_ONECAST on this thread (unit tests); -1 = the environment.
+inline thread_local int t_onecast_force = -1;
+inline bool OneCastOn()
+{
+    static const bool v = EnvOn("MTG_LINE_PAYER_ONECAST");   // DEFAULT OFF; =1 enables
+    return (t_onecast_force >= 0 ? t_onecast_force != 0 : v) && LiveOn();
+}
+// Registered by TurnSolver.cpp: `walk_from` null -> does the bound sequence hold a known rest after the cast of `cur` on
+// `s`? Otherwise walks that rest from `walk_from` -- under a DemandScope when `record`, else the verdict only -- and sets
+// `paid`.
+using OneCastRestFn = bool (*)(const GameState& s, const Card& cur, const GameState* walk_from, bool record, bool& paid);
+void SetOneCastRest(OneCastRestFn fn);
+// apply_one, after CastPre / PinPay found no pin: true when it settled the cast's payment (paid_ok set: a payment applied
+// to `s`, or false when the payer's own payment fails on `s`, which is then untouched), false (`s` untouched) when the
+// payer should pay as ever.
+bool OneCastPay(GameState& s, const ManaCost& bill, bool for_creature, const Card& spell, int sac_victim, bool& paid_ok);
 }   // namespace linepay

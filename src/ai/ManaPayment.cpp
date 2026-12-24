@@ -12451,6 +12451,28 @@ static void LkxBump(int phase, const GameState& state)
                      pc != nullptr ? pc->m_name.str().c_str() : "-", g_line_unpaid_cost.ToString().c_str(),
                      g_line_hold_has_acts ? 1 : 0, g_line_opens_unseen ? 1 : 0, g_line_unseen_carried ? 1 : 0,
                      g_line_reducer_credit, g_line_keep_bound);
+        // ...and the innermost frame's plan (kind:name per action) and the bound line sequence (cursor | casts).
+        auto acts_str = [](auto&& get, std::size_t n)
+        {
+            std::string o;
+            for (std::size_t i = 0; i < n; ++i)
+            {
+                const Action& a = get(i);
+                o += (i ? "," : "") + std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name.str();
+            }
+            return o;
+        };
+        const auto* fp = static_cast<const TurnSolver::Plan*>(linepay::InnermostFramePlan(state));
+        std::string ps = fp != nullptr ? acts_str([&](std::size_t i) -> const Action& { return fp->actions[i]; }, fp->actions.size())
+                                       : std::string("-");
+        std::string qs = "-";
+        if (g_line_seq != nullptr && g_line_seq->acts != nullptr)
+        {
+            const LineSeqView v = LineSeqActs(*g_line_seq);
+            qs = std::to_string(g_line_seq->next) + (g_line_seq->valid ? "" : "!") + "|"
+               + acts_str([&](std::size_t i) -> const Action& { return v[i]; }, v.size());
+        }
+        std::fprintf(stderr, "[lkx]   plan=%s seq=%s\n", ps.c_str(), qs.c_str());
     }
 }
 struct LineReducerKeepStats
