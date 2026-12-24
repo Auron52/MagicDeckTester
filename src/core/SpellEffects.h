@@ -24420,6 +24420,180 @@ inline std::vector<int> GyRecastCandidates(const GameState& state, int controlle
     }
     return out;
 }
+// ============================================================================================================
+// P5 DELVE (CR 702.66: "Each card you exile from your graveyard while casting this spell pays for {1}"; Treasure Cruise,
+// Dig Through Time; CardParams::delve). ONE cost helper set, read by the enumeration (TurnSolver's delve post-pass), the
+// rollout (apply_one) and the executor (AIEngine::CastSpellFromHand) -- lockstep:
+//   * The exile pays GENERIC only, after every other reduction and alternative cost (CR 601.2f: delve applies to the
+//     total cost). A free cast (cascade, Gearhulk, an Archangel charge) has no generic to pay: delve exiles nothing.
+//   * HOW MANY (Action::delve_count k; -1 / 0 = none) and WHICH cards (Action::delve_pick) are searched: keeping a
+//     card in the graveyard can matter (a Snapcaster / Gearhulk target, Memory's aftermath half, Memory's reshuffle,
+//     an opponent's graveyard hate), and so does the mana left over. The ONLY fold is the sound identity fold: copies
+//     of one NAME are interchangeable, so a pick is a multiset of names (DelveClasses), the granted copy of a name
+//     exiled last (a grant is lost with its card). No cap on the pick count: at a finite budget the width is the
+//     search's to price; at unlimited budget every pick is admitted.
+//   * ORDER (ordering only, both worlds): classes ranked by DelveExileRank -- lands, then other permanents, then
+//     instants / sorceries, then cards a graveyard cast can use (an aftermath card, a granted copy) -- then by name, so
+//     pick 0 of each k exiles the least useful cards. That is also the PLAYOUT policy for an unpinned exile
+//     (delve_pick -1, beyond the window), and the default the human chooser offers.
+inline int DelveExileRank(const GameState& s, int controller, const Card& gc)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(gc);
+    if (d == nullptr) { return 1; }
+    if (!d->params.aftermath_face_name.empty() || HasFlashbackGrant(s, controller, gc.m_number)) { return 3; }
+    if (d->card.IsLand()) { return 0; }
+    if (d->card.IsInstant() || d->card.IsSorcery()) { return 2; }
+    return 1;
+}
+struct DelveClass
+{
+    std::string name;
+    int rank = 0;
+    int count = 0;
+};
+// The graveyard's exile classes (distinct names, DelveExileRank then name order), less the card being cast when it is
+// itself cast from the graveyard (`exclude_number`: it is on the stack before costs are paid, CR 601.2a).
+inline std::vector<DelveClass> DelveClasses(const GameState& s, int controller, int exclude_number = 0)
+{
+    std::vector<DelveClass> out;
+    for (const Card& gc : s.players[static_cast<std::size_t>(controller)].graveyard)
+    {
+        if (exclude_number > 0 && gc.m_number == exclude_number) { continue; }
+        const std::string nm = gc.m_name.str();
+        const int rk = DelveExileRank(s, controller, gc);
+        auto it = std::find_if(out.begin(), out.end(), [&](const DelveClass& c) { return c.name == nm; });
+        if (it == out.end()) { out.push_back(DelveClass{ nm, rk, 1 }); }
+        else { ++it->count; it->rank = std::min(it->rank, rk); }
+    }
+    std::sort(out.begin(), out.end(), [](const DelveClass& a, const DelveClass& b)
+              { return a.rank != b.rank ? a.rank < b.rank : a.name < b.name; });
+    return out;
+}
+inline int DelveClassTotal(const std::vector<DelveClass>& cls)
+{
+    int n = 0;
+    for (const DelveClass& c : cls) { n += c.count; }
+    return n;
+}
+// The most cards delve can exile for a bill `cost` (after every reduction): its generic part, bounded by the graveyard.
+inline int DelveMaxFor(const ManaCost& cost, const std::vector<DelveClass>& cls)
+{
+    return std::max(0, std::min(cost.generic, DelveClassTotal(cls)));
+}
+inline ManaCost DelveReducedCost(ManaCost c, int k)
+{
+    c.generic = std::max(0, c.generic - std::max(0, k));
+    return c;
+}
+// Every distinct exile multiset of size k, as per-class counts, in order (the earliest classes taken first: pick 0 is
+// the lexicographically greatest take of the first class). `cap` bounds only the OUTPUT VECTOR (Action::delve_pick is
+// 16-bit); reaching it is reported by the return value (false), never silently.
+inline bool DelvePicks(const std::vector<DelveClass>& cls, int k, std::vector<std::vector<int>>& out, std::size_t cap = 32767)
+{
+    out.clear();
+    if (k <= 0 || k > DelveClassTotal(cls)) { return true; }
+    std::vector<int> take(cls.size(), 0);
+    std::vector<int> suffix(cls.size() + 1, 0);
+    for (std::size_t i = cls.size(); i-- > 0;) { suffix[i] = suffix[i + 1] + cls[i].count; }
+    bool complete = true;
+    std::function<void(std::size_t, int)> rec = [&](std::size_t i, int r)
+    {
+        if (!complete) { return; }
+        if (r == 0) { if (out.size() >= cap) { complete = false; return; } out.push_back(take); return; }
+        if (i >= cls.size() || suffix[i] < r) { return; }
+        for (int t = std::min(cls[i].count, r); t >= 0; --t)
+        {
+            if (suffix[i + 1] < r - t) { break; }
+            take[i] = t;
+            rec(i + 1, r - t);
+            take[i] = 0;
+        }
+    };
+    rec(0, k);
+    return complete;
+}
+// Pay the delve exile at cast (CR 601.2h), AFTER the cast card left its zone. `pick` = Action::delve_pick against the
+// LIVE classes; -1 = unpinned: the playout policy (pick 0), or in human play the dig chooser asked k times (default =
+// the policy's card). A stale pick (the graveyard changed since the plan) also takes pick 0 -- stated, the
+// stale-pin convention. Within a name, an ungranted copy goes first. Returns the number exiled.
+inline int ApplyDelveExile(GameState& s, int controller, int k, int pick, const std::string& source_name)
+{
+    if (k <= 0) { return 0; }
+    std::vector<Card>& gy = s.players[static_cast<std::size_t>(controller)].graveyard;
+    std::vector<int> chosen_idx;   // graveyard indices to exile
+    const std::vector<DelveClass> cls = DelveClasses(s, controller);
+    const bool human = pick < 0 && g_play_dig_chooser != nullptr && !g_tap_speculating;
+    if (human)
+    {
+        std::vector<int> taken;
+        for (int n = 0; n < k; ++n)
+        {
+            std::vector<Card> examined;
+            std::vector<int> legal;
+            int dflt = -1, best_rank = 99;
+            for (int g = 0; g < static_cast<int>(gy.size()); ++g)
+            {
+                examined.push_back(ZoneCard(gy[static_cast<std::size_t>(g)]));
+                if (std::find(taken.begin(), taken.end(), g) != taken.end()) { continue; }
+                legal.push_back(g);
+                const int rk = DelveExileRank(s, controller, gy[static_cast<std::size_t>(g)]);
+                if (rk < best_rank) { best_rank = rk; dflt = g; }
+            }
+            if (legal.empty()) { break; }
+            int c = (*g_play_dig_chooser)(s, controller, source_name + " (delve: exile " + std::to_string(k - n)
+                                          + " more)", examined, legal, dflt);
+            if (std::find(legal.begin(), legal.end(), c) == legal.end()) { c = dflt; }
+            taken.push_back(c);
+        }
+        chosen_idx = taken;
+    }
+    else
+    {
+        std::vector<std::vector<int>> picks;
+        DelvePicks(cls, k, picks);
+        if (picks.empty()) { return 0; }
+        const std::size_t pi = (pick >= 0 && static_cast<std::size_t>(pick) < picks.size()) ? static_cast<std::size_t>(pick) : 0;
+        const std::vector<int>& take = picks[pi];
+        for (std::size_t ci = 0; ci < cls.size(); ++ci)
+        {
+            int need = take[ci];
+            // ungranted copies first, then granted (most recent last-resort)
+            for (int pass = 0; pass < 2 && need > 0; ++pass)
+            {
+                for (int g = 0; g < static_cast<int>(gy.size()) && need > 0; ++g)
+                {
+                    const Card& gc = gy[static_cast<std::size_t>(g)];
+                    if (gc.m_name.str() != cls[ci].name) { continue; }
+                    if (std::find(chosen_idx.begin(), chosen_idx.end(), g) != chosen_idx.end()) { continue; }
+                    if ((pass == 0) == HasFlashbackGrant(s, controller, gc.m_number)) { continue; }
+                    chosen_idx.push_back(g);
+                    --need;
+                }
+            }
+        }
+    }
+    std::sort(chosen_idx.begin(), chosen_idx.end());
+    std::string names;
+    for (auto it = chosen_idx.rbegin(); it != chosen_idx.rend(); ++it)
+    {
+        const Card gc = gy[static_cast<std::size_t>(*it)];
+        if (!names.empty()) { names = ", " + names; }
+        names = gc.m_name.str() + names;
+        gy.erase(gy.begin() + *it);
+        s.exile.push_back(gc);
+    }
+    if (g_play_event_sink && !g_tap_speculating && !chosen_idx.empty())
+    { EmitPlayEvent(s.turn_number, "cost", source_name + ": delve exiles " + names); }
+    return static_cast<int>(chosen_idx.size());
+}
+// The exile count a cast pays with: the pinned k bounded by the bill's generic part and the graveyard NOW (a stale pin
+// pays what it can -- the payment then fails if the mana does not cover the rest, and the cast is dropped).
+inline int DelveEffectiveCount(int pinned_k, const ManaCost& bill, const GameState& s, int controller, int exclude_number)
+{
+    if (pinned_k <= 0) { return 0; }
+    return std::min(pinned_k, DelveMaxFor(bill, DelveClasses(s, controller, exclude_number)));
+}
+
 inline bool GySelfCastLegal(const GameState& state, int controller, const CardDefinition& spell)
 {
     const std::string& subtype = spell.params.gy_self_cast_requires_control_subtype;

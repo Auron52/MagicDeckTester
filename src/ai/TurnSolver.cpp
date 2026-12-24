@@ -46861,6 +46861,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             && def.params.alt_cost_requires_subtype.empty()
             && !def.params.spectacle_cost.has_value()
             && !(def.params.convoke && def.card.IsCreature())
+            // P5 DELVE: the graveyard pays generic, so the printed cost is no bound (the delve post-pass prices each k).
+            && !def.params.delve
             // MORPH: the face-down cast's {3} is an alternative cost (CR 702.37a) -- gated on its own
             // {3} below, so a 4-mana Firecat on three mana keeps its face-down cast.
             && !def.params.morph_cost.has_value() && !def.params.megamorph_cost.has_value()
@@ -62386,6 +62388,56 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             }
         }
         actions.swap(scry_twins);
+    }
+    // P5 DELVE post-pass (CR 702.66; SpellEffects.h "P5 DELVE"). Each cast of a delve card (hand or graveyard) keeps its
+    // base (k = 0: pay it all in mana) and gains one variant per exile COUNT k = 1..DelveMaxFor -- its Action::cost
+    // reduced by k, so every affordability test downstream reads the real bill -- times, in the DECISION space, every
+    // distinct exile multiset (delve_pick; the sound name-identity fold is the only one). A rollout leaf and human play
+    // emit one variant per k with delve_pick -1 (beyond the horizon the playout policy, pick 0; the human is asked
+    // which cards at payment). Gated on the param, so no existing deck's actions move.
+    {
+        const bool dv_decision = (g_search_candidate_enum || g_condemn_root_turn < 0) && !HumanPlayActive();
+        const std::size_t dv_n = actions.size();
+        for (std::size_t i = 0; i < dv_n; ++i)
+        {
+            const Action& a0 = actions[i];
+            if ((a0.kind != Action::Kind::CastFromHand && a0.kind != Action::Kind::CastFromGraveyard) || a0.delve_count >= 0)
+            { continue; }
+            const CardDefinition* dd = a0.def != nullptr ? a0.def : CardDatabase::Instance().LookupInterned(a0.card_name);
+            if (dd == nullptr || !dd->params.delve) { continue; }
+            int exclude = 0;   // a graveyard cast's own copy is on the stack before the exile is paid
+            if (a0.kind == Action::Kind::CastFromGraveyard)
+            {
+                exclude = a0.gy_card_number;
+                if (exclude <= 0)
+                {
+                    for (const Card& gc : ap.graveyard) { if (gc.m_name == a0.card_name) { exclude = gc.m_number; break; } }
+                }
+            }
+            const std::vector<DelveClass> cls = DelveClasses(state, state.active_player_index, exclude);
+            const int kmax = DelveMaxFor(a0.cost, cls);
+            const Action base = a0;   // copy: push_back below may reallocate
+            for (int k = 1; k <= kmax; ++k)
+            {
+                Action v = base;
+                v.delve_count = static_cast<std::int8_t>(std::min(k, 127));
+                v.cost        = DelveReducedCost(base.cost, k);
+                if (!dv_decision) { v.delve_pick = -1; actions.push_back(std::move(v)); continue; }
+                std::vector<std::vector<int>> picks;
+                if (!DelvePicks(cls, k, picks) && g_play_event_sink == nullptr)
+                {
+                    static std::atomic<bool> s_warned{ false };
+                    if (!s_warned.exchange(true))
+                    { std::fprintf(stderr, "[delve] exile picks exceed Action::delve_pick's 16-bit range; the rest are not offered\n"); }
+                }
+                for (std::size_t p = 0; p < picks.size(); ++p)
+                {
+                    Action w = v;
+                    w.delve_pick = static_cast<std::int16_t>(p);
+                    actions.push_back(std::move(w));
+                }
+            }
+        }
     }
     // MORPH INT-10 (b): after combat, a face-up entry of an end-step-sacrifice creature is dominated by not making it
     // (DecisionProvider::EndStepSacFaceUpDeadAfterCombat states the proof). BEFORE the fold tags, so a hand slot left
@@ -83153,6 +83205,14 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // MANA SPENT (FireOnCastTriggers' contract; executor twin: CastSpellFromHand's x_effective): X's own
         // bill, every reduction applied and {X} folded in, BEFORE the Remand rider joins it. The creature-spell
         // convoke taps below come off it; a free / alternative-cost cast spends none.
+        // P5 DELVE (CR 702.66; SpellEffects.h): the pinned exile pays generic AFTER every reduction, before the Remand
+        // rider joins the bill; the cards go once the cast is paid (below, after the cast card left its zone). A free /
+        // alternative-cost cast has no generic to pay. Executor twin: CastSpellFromHand. 0 for every non-delve card.
+        const int cast_delve = (def.params.delve && !free_cast && !alt_cost)
+            ? DelveEffectiveCount(riders.delve_count, ec, state, state.active_player_index,
+                                  from_graveyard ? cast_zone_number : 0)
+            : 0;
+        if (cast_delve > 0) { ec = DelveReducedCost(ec, cast_delve); }
         int cast_mana_spent = (free_cast || alt_cost) ? 0 : ec.ManaValue();
         if (remand_def != nullptr) { AddRemandRiderCost(ec, state, cast_remand.str()); }
         if (remand_chain_def != nullptr) { AddRemandRiderCost(ec, state, cast_remand_chain.str()); }
@@ -83446,6 +83506,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         if (gy_cast_src >= 0) { ConsumeGyCastPermission(state, state.active_player_index, gy_cast_src, cast_zone_number); }
         if (from_top) { ap.library.DrawTop(); }
         else { zone.erase(it); }
+        // P5 DELVE: the paid exile (the cast card has left its zone, so a graveyard cast cannot exile itself).
+        if (cast_delve > 0) { ApplyDelveExile(state, state.active_player_index, cast_delve, riders.delve_pick, name); }
         // "As an additional cost to cast this spell, sacrifice a creature" -- the GENERIC route
         // (sac_additional_creature: Diabolic Intent, Culling the Weak). Paid here, at CAST, with the
         // mana (CR 601.2h), for EVERY resolution shape -- a to-hand tutor and a ritual alike. This is
