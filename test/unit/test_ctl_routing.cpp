@@ -196,7 +196,7 @@ Decklist CtlNewDeck(const std::string& folder)
         REQUIRE(dl.mainboard.size() == 60);
         return dl;
     }
-    FAIL("no embedded list for " + folder);
+    FAIL("no embedded list for ", folder);
     return {};
 }
 
