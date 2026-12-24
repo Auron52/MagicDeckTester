@@ -2543,6 +2543,17 @@ struct GameState
     static constexpr std::uint8_t kCtlLayerArtifact     = 4;    // Mycosynth Lattice, Liquimetal Coating / Torque, Karn +1
     static constexpr std::uint8_t kCtlLayerLandTypes    = 8;    // Urborg / Yavimaya
     static constexpr std::uint8_t kCtlLayerAnyColor     = 16;   // Mycosynth Lattice's spend-as-any-colour / colourless
+    // P16 ACTIVATION PROHIBITIONS (control decks; SpellEffects.h ActivationBlocked, read at every activation site and
+    // the mana chokepoints): which prohibition statics a game can meet, stamped from both lists (main + sideboard: a
+    // Karn wish brings a sideboard Pithing Needle; the duel's other list through ArmCrossSide). Bits kActStatic*.
+    // DEFAULT 0xFF (an unstamped state -- a unit test, a scenario -- sees all of them; the predicate is still false on a
+    // board holding no such permanent, so the default costs a walk, never a different answer). A DECK CONSTANT, never
+    // folded. INTEGRATOR: one more byte beside deck_ctl_layers -- confirm sizeof(GameState) against the Dominance.h
+    // static_assert (update it with a DECK CONSTANT note if it moved).
+    std::uint8_t             deck_act_statics             = 0xFF;
+    static constexpr std::uint8_t kActStaticName         = 1;   // Pithing Needle (a chosen name, non-mana abilities)
+    static constexpr std::uint8_t kActStaticOppArtifacts = 2;   // Karn, the Great Creator (opponents' artifacts, mana incl.)
+    static constexpr std::uint8_t kActStaticPlayer       = 4;   // Overwhelming Splendor (P14; the enchanted player)
     // THE SEARCHED ELDER GARGAROTH MODE (Plan::attack_choose_mode_choice): PACKED 2 bits per attack-trigger
     // ordinal (ordinal 0 lowest; a field of 0 = that ordinal unpinned, m + 1 = mode m: 0 token / 1 life /
     // 2 draw); -1 = nothing pinned (every trigger takes DecisionProvider::AttackChooseOneModes' front).

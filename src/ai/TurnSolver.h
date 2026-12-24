@@ -4011,6 +4011,20 @@ public:
     // canonical pass -- so the failure mode is "the viewer can't sequence it", never a double
     // apply or a dropped action.
     static bool IsTrailingActivation(Action::Kind k);
+    // P16 THE ACTIVATION KIND TABLE (CR 602 vs 601 / 116 / 605): how an Action::Kind relates to "activated abilities
+    // ... can't be activated" (SpellEffects.h ActivationBlocked; Pithing Needle, Karn, the Great Creator, Overwhelming
+    // Splendor). kActNot = not an activation (a cast, a land play, a special action); kActBattlefield / kActHand /
+    // kActGraveyard = an activated ability of a source in that zone; kActManaBattlefield = a MANA ability of a
+    // battlefield source (Karn only); kActLoyalty = a loyalty ability; kActComposite = several activations in one action
+    // (classified per action in ActionActivationBlocked). A switch with no default: a new Kind fails -Wswitch, and the
+    // unit test "P16 every Action::Kind has a verdict" fails on kActUnknown.
+    enum : int { kActUnknown = 0, kActNot, kActBattlefield, kActManaBattlefield, kActLoyalty, kActHand, kActGraveyard,
+                 kActComposite };
+    static int ActivationClassOfKind(Action::Kind k);
+    // P16: is `a` an activated ability that a prohibition on `state`'s battlefield forbids right now? The ONE test the
+    // CollectActions post-filter and both worlds' trailing activation passes apply (lockstep by construction). False
+    // fast unless GameState::deck_act_statics is set.
+    static bool ActionActivationBlocked(const GameState& state, const Action& a);
     // A trailing activation that must run LAST in its pass, whatever the provider's order: Kessig Wolf
     // Run's "every mana left" pump (TapTargetPump at kTapTargetPumpXAll -- the provider's max-X fold; its
     // books reserve X = 1 only). Read by every trailing-order consumer (TrailingRankOf and both passes'

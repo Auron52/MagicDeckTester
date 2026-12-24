@@ -764,6 +764,7 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
                         if (r >= 0) { req = r; }
                     }
                     else if (HumanPlayActive()) { req = 0; }
+                    if (ActivationBlockedPerm(state, je)) { req = 0; }   // P16: a prohibition stops the counter spend
                     const auto [jdmg, jafter] = JitteDamageMath(
                         base_pw, ds_of[k] != 0, je.charge_counters, jd->params.charge_pump_power, req);
                     power              = jdmg;
@@ -1092,6 +1093,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
             // recorded --jitte answer take the chooser branch above; autonomous play (env unset)
             // and search rollouts (HumanPlaySuppress) keep the greedy default -- byte-identical.
             else if (HumanPlayActive()) { req = 0; }
+            if (ActivationBlockedPerm(state, je)) { req = 0; }   // P16: a prohibition stops the counter spend
             const auto [jdmg, jafter] = JitteDamageMath(
                 base_pw, ds, je.charge_counters, jd->params.charge_pump_power, req);
             power             = jdmg;

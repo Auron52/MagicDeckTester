@@ -2435,6 +2435,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
         { return !paying_snow || def.card.HasSupertype(Supertype::Snow); }
         if (!dmgev::CanPayManaTapLife(state, active, def)) { return false; }
         if (LandTapSick(state, p)) { return false; }   // P15: a summoning-sick land creature (Living Plane, CR 302.6)
+        if (ManaAbilityBlocked(state, p)) { return false; }   // P16: an opposing Karn, the Great Creator
         if (paying_snow && !def.card.HasSupertype(Supertype::Snow)) { return false; }
         if (feeding && (def.params.creature_mana_only || BigSpellOnlySource(def.params))) { return false; }
         if (reserved_mask)   // reservation audit: a held source is not tappable this attempt

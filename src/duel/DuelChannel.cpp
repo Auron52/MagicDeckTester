@@ -125,6 +125,7 @@ bool CrossSideCard(const CardDefinition& d)
         // projection (PerformUpkeepCursePuts skips a projected Misfortunes).
         || p.enchant_player
         || CtlLayerBits(p) != 0   // P15: Humility / Living Plane / Lattice / Liquimetal / Urborg act on the other state
+        || ActStaticBits(p) != 0  // P16: Pithing Needle / Karn's prohibitions bind the other side's activations
         || d.duel_cross_side;   // WP6 (G7): the param-key scan (CardDefinition::duel_cross_side)
 }
 
@@ -147,6 +148,8 @@ void ArmCrossSide(GameState& s, const std::vector<Card>& other_mainboard)
         // Yavimaya; a Liquimetal grant on one of ours).
         if (const std::uint8_t cb = CtlLayerBits(d->params); cb != 0)
         { s.deck_has_type_statics = true; s.deck_ctl_layers |= cb; }
+        // P16: the other side's Pithing Needle / Karn prohibit this side's activations (in this side's own process).
+        s.deck_act_statics |= ActStaticBits(d->params);
     }
 }
 

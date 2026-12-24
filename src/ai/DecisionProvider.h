@@ -326,6 +326,15 @@ public:
     // cascade applies the choice; deck-specific preferences belong in provider overrides.
     virtual uint16_t ChosenCreatureSubtypeId(const GameState& state, int controller,
                                               const CardDefinition& entering) const;
+    // P16 Pithing Needle's name menu (SpellEffects.h NeedleNameMenu builds `menu` from the state: the inert class "" and
+    // every distinct name with a non-mana activated ability among the opponent's cards the state holds). A provider may
+    // ORDER the menu or RESTRICT it (a lossy restriction ships default off and is a USER question); the engine re-adds
+    // the inert class if a provider dropped it (naming nothing is always available). The front is the unpinned pick
+    // (a put, the playout beyond the horizon). The duel's DuelBase override APPENDS the matchup names (the opponent's
+    // printed list, OpponentProfile::decklist) -- knowledge the engine's state cannot see, not a narrowing.
+    virtual std::vector<std::string> NeedleNameCandidates(const GameState&, int /*controller*/,
+                                                          std::vector<std::string> menu) const
+    { return menu; }
     // Upper bound on freshly entered Wanderwine Prophets that can deal combat
     // damage this turn. The generic search keeps every entrant; a deck provider
     // may prove a lower bound from its available haste sources.

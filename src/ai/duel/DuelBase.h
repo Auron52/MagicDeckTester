@@ -758,6 +758,19 @@ public:
             return a.targets.size() < b.targets.size();
         });
     }
+    // P16 Pithing Needle: the matchup names (the opponent's printed list) join the state-derived menu, each one with a
+    // non-mana activated ability (CardDefinition::nonmana_activation), after the names already there (the menu's own
+    // order -- battlefield first -- stands). Appends only; the inert class stays where the engine put it.
+    std::vector<std::string> NeedleNameCandidates(const GameState&, int, std::vector<std::string> menu) const override
+    {
+        for (const auto& e : m_opp.decklist)
+        {
+            const CardDefinition* d = CardDatabase::Instance().Lookup(e.first);
+            if (d == nullptr || !d->nonmana_activation) { continue; }
+            if (std::find(menu.begin(), menu.end(), d->card.m_name.str()) == menu.end()) { menu.push_back(d->card.m_name.str()); }
+        }
+        return menu;
+    }
     // The opponent's biggest single burn to a creature: the largest `damage` among its printed direct-damage cards.
     int AltisaurBurnReach() const
     {
