@@ -5666,6 +5666,13 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Mutilate": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{2}{B}{B}",
+    "oracle_text": "All creatures get -1/-1 until end of turn for each Swamp you control.",
+    "type_line": "Sorcery"
+  },
   "Muxus, Goblin Grandee": {
     "cmc": 6.0,
     "keywords": [],

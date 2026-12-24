@@ -17784,6 +17784,7 @@ static int BorosMode3ExtraStrike(const GameState& state, bool is_pre_combat,
                 || b.sac_source_id == target || b.sac_victim_id == target
                 || (b.def && (b.def->params.damage_all_creatures > 0
                               || !b.def->params.damage_all_creatures_x_per_subtype.empty()
+                              || !b.def->params.all_creatures_minus_x_per_land_subtype.empty()
                               || b.def->params.damage_all_creatures_count_creatures
                               || b.def->params.x_damage_each_creature_and_player)))
             { may_leave_or_tap = true; break; }
@@ -83177,6 +83178,14 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // Toxic Deluge: all creatures -X/-X, the SBA deaths at once (shared helper -- executor twin in
             // EffectHandler's Custom-spell resolution, lockstep). The X life was paid at the cast.
             ResolveAllCreaturesMinusX(state, state.active_player_index, def, chosen_x);
+        }
+        else if (!def.params.all_creatures_minus_x_per_land_subtype.empty())
+        {
+            // Mutilate (W1-3): -X/-X, X = our Swamps at resolution -- the executor twin in EffectHandler's
+            // Custom-spell resolution (lockstep).
+            ResolveAllCreaturesMinusX(state, state.active_player_index, def,
+                                      CountControlledLandsWithSubtype(state, state.active_player_index,
+                                          def.params.all_creatures_minus_x_per_land_subtype));
         }
         else if (def.params.x_damage_each_creature_and_player)
         {
