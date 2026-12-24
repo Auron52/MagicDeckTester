@@ -182,8 +182,8 @@ so a decision with several flagged sibling plans gives a mixed class.
 
   The bound, the payer's own completeness and activations are all outside what a payment-only line backtracker can
   repair. Together they are 3 of the 6.
-- **Is the summed bound too tight?** It is sound except when a source leaves between casts (above): 1 of 15
-  root-infeasible lines the oracle could classify.
+- **Is the summed bound too tight?** It is sound except when a source leaves between casts (above): 1 of the 24
+  root-infeasible lines that paired with an oracle flag.
 - **Is it too loose?** It ignores arrival time, so a mana rock pays its own cost. `Sol Ring{1} > Pilgrim{G}` passes
   the bound because Sol Ring's {C}{C} counts toward `{1}{G}`. That is why lines like this land in exhausted (2-16
   payer calls) instead of root-infeasible (1 call).
