@@ -388,3 +388,19 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   default profile). The card-score profile will move play; re-read cost after it.
 - NEXT: bar verdict -> build PRIVATE (revert) -> `analyze_deck.py decks/Cantrips/Cantrips.cod --no-rebuild` under
   heavy.lock (card-score profile) -> suite admission (suite_gate --cost) -> Stage 5 -> integrate -> viewer -> tell USER.
+
+## 10:30 UTC (12-24) — SAME-RUN BAR: 0.696x (with NWF); NWF not adoptable; profile gen running
+- `bar-read/` (ONE batch, Hinata d5 b30 300 games s2002/s3003 gi0-149 + the 200 Cantrips games, interleaved, Triple +
+  lane paused): Hinata 37.4 s/game, Cantrips 26.0 s excl bottoming -> **0.696x** (CPU 0.698x). Old 3x-incl bar: 2.61x
+  PASS. The 66.2 s Hinata denominator is stale (Hinata top games: s3003 gi102 3621 s, gi63 1032 s, gi110 770 s).
+- These Cantrips jobs had NWF=true. NWF (MTG_NATIVE_WINDOW_PASS_FIDELITY, own lever, default OFF) measured C->N turn-sum
+  +2 (better 1 / worse 3) -> fails the net<=0 adoption bar regardless of recovery; recover-n killed (own experiment).
+  Without NWF the excl-bottoming cost is ~5% higher -> **~0.73x**. Shortfall to 0.65x ~11%.
+- USER 12-24: "Let's wait on Triple Triad if there is significant work there. I would like to start a new deck
+  tonight, since there is a reset coming up tomorrow." -> Triple on-b50 (pid 49921) STAYS SIGSTOPped (bar-read's CONT
+  patched out); its flock 43639 still holds heavy.lock. QUESTION to USER: which new deck (none queued: only Triple and
+  Enchanted Evening [parked, goldfish-disabled] lack profiles on the shared branch).
+- RUNNING: `profile/` = `analyze_deck.py decks/Cantrips/Cantrips.cod --no-rebuild --offline --analyzer-seed 20261224`
+  in PRIVATE (Release = 64c49936f, play-identical to HEAD 0bc3673ec), bg bikp2xach, DONE marker profile/DONE.
+- RUNNING: per-node agent (Opus) in PRIVATE: charge-preserving, byte-identical lone-window / repeated-work cuts; builds
+  Profile only until profile/DONE; scratch build/scratch/claude-cantrips-pernode/; handoff logs/cantrips-pernode/.
