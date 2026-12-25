@@ -1,0 +1,1321 @@
+# Open USER questions: control-deck integration and 1v1 duel work (consolidated 2026-12-25)
+
+One place for every open question that needs the USER. Questions are grouped by deck, then by cross-deck control
+items, then by duel architecture (W3), then by the duel small set. Answer by ID (for example "X-1: yes for
+Counterspells and Atemsis only"). Every item has a default already in force. Nothing is waiting on an answer:
+agents keep working on the defaults (CLAUDE.md "NEVER BLOCK ON A QUESTION").
+
+**What is in.** Only real questions: a USER-owned decision whose data is in, an ambiguity, a card or deck fact only the
+USER knows, or a design fork no rule settles. Status, items still being measured, and items a CLAUDE.md rule or a
+recorded ruling already decides are in the appendices, labelled as information.
+
+**Sources merged (and deduplicated).**
+- `docs/design/control-decks-checkpoint.md`
+- `docs/design/control-decks-integration-plan.md` §8 (cited as "plan Q#")
+- `docs/design/analysis-Counterspells.md` (cited as "ledger Q#")
+- `logs/control-decks/USER-RULINGS.md`, every `logs/control-decks/*handoff*.md`, `premerge-notes.md`, and the per-card
+  research drafts `logs/control-decks/<Deck>/*.json`
+- the cast-order drafts on `wip/castorder-a` (da428e64d), `-b` (3cf0b1626), `-c` (f68a88939) and `-d` (4a0de6da1),
+  under `docs/design/cast-order-drafts-2026-12-24/`
+- the W3 design docs `duel-control-response-architecture.md` §13, `duel-stack-priority.md` §5 and
+  `duel-hold-vs-deploy.md` §8
+- `docs/design/duel-claude-handoff.md`, `duel-handoff.md`, `duel-small-set-stages.md`,
+  `duel-open-questions-2026-12-22.md`, and `logs/duel/claude-play-sweep-2/SUMMARY.md`
+
+**Applies to every cast-order item (the "-0" question of each deck).**
+- **Your 10-14 ruling:** a generic cast order is never good. An agent drafts a per-deck order and you review it.
+- **The drafts are documents only.** No code exists. Until you approve, every one of these 16 decks plays the generic
+  tiers. The provider routing is being fixed on `wip/ctl-routing`, but that fix is not integrated yet.
+- **No draft has been measured.** Every argument in them comes from card text and code reading.
+- **The lists follow your 12-20 rule** ("full list, one item per position"): every draft has distinct positions.
+- **Two drafts share a position, and will be split per that rule** (no answer needed unless you want a specific
+  position):
+  - Boros Control #20 holds both the Boros Charm 4-damage mode and its double-strike mode.
+  - Madness #6 holds both Plargg and Augusta.
+- **Main-1/main-2 columns are advisory today** on decks whose `DeckUsesSecondMain` is false. See X-1.
+
+---
+
+## Top 10: answers that unblock the most work
+
+1. **X-1: Searched main 2 for the new control decks in the duel.** Five drafts' main-2 rules (Counterspells,
+   Atemsis, Swamps, Boros, plus the m2 rows of Isochron, Madness and Blue Lifegain) are inert without it.
+2. **X-2: Which new decks are duel-only.** This decides the validation route (goldfish suite vs duel) for AD,
+   Counterspells, Humility, RLD and Isochron, and whether their goldfish cast-order columns matter.
+3. **X-3: A standing duel census tier.** This is the regression route for every duel-only deck. Without it, those
+   decks have no standing ground truth.
+4. **X-9: E7 (searched hand cycling) vs your 2026-09-29 dig ruling.** Landing W1-1 (`wip/ctl-w1`) needs this
+   answered. The temporary selector `MTG_HAND_CYCLE_SEARCH` is deleted once you rule.
+5. **CS-0, CS-4 and CS-5: the Counterspells cast order, Cryptic's counter-own-spell mode, and the draw-the-opponent
+   modes.** Counterspells is the first deck whose cards are fully in (I1, `wip/counterspells-cards` d79a583d9).
+6. **CR-0: the Crucible cast order.** The plan named Counterspells and Crucible as the first two orders to settle.
+7. **X-10: How the opponent makes choices for us** (the Fact or Fiction split, Intuition, Gifts Ungiven, Linessa's
+   Grandeur, Syphon Mind). `wip/ctl-p8` and `wip/w3-modal` both land on this model.
+8. **R-1 and R-2: the counter-war route, and your tax-counter prune.** These decide the shape of R4/R5, the step that
+   moves every deck with counters.
+9. **AD-1: Karn's sideboard as a wish toolbox.** This decides whether 10 cards exist at all in Artifact Destruction
+   (`wip/ctl-p16` built the toolbox).
+10. **D-1, D-2 and D-4: duel levers whose A/B data is in** (`MTG_DUEL_LIFE_TIE`, `MTG_DUEL_HEX_TAX_ORDER`, and the
+    Terastodon menu cap). These are cheap to decide, and the census runs can then carry the chosen defaults.
+
+---
+
+## Per-deck questions
+
+### Arcane (`wip/castorder-c`, `Arcane.md`)
+
+**ARC-0. Approve the cast order and the splice rule?**
+- **Order:**
+  - 0 land drop
+  - 1 Sol Ring
+  - 2 Utopia Sprawl
+  - 3 Wild Growth
+  - 4 Pyromancer Ascension (range: back to after #7)
+  - 5 Reach Through Mists
+  - 6 Peer Through Depths
+  - 7 Eerie Procession
+  - 8 Kodama's Reach
+  - 9 Psychic Puppetry
+  - 10 Rend Flesh
+  - 11 Wear Away
+  - 12 Glacial Ray (either main)
+  - 13 Ire of Kaminari (either main)
+  - 14 Evermind (splice-only, never cast)
+- **Hooks:**
+  - `OrderOpaqueCastsByRank` = true. Without it the cantrips make almost every cast set order-opaque, and the order
+    barely applies.
+  - The splice rule: a host spell is cast before the standalone cast of any card spliced onto it. This is legality,
+    and it outranks every slot.
+  - Copies of one card keep plan order.
+- **Default:** the generic order. The lever is "default ON after approval".
+- **Recommendation:** approve.
+
+**ARC-1. Pyromancer Ascension before the cantrips (#4), with a range back to after #7?**
+- The alternative is to cast it after the draws.
+- **Default:** before, with the range.
+- **Recommendation:** approve. Ascension only counts instants and sorceries cast after it is on the battlefield, so
+  casting it after the cantrips throws those quest-counter chances away. The range keeps lines that cannot otherwise
+  be paid.
+
+**ARC-2. Psychic Puppetry early (#9), as a mana spell?**
+- Untapping a land that carries both Utopia Sprawl and Wild Growth gives up to 3 mana. That puts it ahead of the
+  removal and burn.
+- The alternative is late, as a tap-down.
+- **Default:** early.
+- **Recommendation:** approve. In goldfish the tap-down has no target that matters, and the mana enables the turn.
+
+### Artifact Destruction (`wip/castorder-c`, `Artifact Destruction.md`; cards: `wip/ctl-p1a`, `wip/ctl-p1b`, `wip/ctl-p16`)
+
+**AD-0. Approve the cast order?**
+- **Order:**
+  - 0 land drop
+  - 1 Liquimetal Torque
+  - 2 Birds of Paradise
+  - 3 Liquimetal Coating
+  - 4 Gorilla Shaman
+  - 5 Copy Artifact
+  - 6 Karn, the Great Creator
+  - 7–14 Karn's wish cards: Mycosynth Lattice, Isochron Scepter, Sculpting Steel, Pithing Needle, Ratchet Bomb,
+    Tormod's Crypt, Sword of Sinew and Steel, Sylvok Replica (these positions exist only if AD-1 = toolbox)
+  - 15 Smash
+  - 16 Battle Display (Embereth Shieldbreaker's adventure)
+  - 17 Shattering Spree
+  - 18 Ancient Grudge (its flashback rides this slot)
+  - 19 Shattering Pulse
+  - 20 Embereth Shieldbreaker (creature, from hand or exile)
+  - 21 Trygon Predator
+  - 22 Muddle the Mixture (counter, nominal)
+- **Main phase:** every cast is m1.
+- **Hooks:** `OrderOpaqueCastsByRank` is needed because Smash draws.
+- **Default:** the generic order.
+- **Recommendation:** approve (subject to AD-1).
+
+**AD-1. Karn, the Great Creator −2 and the side zone (plan Q4).**
+- **Card:** −2 reads "You may reveal an artifact card you own from outside the game … put it into your hand."
+- **What the side zone holds:** 10 artifacts in the `.cod`: 2 Mycosynth Lattice, Sword of Sinew and Steel, Pithing
+  Needle, Ratchet Bomb, Isochron Scepter, Tormod's Crypt, 2 Sculpting Steel, Sylvok Replica.
+- **Choice:**
+  - (a) It is Karn's wish toolbox: reachable in every game, including goldfish, each card a singleton that is used up
+    when fetched (the Living Wish precedent).
+  - (b) It is a real games-2/3 sideboard: not reachable in game 1.
+- **Default:** (a). This is what `wip/ctl-p16` built.
+- **Why it matters:** Sculpting Steel and the Sword are reachable only through Karn, so under (b) they never play.
+- **Recommendation:** (a). It is the only reading that gives those 10 cards a role, and it matches how wish decks are
+  built.
+
+**AD-2. Copy Artifact before the removal**, so it can copy the opponent's Sol Ring or Vial before we destroy it?
+- **Default:** yes.
+- **Recommendation:** approve. Copy first loses nothing, because the removal still resolves afterwards.
+
+**AD-3. Smash first among the removal spells, for its draw?**
+- The alternative is mana-value or name order.
+- **Default:** yes.
+- **Recommendation:** approve. This is the draw-first principle.
+
+**AD-4. Removal target order, as a provider ORDER that removes nothing.**
+- **Order:** Aether Vial > opposing mana artifact > artifact creature > a land that Liquimetal Coating has made an
+  artifact (using the LD order in X-6) > a Coated enchantment.
+- **Trygon Predator's trigger:** the same order, plus enchantments.
+- **Default:** as written.
+- **Recommendation:** approve. It is an order only, so the search still sees every target.
+
+(Duel-only status: see X-2.)
+
+### Atemsis (`wip/castorder-a`, `Atemsis.md`; research `logs/control-decks/Atemsis/`)
+
+**ATM-0. Approve the cast order and the attack-turn rule?**
+- **Order:**
+  - 1 Sol Ring
+  - 2 Myriad Landscape fetch (it shuffles, so it comes before every top-setter)
+  - 3 Lórien Revealed islandcycling
+  - 4 land drop (Island, or Mystic Sanctuary with its top-set, or the Jwari / Silundi land faces)
+  - 5 Ponder
+  - 6 Atemsis loot
+  - 7 Slip Through Space
+  - 8 Archmage's Charm, draw mode
+  - 9 Sapphire Medallion
+  - 10 Teferi, Mage of Zhalfir
+  - 11 Narset
+  - 12 Narset −2
+  - 13 Silundi Vision
+  - 14 Cryptic Command, draw+tap or draw+bounce
+  - 15 Flow of Knowledge
+  - 16 Lórien Revealed cast
+  - 17 Treasure Cruise (delve never exiles Commit // Memory; a searched pin)
+  - 18 Dig Through Time
+  - 19 Atemsis cast
+  - 20 Commit, tucking a blocker (duel, main 1 only)
+  - 21 Memory, always last
+  - 22–25 nominal (response-only): Counterspell, Memory Lapse, Jwari Disruption, Dismiss
+- **Attack-turn rule:** on a turn an untapped, non-sick Atemsis can attack, every cast not needed before combat goes to
+  main 2.
+  - Slip Through Space, Cryptic tap/bounce, Commit on a blocker and (in the duel) Teferi stay main 1.
+  - This needs a conditional `MainPhaseOverride`.
+- **Mechanism:** a new `AtemsisProvider`, inherited by `AtemsisDuel`.
+- **Default:** the generic order.
+- **Recommendation:** approve.
+
+**ATM-1. Land drop (#4) before Ponder** (a departure from principle 1, "draw first").
+- See X-5; answer the two decks together.
+- **Default:** land first.
+- **Recommendation:** approve. Flow of Knowledge counts Islands, and Mystic Sanctuary's top-set must come before the
+  draws that would pick the card up.
+
+**ATM-2. Duel: Teferi before every big spell of the turn.**
+- Only the cantrips, Archmage's Charm and Medallion go ahead of him. Once he is out, the opponent can act only at
+  sorcery speed, so nothing cast later can be countered.
+- **Default:** yes.
+- **Recommendation:** approve.
+
+**ATM-3. Atemsis attack turn: hold every non-essential cast to main 2**, so the hand keeps six distinct mana values at
+combat damage.
+- **Depends on X-1.** Without a searched main 2 this rule is inert.
+- **Default:** yes.
+- **Recommendation:** approve.
+
+**ATM-4. Memory always last**, after every other cast and after delve, because it shuffles the hand and graveyard away?
+- **Default:** yes.
+- **Recommendation:** approve.
+
+**ATM-5. Discard buckets for Atemsis (USER-owned; plan Q5).**
+- **(a) Commit // Memory as a PREFERRED discard** for Flow of Knowledge and the Atemsis loot ({2}{U},{T}: draw two,
+  then discard). Memory has aftermath ("cast only from your graveyard"), so discarding it enables it.
+- **(b) Keep mana-value diversity for Atemsis's reveal** (it wins on six different mana values). Loot and cleanup
+  discards would drop a duplicate mana value before a singleton.
+- Both would be ORDER-only hints: the `tap_post_draw_discard` axis still branches over every card.
+- **Default:** no special bucket; the searched discard fan decides. (b) exists as a written proposal in
+  `logs/control-decks/Atemsis/atemsis-all-seeing.json` (`cpp_changes[7]`).
+- **Recommendation:** adopt both as ORDER hints. Neither removes a line, and both match how the deck wins.
+
+### Blue Lifegain (`wip/castorder-b`, `Blue Lifegain.md`)
+
+**BL-0. Approve the cast order?**
+- **Order:**
+  - 0 land drop (a Karoo goes after the other lands are tapped; not dropping a land, to keep Land Tax live, is a
+    searched line)
+  - 1 Aetherflux Reservoir
+  - 2 Copy Artifact
+  - 3 Alhammarret's Archive
+  - 4 Well of Lost Dreams
+  - 5 Fabricate
+  - 6 Trinket Mage (m2)
+  - 7 The One Ring (either main)
+  - 8 Venser's Journal (m2)
+  - 9 Ivory Tower (m2)
+  - 10 Scroll Rack (m2)
+  - 11 Land Tax (m2)
+  - 12 Paradox Haze (m2)
+  - 13 Porphyry Nodes (m2; must follow Trinket Mage, or it is sacrificed on an empty board)
+  - 14 Foil (nominal)
+  - 15 Ancestral Vision (nominal)
+- **Exception C1:** Copy Artifact goes right after the artifact it copies, when that artifact is cast in the same main.
+- **Default:** the generic order. The lever is `MTG_BLUE_LIFEGAIN_CAST_ORDER`, with its default set by you.
+- **Recommendation:** approve.
+
+**BL-1. Ancestral Vision: sideboard or main deck?** (A deck fact.)
+- `decks/Blue Lifegain/*.cod` lists 2 Ancestral Vision in `<zone name="side">`.
+- The integration plan counted it as a deck card, so it is being implemented anyway on `wip/ctl-w1-3`. That costs
+  nothing if it stays in the sideboard.
+- **Choice:**
+  - (a) sideboard; it stays out of play;
+  - (b) meant for the main 60, in which case: replacing which cards?
+- **Default:** (a), with position 15 nominal.
+- **Recommendation:** (a), unless you meant it for the main deck.
+
+**BL-2. Fabricate after the engine artifacts** (Reservoir, Copy Artifact, Archive, Well), not first under draw-first?
+- Fabricate's pick is chosen, so casting it first gives no information, and casting it later gains life off the
+  Reservoir.
+- **Default:** as drafted.
+- **Recommendation:** approve.
+
+### Boros Control (`wip/castorder-a`, `Boros Control.md`)
+
+**BC-0. Approve the cast order?**
+- **Order** (goldfish / duel):
+  - 1 Orim's Chant, unkicked, on the opponent (never / m1)
+  - 2 Sol Ring
+  - 3 Isochron Scepter activation, Scepter already on the battlefield
+  - 4 Boros Charm, indestructible mode (duel)
+  - 5 Pyroclasm
+  - 6 Wrath of God
+  - 7 Day of Judgment
+  - 8 Farewell (mode mask searched)
+  - 9 Jokulhaups (5–9: never in goldfish, m1 in the duel)
+  - 10 Isochron Scepter cast, with a searched imprint
+  - 11 Scepter activation, Scepter cast this turn
+  - 12 Ajani Vengeant
+  - 13 Ajani loyalty ability
+  - 14 Elspeth, Sun's Champion
+  - 15 Elspeth loyalty ability
+  - 16 Assemble the Legion
+  - 17 Magma Jet
+  - 18 Lightning Bolt
+  - 19 Lightning Helix
+  - 20 Boros Charm, 4 damage (its double-strike mode gets its own position, per the 12-20 rule)
+  - 21 Unexpectedly Absent
+  - 22 Everybody Lives! (response only)
+- **Spine:** lock and indestructible effects, then sweepers, then our permanents, then instants. It uses
+  `FixesTrickBeforeSweeperOrder`, the Loran's Escape precedent.
+- **Default:** the generic order. Until routing lands, the deck is misrouted to `AntiLifegainProvider`.
+- **Recommendation:** approve.
+
+**BC-1. Orim's Chant first in our own turn, in the duel.** This is the same question as ISO-3; see X-7.
+
+**BC-2. Jokulhaups before the planeswalkers and Assemble the Legion**, paying for them with floated mana?
+- The alternative is to cast the walkers and Assemble first, since they survive Jokulhaups either way. Casting them
+  after keeps Elspeth's +1 tokens alive.
+- **Default:** Jokulhaups first.
+- **Recommendation:** approve.
+
+**BC-3. Instants after every sorcery-speed cast on our own turn?** Burn is the leftover-mana sink, and is otherwise
+held.
+- **Default:** yes.
+- **Recommendation:** approve.
+
+**BC-4. Split Isochron Scepter's activation into two rows?**
+- An already-out Scepter activates at #3, before the sweepers that would kill it.
+- A Scepter cast this turn activates at #11.
+- **Default:** yes (the EE Grove precedent).
+- **Recommendation:** approve.
+
+### Counterspells (`wip/castorder-a`, `Counterspells.md`; ledger `docs/design/analysis-Counterspells.md`; cards: I1 `wip/counterspells-cards` d79a583d9)
+
+**CS-0. Approve the cast order? (ledger Q6)**
+- **Order:**
+  - 1 land drop (Island, or Mystic Sanctuary with its top-set)
+  - 2 Miscalculation cycling
+  - 3 Archmage's Charm, draw mode
+  - 4 Sapphire Medallion
+  - 5 Fact or Fiction
+  - 6 Cryptic Command, draw+bounce or draw+tap (main 1 on a Gearhulk attack turn)
+  - 7 Snapcaster Mage (m2)
+  - 8 Snapcaster's flashback cast (m2)
+  - 9 Torrential Gearhulk, with its searched recast (m2)
+  - 10 Sublime Epiphany (m2)
+  - 11–16 counter riders only, nominal: Dismiss, Counterspell, Memory Lapse, Spell Snare, Miscalculation cast, Force
+    of Will (last, so it keeps its pitch fodder)
+- **What it cannot do:** a cast order does not decide holding versus deploying. That is WP-C6 (`wip/w3-hold`).
+- **Default:** the generic order, which puts Medallions early.
+- **Recommendation:** approve.
+
+**CS-1. Land drop before the draws.** See X-5.
+- At depth > 0, `fold_land` already folds the drop timing, so this mainly fixes the depth-0 and playout order.
+- **Default:** land first.
+- **Recommendation:** approve.
+
+**CS-2. Draws that Medallion cannot discount go before Medallion; Medallion goes before every discounted spell.**
+- The undiscounted draws are Miscalculation cycling and Archmage's Charm.
+- The alternative is Medallion always first.
+- **Default:** those two draws first.
+- **Recommendation:** approve.
+
+**CS-3. Duel: every own-turn cast in main 2**, except Cryptic's tap-before-combat line.
+- **Depends on X-1.**
+- **Default:** yes.
+- **Recommendation:** approve.
+
+**CS-4. Cryptic Command's "counter target spell" mode aimed at our OWN spell (plan Q10, ledger Q2).**
+- **The line:** it is legal. The only line it adds is "counter my own instant so that a later Torrential Gearhulk can
+  recast it free".
+- **Default:** OMITTED, marked PROVISIONAL, on I1 (`deferrals[0]`, via the Remand self-target rider
+  `Action::remand_by`).
+- **The rule:** under your 2026-12-22 prune rule, removing lines needs data plus your agreement. So the
+  rule-consistent default would be to offer it.
+- **Choice:**
+  - (a) offer it, and measure an "omit" lever later if the census shows waste;
+  - (b) agree to the omission now.
+- **Recommendation:** (a).
+
+**CS-5. Draw-the-opponent modes, offered only when they deck the opponent? (plan Q11, ledger Q3, W3 R10)**
+- **Cards:** Archmage's Charm ("target player draws two cards") and Sublime Epiphany ("target player draws a card").
+- **History:** I1 followed the Stroke of Genius prune and offered the opponent target only when the draw decks them.
+  That Stroke prune is itself an open question in `docs/design/analysis-Accomplished Alchemist.md`: its opponent
+  branch takes only the minimal lethal X, which drops non-lethal multi-turn deck-outs.
+- **Current state:** `wip/w3-modal` (86a9a4cd4) follows the completeness rule. The engine always offers it, and the
+  decking-only restriction becomes a default-OFF lever (R10). Humans see both modes either way.
+- **Choice:**
+  - (a) keep "offer always", and adopt the R10 restriction only with data;
+  - (b) agree to the decking-only restriction now;
+  - Also: should the Accomplished Alchemist Stroke prune follow the same answer?
+- **Recommendation:** (a), and the same answer for Stroke for consistency. A mill-the-opponent line over several turns
+  is real against a 60-card duel library.
+
+**CS-6. Torrential Gearhulk (plan Q9, ledger Q7; a fact about how you play it).**
+- **Question:** do you ever flash it in only as a blocker or end-step threat, and decline the recast?
+- **Default:** both options are offered either way. Your answer only informs a later provider ORDER.
+- **Recommendation:** answer when convenient; low priority.
+
+(The tax-counter prune is R-2. Fact or Fiction's split is X-10. The Sublime Epiphany partial is in X-11. Duel-only
+status is X-2.)
+
+### Crucible (`wip/castorder-a`, `Crucible.md`; cards: `wip/ctl-p6`, `wip/ctl-p1b`)
+
+**CR-0. Approve the cast order?**
+- **Order:**
+  - 1 Inquisition of Kozilek (range: falls behind the land drop when the drop pays for it)
+  - 2 Thoughtseize (same range)
+  - 3 Toxic Deluge (duel only; before any of our creatures enters)
+  - 4 Sylvan Scrying
+  - 5 Strip Mine activation
+  - 6 Wasteland activation (5 and 6 come before the drop that replays them through Crucible)
+  - 7 Verdant Catacombs crack
+  - 8 Windswept Heath crack (duel timing per `DuelLandTimingFold`)
+  - 9 Crucible of Worlds (range: falls behind the land drop when its mana is needed)
+  - 10 first land drop (engine-owned; falls to position 0 when its mana pays for #1–#9)
+  - 11 Exploration
+  - 12 Azusa
+  - 13 Icetill Explorer
+  - 14 Thalia and The Gitrog Monster
+  - 15 Crop Rotation
+  - 16 Maelstrom Pulse (either main)
+  - 17 Abrupt Decay (or held)
+  - 18 Profane Tutor, suspended (m2)
+  - 19 Indatha Triome cycling
+  - 20 Karakas activation
+  - 21 Maze of Ith (nominal)
+- **Extra land drops** are searched continuations and are never ranked.
+- **Default:** the generic order. Until routing lands, the deck is misrouted to `AntiLifegainProvider`.
+- **Recommendation:** approve.
+
+**CR-1. Discard before the land drop**, when lands already in play can pay for it?
+- The alternative is the land always first.
+- **Default:** discard first, with the fallback range.
+- **Recommendation:** approve. The discard sees their hand before we commit the land.
+
+**CR-2. Strip Mine / Wasteland in our own main, before the drop**, so Crucible replays it the same turn (the lock)?
+- The alternative is the opponent's upkeep, which gives no extra information.
+- **Default:** our own main, before the drop.
+- **Recommendation:** approve.
+
+**CR-3. Drop enablers cheapest first** (Exploration, Azusa, Icetill Explorer, Gitrog), all ahead of the extra drops?
+- **Default:** yes.
+- **Recommendation:** approve.
+
+**CR-4. Profane Tutor last**, suspended with leftover mana?
+- **Default:** yes.
+- **Recommendation:** approve.
+
+(The LD target order is X-6. The discard-lock fairness rule is X-8.)
+
+### Grandeur (`wip/castorder-c`, `Grandeur.md`; cards: `wip/ctl-p7`, `wip/ctl-p8`, `wip/ctl-p10`)
+
+**GR-0. Approve the cast order?**
+- **Order:**
+  - 0 land drop
+  - 1 Sol Ring
+  - 2 Birds of Paradise
+  - 3 Intuition
+  - 4 Gifts Ungiven
+  - 5 Buried Alive
+  - 6 Reanimate
+  - 7 Animate Dead
+  - 8 Dance of the Dead
+  - 9 Unburial Rites (its flashback rides this slot)
+  - 10 Oriss, Samite Guardian
+  - 11 Linessa, Zephyr Mage
+  - 12 Soul of Innistrad
+  - 13 Pack Hunt
+  - 14 Creeping Renaissance (its flashback rides this slot)
+- **Main phase:** all m1.
+- **P7's reanimation casts:** they need a cast-order position, which P7 surfaced as yours. Positions 6–9 are that
+  answer.
+- **Default:** the generic order.
+- **Recommendation:** approve.
+
+**GR-1. Intuition and Gifts Ungiven before Buried Alive?**
+- They come first for information, and the cards they bin may make Buried Alive unnecessary.
+- The alternative is Buried Alive first.
+- **Default:** Intuition and Gifts first.
+- **Recommendation:** approve.
+
+**GR-2. Dance of the Dead last among the cheap reanimation spells?**
+- Its creature enters tapped and does not untap without paying {1}{B}.
+- The alternative is plain mana-value and name order.
+- **Default:** last.
+- **Recommendation:** approve.
+
+(The opponent's pick for Intuition and Gifts, and Linessa's Grandeur returns, are X-10.)
+
+### Humility (`wip/castorder-d`, `Humility.md`; cards: `wip/ctl-p14`, `wip/ctl-p15`)
+
+**HUM-0. Approve the cast order?**
+- **Order:**
+  - 1 land drop
+  - 2 Utopia Sprawl
+  - 3 Wild Growth
+  - 4 Idyllic Tutor (it shuffles)
+  - 5 Enchantress's Presence
+  - 6 Enlightened Tutor
+  - 7 Sterling Grove
+  - 8 Oblivion Ring
+  - 9 Curse of Death's Hold
+  - 10 Curse of Misfortunes
+  - 11 Overwhelming Splendor
+  - 12 Humility
+  - 13 Living Plane
+- **Main phase:** all m1.
+- **Default:** the generic order. The lever is `MTG_HUMILITY_ORDER`, default OFF until approved.
+- **Routing:** the deck is misrouted to `EnchantedEveningProvider` until `wip/ctl-routing` lands. That provider's tutor
+  list can never fetch a Curse, Humility or Living Plane.
+- **Recommendation:** approve.
+
+**HUM-1. Does your EE ruling carry over: mana Auras before Enchantress's Presence?**
+- **Your EE ruling:** *"the land enchantments do need to be first"*.
+- **The alternative:** Presence first whenever the set still pays, so every Aura draws a card.
+- **Default:** the Auras first, as ruled for EE.
+- **Recommendation:** confirm the carry-over. It is the same cards in the same role.
+
+**HUM-2. Humility together with Living Plane.**
+- Together they make every land a 1/1 creature with no abilities, so no land makes mana, ours included.
+- **Question:** is that symmetric lock (with our 1/1 lands attacking) ever something you want? Or is one card always
+  wrong while the other is out?
+- **Default:** both are offered and ordered last; the search decides whether to cast.
+- **Recommendation:** keep the default, unless you know the deck never wants both. Then a provider prune ("never cast
+  the second while the first is out") would be yours to approve.
+
+**HUM-3. Curses on ourselves: prune to the opponent only?**
+- **Cards** (all "Enchant player"):
+  - Curse of Death's Hold: the enchanted player's creatures get −1/−1.
+  - Curse of Misfortunes: fetches more Curses onto the same player.
+  - Overwhelming Splendor: the enchanted player's creatures lose all abilities and become 0/1; that player can only
+    activate mana and loyalty abilities.
+- **Evidence:** none measured. The list has no creature cards, and on ourselves each Curse can only hurt: it kills our
+  Living Plane lands and shuts off Sterling Grove's activation.
+- **Default:** both players offered, opponent ordered first. `wip/ctl-p14` has the prune default OFF ("a USER call",
+  `DecisionProvider.h:5740`).
+- **Recommendation:** agree to the prune for all three Curses in the Humility provider. A dominance argument exists
+  ("opponent never worse"), so this could also be classed as a sound fold.
+
+(Duel-only status is X-2. The searched main 2 is X-1.)
+
+### Isochron (`wip/castorder-b`, `Isochron.md`; cards: `wip/ctl-p11`, `wip/ctl-p12`, `wip/ctl-p13`)
+
+**ISO-0. Approve the cast order and the goldfish imprint order?**
+- **Cast order:**
+  - 0 land drop (Azorius Chancery after the other lands are tapped)
+  - 1 Muddle the Mixture, transmute
+  - 2 Orim's Chant
+  - 3 Boomerang (its own-turn line is re-buying our own Scepter)
+  - 4 Isochron Scepter (either main; before every hand-cast instant)
+  - 5 Copy Artifact
+  - 6 Unexpectedly Absent
+  - 7 Lightning Helix (m2)
+  - 8 Enlightened Tutor (m2)
+  - 9 Dawn Charm (m2)
+  - 10–12 nominal counters: Muddle cast, Counterspell, Memory Lapse
+  - Activations come after the casts: Scepter copies, then Triome cycling.
+- **Goldfish imprint order** (an ORDER only; every name plus "decline" stays offered, via a provider hook such as
+  `ImprintCandidateOrder`): Helix, Unexpectedly Absent, Boomerang, Enlightened Tutor, Counterspell, Memory Lapse,
+  Muddle, Orim's Chant, Dawn Charm.
+- **Default:** the generic order. The lever is `MTG_ISOCHRON_CAST_ORDER`.
+- **Recommendation:** approve.
+
+**ISO-1. The duel imprint order, with the "first name not already imprinted" rule.**
+- **Order:** Orim's Chant, Helix, Counterspell, Memory Lapse, Muddle, Unexpectedly Absent, Boomerang, Dawn Charm,
+  Enlightened Tutor.
+- **A second Scepter** (or a Copy Artifact copy) takes the first name not already imprinted on a Scepter we control.
+- **Default:** as drafted.
+- **Recommendation:** approve. It is an order only.
+
+**ISO-2. Should the duel imprint order vary by opponent?** For example, Helix first against Midrange Burn.
+- **Default:** one duel order for all five small-set opponents.
+- **Recommendation:** keep one order for now. Add per-opponent orders only if a duel A/B shows a gain.
+
+**ISO-3. Orim's Chant first in our own main.** See X-7.
+
+### Madness (`wip/castorder-b`, `Madness.md`; cards: `wip/ctl-p18`)
+
+**MAD-0. Approve the cast order?**
+- **Order:**
+  - 0 land drop (Rakdos Carnarium after the other lands are tapped)
+  - 1 Mind Stone
+  - 2 Monument to Endurance
+  - 3 Rings of Brighthearth
+  - 4 Lightning Greaves
+  - 5 Imperial Recruiter (it shuffles, so it comes before Magma Jet's scry)
+  - 6 Plargg, Dean of Chaos
+  - 7 Jaya Ballard
+  - 8 Squee
+  - 9 Chandra Ablaze
+  - 10 Magma Jet (m2)
+  - 11 Lightning Bolt (m2)
+  - 12 Fiery Temper, hard-cast (m2)
+  - 13 Violent Eruption, hard-cast (m2)
+- **Activations:** after the casts. Madness casts sit outside the order.
+- **Default:** the generic order. The lever is `MTG_MADNESS_CAST_ORDER`.
+- **Recommendation:** approve.
+
+**MAD-1. Hard-cast Fiery Temper and Violent Eruption after Bolt and Jet?** A plan that hard-casts burn then spends the
+cards that have no madness first.
+- **Default:** yes.
+- **Recommendation:** approve.
+
+**MAD-2. Squee as the last creature**, rather than grouped with the discard outlets? A cast from hand is mostly a duel
+blocker play.
+- **Default:** as drafted.
+- **Recommendation:** approve.
+
+**MAD-3. Plargg // Augusta: do you ever cast Augusta? (plan Q8, P18 Q1; a fact about how you play it)**
+- **Card:** the back face, Augusta, Dean of Order, costs {2}{W}. The only white source in the list is a Treasure from
+  Monument to Endurance.
+- **Choice:**
+  - (a) Model Augusta. The engine's MDFC support is land-back only, so this needs creature-back MDFC support: a
+    cast-face variant, two statics, and the attack untap/tap trigger.
+  - (b) Plargg front face only.
+- **State:** the research draft assumed (a). What `wip/ctl-p18` built is (b), disclosed as deferral 5.
+- **Recommendation:** (b), unless you do cast Augusta. A Treasure-only white source makes the line very rare.
+
+### Pinger (`wip/castorder-d`, `Pinger.md`; cards: `wip/ctl-w1-2`)
+
+**PIN-0. Approve the cast order?**
+- **Order:**
+  - 1 land drop
+  - 2 Izzet Signet
+  - 3 Mind Stone
+  - 4 Goblin Fireslinger
+  - 5 Razorfin Hunter
+  - 6 Goblin Sharpshooter
+  - 7 Vulshok Sorcerer (4–7 by mana value, then name)
+  - 8 Chandra's Spitfire
+  - 9 Master of Cruelties
+  - 10 Niv-Mizzet, the Firemind
+  - 11 Curiosity
+  - 12 Basilisk Collar
+  - 13 Gorgon's Head
+  - 14 Lightning Greaves (cast and equipped last, because shroud would block later Collar equips and Curiosity)
+- **Main phase:** all m1.
+- **Default:** the generic order. The lever is `MTG_PINGER_ORDER`, default OFF until approved.
+- **Routing:** misrouted to `CreatureBurnProvider` until routing lands.
+- **Recommendation:** approve.
+
+**PIN-1. Equip-target and Curiosity-host orders** (provider ORDER only; both stay searched).
+- **Collar / Gorgon's Head targets:** Sharpshooter, Vulshok, Razorfin, Niv-Mizzet, Master, Spitfire, Fireslinger
+  (last, because it pings players only).
+- **Curiosity hosts:** Niv-Mizzet, Sharpshooter, Vulshok, Razorfin, Fireslinger, Spitfire, Master (last, because it
+  deals no combat damage when unblocked).
+- **Default:** as listed.
+- **Recommendation:** approve.
+
+**PIN-2. Master of Cruelties in the duel (a fact about how you play it).**
+- **Question:** do you hold it back as a blocker more often than you attack alone with it?
+- **Default:** no preference; the search decides.
+- **Recommendation:** low priority. The answer would only inform a later hold preference.
+
+### Red Land Destruction (`wip/castorder-c`, `Red Land Destruction.md`; cards: `wip/ctl-p1a`, `wip/ctl-p1b`, LD forecast `wip/w3-ldf`)
+
+**RLD-0. Approve the cast order?**
+- **Order:**
+  - 0 land drop
+  - 1 Shrine of Burning Rage
+  - 2 Chandra, Torch of Defiance
+  - 3 Pyroclasm
+  - 4 Jaya, Fiery Negotiator
+  - 5 Deus of Calamity
+  - 6 Molten Rain
+  - 7 Pillage
+  - 8 Stone Rain
+  - 9 Ruination
+  - 10 Roiling Terrain
+  - 11 Lightning Bolt (either main)
+- **Main phase:** the rest are m1, advisory only.
+- **Default:** the generic order.
+- **Recommendation:** approve.
+
+**RLD-1. Shrine first, even ahead of Chandra?**
+- It costs 2 colourless, and Chandra's own cast then adds a charge counter to it.
+- **Default:** yes.
+- **Recommendation:** approve.
+
+**RLD-2. Pyroclasm before Jaya, or Jaya first?**
+- Pyroclasm first protects a Monk token from Jaya's +1. Jaya first puts her −1 look before the sweep.
+- **Default:** Pyroclasm first.
+- **Drafter's note:** if loyalty activations always run after the casts, the Pyroclasm-first order only protects a
+  Monk made on a later turn.
+- **Recommendation:** Pyroclasm first.
+
+(The LD target order is X-6.)
+
+### Reduce Cost Sorceries (`wip/castorder-d`, `Reduce Cost Sorceries.md`; cards: `wip/ctl-p13`, `wip/ctl-p20`)
+
+**RCS-0. Approve the cast order?**
+- **Order:**
+  - 1 land drop (fetches crack on play)
+  - 2 Thoughtseize
+  - 3 Utopia Sprawl
+  - 4 Semblance Anvil
+  - 5 Search for Tomorrow
+  - 6 Toxic Deluge
+  - 7 Farewell
+  - 8 Syphon Mind
+  - 9 Promise of Power
+  - 10 Grim Tutor
+  - 11 Increasing Ambition (its flashback rides this slot)
+  - 12 Diabolic Revelation
+  - 13 Enlightened Tutor
+  - 14 Mind Twist
+  - 15 Timely Reinforcements (after every life payment, before Debt and Approach)
+  - 16 Debt to the Deathless
+  - 17 Approach of the Second Sun (last, after every shuffle that turn)
+- **Main phase:** all m1.
+- **Default:** the generic order. The lever is `MTG_RCS_ORDER`, default OFF until approved.
+- **Routing:** misrouted to `AntiLifegainProvider` until routing lands.
+- **Recommendation:** approve, subject to X-4 (Thoughtseize #2 vs Mind Twist #14).
+
+**RCS-1. Draws (Syphon Mind, Promise of Power) before the tutors?**
+- This gives up the line "Enlightened Tutor to the top, then draw it this turn" (one copy).
+- **Default:** draws first.
+- **Recommendation:** approve.
+
+**RCS-2. Semblance Anvil imprint order** (ORDER only; all names stay searched).
+- **Order:** Toxic Deluge, Farewell (a copy beyond the first), Timely Reinforcements, Mind Twist, Syphon Mind,
+  Thoughtseize, Search for Tomorrow, Promise of Power, Diabolic Revelation, Debt to the Deathless, Grim Tutor,
+  Increasing Ambition, Approach, then a second Semblance Anvil last.
+- **Folded out:** Utopia Sprawl and Enlightened Tutor, by a sound fold (each shares a card type with nothing else in
+  the list).
+- **Drafter's note:** in the duel, Farewell and Deluge are live, so you may want them later in this list there.
+- **Default:** as listed, in both modes.
+- **Recommendation:** approve for goldfish. For the duel, move Deluge and Farewell after the draw spells: they are
+  answers worth keeping.
+
+### Swamps (`wip/castorder-b`, `Swamps.md`; research `logs/control-decks/Swamps/`)
+
+**SW-0. Approve the cast order and the exceptions E1/E2?**
+- **Order:**
+  - 0 land drop
+  - 1 Sol Ring
+  - 2 Hymn to Tourach
+  - 3 Mind Twist
+  - 4 Inquisition of Kozilek
+  - 5 Thoughtseize
+  - 6 Toxic Deluge
+  - 7 Mutilate
+  - 8 Go for the Throat
+  - 9 Consuming Corruption
+  - 10 Phyrexian Arena (m2)
+  - 11 Sorin the Mirthless
+  - 12 Ob Nixilis Reignited
+  - 13 Korlash
+  - 14 Lashwrithe
+  - 15 Loxodon Warhammer
+  - 16 Nightmare (11–16 either main)
+  - 17 Worldfire (never castable; see SW-1)
+- **Activations:** Korlash grandeur, then the walkers' +1, then the walkers' minus abilities, then equips.
+- **E1:** Korlash grandeur goes before a Witch's Cottage drop.
+- **E2:** a walker's +1 draw goes before the land drop when the drop is unused. The exception within E2: with an
+  untapped Cottage and a creature card in our graveyard, the land goes first.
+- **Default:** the generic order. The lever is `MTG_SWAMPS_CAST_ORDER`.
+- **Recommendation:** approve, subject to X-4 and X-1.
+
+**SW-1. Worldfire ({6}{R}{R}{R}) can never be cast. Is it a placeholder, and if so, for which card?** (A card fact.)
+- The only mana sources in the list are Swamps, Witch's Cottage and Sol Ring, so no red mana exists.
+- `decks/Swamps/*.cod` lists 1 Worldfire in the main zone.
+- **Default:** keep it as listed, last in the order; it is dead in every game.
+- **Recommendation:** tell us the intended card. A dead slot skews every Swamps measurement.
+
+**SW-2. Phyrexian Arena in main 2; Korlash, Lashwrithe and Nightmare in either main (searched)?**
+- The alternative is everything in main 1.
+- **Depends on X-1.**
+- **Default:** as drafted.
+- **Recommendation:** approve.
+
+**SW-3. Swamps' duel mulligan policy (plan Q7).**
+- **Problem:** a goldfish-generated keep table or value leaf scores Hymn to Tourach and Mind Twist as blanks, because
+  the goldfish opponent has no hand worth stripping.
+- **Choice:**
+  - (a) generate the keep table from duels;
+  - (b) hand-write a keep policy;
+  - (c) goldfish generation anyway.
+- **Default:** no keep-table generation for Swamps until you choose.
+- **Recommendation:** (a), once the duel route has a generator. Until then, no table. (Your 12-11 deferral of duel
+  keep policy for EE suggests this waits; say so if it does.)
+
+(The discard order across decks is X-4. Discard-lock fairness is X-8.)
+
+### Wizards (`wip/castorder-d`, `Wizards.md`; cards: `wip/ctl-w1`)
+
+**WIZ-0. Approve the cast order?**
+- **Order:**
+  - 1 land drop
+  - 2 Aether Vial
+  - 3 Archmage of Echoes (range: 3 to after #4)
+  - 4 Stonybrook Banneret
+  - 5 Naban, Dean of Iteration
+  - 6 Faerie Seer
+  - 7 Sage of Epityr
+  - 8 Serum Visionary
+  - 9 Sea Gate Oracle
+  - 10 Aether Channeler
+  - 11 Triskaidekaphile
+  - 12 Azami, Lady of Scrolls
+  - 13 Harbinger of the Seas
+  - 14 Patron Wizard
+  - 15 Vedalken AEthermage
+  - 16 Step Through
+  - 17 Thassa's Oracle (last, for maximum devotion)
+- **Main phase:** all m1.
+- **Default:** the generic order. The lever is `MTG_WIZARDS_ORDER`, default OFF until approved. The range uses a
+  per-deck range opt-in; the global `MTG_ORDER_RANGE` stays off.
+- **Recommendation:** approve.
+
+**WIZ-1. Archmage of Echoes before Stonybrook Banneret, with a range?**
+- Archmage goes first whenever the set still pays: it copies Banneret, and the token Banneret gives a second {1} off
+  each later Wizard. Otherwise Archmage goes behind Banneret.
+- The alternative is plain Banneret first.
+- **Default:** yes.
+- **Recommendation:** approve.
+
+**WIZ-2. Vedalken AEthermage: do you ever hard-cast it in your own main phase, or only flash it or wizardcycle it?**
+(A fact about how you play it.)
+- **Default:** the own-turn cast is offered at #15; no hold preference until the H-stages.
+- **Recommendation:** low priority.
+
+---
+
+## Cross-deck control questions
+
+**X-1. A searched main 2 for the new control decks.**
+- **The finding:** `GoldFishRunner::DeckUsesSecondMain` (`src/runner/GoldFishRunner.cpp:59`) is a whitelist keyed on
+  card params (spectacle, Browbeat, Pit Fighter and similar). It is false for Wizards, Pinger, Humility and Reduce
+  Cost Sorceries, and the duel copies the flag (`main.cpp` ~10720). It is almost certainly false for the other 12
+  decks too (not checked one by one).
+- **Effect:** every cast happens in main 1, and these rules are inert:
+  - CS-3: Counterspells, every own-turn cast in main 2 in the duel;
+  - ATM-3: Atemsis's attack-turn hold;
+  - SW-2: Swamps' Arena in main 2;
+  - Boros's permanents in main 2 in the duel;
+  - the m2 rows of Isochron, Madness and Blue Lifegain.
+- **Choice:**
+  - (a) give these decks a searched main 2 (a deck trait, or a per-side duel config), adopted through a duel A/B;
+  - (b) only the decks whose drafts use main 2 (Counterspells, Atemsis, Swamps, Boros, Isochron, Madness, Blue
+    Lifegain);
+  - (c) no change.
+- **Default:** no change. The measurement arm `MTG_FORCE_USES_M2` already exists.
+- **Evidence:** none yet.
+- **Recommendation:** (b), measured by a duel A/B per deck. Main-1/main-2 placement is yours, and the drafts' main-2
+  rules mean nothing without it.
+
+**X-2. Which new decks are duel-only (plan Q2)?** Duel-only means a goldfish-disabled
+`decks/<Name>/<Name>.modes.json` marker, the Enchanted Evening precedent.
+- **Candidates:**
+  - Artifact Destruction: the goldfish opponent has no artifacts, so every removal spell can only hit our own
+    permanents.
+  - Counterspells: the counters are inert in goldfish.
+  - Humility: a lock deck with no goldfish win path (Living Plane's 1/1 lands only).
+  - Red Land Destruction: its land destruction is pointless in goldfish, though Bolt, Chandra and Deus do win.
+  - Isochron: the Orim's Chant lock is inert in goldfish.
+- **Default:** every deck stays goldfish-enabled until its analysis. AD, Counterspells and Humility are *proposed*
+  duel-only.
+- **Recommendation:** duel-only for AD, Counterspells and Humility now. Decide RLD and Isochron after a goldfish
+  probe shows whether their goldfish games mean anything.
+
+**X-3. A standing duel census tier (plan Q1; integration plan §7).**
+- **The problem:** duel-only decks cannot get goldfish ground truth, and the suite gate never sees them.
+- **Proposal:**
+  - Each duel-only deck plays every small-set deck in both seats on fixed seeds, in ONE pooled `mtg --batch`.
+  - Fingerprint per pairing: wins, average game length, and a plan-signature digest.
+  - It is accepted through an accept flow (never hand-edited), built on `scripts/verify_duel_small_set_census.py`.
+  - Its cost is capped like the 3x rule, against a duel yardstick (for example EE vs Stompy).
+  - It replaces goldfish ground truth for duel-only decks, and duel-moving fixes are judged on it.
+- **Default:** no tier; a duel A/B per change on the small set, as today.
+- **Known instrument gap:** the duel digest misses response-window choices (found 12-25, `wip/duel-srace-forecast`).
+  It should be closed before a tier relies on the digest.
+- **Recommendation:** build it. Without it, nothing standing catches a later break in a duel-only deck, which is the
+  same reason a deck must be in the suite before its artifacts.
+
+**X-4. Order of discard spells: random discard before chosen discard, as a general principle?**
+- **The drafts disagree:**
+  - Swamps: Hymn to Tourach, Mind Twist, Inquisition, Thoughtseize (random first).
+  - Crucible: Inquisition, then Thoughtseize.
+  - Reduce Cost Sorceries: Thoughtseize #2 and Mind Twist #14 (chosen first). Here Mind Twist is used as a late X
+    sink.
+- **Swamps evidence:** with a hand whose cards are worth 10/5/1/1, Hymn first removes an expected 15.3 points against
+  14.7 for Thoughtseize first. The argument for Thoughtseize first is the reveal.
+- **Default:** each draft as written.
+- **Recommendation:** rule the principle once: "random before chosen", with an exception for X spells used as mana
+  sinks (RCS's Mind Twist). Then the three orders follow from it.
+
+**X-5. Land drop before the draws: a departure from agreed principle 1 ("draw first").**
+- **Affected:** Atemsis (ATM-1) and Counterspells (CS-1) put the land first.
+- **Reasons:**
+  - Mystic Sanctuary's top-set is only reachable if the land comes first.
+  - Flow of Knowledge counts Islands.
+  - Every land makes {U}, so nothing is lost by dropping first.
+  - At depth > 0, `fold_land` already folds the timing. This mainly affects depth 0 and the playout.
+- **Default:** land first in both decks.
+- **Recommendation:** approve as a stated exception for decks whose lands carry ETB value or count for spells.
+
+**X-6. Land-destruction target order (Crucible, Red Land Destruction, and AD's Coated lands).** This is a provider
+ORDER: nothing is removed, and it matters only under small budgets.
+- **Plan / Crucible draft:** colour source > utility land > untapped first.
+- **RLD draft:**
+  - the opponent's only source of a colour they have shown;
+  - then any nonbasic, for Molten Rain's extra 2 damage;
+  - then untapped over tapped on their turn;
+  - an uncracked fetch last.
+- **As built:** `wip/ctl-p1b` implemented the order with fetchlands last.
+- **Note:** land destruction has duel value only once the LD forecast (`wip/w3-ldf`) lands.
+- **Default:** the RLD version (a superset of the Crucible one), applied once LD-F lands.
+- **Recommendation:** approve the RLD version for all three decks.
+
+**X-7. Orim's Chant first in our own turn, in the duel, when it targets the opponent (Boros Control BC-1, Isochron
+ISO-3).**
+- In the duel, against decks with instant-speed answers, Chant first stops the opponent responding to the rest of our
+  turn. In Isochron it also goes ahead of Scepter and Copy Artifact.
+- The search still decides whether to cast it at all.
+- **Default:** yes, in both decks.
+- **Recommendation:** approve. (The self-targeted Chant is already folded away as a sound dominance; see Appendix C.)
+
+**X-8. Goldfish fairness for discard locks (plan Q6).**
+- **Cards:** Thoughtseize, Inquisition of Kozilek, Hymn to Tourach, Mind Twist and Syphon Mind, in Swamps, Crucible and
+  Reduce Cost Sorceries.
+- **(a)** When one of these strips the passive opponent's last nonland card, should the free-turn lock be vetoed if the
+  stripped hand held a permanent the opponent could have cast? Sire of Insanity is treated this way today
+  (`MTG_FREE_TURN_SIRE_FAIR`).
+- **(b)** Should one-for-one discard put a deck in the lock trait (`DeckMayLockOpponent`)? The draft also adds the
+  discard params to `DeckLockNeedsLandStrip`'s list, so the lock check stays sound.
+- **Default:** veto ON, trait IN (`logs/control-decks/Swamps/thoughtseize.json`, `cpp_changes[7]`).
+- **Recommendation:** agree to both. Without the veto, goldfish credits free turns a real opponent would not give.
+
+**X-9. E7, searched hand cycling, vs your 2026-09-29 dig ruling (plan Q20; W1-1 handoff Q1).** Two of your positions
+conflict here.
+- **The 2026-09-29 ruling** (GenericProvider comment, `docs/design/generic-dig-gate.md`): generic decks should not
+  search their digs. *"that would be mostly just when using clairvoyance. I believe a non-clairvoyant engine would not
+  want to do so (or only very rarely)"*, *"We shouldn't cycle when we have a lot of useful things in hand"*, *"It's
+  mostly to find something useful when you have none."*
+- **The no-greedy rule (09-30):** the legacy loop picks WHICH cycler with `SelectDigSource` inside the search window.
+  That is a greedy pick.
+- **The plan's Q20 default:** "the new decks are searched; E7 converts the existing decks". E7 would lift the gate for
+  edf, fivecolour, fluctuator, mill and whiteknights.
+- **What exists on `wip/ctl-w1`:** the temporary selector `MTG_HAND_CYCLE_SEARCH`.
+  - 0 = pre-E7, byte-identical.
+  - 1 = E7 as written (d618bc1fd): the gate lifted, every deck's cycling searched.
+  - **2 = (b), the default** (43ae137c1): your gate is kept as the provider restriction, and only WHICH cycler is
+    searched when the gate opens.
+  - Treasure Hunt is carved out either way (your 10-14 ruling, "the deck wants its dig").
+- **Choice:**
+  - (a) mode 2 (keep the gate; search which cycler);
+  - (b) E7, adopted only after a held-out A/B;
+  - (c) E7 for duels only.
+- **Evidence:** the attribution run (`post2.sh`: which smoke digests mode 2 and E7 each move, and E7's cost on
+  Fluctuator) has NOT run yet. This is a question about your ruling, not an adoption question.
+- **Recommendation:** (a). It removes the greedy pick and respects your ruling. Revisit E7 only if you now think
+  searching the dig itself is right.
+- New decks such as Atemsis (Lórien Revealed islandcycling) are searched either way under the no-greedy rule.
+
+**X-10. How the opponent makes a choice that a card gives them on our behalf (plan Q12, ledger Q4, W3 U4).**
+- **Cards:**
+  - Fact or Fiction (Counterspells, Atemsis): "an opponent separates those cards into two piles".
+  - Intuition (Grandeur): "target opponent chooses one of them; put that card into your hand and the rest into your
+    graveyard".
+  - Gifts Ungiven (Grandeur): the opponent chooses two for the graveyard.
+  - Linessa's Grandeur (minor): "target player returns a creature … then an artifact, an enchantment, and a land"; the
+    opponent picks each.
+  - Syphon Mind (Reduce Cost Sorceries; minor): the duel opponent's discard is chosen by its own provider ranking, not
+    searched.
+- **What is built:**
+  - `wip/ctl-p8`: W0, one adversarial function `oppchoice::OpponentChooses` (`src/core/OpponentChoice.h`), using
+    STATIC public card values (`DecisionProvider::OppChoiceCardValue`, which a deck can override). The search's leaf
+    evaluator cannot run inside a resolution without breaking lockstep with rollouts; the swap point is
+    `g_outcome_value_fn`.
+  - `wip/w3-modal`: the real duel opponent SEARCHES its FoF split. Inside other searches the split is a choice node
+    admitted by wave, with the static rule as the order and the default.
+  - Linessa uses `GrandeurReturnPrediction` (cheapest-to-replay first).
+- **Choice:**
+  - (a) accept W0 with static values for FoF, Intuition and Gifts, plus a searched split by the real duel opponent;
+  - (b) a simpler static rule: the best card alone in one pile;
+  - (c) the exact worst case, about 16x the cost.
+  - For Linessa and Syphon Mind: accept the provider predictions, or require a search?
+- **Default:** (a); the Linessa and Syphon Mind predictions as built.
+- **Recommendation:** (a), with a Grandeur override of `OppChoiceCardValue` that values Soul of Innistrad, Linessa and
+  Oriss in the graveyard (the research draft shows a static rule misjudges this deck). Accept the Linessa and Syphon
+  Mind predictions for now: they are low impact, and outside our own search window.
+
+**X-11. Card deferrals and partials: sign off, or ask for any to be built now (USER-owned; plan Q13, W1-4
+handoff-3).** Each item is disclosed in the card's oracle bracket note. "Owner" is the package that would complete it.
+
+| Deck | Card | What is missing | Default / owner |
+|---|---|---|---|
+| Counterspells | Sublime Epiphany | "counter target activated ability" exists only at Cyclone's cycling site outside exchanges | PROVISIONAL; complete inside W3 exchanges (design §9), elsewhere once activation priority points exist (G1) |
+| Crucible / AD | Tormod's Crypt | cannot answer a graveyard trigger (Emrakul shuffle, Snapcaster ETB) | PROVISIONAL; `wip/w3-trig` adds trigger windows; check at integration |
+| RLD, Blue Lifegain, AD | Shrine of Burning Rage, Ratchet Bomb, Tormod's Crypt, Aetherflux Reservoir | no duel instant-speed activation (main phase only, like Karakas) | deferred to the own-side opponent-turn family (`wip/w3-off` covers part) |
+| Crucible | Thalia and The Gitrog Monster | "opponents' creatures and nonbasic lands enter tapped" not modelled (duel only) | deferred; needs a replacement check at every duel-opponent entry route |
+| Atemsis | Atemsis, All-Seeing | non-combat damage does not trigger the reveal; the duel defender does not price the alt-win threat when blocking | disclosed gaps |
+| Boros Control | Everybody Lives! | duel opponent-turn cast deferred; player hexproof not yet read by our face-target enumeration | deferred (P3 / WP10) |
+| Madness | Violent Eruption | no searched division of damage: everything goes to the face on every route (shared with Fiery Justice); a duel-only gap | deferred; fix in the shared `damage_divided` model |
+| Madness | Plargg, Dean of Chaos | the {4}{R} reveal ability is not offered | deferred (P18) |
+| Madness | Rings of Brighthearth | copies only the tap+discard family (not Chandra's loyalty abilities, Mind Stone, equip, Plargg's reveal) | deferred (P18) |
+| Madness | Jaya Ballard, Plargg, madness | no instant-speed activation or discard in the opponent's turn | W3 |
+| Madness | Chandra Ablaze | −7 not offered on a duel board until P5's graveyard-cast route lands | P5 hook |
+| Blue Lifegain | Scroll Rack | deferred entirely | P17 |
+| Blue Lifegain | The One Ring, Well of Lost Dreams | partial (P17) | P17 |
+| Boros Control | Elspeth, Sun's Champion | −7 flying part to W3 | W3 |
+| Grandeur | Soul of Innistrad | body only; its activations deferred | P7 |
+| Grandeur | Oriss, Samite Guardian | grandeur lock built; its {T} shield deferred | P10 |
+| Wizards | Harbinger of the Seas, Vedalken AEthermage (Sliver ETB), Patron Wizard (duel tax) | partial | W1-1 |
+| (existing decks) | regeneration sources (P9) | our own-turn main-phase activation, a non-duel control-mode defender's purchase, new duel windows; Dimir House Guard's sacrifice cost (no params) | deferred (P9 commit message: "USER question") |
+| AD (via Lattice) | Mycosynth Lattice | the colourless reader is owed | P15 |
+
+- **Default:** every item stays a disclosed PROVISIONAL partial until its owner package lands.
+- **Recommendation:** sign off on the table as it stands.
+- **Exception, to fix rather than defer:** Violent Eruption's all-to-face division. A fixed division inside the
+  search window is a greedy-shaped pick, so it should be searched before the Madness deck is measured in duels.
+
+---
+
+## Duel response architecture (W3; written, uncompiled; these change duel play broadly)
+
+**R-1. The split route for counter wars (W3 U1, plan Q15).**
+- **(a)** Keep the exchange in the responder's process. This adds one nested message (`window_x_op`); X's real
+  decisions run in Y's process with X's provider, settings and real hand. It is the smallest step to
+  `split == inproc` (about 1 week).
+- **(b)** Build the S3 wire first: each process holds a model of the other side, and no hand ever crosses. It is
+  cleaner, but 2+ weeks, and it blocks R5.
+- **Default:** (a) now (built as R4 on `wip/w3-r45` a85cf0510), (b) later as S3.
+- **Recommendation:** (a).
+
+**R-2. Your tax-counter prune, once counter wars exist (W3 U2, plan Q14, ledger Q1).**
+- **Cards:** Miscalculation ("counter unless its controller pays {2}") and Jwari Disruption ({1}), plus the existing
+  creature taxes.
+- **Today:** a tax counter is offered only when the payer cannot pay (`OpponentResponses.cpp`, "THE PRUNES"). The I1
+  drafts extend this to hand-cast tax counters.
+- **Why it is now lossy:** in a counter war it removes a real line at every budget: Miscalculation first to force a
+  {2} payment, then Counterspell on the answer the opponent can no longer afford.
+- **Default:** the prune stays (it is yours). `wip/w3-r45` kept it as is, and R5's A/B will report the games it costs.
+- **Choice:** delete it in R5, making the payment a searched choice node; or keep it.
+- **Recommendation:** delete it in R5. You can answer the principle now; the R5 A/B supplies the numbers.
+
+**R-3. OwnerChoose choices as searched exchange nodes (R9b; W3 U3, plan Q16).**
+- **Cards:** Brainstorm's put-back, Long-Term Plans, Curator's scry, Cyclone's free cast.
+- **The gap:** these are searched at the real resolution, but inside the window scorer's probes they take the
+  provider default, even at unlimited budget.
+- **Effect of R9b:** it moves Cyclone, Snow and Mill duel play.
+- **State:** `wip/w3-r9` built R9b as a separable commit (0beacbd28), default ON.
+- **Default in the design:** build it after R5 as a completeness fix, with its own A/B.
+- **Recommendation:** ON after R5, validated by its own A/B (a completeness fix, not a lever).
+
+**R-4. Hold-vs-deploy: within-turn anticipation in the predicted reaction (hold Q1, plan Q17).**
+- **The approximation:** in each hidden-hand sample, our predicted reaction knows the opponent's whole next turn. For
+  example, it can pass a 2-drop because a 5-drop follows. The root decision is still an average over the K samples;
+  only the within-turn sequencing is optimistic, and it is optimistic for every hold candidate alike.
+- **Choice:**
+  - (a) accept it as a stated approximation, and report how often a chosen plan passes an event and then counters a
+    later one;
+  - (b) forbid "pass now, counter later in the same turn" in the prediction. That restricts the prediction, not real
+    play, but it is lossy at a large budget.
+- **Default:** (a).
+- **Recommendation:** (a).
+
+**R-5. Response-aware planning, "play-around" (stack Q1; S7, 4-6 weeks).**
+- **What it buys:** EE holds {1} against an untapped Hexcatcher, Mill keeps Counterspell mana up, and every deck baits
+  before it commits.
+- **What it costs:** a new branching factor in every TurnSolver cast node, in both executor and rollout. The CPU
+  effect is unknown until measured.
+- **The alternative:** stop at a response-blind plan with real exchanges and re-planning. It is cheaper, but no deck
+  ever plays around anything.
+- **Default:** S7 not started.
+- **Recommendation:** build it after S0-S4 and the hold work, as a measured play change with a per-deck A/B and CPU
+  report.
+
+**R-6. The viewer's priority stops for you as the human player (stack Q2).**
+- **What `wip/w3-r9` built** (viewer commit 988bd0d9d), MTGO-style:
+  - Stops ON: when the opponent puts an object on the stack, at the opponent's declare attackers and declare blockers,
+    at the opponent's end step, and at your own upkeep.
+  - Everything else auto-passes, including **beginning of combat and your draw step**.
+  - Auto-pass whenever you have no legal action.
+  - A "hold priority" modifier on your own casts.
+- **Engine play is unaffected:** an auto-passed point is your pass.
+- **Choice:** keep these stops, or add stops (for example beginning of combat, to respond before attacks).
+- **Default:** the stops above.
+- **Recommendation:** keep them. Add a stop only if you miss one in play.
+
+**R-7. The non-active side's triggers during the active turn (stack Q3, G8).**
+- **(a) A whitelist:** dies and leaves triggers that deal damage or create blockers; tap triggers (Deeproot
+  Pilgrimage); ward; "whenever an opponent casts". Every other trigger resolves after the turn, as today.
+- **(b) The general route:** ask the other side after every event batch, one round trip per batch in the split.
+- **Default:** (a).
+- **Recommendation:** (a), measured. Go general only if the census shows misses that matter.
+
+**R-8. The active side's own-object fold (stack Q4).**
+- **Choice:** keep "respond to my own spell or trigger" folded away, with named exceptions; or offer it at every
+  active-side priority point.
+- **The exceptions:** Cyclone's cycling, own-trigger pumps, evoke + Fling shapes. Each has a unit test, and a new card
+  with such an interaction must add its exception.
+- **Cost of offering it everywhere:** it doubles the active side's priority points for almost no gain.
+- **Default:** keep the fold, with the named exceptions.
+- **Recommendation:** keep the fold.
+
+**R-9. Off-turn instant removal: restrict it to the same windows as burn? (`wip/w3-off` 5bb361763)**
+- **The restriction:** the removal window rule mirrors burn's window restriction, which you accepted. For removal (Go
+  for the Throat, Abrupt Decay, Swords and similar) it is a NEW lossy narrowing.
+- **Default:** ship it as a default-OFF lever, with all targets offered in every window.
+- **Choice:** (a) extend your burn-window ruling to removal; (b) keep it OFF until a duel A/B.
+- **Recommendation:** (b).
+
+**R-10. Regeneration in the duel: the "never a second shield on one creature" prune (`wip/ctl-p9`,
+`OpponentResponses.cpp` ~1221).**
+- **The prune:** with one shield up, a second is never offered.
+- **When it is lossy:** only when two destructions of the same creature resolve without a priority window between them
+  (for example two destroy effects on one resolution, or a double removal stacked above our only window).
+- **State:** the prune ships ON in `RegenOptions`, with no lever. The other P9 prunes (after blockers: only for a
+  blocker that can die; after a cast: only for a threatened creature) are restrictions argued sound in the code.
+- **Choice:** agree to it; or make it a default-OFF lever pending data.
+- **Recommendation:** agree. With the W3 exchange giving us a window after each resolution, the lossy case is very
+  rare.
+
+---
+
+## Duel small set (EE, Stompy, Merfolk, Cyclone, Midrange Burn); levers on `wip/duel-stage3-stack` a7036f467
+
+**D-1. `MTG_DUEL_LIFE_TIE` default (EE against life-pressure opponents).**
+- **What it does:** an order-only tie-break. When two lines tie on win turn and leaf grade, it prefers the one that
+  keeps more of our life. Nothing is removed.
+- **Default:** OFF (`HeuristicArm.h:1166`).
+- **Evidence:** WP-L A/B, 300 jobs, 25 paired deals per opponent, EE in seat A. TIE 51/100 vs OFF 51/100: 0 pp, 95%
+  CI [−5.57, +5.57]; flips 4/4; CPU 0.97x.
+- **Caveat:** it ran against the retired agent-built Burn deck, not Midrange Burn, on a pre-integration binary.
+- **Recommendation:** ON. It costs nothing, removes nothing, and matches your Q3 ruling that the life term is a
+  mitigation. A re-check against Midrange Burn on the final tip is owed either way.
+
+**D-2. `MTG_DUEL_HEX_TAX_ORDER` default (EE vs Merfolk; Vodalian Hexcatcher).**
+- **What it does:** a plan that taps out into a visible Hexcatcher (no {1} left for its tax) is tried after its
+  peers. It is an order only.
+- **Default:** OFF (`HeuristicArm.h:1180`).
+- **Evidence:** WP-A pooled A/B, 535 of 535 jobs.
+  - Merfolk, 40 deals: EE 19 vs 18 wins, +2.5 pp for EE, CI [−2.4, +7.4]; 38/40 games identical; flips 1:0; CPU
+    1.09x.
+  - The other matchups: 5/5 byte-identical each.
+  - Note: an older checkpoint credited the +2.5 pp to Merfolk; it is EE's gain.
+- **Recommendation:** ON. It is the opponent-side pricing your 12-22 Hexcatcher-threat ruling asked for, and it is
+  cheap.
+
+**D-3. `MTG_DUEL_WAVE_LOOP_HOLD` default (opponents attacking into EE's live Parallax Wave + Opalescence loop).**
+- **What it does:** an attacker the loop can target stays home; creatures with attack-trigger value still attack.
+- **Default:** OFF (`HeuristicArm.h:1181`).
+- **Evidence:** same A/B, 40 deals per matchup.
+  - Merfolk: EE 15 vs 18, −7.5 pp for EE, CI [−15.8, +0.8].
+  - Stompy 20 vs 21; Cyclone 23 vs 24; Midrange Burn 6 vs 6.
+  - All 7 flips go toward the opponent (p ≈ 0.016): the opponents play better with it.
+  - CPU: Merfolk 1.08x, Stompy 1.25x, **Cyclone 2.95x**. Cyclone's side B costs 10-17x even on byte-identical games
+    (deal 09: 8.73M vs 0.68M ms), an unexplained performance defect.
+- **Choice:** ON (a stronger, more honest opponent) or OFF.
+- **Recommendation:** approve the rule in principle, as with MER4. Keep it OFF until the Cyclone CPU cost is
+  root-caused, then switch it ON.
+
+**D-4. Terastodon menu ceiling (Stompy; `MTG_DUEL_TERA_MENU_CAP`).**
+- **Choice:** keep 8, or lower it to 6, 4, 3 or 2. A lower cap is a lossy prune at every budget, so it needs your
+  agreement.
+- **Default:** 8. The state-dependent filter already gives 1 option on a weak board and at most 2 on a board with two
+  marginal Plains.
+- **Evidence:** matched trial at head 500583301, 20 games (one per ordered pairing), caps 2/3/4/6/8
+  (`build/scratch/duel/tera_small_500/lower_comparison.md`).
+  - 0 winner changes and 0 state-digest changes vs cap 8.
+  - Work units within 0.07%.
+  - Focused-fixture menu sizes (min/median/max): cap 2 → 1/1.5/2; cap 4 → 1/4/4; cap 6 → 1/5/6; cap 8 → 1/5/8.
+  - Power is weak: only about 6 of the 20 games reach Terastodon. An 18-game held-out Terastodon set is frozen but
+    not run (`heldout_prior_tera.json`).
+- **Recommendation:** cap 4, confirmed by the held-out set on the final tip. It is the smallest ceiling that keeps one
+  option per opposing-target count (0/1/2/3) on a contested board, and it fits your "very small list" direction.
+
+**D-5. Ghalta, Stampede Tyrant (Stompy): "put any number of creature cards from your hand onto the battlefield".**
+- **Background:** your 2026-09-17 ruling, "put all is correct in this environment". The card note says that ruling
+  lapses once a sweeper-capable opponent exists.
+- **Current shape** (`a7036f467`; commits `ce6ccda9a`, `de511f004`, `bb0116d26`, `c0d2ff679`):
+  - Put-all is the default.
+  - Bounded, name-folded hold-back subsets are searched only against sweeper-capable opponents.
+  - This carries through hard casts, Natural Order, Turntimber Symbiosis and Call of the Wild.
+- **Options:**
+  - (a) keep it as it is;
+  - (b) also search hold-back against spot removal, burn, or EE's Wave;
+  - (c) additionally give the human a free subset chooser in the viewer.
+- **Evidence:** sweep-1 flag F8 (put-all still used against Midrange Burn). No A/B.
+- **Recommendation:** (a) for the engine, since only a sweeper punishes a free deploy, plus (c) for human play if it is
+  missing. The Ghalta Phantasmal Image copy face is also not offered yet.
+
+---
+
+## Appendix A: already answered (excluded; cited)
+
+- **Wizards / Archmage of Echoes legend rule (2026-12-24):** keep the card, as a Wizards provider prune; the engine
+  still offers both (`logs/control-decks/USER-RULINGS.md`).
+- **Duel 12-22 Q1-Q15, all answered** (`docs/design/duel-open-questions-2026-12-22.md`):
+  - Q1: EE cast order adopted; DPE approved.
+  - Q2: DUEL-FETCH replaced by the colour NEED-vs-DANGER design.
+  - Q3: score by win %.
+  - Q4: E1 ON with the Wave/Opalescence amendments.
+  - Q5: MER4 ON, plus colour-disruption land hate.
+  - Q6: EE land-drop prune P1 ON.
+  - Q7: the K A/B approved (12-24: fine to pause or kill).
+  - Q8: B1 closed.
+  - Q9: Merfolk order M1-M3, with instant-speed windows.
+  - Q10: Cyclone C1-C4; Curator/Street Wraith prune built as an OFF lever and measured.
+  - Q11: `MTG_STOMPY_NO_TARGET_RANK` ON.
+  - Q12: `MTG_DUEL_CYCLE_NEEDS_REPLACER` ON.
+  - Q13: all four Deluge levers ON.
+  - Q14: `MTG_NCK_VALUE_TIE` ON if its A/B is clean.
+  - Q15: Cyclone is not instant-heavy; the hold-Remand line stands.
+- **12-22 ~21:08:** the Terastodon Elephant-worth prune is the default-ON provider rule.
+- **12-24:** EE attacks with the animated Parallax Wave every turn, unless the opponent has a hexproof creature or a
+  punisher.
+- **12-18 to 12-20:**
+  - Never destroy our own O-Ring or Wave.
+  - Threat tiers drafted by the agent; opponent rules approved deck by deck; ST3 adopted; MER3 OFF.
+  - K stays 8.
+  - Land-drop P2 dropped.
+- **12-11 to 12-13:**
+  - No hand reads; duels are non-clairvoyant about each side's own library.
+  - Always-sweep vs creatures.
+  - The two-stage window.
+  - The opponent models EE's defence.
+  - The Wave model ON.
+- **2026-12-22, prune rule:** a prune may remove lines if the data shows it is safe and you agree. Every
+  "agree to this prune?" item above is asked under that rule.
+- **2026-12-25:** never wait on Windows CI; it is a notification only.
+
+## Appendix B: deferred by you (not open)
+
+- **EE duel keep policy, duel keep tables, and the last-Wave/Opalescence bottomer** (12-11 ~23:00): *"We can leave
+  this for now… The keep will be based on the play once we've generated a profile."* SW-3 asks only whether Swamps
+  waits under the same deferral.
+- **Galadriel hold rule:** future (12-20).
+- **Ensnaring Bridge:** owed when your Bridge deck arrives (12-20).
+
+## Appendix C: not questions (for information)
+
+**Decided by a standing rule or a parent ruling, applied at integration.**
+- **Sound folds, ON:**
+  - Squee's upkeep "may"; Chandra Ablaze −7 "cast all" in goldfish; Atemsis reveal decline.
+  - Self-targeted Orim's Chant and self-targeted Oriss grandeur (the opponent target is never worse).
+  - The Aether Channeler goldfish bounce restriction (engine-side; not applied in the duel).
+- **Searched, not questions:** the Scepter imprint set (all names + decline); Commit's goldfish self-target; new decks'
+  cycling (Atemsis / Lórien Revealed, under the no-greedy rule).
+- **Caps that become budget prices, inert at unlimited** (the completeness rule):
+  - the Naban + Archmage 128 fan cap (done, ecec15e70);
+  - the Well of Lost Dreams X menu cap;
+  - `kDothPinMaxOrd` (removed by P17).
+  - Curse of Misfortunes gets a "find nothing" option.
+- **No-greedy picks found by integrators, to be searched before landing** (not questions):
+  - Monument to Endurance's mode at the cleanup discard. `wip/ctl-p18` lists it as "USER Q2", but the parent's
+    integrator note, under the no-greedy rule, says search it, or prove it beyond the horizon.
+  - Chandra −2's second madness trigger.
+  - P1b's second combat destroy trigger, and destroy not fanned on plans carrying a Harbinger dig or proliferate.
+  - Unpinned modal casts (closed by P5).
+  - E32 (Kitesail Larcenist Vial put) and E5b (Vial put in a duel window).
+  - Linessa's self-target is a completeness gap to close.
+- **"Offer always" defaults under the completeness rule:**
+  - CS-5's draw-the-opponent modes (the restriction is a lever).
+  - Off-turn removal targets (R-9).
+  - The ward "pay whenever able" fold: sound only for sides with no cast-matters effect (prowess, storm, magecraft,
+    Archmage copy); elsewhere pay/decline is searched.
+- **Approved orders default ON:** the batches disagree on the lever default (B: you set it; C: ON after approval; D:
+  OFF until approval). Approval is your decision, and an approved order is adopted.
+- **Shared positions are split per your 12-20 rule:** Boros Charm's two modes, and Plargg/Augusta.
+- **Provider misrouting** (Humility → EE, RCS/Crucible/Boros → Anti-Lifegain, Pinger → Creature Burn) is a defect
+  being fixed on `wip/ctl-routing`. Each new deck gets its own provider.
+
+**Overtaken by events.**
+- **Plan Q3 (build out-of-combat regeneration now?):** built on `wip/ctl-p9`. The Dawn Charm deferral alternative is
+  moot.
+- **Plan Q18 (H0-H4 before S1/S2):** H0-H4 are written on `wip/w3-hold`; S1 trigger windows came with `wip/w3-r3` and
+  `wip/w3-trig`.
+- **Plan Q19 (active-side priority in its own combat):** `wip/w3-off` built the own-combat after-blockers menu (Abrupt
+  Decay, Maze of Ith); the split route is a recorded gap.
+- **D4 per-decider pricing:** wired ON in R5 (`wip/w3-r45`).
+
+**Soundness disagreements to resolve with data (they become questions only if they prove lossy).**
+- **Jokulhaups "float all-or-none":** the plan calls it a sound fold, ON. The research draft says it is lossy in the
+  duel (it never offers "float exactly what the post-wipe casts need" while keeping mana up against a counter).
+  `wip/ctl-p2` shipped it as sound. Check it in the duel A/B for countered-Jokulhaups games.
+- **Pack Hunt P3 ("always take the maximum count"):** the plan says default-OFF prune; `wip/ctl-w1-3` built it as a
+  sound fold. The removed lines look clairvoyant-only (thinning the library for later draws), which your 10-13 ruling
+  says are not regressions.
+- **Ratchet Bomb's end-step-only tick:** claimed sound in `wip/w3-off`; to check.
+
+**Proposed prunes: not questions until data exists.** Each is default OFF, and needs a held-out A/B plus a d8 b0 / DPE
+check before it is put to you:
+- goldfish NeverCast for Wrath of God, Day of Judgment, Jokulhaups and Farewell; Farewell P1;
+- Consuming Corruption own-target / NeverCast;
+- Ob Nixilis −3 own targets;
+- Teferi: Atemsis flash only at AfterAttackers / EndStep;
+- Treasure Cruise / delve lands-first;
+- Silundi Vision: not offering "decline" in the duel;
+- Sublime Epiphany P1 and P2;
+- Pack Hunt P2;
+- Gifts Ungiven size-0 (not pruned; admitted in a late wave);
+- Cryptic Command own-basic bounce;
+- Crucible "replay a fetch only if a drop remains";
+- Jaya Ballard target / discard narrowing;
+- Linessa own-creature targets;
+- the Everybody Lives! cast restriction;
+- the reverted Goblin Sharpshooter self-target engine prune (the self-ping death-untap is one ping for one ping and a
+  lost body; reverted to keep the line; a provider prune candidate).
+- **Order-only review lists** (they ride with the cast-order approvals): Witch's Cottage Korlash > Nightmare > decline;
+  the Counterspells base order in `mystic-sanctuary.json`.
+
+**Still being measured, or unbuilt (status).**
+- The 600-job duel census on a7036f467 (base + `MTG_DUEL_ATTACK_HOLD` + `MTG_DUEL_DEATH_RANK` arms). Those two levers
+  become questions when it reports.
+- The `MTG_NCK_VALUE_TIE` A/B (never ran; needs a requeue).
+- The K 8/12/16 A/B (paused at 418/600).
+- Horizon stage 2 (206/312).
+- The Terastodon r6 A/B (requeue).
+- NEED-vs-DANGER weight; H4-H9 proposals; `MTG_DUEL_SAC_VALUE_ORDER`.
+- The W3 hold levers `MTG_DUEL_HOLD_PAY`, `MTG_DUEL_HOLD_PLAYOUT`, `MTG_DUEL_HOLD_WINDOW_EOT` and
+  `MTG_DUEL_HOLD_REACT_UNITS` (uncompiled). The H4 deck hold ORDERS (Merfolk deploy-first, instant-heavy hold-first)
+  are yours once H4 is built.
+- The E7 attribution run (`post2.sh`).
+- The fetched-shock / pain-pay "ON" arm measured −3 pp, flips +1/−4. Those are completeness items, default ON; the
+  flips are being root-caused.
+- `MTG_DUEL_PW_LEAF` stays OFF (your call); no new data.
+
+**Information.**
+- The own-target prune (your 2026-11-29 S13 ruling) removes Smash's "destroy my own Coated land to draw" line and makes
+  Wear Away dead in goldfish.
+- Porphyry Nodes follows the Oracle text.
+- Ob Nixilis's −8 is the first emblem given to an opponent.
+- Sweep 2 (`logs/duel/claude-play-sweep-2/SUMMARY.md`: EE 2-2, Merfolk 3-1, Stompy 2-2, Cyclone 0-4, Midrange Burn
+  4-0):
+  - Its engine misplays are settled by existing rulings or fixed on the stack.
+  - Cyclone discarding Remand at cleanup looks inconsistent with the Q15 hold-Remand line; being looked at.
+- **Unverified older duel items:** `duel-provider.md` B.5 (12-06) Q3 (the EE duel tutor list: O-Ring / a second Wave)
+  and Q7 (opponents' value sidecars in the duel leaf) were never answered explicitly. They appear in no later question
+  list and are probably superseded; say if either still matters to you.
