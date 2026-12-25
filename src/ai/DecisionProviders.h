@@ -5311,7 +5311,8 @@ public:
     void OrderSacPowerMenu(const GameState& s, int controller, int entrant_number,
                            std::vector<std::vector<int>>& options) const override;
     // Serra's Emissary's card type (B4): LAND first, then the other observed types in engine order (Creature for this
-    // list); the folded inert representative is DROPPED when Land is a separate option -- a SOUND weak dominance, see
+    // list); the folded inert representative is DROPPED when Land is a separate option AND every land-typed observer is
+    // a pure damage-to-us source (computed, TypeProtectionLandObserversOnlyHurtUs; B6a) -- a SOUND weak dominance, see
     // the definition (DecisionProviders.cpp) for the argument and when it stops holding. Creature is KEPT (dropping
     // it would be lossy -- a USER decision).
     void CardTypeProtectionOrder(const GameState& s, int controller, int inert_rep,

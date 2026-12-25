@@ -1113,15 +1113,20 @@ std::vector<std::string> WildPairProvider::TutorCandidates(const GameState& s, i
 //     helps (a land pump / untap / blink), or a payoff for damage dealt to us / for life lost -- then keep the inert
 //     option (delete the drop below). Creature is never dropped (lossy).
 // Human play: never consulted for the human's menu (all nine types); the front still preselects.
-void WildPairProvider::CardTypeProtectionOrder(const GameState&, int, int inert_rep, std::vector<int>& menu) const
+void WildPairProvider::CardTypeProtectionOrder(const GameState& s, int controller, int inert_rep,
+                                               std::vector<int>& menu) const
 {
     const int land = static_cast<int>(CardType::Land);
     const bool land_option = land != inert_rep && std::find(menu.begin(), menu.end(), land) != menu.end();
+    // B6a (2d RISK 6): the inert drop is COMPUTED, not assumed -- only while every land-typed observer is a pure
+    // damage-to-us source (TypeProtectionLandObserversOnlyHurtUs); otherwise Land is only ordered first.
+    const bool drop_inert = land_option && TypeProtectionLandObserversOnlyHurtUs(s, controller);
     std::vector<int> out;
     if (land_option) { out.push_back(land); }
     for (int t : menu)
     {
-        if (land_option && (t == land || t == inert_rep)) { continue; }
+        if (land_option && t == land) { continue; }
+        if (drop_inert && t == inert_rep) { continue; }
         out.push_back(t);
     }
     if (!out.empty()) { menu.swap(out); }
