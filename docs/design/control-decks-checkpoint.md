@@ -489,3 +489,8 @@ Plan:
   (H2/H3, src/duel/DuelHold.*), hold census (H0); levers MTG_DUEL_HOLD_PAY / MTG_DUEL_HOLD_PLAYOUT default OFF (USER
   Qs). OWED before adoption: H3 budget waves / per-branch price (cost risk: crossings multiply by reaction width),
   H5 (Remand/Lapse return the spell -- current bias over-values them), H3b non-counter reactions. HOLD agent #2 launched.
+- 03:19 UTC: census chain gate FAILED rc=12 at 01d249049: 1 unit case (test_duel_midburn whole duel: split route B
+  windows 0 vs in-process 3). Cause: my wave/ChainCopy merge -- the wave guard in the split's window-menu build
+  required y_menu, so a responder with no duel menu never got its Chain Lightning copy on the split. Fixed as
+  8788b4639 (same gate as EmuWindow: y_menu or ChainCopy), pushed; chain relaunched 03:19:45 on 8788b4639 (old
+  markers renamed *.rc12-01d249049). K A/B paused again at 418.
