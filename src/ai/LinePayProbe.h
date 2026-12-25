@@ -82,9 +82,11 @@ inline thread_local int t_nc_force = -1;
 //     recover at --depth 8 --budget-ms 0): MTG_SERVANT_HASTE_KEEP (HasteKeepUnits), MTG_RAMP_FILTER_C_FEED
 //     (EnumeratePlans' flat-test relabel), MTG_RAMP_FEED_ROUTE, MTG_LINE_SPARE_TIGHT and MTG_PREPAY_FLOAT_POOL (each
 //     stood down in live frames only since step 1c, by the deleted MTG_LINE_PAYER_DROP mask), the any-colour filter
-//     feed route, the scaled-land feed route, the owed-float keep + leftover swap, MTG_ONDEMAND_KEEP_COLOUR /
-//     MTG_ONDEMAND_LUMP_KEEP_OWED, MTG_UNSEEN_KEEP_SCARCE, the exact line float, MTG_LINE_SPARE_GENERIC_FIRST,
-//     MTG_LINE_FLOAT_TAP_FIRST and the scarce-colour hold mask.
+//     feed route, the owed-float keep + leftover swap, MTG_ONDEMAND_KEEP_COLOUR / MTG_ONDEMAND_LUMP_KEEP_OWED,
+//     MTG_UNSEEN_KEEP_SCARCE, the exact line float, MTG_LINE_SPARE_GENERIC_FIRST and the scarce-colour hold mask.
+//     NOT retired, because part of their hole is a demand the line payer does not carry: the scaled-land feed route
+//     (MTG_SCALED_ROUTE_ACTS protects the line's ACTIVATIONS, e.g. Maze's End's {3}) and MTG_LINE_FLOAT_TAP_FIRST
+//     (its plan also carries MTG_DIG_FLOAT_HAND_DEMAND, a held card outside the line, and MTG_LINE_FLOAT_UNSEEN_GUARD).
 bool RungsRetired();
 // Diagnostic (MTG_LINE_REDUCER_KEEP_STATS's per-context split): why the innermost frame on `s` cannot restart -- 0 it
 // can (a live restartable frame), 1 line payer off, 2 backtracker busy, 3 no frame, 4 the innermost frame is another board's,
