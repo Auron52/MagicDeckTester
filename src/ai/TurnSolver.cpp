@@ -94701,7 +94701,22 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                             // occurrence): apply it in full -- this is how the search explores
                             // "activate, then cast the find" lines. Depth-capped: a nested
                             // occurrence's variant is dropped (duplicate-of-base, never wrong).
-                            ++s_snow_look_depth;
+                            // SCOPED, never a bare ++/--: the continuation's casts pay through apply_one, and under
+                            // the line payer (MTG_LINE_PAYER) a realised drop THROWS linepay::Restart from the cast
+                            // payment up to ApplyPlanDirect's restart loop, which unwinds this block. A bare
+                            // decrement at the end was skipped on that unwind, so the depth stayed at 1 on the
+                            // worker thread for good: every later searched snow-look continuation on that thread --
+                            // the rest of the game AND every later game the batch gave it -- was silently dropped.
+                            // Snow regression d5 s3003: game 131 played a different line (digest 4b76fe1f4206cfeb,
+                            // not 1891bff956ac2917) when game 119, whose 23rd restart unwound here, ran before it
+                            // on the same thread, so ground truth depended on scheduling.
+                            struct SnowLookDepth
+                            {
+                                SnowLookDepth() { ++s_snow_look_depth; }
+                                ~SnowLookDepth() { --s_snow_look_depth; }
+                                SnowLookDepth(const SnowLookDepth&) = delete;
+                                SnowLookDepth& operator=(const SnowLookDepth&) = delete;
+                            } _snow_look_depth;
                             // MTG_ACT_DROP_AUDIT diagnostic (measurement only -- see
                             // g_cont_tap_act / g_cont_tap_mana). The MTG_BP_SEARCH=0 control proved
                             // the whole remaining `tapped` drop class comes from searched
@@ -94755,7 +94770,6 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                                     else { g_cont_tap_mana.fetch_add(1, std::memory_order_relaxed); }
                                 }
                             }
-                            --s_snow_look_depth;
                         }
                         else if (!searched)
                         {
@@ -95609,9 +95623,16 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         if (first >= 0)
         {
             const Action& a = plan.actions[static_cast<std::size_t>(first)];
-            g_gy_damage_hoist_probe = true;    // a failed hoist retries in the trailing pass: not a drop yet
-            apply_trailing_activations(std::vector<Action>{a});
-            g_gy_damage_hoist_probe = false;
+            // a failed hoist retries in the trailing pass: not a drop yet. Scoped (restored on unwind), like the snow
+            // look's depth above (SnowLookDepth): a line-payer Restart thrown through here must not leave the flag set.
+            struct HoistProbe
+            {
+                HoistProbe() { g_gy_damage_hoist_probe = true; }
+                ~HoistProbe() { g_gy_damage_hoist_probe = false; }
+                HoistProbe(const HoistProbe&) = delete;
+                HoistProbe& operator=(const HoistProbe&) = delete;
+            };
+            { HoistProbe _hoist_probe; apply_trailing_activations(std::vector<Action>{a}); }
             for (const Permanent& q : state.battlefield)
             { if (q.card.m_number == a.sac_source_id && q.tapped)
               { spectacle_hoisted_source = a.sac_source_id; break; } }
