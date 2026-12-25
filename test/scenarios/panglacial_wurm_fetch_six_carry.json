@@ -1,5 +1,5 @@
 {
-  "_comment": "Six other lands with MTG_PANGLACIAL_CARRY_FETCH: keep the Heath, crack it with seven next turn, attack on turn 5.",
+  "_comment": "Six other lands and a Forest for next turn, with MTG_PANGLACIAL_CARRY_FETCH: keep the Heath, crack it with seven next turn, attack on turn 5.",
   "deck": "decks/Panglacial Ramp/Panglacial Ramp.cod",
   "turn": 3,
   "on_the_play": true,
@@ -30,7 +30,9 @@
       "name": "Windswept Heath"
     }
   ],
-  "hand": [],
+  "hand": [
+    "Forest"
+  ],
   "library_top": [
     "Forest",
     "Panglacial Wurm"
