@@ -50716,12 +50716,13 @@ inline bool ResolveDestroyTargetSpec(GameState& state, int controller, const Car
         }
         EmitPlayEvent(state.turn_number, "removal", "\xF0\x9F\x92\x80 " + src + ": destroys " + names);
     }
-    // P9 HOOK (regeneration shield, not built here): Pillage's "It can't be regenerated" is
-    // def.params.destroy_target_no_regenerate -- when P9 adds a regeneration replacement to DestroyRemoveTogether it
-    // must take a no-regenerate argument and this call passes it. Inert today: the engine has no regeneration.
+    // P9 (wired by the no-greedy / rules closure, wip/ctl-nogreedy): Pillage's "It can't be regenerated" is
+    // def.params.destroy_target_no_regenerate -> DestroyRemoveTogether's `may_regenerate` (CR 701.15c: no regeneration
+    // shield is used; indestructible still saves). false for every other destroy-target card: byte-identical.
     std::vector<DestroyedTogether> gone;
     std::vector<Permanent> unearth_left;
-    DestroyRemoveTogether(state, nums, src, gone, unearth_left);
+    DestroyRemoveTogether(state, nums, src, gone, unearth_left, /*sba=*/false,
+                          /*may_regenerate=*/!def.params.destroy_target_no_regenerate);
     if (departed != nullptr)
     {
         for (int n : nums)
