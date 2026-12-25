@@ -66,6 +66,43 @@ The card is unknown. Two mitigations, which can coexist:
   This is the same mechanism NC search and 1v1 need, so building it once serves all three. In NC search, the guard-lifted
   A/B found nothing to recover on the tractable decks; the viewer and 1v1 are where it is expected to matter.
 
+## USER follow-up (2026-12-25), verbatim
+
+> "I think for 3a we could just use the manual tap to solve that part. The tougher part is 3b and I'm not sure your option
+> is good enough for a 1v1 player since a counterexample could be the Hinata deck. Say you are on 5 mana, but missing
+> Hinata. If you draw you would actually like to keep up mana for Hinata to play it that turn, so you wouldn't just
+> reserve blue or something because there is something specific you need. 2. Does that work in the current viewer? Also
+> note that you don't actually always want to cast it after even if you do this. 1. We should also allow drawing a card
+> when you know what it is and things of that nature. Essentially anything that gets a known card should be something we
+> can handle in this way. Naturally if you played in 1v1 and the line was interrupted you would get to adjust it."
+
+Consequences for the design above:
+
+* **3a is dropped.** A human holds a colour open with a manual tap; nothing new is needed.
+* **Case 1 is widened to "anything that gets a KNOWN card or object":** a tutor from known library contents, a draw
+  whose card is known (a top set by Brainstorm's put-back, a scry, a look such as Sensei's Divining Top), a permanent cast
+  from hand and then activated, a token made and then used, a card returned from the graveyard. The test is whether the
+  player knows the object when they queue it. In 1v1 an interruption (an opponent's response) lets the player restate
+  the rest at the next frame. The stated rest is always re-stated per frame and never carried blindly.
+* **Case 2 must be a HOLD, not a queued cast.** The player may decide not to cast the card after seeing the draw. A
+  queued cast today is a step: it commits with its segment (`LB.segmentParts` keeps a cast after a cantrip in the same
+  segment, and later segments auto-commit through `advanceTo`'s chain), so it is cast whatever the draw. The viewer
+  needs a distinct "hold for <card>" marker: a payment demand that commits nothing.
+* **3b: "keep the most draws payable" is not good enough.** Hinata counterexample: on 5 mana without Hinata, drawing Hinata
+  should leave exactly Hinata's mana up to cast it that turn. A count of payable draws treats that one world like any
+  other, and a colour reservation cannot express a specific cost. The objective must be the VALUE of each world's best
+  continuation, not its payability. So the pre-reveal payment becomes a SEARCHED choice under NC:
+  1. The line payer enumerates the candidate payments, folded to distinct leftover-mana classes. The fold is sound: two
+     payments that leave the same sources untapped are the same option.
+  2. NC search evaluates each candidate over its sampled worlds (draws from library contents, never the real order). It
+     plays out each world's continuation after the reveal, so the world where Hinata is drawn and cast counts for what it
+     is worth.
+  3. The payment with the best expected value is chosen before the reveal.
+
+  This turns part of the standing mana-payment greedy exemption into search, before a reveal and under NC only. Its cost
+  is (classes x worlds) per arming. It should arm only where a reveal precedes a later possible spend and the leftover
+  classes differ.
+
 ## USER rules this must respect
 
 * The viewer uses exactly the human's order (`docs/design/human-line-order-as-is.md`). A stated rest is a DEMAND on
