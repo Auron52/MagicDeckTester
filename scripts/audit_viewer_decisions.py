@@ -88,6 +88,8 @@ MANIFEST = {
     # (HumanDiscardTargetPlayer); a self-targeted Thoughtseize's own nonland card is the `discard` pick.
     "discard_target_player_random": ("target", positive),
     "discard_target_player_chosen_nonland": ("target", positive),
+    # Curses (2026-12-24): an "Enchant player" Aura asks WHICH player at resolution (players-only board click).
+    "enchant_player": ("target", truthy),
     "modal_counter_or_destroy_by_controller_graveyard": ("main_phase", truthy),
     # Black Drain (2026-12-04): a TARGETED DESTROY's creature/planeswalker target is the board-click `target`
     # decision (main.cpp's mill_removal click lists every MillRemovalTargetLegal permanent on both sides); the

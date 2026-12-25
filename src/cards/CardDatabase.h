@@ -113,11 +113,15 @@ struct CardParams
     // A NEW name rather than Terror's parsed-but-unread destroy_target_creature, so Terror stays exactly as it is.
     //   destroy_target_nonartifact       -- "nonartifact creature" (Go for the Throat)
     //   destroy_target_nonblack          -- "nonblack creature" (Doom Blade; HasColor, so a hybrid W/B card is black)
+    //   destroy_target_unenchanted       -- "creature that isn't enchanted" (Brainspoil): no Aura's aura_attached_to
+    //                                       names it (PermanentIsEnchanted, SpellEffects.h). A player Curse
+    //                                       (enchant_player) never enchants a creature.
     //   destroy_target_also_planeswalker -- "creature or planeswalker" (Bloodchief's Thirst)
     //   kicked_destroy_target_uncapped   -- the "(Kicked)" face drops the mana-value cap (CardDatabase synthesis)
     bool destroy_target = false;
     bool destroy_target_nonartifact = false;
     bool destroy_target_nonblack = false;
+    bool destroy_target_unenchanted = false;
     bool destroy_target_also_planeswalker = false;
     bool kicked_destroy_target_uncapped = false;
     // CONSUMING VAPORS (Black Drain): "Target player sacrifices a creature of their choice. You gain life equal to
@@ -6166,6 +6170,28 @@ struct CardParams
     int                      discard_target_player_chosen_nonland = 0;
     bool                     keranos_first_draw = false;
     bool                     mogis_opponent_upkeep = false;
+    // ---- "ENCHANT PLAYER" AURAS (Curses deck, 2026-12-24; logs/curses/drafts/curse-infra.md) ----------------------
+    // An Aura whose Enchant ability names a PLAYER (CR 303.4a / 702.5a), not an object. Deliberately NOT is_aura:
+    // every is_aura reader assumes a host permanent (SweepOrphanedAuras would bin a player-Aura, LegalEnchantTargets
+    // returns creatures/lands, Brainspoil's PermanentIsEnchanted reads aura_attached_to as a host card number). The
+    // card is a plain Enchantment permanent; the enchanted player is the per-object Permanent::enchanted_player, set
+    // at resolution from the SEARCHED Action::player_target (0 = the caster, 1 = the opponent / 2HG head 1, 2 = 2HG
+    // head 2) by AttachCurseOnEnter, or -- put without being cast (Curse of Misfortunes) -- by PutAuraAttachedToPlayer.
+    // It stays on the battlefield under its CONTROLLER (CR 303.4e: an Aura's controller need not be the enchanted
+    // player), so a land / creature wipe (Jokulhaups, Wildfire, Toxic Deluge) never touches it. Mutually exclusive
+    // with is_aura (BuildParamsFromJson throws).
+    bool                     enchant_player = false;
+    // "At the beginning of enchanted player's upkeep, this Aura deals N damage to that player" (Curse of the Pierced
+    // Heart: 1). Fired by PerformCurseUpkeepTriggers at that player's upkeep, in both worlds.
+    int                      enchanted_upkeep_damage = 0;
+    // ...or "deals damage to that player equal to the number of Curses attached to them" (Curse of Thirst). Counted
+    // at resolution (CR 608.2h) by CursesAttachedTo, this Aura included.
+    bool                     enchanted_upkeep_damage_per_curse = false;
+    // "Creatures enchanted player controls get -1/-1" (Curse of Death's Hold). A layer-7c static read by
+    // ComputeLordBonus (CursePtModFor), so every P/T reader and both SBA passes see it. NEGATIVE values: the
+    // executor SBA's never-negative fast path and SweepZeroToughnessSba's are opened by GameState::deck_has_curse_pt.
+    int                      enchanted_creatures_power     = 0;
+    int                      enchanted_creatures_toughness = 0;
     bool                     klothys_first_main = false;
     bool                     ephara_upkeep_draw = false;
 

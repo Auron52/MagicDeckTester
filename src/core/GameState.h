@@ -906,6 +906,15 @@ struct GameState
     bool                     deck_has_cumulative_upkeep_cost  = false;
     bool                     deck_has_upkeep_exchange         = false;
     bool                     opponent_lost_in_own_turn        = false;
+    // ---- "ENCHANT PLAYER" CURSES (2026-12-24, Curses deck; CardParams::enchant_player) ---------------------------
+    //   deck_has_player_curses -- DECK CONSTANT (StampDeckTraits, main + sideboard): the list holds an enchant_player
+    //     card. Gates PerformCurseUpkeepTriggers (both worlds, both upkeeps) and the rollout's opponent-turn kill
+    //     credit (SimulateEndAndStartNextTurn). DEFAULT FALSE (a unit test that wants a Curse sets it by hand).
+    //   deck_has_curse_pt -- DECK CONSTANT: an enchant_player card with a nonzero enchanted_creatures_power/toughness
+    //     (Curse of Death's Hold). Gates CursePtModFor in ComputeLordBonus, the negative-static SBA sweep in
+    //     TypeStaticsSbaCheckpoint and the two never-negative SBA fast paths. DEFAULT FALSE. Never folded.
+    bool                     deck_has_player_curses           = false;
+    bool                     deck_has_curse_pt                = false;
     // CAN THIS DECK SPEND {C} ON A {C} PIP (a cost carrying CardParams' blink_cost / drain_cost /
     // exile_opponent_top_cost / tap_damage_cost {C}, or a {C} in a mana cost: Eldrazi Displacer, Essence
     // Depleter, Dimensional Infiltrator -- EldraziDisplacerFlicker)? DECK CONSTANT (StampDeckTraits, main +

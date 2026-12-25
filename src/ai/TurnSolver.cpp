@@ -785,6 +785,7 @@ inline uint64_t FungibilityKey(const GameState& state, const Permanent& p)
     if (p.ring_blocker_sacrifice_pending) { Mix(h, 0x52425341); }
     if (p.chosen_keyword_mask != 0) { Mix(h, 0xC4057ull ^ p.chosen_keyword_mask); }   // Rick
     if (p.chosen_player >= 0) { Mix(h, 0xD01100ull ^ static_cast<uint64_t>(p.chosen_player)); }   // Stuffy Doll
+    if (p.enchanted_player >= 0) { Mix(h, 0xC0E5E00ull ^ static_cast<uint64_t>(p.enchanted_player)); }   // a Curse's player
     if (p.linked_exile_number != 0) { Mix(h, 0x11E7E00000000ull ^ static_cast<uint64_t>(p.linked_exile_number)); }
     if (!p.lens_imprinted_land.empty())
     { Mix(h, std::hash<std::string>{}(p.lens_imprinted_land.str()) ^ 0x1E451E45ull); }
@@ -25036,7 +25037,7 @@ static bool PermIsPlainForFoldImpl(const GameState& state, const Permanent& p, i
     if (p.chosen_keyword_mask != 0 || p.linked_exile_number != 0
         || !p.lens_imprinted_land.empty() || p.scepter_imprinted_card_number != 0
         || p.anvil_imprinted_card_number != 0
-        || p.chosen_player >= 0) { return false; }
+        || p.chosen_player >= 0 || p.enchanted_player >= 0) { return false; }
     why = foldcensus::kAnimatedToken;
     if (p.is_animated || p.is_token || p.echo_resolved) { return false; }
     // A copy effect can make two same-named permanents differ, and a token is never plain above.
@@ -49038,7 +49039,7 @@ static bool LegendKeepOldDominates(const GameState& state, int me, const CardDef
         || !static_cast<const std::string&>(q.copy_printed_name).empty() || q.chosen_color != -1 || q.ring_bearer || q.ring_blocker_sacrifice_pending
         || q.chosen_subtype_id != 0 || q.chosen_keyword_mask != 0 || q.linked_exile_number != 0
         || q.scepter_imprinted_card_number != 0 || q.anvil_imprinted_card_number != 0
-        || q.chosen_player >= 0 || q.once_per_turn_used || q.multiverse_free_cast_used || q.skip_next_untap || q.paired_with != 0)
+        || q.chosen_player >= 0 || q.enchanted_player >= 0 || q.once_per_turn_used || q.multiverse_free_cast_used || q.skip_next_untap || q.paired_with != 0)
     { return false; }
     for (const Permanent& o : state.battlefield)
     { if (o.aura_attached_to == q.card.m_number || o.equipped_to == q.card.m_number) { return false; } }
@@ -64226,6 +64227,38 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
                 if (!names.empty()) { actions[i].tutor_target = names.front(); }
             }
+        }
+        for (auto it = drop.rbegin(); it != drop.rend(); ++it)
+        { actions.erase(actions.begin() + static_cast<std::ptrdiff_t>(*it)); }
+    }
+
+    // ENCHANT PLAYER (CardParams::enchant_player; Curses deck 2026-12-24): the Aura TARGETS the player it will enchant
+    // (CR 303.4a). Every player is legal and the ENGINE offers each: the base cast (player_target 0) is US, the
+    // appended copies the opposing heads in head order (1, then 2HG's 2). The provider may only RESTRICT
+    // (DecisionProvider::OffersCurseTarget; base: every player offered; CursesProvider prunes ourselves -- USER
+    // 2026-10-22, "allow either and heuristically prune the target to be yourself"); MTG_UNPRUNED re-opens. 2HG: both
+    // heads are searched (no engine-level head fold). The self copy scores kNoGainCastEval, so it is never the greedy
+    // runner's preferred cast (an evaluation, not a pick: it is still emitted). HUMAN PLAY: no variants -- the person
+    // is asked at resolution (ResolveCurseEnchantedPlayer, the players-only board click). The idle pass is untouched:
+    // this pass only rewrites cast actions. Every deck without an enchant_player card meets no action here.
+    {
+        const std::size_t ep_n = actions.size();
+        std::vector<std::size_t> drop;
+        for (std::size_t i = 0; i < ep_n && !HumanPlayActive(); ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
+                || !actions[i].def->params.enchant_player || actions[i].player_target != 0) { continue; }
+            const CardDefinition& dd = *actions[i].def;
+            const bool unpruned = DecisionUnpruned();
+            for (int head = 1; head <= gamesetup::OpponentHeads(); ++head)
+            {
+                if (!unpruned && !ResolveProvider(state).OffersCurseTarget(state, dd, head)) { continue; }
+                Action v = actions[i];               // copy BEFORE push_back (reallocation)
+                v.player_target = static_cast<std::int8_t>(head);
+                actions.push_back(std::move(v));
+            }
+            if (!unpruned && !ResolveProvider(state).OffersCurseTarget(state, dd, 0)) { drop.push_back(i); continue; }
+            actions[i].eval = kNoGainCastEval;
         }
         for (auto it = drop.rbegin(); it != drop.rend(); ++it)
         { actions.erase(actions.begin() + static_cast<std::ptrdiff_t>(*it)); }
@@ -83179,7 +83212,7 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         && a.ring_blocker_sacrifice_pending == b.ring_blocker_sacrifice_pending
         && a.chosen_color == b.chosen_color && a.garth_chosen_mask == b.garth_chosen_mask
         && a.chosen_keyword_mask == b.chosen_keyword_mask && a.chosen_subtype_id == b.chosen_subtype_id
-        && a.chosen_player == b.chosen_player
+        && a.chosen_player == b.chosen_player && a.enchanted_player == b.enchanted_player
         && a.paired_with == b.paired_with && a.damage == b.damage
         && a.temp_power_bonus == b.temp_power_bonus && a.temp_tough_bonus == b.temp_tough_bonus
         && a.equipped_to == b.equipped_to && a.aura_attached_to == b.aura_attached_to
@@ -90723,6 +90756,13 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                                        def.card.m_mana_cost.ManaValue(),
                                        g_bp_trace_arm ? "APPLY" : "rollout");
             }
+            // "Enchant player" Aura (Curses): attach to the searched player (the cast rider), or ask the human --
+            // the viewer's plan runs HERE. Lockstep with EffectHandler's executor attach.
+            if (def.params.enchant_player)
+            {
+                AttachCurseOnEnter(state, static_cast<int>(state.battlefield.size()) - 1, def,
+                                   state.active_player_index, cast_player_target);
+            }
             if (def.params.etb_opponent_lifegain > 0)
             {
                 // "Each opponent gains" (Aria) -- once per head (2HG = x2; lockstep with executor).
@@ -96510,6 +96550,8 @@ static bool SimulateEndAndStartNextTurn(GameState& state,
         if (SelfHasLost(state) || OpponentHasLost(state)) { state.compressed_opponent_upkeep = false; return OpponentHasLost(state); }
         PerformMogisOpponentUpkeep(state);
         if (OpponentHasLost(state)) { state.compressed_opponent_upkeep = false; return true; }
+        PerformCurseUpkeepTriggers(state, /*opponent_upkeep=*/true);   // Curses (executor twin: RunTurnFrom's)
+        if (OpponentHasLost(state)) { state.compressed_opponent_upkeep = false; return true; }
         // Illusions of Grandeur under the opponent's control (executor twin: RunTurnFrom's opponent_turn).
         if (state.deck_has_cumulative_upkeep_cost)
         {
@@ -96585,8 +96627,12 @@ static bool SimulateEndAndStartNextTurn(GameState& state,
     // ...and an opponent LIFE loss during its own turn (Q2 of docs/design/donate-control-exchange.md, 2026-12-09):
     // before this fix the counter advanced and the rollout credited N+1 for a Donate Illusions kill the executor
     // credits to N. Keep the credit scoped to decks with cumulative upkeep while other provider timing is audited.
+    // ...and to decks with "Enchant player" Curses (Curses 2026-12-24): a Thirst / Pierced Heart kill at the
+    // opponent's upkeep is credited to OUR turn N by the executor too; without this the rollout credited N+1 for
+    // the deck's main kill route (a silent one-turn pessimism, the [fd-diverge] shape).
     // SimulateToEndImpl's loop head returns the frozen counter on the flag, exactly as for a deck-out.
-    if (state.deck_has_cumulative_upkeep_cost && !lost_before_opp_turn && OpponentHasLost(state))
+    if ((state.deck_has_cumulative_upkeep_cost || state.deck_has_player_curses)
+        && !lost_before_opp_turn && OpponentHasLost(state))
     { state.opponent_lost_in_own_turn = true; return ResponseCrossingConsumed(state); }
 
     // Start of next turn: ++turn_number, or a pending EXTRA turn (the round stays; GameState::
@@ -96807,6 +96853,8 @@ static bool SimulateEndAndStartNextTurn(GameState& state,
     if (state.player_lost_on_draw) { return false; }
     if (!PerformUpkeepHellbentDraw(state)) { return false; }
     if (!PerformUpkeepDrawLoseLife(state)) { return false; }   // Phyrexian Arena (executor twin: UpkeepStep)
+    PerformCurseUpkeepTriggers(state, /*opponent_upkeep=*/false);   // a Curse on us (executor twin: UpkeepStep)
+    if (SelfHasLostUnderModel(state)) { return false; }   // only with own_death_live (goldfish life model)
     if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
     ProcessSuspendArrivals(state, state.active_player_index);
     return SimulateUpkeepAfterArrivals(state);
@@ -127002,6 +127050,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             | (static_cast<std::uint64_t>(pm.chosen_keyword_mask) << 16) | (static_cast<std::uint64_t>(pm.chosen_subtype_id) << 24));
         if (pm.multiverse_free_cast_used) { mix(0x4D554C5449564552ull); }
         if (pm.chosen_player >= 0) { mix(0xD011ull ^ (static_cast<std::uint64_t>(pm.chosen_player) << 20)); }   // Stuffy Doll
+        if (pm.enchanted_player >= 0) { mix(0xC0E5Eull ^ (static_cast<std::uint64_t>(pm.enchanted_player) << 20)); }   // Curse
         if (pm.mana_tap_life_loss != 0) { mix(0x11FEC055ull); mix(static_cast<std::uint64_t>(pm.mana_tap_life_loss)); }
         mix(static_cast<std::uint64_t>(pm.paired_with));
         mix(static_cast<std::uint64_t>(pm.damage));
@@ -132202,6 +132251,10 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         { Fold(tk, 0xC4057); Fold(tk, static_cast<uint64_t>(perm.chosen_keyword_mask)); }
         if (perm.chosen_player >= 0)   // Stuffy Doll's chosen player (>= 0-gated)
         { Fold(tk, 0xD011); Fold(tk, static_cast<uint64_t>(perm.chosen_player)); }
+        // A Curse's enchanted player (>= 0-gated; NOT under bf_has_attachment and never coarsened: it decides
+        // future damage / which player's creatures shrink).
+        if (perm.enchanted_player >= 0)
+        { Fold(tk, 0xC0E5E); Fold(tk, static_cast<uint64_t>(perm.enchanted_player)); }
         if (perm.linked_exile_number != 0)
         { Fold(tk, 0x11E7E); Fold(tk, static_cast<uint64_t>(perm.linked_exile_number)); }
         if (!perm.lens_imprinted_land.empty())

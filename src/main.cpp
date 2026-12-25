@@ -333,6 +333,12 @@ static void JsonBattlefield(std::ostream& os, const GameState& s, int controller
                << ", \"face_up_cost\": "; JsonStr(os, rows[i].face_up_cost);
         }
         if (rows[i].is_aura)  { os << ", \"is_aura\": true"; }
+        // "Enchant player" Curse (Permanent::enchanted_player): whom it enchants, for the board badge.
+        if (const int ep = s.battlefield[static_cast<std::size_t>(rows[i].idx)].enchanted_player; ep >= 0)
+        {
+            os << ", \"enchanted_player\": " << ep << ", \"enchants\": \""
+               << (ep == 2 ? "opponent head 2" : ep == controller ? "you" : "opponent") << "\"";
+        }
         if (rows[i].is_equip) { os << ", \"is_equip\": true"; }
         if (rows[i].attached_to > 0)
         {
@@ -4830,7 +4836,8 @@ static void WriteTargetDecisionJson(std::ostream& os, const GameState& s, const 
                                     const std::string& lifegain_desc = "",
                                     bool mills_target_player = false,
                                     const std::string& choose_player_desc = "",
-                                    int pull_ask_again = -1)
+                                    int pull_ask_again = -1,
+                                    const std::string& enchant_player_desc = "")
 {
     DecisionJson d(os, decision_index);
     // Every option-list note opens with this: a reply is an index into `options`, and
@@ -4850,6 +4857,9 @@ static void WriteTargetDecisionJson(std::ostream& os, const GameState& s, const 
     // A non-empty choose_player_desc flags Stuffy Doll's "As this creature enters, choose a player": the
     // legal set is the two PLAYERS, it is a CHOICE (not a target) and nothing is damaged now.
     if (!choose_player_desc.empty()) { d.Str("choose_player", choose_player_desc); }
+    // A non-empty enchant_player_desc flags an "Enchant player" Aura's target (Curses, 2026-12-24): the legal set
+    // is PLAYERS only (the opponent, 2HG's second head as {player, 2}, you); nothing is damaged now.
+    if (!enchant_player_desc.empty()) { d.Str("enchant_player", enchant_player_desc); }
     // A non-empty loyalty_desc (e.g. "turned into a green 3/3 Elk with no abilities") flags this as
     // a PLANESWALKER LOYALTY ability's target: no damage number, and the legal set is whatever that
     // ability's printed restriction allows (artifacts and lands included), so the viewer must not
@@ -4873,7 +4883,7 @@ static void WriteTargetDecisionJson(std::ostream& os, const GameState& s, const 
     // deals no fixed per-target damage, so it carries no `per_target_damage` at all: a literal 0 there
     // read as "this deals 0 damage" (Hydras sweep, seed 50002 T4). The viewer words those prompts from
     // `loyalty` and never reads the number.
-    if (!loyalty_desc.empty() || mills_target_player || !choose_player_desc.empty())
+    if (!loyalty_desc.empty() || mills_target_player || !choose_player_desc.empty() || !enchant_player_desc.empty())
     { os << "  \"max_targets\": " << max_targets << ", \"min_targets\": " << min_targets << ",\n"; }
     else
     {
@@ -4910,6 +4920,9 @@ static void WriteTargetDecisionJson(std::ostream& os, const GameState& s, const 
              "DAMAGE CHAIN (this event and every event its triggers cause -- a Guilty Conscience loop is one chain); "
              "option " + std::to_string(pull_ask_again) + " declines only now and asks again at the chain's next "
              "event that damages a creature. Default = the AI's pick."); }
+    else if (!enchant_player_desc.empty())
+    { d.Note(kReplyOpt + " -- the PLAYER this Aura " + enchant_player_desc + " (a target; no damage is dealt now). "
+             "Default = the AI's pick (heuristic_default)."); }
     else if (!choose_player_desc.empty())
     { d.Note(kReplyOpt + " -- the PLAYER " + choose_player_desc + " (a choice, not a target; "
              "no damage is dealt now). Default = the AI's pick (heuristic_default)."); }
@@ -9412,6 +9425,9 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             // The Doll's reflection itself never prompts: its recipient is this choice, fixed.
             const std::string choose_player_desc = (dmgrx::t_viewer_legal != nullptr && def.params.etb_choose_player)
                 ? std::string("this creature deals the damage it is dealt to") : std::string();
+            // "Enchant player" Aura (Curses; ResolveCurseEnchantedPlayer asks at resolution): players only.
+            const std::string enchant_player_desc = def.params.enchant_player
+                ? std::string("enchants (its triggers and static apply to that player)") : std::string();
             std::vector<ChosenTarget> legal; std::vector<std::string> legal_labels;
             // The Doll's as-enters choice reads the same engine list (its two players). It used to fall through to
             // the generic target list, offering creatures that EtbChoosePlayer then silently turned into 'the
@@ -9485,6 +9501,16 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             {
                 legal.push_back({ 0, controller, 0 });     legal_labels.push_back("You (self)");
                 legal.push_back({ 0, 1 - controller, 0 }); legal_labels.push_back("Opponent");
+            }
+            else if (def.params.enchant_player)
+            {
+                // "Enchant player" (Curses): every player, never a permanent. 2HG adds the opposing team's second head
+                // (ChosenTarget{0,2}, the head-2 encoding Permanent::enchanted_player uses).
+                const int opp = 1 - controller;
+                legal.push_back({ 0, opp, 0 });        legal_labels.push_back("Opponent");
+                if (gamesetup::OpponentHeads() >= 2 && controller == 0)
+                { legal.push_back({ 0, 2, 0 });        legal_labels.push_back("Opponent head 2 (second head)"); }
+                legal.push_back({ 0, controller, 0 }); legal_labels.push_back("You (self)");
             }
             else if (copy_entrant)
             {
@@ -9764,14 +9790,14 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
                 {
                     std::ostringstream ss;
                     ss << "{ \"chosen\": " << chosen << ", \"decision\": ";
-                    WriteTargetDecisionJson(ss, s, def.card.m_name.str(), legal, legal_labels, opts, per_target, max_targets, def_idx, di, pump_desc, remove_desc, min_targets, false, ability_desc, copy_desc, lifegain_desc, mills_target_player, choose_player_desc, pull_ask_again);
+                    WriteTargetDecisionJson(ss, s, def.card.m_name.str(), legal, legal_labels, opts, per_target, max_targets, def_idx, di, pump_desc, remove_desc, min_targets, false, ability_desc, copy_desc, lifegain_desc, mills_target_player, choose_player_desc, pull_ask_again, enchant_player_desc);
                     ss << "}";
                     trace.push_back(ss.str());
                 }
                 return opts[chosen].targets;
             }
             std::cout << "<<<CLAUDE_DECISION>>>\n";
-            WriteTargetDecisionJson(std::cout, s, def.card.m_name.str(), legal, legal_labels, opts, per_target, max_targets, def_idx, di, pump_desc, remove_desc, min_targets, false, ability_desc, copy_desc, lifegain_desc, mills_target_player, choose_player_desc, pull_ask_again);
+            WriteTargetDecisionJson(std::cout, s, def.card.m_name.str(), legal, legal_labels, opts, per_target, max_targets, def_idx, di, pump_desc, remove_desc, min_targets, false, ability_desc, copy_desc, lifegain_desc, mills_target_player, choose_player_desc, pull_ask_again, enchant_player_desc);
             std::cout << "<<<END_DECISION>>>\n";
             std::cout.flush();
             if (AwaitMoreChoices()) { goto claude_retry_8; }
@@ -12285,6 +12311,17 @@ static int RunScenario(const std::filesystem::path& scenario_path)
                 // ["Vigilance","Lifelink"]); otherwise the provider's pick, as a played Rick makes.
                 // Stuffy Doll's chosen player: an explicit "chosen_player" ("opponent" / "you") pins it;
                 // otherwise the opponent -- the pick a played Doll makes under the design-4.6 fold.
+                // "Enchant player" Curse: "enchanted_player" (0 = players[0], 1 = players[1] / 2HG head 1, 2 = 2HG
+                // head 2) pins whom it enchants; absent = the controller's opponent (what a cast Curse defaults to).
+                if (pd->params.enchant_player)
+                {
+                    const int ep = e.value("enchanted_player", 1 - p.controller_index);
+                    if (ep < 0 || ep > 2) { throw std::runtime_error("scenario: enchanted_player must be 0, 1 or 2"); }
+                    p.enchanted_player = static_cast<int8_t>(ep);
+                }
+                else if (e.contains("enchanted_player"))
+                { throw std::runtime_error("scenario: \"enchanted_player\" on " + p.card.m_name.str()
+                                           + ", which is not an enchant_player Curse"); }
                 if (pd->params.etb_choose_player)
                 {
                     const std::string cp = e.value("chosen_player", std::string("opponent"));

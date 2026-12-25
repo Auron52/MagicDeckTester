@@ -6064,6 +6064,14 @@ public:
     // spends a card, mana and life and shrinks the opponent's hand -- fewer later cleanup-discard counters).
     virtual bool OffersDiscardSpellTarget(const GameState&, const CardDefinition&, bool /*at_opponent*/) const
     { return true; }
+    // OffersCurseTarget -- may the AUTONOMOUS search enumerate the cast of an "Enchant player" Aura
+    // (CardParams::enchant_player; Curses 2026-12-24) at player `who` (0 = us, 1 = the opponent / 2HG head 1, 2 = 2HG
+    // head 2)? The ENGINE offers every player (CollectActions' enchant-player pass); false RESTRICTS that target away.
+    // DEFAULT true for every player -> NO pruning (orchestrator decision 1: the prune lives in the deck's provider,
+    // the USER's target-player rule "allow either and heuristically prune the target to be yourself"). CursesProvider
+    // prunes `who == 0` (its proof is in its override). Never consulted in human play (asked at resolution) nor under
+    // MTG_UNPRUNED. A 2HG head fold may live ONLY in a provider override, with a comment proving it.
+    virtual bool OffersCurseTarget(const GameState&, const CardDefinition&, int /*who*/) const { return true; }
     // OffersSelfDiscardName -- for a self-targeted "you choose a nonland card" discard (Thoughtseize at OURSELVES,
     // discard_target_player_chosen_nonland), may autonomous play bin a card of THIS name? The engine emits one cast
     // variant per distinct nonland name in hand; false RESTRICTS a name away AT EMISSION. Restricting here rather than

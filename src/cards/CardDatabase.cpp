@@ -1812,6 +1812,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.destroy_target                   = params.value("destroy_target", false);
     p.destroy_target_nonartifact       = params.value("destroy_target_nonartifact", false);
     p.destroy_target_nonblack          = params.value("destroy_target_nonblack", false);
+    p.destroy_target_unenchanted       = params.value("destroy_target_unenchanted", false);
     p.destroy_target_also_planeswalker = params.value("destroy_target_also_planeswalker", false);
     p.kicked_destroy_target_uncapped   = params.value("kicked_destroy_target_uncapped", false);
     p.cast_target_player_sacrifices_creature = params.value("cast_target_player_sacrifices_creature", false);
@@ -3569,6 +3570,13 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.discard_target_player_chosen_nonland = params.value("discard_target_player_chosen_nonland", 0);
     p.keranos_first_draw       = params.value("keranos_first_draw", false);
     p.mogis_opponent_upkeep    = params.value("mogis_opponent_upkeep", false);
+    p.enchant_player                    = params.value("enchant_player", false);
+    p.enchanted_upkeep_damage           = params.value("enchanted_upkeep_damage", 0);
+    p.enchanted_upkeep_damage_per_curse = params.value("enchanted_upkeep_damage_per_curse", false);
+    p.enchanted_creatures_power         = params.value("enchanted_creatures_power", 0);
+    p.enchanted_creatures_toughness     = params.value("enchanted_creatures_toughness", 0);
+    if (p.enchant_player && p.is_aura)
+    { throw std::runtime_error("cards.json: enchant_player and is_aura are mutually exclusive (a player Aura has no host)"); }
     p.klothys_first_main      = params.value("klothys_first_main", false);
     p.ephara_upkeep_draw      = params.value("ephara_upkeep_draw", false);
 

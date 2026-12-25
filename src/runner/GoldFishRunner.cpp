@@ -2120,6 +2120,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         bool land_ability_loss = false;   // Blood Sun (GameState::deck_has_land_ability_loss)
         bool type_statics = false;        // Enchanted Evening / Opalescence (GameState::deck_has_type_statics)
         bool opp_discard_watcher = false; // Tourach (GameState::deck_has_opp_discard_watcher)
+        bool player_curses = false, curse_pt = false;   // Curses (GameState::deck_has_player_curses / _curse_pt)
         auto scan = [&](const std::vector<Card>& zone)
         {
             for (const Card& c : zone)
@@ -2133,6 +2134,9 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (d->params.keranos_first_draw || d->params.mogis_opponent_upkeep
                     || d->params.klothys_first_main || d->params.ephara_upkeep_draw)
                 { turn_gods = true; }
+                if (d->params.enchant_player)                 { player_curses = true; }
+                if (d->params.enchant_player && (d->params.enchanted_creatures_power != 0
+                                                 || d->params.enchanted_creatures_toughness != 0)) { curse_pt = true; }
                 if (d->params.ascend)                         { ascend = true; }
                 if (d->params.creature_requires_devotion > 0) { devotion = true; }
                 if (d->params.static_all_permanents_enchantments
@@ -2439,6 +2443,11 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // damage->draw grant, so every ResolveDrawTriggers flush and the combat hook are dead code.
         state.deck_has_draw_ping           = garth || draw_ping;
         state.deck_has_turn_gods            = garth || turn_gods;
+        // Curses (enchant_player): a clear bit proves no permanent can be a player Curse, so the upkeep walk, the
+        // opponent-turn kill credit, the P/T scan and the negative-static SBA sweeps are dead code. Garth copies
+        // no Aura, so he does not hold these open.
+        state.deck_has_player_curses        = player_curses;
+        state.deck_has_curse_pt             = curse_pt;
         state.deck_has_dredge              = garth || dredge;
         state.deck_has_cond_haste          = garth || cond_haste;
         // Same reasoning, no lever: a clear bit proves no permanent can watch the opponent's life loss,

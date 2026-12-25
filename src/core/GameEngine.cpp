@@ -390,6 +390,10 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         if (SelfHasLost(state) || OpponentHasLost(state)) { state.compressed_opponent_upkeep = false; return; }
         PerformMogisOpponentUpkeep(state);
         if (OpponentHasLost(state)) { state.compressed_opponent_upkeep = false; return; }
+        // "Enchant player" Curses on the opponent (Thirst / the Pierced Heart; Curses 2026-12-24): their upkeep
+        // triggers. Deck-gated. Lockstep twin: the rollout's opponent_turn.
+        PerformCurseUpkeepTriggers(state, /*opponent_upkeep=*/true);
+        if (OpponentHasLost(state)) { state.compressed_opponent_upkeep = false; return; }
         // Illusions of Grandeur under the opponent's control (Donate cluster): its cumulative upkeep at the opponent's
         // upkeep -- the passive opponent does not pay, so it is sacrificed and the opponent loses 20. Deck-gated.
         // Lockstep twin: the rollout's opponent_turn.
@@ -695,6 +699,9 @@ void GameEngine::UpkeepStep(GameState& state)
     // still above the resume point, so a ResumeAt::UpkeepTail resume never re-runs it. Lockstep twin:
     // SimulateEndAndStartNextTurn. A no-op for every deck without the param.
     if (!state.player_lost_on_draw && !PerformUpkeepDrawLoseLife(state)) { state.player_lost_on_draw = true; }
+    // A Curse on US (human play / MTG_UNPRUNED only): its upkeep trigger, still above the resume point. Deck-gated.
+    // Lockstep twin: SimulateEndAndStartNextTurn's upkeep.
+    PerformCurseUpkeepTriggers(state, /*opponent_upkeep=*/false);
     if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
 
     // Suspend (Lotus Bloom): at the controller's upkeep, remove one time counter from each suspended
@@ -2420,11 +2427,11 @@ void GameEngine::CheckStateBasedActions(GameState& state)
                 // Gated on "could this possibly change the verdict" so the overwhelmingly common
                 // case keeps the old fast path and stays byte-identical: with no damage marked and
                 // a positive raw toughness, neither test below can fire whatever the bonus is.
-                // ASSUMPTION: the static bonus is never NEGATIVE. True of the entire card pool
-                // today -- no entry carries a negative power_bonus / tough_bonus /
-                // static_self_pump_tough -- but a future -X/-X anthem MUST revisit this gate,
-                // because such a creature could need to die with zero damage marked.
-                if (p.damage > 0 || tough <= 0) { tough = LethalToughness(p, state); }
+                // ASSUMPTION: the static bonus is never NEGATIVE -- except Curse of Death's Hold's
+                // "-1/-1" (CardParams::enchanted_creatures_toughness, 2026-12-24), so a deck that holds one
+                // (deck_has_curse_pt) always asks LethalToughness: its 1/1 spawn dies with zero damage
+                // marked. Any future -X/-X static MUST open this gate the same way.
+                if (p.damage > 0 || tough <= 0 || state.deck_has_curse_pt) { tough = LethalToughness(p, state); }
                 // CR 704.5a (toughness 0 -> graveyard) is NOT destruction, so Indestructible does
                 // not save it; CR 704.5g (lethal damage) IS, so it does. Keep them separate.
                 if (tough <= 0) { destroy = true; }

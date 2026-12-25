@@ -218,6 +218,10 @@
 // this enters, choose a player"), in the pad byte after chosen_keyword_mask -- THE TRIPWIRE DID NOT
 // FIRE. Classification: EXACT-MATCH per-object state (which player the Doll's reflection hits),
 // folded below and in the sim keys, gated on >= 0.
+// 368 -> 368 (2026-12-24, Curses): Permanent gained `enchanted_player` (int8, the player an "Enchant player" Curse is
+// attached to; CardParams::enchant_player), in existing padding after chosen_player -- THE TRIPWIRE DID NOT FIRE.
+// Classification: EXACT-MATCH per-object state (which player a Curse damages / shrinks / counts toward), folded
+// below and in the sim keys, gated on >= 0 (the chosen_player template).
 // 328 -> 336 (2026-11-20, Creature Burn / Keldon Marauders): Permanent gained `time_counters` (VANISHING,
 // CR 702.63), an int with no pad hole left to sit in, so the size moved. Classification: EXACT-MATCH,
 // folded below GATED ON NONZERO -- NOT a directional axis: more time counters is a LONGER life (more
@@ -1775,6 +1779,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         if (p.chosen_keyword_mask != 0) { mfold(0xC4057ull); mfold(static_cast<std::uint64_t>(p.chosen_keyword_mask)); }
         // Stuffy Doll's chosen player (who its reflection hits): per-object, exact-match. >= 0-gated.
         if (p.chosen_player >= 0) { mfold(0xD011ull); mfold(static_cast<std::uint64_t>(p.chosen_player)); }
+        // A Curse's enchanted player (Curses): per-object, exact-match. >= 0-gated.
+        if (p.enchanted_player >= 0) { mfold(0xC0E5Eull); mfold(static_cast<std::uint64_t>(p.enchanted_player)); }
         if (p.linked_exile_number != 0) { mfold(0x11E7Eull); mfold(static_cast<std::uint64_t>(p.linked_exile_number)); }
         if (p.scepter_imprinted_card_number != 0)
         { mfold(0x5CE971Eull); mfold(static_cast<std::uint64_t>(p.scepter_imprinted_card_number)); }

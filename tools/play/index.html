@@ -2432,6 +2432,8 @@ function bfThumb(o) {   // battlefield entry {name, is_land, is_le, counters?}
     // this badge a Protege-copy of Boarding Party is indistinguishable from a real one and the
     // player can't find their Protege on the board (user-reported 2026-09-03).
     (o.printed?`<span class="copybadge" title="${esc(o.printed)} — entered as a copy of ${esc(o.name)}">🪞 copy</span>`:'')+
+    // "Enchant player" Curse (Curses 2026-12-24): whom it enchants (the engine's `enchants`: opponent / opponent head 2 / you).
+    (o.enchants?`<span class="copybadge" title="${esc(o.name)} enchants ${esc(o.enchants)}">→ ${o.enchants==='you'?'You':o.enchants==='opponent head 2'?'Opp 2':'Opp'}</span>`:'')+
     counterBadges(o)+
     // Scaled mana source's LIVE yield (Accomplished Alchemist: X = life gained this turn) and a
     // creature's CURRENT power/toughness (counters, pumps, lords, Auras, Equipment included).
@@ -6445,6 +6447,18 @@ function promptPanelHtml(d, dec){
   // Stuffy Doll's "As this creature enters, choose a player" (d.choose_player): a CHOICE, not a target, of
   // one of the two players (labels "You (face)" / "Opponent (face)", so both life totals are clickable).
   // Nothing is damaged now; every point the Doll is dealt later goes to the chosen player.
+  // "Enchant player" Aura (Curses, d.enchant_player): the player it enchants -- players only, one button per legal
+  // player (2HG's second head has no life total of its own on the board, so a button is the only way to reach it);
+  // the opponent's / your life total are also clickable through faceTarget. Nothing is damaged now.
+  if (d.enchant_player){
+    const btns=(d.options||[]).filter(o=>(o.targets||[]).length===1&&o.targets[0].kind==='player').map(o=>{
+      const t=(d.legal_targets||[]).find(l=>l.kind==='player'&&l.index===o.targets[0].index);
+      return `<button class="${o.index===d.heuristic_default?'primary':'ghost'}" data-epopt="${o.index}">${esc(t?t.label:o.label)}${o.index===d.heuristic_default?' (the AI\'s pick)':''}</button>`;
+    }).join('');
+    return `<h3>Enchant player — ${esc(d.source||'')}</h3>`+
+      `<div class="sub">Choose the player <b>${esc(d.source||'this Curse')}</b> ${esc(d.enchant_player)} · pick 1.</div>`+
+      `<div class="pbtns">${btns}</div>`;
+  }
   if (d.choose_player){
     return `<h3>Choose a player — ${esc(d.source||'')}</h3>`+
       `<div class="sub">As it enters, choose a player — from now on <b>${esc(d.source||'it')} deals the damage it is dealt to the chosen player</b> · pick 1. Click your own life total or the opponent's on the board. The AI's pick (the opponent) is preselected.</div>`+
@@ -6489,6 +6503,8 @@ function wireDecisionPanel(d, dec){
   const panel=$('decpanel');
   if (dec==='target' && d.source==='Sink into Stupor')
     panel.querySelectorAll('button[data-spell]').forEach(b=>b.onclick=()=>toggleSel(d, 's:'+b.dataset.spell, 1));
+  if (dec==='target' && d.enchant_player)
+    panel.querySelectorAll('button[data-epopt]').forEach(b=>b.onclick=()=>pushChoice(d, +b.dataset.epopt, `${d.source}: enchant ${b.textContent.replace(/ \(the AI's pick\)$/,'')}`));
   if (dec==='target' && d.pull_ask_again!=null){
     const ag=panel.querySelector('#pullagain');
     if (ag) ag.onclick=()=>pushChoice(d, d.pull_ask_again, `${d.source}: no pull now (ask again)`);

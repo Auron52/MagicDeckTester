@@ -17548,6 +17548,67 @@
    "parameters": {"creature_requires_devotion": 7, "devotion_color": "BR", "mogis_opponent_upkeep": true}
   },
   {
+   "name": "Curse of Thirst",
+   "mana_cost": "{4}{B}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura",
+    "Curse"
+   ],
+   "keywords": [
+    "Enchant"
+   ],
+   "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, this Aura deals damage to that player equal to the number of Curses attached to them. [Every clause modelled. ENCHANT PLAYER (enchant_player; the shared Curse model, logs/curses/drafts/curse-infra.md): NOT an is_aura -- a plain Enchantment permanent whose per-object Permanent::enchanted_player names the player (0 us, 1 the opponent / 2HG head 1, 2 2HG head 2). The target is SEARCHED (Action::player_target: one cast per opposing head; every player is offered by the engine and the self cast is pruned by the deck's provider (CursesProvider::OffersCurseTarget -- weakly dominated in the goldfish, our life is never the clock; the USER's 'allow either and heuristically prune the target to be yourself'), re-opened by MTG_UNPRUNED). It stays under OUR control (CR 303.4e), so Jokulhaups / Wildfire / Toxic Deluge never touch it. Human play: the players-only `target` board click at resolution (every legal player, 2HG head 2 included; default the opponent). THE TRIGGER (enchanted_upkeep_damage_per_curse): PerformCurseUpkeepTriggers at the enchanted player's upkeep -- the opponent's is the compressed upkeep at the end of our turn (both opponent_turn lambdas, after Mogis; both 2HG heads at once), ours GameEngine::UpkeepStep / the rollout's upkeep -- in BOTH worlds. DAMAGE (not life loss) from a noncreature source through DealCurseDamage (Curse of Bloodletting's multiplier, then the DealPermanentAbilityDamage face primitive), counted at resolution: every Curse attached to that player, this one included (2HG: that HEAD's Curses only). A kill at the opponent's upkeep is credited to OUR turn N, as the executor does. Self-damage cannot kill us unless own_death_live (goldfish life model).]",
+   "template": "custom",
+   "parameters": {
+    "enchant_player": true,
+    "enchanted_upkeep_damage_per_curse": true
+   }
+  },
+  {
+   "name": "Curse of the Pierced Heart",
+   "mana_cost": "{1}{R}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura",
+    "Curse"
+   ],
+   "keywords": [
+    "Enchant"
+   ],
+   "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, this Aura deals 1 damage to that player or a planeswalker that player controls. [ENCHANT PLAYER: the shared Curse model (see Curse of Thirst's note; enchant_player). THE TRIGGER (enchanted_upkeep_damage 1): PerformCurseUpkeepTriggers at the enchanted player's upkeep, both worlds, 1 damage through DealCurseDamage (Bloodletting doubles it). It counts as a Curse for Curse of Thirst. 'OR A PLANESWALKER THAT PLAYER CONTROLS' (PROVISIONAL deferral, inert): always the player. The passive opponent never controls a planeswalker (it casts nothing; its board is lands plus scheduled spawn tokens, core/OpponentDeck.h), and this list holds none of ours, so no legal planeswalker exists on either side and no choice is ever offered.]",
+   "template": "custom",
+   "parameters": {
+    "enchant_player": true,
+    "enchanted_upkeep_damage": 1
+   }
+  },
+  {
+   "name": "Curse of Death's Hold",
+   "mana_cost": "{3}{B}{B}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura",
+    "Curse"
+   ],
+   "keywords": [
+    "Enchant"
+   ],
+   "oracle_text": "Enchant player\nCreatures enchanted player controls get -1/-1. [Every clause modelled. ENCHANT PLAYER: the shared Curse model (see Curse of Thirst's note; enchant_player). THE STATIC (enchanted_creatures_power / _toughness -1): a layer-7c modifier read by ComputeLordBonus (CursePtModFor) for every creature the enchanted player controls, so every P/T reader and both SBA passes see it; the toughness SBA (CR 704.5f) runs at the shared TypeStaticsSbaCheckpoint (post-resolution, after each scheduled spawn, turn starts) in both worlds, and the executor SBA's never-negative fast path is opened for this deck. On the opponent (2HG head 1, which holds the scheduled spawns) its 1/1 spawns die as they appear and 2/2s become 1/1; 2HG head 2 controls no creatures. On us it would kill Birds of Paradise, so CursesProvider prunes the self cast (OffersCurseTarget). It counts as a Curse for Curse of Thirst.]",
+   "template": "custom",
+   "parameters": {
+    "enchant_player": true,
+    "enchanted_creatures_power": -1,
+    "enchanted_creatures_toughness": -1
+   }
+  },
+  {
    "name": "Klothys, God of Destiny",
    "mana_cost": "{1}{R}{G}",
    "types": ["Enchantment", "Creature"],
@@ -18586,6 +18647,26 @@
     "allow_self_target": true,
     "destroy_target": true,
     "destroy_target_nonartifact": true
+   }
+  },
+  {
+   "name": "Brainspoil",
+   "mana_cost": "{3}{B}{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [
+    "Transmute"
+   ],
+   "oracle_text": "Destroy target creature that isn't enchanted. It can't be regenerated.\nTransmute {1}{B}{B} ({1}{B}{B}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.) [FULLY MODELLED. CAST: the shared targeted destroy (destroy_target, the Go for the Throat / Doom Blade path: MillRemovalTargetLegal / ResolveCreatureRemovalAt and the shared death cascade) plus destroy_target_unenchanted -- a creature some Aura is attached to (any permanent whose aura_attached_to names it) is not a legal target, tested when the cast is offered AND again at resolution (an Aura attached in between makes the spell do nothing, CR 608.2b). Legal targets are on BOTH sides, one searched cast per legal target class; no legal target -> never cast (CR 601.2c). NOT goldfish-inert: the passive opponent's spawned creatures never attack or block, but an opposing creature at the end of the opponent's turn breaks the FREE-TURN lock (core/FreeTurns.h, LockHolds), and Brainspoil is this list's only single-target answer to a body Wildfire's 4 damage leaves alive (the 6/6 spawn pattern). Our own creatures (Birds of Paradise only) are pruned by CursesProvider::OffersDestroyOwnTarget, a dominance prune (nothing in the list profits from our creature dying). 'It can't be regenerated': INERT -- the engine has no regeneration mechanic at all (Card.h Keyword::Regenerate is a tag no site reads). TRANSMUTE {1}{B}{B}: the Dimir House Guard shape (a from-hand activation riding Action::Kind::Channel, card discarded as part of the cost, ApplyTransmute -> PerformTutor, to hand, shuffle, EXACT mana value 5 via tutor_exact_mv): in this list Curse of Bloodletting, Curse of Death's Hold, Curse of Misfortunes, Curse of Thirst and Brainspoil. The found card is a SEARCHED axis, one variant per distinct legal library name; human play offers ONE transmute and the tutor chooser asks at resolution off the live library. Sorcery speed = the main-phase enumeration; like every trailing activation it resolves after the plan's casts, so the found card is castable from the next main.]",
+   "template": "removal",
+   "parameters": {
+    "targeting": "creature",
+    "allow_self_target": true,
+    "destroy_target": true,
+    "destroy_target_unenchanted": true,
+    "transmute_cost": "{1}{B}{B}"
    }
   },
   {

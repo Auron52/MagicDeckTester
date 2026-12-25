@@ -33921,6 +33921,7 @@ namespace
     const BuybackProvider        g_buyback;
     const ShadesProvider         g_shades;
     const GreenStompyProvider    g_green_stompy;
+    const CursesProvider         g_curses;
 }
 
 // Buyback's card names, interned ONCE per site (perf part 3, 2026-12-13): InternedName("literal") interns through the
@@ -39714,6 +39715,12 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // (etb_destroy_artifact_enchantment) -- three cards, all new params carried by no other deck. Must beat `hydras`
     // (Primordial Hydra), `stompy` (Arbor Elf) and `melira_pod` (Kitchen Finks), so it routes FIRST.
     bool green_stompy = false;
+    // CURSES (2026-12-24): the deck's own new params, carried by no other card -- enchant_player (Curse of Thirst /
+    // the Pierced Heart / Death's Hold / Misfortunes / Bloodletting) and Brainspoil's destroy_target_unenchanted --
+    // OR-ed across six cards so no single deckbuilding swap loses the routing. EXCLUDED, with reasons: Utopia Sprawl /
+    // Birds / Kodama's Reach (generic green ramp), Toxic Deluge / Diabolic Tutor (shared with Black Drain / Donate),
+    // Lightning Bolt and the fetch / shock lands (staples). The land-wipe params join the OR when those cards land.
+    bool curses = false;
     bool modern_rw_burn = false;
     bool goblin = false, gift = false, fivec = false, mirrorwing = false, equipment = false;
     bool stompy = false;   // StompySurprise (elf ramp) -- routes to Generic BEFORE the anti check
@@ -40100,6 +40107,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
             || (p.cast_trigger_instant_sorcery_tokens > 0 && !p.cast_token_keywords.empty()))
         { cantrips = true; }
         if (p.upkeep_triad_exile_free_play) { triple_triad = true; }
+        if (p.enchant_player || p.destroy_target_unenchanted) { curses = true; }
         if (p.frenetic_coin_ability || p.coin_win_treasure || p.coin_flip_double
             || p.attack_coin_flips_max > 0)
         { coin_flip = true; }
@@ -40823,6 +40831,8 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Power's land_tap_bonus) and `anti` (the tutors).
     // Green Stompy: FIRST -- its signature is carried by no other deck (see the flag); it must beat `hydras`
     // (Primordial Hydra), `stompy` (Arbor Elf) and `melira_pod` (Kitchen Finks' persist).
+    // Curses: FIRST -- its signature is carried by no other deck (see the flag), so the position is free.
+    if (curses) { return g_curses; }
     if (green_stompy) { return g_green_stompy; }
     if (shades) { return g_shades; }
     if (triple_triad) { return g_triple_triad; } // before shared ramp/tutor signatures
@@ -58019,6 +58029,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         v.push_back(p.lifegain_counters_used_this_turn); v.push_back(p.chosen_color); v.push_back(p.garth_chosen_mask);
         v.push_back(p.chosen_keyword_mask); v.push_back(p.chosen_subtype_id); v.push_back(p.paired_with);
         if (p.chosen_player >= 0) { v.push_back(0xD011); v.push_back(p.chosen_player); }   // Stuffy Doll (gated)
+        if (p.enchanted_player >= 0) { v.push_back(0xC0E5E); v.push_back(p.enchanted_player); }   // Curse (gated)
         v.push_back(p.damage); v.push_back(p.temp_power_bonus); v.push_back(p.temp_tough_bonus); v.push_back(p.equipped_to);
         v.push_back(p.aura_attached_to); v.push_back(0);
         if (p.delayed_death_head != 0)
@@ -60296,6 +60307,7 @@ static std::uint64_t BoardKey(const GameState& s, int me)
         if (p.controller_index != me) { continue; }
         Mix(h, static_cast<std::uint64_t>(p.card.m_number) * 11
                + (p.tapped ? 1 : 0) + (p.aura_attached_to != 0 ? 64ULL * static_cast<std::uint64_t>(p.aura_attached_to) : 0));
+        if (p.enchanted_player >= 0) { Mix(h, 0xC0E5Eull ^ static_cast<std::uint64_t>(p.enchanted_player)); }   // Curse (gated)
         // EQUIPMENT ATTACHMENT, which this key used to omit entirely -- it hashed `aura_attached_to`
         // and not `equipped_to`, so two boards differing only in which Equipment sits on which host
         // shared an entry. On an equipment deck mid-chain that is not a corner case, it is the
@@ -90016,4 +90028,99 @@ TopDisposition CantripsProvider::TopDispositionPick(const GameState& s, const st
         out.top_order.assign(plan.keep.begin(),plan.keep.begin()+keep);
     }
     return out;
+}
+
+// ---- CursesProvider (DecisionProviders.h; Curses deck 2026-12-24) ---------------------------------------------------
+// One switch for the deck's prunes: MTG_CURSES_PRUNE (DEFAULT ON; =0 is a measurement arm that offers every option).
+// Human play and MTG_UNPRUNED are never pruned.
+static bool CursesPruneLive()
+{
+    static const bool s_on = EnvOn("MTG_CURSES_PRUNE", true);
+    return s_on && !HumanPlayActive() && !DecisionUnpruned();
+}
+
+// ENCHANT PLAYER: never ourselves. PROOF (list-specific; re-audit if the list changes): every Curse is weakly dominated
+// on ourselves in the goldfish. Thirst / the Pierced Heart deal damage to their player -- on us at best nothing (our
+// life is inert: this list arms no damage-event card, so own_death_live is false), on the opponent the clock. Death's
+// Hold shrinks the enchanted player's creatures -- ours are only Birds of Paradise (0/1: it would die), the opponent's
+// are the scheduled spawns. Bloodletting doubles damage to its player; we never take damage that matters. Misfortunes
+// fetches a Curse onto the player IT enchants, so on us it would put more dominated Curses on us. A Curse on us also
+// raises only OUR Curse count, which only a Thirst on us reads. Nothing in the list profits from our life loss, our
+// creatures dying or Curses on us, and the cast is otherwise identical (same mana, same card spent). The idle pass and
+// every opposing-head cast stay offered. 2HG: both heads stay searched (no head fold -- symmetry breaks on spawns
+// (head 1), per-head Curse counts and per-head Bloodletting).
+bool CursesProvider::OffersCurseTarget(const GameState& s, const CardDefinition& def, int who) const
+{
+    (void)s; (void)def;
+    return who != 0 || !CursesPruneLive();
+}
+
+// BRAINSPOIL ON OUR OWN CREATURE: never. PROOF (list-specific): the only creature we can ever control is Birds of
+// Paradise (every other card is a land, an instant / sorcery or a player Curse; no token makers; Diabolic Tutor,
+// Transmute, Kodama's Reach and Misfortunes fetch only list cards). Birds has no dies / leaves trigger, no undying /
+// persist; nothing in the list reads our creature deaths, our creature count, our graveyard's creatures, revolt or a
+// spells-cast count; the free-turn lock counts only OPPOSING creatures (freeturn::LockHolds). So the own-target cast
+// loses Brainspoil, a mana source and five mana for nothing: dominated by the same plan without the cast (the idle
+// pass is always offered). At a hand-size cleanup the cast equals discarding Brainspoil AND losing Birds -- strictly
+// worse than discarding Brainspoil, which the cleanup chooser can do. Opponent victims are always offered.
+bool CursesProvider::OffersDestroyOwnTarget(const GameState& s, const CardDefinition& spell, const Permanent& victim) const
+{
+    (void)s; (void)spell; (void)victim;
+    return !CursesPruneLive();
+}
+
+// TOXIC DELUGE (opted in above): offered only while an opponent creature is on the battlefield. PROVISIONAL
+// (orchestrator decision 6, USER sign-off owed): an opposing creature at the end of the opponent's turn breaks the
+// free-turn lock, and the Deluge is the list's sweeper for spawns Wildfire's 4 damage leaves alive; with no opposing
+// creature it only pays life and kills our own Birds. Every other card: offered (Generic).
+bool CursesProvider::OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const
+{
+    if (!def.params.pay_x_life_all_creatures_minus_x || !CursesPruneLive()) { return true; }
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index != controller && (p.card.IsCreature() || p.is_animated)) { return true; } }
+    return false;
+}
+
+// A Curse's greedy value (d0 / beyond-horizon ORDERING only -- EvalCard's provider slot): the extra damage it adds at
+// the enchanted player's NEXT upkeep (head 1, the target the search offers first), in DMG units -- every Thirst already
+// there deals one more, a Thirst deals the new count, the Pierced Heart 1 -- times that player's Curse damage
+// multiplier (Bloodletting's hook), plus half a unit per opponent creature Death's Hold kills outright.
+bool CursesProvider::ArchetypeCardValue(const GameState& s, const CardDefinition& def, int dmg_unit, int& out) const
+{
+    const CardParams& p = def.params;
+    if (!p.enchant_player) { return DeckProvider::ArchetypeCardValue(s, def, dmg_unit, out); }
+    const int who = 1;
+    int thirsts = 0, spawns_killed = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.enchanted_player != who || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr && d->params.enchanted_upkeep_damage_per_curse) { ++thirsts; }
+    }
+    if (p.enchanted_creatures_toughness < 0)
+    {
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index == who && q.card.IsCreature()
+                && LethalToughness(q, s) + p.enchanted_creatures_toughness <= 0) { ++spawns_killed; }
+        }
+    }
+    int per_upkeep = thirsts;
+    if (p.enchanted_upkeep_damage_per_curse) { per_upkeep += CursesAttachedTo(s, who) + 1; }
+    per_upkeep += p.enchanted_upkeep_damage;
+    out = per_upkeep * CurseDamageMultiplier(s, who) * dmg_unit + spawns_killed * (dmg_unit / 2);
+    return true;
+}
+
+int CursesProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (def.params.enchant_player) { return 17; }   // PROVISIONAL, USER-owned (see the declaration)
+    return DeckProvider::CastOrderRank(s, def);
+}
+
+const char* CursesProvider::CastOrderTierName(int rank) const
+{
+    if (rank == 17)
+    { return "CURSE (Enchant player): before damage spells, so a Bloodletting doubles this main's Bolt (PROVISIONAL, USER-owned)"; }
+    return DeckProvider::CastOrderTierName(rank);
 }

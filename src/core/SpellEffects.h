@@ -9779,6 +9779,47 @@ inline bool HasConditionalSelfHaste(const Card& c, const std::vector<Permanent>&
                         : ControlsAtLeastNArtifacts(bf, ctl, d->params.static_artifact_threshold);
 }
 
+// ==== "ENCHANT PLAYER" AURAS (CardParams::enchant_player; Curses deck 2026-12-24, logs/curses/drafts/curse-infra.md) ==
+// A player Curse is a plain Enchantment permanent (NOT is_aura) whose Permanent::enchanted_player names the player
+// (ChosenTarget index space: 0/1 = players[0]/players[1], 2 = the opposing 2HG team's second head). See CardParams.
+//
+// The Curses attached to `who`: every Curse-subtype permanent whose enchanted_player is `who`, whoever controls it
+// (only we ever control one). The subtype is read off the permanent's card (cards.json subtypes "Aura","Curse"),
+// string form: an interned-id cache would be kNone in a DB without a Curse.
+inline int CursesAttachedTo(const GameState& s, int who)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield)
+    { if (p.enchanted_player == who && CardHasSubtype(p.card, "Curse")) { ++n; } }
+    return n;
+}
+// ...their NAMES, in battlefield order (duplicates kept): Curse of Misfortunes' "a Curse card that doesn't have the
+// same name as a Curse attached to enchanted player" reads this (the hook for the Misfortunes integrator).
+inline std::vector<std::string> CurseNamesAttachedTo(const GameState& s, int who)
+{
+    std::vector<std::string> v;
+    for (const Permanent& p : s.battlefield)
+    { if (p.enchanted_player == who && CardHasSubtype(p.card, "Curse")) { v.push_back(p.card.m_name.str()); } }
+    return v;
+}
+// Curse of Death's Hold's static for a creature controlled by `controller` (a players[] index). The opponent's
+// creatures are players[1]'s = 2HG head 1 (the scheduled spawns; head 2 only develops lands), so a Curse on head 2
+// (enchanted_player 2) shrinks nothing. Deck-gated: one bool test for every other deck.
+inline std::pair<int,int> CursePtModFor(const GameState& s, int controller)
+{
+    if (!s.deck_has_curse_pt) { return {0, 0}; }
+    int pb = 0, tb = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.enchanted_player != controller || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !d->params.enchant_player) { continue; }
+        pb += d->params.enchanted_creatures_power;
+        tb += d->params.enchanted_creatures_toughness;
+    }
+    return {pb, tb};
+}
+
 inline bool IsLordPermanent(const CardDefinition& def)
 {
     if (def.tmpl == CardTemplate::LordEffect) { return true; }
@@ -9823,6 +9864,9 @@ inline std::pair<int,int> ComputeLordBonus(
 {
     const std::vector<Permanent>& battlefield = state.battlefield;
     int pb = 0, tb = 0;
+    // Curse of Death's Hold: "Creatures enchanted player controls get -1/-1" -- a layer-7c static on every creature
+    // of that player (hand projections included). Deck-gated (CursePtModFor returns {0,0} without deck_has_curse_pt).
+    { const auto cm = CursePtModFor(state, controller_index); pb += cm.first; tb += cm.second; }
 
     // Faeburrow Elder characteristic P/T (domain_self_pump): +1/+1 for each color among the
     // controller's permanents -- the creature's OWN buff, not a lord effect, but computed here so
@@ -12260,7 +12304,7 @@ inline bool LegendCopiesInterchangeable(const GameState& state, const std::vecto
             || !static_cast<const std::string&>(p.copy_printed_name).empty() || p.chosen_color != -1
             || p.chosen_subtype_id != 0 || p.chosen_keyword_mask != 0 || p.linked_exile_number != 0
             || p.scepter_imprinted_card_number != 0 || p.anvil_imprinted_card_number != 0
-            || p.chosen_player >= 0
+            || p.chosen_player >= 0 || p.enchanted_player >= 0
             || p.once_per_turn_used || p.multiverse_free_cast_used || p.skip_next_untap || p.paired_with != 0)
         { return false; }
         if (p.tapped != a.tapped || p.entered_this_turn != a.entered_this_turn
@@ -14056,7 +14100,8 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
         || p.landfall_resolved_once || p.landfall_resolved_twice
         || (!mix_doom && p.AttacksThisTurn() != 0) || p.enduring_noncreature)     { return false; }
     if (p.chosen_color != -1 || p.garth_chosen_mask != 0 || p.chosen_keyword_mask != 0
-        || p.chosen_subtype_id != 0 || p.linked_exile_number != 0 || p.chosen_player >= 0) { return false; }
+        || p.chosen_subtype_id != 0 || p.linked_exile_number != 0 || p.chosen_player >= 0
+        || p.enchanted_player >= 0) { return false; }
     if (!static_cast<const std::string&>(p.copy_printed_name).empty()
         || !p.lens_imprinted_land.empty() || p.scepter_imprinted_card_number != 0
         || p.anvil_imprinted_card_number != 0) { return false; }
@@ -22207,6 +22252,76 @@ inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardD
     return false;
 }
 
+// ==== "ENCHANT PLAYER" AURAS, part 2: the enchanted-player choice, the attach and the damage primitive ============
+// CURSE OF BLOODLETTING'S HOOK (owned by the Bloodletting integrator; logs/curses/drafts/bloodletting.md). The
+// multiplier for damage a Curse deals to `who`. IDENTITY until that card lands: it must then return 2^k for k
+// Bloodlettings whose enchanted_player == who (doublings commute, CR 616.1) -- OR, if Bloodletting's replacement is
+// put into the shared player-damage choke (DealPermanentAbilityDamage / dmgscale) instead, this stub must STAY 1:
+// DealCurseDamage below routes through that choke, so applying both would double twice. Exactly one site applies it.
+inline int CurseDamageMultiplier(const GameState& s, int who) { (void)s; (void)who; return 1; }
+
+// WHICH PLAYER an enchant_player Aura enchants as it resolves. `planned` = Action::player_target (0 = the caster,
+// 1 = the opponent / 2HG head 1, 2 = 2HG head 2) carried by the cast rider (both worlds). HUMAN PLAY is asked here,
+// the Dimir Machinations / Hymn shape (a viewer plan carries only the base cast, player_target 0, which nobody chose):
+// the players-only board click over every legal player (main.cpp's enchant_player legal set), default = the
+// opponent's head 1. With no chooser (the viewer's previews under RevealLogPause) human play resolves at that
+// default (the HumanDiscardTargetPlayerFor shape). Outside human play the searched target is returned unchanged.
+// `human` = HumanPlayActive() (a unit test pins it).
+inline int ResolveCurseEnchantedPlayerFor(GameState& s, const CardDefinition& def, int controller, int planned, bool human)
+{
+    const int opp = 1 - controller;
+    const bool two_heads = gamesetup::OpponentHeads() >= 2 && controller == 0;   // index 2 = head 2 of players[1]'s team
+    auto legal = [&](int who) { return who == controller || who == opp || (who == 2 && two_heads); };
+    const int searched = planned == 0 ? controller : (planned == 2 && two_heads) ? 2 : opp;
+    if (g_play_target_chooser == nullptr) { return human ? opp : searched; }
+    const std::vector<ChosenTarget> picked = (*g_play_target_chooser)(
+        s, def, controller, 1, 0, { ChosenTarget{ 0, human ? opp : searched, 0 } });
+    if (!picked.empty() && picked[0].kind == 0 && legal(picked[0].index)) { return picked[0].index; }
+    return opp;
+}
+inline int ResolveCurseEnchantedPlayer(GameState& s, const CardDefinition& def, int controller, int planned)
+{ return ResolveCurseEnchantedPlayerFor(s, def, controller, planned, HumanPlayActive()); }
+
+// Stamp a Curse's enchanted player on the permanent (also the put route's primitive: CR 303.4f, not targeted).
+inline void SetCurseEnchantedPlayer(Permanent& p, int who) { p.enchanted_player = static_cast<int8_t>(who); }
+
+inline void EmitCurseEnchants(const GameState& s, const CardDefinition& def, int controller, int who)
+{
+    if (g_play_event_sink != nullptr && !TapSpeculatingNow())
+    {
+        EmitPlayEvent(s.turn_number, "ability", def.card.m_name.str() + " enchants "
+                      + (who == controller ? std::string("you") : who == 2 ? std::string("the opponent's second head")
+                                                                           : std::string("the opponent")));
+    }
+}
+
+// Attach the just-entered Curse at battlefield slot `slot`. Called at the two CAST resolution sites, in lockstep:
+// EffectHandler's default (custom permanent) case and the rollout's apply_one noncreature-permanent branch. Erases
+// nothing (callers hold slot indices); Death's Hold's deaths happen at the post-resolution SBA checkpoint
+// (TypeStaticsSbaCheckpoint via LegendRuleSbaCheckpoint) in both worlds.
+inline void AttachCurseOnEnter(GameState& s, int slot, const CardDefinition& def, int controller, int planned)
+{
+    if (!def.params.enchant_player || slot < 0 || slot >= static_cast<int>(s.battlefield.size())) { return; }
+    const int who = ResolveCurseEnchantedPlayer(s, def, controller, planned);
+    SetCurseEnchantedPlayer(s.battlefield[static_cast<std::size_t>(slot)], who);
+    EmitCurseEnchants(s, def, controller, who);
+}
+
+// THE damage-to-a-player primitive every Curse uses (noncombat damage from a noncreature source). `who` in the
+// ChosenTarget index space; head 2 (index 2) hits players[1]'s shared team pool. Applies Curse of Bloodletting's
+// multiplier for `who`, then reuses DealPermanentAbilityDamage's FACE branch (dmg_events_armed ->
+// dmgev::DealDamageEvent; else the life change, opponent_lost_life_this_turn, MarkPlayerDealtDamage, the Exquisite
+// Blood watchers, RecordNoncombatDamageToPlayer). NOT dmgev::DealDamageEvent directly: that RETURNS 0 on an unarmed
+// deck (`if (!s.dmg_events_armed) { return 0; }`) -- the pre-existing Mogis defect (Gods). Returns the amount dealt.
+inline int DealCurseDamage(GameState& s, int src_controller, const CardDefinition& src, int who, int amount)
+{
+    if (amount <= 0 || who < 0 || OpponentHasLost(s) || SelfHasLostUnderModel(s)) { return 0; }
+    amount *= CurseDamageMultiplier(s, who);
+    const int target = (who == src_controller) ? kAbilitySelfTarget : 0;   // 0 = the opponent's face (either head)
+    DealPermanentAbilityDamage(s, src_controller, src, amount, target, /*ask_human=*/false);
+    return amount;
+}
+
 // Fixed targeted burn uses stable target ids in tutor_target (already a lossless plan axis).
 // 0 = opponent, -1 = self, positive = permanent id; a second target is Blaze's creature.
 inline bool FixedBurnSearchEnabled(const GameState& s)
@@ -23802,7 +23917,10 @@ inline int SweepZeroToughnessSba(GameState& state, const char* why = "a lord lef
     for (std::size_t i = 0; i < state.battlefield.size(); )
     {
         const Permanent& p = state.battlefield[i];
-        if (!p.card.IsCreature() || p.EffectiveToughness() > 0 || LethalToughness(p, state) > 0) { ++i; continue; }
+        // The EffectiveToughness() > 0 shortcut assumes every static bonus is non-negative; Curse of Death's Hold's
+        // -1/-1 (deck_has_curse_pt) breaks that, so such a deck always asks LethalToughness.
+        if (!p.card.IsCreature() || (p.EffectiveToughness() > 0 && !state.deck_has_curse_pt)
+            || LethalToughness(p, state) > 0) { ++i; continue; }
         if (UnearthExileDeferred(state, i, "would die (0 toughness)", unearth_left)) { continue; }
         died.push_back(Dead{ p.card, p.controller_index, p.is_token, MinusCountersOn(p), DyingCountersTotal(p),
                              p.owner_index, DeathTriggerDamageLki(p) });
@@ -35679,6 +35797,76 @@ inline void PerformMogisOpponentUpkeep(GameState& state)
     }
 }
 
+// ==== "ENCHANT PLAYER" AURAS, part 3: the enchanted-player upkeep triggers and the put route ======================
+// "At the beginning of enchanted player's upkeep, this Aura deals ..." (Curse of Thirst / the Pierced Heart).
+// `opponent_upkeep` false = OUR upkeep (a Curse on us: human play / MTG_UNPRUNED only); true = the opposing team's
+// compressed upkeep, which is BOTH 2HG heads' upkeep at once (CR 810: the team shares its turn). Every such Curse on
+// that player triggers once (CR 603.2); we control them all, so we order them (CR 603.3b) -- and the order is inert:
+// no Curse leaves between them, Thirst's count does not change between them, and the total is the same at any kill
+// point. They resolve in battlefield order (snapshotted by m_number first, so a trigger is fixed as the upkeep
+// begins). Amount read AT RESOLUTION (CR 608.2h). Damage through DealCurseDamage. Deck-gated. Lockstep call sites:
+// both opponent_turn lambdas (GameEngine::RunTurnFrom / TurnSolver::SimulateEndAndStartNextTurn, after Mogis) and
+// both our-upkeep sites (GameEngine::UpkeepStep / the rollout's upkeep, after PerformUpkeepDrawLoseLife).
+inline void PerformCurseUpkeepTriggers(GameState& state, bool opponent_upkeep)
+{
+    if (!state.deck_has_player_curses) { return; }
+    const int me = state.active_player_index;
+    std::vector<int> fire;   // m_numbers, battlefield order
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.enchanted_player < 0 || p.def_absent) { continue; }
+        const bool on_upkeep_player = opponent_upkeep ? (p.enchanted_player == 1 - me || p.enchanted_player == 2)
+                                                      : (p.enchanted_player == me);
+        if (!on_upkeep_player) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || (d->params.enchanted_upkeep_damage <= 0 && !d->params.enchanted_upkeep_damage_per_curse))
+        { continue; }
+        fire.push_back(p.card.m_number);
+    }
+    for (int num : fire)
+    {
+        const Permanent* p = nullptr;
+        for (const Permanent& q : state.battlefield) { if (q.card.m_number == num) { p = &q; break; } }
+        if (p == nullptr) { continue; }   // left before resolving: no Curse can leave here; kept defensive
+        const CardDefinition& d = *CardDatabase::Instance().LookupCached(p->card);
+        const int who = p->enchanted_player, ctrl = p->controller_index;
+        const int amount = d.params.enchanted_upkeep_damage_per_curse ? CursesAttachedTo(state, who)
+                                                                      : d.params.enchanted_upkeep_damage;
+        DealCurseDamage(state, ctrl, d, who, amount);
+        if (OpponentHasLost(state) || SelfHasLostUnderModel(state)) { return; }
+    }
+}
+
+// PUT a Curse onto the battlefield attached to `who` without casting it (Curse of Misfortunes' upkeep tutor; CR
+// 303.4f: the effect names the player -- not targeted, no question asked). The caller has already REMOVED `card`
+// (the physical library copy) from its zone and owns the search / shuffle. enchanted_player is set BEFORE the enter
+// cascade, so a Thirst count / Death's Hold debuff read by any enter watcher already sees it. The caller must run
+// TypeStaticsSbaCheckpoint(state) once it holds no battlefield index (a put Death's Hold kills 1-toughness spawns).
+// Returns the battlefield slot. (Hook for the Misfortunes integrator; logs/curses/drafts/misfortunes.md §0.)
+inline int PutAuraAttachedToPlayer(GameState& state, int controller, const Card& card, int who, const char* source_name)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
+    Permanent perm;
+    perm.card = d ? d->card : card;
+    perm.card.PreservePhysicalIdentityFrom(card);
+    perm.controller_index  = controller;
+    perm.owner_index       = controller;
+    perm.entered_this_turn = true;
+    SetCurseEnchantedPlayer(perm, who);
+    state.battlefield.push_back(perm);
+    const int idx = static_cast<int>(state.battlefield.size()) - 1;
+    if (g_play_event_sink != nullptr && !TapSpeculatingNow())
+    {
+        EmitPlayEvent(state.turn_number, "ability", card.m_name.str() + " is put onto the battlefield attached to "
+                      + (who == controller ? std::string("you") : who == 2 ? std::string("the opponent's second head")
+                                                                           : std::string("the opponent"))
+                      + " (" + source_name + ")");
+    }
+    FireEtbWatchers(state, controller, idx);
+    FireOwnEtbTriggers(state, controller, idx, std::string(), kEtbKxHeuristic);
+    return idx;
+}
+
 inline void PerformEpharaUpkeep(GameState& state)
 {
     if (!state.deck_has_turn_gods || !state.ephara_creature_entered_last_turn) { return; }
@@ -38500,6 +38688,10 @@ inline bool HasDuplicateLegend(const GameState& state, int controller)
 // runs -- the rollout, which has no SBA pass, reaches the identical board. One bool test for every other deck.
 inline void TypeStaticsSbaCheckpoint(GameState& state)
 {
+    // Curse of Death's Hold's toughness SBA (CR 704.5f) for a creature under its -1/-1: after the Curse resolves
+    // (the post-resolution LegendRuleSbaCheckpoint, both worlds), after a scheduled spawn appears (both spawn sites
+    // call this right after the spawn loop), at the turn-start safety net, and after a land drop. Deck-gated.
+    if (state.deck_has_curse_pt) { while (SweepZeroToughnessSba(state, "Curse of Death's Hold") > 0) {} }
     if (!state.deck_has_type_statics) { return; }
     if (!RefreshTypeStatics(state)) { return; }
     while (SweepZeroToughnessSba(state, "a 0/0 under Opalescence") > 0) {}
@@ -69848,7 +70040,21 @@ inline bool IsTargetedDestroy(const CardParams& pp)
 // Drown reads the graveyard of the creature's controller, not always the opponent's.
 // The destroy_target family (Black Drain) adds its printed filters: "nonartifact" (Go for the Throat),
 // "nonblack" (Doom Blade -- HasColor, so a hybrid {W/B} card such as Divinity of Pride IS black), and
-// "creature OR PLANESWALKER" (Bloodchief's Thirst); an uncapped destroy_target has no mana-value test.
+// "creature OR PLANESWALKER" (Bloodchief's Thirst), "isn't enchanted" (Brainspoil -- PermanentIsEnchanted); an uncapped
+// destroy_target has no mana-value test.
+//
+// "...that isn't enchanted" (Brainspoil): is any Aura attached to this permanent? An Aura records its host as the
+// host's stable per-copy number (Permanent::aura_attached_to; 0 = unattached), so a host is enchanted exactly when
+// some battlefield permanent names it. Equipment (equipped_to) does not enchant; either controller's Aura counts. A
+// player Curse (CardParams::enchant_player) keeps aura_attached_to == 0 -- it enchants a PLAYER, never this creature
+// (CR 303.4), so a cursed player's creatures are not "enchanted".
+inline bool PermanentIsEnchanted(const GameState& s, const Permanent& target)
+{
+    const int num = target.card.m_number;
+    if (num == 0) { return false; }
+    for (const Permanent& q : s.battlefield) { if (q.aura_attached_to == num) { return true; } }
+    return false;
+}
 inline bool MillRemovalTargetLegal(const GameState& s, int caster, const CardDefinition& spell,
                                    const Permanent& target)
 {
@@ -69859,6 +70065,7 @@ inline bool MillRemovalTargetLegal(const GameState& s, int caster, const CardDef
     if ((!creature && !walker) || !SpellCanTargetPermanent(s, caster, target)) { return false; }
     if (pp.destroy_target_nonartifact && target.card.HasType(CardType::Artifact)) { return false; }
     if (pp.destroy_target_nonblack && target.card.HasColor(Color::Black)) { return false; }
+    if (pp.destroy_target_unenchanted && PermanentIsEnchanted(s, target)) { return false; }
     if (pp.destroy_target && pp.destroy_target_creature_max_mv <= 0
         && !pp.modal_counter_or_destroy_by_controller_graveyard) { return true; }   // uncapped
     const CardDefinition* td = CardDatabase::Instance().LookupCached(target.card);
@@ -71134,6 +71341,7 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
     if (p.return_at_end_step) { k += "|ret"; }   // Ilharg put body: returns to hand at end step (gated)
     if (p.enduring_noncreature) { k += "|encr"; }   // Enduring Innocence's noncreature return (gated)
     if (p.chosen_player >= 0) { k += "|cp"; add(p.chosen_player); }   // Stuffy Doll's chosen player (gated)
+    if (p.enchanted_player >= 0) { k += "|ep"; add(p.enchanted_player); }   // a Curse's enchanted player (gated)
     if (p.temp_vigilance) { k += "|vig"; }   // End-Raze Forerunners' until-EOT vigilance (gated)
     if (p.temp_attack_despite_defender) { k += "|adf"; }   // Assault Formation's until-EOT grant (gated)
     add(p.damage); add(p.temp_power_bonus); add(p.temp_tough_bonus); add(0);

@@ -5245,6 +5245,53 @@ public:
     std::vector<int> EtbChoiceCandidates(const GameState& s, int controller, const CardDefinition& def) const override;
 };
 
+// CURSES (Jund "Enchant player" Curses + land wipes: Curse of Thirst / the Pierced Heart / Death's Hold / Misfortunes /
+// Bloodletting, Brainspoil, Kodama's Reach, Jokulhaups, Wildfire; onboarding 2026-12-24, docs/design/analysis-Curses.md).
+// Its own provider per the always-own-a-provider rule: by its shared cards alone the deck would ride Generic (Utopia
+// Sprawl, Birds, Toxic Deluge, Diabolic Tutor and the fetches carry no archetype signature of their own), so this is a
+// DeckProvider derivation -- every hook it does not override inherits Generic byte-for-byte. SIGNATURE
+// (DetectDecisionProvider's `curses`): the deck's own new params, carried by no other card -- enchant_player (five
+// Curses) and Brainspoil's destroy_target_unenchanted -- OR-ed across six cards so no deckbuilding swap loses it
+// (the land-wipe params join the OR when those cards land). Routed FIRST: the signature is carried by no other deck,
+// so the position is free.
+//
+// THE PRUNES (each a provider RESTRICTION; human play and MTG_UNPRUNED see every option; MTG_CURSES_PRUNE=0 turns all
+// of them off for a measurement arm -- DEFAULT ON, sound dominance folds per "collapse wasted search"):
+//   * OffersCurseTarget: never ourselves (proof at the definition).
+//   * OffersDestroyOwnTarget: Brainspoil never on our own creature (proof at the definition).
+//   * CastsModelledInertCard + OffersCastNow: Toxic Deluge is cast (opt-in) ONLY while an opponent creature is on the
+//     battlefield -- PROVISIONAL (orchestrator decision 6): killing a spawn can keep the FREE-TURN lock
+//     (core/FreeTurns.h), while with no opposing creature the sweep only costs life and our Birds.
+class CursesProvider : public DeckProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed, "NOT ASSESSED. A winless-this-turn proof must bound this turn's burn (Lightning "
+               "Bolt x3, doubled per Curse of Bloodletting on the damaged head) AND the coming opponent-upkeep Curse "
+               "damage, which a kill credits to THIS turn (SimulateEndAndStartNextTurn's opponent_lost_in_own_turn): "
+               "per head, Curse of Thirst = the Curses attached to that head (Misfortunes' puts and this turn's casts "
+               "included), Curse of the Pierced Heart 1, each multiplied by that head's Bloodletting doublings. It must "
+               "also see free turns after a Jokulhaups / Wildfire lock (more of our turns inside the same round)." }; }
+    const char* Name() const override { return "Curses"; }
+    // Enchant player: never ourselves (see the definition for the proof). Every opposing head stays searched.
+    bool OffersCurseTarget(const GameState& s, const CardDefinition& def, int who) const override;
+    // Brainspoil (any targeted destroy) on OUR creature: never offered (proof at the definition).
+    bool OffersDestroyOwnTarget(const GameState& s, const CardDefinition& spell, const Permanent& victim) const override;
+    // Toxic Deluge: opted in (CastsModelledInertCard), offered only while an opponent creature exists (PROVISIONAL).
+    bool CastsModelledInertCard(const CardDefinition& def) const override
+    { return def.params.pay_x_life_all_creatures_minus_x; }
+    bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
+    // A Curse's greedy value (EvalCard -> the d0 / beyond-horizon runner's ORDERING only): the next-upkeep damage it
+    // adds in DMG units, plus half a unit per opponent spawn Death's Hold kills. Every other card: Generic's.
+    bool ArchetypeCardValue(const GameState& s, const CardDefinition& def, int dmg_unit, int& out) const override;
+    // PROVISIONAL, USER-OWNED cast order (orchestrator decision 4): every Curse at rank 17 -- before the generic
+    // noncreature tier (20) that holds Lightning Bolt, so a Curse of Bloodletting cast this main doubles this main's
+    // Bolt (strict dominance: the same casts, more damage), after rituals (15) and reducers (16). Every other card
+    // takes Generic's rank.
+    int         CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    const char* CastOrderTierName(int rank) const override;
+};
+
 class CycloneProvider : public DeckProvider
 {
 public:

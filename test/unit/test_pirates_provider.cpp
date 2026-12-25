@@ -418,6 +418,9 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         // Green Stompy (2026-12-20): GreenStompyProvider, routed FIRST on Primalcrux / Overwhelming Stampede /
         // Indrik Stomphowler params (without it the list would ride HydrasProvider: Primordial Hydra).
         {"Green Stompy", "GreenStompy"},
+        // Curses (2026-12-24): CursesProvider, routed FIRST on enchant_player (the five Curses) /
+        // destroy_target_unenchanted (Brainspoil); without it the list would ride Generic.
+        {"Curses", "Curses"},
     };
 
     namespace fs = std::filesystem;
