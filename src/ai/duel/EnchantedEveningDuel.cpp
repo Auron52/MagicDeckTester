@@ -1259,6 +1259,48 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
         }
     };
 
+    // F1 (ee-census-losses D1, Merfolk__EE__05): A LEAVING WAVE SPENDS ITS COUNTERS. When the active side's spell targets
+    // our Parallax Wave (a bounce, a destroy, an exile: Sink into Stupor), the Wave leaves as the spell resolves and its
+    // fade counters go with it, so they are free to spend NOW. Each of their creatures it exiles returns the moment the
+    // Wave leaves (CR 610.3c), as a NEW object (CR 400.7) that has not been under its controller's control since its
+    // most recent turn began, so it cannot attack this turn (CR 302.6) -- a main-1 bounce of the Wave then costs the
+    // whole attack. Without Opalescence the Wave is no creature and cannot save itself (no blink, SaveSeq), so before
+    // this the menu offered nothing at all and the window never opened (Merfolk__EE__05 r4: Sink into Stupor on the
+    // Wave, then exactly-lethal 9 from the three creatures it could have exiled).
+    // The options: for each targeted live Wave, the k most dangerous targetable creatures of theirs (combat power, then
+    // mana value, then card number), k = min(counters, creatures) down to 1. The spell still resolves (Counter::None).
+    // MENU COMPLETENESS only: pass stays offered by the driver and wins ties; the search scores each option (a creature
+    // that comes back re-triggers its enters abilities, so exiling is not always free). A combined "exile theirs, then
+    // blink the Wave" (Opalescence on board) is not listed: with the loop live the WP10e sweep covers it.
+    auto leaving_wave_spends = [&](const std::vector<int>& leaving_own, const std::string& why)
+    {
+        std::vector<std::pair<std::pair<int, int>, int>> tg;   // ((power, mana value), number), most dangerous first
+        for (const Permanent& q : act.battlefield)
+        {
+            if (q.controller_index != act.active_player_index || !CreatureNow(q) || !FadeExileTargetLegal(act, q, 1))
+            { continue; }
+            tg.push_back({ { std::max(0, CombatPowerOf(q, act)), q.card.m_mana_cost.ManaValue() }, q.card.m_number });
+        }
+        if (tg.empty()) { return; }
+        std::stable_sort(tg.begin(), tg.end(), [](const auto& x, const auto& y)
+        {
+            if (x.first != y.first) { return x.first > y.first; }
+            return x.second < y.second;
+        });
+        for (const OwnWave& w : waves)
+        {
+            if (std::find(leaving_own.begin(), leaving_own.end(), w.num) == leaving_own.end()) { continue; }
+            const int kmax = std::min(w.counters, static_cast<int>(tg.size()));
+            for (int k = kmax; k >= 1; --k)
+            {
+                std::vector<int> t;
+                for (int j = 0; j < k; ++j) { t.push_back(tg[static_cast<std::size_t>(j)].second); }
+                out.push_back(OppExileOption(act, w, t, "Parallax Wave exiles " + NamesOf(act, t) + " before it leaves "
+                                             + why, Option::Counter::None));
+            }
+        }
+    };
+
     switch (c.window)
     {
         case Window::AfterCast:
@@ -1276,6 +1318,10 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
                     { return n >= kProj && ProjLive(act, n - kProj); });
                 if (all_ours)
                 {
+                    // F1: a targeted Wave of ours spends its counters on their creatures before it leaves.
+                    std::vector<int> targeted_own;
+                    for (int n : perm_t) { targeted_own.push_back(n - kProj); }
+                    leaving_wave_spends(targeted_own, why);
                     // Every permanent target ours. Alone: the save makes every target illegal and the spell does not
                     // resolve (CR 608.2b; the graveyard route). With a player target too (Searing Blaze, USER
                     // 2026-12-12: "Searing Blaze can be confounded this way"): its creature half is dodged and it
@@ -1421,6 +1467,49 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
         default:
             return;
     }
+}
+
+// ==== F4b: THE WAVE FIRST UNDER LETHAL (ee-census-losses D4; EnchantedEveningDuel.h) ===================================
+// EE__Merfolk__07 r5: EE at 5 life facing 8+ power on board cast Enchanted Evening (every NC sample agreed on it), not
+// Parallax Wave; and at r3/r4 a Sterling Grove upkeep tutor for the Wave left 3 mana in main 1, so the Wave could not
+// be cast that turn, where a sorcery-speed Grove tutor at r3 (in place of Enchantress's Presence) casts it at r4 with
+// every land. Among lines the search scores as equal the first scanned wins (DuelBase PlanMoveOrderBack's note), so this
+// ORDER puts the Wave lines first exactly when the board says we need them. Premise (public): the opponent's untapped-or-
+// not creatures that can attack (power > 0, no defender) total at least our life. ORDER only.
+bool EnchantedEveningDuel::PlanMoveOrderFront(const GameState& s, const std::vector<Action>& cands,
+                                              const std::vector<int>& sel, bool projected_lethal) const
+{
+    if (DuelBase<EnchantedEveningProvider>::PlanMoveOrderFront(s, cands, sel, projected_lethal)) { return true; }
+    static const bool on_env = EnvOn("MTG_EE_LETHAL_WAVE_FIRST", true);   // DEFAULT ON (an ORDER); per job: heurarm
+    if (!heurarm::Flag(heurarm::EE_LETHAL_WAVE_FIRST, on_env) || HumanPlayActive() || DecisionUnpruned() || sel.empty()) { return false; }
+    const int me = s.active_player_index;
+    int power = 0;
+    bool wave_ours = false;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index == me)
+        {
+            wave_ours = wave_ours || (IsWaveDef(DefOf(q)) && q.fade_counters > 0);
+            continue;
+        }
+        if (!CreatureNow(q) || q.card.HasKeyword(Keyword::Defender)) { continue; }
+        power += std::max(0, CombatPowerOf(q, s));
+    }
+    if (power < s.players[static_cast<std::size_t>(me)].life) { return false; }
+    bool wave_in_hand = false;
+    for (const Card& h : s.players[static_cast<std::size_t>(me)].hand)
+    { wave_in_hand = wave_in_hand || IsWaveDef(CardDatabase::Instance().LookupCached(h)); }
+    for (int i : sel)
+    {
+        if (i < 0 || i >= static_cast<int>(cands.size())) { continue; }
+        const Action& a = cands[static_cast<std::size_t>(i)];
+        if (a.kind == Action::Kind::CastFromHand && IsWaveDef(CardDatabase::Instance().Lookup(a.card_name.str())))
+        { return true; }
+        if (!wave_in_hand && !wave_ours && a.kind == Action::Kind::ActivatePermAbility
+            && a.ability_mode == Action::AbilityMode::SacTutorTop && a.tutor_target.str() == "Parallax Wave")
+        { return true; }
+    }
+    return false;
 }
 
 // ==== THE LAND-DROP PRUNE (USER suggestion 2026-12-19; docs/design/duel-heuristic-prunes.md "a land-drop prune") ========

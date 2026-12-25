@@ -38,6 +38,15 @@ public:
     unsigned DuelResponseWindows(const GameState& own) const override;
     void DuelResponseMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out) const override;
 
+    // F4b (ee-census-losses D4, EE__Merfolk__07): THE WAVE FIRST UNDER LETHAL. A plan-trial ORDER tier (DecisionProvider
+    // PlanMoveOrderFront: tried first among its peers; nothing removed, a strictly better plan still wins, the idle pass
+    // still offered). Live when the opponent's creatures on board could attack for our life next turn (public facts
+    // only). Then a plan casting Parallax Wave is tried first; with no Wave in hand or on our battlefield, a plan whose
+    // Sterling Grove tutor names Parallax Wave (the sorcery-speed tutor, so next turn's full mana casts it) is. MTG_EE_
+    // LETHAL_WAVE_FIRST (DEFAULT ON: a pure ORDER); not in human play or under the unpruned gate. Definition in the .cpp.
+    bool PlanMoveOrderFront(const GameState& s, const std::vector<Action>& cands, const std::vector<int>& sel,
+                            bool projected_lethal) const override;
+
     // THE LAND-DROP PRUNE (USER suggestion 2026-12-19; measurement arms P1 / P2, both DEFAULT OFF; EnchantedEveningDuel.cpp).
     bool NoLandPlanDominated(const GameState& s) const override;
     bool LandDropBeforeIdlePass(const GameState& s) const override;

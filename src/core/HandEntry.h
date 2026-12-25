@@ -511,12 +511,21 @@ inline DrawAttemptResult AttemptOneDrawIntoHand(GameState& state, int player_ind
         // mask tracks only placed cards; ShuffleUnseenFuture marks it on its search copy.
         p.library.NoteActualDraw(NcLibraryTopRevealed(state, player_index));
     }
+    // F3 (ee-census-losses defect P; duel NC only): a card BOTH players saw go onto the top of the library (a revealed
+    // tutor-to-top: Worldly / Enlightened Tutor, Sterling Grove; a graveyard-to-top move; a Memory Lapse) is still
+    // known to the other side when its owner draws it -- the draw takes exactly that card. NotePublicEntry clears the
+    // mark for every private entry, so it is carried across here. The known-top bit guards against a stale mark: any
+    // shuffle forgets the known positions (Library KNOWN LIBRARY INFORMATION), so a card whose mark survived a shuffle
+    // is not taken for the top. Inert outside a duel NC side (t_track_public).
+    const bool public_top = duelhook::t_track_public && p.library.KnownTopRun() >= 1
+                         && p.library.RawAt(0).m_public_known;
     Card drawn = p.library.DrawTop();
     const int number = drawn.m_number;
     const InternedName name = drawn.m_name;
     const CardDefinition* drawn_def = CardDatabase::Instance().LookupCached(drawn);
     const bool is_land = drawn_def ? drawn_def->card.IsLand() : drawn.IsLand();
     EnterHand(state, player_index, std::move(drawn), why);
+    if (public_top) { p.hand.back().m_public_known = true; }
     if (why == HandEntryReason::Draw || why == HandEntryReason::DrawStep)
     {
         QueueKeranosActualDraw(state, player_index, is_land);
