@@ -110,7 +110,7 @@ int CcPickLast(const GameState&, int, int, const std::vector<int>& cands) { retu
 TEST_CASE("W3-CC wire: the Steal sub-kinds round-trip, and the wire version is 5")
 {
     CcLoad();
-    CHECK(duel::wire::kVersion == 5);
+    CHECK(duel::wire::kVersion == 6);
     for (const int sub : { duel::kStealTake, duel::kStealGive, duel::kStealBackToReceiver, duel::kStealBackToSender,
                            duel::kStealEnter })
     {
