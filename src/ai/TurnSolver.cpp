@@ -85710,6 +85710,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
               pbu0 = g_live_playback_used;
     const std::uint64_t pbd0 = g_live_playback_done;
     const bool rcf0 = g_live_record_close_fired;
+    // The put-back fan's table request (pbfan::t_req) is CONSUMED by an attempt's first lines, so a re-attempt would
+    // never rebuild the table the host asked for and the host would read whatever the aborted attempt published
+    // (pbfan::t_last, written by its PbTblOut as the Restart unwound it). Re-arm it as at entry.
+    const bool pbreq0 = pbfan::t_req;
+    std::optional<pbfan::Table> pblast0;
+    if (pbreq0) { pblast0 = pbfan::t_last; }
     // The real game's log (the search runs with no logger): the whole logger, and its tap's length.
     std::optional<GameLogger> alog0, rlog0;
     std::size_t atap0 = 0, rtap0 = 0;
@@ -85737,6 +85743,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
             for (int k = 0; k < 5; ++k) { if (sinks[k] != nullptr && sinks[k]->size() > sink0[k]) { sinks[k]->resize(sink0[k]); } }
             g_live_d0_inline_fired = d0i0; g_live_d0_dug = d0d0; g_live_playback_max_ord = pbm0;
             g_live_playback_used = pbu0; g_live_playback_done = pbd0; g_live_record_close_fired = rcf0;
+            pbfan::t_req = pbreq0;
+            if (pblast0) { pbfan::t_last = *pblast0; }
             if (alog0)
             {
                 std::vector<std::string>* tap = g_apply_logger->Tap();
