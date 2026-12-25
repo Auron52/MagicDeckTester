@@ -727,7 +727,10 @@ static_assert(sizeof(Player) == 240,
 // scripted_combat_reflect), the crossing's opponent-turn reaction pin. FUTURE-DETERMINING while present (stamped just
 // before a crossing, consumed by the duel hook inside it), FOLDED in Build() value-gated. WRITTEN UNCOMPILED: the
 // integrator measures this number at the first compile (1944 + 24 if the vector packs beside the other one).
-static_assert(sizeof(GameState) == 1968,   // control-injection lock bytes (Zombies marker and deck constants before)
+// +24 bytes (W3-HOLD H5): GameState::duel_fc_ctr (std::vector<int>, right after it), the line's counter counterfactual
+// (the strikes of returned counters, duel/DuelChannel.h ForecastCounterAlts). GAME STATE of the line, FOLDED in Build()
+// value-gated. WRITTEN UNCOMPILED: MEASURE at the first compile (1968 + 24 expected).
+static_assert(sizeof(GameState) == 1992,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1218,6 +1221,13 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     {
         fold(0x4F5252ull << 16);
         for (int v : s.scripted_opp_reaction) { fold(static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
+    }
+    // W3-HOLD H5: the line's counter counterfactual (GameState::duel_fc_ctr). Value-gated: empty outside a duel lookahead
+    // line that countered a forecast spell with a returning counter.
+    if (!s.duel_fc_ctr.empty())
+    {
+        fold(0x464343ull << 16);
+        for (int v : s.duel_fc_ctr) { fold(static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
     }
     if (s.scripted_attack_put != -1)   // Ilharg's attack put (I5a), its own domain tag
     { fold(0x1A66000000ull + static_cast<std::uint64_t>(static_cast<std::uint32_t>(s.scripted_attack_put + 3))); }

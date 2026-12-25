@@ -7,6 +7,7 @@
 #include "ai/duel/DuelResponse.h"
 #include "ai/duel/OpponentResponses.h"
 #include "cards/CardDatabase.h"
+#include "core/ControlInject.h"
 #include "core/DuelHooks.h"
 #include "core/DuelResponseHooks.h"
 #include "core/GameEngine.h"
@@ -127,7 +128,7 @@ TEST_CASE("W3-HOLD H1: the engine hands the forecast recorder each active spell 
     calls = 0;
     names.clear();
     const duelhook::CastRecordFn saved = duelhook::t_fc_cast_record;
-    duelhook::t_fc_cast_record = [](const GameState&, const StackEntry& e) { ++calls; names.push_back(e.source.m_name.str()); };
+    duelhook::t_fc_cast_record = [](GameState&, const StackEntry& e) { ++calls; names.push_back(e.source.m_name.str()); return false; };
     GameState s;
     s.players[0].life = 20;
     s.players[1].life = 20;
@@ -231,6 +232,7 @@ TEST_CASE("W3-HOLD H3: the probe learns one digit per offered point; a model-ine
     // Guide and Bolt: pass or Counterspell. The inert third (no produced permanent, no burn): Counterspell has no rider,
     // so it folds and the point is no digit. No end-step action in hand: no end-step digit.
     CHECK(probe.sizes == std::vector<int>{ 2, 2 });
+    CHECK(probe.kinds == std::vector<duelhook::ReactPoint>{ duelhook::ReactPoint::Event, duelhook::ReactPoint::Event });
     CHECK(duel::t_lookahead.react_folded >= 1);
 }
 
@@ -290,4 +292,245 @@ TEST_CASE("W3-HOLD H3: the BoundaryFan enumerates the reaction odometer, all-pas
     // Off a duel thread (no lookahead hook) there is no axis: one crossing.
     duelhook::t_opp_combat = nullptr;
     CHECK(TurnSolver::OppReactionBoundaryPinsForTest(s).size() == 1);
+}
+
+namespace
+{
+// Guide, Bolt, and a second hasty creature (number 9): three counterable events with something the model sees.
+duel::Forecast ThreeEventForecast()
+{
+    duel::Forecast fc = GuideBoltForecast();
+    duel::ForecastEvent second;
+    second.seq = 2;
+    second.card = CardH("Goblin Guide", duel::kProjBase + 9);
+    second.mv = 1;
+    second.produced = { duel::kProjBase + 9 };
+    fc.turns[0].events.push_back(second);
+    return fc;
+}
+GameState FourIslandsTwoCounters()
+{
+    GameState s = OursH({ "Counterspell", "Counterspell" });
+    PermH(s, "Island", 3);
+    PermH(s, "Island", 4);
+    return s;
+}
+}  // namespace
+
+TEST_CASE("W3-HOLD H3 budget: the reaction WAVES cross every plan exactly once, all-pass first, then by level")
+{
+    LoadCardsHold();
+    HoldScope scope;
+    duel::t_lookahead.unlimited = true;
+    duel::t_lookahead.blocks = duel::Blocks::Searched;
+    HoldTestResponder resp;
+    duel::t_lookahead.responder = &resp;
+    const duel::Forecast fc = ThreeEventForecast();
+    duel::t_lookahead.forecast = &fc;
+    const GameState s = FourIslandsTwoCounters();
+    const std::vector<std::vector<int>> pins = TurnSolver::OppReactionBoundaryPinsForTest(s);
+    // Two Counterspells (copies fold: one option per point), four Islands: any two of the three events can be countered.
+    // Wave 0: all pass. Wave 1 (one counter): e2, e1, e0. Wave 2 (two counters): {e1,e2}, {e0,e2}, {e0,e1}. The plain
+    // odometer would cross [0,1,1] before [1]; the waves defer it. Seven plans, each once: the odometer's size exactly.
+    const std::vector<std::vector<int>> want = { {}, { 0, 0, 1 }, { 0, 1 }, { 1 }, { 0, 1, 1 }, { 1, 0, 1 }, { 1, 1 } };
+    CHECK(pins == want);
+}
+
+TEST_CASE("W3-HOLD H3 budget: the reaction PRICE charges a finite decision budget per non-pass plan; inert unlimited; "
+          "a binding budget stops only a crossing after the decision's own turn, and only past wave 0")
+{
+    LoadCardsHold();
+    HoldScope scope;
+    duel::t_lookahead.unlimited = true;
+    duel::t_lookahead.blocks = duel::Blocks::Searched;
+    HoldTestResponder resp;
+    duel::t_lookahead.responder = &resp;
+    const duel::Forecast fc = ThreeEventForecast();
+    duel::t_lookahead.forecast = &fc;
+    const GameState s = FourIslandsTwoCounters();
+    long long st0[3], st1[3];
+    {
+        // Unlimited: every plan, nothing priced.
+        TurnSolver::OppReactionWaveStatsForTest(st0);
+        CHECK(TurnSolver::OppReactionBoundaryPinsForTest(s).size() == 7);
+        TurnSolver::OppReactionWaveStatsForTest(st1);
+        CHECK(st1[2] == st0[2]);
+    }
+    {
+        // A large finite budget at the hold-now crossing: every plan, the six non-pass ones priced.
+        SearchBudget b(100000000);
+        TurnSolver::OppReactionWaveStatsForTest(st0);
+        CHECK(TurnSolver::OppReactionBoundaryPinsForTest(s, &b, s.turn_number).size() == 7);
+        TurnSolver::OppReactionWaveStatsForTest(st1);
+        CHECK(st1[2] - st0[2] == 6);
+        CHECK(b.Used() >= 6);
+    }
+    {
+        // An exhausted budget at the hold-now crossing (the decision's own turn): still every plan (turn-complete).
+        SearchBudget b(1);
+        b.Consume(5);
+        CHECK(TurnSolver::OppReactionBoundaryPinsForTest(s, &b, s.turn_number).size() == 7);
+    }
+    {
+        // An exhausted budget at a DEEPER crossing: wave 0 (the line as before) only; the fan is stopped and counted.
+        SearchBudget b(1);
+        b.Consume(5);
+        TurnSolver::OppReactionWaveStatsForTest(st0);
+        const std::vector<std::vector<int>> pins = TurnSolver::OppReactionBoundaryPinsForTest(s, &b, s.turn_number - 1);
+        TurnSolver::OppReactionWaveStatsForTest(st1);
+        REQUIRE(pins.size() == 1);
+        CHECK(pins[0].empty());
+        CHECK(st1[1] - st0[1] == 1);
+    }
+}
+
+TEST_CASE("W3-HOLD H3b: the after-attackers point offers a flash blocker on the attacking board")
+{
+    LoadCardsHold();
+    HoldScope scope;
+    duel::t_lookahead.unlimited = true;
+    duel::t_lookahead.blocks = duel::Blocks::Searched;
+    HoldTestResponder resp;
+    duel::t_lookahead.responder = &resp;
+    const duel::Forecast fc = GuideBoltForecast();
+    duel::t_lookahead.forecast = &fc;
+    {
+        duelhook::ReactProbe probe;
+        duelhook::t_react_probe = &probe;
+        GameState a = OursH({ "Dimensional Infiltrator" });
+        a.scripted_opp_reaction = { GameState::kOppReactionPinTag };
+        CHECK(duel::LookaheadOpponentCombat(a));
+        duelhook::t_react_probe = nullptr;
+        // No counter in hand: the casts are no digits. After attackers: pass or flash it in. (The end step offers it
+        // again only when it was not cast.)
+        REQUIRE(!probe.sizes.empty());
+        CHECK(probe.sizes[0] == 2);
+        CHECK(probe.kinds[0] == duelhook::ReactPoint::Attack);
+    }
+    {
+        GameState a = OursH({ "Dimensional Infiltrator" });
+        a.scripted_opp_reaction = { GameState::kOppReactionPinTag, 1 };
+        (void)duel::LookaheadOpponentCombat(a);
+        CHECK(FindH(a, 10) >= 0 || std::any_of(a.players[0].graveyard.begin(), a.players[0].graveyard.end(),
+                                               [](const Card& c) { return c.m_number == 10; }));   // entered (it may have blocked and died)
+        CHECK(a.players[0].hand.empty());
+        CHECK(duel::t_lookahead.react_taken == 1);
+    }
+}
+
+TEST_CASE("W3-HOLD H5: the forecast recorder can counter a spell (the replay's strike): it never resolves")
+{
+    LoadCardsHold();
+    const duelhook::CastRecordFn saved = duelhook::t_fc_cast_record;
+    duelhook::t_fc_cast_record = [](GameState& g, const StackEntry& e)
+    {
+        (void)ctrlinject::MoveCounteredSpell(g, e, 1);   // Remand: back to its owner's hand
+        return true;
+    };
+    GameState s;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    for (int i = 0; i < 5; ++i) { s.players[0].library.push_back(CardH("Island", 40 + i)); }
+    StackEntry bs;
+    bs.type = StackEntry::EntryType::Spell;
+    bs.source = CardH("Brainstorm", 30);
+    bs.controller_index = 0;
+    s.stack.push_back(bs);
+    AIEngine ai;
+    GameEngine eng(ai);
+    eng.ResolveStackForDuelWindow(s);
+    duelhook::t_fc_cast_record = saved;
+    CHECK(s.stack.empty());
+    REQUIRE(s.players[0].hand.size() == 1);   // the Brainstorm, back; nothing drawn
+    CHECK(s.players[0].hand[0].m_name.str() == "Brainstorm");
+    CHECK(s.players[0].library.size() == 5);
+}
+
+TEST_CASE("W3-HOLD H5: a Remand on a forecast spell switches the line to the counter counterfactual, which recasts it")
+{
+    LoadCardsHold();
+    HoldScope scope;
+    duel::t_lookahead.unlimited = true;
+    duel::t_lookahead.blocks = duel::Blocks::Searched;
+    HoldTestResponder resp;
+    duel::t_lookahead.responder = &resp;
+    duel::Forecast fc = GuideBoltForecast();
+    {
+        // The main forecast's turn 2: the Guide (on the board since turn 1) attacks again.
+        duel::ForecastTurn t2 = fc.turns[0];
+        t2.events.clear();
+        t2.burn = 0;
+        fc.turns.push_back(t2);
+    }
+    // The scripted replay: turn 1 with the Guide countered (back to hand: nothing produced, no attack), the Bolt as
+    // before; turn 2 the Guide recast (haste: it attacks).
+    static int made = 0;
+    made = 0;
+    auto ctr = std::make_shared<duel::ForecastCounterAlts>();
+    const duel::Forecast main_fc = fc;
+    ctr->make = [main_fc](const std::vector<int>& chain)
+    {
+        ++made;
+        std::vector<duel::ForecastTurn> out;
+        if (chain != std::vector<int>{ duel::PackStrike(1, 0, 1) }) { return main_fc.turns; }
+        duel::ForecastTurn t1 = main_fc.turns[0];
+        t1.events[0].countered = 2;
+        t1.events[0].produced.clear();
+        t1.had_combat = false;
+        t1.attackers.clear();
+        GameState empty;
+        empty.players[0].life = 20;
+        t1.combat = duel::Snapshot(empty);
+        t1.end = duel::Snapshot(empty);
+        duel::ForecastTurn t2 = main_fc.turns[0];
+        t2.events = { main_fc.turns[0].events[0] };   // the Guide, recast
+        t2.burn = 0;
+        out.push_back(t1);
+        out.push_back(t2);
+        return out;
+    };
+    fc.ctr = ctr;
+    duel::t_lookahead.forecast = &fc;
+    GameState a = OursH({ "Remand" });
+    a.scripted_opp_reaction = { GameState::kOppReactionPinTag, 1, 0 };   // Remand the Guide, pass the Bolt
+    CHECK(duel::LookaheadOpponentCombat(a));
+    CHECK(made == 1);
+    CHECK(a.duel_fc_ctr == std::vector<int>{ -1, duel::PackStrike(1, 0, 1) });
+    CHECK(duel::t_lookahead.react_replayed == 1);
+    CHECK(a.players[0].life == 17);                    // the Bolt only: the Guide never resolved
+    CHECK(FindH(a, duel::kProjBase + 7) < 0);
+    CHECK(a.players[0].hand.size() == 1);              // Remand's draw
+    // The line's next notional opponent turn reads the replay (no pin needed: a rollout reads it too): the recast Guide.
+    a.turn_number = 4;
+    CHECK(duel::LookaheadOpponentCombat(a));
+    CHECK(made == 1);                                  // memoised
+    CHECK(duel::t_lookahead.react_ctr_turns >= 1);
+    CHECK(FindH(a, duel::kProjBase + 7) >= 0);
+}
+
+TEST_CASE("W3-HOLD H4: the window scorer's end-step playout takes an own-state action and never one that hits the active side")
+{
+    LoadCardsHold();
+    HoldTestResponder resp;
+    {
+        GameState own = OursH({ "Brainstorm" });
+        GameState act;
+        act.players[0].life = 20;
+        act.players[1].life = 20;
+        (void)duel::Project(act, duel::Snapshot(own));
+        CHECK(duel::hold::EndStepPlayout(resp, act, own) == 1);
+        CHECK(own.players[0].hand.size() == 2);       // draw 3, put back 2
+        CHECK(own.players[0].library.size() == 5);
+    }
+    {
+        GameState own = OursH({ "Lightning Bolt" });
+        PermH(own, "Mountain", 5);
+        GameState act;
+        act.players[0].life = 20;
+        act.players[1].life = 20;
+        (void)duel::Project(act, duel::Snapshot(own));
+        CHECK(duel::hold::EndStepPlayout(resp, act, own) == 0);   // face burn would change the active side: not played
+        CHECK(own.players[0].hand.size() == 1);
+        CHECK(act.players[0].life == 20);
+    }
 }

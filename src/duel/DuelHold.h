@@ -28,13 +28,26 @@
 //     nothing and cost us the card: a dominance under the model);
 //   * a counter of a MODEL-INERT event (no produced permanent, no burn) without an own-state rider folds into pass (the
 //     state would differ only by our lost card and mana); one with a rider (Remand's / Dismiss's draw) stays;
-//   * a countered spell stays struck for the rest of the line: Remand / Memory Lapse returning it to the forecast
-//     side's hand / library top, and the forecast side recasting it, is H5's counterfactual replay. Until then this
-//     over-values Remand and Lapse (in our favour, by the struck permanent's remaining forecast turns);
+//   * a spell countered to the GRAVEYARD stays struck for the rest of the line (its permanents never develop: they are
+//     in the next turn's `prev`). A spell countered to its owner's HAND or LIBRARY TOP (Remand, Sink into Stupor, Memory
+//     Lapse) switches the line to the COUNTER COUNTERFACTUAL (H5, DuelChannel.h ForecastCounterAlts): the forecast game
+//     replayed with that spell countered to that zone, whose engine recasts it (or not) as its own search decides; the
+//     rest of this turn and every later turn of the line read the replay (GameState::duel_fc_ctr). Without a replay
+//     available (develop_alt off) it falls back to the struck model, which over-values a returned counter;
+//   * a strike recorded against one forecast keeps the line on that forecast's replays (a removal later in the line does
+//     not switch it to a removal alternative: the first counterfactual wins, as removals' "first in board order");
 //   * the burn the struck spells saved is subtracted from the turn's burn lump, which is still taken before its combat
 //     (so with every point a pass the hook is the old hook byte for byte);
-//   * after-cast options that are not counters (a Vial put, cycling, burn at a threatening spell), after-attackers flash
-//     blockers, and an option's resolution follow-ups (on_resolve_push) are not offered / pushed here yet (H3b).
+//   * H3b: at each forecast cast we have priority until we pass (re-priority after each action: a Vial put, cycling in
+//     response, then a counter); a counter ends the point (the spell is gone). The after-attackers point (a flash
+//     blocker, a Vial put, burn or a bounce at an attacker) runs on the attacking board before our blocks, so a flash
+//     blocker blocks. A taken option's resolution follow-ups (on_resolve_push) are a further digit when we decide them
+//     (decline first when declining is allowed), and the forecast side's default (decline, else its first) when it
+//     decides them (the opponent model's choice, never ours);
+//   * the board the reaction menus see at a cast is the forecast side's board at the START of its turn (its development
+//     is applied after the turn's reactions are decided): a reaction aimed at a permanent the same turn produced is not
+//     offered at that cast (a stated gap; such a permanent is reachable at the after-attackers point if it attacks, and
+//     at the end step).
 #include "DuelChannel.h"
 #include "../core/DuelHooks.h"
 
@@ -50,10 +63,22 @@ namespace hold
 // The responder whose menu the reaction points read: t_lookahead.responder (tests) or the state's duel provider.
 const duelresp::Responder* ResponderOf(const GameState& s);
 // duelhook::g_react_live (core/DuelHooks.h): the calling thread runs the duel lookahead hook with a development
-// forecast, and our provider's response windows for the coming opponent turn include AfterCast or EndStep.
+// forecast, and our provider's response windows for the coming opponent turn include AfterCast, AfterAttackers (H3b) or EndStep.
 bool ReactLive(const GameState& s);
-// The response windows (AfterCast | EndStep bits) our provider names from `s` (0 without a responder).
+// The response windows (AfterCast | AfterAttackers | EndStep bits) our provider names from `s` (0 without a responder).
 unsigned HeldWindows(const GameState& s);
+
+// H4 WINDOW COHERENCE (docs/design/duel-hold-vs-deploy.md 4.8 "The real window's scorer"; LEVER MTG_DUEL_HOLD_WINDOW_EOT,
+// DEFAULT OFF: a playout policy, adopted only on a held-out A/B and the USER's word). The responder's END-STEP PLAYOUT
+// RULE (4.5, the same rule as the reaction walk's MTG_DUEL_HOLD_PLAYOUT end step): while the responder's own end-step
+// menu offers an action that touches only its OWN state (an instant draw, cycling, a flash creature: its effect on the
+// active side is nothing but its projected lands tapping), take the one of the highest mana value (ties: menu order);
+// resolution choices take the provider's default. `active` is a scratch copy of the active side's state at its end step
+// (the closures' active half runs there and is discarded), `own` the responder's state, which keeps the result. An
+// action that changes the active side (end-step burn, a bounce) is not played here: its effect would have to cross back
+// to the active side's state, which the scorer has already diffed (a stated gap). Returns the actions taken.
+bool HoldWindowEotOn();
+int EndStepPlayout(const duelresp::Responder& r, GameState& active, GameState& own);
 
 // What the reactions of one notional opponent turn did to its forecast.
 struct TurnReactions
@@ -63,21 +88,34 @@ struct TurnReactions
 };
 
 // The reaction points of ONE notional opponent turn. Consumes (clears) s.scripted_opp_reaction on construction.
+// H5: where this turn's forecast came from, so a returned counter can switch the line to the counter counterfactual.
+struct CtrSource
+{
+    const ForecastCounterAlts* ctr = nullptr;   // the replays of the forecast this turn reads (null = none available)
+    int base = -1;                              // which forecast that is (-1 main, i = removal alternative i)
+    int k = 0;                                  // this turn's index in it (1-based)
+};
+
 class Walk
 {
 public:
     Walk(GameState& s, LookaheadCfg& cfg);
     // Something to decide or learn here: a pin or a fan probe, a responder and a forecast.
     bool Active() const { return active_; }
-    // The forecast events of this turn, in cast order: one counter digit each (when a counter is offered).
-    void Events(const ForecastTurn& ft, TurnReactions& r);
+    // The forecast events of this turn, in cast order: a priority point each (re-priority until pass or a counter).
+    // Returns the forecast turn the rest of the hook reads: `ft`, or the counter counterfactual's turn when a returned
+    // counter switched the line to it (H5).
+    const ForecastTurn* Events(const ForecastTurn& ft, const CtrSource& src, TurnReactions& r);
+    // H3b: the after-attackers point, on the attacking board (before our blocks): re-priority until pass.
+    void AfterAttackers();
     // The end step: our instant-speed actions, one digit per priority we take (re-priority until pass).
     void EndStep();
 
 private:
-    int Decide(int width, int policy = 0);
+    int Decide(int width, int policy, duelhook::ReactPoint kind);
     GameState MirrorActive();
     void Apply(const duelresp::Option& o, GameState& t);
+    void ApplyInner(const duelresp::Option& o, GameState& t, int depth);
     void Pitch(const std::string& color);
     void MapBack(const GameState& t);
 

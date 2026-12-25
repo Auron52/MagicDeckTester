@@ -18,6 +18,7 @@
 #include "DuelCensus.h"   // WP-S0: the priority-point census (logging only; MTG_DUEL_CENSUS=1)
 #include "DuelExchange.h"   // W3-R3: the exchange (duel-control-response-architecture.md section 3)
 #include "DuelXOp.h"       // W3-R45 / R4: window_x_op (the active side's library ops in a split exchange)
+#include "DuelHold.h"       // W3-HOLD H4: the end-step playout of the window scorer (EndStepPlayout)
 #include "../ai/duel/DuelResponse.h"   // the generalised windows' menus (WP10a)
 #include "../ai/duel/OpponentResponses.h"   // WP10d: the mana helpers of the tax counters
 #include "../core/SpellEffects.h"
@@ -311,6 +312,10 @@ struct RespCtx
     std::vector<std::size_t> owner_ops_at;
     std::vector<OwnerPay> probe_owner_ops;
     bool resolve_stack_first = false;
+    // W3-HOLD H4 (duel/DuelHold.h EndStepPlayout, lever MTG_DUEL_HOLD_WINDOW_EOT): the generic window being scored is not
+    // the end step itself, so the scorer's continuation of X's turn still reaches X's end step, where Y's held mana has
+    // its fallback (draw-go). Set by GenericWindow for its search, false everywhere else.
+    bool hold_eot_after = false;
     // WP10c: projections a taken response PUT onto X's battlefield (an Aether Vial / Soulstoke put): (number, tapped),
     // added to X's projection baseline before the turn's Diff, so what happens to them on X's turn (dies blocking, is
     // exiled, is sacrificed at the end step) crosses to Y's real permanent. probe_added_perms: the scored leaf's own.
@@ -2947,6 +2952,8 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     r.fc_n = leaves;
     r.resolve_stack_first = site.window == duelhook::Window::AfterCast || site.window == duelhook::Window::EtbTrigger
                          || chain_copy;
+    r.hold_eot_after = site.window != duelhook::Window::EndStep;   // W3-HOLD H4
+    struct HoldEotReset { bool& f; ~HoldEotReset() { f = false; } } hold_eot_reset{ r.hold_eot_after };   // any exit
     const FovScorer scorer = ScorerFor(r);
     wsp.scorer = scorer;
     wsp.seed = r.win_seed;
@@ -3214,6 +3221,7 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     auto x_label = [&xlab](int x) -> std::string
     { return x > 0 && x <= static_cast<int>(xlab.size()) ? xlab[static_cast<std::size_t>(x - 1)] : std::string(); };
     r.resolve_stack_first = false;
+    r.hold_eot_after = false;   // W3-HOLD H4
     r.probe_added_perms.clear();
     ++r.gw_windows;
     r.gw_scored += res.scored;
@@ -3678,6 +3686,10 @@ struct CastRecorder
     std::vector<int> mark_perms;       // the forecast side's nonland permanents (its own numbers) at the last mark
     int open = -1;                     // the event the current interval belongs to (-1: none)
     bool after_combat = false;
+    // H5: a COUNTER COUNTERFACTUAL's replay (DuelChannel.h ForecastCounterAlts): the strikes to apply (PackStrike codes;
+    // null in every forecast as made) and the forecast turn being played (1-based, as the codes count it).
+    const std::vector<int>* strikes = nullptr;
+    int turn = 0;
 };
 thread_local CastRecorder* t_cast_rec = nullptr;
 std::vector<int> NonlandPermsOf(const GameState& s)
@@ -3707,10 +3719,10 @@ void RecMark(CastRecorder& r, const GameState& s, int next_life)
     r.mark_life = next_life;
     r.mark_perms = NonlandPermsOf(s);
 }
-void RecordCast(const GameState& s, const StackEntry& e)
+bool RecordCast(GameState& s, const StackEntry& e)
 {
     CastRecorder* r = t_cast_rec;
-    if (r == nullptr || &s != r->real || r->ft == nullptr) { return; }
+    if (r == nullptr || &s != r->real || r->ft == nullptr) { return false; }
     RecMark(*r, s, s.players[1].life);
     ForecastEvent ev;
     ev.seq = static_cast<int>(r->ft->events.size());
@@ -3721,8 +3733,24 @@ void RecordCast(const GameState& s, const StackEntry& e)
     const CardDefinition* d = CardDatabase::Instance().LookupCached(e.source);
     ev.mv = (d != nullptr ? d->card.m_mana_cost.ManaValue() : e.source.m_mana_cost.ManaValue()) + ev.x_value;
     ev.counterable = d == nullptr || !d->params.cant_be_countered;
+    // H5: the replay counters this spell (the strike names its turn and its place among the turn's casts, which the
+    // replay reproduces: the same game up to here). The card goes where the counter sends it, the mana stays spent, and
+    // what follows until the next mark belongs to no event (the countered spell produced nothing).
+    int dest = -1;
+    if (r->strikes != nullptr && ev.counterable)
+    {
+        for (int code : *r->strikes)
+        {
+            if (StrikeTurn(code) == r->turn && StrikeSeq(code) == ev.seq) { dest = StrikeDest(code); break; }
+        }
+    }
+    if (dest >= 0) { ev.countered = 1 + dest; }
     r->ft->events.push_back(std::move(ev));
     r->open = static_cast<int>(r->ft->events.size()) - 1;
+    if (dest < 0) { return false; }
+    r->open = -1;
+    (void)ctrlinject::MoveCounteredSpell(s, e, dest);
+    return true;
 }
 ctrlblock::Plan CaptureHook(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
                             void* ctx)
@@ -3819,7 +3847,7 @@ static void ClearPrivatePins(GameState& s)
 // `stats` (the S1 test entry below; null elsewhere): {lookahead hook calls, deaths in them, the game's units}.
 static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEngine& yai, GameState st, int turns,
                                               std::uint64_t seed, long long abandon_units, int sample = 0,
-                                              long long* stats = nullptr)
+                                              long long* stats = nullptr, const std::vector<int>* strikes = nullptr)
 {
     std::vector<ForecastTurn> out;
     AIEngine ai(yai);
@@ -3898,6 +3926,7 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     // W3-HOLD H1: the cast recorder (read-only), installed for this forecast game only and restored after it.
     CastRecorder rec;
     rec.real = &st;
+    rec.strikes = strikes;   // H5: null in a forecast as made
     CastRecorder* const saved_rec = t_cast_rec;
     const duelhook::CastRecordFn saved_record = duelhook::t_fc_cast_record;
     t_cast_rec = &rec;
@@ -3913,6 +3942,7 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
         rec.mark_perms = NonlandPermsOf(st);
         rec.open = -1;
         rec.after_combat = false;
+        rec.turn = k + 1;
         fc_turn.store(k);
         const long long hook0 = t_lookahead.hook_calls, atk0 = t_lookahead.calls, kill0 = t_lookahead.kills;
         eng.RunDuelTurn(st);
@@ -4014,6 +4044,34 @@ namespace
 // LAZY COUNTERFACTUALS (DuelChannel.h ForecastAlt; MTG_DUEL_ALT_LAZY, DEFAULT ON, =0 restores the eager loop).
 static bool AltLazyOn() { static const bool v = EnvOn("MTG_DUEL_ALT_LAZY", true); return v; }
 
+// W3-HOLD H5: THE COUNTER COUNTERFACTUALS of one forecast (DuelChannel.h ForecastCounterAlts): each chain of strikes is the
+// forecast game from `st` replayed by the same engine copy with the same seed and sample, on a fresh scratch thread
+// prepared exactly as the forecast's (so every turn before a strike, and the strike's turn up to the countered spell,
+// replay identically), its recorder countering the struck spells. Lazy and memoised per chain; its CPU goes to
+// `lazy_cpu_us` as a lazy removal alternative's does.
+static std::shared_ptr<const ForecastCounterAlts> CounterAltsFor(const SideConfig* ycfg, std::shared_ptr<const AIEngine> yai,
+                                                                 std::shared_ptr<const GameState> st, int turns,
+                                                                 std::uint64_t seed, long long abandon_units, int gi,
+                                                                 long long* lazy_cpu_us, int sample)
+{
+    auto c = std::make_shared<ForecastCounterAlts>();
+    c->make = [ycfg, yai, st, turns, seed, abandon_units, gi, lazy_cpu_us, sample](const std::vector<int>& chain)
+    {
+        std::vector<ForecastTurn> out;
+        PooledThread t;
+        t.Run([&]
+        {
+            const long long l0 = ThisThreadCpuUs();
+            PrepareForecastThread(*ycfg, gi);
+            out = PlayForecast(*ycfg, *yai, *st, turns, seed, abandon_units, sample, nullptr, &chain);
+            TurnSolver::ClearPerGameCaches();
+            if (lazy_cpu_us != nullptr) { *lazy_cpu_us += ThisThreadCpuUs() - l0; }
+        });
+        return out;
+    };
+    return c;
+}
+
 // Y's next `turns` turns, played by a COPY of Y's engine at Y's settings on a COPY of Y's state whose hidden zones are
 // one seeded determinisation, on a scratch thread (Y's own thread-local caches are never touched; the scratch thread's
 // per-game caches are cleared first, as at any game start). The copy's opponent (X) is passive: X's board as it stands.
@@ -4046,6 +4104,12 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
             // first time a lookahead line reads it, on a fresh scratch thread prepared exactly as this one was.
             std::shared_ptr<const AIEngine> yai;
             if (AltLazyOn()) { yai = std::make_shared<const AIEngine>(*Y.ai); }
+            // W3-HOLD H5: the main forecast's counter counterfactuals (lazy: nothing is played until a line reads one).
+            if (yai)
+            {
+                fc.ctr = CounterAltsFor(Y.cfg, yai, std::make_shared<const GameState>(st0), turns, seed, abandon_units, gi,
+                                        lazy_cpu_us, sample);
+            }
             for (std::size_t i = 0; i < st0.battlefield.size(); ++i)
             {
                 const Permanent& p = st0.battlefield[i];
@@ -4062,6 +4126,7 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                 {
                     auto alt_st = std::make_shared<const GameState>(std::move(alt));
                     const SideConfig* ycfg = Y.cfg;
+                    fa.ctr = CounterAltsFor(ycfg, yai, alt_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample);   // H5
                     fa.ready = false;
                     fa.make = [ycfg, yai, alt_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample]()
                     {
@@ -4263,6 +4328,17 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         ye->SetLogger(&ylg);
         gamework::Begin(r.abandon_units);
         ctrlblock::SetDuelBlockHook(&*ys, &CaptureHook, &ycap);
+        // W3-HOLD H4 WINDOW COHERENCE (duel/DuelHold.h EndStepPlayout; lever MTG_DUEL_HOLD_WINDOW_EOT, DEFAULT OFF): the
+        // window's continuation played the rest of X's turn; Y's mana that this leaf did not spend now has its end-step
+        // fallback (an instant draw, cycling, a flash creature), as our own-turn lookahead assumed when it held. Past the
+        // window's search, so a playout rule (permitted); X's state is read on a copy (X's thread is idle: PooledThread
+        // runs are sequential here) and only Y's own state keeps the result.
+        if (r.hold_eot_after && hold::HoldWindowEotOn() && r.y_menu != nullptr
+            && resume != static_cast<int>(GameEngine::ResumeAt::NewTurn) && !SideLost(xs) && !OpponentHasLost(xs))
+        {
+            GameState act = xs;
+            (void)hold::EndStepPlayout(*r.y_menu, act, *ys);
+        }
         ycpu += ThisThreadCpuUs() - c0;
     });
     const int kTurns = std::max(1, yc.fov_turns);

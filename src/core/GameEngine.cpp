@@ -2440,11 +2440,16 @@ void GameEngine::ResolveStack(GameState& state)
         const bool census_spell = duelcensus::On() && entry.type == StackEntry::EntryType::Spell && !entry.is_copy
                                && entry.controller_index == state.active_player_index;
         if (census_spell) { duelcensus::Note(state, duelcensus::Ev::Cast, duelcensus::EvArgs{ &entry.source, 0, 1, nullptr }); }
-        // W3-HOLD H1 (core/DuelHooks.h t_fc_cast_record): a development forecast records the spell (read-only; set only on
-        // a forecast scratch thread, and the recorder keeps only its forecast game's own state).
+        // W3-HOLD H1 (core/DuelHooks.h t_fc_cast_record): a development forecast records the spell (set only on a forecast
+        // scratch thread, and the recorder keeps only its forecast game's own state). H5: a counter counterfactual's replay
+        // counters it here (the hook moved the card; true): it never resolves, as with the control-injection counter below.
         if (duelhook::t_fc_cast_record != nullptr && entry.type == StackEntry::EntryType::Spell && !entry.is_copy
-            && entry.controller_index == state.active_player_index)
-        { duelhook::t_fc_cast_record(state, entry); }
+            && entry.controller_index == state.active_player_index && duelhook::t_fc_cast_record(state, entry))
+        {
+            m_ai.DropCommittedLineForCtrlInject();
+            CheckStateBasedActions(state);
+            continue;
+        }
         if (duelhook::t_priority != nullptr && entry.type == StackEntry::EntryType::Spell && !entry.is_copy
             && entry.controller_index == state.active_player_index)
         {

@@ -3477,7 +3477,11 @@ public:
     static std::vector<int> DothBoundaryPinsForTest(const GameState& state);
     // Every crossing the fan makes from `state`, as the crossing-land pin it records (-1 = decided nothing). I3.
     static std::vector<long long> CrossingLandBoundaryPinsForTest(const GameState& state);
-    static std::vector<std::vector<int>> OppReactionBoundaryPinsForTest(const GameState& state);   // W3-HOLD
+    // W3-HOLD: every crossing the fan makes from `state`, as the reaction ranks it stamped; `budget` / `root_turn` open a
+    // decision frame around it (nullptr = unlimited) so the reaction price and turn-complete admission can be tested.
+    static std::vector<std::vector<int>> OppReactionBoundaryPinsForTest(const GameState& state, SearchBudget* budget = nullptr,
+                                                                        int root_turn = -1);
+    static void OppReactionWaveStatsForTest(long long out[3]);   // W3-HOLD: {later waves opened, fans stopped, priced}
     static std::vector<int> DredgeBoundaryPinsForTest(const GameState& state);
     static std::vector<std::vector<int>> DredgeBoundaryPinSequencesForTest(const GameState& state);
     static std::vector<std::pair<int, int>> GodBoundaryPinsForTest(const GameState& state);

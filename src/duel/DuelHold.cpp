@@ -24,7 +24,8 @@ using duelhook::Window;
 using duelhook::WindowBit;
 using duelresp::Option;
 
-constexpr unsigned kHeldBits = WindowBit(Window::AfterCast) | WindowBit(Window::EndStep);
+// The windows the walk reads: after a cast, after attackers (H3b) and the end step.
+constexpr unsigned kHeldBits = WindowBit(Window::AfterCast) | WindowBit(Window::AfterAttackers) | WindowBit(Window::EndStep);
 
 int Find(const GameState& s, int number)
 {
@@ -86,12 +87,13 @@ Walk::Walk(GameState& s, LookaheadCfg& cfg) : s_(s), cfg_(cfg)
     if (!active_ && s_census && cfg.forecast != nullptr && HeldWindows(s) != 0) { ++cfg.react_unpinned; }
 }
 
-// One reaction digit of `width` candidates (rank 0 = pass / the default). A forced point (width 1) is no digit.
-int Walk::Decide(int width, int policy)
+// One reaction digit of `width` candidates (rank 0 = pass / the default). A forced point (width 1) is no digit. `kind`
+// is the point's wave weight (core/DuelHooks.h ReactPoint; TurnSolver.cpp "THE REACTION WAVES").
+int Walk::Decide(int width, int policy, duelhook::ReactPoint kind)
 {
     if (width <= 1) { return 0; }
     ++cfg_.react_points;
-    if (probe_ != nullptr) { probe_->sizes.push_back(width); }
+    if (probe_ != nullptr) { probe_->sizes.push_back(width); probe_->kinds.push_back(kind); }
     if (!pinned_)   // the playout policy
     {
         ++cfg_.react_unpinned;
@@ -170,7 +172,7 @@ void Walk::Pitch(const std::string& color)
     std::vector<std::size_t> ord(cands.size());
     for (std::size_t i = 0; i < ord.size(); ++i) { ord[i] = i; }
     std::stable_sort(ord.begin(), ord.end(), [&](std::size_t x, std::size_t y) { return mv[x] < mv[y]; });
-    const int pick = cands[ord[static_cast<std::size_t>(Decide(static_cast<int>(cands.size())))]];
+    const int pick = cands[ord[static_cast<std::size_t>(Decide(static_cast<int>(cands.size()), 0, duelhook::ReactPoint::Sub))]];
     Player& me = s_.players[0];
     for (std::size_t i = 0; i < me.hand.size(); ++i)
     {
@@ -183,13 +185,23 @@ void Walk::Pitch(const std::string& color)
 
 // Cast and resolve one of our options at a point (never answered: one level, DuelHold.h). The order is the
 // exchange's for an unanswered object of the responder: its costs in both states, the card onto the stack, its pitch;
-// then its resolution in the active state, our resolution choices, the card leaving the stack, its own-state part.
+// then its resolution in the active state, our resolution choices, the card leaving the stack, its own-state part, and
+// the follow-ups its resolution pushes (H3b).
 void Walk::Apply(const Option& o, GameState& t)
 {
     // OwnerChoose inside a closure (Brainstorm's put-back, a cycling scry, Cyclone's free cast): a further digit.
-    const duelresp::OwnerChooser chooser = [this](const GameState&, const duelresp::OwnerChoice& c) { return Decide(c.n); };
+    const duelresp::OwnerChooser chooser = [this](const GameState&, const duelresp::OwnerChoice& c)
+    { return Decide(c.n, 0, duelhook::ReactPoint::Sub); };
     const duelresp::OwnerChooserScope scope(&chooser);
     ++cfg_.react_taken;
+    ApplyInner(o, t, 0);
+    (void)SbaKillDeadCreatures(t, "W3-HOLD reaction (mirror)");
+    (void)SbaKillDeadCreatures(s_, "W3-HOLD reaction");
+    MapBack(t);
+}
+
+void Walk::ApplyInner(const Option& o, GameState& t, int depth)
+{
     if (o.pay_active) { o.pay_active(t); }
     if (o.pay) { o.pay(s_); }
     if (o.card_number != 0) { (void)exch::CastToStack(s_, 0, o.card_number); }
@@ -206,38 +218,161 @@ void Walk::Apply(const Option& o, GameState& t)
         // opponent model's choice, never ours.
         for (const duelresp::ResChoice& rc : o.res_choices(t, &s_))
         {
-            const int i = rc.decider == 1 ? Decide(rc.n) : 0;
+            const int i = rc.decider == 1 ? Decide(rc.n, 0, duelhook::ReactPoint::Sub) : 0;
             if (rc.apply_active) { rc.apply_active(t, i); }
             if (rc.apply_owner) { rc.apply_owner(s_, i); }
         }
     }
     if (o.card_number != 0) { (void)exch::LeaveCasting(s_, 0, o.card_number, exch::LeaveDest(o.leave, exch::kGraveyard)); }
     if (o.resolve_own) { o.resolve_own(s_); }
-    (void)SbaKillDeadCreatures(t, "W3-HOLD reaction (mirror)");
-    (void)SbaKillDeadCreatures(s_, "W3-HOLD reaction");
-    MapBack(t);
+    // H3b: RESOLUTION FOLLOW-UPS (DuelResponse.h on_resolve_push: an enters trigger, the free recast, a copy). Each is a
+    // choice of its decider among {decline (when push_may), the follow-ups...}, in that order: ours (push_decider -1 =
+    // this object's controller = us, or 1) is a digit; the forecast side's (0) takes its default -- decline when it may,
+    // else its first -- the opponent model's choice, never ours. A chosen follow-up resolves at once (never answered:
+    // one level). The depth bound only guards a provider bug (a legal chain of follow-ups is short: each spends a card or
+    // an object's resolution); it is never a cut.
+    if (o.on_resolve_push && depth < 8)
+    {
+        std::vector<Option> fu = o.on_resolve_push(t, &s_);
+        if (!fu.empty())
+        {
+            const int decider = o.push_decider < 0 ? 1 : o.push_decider;
+            const int lead = o.push_may ? 1 : 0;
+            const int n = static_cast<int>(fu.size()) + lead;
+            const int pick = decider == 1 ? Decide(n, 0, duelhook::ReactPoint::Sub) : 0;
+            if (pick >= lead)
+            {
+                ++cfg_.react_followups;
+                ApplyInner(fu[static_cast<std::size_t>(pick - lead)], t, depth + 1);
+            }
+        }
+    }
 }
 
-void Walk::Events(const ForecastTurn& ft, TurnReactions& r)
+// Our state right after a counter we just applied returned the event's spell (Remand / Sink: hand; Memory Lapse:
+// library top): 1 or 2, else 0 (a graveyard counter, or not a counter).
+static int ReturnDest(const Option& o)
+{
+    return o.counter == Option::Counter::Hand ? 1 : o.counter == Option::Counter::LibraryTop ? 2 : 0;
+}
+
+const ForecastTurn* Walk::Events(const ForecastTurn& ft, const CtrSource& src, TurnReactions& r)
+{
+    if (!active_) { return &ft; }
+    const ForecastTurn* cur = &ft;
+    for (std::size_t i = 0; i < cur->events.size(); ++i)
+    {
+        const ForecastEvent& ev = cur->events[i];
+        y_spent_ += ev.mv;
+        if (s_.players[0].HasLost()) { break; }
+        const bool inert = ev.produced.empty() && ev.burn <= 0;
+        // H3b: priority after the cast until we pass; a counter ends the point (its spell is gone).
+        const int bound = 2 * static_cast<int>(s_.players[0].hand.size() + s_.battlefield.size()) + 8;
+        bool countered = false;
+        for (int act = 0; act < bound && !countered && !s_.players[0].HasLost() && !s_.players[1].HasLost(); ++act)
+        {
+            GameState t = MirrorActive();
+            StackEntry e;
+            e.type = StackEntry::EntryType::Spell;
+            e.source = ev.card;
+            e.source.m_number = OwnerNumber(ev.card.m_number);
+            e.controller_index = 0;
+            if (ev.x_value > 0) { e.chosen_x = ev.x_value; }
+            duelhook::PrioritySite site;
+            site.window = Window::AfterCast;
+            site.spell = &e;
+            duelresp::MenuCtx mc;
+            mc.window = Window::AfterCast;
+            mc.active = &t;
+            mc.owner = &s_;
+            mc.site = &site;
+            std::vector<Option> menu;
+            r_->DuelResponseMenu(mc, menu);
+            std::vector<const Option*> keep;
+            for (const Option& o : menu)
+            {
+                if (o.pitch_count > 1) { continue; }   // a multi-card pitch: not modelled (no card of the small set)
+                if (o.counter != Option::Counter::None)
+                {
+                    if (!ev.counterable) { continue; }   // "can't be countered": a counter would do nothing (CR 101.2)
+                    // SOUND FOLDS (DuelHold.h): a tax the forecast side pays does nothing; a counter of a model-inert
+                    // event without a rider of its own leaves the state as pass would, minus our card and mana -- unless
+                    // it RETURNS the spell and a replay exists (H5): the replay then shows what the forecast side does
+                    // with the spell back (its mana next turn, its draw), which is not the pass line.
+                    if (o.tax > 0 && y_lands_ - y_spent_ >= o.tax) { ++cfg_.react_folded; continue; }
+                    if (inert && !o.resolve_own && !(ReturnDest(o) != 0 && src.ctr != nullptr))
+                    { ++cfg_.react_folded; continue; }
+                }
+                keep.push_back(&o);
+            }
+            // H4 playout rule: the cheapest offered counter (a pitch costs no mana but a card: last); never a
+            // non-counter after-cast action (pass), as before H3b.
+            int policy = 0, best = 0;
+            for (std::size_t q = 0; q < keep.size(); ++q)
+            {
+                const Option& o = *keep[q];
+                if (o.counter == Option::Counter::None) { continue; }
+                const int price = o.pitch_count > 0 ? 1000 : (o.spell_def != nullptr ? o.spell_def->card.m_mana_cost.ManaValue() : 0);
+                if (policy == 0 || price < best) { policy = static_cast<int>(q) + 1; best = price; }
+            }
+            const int rank = Decide(1 + static_cast<int>(keep.size()), policy, duelhook::ReactPoint::Event);
+            if (rank == 0) { break; }
+            const Option& o = *keep[static_cast<std::size_t>(rank - 1)];
+            Apply(o, t);
+            if (o.counter == Option::Counter::None) { continue; }   // a Vial put, cycling: the spell still resolves
+            countered = true;
+            ++cfg_.react_struck;
+            // H5: a counter that RETURNS the spell switches the line to the forecast replayed with that strike (the
+            // replay's event i is this spell, countered; its later events, combat, end and burn are what the forecast
+            // side does instead). Without a replay, or if the replay did not reach this event, the struck model.
+            const int dest = ReturnDest(o);
+            if (dest != 0 && src.ctr != nullptr && src.k >= 1)
+            {
+                std::vector<int> chain = s_.duel_fc_ctr;
+                if (chain.empty()) { chain.push_back(src.base); }
+                chain.push_back(PackStrike(src.k, ev.seq, dest));
+                const std::vector<int> key(chain.begin() + 1, chain.end());
+                const std::vector<ForecastTurn>& alt = src.ctr->Turns(key);
+                const std::size_t ki = static_cast<std::size_t>(src.k - 1);
+                if (ki < alt.size() && i < alt[ki].events.size() && alt[ki].events[i].countered == 1 + dest)
+                {
+                    s_.duel_fc_ctr = std::move(chain);
+                    cur = &alt[ki];
+                    ++cfg_.react_replayed;
+                    break;   // the next iteration of the outer loop reads the replay's event i + 1
+                }
+            }
+            r.struck.insert(r.struck.end(), ev.produced.begin(), ev.produced.end());
+            if (ev.burn > 0) { r.saved_burn += ev.burn; }
+        }
+    }
+    return cur;
+}
+
+// H3b: the after-attackers point. The attackers are the forecast side's creatures the hook's combat will attack with
+// (untapped, power > 0, no defender: its S0 rule), as battlefield indices of the mirrored active state.
+void Walk::AfterAttackers()
 {
     if (!active_) { return; }
-    for (const ForecastEvent& ev : ft.events)
+    const int bound = 2 * static_cast<int>(s_.players[0].hand.size() + s_.battlefield.size()) + 8;
+    for (int act = 0; act < bound && !s_.players[0].HasLost() && !s_.players[1].HasLost(); ++act)
     {
-        y_spent_ += ev.mv;
-        if (!ev.counterable || s_.players[0].HasLost()) { continue; }
-        const bool inert = ev.produced.empty() && ev.burn <= 0;
         GameState t = MirrorActive();
-        StackEntry e;
-        e.type = StackEntry::EntryType::Spell;
-        e.source = ev.card;
-        e.source.m_number = OwnerNumber(ev.card.m_number);
-        e.controller_index = 0;
-        if (ev.x_value > 0) { e.chosen_x = ev.x_value; }
+        std::vector<int> atk;
+        for (int i = 0; i < static_cast<int>(t.battlefield.size()); ++i)
+        {
+            const Permanent& p = t.battlefield[static_cast<std::size_t>(i)];
+            if (p.controller_index == 0 && !p.tapped && (p.card.IsCreature() || p.is_animated)
+                && !p.card.HasKeyword(Keyword::Defender) && CombatPowerOf(p, t) > 0)
+            { atk.push_back(i); }
+        }
+        if (atk.empty()) { return; }
         duelhook::PrioritySite site;
-        site.window = Window::AfterCast;
-        site.spell = &e;
+        site.window = Window::AfterAttackers;
+        site.atk_idx = &atk;
+        site.declared_n = static_cast<int>(atk.size());
         duelresp::MenuCtx mc;
-        mc.window = Window::AfterCast;
+        mc.window = Window::AfterAttackers;
         mc.active = &t;
         mc.owner = &s_;
         mc.site = &site;
@@ -246,28 +381,12 @@ void Walk::Events(const ForecastTurn& ft, TurnReactions& r)
         std::vector<const Option*> keep;
         for (const Option& o : menu)
         {
-            if (o.counter == Option::Counter::None) { continue; }    // H3b: a non-counter after-cast option
-            if (o.pitch_count > 1) { continue; }                     // H3b: a multi-card pitch
-            // SOUND FOLDS (DuelHold.h): a tax the forecast side pays does nothing; a counter of a model-inert event
-            // without a rider of its own leaves the state as pass would, minus our card and mana.
-            if (o.tax > 0 && y_lands_ - y_spent_ >= o.tax) { ++cfg_.react_folded; continue; }
-            if (inert && !o.resolve_own) { ++cfg_.react_folded; continue; }
+            if (o.counter != Option::Counter::None || o.pitch_count > 1) { continue; }   // nothing to counter here
             keep.push_back(&o);
         }
-        // H4 playout rule: the cheapest offered counter (a pitch costs no mana but a card: last).
-        int policy = 0, best = 0;
-        for (std::size_t k = 0; k < keep.size(); ++k)
-        {
-            const Option& o = *keep[k];
-            const int price = o.pitch_count > 0 ? 1000 : (o.spell_def != nullptr ? o.spell_def->card.m_mana_cost.ManaValue() : 0);
-            if (policy == 0 || price < best) { policy = static_cast<int>(k) + 1; best = price; }
-        }
-        const int rank = Decide(1 + static_cast<int>(keep.size()), policy);
-        if (rank == 0) { continue; }
+        const int rank = Decide(1 + static_cast<int>(keep.size()), 0, duelhook::ReactPoint::Attack);
+        if (rank == 0) { return; }
         Apply(*keep[static_cast<std::size_t>(rank - 1)], t);
-        ++cfg_.react_struck;
-        r.struck.insert(r.struck.end(), ev.produced.begin(), ev.produced.end());
-        if (ev.burn > 0) { r.saved_burn += ev.burn; }
     }
 }
 
@@ -304,10 +423,84 @@ void Walk::EndStep()
             const int mv = o.spell_def != nullptr ? o.spell_def->card.m_mana_cost.ManaValue() : 0;
             if (mv > best) { policy = static_cast<int>(k) + 1; best = mv; }
         }
-        const int rank = Decide(1 + static_cast<int>(keep.size()), policy);
+        const int rank = Decide(1 + static_cast<int>(keep.size()), policy, duelhook::ReactPoint::End);
         if (rank == 0) { return; }
         Apply(*keep[static_cast<std::size_t>(rank - 1)], t);
     }
+}
+bool HoldWindowEotOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_HOLD_WINDOW_EOT");   // DEFAULT OFF (DuelHold.h)
+    return on;
+}
+
+int EndStepPlayout(const duelresp::Responder& r, GameState& active, GameState& own)
+{
+    // The active side's part a touch-own-state-only action may change: its life, poison and permanents (as numbers).
+    auto active_sig = [](const GameState& a)
+    {
+        std::vector<int> v{ a.players[0].life, a.players[0].poison_counters };
+        for (const Permanent& p : a.battlefield) { if (p.controller_index == 0) { v.push_back(p.card.m_number); } }
+        return v;
+    };
+    int taken = 0;
+    std::vector<std::string> refused;   // labels of actions that would touch the active side (not played)
+    const int bound = 2 * static_cast<int>(own.players[0].hand.size() + own.battlefield.size()) + 8;
+    for (int k = 0; k < bound && !own.players[0].HasLost() && !active.players[0].HasLost(); ++k)
+    {
+        duelhook::PrioritySite site;
+        site.window = Window::EndStep;
+        duelresp::MenuCtx mc;
+        mc.window = Window::EndStep;
+        mc.active = &active;
+        mc.owner = &own;
+        mc.site = &site;
+        std::vector<Option> menu;
+        r.DuelResponseMenu(mc, menu);
+        // The rule's order: highest mana value first, ties in menu order (a stable sort of the candidates).
+        std::vector<const Option*> cands;
+        for (const Option& o : menu)
+        {
+            if (o.counter != Option::Counter::None || o.pitch_count > 1) { continue; }
+            if (std::find(refused.begin(), refused.end(), o.label) != refused.end()) { continue; }
+            cands.push_back(&o);
+        }
+        auto mv = [](const Option* o) { return o->spell_def != nullptr ? o->spell_def->card.m_mana_cost.ManaValue() : 0; };
+        std::stable_sort(cands.begin(), cands.end(), [&](const Option* a, const Option* b) { return mv(a) > mv(b); });
+        bool applied = false;
+        for (const Option* op : cands)
+        {
+            const Option& o = *op;
+            if (o.pitch_count == 1 && !o.pitch_color.empty()) { continue; }   // a pitch is a card choice: not in the rule
+            GameState a2 = active, o2 = own;
+            const std::vector<int> sig0 = active_sig(a2);
+            if (o.pay_active) { o.pay_active(a2); }
+            if (o.pay) { o.pay(o2); }
+            if (o.card_number != 0) { (void)exch::CastToStack(o2, 0, o.card_number); }
+            if (o.resolve_with_departures) { std::vector<int> dep; o.resolve_with_departures(a2, dep); }
+            else if (o.resolve) { o.resolve(a2); }
+            if (o.res_choices)
+            {
+                for (const duelresp::ResChoice& rc : o.res_choices(a2, &o2))
+                {
+                    if (rc.apply_active) { rc.apply_active(a2, 0); }
+                    if (rc.apply_owner) { rc.apply_owner(o2, 0); }
+                }
+            }
+            if (o.card_number != 0) { (void)exch::LeaveCasting(o2, 0, o.card_number, exch::LeaveDest(o.leave, exch::kGraveyard)); }
+            if (o.resolve_own) { o.resolve_own(o2); }
+            (void)SbaKillDeadCreatures(a2, "W3-HOLD end-step playout (active)");
+            (void)SbaKillDeadCreatures(o2, "W3-HOLD end-step playout");
+            if (active_sig(a2) != sig0) { refused.push_back(o.label); continue; }
+            active = std::move(a2);
+            own = std::move(o2);
+            ++taken;
+            applied = true;
+            break;
+        }
+        if (!applied) { break; }
+    }
+    return taken;
 }
 }  // namespace hold
 }  // namespace duel
