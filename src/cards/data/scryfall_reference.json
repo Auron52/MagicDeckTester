@@ -11257,5 +11257,14 @@
     "power": null,
     "toughness": null,
     "type_line": "Instant // Instant"
+  },
+  "Expansion": {
+    "cmc": 6.0,
+    "keywords": [],
+    "mana_cost": "{U/R}{U/R} // {X}{U}{U}{R}{R}",
+    "oracle_text": "Copy target instant or sorcery spell with mana value 4 or less. You may choose new targets for the copy.\n//\nExplosion deals X damage to any target. Target player draws X cards.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant // Instant"
   }
 }
