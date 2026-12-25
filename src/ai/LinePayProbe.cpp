@@ -9,6 +9,7 @@
 #include "../core/GameLogger.h"
 #include "../core/GameState.h"
 #include "../core/SpellEffects.h"
+#include "../core/WorkCounters.h"
 #include <algorithm>
 #include <array>
 #include <functional>
@@ -297,6 +298,10 @@ struct Rec
     int x = -1;   // the cast's chosen X (an X spell only; the oracle cross-check pairs plans on it)
     bool after_hidden = false;   // NC guard only: hidden information was revealed between the apply's entry and this cast
     bool haste_strand = false;   // MTG_LINE_PAYER_HASTE: a creature cast that could take a tagged {C} and found none
+    int haste_pre = 0;           // HasteFloatUnits of the board before the payment (CastPost's haste strand test)
+    // POISONED-FRAME SNAPSHOT SKIP (Frame::poisoned): `pre` / `post` were NOT taken -- they hold whatever an earlier use
+    // of this warm record left. Nothing reads them (SnapSkipOk lists why).
+    bool snapless = false;
     // AN ETB-UNTAP CAST'S TAP-AHEAD (LinePayProbe.h TapAheadPre): the board before and after the cast site's tap-ahead
     // and its inputs. `pre` is the board after it (the payment's board), as for every record.
     bool ta = false;
@@ -313,7 +318,7 @@ struct Rec
     {
         pre_full.reset(); bill = ManaCost{}; for_creature = false; spell = Card{}; sac_victim = 0;
         done = ok = lrk_fired = false; name.clear(); unmodeled.clear(); lrk0 = 0; x = -1; after_hidden = false;
-        haste_strand = false; mg_pre = mg_post = 0; ta = false;
+        haste_strand = false; haste_pre = 0; snapless = false; mg_pre = mg_post = 0; ta = false;
     }
 };
 // A frame's records: stable addresses (each record its own allocation), REUSED across applies -- the frames come from a
@@ -366,6 +371,9 @@ struct Frame
     // overhead, and the beyond-horizon rollouts are most of the applies.
     bool disabled = false;
     bool restart = false;        // HookA realised the drop live: CastPost throws Restart
+    // A cast of this frame PAID with a record the backtracker does not model (Rec::unmodeled): every later line of the
+    // frame holds it, so HookA answers "unmodeled" for each before it reads a snapshot (SnapSkipOk).
+    bool poisoned = false;
     const void* plan = nullptr;  // FrameScope's plan (diagnostic: InnermostFramePlan)
 };
 thread_local std::vector<std::unique_ptr<Frame>> t_frames;
@@ -378,6 +386,7 @@ std::unique_ptr<Frame> TakeFrame()
     t_frame_pool.pop_back();
     f->s = nullptr; f->pre_combat = false; f->recs.clear(); f->pending = false; f->uncaught = 0; f->ctx = 0;
     f->saved_ctx = 0; f->live = nullptr; f->disabled = false; f->restart = false; f->plan = nullptr;
+    f->poisoned = false;
     return f;
 }
 void GiveFrame(std::unique_ptr<Frame> f) { if (t_frame_pool.size() < 64) { t_frame_pool.push_back(std::move(f)); } }
@@ -433,6 +442,24 @@ void SnapCopy(const GameState& s, GameState& out)
     out = s;
 }
 
+// POISONED-FRAME SNAPSHOT SKIP (2026-12-25, line-payer CPU round 3, logs/line-payer/cpu3-report.md; exact: no payer
+// call, counter or decision moves). Once a cast of a frame PAID with a record the backtracker does not model
+// (Rec::unmodeled: an untap ritual's tap-ahead, a power doubler), every later drop's line on that frame -- and every line
+// a demand walk composes with it -- holds that record, and HookA answers "unmodeled" from its tag before it reads a
+// snapshot. So a record made after it needs no pre / post snapshot. The other readers of a record's snapshots, and why
+// none reads one here:
+//   * HookA's float stats (probe output only: computed under ProbeOn() || Out()), its Log (Out()), HookB (the probe),
+//     the verdict memo and the rest bound (past UnmodeledIn), UnmodeledIn's duplicate-number scan (after its tag scan);
+//   * CastPost's haste strand test (reads Rec::haste_pre, taken off the live board for every record);
+//   * PinPay's board check (an attempt with pins: the skip is off there);
+//   * the snapshot check (MTG_LINEPAY_PROBE_SNAPCHECK: the skip is off).
+bool SnapSkipOk(const Frame& f)
+{
+    if (ProbeOn() || Out() != nullptr || SnapCheckOn() || f.live == nullptr || !f.live->pins.empty()) { return false; }
+    if (f.poisoned) { return true; }
+    return f.live->kind == 3 && f.live->parent != nullptr && f.live->parent->poisoned;
+}
+
 // ---- board helpers ---------------------------------------------------------------------------------------------
 int Find(const GameState& s, int num)
 {
@@ -442,8 +469,8 @@ int Find(const GameState& s, int num)
 }
 bool NumbersUnique(const GameState& s)
 {
-    std::vector<int> v;
-    v.reserve(s.battlefield.size());
+    thread_local std::vector<int> v;   // warm (nothing below re-enters)
+    v.clear();
     for (const Permanent& p : s.battlefield) { v.push_back(p.card.m_number); }
     std::sort(v.begin(), v.end());
     return std::adjacent_find(v.begin(), v.end()) == v.end();
@@ -896,6 +923,66 @@ int FirstOfClass(const GameState& x, const std::map<int, int>& cls_of, int c, co
 // re-price work, it may not make a line unfindable). Under a finite budget the work is charged as the payer's other
 // work is (the live backtracker runs outside the observer isolation, so every payer call counts workctr::kPay).
 bool CapsOn() { return g_unbudgeted_play == 0; }
+// THE ENUMERATION ROOT'S PAYMENT, KNOWN (2026-12-25, line-payer CPU round 3, logs/line-payer/cpu3-report.md). The
+// enumeration's root node -- nothing pre-tapped, held out or set aside -- is the payer's own payment of the cast on its
+// board, and Dfs has just made exactly that payment (stage 0's PayerFirstInto, or the last cast's first try) on the same
+// board with the same bill and scopes before it builds the enumeration. So the root takes that outcome instead of paying
+// again: the board it left (or its failure), with the payer call's WORK COUNTERS replayed (workctr: every kind, the
+// replayed share too) and the call counted (Run::calls, the enumeration's own cap), so the budget, the caps and every
+// decision see what they saw before. Only when that call made NO nested payer call (exactly one workctr::kPay): a call
+// that did (the payment refine's own verification payments) leaves a table entry the repeat would hit, so the repeat
+// costs less and its counters differ (MTG_LINE_PAYER_ROOTPAY_VERIFY on prof.json: 551 of 101,211 roots, every one with
+// nested calls; 0 of the 100,482 single-call roots; boards identical in all). Not when stage 0 used the RECORDED native
+// payment (no payer call was made), nor when the root's float clamp could change the board.
+// MTG_LINE_PAYER_ROOTPAY_VERIFY=1 (diagnostic, default off): pays the root anyway and counts every board or counter that
+// differs from the known outcome ([linepay-rootpay] mismatch=; expected 0).
+struct RootPay
+{
+    bool known = false;
+    bool ok = false;
+    const GameState* paid = nullptr;   // the payment's board (ok only); read during the enumeration's first Next()
+    long long dn[workctr::kKinds] = {}, dr[workctr::kKinds] = {};
+};
+struct WorkMark
+{
+    long long n[workctr::kKinds], r[workctr::kKinds];
+    WorkMark() { for (int k = 0; k < workctr::kKinds; ++k) { n[k] = workctr::t_n[k]; r[k] = workctr::t_replayed[k]; } }
+    void Into(RootPay& rp) const
+    {
+        for (int k = 0; k < workctr::kKinds; ++k)
+        { rp.dn[k] = workctr::t_n[k] - n[k]; rp.dr[k] = workctr::t_replayed[k] - r[k]; }
+    }
+};
+void ReplayWork(const RootPay& rp)
+{
+    for (int k = 0; k < workctr::kKinds; ++k)
+    {
+        if (rp.dr[k] != 0) { workctr::IncReplayed(k, rp.dr[k]); }
+        if (rp.dn[k] != rp.dr[k]) { workctr::Inc(k, rp.dn[k] - rp.dr[k]); }
+    }
+}
+bool RootPayVerifyOn() { static const bool v = EnvOn("MTG_LINE_PAYER_ROOTPAY_VERIFY"); return v; }   // DIAGNOSTIC
+std::atomic<long long> g_rootpay_checks{ 0 }, g_rootpay_bad{ 0 }, g_rootpay_bad_board{ 0 }, g_rootpay_bad_kind[workctr::kKinds];
+struct RootPayReport
+{
+    ~RootPayReport()
+    {
+        if (RootPayVerifyOn())
+        {
+            std::fprintf(stderr, "[linepay-rootpay] checks=%lld mismatch=%lld board=%lld", g_rootpay_checks.load(),
+                         g_rootpay_bad.load(), g_rootpay_bad_board.load());
+            for (int k = 0; k < workctr::kKinds; ++k)
+            { std::fprintf(stderr, " %s=%lld", workctr::KindName(k), g_rootpay_bad_kind[k].load()); }
+            std::fprintf(stderr, "\n");
+        }
+    }
+} g_rootpay_report;
+// The root may take the known outcome: the enumeration's float clamp (snow units within the pool) is a no-op on `b`.
+bool RootPayUsable(const RootPay* rp, const GameState& b)
+{
+    return rp != nullptr && rp->known && rp->dn[workctr::kPay] == 1 && b.floating_mana.snow_units <= b.floating_mana.Total();
+}
+
 thread_local std::vector<std::unique_ptr<GameState>> t_gen_boards;   // GenEnum's pre-tapped boards (GenEnum::GenSlot)
 thread_local std::size_t t_gen_top = 0;
 
@@ -946,8 +1033,10 @@ struct GenEnum
     }
     ~GenEnum() { t_gen_top = gen_lease0; }
 
-    GenEnum(Run& R_, const GameState& a_pre_, const Rec& r_, const GameState* n_next, std::set<std::vector<int>>& keys_)
-        : R(R_), a_pre(a_pre_), r(r_), keys(keys_)
+    const RootPay* root = nullptr;   // the root's known payment (RootPay), consumed by the first node popped
+    GenEnum(Run& R_, const GameState& a_pre_, const Rec& r_, const GameState* n_next, std::set<std::vector<int>>& keys_,
+            const RootPay* root_ = nullptr)
+        : R(R_), a_pre(a_pre_), r(r_), keys(keys_), root(RootPayUsable(root_, a_pre_) ? root_ : nullptr)
     {
         const bool verbose = Verbose();
         act = a_pre.active_player_index;
@@ -1168,7 +1257,40 @@ struct GenEnum
             for (const Permanent& p : x.battlefield)
             { if (p.controller_index == act && !p.tapped) { untapped_before.push_back(p.card.m_number); } }
             ++calls; ++R.float_calls;
-            if (!Pay(x, r, R)) { continue; }   // monotone for hold / set-aside: no such children
+            // The root (the first node popped: cost 0, sequence 0) takes Dfs's known payment (RootPay above).
+            const RootPay* rp = (root != nullptr && e.seq == 0) ? root : nullptr;
+            root = nullptr;
+            if (rp != nullptr)
+            {
+                ++R.calls;
+                if (RootPayVerifyOn())
+                {
+                    GameState v = x;
+                    const WorkMark wm;
+                    const bool vok = Pay(v, r, R);
+                    --R.calls;
+                    RootPay got;
+                    wm.Into(got);
+                    bool board_same = vok == rp->ok;
+                    if (board_same && vok) { board_same = v.battlefield == rp->paid->battlefield && Key(v) == Key(*rp->paid); }
+                    bool same = board_same;
+                    for (int k = 0; k < workctr::kKinds; ++k)
+                    {
+                        if (got.dn[k] == rp->dn[k] && got.dr[k] == rp->dr[k]) { continue; }
+                        same = false;
+                        g_rootpay_bad_kind[k].fetch_add(1, std::memory_order_relaxed);
+                    }
+                    g_rootpay_checks.fetch_add(1, std::memory_order_relaxed);
+                    if (!board_same) { g_rootpay_bad_board.fetch_add(1, std::memory_order_relaxed); }
+                    if (!same) { g_rootpay_bad.fetch_add(1, std::memory_order_relaxed); }
+                    for (int k = 0; k < workctr::kKinds; ++k)   // undo the check's counts: the replay below stands for it
+                    { workctr::t_n[k] -= got.dn[k]; workctr::t_replayed[k] -= got.dr[k]; workctr::t_priced -= workctr::kPriceNs[k] * got.dn[k]; }
+                }
+                ReplayWork(*rp);
+                if (!rp->ok) { continue; }
+                x = *rp->paid;
+            }
+            else if (!Pay(x, r, R)) { continue; }   // monotone for hold / set-aside: no such children
             const Pool6 post_pool = P6(x.floating_mana);
             std::vector<int>& paid_cls = v_paid;   // classes of the sources this payment tapped or spent
             paid_cls.clear();
@@ -1418,14 +1540,18 @@ bool Dfs(Run& R, const std::vector<const Rec*>& line, std::size_t t, const GameS
         Scratch xs;
         GameState& x = *xs;
         x = *base;
+        const WorkMark wm;
         bool ok = Pay(x, *pr, R);
         R.stage[t] = 0;
         R.how[t].clear();
-        if (!ok && !native_only)
+        if (!ok && !native_only && !R.error)
         {
-            // The last cast: any enumerated payment that pays it (the first one found).
+            // The last cast: any enumerated payment that pays it (the first one found). Its root is this failed payment.
+            RootPay rp;
+            rp.known = true;
+            wm.Into(rp);
             std::set<std::vector<int>> keys;
-            GenEnum g(R, *base, *pr, nullptr, keys);
+            GenEnum g(R, *base, *pr, nullptr, keys, &rp);
             std::string h;
             if (g.Next(x, h)) { ok = true; R.stage[t] = 1; R.how[t] = h; R.last_float = true; }
         }
@@ -1456,12 +1582,24 @@ bool Dfs(Run& R, const std::vector<const Rec*>& line, std::size_t t, const GameS
     // The option and the board carried to the next cast are this depth's warm boards (Scratch).
     Scratch opt_s, next_s;
     GameState& opt = *opt_s;
-    const bool have_first = PayerFirstInto(R, a_pre, r, native_path && use_recorded, opt);
+    const bool recorded = native_path && use_recorded;
+    const WorkMark wm;
+    const bool have_first = PayerFirstInto(R, a_pre, r, recorded, opt);
     if (have_first) { (void)InsertCKey(keys, opt); }
+    // The enumeration's root is stage 0's payment, still in `opt` when the enumeration's first Next() runs (stage 0 only
+    // reads it), unless stage 0 used the recorded payment (RootPay).
+    RootPay rp;
+    if (!recorded && !R.error)
+    {
+        rp.known = true;
+        rp.ok = have_first;
+        rp.paid = &opt;
+        wm.Into(rp);
+    }
     std::unique_ptr<GenEnum> gen;
     for (int stage = 0; stage < (native_only ? 1 : 2); ++stage)
     {
-        if (stage == 1) { gen = std::make_unique<GenEnum>(R, a_pre, r, &line[t + 1]->pre, keys); }
+        if (stage == 1) { gen = std::make_unique<GenEnum>(R, a_pre, r, &line[t + 1]->pre, keys, &rp); }
         for (std::size_t o = 0;; ++o, ++idx)
         {
             std::string how;
@@ -1968,18 +2106,23 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
     if (after_drop) { st.a_after_drop.fetch_add(1, std::memory_order_relaxed); }
     // FLOAT-FUNDED: the line's earlier casts tapped nothing (the whole-turn prepay, BatchPrepayMainCasts, made their
     // mana up front); and FLOAT-PRE: mana floated before the line's first cast.
-    bool float_line = line.size() > 1;
-    for (std::size_t i = 0; i + 1 < line.size(); ++i)
-    { if (!TappedBy(line[i]->pre, line[i]->post).empty()) { float_line = false; break; } }
-    const bool float_pre = line[0]->pre.floating_mana.Total() + line[0]->pre.floating_creature_mana.Total() > 0;
-    if (float_line) { st.a_float_line.fetch_add(1, std::memory_order_relaxed); }
-    if (float_pre) { st.a_float_pre.fetch_add(1, std::memory_order_relaxed); }
-    // The per-event line's text is built only when the lines are written (Out); Log drops it otherwise.
+    // The per-event line's text is built only when the lines are written (Out); Log drops it otherwise. Both stats are
+    // printed by the probe's summary only (Report), so a live-only run skips them (and the boards they read may be
+    // snapless: SnapSkipOk).
     const bool logging = Out() != nullptr;
+    bool float_line = false, float_pre = false;
+    if (ProbeOn() || logging)
+    {
+        float_line = line.size() > 1;
+        for (std::size_t i = 0; i + 1 < line.size(); ++i)
+        { if (!TappedBy(line[i]->pre, line[i]->post).empty()) { float_line = false; break; } }
+        float_pre = line[0]->pre.floating_mana.Total() + line[0]->pre.floating_creature_mana.Total() > 0;
+        if (float_line) { st.a_float_line.fetch_add(1, std::memory_order_relaxed); }
+        if (float_pre) { st.a_float_pre.fetch_add(1, std::memory_order_relaxed); }
+    }
     const std::string fx = !logging ? std::string()
                          : std::string(float_line ? ",\"float_line\":1" : "") + (float_pre ? ",\"float_pre\":1" : "");
-    Run R;
-    InitRun(R, line.size());
+    Run R;   // sized (InitRun) past the two exits below: Log reads its per-step lists only within their size
     Rec hr;   // the haste strand's demand: the cast with the rest of its bill after the tagged {C} it takes
     if (haste)
     {
@@ -2005,6 +2148,7 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
         if (logging) { Log(st, "A", f, line, "single", R, 0, (after_drop ? ",\"after_drop\":1" : "") + fx); }
         return;
     }
+    InitRun(R, line.size());
     const auto t0 = std::chrono::steady_clock::now();
     const char* res = nullptr;
     bool ok = false;
@@ -2381,7 +2525,9 @@ void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const 
     t_ta.stage = 0;   // consumed (attached or stale)
     f.recs.emplace_back();
     Rec& r = f.recs.back();
-    SnapCopy(s, r.pre);
+    r.snapless = SnapSkipOk(f);
+    r.haste_pre = HasteFloatUnits(s);
+    if (!r.snapless) { SnapCopy(s, r.pre); }
     if (ta)
     {
         r.ta = true;
@@ -2394,7 +2540,7 @@ void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const 
     }
     r.mg_pre = 0;
     if (SnapCheckOn()) { r.pre_full = std::make_unique<GameState>(s); }
-    if (reserved_host > 0)
+    if (reserved_host > 0 && !r.snapless)
     {
         const int i = Find(r.pre, reserved_host);
         if (i >= 0) { r.pre.battlefield[i].tapped = false; }
@@ -2439,7 +2585,9 @@ void CastPost(const GameState& s, bool ok)
     if (r.lrk_fired) { S().lrk_fires_cast.fetch_add(static_cast<long long>(t_lrk_fires - r.lrk0), std::memory_order_relaxed); }
     if (ok)
     {
-        SnapCopy(s, r.post);
+        if (!r.unmodeled.empty()) { f.poisoned = true; }   // every later line of this frame holds this record
+        if (!r.snapless && !SnapSkipOk(f)) { SnapCopy(s, r.post); }
+        else { r.snapless = true; }
         r.mg_post = 0;
         if (r.pre_full)
         {
@@ -2463,7 +2611,7 @@ void CastPost(const GameState& s, bool ok)
             for (const Rec& q : f.recs)
             {
                 if (&q == &r) { break; }
-                if (q.done && q.ok && HasteFloatUnits(q.pre) > 0) { saw = true; break; }
+                if (q.done && q.ok && q.haste_pre > 0) { saw = true; break; }
             }
             if (saw)
             {
