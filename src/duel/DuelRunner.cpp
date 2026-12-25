@@ -2843,6 +2843,145 @@ void InstallThreadSettings(const SideConfig& c, bool own_side = false)
     decknumbering::Clear();
 }
 
+// A DUEL SIDE'S SEARCH SWITCHES: the thread-locals a side's own thread installs after its mulligan (RunDuel `begin` /
+// SplitBegin) on top of InstallThreadSettings -- the race-aware lookahead (t_lookahead + the opponent-combat hook) and
+// the land / fetch / Evening / Devil / Orchard models. The per-turn hooks (t_devil, t_annihilator, the response hooks,
+// t_lookahead.forecast, nck::t_k) belong to the side's REAL turn and are not part of this set.
+struct DuelSwitches
+{
+    LookaheadCfg la;
+    duelhook::OppCombatFn opp_combat = nullptr;
+    bool land_life = false;
+    int fetch_mode = 0;
+    int ee_tutor = 0;
+    bool ee_cast = false;
+    bool vexing = false;
+    bool orchard = false;
+    duelhook::GiftPin gift{};
+    static DuelSwitches Read()
+    {
+        DuelSwitches s;
+        s.la = t_lookahead;
+        s.opp_combat = duelhook::t_opp_combat;
+        s.land_life = duelhook::t_land_life;
+        s.fetch_mode = duelhook::t_fetch_mode;
+        s.ee_tutor = duelhook::t_ee_tutor;
+        s.ee_cast = duelhook::t_ee_cast_draft;
+        s.vexing = duelhook::t_vexing_defender;
+        s.orchard = duelhook::t_orchard_tap;
+        s.gift = duelhook::t_gift_pin;
+        return s;
+    }
+    void Install() const
+    {
+        t_lookahead = la;
+        duelhook::t_opp_combat = opp_combat;
+        duelhook::t_land_life = land_life;
+        duelhook::t_fetch_mode = fetch_mode;
+        duelhook::t_ee_tutor = ee_tutor;
+        duelhook::t_ee_cast_draft = ee_cast;
+        duelhook::t_vexing_defender = vexing;
+        duelhook::t_orchard_tap = orchard;
+        duelhook::t_gift_pin = gift;
+    }
+};
+
+// Does the deck hold a Forbidden Orchard (Side::gift_orchard, computed from the same list on the side's thread)?
+bool DeckGiftOrchard(const Decklist& d)
+{
+    for (const Card& mc : d.mainboard)
+    {
+        const CardDefinition* def = CardDatabase::Instance().LookupCached(mc);
+        if (def != nullptr && def->params.taps_spawn_opp_token) { return true; }
+    }
+    return false;
+}
+
+// The budget a scratch copy of side `c`'s REAL engine searches at: the model settings when the side has them, else the
+// real engine's own (its turn budget once the mulligan is over).
+int CopyBudgetMs(const SideConfig& c)
+{
+    return (c.model_depth >= 0 || c.model_budget_ms >= 0) ? c.ModelBudgetMs() : c.PlayBudgetMs();
+}
+
+// THE SWITCHES A SCRATCH COPY OF SIDE `c` SEARCHES WITH (duel sweep S1 follow-up, the scratch-thread race defect): every
+// copy of a side's engine that plays the side's turns on a scratch thread -- the development forecast (PlayForecast),
+// the window scorer's two sides (FovForecast), the searched variant choice (SearchVariants: the Force pitch, the
+// resolution choices) and the boundary playouts (SearchBoundary: the fetch crack, the gifts, the sweep windows, the
+// crack-shuffle response) -- models that side, so it must search as that side's own thread does. Those threads were
+// prepared by InstallThreadSettings alone, which never armed the opponent-combat hook (the copy's rollouts never saw the
+// other side attack, so they could not die), nor the land / fetch / Evening / Devil / Orchard models (the boundary
+// playouts set five of the seven by hand). Built from the side's CONFIG exactly as RunDuel's `begin` builds the side's
+// own thread: the race lookahead with the side's `blocks` / `respond`, unlimited iff `budget_ms` (the budget the copy
+// really searches at) is 0. Two parts of the side's own thread are deliberately left out: the block prune (it needs
+// both sides' trick lists, which a scratch thread does not hold; default off), and a development forecast of the other
+// side (a forecast inside a scratch copy is not modelled: the other side's board as it stands attacks).
+DuelSwitches ModelSwitchesOf(const SideConfig& c, int budget_ms)
+{
+    DuelSwitches s;
+    if (c.race)
+    {
+        s.la.unlimited = budget_ms == 0;
+        s.la.blocks = c.blocks;
+        s.la.respond = c.respond;
+        s.opp_combat = &LookaheadOpponentCombat;
+    }
+    s.land_life = c.land_life;
+    s.fetch_mode = c.fetch_mode;
+    s.ee_tutor = c.ee_tutor;
+    s.ee_cast = c.ee_cast_draft;
+    s.vexing = c.vexing_defender;
+    s.orchard = c.gifts && c.deck != nullptr && DeckGiftOrchard(*c.deck);
+    return s;
+}
+
+// TEST INSTRUMENTATION (DuelRunner.h ScratchModelRec): one record per closed scope while armed. Play never reads it.
+std::atomic<bool> g_scratch_rec_on{ false };
+std::mutex g_scratch_rec_mx;
+std::vector<ScratchModelRec> g_scratch_recs;
+
+// Installs ModelSwitchesOf(c, budget_ms) on the calling (scratch) thread for the scope and restores the thread's previous
+// switches after it (a pooled scratch thread runs other work later). Construct and destroy on the SAME thread.
+class ScratchModelScope
+{
+public:
+    ScratchModelScope(const SideConfig& c, int budget_ms, const char* site)
+        : saved_(DuelSwitches::Read()), site_(site), race_(c.race)
+    {
+        ModelSwitchesOf(c, budget_ms).Install();
+    }
+    ~ScratchModelScope()
+    {
+        if (g_scratch_rec_on.load(std::memory_order_relaxed))
+        {
+            ScratchModelRec rec;
+            rec.site = site_;
+            rec.race = race_;
+            rec.hook = duelhook::t_opp_combat != nullptr;
+            rec.hook_calls = t_lookahead.hook_calls;
+            rec.kills = t_lookahead.kills;
+            rec.unlimited = t_lookahead.unlimited;
+            rec.blocks = t_lookahead.blocks;
+            rec.respond = t_lookahead.respond;
+            rec.land_life = duelhook::t_land_life;
+            rec.fetch_mode = duelhook::t_fetch_mode;
+            rec.ee_tutor = duelhook::t_ee_tutor;
+            rec.ee_cast = duelhook::t_ee_cast_draft;
+            rec.vexing = duelhook::t_vexing_defender;
+            rec.orchard = duelhook::t_orchard_tap;
+            std::lock_guard<std::mutex> lk(g_scratch_rec_mx);
+            g_scratch_recs.push_back(std::move(rec));
+        }
+        saved_.Install();
+    }
+    ScratchModelScope(const ScratchModelScope&) = delete;
+    ScratchModelScope& operator=(const ScratchModelScope&) = delete;
+private:
+    DuelSwitches saved_;
+    const char* site_;
+    bool race_;
+};
+
 // The non-clairvoyant copy for a duel scratch scorer (SideConfig::nc), keyed by the scorer's own seed so every
 // candidate of one decision shares the sample (common random numbers). Off => untouched.
 static void NcBlind(const SideConfig& c, GameState& g, std::uint64_t key)
@@ -3112,16 +3251,11 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     // The forecast game's own top level stays as it was: the notional X turns between Y's forecast turns are passive
     // (GameEngine runs the hook in rollouts only), so the forecast still records Y's development against X's board as
     // it stands. Saved and restored: the pooled scratch thread runs other work afterwards.
-    const LookaheadCfg saved_la = t_lookahead;
+    // Since the scratch-race follow-up the copy carries the side's whole switch set (ScratchModelScope: also the land /
+    // fetch / Evening / Devil / Orchard models, which this forecast used to run without).
     const duelhook::OppCombatFn saved_opp_combat = duelhook::t_opp_combat;
-    if (ycfg.race)
-    {
-        t_lookahead = LookaheadCfg{};
-        t_lookahead.unlimited = ycfg.ModelBudgetMs() == 0;
-        t_lookahead.blocks = ycfg.blocks;
-        t_lookahead.respond = ycfg.respond;
-        duelhook::t_opp_combat = &LookaheadOpponentCombat;
-    }
+    std::optional<ScratchModelScope> model_scope;
+    model_scope.emplace(ycfg, ycfg.ModelBudgetMs(), "forecast");
     if (s_fc_trace)
     {
         std::fprintf(stderr, "[fc-trace] seed=%llu sample=%d start race=%d hook_before=%d hook_now=%d y_life=%d x_life=%d\n",
@@ -3166,8 +3300,7 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     }
     ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
     if (stats != nullptr) { stats[0] = t_lookahead.hook_calls; stats[1] = t_lookahead.kills; stats[2] = gamework::Used(); }
-    t_lookahead = saved_la;
-    duelhook::t_opp_combat = saved_opp_combat;
+    model_scope.reset();
     if (s_fc_trace) { fc_done.store(true); fc_watch.join(); gamework::PublishTo(nullptr, nullptr); }
     gamework::End();
     eng.SetLogger(nullptr);
@@ -3379,6 +3512,12 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     PublicView xv, yv;
     std::optional<AIEngine> xai, yai;
     std::optional<GameEngine> xe, ye;
+    // Each copy searches as its side's own thread does (ScratchModelScope: the race lookahead -- the other side attacks
+    // at every notional turn inside the copy's searches -- and the land / fetch / Evening / Devil / Orchard models), at
+    // the budget it really searches at. The scorer's own top level already plays both sides' real turns (its clock);
+    // the scopes give the searches inside each ply the same clock. Opened on each scratch thread at its first ply and
+    // closed there at the end (a pooled thread runs other work later).
+    std::optional<ScratchModelScope> x_scope, y_scope;
     GameLogger xlg{ /*digest_only=*/!AgreeOn() }, ylg{ /*digest_only=*/true };   // AgreeOn: x0's lines (log only)
     Capture xcap, ycap;
     int y_lost = 0, won = 0;
@@ -3406,6 +3545,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     {
         const long long c0 = ThisThreadCpuUs();
         PrepareForecastThread(xc, gi);
+        x_scope.emplace(xc, x_ms, "fov_x");
         // NC: the caller determinised X's hidden zones; the salts are re-keyed too, so a fetch X makes in this ply
         // does not land on X's real post-shuffle order.
         if (yc.nc) { nclib::RekeySalts(xs, nclib::Mix(FovDetSeed(r.win_seed, det), 0x58534C54ull)); }
@@ -3447,6 +3587,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     {
         const long long c0 = ThisThreadCpuUs();
         PrepareForecastThread(yc, gi);
+        y_scope.emplace(yc, y_ms, "fov_y");
         ys.emplace(*r.y_st);
         // NC (SideConfig::nc; docs/design/duel-nc.md): Y's library is sampled BEFORE the option's pays run (a cast-draw
         // trick or Remand would otherwise put Y's real top card into the leaf's hand), keeping what Y knows; off = the
@@ -3537,6 +3678,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         yai.reset();
         ys.reset();
         TurnSolver::ClearPerGameCaches();
+        y_scope.reset();
         ycpu += ThisThreadCpuUs() - c0;
     });
     fx.Run([&]
@@ -3548,6 +3690,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         xe.reset();
         xai.reset();
         TurnSolver::ClearPerGameCaches();
+        x_scope.reset();
         xcpu += ThisThreadCpuUs() - c0;
     });
     out.outcome = y_lost != 0 ? 0 : (won != 0 ? 2 : 1);
@@ -3576,24 +3719,9 @@ static void AgreeProbe(RespCtx& r, const GameState& s)
     const int turn = s.turn_number;
     // X's duel switches, read here on X's thread (the race lookahead with X's own development forecast of Y, the land /
     // fetch / gift / Devil / Evening models), installed on the scratch thread for the probe and restored after it (the
-    // pooled thread runs other forecasts later).
-    struct Sw
-    {
-        LookaheadCfg la; duelhook::OppCombatFn opp_combat; bool land_life; int fetch_mode; int ee_tutor; bool ee_cast;
-        bool vexing; bool orchard; duelhook::GiftPin gift;
-        static Sw Read()
-        {
-            return Sw{ t_lookahead, duelhook::t_opp_combat, duelhook::t_land_life, duelhook::t_fetch_mode, duelhook::t_ee_tutor,
-                       duelhook::t_ee_cast_draft, duelhook::t_vexing_defender, duelhook::t_orchard_tap, duelhook::t_gift_pin };
-        }
-        void Install() const
-        {
-            t_lookahead = la; duelhook::t_opp_combat = opp_combat; duelhook::t_land_life = land_life;
-            duelhook::t_fetch_mode = fetch_mode; duelhook::t_ee_tutor = ee_tutor; duelhook::t_ee_cast_draft = ee_cast;
-            duelhook::t_vexing_defender = vexing; duelhook::t_orchard_tap = orchard; duelhook::t_gift_pin = gift;
-        }
-    };
-    const Sw xsw = Sw::Read();
+    // pooled thread runs other forecasts later). X's LIVE switches (DuelSwitches), not the config model the other scratch
+    // copies use (ScratchModelScope): this probe runs on X's thread and replays X exactly, its forecast of Y included.
+    const DuelSwitches xsw = DuelSwitches::Read();
     // Played twice: on Y's model of X (pred) and on X's real state (the oracle, orc) -- same engine, same settings.
     auto play = [&](GameState xd, bool model) -> std::vector<std::string>
     {
@@ -3601,7 +3729,7 @@ static void AgreeProbe(RespCtx& r, const GameState& s)
     PooledThread t;
     t.Run([&]
     {
-        const Sw saved = Sw::Read();
+        const DuelSwitches saved = DuelSwitches::Read();
         xsw.Install();
         PrepareForecastThread(xc, r.gi);
         // X's real decisions search BLIND under nc (InstallThreadSettings own_side: unknown library positions re-randomised
@@ -3689,12 +3817,10 @@ int SearchVariants(const SideConfig& ycfg, const AIEngine& yai, const GameState&
     f.Run([&]
     {
         const long long c0 = ThisThreadCpuUs();
-        InstallThreadSettings(ycfg);
-        {
-            const int sgi = ycfg.game_index >= 0 ? ycfg.game_index : gi;
-            GameState scratch = GoldFishRunner::SetupGame(*ycfg.deck, ycfg.seed, sgi);
-            GoldFishRunner::PopulateOpponentSpawns(scratch, sgi);
-        }
+        PrepareForecastThread(ycfg, gi);
+        // Y's continuations search as Y's own thread does (ScratchModelScope: the race lookahead, so X attacks inside
+        // them, and Y's land / fetch / Evening / Devil / Orchard models), at the budget the copy searches at.
+        const ScratchModelScope model_scope(ycfg, CopyBudgetMs(ycfg), "variants");
         bool have = false;
         int best_won = 0;   // 0 = not won; else kPitchTurns + 1 - (turn of the win): higher is better
         int best_alive = 0;
@@ -3940,17 +4066,11 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
     f.Run([&]
     {
         const long long c0 = ThisThreadCpuUs();
-        InstallThreadSettings(*X.cfg);
-        {
-            const int sgi = X.cfg->game_index >= 0 ? X.cfg->game_index : gi;
-            GameState scratch = GoldFishRunner::SetupGame(*X.cfg->deck, X.cfg->seed, sgi);
-            GoldFishRunner::PopulateOpponentSpawns(scratch, sgi);
-        }
-        duelhook::t_land_life = X.cfg->land_life;
-        duelhook::t_fetch_mode = X.cfg->fetch_mode;
-        duelhook::t_orchard_tap = X.cfg->gifts && X.gift_orchard;
-        duelhook::t_ee_tutor = X.cfg->ee_tutor;
-        duelhook::t_ee_cast_draft = X.cfg->ee_cast_draft;
+        PrepareForecastThread(*X.cfg, gi);
+        // X's playouts search as X's own thread does (ScratchModelScope): the race lookahead -- the other side attacks at
+        // every notional turn inside the playout's searches; `between` plays the top-level opponent turn -- and X's land /
+        // fetch / Evening / Devil / Orchard models (this used to set five of them by hand, with no hook and no Devil).
+        const ScratchModelScope model_scope(*X.cfg, CopyBudgetMs(*X.cfg), "boundary");
         bool have = false;
         int best_won = 0, best_alive = 0;
         long long best_res = 0;
@@ -4017,11 +4137,6 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
                 best_i = static_cast<int>(ci);
             }
         }
-        duelhook::t_land_life = false;
-        duelhook::t_fetch_mode = 0;
-        duelhook::t_orchard_tap = false;
-        duelhook::t_ee_tutor = 0;
-        duelhook::t_ee_cast_draft = false;
         TurnSolver::ClearPerGameCaches();
         cpu_us = ThisThreadCpuUs() - c0;
     });
@@ -4069,9 +4184,10 @@ void CrackShuffleResponse(Side& Y, int round, const DuelConfig& cfg, int gi, int
     const std::function<bool(GameState&)> between = [race, la](GameState& g)
     {
         if (!race) { return true; }
+        const LookaheadCfg model = t_lookahead;   // the playout's own (ScratchModelScope), restored for its searches
         t_lookahead = la;
         const bool alive = LookaheadOpponentCombat(g);
-        t_lookahead = LookaheadCfg{};
+        t_lookahead = model;
         return alive;
     };
     const std::uint64_t seed = (Y.cfg->seed * 0xA0761D6478BD642Full) ^ (static_cast<std::uint64_t>(round) << 24)
@@ -4300,6 +4416,7 @@ bool SweepWindow(Side& X, bool own_end, int round, const DuelConfig& cfg, int gi
         {
             if (race)
             {
+                const LookaheadCfg model = t_lookahead;   // the playout's own (ScratchModelScope), restored after
                 t_lookahead = la;
                 const bool alive = LookaheadOpponentCombat(g);
                 if (EnvOn("MTG_DUEL_SWEEP_KEYS_DIAG"))
@@ -4310,7 +4427,7 @@ bool SweepWindow(Side& X, bool own_end, int round, const DuelConfig& cfg, int gi
                                  t_lookahead.dev_added - la.dev_added, t_lookahead.cands - la.cands,
                                  g.players[0].life, g.players[1].life);
                 }
-                t_lookahead = LookaheadCfg{};
+                t_lookahead = model;
                 if (!alive) { return false; }
             }
             PerformWaveOpalSweep(g);
@@ -4376,6 +4493,60 @@ bool Lost(const Side& x)
 }  // namespace
 
 GameState NcModelOfPlayer(const GameState& g, int p, std::uint64_t seed) { return NcModelOf(g, p, seed); }
+
+void ScratchModelRecordForTest(bool on)
+{
+    std::lock_guard<std::mutex> lk(g_scratch_rec_mx);
+    if (on) { g_scratch_recs.clear(); }   // arming starts a fresh record; disarming keeps it for the reader
+    g_scratch_rec_on.store(on);
+}
+std::vector<ScratchModelRec> ScratchModelRecsForTest()
+{
+    std::lock_guard<std::mutex> lk(g_scratch_rec_mx);
+    return g_scratch_recs;
+}
+
+// TEST ENTRIES (test_duel_sweep_s1.cpp): each scratch-thread site once, from the calling thread, with every candidate
+// a no-op (the site's model of the side is what is tested, not its pick). Read the scopes with ScratchModelRecsForTest.
+int DuelScratchVariantsForTest(const SideConfig& ycfg, const AIEngine& yai, const GameState& st, int n,
+                               std::uint64_t seed, int gi)
+{
+    int ties = 0;
+    long long cpu = 0;
+    return SearchVariants(ycfg, yai, st, n, [](GameState&, int) {}, seed, /*abandon_units=*/0, gi, false, ties, cpu);
+}
+int DuelScratchBoundaryForTest(const SideConfig& xcfg, const AIEngine& xai, const GameState& st, int n,
+                               std::uint64_t seed, int gi)
+{
+    Side x;
+    x.cfg = &xcfg;
+    x.ai.emplace(xai);
+    long long cpu = 0;
+    return SearchBoundary(x, st, static_cast<std::size_t>(n), [](std::size_t, GameState&) {}, seed, /*abandon_units=*/0,
+                          gi, cpu);
+}
+// The window scorer on X's state `xst` (X = player 0 there) and Y's `yst` (Y = player 0 there), each projected with the
+// other's board as RunDuel projects them, the rest of X's turn skipped (a new-turn resume): Y's turns and X's between.
+int DuelScratchFovForTest(const SideConfig& xcfg, const AIEngine& xai, const GameState& xst, const SideConfig& ycfg,
+                          const AIEngine& yai, const GameState& yst, std::uint64_t seed, int gi)
+{
+    GameState xs = xst, ys = yst;
+    const PublicView yv = Snapshot(ys);
+    const Given xg = Project(xs, yv);
+    (void)Project(ys, Snapshot(xs));
+    RespCtx r;
+    r.x_cfg = &xcfg;
+    r.y_cfg = &ycfg;
+    r.x_ai = std::make_shared<const AIEngine>(xai);
+    r.y_ai = std::make_shared<const AIEngine>(yai);
+    r.y_st = std::make_shared<const GameState>(ys);
+    r.x_given = &xg;
+    r.gi = gi;
+    r.win_seed = seed;
+    r.max_turns = 15;
+    const FovScore sc = FovForecast(r, xs, static_cast<int>(GameEngine::ResumeAt::NewTurn), /*cast=*/false, 0, false);
+    return sc.outcome;
+}
 
 bool SweepEngineOut(const GameState& st)
 {
