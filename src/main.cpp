@@ -6416,6 +6416,17 @@ static void WriteXValueDecisionJson(std::ostream& os, const GameState& s, const 
         d.Note("reply how many untapped Gates to tap (0..max_x); you draw a card for each. You then choose each Gate on the board. Tapped Gates cannot make mana this turn.");
         return;
     }
+    if (target == 6)
+    {
+        // P25 Arcane Denial's delayed trigger: "may draw up to N cards at the beginning of the next turn's upkeep".
+        // max_x = min(N owed, library) -- drawing past the library is not offered (it loses at once).
+        d.Type("x_value").Source(source).Turn(s).Board(s)
+         .Word("x_kind", "may_draw_upkeep").Int("min_x", 0).Int("max_x", max_x);
+        d.Int("library_size", static_cast<int>(s.ActivePlayer().library.size()));
+        d.HeuristicDefault(default_x);
+        d.Note("reply how many cards to draw (0..max_x) from the 'may draw up to' delayed trigger at this upkeep, or -1 for the default (" + std::to_string(default_x) + ").");
+        return;
+    }
     if (target == 4)
     {
         d.Type("x_value").Source(source).Turn(s).Board(s)

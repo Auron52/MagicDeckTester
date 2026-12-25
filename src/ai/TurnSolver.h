@@ -2189,6 +2189,13 @@ public:
         // future-turn rollout combat-swap pin applies to (MTG_ROLLOUT_AURA_SWAP). Never keyed,
         // compared or serialised -- a rollout-local marker.
         bool horizon_leaf = false;
+        // P25 ARCANE DENIAL's next-upkeep "may draw up to N" (GameState::scripted_upkeep_may_draw): the RANK into the
+        // menu M, M-1, ..., 0 (0 = draw the most), chosen by the BOUNDARY FAN where the turn's search crossed into that
+        // upkeep and recorded on the plan of the turn that crossed (never a main-phase variant); written by
+        // WritePostApplyStatePins. -1 = none chosen. LAYOUT: the 1-byte hole between horizon_leaf (a bool after an int)
+        // and the int16 below, so sizeof(Plan) is unchanged (COMPUTED, not measured); folded into the census Xaxes key
+        // by hand (padding: the size pin cannot catch it).
+        std::int8_t upkeep_may_draw_choice = -1;
         // SEARCHED EMERIA UPKEEP RETURN ("At the beginning of your upkeep, if you control seven or more
         // Plains, you may return target creature card from your graveyard to the battlefield"). PACKED
         // per trigger ordinal (kUpkeepReanimatePinBits bits each, low first; -1 = unpinned = every
@@ -3376,6 +3383,10 @@ public:
     // searched at the end of the real turn; the winner goes to state.scripted_upkeep_horn (-2 = nothing to decide).
     static int ChooseRealCrossingHorn(GameState& state, int depth, int max_turns,
                                       SearchBudget* budget, bool second_main);
+    // ...and Arcane Denial's next-upkeep "may draw up to N" (P25): a rank the committed line left unpinned is searched
+    // at the end of the real turn; the winner goes to state.scripted_upkeep_may_draw (-2 = nothing to decide).
+    static int ChooseRealCrossingMayDraw(GameState& state, int depth, int max_turns,
+                                         SearchBudget* budget, bool second_main);
     // ...and the next upkeep's tutor-to-top window (a tutor-to-top instant, or a Sterling Grove activation; USER
     // 2026-12-20): a pick the committed line left unpinned is searched at the end of the real turn; the winner goes
     // to state.scripted_upkeep_tutor (an index into GameEngine::UpkeepTutorOptions, 0 = hold; -2 = nothing to decide).
@@ -3383,6 +3394,9 @@ public:
                                              SearchBudget* budget, bool second_main);
     // Test hook: every crossing the horn axis makes from `state`, as (recorded pin or -2, hand size after it).
     static std::vector<std::pair<int, int>> HornBoundaryForTest(const GameState& state);
+    // P25: each boundary-fan crossing of `state` -> (the may-draw pin it records, -2 = none; the active player's hand
+    // size after the crossing). Test-only.
+    static std::vector<std::pair<int, int>> MayDrawBoundaryForTest(const GameState& state);
     // Test hook: whether the main-phase hosts (FSLineWin's idle node, SolveWithLookahead) append the HOLD pass
     // to `plans` (the face-up flip hold, or the Stuffy Doll self-ping hold) -- the enumeration itself never
     // offers an empty main-1 plan once the land drop is spent.
@@ -4821,6 +4835,7 @@ public:
         std::vector<std::uint8_t> boundary_doth_ext;   // P17: its extension past the fourth ordinal
         int boundary_tutor = -2;
         int boundary_horn = -2;    // ...and Herald's Horn's take/leave mask (Plan::upkeep_horn_choice)
+        int boundary_may_draw = -2;   // ...and Arcane Denial's next-upkeep may-draw rank (Plan::upkeep_may_draw_choice, P25)
         int boundary_ulk = -2;     // ...and the next upkeep's legend keep (Plan::upkeep_legend_keep_choice, LK3)
         int boundary_miracle = -2;
         int boundary_stut = -2;   // ...and Profane Tutor's off-suspend fetch (Plan::suspend_tutor_choice)

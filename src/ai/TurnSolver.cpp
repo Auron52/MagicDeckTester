@@ -1781,6 +1781,7 @@ inline void Record(const GameState& s, const TurnSolver::Plan& first, const Turn
     pl("upkreanim", first.upkeep_gy_reanimate_choice != dup.upkeep_gy_reanimate_choice);
     pl("upktutor", first.upkeep_tutor_choice != dup.upkeep_tutor_choice);
     pl("upkhorn", first.upkeep_horn_choice != dup.upkeep_horn_choice);
+    pl("upkmay", first.upkeep_may_draw_choice != dup.upkeep_may_draw_choice);   // P25 Arcane Denial
     pl("miracle", first.miracle_choice != dup.miracle_choice);
     pl("stut", first.suspend_tutor_choice != dup.suspend_tutor_choice);
     pl("suspend_burn", first.suspend_burn_targets != dup.suspend_burn_targets);
@@ -7946,6 +7947,7 @@ static bool SuspendTutorUncoveredPending(const GameState& state);   // fwd (Prof
 static bool SuspendBurnUncoveredPending(const GameState& state);    // fwd (Rift Bolt's cast-time target)
 static bool FaceUpUncoveredPending(const GameState& state);   // fwd (morph's opponent-end-step flip, with BoundaryFan)
 static bool HornUncoveredPending(const GameState& state);     // fwd (Herald's Horn's upkeep take/leave, with BoundaryFan)
+static bool MayDrawUncoveredPending(const GameState& state);  // fwd (P25 Arcane Denial's upkeep may-draw, with BoundaryFan)
 static bool SecondMainUnproductive(const GameState& state)
 {
     static const bool s_kill  = EnvOn("MTG_NO_M2_PRODUCTIVE");
@@ -33420,6 +33422,8 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
     { fold(0x5550545554ull); fold(static_cast<uint64_t>(p.upkeep_tutor_choice)); }   // "UPTUT"
     if (p.upkeep_horn_choice >= 0)
     { fold(0x484F524Eull); fold(static_cast<uint64_t>(p.upkeep_horn_choice)); }   // "HORN" (Boars I1)
+    if (p.upkeep_may_draw_choice >= 0)
+    { fold(0x4D415944ull); fold(static_cast<uint64_t>(p.upkeep_may_draw_choice)); }   // "MAYD" (P25 Arcane Denial)
     if (p.miracle_choice >= 0)
     { fold(0x4D495241ull); fold(static_cast<uint64_t>(p.miracle_choice)); }
     if (p.suspend_tutor_choice >= 0)
@@ -33910,6 +33914,7 @@ static bool IsApplyEmptyPlan(const TurnSolver::Plan& p)
         && p.vial_charge_choice == -1 && p.saga_target_choice == -1 && p.grace_choice == -1
         && p.athreos_coin_choice == -1
         && p.upkeep_gy_reanimate_choice == -1 && p.upkeep_tutor_choice == -1 && p.upkeep_horn_choice == -1 && p.miracle_choice == -1 && p.demon_trigger_choice == -1
+        && p.upkeep_may_draw_choice == -1
         && p.suspend_tutor_choice == -1
         && p.suspend_burn_targets.empty()
         && p.next_draw_dredge_choice == -1 && p.next_draw_dredge_pins.empty()
@@ -34011,6 +34016,7 @@ static bool PlanIsAxisVariantExceptOrder(const TurnSolver::Plan& p)
         || p.athreos_coin_choice >= 0
         || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0
         || p.upkeep_tutor_choice >= 0 || p.upkeep_horn_choice >= 0 || p.miracle_choice >= 0 || p.suspend_tutor_choice >= 0
+        || p.upkeep_may_draw_choice >= 0   // P25 Arcane Denial's next-upkeep may-draw (a boundary pin)
         || !p.suspend_burn_targets.empty()
         || p.next_draw_dredge_choice >= 0
         || !p.next_draw_dredge_pins.empty()
@@ -35025,6 +35031,8 @@ inline std::uint64_t PlanH(const TurnSolver::Plan& p, int ax)
     { h = Mix(h, 0x555054ull + static_cast<std::uint64_t>(p.upkeep_tutor_choice)); }
     if (p.upkeep_horn_choice >= 0)
     { h = Mix(h, 0x484F52ull + static_cast<std::uint64_t>(p.upkeep_horn_choice)); }   // Herald's Horn
+    if (p.upkeep_may_draw_choice >= 0)
+    { h = Mix(h, 0x4D4159ull + static_cast<std::uint64_t>(p.upkeep_may_draw_choice)); }   // P25 Arcane Denial
     if (p.miracle_choice >= 0)
     { h = Mix(h, 0x4D4952ull + static_cast<std::uint64_t>(p.miracle_choice)); }
     if (p.suspend_tutor_choice >= 0)
@@ -69398,6 +69406,7 @@ namespace solvememo
             || a.upkeep_gy_reanimate_choice != b.upkeep_gy_reanimate_choice
             || a.upkeep_tutor_choice != b.upkeep_tutor_choice
             || a.upkeep_horn_choice != b.upkeep_horn_choice
+            || a.upkeep_may_draw_choice != b.upkeep_may_draw_choice
             || a.miracle_choice != b.miracle_choice
             || a.suspend_tutor_choice != b.suspend_tutor_choice
             || a.suspend_burn_targets != b.suspend_burn_targets
@@ -116809,6 +116818,7 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
             add(pl.upkeep_gy_reanimate_choice);   // Emeria: in padding, so the size pin cannot catch it
             add(pl.upkeep_tutor_choice);
             add(pl.upkeep_horn_choice);   // Herald's Horn (Boars I1): in padding, so the size pin cannot catch it
+            add(pl.upkeep_may_draw_choice);   // P25 Arcane Denial: in padding, so the size pin cannot catch it
             add(pl.miracle_choice);
             add(pl.suspend_tutor_choice);   // Profane's crossing-recorded fetch: in padding, so the size pin cannot catch it
             x += "|suspend_burn";
@@ -117067,6 +117077,7 @@ static std::string PbVerifyFieldDiff(const TurnSolver::Plan& a, const TurnSolver
     if (!(a.attack_put_choice == b.attack_put_choice)) { d += " attack_put_choice"; }
     if (!(a.legend_keep_turn == b.legend_keep_turn)) { d += " legend_keep_turn"; }
     if (!(a.upkeep_legend_keep_choice == b.upkeep_legend_keep_choice)) { d += " upkeep_legend_keep_choice"; }
+    if (!(a.upkeep_may_draw_choice == b.upkeep_may_draw_choice)) { d += " upkeep_may_draw_choice"; }
     if (!(a.early_ondemand_crack == b.early_ondemand_crack)) { d += " early_ondemand_crack"; }
     if (!(a.land_search_act_slot == b.land_search_act_slot)) { d += " land_search_act_slot"; }
     if (!(a.combat_landfall_target_choice == b.combat_landfall_target_choice)) { d += " combat_landfall_target_choice"; }
@@ -117685,6 +117696,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncached(const GameSt
             if (p.attack_put_choice != -1) { s += " | aput" + std::to_string((int)p.attack_put_choice); }
             if (p.legend_keep_turn != 0) { s += " | lkeep" + std::to_string((int)p.legend_keep_turn); }
             if (p.upkeep_legend_keep_choice >= 0) { s += " | ulkeep" + std::to_string((int)p.upkeep_legend_keep_choice); }
+            if (p.upkeep_may_draw_choice >= 0) { s += " | maydraw" + std::to_string((int)p.upkeep_may_draw_choice); }
             std::fprintf(stderr, "    %s\n", s.empty() ? "(pass)" : s.c_str());
         }
     }
@@ -128940,6 +128952,18 @@ static bool HornUncoveredPending(const GameState& state)
     }
     return false;
 }
+// P25 ARCANE DENIAL: the next upkeep's "may draw up to N" (ResolvePendingUpkeepDraws) is decided at this crossing when
+// the player whose upkeep comes next -- the active player: the goldfish's own next turn, a duel side's own -- is owed a
+// may-draw and the state's pin does not already cover that upkeep. Same scope as the Horn axis above (beyond the horizon
+// the provider's default, draw the most, is the permitted playout policy). The digit's width is learned by the crossing
+// itself (t_upkeep_may_draw_probe: M + 1 for M = min(owed, library) after the mandatory draws, or 1 under the provider's
+// prune / an empty library -- which records nothing). False for every deck without the card.
+static bool MayDrawUncoveredPending(const GameState& state)
+{
+    if (state.scripted_upkeep_may_draw >= 0 || g_bp_enum_depth != 0 || t_rollout_narrow || HumanPlayActive()
+        || EchoEdgeFoldHere(state)) { return false; }
+    return state.players[static_cast<std::size_t>(state.active_player_index)].pending_upkeep_may_draw > 0;
+}
 // THE NEXT UPKEEP's TUTOR-TO-TOP WINDOW (GameEngine::UpkeepTutorOptions): a tutor-to-top instant in our hand or a
 // Sterling Grove-style activated tutor of ours on the battlefield, and the state's pin does not already cover that
 // upkeep. The BoundaryFan's tutor digit and the executor's crossing node (ChooseRealCrossingUpkeepTutor) share this
@@ -129159,8 +129183,10 @@ public:
     BoundaryFan(const GameState& pre, bool with_echo, bool stut_only = false,
                 bool reanim_only = false, bool land_only = false, bool face_up_only = false,
                 bool horn_only = false, bool ulk_only = false, bool cl_only = false,
-                bool tutor_only = false, bool burn_only = false)
+                bool tutor_only = false, bool burn_only = false, bool may_only = false)
     {
+        // P25: fan ONLY Arcane Denial's may-draw (the executor's crossing node, TurnSolver::ChooseRealCrossingMayDraw).
+        if (may_only) { may_ = MayDrawUncoveredPending(pre); return; }
         if (burn_only)
         {
             burn_ = SuspendBurnUncoveredPending(pre);
@@ -129242,6 +129268,10 @@ public:
         // HERALD'S HORN's upkeep take/leave (Boars I1): a digit whose width (2^residual decisions) is learned per
         // crossing (the Klothys shape). False for every deck without the card.
         horn_ = HornUncoveredPending(pre);
+        // P25 Arcane Denial's next-upkeep may-draw: a digit whose width (M + 1) is learned per crossing (the Horn shape).
+        // OUTER to the Horn / legend keep / Klothys / Keranos digits, whose menus can depend on the cards it draws (a
+        // later digit's width is re-learned after every change of an outer one). False for every deck without the card.
+        may_ = MayDrawUncoveredPending(pre);
         // The next upkeep's legend keep (Boars LK3): an inner digit whose menu is learned per crossing (the Horn shape).
         ulk_ = UpkeepLegendUncoveredPending(pre);
         // Manabond / Burgeoning (Maze's End I3): an odometer over the crossing's land-put decisions, in event order,
@@ -129250,8 +129280,9 @@ public:
     }
     // Will the site cross more than once? Decided BEFORE the first crossing, so a live Defense of the Heart counts
     // (its menu is learned on the first crossing): the site then crosses per-crossing copies of its state.
-    bool Copies() const { return echo_.size() > 1 || doth_ || tutor_ || stut_ || burn_ || miracle_ || land_ || grace_ || emeria_ || dredge_ || klothys_ || keranos_ || fu_ || horn_ || ulk_ || cl_; }
+    bool Copies() const { return echo_.size() > 1 || doth_ || tutor_ || stut_ || burn_ || miracle_ || land_ || grace_ || emeria_ || dredge_ || klothys_ || keranos_ || fu_ || horn_ || ulk_ || cl_ || may_; }
     bool CrossingLandLive() const { return cl_; }
+    bool MayDrawLive() const { return may_; }
     bool FaceUpLive() const { return fu_; }
     bool HornLive() const { return horn_; }
     bool UpkeepLegendLive() const { return ulk_; }
@@ -129296,6 +129327,7 @@ public:
             ulk_rank_ = 0; ulk_width_ = 1;
             klothys_rank_ = 0; klothys_width_ = 1;
             keranos_rank_ = 0; keranos_width_ = 1;
+            may_rank_ = 0; may_width_ = 1;
             ResetCl();
             if (!dredge_pending_.empty())
             {
@@ -129339,6 +129371,10 @@ public:
         if (keranos_ && keranos_rank_ + 1 < keranos_width_)
         { ++keranos_rank_; return true; }
         keranos_rank_ = 0; keranos_width_ = 1;
+        // P25 Arcane Denial's may-draw: rank 0 (draw the most, the provider's pick) first, so ties keep it.
+        if (may_ && may_rank_ + 1 < may_width_)
+        { ++may_rank_; return true; }
+        may_rank_ = 0; may_width_ = 1;
         // The crossing land puts (I3): an inner odometer (its events -- our end step, the opponent's land play --
         // precede the upkeep digits' reads only in the Klothys sense: each ordinal's width is re-learned per crossing).
         if (cl_)
@@ -129480,6 +129516,7 @@ public:
         if (keranos_) { sx.scripted_boundary_keranos = keranos_rank_; }
         if (fu_) { sx.scripted_eot_face_up = static_cast<std::int16_t>(fu_rank_); }
         if (horn_) { sx.scripted_upkeep_horn = static_cast<std::int16_t>(horn_rank_); }
+        if (may_) { sx.scripted_upkeep_may_draw = static_cast<std::int8_t>(may_rank_); }
         if (ulk_) { SetLegendKeepUpkeepPin(sx, ulk_menu_[ulk_rank_]); }
         if (cl_) { sx.scripted_crossing_lands = ClPack(); }
     }
@@ -129535,6 +129572,7 @@ public:
     int KeranosPin() const { return keranos_ && keranos_width_ > 1 ? keranos_rank_ : -2; }
     int FaceUpPin() const { return fu_ && fu_width_ > 1 ? fu_rank_ : -2; }
     int HornPin() const { return horn_ && horn_width_ > 1 ? horn_rank_ : -2; }
+    int MayDrawPin() const { return may_ && may_width_ > 1 ? may_rank_ : -2; }
     int UpkeepLegendPin() const { return ulk_ && ulk_width_ > 1 ? ulk_menu_[ulk_rank_] : -2; }
     // The crossing-land pin to RECORD: the ranks this crossing resolved, when any ordinal had a choice (-2 = none).
     std::int64_t CrossingLandPin() const
@@ -129559,6 +129597,7 @@ public:
         if (KeranosPin() != -2) { p.next_keranos_choice = KeranosPin(); }
         if (FaceUpPin() != -2) { p.eot_face_up_choice = static_cast<std::int16_t>(FaceUpPin()); }
         if (HornPin() != -2) { p.upkeep_horn_choice = static_cast<std::int16_t>(HornPin()); }
+        if (MayDrawPin() != -2) { p.upkeep_may_draw_choice = static_cast<std::int8_t>(MayDrawPin()); }
         if (UpkeepLegendPin() != -2) { p.upkeep_legend_keep_choice = static_cast<std::int8_t>(UpkeepLegendPin()); }
         if (CrossingLandPin() != -2) { p.crossing_land_choice = CrossingLandPin(); }
     }
@@ -129569,8 +129608,10 @@ public:
                        int klothys_pin, int keranos_pin,
                        int face_up_pin = -2, int horn_pin = -2, int ulk_pin = -2,
                        std::int64_t cl_pin = -2,
-                       const std::vector<std::uint8_t>* doth_ext = nullptr) const
+                       const std::vector<std::uint8_t>* doth_ext = nullptr,
+                       int may_draw_pin = -2) const
     {
+        if (may_draw_pin != -2) { sx.scripted_upkeep_may_draw = static_cast<std::int8_t>(may_draw_pin); }   // P25
         if (cl_pin != -2) { sx.scripted_crossing_lands = cl_pin; }
         if (ulk_pin != -2) { SetLegendKeepUpkeepPin(sx, ulk_pin); }
         if (horn_pin != -2) { sx.scripted_upkeep_horn = static_cast<std::int16_t>(horn_pin); }
@@ -129734,6 +129775,9 @@ private:
     bool             horn_ = false;                   // Herald's Horn's upkeep take/leave is decided at this crossing
     int              horn_rank_ = 0;
     int              horn_width_ = 1;
+    bool             may_ = false;                    // P25 Arcane Denial's next-upkeep may-draw is decided at this crossing
+    int              may_rank_ = 0;
+    int              may_width_ = 1;
     bool             ulk_ = false;                    // the next upkeep's legend keep is decided at this crossing (LK3)
     int              ulk_rank_ = 0;
     bool             cl_ = false;   // the crossing land puts (Manabond / Burgeoning, I3)
@@ -129852,7 +129896,7 @@ struct DeadCrossMeter
 bool BoundaryFan::Cross(GameState& sx)
 {
     if (!doth_ && !tutor_ && !stut_ && !burn_ && !miracle_ && !land_ && !grace_ && !emeria_ && !dredge_ && !klothys_ && !keranos_ && !fu_
-        && !horn_ && !ulk_ && !cl_)
+        && !horn_ && !ulk_ && !cl_ && !may_)
     { return SimulateEndAndStartNextTurn(sx); }
     // The crossing land puts (I3): the probe records each ordinal's width as this crossing resolves it.
     CrossingLandProbe cl_probe;
@@ -129862,6 +129906,10 @@ bool BoundaryFan::Cross(GameState& sx)
     int horn_residuals = 0;
     int* prior_horn_probe = t_upkeep_horn_probe;
     if (horn_) { t_upkeep_horn_probe = &horn_residuals; }
+    // P25 Arcane Denial: the may-draw menu width this crossing's upkeep meets (the digit's width).
+    int may_width = 1;
+    int* prior_may_probe = t_upkeep_may_draw_probe;
+    if (may_) { t_upkeep_may_draw_probe = &may_width; }
     // The upkeep legend keep (LK3): the provider's own pick for the first differing group the covered upkeep meets.
     UpkeepLegendKeepProbe ulk_probe;
     UpkeepLegendKeepProbe* prior_ulk_probe = t_upkeep_legend_keep_probe;
@@ -129953,6 +130001,8 @@ bool BoundaryFan::Cross(GameState& sx)
     if (keranos_) { keranos_width_ = std::max(1, keranos_width); }
     t_upkeep_horn_probe = prior_horn_probe;
     if (horn_) { horn_width_ = 1 << std::min(horn_residuals, kHornPinOrdinals); }
+    t_upkeep_may_draw_probe = prior_may_probe;
+    if (may_) { may_width_ = std::max(1, may_width); }
     t_crossing_land_probe = prior_cl_probe;
     if (cl_)
     {
@@ -130546,6 +130596,66 @@ int TurnSolver::ChooseRealCrossingHorn(GameState& state, int depth, int max_turn
     }
     if (chosen != -2) { state.scripted_upkeep_horn = static_cast<std::int16_t>(chosen); }
     return chosen;
+}
+// P25 ARCANE DENIAL's crossing node: the ChooseRealCrossingHorn shape exactly. The committed line records the may-draw
+// rank only when its search crossed into the next upkeep (BoundaryFan::Record); when it did not (a depth-1 line, a
+// small per-turn budget), the real upkeep would otherwise take the provider's default inside the window. Here the
+// executor searches that crossing before it happens: iteratively deepened over the digit's crossings (rank 0 = draw the
+// most first, so ties keep the provider's pick), the winner left on the state and returned (-2 = nothing to decide: no
+// may-draw owed, a pin already covering the upkeep, or a crossing whose menu has one entry).
+int TurnSolver::ChooseRealCrossingMayDraw(GameState& state, int depth, int max_turns,
+                                          SearchBudget* budget, bool second_main)
+{
+    if (depth <= 0) { return -2; }
+    BoundaryFan check(state, /*with_echo=*/false, false, false, false, false, false, false, false, false, false, /*may_only=*/true);
+    if (!check.MayDrawLive()) { return -2; }
+    RevealLogPause _rlp;
+    TranspositionTable tt;
+    int chosen = -2;
+    // Nothing to decide unless some crossing has a pin: answer that from the crossings alone, before any rollout
+    // (CrossingFanWide, an identity -- the pass-0 loop below would return the same thing after its rollouts).
+    if (CrossingWidthProbeOn(/*last_node=*/false))
+    {
+        BoundaryFan f(state, /*with_echo=*/false, false, false, false, false, false, false, false, false, false, /*may_only=*/true);
+        if (!(f.MayDrawLive()) || !CrossingFanWide(f, state, [](BoundaryFan& f) { return f.MayDrawPin() != -2; }))
+        { return -2; }
+    }
+    for (int sub = 0; sub <= depth - 1; ++sub)
+    {
+        if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
+        CrossingPassCeiling _cpc(budget, sub);   // a pass that will be discarded stops where it becomes discardable
+        BoundaryFan fan(state, /*with_echo=*/false, false, false, false, false, false, false, false, false, false, /*may_only=*/true);
+        int best_wt = max_turns + 2, best_pin = -2;
+        bool wide = false;
+        while (fan.Next())
+        {
+            GameState ce = state;
+            fan.Stamp(ce);
+            int wt = max_turns + 1;
+            const int cut = best_wt <= max_turns ? best_wt - 1 : max_turns + 1;
+            if (fan.Cross(ce)) { wt = SimulateToEnd(std::move(ce), sub, max_turns, budget, cut, second_main, &tt); }
+            if (fan.MayDrawPin() != -2) { wide = true; }
+            if (wt < best_wt) { best_wt = wt; best_pin = fan.MayDrawPin(); }
+        }
+        if (!wide) { return -2; }
+        if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
+        chosen = best_pin;
+    }
+    if (chosen != -2) { state.scripted_upkeep_may_draw = static_cast<std::int8_t>(chosen); }
+    return chosen;
+}
+std::vector<std::pair<int, int>> TurnSolver::MayDrawBoundaryForTest(const GameState& state)
+{
+    std::vector<std::pair<int, int>> out;
+    BoundaryFan fan(state, /*with_echo=*/false);
+    while (fan.Next())
+    {
+        GameState sx = state;
+        fan.Stamp(sx);
+        if (!fan.Cross(sx)) { continue; }
+        out.emplace_back(fan.MayDrawPin(), static_cast<int>(sx.players[static_cast<std::size_t>(state.active_player_index)].hand.size()));
+    }
+    return out;
 }
 // The next upkeep's TUTOR-TO-TOP crossing node (USER 2026-12-20: "we need to allow tutoring in the upkeep with
 // Sterling Grove if we didn't have extra mana last turn"): the ChooseRealCrossingHorn shape exactly. The committed
@@ -132400,6 +132510,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
             int  best_face_up = -2;
             std::int64_t best_cl = -2;
             int  best_horn = -2;
+            int  best_may = -2;
             int  best_ulk = -2;
             std::vector<int> best_dredge;
             bool have      = false;
@@ -132447,6 +132558,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                     best_face_up = fan.FaceUpPin();
                     best_cl = fan.CrossingLandPin();
                     best_horn = fan.HornPin();
+                    best_may = fan.MayDrawPin();
                     best_ulk = fan.UpkeepLegendPin();
                     best_dredge = fan.DredgePins();
                     have      = true;
@@ -132470,6 +132582,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
             best_tail.boundary_face_up = best_face_up;
             best_tail.boundary_crossing_lands = best_cl;
             best_tail.boundary_horn = best_horn;
+            best_tail.boundary_may_draw = best_may;
             best_tail.boundary_ulk = best_ulk;
             best_tail.boundary_dredge_pins = std::move(best_dredge);
             return best_tail;
@@ -132506,6 +132619,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
     tail_line.boundary_face_up = -2;
     tail_line.boundary_crossing_lands = -2;
     tail_line.boundary_horn = -2;
+    tail_line.boundary_may_draw = -2;
     tail_line.boundary_ulk = -2;
     tail_line.boundary_dredge_pins.clear();
     return tail_line;
@@ -132529,6 +132643,7 @@ static void StampBoundaryPins(TurnSolver::Plan& p, const TurnSolver::SearchLine&
     if (tail.boundary_face_up != -2) { p.eot_face_up_choice = static_cast<std::int16_t>(tail.boundary_face_up); }
     if (tail.boundary_crossing_lands != -2) { p.crossing_land_choice = tail.boundary_crossing_lands; }
     if (tail.boundary_horn != -2) { p.upkeep_horn_choice = static_cast<std::int16_t>(tail.boundary_horn); }
+    if (tail.boundary_may_draw != -2) { p.upkeep_may_draw_choice = static_cast<std::int8_t>(tail.boundary_may_draw); }
     if (tail.boundary_ulk != -2) { p.upkeep_legend_keep_choice = static_cast<std::int8_t>(tail.boundary_ulk); }
     if (!tail.boundary_dredge_pins.empty()) { p.next_draw_dredge_pins = tail.boundary_dredge_pins; }
 }
@@ -142314,6 +142429,7 @@ struct BoundaryChoice
 {
     int echo = -2, doth = -2, tutor = -2, stut = -2, miracle = -2, grace = -2, emeria = -2, land = -2;
     int klothys = -2, keranos = -2, face_up = -2, horn = -2, ulk = -2;
+    int may_draw = -2;   // P25 Arcane Denial's next-upkeep may-draw rank
     std::vector<std::uint8_t> doth_ext;   // P17: the Defense of the Heart pin's extension past the fourth ordinal
     std::int64_t crossing_lands = -2;   // Manabond / Burgeoning (I3)
     std::vector<int> dredge;
@@ -142336,6 +142452,7 @@ static void RecordBoundaryChoice(TurnSolver::Plan& p, const BoundaryChoice& bc)
     if (bc.face_up != -2) { p.eot_face_up_choice = static_cast<std::int16_t>(bc.face_up); }
     if (bc.crossing_lands != -2) { p.crossing_land_choice = bc.crossing_lands; }
     if (bc.horn != -2) { p.upkeep_horn_choice = static_cast<std::int16_t>(bc.horn); }
+    if (bc.may_draw != -2) { p.upkeep_may_draw_choice = static_cast<std::int8_t>(bc.may_draw); }
     if (bc.ulk != -2) { p.upkeep_legend_keep_choice = static_cast<std::int8_t>(bc.ulk); }
 }
 static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, int max_turns, SearchBudget* budget,
@@ -142369,13 +142486,14 @@ static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, in
             best.face_up = fan.FaceUpPin();
             best.crossing_lands = fan.CrossingLandPin();
             best.horn = fan.HornPin();
+            best.may_draw = fan.MayDrawPin();
             best.ulk = fan.UpkeepLegendPin();
         }
     }
     fan.RecordOnState(copy, best.echo, best.doth, best.tutor, best.stut,
                       best.miracle, best.grace, best.emeria, best.land,
                       best.dredge, best.burn_targets, best.klothys, best.keranos, best.face_up, best.horn, best.ulk,
-                      best.crossing_lands, &best.doth_ext);
+                      best.crossing_lands, &best.doth_ext, best.may_draw);
     return best;
 }
 
@@ -156043,6 +156161,8 @@ void TurnSolver::WritePostApplyStatePins(GameState& s, const Plan& p)
     if (p.upkeep_gy_reanimate_choice >= 0) { s.scripted_upkeep_gy_reanimate = p.upkeep_gy_reanimate_choice; }
     if (p.upkeep_tutor_choice >= 0) { s.scripted_upkeep_tutor = p.upkeep_tutor_choice; }
     if (p.upkeep_horn_choice >= 0) { s.scripted_upkeep_horn = p.upkeep_horn_choice; }
+    // P25 Arcane Denial's next-upkeep may-draw rank, chosen where the turn's line crossed into that upkeep -- write-when-set.
+    if (p.upkeep_may_draw_choice >= 0) { s.scripted_upkeep_may_draw = p.upkeep_may_draw_choice; }
     if (p.miracle_choice >= 0) { s.scripted_miracle_choice = p.miracle_choice; }
     // Profane Tutor's fetch, chosen where the turn's line crossed into the next upkeep (BoundaryFan) -- write-when-set.
     if (p.suspend_tutor_choice >= 0) { s.scripted_suspend_tutor = p.suspend_tutor_choice; }
