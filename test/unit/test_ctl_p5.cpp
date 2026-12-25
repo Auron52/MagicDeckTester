@@ -275,7 +275,9 @@ TEST_CASE("P5 grant cast: the executor and the rollout cast the granted copy, sp
 {
     auto board = []
     {
-        GameState s = P5Goldfish(2);
+        GameState s = P5Goldfish(0);
+        P5Put(s, "Forest", 10, 0);   // Nourish's flashback cost is its mana cost, {G}{G}
+        P5Put(s, "Forest", 11, 0);
         s.players[0].graveyard.push_back(P5Card("Nourish", 500));
         s.players[0].graveyard.push_back(P5Card("Nourish", 501));
         REQUIRE(AddFlashbackGrant(s, 0, 501));
