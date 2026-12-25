@@ -2302,6 +2302,7 @@ inline void CreateTreasureTokens(GameState& state, int controller, int n,
                                  bool fresh_hold_exempt = false);   // defined below
 inline void CreateClueTokens(GameState& state, int controller, int n);       // defined below
 inline void CreatePowerstoneToken(GameState& state, int controller, bool tapped);   // W1-7, defined beside CreateBloodTokens
+inline bool ApplyControlChange(GameState& state, int idx, int new_controller, bool untap);   // W3-CC, the control-change core
 // etb_kx sentinel: "PUT entry with no searched destroy-K axis -- pick heuristically at
 // resolution" (full rationale at kEtbKxHeuristic's consumers near HeuristicEtbDestroyK).
 constexpr int kEtbKxHeuristic = -2;
@@ -13784,8 +13785,9 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
     // applies -- still untapped; the token goes to the entrant's controller AS IT RESOLVES (the entrant re-found by
     // number; an entrant that already left uses its last-known controller, `entered_controller`). Each token enters
     // through the full cascade (it is a token, so it makes no further Myr). Empty for every deck without the param.
-    // DUEL: a projected Chamber already sees only the active player's entrants (DuelProjectionWatchesEntrant), so the
-    // token is the active side's own; making the projection count (CrossSideCard) is DEFERRED to W3-CC.
+    // DUEL (W3-CC): Genesis Chamber is a cross-side card (duel::CrossSideCard), so the other side's Chamber keeps its
+    // definition here; a projected watcher sees only the active player's entrants (DuelProjectionWatchesEntrant), so the
+    // Myr is the active side's own and never crosses.
     if (!genesis_watchers.empty())
     {
         const int entrant_number = state.battlefield[static_cast<std::size_t>(entered_index)].card.m_number;
@@ -23699,13 +23701,11 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
                             }, pick);
         if (pick >= 0)
         {
-            Permanent& got = state.battlefield[pick];
-            got.controller_index = controller;
             // CR 302.6: summoning sickness tracks CONTROL duration. The spawn was created with
             // entered_this_turn = false ("already present"), so WITHOUT this it would attack the
             // very turn it was stolen. USER, 2026-08-16. Haste would still override.
-            got.gained_control_this_turn = true;
-            got.tapped                   = false;
+            // W3-CC: through the one control-change core (sickness by control, untap, the duel's hydrate / reclaim).
+            ApplyControlChange(state, pick, controller, /*untap=*/true);
         }
     }
     else if (ab.effect == "exile_top_cast_or_damage")
@@ -27861,8 +27861,11 @@ inline void PerformEndStepSelfSacrifices(GameState& state)
 // replacement; attachments fall off; a token ceases; LTB triggers; revolt). Orphaned Auras are swept once at the end.
 // Within one controller, these self-bounces resolve BEFORE the delayed battlefield returns (Norin the Wary; the sound
 // order fold proved in the batch-5 plan, section 5: the bouncers' destination is identical either way, and a returning
-// Norin's exchange can never be wasted on a bouncer that is leaving). DUEL: a bouncer controlled by the OTHER side is
-// a projection here; its crossing home is W3-CC's (docs/design/control-decks-integration-plan-batch5.md, W3-CC).
+// Norin's exchange can never be wasted on a bouncer that is leaving). DUEL (W3-CC): an "each" bouncer (Glitterfang) is a
+// cross-side card (duel::CrossSideCard), so the other side's copy keeps its definition here and returns at THIS end step
+// to its owner's hand (player 1's zone here: Diff sends Bounce, the owner replays it); our own copy that the other side
+// controls is its REAL card here (Project hydrates a lent card's view), so it comes home to our hand at our end step and
+// Diff tells the taker. A "controller" bouncer the other side controls returns in the taker's own process.
 inline bool ReturnPermanentToOwnersHand(GameState& state, int bf_index, const std::string& src_name);   // below
 inline void PerformEndStepSelfBounces(GameState& state, int end_step_player)
 {
@@ -27916,8 +27919,11 @@ inline void PerformEndStepSelfBounces(GameState& state, int end_step_player)
 //     under its owner (summoning sick; the enter cascade: Genesis Chamber, The Great Henge, Confusion in the Ranks; then
 //     the legend rule through LegendRuleSbaCheckpoint). A card that left exile meanwhile does not return. An entry armed
 //     during the sweep (or later in the end step) waits for the next end step -- "the next end step to begin".
-// DUEL: a Norin projection reacting to the OTHER side's casts / attacks, and a return across sides, are DEFERRED to W3-CC
-// (the duel control-change core, incl. the deferred opponent end step's timing, README-C F7).
+// DUEL (W3-CC): Norin is a cross-side card (duel::CrossSideCard; ArmCrossSide stamps kCtlNorinWatch from the other list),
+// so the other side's Norin is exiled HERE by our casts and attacks and returns at OUR end step, under its owner (player 1
+// here), through this sweep -- before our turn ends (README-C F7) -- and Diff sees it back on the battlefield (nothing
+// crosses unless its return was exchanged: then a Steal). Our own Norin exiled in the other side's process returns at
+// THEIR end step there, the same way.
 inline int DelayedBfReturnCode(int number, int owner) { return number * 2 + (owner & 1); }
 inline void LegendRuleSbaCheckpoint(GameState& state);   // below
 inline bool ExileWithDelayedBattlefieldReturn(GameState& state, int number, const char* why)
@@ -30061,8 +30067,8 @@ inline void ResolveExpropriate(GameState& state, int caster, bool own_vote_time,
     // the voter still owns any remaining legal permanent and must choose one.
     if (chosen && chosen->controller_index != caster)
     {
-        chosen->controller_index = caster;
-        chosen->gained_control_this_turn = true;
+        // W3-CC: through the one control-change core (no untap: Expropriate's money vote does not untap).
+        ApplyControlChange(state, static_cast<int>(chosen - state.battlefield.data()), caster, /*untap=*/false);
         if (g_play_event_sink && !g_tap_speculating)
         { EmitPlayEvent(state.turn_number, "ability",
                         "Expropriate: gain control of " + chosen->card.m_name.str()); }
@@ -42122,9 +42128,11 @@ inline void PerformP17UpkeepTriggers(GameState& state, DothUpkeepCursor& cur)
 // search copy has another address) each trigger resolves in exactly ONE process: Surveillance in its CONTROLLER's (the
 // drawing library is there: the Aura is real, not a projection, in that state), Thirst / Cruel Reality in the ENCHANTED
 // player's (each duel side is player 0 in its own state; its creatures, choices and damage prevention are there; the
-// life change crosses with the public view). Curse of Unbinding's duel steal needs the W3-CC control-change message
-// (DuelChannel "unsupported: control change"): PENDING W3-CC, it does nothing on a real duel state (named deferral; the
-// lookahead still models it).
+// life change crosses with the public view). Curse of Unbinding (W3-CC) resolves in the ENCHANTED player's process too:
+// the library it reveals is there. The creature enters there under the Curse controller's control (player 1 of that
+// state: it can block this turn there), the owner's own watchers see it, the exchange watchers resolve there (the taker
+// chooses through duelhook::t_exchange_choice), and its OWN enter triggers are the taker's: they fire in the taker's state
+// when the duel Diff's Steal ENTER arrives (DuelChannel Apply), never here.
 inline int CursesAttachedTo(const GameState& state, int player)
 {
     int n = 0;
@@ -42146,7 +42154,7 @@ inline bool EpuResolvesHere(const GameState& state, const Permanent& aura, const
 {
     if (&state != g_duel_life_real) { return true; }   // goldfish / control / every search copy and rollout
     if (cp.upkeep_others_draw_per_curse) { return aura.card.m_number < GameState::kDuelProjectionBase; }
-    if (cp.upkeep_enchanted_player_reveal_until_creature_steal) { return false; }   // PENDING W3-CC (see above)
+    if (cp.upkeep_enchanted_player_reveal_until_creature_steal) { return enchanted == kEpuDuelOwnPlayer; }   // W3-CC
     return enchanted == kEpuDuelOwnPlayer;
 }
 // Noncombat damage from a NONCREATURE source `src_ctrl` controls to `player` -- dmgrfx::ApplyDamageToPlayer's shape
@@ -42355,8 +42363,14 @@ inline void EpuResolveUnbinding(GameState& state, const std::string& name, int c
                               + (controller == state.active_player_index ? std::string("your") : std::string("the opponent's"))
                               + " control");
             }
+            // W3-CC: on a duel side's REAL state the card is this side's own, entering under the OTHER side's control.
+            // Recorded (Diff sends Steal ENTER, so the taker's state enters it through its cascade and fires its own ETB
+            // there); its own enter triggers are the TAKER's, so they do not run here. Every other state (goldfish,
+            // control, the lookahead's copies) resolves it all in one state, as before.
+            const bool duel_cross = &state == g_duel_life_real && controller != enchanted;
+            if (duel_cross) { state.NoteDuelControlEnter(raw.m_number); }
             FireEtbWatchers(state, controller, slot);
-            for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)   // the cascade may move it
+            for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0 && !duel_cross; --i)   // the cascade may move it
             {
                 const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
                 if (q.card.m_number == raw.m_number && q.controller_index == controller)
@@ -58817,8 +58831,9 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             for (Permanent& q : state.battlefield)
             {
                 if (q.card.m_number != target_number || !StealTargetLegal(state, q, controller)) { continue; }
-                q.controller_index         = controller;
-                q.gained_control_this_turn = true;
+                // W3-CC: through the one control-change core (no untap; the duel's hydrate keeps the subtype add
+                // below on the real card).
+                ApplyControlChange(state, static_cast<int>(&q - state.battlefield.data()), controller, /*untap=*/false);
                 const std::string& add = d->params.steal_adds_subtype;
                 if (!add.empty() && !CardHasSubtype(q.card, add)) { q.card.m_subtypes.push_back(add); }
                 if (g_play_event_sink && !g_tap_speculating)
@@ -72969,6 +72984,80 @@ inline std::vector<int> SagaStealSearchCandidates(const GameState& state, int co
     return c;
 }
 
+// ==== W3-CC: THE ONE CONTROL-CHANGE CORE (docs/design/control-decks-integration-plan-batch5.md, W3-CC) ===================
+// Every effect that moves a permanent to another controller without a zone change calls ApplyControlChange: the
+// exchange (ExchangeControl: Confusion in the Ranks), Kiora Bests the Sea God III (GainControlOfPermanent), Nicol
+// Bolas's -2, Archmage's Charm's steal mode (ModalSpell.h), Captivating Vampire and Expropriate's money vote. The rules
+// part is one write: the controller, summoning sickness by control (CR 302.6, gained_control_this_turn, cleared at the
+// next untap in both worlds), skip_next_untap cleared, an optional untap (Kiora III, Bolas). NOT an entering, NOT a zone
+// change (CR 108.4 / 613.1b): no ETB, no watcher, owner, counters and attachments untouched, battlefield order unchanged.
+// THE DUEL PART (inert outside a duel: no permanent there has a projection number and duel_lent is empty, so every
+// goldfish / control game is byte-identical). A duel side's state holds the other side's permanents as PROJECTIONS and
+// its own lent permanents (W3-MODAL C8, GameState::duel_lent) as the other side's view of them. The channel carries the
+// change at the turn's end (DuelChannel Diff: MsgKind::Steal and its W3-CC sub-kinds); in THIS state, now:
+//   * a projection that comes under this side's control is HYDRATED (DuelHydrateTakenProjection): a vanilla "<name>
+//     (opp)" projection becomes the real card of that name, so its abilities work for the rest of the turn (The Great
+//     Henge's mana and draw, a swapped Glitterfang's self-bounce, Genesis Chamber's Myr); the owner's real permanent
+//     replaces it when the owner replies (Steal GIVE, TakeStolen). The observed P/T the view baked is kept;
+//   * this side's OWN lent card coming back under this side's control (an exchange that swaps it back, a steal that
+//     takes it back) is ours again at once: off duel_lent, its real card restored, owner = this side. Diff tells the
+//     taker (Steal BACK_TO_SENDER), whose copy is dropped.
+// The exchange is atomic in both processes: ExchangeControl writes both controllers before anything else runs, and Diff
+// carries both halves in ONE message batch, which the other side's Apply replays before any window opens.
+inline constexpr int kDuelOwnSideIndex = 0;   // each duel side is player 0 in its own state (the WP7 convention)
+inline bool DuelHydrateTakenProjection(Permanent& q)
+{
+    static const std::string kOppSuffix = " (opp)";
+    std::string n = q.card.m_name.str();
+    if (n.size() <= kOppSuffix.size() || n.compare(n.size() - kOppSuffix.size(), kOppSuffix.size(), kOppSuffix) != 0)
+    { return false; }   // a land, a cross-side card or a face-down creature: already as real as this state can make it
+    n.erase(n.size() - kOppSuffix.size());
+    const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+    if (d == nullptr) { return false; }
+    Card c = d->card;
+    c.m_number       = q.card.m_number;
+    c.m_public_known = q.card.m_public_known;
+    c.m_power        = q.card.m_power;       // the view's observed P/T (its counters and pumps are baked in)
+    c.m_toughness    = q.card.m_toughness;
+    q.card = std::move(c);
+    q.def_absent = false;
+    return true;
+}
+inline bool ApplyControlChange(GameState& state, int idx, int new_controller, bool untap)
+{
+    if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { return false; }
+    Permanent& q = state.battlefield[static_cast<std::size_t>(idx)];
+    const bool changed = q.controller_index != new_controller;
+    q.controller_index         = new_controller;
+    q.gained_control_this_turn = true;
+    q.skip_next_untap          = false;
+    if (untap) { q.tapped = false; }
+    if (!changed) { return false; }
+    bool retyped = false;
+    if (IsDuelProjectionNumber(q.card.m_number))
+    {
+        if (new_controller != q.owner_index) { retyped = DuelHydrateTakenProjection(q); }
+    }
+    else if (!state.duel_lent.empty() && new_controller == kDuelOwnSideIndex)
+    {
+        for (std::size_t i = 0; i < state.duel_lent.size(); ++i)
+        {
+            if (state.duel_lent[i].card.m_number != q.card.m_number) { continue; }
+            if (q.def_absent || q.card.m_name != state.duel_lent[i].card.m_name)
+            {
+                q.card = state.duel_lent[i].card;
+                q.def_absent = false;
+                retyped = true;
+            }
+            q.owner_index = kDuelOwnSideIndex;
+            state.duel_lent.erase(state.duel_lent.begin() + static_cast<std::ptrdiff_t>(i));
+            break;
+        }
+    }
+    if (retyped && state.deck_has_type_statics) { RefreshTypeStatics(state); }   // retypes only: no index moves
+    return true;
+}
+
 // "Gain control of target permanent ... Untap it." (Kiora III). The control change is PERMANENT (no duration,
 // ruling 2020-01-24); the OWNER is unchanged, so a bounce returns it to the opponent's hand (a spawn ceases) and a
 // death puts it in the opponent's graveyard. gained_control_this_turn: CR 302.6 sickness by control (the Bolas -2
@@ -72979,11 +73068,8 @@ inline void GainControlOfPermanent(GameState& state, int idx, int new_controller
                                    const std::string& src_name)
 {
     if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { return; }
-    Permanent& q = state.battlefield[static_cast<std::size_t>(idx)];
-    q.controller_index         = new_controller;
-    q.gained_control_this_turn = true;
-    q.skip_next_untap          = false;
-    if (untap) { q.tapped = false; }
+    ApplyControlChange(state, idx, new_controller, untap);   // W3-CC: the one control-change core
+    const Permanent& q = state.battlefield[static_cast<std::size_t>(idx)];
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "trigger",
@@ -73063,9 +73149,13 @@ inline void PerformSagaSteal(GameState& state, int controller, const CardDefinit
 // sound). An unpinned slot (beyond the horizon; every non-cast route) takes DecisionProvider::ExchangeTargetPick, the
 // playout policy. Human play: the board-click `target` prompt over the FULL legal list (g_play_loyalty_chooser).
 //
-// DUEL: inert until W3-CC. A duel side's state holds the other side's permanents as PROJECTIONS; an exchange with one
-// must cross the channel (W3-CC's ControlChange), so ExchangeCrossSideDeferred keeps every projection out of the legal
-// set and out of the watcher set, and logs the deferral. W3-CC replaces that one predicate and builds on ExchangeControl.
+// DUEL (W3-CC): live. A duel side's state holds the other side's permanents as PROJECTIONS; an exchange with one is
+// made here, in the state where the entry happens (exactly one process resolves each trigger), through the one control-
+// change core (ApplyControlChange: a taken projection is hydrated, our own lent card taken back is ours again), and the
+// duel Diff carries both halves as MsgKind::Steal sub-kinds in one batch (DuelChannel.h). The other side's Confusion is a
+// cross-side card (CtlLayerBits stamps kCtlExchangeWatcher from its list), so it triggers here on our entrants with US
+// choosing (searched exactly as for our own Confusion); an entrant the NON-active side controls is chosen by that side's
+// model (duelhook::t_exchange_choice). A replayed entry (Gift / Steal ENTER / Return in duel::Apply) is quiet.
 //
 // OWED / DISCLOSED (see logs/control-decks/p27-handoff.md): the land-drop entrant's targets (Lattice, artifact lands) are
 // not yet a searched axis (no Action carries a land drop's pins; the unpinned slot takes the provider's pick); CR 506.4
@@ -73074,9 +73164,12 @@ inline void PerformSagaSteal(GameState& state, int controller, const CardDefinit
 // W1-7's (FireExchangeWatchersNow is its hook).
 
 
-// W3-CC SEAM: a permanent whose control cannot change inside THIS state (a duel projection of the other side's real
-// object). W3-CC replaces this predicate with the channel's ControlChange route; everything else stays.
-inline bool ExchangeCrossSideDeferred(const Permanent& p) { return IsDuelProjectionNumber(p.card.m_number); }
+// THE W3-CC SEAM (P27 named it; W3-CC closed it). It used to keep every duel projection out of the exchange (P27 could
+// not carry a control change across the channel). W3-CC carries it: ExchangeControl goes through ApplyControlChange
+// (above) and the duel Diff sends both halves as Steal messages in one batch, so NO permanent is deferred any more. The
+// predicate stays as the one place a future channel gap would be declared (its callers: ExchangeControl,
+// ExchangeCandidates, the watcher loop, the CollectActions sentinel, ExchangeEntryStreamLive); it is false everywhere.
+inline bool ExchangeCrossSideDeferred(const Permanent&) { return false; }
 
 inline bool ExchangeHasType(const Permanent& p, CardType t)
 { return p.card.HasType(t) || (t == CardType::Creature && p.is_animated); }
@@ -73125,16 +73218,16 @@ inline bool ExchangeControl(GameState& state, int a_number, int b_number, const 
         if (log) { EmitPlayEvent(state.turn_number, "trigger", src_name + ": the exchange does nothing (" + pa.card.m_name.str() + " and " + pb.card.m_name.str() + " have one controller)"); }
         return false;
     }
-    if (ExchangeCrossSideDeferred(pa) || ExchangeCrossSideDeferred(pb))
+    if (ExchangeCrossSideDeferred(pa) || ExchangeCrossSideDeferred(pb))   // never true since W3-CC (see the seam)
     {
-        if (log) { EmitPlayEvent(state.turn_number, "trigger", src_name + ": exchange across the duel channel deferred (W3-CC)"); }
+        if (log) { EmitPlayEvent(state.turn_number, "trigger", src_name + ": exchange across the duel channel deferred"); }
         return false;
     }
-    std::swap(pa.controller_index, pb.controller_index);
-    pa.gained_control_this_turn = true;
-    pb.gained_control_this_turn = true;
-    pa.skip_next_untap = false;
-    pb.skip_next_untap = false;
+    // W3-CC: both halves through the one control-change core, both written before anything else runs (atomic). The core
+    // never moves a battlefield index (it may only retype a duel projection or drop a duel_lent entry), so ia / ib hold.
+    const int ca = pa.controller_index, cb = pb.controller_index;
+    ApplyControlChange(state, ia, cb, /*untap=*/false);
+    ApplyControlChange(state, ib, ca, /*untap=*/false);
     if (log)
     {
         EmitPlayEvent(state.turn_number, "trigger", src_name + ": exchanges control of " + pa.card.m_name.str() + " and "
@@ -73741,6 +73834,11 @@ inline bool ExchangeEntryStreamTake(GameState& state, int entrant_number, int ch
 inline void FireExchangeWatchersFor(GameState& state, int entrant_number)
 {
     if (!ExchangeWatcherStamped(state) || entrant_number == 0) { return; }
+    // W3-CC: an entry duel::Apply REPLAYS in the receiver's state (a Gift token, a Steal ENTER, a linked Return) already
+    // ran its exchange triggers in the state it happened in -- every Confusion, either side's, sees every entrant there,
+    // and the entrant's controller chose there (its own search, or duelhook::t_exchange_choice for the non-active side).
+    // Exactly one process resolves each trigger, so the replay is quiet. 0 outside a duel replay: no game moves.
+    if (g_duel_quiet_entrant != 0 && entrant_number == g_duel_quiet_entrant) { return; }
     // The types are read off the permanents' copies: make them current first (a land played under Lattice is an artifact
     // only after the refresh; the land routes run none). Retypes only, never erases (no index moves).
     RefreshTypeStatics(state);
@@ -73841,6 +73939,17 @@ inline void FireExchangeWatchersFor(GameState& state, int entrant_number)
         {
             for (const int bi : legal)
             { if (state.battlefield[static_cast<std::size_t>(bi)].card.m_number == pinned) { pick = bi; break; } }
+        }
+        // W3-CC: THE NON-ACTIVE SIDE CHOOSES FOR ITSELF on a duel side's REAL state (its token made by our effect, its
+        // Norin returning at our end step, our library card put under its control): that is the other player's decision,
+        // made by its own model or its human (duelhook::t_exchange_choice; duel::SearchExchangeChoice over the FULL
+        // legal list -- the restriction is the searching side's provider, not the chooser's). Every search / rollout copy
+        // keeps the provider pick below as its forecast of that choice.
+        if (pick < 0 && chooser != state.active_player_index && duelhook::t_exchange_choice.choose != nullptr
+            && duelhook::t_exchange_choice.real == &state && !g_tap_speculating)
+        {
+            const int c = duelhook::t_exchange_choice.choose(state, chooser, entrant_number, legal);
+            if (std::find(legal.begin(), legal.end(), c) != legal.end()) { pick = c; }
         }
         if (pick < 0)   // unpinned (or a stale pin: duplicate-not-whiff) -> the playout policy
         {

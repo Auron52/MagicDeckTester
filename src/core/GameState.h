@@ -927,7 +927,12 @@ struct GameState
     // history the duel driver reads, never the search.
     // DestroyedSearchBasic (WP8, R2-21): destroyed by White Orchid Phantom, whose "its controller may search their
     // library for a basic land card, put it onto the battlefield tapped, then shuffle" the OWNER performs in its state.
-    enum class DuelLeave : std::uint8_t { Sacrifice = 1, Sba = 2, Exile = 3, Bounce = 4, DestroyedSearchBasic = 5 };
+    // ControlEnter (W3-CC): NOT a leave -- this side's OWN card entered the battlefield from its library under the OTHER
+    // side's control (Curse of Unbinding resolving in the enchanted player's process). Recorded under the card's own
+    // number (NoteDuelControlEnter), so Diff sends it as a Steal ENTER (the taker's state runs its enter cascade and its
+    // own ETB) rather than a Steal GIVE (a plain control change, no entering).
+    enum class DuelLeave : std::uint8_t { Sacrifice = 1, Sba = 2, Exile = 3, Bounce = 4, DestroyedSearchBasic = 5,
+                                          ControlEnter = 6 };
     std::vector<std::pair<int, DuelLeave>> duel_leaves;
     // W3-MODAL (C8, duel only): this side's OWN permanents the other side controls (a steal: Archmage's Charm, Kiora,
     // Captivating Vampire, Bolas). Held here, off the battlefield, with no leave event (a control change is not a zone
@@ -938,6 +943,9 @@ struct GameState
     std::vector<Permanent> duel_lent;
     void NoteDuelLeave(int number, DuelLeave why)
     { if (number >= kDuelProjectionBase) { duel_leaves.emplace_back(number, why); } }
+    // W3-CC: this side's own card `number` entered under the other side's control (see DuelLeave::ControlEnter). Any
+    // number (an own card is below kDuelProjectionBase); written only on a duel side's real state (the caller's gate).
+    void NoteDuelControlEnter(int number) { duel_leaves.emplace_back(number, DuelLeave::ControlEnter); }
     // The latest recorded cause for `number` (0 = none recorded).
     int DuelLeaveOf(int number) const
     {

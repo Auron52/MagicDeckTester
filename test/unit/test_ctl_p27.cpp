@@ -108,7 +108,7 @@ TEST_CASE("P27 ExchangeControl swaps controllers, both sick by control, owners a
     CHECK_FALSE(P27Perm(s, kSpawnA).skip_next_untap);
 }
 
-TEST_CASE("P27 ExchangeControl is void for one controller, a missing permanent, or a duel projection")
+TEST_CASE("P27 ExchangeControl is void for one controller or a missing permanent; a duel projection exchanges (W3-CC)")
 {
     GameState s = P27State(true);
     P27Add(s, kElves, 11, 0);
@@ -117,10 +117,12 @@ TEST_CASE("P27 ExchangeControl is void for one controller, a missing permanent, 
     CHECK_FALSE(ExchangeControl(s, 11, 12, "test"));                 // CR 701.12b: one controller
     CHECK_FALSE(ExchangeControl(s, 11, 999, "test"));                // gone
     CHECK_FALSE(ExchangeControl(s, 11, 11, "test"));                 // itself
-    CHECK_FALSE(ExchangeControl(s, 11, GameState::kDuelProjectionBase + 5, "test"));   // W3-CC deferral
     CHECK(P27Perm(s, 11).controller_index == 0);
     CHECK_FALSE(P27Perm(s, 11).gained_control_this_turn);
-    CHECK(P27Perm(s, GameState::kDuelProjectionBase + 5).controller_index == 1);
+    // W3-CC closed the deferral seam: the duel channel carries the exchange (test_w3_cc.cpp covers the crossing).
+    CHECK(ExchangeControl(s, 11, GameState::kDuelProjectionBase + 5, "test"));
+    CHECK(P27Perm(s, 11).controller_index == 1);
+    CHECK(P27Perm(s, GameState::kDuelProjectionBase + 5).controller_index == 0);
 }
 
 TEST_CASE("P27 unstamped: the watcher is a no-op (byte-identity for every deck without the card)")
