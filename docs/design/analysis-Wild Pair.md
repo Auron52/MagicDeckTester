@@ -488,7 +488,27 @@ test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
   and one big creature when Rhonas is missing it, but that is a bit messy." -> see "Post-combat main" section (item 2).
 * **Storage lands (Q3):** "Yes, but we should try to prevent the need to tap other storage lands or Lotus Blooms etc. even if
   that costs us additional counters. We should not pick a few counters from here a few from there." Follow-up: "I think it
-  might already work this way, I'm just giving you precautions." -> check first; see "Storage payment check" (item 3).
+  might already work this way, I'm just giving you precautions." -> CHECKED, one gap found and fixed:
+  * **Lotus Bloom: already as asked.** It is an on-demand source (`deck_has_ondemand_sac`): the payer pays ordinarily first,
+    storage lands included, and cracks a Bloom only when that fails (ManaPayment.cpp on-demand steps; the one exception is
+    the "a named later cast needs the Bloom's colour" trial).
+  * **Two storage lands vs one: already as asked.** The shared selection key (`StorageSelectKey`, USER 2026-11-29) takes the
+    FEWEST storage lands first, then the most counters retained.
+  * **GAP (real, from the code):** that first term counts STORAGE lands only, and the per-cast refit (`StorageFitAfter`) runs
+    only when the payment floated mana or burst two storage lands. So "one Hickory Woodlot / Peat Bog / Remote Farm
+    depletion counter, or a Gemstone Mine / Tendo Ice Bridge mana counter, PLUS one storage counter" stood against a single
+    storage land paying the whole bill -- and even scored better on next-turn concentration. That is "a few counters from
+    here a few from there".
+  * **FIX** (`MTG_WILDPAIR_STORAGE_FEWEST_BANKED`, default ON, USER-directed): new base hook
+    `DecisionProvider::StorageFitCountsEveryBankedSource` (default false, byte-identical), `WildPairProvider` returns true:
+    the refit's first term counts EVERY banked source tapped (storage with counters, depletion, mana/charge counters), and a
+    payment that activated a storage land beside any other banked source is re-fit even with nothing floating. Test:
+    `test_wildpair_rulings.cpp` (Hollow Trees 3 + Hickory Woodlot, bill {2}{G} -> Trees alone, Woodlot untouched).
+  * **Not covered (disclosed):** (1) a payment that SACRIFICES a source (a depletion / mining land's LAST counter) is never
+    refit -- the refit bails on any sacrifice, for every deck; (2) a payment that taps no storage land (e.g. two depletion
+    lands) is not a storage activation and is untouched; (3) the line prepay ladder's STORAGE_FIT rungs (TurnSolver.cpp, a
+    line's joint prepay) still spend depletion lands before any storage -- CPU-phase census item: count Wild Pair prepays
+    that tap a depletion/charge land beside a storage land.
 * **FULL line-keep on declined prepay (Q4):** "Sure, let's try it out. Hopefully the costs are not large. If they are then we
   can probably survive without for the time being." -> ADOPTED FOR TRIAL as implemented (B6c RISK 4). Its cost is a CPU-phase
   measurement; it may be dropped if expensive.
@@ -687,3 +707,9 @@ Flag behind a default-on `MTG_WILDPAIR_BUCKET_DISCARD` once approved (=0 restore
    one Wild Pair batch with `MTG_WILDPAIR_PROBE_VERIFY=1` (expect 0 mismatch / extra / short / unsound-skip) and check
    the `champ_probe` units against `meter_main_setup` for the probe's share.
 6. Stage 5 (5a-5i), 5c2 tie-break check, 5d claude-play sweep, 5h viewer surface, 5j suite cost gate.
+7. Items of 2026-12-25 (after `140f60cd4`), each syntax-checked only: run `test_wildpair_rulings.cpp` (Dreadnought, Rider,
+   Iona, storage); `MTG_WILDPAIR_PROBE_VERIFY=1` batch (the Rider prune and the Dreadnought prune change event option
+   counts -- expect 0 mismatch); confirm upkeep Enlightened Tutor / Sterling Grove picks occur (no code change); count free
+   turns credited under Iona (the lock now reads her colour) and the reach certificate's stand-downs (cost); the storage
+   prepay-ladder census (Q3 (3)). Other decks: every new hook defaults to a no-op and every Iona mask is 0 without an Iona
+   -> byte-identity expected.

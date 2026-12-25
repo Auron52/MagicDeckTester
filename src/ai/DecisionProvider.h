@@ -397,6 +397,16 @@ public:
     // How many counters a storage land's activation removes (StorageAmount above). A per-deck AMOUNT RULE, applied
     // identically by every payer in both apply worlds and human play. Default: All (every counter).
     virtual StorageAmount StorageActivationAmount(const GameState& /*s*/) const { return StorageAmount::All; }
+    // StorageFitCountsEveryBankedSource -- a per-deck SELECTION rule for the per-cast storage refit (StorageFitAfter,
+    // ManaPayment.cpp; first user: Wild Pair, USER 2026-12-25: "we should try to prevent the need to tap other storage lands
+    // or Lotus Blooms etc. even if that costs us additional counters. We should not pick a few counters from here a few
+    // from there."). True: the fit's first term (StorageSelectKey::taps) counts EVERY banked source the payment taps -- a
+    // storage land with counters, a depletion land, a charge-counter land -- not only storage lands, and a payment that
+    // activates a storage land beside another banked source is re-fit even with nothing floating. So one storage land
+    // paying more counters beats "a depletion counter here, a storage counter there". Lotus Bloom is not in the refit (a
+    // crack is a sacrifice; it is an on-demand source cracked only when the ordinary payment fails). Default false ->
+    // byte-identical.
+    virtual bool StorageFitCountsEveryBankedSource() const { return false; }
 
     // Cost-choice candidates. The generic provider preserves every legal pair; an archetype may
     // return a smaller set when its lands/fuel are interchangeable. The caller opens the full set

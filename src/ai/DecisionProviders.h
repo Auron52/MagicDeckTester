@@ -5285,6 +5285,12 @@ public:
     // activation removes exactly what the line's casts need, so unspent counters stay banked for the 8-9 mana
     // hard-casts (Griselbrand, Ashen Rider, Iona). The base default (StorageAmount::All) is the alternative.
     StorageAmount StorageActivationAmount(const GameState&) const override { return StorageAmount::PlanExact; }
+    // STORAGE SELECTION (USER 2026-12-25, VERBATIM: "Yes, but we should try to prevent the need to tap other storage lands
+    // or Lotus Blooms etc. even if that costs us additional counters. We should not pick a few counters from here a few
+    // from there."): the per-cast storage refit counts every banked source tapped (storage, depletion, charge) as its first
+    // term (DecisionProvider::StorageFitCountsEveryBankedSource). MTG_WILDPAIR_STORAGE_FEWEST_BANKED, DEFAULT ON
+    // (USER-directed); =0 -> the shared storage-only key. Lotus Bloom is already last (an on-demand crack, ManaPayment.cpp).
+    bool StorageFitCountsEveryBankedSource() const override;
     // THE RESTRICTED POST-COMBAT MAIN (Wild Pair B2; DecisionProviders.cpp WildPairSecondMainLive). Main 1 vs main 2 is
     // the USER's call per deck: PROVISIONAL default ON (MTG_WILDPAIR_M2=0 closes it). Opens on the turns combat leaves a
     // resource main 1 could not spend -- Griselbrand's pay-7 draw live after combat (his lifelink, doubled by Gisela,

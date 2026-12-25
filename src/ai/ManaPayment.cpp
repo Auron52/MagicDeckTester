@@ -14618,7 +14618,16 @@ void StorageFitAfter(GameState& state, const ManaCost& cost_in, bool for_creatur
     }
     // A payment that burst TWO OR MORE storage lands is re-tried even with nothing floating: fewer storage lands tapped
     // comes first (StorageSelectKey), so one bigger land may beat two exact ones.
-    if (!burst || cand.size() > 6 || (FloatTotal(state) <= 0 && n_store < 2)) { return; }
+    // EVERY BANKED SOURCE (DecisionProvider::StorageFitCountsEveryBankedSource; Wild Pair, USER 2026-12-25: "we should try
+    // to prevent the need to tap other storage lands or Lotus Blooms etc. even if that costs us additional counters. We
+    // should not pick a few counters from here a few from there."): the taps term counts every banked source tapped
+    // (storage, depletion, charge), and a payment that activated a storage land beside ANY other banked source is re-tried
+    // too -- "a Hickory Woodlot depletion counter + one Hollow Trees counter" loses to Hollow Trees alone paying three. (A
+    // payment that SACRIFICES a source -- a depletion / mining land's last counter -- is not refit at all: the board check
+    // above returns. Disclosed in the Wild Pair ledger.)
+    const bool every_banked = ResolveProvider(state).StorageFitCountsEveryBankedSource();
+    if (!burst || cand.size() > 6
+        || (FloatTotal(state) <= 0 && n_store < 2 && !(every_banked && cand.size() >= 2))) { return; }
     // The score: the USER's selection order (2026-11-29, StorageSelectKey in SpellEffects.h, the ONE scorer shared with
     // the prepay STORAGE_FIT rungs): the fewest storage lands tapped, then the most counters retained -- the banked mana
     // spent net of the float the rest of the applying line can still take (a unit floated into the line's next cast is
@@ -14655,7 +14664,14 @@ void StorageFitAfter(GameState& state, const ManaCost& cost_in, bool for_creatur
             const Permanent& p = g.battlefield[i];
             if (p.controller_index != a || p.def_absent) { continue; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-            if (d == nullptr || !d->params.storage_land) { continue; }
+            if (d == nullptr) { continue; }
+            if (!d->params.storage_land)
+            {
+                // every_banked: a depletion land tapped, or a charge counter spent, is one more banked source tapped.
+                if (every_banked && ((p.tapped && !pre.bf[i].tapped && pre.bf[i].depletion > 0)
+                                     || pre.charge[i] > p.charge_counters)) { ++taps; }
+                continue;
+            }
             if (p.tapped && !pre.bf[i].tapped && pre.bf[i].storage > 0) { ++taps; }
             if (n < 64) { next[n++] = p.storage_counters + (p.tapped ? 0 : 1); }
         }

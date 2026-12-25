@@ -1382,6 +1382,29 @@ bool WildPairProvider::ExileTargetTriggerOneOpponentPick(const GameState&, int) 
     return WildPairRiderPruneOn();
 }
 
+// THE STORAGE SELECTION RULE (USER 2026-12-25, Q3): "Yes, but we should try to prevent the need to tap other storage lands
+// or Lotus Blooms etc. even if that costs us additional counters. We should not pick a few counters from here a few from
+// there." and "I think it might already work this way, I'm just giving you precautions." CHECKED FIRST (2026-12-25):
+//   * Lotus Bloom: already as asked -- it is an on-demand source (deck_has_ondemand_sac); the payer pays ordinarily first,
+//     storage lands included, and cracks a Bloom only when that fails (ManaPayment.cpp, the on-demand steps).
+//   * Storage lands: the shared selection key (StorageSelectKey, USER 2026-11-29) takes the FEWEST STORAGE lands first, so
+//     two storage lands never beat one that can pay -- as asked.
+//   * GAP: the key counts STORAGE lands only, and the per-cast refit (StorageFitAfter) runs only when the payment floated
+//     or burst two storage lands. So "a depletion land's counter (Hickory Woodlot, Peat Bog, Remote Farm, Gemstone Mine)
+//     or a Tendo Ice Bridge charge + one storage counter" stood (and scored BETTER on concentration) against one storage
+//     land paying the whole bill -- exactly "a few counters from here a few from there".
+// The fix: every banked source counts in the first term, and such a payment is re-fit (the hook's comment). Not covered:
+// a payment that SACRIFICES a source (a depletion / mining land's LAST counter) -- the refit's board check bails on any
+// sacrifice, for every deck;
+// a payment that taps NO storage land (two depletion lands) is not a storage activation and is untouched; the prepay
+// ladder's STORAGE_FIT rungs (TurnSolver.cpp, a line's joint prepay) still spend depletion lands before any storage --
+// a CPU-phase census item in the ledger.
+bool WildPairProvider::StorageFitCountsEveryBankedSource() const
+{
+    static const bool on = EnvOn("MTG_WILDPAIR_STORAGE_FEWEST_BANKED", true);   // DEFAULT ON (USER-directed); =0 off
+    return on;
+}
+
 void WildPairProvider::OrderSacPowerMenu(const GameState& s, int controller, int entrant_number,
                                          std::vector<std::vector<int>>& options) const
 {
