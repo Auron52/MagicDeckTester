@@ -1319,6 +1319,69 @@ bool WildPairProvider::CollectedActionAllowed(const GameState& s, const Action& 
     return false;
 }
 
+// ---- THE ASHEN RIDER PRUNE (USER 2026-12-25) ----------------------------------------------------------------------
+// USER, VERBATIM: "We should actually prune Ashen Rider's trigger to one of the opponent's permanents as long as they have
+// some. I suppose we should prioritize creatures, largest first, and then lands. We may be able to prune our side as well,
+// but I think if we choose the opponent's permanents down to one option we will probaby be okay here in every case that
+// can happen with this list." A USER-directed provider prune, MTG_WILDPAIR_RIDER_PRUNE, DEFAULT ON; =0 restores the base
+// order (opponent first, smallest power first) and the full searched fan.
+//   THE ORDER (CastTriggerTargetOrder): the opponent's creatures, LARGEST first (effective power, then toughness), then
+// its lands, then its other permanents, then our side in the base order. The engine applies it to every cast-trigger
+// target list of this provider; the only such source in the list is Ashen Rider (enter and dies).
+//   WHY A CREATURE FIRST: an opposing creature is the one thing that stops the free-turn lock (FreeTurns.h
+// NoOpposingCreature) and the goldfish opponent does nothing else with it. WHICH LAND: the lock reads land PRESENCE only
+// (HeadLocked: "controls no land"), and so does the spawn land requirement (OpponentControlsLand); nothing else in this
+// list reads an opposing land's colour or count (Sire's fairness check is another deck's), so any land is as good as any
+// other -- the oldest (battlefield order, stable) is taken. NOTE: Hunted Horror's Centaurs have protection from black and
+// are never in the legal set (the Rider is white and black), so they are not in this order at all.
+//   THE PRUNE (ExileTargetTriggerOneOpponentPick): with that order, FireExileTargetPermanentTrigger keeps the ONE front
+// option while it is an opponent permanent. With no legal opponent target (nothing on its side, or only the Centaurs) our
+// own side stays searched in the base order (the USER: "We may be able to prune our side as well" -- not done).
+namespace
+{
+bool WildPairRiderPruneOn()
+{
+    static const bool on = EnvOn("MTG_WILDPAIR_RIDER_PRUNE", true);   // DEFAULT ON (USER-directed); =0 off
+    return on;
+}
+}   // namespace
+
+void WildPairProvider::CastTriggerTargetOrder(const GameState& s, int controller, bool destroy,
+                                              std::vector<int>& class_reps) const
+{
+    if (!WildPairRiderPruneOn() || class_reps.size() < 2)
+    {
+        DeckProvider::CastTriggerTargetOrder(s, controller, destroy, class_reps);
+        return;
+    }
+    struct Keyed { int tier; int power; int toughness; int idx; };
+    std::vector<Keyed> opp;
+    std::vector<int> ours;
+    for (int idx : class_reps)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(idx)];
+        if (q.controller_index == controller) { ours.push_back(idx); continue; }
+        const bool creature = q.card.IsCreature() || q.is_animated;
+        const int tier = creature ? 0 : (q.card.IsLand() ? 1 : 2);
+        opp.push_back(Keyed{ tier, creature ? q.EffectivePower() : 0, creature ? q.EffectiveToughness() : 0, idx });
+    }
+    std::stable_sort(opp.begin(), opp.end(), [](const Keyed& a, const Keyed& b)
+    {
+        if (a.tier != b.tier) { return a.tier < b.tier; }
+        if (a.power != b.power) { return a.power > b.power; }
+        return a.toughness > b.toughness;
+    });
+    DeckProvider::CastTriggerTargetOrder(s, controller, destroy, ours);
+    std::size_t k = 0;
+    for (const Keyed& e : opp) { class_reps[k++] = e.idx; }
+    for (int idx : ours) { class_reps[k++] = idx; }
+}
+
+bool WildPairProvider::ExileTargetTriggerOneOpponentPick(const GameState&, int) const
+{
+    return WildPairRiderPruneOn();
+}
+
 void WildPairProvider::OrderSacPowerMenu(const GameState& s, int controller, int entrant_number,
                                          std::vector<std::vector<int>>& options) const
 {

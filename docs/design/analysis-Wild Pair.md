@@ -140,7 +140,7 @@ now." "(until the others are done in which case we should continue with it)"
 9. (B3) A Dreadnought already gone when its trigger resolves sacrifices nothing (the other legal option not modelled).
 10. (B3) Dreadnought menu capped at 4096 sets (census reports truncation; unreachable here).
 11. (B3) Human Dreadnought choice: after the Dreadnought itself is clicked no further over-threshold add is offered.
-12. (B4) Ashen Rider target ORDER = the base `CastTriggerTargetOrder` (opponent first, then our tapped lands, untapped
+12. ~~SUPERSEDED by the USER's Rider prune (Q6d, `MTG_WILDPAIR_RIDER_PRUNE`)~~ (B4) Ashen Rider target ORDER = the base `CastTriggerTargetOrder` (opponent first, then our tapped lands, untapped
     lands, creatures by power, other permanents). Order only, nothing pruned (restricting to opponent targets would be
     lossy -- a USER decision if ever wanted).
 13. ~~(B4) Rider target chosen after a simultaneous Wild Pair put~~ -- FIXED by B6a (trigger-time snapshot, CR 603.3d).
@@ -476,7 +476,8 @@ test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
 
 ## USER rulings of 2026-12-25 (VERBATIM) and their status
 * **Cast order (Q1):** "Yes, Wild Pair should go first, but you should create a full order for review." -> DONE `9fc98cc7e`
-  (section "Cast order -- DRAFT").
+  (section "Cast order -- DRAFT"), corrected `935fa50d5`. Follow-up, VERBATIM: "I think the cast order is primarily okay."
+  -> the USER broadly APPROVED the draft order (2026-12-25); it ships as is.
 * **Restricted post-combat main (Q2):** "Honestly those lines are not super common. The Dreadnought one does not increase the
   power of our creatures and the Griselbrand one is a bit suspect when we can already draw as much as we can now. You may end
   up pitching a lot of stuff for little to no value. That said, we'll have to play with it a bit. I don't want to dismiss this
@@ -493,7 +494,10 @@ test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
   should be fixed." then "Okay, let's fix it when we have time to do so." -> item 4.
 * **Deferrals (Q6):**
   * (a) Iona: "Actually I disagree on Iona. I think we need to model her blocking the opponents cards of a particular colour. If
-    that locks them fully, then it is a true lock." -> deferral 3 REVERSED; model it (searched colour choice, viewer surface).
+    that locks them fully, then it is a true lock." -> deferral 3 REVERSED. AMENDED, VERBATIM: "For Iona I don't think we
+    need to search her colour. You can choose the best one against the opponent based on cards in their deck and call it a
+    day. Anything else is clairvoyance and okay to skip." -> ONE provider pick from the opponent's DECKLIST composition (no
+    search branch), and the free-turn lock treats the opponent's nonland hand cards of that colour as uncastable.
   * (b) Wild Pair find-nothing: "I presume you meant that 'find nothing' is not offered to the search." -> verify in code.
   * (c) Dreadnought: "Dreadnoughts should only sacrifice other Dreadnoughts off Wild Pair. It should be pruned in casting because
     it is literally strictly worse in Goldfish. (the creatures you sacrifice are at least 12 power)" -> provider prunes.
@@ -511,7 +515,17 @@ test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
   * (d) Ashen Rider: "We should actually prune Ashen Rider's trigger to one of the opponent's permanents as long as they have
     some. I suppose we should prioritize creatures, largest first, and then lands. We may be able to prune our side as well, but
     I think if we choose the opponent's permanents down to one option we will probaby be okay here in every case that can happen
-    with this list." -> provider prune (supersedes deferral 12's order-only stance).
+    with this list." -> provider prune (supersedes deferral 12's order-only stance). **DONE** (`MTG_WILDPAIR_RIDER_PRUNE`,
+    default ON, USER-directed; autonomous play only, the viewer keeps the full legal set): `WildPairProvider::
+    CastTriggerTargetOrder` = the opponent's creatures largest first (effective power, then toughness), then its lands, then
+    its other permanents, then our side in the base order; new base hook `DecisionProvider::ExileTargetTriggerOneOpponentPick`
+    (default false, byte-identical) read in `FireExileTargetPermanentTrigger`: while the ordered front is an opponent
+    permanent the event offers ONE option (the champion stream sees one rank, the chooser takes rank 0 even under a stale
+    pin); with no legal opponent target our side stays searched in the base order (the USER's "We may be able to prune our
+    side as well" -- not done). WHICH LAND: any -- the free-turn lock and the spawn land requirement read land PRESENCE only
+    (`FreeTurns.h` HeadLocked / OpponentControlsLand), so the oldest is taken. Hunted Horror's pro-black Centaurs are never in
+    the legal set (the Rider is white and black). Enter and dies triggers alike (one site). Tests in
+    `test/unit/test_wildpair_rulings.cpp` (not built).
   * (e) Ancient Tomb ranking: "The Ancient Tomb thing is a bit of a headache if it is still there. I will ask another agent about
     that. For now you can leave it alone." -> untouched (deferral 19 stays as is).
   * (f) Every other listed deferral the USER did not object to is **SIGNED OFF (USER 2026-12-25, by not objecting when listed)**:
@@ -520,6 +534,11 @@ test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
     11 (human Dreadnought pick after clicking the Dreadnought), 14 (Emissary cast-timing), 15 (Emissary inert-type drop),
     17 (protection for you / the Emissary's blocking half), 18 (lethal coloured mode of painlands not refused). Superseded rather
     than signed off: 12 (Rider target order -> (d)); the Dreadnought menu (9/10/11 as they touch the menu -> (c)); 3 (Iona -> (a)).
+* **Upkeep Enlightened Tutor / Sterling Grove (Q7):** "One thing I noticed is that we do need to consider the Enlightened
+  Tutor + Sterling grove tutor in the upkeep." Follow-up: "We already have this option for other decks in my understanding."
+  -> reuse the EXISTING upkeep instant/activation route other decks use; no new engine machinery. See "Upkeep tutor window".
+* **Ancient Tomb ranking (Q6e follow-up):** "The Ancient Tomb thing is a bit of a headache if it is still there. I will ask
+  another agent about that. For now you can leave it alone." -> nothing done (deferral 19 stands).
 * **Discard buckets:** no ruling yet; the proposal stands.
 
 ## Cast order -- DRAFT -- USER to review (2026-12-25)

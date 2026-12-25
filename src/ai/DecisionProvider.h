@@ -1472,6 +1472,17 @@ public:
     // unpruned search must keep every legal target; providers enforce those gates.
     virtual bool CastTriggerTargetsOpponentOnly(const GameState&, int, bool, bool) const { return false; }
 
+    // ExileTargetTriggerOneOpponentPick -- a USER-directed PRUNE of a single-target "exile target permanent" enter/dies
+    // trigger (FireExileTargetPermanentTrigger; first user: Ashen Rider in Wild Pair, USER 2026-12-25: "We should actually
+    // prune Ashen Rider's trigger to one of the opponent's permanents as long as they have some."). When true, and the
+    // FRONT class of the provider-ordered legal set (CastTriggerTargetOrder) is an OPPONENT permanent, the trigger offers
+    // that ONE option: the champion stream sees one rank (no fan) and the chooser takes rank 0 whatever pin is installed.
+    // With no legal opponent target the full (own-side) set stays searched. Autonomous play only (the engine never asks
+    // under HumanPlayActive() or the board-click chooser: the viewer keeps the full legal set). LOSSY by construction,
+    // so a provider opt-in for a USER ruling only; read at trigger time in both worlds, so the probe-and-fan and the
+    // chooser agree. Base: false -> byte-identical.
+    virtual bool ExileTargetTriggerOneOpponentPick(const GameState&, int /*controller*/) const { return false; }
+
     // UntapPumpTargetOrder -- Raggadragga's "untap target creature. It gets +7/+7 and gains trample until end of
     // turn" (Boars I3b). Same contract as CastTriggerTargetOrder: `class_reps` (battlefield indices, one per
     // identity class, creatures only) is ORDERED in place, never restricted; the search branches over every class

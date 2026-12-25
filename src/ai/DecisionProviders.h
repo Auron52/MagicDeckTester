@@ -5331,6 +5331,16 @@ public:
                            std::vector<std::vector<int>>& options) const override;
     bool RestrictsCollectedActions() const override;
     bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
+    // THE ASHEN RIDER PRUNE (USER 2026-12-25, VERBATIM: "We should actually prune Ashen Rider's trigger to one of the
+    // opponent's permanents as long as they have some. I suppose we should prioritize creatures, largest first, and then
+    // lands."). MTG_WILDPAIR_RIDER_PRUNE, DEFAULT ON (USER-directed); =0 restores the base order and the full fan.
+    //   * CastTriggerTargetOrder: the opponent's creatures largest first (power, then toughness), its lands (any: the lock
+    //     reads land presence), its other permanents, then our side in the base order.
+    //   * ExileTargetTriggerOneOpponentPick: the Rider's trigger keeps only that front option while it is an opponent
+    //     permanent; with no legal opponent target our side stays searched. Autonomous play only (the viewer keeps all).
+    void CastTriggerTargetOrder(const GameState& s, int controller, bool destroy,
+                                std::vector<int>& class_reps) const override;
+    bool ExileTargetTriggerOneOpponentPick(const GameState& s, int controller) const override;
     // Serra's Emissary's card type (B4): LAND first, then the other observed types in engine order (Creature for this
     // list); the folded inert representative is DROPPED when Land is a separate option AND every land-typed observer is
     // a pure damage-to-us source (computed, TypeProtectionLandObserversOnlyHurtUs; B6a) -- a SOUND weak dominance, see

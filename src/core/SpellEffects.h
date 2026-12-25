@@ -71488,8 +71488,12 @@ inline void DrainPendingEtbBounces(GameState& state)
 //     `source`). No legal target -> the trigger is removed (603.3d; ChooseCastTriggerTargets says so in the log).
 //   * BRANCHING: the legal set is identity-folded (CastTriggerTargetFoldKey -- two identical untapped Forests are one
 //     option, sound) and the provider ORDERS the class representatives (DecisionProvider::CastTriggerTargetOrder: the
-//     opponent's permanents first). ORDER ONLY -- restricting the Rider to opponent targets would be a lossy prune
-//     (exiling our own permanent can be right in principle) and is NOT done (a USER decision if ever wanted).
+//     opponent's permanents first). THE USER'S PRUNE (2026-12-25, VERBATIM: "We should actually prune Ashen Rider's
+//     trigger to one of the opponent's permanents as long as they have some. I suppose we should prioritize creatures,
+//     largest first, and then lands."): a provider that opts in (ExileTargetTriggerOneOpponentPick; WildPairProvider,
+//     MTG_WILDPAIR_RIDER_PRUNE default ON) orders the opponent's creatures largest first, then its lands, and the event
+//     keeps only that front option while it is an opponent permanent; with no legal opponent target our side stays
+//     searched. Lossy by construction (USER-directed); every other provider keeps ORDER ONLY.
 //   * SEARCH: WHICH class is the per-event CHAMPION PIN STREAM's ordinal (Plan::champion_pins, the Wanderwine Prophets /
 //     Phyrexian Dreadnought stream, ConsumeSacPowerPin): one ordinal per trigger instance in resolution order, k >= 0 =
 //     the k-th option (clamped), -2 (the stream's "decline" code) = option 0. The stream is per EVENT and independent of
@@ -71518,13 +71522,20 @@ inline void FireExileTargetPermanentTrigger(GameState& state, int controller, co
     std::vector<std::vector<int>> classes;
     CastTriggerTargetClasses(state, controller, /*destroy=*/false, classes, /*untap_pump=*/false, &src.card,
                              legal_numbers);
-    const int ranks = CastTriggerTargetFixedPickLive(state, false) ? std::min<int>(1, static_cast<int>(classes.size()))
-                                                                   : static_cast<int>(classes.size());
+    // THE ONE-OPPONENT PICK (DecisionProvider::ExileTargetTriggerOneOpponentPick; Wild Pair, USER 2026-12-25): when the
+    // provider opts in and its ordered front is an opponent permanent, the event has ONE option (the front) -- the stream
+    // sees one rank and the chooser takes rank 0 even under a stale pin. Autonomous play only.
+    const bool one_opp = classes.size() > 1 && !HumanPlayActive() && g_play_loyalty_chooser == nullptr
+        && state.battlefield[static_cast<std::size_t>(classes.front().front())].controller_index != controller
+        && ResolveProvider(state).ExileTargetTriggerOneOpponentPick(state, controller);
+    const int ranks = (CastTriggerTargetFixedPickLive(state, false) || one_opp)
+                    ? std::min<int>(1, static_cast<int>(classes.size()))
+                    : static_cast<int>(classes.size());
     bool exhausted = false;
     const int pin = ConsumeChampionStreamPin(ranks, /*decline=*/false, exhausted, /*kind=*/3);
     if (pin == -1 && ranks > 1 && g_wildpair_unpinned_hook != nullptr && g_play_loyalty_chooser == nullptr)
     { g_wildpair_unpinned_hook(state, ranks, exhausted ? 4 : 5); }
-    const int rank = pin >= 0 ? pin : 0;
+    const int rank = (pin >= 0 && !one_opp) ? pin : 0;
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "trigger",
