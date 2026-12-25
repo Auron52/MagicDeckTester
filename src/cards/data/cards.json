@@ -1521,6 +1521,56 @@
    }
   },
   {
+   "name": "Relic of Progenitus",
+   "mana_cost": "{1}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{T}: Target player exiles a card from their graveyard.\n{1}, Exile this artifact: Exile all graveyards. Draw a card. [W1-8 MODELLED. (a) PermAbilityMode::TapPlayerExileGyCard (tap_target_player_exiles_gy_card): the TARGET PLAYER is searched -- the opponent when its graveyard holds a card, and ourselves once per distinct name in our graveyard (copies are an identity fold; the most recent copy goes). With both graveyards empty it is not offered (a no-op: the sound fold). The target player picks the card: ours is the searched pin, the opponent's is its own choice (in the goldfish a fixed rule: a land first, else the lowest mana value, ties the oldest). (b) PermAbilityMode::ExileSelfExileAllGyDraw (exile_self_exile_all_graveyards_draw_cost {1}): no {T}; the Relic goes to EXILE face up as the cost (ExileSourceAsCost -- Karn, the Great Creator -2's exile half can return it), every graveyard goes to exile, then we draw. Both offered in our main phases (the activation enumerator). DUEL DEFERRED (W3-ZN, E43): the opponent's graveyard is not projected in a duel, so (a) targets only us there, (b) exiles only our graveyard, and the opponent's own pick is not asked; the opponent-turn instant windows are not offered. Confusion: SIDEBOARD, reachable by Karn, the Great Creator -2.]",
+   "template": "custom",
+   "parameters": {
+    "tap_target_player_exiles_gy_card": true,
+    "exile_self_exile_all_graveyards_draw_cost": "{1}"
+   }
+  },
+  {
+   "name": "The Stone Brain",
+   "mana_cost": "{2}",
+   "types": [
+    "Artifact"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{2}, {T}, Exile The Stone Brain: Choose a card name. Search target opponent's graveyard, hand, and library for up to four cards with that name and exile them. That player shuffles, then draws a card for each card exiled from their hand this way. Activate only as a sorcery. [W1-8 MODELLED. PermAbilityMode::StoneBrainExtirpate (stone_brain_extirpate_cost {2}, stone_brain_extirpate_max 4): sorcery timing (our main phase, through the activation enumerator); taps; the source goes to EXILE face up as part of the cost (ExileSourceAsCost: Karn, the Great Creator -2's exile half can return it). The NAME (chosen on resolution) and the TAKE are SEARCHED: one variant per (name, take). Names = every distinct name in the opponent's graveyard, hand and library as the state holds them (StoneBrainNameMenu; DecisionProvider::StoneBrainNameCandidates may order or restrict), plus the inert class (a name they do not hold: nothing found, they still shuffle). Take = every (graveyard, library, hand) split of up to four copies. Each variant is priced (ChargeDecisionUnits), never capped. Resolution: the copies are exiled, the opponent shuffles, then draws one card per card exiled from its hand (the forced-draw primitive; a search that empties its library decks it). Human play: one activation, and the name (the choose_card_name list) and the take (a labelled list) are asked at resolution. Goldfish: the passive opponent's dealt zones. DUEL DEFERRED (W3-ZN, E43): the defender's hidden zones hold no definitions, so the menu is the inert class only and nothing is exiled there; naming from the matchup decklist (plan Q-B5-6) and the hand reveal belong to W3-ZN. Confusion: SIDEBOARD, reachable by Karn, the Great Creator -2.]",
+   "template": "custom",
+   "parameters": {
+    "stone_brain_extirpate_cost": "{2}",
+    "stone_brain_extirpate_max": 4
+   }
+  },
+  {
+   "name": "Portal to Phyrexia",
+   "mana_cost": "{9}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "When this artifact enters, each opponent sacrifices three creatures of their choice.\nAt the beginning of your upkeep, put target creature card from a graveyard onto the battlefield under your control. It's a Phyrexian in addition to its other types. [W1-8 MODELLED. ETB (etb_each_opponent_sacrifices_creatures 3): the OPPONENT chooses -- in the goldfish a fixed rule (tokens first, then the lowest power + toughness, then the lowest mana value); with fewer creatures it sacrifices all of them; one simultaneous sacrifice (the sacrifice and dies triggers fire after all three leave). UPKEEP: the Emeria route (upkeep_gy_reanimate, NOT may: mandatory when a target exists) widened to BOTH graveyards (upkeep_gy_reanimate_any_graveyard: real creature cards, one option per owner and name). The target is SEARCHED through the next-upkeep pin (a plan that casts Portal arms it). The creature enters under our control with its owner unchanged, through the enter cascade, and becomes a Phyrexian (upkeep_gy_reanimate_add_subtype). Known limit: a board holding both Emeria and Portal searches one shared option list. DUEL DEFERRED (W3-ZN, E43): the defender's own edict choice (the fixed rule picks there) and the opponent's graveyard (not projected in a duel, so Portal reanimates from our graveyard only). Confusion: SIDEBOARD, reachable by Karn, the Great Creator -2.]",
+   "template": "custom",
+   "parameters": {
+    "etb_each_opponent_sacrifices_creatures": 3,
+    "upkeep_gy_reanimate": true,
+    "upkeep_gy_reanimate_any_graveyard": true,
+    "upkeep_gy_reanimate_add_subtype": "Phyrexian"
+   }
+  },
+  {
    "name": "Ratchet Bomb",
    "mana_cost": "{2}",
    "types": [
@@ -6268,6 +6318,24 @@
     "produces": [
      "W"
     ]
+   }
+  },
+  {
+   "name": "Treasure Vault",
+   "mana_cost": "",
+   "types": [
+    "Artifact",
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{T}: Add {C}.\n{X}{X}, {T}, Sacrifice this land: Create X Treasure tokens. [W1-8 MODELLED. Artifact land (the Ancient Den shape: template basic_land, produces C, enters untapped). ACTIVATION: PermAbilityMode::TapSacXTreasures (tap_sac_create_x_treasures): the {X}{X} is paid from OTHER sources (the {T} is part of the cost and is paid first, so the Vault never pays its own X). X is SEARCHED: one variant per X = 0 .. the largest X the rest of the turn's mana pays (X = 0 is kept: sacrificing for nothing is not proven dominated), priced per variant (ChargeDecisionUnits, inert at unlimited budget), never capped. X Treasure tokens through the shared CreateTreasureTokens. DEPENDS ON E36 (W1-7 / P27): an artifact-enters watcher (Confusion in the Ranks) firing once per Treasure is that item's, and the Vault needs no change when it lands. Offered in our main phases (the activation enumerator); the duel's opponent-turn instant windows are not offered. Confusion: SIDEBOARD, reachable by Karn, the Great Creator -2.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "C"
+    ],
+    "tap_sac_create_x_treasures": true
    }
   },
   {

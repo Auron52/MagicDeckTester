@@ -11034,5 +11034,41 @@
     "power": "1",
     "toughness": "1",
     "type_line": "Creature — Human Druid"
+  },
+  "Treasure Vault": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "{T}: Add {C}.\n{X}{X}, {T}, Sacrifice this land: Create X Treasure tokens.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact Land"
+  },
+  "Relic of Progenitus": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{1}",
+    "oracle_text": "{T}: Target player exiles a card from their graveyard.\n{1}, Exile this artifact: Exile all graveyards. Draw a card.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
+  },
+  "The Stone Brain": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{2}",
+    "oracle_text": "{2}, {T}, Exile The Stone Brain: Choose a card name. Search target opponent's graveyard, hand, and library for up to four cards with that name and exile them. That player shuffles, then draws a card for each card exiled from their hand this way. Activate only as a sorcery.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Artifact"
+  },
+  "Portal to Phyrexia": {
+    "cmc": 9.0,
+    "keywords": [],
+    "mana_cost": "{9}",
+    "oracle_text": "When this artifact enters, each opponent sacrifices three creatures of their choice.\nAt the beginning of your upkeep, put target creature card from a graveyard onto the battlefield under your control. It's a Phyrexian in addition to its other types.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
   }
 }
