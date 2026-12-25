@@ -3073,6 +3073,12 @@ public:
         return false;
     }
 
+    // OffersExileAllModesCast -- whether the AUTONOMOUS search enumerates a modal mass exile (Farewell, Merciless
+    // Eviction; exile_all_modes), one variant per legal set of modes. Default true (nothing pruned); a deck where the
+    // cast is provably inert declines it. Human play and MTG_UNPRUNE=uacast always see every mode.
+    virtual bool OffersExileAllModesCast(const GameState& s, const CardDefinition& def) const
+    { (void)s; (void)def; return true; }
+
     // OffersRemovalCast -- whether the AUTONOMOUS search enumerates a controller-search creature
     // removal (Path to Exile, land_search_for_removal_controller) aimed at one of OUR creatures
     // (`self_target`: the exile fetches US a tapped basic -- one variant per own-creature class) or at

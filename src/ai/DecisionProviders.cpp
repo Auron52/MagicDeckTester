@@ -33982,6 +33982,7 @@ namespace
     const BuybackProvider        g_buyback;
     const ShadesProvider         g_shades;
     const GreenStompyProvider    g_green_stompy;
+    const PanglacialRampProvider g_panglacial_ramp;
 }
 
 // Buyback's card names, interned ONCE per site (perf part 3, 2026-12-13): InternedName("literal") interns through the
@@ -39902,6 +39903,10 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // (etb_destroy_artifact_enchantment) -- three cards, all new params carried by no other deck. Must beat `hydras`
     // (Primordial Hydra), `stompy` (Arbor Elf) and `melira_pod` (Kitchen Finks), so it routes FIRST.
     bool green_stompy = false;
+    // Panglacial Ramp (2026-12-24): Mirari's Wake's land_tap_bonus_same_as_land and Debt to the Deathless's
+    // x_drain_multiplier -- two cards, both params new and carried by no other deck. Must beat `shades` (Debt's
+    // x_drain_each_opponent), `hydras` (Wake's land_tap_bonus) and `anti` (the fetchlands), so it routes FIRST.
+    bool panglacial = false;
     bool modern_rw_burn = false;
     bool goblin = false, gift = false, fivec = false, mirrorwing = false, equipment = false;
     bool stompy = false;   // StompySurprise (elf ramp) -- routes to Generic BEFORE the anti check
@@ -40476,6 +40481,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         if (p.opp_loses_life_gain_that_much || p.etb_target_opp_loses_life > 0
             || p.opponent_discard_plus_counters > 0)
         { black_drain = true; }
+        if (p.land_tap_bonus_same_as_land || p.x_drain_multiplier > 1) { panglacial = true; }
         if (p.extort > 0 || p.x_drain_each_opponent || p.tutor_count_from_graveyard > 0
             || p.destroy_opp_creatures_planeswalkers
             || (p.land_tap_bonus > 0 && p.land_tap_bonus_subtype == "Swamp"))
@@ -41017,6 +41023,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Green Stompy: FIRST -- its signature is carried by no other deck (see the flag); it must beat `hydras`
     // (Primordial Hydra), `stompy` (Arbor Elf) and `melira_pod` (Kitchen Finks' persist).
     if (cipher) { return g_cipher; }   // its own params only; must beat eldrazi (etb_untap_lands) and anti (fetchlands)
+    // Panglacial Ramp: FIRST -- its signature is carried by no other deck (see the flag); it must beat `shades`, `hydras`
+    // and `anti`.
+    if (panglacial) { return g_panglacial_ramp; }
     if (green_stompy) { return g_green_stompy; }
     if (shades) { return g_shades; }
     if (triple_triad) { return g_triple_triad; } // before shared ramp/tutor signatures
@@ -66733,6 +66742,67 @@ const char* HydrasProvider::CastOrderTierName(int rank) const
 }
 
 // ---- GreenStompyProvider (DecisionProviders.h) ------------------------------------------------------------------------
+// THE PANGLACIAL RAMP CAST ORDER (MTG_PANGLACIAL_ORDER, DEFAULT ON; =0 restores the generic tiers). PROVISIONAL: the
+// USER owns this order and has not approved it yet. One line, never hand order:
+//   Exploration -> Burgeoning -> Mirari's Wake -> Cultivate -> Kodama's Reach -> Panglacial Wurm (from hand)
+//   -> Debt to the Deathless -> Farewell -> Merciless Eviction (the last two in human play only)
+// Exploration first: its extra land is mana this turn. Wake before the other spells: every land still untapped after it
+// is doubled. Debt last, with all that is left; a lethal Debt needs no special slot, because the plan that casts Debt
+// alone at the lethal X is always on the menu and wins.
+static bool PanglacialOrderOn() { static const bool on = EnvOn("MTG_PANGLACIAL_ORDER", true); return on; }
+
+int PanglacialRampProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!PanglacialOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    const CardParams& p = def.params;
+    if (p.static_extra_land_drops > 0)              { return 1; }
+    if (p.opponent_land_play_put_land_from_hand)    { return 2; }
+    if (p.land_tap_bonus_same_as_land)              { return 3; }
+    if (p.land_search_on_resolve && p.land_search_to_hand > 0)
+    { return CardHasSubtype(def.card, "Arcane") ? 7 : 6; }
+    if (def.card.IsCreature())                      { return 10; }
+    if (p.x_drain_each_opponent)                    { return 40; }
+    if (!p.exile_all_modes.empty())                 { return p.exile_all_modes_max > 1 ? 41 : 42; }
+    return DeckProvider::CastOrderRank(s, def);
+}
+
+const char* PanglacialRampProvider::CastOrderTierName(int rank) const
+{
+    if (PanglacialOrderOn())
+    {
+        switch (rank)
+        {
+            case 1:  return "EXPLORATION: its extra land is mana this turn";
+            case 2:  return "BURGEONING";
+            case 3:  return "MIRARI'S WAKE: every land tapped after it is doubled";
+            case 6:  return "CULTIVATE";
+            case 7:  return "KODAMA'S REACH";
+            case 40: return "DEBT TO THE DEATHLESS: last, with all remaining mana";
+            case 41: case 42: return "MASS EXILE (human play only)";
+            default: break;
+        }
+    }
+    return DeckProvider::CastOrderTierName(rank);
+}
+
+bool PanglacialRampProvider::CastOrderTotalByName() const { return PanglacialOrderOn(); }
+bool PanglacialRampProvider::OrderOpaqueCastsByRank() const { return PanglacialOrderOn(); }
+
+std::vector<int> PanglacialRampProvider::XCandidates(const GameState& s, const CardDefinition& def,
+                                                     int max_affordable) const
+{
+    std::vector<int> out = DeckProvider::XCandidates(s, def, max_affordable);
+    if (def.params.x_drain_each_opponent && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::XSpell))
+    { out.erase(std::remove(out.begin(), out.end(), 0), out.end()); }
+    return out;
+}
+
+bool PanglacialRampProvider::LandEntersUntapped(const GameState& s, const CardDefinition& def, bool heuristic) const
+{
+    if (def.params.etb_pay_life_to_untap > 0 && t_passive_opponent_turn > 0) { return false; }
+    return DeckProvider::LandEntersUntapped(s, def, heuristic);
+}
+
 // The green-only Sprawl fold's PROOF (GreenStompyProvider::EtbChoiceCandidates). A Sprawl mana of colour C beats a
 // green one only if some cost the list can pay has a C pip that green cannot pay. So the proof breaks on: a flat
 // non-green pip that is not a hybrid whose other half is green (ManaCost bakes a hybrid's FIRST colour into the flat

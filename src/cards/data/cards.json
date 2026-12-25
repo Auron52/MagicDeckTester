@@ -14128,6 +14128,16 @@
    }
   },
   {
+   "name": "Kodama's Reach",
+   "mana_cost": "{2}{G}",
+   "types": ["Sorcery"],
+   "subtypes": ["Arcane"],
+   "keywords": [],
+   "oracle_text": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle. [Cultivate's exact effect and parameters; see Cultivate for the search, reveal and human-pick notes. Arcane matters only to splice.]",
+   "template": "custom",
+   "parameters": {"land_search_on_resolve": true, "land_search_count": 2, "land_search_basic_only": true, "land_search_to_hand": 1, "land_search_tapped": true}
+  },
+  {
    "name": "Evolving Wilds",
    "mana_cost": "",
    "types": [
@@ -21734,6 +21744,16 @@
    "parameters": {"produces": ["U", "R", "W"], "enters_tapped": true, "cycling_cost": "{3}"}
   },
   {
+   "name": "Indatha Triome",
+   "mana_cost": "",
+   "types": ["Land"],
+   "subtypes": ["Plains", "Swamp", "Forest"],
+   "keywords": ["Cycling"],
+   "oracle_text": "({T}: Add {W}, {B}, or {G}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+   "template": "basic_land",
+   "parameters": {"produces": ["W", "B", "G"], "enters_tapped": true, "cycling_cost": "{3}"}
+  },
+  {
    "name": "Shadow of Mortality",
    "mana_cost": "{13}{B}{B}",
    "types": ["Creature"],
@@ -21916,6 +21936,46 @@
    "oracle_text": "Each opponent loses X life. You gain life equal to the life lost this way. [x_drain_each_opponent: at resolution each opponent loses X (LIFE LOSS, not damage) and we gain the life lost (DrainEachOpponent, both worlds -- EffectHandler and apply_one, lockstep). 2HG: each head loses X from the shared team pool (2X) and we gain 2X; Exquisite Blood sees one loss per head. X IS SEARCHED: one cast variant per X; GenericProvider::XCandidates returns the whole legal range 0..max (X shares the turn's mana with the plan's other casts, the extort triggers and Nirkana's pump, so no X dominates; X = 0 is a legal cast whose extort triggers are its whole effect); max X counts every land-tap bonus, a same-plan producer and an in-hand ritual. The one fold is SOUND: every X that is lethal against the opponent's current life folds onto the smallest lethal X (the game is over). Human play: every legal X 0..max as plan variants. The win projection reads it as face loss (direct_damage). No clause deferred.]",
    "template": "custom",
    "parameters": {"x_drain_each_opponent": true}
+  },
+  {
+   "name": "Debt to the Deathless",
+   "mana_cost": "{X}{W}{W}{B}{B}",
+   "types": ["Sorcery"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Each opponent loses two times X life. You gain life equal to the life lost this way. [Exsanguinate's x_drain_each_opponent with x_drain_multiplier 2 (XDrainPerHead, read by both worlds and by the enumeration): each opponent loses 2X (life loss, not damage) and we gain the total lost; with two opponents the shared team total loses 4X. X is searched: one cast variant per X, every X at or past the lethal one folded onto the smallest lethal X (a sound identity). Human play: every legal X 0..max.]",
+   "template": "custom",
+   "parameters": {"x_drain_each_opponent": true, "x_drain_multiplier": 2}
+  },
+  {
+   "name": "Mirari's Wake",
+   "mana_cost": "{3}{G}{W}",
+   "types": ["Enchantment"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Creatures you control get +1/+1.\nWhenever you tap a land for mana, add one mana of any type that land produced. [land_tap_bonus_same_as_land: the added mana takes the type that tap made (a Temple Garden tapped for {G} makes {G}{G}, never {G}{W}); one per Wake. No land in the pool makes two types in one tap, so there is no colour to choose.]",
+   "template": "lord_effect",
+   "parameters": {"affects_all_creatures": true, "power_bonus": 1, "tough_bonus": 1, "land_tap_bonus": 1, "land_tap_bonus_same_as_land": true, "land_tap_bonus_you_only": true}
+  },
+  {
+   "name": "Farewell",
+   "mana_cost": "{4}{W}{W}",
+   "types": ["Sorcery"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Choose one or more —\n• Exile all artifacts.\n• Exile all creatures.\n• Exile all enchantments.\n• Exile all graveyards. [exile_all_modes: one cast variant per nonempty set of modes, applied to both players in the printed order. A deck's provider may decline the autonomous cast (OffersExileAllModesCast); human play always sees every set.]",
+   "template": "custom",
+   "parameters": {"exile_all_modes": ["artifacts", "creatures", "enchantments", "graveyards"], "exile_all_modes_min": 1, "exile_all_modes_max": 4}
+  },
+  {
+   "name": "Merciless Eviction",
+   "mana_cost": "{4}{W}{B}",
+   "types": ["Sorcery"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Choose one —\n• Exile all artifacts.\n• Exile all creatures.\n• Exile all enchantments.\n• Exile all planeswalkers. [exile_all_modes with exactly one mode: four cast variants. Same resolver and provider gate as Farewell.]",
+   "template": "custom",
+   "parameters": {"exile_all_modes": ["artifacts", "creatures", "enchantments", "planeswalkers"], "exile_all_modes_min": 1, "exile_all_modes_max": 1}
   },
   {
    "name": "Diabolic Tutor",

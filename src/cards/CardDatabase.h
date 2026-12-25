@@ -5328,12 +5328,16 @@ struct CardParams
     //                             produce that colour -- basics produce exactly one)
     //   land_tap_bonus_you_only   "whenever YOU tap" (Nissa): the land's controller must be the source's
     //                             controller. False = "its controller adds" (Bloom / Gauntlet: symmetric).
+    //   land_tap_bonus_same_as_land  the bonus is one of the types THAT TAP made (Mirari's Wake), so the
+    //                             source has no colour of its own and land_tap_bonus_produces stays empty.
+    //                             Typed at the tap by LandTapBonusAddToPool's `made`; see LandTapMirrorBonus
     int                land_tap_bonus = 0;
     std::string        land_tap_bonus_subtype;
     bool               land_tap_bonus_basic = false;
     std::vector<Color> land_tap_bonus_produces;
     bool               land_tap_bonus_same_color = false;
     bool               land_tap_bonus_you_only = false;
+    bool               land_tap_bonus_same_as_land = false;
     // Gauntlet of Power: "Creatures of the chosen color get +1/+1." A static P/T anthem (layer 7c,
     // CR 613.4c) on every creature of the source's LOCKED Permanent::chosen_color (etb_choose_color).
     // Applied by ComputeLordBonus to its controller's creatures (PROVISIONAL collapse: the opponent's
@@ -6266,6 +6270,15 @@ struct CardParams
     // Exsanguinate: "Each opponent loses X life. You gain life equal to the life lost this way." X from the cast
     // (StackEntry::chosen_x / apply_one's chosen_x); PerformDrainEachOpponentX (SpellEffects.h), both worlds.
     bool                     x_drain_each_opponent = false;
+    // "Each opponent loses TWO TIMES X life" (Debt to the Deathless: 2). Read through XDrainPerHead only.
+    int                      x_drain_multiplier = 1;
+    // FAREWELL ("Choose one or more -- exile all artifacts / creatures / enchantments / graveyards") and MERCILESS
+    // EVICTION ("Choose one -- ... / planeswalkers"): the printed modes in order ("artifacts", "creatures",
+    // "enchantments", "graveyards", "planeswalkers") and how many may be chosen. The chosen set is a bit mask over
+    // this list in the action's chosen_x; ResolveExileAllModes resolves it (executor and rollout).
+    std::vector<std::string> exile_all_modes;
+    int                      exile_all_modes_min = 1;
+    int                      exile_all_modes_max = 1;
     // Increasing Ambition: "If this spell was cast from a graveyard, instead search your library for two cards and
     // put those cards into your hand." The card count of a library tutor_to_hand when the cast came from a
     // graveyard (flashback): resolved as a PACKAGE (PerformTutorPackageToHand) carried on the graveyard cast's

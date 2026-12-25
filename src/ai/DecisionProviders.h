@@ -5247,6 +5247,36 @@ public:
     std::vector<int> EtbChoiceCandidates(const GameState& s, int controller, const CardDefinition& def) const override;
 };
 
+// Panglacial Ramp (WBG; decks/Panglacial Ramp, 2026-12-24): Exploration / Burgeoning and land searches into Mirari's Wake,
+// a lethal Debt to the Deathless, and Panglacial Wurms cast from the library during a search. Every USER-owned default
+// here is PROVISIONAL (docs/design/analysis-Panglacial-Ramp.md lists what the user still has to approve).
+class PanglacialRampProvider : public DeckProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed, "NOT ASSESSED. A winless-turn bound must price every land tap at 1 + the Wakes "
+               "(a Wake cast this turn included), every land drop and search this turn, the largest Debt to the "
+               "Deathless that mana funds (2X per opponent), and the Wurms' combat with the Wake anthem." }; }
+    const char* Name() const override { return "PanglacialRamp"; }
+    // The deck's TOTAL cast order (MTG_PANGLACIAL_ORDER, DEFAULT ON; =0 restores the generic tiers). See the definition.
+    int         CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    const char* CastOrderTierName(int rank) const override;
+    bool        CastOrderTotalByName() const override;
+    bool        OrderOpaqueCastsByRank() const override;
+    // Farewell / Merciless Eviction are never cast autonomously: SOUND here. The passive opponent's permanents never
+    // attack, block or act, nothing in the list reads a graveyard, and each mode can only exile our own Wakes, land
+    // enchantments and Wurms. Human play and MTG_UNPRUNE=uacast still see every mode.
+    bool OffersExileAllModesCast(const GameState&, const CardDefinition&) const override { return false; }
+    // Debt to the Deathless at X = 0 is dropped: it spends {W}{W}{B}{B} and the card for no effect (no cast trigger, no
+    // graveyard reader, and a spare card can be discarded at cleanup). SOUND. Every X >= 1 stays searched.
+    std::vector<int> XCandidates(const GameState& s, const CardDefinition& def, int max_affordable) const override;
+    // A shock land Burgeoning puts onto the battlefield during the opponent's turn enters TAPPED, 2 life saved: it
+    // untaps in our untap step, and this list holds no instant, flash card or ability the simulator uses on that turn.
+    // Per deck, not a general rule: another list may want the untapped land then (an instant, an off-turn activation).
+    // REVISIT if casting a Wurm off a search on the opponent's turn is ever modelled.
+    bool LandEntersUntapped(const GameState& s, const CardDefinition& def, bool heuristic) const override;
+};
+
 class CycloneProvider : public DeckProvider
 {
 public:

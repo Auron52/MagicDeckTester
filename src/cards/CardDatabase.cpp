@@ -750,7 +750,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             static const char* const kWalkMechanismParams[] = {
                 "produces",
                 "land_tap_bonus", "land_tap_bonus_subtype", "land_tap_bonus_produces", "land_tap_bonus_you_only",
-                "land_tap_bonus_basic", "land_tap_bonus_same_color", "etb_choose_color",
+                "land_tap_bonus_basic", "land_tap_bonus_same_color", "land_tap_bonus_same_as_land", "etb_choose_color",
                 "reduces_spell_subtype", "reduces_spell_subtype_amount", "reduces_spell_subtype_creature_only",
                 "land_search_on_resolve", "land_search_count", "land_search_basic_only", "land_search_subtype",
             };
@@ -3297,6 +3297,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.land_tap_bonus_basic          = params.value("land_tap_bonus_basic", false);
     p.land_tap_bonus_same_color     = params.value("land_tap_bonus_same_color", false);
     p.land_tap_bonus_you_only       = params.value("land_tap_bonus_you_only", false);
+    p.land_tap_bonus_same_as_land   = params.value("land_tap_bonus_same_as_land", false);
     for (const std::string& c : params.value("land_tap_bonus_produces", json::array()))
     {
         p.land_tap_bonus_produces.push_back(ColorFromString(c));
@@ -3607,6 +3608,10 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     // Shades cluster (2026-12-14): extort, Exsanguinate, Increasing Ambition, In Garruk's Wake.
     p.extort                              = params.value("extort", 0);
     p.x_drain_each_opponent               = params.value("x_drain_each_opponent", false);
+    p.x_drain_multiplier                  = params.value("x_drain_multiplier", 1);
+    for (const std::string& m : params.value("exile_all_modes", std::vector<std::string>{})) { p.exile_all_modes.push_back(m); }
+    p.exile_all_modes_min                 = params.value("exile_all_modes_min", 1);
+    p.exile_all_modes_max                 = params.value("exile_all_modes_max", 1);
     p.tutor_count_from_graveyard          = params.value("tutor_count_from_graveyard", 0);
     p.destroy_opp_creatures_planeswalkers = params.value("destroy_opp_creatures_planeswalkers", false);
     return p;
