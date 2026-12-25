@@ -498,6 +498,7 @@ add_executable(mtg-test
     test/unit/test_duel_wp10d.cpp
     test/unit/test_counterspells_cards.cpp
     test/unit/test_ctl_w1_5.cpp
+    test/unit/test_ctl_w1_8.cpp   # W1-8 Confusion sideboard artifacts
     test/unit/test_ctl_p4.cpp
     test/unit/test_ctl_p5.cpp   # P5: graveyard casts (Snapcaster, Gearhulk, delve, Commit // Memory)
     test/unit/test_ctl_p13.cpp
