@@ -214,10 +214,11 @@ TEST_CASE("Sweep 2 fix 4 (4): an Image pins a creature cast earlier in the same 
     {
         if (a.kind != Action::Kind::CastFromHand || a.card_name.str() != "Phantasmal Image") { continue; }
         pins.push_back(a.enchant_target);
-        if (a.enchant_target == 14) { CHECK(a.trick_hand_target == "Lord of Atlantis"); }
     }
     auto has = [&](int v) { return std::find(pins.begin(), pins.end(), v) != pins.end(); };
-    CHECK(has(14));    // the same-plan Lord
+    // W1-4 E3 (the integrated design, superseding this fix's named hand pin ec1410249): a same-plan entrant is a
+    // same-line RANK pin -- CopyRankPin(0) copies the newest distinct name, the Lord cast earlier in the plan.
+    CHECK(has(CopyRankPin(0)));   // the same-plan Lord
     CHECK(has(-1));    // decline
     CHECK(!has(0));    // the unpinned provider-picked copy is folded away
 
@@ -231,15 +232,14 @@ TEST_CASE("Sweep 2 fix 4 (4): an Image pins a creature cast earlier in the same 
             if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Phantasmal Image") { img = &a; }
             if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Lord of Atlantis") { lord = true; }
         }
-        if (img == nullptr || img->enchant_target != 14) { continue; }
-        CHECK(lord);   // SubsetHasMissingTrickTarget: the pin needs the Lord cast in the same plan
-        found = true;
+        if (img == nullptr || img->enchant_target != CopyRankPin(0)) { continue; }
+        CHECK(lord);   // SubsetHasMissingTrickTarget / CopySameLineEntrantCapacity: rank 0 needs the Lord in the plan
         GameState after = s;
         TurnSolver::ApplyPlan(after, p, /*is_pre_combat=*/true);
         const Permanent* copy = F4Find(after, 13);
         REQUIRE(copy != nullptr);
-        CHECK(copy->card.m_name == "Lord of Atlantis");   // the Image followed the Lord's cast and copied it
         CHECK(copy->copy_printed_name == "Phantasmal Image");
+        if (copy->card.m_name == "Lord of Atlantis") { found = true; }   // the Image followed the Lord's cast and copied it
     }
     CHECK(found);
 }

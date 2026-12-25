@@ -154,7 +154,15 @@ TEST_CASE("Duel sweep 2 N2: the search finds the lethal Vial-put Image copy of t
     const TurnSolver::Plan p = TurnSolver::SolveWithLookahead(s, /*is_pre_combat=*/true, /*depth=*/2, /*max_turns=*/15);
     const Action* v = VialImageAction(p);
     REQUIRE(v != nullptr);
-    CHECK(v->enchant_target == duel::kProjBase + 40);
+    // W1-4 E3b: the Hoof is reached by its named pin OR by the same-line rank pin CopyRankPin(0) (the newest distinct
+    // name; the projection entered last). Both copy the printed Hoof, so the property is the copy itself.
+    INFO("copy pin: " << v->enchant_target);
+    CHECK((v->enchant_target == duel::kProjBase + 40 || v->enchant_target == CopyRankPin(0)));
+    GameState after = s;
+    TurnSolver::ApplyPlan(after, p, /*is_pre_combat=*/true);
+    const Permanent* copy = F3Find(after, 13);
+    REQUIRE(copy != nullptr);
+    CHECK(copy->card.m_name == "Craterhoof Behemoth");
 }
 
 TEST_CASE("Duel sweep 2 N1: a strict reveal cast is stranded only after the last other card of its subtype leaves")
