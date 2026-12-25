@@ -480,6 +480,9 @@ MANIFEST = {
     # Chord of Calling: X, the fetch target and the convoke tap counts all ride the CastFromHand
     # plan-variant axis (one variant per (target, X=MV) x convoke arm; #X#T#C signature keys).
     "convoke":               ("main_phase",           truthy),
+    # W1-9 Whir of Invention: IMPROVISE's tap count rides the same CastFromHand variant axis (Action::convoke_other,
+    # the free / free+attacking-artifact-creature arms), and the artifacts are named in the "improvise" play event.
+    "improvise":             ("main_phase",           truthy),
     # Scavenging Ooze: WHICH graveyard card to exile (and how many activations) are independent
     # main_phase plan actions, one per distinct graveyard name (Action::GraveyardExileGrow).
     "gy_exile_grow_cost":    ("main_phase",           truthy),

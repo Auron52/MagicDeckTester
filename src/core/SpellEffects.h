@@ -6880,6 +6880,10 @@ struct ConvokeRules
     // keep the Gorger attacking" was never the lowest-power arm. Creature-spell rules only; Chord's
     // legacy order (EffectivePower) is untouched, so Melira Pod is byte-identical.
     bool  true_power         = false;
+    // W1-9 IMPROVISE (CardParams::improvise, Whir of Invention): the bodies are untapped ARTIFACTS, not creatures,
+    // and each pays {1} only (every body lands in the *_other lists; `pip` is unused). Set only by ConvokeRulesFor
+    // for an improvise card, so every convoke classification is unchanged.
+    bool  artifacts          = false;
 };
 // Does a convoke body have a LIVE non-mana {T} ability (one the convoke tap would forfeit)? The {T}
 // rows of the activation tables (PermAbilityTaps), read off the definition, and the body able to tap
@@ -6916,6 +6920,30 @@ inline ConvokeClasses ClassifyConvokeBodiesEx(const GameState& s, int controller
     ConvokeClasses out;
     struct Ent { int pw, num; bool green, free; };
     std::vector<Ent> ents;
+    // W1-9 IMPROVISE bodies (r.artifacts): every untapped artifact we control, summoning sickness irrelevant (no {T}
+    // symbol, CR 702.126a). An artifact with a LIVE MANA ABILITY is excluded by dominance -- the improvise tap comes
+    // after mana abilities, and tapping it for mana yields at least the {1} improvise would pay (and AvailableManaPool
+    // already counts it, so admitting it would double-count) -- the live-dork exclusion's twin. A noncreature
+    // artifact (Semblance Anvil: its reduction is a static ability, so it still discounts while tapped) is always
+    // FREE; an artifact creature that could attack is a would-attack body, the convoke shape. No pip: every body
+    // goes to the *_other lists. Same order as convoke (power, then number), so two blank Anvils tap by number.
+    if (r.artifacts)
+    {
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index != controller || p.tapped || !p.card.HasType(CardType::Artifact)) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d != nullptr && PermanentManaYield(s, p, *d) > 0 && CanTapNow(p, s.battlefield, nullptr)) { continue; }
+            const bool crt = p.card.IsCreature();
+            const int  pw  = crt ? std::max(0, p.EffectivePower()) : 0;
+            const bool atk = crt && !r.all_free && CanAttackFull(p, s.battlefield, controller) && pw > 0;
+            ents.push_back(Ent{pw, p.card.m_number, false, !atk});
+        }
+        std::sort(ents.begin(), ents.end(), [](const Ent& a, const Ent& b)
+                  { if (a.pw != b.pw) { return a.pw < b.pw; } return a.num < b.num; });
+        for (const Ent& e : ents) { (e.free ? out.free_other : out.atk_other).push_back(e.num); }
+        return out;
+    }
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != controller || !p.card.IsCreature() || p.tapped) { continue; }
@@ -6970,6 +6998,13 @@ inline int* ConvokePipField(ManaCost& c, Color pip)
 inline ConvokeRules ConvokeRulesFor(const CardDefinition& d, bool post_combat_or_cleanup)
 {
     ConvokeRules r;
+    // W1-9 IMPROVISE: the artifact bodies (an artifact creature can no longer attack after combat: all free then).
+    if (d.params.improvise)
+    {
+        r.artifacts = true;
+        r.all_free  = post_combat_or_cleanup;
+        return r;
+    }
     if (!d.card.IsCreature()) { return r; }
     r.pip                = ConvokePipColor(d);
     r.all_free           = post_combat_or_cleanup;
@@ -33259,11 +33294,21 @@ inline bool ConvokeTapsAtCast(const CardDefinition* d)
 {
     return d != nullptr && d->params.convoke && d->card.IsCreature();
 }
+// W1-9 IMPROVISE taps AT THE CAST too (ConvokeCastTaps), never in the pre-pass: the cost comes down by the artifacts
+// ACTUALLY tapped on the board as it stands at the cast, so two improvise casts in one plan committing the same
+// artifact pay more (or drop) at the second cast -- never phantom mana -- and an artifact the same plan put earlier
+// (a Whir-fetched Anvil) can pay. Deliberately a SEPARATE predicate from ConvokeTapsAtCast, whose callers carry
+// creature-spell semantics (the plan-body arms, SubsetConvokeBodiesInvalid's creature census).
+inline bool ImproviseTapsAtCast(const CardDefinition* d)
+{
+    return d != nullptr && d->params.improvise;
+}
 inline void ApplyConvokeTapsForCard(GameState& state, int controller, const CardDefinition* d,
                                     int green, int other)
 {
     if (green <= 0 && other <= 0) { return; }
     if (ConvokeTapsAtCast(d)) { return; }   // tapped at the cast (ConvokeCastTaps)
+    if (ImproviseTapsAtCast(d)) { return; }   // W1-9: improvise taps at the cast as well
     const ConvokeRules r = d != nullptr ? ConvokeRulesFor(*d, state.phase == Phase::PostCombatMain)
                                         : ConvokeRules{};
     ApplyConvokeTapsEx(state, controller, green, other, r);
@@ -33300,6 +33345,7 @@ struct ConvokeCastTaps
     bool             committed = false;
     std::string      spell;                // the recorder's key (item D)
     int              want_pip = 0, want_other = 0;
+    bool             improvise = false;    // W1-9: the bodies were artifacts (the event names them so)
     ConvokeCastTaps() = default;
     ConvokeCastTaps(const ConvokeCastTaps&) = delete;
     ConvokeCastTaps& operator=(const ConvokeCastTaps&) = delete;
@@ -33307,8 +33353,9 @@ struct ConvokeCastTaps
     // `cost` untouched) for anything but a creature spell with convoke.
     void Tap(GameState& s, int controller, const CardDefinition& d, int want_pip, int want_other, ManaCost& cost)
     {
-        if (!ConvokeTapsAtCast(&d) || (want_pip <= 0 && want_other <= 0)) { return; }
+        if (!(ConvokeTapsAtCast(&d) || ImproviseTapsAtCast(&d)) || (want_pip <= 0 && want_other <= 0)) { return; }
         st = &s; ctl = controller;
+        improvise = ImproviseTapsAtCast(&d);
         spell = d.card.m_name.str(); this->want_pip = want_pip; this->want_other = want_other;
         const ConvokeRules r = ConvokeRulesFor(d, s.phase == Phase::PostCombatMain);
         const ConvokeClasses cc = ClassifyConvokeBodiesEx(s, controller, r);
@@ -33361,9 +33408,9 @@ struct ConvokeCastTaps
                 break;
             }
         }
-        EmitPlayEvent(st->turn_number, "convoke",
-                      "\xF0\x9F\x99\x8C Convoke -- tapped " + std::to_string(nums.size())
-                      + " creature(s): " + names);
+        EmitPlayEvent(st->turn_number, improvise ? "improvise" : "convoke",
+                      std::string(improvise ? "\xF0\x9F\x94\xA7 Improvise -- tapped " : "\xF0\x9F\x99\x8C Convoke -- tapped ")
+                      + std::to_string(nums.size()) + (improvise ? " artifact(s): " : " creature(s): ") + names);
     }
     ~ConvokeCastTaps()
     {

@@ -2410,6 +2410,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.tutor_nonlegendary        = params.value("tutor_nonlegendary", false);
     p.etb_tutor_hand_count      = params.value("etb_tutor_hand_count", 0);
     p.convoke                   = params.value("convoke", false);
+    p.improvise                 = params.value("improvise", false);   // W1-9 Whir of Invention
+    if (p.improvise && p.convoke)
+    { throw std::runtime_error("improvise and convoke cannot share a card (both ride Action::convoke_other)"); }
     p.tutor_mv_max_is_x         = params.value("tutor_mv_max_is_x", false);
     p.tooth_and_nail            = params.value("tooth_and_nail", false);
     p.finale_of_devastation     = params.value("finale_of_devastation", false);
