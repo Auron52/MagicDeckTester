@@ -1880,6 +1880,10 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.attack_sac_creature_or_land_draw = params.value("attack_sac_creature_or_land_draw", 0);   // W1-4 Thalia and The Gitrog Monster
     p.graveyard_replace_shuffle_library = params.value("graveyard_replace_shuffle_library", false);
     p.protection_from_everything        = params.value("protection_from_everything", false);
+    // W3-TRIG E28: ward's cost (core/Ward.h).
+    p.ward_mana       = params.value("ward_mana", 0);
+    p.ward_life       = params.value("ward_life", 0);
+    p.ward_life_power = params.value("ward_life_power", false);
     if (params.contains("protection_from_colors"))
     {
         for (const std::string& c : params["protection_from_colors"])

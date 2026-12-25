@@ -30,6 +30,7 @@
 #include "GreedyWindow.h"              // greedywindow::InWindow: the madness in-window counter
 #include "ControlSched.h"              // ctrl_log_cards: the [ctrl-sched] log (read-only; inert unless armed)
 #include "ControlInject.h"             // ctrl_inject's zero_toughness lock (GameState::ctrl_zt; inert when 0)
+#include "Ward.h"                      // W3-TRIG E28: ward settled at the targeting effects' resolution
 #include "CtrlPerms.h"                 // control-mode v5 Q5: our permanents as objects (inert at ctrl_perms == 0)
 #include "DuelHooks.h"                 // duel-side switches (t_land_life, t_vexing_defender); false outside a duel
 #include "DuelResponseHooks.h"         // S1 inline-trigger descriptors (null outside a duel real turn)
@@ -24838,6 +24839,11 @@ inline bool ResolveFixedBurnPin(GameState& s, int caster, const CardDefinition& 
                 && !q.card.IsCreature() && !q.is_animated
                 && !(d.params.target_creature_or_planeswalker && q.card.HasType(CardType::Planeswalker)))
             { return false; }
+            // W3-TRIG E28 (core/Ward.h): an opposing ward permanent's trigger resolves first; unpaid, the burn does
+            // nothing to it. (Blaze's two-target split counters only the warded half: a stated approximation, the whole
+            // spell is countered in the rules; no warded Multi target exists in any list.) Settle taps lands in place,
+            // so `q` (an element, not moved) stays valid; it is not read again.
+            if (!ward::Settle(s, caster, target)) { return false; }
             DealPermanentAbilityDamage(s, caster, d, damage, target, false, defer_sba);
             return true;
         }
@@ -28688,6 +28694,9 @@ inline void ResolveDestroyUpToArtEnch(GameState& state, int controller, const Ca
                                   return true;
                               }),
                live.end());
+    // W3-TRIG E28 (core/Ward.h): the ward triggers of the opposing warded targets (Summon: Leviathan is an enchantment
+    // creature) resolve before the spell; the caster pays them all or the whole spell is countered (CR 702.21a).
+    if (!live.empty() && !ward::SettleAll(state, controller, live)) { live.clear(); }
     if (g_play_event_sink && !g_tap_speculating)
     {
         std::string names;
@@ -29247,9 +29256,17 @@ inline void ResolveEtbExileNonlandUntilLeaves(GameState& state, int controller, 
                                                 legal, k);
         if (c >= 0 && c < static_cast<int>(legal.size())) { k = c; }
     }
-    const int bi = legal[static_cast<std::size_t>(k)];
+    int bi = legal[static_cast<std::size_t>(k)];   // W3-TRIG E28: re-found after a ward payment (no longer const)
     // WP6 (R2-29): a targeted Phantasmal Image copy is sacrificed first; the trigger then has no legal target.
     if (SacrificeTargetedImageCopy(state, state.battlefield[static_cast<std::size_t>(bi)].card.m_number)) { return; }
+    // W3-TRIG E28 (core/Ward.h): an opposing ward target's trigger resolves first; unpaid, the enters trigger is
+    // countered (nothing exiled, no link).
+    {
+        const int ward_num = state.battlefield[static_cast<std::size_t>(bi)].card.m_number;
+        if (!ward::Settle(state, controller, ward_num)) { return; }
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == ward_num) { bi = i; break; } }
+    }
     const Permanent gone = state.battlefield[static_cast<std::size_t>(bi)];
     for (Permanent& e : state.battlefield)
     {
@@ -29424,6 +29441,20 @@ inline bool FadeExilePermanent(GameState& state, int controller, int source_numb
     // WP6 (R2-29): a Phantasmal Image copy is sacrificed by its own trigger before the exile resolves (the counter stays
     // spent; nothing is exiled or linked).
     if (target_number != source_number && SacrificeTargetedImageCopy(state, target_number)) { return true; }
+    // W3-TRIG E28 (core/Ward.h): an opposing ward target -- its ward trigger resolved first. Unpaid: the exile is
+    // countered (the fade counter stays spent; nothing is exiled or linked). Paid: the controller's mana / life went.
+    if (target_number != source_number && !ward::Settle(state, controller, target_number))
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger",
+                          state.battlefield[static_cast<std::size_t>(bi)].card.m_name.str()
+                          + "'s ward counters " + src_name + "'s exile (not paid)");
+        }
+        return true;
+    }
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)   // W3-TRIG E28: a payment cannot move it,
+    { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == target_number) { bi = i; break; } }  // re-find
     const Permanent leaving = state.battlefield[static_cast<std::size_t>(bi)];
     const Card dead = leaving.card;
     const bool token = leaving.is_token || GameState::IsSpawnNumber(dead.m_number);
