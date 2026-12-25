@@ -30,7 +30,9 @@
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 
+#include <atomic>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace
@@ -298,6 +300,76 @@ TEST_CASE("Wild Pair B6c RISK 3b: the probe's identity skip -- no candidate, no 
     no_wp.players[0].hand.push_back(h);
     LibW6c(no_wp, "Elderscale Wurm", 104);
     CHECK_FALSE(TurnSolver::WildPairPlanMayChooseForTest(no_wp, base));
+}
+
+// ---- RISK 3a/3b, THREADING (2026-12-25 fix): the hooks must report from the threads games run on ------------------
+// Every game runs on a runner worker thread (GoldFishRunner, --batch), never the static-init thread that arms the hooks.
+// The verify hook was thread_local (armed on main only), so a real run's verify counted NOTHING -- match=0 beside
+// probes=103560, a vacuous pass the single-thread RISK 3a test above could not see. And the probe silenced the census by
+// nulling the shared hook pointer and restoring it, which raced across batch workers and left it null for good.
+namespace
+{
+std::atomic<int> g_xthread_verdicts[5] = {};
+void CountVerdictXThread(int v) { g_xthread_verdicts[v].fetch_add(1); }
+}
+TEST_CASE("Wild Pair B6c RISK 3a: the verify hook armed on one thread reports events resolved on another")
+{
+    LoadWp6c();
+    for (auto& v : g_xthread_verdicts) { v = 0; }
+    void (*const old)(int) = g_champion_expect_hook;
+    g_champion_expect_hook = &CountVerdictXThread;   // armed here, as the static-init Installer arms it on main
+    std::thread worker([]
+    {
+        const std::vector<int> pins{ 0, kChampionExpectMark, ChampionExpectCode(1, 3, true) };
+        ScriptedProphetsChampion scope(pins);
+        bool ex = false;
+        ConsumeChampionStreamPin(3, true, ex, 1);   // matches the probe's view
+    });
+    worker.join();
+    g_champion_expect_hook = old;
+    CHECK(g_xthread_verdicts[0].load() == 1);       // 0 under the old thread_local hook: the vacuous pass
+    CHECK(g_xthread_verdicts[1].load() + g_xthread_verdicts[2].load() + g_xthread_verdicts[3].load()
+          + g_xthread_verdicts[4].load() == 0);
+}
+
+TEST_CASE("Wild Pair B6c RISK 3b: concurrent probe-and-fans never disarm the census hook (a per-thread silence)")
+{
+    LoadWp6c();
+    GameState s = StampedWp6c(true);
+    PutW6c(s, "Wild Pair", 1);
+    PutW6c(s, "Swamp", 50);
+    PutW6c(s, "Swamp", 51);
+    Card h = Dw6c("Hunted Horror").card;
+    h.m_number = 20;
+    s.players[0].hand.push_back(h);
+    LibW6c(s, "Elderscale Wurm", 104);                               // a 14 to find: the fan probes
+    LibW6c(s, "Forest", 900);
+    TurnSolver::Plan base;
+    base.actions = { CastW6c("Hunted Horror") };
+    base.land_decided = true;
+    REQUIRE(TurnSolver::WildPairPlanMayChooseForTest(s, base));
+
+    TurnSolver::ArmWildPairCensusForTest();
+    void (*const armed)(const GameState&, int, int) = g_wildpair_unpinned_hook;
+    REQUIRE(armed != nullptr);
+    const long long probes0 = TurnSolver::WildPairProbesForTest();
+    std::atomic<int> disarmed_seen{0};
+    auto run = [&]
+    {
+        for (int i = 0; i < 200; ++i)
+        {
+            (void)TurnSolver::SubdecisionAxesForTest(s, /*is_pre_combat=*/true, { base });
+            if (g_wildpair_unpinned_hook != armed) { disarmed_seen.fetch_add(1); }   // another thread's probe nulled it
+        }
+    };
+    std::thread a(run), b(run);
+    a.join();
+    b.join();
+    CHECK(TurnSolver::WildPairProbesForTest() > probes0);            // the fans really probed
+    CHECK(disarmed_seen.load() == 0);
+    CHECK(g_wildpair_unpinned_hook == armed);                        // still armed: the census can still report
+    CHECK(g_wildpair_probe_silence == 0);
+    g_wildpair_unpinned_hook = nullptr;
 }
 
 // ---- 4. RISK 4 ---------------------------------------------------------------------------------------------------

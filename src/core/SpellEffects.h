@@ -16900,7 +16900,18 @@ inline int ChampionExpectCode(int kind, int ranks, bool decline)
 }
 inline thread_local const std::vector<int>* g_champion_expect = nullptr;   // the codes (after the mark)
 inline thread_local bool g_champion_expect_all_forced = false;
-inline thread_local void (*g_champion_expect_hook)(int verdict) = nullptr;
+// The verify's report hook. A PROCESS-WIDE pointer, set once at static init (TurnSolver.cpp wildpaircensus::Installer)
+// before any game thread exists and never written again outside unit tests. It was thread_local until 2026-12-25, which
+// armed it only on the static-init (main) thread: every game runs on a runner worker thread (GoldFishRunner, --batch),
+// so the verify reported NOTHING -- match=0 and every must-be-0 counter 0 beside probes=103560, a vacuous pass.
+inline void (*g_champion_expect_hook)(int verdict) = nullptr;
+// THE PROBE'S SILENCE (per thread): > 0 while this thread runs a champion probe's apply (TurnSolver.cpp champprobe::Scope).
+// The probe's fronts are not resolutions of a searched frame and its nested continuations' verified pins are not the
+// scored apply, so neither the verify hook above nor the Wild Pair census hook (g_wildpair_unpinned_hook) may count
+// them. A thread-local counter, never a save / null / restore of the shared hook pointers: that (the 2026-12-25 defect)
+// raced across --batch worker threads -- one thread's restore of a null another had saved left the census hook null for
+// good (no [wildpair-axis] census lines from a pooled batch), and a probe on one thread silenced every other thread.
+inline thread_local int g_wildpair_probe_silence = 0;
 struct ScriptedProphetsChampion
 {
     const std::vector<int>* saved;
@@ -16936,7 +16947,7 @@ struct ScriptedProphetsChampion
     }
     ~ScriptedProphetsChampion()
     {
-        if (verifying && g_champion_expect == &expect && g_champion_expect_hook != nullptr
+        if (verifying && g_champion_expect == &expect && g_champion_expect_hook != nullptr && g_wildpair_probe_silence == 0
             && g_prophets_champion_cursor < static_cast<int>(expect.size()))
         { g_champion_expect_hook(3); }
         g_prophets_champion_pins = saved; g_prophets_champion_cursor = saved_cursor; --g_champion_scope_depth;
@@ -16969,7 +16980,7 @@ inline int ConsumeChampionStreamPin(int ranks, bool decline, bool& exhausted, in
     const std::vector<int>* pins = g_prophets_champion_pins;
     const int ordinal = g_prophets_champion_cursor++;
     if (g_champion_stream_probe != nullptr) { g_champion_stream_probe(ordinal, std::max(0, ranks), decline, kind); }
-    if (g_champion_expect_hook != nullptr)   // the probe-fidelity verify (above); off unless MTG_WILDPAIR_PROBE_VERIFY
+    if (g_champion_expect_hook != nullptr && g_wildpair_probe_silence == 0)   // the probe-fidelity verify (above); off unless MTG_WILDPAIR_PROBE_VERIFY
     {
         const int r = std::max(0, ranks);
         if (g_champion_expect_all_forced) { g_champion_expect_hook(r + (decline && r > 0 ? 1 : 0) > 1 ? 4 : 0); }
@@ -26371,7 +26382,8 @@ inline constexpr const char* kWildPairFailToFind  = "(search: find nothing, then
 // 10 = a Dreadnought menu truncated at SacPowerMenu's cap (a silent lossy cut if it ever happened). B6b: 11 = a post-combat
 // tail (TurnSolver::SplitPostCombatTail) carrying a Wild Pair-deck event, which the champion probe never applies (no such
 // deck: only KeepManaProvider defers).
-// Null = off (every build).
+// Null = off (every build). Process-wide, set once at static init; a champion probe silences it per thread through
+// g_wildpair_probe_silence (the hook itself returns), never by nulling this shared pointer.
 inline void (*g_wildpair_unpinned_hook)(const GameState&, int width, int kind) = nullptr;
 // The synthesized search spec for total X: any creature card, put onto the battlefield, "you may", then shuffle, with
 // tutor_exact_total_pt = X (TutorNumericFilterOk). One cached spec per total, so a provider reads a stable object; the

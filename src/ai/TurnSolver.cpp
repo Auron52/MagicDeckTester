@@ -113239,22 +113239,20 @@ static void Note(int ordinal, int ranks, bool decline, int kind)
     { r->gap = true; wildpairfan::g_gaps.fetch_add(1, std::memory_order_relaxed); return; }
     r->seq.push_back(Opt{ ranks, decline, kind });
 }
-// Installs the probe; the no-greedy census hook and the verify hook are silenced (a probe's fronts are not resolutions
-// of a searched frame, and a nested continuation's verified pins inside a probe are not the scored apply).
+// Installs the probe; the no-greedy census hook and the verify hook are silenced on THIS thread (a probe's fronts are not
+// resolutions of a searched frame, and a nested continuation's verified pins inside a probe are not the scored apply)
+// through the thread-local g_wildpair_probe_silence -- never by nulling the process-wide hook pointers, which raced
+// across --batch worker threads and left the census hook null for good (2026-12-25; see SpellEffects.h).
 struct Scope
 {
     Rec* old_rec;
     void (*old_probe)(int, int, bool, int);
-    void (*old_hook)(const GameState&, int, int);
-    void (*old_verify)(int);
     explicit Scope(Rec& r)
-        : old_rec(t_rec), old_probe(g_champion_stream_probe), old_hook(g_wildpair_unpinned_hook),
-          old_verify(g_champion_expect_hook)
-    { t_rec = &r; g_champion_stream_probe = &Note; g_wildpair_unpinned_hook = nullptr; g_champion_expect_hook = nullptr; }
+        : old_rec(t_rec), old_probe(g_champion_stream_probe)
+    { t_rec = &r; g_champion_stream_probe = &Note; ++g_wildpair_probe_silence; }
     ~Scope()
     {
-        t_rec = old_rec; g_champion_stream_probe = old_probe; g_wildpair_unpinned_hook = old_hook;
-        g_champion_expect_hook = old_verify;
+        t_rec = old_rec; g_champion_stream_probe = old_probe; --g_wildpair_probe_silence;
     }
     Scope(const Scope&) = delete;
     Scope& operator=(const Scope&) = delete;
@@ -121866,7 +121864,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         {
             // The identity skip's count (census only; MTG_WILDPAIR_AXIS_STATS): a plan that can raise an event but
             // provably offers no choice is not probed (RISK 3b). Counted here, where every plan is looked at.
-            const bool count_skips = g_wildpair_unpinned_hook != nullptr && !wp_verify;
+            const bool count_skips = g_wildpair_unpinned_hook != nullptr && g_wildpair_probe_silence == 0 && !wp_verify;
             for (const TurnSolver::Plan& p : all)
             {
                 if (!p.champion_pins.empty()) { continue; }
@@ -139979,6 +139977,7 @@ inline std::atomic<long long> g_total_drift{0}, g_unprobed{0}, g_menu_truncated{
 inline const char* const kWhich[4] = { "fetch", "sacrifice-set", "rider-target", "emissary-type" };
 static void Note(const GameState& s, int width, int kind)
 {
+    if (g_wildpair_probe_silence > 0) { return; }   // inside a champion probe's apply (champprobe::Scope)
     if (kind == 8) { g_total_drift.fetch_add(1, std::memory_order_relaxed); return; }
     if (kind == 9) { g_unprobed.fetch_add(1, std::memory_order_relaxed); return; }
     if (kind == 10) { g_menu_truncated.fetch_add(1, std::memory_order_relaxed); return; }
