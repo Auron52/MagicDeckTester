@@ -207,7 +207,7 @@ Card CardFromJson(const json& j)
 // enters, choose" choice the scratch lost -- fc_diag 16's "battlefield ... codec-equal" diffs.)
 // Adding a member to Permanent or Card fails these guards: list it here (Permanent) or in CardToJson / CardFromJson
 // (Card), then update the size. (Dominance.h guards Permanent's size for its own reasons as well.)
-// PREMERGE: measure at first compile (see Dominance.h)
+// 344 measured at the control-deck pre-merge's first compile (GCC 13; P9 / P15 / P18 bits share one run).
 static_assert(sizeof(Permanent) == 344, "Permanent changed: put the new member on the duel wire (MTG_PERM_FIELDS)");
 #if !defined(_MSC_VER)   // measured on GCC; a new member trips it on the Linux builds (MSVC's layout is not measured)
 static_assert(sizeof(Card) == 136, "Card changed: put the new member on the duel wire (CardToJson / CardFromJson)");
@@ -774,9 +774,9 @@ std::vector<int> IndicesOf(const GameState& s, const std::vector<int>& nums)
 
 // ---- StackEntry ------------------------------------------------------------------------------------------------------
 #if !defined(_MSC_VER)   // measured on GCC (as Card's guard above)
-// PREMERGE: measure at first compile -- 392 is P19 alone (estimated); StackEntry also gained P4/P5 `modal` (ModalPlan),
-// P5 exile_if_to_graveyard, P13 cast_copy and W1-1 int16 scry_pin on sibling branches, none counted here.
-static_assert(sizeof(StackEntry) == 392, "StackEntry changed: put the new member on the duel wire (StackEntryToJson)");
+// 424 measured at the control-deck pre-merge's first compile (GCC 13): P19 splice_pack, P4 `modal` (ModalPlan), P5
+// exile_if_to_graveyard, P13 cast_copy and W1-1's int16 scry_pin -- every one on the wire below.
+static_assert(sizeof(StackEntry) == 424, "StackEntry changed: put the new member on the duel wire (StackEntryToJson)");
 static_assert(sizeof(ManaPool) == 44, "ManaPool changed: put the new member on the duel wire (StackEntryToJson)");
 #endif
 namespace
@@ -862,6 +862,15 @@ json StackEntryToJson(const GameState& s, const StackEntry& e)
     if (!e.tutor_target.empty()) { j["tutor_target"] = e.tutor_target; }
     if (!e.chosen_float_color.empty()) { j["float_color"] = e.chosen_float_color; }
     if (!e.splice_pack.empty()) { j["splice_pack"] = e.splice_pack.str(); }   // P19: the revealed splice pack (public)
+    // P4: a modal spell's chosen modes and per-mode targets (announced on casting, CR 700.2 / 601.2b-c: public). tgt[i]
+    // is a card number (the wire's permanent identity) or a relative player / window code -- the same in both states.
+    if (!e.modal.Empty())
+    {
+        json m = json::array();
+        m.push_back(static_cast<int>(e.modal.mask));
+        for (int t : e.modal.tgt) { m.push_back(t); }
+        j["modal"] = std::move(m);
+    }
     if (!(e.land_put_credit == ManaPool{})) { j["land_put_credit"] = PoolToJson(e.land_put_credit); }
     return j;
 }
@@ -949,6 +958,14 @@ StackEntry StackEntryFromJson(const GameState& s, const json& j)
     e.tutor_target = j.value("tutor_target", std::string());
     e.chosen_float_color = j.value("float_color", std::string());
     e.splice_pack = j.value("splice_pack", std::string());   // P19
+    if (j.contains("modal"))   // P4
+    {
+        const json& m = j["modal"];
+        if (!m.is_array() || m.size() != static_cast<std::size_t>(kMaxModalModes) + 1)
+        { throw ProtocolGap("stack entry: modal plan shape"); }
+        e.modal.mask = static_cast<std::uint8_t>(m[0].get<int>());
+        for (int i = 0; i < kMaxModalModes; ++i) { e.modal.tgt[static_cast<std::size_t>(i)] = m[static_cast<std::size_t>(i) + 1].get<int>(); }
+    }
     if (j.contains("land_put_credit")) { e.land_put_credit = PoolFromJson(j["land_put_credit"]); }
     return e;
 }

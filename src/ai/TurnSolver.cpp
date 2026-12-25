@@ -116527,7 +116527,7 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     return plans;
 }
 
-static constexpr std::size_t kPlanDomAssertedSize = 872;   // +24 (P17, ESTIMATED -- not compiled): Plan::doth_put_ext.
+static constexpr std::size_t kPlanDomAssertedSize = 872;   // +24 (P17): Plan::doth_put_ext. 872 MEASURED (GCC 13) at the pre-merge.
 // (was 848)   // +24: Plan::call_tera_choices (Call-created Terastodon triggers, keyed below); earlier changes documented in git history.
 // Recheck after integrating Boars axes with dynamic Mihail choices.
 // ---- PLAN-LEVEL SUBSET DOMINANCE CENSUS (MTG_PLANDOM_CENSUS, default OFF) ----------------------

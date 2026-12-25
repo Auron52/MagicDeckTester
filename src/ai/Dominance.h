@@ -238,8 +238,8 @@
 // (time_counters had taken it, 328 -> 336), so the 4 stamp bytes pushed the two 8-aligned InternedNames: 344.
 // MSVC confirmed by CI (the 336 assert fired, run 51683744145); GCC computed 344 from the same layout -- confirm at
 // the first local build.
-// PREMERGE: measure at first compile -- P9's two regen bits join the same run (22 bits, still 3 bytes, so 344 is
-// expected), plus whatever later picks add.
+// Control-deck pre-merge (2026-12-25): P9's two regen bits and P18's three Monument bits join the same run; 344
+// MEASURED (GCC 13) at the first integrated compile.
 static_assert(sizeof(Permanent) == 344,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -305,8 +305,8 @@ static_assert(std::is_trivially_copyable_v<Permanent>,
 // 216 -> 224 (W1-3, Approach of the Second Sun): Player gained `named_recast_casts`, the per-game count of casts of a
 // win_on_named_recast_from_hand spell. FUTURE-DETERMINING (a second cast from hand wins), so it IS folded in Build(),
 // gated on nonzero so every deck without the card keeps its exact prior key.
-// PREMERGE: measure at first compile (W1-2 and W1-3 EACH added one int to Player: 224 or 232 stacked; larger single
-// value kept)
+// Control-deck pre-merge (2026-12-25): W1-2 and W1-3 together -- 224 MEASURED (GCC 13): both ints fit the 8-aligned
+// tail, so the stacked size did not move past either branch's own figure.
 static_assert(sizeof(Player) == 224,
               "Player changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -764,8 +764,11 @@ static_assert(sizeof(Player) == 224,
 // athreos_coin_ids, so exactly +24 on GCC and MSVC). NOT folded: a function of the board at every clean boundary (see
 // its GameState note). 1920 -> 1944 (computed, not built: confirm at the first compile; P5's flashback_grants is a
 // second +24 on a sibling branch, so the integrated number is 1968).
-// PREMERGE: measure at first compile (W1-2 1920, W1-3 alone 1912, P11 alone 1904, P3 alone 1896, P5 alone 1920, P15/P16 +0, P17 +24 est., P7 1944 off 1920 -- the sum is certainly larger; larger kept)
-static_assert(sizeof(GameState) == 1944,   // control-injection lock bytes (Zombies marker and deck constants before)
+// 2000 MEASURED (GCC 13) at the control-deck pre-merge's first compile (2026-12-25): every write-ahead branch's
+// GameState members together (W1-2, W1-3, P11 masks, P3 turn_player_locks, P5 flashback_grants, P14 / P15 deck
+// constants, P17 scripted_doth_put_ext, P7 aura_host_links, P18 / P19 / W1-5 additions). Each was classified on its
+// own branch (folded or a deck constant); nothing new was introduced by the merge itself.
+static_assert(sizeof(GameState) == 2000,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
