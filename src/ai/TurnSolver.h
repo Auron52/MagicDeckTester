@@ -55,6 +55,9 @@ struct ContPins
     std::vector<int> incinerator_targets;
     std::vector<int> call_tera_choices; // one live menu rank per Call-created Terastodon trigger
     std::vector<int> reflect_targets;   // Plan::reflect_targets (the continuation's own sweeper's reflections)
+    // Plan::exchange_entry_pins (P27-X): the continuation's OWN exchange entry stream (Confusion in the Ranks' entries
+    // that no cast / land pin keys), from element 0 -- see "THE ENTRY STREAM", core/SpellEffects.h.
+    std::vector<std::int32_t> exchange_entry_pins;
     std::vector<int> look_top;      // Plan::look_top_pins (the continuation's own Risen Reef looks / orders)
     std::vector<int> dredge;        // physical graveyard card number per optional draw; 0 = normal draw
     int put_bounce = -1;   // Plan::bounce_choice as the put-Karoo pin (a Genesis Wave the continuation
@@ -72,6 +75,7 @@ struct ContPins
             || putback >= 0 || !look_top.empty() || !dredge.empty() || !incinerator_targets.empty()
             || !call_tera_choices.empty()
             || !reflect_targets.empty()
+            || !exchange_entry_pins.empty()   // P27-X
             || !champion.empty() || mihail.IsPinned();
     }
 };
@@ -2038,6 +2042,14 @@ public:
         // in resolution order. Empty == every choice takes the list's front. A DURING-CAST axis
         // (ContPins::reflect_targets), fanned by AppendSubdecisionAxes on reflect_armed decks only.
         std::vector<int> reflect_targets;
+        // P27-X (NO GREEDY PICK INSIDE THE SEARCH WINDOW): Confusion in the Ranks' EXCHANGE ENTRY STREAM -- the searched
+        // targets of every exchange entry of this plan's apply that no cast pin (Action::exchange_pin) or land pin
+        // (land_exchange_pin) keys: tokens, Treasures, Vial puts, reanimation / puts, blink returns, a held fetch's later
+        // crack, nested entrants. Flat, stride kExchangeEntryStride (core/SpellEffects.h): [entrant m_number, slot0..3]
+        // per entry in replay order. Filled by AppendSubdecisionAxes' exchange fan (one clone per distinct outcome);
+        // consumed in BOTH worlds through ExchangeEntryPinScope (ApplyPlanDirect, AIEngine::TakeTurn, ContPinScope).
+        // Empty on every plan of every game without the card. +24 bytes (kPlanDomAssertedSize).
+        std::vector<std::int32_t> exchange_entry_pins;
         // bp_pre -- the FOURTH breakpoint axis beside bp_choice / bp_at / bp_all: the earlier entries
         // of a deviation SEQUENCE (MTG_BP_DEV_SEQ; docs/design/bp-empty-arm-deferred-site.md 6.1).
         // bp_pre[i] is the continuation choice at

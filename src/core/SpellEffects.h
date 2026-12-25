@@ -73232,7 +73232,19 @@ inline bool ParseExchangePin(const std::string& s, std::array<std::int32_t, 4>& 
 inline void ArmExchangePins(GameState& state, int entrant_number, const std::string& pin)
 {
     std::array<std::int32_t, 4> t{};
-    if (entrant_number == 0 || !ParseExchangePin(pin, t)) { return; }
+    if (entrant_number == 0) { return; }
+    // P27-X: the sentinel "X?" (a cast or land whose entry the exchange fan is still resolving) OWNS its entry: it is
+    // keyed with every slot unpinned, so the plan's ENTRY STREAM (Plan::exchange_entry_pins, below) never counts it as
+    // one of its own entries -- the cast/land probe answers for it. Before P27-X "X?" armed nothing, which was the same
+    // pick (every slot unpinned -> the default); only the stream needs to tell the two apart. Stamped games only (the
+    // sentinel exists nowhere else).
+    if (pin == kExchangeUnresolved)
+    {
+        state.scripted_exchange_entrant = entrant_number;
+        state.scripted_exchange_targets.fill(0);
+        return;
+    }
+    if (!ParseExchangePin(pin, t)) { return; }
     state.scripted_exchange_entrant = entrant_number;
     state.scripted_exchange_targets = t;
 }
@@ -73275,6 +73287,116 @@ struct FetchExchangeRedirectScope
     FetchExchangeRedirectScope(const FetchExchangeRedirectScope&)            = delete;
     FetchExchangeRedirectScope& operator=(const FetchExchangeRedirectScope&) = delete;
 };
+
+// ---- P27-X: THE ENTRY STREAM (every exchange entry that is neither a pinned cast nor a pinned land drop) -------------
+// NO GREEDY PICK INSIDE THE SEARCH WINDOW (CLAUDE.md hard rule). A cast entrant carries Action::exchange_pin and a land
+// drop Plan::land_exchange_pin; every OTHER entry -- a token (CreateToken / CreateTokens, Treasure E36), a Vial put, a
+// reanimation or other put, a blink return, a held fetch activated later (the fetched land, OnLandEntered), a land put
+// by a ramp spell, a nested entrant inside a cascade, a Saga's free cast -- used to take DecisionProvider::ExchangeTargetPick
+// with depth remaining. Now each such entry is a searched sub-decision through ONE plan-level list:
+//   * Plan::exchange_entry_pins (and ContPins::exchange_entry_pins for a breakpoint continuation): flat int32, stride
+//     kExchangeEntryStride: [entrant m_number, slot0, slot1, slot2, slot3] per entry, in REPLAY ORDER (slots in
+//     ExchangePinString's meaning: the m_number each successive trigger targets; 0 = that slot has no legal target).
+//   * COUNTED ENTRY (FireExchangeWatchersFor -> ExchangeEntryStreamTake): not keyed by a cast/land pin (nor by the "X?"
+//     sentinel, see ArmExchangePins), at least one trigger has a legal target, the CHOOSER is the active player (the
+//     passive goldfish opponent's pick is its model, Q-B5-16, never our search's choice), a stream is installed, the
+//     entry happens on the stream's HOME GameState (a speculative copy -- an enumeration probe, a payment trial --
+//     never consumes it), and no tap speculation is running. The same rule in both worlds.
+//   * CONSUMPTION: the first element at or after the cursor whose entrant is this entrant (identity-checked, so an
+//     element meant for an entry this world does not make is skipped rather than misapplied; a re-entering permanent
+//     takes its next element).
+//   * INSTALLATION (ExchangeEntryPinScope): ApplyPlanDirect (every apply, a fresh cursor), AIEngine::TakeTurn (the
+//     committed plan), and ContPinScope (a breakpoint continuation, both worlds, when it carries elements). A mid-turn
+//     re-solve is a fresh plan: its own list, from 0.
+//   * SEARCH (AppendSubdecisionAxes' exchange fan, TurnSolver.cpp): each plan is replayed under the probe below; an
+//     entry past the list with one outcome is recorded as forced (no width); the first entry with two or more outcomes
+//     (ExchangeOutcomeOffers -- the sound identity folds) publishes them and the plan is cloned once per outcome, until
+//     no entry past the list remains. Beyond the horizon (a playout plan is never fanned) and in human play (the board
+//     prompt) the default pick stands.
+inline constexpr int kExchangeEntryStride = 1 + kExchangePinSlots;
+struct ExchangeEntryStream
+{
+    const std::vector<std::int32_t>* pins = nullptr;   // the plan's list (stride kExchangeEntryStride)
+    std::size_t cursor = 0;                            // next element index
+    const GameState* home = nullptr;                   // the state the plan is applied to
+};
+inline thread_local ExchangeEntryStream* g_exchange_entry_stream = nullptr;
+// THE STREAM PROBE (the exchange fan only). `owner` is the probed plan's list: a nested apply of any other plan (its
+// own stream) never feeds it. `rival` is the cast/land probe's answer vector of the same replay: once it is non-empty an
+// earlier choice is open, so later entries (whose board depends on it) are left to the next pass.
+struct ExchangeEntryProbe
+{
+    const std::vector<std::int32_t>* owner = nullptr;
+    std::vector<std::int32_t>* forced = nullptr;        // single-outcome entries reached before any open choice
+    std::vector<std::string>* offer = nullptr;          // the first open entry's outcome offers (pin strings)
+    std::int32_t entrant = 0;                           // ...and its entrant
+    const std::vector<std::string>* rival = nullptr;
+    bool closed = false;
+};
+inline thread_local ExchangeEntryProbe* g_exchange_entry_probe = nullptr;
+struct ExchangeEntryProbeScope
+{
+    ExchangeEntryProbe* prev;
+    explicit ExchangeEntryProbeScope(ExchangeEntryProbe* p) : prev(g_exchange_entry_probe) { g_exchange_entry_probe = p; }
+    ~ExchangeEntryProbeScope() { g_exchange_entry_probe = prev; }
+    ExchangeEntryProbeScope(const ExchangeEntryProbeScope&)            = delete;
+    ExchangeEntryProbeScope& operator=(const ExchangeEntryProbeScope&) = delete;
+};
+// `enable` = the game is stamped (ExchangeWatcherStamped): unstamped, the scope does nothing at all (byte-identity).
+// Stamped, it ALWAYS installs -- an empty list included -- so an outer plan's stream never leaks into a nested apply.
+struct ExchangeEntryPinScope
+{
+    ExchangeEntryStream  stream;
+    ExchangeEntryStream* prev_stream = nullptr;
+    ExchangeEntryProbe*  prev_probe  = nullptr;
+    bool on = false;
+    ExchangeEntryPinScope(const std::vector<std::int32_t>& pins, const GameState& home, bool enable)
+    {
+        if (!enable) { return; }
+        on = true;
+        prev_stream = g_exchange_entry_stream;
+        prev_probe  = g_exchange_entry_probe;
+        stream.pins   = &pins;
+        stream.cursor = 0;
+        stream.home   = &home;
+        g_exchange_entry_stream = &stream;
+        if (g_exchange_entry_probe != nullptr && g_exchange_entry_probe->owner != &pins) { g_exchange_entry_probe = nullptr; }
+    }
+    ~ExchangeEntryPinScope()
+    {
+        if (!on) { return; }
+        g_exchange_entry_stream = prev_stream;
+        g_exchange_entry_probe  = prev_probe;
+    }
+    ExchangeEntryPinScope(const ExchangeEntryPinScope&)            = delete;
+    ExchangeEntryPinScope& operator=(const ExchangeEntryPinScope&) = delete;
+};
+// Append one element (an entrant and its pin string, ExchangePinString's form; "X" or an unparsable pin = every slot 0).
+inline void AppendExchangeEntryPin(std::vector<std::int32_t>& list, std::int32_t entrant, const std::string& pin)
+{
+    std::array<std::int32_t, 4> t{};
+    ParseExchangePin(pin, t);   // fills 0 on failure
+    list.push_back(entrant);
+    for (int k = 0; k < kExchangePinSlots; ++k) { list.push_back(t[static_cast<std::size_t>(k)]); }
+}
+// Diagnostic / viewer label: "e<entrant>=X<n>,<n>;..." (empty list -> "").
+inline std::string ExchangeEntryPinsLabel(const std::vector<std::int32_t>& list)
+{
+    std::string s;
+    for (std::size_t i = 0; i + kExchangeEntryStride <= list.size(); i += kExchangeEntryStride)
+    {
+        if (!s.empty()) { s += ';'; }
+        s += 'e';
+        s += std::to_string(list[i]);
+        s += "=X";
+        for (int k = 0; k < kExchangePinSlots; ++k)
+        {
+            if (k > 0) { s += ','; }
+            s += std::to_string(list[i + 1 + static_cast<std::size_t>(k)]);
+        }
+    }
+    return s;
+}
 
 // THE SOUND OUTCOME FOLD. `slots[j]` = trigger j's FULL legal list (battlefield indices; a provider prune here could
 // remove the "filler" a void later trigger needs, so it is not applied per slot); `allowed` = the provider-restricted
@@ -73381,12 +73503,64 @@ inline std::vector<std::string> ExchangeOutcomeOffers(const GameState& state, in
 }
 
 
+// P27-X: THE ENTRY STREAM'S ONE READER (see "THE ENTRY STREAM" above). Called by FireExchangeWatchersFor for an entry
+// that no cast/land pin keys and that has at least one legal target; `legal_of[j]` / `search_of[j]` are trigger j's full
+// and provider-restricted lists (both empty when it has no legal target). Returns true with `out` = the slots to pin
+// (the stream's element, or -- inside the fan's probe -- the single outcome recorded as forced); false = the default
+// pick (no stream, not a counted entry, or the probe captured this entry's open choice: that replay is discarded).
+inline bool ExchangeEntryStreamTake(GameState& state, int entrant_number, int chooser, int ei,
+                                    const std::vector<std::vector<int>>& legal_of,
+                                    const std::vector<std::vector<int>>& search_of,
+                                    std::array<std::int32_t, 4>& out)
+{
+    ExchangeEntryStream* const st = g_exchange_entry_stream;
+    if (st == nullptr || st->pins == nullptr || st->home != &state || g_tap_speculating) { return false; }
+    if (chooser != state.active_player_index) { return false; }   // the passive opponent's model (Q-B5-16)
+    const std::vector<std::int32_t>& v = *st->pins;
+    const std::size_t n = v.size() / static_cast<std::size_t>(kExchangeEntryStride);
+    for (std::size_t i = st->cursor; i < n; ++i)
+    {
+        const std::size_t at = i * static_cast<std::size_t>(kExchangeEntryStride);
+        if (v[at] != entrant_number) { continue; }
+        for (int k = 0; k < kExchangePinSlots; ++k) { out[static_cast<std::size_t>(k)] = v[at + 1 + static_cast<std::size_t>(k)]; }
+        st->cursor = i + 1;
+        return true;
+    }
+    ExchangeEntryProbe* const pr = g_exchange_entry_probe;
+    if (pr == nullptr || pr->closed || pr->owner != st->pins || pr->forced == nullptr || pr->offer == nullptr) { return false; }
+    if (pr->rival != nullptr && !pr->rival->empty()) { return false; }   // an earlier cast/land choice is open
+    std::vector<int> allowed;
+    for (std::size_t j = 0; j < legal_of.size(); ++j)
+    {
+        for (const int bi : (search_of[j].empty() ? legal_of[j] : search_of[j]))
+        { if (std::find(allowed.begin(), allowed.end(), bi) == allowed.end()) { allowed.push_back(bi); } }
+    }
+    const std::vector<std::string> offers = ExchangeOutcomeOffers(state, ei, legal_of, allowed);
+    if (offers.size() >= 2)
+    {
+        *pr->offer  = offers;
+        pr->entrant = entrant_number;
+        pr->closed  = true;
+        return false;
+    }
+    // One outcome (or none): no width. Recorded as the stream's next element, so the final apply consumes it in order
+    // exactly as this replay used it.
+    std::array<std::int32_t, 4> t{};
+    if (!offers.empty()) { ParseExchangePin(offers.front(), t); }
+    pr->forced->push_back(entrant_number);
+    for (int k = 0; k < kExchangePinSlots; ++k) { pr->forced->push_back(t[static_cast<std::size_t>(k)]); }
+    out = t;
+    return true;
+}
+
 // THE WATCHER. Fires every exchange trigger the entrant with per-copy number `entrant_number` causes (none unless the
 // game is stamped, the entrant is still on the battlefield and triggers, and a non-projection watcher is out). Every enter
 // route reaches it: the universal cascade (ExchangeAfterCascade, at its end; non-land entrants), OnLandEntered (every
 // land, every route: played, put, blinked), the passive opponent's land drop, the opponent spawn sites and the
 // opponent-owned linked-exile return (both worlds), Treasure creation (E36). The entrant's keyed pins are consumed here
 // and cleared whatever happens.
+// P27-X: an entry no cast/land pin keys reads the applying plan's ENTRY STREAM (Plan::exchange_entry_pins;
+// ExchangeEntryStreamTake), so the active player's every exchange choice inside the search window is searched.
 inline void FireExchangeWatchersFor(GameState& state, int entrant_number)
 {
     if (!ExchangeWatcherStamped(state) || entrant_number == 0) { return; }
@@ -73439,15 +73613,34 @@ inline void FireExchangeWatchersFor(GameState& state, int entrant_number)
     // Every target UP FRONT, by the entrant's controller.
     const int chooser = state.battlefield[static_cast<std::size_t>(ei)].controller_index;
     const std::string entrant_name = state.battlefield[static_cast<std::size_t>(ei)].card.m_name.str();
+    // P27-X: every trigger's legal and search lists first (nothing below changes the board until the targets are all
+    // chosen), so the entry stream can tell whether this entry is a CHOICE before any target is picked.
+    std::vector<std::vector<int>> legal_of(trigs.size()), search_of(trigs.size());
+    bool any_legal = false;
+    for (std::size_t j = 0; j < trigs.size(); ++j)
+    {
+        bool seen = false;
+        legal_of[j] = ExchangeCandidates(state, ei, chooser, trigs[j].ctrl, &seen);
+        cross_side = cross_side || seen;
+        if (legal_of[j].empty()) { continue; }
+        search_of[j] = ExchangeSearchCandidates(state, ei, chooser, trigs[j].ctrl);
+        any_legal = true;
+    }
+    // ...and the ENTRY STREAM (P27-X): an entry no cast/land pin keys takes the plan's searched element.
+    bool stream_pinned = false;
+    if (!keyed && any_legal)
+    {
+        std::array<std::int32_t, 4> sp{};
+        if (ExchangeEntryStreamTake(state, entrant_number, chooser, ei, legal_of, search_of, sp)) { pins = sp; stream_pinned = true; }
+    }
+    static const bool s_xtrace = EnvOn("MTG_EXCHANGE_TRACE");   // DIAGNOSTIC: every default pick of the active player
     std::vector<int> targets(trigs.size(), 0);
     std::vector<std::vector<int>> probe_slots;
     std::vector<int> probe_allowed;
     std::vector<int> chosen_so_far;
     for (std::size_t j = 0; j < trigs.size(); ++j)
     {
-        bool seen = false;
-        const std::vector<int> legal = ExchangeCandidates(state, ei, chooser, trigs[j].ctrl, &seen);
-        cross_side = cross_side || seen;
+        const std::vector<int>& legal = legal_of[j];
         if (legal.empty())
         {
             if (probing) { probe_slots.emplace_back(); }
@@ -73458,7 +73651,7 @@ inline void FireExchangeWatchersFor(GameState& state, int entrant_number)
             }
             continue;
         }
-        const std::vector<int> search = ExchangeSearchCandidates(state, ei, chooser, trigs[j].ctrl);
+        const std::vector<int>& search = search_of[j];
         if (probing)
         {
             probe_slots.push_back(legal);
@@ -73477,6 +73670,17 @@ inline void FireExchangeWatchersFor(GameState& state, int entrant_number)
             pick = ResolveProvider(state).ExchangeTargetPick(state, chooser, ei, search.empty() ? legal : search,
                                                             chosen_so_far);
             if (std::find(legal.begin(), legal.end(), pick) == legal.end()) { pick = legal.front(); }
+            // P27-X audit trail: a default pick of the active player's own choice is legitimate only beyond the
+            // horizon (a playout plan is never fanned), in human play (prompted below), outside a plan's apply
+            // (combat / end step / upkeep entries -- the disclosed residual, p27x-handoff.md), or on a stale pin.
+            if (s_xtrace && chooser == state.active_player_index && !HumanPlayActive())
+            {
+                std::fprintf(stderr, "[xstream] T%d default pick: entrant=%d trig=%zu keyed=%d stream=%d installed=%d home=%d legal=%zu\n",
+                             state.turn_number, entrant_number, j, keyed ? 1 : 0, stream_pinned ? 1 : 0,
+                             g_exchange_entry_stream != nullptr ? 1 : 0,
+                             (g_exchange_entry_stream != nullptr && g_exchange_entry_stream->home == &state) ? 1 : 0,
+                             legal.size());
+            }
         }
         // HUMAN PLAY (the `target` decision): the human (seat 0) re-asks over the FULL legal list, the pin or default
         // preselected. Null in every search / rollout scope, so autonomous play is unchanged.
