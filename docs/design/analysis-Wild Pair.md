@@ -497,6 +497,17 @@ test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
   * (b) Wild Pair find-nothing: "I presume you meant that 'find nothing' is not offered to the search." -> verify in code.
   * (c) Dreadnought: "Dreadnoughts should only sacrifice other Dreadnoughts off Wild Pair. It should be pruned in casting because
     it is literally strictly worse in Goldfish. (the creatures you sacrifice are at least 12 power)" -> provider prunes.
+    **DONE** (`MTG_WILDPAIR_DREADNOUGHT_PRUNE`, default ON, USER-directed; autonomous play only, the viewer keeps both):
+    (i) a Dreadnought cast from hand is offered only when a Dreadnought is in our library AND a Wild Pair is on our
+    battlefield or in our hand (same-plan cast: Wild Pair ranks first) -- `WildPairProvider::CollectedActionAllowed`;
+    (ii) the sacrifice menu is the ONE option "sacrifice the other Dreadnought that entered this turn" with no "sacrifice it"
+    decline, or nothing (the Dreadnought sacrifices itself) when there is no fresh partner -- new base hook
+    `DecisionProvider::PruneSacPowerMenu` (default: nothing pruned, byte-identical), read in `ResolveSacUnlessTotalPowerEtb`
+    before the ordering. Trigger order checked: Wild Pair resolves first (the engine's fold), the fetched B's trigger
+    sacrifices the cast A (forced), A's trigger finds A gone -> one 12/12 for {1}. An attack-ready Dreadnought from an earlier
+    turn is never traded for a sick one. The idle pass is untouched (only Dreadnought casts are filtered). Tests:
+    `test/unit/test_wildpair_rulings.cpp` (not built). This makes the item-2 Dreadnought post-combat clause dead (it existed
+    to sacrifice attackers) -- item 2 deletes it.
   * (d) Ashen Rider: "We should actually prune Ashen Rider's trigger to one of the opponent's permanents as long as they have
     some. I suppose we should prioritize creatures, largest first, and then lands. We may be able to prune our side as well, but
     I think if we choose the opponent's permanents down to one option we will probaby be okay here in every case that can happen
