@@ -249,20 +249,20 @@ TEST_CASE("EE fix F2: WaveReserveAhead -- the Wave + Grove enablers + 1 for fadi
     PutE(s, "Parallax Wave", 2);
     for (int n = 10; n < 13; ++n) { PutE(s, "Plains", n); }
     // No Opalescence in hand: nothing to reserve for.
-    CHECK(WaveReserveAhead(s) == 0);
+    CHECK(duel::WaveReserveAhead(s) == 0);
     s.players[0].hand.push_back(CardE("Opalescence", 30));
     // Three lands, no land in hand: Opalescence (4) not castable next turn.
-    CHECK(WaveReserveAhead(s) == 0);
+    CHECK(duel::WaveReserveAhead(s) == 0);
     s.players[0].hand.push_back(CardE("Plains", 31));
-    CHECK(WaveReserveAhead(s) == 2);   // the Wave itself + 1 (fading)
+    CHECK(duel::WaveReserveAhead(s) == 2);   // the Wave itself + 1 (fading)
     PutE(s, "Sterling Grove", 40);
-    CHECK(WaveReserveAhead(s) == 3);   // + the Grove exiled first
+    CHECK(duel::WaveReserveAhead(s) == 3);   // + the Grove exiled first
     PutE(s, "Sterling Grove", 41);
-    CHECK(WaveReserveAhead(s) == 0);   // two Groves shroud each other: no loop
+    CHECK(duel::WaveReserveAhead(s) == 0);   // two Groves shroud each other: no loop
     s.battlefield.pop_back();
     // Opalescence already on the battlefield: WaveLoopNeed's own case, not this one.
     PutE(s, "Opalescence", 42);
-    CHECK(WaveReserveAhead(s) == 0);
+    CHECK(duel::WaveReserveAhead(s) == 0);
 }
 
 TEST_CASE("EE fix F4b: a Parallax Wave plan is tried first while their board threatens lethal; a Grove tutor for it "

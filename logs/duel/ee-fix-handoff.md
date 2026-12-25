@@ -85,3 +85,7 @@ SpellEffects.h about 80K and TurnSolver.cpp about 160K.
 
 ## Measurements so far
 None. Nothing has been built or run on the fixes yet.
+
+## Update 23:35 UTC: burst eefix1 finished
+- `build=1 test=none`. The only compile errors were in test_ee_fix.cpp: `WaveReserveAhead` lives in `namespace duel`. They are fixed in the next commit (`duel::WaveReserveAhead`). Every engine TU compiled, so the next build is incremental and only touches the test TU and the link.
+- Next step: rebuild (lane 2 slots, or a new burst tag), then run `build/Release/mtg-test`.
