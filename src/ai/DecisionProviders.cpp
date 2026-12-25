@@ -1051,27 +1051,125 @@ bool WildPairProvider::RestrictedSecondMainLive(const GameState& s) const
     return WildPairSecondMainLive(s);
 }
 
-// CAST ORDER (2d review RISK 4; B6a, 2026-12-25) -- PROVISIONAL: cast order is the USER's decision per deck; surfaced.
-// The generic ranks put creatures (10) before noncreature spells (20), so within one canonical plan Wild Pair resolved
-// after every creature of the same main and its trigger was dead code: "cast Wild Pair, then Hunted Horror for a fetch"
-// (Lotus Bloom / storage-land mana makes it real) was unreachable in one main, and no breakpoint re-solves after a
-// watcher cast. Wild Pair goes FIRST (9, the MTG_WATCHER_ORDER watcher-before-triggerer rank). WEAK DOMINANCE for this
-// list: (a) the plan's spells and their total cost are the same in either order -- no creature in the list is a mana
-// source, a cost reducer, or changes another spell's cost, and the mana solver allocates the plan's sources whatever the
-// order (USER: allocation is the solver's job, never a search branch; 2d round-2 RISK 4, B6c: a plan the joint prepay
-// declines for damage timing -- now only one whose entry can change a hurting tap -- pays per cast under the FULL
-// line-keep rung, LineKeepBound(state, ..), so a Wild Pair-first payment never strands the creature cast the joint
-// allocation would have paid); (b) the only difference is the triggers Wild Pair
-// raises for the creatures cast after it, each a "you may search" whose DECLINE does nothing -- no search, no shuffle
-// (ResolveWildPairTriggers' -2 branch: no library touch) -- and the champion probe-and-fan offers that decline on every
-// trigger, so every outcome of casting Wild Pair after the creatures is reproduced by casting it first and declining.
-// A breakpoint after the Wild Pair cast was the alternative; it buys nothing the rank does not (the decline is searched)
-// and costs a re-solve. Enlightened Tutor / Sterling Grove keep their generic rank (no equally provable order). Re-check
-// if a list adds a creature that makes mana, reduces a cost, or reads the library order on entry.
+// THE FULL CAST ORDER (USER 2026-12-25, VERBATIM: "Yes, Wild Pair should go first, but you should create a full order
+// for review.") -- DRAFT, USER to review (docs/design/analysis-Wild Pair.md, "Cast order -- DRAFT"). LOWER = cast earlier;
+// every card of the list has its own rank (a total order), keyed on its card parameters where it has any. Facts every
+// reason below rests on, read in the engine: (i) a plan's ACTIVATIONS run after its casts (Griselbrand's pay-7 draw,
+// Rhonas's pump, Sterling Grove's sacrifice), so no cast rank decides whether one of them sees a cast; (ii) Wild Pair's
+// fetch SHUFFLES the library (ResolveWildPairTriggers -> ShuffleAfterSearch; a declined trigger touches nothing); (iii)
+// Lotus Bloom's suspend is a {0} special action (Action::Kind::Suspend) dispatched outside the cast sort; (iv) the mana
+// solver allocates a plan's sources whatever the order (USER: allocation is the solver's job, never a search branch; a
+// plan the joint prepay declines for damage timing pays per cast under the FULL line-keep rung, B6c RISK 4), and no
+// creature in the list makes mana, reduces a cost or reads the library on entry; (v) Ancient Tomb is the only source of
+// damage to us. Re-check the reasons if a list adds a mana creature, a cost reducer, a draw on cast, or a damage source.
+//    0 LOTUS BLOOM -- declared for totality (the --cast-order-report, any future sort that admits a suspend): a suspend
+//      costs nothing and touches no other card, so no position changes a line.
+//   10 WILD PAIR -- before every creature (USER, 2026-12-25). Casting it first only ADDS "you may search" triggers for the
+//      creatures cast after it; each trigger's decline does nothing and is searched (the champion probe-and-fan offers it
+//      on every trigger), so every outcome of the other order is reproduced by declining (B6a's weak-dominance argument).
+//   20 PHYREXIAN DREADNOUGHT -- the first creature: its "sacrifice any number of creatures with total power 12 or more"
+//      menu then holds only bodies from earlier turns. A creature cast this turn is summoning sick, and sacrificing 12+
+//      power to keep a 12/12 never raises our power (USER: the Dreadnought "does not increase the power of our creatures"),
+//      so the sets it would add are dominated -- and they are what the menu's unpinned FRONT (least ATTACK power lost)
+//      would pick beyond the horizon: a fresh Hunted Horror + Rhonas (7 + 5 = 12, neither can attack). Its {1} is the
+//      cheapest payment in the list, so it gives up nothing to the damage reducers below. Where it sits relative to Rhonas
+//      does not matter for Rhonas's attack (the 12/12 on the battlefield at combat is the enabler either way).
+//   30 GISELA, BLADE OF GOLDNIGHT -- the damage reducers before every later creature, so the Ancient Tomb taps that pay
+//      for those casts deal less damage (life Griselbrand pays; the own-death rule armed by Griselbrand reads it). Gisela
+//      first of the three: her halving is unconditional (Gisela also doubles damage to the opponent; no noncombat source
+//      in the list, so that half has no order).
+//   40 SERRA'S EMISSARY -- prevents the Tomb's damage entirely when Land is chosen (the choice is searched), so second.
+//   50 ELDERSCALE WURM -- its floor (damage cannot take us below 7) binds only at low life, so the last reducer.
+//   60 HUNTED HORROR -- before Rhonas and Ashen Rider: its two Centaurs give an Ashen Rider (cast, or fetched by Wild Pair
+//      off a Rhonas / Arbiter cast -- all total 10) an OPPONENT permanent for its mandatory exile, where otherwise the
+//      only legal targets may be ours. {B}{B} never taps Ancient Tomb, so its spot costs no life.
+//   70 RHONAS THE INDOMITABLE -- after the Horror (above); its pump is an activation, after every cast anyway.
+//   80 ASHEN RIDER -- after the Horror's Centaurs exist (above).
+//   90 GRISELBRAND -- order-neutral for its draws (an activation, after every cast); placed with the late bodies.
+//  100 IONA, SHIELD OF EMERIA -- inert in a goldfish (the opponent casts nothing); before Arbiter so her Tomb damage, if
+//      any, is absorbed by Arbiter's reset.
+//  110 ARBITER OF KNOLLRIDGE -- the LAST creature: "each player's life total becomes the highest" resets our life AFTER
+//      every earlier cast's Tomb damage this turn, and when our life is the higher one, a later cast raises the
+//      opponent's life by less. Either way later is no worse. (The draft put it before Griselbrand "to raise life before
+//      Griselbrand pays" -- the pay-7 is an activation and runs after every cast, so any rank already does that.)
+//  120 ENLIGHTENED TUTOR -- AFTER every creature, not before (the draft's rank 2): its card goes on TOP, and every Wild Pair
+//      fetch later in the same turn shuffles the library and buries it. Griselbrand's draw -- the only draw a plan holds --
+//      runs after every cast, so the top is still set before he draws. (This is also where the generic order put it:
+//      instants rank 20, after creatures at 10.)
+//  130 STERLING GROVE -- its sacrifice (an activation, after every cast; also a shuffle-then-top tutor) is the part that
+//      matters, and its shroud grant is inert in a goldfish; the cast itself has no order dependency, so last.
+// An OFF-LIST card (a screening arm) keeps its generic tier's place relative to these: a same-turn mana accelerant (a
+// noncreature generic tier below 10, or the ritual / reducer / restrictor tiers 15-18) at 5, before everything it funds;
+// a creature at 105, after Wild Pair and the reducers, before Arbiter and the tutors; anything else at 200 + its generic
+// rank. A tie falls to the name (CastOrderTotalByName).
+namespace
+{
+constexpr int kWpRankLotusBloom  = 0;
+constexpr int kWpRankWildPair    = 10;
+constexpr int kWpRankDreadnought = 20;
+constexpr int kWpRankGisela      = 30;
+constexpr int kWpRankEmissary    = 40;
+constexpr int kWpRankElderscale  = 50;
+constexpr int kWpRankHorror      = 60;
+constexpr int kWpRankRhonas      = 70;
+constexpr int kWpRankRider       = 80;
+constexpr int kWpRankGriselbrand = 90;
+constexpr int kWpRankIona        = 100;
+constexpr int kWpRankArbiter     = 110;
+constexpr int kWpRankTutor       = 120;
+constexpr int kWpRankGrove       = 130;
+constexpr int kWpRankOffAccel    = 5;
+constexpr int kWpRankOffCreature = 105;
+constexpr int kWpRankOffOther    = 200;
+}   // namespace
+
 int WildPairProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
-    if (def.params.cast_creature_enter_tutor_same_total_pt) { return 9; }
-    return DeckProvider::CastOrderRank(s, def);
+    const CardParams& q = def.params;
+    const bool creature = def.card.IsCreature();
+    if (q.suspend_time_counters > 0 && q.sac_for_mana_amount > 0)          { return kWpRankLotusBloom; }
+    if (q.cast_creature_enter_tutor_same_total_pt)                         { return kWpRankWildPair; }
+    if (q.etb_sacrifice_unless_sac_total_power > 0)                        { return kWpRankDreadnought; }
+    if (creature && (q.damage_to_opponents_doubled || q.damage_to_self_prevent_half)) { return kWpRankGisela; }
+    if (creature && q.etb_choose_card_type_protection)                     { return kWpRankEmissary; }
+    if (creature && (q.etb_life_floor > 0 || q.damage_life_floor > 0))     { return kWpRankElderscale; }
+    if (creature && q.etb_opp_creates_tokens > 0)                          { return kWpRankHorror; }
+    if (creature && q.attack_requires_other_power > 0)                     { return kWpRankRhonas; }
+    if (creature && q.etb_exile_target_permanent > 0)                      { return kWpRankRider; }
+    if (creature && q.pay_life_draw_life > 0)                              { return kWpRankGriselbrand; }
+    if (creature && def.card.m_name == "Iona, Shield of Emeria")           { return kWpRankIona; }   // no params: inert
+    if (creature && q.etb_each_player_life_becomes_highest)                { return kWpRankArbiter; }
+    if (q.tutor_to_top)                                                    { return kWpRankTutor; }
+    if (!q.sac_tutor_top_types.empty() || q.grants_other_enchantments_shroud) { return kWpRankGrove; }
+    const int g = DeckProvider::CastOrderRank(s, def);
+    if (creature) { return kWpRankOffCreature; }
+    if (g < 10 || g == 15 || g == 16 || g == 18) { return kWpRankOffAccel; }
+    return kWpRankOffOther + g;
+}
+
+const char* WildPairProvider::CastOrderTierName(int rank) const
+{
+    switch (rank)
+    {
+        case kWpRankLotusBloom:  return "LOTUS BLOOM: suspend is a {0} special action (declared for totality)";
+        case kWpRankOffAccel:    return "OFF-LIST mana accelerant: before what it funds";
+        case kWpRankWildPair:    return "WILD PAIR: before every creature (USER) -- each trigger's decline is searched";
+        case kWpRankDreadnought: return "DREADNOUGHT: first creature -- its sacrifice menu holds no fresh body";
+        case kWpRankGisela:      return "DAMAGE REDUCER: Gisela halves the later Ancient Tomb taps";
+        case kWpRankEmissary:    return "DAMAGE REDUCER: Serra's Emissary (Land) prevents the later Tomb taps";
+        case kWpRankElderscale:  return "DAMAGE REDUCER: Elderscale Wurm's floor of 7";
+        case kWpRankHorror:      return "HUNTED HORROR: its Centaurs are Ashen Rider's opponent targets";
+        case kWpRankRhonas:      return "RHONAS: after the Horror (a fetched Rider finds a Centaur)";
+        case kWpRankRider:       return "ASHEN RIDER: after the Horror's Centaurs";
+        case kWpRankGriselbrand: return "GRISELBRAND: his draw is an activation, after every cast";
+        case kWpRankIona:        return "IONA: inert in a goldfish";
+        case kWpRankOffCreature: return "OFF-LIST creature: after Wild Pair and the reducers, before Arbiter";
+        case kWpRankArbiter:     return "ARBITER: last creature -- its reset absorbs this turn's Tomb damage";
+        case kWpRankTutor:       return "ENLIGHTENED TUTOR: after every Wild Pair fetch (each shuffles the top away)";
+        case kWpRankGrove:       return "STERLING GROVE: its sacrifice (an activation) is what matters";
+        default: break;
+    }
+    return rank >= kWpRankOffOther ? "OFF-LIST card: after the list, in its generic order" : nullptr;
 }
 
 std::vector<std::string> WildPairProvider::TutorCandidates(const GameState& s, int controller,

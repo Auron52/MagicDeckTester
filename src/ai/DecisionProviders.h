@@ -5292,10 +5292,17 @@ public:
     // lands and spells the untapped mana pays. NOT DeckUsesSecondMain (a main 2 every turn, 1.6-4x).
     bool RestrictedSecondMainLive(const GameState& s) const override;
     bool MayOpenRestrictedSecondMain() const override { return true; }
-    // CAST ORDER (2d review RISK 4, B6a) -- PROVISIONAL, USER-owned: Wild Pair (rank 9) before the creatures (10), so
-    // "cast Wild Pair, then a creature" is reachable in one main. A weak-dominance argument (the definition); every
-    // other card keeps the generic rank.
+    // CAST ORDER -- a FULL, tie-free order over every nonland card of the list (USER 2026-12-25: "Yes, Wild Pair should go
+    // first, but you should create a full order for review."). DRAFT, USER to review: the table and the per-rank reasons
+    // are in DecisionProviders.cpp (WildPairProvider::CastOrderRank) and docs/design/analysis-Wild Pair.md ("Cast order --
+    // DRAFT"). Lotus Bloom 0, Wild Pair 10, Phyrexian Dreadnought 20, Gisela 30, Serra's Emissary 40, Elderscale Wurm 50,
+    // Hunted Horror 60, Rhonas 70, Ashen Rider 80, Griselbrand 90, Iona 100, Arbiter of Knollridge 110, Enlightened Tutor
+    // 120, Sterling Grove 130; an off-list card (a screening arm) lands by its generic tier (accelerant 5, creature 105,
+    // anything else 200 + generic). No CastOrderRankLatest ranges: the deck does not opt into breakpoint condemnation,
+    // the ranges' only consumer, so a range would be inert. CastOrderTotalByName: an off-list tie falls to the name.
     int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    bool CastOrderTotalByName() const override { return true; }
+    const char* CastOrderTierName(int rank) const override;
     // Wild Pair's fetch (a WildPairTutorSpec, marked by tutor_exact_total_pt >= 0): ORDER ONLY -- every distinct library
     // name with the entrant's total stays (the champion-stream probe-and-fan branches every rank plus the decline, B6a). The front is the unpinned
     // default (beyond the horizon, the d0 runner, the human prompt's preselection): a legend we already control last (it
