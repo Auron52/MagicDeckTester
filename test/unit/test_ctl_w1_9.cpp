@@ -491,3 +491,36 @@ TEST_CASE("W1-9 E54: against a LONE opposing creature Curtains' Call pairs it wi
     for (const std::vector<int>& set : DestroyTargetSearchSets(s, 0, cc, spec, cc.card.m_color_mask))
     { CHECK_FALSE((holds(set, 60) || holds(set, 61))); }
 }
+
+TEST_CASE("W1-9 E40: Chord of Calling / Green Sun's Zenith still fan exactly their creature targets (tutor_types filter)")
+{
+    // E40 swapped the Chord branch's hard-coded IsCreature() + colour test for the card's own filter
+    // (TutorPutTargetMatches, the resolution's predicate). Both cards list tutor_types ["Creature"], so the fan is the
+    // same: creatures only (an artifact and an instant in the library are never pinned), GSZ green creatures only.
+    // The artifact case (Whir of Invention), which the hard-code got wrong, is tested with Whir below.
+    GameState s = BaseW19();
+    for (int k = 0; k < 7; ++k) { PutW19(s, "Forest", 20 + k); }
+    Player& me = s.players[0];
+    me.library.push_back(CardW19("Llanowar Elves", 60));
+    me.library.push_back(CardW19("Goblin Guide", 61));        // a red creature: Chord yes, GSZ no
+    me.library.push_back(CardW19("Semblance Anvil", 62));     // an artifact: neither
+    me.library.push_back(CardW19("Mystical Teachings", 63));  // an instant: neither
+    {
+        GameState g = s;
+        g.players[0].hand.push_back(CardW19("Chord of Calling", 40));
+        const std::set<std::string> pins = PinsOfW19(TurnSolver::EnumerateMainPlans(g, true), "Chord of Calling");
+        CHECK(pins.count("Llanowar Elves") == 1);
+        CHECK(pins.count("Goblin Guide") == 1);
+        CHECK(pins.count("Semblance Anvil") == 0);
+        CHECK(pins.count("Mystical Teachings") == 0);
+    }
+    {
+        GameState g = s;
+        g.players[0].hand.push_back(CardW19("Green Sun's Zenith", 40));
+        const std::set<std::string> pins = PinsOfW19(TurnSolver::EnumerateMainPlans(g, true), "Green Sun's Zenith");
+        CHECK(pins.count("Llanowar Elves") == 1);
+        CHECK(pins.count("Goblin Guide") == 0);
+        CHECK(pins.count("Semblance Anvil") == 0);
+        CHECK(pins.count("Mystical Teachings") == 0);
+    }
+}
