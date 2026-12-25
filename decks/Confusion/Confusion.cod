@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <deckname></deckname>
+    <comments></comments>
+    <zone name="main">
+        <card number="4" name="Confusion in the Ranks"/>
+        <card number="3" name="Glitterfang"/>
+        <card number="4" name="Norin the Wary"/>
+        <card number="3" name="Genesis Chamber"/>
+        <card number="1" name="Mycosynth Lattice"/>
+        <card number="4" name="Utopia Sprawl"/>
+        <card number="4" name="Enlightened Tutor"/>
+        <card number="3" name="Stomping Ground"/>
+        <card number="1" name="Temple Garden"/>
+        <card number="1" name="Plains"/>
+        <card number="3" name="Mountain"/>
+        <card number="2" name="Forest"/>
+        <card number="1" name="Boros Garrison"/>
+        <card number="4" name="Fleeting Effigy"/>
+        <card number="4" name="Reinforced Ronin"/>
+        <card number="4" name="Wooded Foothills"/>
+        <card number="2" name="Windswept Heath"/>
+        <card number="1" name="Sacred Foundry"/>
+        <card number="3" name="Arid Mesa"/>
+        <card number="2" name="Cultivate"/>
+        <card number="1" name="Ranger of Eos"/>
+        <card number="1" name="Jetmir's Garden"/>
+        <card number="2" name="Karn, the Great Creator"/>
+        <card number="2" name="Wild Growth"/>
+    </zone>
+    <zone name="side">
+        <card number="2" name="Mycosynth Lattice"/>
+        <card number="1" name="Genesis Chamber"/>
+        <card number="1" name="Pithing Needle"/>
+        <card number="1" name="Ratchet Bomb"/>
+        <card number="1" name="The Stone Brain"/>
+        <card number="1" name="Treasure Vault"/>
+        <card number="1" name="Ancient Den"/>
+        <card number="1" name="Great Furnace"/>
+        <card number="1" name="Relic of Progenitus"/>
+        <card number="1" name="The Great Henge"/>
+        <card number="1" name="Cityscape Leveler"/>
+        <card number="1" name="Portal to Phyrexia"/>
+    </zone>
+</cockatrice_deck>
