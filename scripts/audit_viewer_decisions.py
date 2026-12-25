@@ -1450,6 +1450,12 @@ INERT_PARAMS = {
     # P19 Pyromancer Ascension clause 1: the 'may put a quest counter' is folded TAKE (no cost, cap or downside -- the
     # quest_counter_per_attacker precedent), so there is nothing to choose.
     "cast_quest_counter_same_name_gy": "Pyromancer Ascension's 'you may put a quest counter' on a same-name cast -- folded TAKE (a counter has no cost, cap or downside; the quest_counter_per_attacker precedent), no choice",
+    # W3-TRIG E28 (2026-12-25): ward's COST. The ward permanent's controller makes no choice (the trigger is automatic);
+    # the pay-or-decline belongs to the TARGETING opponent and is settled by core/Ward.h's sound fold (pay when able) --
+    # for a human targeting side a named deferral to R9's duel_tax_pay (tools/play/DECISIONS.md "Known gaps").
+    "ward_mana": "ward {N} cost magnitude -- no choice for the card's controller; the targeting side's payment is core/Ward.h's fold (human prompt deferred to R9, DECISIONS.md)",
+    "ward_life": "ward life cost magnitude -- as ward_mana",
+    "ward_life_power": "ward cost = life equal to the permanent's power (Raubahn) -- as ward_mana",
     # Counterspells (2026-12-24).
     "counter_target_spell_exact_mv": "Spell Snare -- a target-legality filter (mana value 2) on the counter rider and the duel counter menus, no choice of its own",
     "counters_target_spell_to_library_top": "Memory Lapse -- the duel counter kind (the countered spell to its library top); the card is goldfish_inert (never cast in goldfish); in a duel it is a searched exchange option (a human: one duel_priority option per target object, W3-R9), no extra choice",
