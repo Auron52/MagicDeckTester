@@ -71,12 +71,14 @@ Walk::Walk(GameState& s, LookaheadCfg& cfg) : s_(s), cfg_(cfg)
     pinned_ = !s.scripted_opp_reaction.empty() && s.scripted_opp_reaction[0] == GameState::kOppReactionPinTag;
     if (pinned_) { pin_ = std::move(s.scripted_opp_reaction); }
     s.scripted_opp_reaction.clear();   // consumed: nothing deeper in this line reads this turn's pin
-    probe_ = duelhook::t_react_probe;
+    // The fan's probe belongs to the PINNED turn its crossing stamped: taken once (and cleared, so a rollout nested in
+    // the rest of this crossing never reports into it). BoundaryFan::Cross restores the thread-local after the crossing.
+    if (pinned_) { probe_ = duelhook::t_react_probe; duelhook::t_react_probe = nullptr; }
     r_ = cfg.forecast != nullptr ? ResponderOf(s) : nullptr;
     // H4 PLAYOUT RULE (DuelHold.h), behind MTG_DUEL_HOLD_PLAYOUT (DEFAULT OFF; a heuristic beyond the horizon).
     static const bool s_playout = EnvOn("MTG_DUEL_HOLD_PLAYOUT");
-    policy_ = s_playout && !pinned_ && probe_ == nullptr;
-    active_ = r_ != nullptr && (pinned_ || probe_ != nullptr || policy_);
+    policy_ = s_playout && !pinned_;
+    active_ = r_ != nullptr && (pinned_ || policy_);
     if (active_) { y_lands_ = YLands(s); }
     // H3 census (MTG_DUEL_HOLD_CENSUS, logging only: the windows read costs a hand scan per notional turn): a turn with
     // reaction windows that no fan pinned -- its points play the playout policy (pass).
@@ -90,7 +92,7 @@ int Walk::Decide(int width, int policy)
     if (width <= 1) { return 0; }
     ++cfg_.react_points;
     if (probe_ != nullptr) { probe_->sizes.push_back(width); }
-    if (!pinned_)   // the playout policy (a probe without a pin only learns the width)
+    if (!pinned_)   // the playout policy
     {
         ++cfg_.react_unpinned;
         return (policy_ && policy > 0 && policy < width) ? policy : 0;
