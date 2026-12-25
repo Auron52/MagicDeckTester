@@ -467,6 +467,27 @@ TEST_CASE("Garruk's emblem: an Indrik pin puts Indrik with its destroy pinned; a
     CHECK(GLib(empty) == std::vector<int>{ 920, 921, 922, 923 });   // no search, no shuffle
 }
 
+// Wild Pair 2d round-2 BUG 1 (B6c): an Indrik-coded pin whose Indrik is gone (the in-plan fan unions the Indrik codes
+// into EVERY emblem ordinal, so a second trigger can read one after the first fetched the only Indrik) falls back to
+// the provider's FRONT -- never to its encoded value read as a rank, which clamps to the LAST name.
+TEST_CASE("Garruk's emblem: an Indrik pin with no Indrik in the library takes the front, not the last name")
+{
+    const CardDefinition& creature = GDef("Stinkweed Imp");
+    const GameState s = GEmblemBoard();
+    const std::vector<std::string> cands = GarrukEmblemCandidates(s, 0);
+    REQUIRE(cands.size() == 2u);
+    for (const std::string& nm : cands) { REQUIRE(nm != kIndrikG); }
+    GameState g = s;
+    {
+        const std::vector<int> pins{ GarrukEmblemIndrikPin(22) };
+        REQUIRE(pins.front() > kLandSearchPinMask);
+        ScriptedLandSearch scripted(pins);
+        FireOnCastTriggers(g, creature, 0);
+    }
+    CHECK(GNumByName(g, cands.front()) != 0);
+    CHECK(GNumByName(g, cands.back()) == 0);
+}
+
 TEST_CASE("Garruk's emblem: human play asks over every name plus the fail-to-find; -1 declines")
 {
     const CardDefinition& creature = GDef("Stinkweed Imp");

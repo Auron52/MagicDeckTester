@@ -26198,7 +26198,10 @@ inline void ResolveCreatureCastTutorEmblem(GameState& state, int active)
         }
         if (pick.empty())
         {
-            const int r = pin >= 0 ? pin : 0;
+            // An Indrik-coded pin (> kLandSearchPinMask, GarrukEmblemIndrikPin) that found no Indrik falls back to the
+            // provider's FRONT (rank 0), never to its encoded value as a rank (2d round-2 BUG 1: B6a had dropped the
+            // mask test here, moving every Garruk deck).
+            const int r = (pin >= 0 && pin < kLandSearchPinMask) ? pin : 0;
             pick = uniq[std::min<std::size_t>(static_cast<std::size_t>(r), uniq.size() - 1)];
         }
     }
