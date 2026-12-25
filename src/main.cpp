@@ -852,6 +852,13 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                     if (ai < convoke_labels.size() && !convoke_labels[ai].empty())
                     { tag += " (convoke: " + convoke_labels[ai] + ")"; }
                 }
+                // P23: the OVERLOADED cast (Cyclonic Rift) and the single-target cast share a name -- say which this is
+                // (an alternative cost, never "kicked"). Gated on overload_cost: every other deck's summary is unchanged.
+                if (a.kicked)
+                {
+                    const CardDefinition* od = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+                    if (od != nullptr && od->params.overload_cost.has_value()) { tag += " (overloaded)"; }
+                }
                 // P4 modal mode-mask: the plan's modes and targets ARE the variant (Cryptic's pair, Sublime's subset,
                 // an entwined Promise) -- label them, or the menu holds indistinguishable twins.
                 if (const CardDefinition* mm_def = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
@@ -3880,10 +3887,14 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
                 const CardDefinition* kd = ac.def ? ac.def
                                                   : CardDatabase::Instance().Lookup(ac.card_name);
                 // P1a: a MANA BUYBACK modelled as a kicker face (Shattering Pulse, kicker_is_buyback) says so.
+                // P23: an OVERLOADED cast (Cyclonic Rift) rides the kicked axis but is an ALTERNATIVE cost, not a
+                // kicker: verb "overload", and `overload_cost_mv` (the replacing cost's MV) instead of kicked_cost_mv.
+                const bool overload = kd && kd->params.overload_cost.has_value();
                 os << ", \"kicked\": true, \"verb\": \""
-                   << (kd && kd->params.kicker_is_buyback ? "buyback" : "kick") << "\"";
+                   << (overload ? "overload" : kd && kd->params.kicker_is_buyback ? "buyback" : "kick") << "\"";
                 if (kd && kd->params.kicker_cost.has_value())
                 { os << ", \"kicked_cost_mv\": " << kd->params.kicker_cost->ManaValue(); }
+                if (overload) { os << ", \"overload_cost_mv\": " << kd->params.overload_cost->ManaValue(); }
                 // Multikicker / squad (Elves): the kick count K and the K kicks' total mana value.
                 if (kd && HasRepeatKicker(kd->params) && ac.kick_count > 0)
                 {

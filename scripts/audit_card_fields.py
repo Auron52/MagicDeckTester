@@ -99,6 +99,7 @@ MODELED_ELSEWHERE_KEYWORDS = {
     "dredge", "mill",  # draw replacement and keyword action, modeled by the draw hook
     "flashback",  # flashback_cost is a graveyard cast cost; flashed spells exile on leaving the stack.
     "entwine",  # entwine_cost (P4): the DB-synthesized "(Entwined)" face (Promise of Power; Tooth and Nail's cost).
+    "overload",  # overload_cost (P23): the DB-synthesized "(Overloaded)" face, an alternative cost (Cyclonic Rift).
     "affinity", "treasure",
     # Food: token-type keyword (like treasure) -- Oko's Food-making is modeled structurally
     # via his loyalty effects, not a keyword tag.

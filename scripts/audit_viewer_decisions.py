@@ -317,6 +317,8 @@ MANIFEST = {
     "modal_modes": ("main_phase",                        truthy),
     # Entwine (Promise of Power; Tooth and Nail's cost): the entwined cast is the "(Entwined)" face's plan variant.
     "entwine_cost": ("main_phase",                       truthy),
+    # P23 overload (Cyclonic Rift): the overloaded cast is the "(Overloaded)" face's kicked plan variant (verb "overload").
+    "overload_cost": ("main_phase",                      truthy),
     # ---- Elves (2026-11-26) ----
     # Joraga Warcaller's multikicker / Galadhrim Brigade's squad: the kick COUNT K is a main_phase plan VARIANT
     # (Action::kick_count, one per K = 0..kmax; human play is never pruned) and the GUI cycles K on the kicker
