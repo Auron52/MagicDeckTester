@@ -75,6 +75,8 @@ inline constexpr std::string_view kSelfGuardKeys[] = {
     "tap_blood_cost", "tap_blood_cost_less_per_subtype",
     "gy_to_top_activation_cost", "gy_to_top_types",   // Academy Ruins (W1-5): a non-mana graveyard -> top activation
     "tap_sac_create_x_treasures",                     // Treasure Vault (W1-8): a non-mana {X}{X},{T},sac activation
+    "tap_proliferate_cost",                           // Karn's Bastion (W1-6): a non-mana {4},{T}: Proliferate
+    "maze_untap_prevent_attacker",                    // Maze of Ith (W3-OFF): a non-mana {T} untap + prevent
     "team_pump_cost", "team_pump_power", "team_pump_subtypes", "team_pump_taps_source", "team_pump_tough",
     "untap_creature_cost", "untap_creature_subtype", "threshold_loot_cost", "self_bounce_cost",
     "sac_lifegain_per_creature", "sac_lifegain_per_creature_cost",
