@@ -89,7 +89,7 @@ inline thread_local const GameState* t_real_state = nullptr;
 inline std::atomic<long long> g_frames{0}, g_frame_width{0}, g_uncovered_in_window{0}, g_uncovered_real{0};
 
 // Is a step's window WIDENED (instants and cycling beside the tutor half, decisions until Hold)? Wave 1: only when that
-// step's cumulative upkeep floated mana.
+// step's cumulative upkeep floated mana. Wave 2 (EngineFlags.h UpkeepWindowWave2Enabled, default OFF): every step.
 bool Widened(int floated);
 
 // The menu at the live state. Entry 0 = Hold; then the tutor-to-top half (GameEngine::UpkeepTutorOptions' entries

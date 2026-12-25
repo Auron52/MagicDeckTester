@@ -7,6 +7,7 @@
 #include <doctest/doctest.h>
 #include "mtg_test_seam.h"
 #include "ai/AIEngine.h"
+#include "ai/EngineFlags.h"
 #include "ai/MulliganProfile.h"
 #include "ai/TurnSolver.h"
 #include "ai/UpkeepWindow.h"
@@ -343,4 +344,12 @@ TEST_CASE("P21 byte-identity: without Braid's mana a pinned rank casts no instan
     REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(ro));
     CHECK(ro.players[1].life == 20);
     CHECK(InHandP21(ro, 600));
+}
+
+TEST_CASE("P21 wave 2 ships default OFF: a step whose cumulative upkeep floated nothing is not widened")
+{
+    // MTG_UPKEEP_WINDOW_WAVE2 unset (the shipped default): only floated mana widens a window (wave 1).
+    if (UpkeepWindowWave2Enabled()) { MESSAGE("MTG_UPKEEP_WINDOW_WAVE2 is set in this environment: skipped"); return; }
+    CHECK_FALSE(upkeepwin::Widened(0));
+    CHECK(upkeepwin::Widened(1));
 }
