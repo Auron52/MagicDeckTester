@@ -594,6 +594,7 @@ static void VerifyPaySnapRestore(const std::vector<Permanent>& now,
         if (a.temp_base_set != b.temp_base_set)       { fail(i, "temp_base_set"); }
         if (a.RegenShields() != b.RegenShields())     { fail(i, "regen_shields"); }   // P9
         if (a.maze_shield_eot != b.maze_shield_eot)   { fail(i, "maze_shield_eot"); }   // W3-OFF (checker only)
+        if (a.cant_regen_this_turn != b.cant_regen_this_turn) { fail(i, "cant_regen_this_turn"); }   // P9 (Jaya)
         if (a.chosen_subtype_id != b.chosen_subtype_id) { fail(i, "chosen_subtype_id"); }
         if (a.is_animated != b.is_animated)           { fail(i, "is_animated"); }
         // Typed vs all-types animation (Gideon's +1 vs Mutavault): same is_animated bit, but a

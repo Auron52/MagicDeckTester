@@ -623,8 +623,8 @@ struct CardParams
     //   destroy_target_color_permanent   -- destroy target permanent of colour `color` (W/U/B/R/G; never a land
     //                                       unless the land itself has that colour -- basic lands are colourless)
     //   damage_any_target                -- `amount` damage to any target (face, creature, planeswalker);
-    //                                       `no_regen`: "can't be regenerated this turn" (INERT until P9 adds the
-    //                                       regeneration-shield reader; no deck in the pool regenerates vs it)
+    //                                       `no_regen`: "can't be regenerated this turn" -- the creature dealt the
+    //                                       damage gets Permanent::cant_regen_this_turn (P9 wired, CR 701.15c)
     //   damage_each_creature_and_player  -- `amount` to each creature and each player (PerformDamageEachCreatureAndPlayer)
     struct TapDiscardAbilityParam
     {

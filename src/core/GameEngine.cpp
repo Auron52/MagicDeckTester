@@ -2392,6 +2392,7 @@ void GameEngine::CleanupStep(GameState& state)
         p.temp_evasion          = 0;       // ctrl_block until-EOT evasion (Blocking.h)
         p.temp_indestructible   = false;
         p.SetRegenShields(0);              // P9: regeneration shields last until end of turn (CR 701.15a, 514.2)
+        p.cant_regen_this_turn = false;    // P9: Jaya's "can't be regenerated this turn" ends too
         p.temp_hexproof = false;   // P3 (lockstep with temp_indestructible)
         if (p.islandize_target == p.card.m_number) { p.islandize_target = 0; }
         p.is_animated           = false;

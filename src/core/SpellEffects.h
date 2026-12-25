@@ -8773,7 +8773,9 @@ struct CantBeRegeneratedScope
     CantBeRegeneratedScope& operator=(const CantBeRegeneratedScope&) = delete;
 };
 inline bool RegenerationBlocked() { return t_cant_be_regenerated > 0; }
-inline bool RegenShieldUp(const Permanent& q) { return q.RegenShields() > 0 && !RegenerationBlocked(); }
+// ...and Jaya Ballard's per-creature "can't be regenerated this turn" (Permanent::cant_regen_this_turn) blocks it too.
+inline bool RegenerationBlockedFor(const Permanent& q) { return RegenerationBlocked() || q.cant_regen_this_turn; }
+inline bool RegenShieldUp(const Permanent& q) { return q.RegenShields() > 0 && !RegenerationBlockedFor(q); }
 
 // REMOVED FROM COMBAT (701.15b). The combat core (ai/Combat.cpp) installs a RegenCombatScope around one combat's damage
 // (from the after-blockers window to the last damage step); a shield consumed while it is installed records the
@@ -13732,6 +13734,7 @@ inline bool LegendCopiesInterchangeable(const GameState& state, const std::vecto
             || p.chosen_player >= 0
             || p.once_per_turn_used || p.skip_next_untap || p.paired_with != 0
             || p.RegenShields() != 0   // P9: a regeneration shield is per-turn state the copy would not carry
+            || p.cant_regen_this_turn  // P9: ...and so is Jaya's "can't be regenerated this turn"
             || p.MonumentModesChosen() != 0)   // P18
         { return false; }
         if (p.tapped != a.tapped || p.entered_this_turn != a.entered_this_turn
@@ -15439,6 +15442,7 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
     if (p.temp_lifelink || p.temp_double_strike || p.temp_vigilance || p.temp_evasion != 0 || p.return_at_end_step
         || p.skip_next_untap || p.etb_tap_pending || p.temp_base_set
         || p.RegenShields() != 0                                                   // P9 shield
+        || p.cant_regen_this_turn   // P9 (nogreedy): Jaya's "can't be regenerated this turn"
         || p.maze_shield_eot)                                                     { return false; }   // W3-OFF: Maze
     if (!mix_doom && (p.temp_haste || p.exile_at_end || p.sac_at_end_step
                       || p.destroy_at_end_if_attacked || p.unearthed))           { return false; }
@@ -22179,6 +22183,10 @@ inline int GarthNameBit(const std::string& name)
 
 inline void ApplySacForMana(GameState& state, int controller, int sac_source_id,
                             const std::string& color, int amount, int victim_id);
+// Destroy the listed permanents simultaneously (defined beside DestroyAllLandsOf). `may_regenerate` false = "It can't
+// be regenerated" (Terror; CR 701.15c): DestroyRemoveTogether's own flag. Declared here for Garth's Terror copy.
+inline void DestroyNumbersTogether(GameState& state, int controller, const std::vector<int>& numbers,
+                                   const std::string& src, bool may_regenerate = true);
 
 // `lotus_crack_color` (Black Lotus only; empty = keep the Lotus): the CONJURE-AND-CRACK variant.
 // Black Lotus is a noncreature artifact, so the copy can pay its own {T} the moment it lands, and
@@ -22301,15 +22309,16 @@ inline void ApplyGarthActivate(GameState& state, int controller, int garth_id,
             const int pw = q.EffectivePower();
             if (pw > best_pw) { best_pw = pw; pick = i; }
         }
+        // P9 rules closure (2026-12-25): "It can't be regenerated" is cd->params.destroy_target_no_regenerate, the
+        // Pillage flag, passed to the shared destroy as may_regenerate = false (CR 701.15c: no shield is used;
+        // indestructible still saves it, CR 702.12b). Through the shared simultaneous-destroy pair, so death triggers,
+        // detach and the Unearth exile are the destroy chokepoint's, not a hand-rolled erase. The Garth copy of Terror
+        // is never enumerated (USER stub, TurnSolver's Garth branch), so no shipped game reaches this.
         if (pick >= 0)
         {
-            const Permanent dead = state.battlefield[pick];
-            if (!UnearthExileInstead(state, static_cast<std::size_t>(pick), "destroyed"))
-            {
-                if (!dead.is_token)
-                { state.players[dead.owner_index].graveyard.push_back(RevealedCard(dead)); }
-                state.battlefield.erase(state.battlefield.begin() + pick);
-            }
+            const int num = state.battlefield[static_cast<std::size_t>(pick)].card.m_number;
+            DestroyNumbersTogether(state, controller, std::vector<int>{ num }, "Terror",
+                                   /*may_regenerate=*/!cd->params.destroy_target_no_regenerate);
         }
     }
     // Disenchant: never enumerated (user-approved choose-but-never-cast stub).
@@ -22460,9 +22469,10 @@ inline void DestroyAllLandsOf(GameState& state, int controller, int who, const s
 // passed here).
 bool PerformLookTakeDig(GameState& state, int controller_index, int count, const std::vector<std::string>& types,
                         int max_mv, const std::string& src_name, int* took_number, bool bottom_random, bool mandatory);
-// W1-2 Ob Nixilis -3: destroy the listed permanents simultaneously (defined beside DestroyAllLandsOf).
+// W1-2 Ob Nixilis -3: destroy the listed permanents simultaneously (defined beside DestroyAllLandsOf; first declared,
+// with its default, above ApplyGarthActivate).
 inline void DestroyNumbersTogether(GameState& state, int controller, const std::vector<int>& numbers,
-                                   const std::string& src);
+                                   const std::string& src, bool may_regenerate);
 
 // `count` (default -1 = every legal card): the searched COUNT of an "any number" ability (Nissa's -8:
 // Forests to put). Both callers pass Action::chosen_x - 1, so an action with no pinned count (chosen_x 0)
@@ -28884,12 +28894,12 @@ inline void DestroyAllLandsOf(GameState& state, int controller, int who, const s
     DestroyNumbersTogether(state, controller, lands, src);
 }
 inline void DestroyNumbersTogether(GameState& state, int controller, const std::vector<int>& numbers,
-                                   const std::string& src)
+                                   const std::string& src, bool may_regenerate)
 {
     if (numbers.empty()) { return; }
     std::vector<DestroyedTogether> gone;
     std::vector<Permanent> unearth_left;
-    DestroyRemoveTogether(state, numbers, src, gone, unearth_left);   // indestructible stays (its own rule)
+    DestroyRemoveTogether(state, numbers, src, gone, unearth_left, /*sba=*/false, may_regenerate);   // indestructible stays
     DestroyFireTogether(state, controller, gone, unearth_left);       // death triggers, detach, Unearth exile
 }
 inline void ResolveDestroyUpToArtEnch(GameState& state, int controller, const CardDefinition& def,
@@ -49073,8 +49083,33 @@ inline void ResolveTapDiscardEffect(GameState& state, int controller, const Card
     }
     else if (ab.effect == "damage_any_target")
     {
-        // ab.no_regen ("can't be regenerated this turn"): INERT until P9's regeneration-shield reader (disclosed).
+        // ab.no_regen (Jaya Ballard: "A creature dealt damage this way can't be regenerated this turn"; P9 rules closure,
+        // 2026-12-25): the creature is marked BEFORE the damage, so the lethal-damage check that damage triggers already
+        // skips its shields (RegenShieldUp reads Permanent::cant_regen_this_turn), and unmarked again if no damage was
+        // dealt after all (prevented: its marked damage did not grow). Shared by both worlds (lockstep by construction).
+        int  nr_dmg_before = -1;
+        bool nr_was_set    = false;
+        if (ab.no_regen && target > 0)
+        {
+            for (Permanent& q : state.battlefield)
+            {
+                if (q.card.m_number != target || !(q.card.IsCreature() || q.is_animated)) { continue; }
+                nr_dmg_before = q.damage;
+                nr_was_set    = q.cant_regen_this_turn;
+                q.cant_regen_this_turn = true;
+                break;
+            }
+        }
         DealPermanentAbilityDamage(state, controller, src_def, ab.amount, target, /*ask_human=*/false);
+        if (nr_dmg_before >= 0 && !nr_was_set)
+        {
+            for (Permanent& q : state.battlefield)
+            {
+                if (q.card.m_number != target) { continue; }
+                if (q.damage <= nr_dmg_before) { q.cant_regen_this_turn = false; }   // no damage dealt: not marked
+                break;
+            }
+        }
     }
     else if (ab.effect == "damage_each_creature_and_player")
     {
@@ -49774,6 +49809,7 @@ inline std::uint64_t StealAttackBodyKey(const GameState& s, const Permanent& q)
         | (q.temp_base_set ? 64u : 0u));
     if (q.temp_evasion != 0) { mix(0xE7A5000u | q.temp_evasion); }   // ctrl_block only: 0 (unmixed) in goldfish
     if (q.RegenShields() != 0) { mix(0x8E6E000u | static_cast<unsigned>(q.RegenShields())); }   // P9 (0 unmixed)
+    if (q.cant_regen_this_turn) { mix(0x8E6ECA4u); }   // P9 (Jaya), set-gated
     return k;
 }
 
@@ -64127,6 +64163,7 @@ inline void EotWindowEndOfTurnReset(GameState& state)
         p.temp_evasion          = 0;
         p.temp_indestructible   = false;
         p.SetRegenShields(0);   // P9: a regeneration shield lasts until end of turn (CR 701.15a, 514.2)
+        p.cant_regen_this_turn = false;   // P9: Jaya's "can't be regenerated this turn" ends too
         p.temp_hexproof = false;   // P3 (lockstep with temp_indestructible)
         p.is_animated           = false;
         p.animated_printed_types = false;
@@ -72364,6 +72401,7 @@ inline bool SacLandTwins(const GameState& state, const Permanent& a, const Perma
             || p->destroy_at_end_if_attacked || p->return_at_end_step || p->unearthed || p->temp_base_set
             || p->RegenShields() != 0                                                  // P9 shield
             || p->maze_shield_eot   // W3-OFF: Maze of Ith's until-EOT prevention
+            || p->cant_regen_this_turn                                                 // P9 Jaya's bit
             || p->marked_for_destruction || p->islandize_target != 0 || p->paired_with != 0
             || p->aura_attached_to != 0 || p->equipped_to != 0) { return false; }
     }
@@ -76946,6 +76984,7 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
     if (p.temp_vigilance) { k += "|vig"; }   // End-Raze Forerunners' until-EOT vigilance (gated)
     if (p.temp_evasion != 0) { k += "|ev"; add(p.temp_evasion); }   // ctrl_block until-EOT evasion (gated)
     if (p.RegenShields() != 0) { k += "|rg"; add(p.RegenShields()); }   // P9 regeneration shields (gated)
+    if (p.cant_regen_this_turn) { k += "|nrg"; }   // P9 (Jaya), set-gated
     add(p.damage); add(p.temp_power_bonus); add(p.temp_tough_bonus); add(p.pending_death_trigger);
     add(p.charge_counters); add(p.verse_counters); add(p.lore_counters); add(p.storage_counters);
     add(p.loyalty); add(p.ice_counters); add(p.age_counters); add(p.spore_counters);

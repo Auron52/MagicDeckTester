@@ -15,6 +15,10 @@
 #include "core/SpellEffects.h"
 #include "duel/DuelChannel.h"
 #include "runner/GoldFishRunner.h"
+#include "ai/AIEngine.h"
+#include "ai/TurnSolver.h"
+#include "core/GameEngine.h"
+#include "mtg_test_seam.h"
 
 #include <initializer_list>
 #include <string>
@@ -497,4 +501,102 @@ TEST_CASE("P9 E16: as the active side, a regeneration answers a destroy aimed at
     a.clear();
     opresp::Answers(cc, a);
     CHECK(P9Labelled(a, "Regenerate Deathbellow Raider") == nullptr);   // a shield cannot save it: not offered
+}
+
+// ---- P9 rules closure (wip/ctl-nogreedy, 2026-12-25): Jaya Ballard's "can't be regenerated this turn" and Terror ----
+namespace {
+const CardParams::TapDiscardAbilityParam& P9JayaDamage()
+{
+    P9LoadDb();
+    const CardDefinition* j = CardDatabase::Instance().Lookup("Jaya Ballard, Task Mage");
+    REQUIRE(j != nullptr);
+    for (const CardParams::TapDiscardAbilityParam& ab : j->params.tap_discard_abilities)
+    { if (ab.effect == "damage_any_target") { REQUIRE(ab.no_regen); return ab; } }
+    FAIL("Jaya has no damage_any_target ability");
+    return j->params.tap_discard_abilities.front();
+}
+const CardDefinition& P9JayaDef() { return *CardDatabase::Instance().Lookup("Jaya Ballard, Task Mage"); }
+}   // namespace
+
+TEST_CASE("P9 Jaya: a creature dealt her 3 damage can't be regenerated -- a shield does not save it from that damage")
+{
+    GameState s = P9Fresh();
+    P9Creature(s, "their 2/2", 2, 2, 301, 1);
+    REQUIRE(GrantRegenShield(s, 301));
+    ResolveTapDiscardEffect(s, 0, P9JayaDef(), P9JayaDamage(), 301, "Jaya");
+    SbaKillDeadCreatures(s, "P9 test");
+    CHECK(P9Find(s, 301) == nullptr);                       // lethal damage, the shield unused (CR 701.15c)
+    // Control: the same lethal damage with no no_regen mark is replaced by the shield.
+    GameState c = P9Fresh();
+    P9Creature(c, "their 2/2", 2, 2, 302, 1);
+    REQUIRE(GrantRegenShield(c, 302));
+    P9Find(c, 302)->damage = 3;
+    SbaKillDeadCreatures(c, "P9 test");
+    REQUIRE(P9Find(c, 302) != nullptr);
+    CHECK(P9Find(c, 302)->damage == 0);
+}
+
+TEST_CASE("P9 Jaya: the mark lasts the turn -- a later destroy ignores the shield; cleared at cleanup in both worlds")
+{
+    GameState s = P9Fresh();
+    P9Creature(s, "their 5/5", 5, 5, 311, 1);
+    REQUIRE(GrantRegenShield(s, 311));
+    ResolveTapDiscardEffect(s, 0, P9JayaDef(), P9JayaDamage(), 311, "Jaya");
+    Permanent* q = P9Find(s, 311);
+    REQUIRE(q != nullptr);                                  // 3 damage on a 5/5: survives
+    CHECK(q->cant_regen_this_turn);
+    CHECK_FALSE(RegenShieldUp(*q));
+    CHECK(q->RegenShields() == 1);                          // the shield exists but cannot be used
+    // A paid regeneration is not offered either (ctrlblock's abilities read the same mark).
+    GameState d = s;
+    P9Destroy(d, { 311 });
+    CHECK(P9Find(d, 311) == nullptr);
+    // Cleanup: executor (GameEngine::CleanupStep) and rollout (SimulateEndAndStartNextTurn) both clear it.
+    GameState exec = s;
+    AIEngine eng(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine ge(eng);
+    MtgTestSeam::GeCleanupStep(ge, exec);
+    REQUIRE(P9Find(exec, 311) != nullptr);
+    CHECK_FALSE(P9Find(exec, 311)->cant_regen_this_turn);
+    GameState roll = s;
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(roll));
+    REQUIRE(P9Find(roll, 311) != nullptr);
+    CHECK_FALSE(P9Find(roll, 311)->cant_regen_this_turn);
+}
+
+TEST_CASE("P9 Jaya: face / player targets mark nothing; a creature with a regeneration ability offers none while marked")
+{
+    GameState s = P9Fresh();
+    P9Creature(s, "their 5/5", 5, 5, 321, 1);
+    ResolveTapDiscardEffect(s, 0, P9JayaDef(), P9JayaDamage(), 0, "Jaya");   // the opponent's face
+    CHECK_FALSE(P9Find(s, 321)->cant_regen_this_turn);
+    const CardDefinition* raider = CardDatabase::Instance().Lookup("Deathbellow Raider");
+    REQUIRE(raider != nullptr);
+    Permanent p;
+    p.card = raider->card;
+    p.card.m_number = 322;
+    p.controller_index = p.owner_index = 0;
+    s.battlefield.push_back(p);
+    CHECK_FALSE(ctrlblock::RegenerationAbilities(s, s.battlefield.back()).empty());
+    s.battlefield.back().cant_regen_this_turn = true;
+    CHECK(ctrlblock::RegenerationAbilities(s, s.battlefield.back()).empty());
+}
+
+TEST_CASE("P9 Terror: \"It can't be regenerated\" -- the Garth copy's destroy ignores a regeneration shield")
+{
+    GameState s = P9Fresh();
+    const CardDefinition* terror = CardDatabase::Instance().Lookup("Terror");
+    REQUIRE(terror != nullptr);
+    CHECK(terror->params.destroy_target_no_regenerate);
+    const CardDefinition* garth = CardDatabase::Instance().Lookup("Garth One-Eye");
+    REQUIRE(garth != nullptr);
+    Permanent g;
+    g.card = garth->card;
+    g.card.m_number = 330;
+    g.controller_index = g.owner_index = 0;
+    s.battlefield.push_back(g);
+    P9Creature(s, "their 3/3", 3, 3, 331, 1);
+    REQUIRE(GrantRegenShield(s, 331));
+    ApplyGarthActivate(s, 0, 330, "Terror", 0);
+    CHECK(P9Find(s, 331) == nullptr);                       // destroyed: the shield is not used (CR 701.15c)
 }

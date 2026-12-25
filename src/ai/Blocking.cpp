@@ -510,6 +510,7 @@ Regeneration RegenerationFor(const GameState& s, const Permanent& p)
 {
     Regeneration r;
     if (p.controller_index != s.active_player_index) { return r; }   // the attacker's mana (AvailableManaPool)
+    if (p.cant_regen_this_turn) { return r; }   // P9: Jaya's "can't be regenerated this turn" (CR 701.15c)
     if (const CardDefinition* d = DefOf(p); d != nullptr && d->params.regenerate_self_cost.has_value())
     {
         int plus = 0;
@@ -548,6 +549,8 @@ std::vector<Regeneration> RegenerationAbilities(const GameState& s, const Perman
         out.push_back(r);
     };
     if (!p.card.IsCreature() && !p.is_animated) { return out; }
+    // P9: a creature that "can't be regenerated this turn" (Jaya Ballard) has no usable regeneration: none is offered.
+    if (p.cant_regen_this_turn) { return out; }
     if (const CardDefinition* d = DefOf(p); d != nullptr && d->params.regenerate_self_cost.has_value())
     {
         int plus = 0;
@@ -1550,6 +1553,7 @@ void ProjectNextTurn(GameState& g)
         p.temp_base_set            = false;
         p.SetRegenShields(0);                  // P9: shields end at cleanup (lockstep w/ CleanupStep)
         p.maze_shield_eot          = false;   // W3-OFF: Maze of Ith's "this turn" prevention
+        p.cant_regen_this_turn = false;        // P9: Jaya's "this turn" ends with them
         p.temp_lifelink            = false;
         p.temp_double_strike       = false;
         p.temp_evasion             = 0;

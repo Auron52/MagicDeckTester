@@ -1360,6 +1360,7 @@ static bool FbNextTurnLethal(GameState& probe, std::vector<int>& idx, FbPayer pa
         p.temp_base_set = false;
         p.SetRegenShields(0);   // P9: shields end at cleanup
         p.maze_shield_eot = false;   // W3-OFF
+        p.cant_regen_this_turn = false;   // P9: Jaya's "this turn" ends with them
     }
     probe.floating_mana = ManaPool{};
     probe.floating_haste_c = 0;

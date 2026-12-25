@@ -242,6 +242,8 @@
 // MEASURED (GCC 13) at the first integrated compile.
 // PREMERGE-W3-SIZE: computed 344 (unchanged): W3-OFF's maze_shield_eot is one more bit in the P9 regen / P15 / P18 Monument
 // bit-field run (26 bits, still inside the run's 4th byte). MEASURE at first compile.
+// PREMERGE-INT: wip/ctl-nogreedy adds Permanent::cant_regen_this_turn (Jaya Ballard) as one more bit of the same run
+// (27 bits with Maze, still inside the fourth byte): +0, 344 expected. MEASURE.
 static_assert(sizeof(Permanent) == 344,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1014,6 +1016,7 @@ inline bool AtCleanBoundary(const GameState& s)
             || p.sac_at_end_step || p.destroy_at_end_if_attacked
             || p.return_at_end_step || p.unearthed || p.temp_base_set
             || p.RegenShields() != 0   // P9: a regeneration shield (until end of turn)
+            || p.cant_regen_this_turn   // P9 (nogreedy): Jaya's "can't be regenerated this turn"
             || p.maze_shield_eot) { return false; }   // W3-OFF: Maze of Ith's until-EOT prevention
         if (p.temp_lifelink)                                        { return false; }   // Heliod until-EOT grant
         if (p.temp_double_strike)                                   { return false; }   // Valiant Knight until-EOT grant
@@ -1848,6 +1851,7 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         if (p.once_per_turn_used)               { mfold(0x0CE7Aull); }
         // P18 Monument to Endurance's modes chosen this turn: exact-match, gated on SET.
         if (p.MonumentModesChosen() != 0)       { mfold(0x30A00ull + static_cast<std::uint64_t>(p.MonumentModesChosen())); }
+        if (p.cant_regen_this_turn)             { mfold(0x2E6ECA47ull); }   // P9 (Jaya), set-gated
         // Scythecat Cub's "second time this turn" bits: exact-match, gated on SET (the same shape).
         if (p.landfall_resolved_once)           { mfold(0x5C7C1ull); }
         if (p.landfall_resolved_twice)          { mfold(0x5C7C2ull); }
