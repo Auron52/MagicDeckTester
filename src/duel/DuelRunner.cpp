@@ -2630,15 +2630,23 @@ struct ActivePutSpace final : exch::Space
     }
 };
 
+namespace { void NoteGap(const char* what); }   // W3-OFF: DuelSplit.inc (included at the end, same namespace)
 static bool ActiveAfterBlockersPut(RespCtx& r, GameState& s, const duelhook::PrioritySite& site)
 {
     if (site.window != duelhook::Window::AfterBlockers || (r.x_win_mask & duelhook::WindowBit(site.window)) == 0)
     { return false; }
+    // W3-OFF: on the split route (r.x_hand: the responder's scratch of X) this route is not run; with X's own priority
+    // named for this step that is a counted GAP, never a silent divergence (NoteGap: DuelSplit.inc; a no-op in-process).
+    // Keyed on THIS package's sources only (the Q9 Vial put keeps its own stated gap); hand instants are read from the
+    // scratch's sampled hand there, so the battlefield sources (Maze, a pinger) are the reliable trigger.
+    if (r.x_hand && site.atk_idx != nullptr && !site.atk_idx->empty() && opresp::OffTurnActiveWindows(s) != 0)
+    { NoteGap("active_combat_split"); }
     if (HumanActive(&r) != nullptr || r.x_hand || site.atk_idx == nullptr || site.atk_idx->empty()) { return false; }
     std::vector<duelresp::Option> opts;
     {
         RevealLogPause pause;   // built on the real state but only read
         opresp::ActivePuts(s, site, opts);
+        opresp::OffTurnActiveOptions(s, site, opts);   // W3-OFF: Maze on our attacker, removal / a pinger at a blocker
     }
     if (opts.empty()) { return false; }
     std::vector<int> nums;
@@ -5783,7 +5791,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
             }
             // Q9 (a): X's own instant-speed actions in its coming turn (a lord Vial put after blockers), read on X's state.
             unsigned x_own_windows = 0;
-            if (X.cfg->human == nullptr) { X.thread.Run([&] { x_own_windows = opresp::ActiveWindows(X.st); }); }
+            if (X.cfg->human == nullptr)
+            { X.thread.Run([&] { x_own_windows = opresp::ActiveWindows(X.st) | opresp::OffTurnActiveWindows(X.st); }); }   // W3-OFF
             // Y's public state into X's view.
             PublicView pv;
             std::vector<Card> y_real_hand;   // W3-LDF: Y's real hand for X's executor (RealHandScope), as YBrief::real_hand

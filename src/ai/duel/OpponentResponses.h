@@ -113,6 +113,15 @@ bool CanPayGeneric(const GameState& active, const GameState& own, int n);
 // such a put exists (ORed into the window mask by the driver).
 unsigned ActiveWindows(const GameState& active);
 void ActivePuts(const GameState& active, const duelhook::PrioritySite& site, std::vector<duelresp::Option>& out);
+// W3-OFF (OffTurnResponses.inc 7c): the same after-blockers route's other options -- Maze of Ith on our own attacker,
+// and an instant removal / a tap pinger of ours at the responder's blockers. OffTurnActiveWindows: the after-blockers
+// bit while one may exist (ORed into the driver's x_win_mask beside ActiveWindows).
+unsigned OffTurnActiveWindows(const GameState& active);
+void OffTurnActiveOptions(const GameState& active, const duelhook::PrioritySite& site, std::vector<duelresp::Option>& out);
+// W3-OFF (OffTurnResponses.inc 7a/7b): the responder's off-turn answers (included in Windows() / Menu(); declared for
+// a deck class that overrides the menu, as CounterMenu is).
+unsigned OffTurnWindows(const GameState& own);
+void OffTurnMenu(const duelresp::MenuCtx& c, const std::vector<int>& unusable, std::vector<duelresp::Option>& out);
 // (e) THE OTHER SIDE'S END-OF-TURN FETCH CRACK. Our Vial puts of a creature that watches the other side's shuffles
 // (Cosi's Trickster), one per Vial level and name: (Vial card number, creature card number, name). VialPut taps the
 // Vial and puts the card (player 0 of `own`); false if either is gone or the Vial is tapped.
