@@ -831,6 +831,10 @@ struct GameState
     // library (GoldFishRunner::DeckLockNeedsLandStrip) -- the precondition of the reachable-lock certificate
     // (freeturn::FreeTurnMayFollow, MTG_FREE_TURN_REACH). Never folded.
     bool                     deck_free_turn_hand_intact   = false;
+    // DECK CONSTANT (StampDeckTraits; Wild Pair 2026-12-25): the deck holds a card with
+    // CardParams::opponents_cant_cast_chosen_color (Iona). The reachable-lock certificate then discounts the nonlands of
+    // the colour Iona would pick (opponentdeck::OpponentCastMayBlockMask), on the battlefield or not. Never folded.
+    bool                     deck_has_opp_cast_color_block = false;
     std::uint8_t             free_turns_taken             = 0;
     // MTG_FREE_TURN_SIRE_FAIR (core/FreeTurns.h NoteSireBeforeDiscard): the opponent's hand held, just before Sire's
     // discard at its end step, a nonland permanent it could have cast -- the lock check of that turn does not hold. Set and

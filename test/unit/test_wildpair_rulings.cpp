@@ -6,6 +6,9 @@
 //  (d) "We should actually prune Ashen Rider's trigger to one of the opponent's permanents as long as they have some. I
 //      suppose we should prioritize creatures, largest first, and then lands." -- WildPairProvider::CastTriggerTargetOrder
 //      / ExileTargetTriggerOneOpponentPick (MTG_WILDPAIR_RIDER_PRUNE, default ON).
+//  (a) Iona: "For Iona I don't think we need to search her colour. You can choose the best one against the opponent based
+//      on cards in their deck and call it a day." / "If that locks them fully, then it is a true lock." --
+//      opponentdeck::OpponentCastBlockPickColor / CountHandSidesUnderBlock, freeturn::HeadLocked / FreeTurnMayFollow.
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
@@ -14,6 +17,9 @@
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
+#include "core/FreeTurns.h"
+#include "core/OpponentDeck.h"
+#include "runner/GoldFishRunner.h"
 
 #include <string>
 #include <vector>
@@ -218,4 +224,118 @@ TEST_CASE("Wild Pair (d): only an opposing land -> it is the one option; no oppo
         CHECK(OnBoardWR(s, 10));          // base order: our untapped land (tier 3) before our creature (tier 4) ...
         CHECK_FALSE(OnBoardWR(s, 4));     // ... so rank 1 is the Rider itself
     }
+}
+
+// ---- (a) IONA -------------------------------------------------------------------------------------------------------
+namespace
+{
+Card OppCardWR(const std::string& name, int number)
+{
+    Card c = DwR(name).card;
+    c.m_number = number;
+    return c;
+}
+// A real-opponent board whose dealt list picks RED for Iona (found by scanning the pool, so the test does not hard-code a
+// slot), one opposing Mountain on the battlefield, and the given hand.
+GameState IonaBoardWR(const std::vector<std::string>& hand)
+{
+    GameState s = FreshWR();
+    s.opponent_plays_lands = true;
+    s.opponent_library_dealt = true;
+    bool found = false;
+    for (std::size_t slot = 0; slot < opponentdeck::Pool().size() && !found; ++slot)
+    {
+        s.opponent_slot = static_cast<std::uint8_t>(slot);
+        found = opponentdeck::OpponentCastBlockPickColor(s) == static_cast<int>(Color::Red);
+    }
+    REQUIRE_MESSAGE(found, "no pool list picks red");
+    PutWR(s, "Mountain", opponentdeck::kNumberBase + 50, false, /*controller=*/1);
+    int n = opponentdeck::kNumberBase + 60;
+    for (const std::string& h : hand) { s.players[1].hand.push_back(OppCardWR(h, n++)); }
+    return s;
+}
+}   // namespace
+
+TEST_CASE("Wild Pair (a): Iona's colour is the one blocking the most nonland copies of the opponent's list")
+{
+    LoadWpR();
+    CHECK(DwR("Iona, Shield of Emeria").params.opponents_cant_cast_chosen_color);
+    GameState s = FreshWR();
+    CHECK(opponentdeck::OpponentCastBlockPickColor(s) == -1);   // no dealt pool list
+    s.opponent_plays_lands = true;
+    for (std::size_t slot = 0; slot < opponentdeck::Pool().size(); ++slot)
+    {
+        s.opponent_slot = static_cast<std::uint8_t>(slot);
+        const int k = opponentdeck::OpponentCastBlockPickColor(s);
+        REQUIRE(k >= 0);
+        REQUIRE(k < 5);
+        const std::array<int, 5>& n = opponentdeck::NonlandColourCopies(slot);
+        for (int j = 0; j < 5; ++j)
+        {
+            CHECK(n[static_cast<std::size_t>(k)] >= n[static_cast<std::size_t>(j)]);
+            if (j < k) { CHECK(n[static_cast<std::size_t>(j)] < n[static_cast<std::size_t>(k)]); }   // ties -> WUBRG
+        }
+    }
+    // The mask is live only while WE control an Iona.
+    s.opponent_slot = 0;
+    CHECK(opponentdeck::OpponentCastBlockedMask(s) == 0u);
+    PutWR(s, "Iona, Shield of Emeria", 7, false);
+    CHECK(opponentdeck::OpponentCastBlockedMask(s)
+          == Card::Bit(static_cast<Color>(opponentdeck::OpponentCastBlockPickColor(s))));
+}
+
+TEST_CASE("Wild Pair (a): under Iona a hand of only her colour is no castable nonland -- the lock is a TRUE lock")
+{
+    LoadWpR();
+    const std::uint32_t red = Card::Bit(Color::Red);
+    {
+        std::vector<Card> hand{ OppCardWR("Mountain", 1), OppCardWR("Lightning Bolt", 2) };
+        CHECK(opponentdeck::CountHandSidesUnderBlock(hand, 0).nonlands == 1);
+        CHECK(opponentdeck::CountHandSidesUnderBlock(hand, red).nonlands == 0);
+        CHECK(opponentdeck::CountHandSidesUnderBlock(hand, Card::Bit(Color::White)).nonlands == 1);
+    }
+    {
+        GameState s = IonaBoardWR({ "Lightning Bolt", "Lightning Bolt" });
+        CHECK_FALSE(freeturn::HeadLocked(s, 1));                  // no Iona: it holds a castable Bolt
+        CHECK_FALSE(freeturn::LockHolds(s));
+        PutWR(s, "Iona, Shield of Emeria", 7, false);             // Iona names red: nothing castable left
+        CHECK(freeturn::HeadLocked(s, 1));
+        CHECK(freeturn::LockHolds(s));
+    }
+    {
+        GameState s = IonaBoardWR({ "Lightning Bolt", "Swords to Plowshares" });
+        PutWR(s, "Iona, Shield of Emeria", 7, false);
+        CHECK_FALSE(freeturn::HeadLocked(s, 1));                  // the white Swords is still castable
+    }
+    {
+        GameState s = IonaBoardWR({ "Lightning Bolt" });
+        PutWR(s, "Iona, Shield of Emeria", 7, false);
+        PutWR(s, "Rhonas the Indomitable", opponentdeck::kNumberBase + 70, false, 1);   // an opposing creature
+        CHECK(freeturn::HeadLocked(s, 1));
+        CHECK_FALSE(freeturn::LockHolds(s));                      // a creature still defeats the lock
+    }
+}
+
+TEST_CASE("Wild Pair (a): the reachable-lock certificate discounts Iona's colour whenever the deck holds her")
+{
+    LoadWpR();
+    GameState s = IonaBoardWR({ "Mountain", "Lightning Bolt" });   // a sure land + a red nonland, Iona NOT on board
+    s.deck_has_free_turn = true;
+    s.deck_free_turn_hand_intact = true;
+    s.deck_has_opp_cast_color_block = false;
+    CHECK_FALSE(freeturn::FreeTurnMayFollow(s));                  // certified: the Bolt keeps it out of the lock
+    s.deck_has_opp_cast_color_block = true;                       // an Iona cast later this turn would block the Bolt
+    CHECK(freeturn::FreeTurnMayFollow(s));
+    s.players[1].hand.push_back(OppCardWR("Swords to Plowshares", opponentdeck::kNumberBase + 90));
+    CHECK_FALSE(freeturn::FreeTurnMayFollow(s));                  // a white nonland is evidence again
+}
+
+TEST_CASE("Wild Pair (a): Iona alone gives a deck the free-turn lock trait")
+{
+    LoadWpR();
+    Decklist deck;
+    deck.mainboard.push_back(DwR("Forest").card);
+    CHECK_FALSE(GoldFishRunner::DeckMayLockOpponent(deck));
+    deck.mainboard.push_back(DwR("Iona, Shield of Emeria").card);
+    CHECK(GoldFishRunner::DeckMayLockOpponent(deck));
 }
