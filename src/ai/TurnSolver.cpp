@@ -84886,7 +84886,9 @@ bool TurnSolver::OwedActsJointPrepay(GameState& state, const std::vector<Action>
                 if (a.ability_mode == Action::AbilityMode::TapBlood || a.ability_mode == Action::AbilityMode::PingLoop
                     || a.ability_mode == Action::AbilityMode::SacNamedTutorPut
                     || a.ability_mode == Action::AbilityMode::TapTargetPump
-                    || TurnSolver::IsLandSearchActivation(a)
+                    // ...but one that casts Panglacial Wurms owes seven mana a copy AFTER the casts (this call runs only
+                    // when no crack is in the pre-cast pass), so it joins the joint bill like any trailing sink.
+                    || (TurnSolver::IsLandSearchActivation(a) && a.library_casts == 0)
                     || (!PermAbilityTaps(a.ability_mode) && a.chosen_x > 1)) { return false; }
                 break;
             case Action::Kind::PlayLand:

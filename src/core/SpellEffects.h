@@ -66521,7 +66521,7 @@ private:
     {
         const CardDefinition* d = LibrarySearchCastDef(state_, controller_);
         if (d == nullptr) { return; }
-        std::vector<Card>& lib = state_.players[static_cast<std::size_t>(controller_)].library;
+        auto& lib = state_.players[static_cast<std::size_t>(controller_)].library;
         for (std::size_t i = 0; i < lib.size(); ++i)
         {
             if (lib[i].m_name != d->card.m_name) { continue; }

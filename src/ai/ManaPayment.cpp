@@ -10633,9 +10633,10 @@ int LibrarySearchManaBound(const GameState& state, const CardDefinition* playing
     drops = std::max(0, drops) + more_drops;
     // Lands still to tap, in units of one tap: the pool already counts the board's bonus.
     int per_tap = 1 + bonus;
-    const int pool = AvailableManaPool(state).Total();
-    int lands = (pool + per_tap - 1) / per_tap + fetches + std::min(drops, hand_lands);
     int best_float = state.floating_mana.Total();
+    // The pool already credits the float under FloatLeftoverManaEnabled (the default).
+    const int pool = AvailableManaPool(state).Total() - (FloatLeftoverManaEnabled() ? best_float : 0);
+    int lands = (std::max(0, pool) + per_tap - 1) / per_tap + fetches + std::min(drops, hand_lands);
     int best = lands * per_tap + best_float;
     // A bonus cast from hand (Mirari's Wake) spends taps at the old rate and doubles the rest.
     for (const auto& b : tap_bonus)

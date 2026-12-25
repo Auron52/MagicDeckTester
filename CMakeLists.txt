@@ -748,6 +748,7 @@ add_executable(mtg-test
     test/unit/test_delve_dig.cpp
     test/unit/test_shades_cards.cpp
     test/unit/test_panglacial_ramp.cpp
+    test/unit/test_panglacial_wurm.cpp
     test/unit/test_greenstompy_cards.cpp
     test/unit/test_greenstompy_primalcrux.cpp
     test/unit/test_greenstompy_stampede.cpp

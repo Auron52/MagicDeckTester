@@ -1,0 +1,60 @@
+{
+  "_comment": "Human play: the same prompt, declined.",
+  "deck": "decks/Panglacial Ramp/Panglacial Ramp.cod",
+  "turn": 3,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 9,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "battlefield": [
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Windswept Heath"
+    }
+  ],
+  "hand": [],
+  "library_top": [
+    "Forest",
+    "Panglacial Wurm"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 1,
+  "budget_ms": 50,
+  "max_turns": 3,
+  "env": {
+    "MTG_HUMAN_PLAY": "1"
+  },
+  "expect_no_win": true,
+  "human_lines": [
+    "landsearch=Windswept Heath"
+  ],
+  "human_dig_picks": [
+    "decline"
+  ],
+  "expect_history_lacks": [
+    "cast from the library"
+  ],
+  "expect_dropped": []
+}

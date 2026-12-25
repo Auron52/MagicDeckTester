@@ -1,0 +1,47 @@
+{
+  "_comment": "Six other lands with MTG_PANGLACIAL_CARRY_FETCH: keep the Heath, crack it with seven next turn, attack on turn 5.",
+  "deck": "decks/Panglacial Ramp/Panglacial Ramp.cod",
+  "turn": 3,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 9,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "battlefield": [
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Windswept Heath"
+    }
+  ],
+  "hand": [],
+  "library_top": [
+    "Forest",
+    "Panglacial Wurm"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 8,
+  "env": {
+    "MTG_PANGLACIAL_CARRY_FETCH": "1"
+  },
+  "expect_win_turn": 5
+}
