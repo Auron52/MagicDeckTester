@@ -349,3 +349,20 @@ Plan:
   group E keeps it on wip/ctl-p16-p14-glue and reverts it on p16 until P14+P16 are stacked.
   **All write-ahead batches now written**: routing, W1-2..W1-5, P1a, P2, P4, P5, P8..P16, P20. Not started: P1b,
   P3, P6, P7, P17, P18, P19, and W3 duel architecture.
+
+## Update 2026-12-25 00:50 UTC
+- Burst rebuild of the W1-1 tip c98c927db ("r2", 10 jobs, both locks; build/scratch/ctl-w1/burst_build2.sh, markers
+  build_r2.rc + BURST2.DONE). K A/B paused at 403/600 (mtg.kab SIGTERM; batch.DONE moved to .paused-burst3); the script
+  resumes kab_resume12.sh after the build. W1-1 agent #3 launched from logs/control-decks/w1-1-handoff-3.md
+  (9 unit failures, StompySurprise seat-B duel memory blowup, probes, post2.sh). Sea Gate Oracle etb_dig_count
+  provider policy (routing probe red flag) lands with the Wizards provider at routing integration.
+- **wip/ctl-p19 done** (7c68d3877; splice onto Arcane: Glacial Ray, Evermind, Psychic Puppetry, Pyromancer Ascension;
+  Wear Away data only until P1; Desperate Ritual route kept byte-identical; doc docs/design/splice-p19.md).
+- **wip/ctl-p17 done** (a48f9221b; kDothPinMaxOrd cap removed via extension vector; own-upkeep trigger set + order
+  axis with sound fold unless a Well is out; Paradox Haze steps; Land Tax, Ivory Tower, Journal, Ring partial, Well
+  partial; Scroll Rack deferred). Glue for Porphyry Nodes on wip/ctl-p17-p2 13d50d605 (take after P2).
+  **Integrator note:** the Well X menu cap (128 / 256 entries) is a cut, not a price -> convert to a ChargeDecisionUnits
+  price (inert at unlimited) at integration. sizeof asserts are estimates (GameState 1920, kPlanDomAssertedSize 872).
+- Duel srace fix squashed: **a64c8d8c0** on wip/duel-scratch-race (11/11 focused, 4986/4986 full; +15-28% cost on
+  EE/Merfolk; h22 replay EE wins round 6). Follow-up agent: forecast inside scratch copies (items 1+2 of the forecast
+  design point) on wip/duel-srace-forecast, stacked on a64c8d8c0 so the census can take it or not.
