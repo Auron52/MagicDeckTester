@@ -301,6 +301,7 @@ private:
     LiveState* st;
 };
 void SetDemandWalk(DemandWalkFn fn);
+void NoteDemandMemoHit();   // MTG_LINE_PAYER_WALKMEMO: a demand walk answered from the memo (counted under the apply's ctx)
 // ---- the hook-A verdict memo (MTG_LINE_PAYER_MEMO, DEFAULT ON; =0 disables, byte-identical to before it) ----
 // A NEGATIVE verdict of the line backtracker's search (HookA past its root bound: exhausted, capped) is a function of
 // its input -- the line's mana snapshots, bills, spells, the haste demand, the NC guard's fixed prefix, the caps and the
@@ -319,6 +320,38 @@ void MemoForceForTest(int on, int verify);
 void NodeCapForceForTest(int cap);   // > 0 pins the backtrack's node cap (MTG_LINEPAY_PROBE_NODES) on this thread; 0 = as run
 struct MemoCounts { long long lookups = 0, hits = 0, stores = 0, verified = 0, mismatches = 0, entries = 0; };
 MemoCounts MemoCountsForTest();
+MemoCounts WalkMemoCountsForTest();   // MTG_LINE_PAYER_WALKMEMO's counts on this thread (entries: the shared store's)
+
+// ---- the walk verdict memo (MTG_LINE_PAYER_WALKMEMO, DEFAULT ON; =0 disables) ----
+// The demand walk (DemandCheck: the known rest of a line walked after a breakpoint opener's payment) and the one-cast
+// check (OneCastPay: is the payer's own payment of a cast that cannot restart one that keeps the known rest payable?)
+// re-walk an EQUAL input many times in one game -- the same board, the same bound line, the same payer context (a
+// census on hinata / niv / maze / five_colour / walls / elves: 72% of demand walks, 70% of one-cast checks;
+// logs/line-payer/cpu2-report.md). Their verdicts are a function of that input, so a repeat is answered from the
+// per-game memo the hook-A memo keeps (the board interned exactly, GameState::operator== with the libraries left out --
+// neither walk reads them; the context by CtxDigest, which folds the bound line). Memoised: a demand walk that PAID
+// ('p'; a strand runs the backtracker over the apply's records and may restart it -- never memoised); a one-cast check
+// whose payer payment fails ('f') or whose answer is "the payer pays as ever" ('n': the rest pays after the payer's
+// payment, or nothing realises the line). A realised one-cast payment is recomputed. A sound identity fold that
+// RE-PRICES the search (the skipped walks' payer calls no longer count workctr::kPay nor touch the caches), so it is a
+// play change: held-out A/B before adoption. MTG_LINE_PAYER_MEMO_VERIFY=1 recomputes every hit
+// ([linepay-walkmemo] mismatch=). Per game and observer-isolated with the hook-A memo (MemoClearPerGame, MemoObserverSwap).
+inline thread_local int t_walkmemo_force = -1;   // test seam: >= 0 pins MTG_LINE_PAYER_WALKMEMO on this thread
+bool WalkMemoOn();
+bool WalkMemoVerify();
+struct WalkMemoKey
+{
+    unsigned long long ctx = 0, h = 0, snap_h = 0;
+    unsigned flags = 0, id = 0;
+    bool have = false;
+};
+// kind 0: a demand walk on `s` (bill, spell null); kind 1: a one-cast check of `spell` paying `bill`. Returns the
+// memoised verdict, or 0; fills `k` for WalkMemoPut.
+char WalkMemoLookup(const GameState& s, int kind, const ManaCost* bill, const Card* spell, int sac, bool fc,
+                    WalkMemoKey& k);
+void WalkMemoPut(const GameState& s, WalkMemoKey& k, const ManaCost* bill, const Card* spell, int sac, bool fc,
+                 char verdict);
+void WalkMemoNoteVerify(char memo_v, char fresh);   // verify mode: a recomputed hit's verdict
 
 // ---- the known rest of a line at a cast that cannot restart (MTG_LINE_PAYER_ONECAST) ----
 // The line backtracker re-chooses EARLIER payments of a restartable apply, so an apply that cannot restart -- a plan

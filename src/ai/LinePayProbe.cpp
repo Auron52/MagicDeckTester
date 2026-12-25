@@ -9,6 +9,7 @@
 #include "../core/GameLogger.h"
 #include "../core/GameState.h"
 #include "../core/SpellEffects.h"
+#include "../core/WorkCounters.h"
 #include <algorithm>
 #include <array>
 #include <functional>
@@ -114,6 +115,9 @@ struct Stats
     // it; realised = the backtracker realised the line; applied = its payment applied; stale = board mismatch; us = time
     std::atomic<long long> oc_checks{0}, oc_nfail{0}, oc_strands{0}, oc_realised{0}, oc_applied{0}, oc_stale{0},
         oc_us{0};
+    // MTG_LINE_PAYER_WALKMEMO hits (one-cast checks / demand walks answered from the memo); d_us = the demand checks' time
+    // (DemandCheck: the rest built and walked, or answered from the memo)
+    std::atomic<long long> oc_memo_hits{0}, d_memo_hits{0}, d_us{0};
 };
 std::mutex g_mu;
 // PER-THREAD counters (step-1c perf): every apply, cast and payment bumps a counter, and the batch runs many games of
@@ -234,7 +238,7 @@ struct Report
                     " d_walks=%lld d_strands=%lld d_realised=%lld d_restarts=%lld"
                     " h_any=%lld h_draw=%lld h_look=%lld h_opp=%lld h_flip=%lld h_blocked=%lld hs_strands=%lld"
                     " hs_realised=%lld oc_checks=%lld oc_nfail=%lld oc_strands=%lld oc_realised=%lld oc_applied=%lld"
-                    " oc_stale=%lld oc_us=%lld\n",
+                    " oc_stale=%lld oc_us=%lld oc_memo_hits=%lld d_memo_hits=%lld d_us=%lld\n",
                     job.c_str(), s.live_applies.load(), s.live_restarts.load(), s.live_redrop.load(), s.live_pinned.load(),
                     s.live_stale.load(), s.live_guard.load(), s.live_inelig_ctx.load(), s.live_inelig_rollout.load(),
                     s.live_inelig_bp.load(), s.live_inelig_short.load(), s.drops.load(), s.a_single.load(),
@@ -244,7 +248,8 @@ struct Report
                     s.d_walks.load(), s.d_strands.load(), s.d_realised.load(), s.d_restarts.load(),
                     s.h_any.load(), s.h_draw.load(), s.h_look.load(), s.h_opp.load(), s.h_flip.load(), s.h_blocked.load(),
                     s.hs_strands.load(), s.hs_realised.load(), s.oc_checks.load(), s.oc_nfail.load(),
-                    s.oc_strands.load(), s.oc_realised.load(), s.oc_applied.load(), s.oc_stale.load(), s.oc_us.load());
+                    s.oc_strands.load(), s.oc_realised.load(), s.oc_applied.load(), s.oc_stale.load(), s.oc_us.load(),
+                    s.oc_memo_hits.load(), s.d_memo_hits.load(), s.d_us.load());
                 if (!ProbeOn()) { continue; }
             }
             auto h = [](const std::atomic<long long>* a)
@@ -1884,6 +1889,132 @@ void Put(const std::vector<const Rec*>& line, MKey& k, char verdict)
     t_store.entries.push_back(std::move(en));
     ++t_counts.stores;
 }
+// ---- THE WALK VERDICT MEMO (MTG_LINE_PAYER_WALKMEMO; LinePayProbe.h) ----
+// Entries in the same store, flagged kWalkFlag | kind, with one RecK: the board's interned snapshot (libraries left out),
+// and for a one-cast check its bill, spell, sacrifice victim and creature flag.
+constexpr std::uint32_t kWalkFlag = 0x40000000u;
+struct WCounts { long long lookups = 0, hits = 0, stores = 0, verified = 0, bad = 0; };
+inline thread_local WCounts t_wcounts;
+WCounts g_wcounts_total;   // under g_counts_mu
+struct WCountsFlush
+{
+    ~WCountsFlush()
+    {
+        std::lock_guard<std::mutex> lk(g_counts_mu);
+        g_wcounts_total.lookups += t_wcounts.lookups; g_wcounts_total.hits += t_wcounts.hits;
+        g_wcounts_total.stores += t_wcounts.stores; g_wcounts_total.verified += t_wcounts.verified;
+        g_wcounts_total.bad += t_wcounts.bad;
+    }
+};
+inline thread_local WCountsFlush t_wcounts_flush;
+// `s` with its three libraries swapped out (the stored snapshots hold none): restored by the destructor.
+struct NoLibView
+{
+    GameState& m;
+    Library l0, l1, l2;
+    explicit NoLibView(const GameState& s) : m(const_cast<GameState&>(s))
+    { std::swap(m.players[0].library, l0); std::swap(m.players[1].library, l1); std::swap(m.opponent2_library, l2); }
+    ~NoLibView() { std::swap(m.players[0].library, l0); std::swap(m.players[1].library, l1); std::swap(m.opponent2_library, l2); }
+    NoLibView(const NoLibView&) = delete;
+    NoLibView& operator=(const NoLibView&) = delete;
+};
+std::uint64_t WalkEntryHash(std::uint64_t ctx, std::uint32_t flags, std::uint32_t id, const ManaCost* bill,
+                            const Card* spell, int sac, bool fc)
+{
+    std::uint64_t h = Mix(Mix(Mix(0x3A1C5ull, ctx), flags), id);
+    if (bill != nullptr) { h = Mix(h, ManaCostDigest(*bill)); }
+    if (spell != nullptr)
+    {
+        h = Mix(h, (static_cast<std::uint64_t>(static_cast<std::uint32_t>(spell->m_number)) << 32)
+                   | (static_cast<std::uint32_t>(sac) << 1) | (fc ? 1u : 0u));
+    }
+    return h;
+}
+}   // namespace memo (reopened below)
+}   // namespace (anonymous)
+bool WalkMemoOn()
+{
+    static const bool v = EnvOn("MTG_LINE_PAYER_WALKMEMO", true);   // DEFAULT ON; =0 disables
+    return t_walkmemo_force >= 0 ? t_walkmemo_force != 0 : v;
+}
+bool WalkMemoVerify() { return memo::VerifyOn(); }
+char WalkMemoLookup(const GameState& s, int kind, const ManaCost* bill, const Card* spell, int sac, bool fc,
+                    WalkMemoKey& k)
+{
+    using namespace memo;
+    (void)&t_wcounts_flush;
+    ++t_wcounts.lookups;
+    k.ctx = CtxDigest();
+    k.flags = kWalkFlag | static_cast<std::uint32_t>(kind);
+    k.have = false;
+    NoLibView view(s);
+    k.snap_h = SnapHash(s);
+    const int id = FindSnap(s, k.snap_h);
+    if (id < 0) { return 0; }
+    k.id = static_cast<std::uint32_t>(id);
+    k.have = true;
+    k.h = WalkEntryHash(k.ctx, k.flags, k.id, bill, spell, sac, fc);
+    const auto [b, e] = t_store.entry_idx.equal_range(k.h);
+    for (auto it = b; it != e; ++it)
+    {
+        const Entry& en = t_store.entries[it->second];
+        if (en.ctx != k.ctx || en.flags != k.flags || en.recs.size() != 1) { continue; }
+        const RecK& r = en.recs[0];
+        if (r.pre != k.id || r.sac != sac || r.fc != fc) { continue; }
+        if (bill != nullptr && !(r.bill == *bill)) { continue; }
+        if (spell != nullptr && !(r.spell == *spell)) { continue; }
+        ++t_wcounts.hits;
+        return en.verdict;
+    }
+    return 0;
+}
+void WalkMemoPut(const GameState& s, WalkMemoKey& k, const ManaCost* bill, const Card* spell, int sac, bool fc,
+                 char verdict)
+{
+    using namespace memo;
+    if (t_store.bytes >= ByteCap()) { ++t_counts.full; t_store.Clear(); k.have = false; }   // full: start over
+    if (!k.have)
+    {
+        NoLibView view(s);
+        int id = FindSnap(s, k.snap_h);
+        if (id < 0)
+        {
+            id = static_cast<int>(t_store.snaps.size());
+            t_store.snaps.push_back(std::make_unique<GameState>(s));
+            t_store.snap_idx.emplace(k.snap_h, static_cast<std::uint32_t>(id));
+            t_store.bytes += SnapBytes(s);
+        }
+        k.id = static_cast<std::uint32_t>(id);
+        k.have = true;
+        k.h = WalkEntryHash(k.ctx, k.flags, k.id, bill, spell, sac, fc);
+    }
+    Entry en;
+    en.ctx = k.ctx;
+    en.flags = k.flags;
+    en.verdict = verdict;
+    en.recs.resize(1);
+    RecK& rk = en.recs[0];
+    rk.pre = k.id; rk.post = kNone; rk.sac = sac; rk.fc = fc;
+    if (bill != nullptr) { rk.bill = *bill; }
+    if (spell != nullptr) { rk.spell = *spell; }
+    t_store.bytes += sizeof(Entry) + sizeof(RecK);
+    t_store.entry_idx.emplace(k.h, static_cast<std::uint32_t>(t_store.entries.size()));
+    t_store.entries.push_back(std::move(en));
+    ++t_wcounts.stores;
+}
+void WalkMemoNoteVerify(char memo_v, char fresh)
+{
+    ++memo::t_wcounts.verified;
+    if (memo_v != fresh && memo::t_wcounts.bad++ < 20)
+    {
+        std::fprintf(stderr, "[linepay-walkmemo] MISMATCH job=%s gi=%d memo=%c fresh=%c\n",
+                     escstats::t_job != nullptr ? escstats::t_job : "-", escstats::t_gi, memo_v, fresh);
+    }
+}
+namespace
+{
+namespace memo
+{
 const char* VerdictRes(char v) { return v == 'r' ? "root-infeasible" : v == 'c' ? "capped" : "exhausted"; }
 struct Report
 {
@@ -1894,6 +2025,12 @@ struct Report
         const Counts c = g_counts_total;   // every thread's, flushed at its exit (the main thread's before statics die)
         std::fprintf(stderr, "[linepay-memo] lookups=%lld hits=%lld stores=%lld full=%lld verified=%lld mismatch=%lld"
                      " dead_skips=%lld\n", c.lookups, c.hits, c.stores, c.full, c.verified, c.bad, c.dead_skips);
+        if (WalkMemoOn())
+        {
+            const WCounts w = g_wcounts_total;
+            std::fprintf(stderr, "[linepay-walkmemo] lookups=%lld hits=%lld stores=%lld verified=%lld mismatch=%lld\n",
+                         w.lookups, w.hits, w.stores, w.verified, w.bad);
+        }
     }
 } g_memo_report;
 }   // namespace memo
@@ -2536,6 +2673,37 @@ bool PinPay(GameState& s, int reserved_host, bool& paid_ok)
     return true;
 }
 
+// ---- TEMPORARY CENSUS (MTG_LP_CENSUS): repeats of a demand walk's / one-cast check's input in one game ----
+namespace census
+{
+bool On() { static const bool v = EnvOn("MTG_LP_CENSUS"); return v; }
+thread_local std::unordered_map<std::uint64_t, int> t_seen_d, t_seen_o;
+std::atomic<long long> g_n[2], g_rep[2], g_us[2], g_us_rep[2], g_pay[2], g_pay_rep[2];
+struct Printer { ~Printer() { if (!On()) { return; } for (int k = 0; k < 2; ++k)
+    std::fprintf(stderr, "[lp-census] %s n=%lld rep=%lld us=%lld us_rep=%lld pay=%lld pay_rep=%lld\n", k ? "onecast" : "demand",
+                 g_n[k].load(), g_rep[k].load(), g_us[k].load(), g_us_rep[k].load(), g_pay[k].load(), g_pay_rep[k].load()); } };
+Printer g_printer;
+std::uint64_t Key(const GameState& s, std::uint64_t extra)
+{
+    std::uint64_t h = memo::Mix(memo::SnapHash(s), memo::CtxDigest());
+    for (const Permanent& p : s.battlefield) { h = memo::Mix(h, (static_cast<std::uint64_t>(p.mana_flex) << 1) ^ static_cast<std::uint64_t>(p.mana_tap_mark)); }
+    const auto& hand = s.players[s.active_player_index].hand;
+    for (const Card& c : hand) { h = memo::Mix(h, static_cast<std::uint32_t>(c.m_number)); }
+    return memo::Mix(h, extra);
+}
+struct Probe
+{
+    int k; bool rep = false; std::chrono::steady_clock::time_point t0; long long p0;
+    Probe(int k_, std::uint64_t key) : k(k_), t0(std::chrono::steady_clock::now()), p0(workctr::t_n[workctr::kPay])
+    { auto& m = k ? t_seen_o : t_seen_d; rep = m[key]++ > 0; }
+    ~Probe()
+    {
+        const long long us = Since(t0), pay = workctr::t_n[workctr::kPay] - p0;
+        g_n[k] += 1; g_us[k] += us; g_pay[k] += pay;
+        if (rep) { g_rep[k] += 1; g_us_rep[k] += us; g_pay_rep[k] += pay; }
+    }
+};
+}   // namespace census
 // ---- the known line across a breakpoint (MTG_LINE_PAYER_DEMAND) ----
 namespace
 {
@@ -2552,12 +2720,16 @@ void DemandCheck(Frame& f, const GameState& s)
     Frame* const saved = t_demand_parent;
     t_demand_parent = &f;
     t_demand_realised = false;
+    std::optional<census::Probe> cen;
+    if (census::On()) { cen.emplace(0, census::Key(s, 0xD3)); }
+    const auto t0 = std::chrono::steady_clock::now();
     try { ran = g_demand_walk(s, paid); }
     catch (const Restart&) { ran = true; paid = false; }   // never thrown by a kind-3 frame; defensive
     t_demand_parent = saved;
     const bool realised = t_demand_realised;
-    if (!ran) { return; }
     Stats& st = S();
+    st.d_us.fetch_add(Since(t0), std::memory_order_relaxed);
+    if (!ran) { return; }
     st.d_walks.fetch_add(1, std::memory_order_relaxed);
     if (paid) { return; }
     st.d_strands.fetch_add(1, std::memory_order_relaxed);
@@ -2609,6 +2781,7 @@ int DemandMode()
     return v;
 }
 void SetDemandWalk(DemandWalkFn fn) { g_demand_walk = fn; }
+void NoteDemandMemoHit() { S().d_memo_hits.fetch_add(1, std::memory_order_relaxed); }
 DemandScope::DemandScope() : st(nullptr)
 {
     if (!LiveOn() || t_demand_parent == nullptr) { return; }
@@ -2647,6 +2820,8 @@ bool OneCastPay(GameState& s, const ManaCost& bill, bool for_creature, const Car
     if (!g_onecast_rest(s, spell, nullptr, false, unused)) { return false; }   // no known rest: one hand scan, out
     ++t_onecast_depth;
     struct Depth { ~Depth() { --t_onecast_depth; } } depth;
+    std::optional<census::Probe> cen;
+    if (census::On()) { cen.emplace(1, census::Key(s, memo::Mix(static_cast<std::uint32_t>(spell.m_number), ManaCostDigest(bill)) ^ (for_creature ? 7u : 0u) ^ (static_cast<std::uint64_t>(sac_victim) << 40))); }
     const auto t0 = std::chrono::steady_clock::now();
     Stats& st = S();
     st.oc_checks.fetch_add(1, std::memory_order_relaxed);
@@ -2655,6 +2830,20 @@ bool OneCastPay(GameState& s, const ManaCost& bill, bool for_creature, const Car
         Stats& st; std::chrono::steady_clock::time_point t0;
         ~Clock() { st.oc_us.fetch_add(Since(t0), std::memory_order_relaxed); }
     } clock{ st, t0 };
+    // MTG_LINE_PAYER_WALKMEMO: a check this game already made on an equal input ('f': the payer's payment fails; 'n': the
+    // payer pays as ever). A realised payment is never memoised.
+    WalkMemoKey mk;
+    const char mv = WalkMemoOn() ? WalkMemoLookup(s, 1, &bill, &spell, sac_victim, for_creature, mk) : 0;
+    if (mv != 0 && !WalkMemoVerify())
+    {
+        st.oc_memo_hits.fetch_add(1, std::memory_order_relaxed);
+        if (mv == 'f') { st.oc_nfail.fetch_add(1, std::memory_order_relaxed); paid_ok = false; return true; }
+        return false;
+    }
+    // The check itself: 'f' the payer's payment fails (paid_ok = false, settled), 'n' the payer pays as ever, 'a' a
+    // realised payment was applied (settled).
+    const char verdict = [&]() -> char
+    {
     // The payer's own payment, on a scratch copy of the board as the cast site found it (a warm per-thread buffer; a mana
     // snapshot, the libraries left out: neither the payer nor the walk reads them).
     static thread_local GameState t_x;
@@ -2672,13 +2861,13 @@ bool OneCastPay(GameState& s, const ManaCost& bill, bool for_creature, const Car
         // failed payment leaves the board as it was): report it failed rather than pay it a second time.
         st.oc_nfail.fetch_add(1, std::memory_order_relaxed);
         paid_ok = false;
-        return true;
+        return 'f';
     }
     // Pass 1: the rest's walk after the payer's payment, nothing recorded. It pays in the common case: done.
     {
         bool paid1 = true;
         (void)g_onecast_rest(s, spell, &t_x, false, paid1);
-        if (paid1) { return false; }   // the payer's payment keeps the rest payable: it pays as ever
+        if (paid1) { return 'n'; }   // the payer's payment keeps the rest payable: it pays as ever
     }
     // Pass 2 (the rest strands): the line so far -- this cast alone, paid as the payer chose -- is the record the demand
     // walk's HookA composes with the rest's records (as DemandCheck does for an apply's casts through an opener).
@@ -2705,20 +2894,24 @@ bool OneCastPay(GameState& s, const ManaCost& bill, bool for_creature, const Car
     try { (void)g_onecast_rest(s, spell, &t_x, true, paid); }
     catch (const Restart&) { paid = false; t_demand_realised = false; }   // never thrown by a kind-3 frame; defensive
     t_demand_parent = saved;
-    if (paid) { return false; }   // (pass 1 stranded, so this does not happen: the walk pays the same recorded or not)
+    if (paid) { return 'n'; }   // (pass 1 stranded, so this does not happen: the walk pays the same recorded or not)
     st.oc_strands.fetch_add(1, std::memory_order_relaxed);
-    if (!t_demand_realised || ls.next.empty()) { return false; }
+    if (!t_demand_realised || ls.next.empty()) { return 'n'; }
     st.oc_realised.fetch_add(1, std::memory_order_relaxed);
     const Pin& pin = ls.next[0];
     if (pin.card != spell.m_number || Key(r.pre) != Key(pin.pre))
     {
         st.oc_stale.fetch_add(1, std::memory_order_relaxed);
-        return false;
+        return 'n';
     }
     ApplyDelta(s, pin.pre, pin.post);
     paid_ok = true;
     st.oc_applied.fetch_add(1, std::memory_order_relaxed);
-    return true;
+    return 'a';
+    }();
+    if (mv != 0) { WalkMemoNoteVerify(mv, verdict); }
+    else if (verdict != 'a' && WalkMemoOn()) { WalkMemoPut(s, mk, &bill, &spell, sac_victim, for_creature, verdict); }
+    return verdict != 'n';
 }
 
 // ---- the payability walks (MTG_LINE_PAYER_WALKS) ----
@@ -2782,7 +2975,7 @@ WalkFrame::~WalkFrame()
 // ---- the hook-A verdict memo's per-game scope and test seams (LinePayProbe.h) ----
 namespace linepay
 {
-void MemoClearPerGame() { memo::t_store.Clear(); }
+void MemoClearPerGame() { memo::t_store.Clear(); census::t_seen_d.clear(); census::t_seen_o.clear(); }
 void MemoObserverSwap(bool restore)
 {
     static thread_local memo::MemoStore s_stash;
@@ -2792,6 +2985,14 @@ void MemoObserverSwap(bool restore)
 }
 void MemoForceForTest(int on, int verify) { memo::t_force = on; memo::t_verify_force = verify; }
 void NodeCapForceForTest(int cap) { t_node_cap_force = cap; }
+MemoCounts WalkMemoCountsForTest()
+{
+    MemoCounts c;
+    const memo::WCounts& m = memo::t_wcounts;
+    c.lookups = m.lookups; c.hits = m.hits; c.stores = m.stores; c.verified = m.verified; c.mismatches = m.bad;
+    c.entries = static_cast<long long>(memo::t_store.entries.size());
+    return c;
+}
 MemoCounts MemoCountsForTest()
 {
     MemoCounts c;

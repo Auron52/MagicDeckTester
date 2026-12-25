@@ -82960,7 +82960,15 @@ static bool LinePayDemandWalk(const GameState& s, bool& paid)
     std::vector<Action> rest;
     LinePayKnownRest(s, /*opener_only=*/true, nullptr, rest);
     if (rest.empty()) { return false; }
+    // MTG_LINE_PAYER_WALKMEMO (LinePayProbe.h): a walk this game already made from an equal board, under the same bound
+    // line and payer context, and that PAID, pays again. A strand is never memoised (it runs the backtracker over the
+    // apply's own records).
+    linepay::WalkMemoKey mk;
+    const char mv = linepay::WalkMemoOn() ? linepay::WalkMemoLookup(s, 0, nullptr, nullptr, 0, false, mk) : 0;
+    if (mv == 'p' && !linepay::WalkMemoVerify()) { linepay::NoteDemandMemoHit(); paid = true; return true; }
     paid = LinePayWalkRest(s, rest);
+    if (mv != 0) { linepay::WalkMemoNoteVerify(mv, paid ? 'p' : 's'); }
+    else if (paid && linepay::WalkMemoOn()) { linepay::WalkMemoPut(s, mk, nullptr, nullptr, 0, false, 'p'); }
     return true;
 }
 // MTG_LINE_PAYER_ONECAST (LinePayProbe.h): `walk_from` null -> is there a known rest after the cast of `cur` on `s`?;

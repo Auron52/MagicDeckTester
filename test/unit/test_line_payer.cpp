@@ -484,7 +484,7 @@ struct OneCastPaid
     bool applied = false, paid = false, rest_payable = false;
     std::vector<int> board;
 };
-OneCastPaid PayRighteousOneCast(int onecast, int nc, bool reverse_library)
+OneCastPaid PayRighteousOneCast(int onecast, int nc, bool reverse_library, bool sanctuary_tapped = true)
 {
     static const AngelsProvider prov;
     ArmLP arm(1);
@@ -505,7 +505,7 @@ OneCastPaid PayRighteousOneCast(int onecast, int nc, bool reverse_library)
     auto& hand = s.players[0].hand;
     hand.erase(std::remove_if(hand.begin(), hand.end(), [](const Card& c) { return c.m_name == "Sol Ring"; }), hand.end());
     PutLP(s, "Sol Ring", 22);
-    s.battlefield[0].tapped = true;   // Seraph Sanctuary
+    s.battlefield[0].tapped = sanctuary_tapped;   // Seraph Sanctuary
     std::vector<Action> line;
     for (const char* n : { "Righteous Valkyrie", "Lightstall Inquisitor" })
     {
@@ -557,4 +557,65 @@ TEST_CASE("Line payer one-cast demand: a cast that cannot restart keeps the know
     CHECK(nc_a.rest_payable);
     CHECK(nc_a.board == on.board);
     CHECK(nc_a.board == nc_b.board);
+}
+
+// THE WALK VERDICT MEMO (MTG_LINE_PAYER_WALKMEMO, LinePayProbe.h) on the one-cast check above. With the Sanctuary untapped
+// the payer's own payment of Righteous keeps Lightstall payable ('n': the cast site pays as ever); with it tapped the
+// backtracker's payment is applied ('a', never memoised). A repeat of the 'n' check is served from the memo with the same
+// outcome; verify mode recomputes it with no mismatch; the applied check is recomputed every time; a new game starts empty.
+TEST_CASE("Line payer walk memo: a repeated one-cast check is served its verdict, an applied payment never is, cleared per game")
+{
+    struct Unpin { ~Unpin() { linepay::t_walkmemo_force = -1; linepay::MemoForceForTest(-1, -1); } } unpin;
+    linepay::t_walkmemo_force = 0;
+    TurnSolver::ClearPerGameCaches();
+    const OneCastPaid fresh_n = PayRighteousOneCast(1, 0, false, /*sanctuary_tapped=*/false);
+    const OneCastPaid fresh_a = PayRighteousOneCast(1, 0, false, /*sanctuary_tapped=*/true);
+    REQUIRE(fresh_n.paid);
+    CHECK_FALSE(fresh_n.applied);
+    CHECK(fresh_n.rest_payable);
+    REQUIRE(fresh_a.applied);
+    linepay::t_walkmemo_force = 1;
+    TurnSolver::ClearPerGameCaches();
+    const linepay::MemoCounts c0 = linepay::WalkMemoCountsForTest();
+    CHECK(c0.entries == 0);
+    const OneCastPaid n1 = PayRighteousOneCast(1, 0, false, false);
+    const linepay::MemoCounts c1 = linepay::WalkMemoCountsForTest();
+    CHECK(c1.stores == c0.stores + 1);
+    CHECK(c1.hits == c0.hits);
+    const OneCastPaid n2 = PayRighteousOneCast(1, 0, false, false);
+    const linepay::MemoCounts c2 = linepay::WalkMemoCountsForTest();
+    CHECK(c2.hits == c1.hits + 1);
+    CHECK(c2.stores == c1.stores);
+    for (const OneCastPaid* o : { &n1, &n2 })
+    {
+        CHECK(o->paid == fresh_n.paid);
+        CHECK(o->applied == fresh_n.applied);
+        CHECK(o->board == fresh_n.board);
+        CHECK(o->rest_payable == fresh_n.rest_payable);
+    }
+    // The applied payment: never stored, recomputed (and applied) every time.
+    const OneCastPaid a1 = PayRighteousOneCast(1, 0, false, true);
+    const OneCastPaid a2 = PayRighteousOneCast(1, 0, false, true);
+    const linepay::MemoCounts c3 = linepay::WalkMemoCountsForTest();
+    CHECK(c3.stores == c2.stores);
+    CHECK(c3.hits == c2.hits);
+    CHECK(a1.applied);
+    CHECK(a2.applied);
+    CHECK(a1.board == fresh_a.board);
+    CHECK(a2.board == fresh_a.board);
+    // Verify mode: the hit is recomputed, the verdict is the memoised one.
+    linepay::MemoForceForTest(1, 1);
+    const OneCastPaid n3 = PayRighteousOneCast(1, 0, false, false);
+    const linepay::MemoCounts c4 = linepay::WalkMemoCountsForTest();
+    CHECK(c4.verified == c3.verified + 1);
+    CHECK(c4.mismatches == c3.mismatches);
+    CHECK(n3.board == fresh_n.board);
+    linepay::MemoForceForTest(-1, -1);
+    // A new game: empty, the same check misses and stores again.
+    TurnSolver::ClearPerGameCaches();
+    CHECK(linepay::WalkMemoCountsForTest().entries == 0);
+    (void)PayRighteousOneCast(1, 0, false, false);
+    const linepay::MemoCounts c5 = linepay::WalkMemoCountsForTest();
+    CHECK(c5.hits == c4.hits);
+    CHECK(c5.stores == c4.stores + 1);
 }
