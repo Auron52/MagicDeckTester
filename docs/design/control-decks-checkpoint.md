@@ -418,3 +418,12 @@ Plan:
   - **ldf**: LD-F land destruction forecast + opponent graveyard/hand/emblem/player-aura wire verbs.
   - **off**: off-turn instant removal / activations (§3.9, S4/G6), PG4 ping responder, Maze, Karakas.
 - CI-fix: P2, P9, P14 compile clean (base-only failures); P1a test fixes 499622b29; W1-4 a435bcc7e; P10 4d178dc3f.
+- **wip/w3-off done** (5bb361763; handoff logs/control-decks/w3-off-handoff.md). Maze of Ith full (engine + duel);
+  off-turn removal / activation menus in src/ai/duel/OffTurnResponses.inc, each family compiled out behind a
+  landed-branch macro in src/ai/duel/OffTurnLanded.h (flip per branch at integration + add family tests). Q19 own-combat
+  after-blockers menu built (split route = new gap active_combat_split). **Integrator/USER:** the removal window rule
+  mirrors burn's accepted window restriction but is a NEW lossy narrowing for removal -> ship it as a default-OFF lever
+  (all targets in every window) unless the USER agrees; Ratchet Bomb end-step-only tick claimed as a sound fold (check).
+  Permanent flag byte 7/8 bits used (P15 adds the 8th).
+- CI-fix: W1-5 and P4 green; P15 fix 58f90c824 (Humility twins built before card load); group A handed off -> A2
+  (reverted the Sharpshooter self-target engine prune; USER Q candidate); group D handing off at 266K.
