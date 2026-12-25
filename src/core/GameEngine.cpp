@@ -367,6 +367,7 @@ static void OpponentEndStepHalf(GameState& state, bool wave_sweep)
     // "controller" bouncer (Fleeting Effigy / Reinforced Ronin) that player 1 controls, to its OWNER's hand. Rollout twin:
     // SimulateEndAndStartNextTurn's opponent_turn, same position. Deck-gated (deck_has_endstep_self_sac).
     PerformEndStepSelfBounces(state, 1 - state.active_player_index);
+    PerformEndStepDelayedBattlefieldReturns(state);   // W1-7 S5: Norin's return at the opponent's end step (rollout twin)
     // ...and Soulstoke's delayed "sacrifice it at the beginning of the next end step" for a body a previous
     // opponent-end-step window put (only an opponent EXTRA turn reaches one; our own end step swept every other).
     // The window below (flips, then Soulstoke puts) runs after it, so ITS puts meet our end step. Deck-gated.
@@ -1852,6 +1853,10 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     }
     // Moraug's "for each time it has attacked this turn": the DECLARED attackers (before any token joins).
     NoteAttacksDeclared(state, state.active_player_index, atk_idx);
+    // W1-7 S5: Norin the Wary's "whenever a creature attacks, exile Norin" -- before every declared-prefix bookkeeping
+    // and attack trigger below (it repairs atk_idx; a Norin that attacked leaves combat). `declared` (the pointers) is
+    // not read after this point. Rollout twin: SimulateOneCombat, same position. Deck-gated (kCtlNorinWatch).
+    FireNorinAttackWatchers(state, atk_idx);
     const std::vector<int> declaration_nums = DeclaredNumbers(state, atk_idx, static_cast<int>(atk_idx.size()));
     // Re-finding after several responses must use the ORIGINAL declaration prefix. If its first
     // attacker leaves, a later re-find with the reduced count would misclassify a surviving later
@@ -2577,6 +2582,9 @@ void GameEngine::EndStep(GameState& state)
     // W1-7: the end-step self-bounce core (S4): Glitterfang / Fleeting Effigy / Reinforced Ronin return to their OWNER's
     // hand (lockstep twin at the same position in TurnSolver::SimulateEndAndStartNextTurn). Same deck gate as above.
     PerformEndStepSelfBounces(state, state.active_player_index);
+    // W1-7 S5: Norin the Wary's delayed return under its owner (after the self-bounces: the plan's sound order fold).
+    // Lockstep twin at the same position in TurnSolver::SimulateEndAndStartNextTurn; no-op with nothing armed.
+    PerformEndStepDelayedBattlefieldReturns(state);
     // "At the beginning of your end step, if you gained life this turn, create a 1/1 white Cat"
     // (Ocelot Pride). Lockstep twin at the top of TurnSolver::SimulateEndAndStartNextTurn; after
     // the exile sweep above, which is the other beginning-of-end-step effect. Param-gated ->

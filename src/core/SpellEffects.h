@@ -10556,9 +10556,13 @@ inline void NoteNamedRecastCast(GameState& state, const CardDefinition& cast_def
     ++state.players[static_cast<std::size_t>(caster)].named_recast_casts;
 }
 
+inline void FireNorinWatchers(GameState& state, const char* why);   // W1-7 S5, defined below
 inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def, int mana_spent)
 {
     g_cast_trigger_mana_spent_probe = mana_spent;
+    // W1-7 S5: Norin the Wary's "when a player casts a spell ... exile Norin" -- ANY caster, first: its trigger goes on the
+    // stack above the spell and resolves before it (a removal spell aimed at Norin then finds it gone). Deck-gated.
+    FireNorinWatchers(state, "a spell was cast");
     int mv = PrintedSpellManaValue(cast_def);
     int active = state.active_player_index;
     NoteNamedRecastCast(state, cast_def, active);   // W1-3 (Approach of the Second Sun)
@@ -27726,6 +27730,145 @@ inline void PerformEndStepSelfBounces(GameState& state, int end_step_player)
         }
     }
     SweepOrphanedAuras(state);
+}
+
+// ---- W1-7 S5: NORIN THE WARY -- the any-event exile and the DELAYED BATTLEFIELD RETURN (control batch 5) ----------------
+// "When a player casts a spell or a creature attacks, exile Norin. Return it to the battlefield under its owner's control
+// at the beginning of the next end step." (CardParams::exile_self_on_any_cast_or_attack_return_next_end_step.)
+//   * FireNorinWatchers: every such permanent on the battlefield (ANY controller -- the trigger names any player / any
+//     creature) is exiled, one at a time, re-found by number. Called at the TOP of FireOnCastTriggers (the trigger goes on
+//     the stack ABOVE the spell, so it resolves first: a removal spell aimed at Norin then finds it gone) and by
+//     FireNorinAttackWatchers at the declaration of attackers (both combats, lockstep). A second trigger in the same turn
+//     finds the card already gone and arms nothing (CR 603.7c / one return per exile). Gated on the deck constant bit
+//     GameState::kCtlNorinWatch -> one byte test for every other deck.
+//   * ExileWithDelayedBattlefieldReturn: the card goes to exile as a new object (attachments fall off; LTB triggers;
+//     revolt); a TOKEN copy ceases to exist instead (CR 111.7: nothing returns). The return is armed in
+//     GameState::delayed_bf_returns with the OWNER read now (the delayed trigger returns it "under its owner's control").
+//   * PerformEndStepDelayedBattlefieldReturns: at the beginning of EVERY end step (our EndStep, the goldfish / deferred
+//     OpponentEndStepHalf, both rollout end steps), after the end-step self-bounces (the plan's sound order fold: within
+//     one controller self-bounces resolve first), each armed card still in exile returns through PutCardOntoBattlefield
+//     under its owner (summoning sick; the enter cascade: Genesis Chamber, The Great Henge, Confusion in the Ranks; then
+//     the legend rule through LegendRuleSbaCheckpoint). A card that left exile meanwhile does not return. An entry armed
+//     during the sweep (or later in the end step) waits for the next end step -- "the next end step to begin".
+// DUEL: a Norin projection reacting to the OTHER side's casts / attacks, and a return across sides, are DEFERRED to W3-CC
+// (the duel control-change core, incl. the deferred opponent end step's timing, README-C F7).
+inline int DelayedBfReturnCode(int number, int owner) { return number * 2 + (owner & 1); }
+inline void LegendRuleSbaCheckpoint(GameState& state);   // below
+inline bool ExileWithDelayedBattlefieldReturn(GameState& state, int number, const char* why)
+{
+    int idx = -1;
+    for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
+    { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == number) { idx = i; break; } }
+    if (idx < 0) { return false; }
+    const Permanent p = state.battlefield[static_cast<std::size_t>(idx)];
+    const bool ceases = p.is_token || GameState::IsSpawnNumber(number);
+    state.NoteDuelLeave(number, GameState::DuelLeave::Exile);
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "trigger",
+                      "\xE2\x8F\xB3 " + p.card.m_name.str() + " is exiled (" + why + ")"
+                      + (ceases ? std::string(" -- a token: it ceases to exist")
+                                : std::string(" -- it returns at the beginning of the next end step")));
+    }
+    if (p.controller_index == state.active_player_index) { state.permanent_left_under_control_this_turn = true; }
+    state.battlefield.erase(state.battlefield.begin() + idx);
+    for (Permanent& o : state.battlefield)
+    {
+        if (o.equipped_to      == number) { o.equipped_to      = 0; }
+        if (o.aura_attached_to == number) { o.aura_attached_to = 0; }
+    }
+    if (!ceases)
+    {
+        Card exiled = RevealedCard(p);
+        if (!p.copy_printed_name.empty())
+        {
+            const CardDefinition* printed = CardDatabase::Instance().Lookup(p.copy_printed_name.str());
+            if (printed) { exiled = printed->card; exiled.m_number = number; }
+        }
+        exiled.m_is_staged     = false;
+        exiled.m_staged_expiry = 0;
+        state.exile.push_back(exiled);
+        state.delayed_bf_returns.push_back(DelayedBfReturnCode(number, p.owner_index));
+    }
+    FireLeavesBattlefieldTriggers(state, p.controller_index, p.card);
+    RefreshDevotionCreatures(state);
+    RefreshTypeStatics(state);
+    RefreshReconfigureCreatures(state);
+    return true;
+}
+inline void FireNorinWatchers(GameState& state, const char* why)
+{
+    if ((state.deck_ctl_layers & GameState::kCtlNorinWatch) == 0) { return; }
+    std::vector<int> due;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.exile_self_on_any_cast_or_attack_return_next_end_step)
+        { due.push_back(p.card.m_number); }
+    }
+    for (const int num : due) { ExileWithDelayedBattlefieldReturn(state, num, why); }
+}
+// The attack half: "whenever a creature attacks" -- at least one creature was declared an attacker (by the active
+// player; the passive goldfish opponent never attacks, and the duel's opponent combat is W3-CC's). Every Norin on the
+// battlefield is exiled BEFORE blockers and damage; a Norin that attacked is thereby removed from combat (it deals no
+// damage, ruling 2006-09-25). `atk_idx` (the combat's attacker battlefield indices, declared prefix first) is repaired:
+// the departed body is dropped and every later index shifts down. Call right after NoteAttacksDeclared, before any
+// declared-prefix bookkeeping, in GameEngine::CombatPhase and TurnSolver's SimulateOneCombat (lockstep).
+inline void FireNorinAttackWatchers(GameState& state, std::vector<int>& atk_idx)
+{
+    if ((state.deck_ctl_layers & GameState::kCtlNorinWatch) == 0 || atk_idx.empty()) { return; }
+    std::vector<int> due;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.exile_self_on_any_cast_or_attack_return_next_end_step)
+        { due.push_back(p.card.m_number); }
+    }
+    for (const int num : due)
+    {
+        // Attackers by number, so the repair survives anything the exile's LTB triggers did to the board.
+        std::vector<int> atk_nums;
+        atk_nums.reserve(atk_idx.size());
+        for (const int i : atk_idx)
+        {
+            atk_nums.push_back(i >= 0 && i < static_cast<int>(state.battlefield.size())
+                                   ? state.battlefield[static_cast<std::size_t>(i)].card.m_number : 0);
+        }
+        if (!ExileWithDelayedBattlefieldReturn(state, num, "a creature attacked")) { continue; }
+        std::vector<int> repaired;
+        repaired.reserve(atk_nums.size());
+        for (const int an : atk_nums)
+        {
+            if (an == 0 || an == num) { continue; }
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == an) { repaired.push_back(i); break; } }
+        }
+        atk_idx.swap(repaired);
+    }
+}
+inline void PerformEndStepDelayedBattlefieldReturns(GameState& state)
+{
+    if (state.delayed_bf_returns.empty()) { return; }
+    std::vector<int> due;
+    due.swap(state.delayed_bf_returns);   // entries armed from here on wait for the NEXT end step
+    bool any = false;
+    for (const int code : due)
+    {
+        const int number = code / 2;
+        const int owner  = code % 2;
+        int k = -1;
+        for (int j = static_cast<int>(state.exile.size()) - 1; j >= 0; --j)
+        { if (state.exile[static_cast<std::size_t>(j)].m_number == number) { k = j; break; } }
+        if (k < 0) { continue; }   // it left exile meanwhile (a Karn -2 fetched it): the delayed trigger does nothing
+        const Card c = state.exile[static_cast<std::size_t>(k)];
+        state.exile.erase(state.exile.begin() + k);
+        const PutEventVerbScope verb("returned to the battlefield under its owner's control (its delayed trigger)");
+        PutCardOntoBattlefield(state, owner, c, c.m_name.str(), 0, false, owner);
+        any = true;
+    }
+    if (any) { LegendRuleSbaCheckpoint(state); }
 }
 
 // Pyroclasm: "deals N damage to each creature" -- a SYMMETRIC untargeted sweep over BOTH sides.

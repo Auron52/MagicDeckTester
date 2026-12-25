@@ -6785,6 +6785,15 @@
     "toughness": "1",
     "type_line": "Creature — Kor Nomad Soldier"
   },
+  "Norin the Wary": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{R}",
+    "oracle_text": "When a player casts a spell or a creature attacks, exile Norin. Return it to the battlefield under its owner's control at the beginning of the next end step.",
+    "power": "2",
+    "toughness": "1",
+    "type_line": "Legendary Creature — Human Warrior"
+  },
   "Nourish": {
     "cmc": 2.0,
     "keywords": [],
