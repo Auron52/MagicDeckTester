@@ -22,9 +22,9 @@ the Curses (enchanting a PLAYER) survive.
 |---|---|
 | 1 coverage | done: 10 missing (the 10 new cards above); sideboard none; fetch-hold review owed (Mire, Foothills) |
 | 2a-2c research | done (6 research agents, drafts in `logs/curses/drafts/`, gitignored scaffolding) |
-| 2 integrate | int-a1 done (bba93623e..819a5b7e6); int-b land wipes done on wip/curses-landwipe-20261224-claude 21a1f423b, cherry-picked as 6d99fd030; int-a2 (wiring + Misfortunes + Bloodletting) in progress |
-| 2c-ter viewer / 2d review / 2d-bis audit | per-card done for 8 cards; whole-deck pass pending |
-| 3 coverage clean | pending |
+| 2 integrate | int-a1 done (bba93623e..819a5b7e6); int-b land wipes done on wip/curses-landwipe-20261224-claude 21a1f423b, cherry-picked as 6d99fd030; int-a2: land-wipe wiring ec3b1255a, Misfortunes + Bloodletting (see the per-card rows) |
+| 2c-ter viewer / 2d review / 2d-bis audit | all 10 cards (table below); audit_viewer_decisions --no-sweep, provider_audit --check run by int-a2 |
+| 3 coverage clean | done (int-a2): missing = [], every card `full`; audit_card_costs rc 0 (14/14 match) |
 | 4 baseline profile / 4a provider | pending |
 | 4-bis / 5j suite | OWED: cost bar 0.65x Hinata excl. bottoming (USER 12-24); not measurable on the saturated box |
 | 5 verify | pending |
@@ -48,8 +48,8 @@ the Curses (enchanting a PLAYER) survive.
 | Curse of Thirst | 3 | done f3f5c0f6e | new player-Curse model: plain Enchantment (never is_aura) + `enchant_player`; `Permanent::enchanted_player` 0 us / 1 opp (2HG head 1) / 2 head 2; opponent-upkeep trigger after Mogis in both worlds; damage via `DealCurseDamage` |
 | Curse of the Pierced Heart | 3 | done f3f5c0f6e | "or a planeswalker" inert (PROVISIONAL) |
 | Curse of Death's Hold | 3 | done f3f5c0f6e | static -1/-1 in lord bonus + the two SBA fast paths (gated `deck_has_curse_pt`) |
-| Curse of Misfortunes | 3 | int-a2 | upkeep curse tutor, searched per-trigger choice decided at the turn boundary; fold MTG_CURSE_TUTOR_FOLDS |
-| Curse of Bloodletting | 3 | int-a2 | damage doubling choke `DealPermanentAbilityDamage` + combat + lethal thresholds |
+| Curse of Misfortunes | 3 | done (int-a2) | `upkeep_curse_tutor`: snapshot beside Emeria's, shared `PerformUpkeepCurseTutor` (UpkeepTail + SimulateEndAndStartNextTurn); WHICH Curse / decline searched on the EMERIA upkeep pin + BoundaryFan digit (ordinals after Emeria's; executor crossing node included); names legal on resolution; lowest-numbered copy; decline = no search, no shuffle; MTG_CURSE_TUTOR_FOLDS (default on) same-upkeep order fold proven by CursesProvider by name; provider ORDER only (Bloodletting > Thirst > Pierced > Death's Hold) |
+| Curse of Bloodletting | 3 | done (int-a2) | `enchanted_player_damage_multiplier` 2: `dmgscale` (SpellEffects.h) at DealPermanentAbilityDamage's face branch (Bolt, every Curse upkeep hit), DealEachOpponentAbilityDamage, ResolveCombatDamage (both shapes); 2HG head 2 = `kXBurnHead2` (Bolt target, Curse damage); Bolt target searched (CursesProvider SearchesFixedBurnTargets + PrunesOwnFixedBurnTargets; PrunesPassiveBurnTargets NOT overridden -- free-turn lock); lethal projections / no-win certificate / no-win leaf grade read `dmgscale::LethalThreshold`; all gated on `deck_has_player_curses` |
 | Brainspoil | 2 | done f3f5c0f6e | removal + `destroy_target_unenchanted`; transmute reused; own-creature prune in provider |
 | Kodama's Reach | 1 | done bba93623e | Cultivate shape |
 | Savage Lands | 1 | done bba93623e | Seaside Citadel shape |
@@ -73,8 +73,20 @@ Free turns: both wipes in `DeckMayLockOpponent`. Land drop after a wipe: `deck_h
 * Kodama's Reach "up to two" -- the search always takes the maximum, as Cultivate (human may stop early).
 * Jokulhaups/Wildfire: untapped Birds not floated before the wipe; 2HG teammate's own sacrifices not modelled;
   sequential per-land sacrifice triggers inert.
-* CAST ORDER (USER-owned, PROVISIONAL default in CursesProvider::CastOrderRank): Curses (rank 17) before Bolt;
-  Jokulhaups 40, land Aura / land-putting spell 45, Wildfire 50, mana creature 55.
+* CAST ORDER (USER-owned, PROVISIONAL default in CursesProvider::CastOrderRank, one table since ec3b1255a): Curses 17
+  < Bolt / Diabolic Tutor / Brainspoil / Toxic Deluge 20 < Jokulhaups 40 < Kodama's Reach 45 < Wildfire 50 < Birds 55.
+  Utopia Sprawl is 45 ONLY while a land wipe is in hand; otherwise it keeps Generic's ramp tier 5 (cast first onto an
+  untapped Forest, so its colour fixes this main's Curses / Bolt). Open alternative for the USER: Jokulhaups FIRST
+  (order-neutral vs the Curses / Bolt, which survive / are paid from its float) would let Sprawl keep tier 5 always.
+* Curse of Misfortunes: a 4th SIMULTANEOUS trigger (four Misfortunes in play) takes the menu's front (fetch) -- the
+  Emeria pin holds three ordinals (int16, 4 bits each); "search, find nothing, shuffle" (CR 701.19b) is not offered,
+  decline is (engine tutor_optional convention).
+* Curse of Bloodletting: a Bloodletting cast earlier in the SAME plan as a Bolt is not credited by the plan-level
+  lethal projection (the board multiplier cannot see it); rollouts apply the real doubling, so only the greedy ordering
+  under-ranks it. Damage sites this pool never reaches (other decks' burn) do not scale. 2HG combat damage takes the
+  attacker's best head (the engine does not model which head is attacked; Birds has 0 power).
+* 2HG Bolt head fold in CursesProvider (FoldsBurnHeadsByDamageMultiplier, under MTG_CURSES_PRUNE): only the head with
+  more Bloodlettings (head 1 on a tie) -- an identity on a tie, a dominance otherwise (proof at the definition).
 * Toxic Deluge: CursesProvider opts in only while an opponent creature is on the battlefield.
 * Self-curse prune and Brainspoil own-creature prune: ON in CursesProvider (MTG_CURSES_PRUNE, default on), off in
   human / unpruned play.
@@ -82,7 +94,21 @@ Free turns: both wipes in `DeckMayLockOpponent`. Land drop after a wipe: `deck_h
 
 ## Viewer decisions (2c-ter)
 
-(pending)
+| card | choice | bucket | wiring |
+|---|---|---|---|
+| Curse of Thirst / Pierced Heart / Death's Hold / Misfortunes / Bloodletting | which player it enchants | A (`target`, players only) | `ResolveCurseEnchantedPlayer` at both cast resolutions; legal = opponent, 2HG head 2, you |
+| Curse of the Pierced Heart | "or a planeswalker" | none | no planeswalker in goldfish (PROVISIONAL inert) |
+| Curse of Thirst / Death's Hold / Bloodletting | upkeep damage, -1/-1 static, doubling | none | no choice (Bloodletting: several doublers multiply in any order) |
+| Curse of Misfortunes | upkeep: which legal Curse, or decline | A (`tutor`) | `PerformUpkeepCurseTutor` -> `g_play_tutor_chooser`; every legal name, unfolded; -1 = decline |
+| Lightning Bolt (2HG, Curses) | opposing head 2 as a face target | A (`target`) | `FixedBurnCandidates` adds `kXBurnHead2` <-> `ChosenTarget{0,2}`; label "Opponent head 2 (face)" |
+| Brainspoil | destroy target unenchanted creature; transmute | A (`target`; transmute = the existing Channel/tutor route) | int-a1 |
+| Kodama's Reach | which basics, which onto the battlefield | A (`tutor_etb`, sequential picks) | `PerformLandSearch` |
+| Savage Lands | colour on tap | none (mana solver) | -- |
+| Jokulhaups | none (untargeted; float automatic) | none | -- |
+| Wildfire | our four lands | A (`sacrifice` x4) | `ChooseEachPlayerSacLandVictims` |
+
+Registered in `tools/play/DECISIONS.md`; `scripts/audit_viewer_decisions.py` manifest: `upkeep_curse_tutor` -> `tutor`,
+`enchanted_player_damage_multiplier` -> no choice beyond the cast.
 
 ## Approved deferrals
 
