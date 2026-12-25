@@ -24923,22 +24923,59 @@ inline bool DestroyUpToArtEnchPinTargets(const std::string& pin, std::vector<int
 }
 // WP-S2 (duel Claude-play sweep flag 7): does the Force of Vigor pin `pin` ("FV<n>[,<m>]") name a permanent of `state`
 // that is NOT a legal target there? True for a set the lock-entrant board offers (creatures and lands under Enchanted
-// Evening) read on a board without the entrant: a cast with an illegal target (CR 601.2c). Numbers not on the
-// battlefield are ignored; a malformed or empty pin is never illegal. TurnSolver's human main-phase menu drops a plan
-// with such a cast unless the plan also casts the entrant (EnumerateMainPlans).
+// Evening) read on a board without the entrant: a cast with an illegal target (CR 601.2c). A malformed or empty pin is
+// never illegal. TurnSolver's human main-phase menu drops a plan with such a cast unless the plan also casts the
+// entrant (EnumerateMainPlans).
+// A NUMBER NOT ON THE BATTLEFIELD (duel Claude-play sweep 2, EE N1) names a permanent that enters EARLIER IN THE SAME
+// PLAN: the land a fetch in the plan puts in, or a card the plan casts first. The Force post-pass emitted that cast at
+// the node after the entry, where the lock entrant's board made the fetched Forest / Temple Garden an enchantment, so
+// the menu offered "Wooded Foothills -> Forest, Force of Vigor -> FV<the Forest>" with no Enchanted Evening anywhere,
+// and the cast destroyed nothing. Such a number is judged as it would enter: the card, from whichever zone holds it,
+// added to this board as a hypothetical permanent of its owner (type statics refreshed). A card found nowhere is
+// ignored, as before.
 inline bool DestroyUpToArtEnchPinIllegalOn(const GameState& state, int controller, const CardDefinition& def,
                                            const std::string& pin)
 {
     std::vector<int> nums;
     if (!DestroyUpToArtEnchPinTargets(pin, nums)) { return false; }
+    auto entering = [&](int n, Card& out, int& owner) -> bool
+    {
+        for (int pi = 0; pi < 2; ++pi)
+        {
+            const Player& pl = state.players[static_cast<std::size_t>(pi)];
+            for (const std::vector<Card>* z : { &pl.hand, &pl.graveyard })
+            { for (const Card& c : *z) { if (c.m_number == n) { out = c; owner = pi; return true; } } }
+        }
+        for (const Card& c : state.exile) { if (c.m_number == n) { out = c; owner = controller; return true; } }
+        for (int pi = 0; pi < 2; ++pi)
+        {
+            for (const Card& c : state.players[static_cast<std::size_t>(pi)].library)
+            { if (c.m_number == n) { out = c; owner = pi; return true; } }
+        }
+        return false;
+    };
     for (int n : nums)
     {
+        bool on_board = false;
         for (const Permanent& q : state.battlefield)
         {
             if (q.card.m_number != n) { continue; }
+            on_board = true;
             if (!DestroyUpToArtEnchTargetLegal(state, controller, q, def.card.m_color_mask)) { return true; }
             break;
         }
+        if (on_board) { continue; }
+        Card c;
+        int owner = controller;
+        if (!entering(n, c, owner)) { continue; }
+        GameState hypo = state;
+        Permanent e;
+        e.card = c;
+        e.controller_index = e.owner_index = owner;
+        hypo.battlefield.push_back(e);
+        RefreshTypeStatics(hypo);
+        if (!DestroyUpToArtEnchTargetLegal(hypo, controller, hypo.battlefield.back(), def.card.m_color_mask))
+        { return true; }
     }
     return false;
 }
