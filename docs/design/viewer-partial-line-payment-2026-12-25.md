@@ -1,0 +1,84 @@
+# Viewer and NC partial-line payment: let the human state the rest of the line (deferred, 2026-12-25)
+
+Status: **deferred design**, not started. It follows the line payer (`docs/design/line-payer-plan-2026-12-24.md`), which
+repairs payments only within a line it knows.
+
+## The problem, in the USER's words
+
+> "Essentially partial line payments are all about the viewer or non-clairvoyant turn segments where the system doesn't
+> know what will be played next."
+
+> "For the viewer we are a bit restricted in a way that we could partially resolve. The part that is restricted is that
+> say tutors or casts after which we an ability of the new permanent are things that the user actually plans to do, but
+> cannot express them currently in the viewer. The only really tricky part are the "hold up mana after draws" whether it
+> be for a card in hand or a card in the deck. We may be able to express the card in hand idea and mitigate the card in
+> the deck in some fashion."
+
+## What exists today
+
+* The viewer's queue can name only what exists now: hand cards and permanents on the battlefield. A segment commits up to
+  its breakpoint. Whatever is still queued behind it reaches the engine only as `need=<COLOURS>` (the non-generic pips of
+  the queued remainder as a letter set, `tools/play/linebuild.js` `untapNeed`). The engine reads it for the untap pick
+  between macro iterations (`docs/design/viewer-line-macros.md`), and for nothing else.
+* The line payer runs in the viewer, but under the NC guard (`linepay::NcGuardOn()`, true when `HumanPlayActive()`): a
+  restart re-chooses only payments made after the last hidden event, never across one. The native hold rungs are still
+  live there (`RungsRetired()` is false under the guard). Measured 2026-12-25: all 797 scenarios pass with
+  `MTG_LINE_PAYER=0`, so no viewer scenario depends on the line payer today.
+* The engine already has the machinery to protect a known rest across a breakpoint. The one-cast demand
+  (`MTG_LINE_PAYER_ONECAST`) and the demand walk (`MTG_LINE_PAYER_DEMAND`) pay a cast so that the line's known rest stays
+  payable. Both read only the line and the board, never the library, so they are NC-safe by construction.
+
+## The three cases
+
+### 1. Tutor, then cast the tutored card; cast a permanent, then activate its ability (no hidden information)
+
+Library CONTENTS are known to the player; only the order is hidden. A permanent cast from hand is known before it
+resolves. So "tutor X, then cast X" and "cast Y, then activate Y's ability" read nothing hidden.
+
+* **Viewer:** add queue entries for things that do not exist yet:
+  * "cast <card from the library>" behind a tutor, chosen from the library's contents;
+  * "activate <ability of the permanent this queued cast makes>".
+
+  Each entry is bound to the earlier step that creates its object.
+* **Engine:** send the queued remainder as a real rest (cards, costs, order), not only as `need=` colours. Feed it to the
+  line payer's demand as the line's known rest across the breakpoint. This is the step-1c breakpoint carry with the rest
+  supplied by the human. The NC guard allows it because nothing in it depends on the hidden order.
+* **Limit:** a "tutor" that looks at a hidden subset (top N: Impulse, Ancient Stirrings) cannot be named ahead, because
+  what it finds is hidden.
+
+### 2. Hold up mana after a draw for a card in HAND (expressible)
+
+Same mechanism: queue "cast <hand card>" behind the draw. The card is known, so the demand is NC-safe. One caveat: the
+draw can change what the card costs or what pays for it (a drawn land played, a cost reducer). The demand is evaluated
+on the board at payment time, before the draw, so it is an approximation exactly when the draw changes the cost.
+
+### 3. Hold up mana after a draw for a card in the DECK (mitigate)
+
+The card is unknown. Two mitigations, which can coexist:
+
+* **(a) Declared reservation:** the human states "keep {U} open". This extends `need=` into a demand the payer must
+  satisfy where it can. It is simple, and the judgement stays with the human.
+* **(b) Rule 2, the K-world up-front choice** (designed in `logs/line-payer/step1c-report.md`, not built):
+  1. Sample draws from the library's contents, never its real order.
+  2. Run the line payer in each sampled world.
+  3. Pin the pre-draw payment that keeps the most worlds payable.
+
+  This is the same mechanism NC search and 1v1 need, so building it once serves all three. In NC search, the guard-lifted
+  A/B found nothing to recover on the tractable decks; the viewer and 1v1 are where it is expected to matter.
+
+## USER rules this must respect
+
+* The viewer uses exactly the human's order (`docs/design/human-line-order-as-is.md`). A stated rest is a DEMAND on
+  payments, never steps the engine performs by itself. The human still commits each segment, and a later deviation
+  forces nothing.
+* NC rulings (2026-12-24): "We need to make the tricky payment decision before we reveal the new cards." / "Importantly
+  we cannot look at our actual future first." So a stated rest may name only known objects (hand, battlefield, library
+  contents chosen by a tutor), and a world sample never reads the real order.
+
+## Suggested order
+
+1. **Measure first.** Use the USER's saved reference games under `references/`, which record whole human turns. For each
+   turn, pay it step by step with no knowledge of the rest, then pay it knowing the whole turn. Count the turns where the
+   first strands a later human cast, split by case (1 / 2 / 3).
+2. **Cases 1 and 2:** new viewer queue entries plus the rest sent to the line payer's demand.
+3. **Case 3:** (a) a declared reservation; (b) rule 2, shared with NC and 1v1.
