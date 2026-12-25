@@ -71389,7 +71389,7 @@ inline void DrainPendingEtbBounces(GameState& state)
 //     Phyrexian Dreadnought stream, ConsumeSacPowerPin): one ordinal per trigger instance in resolution order, k >= 0 =
 //     the k-th option (clamped), -2 (the stream's "decline" code) = option 0. The stream is per EVENT and independent of
 //     the entry route, so a Rider that is CAST, PUT by Wild Pair (whose put passes no etb_pin) or SACRIFICED to a
-//     Dreadnought is searched alike; the champion axis (TurnSolver AppendSubdecisionAxes) counts these events. Unpinned
+//     Dreadnought is searched alike; the champion probe-and-fan (TurnSolver AppendSubdecisionAxes, B6a) branches each one's real classes. Unpinned
 //     (-1: a base plan, whose front IS the fan's rank-0 variant, or a frame beyond the horizon) = option 0, the
 //     provider's front. The MTG_WILDPAIR_AXIS_STATS census counts kinds 4 (exhausted list, must be 0) / 5 (unlisted).
 //   * HUMAN PLAY: the board-click `target` decision over the FULL legal set (g_play_loyalty_chooser inside

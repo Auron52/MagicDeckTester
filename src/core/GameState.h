@@ -1593,7 +1593,7 @@ struct GameState
     // (CardParams::cast_creature_enter_tutor_same_total_pt) / a "sacrifice it unless you sacrifice creatures with total
     // power N" enter trigger (etb_sacrifice_unless_sac_total_power: Phyrexian Dreadnought). DECK CONSTANTS, never
     // folded. The first gates ResolveWildPairTriggers' battlefield walk at both cast-enter sites and the Wild Pair
-    // ordinals of the in-plan land-search fan; the second gates the sacrifice-set ordinals of the per-event champion
+    // probe-and-fan of the per-event champion stream (B6a; it was the in-plan land-search fan); the second gates the sacrifice-set ordinals of the per-event champion
     // stream fan (TurnSolver.cpp) -- a clear bit proves the walk finds nothing, so every other deck is byte-identical.
     // DEFAULT TRUE (an unstamped unit-test / scenario state walks, finding a trigger only where one is).
     bool                     deck_has_wild_pair : 1          = true;

@@ -5297,7 +5297,7 @@ public:
     // other card keeps the generic rank.
     int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     // Wild Pair's fetch (a WildPairTutorSpec, marked by tutor_exact_total_pt >= 0): ORDER ONLY -- every distinct library
-    // name with the entrant's total stays (the in-plan pin fans every rank plus the decline). The front is the unpinned
+    // name with the entrant's total stays (the champion-stream probe-and-fan branches every rank plus the decline, B6a). The front is the unpinned
     // default (beyond the horizon, the d0 runner, the human prompt's preselection): a legend we already control last (it
     // dies to the legend rule), then the clauses that cost us (Arbiter of Knollridge raises the opponent's life too;
     // Hunted Horror gifts the opponent two Centaurs, which also end any free-turn lock), then what the body adds (Gisela
