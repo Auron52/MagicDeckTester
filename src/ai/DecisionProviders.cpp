@@ -85707,6 +85707,202 @@ void BloodSunProvider::LotusSacrificeRestrict(const GameState& s, int controller
     picks.push_back(std::move(keep));
 }
 
+// ==== CURSES LAND WIPES: the provider rules (Curses 2026-12-24, int-b; docs/design/analysis-Curses.md) ===============
+// Free functions holding the bodies of CursesProvider's land-wipe rules. CursesProvider is created on the parallel
+// int-a1 branch; each function below is // wired into CursesProvider at merge (the override list is in the int-b
+// report). Every rule is a provider RESTRICTION or ORDER (never a pick), skipped in human play and under MTG_UNPRUNED.
+
+// (W1) A LAND WIPE THAT REMOVES NOTHING OF THE OPPONENT'S IS NOT OFFERED (MTG_CURSES_WIPE_FOLD, DEFAULT ON; =0 always
+// offers it; a SOUND fold -- the MTG_SHADES_WIPE_FOLD shape). For CursesProvider::OffersCastNow: true = do NOT offer.
+//   * Jokulhaups, with no opposing artifact, creature (an animated land included) or land that is not indestructible;
+//   * Wildfire, with no opposing land and no opposing creature its 4 damage can reach (not indestructible, not
+//     protected from the spell). A creature its damage cannot kill alone still counts: Lightning Bolt in the same turn
+//     can finish it, so only an opponent with NO damageable creature at all is folded.
+// PROOF: the cast then changes nothing on the opponent's side, so it cannot advance the free-turn lock (FreeTurns.h reads
+// only the opposing lands, creatures and hand) nor deal damage to the opponent. Its remaining effects are the destruction
+// or sacrifice of our own permanents, 4 damage to our creatures, and the card plus {4}{R}{R} spent. Nothing in the
+// Curses 60 rewards any of that: no death / leave / sacrifice / landfall / cast / spells-cast watcher, no graveyard or
+// hand-size reader (Brainspoil only targets a creature, Kodama's Reach searches the LIBRARY, the Curses read only the
+// enchanted player). So not casting weakly dominates; the same plan without the wipe is in the list. Our own actions this
+// turn never give the opponent a permanent (no Orchard, no Donate in the list), so the root's answer holds for the turn.
+// CAVEAT (re-check on a list change): a death / cast / graveyard payoff added to the list breaks the proof.
+bool CursesWipeFoldOn()
+{
+    static const bool on = EnvOn("MTG_CURSES_WIPE_FOLD", true);   // DEFAULT ON; =0 always offers the land wipes
+    return on;
+}
+bool CursesWipeRemovesNothing(const GameState& s, int controller, const CardDefinition& def)
+{
+    const bool jok = def.params.destroy_all_artifacts_creatures_lands;
+    const bool wf  = def.params.each_player_sacrifices_lands > 0;
+    if ((!jok && !wf) || HumanPlayActive() || DecisionUnpruned() || !CursesWipeFoldOn()) { return false; }
+    if (controller != s.active_player_index) { return false; }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index == controller) { continue; }
+        const bool indestructible = q.HasKeyword(Keyword::Indestructible);
+        if (jok && !indestructible
+            && (q.card.IsLand() || q.card.IsCreature() || q.is_animated || q.card.HasType(CardType::Artifact)))
+        { return false; }
+        if (wf && q.card.IsLand()) { return false; }
+        if (wf && def.params.damage_all_creatures > 0 && q.card.IsCreature() && !indestructible
+            && !SpellDamageBlockedByProtection(s, q, def.card))
+        { return false; }
+    }
+    return true;
+}
+
+// A land whose ONLY job on the battlefield is to tap for one mana with no side effect, and whose identity is its printed
+// colours and land types: the precondition of the keep-dominance below on both sides of a comparison. No counters or
+// attachments (an Utopia Sprawl host is its own class -- SacLandTwins), no creature, no ability beyond mana that Blood
+// Sun's classification calls ungated (a fetchland, a manland, a storage land: CardDefinition::land_ungated_ability), no
+// tap rider (pain, depletion, an Orchard Spirit, energy, a spend restriction), no changing land type.
+static const CardDefinition* CursesWipePlainManaLand(const GameState& s, int controller, const Permanent& p)
+{
+    if (p.controller_index != controller || !p.card.IsLand() || p.card.IsCreature() || p.is_animated
+        || !p.counters.empty() || p.aura_attached_to != 0 || p.equipped_to != 0 || p.def_absent)
+    { return nullptr; }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.aura_attached_to == p.card.m_number || q.equipped_to == p.card.m_number) { return nullptr; }
+    }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    if (d == nullptr || !d->land_ungated_ability.empty()) { return nullptr; }
+    const CardParams& q = d->params;
+    if (ManaProducedPerTap(*d) != 1 || q.tap_self_damage > 0 || q.tap_self_damage_any_mode
+        || q.tap_opponent_lifegain > 0 || q.taps_spawn_opp_token || q.enters_tapped_with_depletion > 0
+        || q.storage_land || q.domain_mana || q.colored_creature_only || q.creature_mana_only
+        || q.mana_only_spell_min_mv > 0 || q.mana_only_spell_or_x || q.energy_per_colored_tap > 0
+        || q.can_animate || q.chosen_color_adds_basic_land_type
+        || IsManaConversionSource(q) || IsPaySacSource(*d) || IsScaledManaLand(*d)
+        || d->card.m_subtypes.AllNonbasicLandTypes() || LandTypeChangedToIsland(s, p))
+    { return nullptr; }
+    return d;
+}
+// Does keeping `b` do everything keeping `a` does? Both plain mana lands (above); b makes every colour a makes
+// (EffectiveProducesFor), has every land type a has (LandHasSubtypeNow -- Forest is what Utopia Sprawl enchants), and can
+// tap whenever a can (!b.tapped || a.tapped).
+static bool CursesWipeKeeperCovers(const GameState& s, int controller, const Permanent& b, const CardDefinition& bd,
+                                   const Permanent& a, const CardDefinition& ad)
+{
+    if (b.tapped && !a.tapped) { return false; }
+    const std::vector<Color>& bc = EffectiveProducesFor(s, controller, bd, &b);
+    for (Color c : EffectiveProducesFor(s, controller, ad, &a))
+    { if (std::find(bc.begin(), bc.end(), c) == bc.end()) { return false; } }
+    for (const std::string& t : ad.card.m_subtypes) { if (!LandHasSubtypeNow(s, b, t)) { return false; } }
+    return true;
+}
+
+// (W2) WILDFIRE KEEP-DOMINANCE (MTG_CURSES_WILDFIRE_KEEP_FOLD, DEFAULT ON; =0 keeps the whole menu; a SOUND fold). For
+// CursesProvider::SpellLandSacrificeRestrict (the RESOLUTION board; battlefield indices). A pick P is dropped when some land
+// `a` it KEEPS and some land `b` it SACRIFICES satisfy "b strictly covers a as a keeper" (CursesWipeKeeperCovers one way
+// and not the other). PROOF: the swapped pick P' = P - b + a is in the menu (a's class has a copy left, and every class
+// multiset is generated), and it is weakly better: the victims float first, so a victim's mana this phase is the same
+// one unit either way, and the kept b can make every colour, fill every land type and tap whenever a could, for the rest
+// of the game. Nothing in the Curses pool rewards a land being basic or reads lands in a graveyard (the Lake of the Dead
+// fold-2 argument, ChooseSubtypeLandSacrifice, with the same disclosed caveat). Strict covering is a strict partial
+// order (a product of preorders), so the pick that maximises any linear extension over its kept lands is never dropped,
+// and the last pick is never dropped in any case. Worked example: keep 1 of {Overgrown Tomb, Forest, Swamp, Mountain x2}
+// -- "keep Forest" and "keep Swamp" drop (the Tomb covers both), "keep Tomb" and "keep Mountain" survive ({R} is not in
+// the Tomb). A -1 entry (a count-only virtual class) is never dominated nor dominating; the engine never passes one here.
+bool CursesWildfireKeepFoldOn()
+{
+    static const bool on = EnvOn("MTG_CURSES_WILDFIRE_KEEP_FOLD", true);   // DEFAULT ON; =0 keeps every pick
+    return on;
+}
+void CursesWipeKeepDominance(const GameState& s, int controller, int need, std::vector<std::vector<int>>& picks)
+{
+    (void)need;
+    if (picks.size() <= 1 || HumanPlayActive() || DecisionUnpruned() || !CursesWildfireKeepFoldOn()) { return; }
+    std::vector<int> lands;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index == controller && p.card.IsLand()) { lands.push_back(i); }
+    }
+    auto strictly = [&](int bi, int ai) -> bool
+    {
+        if (bi < 0 || ai < 0) { return false; }
+        const Permanent& b = s.battlefield[static_cast<std::size_t>(bi)];
+        const Permanent& a = s.battlefield[static_cast<std::size_t>(ai)];
+        const CardDefinition* bd = CursesWipePlainManaLand(s, controller, b);
+        const CardDefinition* ad = CursesWipePlainManaLand(s, controller, a);
+        if (bd == nullptr || ad == nullptr) { return false; }
+        return CursesWipeKeeperCovers(s, controller, b, *bd, a, *ad)
+            && !CursesWipeKeeperCovers(s, controller, a, *ad, b, *bd);
+    };
+    std::vector<std::vector<int>> kept;
+    for (const std::vector<int>& pick : picks)
+    {
+        bool dominated = false;
+        for (int a : lands)
+        {
+            if (std::find(pick.begin(), pick.end(), a) != pick.end()) { continue; }   // a is sacrificed
+            for (int b : pick) { if (strictly(b, a)) { dominated = true; break; } }
+            if (dominated) { break; }
+        }
+        if (!dominated) { kept.push_back(pick); }
+    }
+    if (!kept.empty() && kept.size() < picks.size()) { picks = std::move(kept); }
+}
+
+// (W3) WILDFIRE VICTIM ORDER (ORDER only: every multiset stays offered; it sets the menu's FRONT -- the beyond-horizon
+// playout's, the d0 runner's and the human default). For CursesProvider::SpellLandSacrificeRanking: `base` is
+// DeckProvider::SpellLandSacrificeRanking's order (the Lotus ranking). Sacrificed first: tapped plain lands, then the
+// other plain lands, fewest colours first (a basic before a dual before Savage Lands); kept last: an uncracked fetchland
+// (it can still find any land type next turn) and an Utopia Sprawl host (two mana a tap). Stable within each band.
+std::vector<int> CursesWipeSacrificeRanking(const GameState& s, int controller, std::vector<int> base)
+{
+    auto band = [&](int i) -> int
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        const CardDefinition* d = CursesWipePlainManaLand(s, controller, p);
+        if (d == nullptr) { return 10; }   // fetchland, Sprawl host, any land with more to it
+        const int colours = static_cast<int>(EffectiveProducesFor(s, controller, *d, &p).size());
+        return (p.tapped ? 0 : 1) + 2 * std::min(colours, 4);
+    };
+    std::stable_sort(base.begin(), base.end(), [&](int a, int b) { return band(a) < band(b); });
+    return base;
+}
+
+// (W4) CAST ORDER AROUND THE LAND WIPES -- PROVISIONAL, USER-OWNED (orchestrator decision 4, 2026-12-24; the USER owns
+// Curses' cast order and has not ruled). For CursesProvider::CastOrderRank: returns true and sets `rank` for a land wipe
+// or a permanent mana producer; false leaves the card to CursesProvider's own rank, which must stay BELOW 40 for every
+// card the wipes are order-neutral against (the Curses -- they enchant a PLAYER and survive -- Lightning Bolt, Diabolic
+// Tutor, Brainspoil, Toxic Deluge: none leaves a permanent the wipes remove, and damage / -X/-X marked this turn stack
+// with Wildfire's 4 in either order).
+//   40  Jokulhaups.
+//   45  Kodama's Reach (a spell that puts a land onto the battlefield) and Utopia Sprawl (a land Aura): AFTER Jokulhaups,
+//       which would destroy the land they put / the Forest they enchant -- after it, paid from the float of the destroyed
+//       lands (ResolveDestroyAllArtifactsCreaturesLands floats every untapped land first), Reach's land survives, and a
+//       Sprawl is castable only on a Forest played or put after the wipe (else the plan drops it, which equals not
+//       casting it). BEFORE Wildfire: Reach before it adds one more land to choose the four victims from, and
+//       "sacrifice 4 of N+1" contains every outcome of "sacrifice 4 of N, then add the Reach land" at the same total
+//       mana; a Sprawl before it can enchant the Forest the pick then keeps (the same board as Sprawl after) and its
+//       extra mana can help pay. Weak dominance both ways.
+//   50  Wildfire.
+//   55  Birds of Paradise (a creature mana source): after BOTH wipes -- a Birds cast this turn is summoning-sick (no
+//       mana before the wipe) and dies to either (destroyed / 4 damage), while one cast after survives.
+// Jokulhaups and Wildfire in one main costs twelve mana; the two orders above are each the dominant one when only one
+// wipe is in the plan.
+bool CursesWipeCastOrderRank(const CardDefinition& def, int& rank)
+{
+    const CardParams& p = def.params;
+    if (p.destroy_all_artifacts_creatures_lands) { rank = 40; return true; }
+    if (p.each_player_sacrifices_lands > 0)      { rank = 50; return true; }
+    if (def.card.IsCreature() && !p.produces.empty()) { rank = 55; return true; }
+    if (p.is_land_aura
+        || (p.land_search_on_resolve && p.land_search_count > p.land_search_to_hand
+            && (def.card.IsInstant() || def.card.IsSorcery())))
+    { rank = 45; return true; }
+    return false;
+}
+// The opponent-only predicate the routing ORs into CursesProvider's signature (DetectDecisionProvider): a land wipe.
+bool CursesWipeSignature(const CardParams& p)
+{
+    return p.destroy_all_artifacts_creatures_lands || p.each_player_sacrifices_lands > 0;
+}
+
 // Blood Sun perf step: the nested round-win stop (DecisionProvider::NestedRoundWinStop's proof). Not a USER prune: an
 // identity fold, so it is NOT gated on MTG_BLOODSUN_USER_PRUNE; MTG_BLOODSUN_ROUND_WIN_STOP=0 restores the old order of
 // work (the A/B arm that shows the fold changes no win turn).

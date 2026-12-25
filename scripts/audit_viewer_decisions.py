@@ -863,6 +863,11 @@ MANIFEST = {
     # (ChooseLotusVictims); the autonomous side searches the multiset menu through the land-entry pin.
     "etb_replace_sacrifice_untapped_lands": ("sacrifice", positive),
     "etb_sacrifice_lands":                  ("sacrifice", positive),
+    # --- Curses land wipes (2026-12-24, int-b) ---
+    # Wildfire: OUR four lands = four `sacrifice` board clicks over every remaining land of ours
+    # (ChooseEachPlayerSacLandVictims); the autonomous side searches the multiset menu through chosen_x (#WF).
+    # The opponent's four are its fixed oldest-first rule (no prompt).
+    "each_player_sacrifices_lands":         ("sacrifice", positive),
     # --- Shadowborn Apostle (INT-2, 2026-11-03) ---
     # Shadowborn Apostle: "{B}, Sacrifice six creatures named ~: search for a Demon creature card, put it
     # onto the battlefield". WHICH Demon (or fail to find) = a main_phase plan variant (verb sacnamed=);
@@ -2553,6 +2558,9 @@ MAINPHASE_PARAMS = {
     "x_drain_each_opponent": "Exsanguinate -- X = a main_phase plan variant (chosen_x, full 0..max range in human play); 'each opponent' is untargeted, nothing else to choose",
     # In Garruk's Wake (Shades 2026-12-14): untargeted, mandatory -- casting it is the only choice.
     "destroy_opp_creatures_planeswalkers": "In Garruk's Wake -- an untargeted destroy-all of the opponent's creatures and planeswalkers; casting it is the main_phase choice, nothing else to choose",
+    # Jokulhaups (Curses 2026-12-24): untargeted, mandatory, symmetric -- casting it is the only choice (the tap-first
+    # float of our untapped lands is automatic, like Lotus Field's victims).
+    "destroy_all_artifacts_creatures_lands": "Jokulhaups -- an untargeted destroy-all of artifacts, creatures and lands (both sides); casting it is the main_phase choice, nothing else to choose (our untapped lands float first, automatically)",
     # Toxic Deluge (Black Drain, 2026-12-04): X is LIFE, not mana -- a main_phase PLAN VARIANT (chosen_x, the
     # CheckLine "x" sub names X and the life), every legal X 0..life-1 offered in human play (the autonomous search
     # folds it soundly). Cast only by a provider that opts in (CastsModelledInertCard); untargeted, nothing else.
@@ -3025,7 +3033,8 @@ def modeled_tokens(card):
             or p.get("sac_for_mana_victim_land_subtype") or p.get("buyback_sacrifice_islands") \
             or p.get("emerge_cost") \
             or p.get("etb_replace_sacrifice_untapped_lands", 0) > 0 \
-            or p.get("etb_sacrifice_lands", 0) > 0:   # + Decimator's emerge victim (Boars I4); the Lotus lands
+            or p.get("etb_sacrifice_lands", 0) > 0 \
+            or p.get("each_player_sacrifices_lands", 0) > 0:   # + Decimator's emerge victim (Boars I4); the Lotus lands; Wildfire
         t.add("sacrifice")
     # Shadowborn INT-2: the Apostle's six (and its Demon search, a plan variant) and the Overlord's upkeep
     # sacrifice are `sacrifice` board clicks; Reaper's morbid destroy is a `target` board click.

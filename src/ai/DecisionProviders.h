@@ -7702,4 +7702,15 @@ int  ComboRouteApplyFor(GameState& s, int controller);
 bool GraceReturnDominatesOn();
 void LifegainGraceFolds(const GameState& s, int controller, std::vector<int>& opts);
 
+// CURSES LAND WIPES (Curses 2026-12-24, int-b): the bodies of CursesProvider's land-wipe rules, as free functions until
+// CursesProvider (int-a1's branch) wires them at merge. Definitions and proofs: DecisionProviders.cpp, "CURSES LAND
+// WIPES: the provider rules".
+bool CursesWipeFoldOn();
+bool CursesWipeRemovesNothing(const GameState& s, int controller, const CardDefinition& def);   // OffersCastNow: true = drop
+bool CursesWildfireKeepFoldOn();
+void CursesWipeKeepDominance(const GameState& s, int controller, int need, std::vector<std::vector<int>>& picks);
+std::vector<int> CursesWipeSacrificeRanking(const GameState& s, int controller, std::vector<int> base);
+bool CursesWipeCastOrderRank(const CardDefinition& def, int& rank);   // PROVISIONAL, USER-owned cast order
+bool CursesWipeSignature(const CardParams& p);
+
 #endif // MTG_DECISION_PROVIDERS_H

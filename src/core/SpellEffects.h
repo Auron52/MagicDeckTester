@@ -24708,6 +24708,10 @@ inline int CreatureCount(const GameState& state, int controller_index);   // def
 // with neither param falls through both dispatch chains exactly as before.
 inline int SweepDamageAmount(const GameState& state, const CardDefinition& def)
 {
+    // Wildfire (each_player_sacrifices_lands, Curses 2026-12-24) deals its damage itself, AFTER its sacrifices
+    // (ResolveEachPlayerSacrificesLands): oracle order. The param stays set so every "is a sweeper" reader (cast order,
+    // the main-2 split, the projections) still sees one. 0 here keeps both dispatch sites from dealing it first.
+    if (def.params.each_player_sacrifices_lands > 0) { return 0; }
     if (def.params.damage_all_creatures > 0) { return def.params.damage_all_creatures; }
     if (def.params.damage_all_creatures_count_creatures) { return CreatureCount(state, 0) + CreatureCount(state, 1); }
     return 0;
@@ -25645,6 +25649,61 @@ inline void ResolveDestroyOppCreaturesPlaneswalkers(GameState& state, int contro
                       + " creature(s) / planeswalker(s) you don't control");
     }
     DestroyFireTogether(state, controller, gone, unearth_left);
+}
+
+// ---- JOKULHAUPS (CardParams::destroy_all_artifacts_creatures_lands; Curses 2026-12-24, int-b) ------------------
+// "Destroy all artifacts, creatures, and lands. They can't be regenerated." Untargeted, SYMMETRIC, one simultaneous
+// destroy event (the Calming Verse halves above): every artifact, creature (an animated land counts while it is one)
+// and land on the battlefield, both sides, is removed together. An indestructible one stays (CR 702.12b), an
+// unearthed one is exiled instead, and a token ceases to exist (the passive opponent's spawns included). Then each
+// departure's cascade fires, and the closing CR 704.5m sweep bins an Aura whose host is gone (Utopia Sprawl).
+// Enchantments / planeswalkers stay, so a Curse enchanting a player survives (that needs SweepOrphanedAuras to exempt
+// a player-enchanting Aura -- the Curse model's job, docs/design/analysis-Curses.md).
+// TAP-FIRST (a SOUND fold, no colour picked here): with the spell on the stack we hold priority and may activate
+// mana abilities (CR 605.3a); the mana floats to the end of the phase (CR 106.4) and empties without burn. Each of
+// OUR untapped lands that is about to be destroyed therefore floats first (FloatLandBeforeSacrifice, the Lotus Field
+// / Karoo / Lake shared rule: the colour is the one the rest of the applying line owes, FloatLineOwedColour, else the
+// payer's commit -- the mana solver's job, never a branch). A doomed land can never pay for anything again, so
+// floating only ADDS mana this phase. An indestructible land survives and stays untapped (it can still tap later).
+// "Can't be regenerated": the engine has no regeneration -- inert. Shared by both worlds (EffectHandler::ResolveImpl,
+// TurnSolver apply_one); lockstep.
+inline bool FloatLandBeforeSacrifice(GameState& state, int controller, int idx, const char* why);   // defined below
+inline void ResolveDestroyAllArtifactsCreaturesLands(GameState& state, int controller, const CardDefinition& def)
+{
+    const std::string src = def.card.m_name.str();
+    std::vector<int> own_float;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index == controller && p.card.IsLand() && !p.tapped
+            && !p.HasKeyword(Keyword::Indestructible))
+        { own_float.push_back(p.card.m_number); }
+    }
+    for (int num : own_float)   // re-found by number: an Orchard tap trigger may reallocate the battlefield
+    {
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            if (state.battlefield[static_cast<std::size_t>(i)].card.m_number != num) { continue; }
+            FloatLandBeforeSacrifice(state, controller, i, "in response to the wipe");
+            break;
+        }
+    }
+    // The victims are listed AFTER the floats: a tap trigger (an Orchard Spirit) can add a creature, which dies too.
+    std::vector<int> doomed;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.card.IsLand() || p.card.IsCreature() || p.is_animated || p.card.HasType(CardType::Artifact))
+        { doomed.push_back(p.card.m_number); }
+    }
+    std::vector<DestroyedTogether> gone;
+    std::vector<Permanent> unearth_left;
+    const int n = DestroyRemoveTogether(state, doomed, src, gone, unearth_left);
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "removal",
+                      "\xF0\x9F\x92\x80 " + src + ": destroys " + std::to_string(n)
+                      + " artifact(s), creature(s) and land(s) -- both sides");
+    }
+    DestroyFireTogether(state, controller, gone, unearth_left);   // its tail runs SweepOrphanedAuras
 }
 
 // ---- FORCE OF VIGOR clause 2 (lock cluster step 5; design §4.5) ----------------------------------------------
@@ -66867,6 +66926,247 @@ inline void ResolveLotusFieldSacrifice(GameState& state, int controller, const C
     // so the indices stay valid until the sacrifices, which run highest first.
     for (int i : v) { FloatLandBeforeSacrifice(state, controller, i, "in response to the sacrifice"); }
     SacrificeLotusVictims(state, controller, def, v, "(its enter trigger)");
+}
+
+// ---- WILDFIRE (CardParams::each_player_sacrifices_lands; Curses 2026-12-24, int-b) -----------------------------
+// "Each player sacrifices four lands of their choice. Wildfire deals 4 damage to each creature."
+// THE MENU (EachPlayerSacLandsPicks): every distinct MULTISET of `need` of OUR lands over identity CLASSES -- the Lotus
+// Field menu (LotusSacrificePicksImpl above) with no self and no untapped-only rule. Two SOUND folds shape it, exactly
+// as there, and they are what keeps it from being a greedy pick:
+//   * IDENTITY (SacLandTwins): two lands that differ only in their tapped flag leave the same board once one is gone
+//     (the victims float first, below, so a victim's tapped-ness does not matter this phase either);
+//   * F-L1, TAPPED FIRST within a class: sacrificing the tapped twin keeps the untapped one, which can still tap.
+// ORDER = DecisionProvider::SpellLandSacrificeRanking (ORDER only: every multiset is offered), generated
+// lexicographically, so the front is the ranking's own pick -- the beyond-horizon playout's, the d0 runner's and the
+// human default. A provider may RESTRICT (SpellLandSacrificeRestrict: drop entries only), autonomous play only. With no
+// more than `need` eligible lands there is nothing to choose: one pick, all of them.
+// `virtual_classes` (count-only, EachPlayerSacLandsPickCount) appends that many one-member classes (index -1); a
+// virtual menu is never restricted (it is a WIDTH, see there).
+inline std::vector<std::vector<int>> EachPlayerSacLandsPicksImpl(const GameState& state, int controller, int need,
+                                                                 int virtual_classes)
+{
+    std::vector<std::vector<int>> out;
+    if (need <= 0) { return out; }
+    std::vector<int> elig;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index == controller && p.card.IsLand()) { elig.push_back(i); }
+    }
+    if (static_cast<int>(elig.size()) + virtual_classes <= need)
+    {
+        std::vector<int> all = elig;
+        for (int v = 0; v < virtual_classes; ++v) { all.push_back(-1); }
+        out.push_back(std::move(all));
+        return out;
+    }
+    const std::vector<int> ranked = ResolveProvider(state).SpellLandSacrificeRanking(state, controller, elig);
+    std::vector<std::vector<int>> classes;
+    for (int i : ranked)
+    {
+        bool placed = false;
+        for (std::vector<int>& c : classes)
+        {
+            if (SacLandTwins(state, state.battlefield[static_cast<std::size_t>(c.front())],
+                             state.battlefield[static_cast<std::size_t>(i)]))
+            { c.push_back(i); placed = true; break; }
+        }
+        if (!placed) { classes.push_back({ i }); }
+    }
+    for (std::vector<int>& c : classes)   // F-L1: tapped copies first, ranking order within each band
+    {
+        std::stable_partition(c.begin(), c.end(),
+                              [&](int i) { return state.battlefield[static_cast<std::size_t>(i)].tapped; });
+    }
+    for (int v = 0; v < virtual_classes; ++v) { classes.push_back({ -1 }); }
+    std::vector<int> counts(classes.size(), 0);
+    // Lexicographic multisets: class index non-decreasing, each class capped at its size.
+    auto rec = [&](auto&& self_rec, std::size_t from, int left) -> void
+    {
+        if (left == 0)
+        {
+            std::vector<int> pick;
+            for (std::size_t c = 0; c < classes.size(); ++c)
+            { for (int m = 0; m < counts[c]; ++m) { pick.push_back(classes[c][static_cast<std::size_t>(m)]); } }
+            out.push_back(std::move(pick));
+            return;
+        }
+        for (std::size_t c = from; c < classes.size(); ++c)
+        {
+            if (counts[c] >= static_cast<int>(classes[c].size())) { continue; }
+            ++counts[c];
+            self_rec(self_rec, c, left - 1);
+            --counts[c];
+        }
+    };
+    rec(rec, 0, need);
+    if (out.size() > 1 && virtual_classes == 0 && !HumanPlayActive())
+    { ResolveProvider(state).SpellLandSacrificeRestrict(state, controller, need, out); }
+    return out;
+}
+inline std::vector<std::vector<int>> EachPlayerSacLandsPicks(const GameState& state, int controller, int need)
+{ return EachPlayerSacLandsPicksImpl(state, controller, need, 0); }
+
+// The cast-time FAN WIDTH, on the NODE state: an UPPER BOUND of the resolution-state menu's size (restricted or not).
+// The resolution board's land classes are reached from the node's by (i) removing lands (a fetchland cracked), (ii)
+// adding lands (the land drop, a land a spell puts onto the battlefield -- Kodama's Reach / Cultivate's put), (iii)
+// splitting a land out of its class (a land Aura -- Utopia Sprawl -- makes its host a class of its own, SacLandTwins),
+// and the provider's restriction only drops entries. Removing items never grows the multiset count; merging classes
+// never grows it (the merged menu is the image of the separate one); and a new ONE-MEMBER class bounds a land joining
+// an existing class (every multiset that uses the joined copy maps injectively to one that uses the singleton). So
+// one virtual one-member class per possible addition / split / fetch replacement bounds the resolution menu:
+//   the open land drop (a land in hand), each hand card that can search out a land, each land Aura in hand, and each
+//   untapped fetchland we control (a crack replaces its land with a possibly new class).
+// Over-counting is safe: an index past the resolution menu clamps to its last entry (duplicate-not-whiff, the tutor /
+// Lotus rule) and the post-apply dedup drops the duplicate. Under-counting would make a pick unfindable, so the width
+// is never taken from the restricted menu (the restriction reads tapped flags the line's payment changes).
+inline int EachPlayerSacLandsPickCount(const GameState& state, int controller, int need)
+{
+    const Player& me = state.players[static_cast<std::size_t>(controller)];
+    bool land_in_hand = false;
+    int extra = 0;
+    for (const Card& c : me.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (d->card.IsLand()) { land_in_hand = true; continue; }
+        if (d->params.land_search_on_resolve || d->params.land_search_count > 0) { ++extra; }
+        if (d->params.is_land_aura) { ++extra; }
+    }
+    if (land_in_hand && me.lands_played_this_turn < me.LandDropsAvailable()) { ++extra; }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || !p.card.IsLand() || p.tapped) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && (!d->params.fetch_land_types.empty() || d->params.land_search_activation_sacrifice_self))
+        { ++extra; }
+    }
+    return static_cast<int>(EachPlayerSacLandsPicksImpl(state, controller, need, extra).size());
+}
+
+// OUR victims (battlefield indices): pin k of the menu (clamped; -1 = the front), or -- human play -- `need` board
+// clicks, each over EVERY remaining land of ours (unfolded; the menu's pick is the default), "pick k of N" disclosed
+// (SacBurstScope). The ChooseLotusVictims shape; a prompt is skipped once the lands left are exactly the ones owed.
+inline std::vector<int> ChooseEachPlayerSacLandVictims(GameState& state, int controller, int need, int pin,
+                                                       const std::string& source)
+{
+    const std::vector<std::vector<int>> picks = EachPlayerSacLandsPicks(state, controller, need);
+    if (picks.empty()) { return {}; }
+    std::vector<int> v = picks[pin < 0 ? 0 : std::min<std::size_t>(static_cast<std::size_t>(pin), picks.size() - 1)];
+    if (g_play_sacrifice_chooser != nullptr && picks.size() > 1)
+    {
+        std::vector<int> elig;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+            if (p.controller_index == controller && p.card.IsLand()) { elig.push_back(i); }
+        }
+        std::vector<int> chosen;
+        for (std::size_t k = 0; k < v.size() && !elig.empty(); ++k)
+        {
+            int def_opt = 0;
+            for (int j = 0; j < static_cast<int>(elig.size()); ++j) { if (elig[j] == v[k]) { def_opt = j; break; } }
+            int c = def_opt;
+            if (elig.size() > v.size() - k)   // forced once the lands left are exactly the ones still owed
+            {
+                const std::vector<int> rest(v.begin() + static_cast<std::ptrdiff_t>(k), v.end());
+                const SacBurstScope burst(static_cast<int>(k), static_cast<int>(v.size()), &rest);
+                c = (*g_play_sacrifice_chooser)(state, controller, source, elig, def_opt);
+                if (c < 0 || c >= static_cast<int>(elig.size())) { c = def_opt; }
+            }
+            chosen.push_back(elig[static_cast<std::size_t>(c)]);
+            elig.erase(elig.begin() + c);
+            for (std::size_t r = k + 1; r < v.size(); ++r)   // keep the later defaults on lands still offered
+            {
+                if (std::find(elig.begin(), elig.end(), v[r]) != elig.end()) { continue; }
+                for (int e : elig)
+                {
+                    if (std::find(chosen.begin(), chosen.end(), e) == chosen.end()
+                        && std::find(v.begin() + static_cast<std::ptrdiff_t>(r) + 1, v.end(), e) == v.end())
+                    { v[r] = e; break; }
+                }
+            }
+        }
+        v = chosen;
+    }
+    return v;
+}
+
+// Each OPPONENT head's victims (card numbers): its OLDEST `need` lands in battlefield order (opponent lands sit at the
+// front in arrival order, MTG_OPP_LANDS_FRONT), all of them when it has no more. The passive opponent's fixed rule --
+// legitimate under the no-greedy rule because the choice is not ours (the annihilator precedent,
+// ApplyAnnihilatorToDeclaredHeads: "The passive defender chooses its oldest N physical permanents"). Per HEAD
+// (opponentdeck::HeadControls): in 2HG each head sacrifices four of its own, which is what the free-turn HeadLocked
+// reads per head.
+inline std::vector<int> OpponentHeadsLandSacrificeVictims(const GameState& state, int need)
+{
+    std::vector<int> out;
+    const int heads = opponentdeck::HasSecondHead(state) ? 2 : 1;
+    for (int head = 1; head <= heads; ++head)
+    {
+        int taken = 0;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (taken >= need) { break; }
+            if (!p.card.IsLand() || !opponentdeck::HeadControls(p, head)) { continue; }
+            out.push_back(p.card.m_number);
+            ++taken;
+        }
+    }
+    return out;
+}
+
+// WILDFIRE'S RESOLUTION. Oracle order: (1) every player's victims chosen from ONE snapshot (CR 101.4, APNAP); (2)
+// our untapped victims float first (FloatLandBeforeSacrifice, as Lotus Field's trigger -- tap-first, sound); (3) all
+// victims leave through the land chokepoint SacrificeLandAt (owner's graveyard, attachments fall off, sacrifice
+// watchers), re-found by NUMBER each time; (4) the CR 704.5m sweep (Utopia Sprawl on a sacrificed Forest); (5) the
+// card's damage_all_creatures to each creature through the Pyroclasm resolver (SweepDamageAmount returns 0 for this
+// card, so neither dispatch site dealt it first). `pin` = the cast's chosen_x - 1 (-1 = the provider's front).
+// Shared by both worlds (EffectHandler::ResolveImpl, TurnSolver apply_one); lockstep.
+inline void ResolveEachPlayerSacrificesLands(GameState& state, int controller, const CardDefinition& def, int pin)
+{
+    const std::string src = def.card.m_name.str();
+    const int need = def.params.each_player_sacrifices_lands;
+    if (need > 0)
+    {
+        std::vector<int> ours;
+        for (int i : ChooseEachPlayerSacLandVictims(state, controller, need, pin, src))
+        {
+            if (i >= 0 && i < static_cast<int>(state.battlefield.size()))
+            { ours.push_back(state.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+        }
+        const std::vector<int> theirs = controller == 0 ? OpponentHeadsLandSacrificeVictims(state, need)
+                                                        : std::vector<int>{};   // only we cast spells here
+        auto find = [&](int num) -> int
+        {
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == num) { return i; } }
+            return -1;
+        };
+        for (int num : ours)
+        {
+            const int i = find(num);
+            if (i >= 0) { FloatLandBeforeSacrifice(state, controller, i, "in response to the sacrifice"); }
+        }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            std::string names;
+            for (int num : ours)
+            {
+                const int i = find(num);
+                if (i >= 0)
+                { names += (names.empty() ? "" : ", ") + state.battlefield[static_cast<std::size_t>(i)].card.m_name.str(); }
+            }
+            EmitPlayEvent(state.turn_number, "sacrifice",
+                          "\xF0\x9F\x94\xAA " + src + " -- you sacrifice " + (names.empty() ? std::string("nothing") : names)
+                          + "; the opponent sacrifices " + std::to_string(theirs.size()) + " land(s)");
+        }
+        for (int num : ours)   { const int i = find(num); if (i >= 0) { SacrificeLandAt(state, controller, i); } }
+        for (int num : theirs) { const int i = find(num); if (i >= 0) { SacrificeLandAt(state, 1, i); } }
+        SweepOrphanedAuras(state);
+    }
+    if (def.params.damage_all_creatures > 0)   // narrates itself ("4 to each creature")
+    { PerformDamageAllCreatures(state, controller, def, def.params.damage_all_creatures); }
 }
 
 // THE LAND A SACRIFICE-A-LAND CAST IS ABOUT TO SACRIFICE PAYS FIRST (MTG_PAY_PAIN_LAST's companion;

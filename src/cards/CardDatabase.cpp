@@ -3614,5 +3614,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.x_drain_each_opponent               = params.value("x_drain_each_opponent", false);
     p.tutor_count_from_graveyard          = params.value("tutor_count_from_graveyard", 0);
     p.destroy_opp_creatures_planeswalkers = params.value("destroy_opp_creatures_planeswalkers", false);
+
+    // Curses land wipes (2026-12-24, int-b): Jokulhaups, Wildfire.
+    p.destroy_all_artifacts_creatures_lands = params.value("destroy_all_artifacts_creatures_lands", false);
+    p.each_player_sacrifices_lands          = params.value("each_player_sacrifices_lands", 0);
     return p;
 }
