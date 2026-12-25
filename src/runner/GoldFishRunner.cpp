@@ -1651,6 +1651,15 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                                CardParams::EtbModalMode::BounceOtherNonland) != d->params.etb_modal_modes.end())
             { return true; }
         }
+        // W1-7: Cityscape Leveler's cast trigger, MAIN OR SIDE: Confusion runs it in the sideboard, reached by Karn, the
+        // Great Creator's -2 wish (the cast is then a normal hand cast whose target must be searched). No list held a
+        // Leveler before W1-7, so every existing deck's stamp is unchanged.
+        for (const auto* zone : {&deck.mainboard, &deck.sideboard})
+            for (const Card& c : *zone)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (d && d->params.cast_trigger_destroy_nonland_up_to_one) { return true; }
+            }
         return false;
     }();
     // Morph INT-1: Wild Defiance's watcher scan and Berserk's attack count. MAINBOARD ONLY (the

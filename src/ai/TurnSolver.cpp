@@ -6449,6 +6449,39 @@ static long long BounceTriggerAxisWidth(const GameState& state, const TurnSolver
     return 1 + own + added + (modal ? vial_added : 0) + (modal && prov.SearchesOpposingEtbTargets() ? opp : 0);
 }
 
+// W1-7: CITYSCAPE LEVELER'S CAST-TRIGGER AXIS (FireLevelerTriggerInstance's per-instance digit; same packed tuple and
+// ordinal as the untap-pump / bounce instances above). `instances` = the Leveler casts among the plan's hand casts
+// (one "when you cast this spell" instance each). Width = an UPPER BOUND on one instance's options: decline + our
+// nonland permanents now + TWO per nonland permanent the plan casts (the permanent and one enter token) + the
+// opponent's nonland permanents when the provider searches opposing targets (LevelerTriggerLegal keeps them there;
+// against a passive opponent they are folded away). NO CAP (the fan price below re-prices at a finite budget). Not a
+// site-10 route: the destroy puts nothing into a hand. 0 for every plan without a Leveler cast, so every other deck is
+// byte-identical. [OWED: a Leveler cast that is not CastFromHand (none exists in the pool) is not counted.]
+static long long LevelerTriggerAxisWidth(const GameState& state, const TurnSolver::Plan& p, int* instances = nullptr)
+{
+    if (instances) { *instances = 0; }
+    int inst = 0;
+    long long added = 0;
+    for (const Action& a : p.actions)
+    {
+        if (a.kind != Action::Kind::CastFromHand) { continue; }
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d == nullptr) { continue; }
+        if (d->card.IsPermanentCard() && !d->card.IsLand()) { added += 2; }
+        if (d->params.cast_trigger_destroy_nonland_up_to_one) { ++inst; }
+    }
+    if (inst == 0) { return 0; }
+    const int me = state.active_player_index;
+    long long own = 0, opp = 0;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.card.IsLand()) { continue; }
+        if (q.controller_index == me) { ++own; } else { ++opp; }
+    }
+    if (instances) { *instances = inst; }
+    return 1 + own + added + (ResolveProvider(state).SearchesOpposingEtbTargets() ? opp : 0);
+}
+
 // THE FAN PRICE (W1-1, 2026-12-25). The fan is EAGER: every base plan with an instance clones itself into prod(w) - 1
 // variants, and nothing bounded the total. Aether Channeler's bounce mode (W1-1 B) makes it reachable on ordinary turns:
 // four Channelers (cast and Vial-put, the ETB CHOICE AXIS pinning the bounce mode, a Naban doubling the trigger) put two
@@ -112611,6 +112644,18 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 {
                     ragga_w = std::max(ragga_w, bounce_w);
                     ragga_inst += bounce_inst;
+                }
+            }
+            // W1-7: Cityscape Leveler's cast-trigger instances join the same tuple (they fire after the bounces of the
+            // same cast, FireOnCastTriggers' order). 0 for every plan without a Leveler cast.
+            if (state.deck_has_cast_target_trigger)
+            {
+                int lev_inst = 0;
+                const long long lev_w = LevelerTriggerAxisWidth(state, p, &lev_inst);
+                if (lev_w > 0)
+                {
+                    ragga_w = std::max(ragga_w, lev_w);
+                    ragga_inst += lev_inst;
                 }
             }
             if (cont_axes_only)

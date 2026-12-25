@@ -122,6 +122,8 @@ PARAM_RULES = [
      "destroy target land (typed destroy)"),
     (r"^destroy_target_nonland_permanent$", TRUTHY, "removal", "", "primary",
      "destroy target nonland permanent (typed destroy)"),
+    (r"^cast_trigger_destroy_nonland_up_to_one$|^attack_trigger_destroy_nonland_up_to_one$", TRUTHY, "removal", "",
+     "trigger", "destroy up to one nonland permanent (Cityscape Leveler)"),
     (r"^bounce_opponent_nonland_permanent$|^etb_bounce_nonland$|^cast_trigger_bounce_nonland$",
      TRUTHY, "removal", "bounce", "trigger", "return a nonland permanent to hand"),
     (r"^bounce_target_permanent$|^bounce_target_creatures$", TRUTHY, "removal", "bounce", "primary",

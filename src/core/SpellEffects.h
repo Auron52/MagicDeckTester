@@ -10446,6 +10446,8 @@ inline void ResolveUntapPumpTarget(GameState& state, int controller, const std::
 inline void FireBounceTriggerInstance(GameState& state, int controller, const CardDefinition& src,
                                       const char* which, bool mandatory = false,
                                       int exclude_number = -1);                                 // defined below
+// W1-7: Cityscape Leveler's cast trigger (defined after FireBounceTriggerInstance).
+inline void FireLevelerTriggerInstance(GameState& state, int controller, const CardDefinition& src, const char* which);
 inline void TapPingCastUntap(GameState& state, int active, const CardDefinition& cast_def);   // defined below
 
 // THE BEYOND-HORIZON PAY-DRAW POLICY (Leaf-Crowned Visionary; USER 2026-11-27: "If you don't have anything else to use
@@ -11088,6 +11090,9 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
     // call. [OWED: the nested free-cast callers (cascade / suspend / ripple / Remand) are not audited for held
     // battlefield indices -- no list with a free cast holds a bounce source.]
     for (const CardDefinition* bd : bounces) { FireBounceTriggerInstance(state, active, *bd, "cast trigger"); }
+    // W1-7: Cityscape Leveler -- "When you cast this spell ... destroy up to one target nonland permanent."
+    if (cast_def.params.cast_trigger_destroy_nonland_up_to_one)
+    { FireLevelerTriggerInstance(state, active, cast_def, "cast trigger"); }
     // Cinder Pyromancer's untap (and the ping in response to it), after the other cast triggers: the order of
     // simultaneous cast triggers is the controller's (CR 603.3b) and inert here (no list holds both kinds).
     if (cast_untap_self) { TapPingCastUntap(state, active, cast_def); }
@@ -79426,6 +79431,123 @@ inline void FireBounceTriggerInstance(GameState& state, int controller, const Ca
         }
     }
     ResolveBounceTrigger(state, name, pick);
+}
+// =====================================================================================================================
+// W1-7: CITYSCAPE LEVELER'S CAST TRIGGER (Oracle: "When you cast this spell and whenever this creature attacks, destroy
+// up to one target nonland permanent. Its controller creates a tapped Powerstone token.").
+// ONE decision per trigger instance, on Hullbreaker's machinery: DECLINE or one target, chosen as the trigger is put
+// on the stack (the cast trigger resolves in place, before the spell -- FireOnCastTriggers' convention).
+//   * LEGAL SET: every nonland permanent, EITHER side (destroying our own is legal and makes US the Powerstone's
+//     controller), SpellCanTargetPermanent-legal, minus a DoomedEntrant.
+//   * SEARCH: identity-folded (CastTriggerTargetFoldKey, sound). The OPPONENT's permanents are folded out ONLY against
+//     a PASSIVE opponent (no SearchesOpposingEtbTargets): destroying a goldfish's permanent changes nothing it does and
+//     hands it a Powerstone it never uses, so DECLINE weakly dominates every such target (decline is always offered).
+//     Under a duel provider every opposing class stays in the searched set (the card's whole point there).
+//     Options = DECLINE + one per class, ordered by DecisionProvider::BounceTriggerTargetOrder (the same reps shape;
+//     ORDER ONLY, base = no reorder = DECLINE first); the per-instance rank digit (CastTargetTriggerRankFor) picks.
+//   * HUMAN PLAY: the board-click `target` ask over the full legal set, min 0 (main.cpp's bounce-trigger branch).
+//   * RESOLUTION (CR 608.2b): gone, or now a land -> nothing at all (no Powerstone: "its controller" has no referent
+//     once the only target is illegal). Otherwise the shared Ulamog destroy (indestructible / regeneration spare it,
+//     dies triggers, unearth exile), then the target's controller AT RESOLUTION creates a TAPPED Powerstone -- also
+//     when the target survived (an indestructible permanent: the second sentence still happens).
+// The ATTACK trigger (attack_trigger_destroy_nonland_up_to_one) is parsed but NOT fired yet: it needs a searched
+// attack-time axis (the Gargaroth attack_choose_mode shape), owed in logs/control-decks/w1-7-handoff.md.
+// =====================================================================================================================
+inline void LevelerTriggerLegal(const GameState& state, int controller, bool fold, std::vector<int>& reps)
+{
+    reps.clear();
+    reps.push_back(-1);   // DECLINE
+    std::vector<int> linked;
+    if (fold) { LandfallTargetLinks(state, linked); }
+    const bool opp_fold = fold && !ResolveProvider(state).SearchesOpposingEtbTargets();
+    std::vector<std::uint64_t> keys;   // parallel to the permanent reps; 0 = singleton
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.card.IsLand() || !SpellCanTargetPermanent(state, controller, q) || DoomedEntrant(q, state)) { continue; }
+        if (opp_fold && q.controller_index != controller) { continue; }
+        std::uint64_t k = 0;
+        const bool foldable = fold && CastTriggerTargetFoldKey(state, q, k, &linked);
+        bool placed = false;
+        if (foldable && k != 0)
+        {
+            for (std::size_t c = 0; c < keys.size(); ++c) { if (keys[c] == k) { placed = true; break; } }
+        }
+        if (!placed) { reps.push_back(i); keys.push_back(foldable ? k : 0); }
+    }
+}
+// The engine's option: 0 = decline, > 0 = the target's m_number.
+inline int LevelerTriggerEnginePick(const GameState& state, int controller, const CardDefinition& src, int rank)
+{
+    std::vector<int> reps;
+    LevelerTriggerLegal(state, controller, /*fold=*/true, reps);
+    if (reps.size() > 1)
+    {
+        std::vector<int> ordered = reps;
+        ResolveProvider(state).BounceTriggerTargetOrder(state, controller, src, ordered);
+        std::vector<int> a = reps, b = ordered;
+        std::sort(a.begin(), a.end());
+        std::sort(b.begin(), b.end());
+        if (a == b) { reps.swap(ordered); }   // a provider must not add or drop here
+    }
+    const int r = std::min<int>(std::max(0, rank), static_cast<int>(reps.size()) - 1);
+    const int rep = reps[static_cast<std::size_t>(r)];
+    return rep < 0 ? 0 : state.battlefield[static_cast<std::size_t>(rep)].card.m_number;
+}
+inline void ResolveLevelerTrigger(GameState& state, int controller, const CardDefinition& src, int pick)
+{
+    const std::string name = src.card.m_name.str();
+    if (pick == 0)
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "trigger", name + ": no target chosen -- nothing is destroyed"); }
+        return;
+    }
+    int bi = -1;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == pick) { bi = i; break; } }
+    if (bi < 0 || state.battlefield[static_cast<std::size_t>(bi)].card.IsLand()) { return; }   // CR 608.2b
+    const int tgt_ctrl = state.battlefield[static_cast<std::size_t>(bi)].controller_index;
+    ResolveCastTriggerTargets(state, controller, name, std::vector<int>{ pick }, /*destroy=*/true);
+    if (src.params.destroyed_controller_creates_powerstone && tgt_ctrl >= 0
+        && tgt_ctrl < static_cast<int>(state.players.size()))
+    { CreatePowerstoneToken(state, tgt_ctrl, /*tapped=*/true); }
+}
+// ONE instance, chosen and resolved (FireOnCastTriggers). `which` words the human prompt's event line.
+inline void FireLevelerTriggerInstance(GameState& state, int controller, const CardDefinition& src, const char* which)
+{
+    const std::string name = src.card.m_name.str();
+    const int rank = CastTargetTriggerRankFor(state);
+    state.cast_target_trigger_ordinal = static_cast<std::uint8_t>(state.cast_target_trigger_ordinal + 1);
+    int pick = LevelerTriggerEnginePick(state, controller, src, rank);
+    if (g_play_target_chooser)
+    {
+        std::vector<int> all;
+        LevelerTriggerLegal(state, controller, /*fold=*/false, all);
+        if (all.size() > 1)
+        {
+            std::vector<ChosenTarget> heur;
+            if (pick > 0)
+            {
+                for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+                { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == pick) { heur.push_back({ 1, i, 0 }); break; } }
+            }
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "trigger", name + " (" + which + "): choose a target, or none"); }
+            const BounceTriggerAsk saved_ask = g_bounce_trigger_ask;
+            g_bounce_trigger_ask = BounceTriggerAsk{ false, -1 };
+            const std::vector<ChosenTarget> got = (*g_play_target_chooser)(state, src, controller, 1, 0, heur);
+            g_bounce_trigger_ask = saved_ask;
+            pick = 0;
+            if (!got.empty())
+            {
+                const ChosenTarget& c = got.front();
+                if (c.kind == 1 && c.index >= 0 && c.index < static_cast<int>(state.battlefield.size()))
+                { pick = state.battlefield[static_cast<std::size_t>(c.index)].card.m_number; }
+            }
+        }
+    }
+    ResolveLevelerTrigger(state, controller, src, pick);
 }
 // Brinelin's ENTER bounce (Sea Creatures I4), drained AFTER the legend rule at each world's post-resolution point
 // (executor: EffectHandler::Resolve's tail; rollout: apply_one right after its EnforceLegendRule; both turn-start

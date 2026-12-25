@@ -673,3 +673,117 @@ TEST_CASE("W1-7 Powerstone: Troyan's big-spell-only mana is unchanged (a named a
         CHECK_FALSE(RestrictedManaUsable(tp, true, 1));
     }
 }
+
+// ---- Cityscape Leveler's cast trigger (W1-7 item 4) --------------------------------------------------------------
+namespace
+{
+bool W17InGy(const GameState& s, int player, int number)
+{
+    for (const Card& c : s.players[static_cast<std::size_t>(player)].graveyard) { if (c.m_number == number) { return true; } }
+    return false;
+}
+int W17CountPowerstones(const GameState& s, int controller)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == controller && p.card.m_name.str() == "Powerstone Token") { ++n; } }
+    return n;
+}
+// Own: a TAPPED Sol Ring (60) and an Island (61); opponent: a Sol Ring (70). Generic provider = a passive opponent.
+GameState W17LevelerBoard()
+{
+    GameState s = W17Board();
+    const int ring = W17Put(s, "Sol Ring", 60);
+    s.battlefield[static_cast<std::size_t>(ring)].tapped = true;
+    W17Put(s, "Island", 61);
+    W17Put(s, "Sol Ring", 70, /*controller=*/1);
+    return s;
+}
+}   // namespace
+
+TEST_CASE("W1-7 Cityscape Leveler: the card and its params")
+{
+    const CardDefinition& d = W17Def("Cityscape Leveler");
+    CHECK(d.card.m_mana_cost.ManaValue() == 8);
+    CHECK(d.card.HasType(CardType::Artifact));
+    CHECK(d.card.IsCreature());
+    CHECK(d.params.cast_trigger_destroy_nonland_up_to_one);
+    CHECK(d.params.attack_trigger_destroy_nonland_up_to_one);
+    CHECK(d.params.destroyed_controller_creates_powerstone);
+}
+
+TEST_CASE("W1-7 Cityscape Leveler cast trigger: searched per instance, decline first, own side only vs a passive opponent")
+{
+    const CardDefinition& lev = W17Def("Cityscape Leveler");
+    SUBCASE("no pin: rank 0 = DECLINE -- nothing destroyed, no Powerstone, one ordinal")
+    {
+        GameState s = W17LevelerBoard();
+        FireOnCastTriggers(s, lev, 8);
+        CHECK(W17Find(s, 60) != nullptr);
+        CHECK(W17Find(s, 70) != nullptr);
+        CHECK(W17CountPowerstones(s, 0) == 0);
+        CHECK(W17CountPowerstones(s, 1) == 0);
+        CHECK(s.cast_target_trigger_ordinal == 1);
+    }
+    SUBCASE("digit 1 = our Sol Ring (the only own nonland class): destroyed, and WE get a tapped Powerstone")
+    {
+        for (int dg = 1; dg < 4; ++dg)   // 2, 3 clamp to the last option: the opponent's Sol Ring is folded away
+        {
+            GameState s = W17LevelerBoard();
+            ScriptedCastTriggerTarget pin(UntapPumpRankPack({ dg }, 4), s.TurnSeq(), s.cast_target_trigger_ordinal);
+            FireOnCastTriggers(s, lev, 8);
+            CHECK(W17Find(s, 60) == nullptr);
+            CHECK(W17InGy(s, 0, 60));
+            CHECK(W17Find(s, 61) != nullptr);   // a land is never a target
+            CHECK(W17Find(s, 70) != nullptr);   // never offered against a passive opponent
+            REQUIRE(W17CountPowerstones(s, 0) == 1);
+            CHECK(W17CountPowerstones(s, 1) == 0);
+            for (const Permanent& p : s.battlefield)
+            { if (p.card.m_name.str() == "Powerstone Token") { CHECK(p.tapped); CHECK(p.is_token); } }
+        }
+    }
+}
+
+TEST_CASE("W1-7 Cityscape Leveler cast trigger: an indestructible target survives, its controller still gets the Powerstone")
+{
+    GameState s = W17Board();
+    W17Put(s, "Stuffy Doll", 62);
+    ScriptedCastTriggerTarget pin(UntapPumpRankPack({ 1 }, 2), s.TurnSeq(), s.cast_target_trigger_ordinal);
+    FireOnCastTriggers(s, W17Def("Cityscape Leveler"), 8);
+    CHECK(W17Find(s, 62) != nullptr);
+    CHECK(W17CountPowerstones(s, 0) == 1);
+}
+
+TEST_CASE("W1-7 Cityscape Leveler cast trigger: the resolver -- an opponent's target gives THEM the Powerstone; a gone target gives none")
+{
+    const CardDefinition& lev = W17Def("Cityscape Leveler");
+    {
+        GameState s = W17LevelerBoard();
+        ResolveLevelerTrigger(s, 0, lev, 70);
+        CHECK(W17Find(s, 70) == nullptr);
+        CHECK(W17InGy(s, 1, 70));
+        CHECK(W17CountPowerstones(s, 1) == 1);
+        CHECK(W17CountPowerstones(s, 0) == 0);
+    }
+    {
+        GameState s = W17LevelerBoard();
+        ResolveLevelerTrigger(s, 0, lev, 999);   // CR 608.2b: the target left -- nothing happens
+        CHECK(W17CountPowerstones(s, 0) + W17CountPowerstones(s, 1) == 0);
+        ResolveLevelerTrigger(s, 0, lev, 61);    // now a land (here: always one) -- nothing happens
+        CHECK(W17Find(s, 61) != nullptr);
+        CHECK(W17CountPowerstones(s, 0) == 0);
+    }
+}
+
+TEST_CASE("W1-7 Cityscape Leveler cast trigger: a non-Leveler spell fires no instance; the legal set keeps both sides unfolded")
+{
+    GameState s = W17LevelerBoard();
+    FireOnCastTriggers(s, W17Def("Sol Ring"), 1);
+    CHECK(s.cast_target_trigger_ordinal == 0);
+    std::vector<int> all;
+    LevelerTriggerLegal(s, 0, /*fold=*/false, all);
+    CHECK(all.size() == 3);   // DECLINE, our Sol Ring, the opponent's Sol Ring (the Island is never legal)
+    std::vector<int> folded;
+    LevelerTriggerLegal(s, 0, /*fold=*/true, folded);
+    CHECK(folded.size() == 2);   // DECLINE + our Sol Ring (the passive opponent's side folded away)
+}

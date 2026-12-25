@@ -5973,6 +5973,19 @@ struct CardParams
     // shape and target axis as above, DESTROY semantics: an indestructible target is a legal no-op; a
     // destroyed creature dies through OnCreatureDies. 0 = none.
     int cast_trigger_destroy_target_permanents = 0;
+    // W1-7: CITYSCAPE LEVELER -- "When you cast this spell and whenever this creature attacks, destroy up to one target
+    // nonland permanent. Its controller creates a tapped Powerstone token."
+    //   cast_trigger_destroy_nonland_up_to_one   -- the CAST half: a SELF cast trigger fired from FireOnCastTriggers (both
+    //       worlds) after the Hullbreaker / Brinelin bounces, one per-instance digit of Plan::cast_trigger_target_choice
+    //       (the Raggadragga / Hullbreaker machinery): DECLINE + one option per identity class of targetable nonland
+    //       permanents, either side (FireLevelerTriggerInstance). Not on unearth (an activation, not a cast).
+    //   attack_trigger_destroy_nonland_up_to_one -- the ATTACK half. PARSED, NOT YET FIRED (owed: a Gargaroth-shape
+    //       searched combat axis; see logs/control-decks/w1-7-handoff.md). A no-op, never an unsearched default.
+    //   destroyed_controller_creates_powerstone  -- the rider: the TARGET's controller creates a TAPPED Powerstone when
+    //       the trigger resolves with its target still legal, destroyed or not (indestructible, a regeneration shield).
+    bool cast_trigger_destroy_nonland_up_to_one   = false;
+    bool attack_trigger_destroy_nonland_up_to_one = false;
+    bool destroyed_controller_creates_powerstone  = false;
     // ANNIHILATOR N (CR 702.86): "Whenever this creature attacks, defending player sacrifices N
     // permanents." Applied at declare attackers in both worlds (ApplyAnnihilator, beside battle cry). The
     // sacrifice choice is the OPPONENT's, not ours, so a fixed deterministic rule is legitimate under the
