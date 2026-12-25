@@ -340,13 +340,16 @@ TEST_CASE("the Wild Pair list arms our own death (Griselbrand's param) and the d
         GoldFishRunner::StampDeckTraits(s, deck);
         CHECK(s.own_death_live);
         CHECK(static_cast<bool>(s.deck_has_damage_replacement));
+        CHECK(static_cast<bool>(s.deck_has_opp_damage_replacement));   // Gisela doubles our combat damage (B6b)
         CHECK(s.deck_reads_life_total);
     }
-    {   // Stompy Surprise holds Elderscale: stamped (the walk finds no damage-to-us source there), own death NOT armed
+    {   // Stompy Surprise holds Elderscale and nothing that damages it: the floor can never apply, so BOTH bits are
+        // clear (B6b, 2d "rest" RISK 3 -- byte- and cost-identical to before Wild Pair); own death NOT armed
         const Decklist deck = DeckLoader::LoadFromFile(root / "Stompy Surprise" / "Stompy Surprise.cod");
         GameState s;
         GoldFishRunner::StampDeckTraits(s, deck);
-        CHECK(static_cast<bool>(s.deck_has_damage_replacement));
+        CHECK_FALSE(static_cast<bool>(s.deck_has_damage_replacement));
+        CHECK_FALSE(static_cast<bool>(s.deck_has_opp_damage_replacement));
         CHECK_FALSE(s.own_death_live);
     }
     {   // a deck with none of the three cards: the stamp is clear

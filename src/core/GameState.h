@@ -1587,7 +1587,20 @@ struct GameState
     // every own-damage pain site), so a clear bit PROVES the walk finds nothing (dead-code elimination, no lever) and
     // every other deck is byte-identical. A DECK CONSTANT, never folded. DEFAULT TRUE (an unstamped state -- a unit
     // test, a scenario -- walks, which finds a replacement only where one is).
+    // SCOPED (B6b, 2d "rest" RISK 3): a halver / floor counts only when it can APPLY -- the deck also holds a routed
+    // damage-to-us source (a non-payment tap_self_damage source, or a damage-event arming card) or a control gift that
+    // can hand it to the opponent. A deck whose only replacement is Elderscale with nothing that damages it (Stompy
+    // Surprise) stamps FALSE: the funnel is provably the identity there (nothing damages us; the opponent controls no
+    // floor), so that deck is byte- and cost-identical to before Wild Pair. See GoldFishRunner::StampDeckTraits.
     bool                     deck_has_damage_replacement : 1 = true;
+    // B6b (2d "rest" RISK 3), a BITFIELD in the same run (the second byte had two spare bits; sizeof unchanged): damage
+    // dealt to an OPPONENT can be replaced -- the deck holds a doubler (Gisela's damage_to_opponents_doubled), or a
+    // halver / floor plus a control gift (Donate) that can put it under the opponent. Gates ONLY the opponent-side sites:
+    // both combat-damage loops (Combat.cpp) and the attack projections (TurnSolver PendingAttackDamageImpl,
+    // CollectAttackingManaSources) -- the per-connecting-attacker board walk. The own-damage sites keep
+    // deck_has_damage_replacement (always set when this is: StampDeckTraits). A DECK CONSTANT, never folded. DEFAULT
+    // TRUE (an unstamped state walks and finds a replacement only where one is).
+    bool                     deck_has_opp_damage_replacement : 1 = true;
     // WILD PAIR B3 (2026-12-25), two more BITFIELDS in the same run (sizeof(GameState) unchanged): the deck (mainboard
     // + sideboard, merged with the reachable-pool stamp) holds Wild Pair's cast-from-hand enter trigger
     // (CardParams::cast_creature_enter_tutor_same_total_pt) / a "sacrifice it unless you sacrifice creatures with total

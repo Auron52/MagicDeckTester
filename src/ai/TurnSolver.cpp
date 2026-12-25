@@ -17566,7 +17566,7 @@ static std::vector<AttackingManaSource> CollectAttackingManaSources(const GameSt
         }
 
         // Gisela's doubling: the forfeited attack is the damage PendingAttackDamage credited for it (doubled there).
-        if (state.deck_has_damage_replacement && power > 0)
+        if (state.deck_has_opp_damage_replacement && power > 0)
         { power = dmgev::ReplacePlayerDamage(state, 1 - active, power).dealt; }
         int y = PermanentManaYield(state, p, *def);
         if (def->params.domain_mana && AttackDomainDorkYieldEnabled())
@@ -18376,8 +18376,11 @@ static int PendingAttackDamageImpl(const GameState& state)
     // (attack-trigger life loss is not damage; attack-trigger damage is noncombat damage to an opponent, unrouted in
     // both worlds -- see the funnel's header). Applying the doubling to the summed combat share is exact: it is
     // linear (x2 per doubler on every event). The opponent never controls a halver or a floor in the goldfish model,
-    // so nothing non-linear reaches this sum. Deck-stamped: every other deck returns dmg unchanged.
-    if (state.deck_has_damage_replacement)
+    // so nothing non-linear reaches this sum (a floor would not move `.dealt` anyway; a Donated halver's per-event
+    // rounding is the one approximation, and no deck holds a halver and a gift). Gated on the OPPONENT-side bit (B6b,
+    // 2d "rest" RISK 3: a deck whose only replacement protects us -- Elderscale in Stompy Surprise -- skips the walk);
+    // every deck without it returns dmg unchanged.
+    if (state.deck_has_opp_damage_replacement)
     {
         const int noncombat = trig_life_loss + trig_damage_any + trig_modal;
         const int combat    = dmg - noncombat;
@@ -133572,6 +133575,13 @@ static std::string ScalarStateDiffForDiagnostics(const GameState& stored, const 
     if (stored.deck_has_transform != now.deck_has_transform) { d += " deck_has_transform=" + std::to_string(static_cast<long long>(stored.deck_has_transform)) + "/" + std::to_string(static_cast<long long>(now.deck_has_transform)); }
     if (stored.deck_has_unconditional_endstep_tokens != now.deck_has_unconditional_endstep_tokens) { d += " deck_has_unconditional_endstep_tokens=" + std::to_string(static_cast<long long>(stored.deck_has_unconditional_endstep_tokens)) + "/" + std::to_string(static_cast<long long>(now.deck_has_unconditional_endstep_tokens)); }
     if (stored.deck_has_upkeep_reanimate != now.deck_has_upkeep_reanimate) { d += " deck_has_upkeep_reanimate=" + std::to_string(static_cast<long long>(stored.deck_has_upkeep_reanimate)) + "/" + std::to_string(static_cast<long long>(now.deck_has_upkeep_reanimate)); }
+    // Wild Pair deck bits (bitfields; 2d "rest" NIT 8, B6b) -- deck constants, so a diff here means a cross-deck replay.
+    if (stored.deck_has_damage_replacement != now.deck_has_damage_replacement) { d += " deck_has_damage_replacement=" + std::to_string(static_cast<long long>(stored.deck_has_damage_replacement)) + "/" + std::to_string(static_cast<long long>(now.deck_has_damage_replacement)); }
+    if (stored.deck_has_opp_damage_replacement != now.deck_has_opp_damage_replacement) { d += " deck_has_opp_damage_replacement=" + std::to_string(static_cast<long long>(stored.deck_has_opp_damage_replacement)) + "/" + std::to_string(static_cast<long long>(now.deck_has_opp_damage_replacement)); }
+    if (stored.deck_has_wild_pair != now.deck_has_wild_pair) { d += " deck_has_wild_pair=" + std::to_string(static_cast<long long>(stored.deck_has_wild_pair)) + "/" + std::to_string(static_cast<long long>(now.deck_has_wild_pair)); }
+    if (stored.deck_has_sac_power_etb != now.deck_has_sac_power_etb) { d += " deck_has_sac_power_etb=" + std::to_string(static_cast<long long>(stored.deck_has_sac_power_etb)) + "/" + std::to_string(static_cast<long long>(now.deck_has_sac_power_etb)); }
+    if (stored.deck_has_enter_dies_choice != now.deck_has_enter_dies_choice) { d += " deck_has_enter_dies_choice=" + std::to_string(static_cast<long long>(stored.deck_has_enter_dies_choice)) + "/" + std::to_string(static_cast<long long>(now.deck_has_enter_dies_choice)); }
+    if (stored.deck_has_type_protection != now.deck_has_type_protection) { d += " deck_has_type_protection=" + std::to_string(static_cast<long long>(stored.deck_has_type_protection)) + "/" + std::to_string(static_cast<long long>(now.deck_has_type_protection)); }
     if (stored.deck_reads_life_total != now.deck_reads_life_total) { d += " deck_reads_life_total=" + std::to_string(static_cast<long long>(stored.deck_reads_life_total)) + "/" + std::to_string(static_cast<long long>(now.deck_reads_life_total)); }
     if (stored.deck_reads_lifegain_in_play != now.deck_reads_lifegain_in_play) { d += " deck_reads_lifegain_in_play=" + std::to_string(static_cast<long long>(stored.deck_reads_lifegain_in_play)) + "/" + std::to_string(static_cast<long long>(now.deck_reads_lifegain_in_play)); }
     if (stored.deck_reads_mv_cast != now.deck_reads_mv_cast) { d += " deck_reads_mv_cast=" + std::to_string(static_cast<long long>(stored.deck_reads_mv_cast)) + "/" + std::to_string(static_cast<long long>(now.deck_reads_mv_cast)); }

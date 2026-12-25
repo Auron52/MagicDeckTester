@@ -223,7 +223,8 @@
 // THE TRIPWIRE DID NOT FIRE. Classification: EXACT-MATCH per-object state (which card type the Emissary protects us
 // and our creatures from), folded below and in the sim keys, gated on nonzero -- the chosen_player argument. GameState
 // gained five BITFIELDS in the deck-bit run (deck_has_damage_replacement, deck_has_wild_pair, deck_has_sac_power_etb,
-// deck_has_enter_dies_choice, deck_has_type_protection; no size change): DECK CONSTANTS stamped once in
+// deck_has_enter_dies_choice, deck_has_type_protection; B6b added a sixth, deck_has_opp_damage_replacement, in the same
+// byte; no size change): DECK CONSTANTS stamped once in
 // StampDeckTraits that only skip provably-empty walks -- identical across every pair of states Build() compares,
 // nothing to fold (the deck_has_land_search argument).
 // 328 -> 336 (2026-11-20, Creature Burn / Keldon Marauders): Permanent gained `time_counters` (VANISHING,

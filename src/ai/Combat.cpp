@@ -432,11 +432,12 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
                     jitte_done[k]      = 1;
                 }
             }
-            // Gisela's doubling (dmgev::ReplacePlayerDamage, deck-stamped: identity on every other deck) -- applied to
+            // Gisela's doubling (dmgev::ReplacePlayerDamage, gated on the OPPONENT-side deck bit
+            // deck_has_opp_damage_replacement -- B6b: an Elderscale-only deck skips the walk) -- applied to
             // `power` BEFORE the life change, so lifelink, the dealt-damage mark and every "that many" consumer below
             // read the damage DEALT (CR 702.15b). Lockstep twin of the single-step loop and the projection.
             int life_delta = -power;
-            if (state.deck_has_damage_replacement && power > 0)
+            if (state.deck_has_opp_damage_replacement && power > 0)
             {
                 const dmgev::PlayerDamage r = dmgev::ReplacePlayerDamage(state, opp_idx, power);
                 power = r.dealt;
@@ -712,7 +713,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
         }
         // Gisela's doubling -- the two-step loop's twin (see there).
         int life_delta = -power;
-        if (state.deck_has_damage_replacement && power > 0)
+        if (state.deck_has_opp_damage_replacement && power > 0)
         {
             const dmgev::PlayerDamage r = dmgev::ReplacePlayerDamage(state, opp_idx, power);
             power = r.dealt;

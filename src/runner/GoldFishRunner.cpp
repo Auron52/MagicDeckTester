@@ -1516,6 +1516,52 @@ static void StampWaveOpalSweep(GameState& state, const Decklist& deck)
     state.deck_has_wave_opal_sweep = wave && opal && state.m_provider != nullptr && state.m_provider->WaveOpalSweepRule();
 }
 
+// DAMAGE-TO-A-PLAYER REPLACEMENT TRAITS (Wild Pair B2; scoped by B6b, the 2d "rest" review's RISK 3). Mainboard + sideboard
+// (a wish can fetch one). Read by the two deck bits and by the life-total reader stamps below, so the three agree.
+//   doubler   -- Gisela's damage_to_opponents_doubled: applies to every combat hit on the opponent.
+//   protector -- a halver (Gisela's damage_to_self_prevent_half) or a floor (Elderscale's damage_life_floor): applies only
+//                to damage dealt to ITS CONTROLLER.
+//   self_dmg  -- a ROUTED damage-to-us source: a non-payment tap_self_damage source (Ancient Tomb, painlands, City of
+//                Brass, the Grove drip, the Karoo float -- every unarmed own-damage site keys on it) or a card that arms
+//                the damage-event model (dmg_events_armed: DealDamageEvent's to_self share is routed on an armed board;
+//                the arming list is StampDeckTraits' own, repeated here). Nothing else damages us against a passive
+//                opponent, and unrouted damage never reaches the funnel.
+//   gift      -- a control gift (Donate's donate_own_permanent, the upkeep exchange) that can put a protector under the
+//                opponent, where it would replace OUR combat damage.
+// A protector with neither self_dmg nor gift is provably never applied: the bits stay clear and the floor is not a
+// life-total reader (a gain can never change what a later damage event does).
+struct DamageReplacementTraits
+{
+    bool doubler = false, protector = false, floor = false, self_dmg = false, gift = false;
+    bool ProtectorLive() const { return protector && (self_dmg || gift); }
+    bool Any() const { return doubler || ProtectorLive(); }
+    bool ToOpponent() const { return doubler || (protector && gift); }
+    // Elderscale's ongoing floor reads our life total only where a damage event to us can reach it.
+    bool FloorReadsLife() const { return floor && self_dmg; }
+};
+static DamageReplacementTraits DamageReplacementTraitsOf(const Decklist& deck)
+{
+    DamageReplacementTraits t;
+    for (const std::vector<Card>* zone : { &deck.mainboard, &deck.sideboard })
+    {
+        for (const Card& c : *zone)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d == nullptr) { continue; }
+            const CardParams& p = d->params;
+            if (p.damage_to_opponents_doubled) { t.doubler = true; }
+            if (p.damage_to_self_prevent_half) { t.protector = true; }
+            if (p.damage_life_floor > 0) { t.protector = true; t.floor = true; }
+            if ((p.tap_self_damage > 0 && !p.tap_is_life_payment)
+                || p.noncreature_damage_lifegain || p.land_tap_damage_each_player > 0
+                || p.prevent_noncombat_to_self_gain || p.lifegain_multiplier > 1 || p.lifegain_plus > 0)
+            { t.self_dmg = true; }
+            if (p.donate_own_permanent || p.upkeep_exchange_control_nonland) { t.gift = true; }
+        }
+    }
+    return t;
+}
+
 void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
 {
     // Shuffle-variance instrument (see GameState::shuffle_salt): an independent salt lets the SAME
@@ -1568,18 +1614,15 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
     // DAMAGE-TO-A-PLAYER REPLACEMENT (Wild Pair B2: Gisela's doubling / half prevention, Elderscale Wurm's ongoing life
     // floor): mainboard + sideboard (a wish can fetch one). Gates dmgev::ReplacePlayerDamage's board walk, so a clear bit
     // proves the walk finds nothing (dead-code elimination; every other deck byte-identical).
-    state.deck_has_damage_replacement = [&deck]{
-        for (const std::vector<Card>* zone : { &deck.mainboard, &deck.sideboard })
-        {
-            for (const Card& c : *zone)
-            {
-                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-                if (d && (d->params.damage_to_opponents_doubled || d->params.damage_to_self_prevent_half
-                          || d->params.damage_life_floor > 0)) { return true; }
-            }
-        }
-        return false;
-    }();
+    // SCOPED (B6b, 2d "rest" RISK 3): the two bits are stamped from DamageReplacementTraitsOf (doubler / protector /
+    // damage-to-us source / control gift). A halver or floor with nothing that can damage us and nothing that can hand it
+    // to the opponent is provably inert, so Stompy Surprise (Elderscale only) stamps both FALSE -- its combat loops,
+    // projections, payer and prepay are byte- and cost-identical to before Wild Pair.
+    {
+        const DamageReplacementTraits t = DamageReplacementTraitsOf(deck);
+        state.deck_has_damage_replacement     = t.Any();
+        state.deck_has_opp_damage_replacement = t.ToOpponent();
+    }
     // WILD PAIR (B3): the cast-from-hand enter tutor and the Dreadnought "sacrifice it unless" set -- mainboard + sideboard
     // (a wish can fetch either). Each gates its own walk / fan (GameState.h), so a clear bit proves nothing triggers.
     state.deck_has_wild_pair = [&deck]{
@@ -1987,14 +2030,17 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                     || p.tap_token_min_life_above_start > 0
                     || p.cost_less_per_life_below_start
                     || p.etb_each_player_life_becomes_highest
-                    // Wild Pair B2: Griselbrand's activation is legal only at 7+ life; Elderscale's ongoing floor
-                    // reads our total at every damage event.
-                    || p.pay_life_draw_life > 0 || p.damage_life_floor > 0) { return true; }
+                    // Wild Pair B2: Griselbrand's activation is legal only at 7+ life. Elderscale's ongoing floor
+                    // reads our total at every damage event TO US -- counted below only where one can reach it (B6b).
+                    || p.pay_life_draw_life > 0) { return true; }
                 for (const CardParams::LoyaltyAbilityParam& ab : p.loyalty_abilities)
                 { if (ab.effect == "exile_all_opponent_artifacts_creatures") { return true; } }
             }
         }
-        return false;
+        // Elderscale's ongoing floor (B6b scope, 2d "rest" RISK 3): a life-total reader only when the deck can damage
+        // itself (DamageReplacementTraits::FloorReadsLife). Stompy Surprise holds Elderscale and nothing that damages
+        // it, so its stamp is the pre-Wild-Pair one. Mainboard + sideboard -- the wider zone set, the safe direction.
+        return DamageReplacementTraitsOf(deck).FloorReadsLife();
     }();
     // Elder Gargaroth (Beasts C): the modal attack trigger's presence gate (MAINBOARD: a sideboard card never
     // reaches play here), and GameState::deck_life_inert -- the provider's sound fold of a "gain N life" mode.
@@ -2054,7 +2100,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                     || p.tap_token_min_life_above_start > 0
                     || p.cost_less_per_life_below_start
                     || p.etb_each_player_life_becomes_highest   // Arbiter of Knollridge: a life-total reader
-                    || p.pay_life_draw_life > 0 || p.damage_life_floor > 0)   // Griselbrand / Elderscale (Wild Pair B2)
+                    || p.pay_life_draw_life > 0)   // Griselbrand (Wild Pair B2); Elderscale via deck_reads_life_total (B6b)
                 { return false; }
             }
         }
@@ -2853,6 +2899,7 @@ void GoldFishRunner::StampReachableOpponentRules(GameState& state, const Decklis
     state.deck_has_crossing_land_put = state.deck_has_crossing_land_put || rules.deck_has_crossing_land_put;
     state.deck_has_cycle_draw_replacement = state.deck_has_cycle_draw_replacement || rules.deck_has_cycle_draw_replacement;
     state.deck_has_damage_replacement = state.deck_has_damage_replacement || rules.deck_has_damage_replacement;
+    state.deck_has_opp_damage_replacement = state.deck_has_opp_damage_replacement || rules.deck_has_opp_damage_replacement;
     state.deck_has_wild_pair = state.deck_has_wild_pair || rules.deck_has_wild_pair;
     state.deck_has_sac_power_etb = state.deck_has_sac_power_etb || rules.deck_has_sac_power_etb;
     state.deck_has_enter_dies_choice = state.deck_has_enter_dies_choice || rules.deck_has_enter_dies_choice;
