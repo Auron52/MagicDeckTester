@@ -123,6 +123,16 @@ struct MtgTestSeam
                             false, false, -1, 0, 0, 0, false, false, false, riders);
     }
 
+    // P23: the executor's KICKED hand cast -- exactly what cast_by_name passes for an Action with kicked = true: the
+    // cast swaps in KickedFaceFor's face (Cyclonic Rift's "(Overloaded)" face, a kicker card's "(Kicked)" face) for
+    // its cost and resolution. Pushes the StackEntry; the caller resolves it.
+    static void CastKickedFromHand(AIEngine& e, GameState& s, Card& hand_card, ManaPool& avail, int enchant_target = 0)
+    {
+        const CastRiders riders = e.m_cast_riders.Take();
+        e.CastSpellFromHand(s, hand_card, avail, 0, std::string(), 0, 0, -1, -1, 0, std::string(), enchant_target,
+                            false, false, -1, 0, 0, 0, false, false, /*kicked=*/true, riders);
+    }
+
     // P5: the executor's cast carrying an explicit CastRiders set (a graveyard cast's gy_cast_source_id /
     // gy_card_number, a delve count + pick) and a tutor_target (Gearhulk's recast pin, a Snapcaster grant target) --
     // exactly what cast_by_name passes. `card` is the zone copy (hand or graveyard). Pushes the StackEntry.
