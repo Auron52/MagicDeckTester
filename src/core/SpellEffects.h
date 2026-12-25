@@ -3966,9 +3966,11 @@ inline void ResolveLandPlayDamage(GameState& state, int player)
 // GoldFishRunner::StampDeckTraits) a total at or below 0 ends the game through SelfHasLost / OpponentHasLost's
 // own-death clause; an armed deck parks the loss through the SBA checkpoint exactly as its other life changes do.
 // Called by BOTH worlds' tutor resolution (TurnSolver apply_one, EffectHandler), right after PerformTutor.
-inline void ApplyLoseLifeOnResolve(GameState& state, int controller, const CardDefinition& def)
+// P7: the body is factored into ApplyLoseLife(n) so a spell whose loss is not a fixed param can share it (Reanimate:
+// "you lose life equal to that card's mana value"). Byte-identical for Grim Tutor (same text, same checkpoint).
+// P3 MIGRATION POINT: P3's central LoseLife helper (control-deck plan section 5) replaces ApplyLoseLife's body.
+inline void ApplyLoseLife(GameState& state, int controller, int n, const std::string& source_name)
 {
-    const int n = def.params.lose_life_on_resolve;
     if (n <= 0) { return; }
     Player& pl = state.players[static_cast<std::size_t>(controller)];
     if (state.own_death_live && pl.life <= 0) { return; }   // the game is already over
@@ -3976,9 +3978,13 @@ inline void ApplyLoseLifeOnResolve(GameState& state, int controller, const CardD
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "lifeloss",
-                      "\xF0\x9F\xA9\xB8 " + def.card.m_name.str() + ": you lose " + std::to_string(n) + " life");
+                      "\xF0\x9F\xA9\xB8 " + source_name + ": you lose " + std::to_string(n) + " life");
     }
     if (state.dmg_events_armed && controller == state.active_player_index) { dmgev::SbaCheckpoint(state); }
+}
+inline void ApplyLoseLifeOnResolve(GameState& state, int controller, const CardDefinition& def)
+{
+    ApplyLoseLife(state, controller, def.params.lose_life_on_resolve, def.card.m_name.str());
 }
 
 // DIABOLIC REVELATION (CardParams::tutor_up_to_x; Blood Sun step 6, design §4.1): "Search your library for up to X
@@ -8248,6 +8254,10 @@ inline bool LandAuraHostOk(const GameState& state, const Permanent& land, const 
 inline bool AuraCouldEnchant(const GameState& state, const CardParams& pp, const Permanent& host)
 {
     if (!pp.is_aura) { return false; }
+    // P7: a REANIMATION Aura (Animate Dead) enchants "creature card in a graveyard", and once it is on the battlefield
+    // only "creature put onto the battlefield with this Aura" -- so it can never be attached / moved to another
+    // permanent (CR 303.4: no other host is legal). Its one attach is ResolveReanimationAuraEntered's.
+    if (pp.aura_reanimate) { return false; }
     if (pp.is_land_aura) { return LandAuraHostOk(state, host, pp); }
     if (!host.card.IsCreature()) { return false; }
     if (pp.aura_enchant_requires == "another_aura" && !CreatureHasAura(host, state)) { return false; }
@@ -8427,6 +8437,9 @@ inline std::vector<int> LegalEnchantTargets(const GameState& state, int controll
                                             const CardParams& pp)
 {
     std::vector<int> out;
+    // P7: a REANIMATION Aura's cast targets a creature CARD IN A GRAVEYARD (ReanimateTargetOptions), never a battlefield
+    // permanent: no battlefield host is legal (CollectActions emits its cast through the reanimate pin instead).
+    if (pp.aura_reanimate) { return out; }
     // "Enchant land" (Wild Growth / Fertile Ground / Overgrowth / Trace of Abundance): the host is a
     // LAND, not a creature. Which land is a REAL decision -- the bonus rides that land's tap, so
     // enchanting an untapped multi-colour land is not the same play as enchanting a tapped one --
@@ -20053,11 +20066,31 @@ inline void ResolveDiesCountersToOwnCreature(GameState& state, int dead_controll
 // rollout's SimulateEndAndStartNextTurn twin), lockstep: the permanent stays tapped; summoning sickness and the per-turn
 // flags still clear (the ice-lock / exert shape). Gated on deck_has_tap_ping (the only holder is a tap pinger), so every
 // other deck pays one bool test per permanent; a later non-pinger holder (Dance of the Dead) must widen the stamp.
+// P7 DANCE OF THE DEAD ("Enchanted creature ... doesn't untap during its controller's untap step",
+// CardParams::aura_host_doesnt_untap): the same skip for the HOST of such an Aura. Gated on GameState::aura_host_links
+// (a reanimation Aura always records its host there; empty for every other deck), so the stamp did not need widening.
 inline bool SkipsUntapStep(const GameState& state, const Permanent& p)
 {
-    if (!state.deck_has_tap_ping || !p.tapped || p.def_absent) { return false; }
-    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-    return d != nullptr && d->params.doesnt_untap_in_untap_step;
+    if (!p.tapped) { return false; }
+    if (state.deck_has_tap_ping && !p.def_absent)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.doesnt_untap_in_untap_step) { return true; }
+    }
+    if (state.aura_host_links.empty()) { return false; }
+    const int num = p.card.m_number;
+    for (std::size_t i = 0; i + 1 < state.aura_host_links.size(); i += 2)
+    {
+        if (state.aura_host_links[i + 1] != num) { continue; }
+        const int aura = state.aura_host_links[i];
+        for (const Permanent& a : state.battlefield)
+        {
+            if (a.card.m_number != aura || a.aura_attached_to != num || a.def_absent) { continue; }
+            const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
+            if (ad != nullptr && ad->params.aura_host_doesnt_untap) { return true; }
+        }
+    }
+    return false;
 }
 // "Whenever a creature dies, untap this creature." Fired from OnCreatureDies (every creature death, either controller,
 // tokens included -- CR 700.4), after the dead creature has left. Every TAPPED holder untaps (each its own mandatory
@@ -38390,8 +38423,57 @@ inline bool FireAttackOneOrMoreTokens(GameState& state, int controller, const st
 // "Not attached to an object" = aura_attached_to == 0, or naming a permanent no longer on the
 // battlefield. A bestowed Aura face is exempt: unattached it becomes a creature again (CR 702.103e),
 // which the engine models as the historical inert orphan. Returns the number of Auras moved.
+// P7 REANIMATION AURAS, THE LEAVE LINK (CardParams::aura_ltb_sacrifice_host; Animate Dead, Dance of the Dead): "When
+// this Aura leaves the battlefield, that creature's controller sacrifices it." GameState::aura_host_links holds one
+// (aura, host) pair per Aura that returned and attached to a creature. At each SBA checkpoint that runs the orphan sweep
+// (both worlds, lockstep -- this is called first inside SweepOrphanedAuras), each pair is checked:
+//   * both on the battlefield and still attached -> kept;
+//   * the AURA is gone and the host is here     -> the host is SACRIFICED (by its controller; dies triggers fire, the
+//     card goes to its owner's graveyard) and the pair dropped. Whatever removed the Aura -- destroy, bounce, exile, a
+//     sweep -- the link fires, so no leave site needs its own hook;
+//   * the HOST is gone (died, exiled, bounced; or flickered: the Aura was detached, CR 400.7) -> the pair is dropped and
+//     the orphan sweep below files the Aura (CR 704.5m), the other direction of the link.
+// A disclosed timing approximation, the orphan sweep's own: between the Aura leaving and the next checkpoint the host
+// stays. Deck-gated by construction (an empty vector for every deck without the param).
+inline void SweepReanimationAuraLinks(GameState& state)
+{
+    if (state.aura_host_links.empty()) { return; }
+    std::vector<int>& links = state.aura_host_links;
+    std::vector<int> doomed;
+    for (std::size_t i = 0; i + 1 < links.size(); )
+    {
+        const int aura = links[i], host = links[i + 1];
+        const Permanent* ap = nullptr;
+        bool host_here = false;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.card.m_number == aura) { ap = &q; }
+            if (q.card.m_number == host) { host_here = true; }
+        }
+        if (ap != nullptr && host_here && ap->aura_attached_to == host) { i += 2; continue; }
+        if (ap == nullptr && host_here) { doomed.push_back(host); }
+        links.erase(links.begin() + static_cast<std::ptrdiff_t>(i), links.begin() + static_cast<std::ptrdiff_t>(i) + 2);
+    }
+    for (int host : doomed)
+    {
+        for (int bi = static_cast<int>(state.battlefield.size()) - 1; bi >= 0; --bi)
+        {
+            const Permanent& h = state.battlefield[static_cast<std::size_t>(bi)];
+            if (h.card.m_number != host) { continue; }
+            if (g_play_event_sink != nullptr)
+            {
+                EmitPlayEvent(state.turn_number, "trigger",
+                              h.card.m_name.str() + " is sacrificed (the Aura that returned it left the battlefield)");
+            }
+            SacrificePermanentAt(state, h.controller_index, bi);
+            break;
+        }
+    }
+}
+
 inline int SweepOrphanedAuras(GameState& state)
 {
+    SweepReanimationAuraLinks(state);   // P7: the reanimation Aura's leave link, before the orphan pass
     int moved = 0;
     for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
     {
@@ -46135,6 +46217,316 @@ inline bool ResolveGyReanimate(GameState& state, int controller, int card_number
     return true;
 }
 
+// ==== P7 REANIMATION: THE SHARED GRAVEYARD-REANIMATE ROUTE (control-deck package P7) ===================================
+// Reanimate ("Put target creature card from A graveyard onto the battlefield under your control. You lose life equal to
+// that card's mana value."), Unburial Rites ("Return target creature card from YOUR graveyard to the battlefield"), the
+// reanimation Auras Animate Dead / Dance of the Dead ("Enchant creature card in a graveyard ... Return enchanted creature
+// card to the battlefield under your control and attach this Aura to it"), and (E31) Unearth's max-MV return.
+//
+// THE TARGET IS SEARCHED (no greedy pick in the window). The cast carries a pin on Action::tutor_target:
+//   * "RA<r>" -- a RANK into ReanimateTargetOptions evaluated on the LIVE state at the cast. Ranks, not card numbers,
+//     so a card put into a graveyard EARLIER IN THE SAME PLAN (Buried Alive, then Reanimate) is a target: the plan
+//     carries "the r-th option at the moment of the cast", and CollectActions fans r over an UPPER BOUND of the list
+//     (ReanimateTargetUpperBound). A rank past the list clamps to its last entry (duplicate-not-whiff).
+//   * "RN<owner>.<number>" -- the EXACT card, written when the spell goes on the stack (CR 601.2c: targets are chosen
+//     as the spell is cast) by ReanimatePinAtCast; resolution rechecks it (CR 608.2b: gone -> the spell does nothing,
+//     no life is lost; a reanimation Aura spell does not resolve and goes to the graveyard).
+//   * "" (unpinned) -- the list's FRONT, i.e. the provider's ReanimateTargetOrder default: the playout policy beyond the
+//     horizon and the depth-0 runner only. Human play asks at the cast (g_play_gy_return_one_chooser, every legal COPY).
+// The executor converts at its cast (AIEngine::CastSpellFromHand / cast_from_graveyard); the rollout's apply_one casts
+// and resolves at once, so it converts on the same state through the same function -- lockstep.
+//
+// THE OPTIONS: one per distinct (graveyard owner, NAME) among eligible creature CARDS -- the lowest-numbered copy
+// stands for its name (two copies of one card are the same object to play: a sound identity fold) -- our graveyard
+// first, then the opponent's when the card reads "a graveyard" (reanimate_any_graveyard). Eligibility reads the card's
+// DEFINITION (ZoneCard; a graveyard Card is a name-only placeholder) and excludes tokens (CR 111.7). In the goldfish the
+// opponent's graveyard is the passive opponent's (cards milled or discarded from its dealt library, numbered from
+// opponentdeck::kNumberBase); in a duel it is NOT projected yet (DuelChannel erases players[1].graveyard projections),
+// so a duel side reanimates from its own graveyard only -- the cross-side package (PublicView graveyard + a steal
+// message) is a disclosed W3 deferral.
+struct ReanimateOpt { int owner = 0; int number = 0; };
+
+// The cards that cast through the route. E31 (Unearth's reanimate_creature_max_mv) joins in its own commit.
+inline bool IsReanimateTargetCast(const CardParams& p) { return p.reanimate_target_creature || p.aura_reanimate; }
+inline bool UsesReanimatePin(const CardParams& p) { return IsReanimateTargetCast(p); }
+
+// The target class: "creature card" (all three P7 cards); Unearth adds its mana-value ceiling.
+inline GyReanimateFilter ReanimateFilterOf(const CardParams& p)
+{
+    GyReanimateFilter f;
+    if (p.reanimate_creature_max_mv > 0) { f.max_mv = p.reanimate_creature_max_mv; }
+    return f;
+}
+
+// A real CARD (not a token) in `owner`'s graveyard. Our cards are numbered below kFirstTokenNumber; the passive
+// opponent's dealt library from opponentdeck::kNumberBase (both 2HG head bands); every other number is a token.
+inline bool ReanimateRealCardNumber(int owner, int controller, int number)
+{
+    if (number < GameState::kFirstTokenNumber) { return true; }
+    if (owner == controller) { return false; }
+    return number >= opponentdeck::kNumberBase && number < opponentdeck::kNumberBase2 + opponentdeck::kHeadBandWidth;
+}
+inline bool ReanimateEligibleIn(const Card& gc, const GyReanimateFilter& f, int owner, int controller)
+{
+    if (!ReanimateRealCardNumber(owner, controller, gc.m_number)) { return false; }
+    const Card& c = ZoneCard(gc);
+    if (f.creature && !c.IsCreature()) { return false; }
+    const int mv = c.m_mana_cost.ManaValue();
+    if (f.exact_mv >= 0 && mv != f.exact_mv) { return false; }
+    if (f.max_mv >= 0 && mv > f.max_mv) { return false; }
+    if (f.subtype != nullptr && !CardHasSubtype(c, *f.subtype)) { return false; }
+    if (f.use_max_toughness && c.m_toughness.value_or(0) > f.max_toughness) { return false; }
+    return true;
+}
+// The graveyards a card with params `p` reads, in option order: ours, then the opponent's for "a graveyard".
+inline int ReanimateGraveyardCount(const CardParams& p) { return p.reanimate_any_graveyard ? 2 : 1; }
+inline int ReanimateGraveyardOwner(int controller, int pass) { return pass == 0 ? controller : 1 - controller; }
+
+// THE SEARCHED LIST (see the block note). Provider-ORDERED within each graveyard (ReanimateTargetOrder; never a drop).
+inline std::vector<ReanimateOpt> ReanimateTargetOptions(const GameState& state, int controller, const CardParams& p)
+{
+    std::vector<ReanimateOpt> out;
+    const GyReanimateFilter f = ReanimateFilterOf(p);
+    for (int pass = 0; pass < ReanimateGraveyardCount(p); ++pass)
+    {
+        const int owner = ReanimateGraveyardOwner(controller, pass);
+        if (owner < 0 || owner >= static_cast<int>(state.players.size())) { continue; }
+        std::vector<int> reps;
+        std::vector<InternedName> names;
+        for (const Card& gc : state.players[static_cast<std::size_t>(owner)].graveyard)
+        {
+            if (!ReanimateEligibleIn(gc, f, owner, controller)) { continue; }
+            const auto it = std::find(names.begin(), names.end(), gc.m_name);
+            if (it == names.end()) { names.push_back(gc.m_name); reps.push_back(gc.m_number); continue; }
+            int& r = reps[static_cast<std::size_t>(it - names.begin())];
+            if (gc.m_number < r) { r = gc.m_number; }
+        }
+        if (reps.size() > 1) { ResolveProvider(state).ReanimateTargetOrder(state, controller, reps); }
+        for (int num : reps) { out.push_back(ReanimateOpt{ owner, num }); }
+    }
+    return out;
+}
+
+// P8 HOOK (Buried Alive): can a spell with these params, cast EARLIER IN THE SAME PLAN, put LIBRARY creature cards into
+// its caster's graveyard? On the integrated tree this is P8's package tutor with no opponent choice to hand
+// (tutor_package_count > 0: Buried Alive puts all three; Intuition / Gifts Ungiven put some) -- P8 is a sibling branch,
+// so P7 alone answers false and the integration widens this ONE predicate (see the P7 report's P8 note).
+inline bool ParamsBinLibraryCards(const CardParams& p) { (void)p; return false; }
+
+// AN UPPER BOUND on ReanimateTargetOptions' size at any cast later in this main phase: the options now, plus -- when the
+// hand holds a card that can bin library creatures first (ParamsBinLibraryCards) -- the library's eligible creature
+// names our graveyard does not already offer. The fan emits ranks 0..bound-1; over-counting only adds a clamped
+// duplicate (a wasted branch, never a lost one), under-counting would lose lines, so every doubtful case counts.
+// Also the CASTABILITY test (bound >= 1; CR 601.2c: no legal target, no cast) -- a superset test, never a miss.
+inline int ReanimateTargetUpperBound(const GameState& state, int controller, const CardParams& p)
+{
+    const std::vector<ReanimateOpt> now = ReanimateTargetOptions(state, controller, p);
+    int bound = static_cast<int>(now.size());
+    const Player& me = state.players[static_cast<std::size_t>(controller)];
+    bool bins = false;
+    for (const Card& hc : me.hand)
+    {
+        const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc);
+        if (hd != nullptr && ParamsBinLibraryCards(hd->params)) { bins = true; break; }
+    }
+    if (!bins) { return bound; }
+    const GyReanimateFilter f = ReanimateFilterOf(p);
+    std::vector<InternedName> seen;
+    for (const Card& gc : me.graveyard)
+    { if (ReanimateEligibleIn(gc, f, controller, controller)) { seen.push_back(gc.m_name); } }
+    for (const Card& lc : me.library)
+    {
+        if (!ReanimateEligibleIn(lc, f, controller, controller)) { continue; }
+        if (std::find(seen.begin(), seen.end(), lc.m_name) != seen.end()) { continue; }
+        seen.push_back(lc.m_name);
+        ++bound;
+    }
+    return bound;
+}
+// CR 601.2c for the route's casts: true for every card off the route (so the cast gates that call it are byte-identical).
+inline bool ReanimateCastHasTarget(const GameState& state, int controller, const CardParams& p)
+{
+    if (!UsesReanimatePin(p)) { return true; }
+    return ReanimateTargetUpperBound(state, controller, p) > 0;
+}
+
+// The pins (see the block note).
+inline std::string ReanimateRankPin(int r) { return "RA" + std::to_string(r); }
+inline bool DecodeReanimateRankPin(const std::string& s, int& r)
+{
+    if (s.size() < 3 || s[0] != 'R' || s[1] != 'A') { return false; }
+    int v = 0;
+    for (std::size_t i = 2; i < s.size(); ++i)
+    {
+        if (s[i] < '0' || s[i] > '9') { return false; }
+        v = v * 10 + (s[i] - '0');
+    }
+    r = v;
+    return true;
+}
+inline std::string ReanimateCardPin(int owner, int number)
+{ return "RN" + std::to_string(owner) + "." + std::to_string(number); }
+inline bool DecodeReanimateCardPin(const std::string& s, int& owner, int& number)
+{
+    if (s.size() < 5 || s[0] != 'R' || s[1] != 'N') { return false; }
+    const std::size_t dot = s.find('.', 2);
+    if (dot == std::string::npos || dot == 2 || dot + 1 >= s.size()) { return false; }
+    int o = 0, n = 0;
+    for (std::size_t i = 2; i < dot; ++i)
+    { if (s[i] < '0' || s[i] > '9') { return false; } o = o * 10 + (s[i] - '0'); }
+    for (std::size_t i = dot + 1; i < s.size(); ++i)
+    { if (s[i] < '0' || s[i] > '9') { return false; } n = n * 10 + (s[i] - '0'); }
+    owner = o;
+    number = n;
+    return true;
+}
+// Does `pin` ride the route (a rank or an exact card)? The signatures key exactly these (#RA).
+inline bool IsReanimatePin(const std::string& s)
+{
+    int a = 0, b = 0;
+    return DecodeReanimateRankPin(s, a) || DecodeReanimateCardPin(s, a, b);
+}
+
+// THE CAST (CR 601.2c): the plan's rank pin, or an empty pin, becomes the exact card on the state the spell is cast
+// from. An exact pin passes through (the executor converted it at its cast; EffectHandler / a rollout apply of an
+// executor-built entry). Human play (`gy_return_one`, mandatory -- no alternative button): every legal graveyard COPY,
+// ours then the opponent's, the plan's card preselected. No legal target: "" (the spell does nothing on resolution).
+inline std::string ReanimatePinAtCast(const GameState& state, int controller, const CardDefinition& def,
+                                      const std::string& pin)
+{
+    int owner = 0, num = 0;
+    if (DecodeReanimateCardPin(pin, owner, num)) { return pin; }
+    const std::vector<ReanimateOpt> opts = ReanimateTargetOptions(state, controller, def.params);
+    if (opts.empty()) { return std::string(); }
+    int r = 0;
+    if (DecodeReanimateRankPin(pin, r)) { r = std::min(std::max(r, 0), static_cast<int>(opts.size()) - 1); }
+    ReanimateOpt pick = opts[static_cast<std::size_t>(r)];
+    if (g_play_gy_return_one_chooser != nullptr)
+    {
+        const GyReanimateFilter f = ReanimateFilterOf(def.params);
+        std::vector<Card> cards;
+        std::vector<ReanimateOpt> per;
+        for (int pass = 0; pass < ReanimateGraveyardCount(def.params); ++pass)
+        {
+            const int o = ReanimateGraveyardOwner(controller, pass);
+            if (o < 0 || o >= static_cast<int>(state.players.size())) { continue; }
+            for (const Card& gc : state.players[static_cast<std::size_t>(o)].graveyard)
+            {
+                if (!ReanimateEligibleIn(gc, f, o, controller)) { continue; }
+                cards.push_back(gc);
+                per.push_back(ReanimateOpt{ o, gc.m_number });
+            }
+        }
+        if (!per.empty())
+        {
+            int dflt = 1;
+            for (std::size_t i = 0; i < per.size(); ++i)
+            { if (per[i].owner == pick.owner && per[i].number == pick.number) { dflt = static_cast<int>(i) + 1; break; } }
+            int c = (*g_play_gy_return_one_chooser)(state, controller, def.card.m_name.str(), std::string(), cards, dflt);
+            if (c < 1 || c > static_cast<int>(per.size())) { c = dflt; }
+            pick = per[static_cast<std::size_t>(c - 1)];
+        }
+    }
+    return ReanimateCardPin(pick.owner, pick.number);
+}
+
+// Is the exact pinned card still in its owner's graveyard and still a legal target (CR 608.2b)?
+inline bool ReanimatePinnedLegal(const GameState& state, int controller, const CardParams& p, const std::string& exact)
+{
+    int owner = 0, num = 0;
+    if (!DecodeReanimateCardPin(exact, owner, num)) { return false; }
+    if (owner < 0 || owner >= static_cast<int>(state.players.size())) { return false; }
+    if (owner != controller && !p.reanimate_any_graveyard) { return false; }
+    const GyReanimateFilter f = ReanimateFilterOf(p);
+    for (const Card& gc : state.players[static_cast<std::size_t>(owner)].graveyard)
+    { if (gc.m_number == num) { return ReanimateEligibleIn(gc, f, owner, controller); } }
+    return false;
+}
+
+// THE PUT: the exact card leaves its OWNER's graveyard onto the battlefield under `controller` (owner_index stays the
+// owner: a reanimated opposing card that dies goes to its owner's graveyard, CR 400.3) through the universal enter
+// cascade (PutCardOntoBattlefield under GraveyardEnterScope: ETB watchers + its own ETB triggers), entering tapped when
+// asked (Dance of the Dead), then the legend rule and the doomed-0/0 drain. Returns the card number, or 0 when the
+// target is illegal (CR 608.2b). `mv_out`: the card's printed mana value ({X} = 0), read before it moved (Reanimate).
+inline int ReanimatePutPinned(GameState& state, int controller, const CardParams& p, const std::string& exact,
+                              const std::string& source_name, int* mv_out)
+{
+    if (!ReanimatePinnedLegal(state, controller, p, exact)) { return 0; }
+    int owner = 0, num = 0;
+    DecodeReanimateCardPin(exact, owner, num);
+    std::vector<Card>& gy = state.players[static_cast<std::size_t>(owner)].graveyard;
+    int gi = -1;
+    for (int i = 0; i < static_cast<int>(gy.size()); ++i)
+    { if (gy[static_cast<std::size_t>(i)].m_number == num) { gi = i; break; } }
+    if (gi < 0) { return 0; }
+    const Card back = gy[static_cast<std::size_t>(gi)];
+    if (mv_out != nullptr) { *mv_out = ZoneCard(back).m_mana_cost.ManaValue(); }
+    gy.erase(gy.begin() + gi);
+    bool legendary = false;
+    {
+        GraveyardEnterScope from_gy;
+        const int idx = PutCardOntoBattlefield(state, controller, back, source_name, 0, false, owner,
+                                               /*unearthed=*/false, /*tapped=*/p.reanimate_tapped);
+        legendary = idx >= 0 && idx < static_cast<int>(state.battlefield.size())
+                 && state.battlefield[static_cast<std::size_t>(idx)].card.HasSupertype(Supertype::Legendary);
+    }
+    if (legendary) { EnforceLegendRule(state, controller); }
+    DrainPendingZeroToughness(state);
+    return back.m_number;
+}
+
+// A REANIMATION SPELL's resolution (Reanimate, Unburial Rites; E31: Unearth), BOTH worlds: EffectHandler's custom-spell
+// branch and TurnSolver apply_one (lockstep). `pin` = the entry's / action's tutor_target: exact in the executor (its
+// cast converted it), a rank or empty in a rollout apply (cast and resolution are one step there, so converting here IS
+// the cast). Reanimate's life loss = the returned card's mana value, LIFE LOSS not damage, through ApplyLoseLife (the
+// existing lose-life path; P3 MIGRATION POINT: becomes the central LoseLife helper when P3 lands). Returns false when
+// nothing was returned (no legal target: no life is lost).
+inline bool ResolveReanimateSpell(GameState& state, int controller, const CardDefinition& def, const std::string& pin)
+{
+    const std::string exact = ReanimatePinAtCast(state, controller, def, pin);
+    int mv = 0;
+    const int got = ReanimatePutPinned(state, controller, def.params, exact, def.card.m_name.str(), &mv);
+    if (got == 0) { return false; }
+    if (def.params.reanimate_lose_life_mv && mv > 0) { ApplyLoseLife(state, controller, mv, def.card.m_name.str()); }
+    return true;
+}
+
+// A REANIMATION AURA as its spell resolves (Animate Dead, Dance of the Dead), BOTH worlds. Call BEFORE the Aura enters:
+// returns the exact target when it is still legal, else "" -- and then the Aura spell does not resolve (CR 608.2b) and
+// the caller files the card in its owner's graveyard instead of putting it onto the battlefield.
+inline std::string ReanimationAuraTargetAtResolve(const GameState& state, int controller, const CardDefinition& def,
+                                                  const std::string& pin)
+{
+    const std::string exact = ReanimatePinAtCast(state, controller, def, pin);
+    return ReanimatePinnedLegal(state, controller, def.params, exact) ? exact : std::string();
+}
+
+// ...and right AFTER the Aura (card number `aura_number`) entered: its ETB "if it's on the battlefield" (always true in
+// this engine's atomic resolution) returns the card under our control and attaches the Aura to it. The attach is by
+// NUMBER (the put pushes, the legend rule may erase). A host the legend rule or a 0/0 drain already removed leaves the
+// Aura unattached: the orphan SBA (SweepOrphanedAuras, CR 704.5m) files it. "When this Aura leaves the battlefield,
+// that creature's controller sacrifices it": the pair is recorded in GameState::aura_host_links.
+inline void ResolveReanimationAuraEntered(GameState& state, int controller, int aura_number, const CardDefinition& def,
+                                          const std::string& exact)
+{
+    const int got = ReanimatePutPinned(state, controller, def.params, exact, def.card.m_name.str(), nullptr);
+    if (got == 0) { return; }
+    bool host_here = false;
+    for (const Permanent& h : state.battlefield) { if (h.card.m_number == got) { host_here = true; break; } }
+    if (!host_here) { return; }
+    for (Permanent& a : state.battlefield)
+    {
+        if (a.card.m_number != aura_number || a.controller_index != controller) { continue; }
+        a.aura_attached_to = got;
+        if (def.params.aura_ltb_sacrifice_host)
+        {
+            state.aura_host_links.push_back(aura_number);
+            state.aura_host_links.push_back(got);
+        }
+        break;
+    }
+}
+
 // ==== THUNDERKIN AWAKENER: "Whenever this creature attacks, choose target Elemental creature card in your
 // graveyard with toughness less than this creature's toughness. Return that card to the battlefield tapped
 // and attacking. Sacrifice it at the beginning of the next end step." (CardParams::attack_trigger_reanimate*)
@@ -46649,6 +47041,13 @@ struct UpkeepGyReanimateSnapshot
 {
     std::vector<const CardDefinition*> triggers;
     std::vector<int>                   targets;
+    // P7 DANCE OF THE DEAD (CardParams::aura_upkeep_untap_cost): "At the beginning of the upkeep of enchanted
+    // creature's controller, that player may pay {1}{B}. If the player does, untap that creature." One trigger per
+    // such Aura whose host the active player controls, fixed as the upkeep begins: (aura number, host number). They
+    // take the upkeep pin's ordinals AFTER the Emeria triggers, each a pay (rank 0) / decline (kUpkeepReanimateDecline)
+    // choice -- the boundary fan reads their widths through the same UpkeepReanimatePickProbe, so pay vs decline is
+    // SEARCHED; unpinned = pay (the playout default beyond the horizon). Empty for every deck without the param.
+    std::vector<std::pair<int, int>>   untap_auras;
 };
 inline UpkeepGyReanimateSnapshot SnapshotUpkeepGyReanimate(const GameState& state)
 {
@@ -46664,7 +47063,80 @@ inline UpkeepGyReanimateSnapshot SnapshotUpkeepGyReanimate(const GameState& stat
     }
     if (!snap.triggers.empty())
     { snap.targets = GyReanimateCandidates(state, me, UpkeepGyReanimateFilter(snap.triggers[0]->params)); }
+    // P7 Dance of the Dead: every reanimation Aura records its host in aura_host_links (empty elsewhere).
+    for (std::size_t i = 0; i + 1 < state.aura_host_links.size(); i += 2)
+    {
+        const int aura = state.aura_host_links[i], host = state.aura_host_links[i + 1];
+        bool aura_ok = false, host_ok = false;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.card.m_number == host && q.controller_index == me) { host_ok = true; }
+            if (q.card.m_number != aura || q.aura_attached_to != host || q.def_absent) { continue; }
+            const CardDefinition* ad = CardDatabase::Instance().LookupCached(q.card);
+            aura_ok = ad != nullptr && ad->params.aura_upkeep_untap_cost.has_value();
+        }
+        if (aura_ok && host_ok) { snap.untap_auras.emplace_back(aura, host); }
+    }
     return snap;
+}
+
+// One Dance of the Dead upkeep trigger, ordinal `j` of the upkeep pin (after the Emeria triggers). Pays only for a
+// TAPPED host with the cost affordable (paying for an untapped host does nothing: the decline dominates it, so no
+// choice is offered); otherwise the trigger resolves with nothing to decide. Both worlds (lockstep with the Emeria
+// loop): the payment is TapForCostDirect, the Chain Lightning copy payment's shared payer. Human play: the dig yes/no
+// ("(upkeep untap)"), 0 = pay.
+inline void PerformUpkeepAuraUntapPay(GameState& state, int aura, int host, int j, int pin)
+{
+    const int me = state.active_player_index;
+    if (UpkeepReanimatePickProbe* pr = t_upkeep_reanimate_pick_probe)
+    { pr->n = std::min<int>(j + 1, kUpkeepReanimateMaxOrdinals); }
+    const CardDefinition* ad = nullptr;
+    int hi = -1;
+    for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
+        if (q.card.m_number == host && q.controller_index == me) { hi = bi; }
+        if (q.card.m_number == aura && q.aura_attached_to == host && !q.def_absent)
+        { ad = CardDatabase::Instance().LookupCached(q.card); }
+    }
+    const bool can = ad != nullptr && ad->params.aura_upkeep_untap_cost.has_value() && hi >= 0
+                  && state.battlefield[static_cast<std::size_t>(hi)].tapped
+                  && AvailableManaPool(state, nullptr).CanPay(*ad->params.aura_upkeep_untap_cost);
+    if (UpkeepReanimatePickProbe* pr = t_upkeep_reanimate_pick_probe)
+    {
+        if (j < kUpkeepReanimateMaxOrdinals) { pr->size[j] = 1; pr->may[j] = can; }
+    }
+    if (!can) { return; }
+    int k = 0;
+    if (pin >= 0 && j < kUpkeepReanimateMaxOrdinals)
+    { k = (pin >> (kUpkeepReanimatePinBits * j)) & kUpkeepReanimatePinMask; }
+    bool pay = k != kUpkeepReanimateDecline;
+    const ManaCost cost = *ad->params.aura_upkeep_untap_cost;
+    const std::string src = ad->card.m_name.str();
+    if (g_play_dig_chooser != nullptr && !g_tap_speculating)
+    {
+        const std::vector<Card> examined{ state.battlefield[static_cast<std::size_t>(hi)].card };
+        const std::vector<int>  legal{ 0 };
+        pay = (*g_play_dig_chooser)(state, me, src + " (upkeep untap: pay " + cost.ToString() + ")",
+                                    examined, legal, pay ? 0 : -1) == 0;
+    }
+    if (!pay)
+    {
+        if (g_play_event_sink) { EmitPlayEvent(state.turn_number, "trigger", src + " (upkeep): did not pay"); }
+        return;
+    }
+    if (!TapForCostDirect(state, cost, /*for_creature=*/false)) { return; }
+    for (Permanent& q : state.battlefield)
+    {
+        if (q.card.m_number != host || q.controller_index != me) { continue; }
+        q.tapped = false;
+        if (g_play_event_sink)
+        {
+            EmitPlayEvent(state.turn_number, "trigger",
+                          src + " (upkeep): paid " + cost.ToString() + " -- untapped " + q.card.m_name.str());
+        }
+        break;
+    }
 }
 
 inline void PerformUpkeepGyReanimate(GameState& state, const UpkeepGyReanimateSnapshot& snap)
@@ -46674,7 +47146,7 @@ inline void PerformUpkeepGyReanimate(GameState& state, const UpkeepGyReanimateSn
     if (!state.deck_has_upkeep_reanimate) { return; }
     const int me = state.active_player_index;
     const std::vector<const CardDefinition*>& triggers = snap.triggers;
-    if (triggers.empty()) { return; }
+    if (triggers.empty() && snap.untap_auras.empty()) { return; }   // P7: Dance's triggers ride the same walk
     const std::vector<int>& snapshot = snap.targets;
     for (std::size_t j = 0; j < triggers.size(); ++j)
     {
@@ -46742,6 +47214,12 @@ inline void PerformUpkeepGyReanimate(GameState& state, const UpkeepGyReanimateSn
                           + " " + pp.upkeep_gy_reanimate_land_subtype + " -- return a creature card");
         }
         ResolveGyReanimate(state, me, choice, src);
+    }
+    // P7: Dance of the Dead's untap triggers, at the ordinals after the Emeria triggers (see PerformUpkeepAuraUntapPay).
+    for (std::size_t u = 0; u < snap.untap_auras.size(); ++u)
+    {
+        PerformUpkeepAuraUntapPay(state, snap.untap_auras[u].first, snap.untap_auras[u].second,
+                                  static_cast<int>(triggers.size() + u), pin);
     }
 }
 

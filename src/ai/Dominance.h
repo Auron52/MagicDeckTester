@@ -728,7 +728,11 @@ static_assert(sizeof(Player) == 224,
 // past an 8-aligned offset (seven ints after dbl_cp) and was exactly full, so the eleventh bool pushes
 // scripted_combat_dig 4 bytes out and m_provider's alignment costs +8. 1896 -> 1920 computed from the layout (the
 // MSVC CI build reported only that 1896 was wrong); confirm on GCC at the local build.
-static_assert(sizeof(GameState) == 1920,   // control-injection lock bytes (Zombies marker and deck constants before)
+// +24 bytes (2026-12-25, P7 reanimation): GameState::aura_host_links (a std::vector<int> placed right after the vector
+// athreos_coin_ids, so exactly +24 on GCC and MSVC). NOT folded: a function of the board at every clean boundary (see
+// its GameState note). 1920 -> 1944 (computed, not built: confirm at the first compile; P5's flashback_grants is a
+// second +24 on a sibling branch, so the integrated number is 1968).
+static_assert(sizeof(GameState) == 1944,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");

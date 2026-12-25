@@ -17893,6 +17893,8 @@ static bool HandCardLegalToCast(const GameState& state, const CardDefinition* d)
     if (d->params.reanimate_creature_max_mv > 0
         && !HasReanimateTarget(state, state.active_player_index,
                                d->params.reanimate_creature_max_mv)) { return false; }
+    // P7: Reanimate / Unburial Rites / Animate Dead need a legal creature card in a graveyard it reads.
+    if (!ReanimateCastHasTarget(state, state.active_player_index, d->params)) { return false; }
     // A regrowth (Auroral Procession / Reborn Hope) likewise needs a legal graveyard card.
     if (!HasGraveyardTutorTarget(state, state.active_player_index, d->params)) { return false; }
     return true;
@@ -25976,6 +25978,7 @@ static bool SubsetOverclaimsSacCostVictims(const GameState& state,
             || pp.dies_trigger_copy_self_token || pp.sac_outlet_creates_tokens > 0 || pp.landfall_creates_tokens > 0
             || pp.cascade_max_mv > 0 || pp.etb_exile_free_cast_max_mv > 0 || pp.copies_solo_targeted_spells
             || pp.tutor_to_battlefield || pp.tutor_to_battlefield_single || pp.reanimate_creature_max_mv > 0
+            || IsReanimateTargetCast(pp)   // P7 Reanimate / Unburial Rites / Animate Dead
             || pp.return_target_from_graveyard || pp.etb_put_creature_cards_from_hand
             || pp.look_top_put_creature_count > 0 || !pp.etb_reveal_put_subtypes.empty() || pp.reveal_x_put_permanents
             || pp.ltb_return_creatures > 0 || pp.can_animate || pp.persist || pp.etb_blink_permanent
@@ -26583,6 +26586,11 @@ struct GyCopyRun
     InternedName     name;
     std::vector<int> cands;
     int              real = 0;
+    // P7: a reanimation flashback (Unburial Rites, UsesReanimatePin) is fanned into one candidate per target rank, so
+    // its runs key on (name, pin): "which copy" stays folded within one rank, while different ranks are different
+    // casts (a name-only run would make every rank but the first a non-prefix -- unfindable). Empty for every other
+    // card, so their runs are unchanged. (P1a adds the same field for its typed-destroy pins: one field, both routes.)
+    InternedName     pin{};
 };
 
 // A Surgical pin for a name absent from its owner's graveyard is intentionally emitted:
@@ -27630,6 +27638,24 @@ static void BuildAuraShroudSrc(const GameState& state, const std::vector<Action>
 // Lurrus permission casts (gy_cast_source_id >= 0) and retrace casts (one per name) are not runs. Runs with
 // a single REAL candidate can trip neither clause of the filter, so they are not built: EMPTY for every
 // deck without flashback, and for a flashback deck whose graveyard and hand hold at most one copy.
+// P7: does this cast carry a reanimation target pin (the P7 fan in CollectActions)? Both plan signatures key the pin
+// (#RA) when this holds, so the dedup never folds two targets. False for every card without the P7 params (and, until
+// E31, Unearth): byte-identical signatures. An unpinned route cast (K <= 1, beyond the horizon) writes nothing.
+static bool CastCarriesReanimatePin(const CardDefinition* d, const Action& act)
+{
+    return d != nullptr && UsesReanimatePin(d->params) && IsReanimatePin(act.tutor_target.str());
+}
+
+// P7: the pin a graveyard cast hands to apply_one -- a reanimation flashback's searched target (Unburial Rites,
+// "RA<n>"), else empty (every other graveyard cast passes no pin, as before: byte-identical). Lockstep with AIEngine's
+// cast_from_graveyard, which stamps the same pin on its StackEntry.
+static std::string ReanimateGyPin(const Action& a)
+{
+    if (a.gy_cast_source_id >= 0 || a.tutor_target.str().empty()) { return std::string(); }
+    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    return (d != nullptr && UsesReanimatePin(d->params)) ? a.tutor_target.str() : std::string();
+}
+
 static void BuildGyCopyRuns(const GameState& state, const std::vector<Action>& cands, std::vector<GyCopyRun>& out)
 {
     out.clear();
@@ -27639,9 +27665,10 @@ static void BuildGyCopyRuns(const GameState& state, const std::vector<Action>& c
         if (a.kind != Action::Kind::CastFromGraveyard || a.gy_cast_source_id >= 0) { continue; }
         const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
         if (d == nullptr || !d->params.flashback_cost) { continue; }
+        const InternedName pin = UsesReanimatePin(d->params) ? a.tutor_target : InternedName{};   // P7
         GyCopyRun* r = nullptr;
-        for (GyCopyRun& e : out) { if (e.name == a.card_name) { r = &e; break; } }
-        if (r == nullptr) { out.push_back(GyCopyRun{ a.card_name, {}, 0 }); r = &out.back(); }
+        for (GyCopyRun& e : out) { if (e.name == a.card_name && e.pin == pin) { r = &e; break; } }
+        if (r == nullptr) { out.push_back(GyCopyRun{ a.card_name, {}, 0, pin }); r = &out.back(); }
         r->cands.push_back(j);
     }
     if (out.empty()) { return; }
@@ -45718,6 +45745,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         if (def.params.reanimate_creature_max_mv > 0
             && !HasReanimateTarget(state, state.active_player_index,
                                    def.params.reanimate_creature_max_mv)) { continue; }
+        // P7 reanimation casts (Reanimate / Unburial Rites / the reanimation Auras): the same CR 601.2c rule, against
+        // every graveyard the card reads, plus the library names a same-plan Buried Alive could bin first
+        // (ReanimateTargetUpperBound). Off the route: true (byte-identical).
+        if (!ReanimateCastHasTarget(state, state.active_player_index, def.params)) { continue; }
         // Regrowth (Auroral Procession / Reborn Hope): "Return TARGET [multicolored] card from your
         // graveyard to your hand" -- the same CR 601.2c rule. Gated on tutor_from_graveyard (true
         // for every other card) -> every other deck byte-identical. The legal set is read at the
@@ -47895,6 +47926,25 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 actions.push_back(std::move(a));
                 continue;
             }
+        }
+
+        // P7 REANIMATION AURA (Animate Dead / Dance of the Dead: "Enchant creature card in a graveyard"). Its target
+        // is a graveyard CARD, not a battlefield host, so the host fan below does not apply: ONE cast, castable only
+        // while some graveyard holds a legal creature card (CR 601.2c). WHICH card is the searched axis carried on
+        // tutor_target ("RA<rank>"), fanned by the P7 post-pass below exactly like Reanimate's (same lockstep pin).
+        if (def.params.aura_reanimate)
+        {
+            if (!ReanimateCastHasTarget(state, state.active_player_index, def.params)) { continue; }
+            Action a;
+            a.kind           = Action::Kind::CastFromHand;
+            a.card_name      = ap.hand[i].m_name;
+            a.hand_index     = i;
+            a.cost           = EffectiveCost(def, state);
+            a.eval           = EvalCard(def, state);
+            a.is_noncreature = true;   // enchantments are noncreature spells
+            a.card_mv        = def.card.m_mana_cost.ManaValue();
+            actions.push_back(std::move(a));
+            continue;
         }
 
         // Aura (Bogles): the enchant TARGET is a SEARCH decision -- which creature carries the aura
@@ -50604,6 +50654,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 if (gdef->params.retrace && lands_in_hand == 0) { continue; }
                 if (!HasGraveyardTutorTarget(state, state.active_player_index,
                                              gdef->params, gc.m_number)) { continue; }
+                // P7 Unburial Rites' flashback: CR 601.2c, a legal creature card to target (off the route: true).
+                if (!ReanimateCastHasTarget(state, state.active_player_index, gdef->params)) { continue; }
                 bool timing_ok = gdef->card.IsInstant()
                               || gdef->card.HasKeyword(Keyword::Flash)
                               || state.stack.empty();
@@ -60670,6 +60722,21 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
                 if (targets < 2) { continue; }
             }
+            // P7 Unburial Rites: likewise each cast returns a creature card, so the flashback needs a SECOND distinct
+            // name (the upper bound counts names; two copies of one creature card in the graveyard are two targets,
+            // which the bound under-counts -- so test the copies, not the names, for this superset test).
+            if (UsesReanimatePin(hd->params))
+            {
+                int targets = 0;
+                const GyReanimateFilter rf = ReanimateFilterOf(hd->params);
+                for (int pass = 0; pass < ReanimateGraveyardCount(hd->params) && targets < 2; ++pass)
+                {
+                    const int o = ReanimateGraveyardOwner(state.active_player_index, pass);
+                    for (const Card& gc : state.players[static_cast<std::size_t>(o)].graveyard)
+                    { if (ReanimateEligibleIn(gc, rf, o, state.active_player_index)) { ++targets; } }
+                }
+                if (targets < 2 && ReanimateTargetUpperBound(state, state.active_player_index, hd->params) < 2) { continue; }
+            }
             Action a;
             a.kind                  = Action::Kind::CastFromGraveyard;
             a.card_name             = fb_ap.hand[static_cast<std::size_t>(i)].m_name;
@@ -60682,6 +60749,48 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             a.is_draw_until_nonland = (hd->tmpl == CardTemplate::DrawUntilNonland);
             a.discard_land_damage   = hd->params.discard_land_damage;
             actions.push_back(std::move(a));
+        }
+    }
+
+    // P7: THE REANIMATION TARGET FAN (SpellEffects.h ReanimateTargetOptions; control-decks plan §5 P7). NO-GREEDY: the
+    // graveyard creature card a Reanimate / Unburial Rites (hand or flashback) / Animate Dead / Dance of the Dead returns
+    // is a SEARCHED cast axis. In the decision space (the searched enumeration outside the tail rollout's narrow
+    // lookahead, and the executor) each such cast becomes one variant per rank 0..K-1 of the options list, K =
+    // ReanimateTargetUpperBound (the distinct (graveyard, name) options now, plus the library names a same-plan Buried
+    // Alive could bin first), pinned "RA<r>" on tutor_target (#RA in both plan signatures). The rank is read against the
+    // RESOLUTION-time list in the rollout and the CAST-time list in the executor (ReanimatePinAtCast), the same list in
+    // both because the plan's earlier casts run first in both; a rank past the list clamps to its last entry (a
+    // duplicate, never a lost line). K <= 1: the cast stays UNPINNED (the front is the only card -- the same result).
+    // Beyond the horizon: unpinned, resolving on the provider's front (DecisionProvider::ReanimateTargetOrder: highest
+    // printed mana value first). Human play: unpinned, the viewer asks at the cast (gy_return_one). One param test per
+    // cast for every deck without the P7 params: byte-identical. (A Lurrus permission cast, gy_cast_source_id >= 0, is
+    // not fanned: no deck pairs Lurrus with a reanimation Aura -- a disclosed gap.)
+    {
+        const bool ra_space = ((g_search_candidate_enum && !t_rollout_narrow) || g_condemn_root_turn < 0)
+                           && !HumanPlayActive();
+        if (ra_space)
+        {
+            const int me = state.active_player_index;
+            const std::size_t ra_n = actions.size();
+            for (std::size_t i = 0; i < ra_n; ++i)
+            {
+                if (actions[i].kind != Action::Kind::CastFromHand && actions[i].kind != Action::Kind::CastFromGraveyard)
+                { continue; }
+                if (actions[i].kind == Action::Kind::CastFromGraveyard && actions[i].gy_cast_source_id >= 0) { continue; }
+                if (!actions[i].tutor_target.str().empty()) { continue; }
+                const CardDefinition* d = actions[i].def != nullptr
+                    ? actions[i].def : CardDatabase::Instance().LookupInterned(actions[i].card_name);
+                if (d == nullptr || !UsesReanimatePin(d->params)) { continue; }
+                const int k_opts = std::min(ReanimateTargetUpperBound(state, me, d->params), 64);
+                if (k_opts < 2) { continue; }
+                actions[i].tutor_target = ReanimateRankPin(0);
+                for (int r = 1; r < k_opts; ++r)
+                {
+                    Action v = actions[i];   // copy BEFORE push_back (reallocation)
+                    v.tutor_target = ReanimateRankPin(r);
+                    actions.push_back(std::move(v));
+                }
+            }
         }
     }
 
@@ -82492,6 +82601,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         }
 
         bool direct_damage_resolved = true;
+        // P7 reanimation Aura (Animate Dead / Dance of the Dead): its exact target, fixed once as the spell resolves
+        // (ReanimationAuraTargetAtResolve; the rank pin is read against this state). Empty for every other spell.
+        std::string ra_aura_exact;
         if (remand_countered)
         {
             /* X is back in hand: nothing resolves (see the REMAND block) */
@@ -83775,6 +83887,14 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         {
             PerformReplenish(state, state.active_player_index, def.card.m_name.str());
         }
+        else if (def.params.reanimate_target_creature)
+        {
+            // P7 Reanimate / Unburial Rites (rollout side, lockstep with EffectHandler's custom-spell branch): the
+            // plan's searched target rank (tutor_target "RA<r>"; empty = the provider's front beyond the horizon),
+            // converted against THIS state -- cast and resolution are one step here -- then the put and, for
+            // Reanimate, the life loss equal to the card's mana value (ApplyLoseLife; P3 migration point).
+            ResolveReanimateSpell(state, state.active_player_index, def, tutor_target);
+        }
         else if (def.params.reanimate_creature_max_mv > 0)
         {
             // Unearth (rollout side, lockstep with EffectHandler): return the biggest creature
@@ -84009,6 +84129,17 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 state.battlefield[ti].temp_tough_bonus += def.params.tough_bonus;
             }
         }
+        else if (def.params.aura_reanimate
+                 && (ra_aura_exact = ReanimationAuraTargetAtResolve(state, state.active_player_index, def,
+                                                                    tutor_target)).empty())
+        {
+            // P7: a reanimation Aura whose target card is gone or no longer legal does not resolve (CR 608.2b) -- the
+            // card goes to its owner's graveyard, never onto the battlefield. Executor twin: EffectHandler's
+            // enchantment branch (lockstep).
+            Card self = def.card;
+            self.m_number = cast_number;
+            ap.graveyard.push_back(std::move(self));
+        }
         else if (!def.card.IsInstant() && !def.card.IsSorcery())
         {
             // Non-creature permanent (e.g. Aether Vial, Tainted Remedy, Aria of Flame): place
@@ -84044,7 +84175,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // Aura (Bogles): attach to the searched creature (enchant_target), then fire Light-Paws.
             // Set aura_attached_to BEFORE PerformLightPawsAttach push_backs the fetched aura. Lockstep
             // with EffectHandler's executor enchantment-enter branch.
-            if (def.params.is_aura)
+            if (def.params.is_aura && !def.params.aura_reanimate)   // P7: a reanimation Aura attaches below
             {
                 state.battlefield.back().aura_attached_to =
                     ResolveEnchantTarget(state, state.active_player_index, enchant_target,
@@ -84142,6 +84273,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     }
                 }
             }
+            // P7: the reanimation Aura's ETB -- return the target card under our control and attach (by number) --
+            // after the Aura's own enter cascade, as the executor's EnterBattlefield then the Aura's ETB.
+            if (def.params.aura_reanimate)
+            { ResolveReanimationAuraEntered(state, state.active_player_index, cast_number, def, ra_aura_exact); }
             // Breaching Dragonstorm (the reachable card: a CAST noncreature enchantment whose
             // enter trigger FireOwnEtbTriggers just recorded): resolve the exile-until-nonland
             // walk + free cast now, lockstep with the executor's post-resolution drain.
@@ -85047,7 +85182,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             line_order_trace("retrace", a);
             karoo_pre_hook(a);
             const bool tb = bp_truncate;
-            cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, std::string{}, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+            cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, ReanimateGyPin(a), a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
             fire_unlock();
             slot_hook(a, tb);
         };
@@ -85347,7 +85482,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                         line_order_trace("retrace", a);
                         karoo_pre_hook(a);
                         const bool tb = bp_truncate;
-                        cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, std::string{}, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+                        cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, ReanimateGyPin(a), a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
                         fire_unlock();
                         slot_hook(a, tb);
                     }
@@ -85789,7 +85924,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 line_order_trace("retrace", a);
                 karoo_pre_hook(a);
                 const bool tb = bp_truncate;
-                cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, std::string{}, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+                cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, ReanimateGyPin(a), a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
                 slot_hook(a, tb);
             }
         }
@@ -91329,6 +91464,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.etb_destroy_nonbasic_land_optional) { w.Put("#WO"); w.Put(act.tutor_target); }
                 if (d && d->params.etb_return_equipment_from_gy) { w.Put("#FE"); w.Put(act.tutor_target); }
                 if (d && d->params.etb_exile_nonland_until_leaves) { w.Put("#OR"); w.Put(act.tutor_target); }   // Oblivion Ring target
+                if (CastCarriesReanimatePin(d, act)) { w.Put("#RA"); w.Put(act.tutor_target); }   // P7 reanimation target
                 if (d && HasOpposingEtbRemoval(d->params) && OpposingEtbPinTarget(act.tutor_target.str()) > 0)
                 { w.Put("#OT"); w.Put(act.tutor_target); }   // the searched opposing ETB target (R2-49, duel only)
                 if (d && d->params.etb_fight_up_to_one_opp_creature && AltisaurPinIs(act.tutor_target.str()))
@@ -91405,6 +91541,10 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
             case Action::Kind::CastFromGraveyard:
                 w.Begin(kSigG); w.Put(act.card_name);
                 if (act.gy_cast_source_id >= 0) { w.Put("#LU"); w.Int(act.gy_cast_source_id); }
+                // P7: a reanimation flashback's target pin (Unburial Rites). Unpinned -> nothing written.
+                if (act.gy_cast_source_id < 0
+                    && CastCarriesReanimatePin(act.def ? act.def : CardDatabase::Instance().LookupInterned(act.card_name), act))
+                { w.Put("#RA"); w.Put(act.tutor_target); }
                 w.End(); break;
             case Action::Kind::DiscardToLandsEdge:
                 w.Begin(kSigL); w.Put(act.card_name); w.Put('#'); w.Int(act.discard_lands); w.End(); break;
@@ -97215,6 +97355,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // Oblivion Ring: WHICH permanent the mandatory ETB exiles (one cast variant per legal
                         // target + the unpinned live-board pick) -- the #AX precedent. Gated on the param.
                         if (cd && cd->params.etb_exile_nonland_until_leaves) { k += "#OR"; k += act.tutor_target.str(); }
+                        // P7: the reanimation target rank (lockstep with PlanSignatureFast's #RA).
+                        if (CastCarriesReanimatePin(cd, act)) { k += "#RA"; k += act.tutor_target.str(); }
                         // The searched opposing ETB target (R2-49; duel providers only, so no goldfish key moves).
                         if (cd && HasOpposingEtbRemoval(cd->params) && OpposingEtbPinTarget(act.tutor_target.str()) > 0)
                         { k += "#OT"; k += act.tutor_target.str(); }
@@ -97302,6 +97444,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                     g.push_back(act.gy_cast_source_id >= 0
                                     ? act.card_name.str() + "#LU" + std::to_string(act.gy_cast_source_id)
                                     : std::string(act.card_name.str()));
+                    // P7: a reanimation flashback's target pin (lockstep with PlanSignatureFast).
+                    if (act.gy_cast_source_id < 0
+                        && CastCarriesReanimatePin(act.def ? act.def : CardDatabase::Instance().LookupInterned(act.card_name), act))
+                    { g.back() += "#RA"; g.back() += act.tutor_target.str(); }
                     break;
                 case Action::Kind::DiscardToLandsEdge:
                     l.push_back(act.card_name + "#" + std::to_string(act.discard_lands)); break;
@@ -99693,7 +99839,8 @@ static bool PlanDeclinesEveryLandSearch(const GameState& state, const TurnSolver
         if (a.kind == Action::Kind::ActivateVial || a.kind == Action::Kind::ActivatePod
             || d->params.reveal_x_put_permanents || d->params.look_top_put_creature_count > 0
             || !d->params.etb_reveal_put_subtypes.empty() || d->params.tutor_to_battlefield
-            || d->params.tutor_to_battlefield_single || d->params.reanimate_creature_max_mv > 0)
+            || d->params.tutor_to_battlefield_single || d->params.reanimate_creature_max_mv > 0
+            || IsReanimateTargetCast(d->params))
         { return false; }
         if (d->params.land_search_count > 0 || d->params.etb_exile_library_lands_set_base_pt
             || d->params.etb_destroy_nonbasic_land_optional) { ++consumers; }
@@ -100339,6 +100486,7 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
             if ((d->params.reveal_x_put_permanents || d->params.look_top_put_creature_count > 0
                     || !d->params.etb_reveal_put_subtypes.empty() || d->params.tutor_to_battlefield
                     || d->params.tutor_to_battlefield_single || d->params.reanimate_creature_max_mv > 0
+                    || IsReanimateTargetCast(d->params)
                     || d->params.tutor_land_to_battlefield || d->params.scry_reveal_land_to_battlefield
                     || land_put_by_cast))
             { mask |= 1 << 10; }
@@ -103472,7 +103620,8 @@ static bool LegendEntryRouteParams(const CardParams& q)
 {
     return !q.combat_damage_puts_subtype_from_hand.empty() || q.tooth_and_nail || q.finale_of_devastation
         || q.tutor_to_battlefield_single || q.reveal_x_put_permanents || q.replenish_enchantments
-        || q.reanimate_creature_max_mv > 0 || q.endstep_modal_reanimate_mv > 0 || q.ltb_return_creatures > 0
+        || q.reanimate_creature_max_mv > 0 || IsReanimateTargetCast(q)
+        || q.endstep_modal_reanimate_mv > 0 || q.ltb_return_creatures > 0
         || q.etb_exile_free_cast_max_mv > 0 || q.cycle_draw_exile_shared_type_freecast || q.cascade_max_mv > 0
         || q.shuffle_reveal_freecast || q.combat_damage_free_cast || q.upkeep_adds_charge
         || q.tap_put_from_hand_cost.has_value() || q.pod_activation_cost.has_value() || q.attack_dig_attach_count > 0
@@ -125114,7 +125263,11 @@ private:
             }
         }
         if (pre.deck_has_upkeep_reanimate && pre.scripted_upkeep_gy_reanimate < 0)
-        { emeria_ = !SnapshotUpkeepGyReanimate(pre).triggers.empty(); }
+        {
+            // P7: Dance of the Dead's pay/decline triggers ride the same pin (ordinals after Emeria's).
+            const UpkeepGyReanimateSnapshot es = SnapshotUpkeepGyReanimate(pre);
+            emeria_ = !es.triggers.empty() || !es.untap_auras.empty();
+        }
     }
     int GracePack() const
     {

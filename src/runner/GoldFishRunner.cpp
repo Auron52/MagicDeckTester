@@ -2112,6 +2112,9 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (d->params.attack_trigger_modal)            { attack_modal = true; }
                 if (!d->params.combat_damage_puts_subtype_from_hand.empty()) { combat_put = true; }
                 if (d->params.upkeep_gy_reanimate)             { upkeep_reanimate = true; }
+                // P7 Dance of the Dead's "may pay {1}{B}: untap" upkeep trigger rides the same upkeep pin and walk
+                // (PerformUpkeepGyReanimate's Dance ordinals), so it arms the same stamp.
+                if (d->params.aura_upkeep_untap_cost.has_value()) { upkeep_reanimate = true; }
                 if (d->params.echo_cost.has_value())          { echo = true; }
                 if (d->params.endstep_morbid_destroy_target_creature) { morbid = true; }
                 if (d->params.revolt_destroy_max_mv > 0) { revolt = true; }
@@ -2472,7 +2475,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                           // should not fastbond so much that it loses."): armed from each card's OWN param, the
                           // Stuffy Doll precedent. These params are carried by no other list's cards.
                           || d->params.land_play_damage_after_first > 0     // Fastbond (step 4)
-                          || d->params.lose_life_on_resolve > 0))           // Grim Tutor (step 5)
+                          || d->params.lose_life_on_resolve > 0             // Grim Tutor (step 5)
+                          || d->params.reanimate_lose_life_mv))             // P7 Reanimate: lose life = the target's MV
                 { return true; }
                 // W1-2 Sorin the Mirthless +1: a take loses life equal to the card's mana value.
                 if (d)

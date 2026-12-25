@@ -499,12 +499,26 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 || def.card.HasType(CardType::Artifact) || def.card.IsLand()
                 || def.card.HasType(CardType::Planeswalker))
             {
+                // P7 reanimation Aura (Animate Dead / Dance of the Dead): the target card was fixed at the cast
+                // (AIEngine converted the plan's rank to an exact "RN" pin); gone or illegal now -> the Aura spell does
+                // not resolve (CR 608.2b) and goes to its owner's graveyard. Lockstep with apply_one.
+                std::string ra_aura_exact;
+                if (def.params.aura_reanimate)
+                {
+                    ra_aura_exact = ReanimationAuraTargetAtResolve(state, entry.controller_index, def,
+                                                                   entry.tutor_target);
+                    if (ra_aura_exact.empty())
+                    {
+                        state.players[entry.controller_index].graveyard.push_back(entry.source);
+                        return true;
+                    }
+                }
                 EnterBattlefield(state, entry, def);
                 // Aura (Bogles): attach to the searched creature (enchant_target), then fire
                 // Light-Paws' tutor-attach. Set aura_attached_to on the JUST-entered permanent
                 // (battlefield.back()) BEFORE PerformLightPawsAttach push_backs the fetched aura.
                 // Lockstep with the rollout's apply_one enchantment-enter branch.
-                if (def.params.is_aura && !state.battlefield.empty())
+                if (def.params.is_aura && !def.params.aura_reanimate && !state.battlefield.empty())
                 {
                     state.battlefield.back().aura_attached_to =
                         ResolveEnchantTarget(state, entry.controller_index, entry.enchant_target,
@@ -526,6 +540,13 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     OpponentGainsLife(state, entry.controller_index,
                                       def.params.etb_opponent_lifegain
                                           * gamesetup::OpponentHeads());
+                }
+                // P7: the reanimation Aura's ETB -- return the card under our control, attach by number, record the
+                // leaves-the-battlefield sacrifice link. Lockstep with apply_one (after the Aura's own enter cascade).
+                if (def.params.aura_reanimate)
+                {
+                    ResolveReanimationAuraEntered(state, entry.controller_index, entry.source.m_number, def,
+                                                  ra_aura_exact);
                 }
             }
             else
@@ -657,6 +678,13 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 if (def.params.replenish_enchantments)
                 {
                     PerformReplenish(state, entry.controller_index, def.card.m_name.str());
+                }
+                // P7 Reanimate / Unburial Rites: the cast-time exact target (entry.tutor_target "RN<owner>.<number>",
+                // AIEngine converted it), rechecked here (CR 608.2b), then the put and Reanimate's life loss.
+                // Lockstep with TurnSolver::apply_one.
+                if (def.params.reanimate_target_creature)
+                {
+                    ResolveReanimateSpell(state, entry.controller_index, def, entry.tutor_target);
                 }
                 // Unearth: "Return target creature card with mana value 3 or less from your
                 // graveyard to the battlefield." Lockstep with TurnSolver::apply_one.

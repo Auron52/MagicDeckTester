@@ -1893,6 +1893,15 @@ struct GameState
     // Physical IDs with Athreos coin counters. Kept until a marked permanent
     // leaves, so the death/exile event can read its last-known counter state.
     std::vector<int>         athreos_coin_ids;
+    // P7 REANIMATION AURAS (Animate Dead, Dance of the Dead; CardParams::aura_ltb_sacrifice_host): FLAT PAIRS
+    // [aura number, host number, ...], one pair per Aura that returned a creature and attached to it. "When this Aura
+    // leaves the battlefield, that creature's controller sacrifices it": the pair is what remembers the host once the
+    // Aura is gone. Written by ResolveReanimationAuraEntered, read and pruned by SweepReanimationAuraLinks (run first
+    // in every SweepOrphanedAuras checkpoint, both worlds). NOT FOLDED: while both are on the battlefield a pair is a
+    // function of the board (the Aura is attached to its host and can never move: AuraCouldEnchant is false for it),
+    // and the sweep removes it at the first checkpoint after either leaves -- so two boards that agree agree on it.
+    // Empty for every deck without the param (one empty() test per sweep). Sits after a vector: exactly +24 bytes.
+    std::vector<int>         aura_host_links;
     int                      keranos_pending_land_draws = 0;
     int                      keranos_pending_nonland_hits = 0;
     bool                     ephara_creature_entered_this_turn = false;

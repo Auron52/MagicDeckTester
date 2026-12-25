@@ -2521,6 +2521,30 @@ std::vector<std::string> DecisionProvider::ReviveCandidates(const GameState& s, 
     return order;
 }
 
+void DecisionProvider::ReanimateTargetOrder(const GameState& s, int controller, std::vector<int>& cand_numbers) const
+{
+    (void)controller;
+    auto mv_of = [&](int num) -> int
+    {
+        for (const Player& pl : s.players)
+        {
+            for (const Card& c : pl.graveyard)
+            {
+                if (c.m_number != num) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                return d != nullptr ? d->card.m_mana_cost.ManaValue() : 0;
+            }
+        }
+        return 0;
+    };
+    std::stable_sort(cand_numbers.begin(), cand_numbers.end(), [&](int a, int b)
+    {
+        const int ma = mv_of(a), mb = mv_of(b);
+        if (ma != mb) { return ma > mb; }
+        return a < b;
+    });
+}
+
 void DecisionProvider::GyReturnOrder(const GameState& s, int controller, std::vector<int>& cand_numbers) const
 {
     (void)controller;
@@ -9459,6 +9483,13 @@ int GenericProvider::CastOrderRank(const GameState& s, const CardDefinition& def
     if (IsManaRitual(def))                       { return 15; }
     if (def.params.verse_damage)                 { return 19; }
     if (def.params.on_cast_trigger_damage > 0) { return 30; }
+    // P7 REANIMATION tier (21; DEFAULT PROPOSED, a USER-owned cast-order question): a Reanimate / Unburial Rites /
+    // Animate Dead / Dance of the Dead cast reads the graveyard as it is CAST (its target), so it goes after the
+    // other noncreature spells (20) -- a Buried Alive / Entomb / looting spell that puts its target there must
+    // resolve first (enabler before payoff, principle 3 of cast-order-ideal-with-ranges.md). Cheapest-first within
+    // tier 20 would cast Animate Dead (MV 2) BEFORE Buried Alive (MV 3) and strand the line. Param-gated: no
+    // existing deck carries these params, so every rank there is unchanged.
+    if (IsReanimateTargetCast(def.params))      { return 21; }
     // Destroy-all-enchantments (Reverent Silence) wipes our OWN Aria/Remedy, so cast it LAST --
     // after this turn's wincon casts (Aria's lethal ETB reversal) have already resolved. Casting
     // it earlier can pre-empt a lethal line and, worse, let a later un-reversed lifegain rider

@@ -596,6 +596,14 @@ public:
     // shuffle-independent, the MTG_TUTOR_RANKED_DEFAULT rationale.
     virtual void GyReturnOrder(const GameState& s, int controller, std::vector<int>& cand_numbers) const;
 
+    // P7 ReanimateTargetOrder -- the ORDER of a searched reanimation target list (Reanimate, Animate Dead, Dance of the
+    // Dead, Unburial Rites; E31 Unearth): `cand_numbers` = one card m_number per distinct NAME among the eligible
+    // creature cards of ONE graveyard (SpellEffects.h ReanimateTargetOptions; ours, then the opponent's). Reorder in
+    // place; the front is the default the playout takes beyond the horizon (the searched rank indexes the whole list).
+    // ORDERING ONLY: never drop an entry. Default: printed mana value descending, then the lowest m_number -- exactly
+    // Unearth's historical pick (ReanimateTargetIndex), so its unpinned / depth-0 behaviour is unchanged.
+    virtual void ReanimateTargetOrder(const GameState& s, int controller, std::vector<int>& cand_numbers) const;
+
     // AttackReanimateTargets -- THUNDERKIN AWAKENER (CardParams::attack_trigger_reanimate): the ORDER of an
     // attack trigger's graveyard -> battlefield (tapped and attacking) candidates. `cand_numbers` = the legal
     // targets' card m_numbers, one per distinct NAME, in GyReturnOrder order; reorder in place, front = the
