@@ -1661,6 +1661,25 @@
    }
   },
   {
+   "name": "Subterranean Hangar",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This land enters tapped.\n{T}: Put a storage counter on this land.\n{T}, Remove any number of storage counters from this land: Add {B} for each storage counter removed this way. [STORAGE-COUNTER BATTERY (storage_land, storage_charge_mode:tap, produces B; NOT a depletion land -- never sacrificed). CHARGE: '{T}: Put a storage counter' (its charge tap makes no other mana) is modelled as +1 storage counter at the END of any turn the land is left UNTAPPED (idle) -- weakly dominant (an idle land never wants to sit un-charged), reproducing the literal +1-per-idle-turn accumulation and earliest useful burst (turn played + 2) exactly. A turn it is tapped for mana is a turn it does not charge (both abilities need {T}). BURST: an untapped charged storage land is a VARIABLE {B} source (per-permanent yield = Permanent.storage_counters, threaded through BuildPool/BuildAvailableMana/greedy tap/backtracker). A tap credits and FLOATS every counter, so the planner and the executor deliver identical mana at every point of a phase (a per-spell partial cut once dropped legal casts: docs/design/dragonstorm-plan-execution-fidelity-bug.md). AMOUNT (USER 2026-12-04; DecisionProvider::StorageActivationAmount, a per-deck rule): StorageAmount::All (the default; Dragonstorm; Worldfire on a turn that can go off) removes every counter; StorageAmount::PlanExact (Storage Lands: 'You need to choose the amount and that should just be based on what you need to cast') removes only what the payment and the rest of the applying line need -- settled by the payment that activates the land (StorageTrimToBill, ManaPayment.cpp), several casts of one plan sharing one activation, nothing left floating; a mid-line draw re-solves and a later activation settles its own amount. SELECTION (USER 2026-11-29: 'the top priority is required colours, followed by tapping as few as possible, followed by retaining higher storage counter count'; StorageSelectKey, SpellEffects.h, the one scorer of the prepay STORAGE_FIT rungs and the per-cast StorageFitAfter): the payer holds storage lands whenever the bill is payable without them; when it needs storage, among colour-exact payments it takes the FEWEST storage lands (each tapped land forgoes this turn's charge), then the most counters retained, then the more concentrated next-turn counts (+1 for each land left untapped), then fewer counters removed. So {4,2,1} for 3 taps the 4 alone (next turn 1,3,2), {4,3,2,1} for 3 taps the 3 (next turn 5,0,3,2), a 1-counter land that is not needed charges, and a 4-counter land is held when a 2 pays exactly. NOT sacrificed.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "B"
+    ],
+    "enters_tapped": true,
+    "storage_land": true,
+    "storage_charge_mode": "tap"
+   }
+  },
+  {
    "name": "Tinder Farm",
    "mana_cost": "",
    "types": [
@@ -6983,7 +7002,7 @@
    ],
    "power": 7,
    "toughness": 7,
-   "oracle_text": "Trample\nWhen this creature enters, if your life total is less than 7, your life total becomes 7.\nAs long as you have 7 or more life, damage that would reduce your life total to less than 7 reduces it to 7 instead. [ETB life floor modelled (etb_life_floor 7). The ONGOING damage-floor replacement is NOT modelled -- provably inert in this sim: no damage-to-us source exists (passive opponent; no self-damage cards in deck), and the only life loss is Turntimber's pay-3 (max 4 x 3 = 12 -> life >= 8 > 7, and a pay-life cost is not damage anyway). Trample inert (no blockers).]",
+   "oracle_text": "Trample\nWhen this creature enters, if your life total is less than 7, your life total becomes 7.\nAs long as you have 7 or more life, damage that would reduce your life total to less than 7 reduces it to 7 instead. [ETB life floor modelled (etb_life_floor 7). The ONGOING damage-floor replacement is NOT modelled YET -- B2 pending (damage_life_floor 7 through the shared own-damage helper, docs/design/wildpair-research/combat_life.md). It is provably inert in the StompySurprise list (no damage-to-us source: passive opponent, no self-damage card, and Turntimber's pay-3 is a cost, not damage) but NOT inert in Wild Pair, whose Ancient Tomb deals 2 damage to us per tap. Trample inert (no blockers).]",
    "template": "vanilla_creature",
    "parameters": {
     "etb_life_floor": 7
@@ -8478,7 +8497,7 @@
    ],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "Peat Bog enters tapped with two depletion counters on it. {T}, Remove a depletion counter from Peat Bog: Add {B}{B}. If there are no depletion counters on it, sacrifice it.",
+   "oracle_text": "This land enters tapped with two depletion counters on it.\n{T}, Remove a depletion counter from this land: Add {B}{B}. If there are no depletion counters on this land, sacrifice it.",
    "template": "basic_land",
    "parameters": {
     "produces": [
@@ -8516,7 +8535,7 @@
    ],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "Remote Farm enters tapped with two depletion counters on it. {T}, Remove a depletion counter from Remote Farm: Add {W}{W}. If there are no depletion counters on it, sacrifice it.",
+   "oracle_text": "This land enters tapped with two depletion counters on it.\n{T}, Remove a depletion counter from this land: Add {W}{W}. If there are no depletion counters on this land, sacrifice it.",
    "template": "basic_land",
    "parameters": {
     "produces": [
@@ -22319,6 +22338,233 @@
    },
    "power": 2,
    "toughness": 2
+  },
+  {
+   "name": "Wild Pair",
+   "mana_cost": "{4}{G}{G}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Whenever a creature enters, if you cast it from your hand, you may search your library for a creature card with the same total power and toughness, put it onto the battlefield, then shuffle. [B3 pending -- NOT YET MODELLED: until batch B3 lands this enchantment does nothing. Design (cast_creature_enter_tutor_same_total_pt, docs/design/wildpair-research/wildpair_core.md): a cast-from-hand enter trigger resolved at the two CAST-enter sites of both worlds, after the other enter watchers and before the entrant's own enter trigger, once per Wild Pair we control; a creature put onto the battlefield (by Wild Pair itself) or cast from anywhere but the hand does not trigger it. X = the entrant's live power + toughness (last-known if it has left). The pick is SEARCHED on the in-plan land-search pin stream (the Garruk emblem shape): every distinct library creature name whose PRINTED power + toughness equals X, plus the decline; the found card is PUT (not cast: no retrigger), then the library is shuffled. Wild Pair resolving before the entrant's own enter trigger is a proven dominance fold for this list (cast Phyrexian Dreadnought: Wild Pair puts a second, whose trigger sacrifices the first). PROVISIONAL: no priority window between the trigger and its resolution (a Rhonas pump in response) -- provably inert here, no total is the entrant's total + 2. PROVISIONAL: fail-to-find offered to the human only.]",
+   "template": "custom",
+   "parameters": {
+    "cast_creature_enter_tutor_same_total_pt": true
+   }
+  },
+  {
+   "name": "Phyrexian Dreadnought",
+   "mana_cost": "{1}",
+   "types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Phyrexian",
+    "Dreadnought"
+   ],
+   "keywords": [
+    "Trample"
+   ],
+   "power": 12,
+   "toughness": 12,
+   "oracle_text": "Trample\nWhen this creature enters, sacrifice it unless you sacrifice any number of creatures with total power 12 or greater. [B3 pending -- NOT YET MODELLED: until batch B3 lands the enter trigger is not applied (the Dreadnought stays, an unfaithful upside -- no play measurement may be taken before B3). Design (etb_sacrifice_unless_sac_total_power 12, docs/design/wildpair-research/wildpair_core.md): resolved in FireOwnEtbTriggers on EVERY entry route (cast, Wild Pair put), both worlds; the choice is made on resolution and SEARCHED on its own per-event ordinal stream: 'sacrifice it' (forced when no set reaches 12) or a set of OTHER creatures we control whose summed power is 12 or more (Rhonas included -- indestructible does not stop a sacrifice); the sacrifices are simultaneous, then the death triggers resolve (Ashen Rider). Sound folds: identical bodies in one readiness state are one option; a superset of a working set only when an added victim's death is observable. If it already left when the trigger resolves nothing more is sacrificed (the dominant choice of the either-option ruling). Trample is inert (the passive opponent never blocks).]",
+   "template": "custom",
+   "parameters": {
+    "etb_sacrifice_unless_sac_total_power": 12
+   }
+  },
+  {
+   "name": "Hunted Horror",
+   "mana_cost": "{B}{B}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Horror"
+   ],
+   "keywords": [
+    "Trample"
+   ],
+   "power": 7,
+   "toughness": 7,
+   "oracle_text": "Trample\nWhen this creature enters, target opponent creates two 3/3 green Centaur creature tokens with protection from black. [The enter gift is etb_opp_creates_tokens 2 (the Hunted Phantasm shape): two real 3/3 GREEN Centaur opponent tokens WITH PROTECTION FROM BLACK (created_token_color G, etb_created_token_keywords; the protection is the Keyword::ProtectionFromBlack bit, and the generated token name carries a '(protection from black)' suffix so every name-keyed identity / fold key tells it from an unprotected 3/3 Centaur) made through the shared enter cascade -- both worlds, every entry route (cast or Wild Pair put). 'Target opponent' is no choice: one opponent; in 2HG the heads share the opposing board and no reader observes which head controls a creature (identity fold). PROTECTION FROM BLACK: its TARGETING half is live and is read through PermanentProtectedFromSource (a black source cannot target a Centaur -- Ashen Rider, white AND black, can never exile one) [the Ashen Rider reader is B4 pending]; its BLOCKING / DAMAGE half is inert, because the goldfish opponent never blocks (Combat.cpp has no blocker path). While the Centaurs live the free-turn lock cannot hold (FreeTurns.h NoOpposingCreature) and nothing in this list can remove them. Tokens are not cast, so they never trigger Wild Pair. Trample is inert (no blockers).]",
+   "template": "custom",
+   "parameters": {
+    "etb_opp_creates_tokens": 2,
+    "etb_created_token_power": 3,
+    "etb_created_token_toughness": 3,
+    "etb_created_token_subtypes": [
+     "Centaur"
+    ],
+    "created_token_color": "G",
+    "etb_created_token_keywords": [
+     "Protection from black"
+    ]
+   }
+  },
+  {
+   "name": "Rhonas the Indomitable",
+   "mana_cost": "{2}{G}",
+   "types": [
+    "Creature"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "God"
+   ],
+   "keywords": [
+    "Deathtouch",
+    "Indestructible"
+   ],
+   "power": 5,
+   "toughness": 5,
+   "oracle_text": "Deathtouch, indestructible\nRhonas can't attack or block unless you control another creature with power 4 or greater.\n{2}{G}: Another target creature gets +2/+0 and gains trample until end of turn. [ATTACK RESTRICTION modelled: attack_requires_other_power 4, read inside CanAttackFull (the one attack-legality predicate of both worlds, the projection, the payer and the viewer) behind the cheap Keyword::AttackRestricted marker stamped at load, so no other creature pays a lookup. Measured at declaration against every OTHER creature we control -- tapped, summoning-sick or not attacking all count (printed ruling); opponent creatures (Hunted Horror's Centaurs, spawns) do not. Power = printed + counters + until-end-of-turn pumps (+ animate power): lords / Auras / Equipment / characteristic-defining power are not added by this battlefield-only read -- exact for every list holding Rhonas (none grants power, and every other Wild Pair creature prints power 5 or more). Once declared it stays attacking (the predicate is not re-read during damage -- printed ruling). PUMP = PermAbilityMode::TargetPump (Nylea's route: target_pump_cost {2}{G}, +2/+0, no {T}): repeatable, the count and the target SEARCHED; 'Another' = target_pump_excludes_self, applied at the enumeration, the breakpoint key, the liveness check and the resolver's legality. A pump that must happen BEFORE a later cast in the same plan (Rhonas pumping a 5-power creature so a Phyrexian Dreadnought can sacrifice 12 power) is B3 pending. Protection from creatures (Serra's Emissary choosing Creature) making our creatures illegal pump targets is B4 pending. PARTIAL (inert): the 'can't block' half, deathtouch, indestructible vs combat and the trample grant -- the passive opponent never attacks or blocks and nothing deals Rhonas damage; tap_target_pump_grants_trample is recorded only. An opponent creature is a legal pump target (human play offers it), never useful vs the passive opponent.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "attack_requires_other_power": 4,
+    "target_pump_cost": "{2}{G}",
+    "target_pump_excludes_self": true,
+    "tap_target_pump_power": 2,
+    "tap_target_pump_tough": 0,
+    "tap_target_pump_grants_trample": true
+   }
+  },
+  {
+   "name": "Ashen Rider",
+   "mana_cost": "{4}{W}{W}{B}{B}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Archon"
+   ],
+   "keywords": [
+    "Flying"
+   ],
+   "power": 5,
+   "toughness": 5,
+   "oracle_text": "Flying\nWhen this creature enters or dies, exile target permanent. [B4 pending -- NOT YET MODELLED: until batch B4 lands neither trigger fires. Design (etb_exile_target_permanent 1 + dies_exile_target_permanent 1, docs/design/wildpair-research/opponent_board.md): MANDATORY (CR 603.3d), over EVERY permanent on either side -- lands included, and this creature itself on the enter trigger (no 'another') -- that this black source may target: shroud (Sterling Grove's grant on our other enchantments) and protection from black (Hunted Horror's Centaurs, PermanentProtectedFromSource) stop it; no legal target -> removed. Fires on every entry route (cast, Wild Pair put) and on death (Phyrexian Dreadnought's sacrifice). WHICH target is SEARCHED (a per-trigger-instance rank over identity classes, the Ulamog / Raggadragga cast-trigger target axis; provider ORDER only: the opponent's permanents first). Single-target land removal -> the deck's free-turn lock trait (USER 2026-11-22). Flying is inert (no blockers).]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "etb_exile_target_permanent": 1,
+    "dies_exile_target_permanent": 1
+   }
+  },
+  {
+   "name": "Griselbrand",
+   "mana_cost": "{4}{B}{B}{B}{B}",
+   "types": [
+    "Creature"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Demon"
+   ],
+   "keywords": [
+    "Flying",
+    "Lifelink"
+   ],
+   "power": 7,
+   "toughness": 7,
+   "oracle_text": "Flying, lifelink\nPay 7 life: Draw seven cards. [B2 pending -- the activation is NOT YET MODELLED: until batch B2 lands Griselbrand is a 7/7 flying lifelink body. Design (PermAbilityMode::PayLifeDraw, pay_life_draw_life 7 + pay_life_draw_count 7, docs/design/wildpair-research/combat_life.md): no {T}, no mana -> legal the turn he enters and repeatable; legal only while life >= 7 (CR 119.4, printed ruling), the life paid as a COST (not damage: no damage replacement applies); the seven drawn through the shared draw; each activation opens the hand-entry breakpoint. Arms our own death (life_cost_live). Sound fold: with our death live an activation at EXACTLY 7 life is never offered. A post-combat main opens on turns the activation is live there (lifelink can fund it; PROVISIONAL, USER). Lifelink IS modelled now (the shared combat core). Flying is inert (no blockers).]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "pay_life_draw_life": 7,
+    "pay_life_draw_count": 7
+   }
+  },
+  {
+   "name": "Iona, Shield of Emeria",
+   "mana_cost": "{6}{W}{W}{W}",
+   "types": [
+    "Creature"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Angel"
+   ],
+   "keywords": [
+    "Flying"
+   ],
+   "power": 7,
+   "toughness": 7,
+   "oracle_text": "Flying\nAs Iona enters, choose a color.\nYour opponents can't cast spells of the chosen color. [A 7/7 flying body for Wild Pair (total 14). The colour choice and the cast restriction are INERT: the passive goldfish opponent never casts a spell (core/OpponentDeck.h; 2HG's second head only plays lands), and the only engine readers of what the opponent COULD cast -- the free-turn fairness checks for Sire of Insanity and annihilator -- are not armed by any card in this list. So every colour is outcome-identical (identity fold): nothing is searched, nothing is stored, and the viewer does not ask (the Cavern of Souls rule: a choice whose every option is an identity is not asked) -- PROVISIONAL, USER (surfacing it via choose_color is a cheap alternative). Not modelled for a future deck: Iona beside Sire or annihilator should make those checks treat the chosen colour as uncastable. Legend rule modelled. Flying is inert (no blockers).]",
+   "template": "vanilla_creature",
+   "parameters": {}
+  },
+  {
+   "name": "Gisela, Blade of Goldnight",
+   "mana_cost": "{4}{R}{W}{W}",
+   "types": [
+    "Creature"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Angel"
+   ],
+   "keywords": [
+    "Flying",
+    "First strike"
+   ],
+   "power": 5,
+   "toughness": 5,
+   "oracle_text": "Flying, first strike\nIf a source would deal damage to an opponent or a permanent an opponent controls, that source deals double that damage to that player or permanent instead.\nIf a source would deal damage to you or a permanent you control, prevent half that damage, rounded up. [B2 pending -- both replacements are NOT YET MODELLED: until batch B2 lands Gisela is a 5/5 flying first strike body. Design (damage_to_opponents_doubled + damage_to_self_prevent_half, one DamageEvents.h helper, docs/design/wildpair-research/combat_life.md): COMBAT damage to the opponent doubled at both combat-damage loops of the shared combat core (before lifelink and the dealt-damage mark) and in the search's attack projection; damage to US halved (rounded up prevented) at every own-damage site (Ancient Tomb). PARTIAL (inert): damage to an opponent's permanent and to our permanents -- nothing in this list deals it; noncombat damage to the opponent -- no source in this list (PROVISIONAL, USER). The trample assign-then-double ruling and the replacement-order choice never arise. Flying is inert (no blockers); first strike rides the two-step combat resolution.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "damage_to_opponents_doubled": true,
+    "damage_to_self_prevent_half": true
+   }
+  },
+  {
+   "name": "Arbiter of Knollridge",
+   "mana_cost": "{6}{W}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Giant",
+    "Wizard"
+   ],
+   "keywords": [
+    "Vigilance"
+   ],
+   "power": 5,
+   "toughness": 5,
+   "oracle_text": "Vigilance\nWhen this creature enters, each player's life total becomes the highest life total among all players. [Modelled (etb_each_player_life_becomes_highest) in the shared own-enter cascade of both worlds, on every entry route: the highest total is read once, then every player below it GAINS the difference at the same time (CR 119.5) -- one life-gain event each (printed ruling: gain triggers may fire), through the ordinary gain paths, so a gain lock or a gain-to-loss replacement applies; nobody loses life. 2HG: the opponent team's shared total is one players[] entry, so 'each team becomes the highest team total' is exactly the printed ruling. Mandatory: it can raise the opponent's life; whether to cast or fetch Arbiter is the search's decision. Vigilance is modelled (inert vs the passive opponent).]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "etb_each_player_life_becomes_highest": true
+   }
+  },
+  {
+   "name": "Serra's Emissary",
+   "mana_cost": "{4}{W}{W}{W}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Angel"
+   ],
+   "keywords": [
+    "Flying"
+   ],
+   "power": 7,
+   "toughness": 7,
+   "oracle_text": "Flying\nAs this creature enters, choose a card type.\nYou and creatures you control have protection from the chosen card type. [B4 pending -- NOT YET MODELLED: until batch B4 lands Serra's Emissary is a 7/7 flying body. Design (etb_choose_card_type_protection, docs/design/wildpair-research/opponent_board.md): the type is chosen AS it enters (a replacement, no stack) on every entry route and locked on the permanent. Protection is modelled for what this goldfish can observe: DAMAGE to you from a source of the type is prevented (Ancient Tomb's 2 when LAND is chosen) and TARGETING of you / your creatures by a source of the type is illegal (Rhonas's pump and Ashen Rider's exile when CREATURE is chosen -- protection applies to your own sources too). SEARCHED: one variant per type some source in the game can observe, the unobservable types folded into one (sound identity fold); Land weakly dominates the folded type here (provider prune, sound). New viewer decision choose_card_type. The blocking half is inert (no blockers); Flying is inert.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "etb_choose_card_type_protection": true
+   }
   }
 ]
 }
