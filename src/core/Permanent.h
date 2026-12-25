@@ -533,6 +533,11 @@ enum class PermAbilityMode
     // trailing passes); the DISCARD is Action::discard_name and the madness answer Action::madness_* (the A2 / A1
     // outlet contract). Resolver: ApplyPermAbility's TapDiscardAbility case (ResolveTapDiscardEffect). Appended LAST.
     TapDiscardAbility,
+    // W1-6: "{cost}, {T}: Proliferate." (Karn's Bastion; CardParams::tap_proliferate_cost). A {T} mode (taps: NOT in
+    // PermAbilityTaps' exclusion list). WHICH candidates is the searched ProliferateMenu RANK, one action per rank
+    // (Action::chosen_x = rank + 1), installed by TapProliferatePinScope in both trailing passes; resolver:
+    // ApplyPermAbility's TapProliferate case (ChooseProliferateSubset + ApplyProliferate). Appended LAST.
+    TapProliferate,
 };
 // P1b: is `m` one of the typed destroy-target ACTIVATIONS (its target rides Action::sac_victim_id)? One predicate for
 // every pin / signature / label site that lists the target-carrying modes.

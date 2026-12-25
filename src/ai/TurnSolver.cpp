@@ -7119,7 +7119,7 @@ struct PermModeBits
     }
     bool Test(int i) const { return ((w[i >> 6] >> (i & 63)) & 1ull) != 0; }
 };
-static_assert(static_cast<int>(PermAbilityMode::TapDiscardAbility) < 128, "PermModeBits holds 128 modes");
+static_assert(static_cast<int>(PermAbilityMode::TapProliferate) < 128, "PermModeBits holds 128 modes");   // W1-6: last
 
 // W1-4: is one of the batch's artifact activations available on `src` right now (ignoring mana: the caller prices
 // the cost)? The ONE predicate behind the breakpoint availability bits, site 9's activation keys and the emission
@@ -7467,6 +7467,13 @@ static PermModeBits BpAvailablePermAbilityModes(const GameState& state, const Pe
     if (!sd.params.tap_grant_artifact_type_target.empty() && !src.tapped && CanTapNow(src, state.battlefield)
         && TapGrantArtifactTargetLive(state, ctrl, sd, 0))
     { bits.Set(PermAbilityMode::TapGrantArtifact); }
+    // W1-6: Karn's Bastion's proliferate (untapped, able to tap, the {4} payable, something has a counter).
+    // EmitTapProliferateVariants.
+    if (sd.params.tap_proliferate_cost.has_value() && !src.tapped && CanTapNow(src, state.battlefield)
+        && !(src.card.IsLand() && LandTypeChangedToIsland(state, src))
+        && pool.CanPay(EffectiveActivationCost(state, ctrl, src.card, *sd.params.tap_proliferate_cost))
+        && !ProliferateCandidates(state).empty())
+    { bits.Set(PermAbilityMode::TapProliferate); }
     return bits;
 }
 
@@ -22327,6 +22334,7 @@ std::vector<int> TurnSolver::ActivationTapReserve(const GameState& state,
             && a.ability_mode != Action::AbilityMode::TapBounceLegend   // Karakas: a {W} land, same hold (W1-1 F)
             && a.ability_mode != Action::AbilityMode::SacDestroyLand    // Strip Mine / Wasteland: {C} lands (P1b)
             && a.ability_mode != Action::AbilityMode::TapGrantArtifact  // Liquimetal Torque: a {C} rock, same hold (P15)
+            && a.ability_mode != Action::AbilityMode::TapProliferate    // Karn's Bastion: a {C} land, same hold (W1-6)
             && !maze_hold) { continue; }
         for (const Permanent& p : state.battlefield)
         {
@@ -36730,7 +36738,11 @@ enum : uint64_t {
     // aim it. (Numbered apart from the other write-ahead batches' additions to keep the cherry-pick conflict-free.)
     kActTapPingLive = 240,
     // W1-2: Goblin Sharpshooter's chain key -- 241..254, one per battlefield creature count mod 14 (see the clause).
-    kActTapPingChain = 241
+    kActTapPingChain = 241,
+    // W1-6: Karn's Bastion's proliferate is live (untapped, able to tap, something has a counter) -- a planeswalker or a
+    // Braid of Fire cast this main, or the Bastion played as this main's land, makes it newly available, which opens
+    // site 9. 255 = the last free value of the 8-bit ability field (241..254 are W1-2's chain keys).
+    kActTapProliferate = 255
 };
 inline uint64_t ActKey(int m_number, uint64_t ability)
 { return (static_cast<uint64_t>(static_cast<uint32_t>(m_number)) << 8) | ability; }
@@ -37132,6 +37144,10 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
     if (!pp.tap_grant_artifact_type_target.empty() && !p.tapped && CanTapNow(p, state.battlefield)
         && d != nullptr && TapGrantArtifactTargetLive(state, ctrl, *d, 0))
     { out.push_back(ActKey(num, kActTapGrantArtifact)); }
+    // W1-6: Karn's Bastion -- untapped, able to tap, and something has a counter (the {4} is priced by the plan).
+    if (pp.tap_proliferate_cost.has_value() && !p.tapped && CanTapNow(p, state.battlefield)
+        && !(p.card.IsLand() && LandTypeChangedToIsland(state, p)) && !ProliferateCandidates(state).empty())
+    { out.push_back(ActKey(num, kActTapProliferate)); }
     // Khalni Heart Expedition (QuestSacLandSearch): the same counter-gated shape as the spore clause.
     // A mid-plan landfall that brings the Expedition to its count makes the crack newly activatable,
     // and without this key the site-9 breakpoint never opens for it -- the crack would wait a turn
@@ -44358,6 +44374,43 @@ static void EmitTapGrantArtifactVariants(const GameState& state, const Permanent
         a.cost           = ManaCost{};
         a.is_noncreature = true;
         a.eval           = t.controller_index != me ? 2 : 1;   // order only: an opposing target first
+        actions.push_back(std::move(a));
+    }
+}
+
+// KARN'S BASTION: "{4}, {T}: Proliferate." (PermAbilityMode::TapProliferate; W1-6; resolver: ApplyPermAbility's
+// TapProliferate case.) The Voldaren Estate shape (a mana land whose paid ability owes its {T}: the payment hold keeps it
+// back when a plan carries the activation). WHICH candidates is SEARCHED: one variant per ProliferateMenu rank as the
+// board stands now (the identity-folded subsets, or the one dominant subset when DecisionProvider::ProliferateCollapse
+// proves it -- MTG_UNPRUNE=proliferate restores the full menu), the rank on chosen_x (rank + 1, keyed by both signature
+// builders), resolved against the menu at RESOLUTION (clamped: the plan's own casts may add candidates first -- the
+// combat proliferate pin's convention). Whether to activate is the empty choice (never activating is always in the
+// menu). Nothing has a counter: not offered (a sound fold -- the activation would only spend {4} and the {T}).
+// HUMAN PLAY: ONE variant; the multi-pick at resolution offers every candidate and subset.
+static void EmitTapProliferateVariants(const GameState& state, const Permanent& src, const CardDefinition* sd,
+                                       std::vector<Action>& actions)
+{
+    if (!sd->params.tap_proliferate_cost.has_value() || src.tapped || !CanTapNow(src, state.battlefield)) { return; }
+    if (src.card.IsLand() && LandTypeChangedToIsland(state, src)) { return; }   // CR 305.7: the ability is gone
+    const int me = state.active_player_index;
+    const std::vector<ProliferateCand> cands = ProliferateCandidates(state);
+    if (cands.empty()) { return; }
+    const ManaCost cost = EffectiveActivationCost(state, me, src.card, *sd->params.tap_proliferate_cost);
+    const int ranks = HumanPlayActive() ? 1
+                    : std::max(1, static_cast<int>(ProliferateMenu(state, me, cands).size()));
+    for (int r = 0; r < ranks; ++r)
+    {
+        Action a;
+        a.kind           = Action::Kind::ActivatePermAbility;
+        a.card_name      = src.card.m_name;
+        a.def            = sd;
+        a.hand_index     = -1;
+        a.sac_source_id  = src.card.m_number;
+        a.ability_mode   = Action::AbilityMode::TapProliferate;
+        a.chosen_x       = r + 1;   // the menu RANK + 1 (TapProliferatePinScope installs chosen_x - 1)
+        a.cost           = cost;
+        a.is_noncreature = true;
+        a.eval           = ranks - r;   // order only: the menu's own order (the default first)
         actions.push_back(std::move(a));
     }
 }
@@ -57584,6 +57637,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // ---- P15: Liquimetal Coating / Torque's artifact grant (EmitTapGrantArtifactVariants). Out of band too.
             if (!sd->params.tap_grant_artifact_type_target.empty())
             { EmitTapGrantArtifactVariants(state, src, sd, actions); }
+            // ---- W1-6: Karn's Bastion's proliferate (EmitTapProliferateVariants). Out of band too.
+            if (sd->params.tap_proliferate_cost.has_value()) { EmitTapProliferateVariants(state, src, sd, actions); }
 
             // ---- Voldaren Estate: "{5}, {T}: Create a Blood token. This ability costs {1} less to
             // activate for each Vampire you control." (PermAbilityMode::TapBlood; Vampires A2.) NOT in
@@ -66845,6 +66900,7 @@ namespace shapestats
             case PermAbilityMode::GrantLifelink:  return "grantLifelink";
             case PermAbilityMode::SporeSaproling: return "sporeSaproling";
             case PermAbilityMode::PayToken:       return "payToken";
+            case PermAbilityMode::TapProliferate: return "tapProliferate";   // W1-6 Karn's Bastion
             default: return "mode" + std::to_string(static_cast<int>(m));
         }
     }
@@ -90186,6 +90242,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // tutor_target), read by the liveness check and the resolver. Null for every other mode. Twin in the other world.
             const TapDiscardPinScope _tda_pin(
                 a.ability_mode == Action::AbilityMode::TapDiscardAbility ? &a.tutor_target.str() : nullptr);
+            // W1-6 Karn's Bastion: the searched proliferate RANK (chosen_x - 1; -1 for every other mode, never read).
+            // Twin in the other world.
+            const TapProliferatePinScope _prolif_pin(
+                a.ability_mode == Action::AbilityMode::TapProliferate ? a.chosen_x - 1 : -1);
             // The {T} half of the cost is paid BEFORE the mana half, so the source cannot tap
             // itself toward its own activation (see SetPermTapped). Restored if the mana fails.
             if (a.def != nullptr && PermAbilitySourceLive(state, state.active_player_index,
@@ -156565,7 +156625,8 @@ static const char* PlanDumpModeName(PermAbilityMode m)
         "TapGyToTop",                                                 // W1-5
         "ImprintCopyCast",                                            // P13
         "TapGrantArtifact",                                           // P15
-        "TapDiscardAbility"                                           // P18
+        "TapDiscardAbility",                                          // P18
+        "TapProliferate"                                              // W1-6
     };
     const int i = static_cast<int>(m);
     if (i >= 0 && i < static_cast<int>(sizeof(kNames) / sizeof(kNames[0]))) { return kNames[i]; }

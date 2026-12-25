@@ -8645,6 +8645,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             // tutor_target), read by the liveness check and the resolver. Null for every other mode. Twin in the other world.
             const TapDiscardPinScope _tda_pin(
                 a.ability_mode == Action::AbilityMode::TapDiscardAbility ? &a.tutor_target.str() : nullptr);
+            // W1-6 Karn's Bastion: the searched proliferate RANK (chosen_x - 1). Twin in the other world.
+            const TapProliferatePinScope _prolif_pin(
+                a.ability_mode == Action::AbilityMode::TapProliferate ? a.chosen_x - 1 : -1);
             if (a.def != nullptr && PermAbilitySourceLive(state, state.active_player_index,
                                                           src_id, a.ability_mode,
                                                           &a.discard_name.str()))
