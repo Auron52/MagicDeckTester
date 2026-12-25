@@ -2154,6 +2154,15 @@ struct CardParams
     // not. A leftover untapped Druid is tapped for its free ping at the end step (PingDorkEndSweep), and
     // a lethal set is tapped right after combat damage (PingDorkFinish). 0 for every other card.
     int tap_mana_damage_each_opponent = 0;
+    // W1-7: The Great Henge -- "{T}: Add {G}{G}. You gain 2 life." The life gain is part of the MANA ABILITY (no
+    // trigger, no stack), so it happens at each tap FOR MANA, at the same three choke points as Zhur-Taa's ping
+    // (TapSourceIntoFloat, the backtracker's activate(), the mana cache's hit replay) via ApplyTapSelfLifegain.
+    // RAW life (Player::life only) -- exactly the field every payment rollback snapshots (the backtracker's
+    // life_snap, the payer's life_pre), so a failed branch undoes it completely. It is NOT routed through GainLife:
+    // a lifegain EVENT fires watchers and bumps life_gained_this_turn, neither of which a mid-payment branch can
+    // undo; no suite or control deck pairs the Henge with a lifegain payoff (disclosed in its oracle bracket).
+    // Honours "can't gain life" (Skullcrack, Screaming Nemesis). 0 for every other card.
+    int tap_self_lifegain = 0;
 
     // TAP PINGERS (Creature Burn batch 2, 2026-11-20): "{T}: This creature deals N damage to target player or
     // planeswalker" (Goblin Fireslinger, Cinder Pyromancer) / "... to any target" (Vulshok Sorcerer). A free

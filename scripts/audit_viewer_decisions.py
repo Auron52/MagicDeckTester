@@ -1391,6 +1391,7 @@ INERT_PARAMS = {
     "cost_less_greatest_power_own": "The Great Henge -- STATIC cost reduction (greatest power among our creatures), no choice; the cast surfaces as the ordinary cast",
     "own_nontoken_creature_enters_counter": "The Great Henge -- MANDATORY +1/+1 counter on our nontoken entrant, untargeted; no choice",
     "creature_enters_nontoken_only": "The Great Henge -- the nontoken filter on its enter-draw, a condition; no choice",
+    "tap_self_lifegain": "The Great Henge -- MANDATORY 2 life on each tap for mana (part of the mana ability); which source pays is the standing mana-payment exemption; no choice",
     "endstep_return_self_to_hand": "Glitterfang / Fleeting Effigy / Reinforced Ronin -- MANDATORY end-step return to the owner's hand (S4), untargeted; no choice",
     # Control decks W1-4 (2026-12-24).
     "upkeep_charge_counter": "Shrine of Burning Rage -- MANDATORY upkeep charge counter, no choice",

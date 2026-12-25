@@ -75,6 +75,7 @@ inline bool SwapEligible(const CardDefinition& d)
     if (!(d.tmpl == CardTemplate::BasicLand || d.tmpl == CardTemplate::ManaDork || q.mana_rock)) { return false; }
     if (IsManaConversionSource(q) || IsPaySacSource(d) || q.storage_land) { return false; }
     if (q.tap_self_damage > 0 || q.tap_opponent_lifegain > 0 || q.tap_mana_damage_each_opponent > 0
+        || q.tap_self_lifegain > 0   // W1-7: The Great Henge's gain is a side effect to refund / replay
         || q.energy_per_colored_tap > 0
         || q.gy_land_exile_mana || q.enters_tapped_with_depletion > 0 || q.taps_spawn_opp_token
         || q.untap_creature_cost.has_value()) { return false; }
