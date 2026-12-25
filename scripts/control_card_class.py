@@ -149,6 +149,9 @@ PARAM_RULES = [
     # W0-5 Evacuation: the bare flag with no exception list (Whelming Wave's JSON carries only the list; the loader
     # implies the bool, so Wave still matches the rule above alone).
     (r"^bounce_all_creatures$", TRUTHY, "sweeper", "", "primary", "return all creatures to hand"),
+    # P23: Cyclonic Rift's overload -- "return EACH nonland permanent you don't control to its owner's hand".
+    (r"^overload_cost$", TRUTHY, "sweeper", "bounce", "primary",
+     "overload: return each nonland permanent you don't control to hand (Cyclonic Rift)"),
     (r"^cast_trigger_(exile|destroy)_target_permanents$", TRUTHY, "removal", "", "trigger",
      "cast trigger: remove target permanent(s)"),
     (r"^saga_ch3_gain_control_opp_permanent$|^steal_tap_count$", TRUTHY, "removal", "", "primary",
