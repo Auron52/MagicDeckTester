@@ -255,6 +255,7 @@ bool PayMana(GameState& g, const std::vector<int>& unusable, const ManaCost& cos
 // Can we pay `cost` at this window? The exact payment above, run on a copy of our state.
 bool CanPayLive(const GameState& own, const std::vector<int>& unusable, const ManaCost& cost, bool for_creature = false)
 {
+    TapSpeculationScope spec;   // a query on a copy: no play events
     GameState g = own;
     return PayMana(g, unusable, cost, for_creature);
 }
@@ -2984,6 +2985,7 @@ bool CanPayGenericActive(const GameState& active, int n)
 {
     ManaCost c;
     c.generic = n;
+    TapSpeculationScope spec;   // a query on a copy: no play events
     GameState g = active;
     return PayMana(g, {}, c);   // the exact payment (sweep 2), on a copy
 }

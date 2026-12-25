@@ -1429,7 +1429,19 @@ bool LiveCanPay(const GameState& s, GameState responder, const ManaCost& cost)
             break;
         }
     }
-    return AvailableManaPool(responder).CanPay(cost);
+    // THE EXACT PAYMENT (duel Claude-play sweep 2, 2026-12-25; opresp::PayMana's shape): the executor's real payer on
+    // this copy -- the shared payment when the flat pool allows it, else the direct payer. The flat pool alone is
+    // optimistic about colour (a dual's `wild` pays any pip; a colored_creature_only land pays a noncreature spell), so
+    // it is never the answer by itself. A probe: no play events, no reveals.
+    TapSpeculationScope spec;
+    RevealLogPause pause;
+    ManaPool pool = AvailableManaPool(responder);
+    if (pool.CanPay(cost))
+    {
+        GameState trial = responder;
+        if (TapForCostSharedOnce(trial, cost, /*for_creature=*/false, 0, &pool, /*honor_legacy_cco=*/false)) { return true; }
+    }
+    return TapForCostDirect(responder, cost, /*for_creature=*/false);
 }
 
 void RebuildAttackers(const GameState& s, const std::vector<int>& nums, int declared_n, std::vector<int>& atk_idx,

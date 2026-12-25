@@ -1950,9 +1950,19 @@ RespCtx::OwnerPay FovCostOp(RespCtx& r, int card, bool pitched)
         {
             if (const CardDefinition* d = CardDatabase::Instance().LookupCached(*c))
             {
+                // The exact payment (duel Claude-play sweep 2; LiveCanPay's shape, which offered the cast): the shared
+                // payment when the flat pool allows it, else the direct payer, each on a trial copy.
                 ManaPool pool = AvailableManaPool(st);
-                TapForCostSharedOnce(st, d->card.m_mana_cost, /*for_creature=*/false, 0, &pool,
-                                     /*honor_legacy_cco=*/false);
+                GameState trial = st;
+                if (pool.CanPay(d->card.m_mana_cost)
+                    && TapForCostSharedOnce(trial, d->card.m_mana_cost, /*for_creature=*/false, 0, &pool,
+                                            /*honor_legacy_cco=*/false))
+                { st = std::move(trial); }
+                else
+                {
+                    trial = st;
+                    if (TapForCostDirect(trial, d->card.m_mana_cost, /*for_creature=*/false)) { st = std::move(trial); }
+                }
             }
             return;
         }
