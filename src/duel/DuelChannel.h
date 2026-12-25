@@ -11,10 +11,12 @@
 #include "../core/GameState.h"
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -79,6 +81,9 @@ struct Given
     // emblem counters as projected (Diff reports what grew).
     std::vector<int> graveyard;
     std::vector<std::pair<std::string, int>> emblems;
+    // W3-LDF review: the zone-view hand as projected (numbers). DiffZones names a card of it that left for a public
+    // zone without a recorded real-hand op (LDF-HAND-UNSCOPED: a hand effect resolved outside RealHandScope).
+    std::vector<int> zone_hand;
 };
 
 // What a side's effects may do to the other across the channel (spec arm A = Damage: life only).
@@ -770,13 +775,23 @@ struct ForecastRemoval
     std::uint8_t dest = 0;  // where the line put it: 0 graveyard (a token: gone), 1 hand, 2 exile, 3 library
     int pos = 0;            // dest 3: its position from the top of the line's projected library (0 = top)
 };
+// THREAD-SAFE (W3-LDF review): a side's forecast is also read from scratch threads (the duel scratch-race forecast
+// follow-up installs it in FovForecast's active-side copy and the own-end-step sweep playout), so the set-keyed cache is
+// guarded: the map under `mu`, each entry built exactly once (std::call_once) outside the lock, every reader of the
+// same set waiting for that one build. A single-threaded reader sees exactly what an unguarded cache would give.
 struct ForecastRemovalAlt
 {
+    struct Entry
+    {
+        std::once_flag once;
+        std::vector<ForecastTurn> turns;
+    };
     // make(removed): the forecast played without `removed`. Set by MakeForecast; a unit test may set its own.
     std::function<std::vector<ForecastTurn>(const std::vector<ForecastRemoval>&)> make;
-    // Keyed by (num, dest, pos) of every removal, sorted.
-    mutable std::map<std::vector<std::array<int, 3>>, std::vector<ForecastTurn>> cache;
-    mutable long long made = 0;     // instrumentation: distinct sets played
+    // Keyed by (num, dest, pos) of every removal, sorted. Entries are never erased (the returned turns stay valid).
+    mutable std::mutex mu;
+    mutable std::map<std::vector<std::array<int, 3>>, std::shared_ptr<Entry>> cache;
+    mutable std::atomic<long long> made{ 0 };   // instrumentation: distinct sets played
 };
 struct Forecast
 {
@@ -828,7 +843,11 @@ void ApplyForecastRemovals(GameState& st, const std::vector<ForecastRemoval>& re
 //     LDF-GY-OTHER (a projected graveyard card that left for any zone but exile), LDF-DISCARD-MISSING (a Discard of a card
 //     the owner no longer holds: the turn-start copy went stale after a response), LDF-SCORER-ZONES (the FoV scorer's
 //     forecast views and the development forecast carry no zones: their models of the other side see no graveyard or
-//     hand), LDF-OWNER-DISCARD (above).
+//     hand), LDF-OWNER-DISCARD (above), LDF-HAND-UNSCOPED (review: a zone-view hand card that left for a public zone
+//     with no recorded op -- a hand effect resolved on the SAMPLE outside RealHandScope, e.g. in a window of the other
+//     side's turn, where no real hand is installed: nothing reaches the owner).
+//   * WITH THE E8 LIBRARY (a reader): Project makes the hand the known cards plus the pool cards the E8 library left out,
+//     so no hidden card sits in both zones; Diff's E8 mill count skips a card that crossed as a Discard.
 enum ZoneBits : std::uint8_t
 {
     kZoneGraveyard = 1,   // the other side's list reads this side's graveyard

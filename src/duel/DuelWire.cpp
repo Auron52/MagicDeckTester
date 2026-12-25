@@ -480,6 +480,7 @@ json GivenToJson(const Given& g)
         j["loyalty"] = std::move(loy);
     }
     if (!g.graveyard.empty()) { j["graveyard"] = g.graveyard; }   // W3-LDF (optional: absent = no zone view)
+    if (!g.zone_hand.empty()) { j["zone_hand"] = g.zone_hand; }
     if (!g.emblems.empty())
     {
         json e = json::array();
@@ -501,6 +502,7 @@ Given GivenFromJson(const json& j)
     if (j.contains("loyalty"))
     { for (const json& p : j.at("loyalty")) { g.loyalty.emplace_back(p.at(0).get<int>(), p.at(1).get<int>()); } }
     if (j.contains("graveyard")) { g.graveyard = j.at("graveyard").get<std::vector<int>>(); }   // W3-LDF
+    if (j.contains("zone_hand")) { g.zone_hand = j.at("zone_hand").get<std::vector<int>>(); }
     if (j.contains("emblems"))
     { for (const json& e : j.at("emblems")) { g.emblems.emplace_back(e.at(0).get<std::string>(), e.at(1).get<int>()); } }
     return g;

@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <memory>
+#include <mutex>
 #include <vector>
 
 namespace duel
@@ -71,15 +73,22 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
         for (const ForecastRemoval& r : removed) { removed_nums->push_back(r.num); }
     }
     const ForecastRemovalAlt& ra = *fc.removal;
-    auto it = ra.cache.find(key);
-    if (it == ra.cache.end())
+    std::shared_ptr<ForecastRemovalAlt::Entry> entry;
     {
-        // A pure function of the forecast's frozen inputs and `removed` (MakeForecast's maker plays it on a fresh
-        // scratch thread prepared as the forecast's own), so when it is first read cannot change what it returns.
-        it = ra.cache.emplace(std::move(key), ra.make(removed)).first;
-        ++ra.made;
+        std::lock_guard<std::mutex> lock(ra.mu);
+        std::shared_ptr<ForecastRemovalAlt::Entry>& slot = ra.cache[key];
+        if (!slot) { slot = std::make_shared<ForecastRemovalAlt::Entry>(); }
+        entry = slot;
     }
-    return &it->second;
+    // A pure function of the forecast's frozen inputs and `removed` (MakeForecast's maker plays it on a fresh scratch
+    // thread prepared as the forecast's own), so when -- and on which thread -- it is first read cannot change what it
+    // returns. Built once, outside the map lock (a build plays a forecast game).
+    std::call_once(entry->once, [&]
+    {
+        entry->turns = ra.make(removed);
+        ra.made.fetch_add(1, std::memory_order_relaxed);
+    });
+    return &entry->turns;   // the entry lives in the cache as long as the forecast does
 }
 
 void ApplyForecastRemovals(GameState& st, const std::vector<ForecastRemoval>& removed)

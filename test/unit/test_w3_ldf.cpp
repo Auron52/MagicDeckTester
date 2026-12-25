@@ -10,7 +10,7 @@
 
 #include <algorithm>
 #include <cstdint>
-
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -191,7 +191,7 @@ TEST_CASE("W3-LDF a line that destroyed their land reads the forecast played wit
         GameState a = line({ 20 }, {});
         CHECK(duel::LookaheadOpponentCombat(a));
         CHECK(calls.size() == 1);                   // the same set: cached, not played again
-        CHECK(ra->made == 1);
+        CHECK(ra->made.load() == 1);
     }
     {
         GameState a = line({ 21 }, {});
@@ -541,5 +541,76 @@ TEST_CASE("W3-LDF the zone messages: Diff emits them, Apply plays them in the ow
     emblem.amount = 1;
     emblem.name = "draw_life_loss";
     CHECK(!duel::ApplyZoneMsg(w, emblem, nullptr));   // no crossing emblem on this base (W1-2 adds it)
+    duel::t_zone_gap = nullptr;
+}
+
+// W3-LDF review: with an E8 library in the same view (a library reader), the zone-view hand is the known cards plus the
+// pool cards that library left out, so no hidden card is in both zones.
+TEST_CASE("W3-LDF review: Project keeps the hidden multiset exact when the view also carries the E8 library")
+{
+    EnsureCardsLoadedLdf();
+    GameState o = OwnerLdf();
+    o.duel_send_zones = static_cast<std::uint8_t>(duel::kZoneGraveyard | duel::kZoneHand);
+    duel::PublicView v;
+    v.life = 20;
+    duel::FillZoneView(o, v);
+    v.has_library = true;   // the E8 determinisation: 3 of the 5 pool cards (library size 3)
+    v.library = { CardLdf("Forest", kPL + 6), CardLdf("Forest", kPL + 8), CardLdf("Forest", kPL + 9) };
+    GameState r = FreshLdf();
+    const duel::Given g = duel::Project(r, v);
+    REQUIRE(r.players[1].hand.size() == 3);
+    CHECK(r.players[1].hand[0].m_number == kPL + 5);   // the known card
+    CHECK(HiddenLdf(r.players[1]) == std::vector<int>{ kPL + 5, kPL + 6, kPL + 7, kPL + 8, kPL + 9, kPL + 10 });
+    CHECK(HasLdf(r.players[1].hand, kPL + 7));
+    CHECK(HasLdf(r.players[1].hand, kPL + 10));
+    CHECK(g.zone_hand.size() == 3);
+}
+
+// W3-LDF review: a zone-view hand card that leaves for a public zone with no recorded real-hand op is named (a hand
+// effect that resolved on the sample outside RealHandScope reaches nobody); an owner-choice discard op covers it.
+TEST_CASE("W3-LDF review: DiffZones names a sample hand card taken outside the real-hand scope")
+{
+    EnsureCardsLoadedLdf();
+    GameState o = OwnerLdf();
+    o.duel_send_zones = static_cast<std::uint8_t>(duel::kZoneGraveyard | duel::kZoneHand);
+    duel::PublicView v;
+    v.life = 20;
+    duel::FillZoneView(o, v);
+    GameState r = FreshLdf();
+    const duel::Given g = duel::Project(r, v);
+    REQUIRE(r.players[1].hand.size() == 3);
+    duel::t_zone_gap = &CountGapLdf;
+    g_ldf_gaps = 0;
+    GameState d = r;
+    const int taken = d.players[1].hand[1].m_number;
+    d.players[1].graveyard.push_back(d.players[1].hand[1]);
+    d.players[1].hand.erase(d.players[1].hand.begin() + 1);
+    {
+        std::vector<duel::Msg> out;
+        std::vector<std::string> notes;
+        duel::DiffZones(d, g, out, &notes);
+        CHECK(out.empty());
+        REQUIRE(notes.size() == 1);
+        CHECK(notes[0].find("LDF-HAND-UNSCOPED #" + std::to_string(taken - kPL)) != std::string::npos);
+        CHECK(g_ldf_gaps == 1);
+    }
+    {
+        GameState m = r;   // moved into the library (a re-deal): still hidden, not a departure
+        m.players[1].library.push_back(m.players[1].hand[2]);
+        m.players[1].hand.erase(m.players[1].hand.begin() + 2);
+        std::vector<duel::Msg> out;
+        std::vector<std::string> notes;
+        duel::DiffZones(m, g, out, &notes);
+        CHECK(notes.empty());
+    }
+    d.duel_zone_ops = { (2 << 16) | 1 };   // Syphon Mind's owner-choice discard resolved on the sample: covered
+    {
+        std::vector<duel::Msg> out;
+        std::vector<std::string> notes;
+        duel::DiffZones(d, g, out, &notes);
+        REQUIRE(out.size() == 1);
+        CHECK(out[0].kind == duel::MsgKind::DiscardOwner);
+        CHECK(notes.empty());
+    }
     duel::t_zone_gap = nullptr;
 }
