@@ -89,13 +89,67 @@ turns stay passive (GameEngine runs the hook in rollouts only), so the forecast 
 against EE's board as it stands. A correctness fix of the opponent model (the copy now searches as the side it models):
 no lever. It moves duel play wherever a development forecast runs (`develop` on, the default).
 
-Same class, NOT changed here (open): the other scratch-thread engine copies -- the FoV / generic-window scorer
-(`FovForecast`), the searched variant choice (`SearchVariants`) and the boundary scorer (`SearchBoundary`) -- also run
-their copies' searches with no race hook armed (the last arms only the land / fetch / tutor switches, and plays the
-opponent's combat through its own `between`). `FovForecast` plays both sides' real turns, so its top level has a clock;
-only the searches inside it lack one. Arming them changes their scores and needs its own measurement. The forecast
-copy also still lacks the side's other duel switches (`t_land_life`, `t_fetch_mode`, `t_ee_tutor`, ...), which
-`AgreeProbe` already installs for its probe; noted, not changed.
+**Same class, every other scratch-thread copy (FIXED, branch `wip/duel-scratch-race`).** The other scratch-thread engine
+copies -- the FoV / generic-window scorer (`FovForecast`, both sides), the searched variant choice (`SearchVariants`:
+the Force pitch, the resolution choices) and the boundary playouts (`SearchBoundary`: the fetch crack, the gifts, the
+sweep windows, the crack-shuffle response) -- also searched with no race hook, and without the side's other duel switches
+(the boundary playouts set five of them by hand, with no hook and no Devil model; the forecast copy had none of them).
+Audit: those are the only scratch engine copies (all in `src/duel/DuelRunner.cpp`; `ComputeMulligan` is goldfish by
+design, `FreshXAi` only builds an engine, `AgreeProbe` deliberately replays X's LIVE switches on X's thread).
+
+**Fix.** One shared helper in `src/duel/DuelRunner.cpp`: `DuelSwitches` (read / install the thread-locals a side's own
+thread sets after its mulligan: `t_lookahead` + `duelhook::t_opp_combat`, `t_land_life`, `t_fetch_mode`, `t_ee_tutor`,
+`t_ee_cast_draft`, `t_vexing_defender`, `t_orchard_tap`, `t_gift_pin`), `ModelSwitchesOf(cfg, budget_ms)` (built from the
+side's config exactly as `RunDuel`'s `begin`: the race lookahead with its `blocks` / `respond`, unlimited iff the budget
+the copy really searches at is 0; the Orchard switch iff the side gifts and the deck holds one), and `ScratchModelScope`
+(RAII: installs it on the scratch thread, restores the thread's previous switches after; a pooled thread runs other work
+later). Applied at PlayForecast (replacing the hook-only arm above), FovForecast (one scope per side, opened at its first
+ply on its scratch thread), SearchVariants and SearchBoundary (budget: the side's model settings when it has them, else
+its turn budget). The `between` lambdas of the crack-shuffle response and the own-end sweep window now save and restore
+the playout's lookahead instead of clearing it. Left out by design: the per-turn hooks of the side's REAL turn
+(`t_devil`, `t_annihilator`, the response hooks, `t_lookahead.forecast`, `nck::t_k`: forecasts decide with one sample),
+the block prune (needs both sides' trick lists; default off), and a development forecast of the other side inside a copy
+(see "Open: the copies' forecast of the other side" below). A correctness fix of the opponent model: no lever, no flag.
+
+**Tests** (`test/unit/test_duel_sweep_s1.cpp`): `Duel scratch race: every scratch-thread copy of a side searches with
+that side's clock and switches` (Merfolk at 4 life, no blocker, against EE's Opalescence-animated Wave + Presence; per
+site, race on: hook armed and calls > 0, deaths > 0 for Merfolk's copies; race off: no hook, 0 calls; every switch equals
+the config's) and `... a scratch copy of a Forbidden Orchard deck taps the Orchard as printed iff the side gifts`.
+Race-on hook calls / deaths per site: variants 15,810 / 3,026, boundary 6,472 / 1,410, fov_x (EE) 167 / 0, fov_y
+9,207 / 1,055. Fail-without: with `ModelSwitchesOf` stubbed to return `DuelSwitches{}` the focused run fails 3 of
+11 test cases (both new tests and the S1 forecast test; 76 of 408 assertions: every site's hook 0 calls, every switch
+at its default); with the fix all 11 pass, and the full `mtg-test` passes 4,986 / 4,986 test cases.
+
+**Measurements** (before = the S1 binary bd5bfca2e; after = 2788514a2; Release, 1-2 lane slots; CPU, since box loads
+differed):
+* h22 replay (Merfolk claude-play picks vs EE AI): before rc=70 (decision dump at pick 22), 604 s wall, 490 s CPU, 40
+  forecast games, 823,135 forecast units; after the game ENDS inside the recorded picks (EE wins in round 6), 666 s wall,
+  656 s CPU, 48 forecast games, 1,456,362 forecast units. EE's play moved, so the cost is not comparable 1:1.
+* AI-vs-AI pair (`build/scratch/s1/aivai.json`): EE-vs-Merfolk digest unchanged (39f23f683ada7605), units 5,430,931 ->
+  6,267,977 (+15%), CPU unchanged (1,757 s); Merfolk-vs-EE digest 12c444b4d568ebf9 -> 80c3af8059a3cba7 (EE's side moved,
+  Merfolk's side digest unchanged), units 4,987,567 -> 6,046,267, CPU 1,927 -> 2,460 s (+28%). Merfolk wins in round 5
+  in all four games. The cost rises because copies that used to coast now search lines in which they are attacked; the
+  pooled census A/B decides the per-deck aggregate.
+
+**Open: the copies' forecast of the other side.** A side's REAL turn searches with its development forecast of the other
+side installed (`t_lookahead.forecast`, `develop` on by default): in its rollouts the other side's board grows as
+forecast. No scratch copy installs one, so inside a copy the other side's board attacks as it stands. Per site:
+* `FovForecast`, X's copy (the rest of X's CURRENT turn, then X's later plies): X's live forecast exists and is installed
+  on X's thread at that moment (the window runs inside X's turn), so the copy that predicts X's continuation searches
+  differently from X itself. Fix: capture `t_lookahead.forecast` on X's thread when the window opens and install it in
+  `x_scope` (its turn index k = turn - base + 1 also covers X's later plies, up to `develop_turns`). No new forecast
+  game; cost = the extra search a growing board causes. Requires the counterfactual alternatives (`ForecastAlt::Turns`,
+  lazy, `mutable`, unsynchronised) to be made thread-safe or forced first, since a scratch thread would now read them.
+* `SweepWindow` at our own end step: X's current forecast is already passed in and used for the projected opponent turn
+  (`between`, k = 1), but the playout of X's next turn searches without it (k = 2 applies). Fix: install the same
+  forecast in the playout's scope after `between`. No new forecast game; same thread-safety requirement.
+* `FovForecast`'s Y copy, `SearchVariants` (Y's continuation on X's turn), and the fetch crack / gifts at the end of the
+  other side's turn: the forecast the side's real next turn will use does not exist yet; it is made later, from a board
+  the candidate changes. Faithful = one forecast per candidate (a `develop_turns`-turn game of the other side at its model
+  budget each, the costliest unit in these duels); cheap approximation = keep the side's last forecast alive and install
+  it with the turn offset (stale by one turn, candidate-independent). A cost/fidelity call for the USER.
+* `PlayForecast` (a forecast inside a forecast) and the crack-shuffle response (explicitly forecast-free): recursive /
+  by design; not proposed.
 
 `MTG_DUEL_FC_TRACE=1` now also prints, per forecast, whether the scratch thread had a hook before the forecast armed one,
 and per forecast turn: both life totals, the lookahead hook's calls / attacks / kills in that turn, and the other side's
