@@ -116,4 +116,113 @@ Its cost is 0.6% of the ON arm (elves 3.1%: 4.2M checks). The OFF arm's CPU is i
 untouched (`NcGuardOn()` still gates the rung back ON under NC; the demand reads the bound sequence's casts matched to
 the hand now and the visible board, and its unit test pins identity under a different hidden library order).
 
-(sections 5-8 below)
+## 5. The deletion (commit `271fabff9`), re-measured as a play change
+
+With the A/B at net 0 on every deck and no slower game, the line-keep rung's non-NC paths go:
+
+* `MTG_LINE_PAYER_ONECAST` defaults **ON**.
+* `linepay::LineKeepRetired()` = `LiveOn() && !NcGuardOn()`: wherever the line payer is live and the NC guard is off,
+  `LineReducerKeepHold` (`ManaPayment.cpp`, `TapForCostSharedCore`) is never entered, in every context (search, real
+  play, rollouts, walks). That was the payer's ONLY use of the oracle's `manaoracle::MinimalPayments`, so outside NC the
+  payer no longer runs any oracle code. What is left of `MinimalPayments` outside the oracle: the rung under NC or with
+  `MTG_LINE_PAYER=0`, and the observer audit in `AIEngine.cpp` (diagnostic, under `CopyApplyIsolation`).
+* Removed: the drop bits `kDropCrit`, `kDropCritMulti`, `kDropRock`, `kDropSeqWalk`, `kDropLineKeep`,
+  `kDropRolloutLineKeep`, `kDropLineKeepAll`; `RolloutRungDropped`, `GlobalRungDropped`, `t_bind_drop` /
+  `BindDropScope` (and its two uses in `TurnSolver.cpp`, which now call `LineKeepBound` directly); the rung's per-sub-mode
+  `RungDropped(kDropCritMulti)` / `RungDropped(kDropSeqWalk)` tests. `MTG_LINE_PAYER_DROP` keeps only the adopted bits
+  16/32/64.
+* Kept: the rung itself, for NC and for `MTG_LINE_PAYER=0` (the native payer). Under NC the line backtracker cannot
+  re-choose a payment made before a hidden event, so the rung is still the forward-looking guard there.
+
+Identity of the deletion binary (`mtg.x1`) against the measured config (`mtg.o2` + `ONECAST=1 DROP=767`):
+
+| check | games | result |
+|---|---|---|
+| 12,000-game A/B set, x1 default vs o2 ON arm | 12,000 | digest- and unit-identical on all 30 jobs |
+| 520-game corpus, x1 default vs o2 ON arm | 520 | identical |
+| corpus with `MTG_LINE_REDUCER_KEEP_STATS=1` | 520 | identical; rung trials=0 fired=0 |
+| corpus with `MTG_LINE_PAYER=0`, x1 vs o2 | 520 | identical (the native payer untouched) |
+| NC (`MTG_NC_SEARCH=1`), stompy/bruna/selesnya x 20, x1 default vs o2 `ONECAST=1` | 60 | identical (the rung untouched under NC) |
+| scenarios (x1) | 797 | 797/797 pass, and 797/797 with `MTG_LINE_PAYER_ONECAST=0` |
+| full `mtg-test` unit target (built, run through `box_lane`) | 5,415 cases / 3,893,140 assertions | all pass |
+
+So the deletion IS the measured ON arm: its re-measure as a play change is section 3's table (net 0 on every deck,
+user CPU -0.8%). The unit target needed one change: 18 test cases in seven rung test files exercise the rung directly,
+so they now pin `linepay::LiveForce native(0)` (the rung as it runs with the line payer off or under NC).
+
+## 6. The cost with the memo (`MTG_LINE_PAYER_MEMO`), and what else could be cut
+
+The memo agent's per-game memo of HookA's negative verdicts is landing separately (`wip/line-payer-perf-20261224`,
+`71d0cafa2` + `cbb342a40`). To measure the one-cast cost on top of it, `wip/line-payer-onecast-memo-20261224`
+(worktree `.claude/worktrees/line-payer-ocmemo`, pushed) = `cbb342a40` + this branch's commits through `cf70eaf26`
+(two keep-both header/test conflicts, no code conflict). Binary `mtg.m1`, the same 12,000 games, OFF = default, ON =
+`ONECAST=1 DROP=767`:
+
+| deck | CPU off s | CPU on s | one-cast s (memo) | one-cast s (no memo) | demand HookA s on (memo / no memo) |
+|---|---|---|---|---|---|
+| accomplished_alchemist | 1789.0 | 1735.8 | 7.6 | 7.6 | 8.4 / 8.8 |
+| bruna | 978.6 | 1103.1 | 3.2 | 3.3 | 1.6 / 2.4 |
+| burn | 84.1 | 93.4 | 0.2 | 0.2 | 0.0 / 0.0 |
+| elves | 128.4 | 137.0 | 1.8 | 1.6 | 0.5 / 0.5 |
+| five_colour | 2185.1 | 2465.3 | 2.9 | 2.9 | 0.4 / 0.4 |
+| hinata | 8853.3 | 8890.2 | 51.6 | 56.2 | 52.7 / 62.3 |
+| jumbo_cactuar | 318.5 | 327.3 | 0.9 | 1.0 | 0.6 / 1.7 |
+| maze_s_end | 2011.6 | 2095.1 | **157.1** | 200.5 | 97.2 / 141.5 |
+| nivmizzetcombo | 2262.7 | 2239.5 | 36.5 | 43.5 | 109.4 / 172.5 |
+| sea_creatures | 1068.6 | 1048.4 | 0.0 | 0.0 | 0.0 / 0.0 |
+| selesnya_lifegain | 235.2 | 240.5 | 0.4 | 0.4 | 0.2 / 0.2 |
+| shades | 624.5 | 614.2 | 2.1 | 2.6 | 2.9 / 15.1 |
+| stompy_surprise | 194.1 | 199.9 | 1.7 | 1.7 | 0.2 / 0.3 |
+| unpredictable_cyclone | 3049.8 | 3114.0 | 39.9 | 43.3 | 18.3 / 21.6 |
+| walls | 975.7 | 989.3 | 17.1 | 19.4 | 3.1 / 4.3 |
+| **ALL** | 24759.5 | 25293.1 | **323.1** | 384.1 | 295.3 / 431.6 |
+
+(`/usr/bin/time` user 24,578.5 s off, 25,097.8 s on; wall 14:02 vs 14:14.) Again **0 faster, 0 slower, every deck net
+0**, the same 10 job digests moved, and every job's average equals the no-memo runs on both arms (the memo is an
+identity fold). With the memo the one-cast step costs 323 s = **1.3% of the suite** (Maze's End 7.5%, NivMizzet 1.6%,
+walls 1.7%, everything else <= 1.3%). The +-10% per-deck CPU swings between the two arms on decks where the step costs
+under 3 s (bruna, burn, five_colour) are box noise: another session's 836-job regression run and the lane shared the
+box with parts of these runs. The step's own timer is the measurement.
+
+The memo took Maze's step from 200 s to 157 s, less than the 79% repeat share in the 16-game trace suggested: many of
+the repeats differ in the parts of the board the memo compares exactly. What is left in Maze is ~65 s of scratch
+payment + pass-1 walk (1.08M checks at ~60 us) and ~90 s of pass-2 backtracking. I looked for an exact cut in the
+backtrack and did not find a cheap one. Two ideas fail: skipping the native payment of this cast at level 0, or
+searching only this cast's alternatives. The semantics require that native-plus-a-repaired-rest wins whenever it
+realises, so the native subtree has to be explored, and an exhausted search is exactly the case where it is fully
+explored. Checking the rest walk from the unpaid board is not a necessary condition either, because the backtrack also
+re-chooses the rest's payments. The remaining routes all change play or duplicate the memo agent's work, so I left
+them for a decision:
+(a) extend the memo to the whole one-cast verdict (board + cast + known rest), the memo agent's mechanism;
+(b) price the one-cast pass-2 nodes into the search budget (`ChargeDecisionUnits`), a re-price that is inert at
+unlimited budget and needs a held-out A/B;
+(c) skip pass 1's second native payment by carrying the scratch payment over. It saves ~1 payment per check, but the
+real payment logs and moves cards in ways a mana-delta copy does not reproduce, so it is not byte-safe without more
+work.
+
+## 7. Recommendation
+
+* **Adopt `271fabff9`**: one-cast demand ON, the line-keep rung retired outside NC. Every deck is net 0 on 12,000
+  held-out games, the step is identical to the measured arm, and the payer no longer runs oracle code
+  (`MinimalPayments`) outside NC. It fixes the one game bit 512 lost (niv gi290: T5 kept). The cost is a ~1.3-1.5%
+  suite CPU increase concentrated in Maze's End (7.5% with the memo, 9.0% without). The rung itself measured no CPU, so
+  the trade is CPU for convergence (one payment description, no oracle reuse), which the USER's "I would rather cost
+  CPU than quality" covers. Maze is the deck to watch.
+* Land it after (or with) the memo: the two compose cleanly and the memo cuts 16% of the step's cost (22% in Maze).
+* Under NC nothing changes in outcomes (500/500 identical); the step costs 0.6% there (elves 3.1%). It could be
+  switched off under NC for CPU alone, but I kept it on: it is non-clairvoyant by construction and it is the NC-side
+  replacement the rung will eventually need.
+* GT: it is a play change. Win turns are unchanged on all 12,000 games, but 10 of the 30 job digests moved (a game's
+  line changed). So smoke/regression GT must be accepted when it lands. I did not accept it here, per the brief.
+
+## 8. Files and commits
+
+* `cf70eaf26` one-cast demand (default off) + unit test; `271fabff9` default ON + rung retired outside NC + test pins;
+  this report.
+* Code: `src/ai/LinePayProbe.{h,cpp}` (`OneCastPay`, `OneCastOn`, `LineKeepRetired`, stats `oc_*`),
+  `src/ai/TurnSolver.cpp` (`LinePayKnownRest` / `LinePayWalkRest` / `LinePayOneCastRest`, the `apply_one` call),
+  `src/ai/ManaPayment.cpp` (rung gate, `[lkx]` plan/seq trace line), `test/unit/test_line_payer.cpp`, seven rung test
+  files (`LiveForce(0)` pins).
+* Tools: `logs/line-payer/oc_stats.py` (per-deck one-cast cost from a run).
+* Scratch (`build/scratch/line-payer-onecast/`): `ab.{off,on767,x1}`, `abm.{off,on767}`, `ncab.{off,on}`,
+  `cs2.*`/`cs3.*`/`cs3o2.*` (corpus), `ncid.{x1,o2}`, `maze_ev.jsonl` (Maze trace), binaries `mtg.{o2,x1,m1}`.
