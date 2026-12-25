@@ -7846,7 +7846,8 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // the definition, so it does NOT carry m_is_staged -- the gate MUST read hand_card. Inert (colour
     // empty, cast_from_hand unused) for every non-impulse spell.
     entry.chosen_float_color = chosen_float_color;
-    entry.cast_from_hand     = !riders.cast_from_top && !from_exile && !(*hand_card_p).m_is_staged;
+    entry.cast_from_hand     = CastOriginIsHand(riders.cast_from_top, from_exile, (*hand_card_p).m_is_staged,
+                                                false, false);
     // Aura (Bogles): carry the searched creature to enchant so EffectHandler's aura-enter branch sets
     // aura_attached_to to the same creature the rollout's apply_one did (lockstep). 0 = not an aura /
     // heuristic fallback (ResolveEnchantTarget). Inert for every non-aura spell.
@@ -8863,6 +8864,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         tok_entry.type             = StackEntry::EntryType::Spell;
         tok_entry.source           = tok;
         tok_entry.controller_index = state.active_player_index;
+        tok_entry.cast_from_hand   = false;   // a replicate COPY is never cast (CR 702.56a / 707.10): no Wild Pair
         state.stack.push_back(std::move(tok_entry));
     }
 
