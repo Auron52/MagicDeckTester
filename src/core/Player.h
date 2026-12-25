@@ -149,6 +149,18 @@ struct Player
     // tripwire). Folded into BuildSimKey only for the vanished case and only while a hand card reads
     // it, so every existing deck keeps its exact prior key.
     bool land_entered_this_turn    = false;
+    // P24 (Veil of Summer). Both per-turn, reset at BOTH untap sites (GameEngine::UntapStep, TurnSolver::
+    // SimulateEndAndStartNextTurn) for both players; both 0 for every player of every deck without the card.
+    //   * colors_cast_this_turn: Card::Bit(Color) mask of the colours of the spells this player has CAST this turn
+    //     (copies are not cast). Read by Veil's "if an opponent has cast a blue or black spell this turn". WRITER: the
+    //     duel layer records the other side's casts it sees (DEFERRED with W3-r45; goldfish's passive opponent casts
+    //     nothing, so 0 there is exact). Bits 0-4 used (WUBRG), so a uint8 holds it.
+    //   * hexproof_from_colors_this_turn: the same mask -- this player has hexproof from those colours (an
+    //     opponent's spell or ability of such a colour can't target it; PlayerHexproofFromBlocks).
+    // Folded into dominance::Build and BuildSimKey when nonzero. Player 224 -> 232 (COMPUTED: the 4 bools above end at
+    // 124; these 2 bytes + 2 pad keep the next int at 128, so the int block ends at 156 and the vectors start at 160).
+    std::uint8_t colors_cast_this_turn          = 0;
+    std::uint8_t hexproof_from_colors_this_turn = 0;
     // EMBLEMS granting "Creatures you control get +1/+1" (CR 114; Gideon, Ally of Zendikar -4).
     // Held as a COUNT of stacked emblems rather than a bool: two Gideons each ultimating give
     // +2/+2, and CR 114.3 makes an emblem a permanent-for-the-rest-of-the-game object with no

@@ -23583,6 +23583,7 @@ static std::uint64_t ActionFoldSig(const Action& a)
         FoldMix(h, static_cast<std::uint64_t>(a.remand_slot));
         if (!a.remand_chain_by.empty())
         { FoldMix(h, static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(&a.remand_chain_by.str()))); }
+        if (a.remand_lock_resolves) { FoldMix(h, 0x5652454Cull); }   // P24 "VREL": the lock's resolving shape (set only)
     }
     // RIPPLE chain pins (Shadowborn INT-3): folded only when set -> every other deck is byte-identical.
     if (a.ripple_pinned)
@@ -46858,7 +46859,8 @@ static bool LegendKeepOldDominates(const GameState& state, int me, const CardDef
         || q.marked_for_destruction || q.temp_power_bonus != 0 || q.temp_tough_bonus != 0
         || q.charge_counters != 0 || q.verse_counters != 0 || q.storage_counters != 0 || q.loyalty != 0
         || q.loyalty_activated_this_turn || q.temp_haste || q.temp_lifelink || q.temp_double_strike
-        || q.temp_vigilance || q.temp_evasion != 0 || q.temp_indestructible || q.temp_hexproof || q.exile_at_end
+        || q.temp_vigilance || q.temp_evasion != 0 || q.temp_indestructible || q.temp_hexproof
+        || q.TempHexproofFromMask() != 0 || q.exile_at_end
         || q.sac_at_end_step
         || q.destroy_at_end_if_attacked || q.return_at_end_step || q.AttacksThisTurn() != 0 || q.is_animated
         || !static_cast<const std::string&>(q.copy_printed_name).empty() || q.chosen_color != -1
@@ -50894,6 +50896,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     {
                         k ^= p.temp_indestructible ? 0x1D357ull : 0ull;
                         k ^= p.temp_hexproof ? 0x4E8971ull : 0ull;   // P3
+                        k ^= p.TempHexproofFromMask() != 0 ? (0x56E11ull * p.TempHexproofFromMask()) : 0ull;   // P24
                         if (std::find(seen_keys.begin(), seen_keys.end(), k) != seen_keys.end()) { continue; }
                         seen_keys.push_back(k);
                     }
@@ -62975,6 +62978,16 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     }
                 }
             }
+            // P24: a turn-lock card in hand that has not resolved yet (see the shape note below).
+            bool rm_lock_card_in_hand = false;
+            if (!SpellsUncounterableLockNow(state, state.active_player_index))
+            {
+                for (int i = 0; i < n && !rm_lock_card_in_hand; ++i)
+                {
+                    const CardDefinition* ld = CardDatabase::Instance().LookupCached(ap.hand[i]);
+                    rm_lock_card_in_hand = ld != nullptr && ld->params.spells_cant_be_countered_this_turn;
+                }
+            }
             for (int r : rm_slots)
             {
                 const CardDefinition* rd = CardDatabase::Instance().LookupCached(ap.hand[r]);
@@ -62985,50 +62998,64 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     if (!CounterRiderCanTarget(state, state.active_player_index, *rd, *actions[p].def)
                         && (!rd->params.modal_counter_or_destroy_by_controller_graveyard
                             || HumanPlayActive())) { continue; }
-                    Action v = actions[p];               // copy BEFORE push_back (reallocation)
-                    v.remand_by   = ap.hand[r].m_name;
-                    v.remand_slot = r;
-                    AddManaCost(v.cost, rc);             // ONE bill (the splice idiom); recompute twin:
+                    Action v0 = actions[p];              // copy BEFORE push_back (reallocation)
+                    v0.remand_by   = ap.hand[r].m_name;
+                    v0.remand_slot = r;
+                    AddManaCost(v0.cost, rc);            // ONE bill (the splice idiom); recompute twin:
                                                          // AddRemandRiderCost at every recompute site
                     // The hand loop's emission prune, on the COMBINED bill: a variant whose total
                     // exceeds the turn's optimistic mana (an upper bound, or "no ceiling" whenever
                     // the budget could grow) can never be paid, so it never reaches a rollout --
                     // emitting it only widens the odometer it is rejected from.
-                    if (g_emit_prune && v.cost.ManaValue() > mana_ceiling) { continue; }
-                    // P24 / E42: X resolves after the rider when it can't be countered NOW (the emission state).
-                    const bool x_resolves = SpellUncounterableNow(state, *v.def, state.active_player_index);
-                    v.is_draw     = rd->params.draw > 0
-                        || (x_resolves && v.is_draw);
-                    v.equiv_tag   = 0;
-                    v.equiv_ord   = 0;
-                    v.breakpoint_casts.clear();
-                    v.cont_pins.reset();
-                    if (x_resolves) { v.eval += re; actions.push_back(std::move(v)); continue; }
-                    v.eval                 = rd->params.counters_target_spell_to_hand ? re : 0;
-                    v.tutor_target         = InternedName();
-                    v.ponder_keep          = -1;
-                    v.devour_count         = -1;
-                    v.loyalty_ability      = -1;
-                    v.attach_equip_id      = 0;
-                    v.attach_equip_hand    = InternedName();
-                    v.attach_equip_hand_ord = 0;
-                    v.rock_mana            = ManaPool{};
-                    v.chosen_float_color   = InternedName();
-                    v.ritual_float         = 0;
-                    v.mint_gain            = 0;
-                    v.mint_hand_magnet     = false;
-                    v.mint_magnet          = false;
-                    v.direct_damage        = 0;
-                    v.haste_attack_power   = 0;
-                    v.haste_prowess        = false;
-                    v.vial_attack_power    = 0;
-                    v.cond_artifact_haste_power = 0;
-                    v.adds_durable_artifact = false;
-                    v.is_draw_until_nonland = false;
-                    v.discard_land_damage  = 0;
-                    v.max_casts_after      = -1;
-                    v.has_spectacle        = false;
-                    actions.push_back(std::move(v));
+                    if (g_emit_prune && v0.cost.ManaValue() > mana_ceiling) { continue; }
+                    // P24 / E42: the variant's SHAPE -- X resolves after the rider (its resolution kept, the rider
+                    // only adds its extras) when it can't be countered NOW, else X is countered (every resolution
+                    // projection cleared below). SpellUncounterableNow at the EMISSION state. While a turn-lock card
+                    // (Veil of Summer: spells_cant_be_countered_this_turn) sits in hand unresolved, the lock may be
+                    // set EARLIER IN THIS SAME PLAN, so both shapes are emitted and apply_one voids the one the rules
+                    // contradict at apply (CastRiders::remand_lock_resolves) -- both lines stay findable, neither is
+                    // mis-resolved. Only a lock card in hand widens the menu: byte-identical for every other deck.
+                    const bool printed_resolves = v0.def->params.cant_be_countered;
+                    const bool now_resolves = SpellUncounterableNow(state, *v0.def, state.active_player_index);
+                    const int  n_shapes = (!now_resolves && rm_lock_card_in_hand) ? 2 : 1;
+                    for (int shape = 0; shape < n_shapes; ++shape)
+                    {
+                        Action v = v0;
+                        const bool x_resolves = now_resolves || shape == 1;
+                        v.remand_lock_resolves = x_resolves && !printed_resolves;
+                        v.is_draw     = rd->params.draw > 0
+                            || (x_resolves && v.is_draw);
+                        v.equiv_tag   = 0;
+                        v.equiv_ord   = 0;
+                        v.breakpoint_casts.clear();
+                        v.cont_pins.reset();
+                        if (x_resolves) { v.eval += re; actions.push_back(std::move(v)); continue; }
+                        v.eval                 = rd->params.counters_target_spell_to_hand ? re : 0;
+                        v.tutor_target         = InternedName();
+                        v.ponder_keep          = -1;
+                        v.devour_count         = -1;
+                        v.loyalty_ability      = -1;
+                        v.attach_equip_id      = 0;
+                        v.attach_equip_hand    = InternedName();
+                        v.attach_equip_hand_ord = 0;
+                        v.rock_mana            = ManaPool{};
+                        v.chosen_float_color   = InternedName();
+                        v.ritual_float         = 0;
+                        v.mint_gain            = 0;
+                        v.mint_hand_magnet     = false;
+                        v.mint_magnet          = false;
+                        v.direct_damage        = 0;
+                        v.haste_attack_power   = 0;
+                        v.haste_prowess        = false;
+                        v.vial_attack_power    = 0;
+                        v.cond_artifact_haste_power = 0;
+                        v.adds_durable_artifact = false;
+                        v.is_draw_until_nonland = false;
+                        v.discard_land_damage  = 0;
+                        v.max_casts_after      = -1;
+                        v.has_spectacle        = false;
+                        actions.push_back(std::move(v));
+                    }
                 }
                 // The remand-only inert targets: "cast it, Remand it" (always countered -- an inert card is
                 // never can't-be-countered here; one that were would be skipped, it would resolve).
@@ -85275,6 +85302,16 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                                                cast_card->m_number);
             if (remand_chain_def == nullptr) { remand_def = nullptr; }
         }
+        // P24: THE RIDER VARIANT'S SHAPE vs THE RULES AT APPLY. A turn lock (Veil of Summer) set EARLIER in this plan
+        // makes X uncounterable now; the variant was emitted for the emission state as either the countered shape (X's
+        // resolution pins cleared) or the resolving one (CastRiders::remand_lock_resolves). While a lock card is in
+        // hand both shapes are emitted, so the one the rules contradict here is not a line: void it (nothing paid,
+        // nothing cast), rather than resolve X with cleared pins (an unsearched in-window pick) or counter a spell the
+        // rules protect. Never reached without a lock: the stamp and the lock part are both false for every other deck
+        // (a free walk's rider carries no stamp, and a printed "can't be countered" X is the printed shape).
+        if (remand_def != nullptr && remand_chain_def == nullptr && !riders.free_remand && !def.params.cant_be_countered
+            && SpellUncounterableNow(state, def, state.active_player_index) != riders.remand_lock_resolves)
+        { return; }
         // Cast-time guard for a risky alt payload (Reverent Silence): the search may commit it
         // from a node whose enabler diverges away in the realized line (commit-the-line
         // non-convergence, gi=212). Re-check the gate on the CURRENT board: if no enabler
@@ -88524,6 +88561,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // P3 Everybody Lives! (executor twin: EffectHandler's custom instant branch beside ApplyBorosCharm).
         if (!remand_countered && EverybodyLivesShaped(def.params))
         { ApplyEverybodyLives(state, def.params, def.card.m_name.str()); }
+        // P24 Veil of Summer (executor twin: EffectHandler's custom instant branch beside ApplyEverybodyLives).
+        if (!remand_countered && VeilShaped(def.params))
+        { ApplyVeilOfSummer(state, state.active_player_index, def.params, def.card.m_name.str()); }
         // P4 MODAL MODE-MASK: the plan the variant pinned (CastRiders::modal), the one shared resolver (executor twin:
         // EffectHandler's custom branch reading StackEntry::modal).
         if (!remand_countered && !def.params.modal_modes.empty())
@@ -93724,6 +93764,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         p.temp_evasion          = 0;       // ctrl_block until-EOT evasion (lockstep w/ CleanupStep)
         p.temp_indestructible   = false;
         p.temp_hexproof = false;   // P3 (lockstep with temp_indestructible)
+        p.SetTempHexproofFromMask(0);   // P24 Veil of Summer (lockstep with temp_hexproof)
         if (p.islandize_target == p.card.m_number) { p.islandize_target = 0; }
         p.is_animated           = false;
         p.animated_printed_types = false;   // qualifies the animation, so it expires with it (lockstep)
@@ -93848,6 +93889,9 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     state.players_cant_gain_life_this_turn = false;
     state.damage_cant_be_prevented_this_turn = false;
     state.turn_player_locks = 0;             // P3: Everybody Lives!'s this-turn locks (lockstep w/ GameEngine::UntapStep)
+    state.turn_player_locks2 = 0;            // P24: Veil of Summer's uncounterable lock (lockstep w/ GameEngine::UntapStep)
+    for (Player& pl : state.players)         // P24: Veil's per-turn records (lockstep w/ GameEngine::UntapStep)
+    { pl.colors_cast_this_turn = 0; pl.hexproof_from_colors_this_turn = 0; }
     state.noncreature_cast_lock = false;     // Ranger-Captain's lock (WP10d; lockstep w/ GameEngine::UntapStep)
     state.all_cast_lock_mask = 0;            // P11 cast lock (core/CastLock.h; lockstep w/ GameEngine::UntapStep)
     state.cant_attack_mask   = 0;            // P11 no-attack rider (kicked Orim's Chant / Oriss; same lockstep)
@@ -102021,6 +102065,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         if (!act.remand_by.empty())
                         { k += "#RM"; k += act.remand_by.str(); k += ':'; k += std::to_string(act.chosen_x); }
                         if (!act.remand_chain_by.empty()) { k += "#RC"; k += act.remand_chain_by.str(); }
+                        if (act.remand_lock_resolves) { k += "#RV"; }   // P24: the lock's resolving shape (set only)
                         // The ripple chain pins (Shadowborn INT-3; lockstep with PlanSignatureFast).
                         if (act.ripple_pinned)
                         {
@@ -122899,6 +122944,16 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
     if (state.noncreature_cast_lock) { Fold(k, 0xCA571C500ull); }
     // P3: Everybody Lives!'s this-turn locks (GameState::turn_player_locks): folded only when set.
     if (state.turn_player_locks != 0) { Fold(k, 0x5C0140 + static_cast<uint64_t>(state.turn_player_locks)); }
+    // P24: Veil of Summer's uncounterable lock and its per-player records: folded only when set.
+    if (state.turn_player_locks2 != 0) { Fold(k, 0x5C0240 + static_cast<uint64_t>(state.turn_player_locks2)); }
+    for (std::size_t pi24 = 0; pi24 < state.players.size(); ++pi24)
+    {
+        const Player& pl = state.players[pi24];
+        if (pl.colors_cast_this_turn != 0)
+        { Fold(k, 0xC0C470 + pi24); Fold(k, static_cast<uint64_t>(pl.colors_cast_this_turn)); }
+        if (pl.hexproof_from_colors_this_turn != 0)
+        { Fold(k, 0x4EF270 + pi24); Fold(k, static_cast<uint64_t>(pl.hexproof_from_colors_this_turn)); }
+    }
     // Screaming Nemesis's rest-of-game lock (GameState::cant_gain_life_rest_of_game_mask): folded only
     // when set, like the turn-scoped lock above -> every other deck keeps its exact prior key.
     if (state.cant_gain_life_rest_of_game_mask != 0)
@@ -123767,6 +123822,8 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         if (perm.temp_evasion != 0) { Fold(tk, 0xE7A50000ull | perm.temp_evasion); }   // ctrl_block evasion grant
         if (perm.temp_indestructible) { Fold(tk, 0x1D357); }  // Boros Charm until-EOT grant
         if (perm.temp_hexproof) { Fold(tk, 0x4E8971); }       // P3 Everybody Lives! grant (only when set)
+        if (perm.TempHexproofFromMask() != 0)                 // P24 Veil of Summer grant (only when set)
+        { Fold(tk, 0x56E110 + static_cast<uint64_t>(perm.TempHexproofFromMask())); }
         // Soulbond pair (Silverblade Paladin). NONZERO-gated, so every deck without soulbond keeps
         // its exact prior key. Future-determining: which creature is paired decides which body
         // double-strikes for the rest of the game, so two boards differing only in the partner are

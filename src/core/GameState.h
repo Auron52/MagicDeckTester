@@ -677,6 +677,15 @@ struct GameState
     static constexpr std::uint8_t kLockNoWin      = 0x10;   // << player
     static constexpr std::uint8_t kLockHexproof   = 0x40;   // << player
     std::uint8_t             turn_player_locks            = 0;
+    // P24 (control decks batch 5, Veil of Summer): THIS TURN's second per-player lock byte, beside turn_player_locks
+    // (full). kLock2Uncounterable << LifeLockBit(p): "Spells you control can't be countered this turn" -- a
+    // rule-modifying effect, so it covers p's spells already on the stack AND those cast later this turn; read only
+    // through SpellUncounterableNow (core/Uncounterable.h). Reset with turn_player_locks at BOTH untap sites. In the
+    // 1-byte hole after turn_player_locks (the int16 below is 2-aligned: COMPUTED from the member list, not measured --
+    // sizeof(GameState) should not move for this byte; the integrator confirms with gdb ptype /o). FUTURE-DETERMINING
+    // within the turn: folded into dominance::Build and BuildSimKey when nonzero -- 0, byte-identical, elsewhere.
+    static constexpr std::uint8_t kLock2Uncounterable = 0x01;   // << player
+    std::uint8_t             turn_player_locks2           = 0;
     // SEARCHED DEMON-TRIGGER PIN (Plan::demon_trigger_choice; Shadowborn INT-2), in the 2-byte hole
     // after this bool (gdb ptype /o, 2026-11-03). PACKED: bits 0-7 = Reaper from the Abyss's end-step
     // destroy TARGET (kDemonPinBits per trigger ordinal), bits 8-15 = Abhorrent Overlord's upkeep
@@ -2861,6 +2870,19 @@ inline bool PlayerHexproofNow(const GameState& s, int player)
 { return ((s.turn_player_locks >> LifeLockBit(player)) & GameState::kLockHexproof) != 0; }
 inline bool PlayerTargetableBy(const GameState& s, int player, int caster)
 { return LifeLockBit(player) == LifeLockBit(caster) || !PlayerHexproofNow(s, player); }
+// P24: "Spells you control can't be countered this turn" (Veil of Summer) on `player`. The ONE reader is
+// SpellUncounterableNow (core/Uncounterable.h); the rider emission asks it to know whether a lock card could still set it.
+inline bool SpellsUncounterableLockNow(const GameState& s, int player)
+{ return ((s.turn_player_locks2 >> LifeLockBit(player)) & GameState::kLock2Uncounterable) != 0; }
+// P24: "You ... gain hexproof from blue and from black until end of turn" (Veil of Summer; CR 702.11d / 702.11e): may a
+// spell or ability of colours `src_colors` (a Card::Bit(Color) mask) controlled by `src_controller` target `player`?
+// Only an OPPONENT's source is stopped. Player::hexproof_from_colors_this_turn, 0 for every player of every other deck.
+inline bool PlayerHexproofFromBlocks(const GameState& s, int player, int src_controller, std::uint32_t src_colors)
+{
+    if (LifeLockBit(player) == LifeLockBit(src_controller)) { return false; }
+    return (static_cast<std::uint32_t>(s.players[static_cast<std::size_t>(LifeLockBit(player))].hexproof_from_colors_this_turn)
+            & src_colors) != 0;
+}
 
 // COMBAT-PIN READ WITNESS (perf, 2026-10-15). Bumped by EVERY reader of the two combat-resolved
 // land-search pins -- GameState::scripted_attack_land_search and scripted_combat_land_search_crack:

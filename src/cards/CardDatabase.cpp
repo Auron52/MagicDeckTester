@@ -1853,6 +1853,28 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.players_hexproof_this_turn = params.value("players_hexproof_this_turn", false);
     p.players_cant_lose_life_this_turn = params.value("players_cant_lose_life_this_turn", false);
     p.players_cant_lose_or_win_this_turn = params.value("players_cant_lose_or_win_this_turn", false);
+    // P24: Veil of Summer (colour letter lists -> Card::Bit(Color) masks, protection_from_colors' parse).
+    {
+        auto color_mask = [&params](const char* key) -> std::uint32_t
+        {
+            std::uint32_t m = 0;
+            if (!params.contains(key)) { return m; }
+            for (const std::string& c : params[key])
+            {
+                if      (c == "W") { m |= Card::Bit(Color::White); }
+                else if (c == "U") { m |= Card::Bit(Color::Blue);  }
+                else if (c == "B") { m |= Card::Bit(Color::Black); }
+                else if (c == "R") { m |= Card::Bit(Color::Red);   }
+                else if (c == "G") { m |= Card::Bit(Color::Green); }
+                else { throw std::runtime_error(std::string("Unknown ") + key + " color: " + c); }
+            }
+            return m;
+        };
+        p.draw_if_opponent_cast_colors_mask  = color_mask("draw_if_opponent_cast_colors");
+        p.draw_if_opponent_cast_colors_count = params.value("draw_if_opponent_cast_colors_count", 0);
+        p.spells_cant_be_countered_this_turn = params.value("spells_cant_be_countered_this_turn", false);
+        p.temp_hexproof_from_colors_mask     = color_mask("temp_hexproof_from_colors");
+    }
     p.attack_defending_player_reveal_land_to_hand =
         params.value("attack_defending_player_reveal_land_to_hand", false);
     p.sacrifice_land = params.value("sacrifice_land", false);

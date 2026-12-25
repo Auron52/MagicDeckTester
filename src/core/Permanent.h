@@ -993,6 +993,28 @@ struct Permanent
     // fold refusals and signatures) and refused at dominance's clean boundary. Never set outside a duel ->
     // byte-identical.
     bool      maze_shield_eot      : 1 = false;
+    // P24 (Veil of Summer): "permanents you control gain hexproof from blue and from black until end of turn" (CR
+    // 702.11d) -- a Card::Bit(Color) mask (bits W U B R G), set on each permanent its controller controls AT RESOLUTION
+    // (CR 611.2c: a later entrant gets nothing) and cleared at cleanup lockstep with temp_hexproof (every site). Five
+    // more one-bit fields in the bitfield run above (25 bits used before them, so they fit the same 4th byte on GCC and
+    // MSVC alike: sizeof(Permanent) unchanged -- COMPUTED, the integrator confirms). Read and written ONLY through
+    // TempHexproofFromMask / SetTempHexproofFromMask; read by HexproofFromColorsBlocks (SpellEffects.h). Folded where
+    // temp_hexproof is (only when set) and carried on the duel wire. 0 for every permanent of every other deck.
+    bool      hexfrom_w            : 1 = false;
+    bool      hexfrom_u            : 1 = false;
+    bool      hexfrom_b            : 1 = false;
+    bool      hexfrom_r            : 1 = false;
+    bool      hexfrom_g            : 1 = false;
+    std::uint32_t TempHexproofFromMask() const
+    {
+        return (hexfrom_w ? 1u : 0u) | (hexfrom_u ? 2u : 0u) | (hexfrom_b ? 4u : 0u) | (hexfrom_r ? 8u : 0u)
+             | (hexfrom_g ? 16u : 0u);
+    }
+    void SetTempHexproofFromMask(std::uint32_t m)
+    {
+        hexfrom_w = (m & 1u) != 0; hexfrom_u = (m & 2u) != 0; hexfrom_b = (m & 4u) != 0; hexfrom_r = (m & 8u) != 0;
+        hexfrom_g = (m & 16u) != 0;
+    }
     // "As this permanent enters, choose a color" (Coldsteel Heart), CardParams::etb_choose_color.
     // The colour is LOCKED FOR THE PERMANENT'S LIFETIME -- it is a per-OBJECT property, which is
     // exactly why it cannot live on the CardDefinition like every other `produces`: four Coldsteel

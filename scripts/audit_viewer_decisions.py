@@ -1595,6 +1595,11 @@ INERT_PARAMS = {
     "players_hexproof_this_turn": "Everybody Lives! turn-scoped rule effect; no player choice",
     "players_cant_lose_life_this_turn": "Everybody Lives! turn-scoped rule effect; no player choice",
     "players_cant_lose_or_win_this_turn": "Everybody Lives! turn-scoped rule effect; no player choice",
+    # P24 Veil of Summer: an untargeted instant; casting it (and when) is the only decision (main-phase cast list).
+    "draw_if_opponent_cast_colors": "Veil of Summer's conditional draw on resolution (an opponent cast a blue or black spell this turn); no choice",
+    "draw_if_opponent_cast_colors_count": "Veil of Summer's conditional draw count; no choice",
+    "spells_cant_be_countered_this_turn": "Veil of Summer turn-scoped rule effect on the caster; no player choice",
+    "temp_hexproof_from_colors": "Veil of Summer grant to the caster and every permanent it controls at resolution; no target or player choice",
     "attack_defending_player_reveal_land_to_hand": "Goblin Guide attack trigger is mandatory; no player choice",
     "attack_exile_defender_top": "Ulamog, the Ceaseless Hunger exiles the defending player's top N cards on attack; mandatory trigger, no player choice (trigger event only)",
     # Midrange Burn: fixed arithmetic/cost semantics; the existing cast/tap actions own timing.

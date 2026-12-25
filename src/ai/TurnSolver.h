@@ -937,6 +937,12 @@ struct Action
                                        // slot (so every hand_index reader sees the card that is CAST), and
                                        // the odometer groups the variants by the REMAND's slot instead
                                        // (remand_slot, PlanGroupKey). Empty for every other action.
+    // P24: X RESOLVES in this rider variant because of its controller's TURN LOCK (Veil of Summer: "Spells you control
+    // can't be countered this turn"), not its printed text -- the variant's resolving SHAPE stamped at emission
+    // (CollectActions' REMAND post-pass; both shapes while a lock card is in hand and the lock not yet set). Read by
+    // RemandXResolves (the state-free readers) and, through CastRiders, by apply_one, which voids a variant whose
+    // shape the rules contradict at apply. False for every action of every deck without a lock card.
+    bool        remand_lock_resolves = false;
     int         remand_slot      = -1; // ...the hand index of the Remand copy the variant spends (the
                                        // odometer group key and the canonical-order key of the subset
                                        // guard; never read at apply, which takes the Remand BY NAME --
@@ -1101,7 +1107,7 @@ struct Action
 inline bool RemandXResolves(const Action& a)
 {
     const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
-    return d != nullptr && d->params.cant_be_countered;
+    return d != nullptr && (d->params.cant_be_countered || a.remand_lock_resolves);   // P24: + the turn lock's shape
 }
 
 // VAMPIRES A1: the part of a discard-cost activation's `cost` the OUTLET itself pays -- `cost` minus the
@@ -1301,6 +1307,8 @@ struct CastRiders
                                         // cost (Fury); empty for every other cast
     InternedName remand_chain_by;       // Action::remand_chain_by: Remand-on-Remand (A targets X, remand_by
                                         // targets A; X resolves, A back to hand)
+    bool     remand_lock_resolves = false;   // P24: Action::remand_lock_resolves (the variant's shape; apply_one voids
+                                             // a variant whose shape the rules contradict at apply)
     bool     free_remand     = false;   // the remand_by rider rides a FREE walk cast (Unpredictable
                                         // Cyclone's take-and-Remand): only the Remand is paid. Set by the
                                         // walk itself, never by CastRiders::Of (no plan Action carries it)
@@ -1385,6 +1393,7 @@ struct CastRiders
         r.free_cast       = a.free_cast;
         r.remand_by       = a.remand_by;
         r.remand_chain_by = a.remand_chain_by;
+        r.remand_lock_resolves = a.remand_lock_resolves;   // P24
         r.player_target   = a.player_target;
         r.draw_target     = a.draw_target;
         r.pitch_name      = a.pitch_name;

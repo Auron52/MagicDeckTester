@@ -10619,6 +10619,15 @@
     "toughness": "2",
     "type_line": "Creature — Vedalken Wizard"
   },
+  "Veil of Summer": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{G}",
+    "oracle_text": "Draw a card if an opponent has cast a blue or black spell this turn. Spells you control can't be countered this turn. You and permanents you control gain hexproof from blue and from black until end of turn. (You and they can't be the targets of blue or black spells or abilities your opponents control.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Venerable Knight": {
     "cmc": 1.0,
     "keywords": [],

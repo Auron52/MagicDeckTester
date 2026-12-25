@@ -257,3 +257,123 @@ TEST_CASE("P24 C3: the active side's counter with a draw answers an uncounterabl
     REQUIRE(d2 != nullptr);
     CHECK(d2->counters_answered);
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Veil of Summer.
+// ---------------------------------------------------------------------------------------------------------------------
+
+// The lock half: "Spells you control can't be countered this turn" -- for the CASTER only, read through the one
+// predicate. FAIL-WITHOUT: SpellUncounterableNow ignoring turn_player_locks2.
+TEST_CASE("P24 Veil: the resolved lock makes the caster's spells uncounterable, and only the caster's")
+{
+    const CardDefinition& veil = P24Def("Veil of Summer");
+    const CardDefinition& bolt = P24Def("Lightning Bolt");
+    CHECK(VeilShaped(veil.params));
+    CHECK(veil.params.spells_cant_be_countered_this_turn);
+    CHECK(veil.params.temp_hexproof_from_colors_mask == (Card::Bit(Color::Blue) | Card::Bit(Color::Black)));
+    CHECK(veil.params.draw_if_opponent_cast_colors_mask == (Card::Bit(Color::Blue) | Card::Bit(Color::Black)));
+    CHECK(veil.params.draw_if_opponent_cast_colors_count == 1);
+    GameState s;
+    CHECK_FALSE(SpellUncounterableNow(s, bolt, 0));
+    ApplyVeilOfSummer(s, 0, veil.params, "Veil of Summer");
+    CHECK(SpellUncounterableNow(s, bolt, 0));
+    CHECK_FALSE(SpellUncounterableNow(s, bolt, 1));
+    CHECK(SpellsUncounterableLockNow(s, 0));
+}
+
+// The lock as the duel responder sees it: X resolved Veil this turn, so X's later Lightning Bolt can't be countered --
+// Counterspell is not offered, Dismiss is offered only as the C3 non-counter (its draw).
+TEST_CASE("P24 Veil: the responder's counter menu reads the active side's lock")
+{
+    GameState own = DuelFresh(), X = DuelFresh();
+    for (int i = 0; i < 4; ++i) { Ours(own, X, "Island", 20 + i); }
+    own.players[0].hand.push_back(P24Card("Dismiss", 12));
+    own.players[0].hand.push_back(P24Card("Counterspell", 13));
+    own.players[0].library.push_back(P24Card("Island", 40));
+    const StackEntry bolt = SpellOf("Lightning Bolt", 51);
+    REQUIRE(Labelled(MenuAt(X, own, Window::AfterCast, &bolt), "Counterspell") != nullptr);   // no lock: a counter
+    ApplyVeilOfSummer(X, 0, P24Def("Veil of Summer").params, "Veil of Summer");
+    const std::vector<Option> m = MenuAt(X, own, Window::AfterCast, &bolt);
+    CHECK(Labelled(m, "Counterspell") == nullptr);
+    const Option* d = Labelled(m, "Dismiss");
+    REQUIRE(d != nullptr);
+    CHECK(d->counter == Option::Counter::None);
+}
+
+// Hexproof from blue and black: the permanents the caster controls AT RESOLUTION gain it (CR 611.2c -- a later entrant
+// does not), it stops only an OPPONENT's source of those colours, and the typed destroy route reads it.
+TEST_CASE("P24 Veil: hexproof from blue and black on the caster's permanents at resolution")
+{
+    const CardDefinition& veil = P24Def("Veil of Summer");
+    GameState s;
+    PutOwn(s, "Island", 30);                 // ours, there at resolution
+    Permanent theirs;
+    theirs.card = P24Card("Island", 31);
+    theirs.controller_index = theirs.owner_index = 1;
+    s.battlefield.push_back(theirs);
+    ApplyVeilOfSummer(s, 0, veil.params, "Veil of Summer");
+    PutOwn(s, "Island", 32);                 // enters after resolution
+    const Permanent& q0 = s.battlefield[0];
+    const Permanent& q1 = s.battlefield[1];
+    const Permanent& q2 = s.battlefield[2];
+    CHECK(q0.TempHexproofFromMask() == (Card::Bit(Color::Blue) | Card::Bit(Color::Black)));
+    CHECK(q1.TempHexproofFromMask() == 0u);  // the opponent's permanent: untouched
+    CHECK(q2.TempHexproofFromMask() == 0u);  // CR 611.2c
+    CHECK(HexproofFromColorsBlocks(q0, 1, Card::Bit(Color::Blue)));
+    CHECK(HexproofFromColorsBlocks(q0, 1, Card::Bit(Color::Black) | Card::Bit(Color::Red)));
+    CHECK_FALSE(HexproofFromColorsBlocks(q0, 1, Card::Bit(Color::Red)));   // not from red
+    CHECK_FALSE(HexproofFromColorsBlocks(q0, 0, Card::Bit(Color::Blue)));  // our own source still targets it
+    CHECK(s.players[0].hexproof_from_colors_this_turn == (Card::Bit(Color::Blue) | Card::Bit(Color::Black)));
+    CHECK(PlayerHexproofFromBlocks(s, 0, 1, Card::Bit(Color::Black)));
+    CHECK_FALSE(PlayerHexproofFromBlocks(s, 0, 0, Card::Bit(Color::Black)));
+    CHECK_FALSE(PlayerHexproofFromBlocks(s, 1, 0, Card::Bit(Color::Blue)));
+    // The typed destroy route: an opponent's black "destroy target nonland permanent" can't target our Island... (an
+    // Island is a land, so use the spec's land type) -- a land-destroy spec from player 1, black source.
+    DestroyTargetSpec spec;
+    spec.type_mask = kDestroyTypeLand;
+    CHECK_FALSE(DestroyTargetLegal(s, 1, q0, spec, Card::Bit(Color::Black)));
+    CHECK(DestroyTargetLegal(s, 1, q0, spec, Card::Bit(Color::Red)));
+    CHECK(DestroyTargetLegal(s, 1, q2, spec, Card::Bit(Color::Black)));
+}
+
+// The draw: only if an OPPONENT cast a blue or black spell this turn (goldfish: never -- the passive opponent casts
+// nothing). FAIL-WITHOUT: an unconditional draw.
+TEST_CASE("P24 Veil: draws only when an opponent cast a blue or black spell this turn")
+{
+    const CardDefinition& veil = P24Def("Veil of Summer");
+    GameState s;
+    s.players[0].library.push_back(P24Card("Island", 40));
+    s.players[0].library.push_back(P24Card("Island", 41));
+    ApplyVeilOfSummer(s, 0, veil.params, "Veil of Summer");
+    CHECK(s.players[0].hand.empty());                                      // goldfish: no draw
+    GameState t;
+    t.players[0].library.push_back(P24Card("Island", 40));
+    t.players[1].colors_cast_this_turn = static_cast<std::uint8_t>(Card::Bit(Color::Red));
+    ApplyVeilOfSummer(t, 0, veil.params, "Veil of Summer");
+    CHECK(t.players[0].hand.empty());                                      // red: no
+    t.players[1].colors_cast_this_turn = static_cast<std::uint8_t>(Card::Bit(Color::Black));
+    ApplyVeilOfSummer(t, 0, veil.params, "Veil of Summer");
+    CHECK(t.players[0].hand.size() == 1);                                  // black: one card
+    // Our own blue spell does not count (an OPPONENT's cast).
+    GameState u;
+    u.players[0].library.push_back(P24Card("Island", 40));
+    u.players[0].colors_cast_this_turn = static_cast<std::uint8_t>(Card::Bit(Color::Blue));
+    ApplyVeilOfSummer(u, 0, veil.params, "Veil of Summer");
+    CHECK(u.players[0].hand.empty());
+}
+
+// The Action form follows the variant's stamped SHAPE (Action::remand_lock_resolves), and CastRiders carries it to
+// apply_one.
+TEST_CASE("P24 Veil: a rider variant stamped with the lock's resolving shape resolves X")
+{
+    const CardDefinition& bolt = P24Def("Lightning Bolt");
+    Action a;
+    a.kind = Action::Kind::CastFromHand;
+    a.remand_by = InternedName("Remand");
+    a.def = &bolt;
+    a.card_name = bolt.card.m_name;
+    CHECK_FALSE(RemandXResolves(a));
+    a.remand_lock_resolves = true;
+    CHECK(RemandXResolves(a));
+    CHECK(CastRiders::Of(a).remand_lock_resolves);
+}

@@ -315,7 +315,14 @@ static_assert(std::is_trivially_copyable_v<Permanent>,
 // exchange. Classification: NOT folded -- it is empty in every state this file compares (it exists only inside a duel
 // exchange's driver, asserted empty at every exchange leaf and after every real exchange). Same shape as `sideboard`.
 // PREMERGE-W3-SIZE: computed 248 = measured 224 + W3-R3 casting (std::vector<Card>, +24 if it lands 8-aligned). MEASURE at first compile.
-static_assert(sizeof(Player) == 248,
+
+// 224 -> 232 (2026-12-25, P24 Veil of Summer -- COMPUTED, NOT MEASURED: the write-ahead branch was not compiled):
+// Player gained `colors_cast_this_turn` and `hexproof_from_colors_this_turn` (uint8 each) after the 4 bools, which
+// pushes the 7-int block to 128..156 and the vectors to 160. Both folded in Build() when nonzero. P25's two pending
+// next-upkeep draw bytes take the remaining 2 pad bytes of that slot, so they do not move it again.
+
+// PREMERGE-INT (integrator #2): W3 248 + P24 +8 (the two uint8 after the 4 bools) = 256 COMPUTED -- MEASURE.
+static_assert(sizeof(Player) == 256,
               "Player changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
 // 688 -> 696 (2026-09-01): ManaPool gained `wild_c`, and GameState embeds one as floating_mana.
@@ -802,7 +809,10 @@ static_assert(sizeof(Player) == 248,
 // FUTURE-DETERMINING within the crossing (nonzero only between the opponent's upkeep and our next upkeep): FOLDED in
 // Build() value-gated, so every existing deck keeps its exact key.
 // PREMERGE-INT: doth_opp_upkeep_ord (P26) +0 or +8 on top of the W3 2144 -- MEASURE.
-static_assert(sizeof(GameState) == 2144,   // control-injection lock bytes (Zombies marker and deck constants before)
+// 2000 -> 2016 (2026-12-25, P24 -- COMPUTED, NOT MEASURED): the two embedded Players grew by 8 each (above);
+// GameState::turn_player_locks2 sits in the 1-byte hole after turn_player_locks (+0). Folded in Build() when nonzero.
+// PREMERGE-INT (integrator #2): W3 2144 + P24 2 x Player +8 = 2160 COMPUTED -- MEASURE.
+static_assert(sizeof(GameState) == 2160,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1029,6 +1039,7 @@ inline bool AtCleanBoundary(const GameState& s)
         if (p.coated_artifact_eot)                                  { return false; }   // P15 Liquimetal until-EOT grant
         if (p.temp_evasion != 0)                                    { return false; }   // ctrl_block until-EOT evasion
         if (p.temp_hexproof)                                        { return false; }   // P3 Everybody Lives! grant
+        if (p.TempHexproofFromMask() != 0)                          { return false; }   // P24 Veil of Summer grant
         if (p.temp_indestructible)                                  { return false; }   // Boros Charm until-EOT grant
         if (p.etb_tap_pending)                                      { return false; }   // Colossification deferral (mid-turn only)
         if (p.marked_for_destruction)                               { return false; }
@@ -1121,6 +1132,7 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     if (s.players_cant_gain_life_this_turn) { fold(0x5C011u); }
     // P3: Everybody Lives!'s this-turn locks (can't lose life / lose / win, player hexproof). Only when set.
     if (s.turn_player_locks != 0) { fold(0x5C0140u + static_cast<std::uint64_t>(s.turn_player_locks)); }
+    if (s.turn_player_locks2 != 0) { fold(0x5C0240u + static_cast<std::uint64_t>(s.turn_player_locks2)); }   // P24
     // Screaming Nemesis's rest-of-game lock: monotone and future-determining (one state can gain life
     // for the rest of the game, the other cannot). Folded only when set -> byte-identical elsewhere.
     if (s.cant_gain_life_rest_of_game_mask != 0)
@@ -1572,6 +1584,11 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         { fold(0xE3B1Eull); fold(static_cast<std::uint64_t>(p.emblem_team_pump)); }
         if (p.emblem_draw_life_loss > 0)   // W1-2 Ob Nixilis -8 emblem (monotone, future-determining)
         { fold(0x0B8E1ull); fold(static_cast<std::uint64_t>(p.emblem_draw_life_loss)); }
+        // P24 Veil of Summer's per-turn records (its draw condition; player hexproof from colours): only when set.
+        if (p.colors_cast_this_turn != 0)
+        { fold(0xC0C47ull); fold(static_cast<std::uint64_t>(p.colors_cast_this_turn)); }
+        if (p.hexproof_from_colors_this_turn != 0)
+        { fold(0x4EF27ull); fold(static_cast<std::uint64_t>(p.hexproof_from_colors_this_turn)); }
         fold(static_cast<std::uint64_t>(p.poison_counters));
         // Hollow One cycle/discard-count. NOT folded unconditionally like the counters above: every
         // dig deck (treasure_hunt / auras / dragons) drives this counter nonzero, so an
