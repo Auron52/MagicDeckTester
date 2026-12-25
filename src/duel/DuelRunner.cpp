@@ -6432,6 +6432,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 // S1: install the priority hook on the real duel turn even when no legacy window is named. New points
                 // have empty menus; legacy windows, agreement probes and Telepathy marks still need their context.
                 duelhook::t_priority = &GenericWindow;
+                duelhook::t_real = &X.st;
                 if (Y.resp.win_mask != 0 || Y.resp.x_win_mask != 0 || Y.resp.x_acts != nullptr
                     || (X.cfg->nc && HandRevealed(X.st, 0)))
                 {
@@ -6587,6 +6588,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 duelhook::t_cycle_response = nullptr;
                 duelhook::t_end_step_response = nullptr;
                 duelhook::t_priority = nullptr;
+                duelhook::t_real = nullptr;
                 Y.resp.x_ai.reset();   // the copy is destroyed on X's thread, where it was made
                 Y.block.has_preset = false;
                 ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);

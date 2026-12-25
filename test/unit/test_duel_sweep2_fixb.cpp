@@ -1,13 +1,20 @@
 // Fixes from the duel Claude-play sweep 2, second batch (logs/duel/claude-play-sweep-2/*.md).
 //   EE N1: a Force of Vigor plan never targets a permanent that enters earlier in the same plan (a fetched land) unless
 //          it would be a legal target there.
+//   Hexcatcher 4e: the search's Hexcatcher counter prediction (GameState::duel_hex_search) is never applied to the active
+//          side's REAL state (duelhook::t_real); a plan applied there opens the real after-cast window instead.
 #include <doctest/doctest.h>
+
+#include "ai/TurnSolver.h"
+#include "core/ControlInject.h"
+#include "core/DuelResponseHooks.h"
 
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
 #include "core/SpellEffects.h"
 #include "core/HeuristicDefaults.h"
 
+#include <algorithm>
 #include <string>
 
 namespace
@@ -49,6 +56,72 @@ GameState Board()
     s.turn_number = 3;
     return s;
 }
+// The Hexcatcher board: we (player 0) hold Lava Spike with exactly one Mountain, so after paying {R} we cannot pay {1};
+// the other side's projections show Vodalian Hexcatcher and a tapped Silvergill Adept (the prediction's fodder).
+GameState HexBoard()
+{
+    GameState s = Board();
+    s.players[0].lands_played_this_turn = 1;
+    Put(s, "Mountain", 1, 0);
+    Put(s, "Vodalian Hexcatcher", 50, 1);
+    Put(s, "Silvergill Adept", 51, 1);
+    s.battlefield.back().tapped = true;
+    s.players[0].hand.push_back(Real("Lava Spike", 20));
+    for (int k = 0; k < 10; ++k) { s.players[0].library.push_back(Real("Mountain", 100 + k)); }
+    s.duel_hex_search = true;   // duel::PrepareDuelState's stamp
+    return s;
+}
+
+TurnSolver::Plan SpikePlan(const GameState& s)
+{
+    const CardDefinition* d = CardDatabase::Instance().Lookup("Lava Spike");
+    REQUIRE(d != nullptr);
+    Action a;
+    a.kind = Action::Kind::CastFromHand;
+    a.card_name = d->card.m_name;
+    a.def = d;
+    a.cost = EffectiveSpellCost(*d, s, 1);
+    a.hand_index = 0;
+    TurnSolver::Plan p;
+    p.actions.push_back(a);
+    return p;
+}
+
+bool OnBattlefield(const GameState& s, int number)
+{
+    return std::any_of(s.battlefield.begin(), s.battlefield.end(),
+                       [number](const Permanent& p) { return p.card.m_number == number; });
+}
+
+bool InGraveyard(const GameState& s, const std::string& name)
+{
+    return std::any_of(s.players[0].graveyard.begin(), s.players[0].graveyard.end(),
+                       [&name](const Card& c) { return c.m_name.str() == name; });
+}
+
+int g_windows = 0;
+bool g_counter = false;
+std::string g_spell;
+bool StubWindow(GameState& s, duelhook::PrioritySite& site)
+{
+    if (site.window != duelhook::Window::AfterCast || site.spell == nullptr) { return false; }
+    ++g_windows;
+    g_spell = site.spell->source.m_name.str();
+    if (!g_counter) { return false; }
+    (void)ctrlinject::MoveCounteredSpell(s, *site.spell, 0);
+    site.countered = true;
+    return true;
+}
+
+struct HookScope
+{
+    HookScope(const GameState* real, duelhook::PriorityFn fn)
+    {
+        duelhook::t_real = real; duelhook::t_priority = fn;
+        g_windows = 0; g_counter = false; g_spell.clear();
+    }
+    ~HookScope() { duelhook::t_real = nullptr; duelhook::t_priority = nullptr; }
+};
 }  // namespace
 
 TEST_CASE("Duel sweep 2 fixb EE N1: a Force of Vigor pin naming a land still in the library is illegal")
@@ -77,4 +150,53 @@ TEST_CASE("Duel sweep 2 fixb EE N1: a Force of Vigor pin naming a land still in 
     Put(s, "Enchanted Evening", 5, 0);
     RefreshTypeStatics(s);
     CHECK_FALSE(DestroyUpToArtEnchPinIllegalOn(s, 0, *fov, "FV19"));
+}
+
+TEST_CASE("Duel sweep 2 fixb Hexcatcher 4e: the counter prediction runs on a search copy, never on the real state")
+{
+    Load();
+    // A copy (no real state named): the prediction counters the spell and the other side sacrifices a Merfolk.
+    {
+        GameState s = HexBoard();
+        HookScope h(nullptr, &StubWindow);
+        TurnSolver::ApplyPlan(s, SpikePlan(s), /*is_pre_combat=*/true);
+        CHECK(InGraveyard(s, "Lava Spike"));
+        CHECK(s.players[1].life == 20);
+        CHECK_FALSE(OnBattlefield(s, 51));   // the tapped Adept is the fodder
+        CHECK(OnBattlefield(s, 50));
+        CHECK(g_windows == 0);               // no real window on a copy
+    }
+    // The real state with the window hook unset: no prediction; the spell resolves.
+    {
+        GameState s = HexBoard();
+        HookScope h(&s, nullptr);
+        TurnSolver::ApplyPlan(s, SpikePlan(s), /*is_pre_combat=*/true);
+        CHECK(s.players[1].life == 17);
+        CHECK(OnBattlefield(s, 50));
+        CHECK(OnBattlefield(s, 51));
+    }
+    // The real state: the real after-cast window opens once; the other side passes, so the spell resolves.
+    {
+        GameState s = HexBoard();
+        HookScope h(&s, &StubWindow);
+        TurnSolver::ApplyPlan(s, SpikePlan(s), /*is_pre_combat=*/true);
+        CHECK(g_windows == 1);
+        CHECK(g_spell == "Lava Spike");
+        CHECK(s.players[1].life == 17);
+        CHECK(OnBattlefield(s, 51));
+    }
+    // The real state: the window counters it -- the card is moved by the window, once, and nothing resolves. No Merfolk
+    // is sacrificed here (the real responder pays its cost in its own state).
+    {
+        GameState s = HexBoard();
+        HookScope h(&s, &StubWindow);
+        g_counter = true;
+        TurnSolver::ApplyPlan(s, SpikePlan(s), /*is_pre_combat=*/true);
+        CHECK(g_windows == 1);
+        CHECK(s.players[1].life == 20);
+        CHECK(std::count_if(s.players[0].graveyard.begin(), s.players[0].graveyard.end(),
+                            [](const Card& c) { return c.m_name.str() == "Lava Spike"; }) == 1);
+        CHECK(OnBattlefield(s, 50));
+        CHECK(OnBattlefield(s, 51));
+    }
 }
