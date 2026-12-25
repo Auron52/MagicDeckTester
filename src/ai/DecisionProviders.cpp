@@ -1058,7 +1058,10 @@ bool WildPairProvider::RestrictedSecondMainLive(const GameState& s) const
 // watcher cast. Wild Pair goes FIRST (9, the MTG_WATCHER_ORDER watcher-before-triggerer rank). WEAK DOMINANCE for this
 // list: (a) the plan's spells and their total cost are the same in either order -- no creature in the list is a mana
 // source, a cost reducer, or changes another spell's cost, and the mana solver allocates the plan's sources whatever the
-// order (USER: allocation is the solver's job, never a search branch); (b) the only difference is the triggers Wild Pair
+// order (USER: allocation is the solver's job, never a search branch; 2d round-2 RISK 4, B6c: a plan the joint prepay
+// declines for damage timing -- now only one whose entry can change a hurting tap -- pays per cast under the FULL
+// line-keep rung, LineKeepBound(state, ..), so a Wild Pair-first payment never strands the creature cast the joint
+// allocation would have paid); (b) the only difference is the triggers Wild Pair
 // raises for the creatures cast after it, each a "you may search" whose DECLINE does nothing -- no search, no shuffle
 // (ResolveWildPairTriggers' -2 branch: no library touch) -- and the champion probe-and-fan offers that decline on every
 // trigger, so every outcome of casting Wild Pair after the creatures is reproduced by casting it first and declining.
