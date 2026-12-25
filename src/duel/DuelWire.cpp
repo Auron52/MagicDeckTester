@@ -774,6 +774,8 @@ std::vector<int> IndicesOf(const GameState& s, const std::vector<int>& nums)
 
 // ---- StackEntry ------------------------------------------------------------------------------------------------------
 #if !defined(_MSC_VER)   // measured on GCC (as Card's guard above)
+// PREMERGE: measure at first compile -- 392 is P19 alone (estimated); StackEntry also gained P4/P5 `modal` (ModalPlan),
+// P5 exile_if_to_graveyard, P13 cast_copy and W1-1 int16 scry_pin on sibling branches, none counted here.
 static_assert(sizeof(StackEntry) == 392, "StackEntry changed: put the new member on the duel wire (StackEntryToJson)");
 static_assert(sizeof(ManaPool) == 44, "ManaPool changed: put the new member on the duel wire (StackEntryToJson)");
 #endif
