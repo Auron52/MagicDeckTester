@@ -4,6 +4,8 @@
 // "Pass" is never listed by a menu: the driver always offers it.
 #include <doctest/doctest.h>
 
+#include "ai/Blocking.h"
+#include "ai/Combat.h"
 #include "ai/duel/DuelResponse.h"
 #include "ai/duel/OffTurnLanded.h"
 #include "ai/duel/OpponentResponses.h"
@@ -120,6 +122,31 @@ TEST_CASE("W3-OFF Maze of Ith: the shared resolver untaps and shields; unprevent
     CHECK_FALSE(ResolveMazeOfIth(s, 999));   // gone: nothing happens (CR 608.2b)
 }
 
+TEST_CASE("W3-OFF Maze of Ith: a shielded attacker deals no combat damage; the block projections agree")
+{
+    Load();
+    GameState s;
+    s.active_player_index = 0;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    s.turn_number = 3;
+    s.phase = Phase::Combat;
+    Put(s, "Llanowar Elves", 7, 0, /*tapped=*/true);
+    Put(s, "Llanowar Elves", 8, 0, /*tapped=*/true);
+    REQUIRE(ResolveMazeOfIth(s, 7));
+    const Permanent& shielded = s.battlefield[static_cast<std::size_t>(Find(s, 7))];
+    CHECK(ctrlblock::UnblockedDamage(s, shielded) == 0);
+    CHECK(ctrlblock::CombatDamageToItPrevented(s, shielded));
+    CHECK(ctrlblock::UnblockedDamage(s, s.battlefield[static_cast<std::size_t>(Find(s, 8))]) == 1);
+    const std::vector<int> atk{ Find(s, 7), Find(s, 8) };
+    ResolveCombatDamage(s, atk, /*exalted_bonus=*/0, /*collect_descs=*/false);
+    CHECK(s.players[1].life == 19);   // only the unshielded Elves connects
+    // The late declaration tap (Combat.cpp JornKeepsUntapped) leaves the Maze-untapped attacker untapped (it may block
+    // on the other side's turn); the other attacker is tapped.
+    CHECK_FALSE(s.battlefield[static_cast<std::size_t>(Find(s, 7))].tapped);
+    CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 8))].tapped);
+}
+
 TEST_CASE("W3-OFF Maze of Ith: the responder is offered it at X's attacker after attackers and after blockers, never elsewhere")
 {
     Load();
@@ -185,6 +212,30 @@ TEST_CASE("W3-OFF Maze of Ith: the active side's own after-blockers option on it
     std::vector<Option> none;
     opresp::OffTurnActiveOptions(X, site, none);
     CHECK(none.empty());
+}
+
+TEST_CASE("W3-OFF Maze of Ith: the active side's window is read before its turn -- a tapped Maze or one in hand opens it")
+{
+    // DuelRunner reads OffTurnActiveWindows on X's state at the end of the other side's turn: a Maze tapped there (used
+    // on the other side's attacker) untaps in X's untap step, and a Maze in hand can be played and tapped this turn.
+    Load();
+    GameState tapped = Fresh();
+    Put(tapped, "Maze of Ith", 40, 0, /*tapped=*/true);
+    CHECK(opresp::OffTurnActiveWindows(tapped) == WindowBit(Window::AfterBlockers));
+    GameState in_hand = Fresh();
+    in_hand.players[0].hand.push_back(Real("Maze of Ith", 41));
+    CHECK(opresp::OffTurnActiveWindows(in_hand) == WindowBit(Window::AfterBlockers));
+    // ...but the options themselves read the live board: a tapped Maze offers nothing at the step.
+    Put(tapped, "Llanowar Elves", 7, 0, /*tapped=*/true);
+    const std::vector<int> atk{ Find(tapped, 7) };
+    const std::vector<std::vector<int>> blocks(1);
+    duelhook::PrioritySite site;
+    site.window = Window::AfterBlockers;
+    site.atk_idx = &atk;
+    site.blocks = &blocks;
+    std::vector<Option> opts;
+    opresp::OffTurnActiveOptions(tapped, site, opts);
+    CHECK(opts.empty());
 }
 
 TEST_CASE("W3-OFF identity: a side holding none of the package's cards opens no new window and gets no new option")

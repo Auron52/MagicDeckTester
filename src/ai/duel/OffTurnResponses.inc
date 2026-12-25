@@ -15,20 +15,38 @@
 // Maze of Ith on its own attacker, and an instant removal / a tap pinger at the responder's blockers.
 //
 // HOW (DuelResponse.h). Every option is SEARCHED by the driver beside "pass" (always offered, wins ties); this file only
-// lists legal options and restricts them (THE WINDOW RULE below, a provider restriction stated and shared with the burn
-// precedent). Costs: `pay` (our own state: the card to the graveyard, the caster-aware cost EffectiveSpellCostFor -- R1,
+// lists legal options (and, behind the default-OFF lever below, restricts them by window). Costs: `pay` (our own state: the card to the graveyard, the caster-aware cost EffectiveSpellCostFor -- R1,
 // a tap, a sacrifice, a discard) + `pay_active` (the same permanents' projections tapped / sacrificed in X's state).
 // Effects: `resolve` in X's state through the card's SHARED resolver (no re-implementation), `resolve_own` (R0) for the
 // part that lands in our own state (Smash's draw, Ratchet's charge counter, Puppetry's untap of our creature) -- run
 // only when the option was not countered.
 //
-// THE WINDOW RULE (which of X's permanents a removal may aim at, per window; a HUMAN responder skips it and is offered
-// every legal target in every window that opens -- MenuCtx::human): end step: every legal target; after attackers /
-// after blockers: an attacking creature, or a noncreature permanent attached to an attacker (its equipment / aura);
-// draw step / beginning of combat: a noncreature permanent (before X's main phase / combat uses it; a creature can wait
-// for the attack, as the burn precedent states); after a cast: a permanent the spell targets (it then fizzles or loses
-// that target, CR 608.2b), and an activation whose SOURCE the spell threatens (the Lavamancer precedent). Damage
-// options keep the burn precedent's CreatureTargets prunes (kill now / blocked attacker; face at the end step).
+// THE REMOVAL WINDOW RULE -- A DEFAULT-OFF LEVER (MTG_DUEL_REMOVAL_WINDOW_RULE=1 turns it on; W3-OFF review 2026-12-25).
+// It mirrors the burn precedent the USER accepted for damage, but for removal it is a NEW lossy narrowing (no data, no
+// USER agreement yet: CLAUDE.md "a prune may remove lines when the data shows it safe AND the USER agrees"), so by
+// DEFAULT every legal target of a non-damage answer is offered in EVERY window that opens, and a non-damage activation
+// is offered after any cast. With the lever ON (and never for a HUMAN responder -- MenuCtx::human -- who always keeps
+// every legal option): end step: every legal target; after attackers / after blockers: an attacking creature, or a
+// noncreature permanent attached to an attacker (its equipment / aura); draw step / beginning of combat: a noncreature
+// permanent (before X's main phase / combat uses it; a creature can wait for the attack); after a cast: a permanent
+// the spell targets (it then fizzles or loses that target, CR 608.2b), and a non-damage activation only when the spell
+// threatens its SOURCE; Psychic Puppetry: tap a creature at beginning of combat, a land at the draw step, untap ours
+// after attackers; Tormod's Crypt after a cast; Consuming Corruption at a planeswalker at the end step. The same lever
+// scopes the active side's own after-blockers removal / pinger (section 7c) to the responder's BLOCKERS (off: any of the
+// responder's legal permanents).
+// DAMAGE options (pingers, Consuming Corruption at a creature, Jaya's damage modes) keep the burn precedent the USER
+// accepted, unconditionally: CreatureTargets' prunes (kill now / blocked attacker), face at the end step (and after a
+// cast), an activation after a cast only when the spell threatens its source (the Lavamancer precedent), and an
+// each-creature-and-player sweep after blockers / at the end step (the Pyrohemia precedent).
+//
+// RATCHET BOMB'S TICK -- ALSO A DEFAULT-OFF LEVER (MTG_DUEL_RATCHET_TICK_END_STEP=1). The write-ahead claimed "tick at
+// X's end step only" was a sound fold (the counter arrives before our turn either way, and the bomb keeps its
+// detonation open all turn). It is not provably sound: when X's spell would TAP the bomb (a tapper) or switch off its
+// activated abilities (Null Rod / Stony Silence / Pithing Needle) before the end step, ticking in response at the
+// after-cast window is strictly better (the counter is kept; at the end step the tick is gone), and an "end the turn"
+// effect (Time Stop, Sundial) skips the end-step window entirely. So by default the tick is offered in every window
+// that opens (the search prices the early tap: no detonation for the rest of X's turn); the lever restores the
+// end-step-only shape.
 //
 // LANDED MACROS. The goldfish resolvers live on other write-ahead branches; each family below compiles only once its
 // branch has landed. The integrator sets the macro to 1 in the SAME commit that lands the branch, and deletes every
@@ -38,6 +56,21 @@
 namespace offturn
 {
 using duelresp::MenuCtx;
+
+// THE TWO LEVERS (header comment above). Read once per process; the in-process and split routes build their menus with
+// this same code from the same environment, and the window scorer reuses the menu the driver built.
+// DEFAULT OFF: every legal target in every window. =1: THE REMOVAL WINDOW RULE (a lossy narrowing awaiting the USER).
+bool RemovalWindowRuleOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_REMOVAL_WINDOW_RULE");
+    return on;
+}
+// DEFAULT OFF: Ratchet Bomb's tick offered in every window. =1: X's end step only (the write-ahead's unproven fold).
+bool RatchetTickEndStepOnly()
+{
+    static const bool on = EnvOn("MTG_DUEL_RATCHET_TICK_END_STEP");
+    return on;
+}
 
 // Every window an off-turn answer may use (the bits are a cheap over-approximation; each window re-checks).
 unsigned AllOffWindows()
@@ -71,10 +104,12 @@ std::vector<int> SpellTargetNums(const GameState& X, const duelhook::PrioritySit
     }
     return out;
 }
-// THE WINDOW RULE (above) for one of X's permanents.
+// Is THE REMOVAL WINDOW RULE applied at this menu? (Off by default; never for a human responder.)
+bool Narrow(const MenuCtx& c) { return !c.human && RemovalWindowRuleOn(); }
+// THE REMOVAL WINDOW RULE (above) for one of X's permanents; every legal target passes while the lever is off.
 bool AdmitTarget(const MenuCtx& c, const GameState& X, const Permanent& p)
 {
-    if (c.human || c.window == Window::EndStep) { return true; }
+    if (!Narrow(c) || c.window == Window::EndStep) { return true; }
     switch (c.window)
     {
     case Window::AfterAttackers:
@@ -90,16 +125,19 @@ bool AdmitTarget(const MenuCtx& c, const GameState& X, const Permanent& p)
     default: return false;
     }
 }
-// An activation of our permanent `own_num` at an after-cast window: only when the spell threatens it, or (checked by
-// the caller per target) when its target is the spell's.
-bool AfterCastSourceOk(const MenuCtx& c, int own_num) { return c.window != Window::AfterCast || c.human || SpellThreatens(c, own_num); }
+// A DAMAGE activation of our permanent `own_num` at an after-cast window: only when the spell threatens it (the burn /
+// Lavamancer precedent the USER accepted; PingOptions). Always applied (a human excepted).
+bool BurnSourceOk(const MenuCtx& c, int own_num) { return c.window != Window::AfterCast || c.human || SpellThreatens(c, own_num); }
+// A NON-DAMAGE activation at an after-cast window: any (the default), or, under THE REMOVAL WINDOW RULE, only when the
+// spell threatens its source (Gorilla Shaman also admits a target the spell itself targets, checked per target).
+bool RemovalSourceOk(const MenuCtx& c, int own_num) { return !Narrow(c) || BurnSourceOk(c, own_num); }
 // Our permanent's projection is still on X's battlefield under our control.
 bool Live(const MenuCtx& c, int own_num) { return !In(Gone(*c.active, *c.owner), own_num); }
-// Ability targeting from a source of colours `colors` (a colourless land: Maze, Karakas): shroud, an opponent's
-// hexproof, protection from those colours.
-bool AbilityCanTarget(const GameState& X, const Permanent& q, int controller, std::uint32_t colors)
+// Targeting from a source of colours `colors` (a colourless land: Maze, Karakas; `is_spell` for Psychic Puppetry):
+// shroud, an opponent's hexproof, protection from those colours.
+bool AbilityCanTarget(const GameState& X, const Permanent& q, int controller, std::uint32_t colors, bool is_spell = false)
 {
-    return !PermanentHasShroud(q, X) && !OpposingHexproof(X, q, controller) && !ProtectedFromSource(q, colors, false);
+    return !PermanentHasShroud(q, X) && !OpposingHexproof(X, q, controller) && !ProtectedFromSource(q, colors, is_spell);
 }
 // One target per identity class (LegendCopiesInterchangeable: a sound identity fold), card numbers.
 std::vector<int> Fold(const GameState& X, const std::vector<int>& nums)
@@ -276,12 +314,14 @@ void SpellOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vecto
             }
         }
         // Consuming Corruption: X = the Swamps we control (our projected lands, controller 1 of X's state), read at
-        // resolution; damage to a creature or planeswalker, and we gain X. Creature targets per the burn precedent.
+        // resolution; damage to a creature or planeswalker, and we gain X. Creature targets per the burn precedent; a
+        // planeswalker in every window (killing it before X's main phase activates it can only be better), at the end
+        // step only under THE REMOVAL WINDOW RULE.
         if (pp.cast_lifegain_equals_x && !pp.damage_x_per_land_subtype.empty())
         {
             const int amount = DynamicBurnAmount(*d, X, 1);
             std::vector<int> targets = CreatureTargets(c, amount, false);
-            if (c.window == Window::EndStep || c.human)
+            if (c.window == Window::EndStep || !Narrow(c))
             {
                 for (const Permanent& q : X.battlefield)
                 {
@@ -318,24 +358,27 @@ void SpellOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vecto
         }
 #endif
 #if MTG_W3OFF_HAVE_P19
-        // Psychic Puppetry: tap X's untapped creature at beginning of combat (it cannot attack) or X's untapped land at
-        // the draw step (mana denial); untap OUR tapped creature after attackers (a blocker). A human: any of these in
-        // any window that opens. Splicing onto an Arcane spell in a window is not offered (GAP splice_in_window).
+        // Psychic Puppetry: tap X's untapped creature or land, untap OUR tapped creature, in every window that opens (the
+        // default). Under THE REMOVAL WINDOW RULE: a creature at beginning of combat (it cannot attack), a land at the
+        // draw step (mana denial), ours after attackers (a blocker). Tapping X's other untapped permanents (an
+        // artifact's tap ability) and untapping X's / our other permanents are not offered (GAP puppetry_other_targets).
+        // Splicing onto an Arcane spell in a window is not offered (GAP splice_in_window).
         if (pp.tap_or_untap_target_permanent)
         {
             const std::uint32_t col = d->card.m_color_mask;
+            const bool wide = !Narrow(c);
             for (const Permanent& q : X.battlefield)
             {
-                if (q.tapped || !AbilityCanTarget(X, q, 1, col)) { continue; }
-                const bool tap_creature = q.controller_index == 0 && IsCreatureNow(q) && (c.window == Window::BeginCombat || c.human);
-                const bool tap_land = q.controller_index == 0 && q.card.IsLand() && (c.window == Window::DrawStep || c.human);
+                if (q.tapped || !AbilityCanTarget(X, q, 1, col, /*is_spell=*/true)) { continue; }
+                const bool tap_creature = q.controller_index == 0 && IsCreatureNow(q) && (c.window == Window::BeginCombat || wide);
+                const bool tap_land = q.controller_index == 0 && q.card.IsLand() && (c.window == Window::DrawStep || wide);
                 if (!tap_creature && !tap_land) { continue; }
                 const int t = q.card.m_number;
                 PushSpell(c, unusable, h, d, t,
                           [t](GameState& g) { const int i = BfIndex(g, t); if (i >= 0) { g.battlefield[static_cast<std::size_t>(i)].tapped = true; } },
                           {}, out);
             }
-            if (c.window == Window::AfterAttackers || c.human)
+            if (c.window == Window::AfterAttackers || wide)
             {
                 for (const Permanent& p : own.battlefield)
                 {
@@ -398,7 +441,7 @@ void AbilityOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vec
         // TAP PINGERS (PG4: Razorfin Hunter, Goblin Sharpshooter): the Lavamancer shape. Goblin Sharpshooter's "whenever
         // a creature dies, untap" does not fire for our projection during X's turn (G8: our triggers resolve after the
         // turn), so it pings once per turn here (GAP sharpshooter_untap_on_death, reported).
-        if (pp.tap_ping_damage > 0 && tap_ok && AfterCastSourceOk(c, src))
+        if (pp.tap_ping_damage > 0 && tap_ok && BurnSourceOk(c, src))
         {
             const int amount = pp.tap_ping_damage;
             std::vector<int> targets;
@@ -431,20 +474,25 @@ void AbilityOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vec
             const std::uint32_t col = p.card.m_color_mask;
             for (int t : XTargets(c, [&](const Permanent& q) { return DestroyTargetLegal(X, 1, q, spec, col); }))
             {
-                if (c.window == Window::AfterCast && !c.human && !SpellThreatens(c, src) && !In(SpellTargetNums(X, c.site), t)) { continue; }
+                if (c.window == Window::AfterCast && Narrow(c) && !SpellThreatens(c, src) && !In(SpellTargetNums(X, c.site), t)) { continue; }
                 const int mv = X.battlefield[static_cast<std::size_t>(BfIndex(X, t))].card.m_mana_cost.ManaValue();
                 PushAbility(c, unusable, src, false, false, GorillaShamanCostFor(*d, mv), 0,
                             nm + " (X=" + std::to_string(mv) + ") -> " + NameOf(X, t),
-                            [dd, spec, col, t](GameState& g)
-                            { (void)ResolveDestroyTargetSpec(g, 1, *dd, spec, col, false, DestroyUpToArtEnchPin(std::vector<int>{ t })); },
+                            [dd, spec, col, t, mv](GameState& g)
+                            {
+                                DestroyTargetSpec at = spec;
+                                at.exact_mv = mv;   // X was fixed at activation as the target's MV (P1b's exact_mv)
+                                (void)ResolveDestroyTargetSpec(g, 1, *dd, at, col, false, DestroyUpToArtEnchPin(std::vector<int>{ t }));
+                            },
                             {}, out, t);
             }
         }
 #endif
 #if MTG_W3OFF_HAVE_W1_4
-        // RATCHET BOMB tick at X's END STEP only (the counter arrives before our turn either way, and the bomb untaps at
-        // our untap step: the end step dominates every earlier window of X's turn). The counter is OUR state's.
-        if (pp.tap_add_charge_self && tap_ok && c.window == Window::EndStep)
+        // RATCHET BOMB tick: in every window (the default; the header's lever note: the end-step-only shape is NOT a
+        // proven fold -- a tapper or an ability-shutoff before the end step makes an earlier tick strictly better), at X's
+        // end step only with MTG_DUEL_RATCHET_TICK_END_STEP=1. The counter is OUR state's.
+        if (pp.tap_add_charge_self && tap_ok && (c.window == Window::EndStep || c.human || !RatchetTickEndStepOnly()))
         {
             PushAbility(c, unusable, src, true, false, ManaCost{}, 0, nm + " (tick)", {},
                         [src](GameState& g)
@@ -453,13 +501,13 @@ void AbilityOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vec
         }
         // RATCHET BOMB detonate: destroy each nonland permanent (both sides) with MV = its charge counters. Offered when
         // some affected permanent of X's passes the window rule.
-        if (pp.tap_sac_destroy_nonland_mv_eq_charge && tap_ok && AfterCastSourceOk(c, src))
+        if (pp.tap_sac_destroy_nonland_mv_eq_charge && tap_ok && RemovalSourceOk(c, src))
         {
             const int n = p.charge_counters;
             bool any = false;
             for (const Permanent& q : X.battlefield)
             {
-                if (q.controller_index == 0 && !q.card.IsLand() && q.card.m_mana_cost.ManaValue() == n && AdmitTarget(c, X, q))
+                if (q.controller_index == 0 && !q.card.IsLand() && W14PermanentManaValue(q) == n && AdmitTarget(c, X, q))
                 { any = true; break; }
             }
             if (any || (c.window == Window::AfterCast && SpellThreatens(c, src)))
@@ -469,20 +517,17 @@ void AbilityOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vec
                             [n, self_proj, nm](GameState& g)
                             {
                                 std::vector<int> nums;
-                                for (const Permanent& q : g.battlefield)
-                                {
-                                    if (!q.card.IsLand() && q.card.m_number != self_proj && q.card.m_mana_cost.ManaValue() == n)
-                                    { nums.push_back(q.card.m_number); }
-                                }
-                                DestroyNums(g, 1, nums, nm);
+                                W14RatchetDestroySet(g, self_proj, n, nums);   // W1-4's set, read on resolution (608.2h)
+                                if (!nums.empty()) { DestroyNums(g, 1, nums, nm); }
                             },
                             {}, out);
             }
         }
-        // TORMOD'S CRYPT: exile X's graveyard, after a cast (the spell may use it: a reanimation, a flashback follow-up,
-        // delve) while it is not empty. Exiling OUR graveyard is not offered (GAP crypt_own_graveyard).
+        // TORMOD'S CRYPT: exile X's graveyard while it is not empty, in every window (the default); after a cast only (the
+        // spell may use it: a reanimation, a flashback follow-up, delve) under THE REMOVAL WINDOW RULE. Exiling OUR
+        // graveyard is not offered (GAP crypt_own_graveyard).
         if (pp.tap_sac_exile_target_player_graveyard && tap_ok && !X.players[0].graveyard.empty()
-            && (c.window == Window::AfterCast || c.human))
+            && (c.window == Window::AfterCast || !Narrow(c)))
         {
             PushAbility(c, unusable, src, true, true, ManaCost{}, 0, nm + " -> opponent's graveyard",
                         [](GameState& g)
@@ -496,7 +541,7 @@ void AbilityOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vec
 #if MTG_W3OFF_HAVE_W1
         // KARAKAS: X's legendary creature to its owner's hand. Bouncing OUR legend (saving it) is not offered (GAP
         // own_bounce_in_window).
-        if (pp.tap_bounce_legendary_creature && tap_ok && AfterCastSourceOk(c, src))
+        if (pp.tap_bounce_legendary_creature && tap_ok && RemovalSourceOk(c, src))
         {
             for (int t : XTargets(c, [&](const Permanent& q) { return BounceTargetLegal(X, 1, q, BounceScope::LegendaryCreature); }))
             {
@@ -508,7 +553,12 @@ void AbilityOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vec
 #endif
 #if MTG_W3OFF_HAVE_P18
         // JAYA BALLARD, TASK MAGE: {T} + discard a card + the mode's mana. Fan = mode x target x DISTINCT discarded name.
-        if (!pp.tap_discard_abilities.empty() && tap_ok && AfterCastSourceOk(c, src))
+        // Legality and resolution are P18's shared TapDiscardTargetLegal / ResolveTapDiscardEffect (608.2b re-check
+        // included). The destroy mode is removal (THE REMOVAL WINDOW RULE, default off); the damage modes keep the burn
+        // precedent (CreatureTargets, face at the end step / after a cast, the sweep after blockers / at the end step,
+        // after a cast only when the spell threatens Jaya). A planeswalker target of the damage mode and the "draw" mode
+        // are not offered here (GAP tap_discard_walker_draw).
+        if (!pp.tap_discard_abilities.empty() && tap_ok)
         {
             std::vector<int> discards;   // one hand card per distinct name
             std::vector<std::string> dn;
@@ -523,37 +573,30 @@ void AbilityOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vec
                 std::vector<int> targets;   // 0 = X's face; -2 = no target (each creature and player)
                 if (ab.effect == "destroy_target_color_permanent")
                 {
-                    const Color want = ab.color == 'W' ? Color::White : ab.color == 'U' ? Color::Blue : ab.color == 'B' ? Color::Black
-                                     : ab.color == 'R' ? Color::Red : Color::Green;
-                    targets = XTargets(c, [&](const Permanent& q)
-                                       { return q.card.HasColor(want) && AbilityCanTarget(X, q, 1, p.card.m_color_mask); });
+                    if (!RemovalSourceOk(c, src)) { continue; }
+                    targets = XTargets(c, [&](const Permanent& q) { return TapDiscardTargetLegal(X, 1, ab, q.card.m_number); });
                 }
                 else if (ab.effect == "damage_any_target")
                 {
+                    if (!BurnSourceOk(c, src)) { continue; }
                     if (c.window == Window::EndStep || c.window == Window::AfterCast || c.human) { targets.push_back(0); }
                     for (int n : CreatureTargets(c, ab.amount, false)) { targets.push_back(n); }
                 }
                 else if (ab.effect == "damage_each_creature_and_player")
                 {
+                    if (!BurnSourceOk(c, src)) { continue; }
                     if (c.window == Window::AfterBlockers || c.window == Window::EndStep || c.human) { targets.push_back(-2); }
                 }
-                const std::string eff = ab.effect;
-                const int amt = ab.amount;
+                const CardParams::TapDiscardAbilityParam abv = ab;   // captured by value (the closure outlives the menu)
                 for (int t : targets)
                 {
                     for (std::size_t di = 0; di < discards.size(); ++di)
                     {
                         const int disc = discards[di];
-                        std::string lbl = nm + " (" + eff + ", discard " + dn[di] + ")";
+                        std::string lbl = nm + " (" + abv.effect + ", discard " + dn[di] + ")";
                         if (t != -2) { lbl += " -> " + TargetLabel(X, t); }
-                        PushAbility(c, unusable, src, true, false, ab.cost, disc, lbl,
-                                    [dd, eff, amt, t, nm](GameState& g)
-                                    {
-                                        if (eff == "damage_each_creature_and_player") { PerformDamageEachCreatureAndPlayer(g, 1, *dd, amt); return; }
-                                        if (t != 0 && BfIndex(g, t) < 0) { return; }
-                                        if (eff == "damage_any_target") { (void)DealPermanentAbilityDamage(g, 1, *dd, amt, t, false); return; }
-                                        DestroyNums(g, 1, std::vector<int>{ t }, nm);
-                                    },
+                        PushAbility(c, unusable, src, true, false, abv.cost, disc, lbl,
+                                    [dd, abv, t, nm](GameState& g) { ResolveTapDiscardEffect(g, 1, *dd, abv, t < 0 ? 0 : t, nm); },
                                     {}, out, t > 0 ? t : 0);
                     }
                 }
@@ -565,7 +608,7 @@ void AbilityOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vec
         // the responder one action, G5, so the pair is composed): Torque makes X's nonland permanent an artifact until end
         // of turn, then our Gorilla Shaman destroys it (X = its MV). Torque + a Smash-type instant is the same shape and is
         // owed with R3's stacking (G5), reported.
-        if (!pp.tap_grant_artifact_type_target.empty() && tap_ok && AfterCastSourceOk(c, src))
+        if (!pp.tap_grant_artifact_type_target.empty() && tap_ok && RemovalSourceOk(c, src))
         {
             for (const Permanent& sh : own.battlefield)
             {
@@ -625,9 +668,10 @@ unsigned OffTurnWindows(const GameState& own)
         if (pp.destroy_noncreature_artifact_mv_x_cost.has_value()) { m |= AllOffWindows(); }
 #endif
 #if MTG_W3OFF_HAVE_W1_4
-        if (pp.tap_add_charge_self) { m |= WindowBit(Window::EndStep); }
+        if (pp.tap_add_charge_self) { m |= RatchetTickEndStepOnly() ? WindowBit(Window::EndStep) : AllOffWindows(); }
         if (pp.tap_sac_destroy_nonland_mv_eq_charge) { m |= AllOffWindows(); }
-        if (pp.tap_sac_exile_target_player_graveyard) { m |= WindowBit(Window::AfterCast); }
+        if (pp.tap_sac_exile_target_player_graveyard)
+        { m |= RemovalWindowRuleOn() ? WindowBit(Window::AfterCast) : AllOffWindows(); }
 #endif
 #if MTG_W3OFF_HAVE_W1
         if (pp.tap_bounce_legendary_creature) { m |= AllOffWindows(); }
@@ -658,7 +702,11 @@ unsigned OffTurnWindows(const GameState& own)
 #endif
 #if MTG_W3OFF_HAVE_P19
         if (pp.tap_or_untap_target_permanent)
-        { m |= WindowBit(Window::DrawStep) | WindowBit(Window::BeginCombat) | WindowBit(Window::AfterAttackers); }
+        {
+            m |= RemovalWindowRuleOn()
+                     ? (WindowBit(Window::DrawStep) | WindowBit(Window::BeginCombat) | WindowBit(Window::AfterAttackers))
+                     : AllOffWindows();
+        }
 #endif
         (void)pp;
         if (hit) { m |= AllOffWindows(); }
@@ -696,6 +744,15 @@ std::vector<int> BlockerNums(const GameState& X, const duelhook::PrioritySite& s
     { for (int n : row) { if (BfIndex(X, n) >= 0 && !In(out, n)) { out.push_back(n); } } }
     return out;
 }
+// The responder's permanents (card numbers) the active side's own removal / pinger may aim at after blockers: every
+// permanent it controls (the default; each family checks legality), only its BLOCKERS under THE REMOVAL WINDOW RULE.
+std::vector<int> ActiveTargetNums(const GameState& X, const duelhook::PrioritySite& site)
+{
+    if (RemovalWindowRuleOn()) { return BlockerNums(X, site); }
+    std::vector<int> out;
+    for (const Permanent& q : X.battlefield) { if (q.controller_index == 1) { out.push_back(q.card.m_number); } }
+    return out;
+}
 void PushActiveSpell(GameState const& active, const Card& h, const CardDefinition* d, int t,
                      std::function<void(GameState&)> effect, std::vector<Option>& out)
 {
@@ -720,13 +777,18 @@ void PushActiveSpell(GameState const& active, const Card& h, const CardDefinitio
 }
 }  // namespace offturn
 
+// Read BEFORE X's turn (DuelRunner's x_own_windows, on X's state at the end of the other side's turn), so a cheap
+// over-approximation over X's OWN cards: a Maze or a pinger tapped now untaps in X's untap step (no tapped test), and a
+// Maze (a land: it taps the turn it is played) or an instant may be drawn and played this turn -- hence X's battlefield,
+// hand AND library. X's own zones only; the library is read for this cost gate alone, never for a choice: the options
+// are rebuilt from the live board and hand when the after-blockers step comes (OffTurnActiveOptions).
 unsigned OffTurnActiveWindows(const GameState& active)
 {
     using namespace offturn;
     bool any = false;
     for (const Permanent& p : active.battlefield)
     {
-        if (p.controller_index != 0 || p.tapped) { continue; }
+        if (p.controller_index != 0) { continue; }
         const CardDefinition* d = Def(p.card);
         if (d == nullptr) { continue; }
         any = any || d->params.maze_untap_prevent_attacker;
@@ -734,19 +796,26 @@ unsigned OffTurnActiveWindows(const GameState& active)
         any = any || (d->params.tap_ping_damage > 0 && d->params.tap_ping_any_target);
 #endif
     }
-    for (const Card& h : active.players[0].hand)
+    auto from_zone = [&any](const std::vector<Card>& zone)
     {
-        const CardDefinition* d = Def(h);
-        if (d == nullptr || !d->card.IsInstant()) { continue; }
-        (void)d;
+        for (const Card& h : zone)
+        {
+            if (any) { return; }
+            const CardDefinition* d = Def(h);
+            if (d == nullptr) { continue; }
+            any = any || d->params.maze_untap_prevent_attacker;
+            if (!d->card.IsInstant()) { continue; }
 #if MTG_W3OFF_HAVE_P1A
-        any = any || HasExactDestroyTarget(d->params);
+            any = any || HasExactDestroyTarget(d->params);
 #endif
 #if MTG_W3OFF_HAVE_W1_3
-        any = any || d->params.destroy_target_nonartifact || !d->params.destroy_target_non_subtype.empty()
-                  || (d->params.cast_lifegain_equals_x && !d->params.damage_x_per_land_subtype.empty());
+            any = any || d->params.destroy_target_nonartifact || !d->params.destroy_target_non_subtype.empty()
+                      || (d->params.cast_lifegain_equals_x && !d->params.damage_x_per_land_subtype.empty());
 #endif
-    }
+        }
+    };
+    from_zone(active.players[0].hand);
+    from_zone(active.players[0].library);
     return any ? WindowBit(Window::AfterBlockers) : 0u;
 }
 
@@ -795,12 +864,12 @@ void OffTurnActiveOptions(const GameState& active, const duelhook::PrioritySite&
             }
         }
 #if MTG_W3OFF_HAVE_W1_2
-        // A tap pinger of ours at a blocker (kill it before damage).
+        // A tap pinger of ours at a blocker (kill it before damage) -- or, by default, any legal creature of theirs.
         if (d->params.tap_ping_damage > 0 && d->params.tap_ping_any_target && CanTapNow(p, X.battlefield))
         {
             const int amount = d->params.tap_ping_damage;
             const CardDefinition* dd = d;
-            for (int t : BlockerNums(X, site))
+            for (int t : ActiveTargetNums(X, site))
             {
                 const int i = BfIndex(X, t);
                 if (i < 0 || !BurnPermanentTargetLegal(X, 0, X.battlefield[static_cast<std::size_t>(i)])) { continue; }
@@ -819,7 +888,7 @@ void OffTurnActiveOptions(const GameState& active, const duelhook::PrioritySite&
 #endif
         if (out.size() != before) { done.push_back(nm); }
     }
-    // Instants from our hand at the responder's blockers.
+    // Instants from our hand at the responder's blockers (any of its legal permanents by default: ActiveTargetNums).
     std::vector<std::string> names;
     for (const Card& h : X.players[0].hand)
     {
@@ -829,7 +898,7 @@ void OffTurnActiveOptions(const GameState& active, const duelhook::PrioritySite&
         names.push_back(h.m_name.str());
         const CardDefinition* dd = d;
         (void)dd;
-        for (int t : BlockerNums(X, site))
+        for (int t : ActiveTargetNums(X, site))
         {
             const int i = BfIndex(X, t);
             if (i < 0) { continue; }

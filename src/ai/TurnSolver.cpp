@@ -3802,6 +3802,7 @@ static std::string BoardSignature(const GameState& s)
         if (p.return_at_end_step) { e += "/xr"; } // Ilharg put body, returned to hand at end step
         if (p.unearthed) { e += "/xu"; }   // unearthed: exiled at end step / on leaving
         if (p.temp_base_set) { e += "/bs"; }   // Allosaurus Shepherd: base P/T already set this turn
+        if (p.maze_shield_eot) { e += "/mz"; }   // W3-OFF: Maze of Ith's until-EOT prevention (gated)
         // Trench Gorger's base P/T (set by its ETB; Sea Creatures I6): param-gated, so every other deck keeps
         // the EXACT prior signature.
         if (const CardDefinition* gd = CardDatabase::Instance().LookupCached(p.card);
@@ -22590,7 +22591,7 @@ static bool PermIsPlainForFoldImpl(const GameState& state, const Permanent& p, i
     why = foldcensus::kTempHasteEtc;
     if (p.temp_haste || p.temp_lifelink || p.temp_double_strike || p.temp_vigilance || p.temp_evasion != 0
         || p.exile_at_end || p.sac_at_end_step || p.destroy_at_end_if_attacked || p.return_at_end_step || p.unearthed
-        || p.temp_base_set) { return false; }
+        || p.temp_base_set || p.maze_shield_eot) { return false; }   // W3-OFF: Maze of Ith
     why = foldcensus::kChosenSubtype;
     if (p.chosen_subtype_id != 0) { return false; }
     // Rick's chosen keyword pair / Brutal Cathar's linked exile: per-object state that makes two
@@ -48692,6 +48693,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                           + (p.return_at_end_step ? "R" : "")           // Ilharg put body: back to hand tonight
                           + (p.unearthed ? "U" : "")                    // unearthed: exiled at end step
                           + (p.temp_base_set ? "S" : "")                // Allosaurus Shepherd's base set
+                          + (p.maze_shield_eot ? "M" : "")              // W3-OFF: Maze of Ith's prevention
                           + "/c" + p.counters.KeyFragment();
                 if (!seen_equiv.insert(eq).second) { continue; }
                 // The best dork's plain form is replaced by the cast-time pick (above); its strive
@@ -114624,6 +114626,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             | (static_cast<std::uint64_t>(pm.unearthed) << 48)          // Unearth (0 elsewhere)
             | (static_cast<std::uint64_t>(pm.temp_base_set) << 49));    // Allosaurus Shepherd (0 elsewhere)
         if (pm.temp_evasion != 0) { mix(0xE7A5E7A500ull | pm.temp_evasion); }   // ctrl_block evasion (0 in goldfish)
+        if (pm.maze_shield_eot) { mix(0x3A2E0F17ull); }   // W3-OFF: Maze of Ith (duel windows only; 0 elsewhere)
         mix(static_cast<std::uint64_t>(static_cast<std::uint8_t>(pm.chosen_color)) | (static_cast<std::uint64_t>(pm.garth_chosen_mask) << 8)
             | (static_cast<std::uint64_t>(pm.chosen_keyword_mask) << 16) | (static_cast<std::uint64_t>(pm.chosen_subtype_id) << 24));
         if (pm.chosen_player >= 0) { mix(0xD011ull ^ (static_cast<std::uint64_t>(pm.chosen_player) << 20)); }   // Stuffy Doll
@@ -117036,6 +117039,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         if (perm.return_at_end_step) { Fold(tk, 0x12E7A2Bull); }   // Ilharg put body (nonzero-gated)
         if (perm.unearthed) { Fold(tk, 0x0E0A57E5ull); }   // unearthed (nonzero-gated)
         if (perm.temp_base_set) { Fold(tk, 0xBA5E5E7ull); }   // Allosaurus Shepherd base set (nonzero-gated)
+        if (perm.maze_shield_eot) { Fold(tk, 0x3A2E0F17ull); }   // W3-OFF: Maze of Ith's prevention (nonzero-gated)
         // Rick's chosen keyword pair / Brutal Cathar's linked exile: per-object, future-determining
         // (lifelink + vigilance on every Human; which opponent creature returns). Nonzero-gated.
         if (perm.chosen_keyword_mask != 0)
