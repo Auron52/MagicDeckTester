@@ -457,6 +457,13 @@ this turn" (e.g. no Ral at >= 7 reachable loyalty, no lock piece castable) in sr
 the other NextTurnMayShareRound-gated turn-edge prunes arm. Engine change, full rebuild, needs its own A/B as a play
 change.
 
+**2026-12-25: implemented (not yet built or run)** on `wip/pw-freeturn-perstate-20261225-claude`, see
+`docs/design/freeturn-perstate-gate.md`. `MTG_FREE_TURN_PERSTATE` (default ON) arms kill-only on these turns, and each
+skip site skips a candidate only when its own boundary crossing (the rollout's `SimulateEndAndStartNextTurn`, over the
+host's fan) advanced the round. A per-node certificate for the other turn-edge prunes was judged unusable here (Doubling
+Season + Liliana -6 / Ral -7 on the turn of the cast, and mid-turn draws reaching new walkers), so those prunes are
+unchanged. The CPU-phase steps (rebuild, units, VERIFY, census, pooled A/B, d8 b0 recovery) are in that doc's §6.
+
 ## Running jobs (orchestrator, 2026-12-25 ~01:45 UTC) -- detached, survive the agent
 
 All under /workspaces/MagicDeckTester/build/scratch/claude-planeswalkers/ (D):

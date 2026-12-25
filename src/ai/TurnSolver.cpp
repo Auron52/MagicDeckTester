@@ -134199,7 +134199,7 @@ static std::atomic<long long> g_ko_turns{0}, g_ko_skipped{0}, g_ko_memo_ns{0};
 inline thread_local long long t_ko_armed_n = 0, t_ko_skipped_n = 0;   // test hook (SimulateToEndForTest)
 static std::atomic<long long> g_ko_verified{0}, g_ko_mismatch{0};
 static std::atomic<long long> g_ko_m2_cands{0}, g_ko_m2_empty{0}, g_ko_m1_cands{0};   // diagnostic (MTG_ROLLOUT_STATS)
-namespace kov { inline std::atomic<long long> g_bound_diff{0}, g_bound_same{0}, g_lost{0}; }   // VERIFY (below)
+namespace kov { inline std::atomic<long long> g_bound_diff{0}, g_bound_same{0}, g_lost{0}, g_later{0}; }   // VERIFY (below)
 struct KillOnlyDumper
 {
     ~KillOnlyDumper()
@@ -134213,8 +134213,8 @@ struct KillOnlyDumper
                          g_ko_m2_noreach.load());
             std::fprintf(stderr, " fsl_edge_no_reach=%lld", g_fsl_edge_noreach.load());
             if (LeafKillOnlyVerifyOn())
-            { std::fprintf(stderr, " verified=%lld MISMATCHES=%lld bound_diff=%lld bound_same=%lld lost=%lld",
-                           g_ko_verified.load(), g_ko_mismatch.load(), kov::g_bound_diff.load(),
+            { std::fprintf(stderr, " verified=%lld MISMATCHES=%lld (kill_only_LATER=%lld) bound_diff=%lld bound_same=%lld lost=%lld",
+                           g_ko_verified.load(), g_ko_mismatch.load(), kov::g_later.load(), kov::g_bound_diff.load(),
                            kov::g_bound_same.load(), kov::g_lost.load()); }
             std::fprintf(stderr, "\n");
         }
@@ -134268,6 +134268,12 @@ namespace kov
     };
     inline thread_local Frame* t_top = nullptr;
     inline thread_local long long t_verified = 0, t_mismatch = 0, t_bound = 0;   // test hook (KillOnlyTally)
+    // The DIRECTION of a mismatch (MTG_FREE_TURN_PERSTATE review, 2026-12-25). Where a kept candidate (an extra turn
+    // pending, or a boundary that keeps the round) is the kill-only solve's pick but not the full solve's, the rollout
+    // replays it into the same-round turn at its own depth and can find a round win the full solve's pick (a
+    // round-advancing plan) never reaches: kill-only EARLIER, a real line, never a loss of one. Kill-only LATER is
+    // the soundness defect. Both still count as MISMATCHES; LATER is counted apart.
+    inline thread_local long long t_later = 0;   // test hook (KillOnlyTally::later)
     struct Reply { int result; int clean; };
     inline Counts& JobCounts()   // caller holds Mu()
     { return PerJob()[heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-"]; }
@@ -134371,6 +134377,7 @@ namespace kov
         }
         if (!clean) { ++c.bound_diff; g_bound_diff.fetch_add(1, std::memory_order_relaxed); return; }
         ++c.mismatch; ++t_mismatch;
+        if (result > r.result) { ++t_later; g_later.fetch_add(1, std::memory_order_relaxed); }
         const long long n = g_ko_mismatch.fetch_add(1, std::memory_order_relaxed);
         if (n < 40)
         {
@@ -155537,15 +155544,21 @@ static bool KillOnlyBoundaryEndsGame(const GameState& after_turn, bool cl_only)
 // alone at the group-wave tranche site (cl_only), the unfanned crossing when that fan has no copies -- the same
 // selection KillOnlyBoundaryEndsGame makes for a crossing-land deck. The crossing ignores MTG_KO_BOUNDARY_SIM: it is
 // the premise check, not an optional refinement. Off the per-state path this IS KillOnlyBoundaryEndsGame.
+namespace kostop
+{
+struct StopScope
+{
+    const GameState* prev;
+    StopScope(const GameState* s, bool on) : prev(t_cross_stop_at_round) { if (on) { t_cross_stop_at_round = s; } }
+    ~StopScope() { t_cross_stop_at_round = prev; }
+    StopScope(const StopScope&) = delete;
+    StopScope& operator=(const StopScope&) = delete;
+};
+}
 static bool CrossKeepsRound(const GameState& after_turn)
 {
+    using kostop::StopScope;
     const int t = after_turn.turn_number;
-    struct StopScope
-    {
-        const GameState* prev;
-        StopScope(const GameState* s, bool on) : prev(t_cross_stop_at_round) { if (on) { t_cross_stop_at_round = s; } }
-        ~StopScope() { t_cross_stop_at_round = prev; }
-    };
     GameState ce = after_turn;
     StopScope _st(&ce, KoCrossRoundStopOn());   // stops right after a counter move: the answer is already "advanced"
     (void)SimulateEndAndStartNextTurn(ce);
@@ -155554,6 +155567,7 @@ static bool CrossKeepsRound(const GameState& after_turn)
 static bool KillOnlyBoundaryKeepsRound(const GameState& after_turn, bool cl_only)
 {
     if (!freeturn::PerStateKillOnlyHere(after_turn)) { return KillOnlyBoundaryEndsGame(after_turn, cl_only); }
+    using kostop::StopScope;
     const int t = after_turn.turn_number;
     BoundaryFan fan(after_turn, /*with_echo=*/!cl_only, false, false, false, false, false, false, cl_only);
     if (cl_only ? !fan.CrossingLandLive() : !fan.Copies()) { return CrossKeepsRound(after_turn); }
@@ -155561,6 +155575,12 @@ static bool KillOnlyBoundaryKeepsRound(const GameState& after_turn, bool cl_only
     {
         GameState ce = after_turn;
         fan.Stamp(ce);
+        // Stop each branch right after a counter move (MTG_KO_CROSS_ROUND_STOP, keyed on this copy): the branch's answer
+        // is then "advanced" and nothing later changes it. Every digit decided BEFORE the advance (our end step, the
+        // opponent's turn, crossing lands, face-up flips, cleanup responses) is still reached and learned, so every
+        // pre-advance history is walked; digits decided after it (our upkeep: echo pins aside, tutor, Defense of the
+        // Heart, dredge, ...) are never learned, which only drops branches that share a walked branch's round answer.
+        StopScope _st(&ce, KoCrossRoundStopOn());
         (void)fan.Cross(ce);
         if (ce.turn_number == t) { return true; }
     }
@@ -169944,7 +169964,7 @@ int TurnSolver::SimulateToEndForTest(const GameState& state, int depth, int max_
     TranspositionTable tt;
     SearchBudget budget(budget_units > 0 ? budget_units : 0);
     const long long a0 = t_ko_armed_n, k0 = t_ko_skipped_n;
-    const long long v0 = kov::t_verified, m0 = kov::t_mismatch, b0 = kov::t_bound;
+    const long long v0 = kov::t_verified, m0 = kov::t_mismatch, b0 = kov::t_bound, l0 = kov::t_later;
     GameState copy = state;
     const int w = SimulateToEnd(std::move(copy), depth, max_turns, budget_units > 0 ? &budget : nullptr,
                                 cutoff, second_main, &tt);
@@ -169953,6 +169973,7 @@ int TurnSolver::SimulateToEndForTest(const GameState& state, int depth, int max_
         tally->armed = t_ko_armed_n - a0; tally->skipped = t_ko_skipped_n - k0; tally->units = budget.Used();
         tally->verified = kov::t_verified - v0; tally->mismatches = kov::t_mismatch - m0;
         tally->bound = kov::t_bound - b0;
+        tally->later = kov::t_later - l0;
     }
     return w;
 }

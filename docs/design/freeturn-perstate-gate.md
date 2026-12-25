@@ -70,6 +70,7 @@ the prune removes. **Unchanged here; see §5.**
 | `KillOnlySkippable(copy)` (~134064) | per candidate: an extra turn pending → score it | extra turns granted inside our turn |
 | `KillOnlyBoundaryEndsGame(copy, cl_only)` (~155499) at the three skip sites (main loop ~157957, breakpoint waves ~158294, group-wave tranches ~158390) | per candidate: the boundary ends the game this turn → score it | game ends credited to this turn |
 | pass-0 break `if (ko && sub_depth > 0 && !ko_rolled) break;` | no deeper pass unless a candidate was scored | a skipped candidate's rollout reads no sub_depth |
+| `first_pass = ko ? 0 : prep_first_pass` (~156125) | a kill-only solve starts at pass 0 (MTG_PREP_PLY can start the full solve deeper) | the deepest pass is the same; a kept candidate is scored from pass 0 |
 | `KoM2NoReach` in `SolveSecondMainInSearch` (~9319) | ko turn's m2 returns the empty plan (deck vouches no post-combat kill) | m2 exists ONLY to find a this-turn kill |
 | m2 / m1 plan memos (~160139, ~160358) | ko plans live in their own key namespace; a normal entry answers a ko query | the ko answer is a function of the state |
 | `MTG_LEAF_KILL_ONLY_VERIFY` (`kov`) | forked full-solve reference at each arm, mismatch count | (the audit) |
@@ -106,10 +107,16 @@ each of them keeps the candidate.
 
 This is the most exact per-state test available. It does not reason about lands, hands, creatures, Ral's loyalty or
 Doubling Season at all. It runs the opponent's coming turn and its lock check on the exact state, through the same code
-the rollout will run. It is also nearly free: the skip sites already performed one such crossing per candidate
-(`MTG_KO_BOUNDARY_SIM`, default ON since 2026-11-26), and the per-state path replaces that crossing rather than adding
-one. The fan path adds crossings only for a trait deck that has a live boundary fan (echo, Defense of the Heart,
-upkeep tutor, miracle, dredge, Triad cleanup responses, ...).
+the rollout will run. Where the host's fan has no copies it costs nothing new: the skip sites already performed one such
+crossing per candidate (`MTG_KO_BOUNDARY_SIM`, default ON since 2026-11-26), and the per-state path replaces that crossing
+rather than adding one. Where the fan is live, every branch is crossed, and each one stops right after a counter move
+(`MTG_KO_CROSS_ROUND_STOP`, keyed on that branch's copy). Digits decided after the advance (tutor, Defense of the Heart,
+dredge, our upkeep responses) are therefore never learned. Fixed-list digits known before any crossing (echo pins, the
+miracle cast/decline) still multiply the walk, although each branch only runs the pre-advance part. **Trait decks with a
+live fan:** CMC Burn (echo), Extra Turns (Temporal Mastery: miracle, live whenever it is in the library), Worldfire
+(Mystical / Personal Tutor), Triple Triad (Enlightened / Worldly Tutor, Congregation at Dawn, plus the Triad response
+axis). On those decks the probe costs more than the old single crossing, and the probe walk is not charged to the budget
+(nor was `CrossEndsThisTurn`).
 
 ### 3b. What stays per-deck: the node-level turn-edge prunes (§2b)
 
@@ -157,16 +164,30 @@ outcome the host's crossing produces.
 **L3 (the cutoff).** A rollout whose next turn is in round `t + 1 > cutoff_turn` cannot return a win `<= cutoff_turn`
 (SimulateToEnd aborts after its cutoff; the original identity's argument).
 
-**Theorem (skip sites).** If every branch moved the counter, every continuation the full solve would score for this
-candidate starts in round `t + 1`, so its score is `> t` (L1, L2, L3), and the enclosing rollout's answer, which is "does
-round `t` end in a win", cannot depend on it. A kept candidate is scored exactly as the full solve scores it. What follows
-is the `MTG_LEAF_KILL_ONLY_EXTRA` refinement's argument, applied verbatim with "extra turn pending" generalised to "the
-boundary keeps the round":
-* the returned plan is the first killer, else the best of the scored candidates. Every candidate that could still win
-  inside the round was scored, so the round-`t` answer the enclosing rollout reads equals the full solve's;
-* in the free turn the rollout's loop head finds `turn_number == cutoff_turn` again and re-arms a fresh scope, keyed by
-  `TurnSeq`, which counts free turns. The same rule applies one turn later;
-* `ko_rolled` is set by a kept candidate, so the pass-0 break holds only when pass 0 scored none.
+**Theorem (skip sites): a skipped candidate cannot score inside the round.** If every branch moved the counter, every
+continuation the full solve would score for this candidate starts in round `t + 1`, so its score is `> t` (L1, L2, L3). A
+kept candidate is scored as the full solve scores it (from pass 0, see §2c). In the free turn the rollout's loop head
+finds `turn_number == cutoff_turn` again and re-arms a fresh scope, keyed by `TurnSeq`, which counts free turns, so the
+same rule applies one turn later. `ko_rolled` is set by a kept candidate, so the pass-0 break holds only when pass 0
+scored none.
+
+**Corollary (the leaf's answer): never later than the full solve's, and equal except in one benign case.** The kill-only
+solve returns the first killer, else the best of the scored candidates. There are three cases:
+* (a) some candidate scores `t`: both solves pick a `t`-scorer, and the answer is `t`;
+* (b) the full solve's pick keeps the round: it is in the kill-only subset and is that subset's best, so the pick is
+  identical;
+* (c) the full solve's pick is a round-advancing no-win `Q`: its replay returns no-win. The kill-only pick `P` is a kept
+  candidate whose scoring (at `sub_depth`) found no round win, but the enclosing rollout replays `P` into the free turn
+  at its OWN depth (a free turn costs no ply), and that deeper turn can find a real round-`t` win. The kill-only answer
+  is then EARLIER. (An m2 solve under a candidate behaves the same way, and so does a host whose chooser comes back
+  incomplete: the full solve breaks the pass there, while the kill-only solve skips that candidate before its chooser
+  and keeps scoring.)
+
+So the change never makes a line unfindable and never reports a win that is not a real playout, but it is not a strict
+identity. The `MTG_LEAF_KILL_ONLY_EXTRA` refinement has had the same property since it shipped; free turns on
+Planeswalkers make case (c) more frequent. (Found by the adversarial review, 2026-12-25.) VERIFY now counts the direction
+(`kill_only_LATER=` in the `[leaf-kill-only]` line, `KillOnlyTally::later`). **LATER must be 0.** EARLIER mismatches are
+case (c) and are expected.
 
 **KoM2NoReach.** On a turn armed through the per-state path, a post-combat plan can create the lock that keeps the round
 (e.g. a main-2 Karn +4 that empties the hand). The fold's premise ("this m2 exists only to find a this-turn kill") is then
@@ -182,7 +203,8 @@ lock check is the unchanged lockstep pair (`GameEngine::RunTurnFrom` / `Simulate
 no game rule in either world; it changes which rollout leaves are skipped, and only where the leaf's answer is provably
 the same.
 
-**Budget.** At an unlimited budget every leaf returns what the full solve returns, so nothing is made unfindable. Under a
+**Budget.** At an unlimited budget every leaf returns what the full solve returns or an earlier real win (case (c)), so
+nothing is made unfindable. Under a
 finite budget the skipped rollouts' units are re-spent: a play change, tested as one (held-out A/B). This is not an
 unbudgeted-only change: it applies at every budget. The idle pass is untouched, because the candidate set is unchanged
 and only rollouts are skipped.
@@ -192,9 +214,9 @@ skip test are the old ones: **byte-identical**. For a trait deck on a turn the c
 old arming and the old skip test. Only turns the old gate stood down change, and there only by arming and skipping.
 
 **Residuals (named, none unsound):**
-* the fan path walks the host's full fan for a trait deck with live boundary axes; it is more exact than the old unfanned
-  game-end crossing and more costly (a play change only where such an axis is live; no current trait deck is known to
-  carry echo or Defense of the Heart);
+* the fan path walks the host's fan (each branch stopped at the advance) for a trait deck with live boundary axes
+  (CMC Burn, Extra Turns, Worldfire, Triple Triad; §3a). It is more exact than the old unfanned game-end crossing, and
+  more costly, uncharged work on those decks;
 * a crossing that stops before the advance (e.g. a Triad cleanup response needing a choice) keeps the candidate. That is
   conservative, and it matches what the full solve does there (its chooser breaks the pass);
 * `MTG_KO_BOUNDARY_SIM=0` does not turn the per-state crossing off (it is the premise check);
@@ -236,15 +258,18 @@ it shows up on turns where the opponent held no sure land.
    Planeswalkers TUs, then the full `mtg-test` once (the known base failures are Moltensteel Firebreathing and Leaf game
    over).
 3. **Soundness audit (VERIFY)**: `MTG_LEAF_KILL_ONLY_VERIFY=1`, budget 0 (and d5 b20) over ~20 games per affected deck,
-   in ONE pooled batch: `mismatches` must be 0. Also run `MTG_FREE_TURN_REACH_AUDIT=1` (UNSOUND must stay 0; it is
+   in ONE pooled batch: `kill_only_LATER` must be 0. Earlier mismatches are §4 case (c): count them per deck, and inspect
+   a few to confirm they are a replayed free turn finding a real win. Also run `MTG_FREE_TURN_REACH_AUDIT=1` (UNSOUND must stay 0; it is
    untouched, but cheap to keep honest).
 4. **Census**: `MTG_ROLLOUT_STATS=1` on the Planeswalkers 10-game set from 5f (seed 2512250+gi, d5 b20, max_turns 8):
    the `slack0_turns off: extra-turn deck` share should fall from 0.34 toward 0, and the total units should drop.
 5. **Held-out A/B per affected deck**, ONE pooled `--batch` with per-job arms innermost (`MTG_FREE_TURN_PERSTATE` = 1 vs
    0, the heurarm slot), in the box lane (≤ 2 slots) while a big process holds the box, else full cores. Sample: each
    deck's overnight held-out seeds, sized to the effect, at the deck's play settings, Standard and 2HG.
-6. **Recovery**: every game slower under ON is re-run at `--depth 8 --budget-ms 0`. It must recover, because at unlimited
-   budget the change is an identity. Any that does not is a soundness bug and stops adoption.
+6. **Recovery**: every game slower under ON is re-run at `--depth 8 --budget-ms 0` (the standing bar). The change is not a
+   strict identity (§4 case (c) can steer a root differently even at an unlimited budget), so an unrecovered game is
+   investigated for its mechanism: a LATER leaf would be a soundness bug, while case (c) steering is reported to the USER
+   with the game.
 7. **Bar**: every deck's aggregate net <= 0 vs OFF on the held-out sample (*"+1 is not neutral. 0 is neutral."*). Then
    smoke/regression GT accept through the normal flow, scoped to the decks that move
    (`scripts/landing_scope.py`).

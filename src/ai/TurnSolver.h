@@ -3855,7 +3855,8 @@ public:
     // `budget_units` > 0 runs it under a finite budget that large (never spent), so `units` is reported.
     // verified / mismatches / bound: MTG_LEAF_KILL_ONLY_VERIFY's forked references on this thread (POSIX only).
     struct KillOnlyTally { long long armed = 0; long long skipped = 0; long long units = 0;
-                           long long verified = 0; long long mismatches = 0; long long bound = 0; };
+                           long long verified = 0; long long mismatches = 0; long long bound = 0;
+                           long long later = 0; };   // later: mismatches where kill-only answered LATER (the defect)
     // Force MTG_LEAF_KILL_ONLY_VERIFY on/off for this thread (test hook; the env value still turns it on).
     static void SetKillOnlyVerifyForTest(bool on);
     // MTG_FREE_TURN_PERSTATE test hook: may a kill-only skip site NOT skip this end-of-turn state (true = keep it)?

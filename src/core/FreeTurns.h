@@ -282,13 +282,16 @@ inline bool NextTurnMayShareRound(const GameState& state)
 // answers the premise directly: did the round advance? With this flag the identity arms on such turns too, and a
 // candidate is skipped only when, on EVERY branch of that fan, the crossing advanced turn_number (no free turn, no
 // extra turn granted in the boundary, no game end credited to this turn). Any branch that kept the round -- or
-// stopped before deciding it -- is scored exactly as the full solve scores it, as an extra-turn candidate already is
-// (MTG_LEAF_KILL_ONLY_EXTRA). The answer each leaf returns is unchanged at any budget; a finite budget only re-spends
-// the units the skipped rollouts no longer consume (a play change under a budget, tested as one).
+// stopped before deciding it -- is scored as the full solve scores it, as an extra-turn candidate already is
+// (MTG_LEAF_KILL_ONLY_EXTRA). A skipped candidate provably cannot score inside the cutoff round. The leaf's answer is
+// never LATER than the full solve's at an unlimited budget; it can be EARLIER only where the full solve's pick was a
+// round-advancing no-win and the kill-only pick (a kept candidate) is replayed into the free turn at the rollout's own
+// depth and finds a real round win there (the EXTRA refinement's property, inherited). Nothing becomes unfindable. A
+// finite budget re-spends the units the skipped rollouts no longer consume (a play change under a budget, tested as one).
 // Scope: only where the deck-level gate used to block (RuleArmed AND FreeTurnMayFollow); every other node, and every
 // deck without the lock trait, keeps the old arming and the old skip test byte-identically.
 // SOUND, hence DEFAULT ON (CLAUDE.md "COLLAPSE WASTED SEARCH UNCONDITIONALLY"); =0 restores the per-deck stand-down.
-// MTG_LEAF_KILL_ONLY_VERIFY checks it (forked full-solve references, mismatches must be 0).
+// MTG_LEAF_KILL_ONLY_VERIFY checks it (forked full-solve references; kill_only_LATER must be 0, earlier is the above).
 inline bool FreeTurnPerStateOn()
 {
     static const bool on = EnvOn("MTG_FREE_TURN_PERSTATE", true);   // DEFAULT ON; =0 -> stand down per deck

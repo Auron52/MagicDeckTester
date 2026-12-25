@@ -21,6 +21,7 @@
 #include "runner/GoldFishRunner.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <string>
 
 namespace {
@@ -82,6 +83,7 @@ Decklist PsForests()
 
 void PsEmpty(Library& lib) { while (!lib.empty()) { lib.erase(lib.begin()); } }
 
+constexpr std::uint64_t kSeed = 8;   // SetupGame's seed (the deal is overwritten below)
 constexpr int kTurn = 5;
 constexpr int kMaxTurns = 8;
 
@@ -93,7 +95,7 @@ constexpr int kMaxTurns = 8;
 GameState PsBoard(bool opp_draws_land, int opp_life = 2)
 {
     PsLoadDb();
-    GameState s = GoldFishRunner::SetupGame(PsForests(), kMaxTurns, 0);
+    GameState s = GoldFishRunner::SetupGame(PsForests(), kSeed, 0);
     REQUIRE(s.opponent_plays_lands);
     s.players[0].hand.clear();
     s.players[1].hand.clear();
@@ -252,5 +254,6 @@ TEST_CASE("free-turn per-state: MTG_LEAF_KILL_ONLY_VERIFY -- no mismatch on eith
         TurnSolver::ClearPerGameCaches();
         (void)TurnSolver::SimulateToEndForTest(s, 1, kMaxTurns, kTurn, true, &t);
         CHECK(t.mismatches == 0);
+        CHECK(t.later == 0);
     }
 }
