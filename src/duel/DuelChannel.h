@@ -737,6 +737,9 @@ struct ForecastEvent
     bool counterable = true;        // false: "can't be countered" (CardParams::cant_be_countered)
     std::vector<int> produced;      // projection numbers (above)
     int burn = 0;                   // (above)
+    // W3-HOLD H5: in a COUNTER COUNTERFACTUAL (ForecastCounterAlts below) the spell the replay countered: 1 + its
+    // destination (MoveCounteredSpell's: 0 graveyard, 1 hand, 2 library top). 0 = it resolved (every main forecast).
+    int countered = 0;
 };
 struct ForecastTurn
 {
@@ -769,6 +772,7 @@ struct ForecastTurn
 // cannot change what it returns -- and one never read is never computed. Measured: a side whose deck cannot remove
 // the other side's engines (most creature decks against Enchanted Evening) read none of them, yet paid for one
 // three-turn game of the forecast side per noncreature permanent per round.
+struct ForecastCounterAlts;   // W3-HOLD H5 (below)
 struct ForecastAlt
 {
     int num = 0;                    // the projection number of the removed permanent
@@ -782,6 +786,41 @@ struct ForecastAlt
     mutable std::vector<ForecastTurn> turns;
     mutable bool ready = true;
     mutable std::function<std::vector<ForecastTurn>()> make;
+    std::shared_ptr<const ForecastCounterAlts> ctr;   // W3-HOLD H5: this alternative's counter counterfactuals (below)
+};
+// W3-HOLD H5 (docs/design/duel-hold-vs-deploy.md 4.8 "Development forecast", stage H5): COUNTER COUNTERFACTUALS. When
+// our lookahead's reaction axis counters a forecast spell with a counter that RETURNS it -- Remand / Sink into Stupor
+// (to its owner's hand), Memory Lapse (onto its library top) -- the rest of the line no longer reads the forecast in
+// which the spell resolved, nor one in which it is struck for good (the H3 model, which over-valued them by the struck
+// permanent's every later turn), but the forecast REPLAYED with that spell countered to that zone: the same game of the
+// forecast side (same determinisation, same engine copy, same seed: common random numbers, so turns before the strike
+// and its turn up to the countered spell are identical), whose engine then plays on with the spell back in hand (or on
+// top) and its mana spent -- recasting it, or something else, as its own search decides. A chain of strikes (a Remand on
+// two turns) is one replay with every strike applied. Each replay is LAZY (computed the first time a lookahead line
+// reads it) and MEMOISED per chain, a pure function of the forecast's inputs and the chain (as ForecastAlt). A strike
+// code is PackStrike(forecast turn k >= 1, the event's seq in that turn, destination 1 or 2).
+inline int PackStrike(int k, int seq, int dest) { return (k << 20) | (seq << 2) | (dest & 3); }
+inline int StrikeTurn(int code) { return code >> 20; }
+inline int StrikeSeq(int code) { return (code >> 2) & 0x3FFFF; }
+inline int StrikeDest(int code) { return code & 3; }
+struct ForecastCounterAlts
+{
+    // The forecast replayed with every strike of `chain` applied (computed by `make` on the first call per chain).
+    const std::vector<ForecastTurn>& Turns(const std::vector<int>& chain) const
+    {
+        std::lock_guard<std::mutex> lk(mu);
+        auto it = done.find(chain);
+        if (it == done.end())
+        {
+            it = done.emplace(chain, make(chain)).first;
+            ++computed;
+        }
+        return it->second;
+    }
+    std::function<std::vector<ForecastTurn>(const std::vector<int>& chain)> make;
+    mutable std::mutex mu;
+    mutable std::map<std::vector<int>, std::vector<ForecastTurn>> done;   // node-stable: references stay valid
+    mutable long long computed = 0;                                       // instrumentation: replays played
 };
 // W3-LDF: LAND COUNTERFACTUALS (docs/design/control-decks-integration-plan.md section 6, "LD-F"; the model fix every
 // land-destruction card's duel value waits on). ForecastAlt holds no LAND: a lookahead line that destroyed, exiled,
@@ -840,6 +879,9 @@ struct Forecast
     // set-keyed counterfactual. Empty / null unless "develop_alt" is on.
     std::vector<int> start_lands;
     std::shared_ptr<const ForecastRemovalAlt> removal;
+    // W3-HOLD H5: the counter counterfactuals of `turns` (above); null unless "develop_alt" is on with lazy alternatives
+    // (MTG_DUEL_ALT_LAZY, default on) -- then a returned counter falls back to the H3 struck model.
+    std::shared_ptr<const ForecastCounterAlts> ctr;
 };
 // W3-LDF: the forecast turns lookahead line `s` (our state; the forecast side is player 1) reads under the land
 // counterfactual, or null when the line removed none of the forecast side's starting lands (the caller then reads
@@ -991,7 +1033,7 @@ struct LookaheadCfg
     // ---- W3-HOLD (docs/design/duel-hold-vs-deploy.md) -------------------------------------------------------------
     // H0 CENSUS (instrumentation only, no behaviour): per notional opponent turn, what we HELD into it -- our untapped
     // lands (summed), the turns in which we held at least one, the turns in which we also held an instant-speed card
-    // our duel provider's response windows name (DuelResponseWindows: AfterCast or EndStep), and the forecast events
+    // our duel provider's response windows name (DuelResponseWindows: AfterCast, AfterAttackers or EndStep), and the forecast events
     // the turn had (H1).
     long long hold_turns = 0;          // notional opponent turns with >= 1 untapped land of ours
     long long hold_lands = 0;          // the untapped lands of ours, summed over the notional opponent turns
@@ -1007,6 +1049,9 @@ struct LookaheadCfg
     long long react_taken = 0;
     long long react_struck = 0;
     long long react_folded = 0;
+    long long react_replayed = 0;      // H5: returned counters that switched the line to a counter counterfactual
+    long long react_ctr_turns = 0;     // H5: notional opponent turns read from a counter counterfactual
+    long long react_followups = 0;     // H3b: follow-up objects a taken reaction pushed and that were applied
     // TEST SEAM (unit tests only): the responder whose menu the reaction points read. Null (every duel thread) = the
     // calling state's own duel provider (s.m_provider as a duelresp::Responder).
     const duelresp::Responder* responder = nullptr;

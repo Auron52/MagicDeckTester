@@ -3025,6 +3025,7 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
     const ForecastTurn* ft = nullptr;
     const std::vector<int>* prev = nullptr;
     std::vector<int> prev_end;
+    hold::CtrSource csrc;   // W3-HOLD H5: where this turn's forecast came from (for a returned counter's replay)
     if (cfg.forecast != nullptr)
     {
         // COUNTERFACTUALS (DuelChannel.h ForecastAlt): a permanent of its starting board that this line removed
@@ -3034,26 +3035,50 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
         // W3-LDF (DuelChannel.h ForecastRemovalAlt): a line that removed one of its starting lands reads the forecast
         // played without everything it removed; any other line reads ForecastAlt / the forecast exactly as before.
         // (Our permanents that change its development -- the named gap LDF-X-STATIC -- are not covered.)
+        csrc.ctr = cfg.forecast->ctr.get();   // W3-HOLD H5: the replays of the forecast this turn reads
+        csrc.base = -1;
         std::vector<int> land_removed;
         const std::vector<ForecastTurn>* land = RemovalCounterfactual(s, *cfg.forecast, &land_removed);
         if (land != nullptr)
         {
             src = land;
             ++cfg.dev_land_alt_used;
+            // PREMERGE-W3 (LDF x HOLD H5): a land counterfactual has no counter counterfactuals of its own, so a returned
+            // counter on this line falls back to the H3 struck model (CtrSource::ctr null = none available).
+            csrc.ctr = nullptr;
         }
         else
         {
             int src_burn = INT_MAX;
-            for (const ForecastAlt& fa : cfg.forecast->alt)
+            for (std::size_t ai = 0; ai < cfg.forecast->alt.size(); ++ai)
             {
+                const ForecastAlt& fa = cfg.forecast->alt[ai];
                 if (FindBf(s, fa.num) >= 0) { continue; }
                 int b = 0;
                 for (const ForecastTurn& t : fa.Turns()) { b += t.burn; }
-                if (b < src_burn) { src = &fa.Turns(); src_burn = b; }
+                if (b < src_burn) { src = &fa.Turns(); src_burn = b; csrc.ctr = fa.ctr.get(); csrc.base = static_cast<int>(ai); }
             }
         }
         if (src != &cfg.forecast->turns) { ++cfg.dev_alt_used; }
+        // W3-HOLD H5 (DuelChannel.h ForecastCounterAlts, GameState::duel_fc_ctr): this line returned a forecast spell to
+        // its owner's hand / library top earlier (Remand, Memory Lapse): it reads that forecast REPLAYED with the strikes,
+        // and stays on the forecast the first strike was recorded against.
+        if (!s.duel_fc_ctr.empty())
+        {
+            const int base = s.duel_fc_ctr[0];
+            const ForecastCounterAlts* ctr = base < 0 ? cfg.forecast->ctr.get()
+                                           : static_cast<std::size_t>(base) < cfg.forecast->alt.size()
+                                                 ? cfg.forecast->alt[static_cast<std::size_t>(base)].ctr.get() : nullptr;
+            if (ctr != nullptr)
+            {
+                src = &ctr->Turns(std::vector<int>(s.duel_fc_ctr.begin() + 1, s.duel_fc_ctr.end()));
+                csrc.ctr = ctr;
+                csrc.base = base;
+                ++cfg.react_ctr_turns;
+            }
+        }
         const int k = s.turn_number - cfg.forecast->base_turn + 1;
+        csrc.k = k;
         if (k >= 1 && k <= static_cast<int>(src->size()))
         {
             ft = &(*src)[static_cast<std::size_t>(k - 1)];
@@ -3089,7 +3114,7 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
     if (ft != nullptr)
     {
         cfg.fc_events += static_cast<long long>(ft->events.size());   // H0 census
-        walk.Events(*ft, rx);
+        ft = walk.Events(*ft, csrc, rx);   // H5: a returned counter may switch this turn to its replay
         if (s.players[0].HasLost()) { return false; }   // a reaction's own cost (a life payment) killed us
     }
     const auto struck = [&rx](int num) { return std::find(rx.struck.begin(), rx.struck.end(), num) != rx.struck.end(); };
@@ -3135,6 +3160,13 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
     }
     if (any_attacker)
     {
+        // W3-HOLD H3b: the after-attackers point (DuelHold.h): a flash blocker, a Vial put, burn or a bounce at an
+        // attacker, on the attacking board, before the mirror below is built from it (so a flash blocker blocks).
+        if (walk.Active())
+        {
+            walk.AfterAttackers();
+            if (s.players[0].HasLost()) { return false; }
+        }
         // The mirrored scratch state: the opponent's projections as player 0, our public board baked as player 1. Our
         // projections get a second offset so their numbers cannot collide with the opponent's (both are kProjBase + n).
         constexpr int kMirror = 100000;

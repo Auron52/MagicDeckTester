@@ -129,9 +129,13 @@ int ChainCopyPriority(GameState& s, const CardDefinition& def);
 // copy) is about to resolve -- the AfterCast point, before any t_priority window -- only while set. Set ONLY on a
 // development-forecast scratch thread for the duration of one PlayForecast (DuelRunner.cpp), and the callee records only
 // for the forecast game's own top-level state (pointer match), so Y's own searches and rollouts inside the forecast, which
-// run on the same thread, are never recorded. Read-only: it never changes the state, so a forecast is byte-identical
-// with or without it. Null on every other thread (goldfish, control, mulligan, a duel side's own thread).
-using CastRecordFn = void (*)(const GameState& s, const StackEntry& e);
+// run on the same thread, are never recorded. Read-only in a forecast as made: it never changes the state, so a forecast
+// is byte-identical with or without it. Null on every other thread (goldfish, control, mulligan, a duel side's own thread).
+// H5: in a COUNTER COUNTERFACTUAL (duel/DuelChannel.h ForecastCounterAlts, a replay of the forecast with some of its
+// spells countered) it returns TRUE for a spell the replay counters, after moving the card to the zone the counter names
+// (ctrlinject::MoveCounteredSpell): the engine then skips the spell's resolution exactly as for the control-injection
+// counter below it (the cast triggers already fired, the mana stays spent). False in every other case.
+using CastRecordFn = bool (*)(GameState& s, const StackEntry& e);
 inline thread_local CastRecordFn t_fc_cast_record = nullptr;
 // H3. THE NOTIONAL OPPONENT TURN'S REACTION AXIS (duel-hold-vs-deploy.md 4.3). Inside our own-turn lookahead each notional
 // opponent turn (duel::LookaheadOpponentCombat) may now apply OUR instant-speed reactions -- a counter at a forecast cast,
@@ -149,9 +153,15 @@ inline thread_local CastRecordFn t_fc_cast_record = nullptr;
 // The pin itself is GameState::scripted_opp_reaction (stamped by the fan, consumed by the hook).
 using ReactLiveFn = bool (*)(const GameState& s);
 inline ReactLiveFn g_react_live = nullptr;
+// What a reaction point decides (its WAVE weight, TurnSolver.cpp "THE REACTION WAVES"): a reaction at a forecast cast
+// (a counter, or another after-cast action: H3b), at its after-attackers step (a flash blocker, burn at an attacker: H3b),
+// at its end step (draw-go, cycling, a flash creature, end-step burn), or a SUB-CHOICE of a reaction already taken (a
+// put-back, a pitch card, a resolution choice, a follow-up the reaction pushes: weight 0, it is part of that reaction).
+enum class ReactPoint : unsigned char { Event = 0, Attack = 1, End = 2, Sub = 3 };
 struct ReactProbe
 {
-    std::vector<int> sizes;   // per reaction point met, in time order: 1 + its options (pass included)
+    std::vector<int> sizes;             // per reaction point met, in time order: 1 + its options (pass included)
+    std::vector<ReactPoint> kinds;      // W3-HOLD H3 budget: each point's kind, parallel to `sizes`
 };
 inline thread_local ReactProbe* t_react_probe = nullptr;
 }  // namespace duelhook

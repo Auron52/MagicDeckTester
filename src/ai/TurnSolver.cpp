@@ -1593,6 +1593,7 @@ enum Site
     kRfxFan,               // the damage-reflection fans (AppendSubdecisionAxes): one unit per probe (MTG_RFX_FAN_CHARGE)
     kPlanPrice,            // a plan list's build price: one unit per N materialised plans (DecisionProvider::PlanListPricePer)
     kDeadCross,            // dead boundary-fan crossings: one unit per MTG_DEAD_CROSS_UNIT_W of one fan (DeadCrossMeter)
+    kReactPrice,           // W3-HOLD: a duel reaction-axis crossing (a non-pass plan): MTG_DUEL_HOLD_REACT_UNITS each
     kSiteCount
 };
 static constexpr int kFirstMeterOnly = kMeterRolloutStep;
@@ -1600,7 +1601,8 @@ static const char* kNames[kSiteCount] = {
     "rollout_step", "fs_main2", "fs_tranche", "fs_pre", "fs_bp_wave", "fs_group_wave",
     "greedy_fallback", "la_cand", "la_bp_wave", "la_group_wave", "esc_eval", "fs_bp_node",
     "fs_m2_wave", "greedy_walk", "equip_route", "putback_price", "enum_charge", "aa_route",
-    "meter_rollout_step", "meter_greedy_walk", "cache_hit", "rfx_fan", "plan_price", "dead_cross"
+    "meter_rollout_step", "meter_greedy_walk", "cache_hit", "rfx_fan", "plan_price", "dead_cross",
+    "react_price"
 };
 static std::atomic<long long> g_units[kSiteCount];
 }   // namespace unitsite
@@ -120284,6 +120286,11 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             mix(0x4F525241ull);
             for (int v : state.scripted_opp_reaction) { mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
         }
+        if (!state.duel_fc_ctr.empty())   // W3-HOLD H5: the line's counter counterfactual, value-gated
+        {
+            mix(0x46434341ull);
+            for (int v : state.duel_fc_ctr) { mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
+        }
         if (state.scripted_mihail_pay_choice.IsPinned() || state.scripted_mihail_pay_choice.PaySpare() || state.scripted_mihail_trigger_ordinal > 0)
         {
             mix(0x1A63000000ull);
@@ -125186,6 +125193,11 @@ static TranspositionTable::Key BuildDedupKeyBeforeLandSearchPins(const GameState
         Fold(k, 0x4F525241ull);
         for (int v : state.scripted_opp_reaction) { Fold(k, static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
     }
+    if (!state.duel_fc_ctr.empty())   // W3-HOLD H5: the line's counter counterfactual, value-gated
+    {
+        Fold(k, 0x46434341ull);
+        for (int v : state.duel_fc_ctr) { Fold(k, static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
+    }
     if (state.deck_has_turn_gods)
     {
         Fold(k, 0x474F44530000ull + (state.keranos_first_own_draw_seen ? 1ull : 0ull));
@@ -129120,6 +129132,12 @@ void TurnSolver::ArmChampionCensusForTest() { g_champion_unpinned_hook = &champi
 // fixed list, as before); the Defense of the Heart ranks are the inner ODOMETER over the trigger ordinals the
 // state's pin does not cover, its radices learned crossing by crossing. With no Defense of the Heart live the
 // iteration, the copies and the recording are exactly the echo boundary fan's (byte-identical).
+// W3-HOLD H3 census (BoundaryFan "THE REACTION WAVES"; MTG_DUEL_HOLD_CENSUS prints them at exit, tests read them): later
+// waves opened, fans a binding budget stopped (deeper turns only), non-pass reaction crossings priced. Counters only.
+namespace reactwave
+{
+inline std::atomic<long long> g_waves{0}, g_refused{0}, g_priced{0};
+}
 class BoundaryFan
 {
 public:
@@ -129219,6 +129237,7 @@ public:
         // W3-HOLD: our reactions on the opponent's notional turn (OppReactionUncoveredPending): an odometer over its
         // reaction points in time order, each width learned by the crossing that meets it. False off a duel side.
         react_ = OppReactionUncoveredPending(pre);
+        if (react_) { InitReactBudget(pre); }
     }
     // Will the site cross more than once? Decided BEFORE the first crossing, so a live Defense of the Heart counts
     // (its menu is learned on the first crossing): the site then crosses per-crossing copies of its state.
@@ -129296,20 +129315,10 @@ public:
             ResetBurn();
         }
         // W3-HOLD: the opponent-turn reactions, an odometer over its points (the crossing-land shape: incrementing point
-        // j resets the later points, whose widths the next crossing re-learns).
+        // j resets the later points, whose widths the next crossing re-learns), walked in WAVES (ReactAdvance).
         if (react_)
         {
-            for (int j = static_cast<int>(rx_nobs_) - 1; j >= 0; --j)
-            {
-                if (rx_ranks_[static_cast<std::size_t>(j)] + 1 < rx_sizes_[static_cast<std::size_t>(j)])
-                {
-                    ++rx_ranks_[static_cast<std::size_t>(j)];
-                    rx_ranks_.resize(static_cast<std::size_t>(j + 1));
-                    rx_sizes_.resize(static_cast<std::size_t>(j + 1));
-                    rx_nobs_ = static_cast<std::size_t>(j + 1);
-                    return true;
-                }
-            }
+            if (ReactAdvance()) { return true; }
             ResetReact();
         }
         if (fu_ && fu_rank_ + 1 < fu_width_)
@@ -129621,8 +129630,125 @@ private:
     {
         rx_ranks_.clear();
         rx_sizes_.clear();
+        rx_kinds_.clear();
         rx_nobs_ = 0;
+        rx_wave_ = 0;
+        rx_more_ = false;
+        rx_seen_.clear();
     }
+    // ---- W3-HOLD H3: THE REACTION WAVES AND THE REACTION PRICE (docs/design/duel-hold-vs-deploy.md 4.7) -----------------
+    // Every crossing of the reaction axis is one reaction PLAN for the coming opponent turn (a rank per point, rank 0 =
+    // pass). The plans are the odometer's, all of them, at every budget: the waves only ORDER them, and the price only
+    // charges for them. Without both, every in-window crossing multiplied the search by its reaction width before the
+    // search had spent anything on the base plans (cost risk, the design's 4.7 "Size").
+    //   WAVES. A plan's LEVEL is max(reactions at casts + after attackers, reactions at the end step); a sub-choice of a
+    //   reaction already taken (a put-back, a pitch card, a follow-up) weighs nothing. Wave 0 = the all-pass plan (the
+    //   line as before, first, so ties keep it); wave 1 = at most one reaction during its turn and at most one at its
+    //   end step ("counter, then draw with what is left"); wave 2 = every other plan (two counters, a counter and a
+    //   flash blocker, two end-step draws). Each wave walks the odometer in order and crosses exactly the plans of its
+    //   level; a plan an earlier wave crossed is stepped over through its cached widths (rx_seen_), never crossed again,
+    //   so the union of the waves is the odometer exactly, each plan once (THE COMPLETENESS ARGUMENT: a plan of level L
+    //   has only prefixes of level <= L, all crossed by wave <= L; the plain odometer reaches it from the same prefixes).
+    //   PRICE. A crossing of a non-pass plan charges MTG_DUEL_HOLD_REACT_UNITS units (default 2: a plain crossing costs
+    //   ~0.65 units of ordinary play, DeadCrossMeter's measurement; a reaction crossing also builds one mirrored state
+    //   and one provider menu per point and applies the reaction -- CALIBRATE at the first compile from the census:
+    //   wall per reaction crossing / ~57 us) to the DECISION's finite budget (TurnSolver::DecisionBudget(): nullptr when
+    //   the budget is unlimited, so at --budget-ms 0 nothing is charged and nothing is read -- inert by construction).
+    //   TURN-COMPLETE ADMISSION (USER 2026-10-06, "finish the turn before reaching the next"; the AA route's shape):
+    //   the price is charged at every crossing, but a binding budget STOPS a fan only at a crossing AFTER the decision's
+    //   own turn (pre.TurnSeq() > DecisionRootTurn()), and only past wave 0: the hold-now crossing always runs all its
+    //   waves, a deeper one runs wave 0 (today's line) and then its later waves while the budget lasts. A stopped fan
+    //   books a truncation (g_fs_trunc_events), so its pass is kept out of the caches as every budget cut is.
+    //   A budget may re-price work, never make a line unfindable: at an unlimited budget every wave runs to its end.
+    static constexpr int kReactLastWave = 2;
+    static int ReactUnits()
+    {
+        static const int u = std::max(0, EnvInt("MTG_DUEL_HOLD_REACT_UNITS", 2));
+        return u;
+    }
+    void InitReactBudget(const GameState& pre)
+    {
+        rx_budget_ = g_decision_budget;   // nullptr when the decision's budget is unlimited (or no decision frame)
+        rx_cut_ok_ = rx_budget_ != nullptr && pre.TurnSeq() > g_decision_root_turn;
+    }
+    // The level of the plan ranks[0..j-1] with point j raised to a non-pass rank (the later points pass).
+    int ReactLevelBump(int j) const
+    {
+        int during = 0, end = 0;
+        for (int i = 0; i <= j; ++i)
+        {
+            const std::size_t ui = static_cast<std::size_t>(i);
+            if (i < j && rx_ranks_[ui] == 0) { continue; }
+            const duelhook::ReactPoint k = ui < rx_kinds_.size() ? rx_kinds_[ui] : duelhook::ReactPoint::Event;
+            if (k == duelhook::ReactPoint::End) { ++end; }
+            else if (k != duelhook::ReactPoint::Sub) { ++during; }
+        }
+        return std::max(during, end);
+    }
+    static std::vector<int> ReactCanon(const std::vector<int>& r)
+    {
+        std::vector<int> c = r;
+        while (!c.empty() && c.back() == 0) { c.pop_back(); }
+        return c;
+    }
+    // The current plan was crossed by an earlier wave: load the widths that crossing learned (true), else false.
+    bool ReactLoadSeen()
+    {
+        const auto it = rx_seen_.find(ReactCanon(rx_ranks_));
+        if (it == rx_seen_.end()) { return false; }
+        rx_sizes_ = it->second.first;
+        rx_kinds_ = it->second.second;
+        rx_nobs_ = rx_sizes_.size();
+        rx_ranks_.resize(rx_nobs_, 0);
+        return true;
+    }
+    // A deeper turn's fan, past wave 0, under a binding budget: stop (TURN-COMPLETE ADMISSION above).
+    bool ReactBudgetStops()
+    {
+        if (!rx_cut_ok_ || rx_wave_ == 0) { return false; }
+        if (!rx_budget_->Exhausted() && !rx_budget_->Overrun()) { return false; }
+        ++g_fs_trunc_events;
+        reactwave::g_refused.fetch_add(1, std::memory_order_relaxed);
+        return true;
+    }
+    // The next plan to cross, in wave order (false: every plan of every wave is done, or the budget stopped the fan).
+    bool ReactAdvance()
+    {
+        for (;;)
+        {
+            if (ReactBudgetStops()) { return false; }
+            bool moved = false;
+            for (int j = static_cast<int>(rx_nobs_) - 1; j >= 0 && !moved; --j)
+            {
+                const std::size_t uj = static_cast<std::size_t>(j);
+                if (rx_ranks_[uj] + 1 >= rx_sizes_[uj]) { continue; }
+                // Raising point j gives the same level for every higher rank of it, so a plan above this wave skips the
+                // whole digit (a later wave reaches it).
+                if (rx_wave_ < kReactLastWave && ReactLevelBump(j) > rx_wave_) { rx_more_ = true; continue; }
+                ++rx_ranks_[uj];
+                rx_ranks_.resize(uj + 1);
+                rx_sizes_.resize(uj + 1);
+                rx_kinds_.resize(std::min(rx_kinds_.size(), uj + 1));
+                rx_nobs_ = uj + 1;
+                moved = true;
+            }
+            if (!moved)
+            {
+                // This wave is done. The next one starts again from the all-pass plan (crossed by wave 0).
+                if (!rx_more_ || rx_wave_ >= kReactLastWave) { return false; }
+                ++rx_wave_;
+                rx_more_ = false;
+                if (ReactBudgetStops()) { return false; }
+                reactwave::g_waves.fetch_add(1, std::memory_order_relaxed);
+                rx_ranks_.clear();
+                if (!ReactLoadSeen()) { return false; }   // (never: the all-pass plan is the first crossing)
+                continue;
+            }
+            if (ReactLoadSeen()) { continue; }   // an earlier wave crossed it: step over it
+            return true;                          // a plan of this wave: cross it
+        }
+    }
+
     void ResetCl()
     {
         cl_nobs_ = 0;
@@ -129781,7 +129907,14 @@ private:
     bool             react_ = false;
     std::vector<int> rx_ranks_;
     std::vector<int> rx_sizes_;
+    std::vector<duelhook::ReactPoint> rx_kinds_;   // each point's kind (its wave weight), parallel to rx_sizes_
     std::size_t      rx_nobs_ = 0;
+    int              rx_wave_ = 0;                  // the wave being walked (ReactAdvance)
+    bool             rx_more_ = false;              // a plan above this wave was skipped: the next wave has work
+    // The plans crossed so far in this sweep of the axis (canonical ranks -> the widths and kinds that crossing met).
+    std::map<std::vector<int>, std::pair<std::vector<int>, std::vector<duelhook::ReactPoint>>> rx_seen_;
+    SearchBudget*    rx_budget_ = nullptr;          // the decision's FINITE budget (the price's), else nullptr
+    bool             rx_cut_ok_ = false;            // a crossing after the decision's own turn: may stop on budget
     int              c0_      = 0;                    // ordinals the state's pin already covers (kept fixed)
     int              nobs_    = 0;                    // ordinals the last crossing resolved
     // P17: vectors (no ordinal cap); sized max(c0_, kDothPinMaxOrd) at construction and grown by Cross.
@@ -129874,10 +130007,20 @@ bool BoundaryFan::Cross(GameState& sx)
     if (!doth_ && !tutor_ && !stut_ && !burn_ && !miracle_ && !land_ && !grace_ && !emeria_ && !dredge_ && !klothys_ && !keranos_ && !fu_
         && !horn_ && !ulk_ && !cl_ && !react_)
     { return SimulateEndAndStartNextTurn(sx); }
-    // W3-HOLD: the reaction probe records each reaction point's width as the duel hook meets it.
+    // W3-HOLD: the reaction probe records each reaction point's width as the duel hook meets it; a non-pass plan pays its
+    // price first (THE REACTION PRICE, ReactUnits; nothing when the decision's budget is unlimited).
     duelhook::ReactProbe react_probe;
     duelhook::ReactProbe* prior_react_probe = duelhook::t_react_probe;
-    if (react_) { duelhook::t_react_probe = &react_probe; }
+    if (react_)
+    {
+        duelhook::t_react_probe = &react_probe;
+        if (rx_budget_ != nullptr && ReactUnits() > 0
+            && std::any_of(rx_ranks_.begin(), rx_ranks_.end(), [](int r) { return r != 0; }))
+        {
+            ConsumeAtN(rx_budget_, unitsite::kReactPrice, ReactUnits());
+            reactwave::g_priced.fetch_add(1, std::memory_order_relaxed);
+        }
+    }
     // The crossing land puts (I3): the probe records each ordinal's width as this crossing resolves it.
     CrossingLandProbe cl_probe;
     CrossingLandProbe* prior_cl_probe = t_crossing_land_probe;
@@ -129982,8 +130125,11 @@ bool BoundaryFan::Cross(GameState& sx)
     {
         rx_nobs_ = react_probe.sizes.size();
         rx_sizes_ = react_probe.sizes;
+        rx_kinds_ = react_probe.kinds;
+        rx_kinds_.resize(rx_nobs_, duelhook::ReactPoint::Event);
         rx_ranks_.resize(rx_nobs_, 0);
         for (std::size_t j = 0; j < rx_nobs_; ++j) { if (rx_ranks_[j] >= rx_sizes_[j]) { rx_ranks_[j] = 0; } }
+        rx_seen_[ReactCanon(rx_ranks_)] = { rx_sizes_, rx_kinds_ };   // the waves step over it from now on
     }
     t_crossing_land_probe = prior_cl_probe;
     if (cl_)
@@ -130045,11 +130191,36 @@ bool BoundaryFan::Cross(GameState& sx)
     }
     return ok;
 }
+// W3-HOLD H3: the reaction waves' census (namespace reactwave), printed at exit under MTG_DUEL_HOLD_CENSUS.
+void TurnSolver::OppReactionWaveStatsForTest(long long out[3])
+{
+    out[0] = reactwave::g_waves.load();
+    out[1] = reactwave::g_refused.load();
+    out[2] = reactwave::g_priced.load();
+}
+namespace reactwavecensus
+{
+struct Installer
+{
+    ~Installer()
+    {
+        if (!EnvOn("MTG_DUEL_HOLD_CENSUS")) { return; }
+        std::fprintf(stderr, "[duel-hold] reaction waves: later waves opened=%lld fans stopped by budget (deeper turns)=%lld "
+                             "non-pass crossings priced=%lld (x%d units)\n",
+                     reactwave::g_waves.load(), reactwave::g_refused.load(),
+                     reactwave::g_priced.load(), EnvInt("MTG_DUEL_HOLD_REACT_UNITS", 2));
+    }
+};
+static Installer s_installer;
+}
 // W3-HOLD: the opponent-turn reaction ranks each crossing of a fan from `state` was stamped with (one entry per crossing,
 // in fan order; the first is the all-pass crossing, empty).
-std::vector<std::vector<int>> TurnSolver::OppReactionBoundaryPinsForTest(const GameState& state)
+std::vector<std::vector<int>> TurnSolver::OppReactionBoundaryPinsForTest(const GameState& state, SearchBudget* budget,
+                                                                        int root_turn)
 {
     std::vector<std::vector<int>> out;
+    // As a decision frame would see it: `budget` the decision's (nullptr = unlimited), `root_turn` its turn.
+    DecisionBudgetScope scope(budget != nullptr, budget, root_turn);
     BoundaryFan fan(state, /*with_echo=*/false);
     while (fan.Next())
     {
@@ -146837,6 +147008,11 @@ static TranspositionTable::Key BuildBreakpointKey(const GameState& state, bool i
         Fold(k, 0x4F525241ull);
         for (int v : state.scripted_opp_reaction) { Fold(k, static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
     }
+    if (!state.duel_fc_ctr.empty())   // W3-HOLD H5: the line's counter counterfactual, value-gated (not deck-gated)
+    {
+        Fold(k, 0x46434341ull);
+        for (int v : state.duel_fc_ctr) { Fold(k, static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x40000000LL)); }
+    }
     // Shadowborn's demon-trigger pin (Reaper end step + Overlord next upkeep): the axis skips the variant
     // equal to the inherited pin, so a memoised list under one pin is not another's. Value-gated.
     if (fold_upkeep_pins && state.scripted_demon_trigger >= 0)
@@ -155414,6 +155590,7 @@ static long long MtgTurnCensusFlag(int f)   // nodekind's non-exclusive plan fla
     X(u_rfx_fan,          MTG_TURN_CENSUS_CV(unitsite::g_units[unitsite::kRfxFan]))               \
     X(u_plan_price,       MTG_TURN_CENSUS_CV(unitsite::g_units[unitsite::kPlanPrice]))            \
     X(u_dead_cross,       MTG_TURN_CENSUS_CV(unitsite::g_units[unitsite::kDeadCross]))            \
+    X(u_react_price,      MTG_TURN_CENSUS_CV(unitsite::g_units[unitsite::kReactPrice]))           \
     /* ---- BRANCHING: how many lines were built, scored and paid for. ---- */                    \
     X(cand_scored,        MTG_TURN_CENSUS_CV(g_cand_scored))                                      \
     /* ---- THE ENUMERATION WALK: the space, and the FUNNEL that trims it. ----                   \

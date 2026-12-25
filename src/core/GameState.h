@@ -2182,6 +2182,15 @@ struct GameState
     // Empty on every goldfish, control and mulligan state, and on every duel state without an instant-speed reaction.
     std::vector<int>          scripted_opp_reaction;
     static constexpr int      kOppReactionPinTag = -7;
+    // W3-HOLD H5 (duel/DuelChannel.h ForecastCounterAlts): THE LINE'S COUNTER COUNTERFACTUAL. Empty = the lookahead reads
+    // the development forecast as made. Else this line countered a forecast spell with a counter that RETURNS it (Remand,
+    // Memory Lapse), and every later notional opponent turn of the line reads the forecast REPLAYED with those strikes:
+    // [0] = the forecast it was replayed from (-1 = the main forecast, i >= 0 = removal alternative i), then one
+    // duel::PackStrike code per strike in line order. Written only by the duel lookahead hook (duel/DuelHold.cpp) on a
+    // search / rollout copy, so it is empty in every real state and on every goldfish, control and mulligan state.
+    // GAME STATE of the line (it decides what the opponent model does next), so FOLDED (value-gated: only when
+    // non-empty) wherever scripted_opp_reaction is. Not cleared at a crossing: it holds for the rest of the line.
+    std::vector<int>          duel_fc_ctr;
     bool                      deck_has_prophets = false;
     // Searched SURTLAND FLINGER victim (Plan::fling_victim_choice): the CARD NUMBER of the
     // creature this turn's first fling sacrifices, -2 = DECLINE ("you may sacrifice"), -1 = the
