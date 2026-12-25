@@ -2585,6 +2585,13 @@ INERT_PARAMS = {
     "cost_less_per_creature_on_battlefield": "Blasphemous Act's STATIC cost reduction ({1} less per creature on the battlefield, counted at cast) -- a cost detail, not a choice; the cast is the existing main_phase plan",
     "damage_all_creatures_count_creatures": "Chain Reaction's X = the number of creatures on the battlefield at resolution -- computed, never chosen; an untargeted symmetric sweep, so the only decision is the main_phase cast",
     "reflect_player_cant_gain_life": "Screaming Nemesis's mandatory rider ('if a player is dealt damage this way, they can't gain life for the rest of the game') -- no choice; WHO is hit rides reflect_dealt_damage -> target",
+    # ---- W1-6 (2026-12-25, Braid of Fire resolvers) ----
+    "cast_dig_mandatory": "Impulse -- the dig's take is MANDATORY (no fail-to-find); WHICH card rides cast_dig_count's dig pick, no choice of its own",
+    "draw_x_gain_life_x": "Sphinx's Revelation -- gains X life then draws X; X rides the draw_x x_value ask, no choice of its own",
+    "modal_mill_x_multiplier": "Drown in Dreams -- the mill mode mills X times this (2X); payload of the modal mode (rides modal_modes + chosen_x)",
+    "split_face_name": "split-card link (Expansion // Explosion -> its Expansion face entry), card data, no choice",
+    "split_parent_name": "split-card link (the Expansion face -> its parent card), card data, no choice",
+    "copy_target_spell_max_mv": "Expansion's copy rider (copy target instant/sorcery with MV <= 4) -- the face entry is not a deck card; the rider is a searched cast variant of the parent (Action::expansion_copies) or, until it lands, a named deferral W1-6-EXP in its oracle bracket",
 }
 
 # Decisions the human makes by picking among main_phase PLAN VARIANTS or a board-click
@@ -2722,6 +2729,11 @@ MAINPHASE_PARAMS = {
     "loyalty_abilities": "planeswalker loyalty activation = a main_phase plan action (PW#), one variant per affordable ability; ability sub-targets heuristic-resolved (disclosed 6a)",
     "garth_copy_ability": "Garth One-Eye conjure-cast = a main_phase plan action (GARTH#), one variant per un-used name; conjured-card sub-targets heuristic-resolved (disclosed 6a)",
     "modal_choose_n": "Unite the Coalition: S in [0..5] mode-count split = main_phase plan variants (#S); mode collapse user-approved 2026-08-06 (disclosed 6a)",
+    # ---- W1-6 (2026-12-25, Braid of Fire resolvers) ----
+    "x_damage_all_creatures": "Starstorm -- X = a main_phase plan variant (chosen_x, full 0..max range in human play); an untargeted sweep of every creature, nothing else to choose",
+    "multikick_extra_targets": "Comet Storm -- X, the kick count and the target set = main_phase plan variants (chosen_x, kick_count, tutor_target CS<...> pin, #CS in the plan signature); every X in human play",
+    "tap_proliferate_cost": "Karn's Bastion {4},{T}: proliferate = a main_phase board activation (ActivatePermAbility/TapProliferate); WHICH permanents = one variant per ProliferateMenu rank (chosen_x = rank+1)",
+    "cast_draw_equals_x": "Explosion -- X and the draw target (self / opponent) = main_phase plan variants (chosen_x, draw_target, #DX in the plan signature); the damage target rides the direct_damage target",
 }
 
 # DEFAULT after onboarding = SURFACE every decision (user 2026-07-17). "Let the AI decide" is a
@@ -2965,9 +2977,9 @@ def expected_for_card(card, deck_cards=None):
         exp.add("dig")   # W1-2: Sorin +1 take/leave (reveal_top role), Narset -2 dig pick
     if loyalty_effects & {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
                           # W1-2: Ajani Vengeant +1 / -2, Sorin the Mirthless -7, Ob Nixilis Reignited -3
-                          "freeze_target_permanent", "damage_any_gain_life", "destroy_target_creature"}:
-    if loyalty_effects & {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
-                           "animate_target_noncreature_artifact_mv"}:
+                          "freeze_target_permanent", "damage_any_gain_life", "destroy_target_creature",
+                          "animate_target_noncreature_artifact_mv"}:
+        exp.add("target")   # Nissa +1: the land target, asked at resolution over the full legal set
     # P18 Chandra Ablaze +1 / -2: the +1's card is the `discard` decision at resolution (its target is a main_phase plan
     # entry per target); a discarded madness card asks `madness`.
     if "discard_red_damage" in loyalty_effects:
@@ -3066,9 +3078,8 @@ def modeled_tokens(card):
     t = set()
     if p.get("incinerator_damage_trigger") or p.get("tap_graveyard_exile_damage", 0) > 0 or any(
         a.get("effect") in {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
-                            "freeze_target_permanent", "damage_any_gain_life", "destroy_target_creature"}   # W1-2
-        a.get("effect") in {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
-                           "animate_target_noncreature_artifact_mv"}
+                            "freeze_target_permanent", "damage_any_gain_life", "destroy_target_creature",   # W1-2
+                            "animate_target_noncreature_artifact_mv"}
         for a in p.get("loyalty_abilities", [])
     ):
         t.add("target")
