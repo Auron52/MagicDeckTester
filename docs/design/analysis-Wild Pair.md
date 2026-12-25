@@ -139,7 +139,10 @@ now." "(until the others are done in which case we should continue with it)"
 * `1fa630227` B1 cards.json: 10 new entries + Subterranean Hangar, Peat Bog / Remote Farm wording, Elderscale note
 * `25ccc0737` B1 engine: WildPairProvider + routing, Rhonas gate + pump exclusion, Hunted Horror protected tokens, Arbiter
 * `4844465a4` B1 unit tests `test/unit/test_wildpair_b1.cpp` (syntax-checked only)
-* B1 Scryfall snapshot rows (11 new cards) + audits: see the B1 audit line below
+* `55083bb22` B1 Scryfall snapshot rows (11 new cards; 0 existing rows changed)
+* B1 audits (2026-12-25): `audit_card_fields.py` exit 0 (all hard fields match, 1093 cards); full
+  `audit_card_costs.py` exit 2 = DID-NOT-RUN for 14 unrelated cards (HTTP 429; 859/859 compared match) --
+  re-run the full sweep later; deck-scoped `--deck decks/Wild Pair/Wild Pair.cod` exit 0 (13/13 costed match).
 
 ## B1 notes for later batches
 * `Keyword` enum now uses 63 of 64 mask bits (B1 added ProtectionFromWhite/Blue/Black/Red/Green + AttackRestricted).
