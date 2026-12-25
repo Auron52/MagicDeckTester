@@ -3,6 +3,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
+#include "ai/EngineFlags.h"
 #include "ai/HeuristicArm.h"
 #include "ai/LinePayProbe.h"
 #include "ai/ManaPayment.h"
@@ -604,4 +605,40 @@ TEST_CASE("Line payer restart: human replies are re-used in order until the ques
     CHECK(dig(s, 0, "A", cards, { 0 }, 0) == 16);        // no apply open: nothing recorded, nothing re-used
     CHECK(dig(s, 0, "A", cards, { 0 }, 0) == 17);
     CHECK(t_play_reply_tape.entries.empty());
+}
+
+// THE HUMAN MENU'S DROP PROBE (linepay::MenuProofScope): the node cap binds inside the scope even without a play budget,
+// and a verdict it cut short is flagged, so the menu reports no drop it did not prove. Outside the scope (the commit's
+// own apply) an unbudgeted backtrack is uncapped as before.
+TEST_CASE("Line payer: a menu probe is bounded without a budget and says when its drop is unproven")
+{
+    static const AngelsProvider prov;
+    ArmLP arm(1);
+    UnbudgetedPlayScope unbudgeted(true);
+    linepay::MemoClearPerGame();
+    struct Unpin { ~Unpin() { linepay::NodeCapForceForTest(0); linepay::MemoClearPerGame(); } } unpin;
+    linepay::NodeCapForceForTest(1);
+    for (int pass = 0; pass < 2; ++pass)   // the second pass is served by the memo: still unproven
+    {
+        const linepay::MenuProofScope proof(true);
+        GameState s = FarmBoard(prov);
+        TurnSolver::ApplyPlan(s, FarmPlan(s), /*is_pre_combat=*/true);
+        CHECK(s.players[0].hand.size() == 1);
+        CHECK(proof.Unproven());
+    }
+    {
+        const linepay::MenuProofScope off(false);
+        GameState s = FarmBoard(prov);
+        TurnSolver::ApplyPlan(s, FarmPlan(s), /*is_pre_combat=*/true);
+        CHECK(s.players[0].hand.empty());     // the same cap pinned, not in a menu probe: uncapped, realised
+        CHECK_FALSE(off.Unproven());
+    }
+    linepay::NodeCapForceForTest(0);
+    {
+        const linepay::MenuProofScope proof(true);
+        GameState s = FarmBoard(prov);
+        TurnSolver::ApplyPlan(s, FarmPlan(s), /*is_pre_combat=*/true);
+        CHECK(s.players[0].hand.empty());     // the shipped cap is far above what this line needs
+        CHECK_FALSE(proof.Unproven());
+    }
 }

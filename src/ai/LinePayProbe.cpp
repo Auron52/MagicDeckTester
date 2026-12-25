@@ -1325,6 +1325,7 @@ struct GenEnum
         while (!pq.empty())
         {
             if (caps && (calls >= kMaxGenCalls || R.calls >= R.cap)) { trunc = true; break; }
+            if (t_menu_proof > 0 && R.calls >= R.cap) { trunc = true; break; }   // the human menu's probe (MenuProofScope)
             QE e = pq.top();
             pq.pop();
             const Node& nd = e.nd;
@@ -1611,10 +1612,11 @@ bool RestBound(Run& R, const std::vector<const Rec*>& line, std::size_t from, co
     return true;
 }
 
-// The node cap (payer calls per backtrack) binds under a FINITE budget only (CapsOn).
+// The node cap (payer calls per backtrack) binds under a FINITE budget only (CapsOn), and in the human menu's drop
+// probes (MenuProofScope), where a capped verdict is reported as unproven.
 bool OverCap(Run& R)
 {
-    if (!CapsOn() || R.calls < R.cap) { return false; }
+    if ((!CapsOn() && t_menu_proof == 0) || R.calls < R.cap) { return false; }
     R.capped = true;
     return true;
 }
@@ -2046,6 +2048,7 @@ std::uint64_t CtxDigest()
     h = Mix(h, RungsRetired() ? 1u : 0u);   // whether the retired rungs run in TapForCostDirect (RungsRetired)
     h = Mix(h, (g_line_hold_has_acts ? 1u : 0u) | (g_line_unseen_carried ? 2u : 0u)
                | (TurnSolver::InRolloutPlayout() ? 4u : 0u) | (CapsOn() ? 8u : 0u) | (t_suppress_lrk > 0 ? 16u : 0u)
+               | (t_menu_proof > 0 ? 32u : 0u)
                | (static_cast<std::uint64_t>(static_cast<std::uint32_t>(NodeCap())) << 8));
     if (const LineSeq* q = g_line_seq; q != nullptr)
     {
@@ -2301,6 +2304,7 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
             else
             {
                 ok = Dfs(R, line, 0, line[0]->pre, /*native_path=*/true, /*use_recorded=*/true, /*native_only=*/false);
+                if (!ok && t_menu_proof > 0 && R.enum_trunc) { R.capped = true; }   // a truncated menu probe proves nothing
                 res = ok ? "realised" : R.error ? "error" : R.capped ? "capped" : "exhausted";
                 if (memo_v != 0)
                 {
@@ -2317,6 +2321,7 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
             }
         }
         memo::t_counts.dead_skips += R.dead_skips;
+        if (!ok && R.capped && t_menu_proof > 0) { ++t_menu_unproven; }
     }
     const long long us = Since(t0);
     st.a_nodes.fetch_add(R.calls, std::memory_order_relaxed);

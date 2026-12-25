@@ -353,6 +353,27 @@ void MemoClearPerGame();
 void MemoObserverSwap(bool restore);
 // Test seams: pin the memo / its verify mode on this thread (-1 = the environment); this thread's counts.
 void MemoForceForTest(int on, int verify);
+// THE HUMAN MENU'S DROP PROBES (TurnSolver.cpp ApplyHumanMenuProof). The menu applies every ordering of every plan on a
+// copy to label the casts it would drop. The viewer runs unbudgeted, so the backtracker's caps were off there and one
+// frame could spend a minute proving drops. While this scope is open the node cap (NodeCap(): payer calls, so
+// deterministic) binds at every budget, and a verdict it cut short is UNPROVEN: the caller must not report the drop.
+// Measured 2026-12-25 on three Panglacial Ramp frames: every realised line took under 1,000 calls, the exhausted ones
+// 3,000 to 100,000. Only these copies are affected: the commit's own apply is uncapped as before, so nothing playable
+// is lost, and autonomous play never opens the scope. The memo keys its verdicts apart (CtxDigest).
+inline thread_local int t_menu_proof = 0;
+inline thread_local unsigned long long t_menu_unproven = 0;   // verdicts cut short inside a scope, on this thread
+class MenuProofScope
+{
+public:
+    explicit MenuProofScope(bool on) : m_on(on), m_before(t_menu_unproven) { if (m_on) { ++t_menu_proof; } }
+    ~MenuProofScope() { if (m_on) { --t_menu_proof; } }
+    bool Unproven() const { return m_on && t_menu_unproven != m_before; }
+    MenuProofScope(const MenuProofScope&) = delete;
+    MenuProofScope& operator=(const MenuProofScope&) = delete;
+private:
+    bool m_on;
+    unsigned long long m_before;
+};
 void NodeCapForceForTest(int cap);   // > 0 pins the backtrack's node cap (MTG_LINEPAY_PROBE_NODES) on this thread; 0 = as run
 struct MemoCounts { long long lookups = 0, hits = 0, stores = 0, verified = 0, mismatches = 0, entries = 0; };
 MemoCounts MemoCountsForTest();

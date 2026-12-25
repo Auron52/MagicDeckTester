@@ -34439,8 +34439,12 @@ static bool ApplyHumanMenuProof(GameState& copy, const TurnSolver::Plan& plan, b
     g_line_order_capture = nullptr;
     g_human_step_fail_sink = nullptr;
     RevealLogPause quiet;
+    // The viewer's drop label: the line payer's proof is bounded here, and a drop it did not prove is not reported (the
+    // plan reads not_verified). Every other caller, and autonomous play, applies exactly as before.
+    const linepay::MenuProofScope proof(dropped != nullptr && HumanPlayActive());
     try { ApplyPlanDirect(copy,plan,pre); }
     catch (const HumanMainPriorityBoundary&) { return false; }
+    if (proof.Unproven()) { dropped->clear(); }
     return true;
 }
 
