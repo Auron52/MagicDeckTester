@@ -1464,7 +1464,7 @@ bool AuraPicksSymmetric(const GameState& s, const Permanent& land)
     int n = 0;
     for (const Permanent& a : s.battlefield)
     {
-        if (a.aura_attached_to != land.card.m_number || a.controller_index != land.controller_index) { continue; }
+        if (a.aura_attached_to != land.card.m_number || LandAuraCrossSide(a, land)) { continue; }   // E37 (P27): the land's controller adds
         const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
         if (ad == nullptr || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
         if (!LandAuraProducesFor(*ad, a).empty()) { continue; }

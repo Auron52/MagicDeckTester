@@ -44913,6 +44913,19 @@ inline bool AnyLandTapBonusLive(const GameState& state, int controller)
     return false;
 }
 
+// E37 (P27; control batch 5): Utopia Sprawl / Wild Growth / Fertile Ground say "its controller adds" -- "its" is the
+// ENCHANTED LAND, so the bonus follows the land's controller whoever controls the Aura (an Aura Confusion in the Ranks
+// swapped away still feeds our Forest; an opposing land Aura we take keeps feeding THEIR land). The old test skipped an
+// Aura whose controller differed from the land's. Its real job was SIDE SAFETY in the duel, where each state holds the
+// other side's permanents as projections in their own number space, so an attachment number could collide across
+// spaces. That is exactly what this keeps: a pair is skipped only when ONE of them is a projection. Equivalent to the
+// old test wherever control never changes (every pre-P27 game: same side <=> same controller), so no existing deck moves.
+// W3-CC: a swapped Aura that crosses the channel must keep its host link in the controller's state.
+inline bool LandAuraCrossSide(const Permanent& aura, const Permanent& land)
+{
+    return IsDuelProjectionNumber(aura.card.m_number) != IsDuelProjectionNumber(land.card.m_number);
+}
+
 inline int LandAuraBonusOfLandUncached(const GameState& state, const Permanent& land)
 {
     if (!land.card.IsLand()) { return 0; }
@@ -44921,7 +44934,7 @@ inline int LandAuraBonusOfLandUncached(const GameState& state, const Permanent& 
     for (const Permanent& a : state.battlefield)
     {
         if (a.aura_attached_to != land.card.m_number) { continue; }
-        if (a.controller_index != land.controller_index) { continue; }
+        if (LandAuraCrossSide(a, land)) { continue; }   // E37: the ENCHANTED LAND's controller adds (not the Aura's)
         const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
         if (ad && ad->params.is_land_aura) { bonus += ad->params.land_aura_extra_mana; }
     }
@@ -44954,7 +44967,7 @@ inline std::vector<const Permanent*> AnyColorLandAurasOfLand(const GameState& st
     for (const Permanent& a : state.battlefield)
     {
         if (a.aura_attached_to != land.card.m_number) { continue; }
-        if (a.controller_index != land.controller_index) { continue; }
+        if (LandAuraCrossSide(a, land)) { continue; }   // E37: the ENCHANTED LAND's controller adds (not the Aura's)
         const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
         if (ad && IsAnyColorLandAura(*ad)) { out.push_back(&a); }
     }
@@ -44982,7 +44995,7 @@ inline void LandAuraAddToPoolOfLand(ManaPool& pool, const GameState& state, cons
     for (const Permanent& a : state.battlefield)
     {
         if (a.aura_attached_to != land.card.m_number) { continue; }
-        if (a.controller_index != land.controller_index) { continue; }
+        if (LandAuraCrossSide(a, land)) { continue; }   // E37: the ENCHANTED LAND's controller adds (not the Aura's)
         const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
         if (!ad || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
         const std::vector<Color>& prod = LandAuraProducesFor(*ad, a);
@@ -45026,7 +45039,7 @@ inline int LandAuraColorMaskOfLand(const GameState& state, const Permanent& land
     for (const Permanent& a : state.battlefield)
     {
         if (a.aura_attached_to != land.card.m_number) { continue; }
-        if (a.controller_index != land.controller_index) { continue; }
+        if (LandAuraCrossSide(a, land)) { continue; }   // E37: the ENCHANTED LAND's controller adds (not the Aura's)
         const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
         if (!ad || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
         const std::vector<Color>& prod = LandAuraProducesFor(*ad, a);
