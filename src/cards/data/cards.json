@@ -9073,6 +9073,68 @@
    }
   },
   {
+   "name": "Reanimate",
+   "mana_cost": "{B}",
+   "types": ["Sorcery"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Put target creature card from a graveyard onto the battlefield under your control. You lose life equal to that card's mana value. [P7 REANIMATION (reanimate_target_creature + reanimate_any_graveyard + reanimate_lose_life_mv). TARGET SEARCHED at the CAST (CR 601.2c): one cast variant per rank into the distinct (graveyard, name) options -- our graveyard first, then the opponent's -- copies folded (a sound identity fold), the rank read on the live in-plan state, so a card put there earlier in the same plan is a target; the executor fixes the exact card on the stack entry and resolution rechecks it (CR 608.2b: gone -> nothing happens, no life lost). The put is the universal enter cascade (ETB watchers, own ETBs, legend rule, 0/0 drain); an opposing card stays OWNED by the opponent (dies -> its owner's graveyard). LIFE LOSS = the returned card's printed mana value ({X} = 0), LOSS not damage, through the shared lose-life path (arms own_death_live: a line that kills us loses). Unpinned (beyond the horizon) = the provider's front (highest printed MV, then lowest number). Human: gy_return_one at the cast. OPPONENT GRAVEYARD: the goldfish passive opponent's graveyard (milled / discarded cards) is targetable; in a DUEL the opponent's graveyard is not projected yet, so a duel side reanimates from its own graveyard only (disclosed W3 deferral: the cross-side package).]",
+   "template": "custom",
+   "parameters": {"reanimate_target_creature": true, "reanimate_any_graveyard": true, "reanimate_lose_life_mv": true}
+  },
+  {
+   "name": "Animate Dead",
+   "mana_cost": "{1}{B}",
+   "types": ["Enchantment"],
+   "subtypes": ["Aura"],
+   "keywords": ["Enchant"],
+   "oracle_text": "Enchant creature card in a graveyard\nWhen this Aura enters, if it's on the battlefield, it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura.\" Return enchanted creature card to the battlefield under your control and attach this Aura to it. When this Aura leaves the battlefield, that creature's controller sacrifices it.\nEnchanted creature gets -1/-0. [P7 REANIMATION AURA (aura_reanimate). The cast TARGETS a creature card in a graveyard -- the SAME searched rank pin as Reanimate, NOT the battlefield host fan; with no legal target it cannot be cast (CR 601.2c, 303.4a). Resolution (both worlds): the target is rechecked (gone -> the Aura spell does not resolve and goes to the graveyard, CR 608.2b); the Aura enters, then its ETB returns the card under our control (universal enter cascade, legend rule) and attaches to it by number (the 'loses enchant creature card in a graveyard' text swap is implicit: the Aura is never re-attached elsewhere, AuraCouldEnchant is false for it). -1/-0 via aura_power_bonus. LEAVES: aura_ltb_sacrifice_host -- the (Aura, host) pair is recorded (GameState::aura_host_links) and the host is sacrificed at the next state-based checkpoint after the Aura leaves (the orphan-Aura sweep; a disclosed timing approximation: the leave trigger does not use the stack). Host leaves first -> the orphan SBA files the Aura. Opponent's graveyard: as Reanimate (goldfish yes, duel deferred W3).]",
+   "template": "custom",
+   "parameters": {"is_aura": true, "aura_reanimate": true, "reanimate_any_graveyard": true, "aura_power_bonus": -1, "aura_tough_bonus": 0, "aura_ltb_sacrifice_host": true}
+  },
+  {
+   "name": "Dance of the Dead",
+   "mana_cost": "{1}{B}",
+   "types": ["Enchantment"],
+   "subtypes": ["Aura"],
+   "keywords": ["Enchant"],
+   "oracle_text": "Enchant creature card in a graveyard\nWhen this Aura enters, if it's on the battlefield, it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura.\" Put enchanted creature card onto the battlefield tapped under your control and attach this Aura to it. When this Aura leaves the battlefield, that creature's controller sacrifices it.\nEnchanted creature gets +1/+1 and doesn't untap during its controller's untap step.\nAt the beginning of the upkeep of enchanted creature's controller, that player may pay {1}{B}. If the player does, untap that creature. [P7 REANIMATION AURA, the Animate Dead route (aura_reanimate: searched graveyard target, enter + return + attach, sacrifice on leave) with reanimate_tapped (the creature enters TAPPED), +1/+1 (aura_power_bonus / aura_tough_bonus), aura_host_doesnt_untap (the untap step skips the enchanted creature: SkipsUntapStep reads the Aura link, both worlds) and aura_upkeep_untap_cost {1}{B}: one trigger per Dance at the beginning of its host controller's upkeep. Pay vs decline is SEARCHED: it rides the upkeep reanimate pin (the Emeria trigger ordinals, after any Emeria trigger) through the turn-boundary fan; a choice is offered only while the host is tapped and {1}{B} is affordable (paying for an untapped host does nothing: decline dominates). Unpinned (beyond the horizon) = pay. Human: a dig yes/no '(upkeep untap: pay {1}{B})'. Opponent's graveyard: as Reanimate (goldfish yes, duel deferred W3).]",
+   "template": "custom",
+   "parameters": {"is_aura": true, "aura_reanimate": true, "reanimate_any_graveyard": true, "reanimate_tapped": true, "aura_power_bonus": 1, "aura_tough_bonus": 1, "aura_ltb_sacrifice_host": true, "aura_host_doesnt_untap": true, "aura_upkeep_untap_cost": "{1}{B}"}
+  },
+  {
+   "name": "Unburial Rites",
+   "mana_cost": "{4}{B}",
+   "types": ["Sorcery"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Return target creature card from your graveyard to the battlefield.\nFlashback {3}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.) [P7 REANIMATION (reanimate_target_creature), YOUR graveyard only, no life loss: the target is the shared searched rank pin read at the cast on the live in-plan graveyard, rechecked at resolution (CR 608.2b), put through the universal enter cascade. Both cast modes -- hand {4}{B}, and flashback {3}{W} from the graveyard (exiled as it leaves the stack) -- need a legal target before casting (CR 601.2c); the flashback card itself is not a creature, so it is never its own target. Hand cast + its pending same-main flashback need two creature cards (the gate counts copies). The flashback target is the same pin (one flashback candidate per rank; copy runs key on the pin). GRAVEYARD-CAST ROUTE: plain flashback rides the existing retrace/flashback block; P5's generic graveyard-cast route (wip/ctl-p5 EmitGyCastVariants) adopts it at integration by adding UsesReanimatePin to its rider-axis test.]",
+   "template": "custom",
+   "parameters": {"reanimate_target_creature": true, "flashback_cost": "{3}{W}"}
+  },
+  {
+   "name": "Buried Alive",
+   "mana_cost": "{2}{B}",
+   "types": ["Sorcery"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Search your library for up to three creature cards, put them into your graveyard, then shuffle. [INERT ON wip/ctl-p7 ALONE: the params are P8's package-tutor shape (wip/ctl-p8: tutor_package_count, opp_choice_count 0 with opp_choice_to hand = nothing to hand, every found card to the graveyard; up to three, copies allowed; then shuffle), which this branch does not read. At integration: (1) P8's package enumerator (revpkg::BuildNameClasses) must honour tutor_types ['Creature'] (it does not filter by type yet), (2) P7's ParamsBinLibraryCards widens to tutor_package_count > 0 so a same-plan Reanimate / Animate Dead after Buried Alive is fanned over the library creature names, (3) the size-0 package (a bare shuffle) is dominated by not casting. Human: P8's package pick.]",
+   "template": "custom",
+   "parameters": {"tutor_package_count": 3, "tutor_types": ["Creature"], "opp_choice_count": 0, "opp_choice_to": "hand", "tutor_shuffle_after": true}
+  },
+  {
+   "name": "Soul of Innistrad",
+   "mana_cost": "{4}{B}{B}",
+   "types": ["Creature"],
+   "subtypes": ["Avatar"],
+   "keywords": ["Deathtouch"],
+   "power": 6,
+   "toughness": 6,
+   "oracle_text": "Deathtouch\n{3}{B}{B}: Return up to three target creature cards from your graveyard to your hand.\n{3}{B}{B}, Exile this card from your graveyard: Return up to three target creature cards from your graveyard to your hand. [BODY MODELLED: 6/6 deathtouch (keyword). BOTH ACTIVATED ABILITIES DEFERRED (P7 write-ahead batch): '{3}{B}{B}: return up to three target creature cards from your graveyard to your hand' from the battlefield (no {T}, repeatable) and the same from the graveyard with 'Exile this card from your graveyard' as a cost need a new activation kind (a graveyard-zone activated ability with a self-exile cost, plus a searched up-to-three NAME multiset over the graveyard, the Revelation package shape with the graveyard as its pool) in both worlds -- not built here. Until then the abilities are inert: a disclosed gap, not a modelled card.]",
+   "template": "custom",
+   "parameters": {}
+  },
+  {
    "name": "Snow-Covered Island",
    "mana_cost": "",
    "types": [

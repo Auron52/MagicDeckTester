@@ -313,6 +313,17 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Animate Dead": {
+    "cmc": 2.0,
+    "keywords": [
+      "Enchant"
+    ],
+    "mana_cost": "{1}{B}",
+    "oracle_text": "Enchant creature card in a graveyard\nWhen this Aura enters, if it's on the battlefield, it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura.\" Return enchanted creature card to the battlefield under your control and attach this Aura to it. When this Aura leaves the battlefield, that creature's controller sacrifices it.\nEnchanted creature gets -1/-0.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura"
+  },
   "Annoyed Altisaur": {
     "cmc": 7.0,
     "keywords": [
@@ -1217,6 +1228,15 @@
     "toughness": null,
     "type_line": "Enchantment"
   },
+  "Buried Alive": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{B}",
+    "oracle_text": "Search your library for up to three creature cards, put them into your graveyard, then shuffle.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Burning-Fist Minotaur": {
     "cmc": 2.0,
     "keywords": [
@@ -1838,6 +1858,17 @@
     "power": "1",
     "toughness": "1",
     "type_line": "Creature — Boar Elk Bird Ox"
+  },
+  "Dance of the Dead": {
+    "cmc": 2.0,
+    "keywords": [
+      "Enchant"
+    ],
+    "mana_cost": "{1}{B}",
+    "oracle_text": "Enchant creature card in a graveyard\nWhen this Aura enters, if it's on the battlefield, it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura.\" Put enchanted creature card onto the battlefield tapped under your control and attach this Aura to it. When this Aura leaves the battlefield, that creature's controller sacrifices it.\nEnchanted creature gets +1/+1 and doesn't untap during its controller's untap step.\nAt the beginning of the upkeep of enchanted creature's controller, that player may pay {1}{B}. If the player does, untap that creature.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura"
   },
   "Daring Buccaneer": {
     "cmc": 1.0,
@@ -6708,6 +6739,15 @@
     "toughness": null,
     "type_line": "Instant"
   },
+  "Reanimate": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{B}",
+    "oracle_text": "Put target creature card from a graveyard onto the battlefield under your control. You lose life equal to that card's mana value.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Reaper from the Abyss": {
     "cmc": 6.0,
     "keywords": [
@@ -7850,6 +7890,17 @@
     "power": "1",
     "toughness": "1",
     "type_line": "Creature — Human Cleric"
+  },
+  "Soul of Innistrad": {
+    "cmc": 6.0,
+    "keywords": [
+      "Deathtouch"
+    ],
+    "mana_cost": "{4}{B}{B}",
+    "oracle_text": "Deathtouch\n{3}{B}{B}: Return up to three target creature cards from your graveyard to your hand.\n{3}{B}{B}, Exile this card from your graveyard: Return up to three target creature cards from your graveyard to your hand.",
+    "power": "6",
+    "toughness": "6",
+    "type_line": "Creature — Avatar"
   },
   "Soul's Attendant": {
     "cmc": 1.0,
@@ -9096,6 +9147,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Legendary Artifact — Equipment"
+  },
+  "Unburial Rites": {
+    "cmc": 5.0,
+    "keywords": [
+      "Flashback"
+    ],
+    "mana_cost": "{4}{B}",
+    "oracle_text": "Return target creature card from your graveyard to the battlefield.\nFlashback {3}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Unclaimed Territory": {
     "cmc": 0.0,
