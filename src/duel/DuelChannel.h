@@ -696,15 +696,9 @@ int ResolveRestOfCombat(GameState& probe, const std::vector<int>& nums, int decl
 // declared, rampage does not fire again), the attackers re-found, combat damage resolved. Returns the resume point.
 int ResolveDeclaredCombat(GameState& probe, const std::vector<int>& nums, int declared_n, int exalted_bonus,
                           const std::vector<std::vector<int>>& rows);
-// THE GENERIC RESPONSE SEARCH. Candidates: PASS (index 0, always) and the responder's options 1..n_y. For each option
-// y the ACTIVE side answers with one of its n_x(y) counter-options or passes (index 0, always), choosing the answer
-// that MINIMISES the responder's score (the same whole-position score read zero-sum: the active side's best answer is
-// the responder's worst); the responder takes the option whose answered score is best. Ties keep the earlier candidate,
-// so PASS wins every tie for both sides. RACE TIES (`race_ties`, SearchFovTargets'): an option beats pass only when its
-// answered score improves the race keys. `play(probe, y, x, det)` applies the pair (y, x) to a copy of `s` and runs the
-// window's continuation, returning the resume point; the probe's hidden zones are then determinised with
-// FovDetSeed(seed, det) and `score`d. K determinisations per leaf, the same K seeds for every leaf (common random
-// numbers), scores summed per key (FovScore::Add). No candidate is removed: every (y, x) leaf is scored.
+// A response decision's result (W3-R45 / R5: SearchResponse is deleted; the exchange's drivers still report in this
+// shape). y = the responder's choice (0 pass, else its option y-1); x = the active side's answer to it (0 pass, else its
+// candidate x-1 at its node); scored = the leaves scored (each K times).
 struct RespSearchResult
 {
     int y = 0;           // the responder's choice: 0 pass, else its option y-1
@@ -714,11 +708,6 @@ struct RespSearchResult
     FovScore best_score; // the responder's answered score of its choice
     FovScore pass_score;
 };
-RespSearchResult SearchResponse(const GameState& s, int n_y, const std::function<int(int y)>& n_x,
-                                const std::function<int(GameState& probe, int y, int x, int det)>& play,
-                                const std::function<FovScore(GameState& probe, int resume, int y, int x, int det)>& score,
-                                std::uint64_t seed, bool race_ties = false, int k_dets = 1,
-                                const std::function<bool(int y)>& wins_ties = {});
 
 // ---- DEVELOPMENT FORECAST (spec 2.4; manifest "develop", DEFAULT OFF: an opponent model, like "race") ------------
 // The opponent's own play for its next few turns, on ONE seeded determinisation of its hidden zones (public

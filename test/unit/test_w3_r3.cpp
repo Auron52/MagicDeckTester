@@ -2,7 +2,8 @@
 // section 11; src/duel/DuelExchange.h). One unit per rule the row lists, on a test Space with synthetic options (no
 // card data, no forecast: a leaf is scored by the life difference, Y's side):
 //   * cap 2 IS the one-level window: leaf for leaf, tie for tie, the same choice, answer, scored count and price count
-//     as duel::SearchResponse (randomized; race ties and wins_ties included) -- the cap-2 identity (3.10);
+//     as the one-level search (randomized; race ties and wins_ties included) -- the cap-2 identity (3.10). W3-R45 / R5
+//     deleted duel::SearchResponse; its body is the test's reference (OneLevelRef) while cap 2 runs human windows;
 //   * the tax as a choice node, flattened into X's decision at the old "pay {N}" answer's position (3.5);
 //   * the Chain Lightning copy-backs as follow-ups, flattened at the old copy-back answers' positions (R3b);
 //   * 117.3b re-priority and 117.3c stacking (uncapped only), a counter at a lower object, fizzle on a gone target
@@ -16,6 +17,7 @@
 #include "duel/DuelChannel.h"
 #include "duel/DuelExchange.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -134,9 +136,50 @@ ex::Cand Act(int k)
     return c;
 }
 ex::Cand PassC() { return ex::Cand{}; }
+
+// W3-R45 / R5: the one-level window's search (the deleted duel::SearchResponse), kept HERE as the reference the cap-2
+// exchange is checked against -- cap 2 still runs every window with a human side (until R9), so its identity matters.
+duel::RespSearchResult OneLevelRef(const GameState& s, int n_y, const std::function<int(int y)>& n_x,
+                                   const std::function<int(GameState& probe, int y, int x, int det)>& play,
+                                   const std::function<FovScore(GameState& probe, int resume, int y, int x, int det)>& score,
+                                   bool race_ties, const std::function<bool(int y)>& wins_ties)
+{
+    duel::RespSearchResult out;
+    auto leaf = [&](int y, int x)
+    {
+        ++out.scored;
+        GameState probe = s;
+        const int resume = play(probe, y, x, 0);
+        return score(probe, resume, y, x, 0);
+    };
+    out.pass_score = leaf(0, 0);
+    out.best_score = out.pass_score;
+    for (int y = 1; y <= n_y; ++y)
+    {
+        FovScore ans = leaf(y, 0);
+        int ans_x = 0;
+        const int nx = n_x ? std::max(0, n_x(y)) : 0;
+        for (int x = 1; x <= nx; ++x)
+        {
+            const FovScore f = leaf(y, x);
+            if (f < ans) { ans = f; ans_x = x; }
+        }
+        const bool tie_win = wins_ties && wins_ties(y) && !(out.y != 0 && wins_ties(out.y)) && !(ans < out.best_score);
+        if (out.best_score < ans || tie_win) { out.best_score = ans; out.y = y; out.x = ans_x; }
+    }
+    if (race_ties && out.y != 0 && !(wins_ties && wins_ties(out.y)) && !out.pass_score.RaceLess(out.best_score))
+    {
+        out.demoted = out.y;
+        out.y = 0;
+        out.x = 0;
+        out.best_score = out.pass_score;
+    }
+    return out;
+}
 }  // namespace
 
-TEST_CASE("W3-R3 cap 2: the exchange is SearchResponse, leaf for leaf (randomized; ties, race ties, wins_ties)")
+TEST_CASE("W3-R3 cap 2: the exchange is the one-level window's search, leaf for leaf (randomized; ties, race ties, "
+          "wins_ties)")
 {
     for (int seed = 1; seed <= 300; ++seed)
     {
@@ -176,7 +219,7 @@ TEST_CASE("W3-R3 cap 2: the exchange is SearchResponse, leaf for leaf (randomize
         rr.wins_ties = [&sp](int act) { return sp.ys[static_cast<std::size_t>(act)].wins_ties; };
         const ex::Result er = xc.Search(s, nullptr, ex::RootNode(), rr);
 
-        const duel::RespSearchResult old = duel::SearchResponse(
+        const duel::RespSearchResult old = OneLevelRef(
             s, ny, [&sp](int y) { return static_cast<int>(sp.answers[static_cast<std::size_t>(y - 1)].size()); },
             [&sp](GameState& g, int y, int x, int)
             {
@@ -194,7 +237,7 @@ TEST_CASE("W3-R3 cap 2: the exchange is SearchResponse, leaf for leaf (randomize
                 if (!countered && yo.resolve) { yo.resolve(g); }
                 return 0;
             },
-            [](GameState& g, int, int, int, int) { return LifeScore(g); }, static_cast<std::uint64_t>(seed), race, 1,
+            [](GameState& g, int, int, int, int) { return LifeScore(g); }, race,
             [&sp](int y) { return y > 0 && sp.ys[static_cast<std::size_t>(y - 1)].wins_ties; });
 
         INFO("seed " << seed);

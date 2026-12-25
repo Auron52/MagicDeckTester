@@ -1734,6 +1734,10 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
                     + " -> " + SpellLabel(f);
             o.spell_def = d;
             o.spell_number = hn;
+            // W3-R45 / R5 (D2): the DRIVER moves the card -- hand -> Player::casting when it is cast (CastToStack), and on
+            // to its zone when it leaves the stack (resolved: graveyard; countered by an answer: that answer's
+            // destination, a Remand's to our hand). `pay` no longer takes it from the hand.
+            o.card_number = hn;
             if (k != CtrKind::Charm) { o.counter = DestOf(k); }
             if (k == CtrKind::Tax) { o.tax = d->params.counter_unless_pays; }
             if (draw > 0) { o.resolve_own = [draw](GameState& g) { TrickDraw(g, 0, draw); }; }
@@ -1751,12 +1755,9 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
         if (CanPayLive(own, unusable, cost))
         {
             Option o = base("");
-            o.pay = [hn, cost, unusable, dd](GameState& g)
+            o.pay = [cost, unusable, dd](GameState& g)
             {
-                std::vector<Card> gy;
-                if (!TakeFromHand(g, hn, gy)) { return; }
-                (void)PayMana(g, unusable, cost);
-                for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+                (void)PayMana(g, unusable, cost);   // the card: the driver's (card_number)
                 FireOnCastTriggers(g, *dd, cost.ManaValue());
             };
             GameState after = own;
@@ -1779,13 +1780,7 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
                                                                        + " life" : std::string()) + ")");
             o.pitch_color = pp.pitch_alt_cost_color;
             o.pitch_count = std::max(1, pp.pitch_alt_cost_count);
-            o.pay = [hn, dd](GameState& g)
-            {
-                std::vector<Card> gy;
-                if (!TakeFromHand(g, hn, gy)) { return; }
-                for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
-                FireOnCastTriggers(g, *dd, 0);   // no mana spent
-            };
+            o.pay = [dd](GameState& g) { FireOnCastTriggers(g, *dd, 0); };   // no mana spent; the card: the driver's
             const int life = pp.pitch_alt_cost_life;
             if (life > 0) { o.pay_active = [life](GameState& g) { g.players[1].life -= life; }; }
             out.push_back(std::move(o));
@@ -2176,6 +2171,13 @@ void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
             o.cast_def = d;               // P11: a spell answer (DropLockedCasts: none while the active side is cast-locked)
             o.counters_answered = true;   // a Charm against a destroy-only spell: it destroys nothing (it then fizzles
                                           // on its targets or hits nothing; the same as countered for the window)
+            // W3-R45 / R5 (D2): the card moves through our Player::casting (the driver's CastToStack / LeaveCasting),
+            // it is a SPELL the responder may counter in turn (spell_def / spell_number), and what it counters goes
+            // where its kind sends it (`counter`: a Remand's target to its owner's hand, a Memory Lapse's to the top).
+            o.card_number = hn;
+            o.spell_def = d;
+            o.spell_number = hn;
+            if (k != CtrKind::Charm) { o.counter = DestOf(k); }
             if (k == CtrKind::Charm)
             {
                 o.resolve = [](GameState& g)
@@ -2184,8 +2186,15 @@ void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
                 };
             }
             else if (draw > 0) { o.resolve = [draw](GameState& g) { TrickDraw(g, 0, draw); }; }
-            if (k == CtrKind::Remand || k == CtrKind::Sink) { o.pay = back_to_hand; }
-            if (k == CtrKind::LibraryTop) { o.pay = back_to_top; }
+            // The LEGACY fallback: a responder's object with no card here (card_number 0: the Force of Vigor of the
+            // counter step, whose card its own cost op moved to the graveyard) is moved by this closure, in the
+            // responder's state ON RESOLUTION (resolve_own: never when this answer is countered). A card-numbered one
+            // is the driver's move (its casting zone -> `counter`'s zone).
+            if (c.answering->card_number == 0)
+            {
+                if (k == CtrKind::Remand || k == CtrKind::Sink) { o.resolve_own = back_to_hand; }
+                if (k == CtrKind::LibraryTop) { o.resolve_own = back_to_top; }
+            }
             return o;
         };
         // WP-C1: our own reducers price it (we are player 0 of `act`, the active player).
@@ -2193,12 +2202,9 @@ void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
         if (AvailableManaPool(act).CanPay(cost))
         {
             Option o = base("");
-            o.pay_active = [hn, cost, none, dd](GameState& g)
+            o.pay_active = [cost, none, dd](GameState& g)
             {
-                std::vector<Card> gy;
-                if (!TakeFromHand(g, hn, gy)) { return; }
-                (void)PayMana(g, none, cost);
-                for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+                (void)PayMana(g, none, cost);   // the card: the driver's (card_number)
                 FireOnCastTriggers(g, *dd, cost.ManaValue());
             };
             out.push_back(std::move(o));
@@ -2218,12 +2224,10 @@ void AnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
                 Option o = base(" (pitch " + pname + (pp.pitch_alt_cost_life > 0
                                     ? ", " + std::to_string(pp.pitch_alt_cost_life) + " life" : std::string()) + ")");
                 const int life = pp.pitch_alt_cost_life;
-                o.pay_active = [hn, pn, life, dd](GameState& g)
+                o.pay_active = [pn, life, dd](GameState& g)
                 {
-                    std::vector<Card> gy, ex;
-                    if (!TakeFromHand(g, hn, gy)) { return; }
-                    if (!TakeFromHand(g, pn, ex)) { g.players[0].hand.push_back(gy.front()); return; }
-                    for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+                    std::vector<Card> ex;   // the card itself: the driver's (card_number), cast before this cost
+                    if (!TakeFromHand(g, pn, ex)) { return; }
                     for (Card& c2 : ex) { g.exile.push_back(std::move(c2)); }
                     g.players[0].life -= life;   // life LOSS (CR 119.4), not damage
                     FireOnCastTriggers(g, *dd, 0);
@@ -3964,8 +3968,10 @@ namespace opresp
 // NOT HERE (stated): Boros Charm's indestructible mode (a window menu's answer to a destroy spell, not a counter of an
 // exchange object); the flashed-in or Vial-put Hexcatcher (a composite cast -- the creature spell, then its ability --
 // that R7's follow-up shape will decompose; the window menus keep offering it at levels 1-2); Sublime Epiphany's
-// counter-ability mode (R6 / R8). The responder's NON-counter options at a deeper node (a flash creature, a draw) are the
-// driver's: GenericWindow adds its window menu's non-counter options there (DuelRunner.cpp WindowSpace::Menu).
+// counter-ability mode (R6 / R8). The responder's NON-counter options at a deeper node (a flash creature, a draw) are
+// NOT offered there in R5 (a stated gap): the window menu's options are built on the root state, and nothing re-checks
+// their legality after the exchange's earlier acts spent mana. A deck that needs them deeper overrides
+// DuelExchangeMenu with node-built options (R6 / R7 bring the modal and composite shapes).
 void ExchangeMenu(const duelresp::ExchangeCtx& c, std::vector<duelresp::Option>& out)
 {
     if (c.active == nullptr) { return; }
