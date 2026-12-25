@@ -352,7 +352,7 @@ TEST_CASE("P15 Liquimetal Coating / Torque: searched target set, the grant, and 
     // Resolve on the pinned Forest.
     const CardDefinition& coat = P15Def(kCoat);
     CHECK(ResolveTapGrantArtifact(s, 0, coat, kCoat, 101));
-    CHECK(P15Find(s, 101)->coated_artifact_eot);
+    CHECK(static_cast<bool>(P15Find(s, 101)->coated_artifact_eot));   // a bit-field (GCC: no bool& binding)
     CHECK(P15Find(s, 101)->card.HasType(CardType::Artifact));
     CHECK((P15Find(s, 101)->card.m_ts_mask & Card::kTsAddedArtifact) != 0);
     CHECK_FALSE(TapGrantArtifactTargetLegal(s, 0, coat, *P15Find(s, 101)));   // already coated

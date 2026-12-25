@@ -3251,6 +3251,7 @@ void ModalOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, 
                     + (counter ? " -> " + SpellLabel(f) : std::string());
             o.spell_def = d;
             o.spell_number = hn;
+            o.cast_def = d;   // P11: a modal cast is a spell (DropLockedCasts: none while the active side is cast-locked)
             if (counter) { o.counter = Option::Counter::Graveyard; }
             o.pay = [hn, cost, unusable, dd](GameState& g)
             {

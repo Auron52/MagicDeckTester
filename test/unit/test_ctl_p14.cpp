@@ -269,12 +269,12 @@ TEST_CASE("P14 the deck stamp: set by a player Aura in the list, clear otherwise
     plain.mainboard.push_back(CardP14("Llanowar Elves", 50));
     GameState a;
     GoldFishRunner::StampDeckTraits(a, plain);
-    CHECK_FALSE(a.deck_has_player_auras);
+    CHECK_FALSE(static_cast<bool>(a.deck_has_player_auras));   // a bit-field: doctest cannot bind it to bool& on GCC
     Decklist cursed = plain;
     cursed.mainboard.push_back(CardP14("Curse of Misfortunes", 60));
     GameState b;
     GoldFishRunner::StampDeckTraits(b, cursed);
-    CHECK(b.deck_has_player_auras);
+    CHECK(static_cast<bool>(b.deck_has_player_auras));
     CHECK(b.deck_has_sac_tutor);
 }
 
@@ -448,7 +448,7 @@ TEST_CASE("P14 duel: the Curse crosses attached to the mapped player and is neve
     PutP14(act, "Diregraf Ghoul", 41, 0);
     act.deck_has_player_auras = false;
     duel::ArmCrossSide(act, { CardP14("Curse of Death's Hold", 90) });
-    CHECK(act.deck_has_player_auras);
+    CHECK(static_cast<bool>(act.deck_has_player_auras));
     // Our Curse into their state: controlled by player 1 there, attached to THEM (player 0 there).
     duel::Project(act, duel::Snapshot(own));
     const Permanent* proj = nullptr;

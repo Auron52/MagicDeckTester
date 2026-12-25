@@ -28243,13 +28243,12 @@ inline int DestroyAllTogether(GameState& state, int controller, const std::vecto
 {
     std::vector<DestroyedTogether> gone;
     std::vector<Permanent> unearth_left;
-    // P9 HOOK (out-of-combat regeneration shield, integration plan section 5 P9). `cant_regenerate` is the card's
-    // "They / It can't be regenerated." Nothing reads a regeneration shield outside combat yet, so the flag is carried,
-    // not consulted. P9: pass `!cant_regenerate` into DestroyRemoveTogether here so a shielded permanent survives
-    // (tapped, damage removed, removed from combat; CR 701.19c) unless the destroy forbids it, and record the flag for
-    // the duel channel's Destroy message (the owner's DoDestroy must honour it too).
-    (void)cant_regenerate;
-    const int n = DestroyRemoveTogether(state, nums, src, gone, unearth_left);
+    // P9 (wired at the control-deck pre-merge): `cant_regenerate` is the card's "They / It can't be regenerated."
+    // DestroyRemoveTogether's `may_regenerate` = !cant_regenerate, so a shielded permanent survives (tapped, damage
+    // removed, removed from combat; CR 701.15) unless the destroy forbids it (CR 701.15c). OWED (duel): the channel's
+    // Destroy message does not carry the flag yet, so the owner's DoDestroy must honour it once W3 routes destroy-all.
+    const int n = DestroyRemoveTogether(state, nums, src, gone, unearth_left, /*sba=*/false,
+                                        /*may_regenerate=*/!cant_regenerate);
     if (g_play_event_sink && !g_tap_speculating)
     {
         int yours = 0;

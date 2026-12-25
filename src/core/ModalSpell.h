@@ -31,16 +31,14 @@
 #include <string>
 #include <vector>
 
-// P9 HOOK (Dawn Charm's "Regenerate target creature"): the regeneration SHIELD state (Permanent shield, consumed at
-// the destroy / lethal-damage chokepoints) is package P9's, written on another base. Until it is integrated the mode
-// has no effect to resolve, so it is NOT offered (a variant that does nothing would be a lie the search could pick).
-// The integrator flips this to true and fills ModalGrantRegenShield below with P9's shield grant. Stated in Dawn
-// Charm's oracle bracket as PROVISIONAL.
-inline constexpr bool kModalRegenerateWired = false;
+// P9 HOOK (Dawn Charm's "Regenerate target creature"), WIRED at the control-deck pre-merge: the mode's resolution is
+// P9's GrantRegenShield (+1 shield on the target, consumed at the destroy / lethal-damage chokepoints, CR 701.15), so
+// the mode is offered.
+inline constexpr bool kModalRegenerateWired = true;
 inline void ModalGrantRegenShield(GameState& state, int bf_index)
 {
-    (void)state;
-    (void)bf_index;   // P9: ++state.battlefield[bf_index].<regen shield>  (see the note above)
+    if (bf_index < 0 || bf_index >= static_cast<int>(state.battlefield.size())) { return; }
+    (void)GrantRegenShield(state, state.battlefield[static_cast<std::size_t>(bf_index)].card.m_number);
 }
 
 // What the window offers the counter modes, and the duel's target restrictions. Default = our own turn / goldfish:
@@ -333,30 +331,22 @@ inline std::string ModalPlanLabel(const GameState& s, const CardDefinition& def,
     return out;
 }
 
-// Farewell's exile modes (P2 wrote these bodies on wip/ctl-p2 as ResolveExileAllModes; PORTED here because this
-// branch does not carry P2 -- the INTEGRATOR keeps ONE copy: this one calls the same primitives, so either may
-// delegate to the other). Live types, both controllers; exile, so indestructible / regeneration do not help, tokens
-// cease to exist, leave triggers fire through ResolveCastTriggerTargets' exile route.
+// Farewell's exile modes. ONE copy (control-deck pre-merge): P2's ResolveExileAllModes (SpellEffects.h) holds the
+// bodies -- live types through DestroyAllMatches, the same predicates this port used -- and these two entry points
+// delegate one mode at a time, so ResolveModalSpell keeps its printed order (each mode reads the board the one before
+// left). Exile, so indestructible / regeneration do not help, tokens cease to exist, leave triggers fire through
+// ResolveCastTriggerTargets' exile route.
 inline void ModalExileAllOfType(GameState& state, int controller, const std::string& src, ModalMode m)
 {
-    std::vector<int> nums;
-    for (const Permanent& p : state.battlefield)
-    {
-        const bool hit = (m == ModalMode::ExileAllCreatures && (p.card.IsCreature() || p.is_animated))
-                      || (m == ModalMode::ExileAllArtifacts && p.card.HasType(CardType::Artifact))
-                      || (m == ModalMode::ExileAllEnchantments && PermanentIsEnchantmentNow(p, state));
-        if (hit) { nums.push_back(p.card.m_number); }
-    }
-    if (!nums.empty()) { ResolveCastTriggerTargets(state, controller, src, nums, /*destroy=*/false); }
+    const std::uint8_t bit = m == ModalMode::ExileAllArtifacts    ? kExileAllArtifacts
+                           : m == ModalMode::ExileAllCreatures    ? kExileAllCreatures
+                           : m == ModalMode::ExileAllEnchantments ? kExileAllEnchantments
+                                                                  : std::uint8_t{0};
+    if (bit != 0) { ResolveExileAllModes(state, controller, src, bit); }
 }
 inline void ModalExileAllGraveyards(GameState& state)
 {
-    for (Player& pl : state.players)
-    {
-        for (Card& c : pl.graveyard) { state.exile.push_back(std::move(c)); }
-        pl.graveyard.clear();
-        pl.gy_size_at_turn_start = 0;   // DESCEND's snapshot cannot point past the emptied zone (Worldfire's clamp)
-    }
+    ResolveExileAllModes(state, /*controller=*/0, std::string(), kExileAllGraveyards);   // touches no permanent
 }
 
 // Is a chosen targeted mode's target still legal at resolution (CR 608.2b)? Counter modes are the duel driver's (it
