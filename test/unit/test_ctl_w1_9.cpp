@@ -943,3 +943,50 @@ TEST_CASE("W1-9 S-LOOP: a same-plan Whir put of the second Anvil makes the twin 
         CHECK(UntappedSaprolingsW19(g) == 1);
     });
 }
+
+// TEMPORARY DIAGNOSTIC (integrator #6): where does the rollout's 23rd Sprout cast come from? MESSAGEs only.
+TEST_CASE("W1-9 S-LOOP DIAG: rollout vs executor Saproling counts for sub-plans of the Whir line")
+{
+    GameState s = BaseW19();
+    for (int k = 0; k < 5; ++k) { PutW19(s, "Island", 20 + k); }
+    Permanent& anvil = PutW19(s, "Semblance Anvil", 10);
+    anvil.lens_imprinted_land = DefW19("Lightning Bolt").card.m_name;
+    PutW19(s, "Llanowar Elves", 30).entered_this_turn = true;
+    Player& me = s.players[0];
+    me.library.push_back(CardW19("Semblance Anvil", 62));
+    me.hand.push_back(CardW19("Whir of Invention", 41));
+    me.hand.push_back(CardW19("Lightning Bolt", 42));
+    me.hand.push_back(CardW19("Sprout Swarm", 43));
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const TurnSolver::Plan* line = nullptr;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        bool whir = false, loop = false;
+        for (const Action& a : p.actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand) { continue; }
+            whir = whir || (a.card_name.str() == "Whir of Invention" && a.tutor_target.str() == "Semblance Anvil@IM42");
+            loop = loop || (a.card_name.str() == "Sprout Swarm" && a.loop_count > 0);
+        }
+        if (whir && loop) { line = &p; break; }
+    }
+    REQUIRE(line != nullptr);
+    auto run = [&](const char* tag, const TurnSolver::Plan& p)
+    {
+        W19Worlds w;
+        w.Run(s, p);
+        MESSAGE(tag, ": roll sap=", SaprolingsW19(w.roll), " casts=", w.roll.spells_cast_this_turn, " | exec sap=",
+                SaprolingsW19(w.exec), " casts=", w.exec.spells_cast_this_turn);
+    };
+    run("full", *line);
+    TurnSolver::Plan whir_only = *line;
+    whir_only.actions.erase(std::remove_if(whir_only.actions.begin(), whir_only.actions.end(),
+        [](const Action& a) { return a.card_name.str() == "Sprout Swarm"; }), whir_only.actions.end());
+    run("whir-only", whir_only);
+    TurnSolver::Plan lc5 = *line;
+    for (Action& a : lc5.actions) { if (a.loop_count > 0) { a.loop_count = 5; } }
+    run("loop_count=5", lc5);
+    TurnSolver::Plan lc1 = *line;
+    for (Action& a : lc1.actions) { if (a.loop_count > 0) { a.loop_count = 0; } }
+    run("loop_count=0 (single buyback)", lc1);
+}
