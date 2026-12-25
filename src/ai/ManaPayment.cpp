@@ -772,6 +772,8 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
     // Zhur-Taa Druid: every tap FOR MANA deals its ping to each opponent (no mode is painless). One read of
     // an int for every other source.
     ApplyTapManaPing(state, active, def);
+    // W1-7: The Great Henge's "You gain 2 life" (part of the mana ability); raw life, undone by life_pre on failure.
+    ApplyTapSelfLifegain(state, active, def);
     // Karoo bounce land ({U}{R} from one tap): produce one mana of EACH colour it makes, so a
     // lone Izzet Boilerworks can pay a two-colour cost (Expressive Iteration {U}{R}) the planner
     // promised. Crediting `amt` of the single matched colour would lose the second colour --

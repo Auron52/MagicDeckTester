@@ -2558,6 +2558,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.controller_lifegain_equals_power = params.value("controller_lifegain_equals_power", false);
     p.tap_opponent_lifegain     = params.value("tap_opponent_lifegain", 0);
     p.tap_mana_damage_each_opponent = params.value("tap_mana_damage_each_opponent", 0);
+    p.tap_self_lifegain = params.value("tap_self_lifegain", 0);   // W1-7 (The Great Henge)
     p.tap_ping_damage = params.value("tap_ping_damage", 0);
     if (params.contains("tap_ping_target"))
     {

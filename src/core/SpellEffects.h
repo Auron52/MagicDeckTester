@@ -3184,6 +3184,36 @@ inline int ApplyTapManaPing(GameState& state, int active, const CardDefinition& 
     return dmg;
 }
 
+// W1-7: THE GREAT HENGE's "{T}: Add {G}{G}. You gain 2 life." (CardParams::tap_self_lifegain). Zhur-Taa's ping
+// contract with the sign flipped onto the ACTIVE player: called beside ApplyTapManaPing at every tap-for-mana choke
+// point (TapSourceIntoFloat, the backtracker's activate(), the mana cache's hit replay), so both worlds credit it
+// exactly once per committed tap. RAW Player::life only: the backtracker restores life_snap and the payer life_pre
+// on a failed branch, so the gain is undone completely. Not a lifegain EVENT (no watchers, no
+// life_gained_this_turn) -- see CardParams::tap_self_lifegain. TapSelfLifegainAmount is the amount a tap would gain
+// NOW (0 under "can't gain life"); the mana cache's store reads it to keep its aggregate self_life pain-only.
+inline int TapSelfLifegainAmount(const GameState& state, int active, const CardDefinition& def)
+{
+    const int per = def.params.tap_self_lifegain;
+    if (per <= 0) { return 0; }
+    if (PlayersCantGainLifeNow(state)) { return 0; }
+    if ((state.cant_gain_life_rest_of_game_mask >> active) & 1u) { return 0; }
+    return per;
+}
+inline int ApplyTapSelfLifegain(GameState& state, int active, const CardDefinition& def)
+{
+    const int gain = TapSelfLifegainAmount(state, active, def);
+    if (gain <= 0) { return 0; }
+    const int before = state.players[active].life;
+    state.players[active].life += gain;
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "lifegain", def.card.m_name.str() + ": tapped for mana, gain "
+                      + std::to_string(gain) + " life (" + std::to_string(before)
+                      + "\xE2\x86\x92" + std::to_string(state.players[active].life) + ")");
+    }
+    return gain;
+}
+
 // The ALT-COST lifegain payload ("rather than pay this spell's mana cost, you may have ... gain N
 // life"), def-aware for the wording split (see CardParams::alt_lifegain_each_player):
 //   * "an opponent gains N"          (Invigorate)                   -> ONE gain, always.
@@ -48374,6 +48404,7 @@ inline void RitualTapAheadIntoFloat(GameState& state, int chosen_x)
         const CardParams& q = d->params;
         if (q.gy_land_exile_mana || q.tap_self_damage > 0 || q.tap_opponent_lifegain > 0
             || q.tap_mana_damage_each_opponent > 0   // Zhur-Taa ping: a side effect, like the drip
+            || q.tap_self_lifegain > 0               // W1-7 Henge gain: FloatSourceTapCommitted would drop it
             || q.storage_land || q.domain_mana || q.colored_creature_only) { continue; }
         bool depletion = false;
         for (const Counter& c : p.counters)
@@ -62350,6 +62381,7 @@ inline void EtbUntapTapAheadIntoFloat(GameState& state, int controller, int coun
         }
         if (q.gy_land_exile_mana || (q.tap_self_damage > 0 && !pain_c)
             || q.tap_opponent_lifegain > 0 || q.tap_mana_damage_each_opponent > 0
+            || q.tap_self_lifegain > 0   // W1-7 Henge gain: the banking tap would drop it
             || q.storage_land || q.domain_mana || q.colored_creature_only
             || IsManaConversionSource(q)) { continue; }
         bool depletion = false;

@@ -5710,6 +5710,8 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             // failure from opp_life_snap / oll_snap (ApplyTapManaPing's contract). The mana cache counts it
             // per tap and replays it per tap, apart from the drip (ManaCacheEntry::drip_life).
             ApplyTapManaPing(state, active, *def);
+            // W1-7: The Great Henge's tap gain -- raw life, restored from life_snap below on failure.
+            ApplyTapSelfLifegain(state, active, *def);
             // LAND AURAS ("Whenever enchanted land is tapped for mana, add an additional {G}").
             // Credited HERE, at the single choke point every tap branch funnels through, rather
             // than in each of the six places that build `next` -- one site cannot drift out of
@@ -7735,6 +7737,10 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
                 // Zhur-Taa Druid: its ping has no painless mode, so it replays per tap, exactly as
                 // activate() applied it (the entry's drip_life excludes it -- see the store below).
                 ApplyTapManaPing(state, hit_active, *td);
+                // W1-7: The Great Henge's tap gain replays per tap too (no mode is gainless); the entry's
+                // self_life excludes it (see the store below), and the amount is re-read against THIS board's
+                // can't-gain-life state.
+                ApplyTapSelfLifegain(state, hit_active, *td);
             }
             // Drip (Grove of the Burnwillows): one aggregate call -- order-independent, and going
             // through OpponentGainsLife re-reads RemedyActive, so a Tainted Remedy board flips the
@@ -7964,6 +7970,10 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
             // which a Druid tap would have replayed as the opponent GAINING life.) Set after the loop.
             const int mc_opp_life_post = state.players[1 - active].life;
             int mc_ping_total = 0;
+            // W1-7: The Great Henge's per-tap gain moves OUR life the other way; it is replayed per tap, so the
+            // aggregate self_life must stay pain-only: the gains are added back after the loop. 0 for every deck
+            // without a tap_self_lifegain source (byte-identical).
+            int mc_selfgain_total = 0;
             // Painland self-damage: the observed active-life delta (taps are the only thing a solve
             // does to our life). Aggregate, because per-tap replay cannot see which MODE paid.
             e.self_life = mc_life_pre - state.players[active].life;
@@ -7987,6 +7997,7 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
                     const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
                     if (!McAllSources() && !McSimpleTap(pd)) { storable = false; break; }
                     if (pd) { mc_ping_total += pd->params.tap_mana_damage_each_opponent * gamesetup::OpponentHeads(); }
+                    if (pd) { mc_selfgain_total += TapSelfLifegainAmount(state, active, *pd); }   // W1-7 (Henge)
                     int burn = 0;
                     if (pd && pd->params.storage_land)
                     {
@@ -8005,6 +8016,7 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
                 }
             }
             e.drip_life = std::abs(mc_opp_life_post - mc_opp_life_pre + mc_ping_total);
+            e.self_life += mc_selfgain_total;   // W1-7: pain only (the Henge gains replay per tap)
         }
         if (tapstats::Enabled() && !storable)
         { tapstats::g_mc_unstorable.fetch_add(1, std::memory_order_relaxed); }

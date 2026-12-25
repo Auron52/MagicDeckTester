@@ -413,3 +413,75 @@ TEST_CASE("W1-7 Henge: a nontoken creature of ours enters with a +1/+1 counter a
     CHECK(s.players[0].hand.size() == hand0 + 1);
     CHECK(PlusCountersOn(s.battlefield.back()) == 0);
 }
+
+// The Henge's "{T}: Add {G}{G}. You gain 2 life." -- tap_self_lifegain at the three tap-for-mana choke points (Zhur-Taa's
+// contract with the sign flipped onto us). Without the change: life stays 20 everywhere below.
+TEST_CASE("W1-7 Henge: tapping for mana gains 2 life -- greedy tap, backtracker, failed branch, cache hit")
+{
+    CHECK(W17Def("The Great Henge").params.tap_self_lifegain == 2);
+    SUBCASE("TapSourceIntoFloat (the greedy payer's / the human pre-tap's tap)")
+    {
+        GameState s = W17Board();
+        W17Put(s, "The Great Henge", 70);
+        ManaPool fl;
+        TapSourceIntoFloat(s, 0, s.battlefield[0], W17Def("The Great Henge"), Color::Green, fl, nullptr, false, nullptr);
+        CHECK(s.battlefield[0].tapped);
+        CHECK(fl.green == 2);
+        CHECK(s.players[0].life == 22);
+        CHECK(s.players[1].life == 20);
+    }
+    SUBCASE("TapForCostBacktrack pays {G}{G} off the Henge: 20 -> 22")
+    {
+        ManaCacheClearPerGame();
+        GameState s = W17Board();
+        W17Put(s, "The Great Henge", 70);
+        ManaCost gg; gg.green = 2;
+        ManaPool leftover;
+        REQUIRE(TapForCostBacktrack(s, gg, /*for_creature=*/false, ManaPool{}, nullptr, nullptr, &leftover));
+        CHECK(s.battlefield[0].tapped);
+        CHECK(s.players[0].life == 22);
+        ManaCacheClearPerGame();
+    }
+    SUBCASE("a FAILED backtracking branch refunds the gain")
+    {
+        GameState s = W17Board();
+        W17Put(s, "The Great Henge", 70);
+        ManaCost ggg; ggg.green = 3;   // the Henge alone makes only {G}{G}
+        ManaPool leftover;
+        CHECK_FALSE(TapForCostBacktrack(s, ggg, false, ManaPool{}, nullptr, nullptr, &leftover));
+        CHECK_FALSE(s.battlefield[0].tapped);
+        CHECK(s.players[0].life == 20);
+    }
+    SUBCASE("a mana-cache HIT replays the gain once per tap, and the stored aggregate stays pain-only")
+    {
+        ManaCacheClearPerGame();
+        GameState board = W17Board();
+        W17Put(board, "The Great Henge", 70);
+        W17Put(board, "Forest", 71);
+        ManaCost cost; cost.generic = 1; cost.green = 2;   // {1}{G}{G}: both sources tap
+        {
+            GameState a = board;
+            ManaPool leftover, full;
+            REQUIRE(TapForCostBacktrack(a, cost, false, ManaPool{}, nullptr, nullptr, &leftover, 0, -1, 0, &full));
+            CHECK(a.players[0].life == 22);
+        }
+        REQUIRE(ManaCacheSizeForTest() >= 1);
+        {
+            GameState b = board;
+            ManaPool leftover, full;
+            REQUIRE(TapForCostBacktrack(b, cost, false, ManaPool{}, nullptr, nullptr, &leftover, 0, -1, 0, &full));
+            CHECK(b.players[0].life == 22);   // not 20 (no replay) and not 18 (a negative aggregate read as pain)
+        }
+        ManaCacheClearPerGame();
+    }
+    SUBCASE("can't gain life: the mana is made, the life is not")
+    {
+        GameState s = W17Board();
+        W17Put(s, "The Great Henge", 70);
+        s.cant_gain_life_rest_of_game_mask = 1u;   // player 0 (Screaming Nemesis)
+        ManaPool fl;
+        TapSourceIntoFloat(s, 0, s.battlefield[0], W17Def("The Great Henge"), Color::Green, fl, nullptr, false, nullptr);
+        CHECK(fl.green == 2);
+        CHECK(s.players[0].life == 20);
+    }
+}
