@@ -39848,8 +39848,19 @@ inline std::vector<std::string> DothUpkeepPutList(const GameState& s, int contro
 // HUMAN PLAY asks every trigger through the shared `dig` chooser (the eligible Curses; -1 = decline).
 // The put is NOT a cast (no Enchantress's Presence draw, no target -- legal against a hexproof player, CR 303.4f): the
 // Curse enters attached through the universal enter cascade, then the library is shuffled; a decline skips the search
-// and the shuffle. "Search and fail to find" (a shuffle and nothing else) is not offered -- disclosed in the card's
-// oracle bracket. The SBA checkpoint runs after each put (a put Death's Hold kills at once), in both worlds.
+// and the shuffle. "Search and fail to find" (a shuffle and nothing else) is the menu's LAST entry (P17 no-greedy
+// closure, CursePutFailToFind). The SBA checkpoint runs after each put (a put Death's Hold kills at once), in both worlds.
+// P17 no-greedy closure: "SEARCH AND FIND NOTHING" (CR 701.19b -- a search of a hidden zone for a card with a stated
+// quality may fail to find one, even when one is there): the library is shuffled and nothing is put. It differs from
+// the decline (no search, no shuffle) whenever the library's order is partly known (a put-back, a scry, a revealed
+// top) and from every put, so it is a real option of the trigger. Appended LAST, after the provider's ordering of the
+// legal entries, so entry 0 (the playout's pick beyond the horizon) is unchanged; offered on every resolution, a
+// library without an eligible Curse included (the menu is then decline + this, a real two-way choice).
+inline const std::string& CursePutFailToFind()
+{
+    static const std::string k("\x01" "fail-to-find");   // never a card name (split: \x escapes are greedy)
+    return k;
+}
 inline std::vector<std::string> UpkeepCursePutMenu(const GameState& s, int controller, int enchanted_player)
 {
     std::vector<std::string> attached;
@@ -39868,7 +39879,7 @@ inline std::vector<std::string> UpkeepCursePutMenu(const GameState& s, int contr
         if (std::find(legal.begin(), legal.end(), nm) != legal.end()) { continue; }
         legal.push_back(nm);
     }
-    if (legal.size() <= 1) { return legal; }
+    if (legal.size() <= 1) { legal.push_back(CursePutFailToFind()); return legal; }
     std::vector<std::string> ordered = legal;
     ResolveProvider(s).UpkeepCursePutOptions(s, controller, enchanted_player, ordered);
     // The provider may only ORDER: keep its legal entries once each, in its order, then re-add anything it dropped.
@@ -39881,6 +39892,7 @@ inline std::vector<std::string> UpkeepCursePutMenu(const GameState& s, int contr
     }
     for (const std::string& nm : legal)
     { if (std::find(out.begin(), out.end(), nm) == out.end()) { out.push_back(nm); } }
+    out.push_back(CursePutFailToFind());   // P17: the fail-to-find, last (see CursePutFailToFind)
     return out;
 }
 inline void PerformUpkeepCursePuts(GameState& state, DothUpkeepCursor& cur)
@@ -39924,7 +39936,7 @@ inline void PerformUpkeepCursePuts(GameState& state, DothUpkeepCursor& cur)
             int heur = -1;
             for (const std::string& nm : menu)
             {
-                if (nm.empty()) { continue; }
+                if (nm.empty() || nm == CursePutFailToFind()) { continue; }   // decline / fail-to-find: -1 below
                 for (int i = 0; i < static_cast<int>(ap.library.size()); ++i)
                 {
                     if (ap.library[i].m_name.str() != nm) { continue; }
@@ -39943,6 +39955,14 @@ inline void PerformUpkeepCursePuts(GameState& state, DothUpkeepCursor& cur)
         {
             if (g_play_event_sink && !g_tap_speculating)
             { EmitPlayEvent(state.turn_number, "ability", t.name + ": declined to search"); }
+            continue;
+        }
+        if (pick == CursePutFailToFind())
+        {
+            // P17: searched and found nothing (CR 701.19b) -- the shuffle alone, the same shuffle a put ends with.
+            ShuffleAfterSearch(state, active);
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "ability", t.name + ": searched, found nothing, shuffled"); }
             continue;
         }
         int idx = -1;
