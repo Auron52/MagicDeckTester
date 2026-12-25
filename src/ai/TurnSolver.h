@@ -3477,6 +3477,7 @@ public:
     static std::vector<int> DothBoundaryPinsForTest(const GameState& state);
     // Every crossing the fan makes from `state`, as the crossing-land pin it records (-1 = decided nothing). I3.
     static std::vector<long long> CrossingLandBoundaryPinsForTest(const GameState& state);
+    static std::vector<std::vector<int>> OppReactionBoundaryPinsForTest(const GameState& state);   // W3-HOLD
     static std::vector<int> DredgeBoundaryPinsForTest(const GameState& state);
     static std::vector<std::vector<int>> DredgeBoundaryPinSequencesForTest(const GameState& state);
     static std::vector<std::pair<int, int>> GodBoundaryPinsForTest(const GameState& state);

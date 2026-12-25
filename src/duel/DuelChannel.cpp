@@ -1,6 +1,7 @@
 // The duel channel: projections, the diff, the owner-side appliers and the defender's searched blocks.
 // See DuelChannel.h and docs/design/duel-s1-plan.md.
 #include "DuelChannel.h"
+#include "DuelHold.h"   // W3-HOLD
 #include "../ai/BoardIdentity.h"
 #include "../ai/Combat.h"
 #include "../ai/ManaPayment.h"
@@ -2602,6 +2603,19 @@ static bool LookaheadOpponentCombatImpl(GameState& s);
 bool LookaheadOpponentCombat(GameState& s)
 {
     ++t_lookahead.hook_calls;
+    // W3-HOLD H0 CENSUS (instrumentation only; DuelChannel.h LookaheadCfg): what we hold into this notional turn. The
+    // answer-window read scans the hand, so it runs only under MTG_DUEL_HOLD_CENSUS (diagnostic, default off).
+    {
+        int lands = 0;
+        for (const Permanent& p : s.battlefield) { if (p.controller_index == 0 && p.card.IsLand() && !p.tapped) { ++lands; } }
+        if (lands > 0)
+        {
+            ++t_lookahead.hold_turns;
+            t_lookahead.hold_lands += lands;
+            static const bool s_census = EnvOn("MTG_DUEL_HOLD_CENSUS");
+            if (s_census && hold::HeldWindows(s) != 0) { ++t_lookahead.hold_answer_turns; }
+        }
+    }
     const bool alive = LookaheadOpponentCombatImpl(s);
     if (!alive) { ++t_lookahead.kills; }
     return alive;
@@ -2645,20 +2659,35 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
     }
     // Its untap step.
     for (Permanent& p : s.battlefield) { if (p.controller_index == 1) { p.tapped = false; } }
+    // W3-HOLD H2/H3 (DuelHold.h): OUR REACTIONS to this turn. The walk consumes the crossing's pin; with no pin and no fan
+    // probe it is inactive (the playout policy: every point passes), and with every point a pass nothing below differs.
+    // Every forecast event's counter digit is decided first, in cast order (the plan for the turn is one pin; the mana a
+    // post-combat counter spends is not used in its combat), then the burn the struck spells saved is not taken, their
+    // permanents are never developed, and the end step's actions come last.
+    hold::Walk walk(s, cfg);
+    hold::TurnReactions rx;
+    if (ft != nullptr)
+    {
+        cfg.fc_events += static_cast<long long>(ft->events.size());   // H0 census
+        walk.Events(*ft, rx);
+        if (s.players[0].HasLost()) { return false; }   // a reaction's own cost (a life payment) killed us
+    }
+    const auto struck = [&rx](int num) { return std::find(rx.struck.begin(), rx.struck.end(), num) != rx.struck.end(); };
     if (ft != nullptr)
     {
         // Its non-combat damage (burn), then its board as it attacked: pumps on what is there, and what it cast and
         // attacked with (haste) added.
-        if (ft->burn > 0)
+        const int burn = rx.saved_burn > 0 ? std::max(0, ft->burn - rx.saved_burn) : ft->burn;
+        if (burn > 0)
         {
-            s.players[0].life -= ft->burn;
+            s.players[0].life -= burn;
             if (s.players[0].HasLost()) { return false; }
         }
         if (ft->had_combat)
         {
             const std::vector<int>& atk_n = ft->attackers;
             cfg.dev_added += DevelopTo(s, ft->combat, *prev, [&](int num)
-                { return std::find(atk_n.begin(), atk_n.end(), num) != atk_n.end(); });
+                { return std::find(atk_n.begin(), atk_n.end(), num) != atk_n.end() && !struck(num); });
         }
     }
     // ALWAYS-SWEEP IN THE LOOKAHEAD (USER 2026-12-11 Q2: "Always sweep makes sense for any opponent creatures."; the
@@ -2678,7 +2707,12 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
         if (p.controller_index != 1) { continue; }
         if (CreatureNow(p) && !p.card.HasKeyword(Keyword::Defender) && CombatPowerOf(p, s) > 0) { any_attacker = true; }
     }
-    if (!any_attacker && ft == nullptr) { return true; }   // (as before the forecast existed)
+    if (!any_attacker && ft == nullptr)   // (as before the forecast existed)
+    {
+        if (!walk.Active()) { return true; }
+        walk.EndStep();   // W3-HOLD: beyond the forecast, the end step's actions (draw-go) are still ours
+        return !s.players[0].HasLost();
+    }
     if (any_attacker)
     {
         // The mirrored scratch state: the opponent's projections as player 0, our public board baked as player 1. Our
@@ -2824,9 +2858,17 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
     {
         // Its board at the end of its turn: pumps worn off, counters kept, and what it cast after combat (or did not
         // attack with) added as it stood.
-        cfg.dev_added += DevelopTo(s, ft->end, *prev, [](int) { return true; });
+        cfg.dev_added += DevelopTo(s, ft->end, *prev, [&struck](int num) { return !struck(num); });
     }
+    // W3-HOLD H3: its end step, after its whole turn developed: our instant-speed actions (DuelHold.h).
+    if (walk.Active() && !s.players[0].HasLost()) { walk.EndStep(); }
     return !s.players[0].HasLost();
+}
+
+// W3-HOLD H3: core/DuelHooks.h g_react_live, registered once (this file is always linked into a duel build).
+namespace
+{
+[[maybe_unused]] const bool s_react_live_registered = (duelhook::g_react_live = &hold::ReactLive, true);
 }
 
 // WP-L item 2: does this duel side's own list (every zone that holds our cards after the mulligan) hold a land or
