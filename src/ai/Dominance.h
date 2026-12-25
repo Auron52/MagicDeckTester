@@ -1720,6 +1720,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         if (p.enduring_noncreature)             { mfold(0xE1DC0ull); }   // Enduring Innocence (noncreature return)
         // Stromkirk Condemned's "activate only once each turn" (Vampires A2): exact-match, gated on SET.
         if (p.once_per_turn_used)               { mfold(0x0CE7Aull); }
+        // P18 Monument to Endurance's modes chosen this turn: exact-match, gated on SET.
+        if (p.MonumentModesChosen() != 0)       { mfold(0x30A00ull + static_cast<std::uint64_t>(p.MonumentModesChosen())); }
         // Scythecat Cub's "second time this turn" bits: exact-match, gated on SET (the same shape).
         if (p.landfall_resolved_once)           { mfold(0x5C7C1ull); }
         if (p.landfall_resolved_twice)          { mfold(0x5C7C2ull); }

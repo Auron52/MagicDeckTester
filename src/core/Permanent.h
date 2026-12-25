@@ -795,6 +795,20 @@ struct Permanent
     // second byte (sizeof unchanged). FLIPS MID-TURN: folded wherever unearthed is. Never set for any other
     // card -> byte-identical elsewhere.
     bool      temp_base_set        : 1 = false;
+    // P18: MONUMENT TO ENDURANCE's "choose one that hasn't been chosen this turn", PER OBJECT (each Monument tracks its
+    // own modes): bit 0 = draw, bit 1 = Treasure, bit 2 = drain already chosen this turn. Three more bits of the byte
+    // temp_base_set opened (it holds that one bit, so sizeof(Permanent) is unchanged). Read and written ONLY through
+    // MonumentModesChosen / SetMonumentModesChosen. Set by ResolveDiscardModalTriggers, reset at OUR untap step in
+    // BOTH worlds (GameEngine::UntapStep + TurnSolver's per-turn reset). FLIPS MID-TURN, so it carries the
+    // once_per_turn_used fold treatment (BuildSimKey bits, PermIsPlainForFoldImpl refusal, FungibilityKey,
+    // dominance::Build, the fold Fold, the payment parity check, DuelWire). Never set for any other card.
+    bool      monument_b0          : 1 = false;
+    bool      monument_b1          : 1 = false;
+    bool      monument_b2          : 1 = false;
+    int  MonumentModesChosen() const
+    { return (monument_b0 ? 1 : 0) | (monument_b1 ? 2 : 0) | (monument_b2 ? 4 : 0); }
+    void SetMonumentModesChosen(int m)
+    { monument_b0 = (m & 1) != 0; monument_b1 = (m & 2) != 0; monument_b2 = (m & 4) != 0; }
     // "As this permanent enters, choose a color" (Coldsteel Heart), CardParams::etb_choose_color.
     // The colour is LOCKED FOR THE PERMANENT'S LIFETIME -- it is a per-OBJECT property, which is
     // exactly why it cannot live on the CardDefinition like every other `produces`: four Coldsteel
