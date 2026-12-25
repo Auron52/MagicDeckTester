@@ -863,12 +863,13 @@ function plannedCount(name){ return LB.plannedCount(S.plan, name); }
 function leCount()         { return LB.leCount(S.plan); }
 function leMax()           { return LB.leMax(S.decision, S.plan); }
 function encodeLine()      { return LB.encodeLine(S.plan); }
-function queueCard(name, kind, target, targetName, fromTop) {
+function queueCard(name, kind, target, targetName, fromTop, fromGy) {
   if (S.over || !S.decision || S.decision.type!=='main_phase') return;  // UI guard (browser-only state)
   hideVerdict();
   const before = S.plan.length;
   // fromTop: the revealed library TOP (Courser of Kruphix), not a hand copy -- see LB.queueCard.
-  S.plan = LB.queueCard(S.decision, S.plan, name, kind, fromTop);
+  // P6: fromGy: a GRAVEYARD land (Crucible of Worlds) -> `landgy=`; see LB.queueCard / LB.gyLandOffered.
+  S.plan = LB.queueCard(S.decision, S.plan, name, kind, fromTop, fromGy);
   if (S.plan.length > before) {
     const e = S.plan[S.plan.length-1];
     // If a drag chose a specific enchant target, stamp it on the entry LB.queueCard just appended (it
@@ -3006,7 +3007,14 @@ function renderBoard() {
     const eset = new Set(me.eternalize_gy||[]); // graveyard creatures with Eternalize (Timeless Witness)
     const uset = new Set(me.unearth_gy||[]);    // graveyard creatures with Unearth (Hellspark Elemental)
     const selfReturnSet = new Set(me.self_return_gy||[]);
-    const gyThumbs = me.graveyard.map(n => uset.has(n)
+    // P6: graveyard LANDS playable as the land drop (Crucible of Worlds / Icetill Explorer). The engine emits
+    // the list only while such a permanent is ours, so every other deck renders exactly as before.
+    const glset = new Set(me.playable_graveyard_lands||[]);
+    const gyThumbs = me.graveyard.map(n => (isMain && glset.has(n))
+      ? `<span class="thumb land retrace-src" data-name="${esc(n)}" data-gyland="1" title="click to PLAY this land from your graveyard (uses a land drop)">`+
+        `<img loading="lazy" src="${scryImg(n,'small')}" alt="${esc(n)}" onerror="this.style.opacity=.15"/>`+
+        `<span class="rtbadge" title="Play this land from the graveyard">↩</span><em>${esc(n)}</em></span>`
+      : uset.has(n)
       ? `<span class="thumb spell retrace-src" data-name="${esc(n)}" data-unearth="1" title="${selfReturnSet.has(n)?'click to return from graveyard (activate only with one or fewer cards in hand)':'click to UNEARTH from the graveyard (it returns with haste; exiled at the next end step or if it would leave)'}">`+
         `<img loading="lazy" src="${scryImg(n,'small')}" alt="${esc(n)}" onerror="this.style.opacity=.15"/>`+
         `<span class="rtbadge" title="${selfReturnSet.has(n)?'Return from graveyard':'Unearth — activate from here'}">⟳</span><em>${esc(n)}</em></span>`
@@ -3108,7 +3116,8 @@ function renderPlanbar() {
     // A board activation names WHAT it does where the verb already says so — "⟳ ability" on four
     // chips reading "Bonesplitter / Shadowspear / Balan / Stoneforge" tells you nothing about which
     // of them equips, attaches everything, or puts a card from hand.
-    const act = p.kind==='channel' ? (channelSources()[p.name]==='transmute' ? ' ⚡ transmute (discard)' : channelSources()[p.name]==='hand_put' ? ' ⚡ put onto the battlefield' : ' ⚡ channel (discard)')
+    const act = (p.kind==='land' && p.fromGy) ? ' ↩ from graveyard'   // P6
+              : p.kind==='channel' ? (channelSources()[p.name]==='transmute' ? ' ⚡ transmute (discard)' : channelSources()[p.name]==='hand_put' ? ' ⚡ put onto the battlefield' : ' ⚡ channel (discard)')
               : p.kind==='suspend' ? ' ⌛ suspend (exile)'
               : p.kind==='cycle' ? ' ↻ cycle (discard)'
               : p.kind==='eternalize' ? ' ⟳ eternalize (from graveyard)'
@@ -3534,6 +3543,11 @@ function wireBoard() {
   // click a highlighted graveyard permanent to cast it with Lurrus of the Dream-Den's permission
   $('board').querySelectorAll('.thumb[data-gycast]').forEach(t =>
     t.onclick = e => { e.stopPropagation(); gycastCard(t.dataset.name); });
+  // P6: click a playable graveyard land (Crucible of Worlds) to queue it as the land drop FROM THE GRAVEYARD
+  // (LB.queueCard fromGy -> `landgy=`); clicking it again takes it back.
+  $('board').querySelectorAll('.thumb[data-gyland]').forEach(t =>
+    t.onclick = e => { e.stopPropagation(); queueCard(t.dataset.name, 'land', null, null, false, true);
+      flashHint(`Playing ${t.dataset.name} from your graveyard. Click again to take it back.`); });
   // click an Eternalize card in the graveyard (Timeless Witness) to queue its eternalize
   $('board').querySelectorAll('.thumb[data-eternalize]').forEach(t =>
     t.onclick = e => { e.stopPropagation(); eternalizeCard(t.dataset.name); });

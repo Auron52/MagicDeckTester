@@ -656,7 +656,7 @@
     // where the engine runs a plan's cycle -- after the line's casts.
     if (p && p.kind === 'cycle') return 'cycle=' + p.name;
     if (isPreTap(p)) return preTapToken(p);
-    if (p.kind === 'land') return (p.fromTop ? 'landtop=' : 'land=') + p.name;
+    if (p.kind === 'land') return (p.fromTop ? 'landtop=' : p.fromGy ? 'landgy=' : 'land=') + p.name;   // P6: landgy
     if (p.kind === 'le') return 'le=' + p.name;
     if (p.kind === 'vial') return 'vial=' + p.name;
     // A Lurrus graveyard cast is queued as a retrace-kind entry flagged `gycast` (same graveyard
@@ -724,6 +724,16 @@
     return !!(t && t.playable_land && (name == null || t.name === name));
   }
 
+  // P6: THE GRAVEYARD AS A LAND SOURCE (engine Plan::land_from_gy, Crucible of Worlds / Icetill Explorer).
+  // The engine publishes me.playable_graveyard_lands (distinct names) ONLY while a play-from-graveyard
+  // permanent is ours. Copies of one name are interchangeable (the engine folds them and picks the copy),
+  // so the cap on queueing a name is 1 per segment -- one drop takes one copy; a second drop commits as
+  // its own segment, where the list is re-published. Never counted among the hand copies.
+  function gyLandOffered(decision, name) {
+    const g = decision && decision.me && decision.me.playable_graveyard_lands;
+    return !!(Array.isArray(g) && g.length && (name == null || g.indexOf(name) >= 0));
+  }
+
   function encodeLine(plan) {
     // A land queued AFTER every cast encodes as `landafter=` -- "cast Rampaging Baloths, then play the
     // Forest" -- on every deck now (landPosition: the queue position is the timing, 2026-10-22).
@@ -736,6 +746,8 @@
     // Growth with its mana". After every cast it stays `landafter=` (hand) / `landat=all` (top).
     const parts = []; const l = planLand(plan); const pos = landPosition(plan, l);
     if (l && l.fromTop) { parts.push('landtop=' + l.name); if (pos) parts.push('landat=' + pos); }
+    // P6: a GRAVEYARD land (`fromGy`) encodes as `landgy=`, its timing on `landat=` exactly like the top's.
+    else if (l && l.fromGy) { parts.push('landgy=' + l.name); if (pos) parts.push('landat=' + pos); }
     else if (l && pos === 'all') parts.push('landafter=' + l.name);
     else if (l) { parts.push('land=' + l.name); if (pos) parts.push('landat=' + pos); }
     // Taps first: they are what the rest of the line is paid from.
@@ -884,7 +896,9 @@
   // top Forest and a hand Forest are DIFFERENT entries (the engine branches them: different library,
   // different hand), so the toggle below matches on (name, source), and the top's cap is the single
   // card itself (topLandOffered), never the hand count.
-  function queueCard(decision, plan, name, kind, fromTop) {
+  // P6: `fromGy` (Crucible of Worlds): the land clicked is a GRAVEYARD land; the same (name, source) rule as
+  // the top, with gyLandOffered as its cap. Absent (undefined) on every existing caller, so nothing moves.
+  function queueCard(decision, plan, name, kind, fromTop, fromGy) {
     if (fromTop && kind !== 'land') {
       const t = decision && decision.me && decision.me.library_top;
       if (!t || !t.playable_spell || t.name !== name) return plan;
@@ -896,8 +910,12 @@
     if (kind === 'land') {
       const lands = planLands(plan);
       const top = !!fromTop;
-      const same = lands.filter(p => p.name === name && !!p.fromTop === top);
-      const cap = top ? (topLandOffered(decision, name) ? 1 : 0) : castableCount(decision, name);
+      const gy = !top && !!fromGy;   // P6
+      const same = lands.filter(p => p.name === name && !!p.fromTop === top && !!p.fromGy === gy);
+      const cap = top ? (topLandOffered(decision, name) ? 1 : 0)
+                : gy  ? (gyLandOffered(decision, name) ? 1 : 0)   // P6
+                : castableCount(decision, name);
+      if (gy && cap === 0) return plan;   // P6: no play-from-graveyard permanent / not a playable gy land
       // A top that is not a playable land right now (no play-from-top permanent, a spell on top, or
       // a stale click after the top changed) queues NOTHING -- not even as a "this land instead".
       if (top && cap === 0) return plan;
@@ -913,6 +931,7 @@
         const e = (offersLandAfter(decision) && plan.some(isCastLike))
           ? { name, kind, after: true } : { name, kind };
         if (top) e.fromTop = true;   // absent for a hand land: the entry is exactly what it always was
+        if (gy) e.fromGy = true;     // P6: likewise absent unless the graveyard source was clicked
         if (karooPositionsOffered(decision, name)) e.karoo = true;   // its queue position is its timing
         return e;
       };
@@ -965,6 +984,9 @@
       if (p.num != null || p.kind === 'le' || p.kind === 'pretap') return;
       // A library-TOP land (Courser) is the revealed top card, never a hand copy: its number is the
       // engine's me.library_top.number, so a land Aura can still be dropped on it in the same line.
+      // P6: a GRAVEYARD land is never a hand copy either; the engine picks WHICH copy (they fold), so the
+      // viewer cannot name its number -- it stays unstamped (a land Aura on it goes in the next segment).
+      if (p.fromGy) return;
       if (p.fromTop) {
         const t = (((decision || {}).me || {}).library_top) || null;
         if (t && t.name === p.name && !used.has(t.number)) { p.num = t.number; used.add(t.number); }
@@ -1243,7 +1265,7 @@
            toggleSuspend,
            leCount, leMax, encodeLine, encodeSegments, dropFirstSegment, queueCard, isSacOut, lineVerb,
            toggleKicker, setKickCount, queuedCastIdxs, toggleFaceDown,
-           offersLandAfter, topLandOffered, landPosition, karooPositionsOffered,
+           offersLandAfter, topLandOffered, gyLandOffered, landPosition, karooPositionsOffered,
            sequenceToken, sequenceTokens, sequenceSteps, sequencePinned, validationLine, shrinkingIndices,
            stampPlanNums, isPreTap, preTapToken,
            // segmentParts is exported (not just encodeSegments) because applyAccepted needs the
