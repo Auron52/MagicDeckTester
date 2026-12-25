@@ -752,6 +752,7 @@ add_executable(mtg-test
     test/unit/test_wildpair_b1.cpp
     test/unit/test_wildpair_b2.cpp
     test/unit/test_wildpair_b3.cpp
+    test/unit/test_wildpair_b4.cpp
 )
 target_link_libraries(mtg-test PRIVATE mtg-core doctest::doctest)
 # Focused rules and searched-choice gate for the Cantrips integration.

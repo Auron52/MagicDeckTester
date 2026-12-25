@@ -1,0 +1,27 @@
+{
+  "deck": "decks/Wild Pair/Wild Pair.cod",
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "on_the_play": true,
+  "active_life": 2,
+  "library_filler": "Forest",
+  "library_size": 30,
+  "library": ["Serra's Emissary"],
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 7,
+  "turn": 5,
+  "opponent_life": 14,
+  "expect_win_turn": 5,
+  "battlefield": [
+    { "name": "Swamp" },
+    { "name": "Swamp" },
+    { "name": "Forest" },
+    { "name": "Ancient Tomb" },
+    { "name": "Wild Pair" },
+    { "name": "Rhonas the Indomitable", "sick": false },
+    { "name": "Griselbrand", "sick": false }
+  ],
+  "hand": ["Hunted Horror"],
+  "_comment": "Wild Pair B4 (written under the CPU-free phase rule, NOT YET RUN): casting Hunted Horror ({B}{B}, the two Swamps) from hand triggers Wild Pair (total 14), which PUTS the library's Serra's Emissary (7/7); the put Emissary's card type is chosen on the champion pin stream (a Wild Pair put carries no etb_pin). With LAND chosen, Ancient Tomb's 2 damage is prevented, so at 2 life Tomb + Forest pay Rhonas's {2}{G} pump on Griselbrand (+2/+0) and Rhonas (5) + Griselbrand (9) attack for exactly 14. With CREATURE chosen Rhonas (a creature source) cannot target our creatures, so the pump is illegal and 12 < 14; with no Emissary the Tomb's damage kills us at 2 life (Griselbrand arms our own death). Needs: the choice on a Wild Pair put in both worlds, EffectiveTapSelfDamage's protection read, and the mana solver paying the Horror from the Swamps (only they make {B})."
+}
