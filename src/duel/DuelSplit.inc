@@ -1839,7 +1839,8 @@ public:
             // The responder's menu only for ITS windows (GenericWindowY's gate: a responder with no duel menu, or a
             // window named only for X's own answer, builds none).
             const unsigned bit = duelhook::WindowBit(h.site.window);
-            if (Y.resp.y_menu != nullptr && Y.resp.owner != nullptr && (Y.resp.win_mask & bit) != 0)
+            if ((Y.resp.y_menu != nullptr || h.site.window == duelhook::Window::ChainCopy) && Y.resp.owner != nullptr
+                && (Y.resp.win_mask & bit) != 0)
             { BuildWindowMenu(Y.resp, xs, h.site, own, menu); }
             t_resp = saved;
             Y.resp.real = saved_real;
