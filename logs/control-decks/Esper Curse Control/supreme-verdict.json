@@ -1,0 +1,71 @@
+{
+ "name": "Supreme Verdict",
+ "scryfall": {
+  "mana_cost": "{1}{W}{W}{U}",
+  "type_line": "Sorcery",
+  "oracle_text": "This spell can't be countered.\nDestroy all creatures.",
+  "pt": null,
+  "verified_against_scryfall": true
+ },
+ "tier": "Tier 1 (data only). destroy_all_types [\"Creature\"] is Wrath of God's P2 shared resolver (ResolveDestroyAll, both worlds lockstep, pre-float DF/DN variants, duel Destroy messages, opposing profile counts it as a creature sweeper); cant_be_countered is an existing param already read by every duel counter menu: OpponentResponses.cpp CounterLegal (Hard/Remand/LibraryTop/Tax/Drown refuse an uncounterable spell; pitch counters sit inside the same CounterLegal-guarded hand loop), the battlefield counters return early on f.uncounterable (lines ~1817 and ~2257: Vodalian Hexcatcher, tax counters), ModalSpell's counter mode is a no-op against it, DuelDefenderModel.cpp:214 does not count it as counterable, and our own-turn plan enumeration (TurnSolver ~62222-62721) treats it as unanswerable. NOT destroy_all_cant_regenerate: Supreme Verdict does not say 'can't be regenerated' (Wrath does). Nothing Tier 4.",
+ "goldfish_behaviour": "Not inert: the passive opponent has scheduled spawn bodies in 8 of every 10 games (GoldFishRunner::PopulateOpponentSpawns), and clearing them is how Cruel Reality switches from 'sacrifice a creature' to 'lose 5 life' and how Porphyry Nodes stops eating its own trigger on spawn bodies. It also kills OUR creatures, which in this list are only Curse of Unbinding's stolen bodies, so casting it is a real searched trade-off (Verdict vs keeping a stolen attacker). Uncounterable is inert in goldfish (nobody counters). Sorcery: both mains offered; with a stolen attacker, attack-then-Verdict (main 2) is a legal line the search must see.",
+ "duel_behaviour": "The deck's main creature answer vs Stompy / Merfolk / Midrange Burn creature packages. Uncounterable: the opponent's Counterspell / Memory Lapse / Remand / Drown in the Loch / Force-style pitch counters / Hexcatcher / Mausoleum Wanderer are never offered against it (CounterLegal). Still answerable by what is NOT a counter: Boros Charm's indestructible mode (CtrKind::Charm, DestroysPermanents), a Sink-kind 'return target spell to its owner's hand' (CR 101.1: not a counter, correctly allowed), EE's Parallax Wave save (MassThreat sees the victims). Each opposing creature's death crosses as a Destroy message, re-checked for indestructible in the owner's state. Pre-float: our doomed mana creatures (stolen mana dorks from Unbinding) get the DF/DN variants.",
+ "cards_json_entry": {
+  "name": "Supreme Verdict",
+  "mana_cost": "{1}{W}{W}{U}",
+  "types": [
+   "Sorcery"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "This spell can't be countered.\nDestroy all creatures. [P2 destroy_all_types [Creature] (Wrath of God's resolver, ResolveDestroyAll, both worlds lockstep): UNTARGETED, SYMMETRIC, simultaneous -- every permanent that is a creature AS IT RESOLVES, both controllers (tokens cease to exist; an animated land or Opalescence body is a creature then; Curse of Unbinding's stolen creatures die into their OWNER's graveyard). Indestructible read for all before any leaves (CR 702.12b). PRE-FLOAT DF/DN variants when a mana source of ours would die. Regeneration is NOT forbidden (unlike Wrath) -- inert until an out-of-combat regeneration shield exists (P9). CAN'T BE COUNTERED (cant_be_countered): the duel responder never offers a counter (CounterLegal; the battlefield counters' early return), Boros Charm's indestructible mode and a non-counter return-to-hand remain legal answers. Goldfish: kills the passive opponent's spawn bodies (enables Cruel Reality's 5-life branch) and our stolen creatures.]",
+  "template": "custom",
+  "parameters": {
+   "destroy_all_types": [
+    "Creature"
+   ],
+   "cant_be_countered": true
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "none required",
+   "function_or_struct": "-",
+   "what": "VERIFY only: (1) ResolveDestroyAll sends a stolen (owner != controller) creature to its OWNER's graveyard (the SacrificePermanentAt chokepoint already does, SpellEffects.h ~26630; check the destroy-all path uses owner_index too); (2) the human-play preview labels the spell uncounterable (main.cpp:1712 already tags cant_be_countered).",
+   "why": "Curse of Unbinding puts opponent-owned cards under our control in this deck."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "cast or not, main 1 or main 2, float doomed mana (DF/DN)",
+   "bucket": "A (main_phase plan variants)",
+   "wiring": "existing Wrath of God plan variants; no new decision type"
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "whether / when to cast (do-nothing always offered)",
+   "how searched": "ordinary sorcery cast variant in either main; the DF/DN pre-float pair when a mana source of ours would die."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Duel unit: the responder holding Counterspell, Memory Lapse and Force of Will (pitch) is offered NO counter against Supreme Verdict; holding Boros Charm it is offered the indestructible mode.",
+   "fails_without": "cant_be_countered on the entry (CounterLegal)"
+  },
+  {
+   "what": "Goldfish unit: Verdict with one stolen opponent creature (owner 1, controller 0) and two spawn bodies: all three leave; the stolen card lands in players[1].graveyard.",
+   "fails_without": "owner-graveyard routing on the destroy-all path"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Wrath of God / Farewell drafts (Boros Control): the P2 destroy-all resolver",
+  "Abrupt Decay (Crucible): cant_be_countered in the duel menus",
+  "Curse of Unbinding (this deck): kills our stolen creatures; owner-graveyard routing",
+  "Cruel Reality (this deck): clearing the opponent's creatures turns its edict into 5 life loss"
+ ],
+ "risks": [
+  "None material: both params exist and are read on every route."
+ ]
+}

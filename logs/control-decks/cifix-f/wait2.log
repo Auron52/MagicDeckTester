@@ -1,0 +1,12 @@
+02:07 51694838138: in_progress  wip/ctl-p19
+02:07 51695434973: in_progress  wip/ctl-p1b
+02:08 51695543798: in_progress  wip/ctl-p7
+02:08 51695865940: in_progress  wip/ctl-p18
+02:13 51694838138: in_progress  wip/ctl-p19
+02:13 51695434973: in_progress  wip/ctl-p1b
+02:13 51695543798: in_progress  wip/ctl-p7
+02:13 51695865940: in_progress  wip/ctl-p18
+02:18 51694838138: in_progress  wip/ctl-p19
+02:18 51695434973: in_progress  wip/ctl-p1b
+02:18 51695543798: completed failure wip/ctl-p7
+02:18 51695865940: completed failure wip/ctl-p18

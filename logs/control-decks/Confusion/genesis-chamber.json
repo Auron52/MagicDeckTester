@@ -1,0 +1,150 @@
+{
+  "name": "Genesis Chamber",
+  "scryfall": {
+    "mana_cost": "{2}",
+    "type_line": "Artifact",
+    "oracle_text": "Whenever a nontoken creature enters, if this artifact is untapped, that creature's controller creates a 1/1 colorless Myr artifact creature token.",
+    "pt": null,
+    "rulings": []
+  },
+  "tier": "Tier 2 (two small additions) plus a duel cross-side flag. (1) A new branch in the existing ANY-SIDE creature-enters watcher cascade (FireCreatureEnterWatchers, SpellEffects.h:12795; the Soul Warden any_creature_enters_lifegain shape at :12962). It needs a NONTOKEN filter on the entrant, an intervening-if 'this artifact is untapped' on the WATCHER (checked when it triggers and again on resolution, CR 603.4; the inline pass makes that one check, plus a re-check if trigger ordering defers it), and a token made for the ENTRANT'S controller (CreateToken(state, entered_controller, ...); the Terastodon 'its controller creates' precedent, :29152). (2) ARTIFACT CREATURE TOKENS: BuildTokenProto (SpellEffects.h:14148) always makes a Creature-only token (AddType(CardType::Creature)); no token spec can be an artifact today. A Myr MUST be an artifact: Confusion in the Ranks's shared-type test, Karn's static, artifact removal on both sides, Ratchet Bomb. This draft defines the shared ARTIFACT TOKEN CORE (created_token_types). (3) Duel: the watcher must be a CrossSideCard so an opponent's creature entering in their state, with our Chamber projected, makes THEM a Myr (their own token in their state; no Gift needed).",
+  "goldfish_behaviour": "The deck's goldfish engine. Every nontoken creature WE put onto the battlefield while Chamber is untapped makes us a 1/1 colorless Myr artifact creature token that stays: each Glitterfang / Fleeting Effigy / Reinforced Ronin recast (they return to hand every end step and are recast for R), each Norin the Wary end-step return, each Ranger of Eos. A typical goldfish turn with Chamber out makes 2-4 Myrs. With 3 Chambers the triggers stack (one Myr per untapped Chamber per entrant). The passive opponent never has a creature enter, so the opponent half never fires in goldfish. TAPPED STATE: Chamber taps only if Karn, the Great Creator's +1 animates it (MV 2 -> a 2/2 artifact creature until our next turn) and it attacks. Then it stops making Myrs until it untaps. So animating and attacking with Chamber BEFORE casting creatures that turn costs Myrs: a real, searched sequencing choice. Not second-main relevant in goldfish, except that this sequencing (cast creatures, then attack with an animated Chamber) already falls inside main 1 + combat. The Myrs are summoning sick the turn they are made (no haste) and attack from the next turn: a wide-board clock.",
+  "duel_behaviour": "SYMMETRIC: the opponent's nontoken creatures make THEM Myrs too while our Chamber is untapped (Stompy and Merfolk cast many creatures; EE few). This is a real cost the search must price. With Confusion in the Ranks the order of the two triggers decides who gets the Myr (see confusion-in-the-ranks.json). On OUR entrant, Chamber-first gives us the Myr, whose own entry triggers a second exchange. On THEIR entrant, with both triggers ours, Confusion-first moves the entrant to us before Chamber's trigger reads 'that creature's controller', so the Myr is ours. When the opponent controls the triggers, it orders them. Chamber's controller barely matters: the token goes to the ENTRANT's controller, so a Chamber swapped away by Confusion (Chamber is itself an artifact entrant: it swaps for an opposing artifact as it enters, e.g. Aether Vial or Sol Ring, if one exists, mandatory) keeps working the same way. Only who can tap it changes. The Myr is an artifact creature: a Confusion exchange entrant that can take an opposing ARTIFACT or CREATURE. Under Mycosynth Lattice it can take anything. Opponent tappers (Kiora II, tap effects) or an opponent animating and attacking with a stolen Chamber turn it off. Artifact removal (EE's Force of Vigor, Stompy's Terastodon) can hit it. Karn's static never stops it, even if the opponent ends up controlling a Karn: it is a triggered ability.",
+  "cards_json_entry": {
+    "name": "Genesis Chamber",
+    "mana_cost": "{2}",
+    "types": [
+      "Artifact"
+    ],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Whenever a nontoken creature enters, if this artifact is untapped, that creature's controller creates a 1/1 colorless Myr artifact creature token. [GENESIS CORE (control batch 5): nontoken_creature_enters_token_for_its_controller. A watcher in the ANY-SIDE creature-enters cascade (the Soul Warden shape): the ENTRANT must be nontoken; intervening-if 'this artifact is untapped' (checked when it triggers and on resolution, CR 603.4); the token goes to the entrant's CONTROLLER read on resolution (so trigger order versus Confusion in the Ranks matters: a searched order, see that card). The token is a 1/1 colourless Myr ARTIFACT creature (ARTIFACT TOKEN CORE: created_token_types [\"Artifact\"]), an exchange entrant and an artifact for every artifact reader. One trigger per untapped Chamber per entrant. DUEL: cross-side, so the opponent's creatures entering in their state make THEM a Myr. GOLDFISH: only our creatures enter, so it is our Myr engine (Glitterfang / Effigy / Ronin recasts, Norin returns).]",
+    "template": "custom",
+    "parameters": {
+      "nontoken_creature_enters_token_for_its_controller": true,
+      "watcher_requires_untapped": true,
+      "watcher_token_power": 1,
+      "watcher_token_toughness": 1,
+      "watcher_token_subtypes": [
+        "Myr"
+      ],
+      "watcher_token_color": "",
+      "watcher_token_types": [
+        "Artifact"
+      ]
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams + BuildParamsFromJson + DefHasCreatureEnterWatcher (the enter_watcher byte)",
+      "what": "New bool nontoken_creature_enters_token_for_its_controller, bool watcher_requires_untapped, and the watcher token spec (watcher_token_power/_toughness/_subtypes/_color/_types). Prefer REUSING an existing token-spec block if the integrator finds one with the same shape (etb_created_token_* is ETB-only; a dedicated watcher_* block avoids overloading it). OR the new bool into DefHasCreatureEnterWatcher so the presence gate (deck_has_creature_enter_watcher) and the per-definition enter_watcher byte stay in lockstep (the comment at SpellEffects.h:~12887 requires it).",
+      "why": "Express the card without breaking the cascade's byte-identity proof."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "BuildTokenProto (:14148) + CreateToken (:14281) signature / an overload + CreateTokenFromProto (:14223)",
+      "what": "ARTIFACT TOKEN CORE: add an optional extra-types argument (std::vector<std::string> types, default empty). For 'Artifact', token.card.AddType(CardType::Artifact) in addition to Creature. Every existing caller passes nothing (byte-identical). The token NAME stays generated ('1/1 Myr Token'). RefreshTypeStatics must treat a printed artifact token like any artifact. Add a 'types' field to the shared token-spec JSON reader so later cards (Thopters, Servos, Constructs) reuse it.",
+      "why": "A Myr must be an artifact for Confusion, Karn, Ratchet Bomb and artifact removal."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "FireCreatureEnterWatchers (:12795) watcher loop",
+      "what": "New clause: if wp.nontoken_creature_enters_token_for_its_controller && !entrant.is_token && (!wp.watcher_requires_untapped || !w.tapped): CreateToken(state, entrant.controller_index (re-read at resolution), 1, 1, {\"Myr\"}, colourless, {}, types {\"Artifact\"}). The token creation re-enters the cascade: it is a TOKEN, so it makes no further Myr, but it IS an artifact creature entrant for Confusion's exchange watcher. INDEX SAFETY: CreateToken appends to the battlefield, so the loop must not hold indices across it. Follow the existing pattern (collect the triggering watchers first, then create; or re-find by number). Naban's own_reps applies when the Chamber's controller is the entrant's controller (the existing wreps rule). Order relative to Confusion's exchange: see the explicit trigger-order item in confusion-in-the-ranks.json. The re-check of 'untapped' on resolution matters only if the order resolver defers the trigger past something that taps Chamber; it is cheap, so do it.",
+      "why": "The mechanic."
+    },
+    {
+      "file": "src/core/GameEngine.cpp (MaterializeOpponentSpawns ~300) + duel Gift Apply (DuelChannel.cpp:891)",
+      "function_or_struct": "Routes that bypass the universal cascade",
+      "what": "Both already call FireCreatureEnterWatchers (spawns) or FireEtbWatchers (gifts). Confirm the new clause runs there; a gifted TOKEN is excluded by the nontoken filter anyway.",
+      "why": "Coverage."
+    },
+    {
+      "file": "src/duel/DuelChannel.cpp",
+      "function_or_struct": "CrossSideCard (:116) + DuelProjectionWatchesEntrant (SpellEffects.h:12787)",
+      "what": "Count nontoken_creature_enters_token_for_its_controller as cross-side, so the projection of our Chamber in the opponent's state fires for THEIR entrants (active-player entrants pass the projection check). The Myr is their own token there (controller 0 in their state): no message. The projection must carry its TAPPED bit (Snapshot already carries (number, tapped) pairs).",
+      "why": "Symmetric half of the card in the duel."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp (board value / horizon)",
+      "function_or_struct": "Value of an untapped Chamber",
+      "what": "Credit an untapped Chamber with the expected Myrs from the deck's recurring entrants (self-bouncers in hand, armed Norin returns), and DEBIT it for the opponent's expected creature casts in the duel. Without the credit, the search values Chamber at 0 at the horizon.",
+      "why": "Horizon value."
+    },
+    {
+      "file": "tools/play/DECISIONS.md + audit manifest",
+      "function_or_struct": "Registry",
+      "what": "'-- (no decision: Genesis Chamber's Myr is mandatory and untargeted; the ORDER versus Confusion is the order decision registered under Confusion in the Ranks)'.",
+      "why": "Viewer completeness."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "None of its own (mandatory, untargeted)",
+      "bucket": "none",
+      "wiring": "Event log line 'Genesis Chamber: <controller> creates a 1/1 Myr'."
+    },
+    {
+      "choice": "Order versus a simultaneous Confusion exchange trigger",
+      "bucket": "see confusion-in-the-ranks.json (order modal, only when both trigger)",
+      "wiring": "Order resolver."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Sequencing creatures before animating and attacking with Chamber (Karn +1), which taps it",
+      "how searched": "Ordinary action order inside the turn search; the untapped check reads live state."
+    },
+    {
+      "decision": "Whether to cast Chamber at all in the duel (symmetric Myrs for the opponent)",
+      "how searched": "Ordinary cast; priced by the leaf credit/debit above."
+    },
+    {
+      "decision": "Trigger order versus Confusion",
+      "how searched": "Order pin (confusion core)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: Chamber untapped; Glitterfang cast -> one 1/1 Myr for us, and it IS an artifact (HasType(Artifact)).",
+      "fails_without": "Watcher clause + artifact token core"
+    },
+    {
+      "what": "Unit: a token creature entering (a Myr itself) makes no Myr.",
+      "fails_without": "Nontoken filter"
+    },
+    {
+      "what": "Unit: Chamber tapped (Karn-animated and attacked) -> no Myr for a creature cast afterwards; untapped next turn -> Myrs again.",
+      "fails_without": "Intervening-if"
+    },
+    {
+      "what": "Unit: two Chambers -> two Myrs per entrant.",
+      "fails_without": "Per-watcher trigger"
+    },
+    {
+      "what": "Unit: our Chamber + an opponent creature entering in a scenario (or a goldfish spawn) -> the Myr goes to the OPPONENT.",
+      "fails_without": "Token for the entrant's controller"
+    },
+    {
+      "what": "Unit: Chamber + Confusion + our Glitterfang, both orders -> the Myr goes to us (Chamber first) or to the opponent (Confusion first).",
+      "fails_without": "Order resolver; controller read at resolution"
+    },
+    {
+      "what": "Duel: Stompy casts a creature with our Chamber untapped -> Stompy's state makes a Myr for Stompy.",
+      "fails_without": "CrossSideCard"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "confusion-in-the-ranks.json (a Myr is an artifact creature exchange entrant; the trigger-order decision lives there)",
+    "glitterfang.json, fleeting-effigy.json, reinforced-ronin.json, norin-the-wary.json (recurring nontoken entrants)",
+    "Artifact Destruction/karn-the-great-creator.json (+1 animates Chamber: a 2/2 that taps if it attacks)",
+    "ARTIFACT TOKEN CORE: any later Thopter / Servo / Construct / Clue-like creature token in other decks",
+    "Soul Warden / Essence Warden (any-side creature-enters watcher precedent); Terastodon (token for the victim's controller precedent)"
+  ],
+  "risks": [
+    "Index safety: creating a token inside the watcher loop appends to the battlefield. The existing loop is written around watchers that do not add permanents; this one does. Follow the collect-then-create pattern.",
+    "The presence-gate proof (enter_watcher byte == DefHasCreatureEnterWatcher) must include the new param, or the gate silently skips Chamber in decks with no other watcher.",
+    "Symmetric value: if the duel leaf does not debit the opponent's Myrs, the search will over-cast Chamber against creature decks."
+  ]
+}

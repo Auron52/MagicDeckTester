@@ -1,0 +1,79 @@
+{
+  "name": "Mystical Teachings",
+  "scryfall": {
+    "mana_cost": "{3}{U}",
+    "type_line": "Instant",
+    "oracle_text": "Search your library for an instant card or a card with flash, reveal it, put it into your hand, then shuffle.\nFlashback {5}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+    "pt": null
+  },
+  "tier": "Tier 2 (one tiny shared filter). Everything but 'or a card with flash' is existing: tutor_to_hand + tutor_shuffle_after (the Grim Tutor / Fabricate path), flashback_cost (Faithless Looting / Lingering Souls: graveyard cast, exiled as it leaves the stack via StackEntry::cast_with_flashback; the graveyard-cast loop already emits single-name tutor variants -- see the Increasing Ambition draft), the duel end-step window for the HAND cast (OwnActionOptions -> IsInstantTutor: tutor_to_hand, no target, no X, draw 0). NEW (shared with Waterlogged Teachings): a 'Flash' pseudo type name in CardMatchesTypeName (SpellEffects.h:3747) -> card.HasKeyword(Keyword::Flash), so tutor_types [\"Instant\", \"Flash\"] means 'an instant card OR a card with flash' (the filter is already an OR over names). Byte-identical for every existing card: no card has the subtype 'Flash' and no existing filter names it. Duel gap (not Tier 4, rides package R7): FLASHBACK at the other side's end step is not offered (OwnActionOptions walks the hand only).",
+  "goldfish_behaviour": "A 4-mana instant tutor (2 under one Semblance Anvil imprinting an instant; {U} under two). Library targets in this list: Sprout Swarm (the win), Whir of Invention (finds an Anvil), Enlightened Tutor (puts an Anvil on top), Cunning Wish (reaches the sideboard), Dig Through Time, Sphinx's Revelation, and -- once Nexus of Fate has been wished into play and resolved, shuffling itself back -- Nexus of Fate (a repeatable extra turn). The deck has no flash permanents, so the flash half is inert in THIS list but must be modelled (other decks: Atemsis flash creatures, Snapcaster). Flashback {5}{B} ({3}{B} under one Anvil, {B} under two: CR 601.2f, the reduction applies to the flashback total; GraveyardCastSpellCost already routes through EffectiveSpellCostImpl) is a second tutor from the graveyard, then exiled. Black sources: Watery Grave, Dimir Aqueduct, Raffine's Tower, Inundated Archive, fetches. Cast in main phases (main 2 is the passive-opponent equivalent of the end step).",
+  "duel_behaviour": "Draw-go: the hand cast at the other side's END STEP exists (OwnActionOptions, IsInstantTutor, pick searched by OwnerChoose over RankedTutorCandidates, priced EffectiveSpellCostFor(caster) incl. the Anvil). The active side may counter it (WP-C3: the card still reaches the graveyard and is flashback-able later). Targets add Rewind / Memory Lapse / Arcane Denial / Perplex / Curtains' Call. GAP: the FLASHBACK cast at the end step (graveyard source) is not in the window -- package R7 (graveyard-source responses, flashback answers: Ancient Grudge, Snapcaster, Unburial Rites) must add 'flashback <name>' options for instant graveyard casts, including this tutor's searched pick and exile-on-leave. Until then, flashback happens in our own main phases only (still searched). Reveal not public (E27).",
+  "cards_json_entry": {
+    "name": "Mystical Teachings",
+    "mana_cost": "{3}{U}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": ["Flashback"],
+    "oracle_text": "Search your library for an instant card or a card with flash, reveal it, put it into your hand, then shuffle.\nFlashback {5}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.) [TUTOR: tutor_to_hand + tutor_types [Instant, Flash] -- 'Flash' is CardMatchesTypeName's keyword pseudo-name (HasKeyword(Keyword::Flash) on the card DEFINITION; the filter is an OR, so 'an instant card or a card with flash'); every distinct legal name is a searched variant (Plan::tutor_choice), the provider orders only; then shuffle (tutor_shuffle_after, CR 701.19c). FLASHBACK: flashback_cost {5}{B}, the existing graveyard cast (exiled as it leaves the stack, countered or not -- CR 702.34a), its tutor pick searched the same way; reducers apply to the flashback total (CR 601.2f). Instant speed: own main phases in goldfish (main 2 = the passive-opponent end step, disclosed); duel: the HAND cast also at the other side's end step (OwnActionOptions). [PARTIAL (duel): the flashback cast is not yet offered at the other side's end step -- package R7.] [PARTIAL: 'reveal' -- not public to the duel opponent model (E27).]]",
+    "template": "custom",
+    "parameters": {
+      "tutor_to_hand": true,
+      "tutor_types": ["Instant", "Flash"],
+      "tutor_shuffle_after": true,
+      "flashback_cost": "{5}{B}"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "CardMatchesTypeName",
+      "what": "After the \"Card\" test add `if (tn == \"Flash\"sv) { return card.HasKeyword(Keyword::Flash); }` (before the subtype fallback; no card has the subtype 'Flash', so placement after the six type names keeps every existing filter byte-identical). Comment: a keyword pseudo-name for 'a card with flash' (Mystical Teachings, Waterlogged Teachings).",
+      "why": "'an instant card or a card with flash'. Every caller already passes the DEFINITION card (GenericTutorList `def ? def->card : lc`), whose keyword set holds Flash; a bare zone Card would not, so a new caller must follow that rule."
+    },
+    {
+      "file": "src/cards/CardDatabase.cpp (loader validation of tutor_types, if any) + scripts/audit_card_fields.py",
+      "function_or_struct": "tutor_types name check",
+      "what": "If the loader or the audit validates tutor_types against the card-type list, admit \"Flash\" (and document it beside \"Card\").",
+      "why": "Avoid a load-time rejection."
+    },
+    {
+      "file": "none (verify)",
+      "function_or_struct": "graveyard-cast loop (TurnSolver CollectActions flashback emission) + EffectHandler tutor dispatch",
+      "what": "VERIFY with a test that a flashback cast of a custom-template tutor_to_hand INSTANT fans single-name tutor variants and resolves PerformTutor then shuffles, and that the card is exiled whether it resolves or is countered (duel Remand: CR 702.34a -- the Increasing Ambition draft's Remand check).",
+      "why": "Faithless Looting and Lingering Souls prove flashback for draw_spell / token templates; a flashback TUTOR is new in practice."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (package R7; the integrator lands it with Ancient Grudge / Snapcaster)",
+      "function_or_struct": "OwnActionOptions EndStep: graveyard instants with flashback_cost",
+      "what": "Add 'flashback <name>' options for an instant in our graveyard with flashback_cost whose effect IsInstantTutor / IsInstantDraw would admit: price GraveyardCastSpellCost (caster-keyed reducers), pay moves the card to the stack-side (not back to the graveyard), resolve via CastOwnInstant's tutor branch, then EXILE (also when countered).",
+      "why": "Draw-go flashback is the card's main duel use after the first cast."
+    }
+  ],
+  "viewer_decisions": [
+    { "choice": "which instant / flash card to fetch", "bucket": "A", "wiring": "main_phase plan variants (tutor_target); duel EndStep OwnerChoose prompt." },
+    { "choice": "cast from hand vs flashback from graveyard, and when", "bucket": "A", "wiring": "main_phase plans (graveyard casts are already separate plan actions)." }
+  ],
+  "search_decisions": [
+    { "decision": "tutor target", "how searched": "Plan::tutor_choice (own turn, hand and flashback casts); OwnerChoose (duel end step)." },
+    { "decision": "cast timing / flashback vs hold", "how searched": "action enumeration; duel window option vs pass; do-nothing always present." }
+  ],
+  "tests": [
+    { "what": "Library with an instant, a sorcery, a flash creature (fixture card) and a land: the tutor variants are exactly the instant and the flash creature.", "fails_without": "the \"Flash\" pseudo-name in CardMatchesTypeName" },
+    { "what": "Flashback cast from the graveyard with {5}{B}: card fetched, library shuffled, Mystical Teachings in EXILE; under one Semblance Anvil imprinting an instant the flashback costs {3}{B}.", "fails_without": "flashback cost not routed through EffectiveSpellCostImpl, or exile-on-leave missing" },
+    { "what": "Duel: Remand on a flashback-cast Mystical Teachings sends it to exile (not hand).", "fails_without": "Remand rider ignoring cast_with_flashback" }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Waterlogged Teachings (this deck): identical tutor half; the 'Flash' pseudo-name",
+    "Increasing Ambition (Reduce Cost Sorceries): flashback tutor, Remand-exile check",
+    "Ancient Grudge / Snapcaster Mage / Unburial Rites: package R7 end-step graveyard casts",
+    "Cunning Wish (this deck): the duel EndStep tutor window",
+    "Semblance Anvil: discount incl. flashback total"
+  ],
+  "risks": [
+    "HasKeyword(Keyword::Flash) must read the definition's keyword set; a granted flash (Teferi, Mage of Zhalfir's grant) is a CAST permission, not a keyword on the library card -- correctly not matched (oracle: 'a card with flash').",
+    "Nexus of Fate re-find loop: Nexus shuffles into the library instead of the graveyard (graveyard_replace_shuffle_library); a Teachings that finds it after the shuffle is legal. The search must see Nexus in the library pool (it is a fresh library card); a test with Nexus resolved then Teachings is worthwhile.",
+    "The tutor shuffle clears known-top positions (Enlightened Tutor's Anvil on top is LOST if Teachings resolves after it): CR-correct, and the search must model it (ShuffleAfterSearch already does)."
+  ]
+}

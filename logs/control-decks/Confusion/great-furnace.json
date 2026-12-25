@@ -1,0 +1,40 @@
+{
+  "name": "Great Furnace",
+  "deck": "Confusion (SIDEBOARD, reachable only through Karn, the Great Creator -2: 'reveal an artifact card you own from outside the game')",
+  "scryfall": {
+    "mana_cost": "",
+    "type_line": "Artifact Land",
+    "oracle_text": "{T}: Add {R}.",
+    "pt": null
+  },
+  "tier": "Tier 1 (data only). The exact Ancient Den shape already in cards.json (types [Artifact, Land], template basic_land, produces). Ancient Den is in this same sideboard. Once the entry exists, KarnWishPins (core/SpellEffects.h ~74929: a sideboard card whose DEFINITION HasType(Artifact)) offers it as a -2 pin. Without an entry LookupCached returns null and the card silently drops out of the wish pool.",
+  "goldfish_behaviour": "Karn -2 -> Great Furnace to hand -> played as the turn's land drop: an untapped red source. It competes with simply wishing for a spell, and the search decides; a land is the right wish on a land-light turn with Karn already deployed. Under Confusion in the Ranks it is an ARTIFACT entering. The trigger is mandatory: it must target an opponent's permanent that shares a type (artifact OR land: Scryfall ruling 'the ability can target a land if the permanent entering is an artifact land'). The passive opponent controls no permanents unless the goldfish opponent's land development is on, so it is normally a no-op. If the passive opponent has lands, we exchange the Furnace for one of its lands (a lateral swap). Karn +1 can target it: an MV-0 artifact becomes a 0/0 creature and dies. That targeting is strictly dominated by '+1, no target' (same loyalty, no loss), so a provider may drop it as a sound dominance. It is not second-main relevant.",
+  "duel_behaviour": "Same land, and with Confusion in the Ranks on the battlefield it becomes LAND THEFT. Playing it triggers Confusion, and we exchange the Furnace for the opponent's best land (EE's Serra's Sanctum / Utopia-Sprawled Forest, Stompy's Gaea's Cradle, Merfolk's dual) or best artifact (Sol Ring, Aether Vial). The target is SEARCHED over every opposing permanent that shares artifact or land (with Mycosynth Lattice on the battlefield, every opposing permanent). Downsides the duel must see: it is an artifact, so artifact removal hits it (EE's Force of Vigor, Ratchet Bomb at 0 does NOT -- nonland). Mycosynth Lattice gives no change (it is already an artifact). If the opponent ever controls it (an opposing Confusion-style exchange), our Karn's static stops them tapping it for mana.",
+  "cards_json_entry": {
+    "name": "Great Furnace",
+    "mana_cost": "",
+    "types": ["Artifact", "Land"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "{T}: Add {R}. [Artifact land, the Ancient Den shape: types Artifact+Land, template basic_land so every mana path is a Mountain's; NOT basic (no Basic supertype / Mountain subtype). Confusion: SIDEBOARD card, reachable only by Karn, the Great Creator -2 (KarnWishPins reads the definition's Artifact type). The artifact half is load-bearing: it triggers Confusion in the Ranks on entering (exchange for an opposing land or artifact) and is a legal target for artifact removal and Karn +1 (0/0, dies).]",
+    "template": "basic_land",
+    "parameters": { "produces": ["R"] }
+  },
+  "cpp_changes": [],
+  "viewer_decisions": [
+    { "choice": "Karn -2 pin 'Great Furnace'", "bucket": "A (existing Karn wish chooser)", "wiring": "Existing (KarnWishPins)." },
+    { "choice": "Play it as the land drop", "bucket": "A (existing land-play)", "wiring": "Existing." },
+    { "choice": "Confusion exchange target when it enters", "bucket": "Owned by the Confusion in the Ranks draft (main deck)", "wiring": "The Confusion target chooser must list lands when the entrant is an artifact land." }
+  ],
+  "search_decisions": [
+    { "decision": "Wish Furnace vs another sideboard card vs decline", "how searched": "Existing Karn -2 pin fan." },
+    { "decision": "Confusion exchange target", "how searched": "Confusion draft's searched target axis (shares-a-type set computed with the artifact land's Land type included)." }
+  ],
+  "tests": [
+    { "what": "Unit: a Confusion sideboard holding Great Furnace -> KarnWishPins includes 'Great Furnace'.", "fails_without": "the cards.json entry (LookupCached null drops it)" },
+    { "what": "Unit (with the Confusion draft): Confusion on board, opponent controls a Forest and no artifact; play Great Furnace -> the Forest is a legal exchange target and the exchange happens.", "fails_without": "the shares-a-type test including Land for an artifact-land entrant" }
+  ],
+  "deferrals": [],
+  "shared_with": ["Ancient Den (same sideboard, identical shape, already in cards.json)", "Treasure Vault (artifact land, same Confusion interaction)", "Karn, the Great Creator (wish pool; +1 0/0 dominance)", "Confusion in the Ranks (artifact-land exchange can target lands)"],
+  "risks": ["If the Confusion implementation computes 'shares a card type' from the entrant's TRIGGER CLASS (artifact/creature/enchantment) instead of all its card types, it will miss land targets for artifact lands (ruling says lands are legal)."]
+}

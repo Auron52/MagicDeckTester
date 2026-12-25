@@ -1,0 +1,55 @@
+{
+  "name": "Snap",
+  "scryfall": {
+    "mana_cost": "{1}{U}",
+    "type_line": "Instant",
+    "oracle_text": "Return target creature to its owner's hand. Untap up to two lands.",
+    "pt": null
+  },
+  "tier": "Tier 2. BOUNCE half: Boomerang's single-target bounce route (removal template, bounce_target_permanent, the shared BounceTargetLegal / BounceTargetCandidates / BounceScopeOf helper) narrowed to creatures by ONE line in BounceScopeOf: bounce_target_permanent with targeting == Creature -> BounceScope::AnyCreature (the scope already exists for Step Through). Reusing bounce_target_permanent (instead of a new param) keeps every bounce census site correct for free: IsExileRemoval's exclusion (a removal-template card without a destroy/bounce param is read as EXILE), IsInteraction, FreeCastUnsupported, the duel's IsSink instant menu. UNTAP half: shared core C1 (`untap_lands_on_resolve: 2`). The duel Sink menu's own target filter needs to become scope-aware (it hard-codes 'lands only for Boomerang'). Nothing is Tier 4.",
+  "goldfish_behaviour": "Snap needs a creature target (no target, no cast; CR 601.2c). In this list the only creatures are our Saproling tokens (Sprout Swarm) and, in goldfish setups that schedule them, the passive opponent's spawned blockers. Bouncing a token makes it cease to exist (CR 111.7). So goldfish Snap is: remove a scheduled blocker before combat (a real line for a Saproling attack), or 'kill' our own Saproling for +1 mana (with an instant-imprinted Anvil Snap costs {U} and untaps two lands). Sideboard card: reached only by Cunning Wish. The untap happens on RESOLUTION (an illegal target on resolution: Snap does nothing, no untap, CR 608.2b) and is credited to the plan by the C1 census.",
+  "duel_behaviour": "Instant-speed tempo that refunds itself. (1) Opponent's turn, through the IsSink menu (OpponentResponses section (c)): AFTER ATTACKERS (bounce an attacker: it leaves combat) and at the END STEP (bounce their best creature so they must recast it); each opposing creature a separate option (identity-folded, LegendCopiesInterchangeable), plus pass. On resolution in X's state the creature returns to its owner's hand (a token / spawn ceases), Auras fall off (SweepOrphanedAuras); then up to two of OUR tapped lands untap (projections in X + our own state). (2) Our own turn: a sorcery-speed collapse in the own-turn search: bounce a blocker before our Saprolings attack, or bounce an opposing creature in response to nothing. (3) Targets small-set creatures: Stompy's beaters (a bounced Rancor host drops Rancor -> Rancor's own return trigger), Merfolk lords, Cyclone's Eldrazi (cast for free off the Cyclone, bouncing one is card advantage in mana terms), Enchanted Evening's animated enchantments under Opalescence (a creature: legal), Burn's creatures. (4) Our own creature as the target (save a Saproling from removal is pointless; it dies) -- legal; the duel menus offer only the active side's permanents today (a shared, disclosed partial of the Sink menu).",
+  "cards_json_entry": {
+    "name": "Snap",
+    "mana_cost": "{1}{U}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Return target creature to its owner's hand. Untap up to two lands. [SINGLE-TARGET CREATURE BOUNCE + UNTAP-ON-RESOLVE. The bounce is Boomerang's route (bounce_target_permanent, the shared BounceTargetLegal helper) with targeting creature -> BounceScope::AnyCreature: any creature on either side (a token or opponent spawn ceases to exist, CR 111.7; Auras fall off; a stolen creature goes to its OWNER). Re-checked on resolution: an illegal target means Snap does nothing and untaps nothing (CR 608.2b). Then untap_lands_on_resolve 2 by the shared EtbUntapLands yield rule over OUR tapped lands (dominance folds; a human picks in the viewer). GOLDFISH: targets a scheduled opponent blocker or our own Saproling token. DUEL: the instant-bounce menu after attackers and at the opponent's end step, and our own main phases; the untapped lands are live for the rest of the turn. Semblance Anvil imprinting an instant makes it {U}.]",
+    "template": "removal",
+    "parameters": {
+      "targeting": "creature",
+      "bounce_target_permanent": true,
+      "allow_self_target": true,
+      "untap_lands_on_resolve": 2
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/core/SpellEffects.h", "function_or_struct": "BounceScopeOf (~75370)", "what": "`if (pp.bounce_target_permanent) { return pp.targeting == Targeting::Creature ? BounceScope::AnyCreature : BounceScope::AnyPermanent; }` (Boomerang carries targeting NonlandPermanent -> unchanged). Comment the Snap row in the scope table above.", "why": "Every goldfish enumeration / resolution site (TurnSolver 47519 / 51482 / 86837, AIEngine 12223, EffectHandler 1338) reads the scope through BounceScopeOf, so one line narrows Snap everywhere."},
+    {"file": "src/ai/duel/OpponentResponses.cpp", "function_or_struct": "the instant-bounce menu, section (c) (~2864-2885)", "what": "Replace `(p.card.IsLand() && !d->params.bounce_target_permanent) || !SpellCanTargetPermanent(X, 1, p)` with `!BounceTargetLegal(X, 1, p, BounceScopeOf(d->params))` (same result for Sink and Boomerang; Snap now refuses non-creatures). Re-check the same predicate in the option's resolve (CR 608.2b) instead of SpellCanTargetPermanent alone. Compose the C1 untap closures (rewind.json) after the bounce.", "why": "Without it Snap would be offered against an opponent's land or enchantment."},
+    {"file": "src/core/EffectHandler.cpp + TurnSolver.cpp removal twin", "function_or_struct": "removal-template bounce resolution (~1336) and its rollout twin", "what": "After the bounce succeeds: `if (def.params.untap_lands_on_resolve > 0) EtbUntapLands(state, entry.controller_index, def.params.untap_lands_on_resolve);` -- inside the legality branch, so an illegal target untaps nothing. Same in the rollout's Removal branch (lockstep).", "why": "Goldfish / own-turn resolution of the untap."},
+    {"file": "(shared C1, see rewind.json)", "function_or_struct": "planner refund census; the viewer untap chooser", "what": "Snap's action (a hand cast, not a rider) takes the refund credit through LandUntapRefund at the same sites as Cloud of Faeries' cast.", "why": "Completeness: a plan payable only after Snap's untap must be enumerated."}
+  ],
+  "viewer_decisions": [
+    {"choice": "Which creature to bounce", "bucket": "A", "wiring": "`target` decision (board click; Boomerang / Step Through precedent) in human play over every legal creature of both sides; plan variants (one per identity class) autonomously."},
+    {"choice": "Duel: Snap an attacker / an end-step creature vs pass", "bucket": "A", "wiring": "duel_window menu (Sink section (c)), one entry per target."},
+    {"choice": "Which lands to untap (up to two)", "bucket": "B (shared C1 chooser)", "wiring": "See rewind.json."}
+  ],
+  "search_decisions": [
+    {"decision": "Target creature", "how searched": "One variant per identity class (FoldedTargetNumbers / LegendCopiesInterchangeable); the provider may order by threat (DuelBase::OrderBounceOptions), never drop one."},
+    {"decision": "When (after attackers / end step / own main) vs hold", "how searched": "Window menus with pass first; own-turn plans with 'do nothing more'."},
+    {"decision": "Which lands to untap", "how searched": "EtbUntapLands yield order (USER Q1)."}
+  ],
+  "tests": [
+    {"what": "BounceScopeOf(Snap) == AnyCreature; Boomerang stays AnyPermanent.", "fails_without": "the BounceScopeOf line"},
+    {"what": "Duel: opponent's board {Forest, Rancor-enchanted creature}: Snap offers only the creature; on resolution Rancor goes to the graveyard and returns to hand by its own trigger; two of our lands untap.", "fails_without": "scope-aware Sink filter / C1"},
+    {"what": "Goldfish: Snap with no creature on the battlefield is never offered.", "fails_without": "target requirement (already true through BounceTargetCandidates)"},
+    {"what": "DuelProviders IsExileRemoval(Snap) == false; IsInteraction(Snap) == true.", "fails_without": "reusing bounce_target_permanent (a new param would be read as exile removal)"}
+  ],
+  "deferrals": [],
+  "shared_with": ["Boomerang (Isochron draft: bounce_target_permanent)", "Step Through (Wizards draft: BounceScope::AnyCreature)", "Sink into Stupor (the duel instant-bounce menu)", "Rewind / Unwind / Frantic Search (C1)", "Evacuation (bounce of creatures in the duel)", "Cunning Wish (fetches the sideboard Snap)"],
+  "risks": [
+    "The duel instant-bounce menu is offered only at the end step and after attackers, and only against the active side's permanents (disclosed partial shared with Sink/Boomerang): Snap in response to a pump / Aura cast (fizzle the Aura) is not offered until the W3 exchange lists the bounce family over the stack.",
+    "An animated land (Opalescence makes enchantments creatures; a manland) is a creature while animated: BounceTargetLegal already reads is_animated."
+  ]
+}

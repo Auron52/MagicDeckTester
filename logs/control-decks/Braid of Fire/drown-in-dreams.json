@@ -1,0 +1,143 @@
+{
+ "name": "Drown in Dreams",
+ "decks": [
+  "Braid of Fire"
+ ],
+ "scryfall": {
+  "mana_cost": "{X}{2}{U}",
+  "type_line": "Instant",
+  "oracle_text": "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• Target player draws X cards.\n• Target player mills twice X cards.",
+  "pt": null
+ },
+ "tier": "Tier 2/3: a modal X instant. The P4 modal mode-mask (core/ModalPlan.h, core/ModalSpell.h on wip/ctl-premerge e869c4072; Cryptic Command, Archmage's Charm, Sublime Epiphany) has no X, and the draw_x template (Stroke of Genius: 'Target player draws X cards', draw_target_player) has no second mode. Needed: two X-scaled modes on the modal mask (TargetPlayerDrawsX, TargetPlayerMillsX with modal_mill_x_multiplier 2), the X axis threaded from Action::chosen_x / StackEntry::chosen_x into ResolveModalSpell, and an X candidate hook per (mode, target). Resolution reuses PerformDrawX (self draw / opponentdeck::ForcedDraw) and the Glimpse the Unthinkable mill body (ResolveOpponentLibrarySpell / spell_mill_target_player). The commander clause is inert by the rules in every format we play (no commander exists), so the card is always 'choose one': faithful, not a deferral.",
+ "goldfish_behaviour": "Two real lines, both searched: (1) WE draw X (an instant Stroke of Genius; in goldfish it is cast in a main phase, which is equivalent since the passive opponent never acts); (2) a deck-out kill at the OPPONENT: draw X with X = their library (ForcedDraw, the Stroke route, immediate loss), or mill 2X to empty their library so they lose at their next draw (the Glimpse/Archive Trap route; cheaper by half for the same library). Milling ourselves and making the opponent draw short of lethal are legal but almost never useful; they stay on the menu unless the USER agrees a prune (see USER question). The opponent's library is only dealt for decks the goldfish runner flags, so the new modes must be added to that scan.",
+ "duel_behaviour": "Draw-go: cast at the opponent's END STEP for X with the mana held for Muddle the Mixture / Cyclonic Rift. Today neither duel menu can do that: OwnActionOptions (b) IsInstantDraw excludes {X} cards, and ModalOptions has no X axis. Needs the shared END-STEP X-INSTANT option (README-B core SC1). The opponent's active side may counter it (Option::spell_def). The mill-the-opponent mode in a window resolves on the ACTIVE state (their library); the modal menu's stated partial ('the opponent as the draw target', R4 window_x_op) must be lifted for this card or the opponent-target modes stay own-turn only. DuelChannel::ReadsOpponentLibrary must learn the new mill mode so the opponent's real library is dealt.",
+ "cards_json_entry": {
+  "name": "Drown in Dreams",
+  "mana_cost": "{X}{2}{U}",
+  "types": [
+   "Instant"
+  ],
+  "subtypes": [],
+  "keywords": [
+   "Mill"
+  ],
+  "oracle_text": "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• Target player draws X cards.\n• Target player mills twice X cards. [All clauses modelled. MODAL X (P4 mode-mask, choose exactly one): TargetPlayerDrawsX (PerformDrawX: our draw, an over-draw loses; at the opponent ForcedDraw, the deck-out kill) or TargetPlayerMillsX (2X cards, modal_mill_x_multiplier; at the opponent a deck-out on their next draw). Mode, target player and X are SEARCHED cast variants (X from the per-target candidate sets, every X 0..max under MTG_UNPRUNED; the human picks X in the x_value decision). COMMANDER CLAUSE: inert by the rules -- no format here has a commander, so 'choose both' never applies (CR 903 only). In the duel also cast at the opponent's end step (the shared X-instant end-step option).]",
+  "template": "custom",
+  "parameters": {
+   "modal_modes": [
+    "TargetPlayerDrawsX",
+    "TargetPlayerMillsX"
+   ],
+   "modal_choose_min": 1,
+   "modal_choose_max": 1,
+   "modal_mill_x_multiplier": 2
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/core/ModalPlan.h",
+   "function_or_struct": "enum class ModalMode + ParseModalMode",
+   "what": "Add TargetPlayerDrawsX and TargetPlayerMillsX (tgt[i] 0 = caster, 1 = opponent, as TargetPlayerDraws).",
+   "why": "X-scaled modes."
+  },
+  {
+   "file": "src/cards/CardDatabase.h/.cpp",
+   "function_or_struct": "CardParams::modal_mill_x_multiplier (int, default 1)",
+   "what": "Parse; load error if an X mode is listed on a card whose mana cost has no {X}.",
+   "why": "'twice X'."
+  },
+  {
+   "file": "src/core/ModalSpell.h",
+   "function_or_struct": "EnumerateModalPlans / ResolveModalSpell / ModalPlanLabel",
+   "what": "ResolveModalSpell takes the cast's X (both callers pass entry.chosen_x / the action's chosen_x). DrawsX -> PerformDrawX(state, controller, tgt==1, X); MillsX -> mult*X through the shared mill body (opponent: ResolveOpponentLibrarySpell's mill; self: our library). Label 'target player draws X' / 'mills 2X'.",
+   "why": "One resolver, both worlds (lockstep)."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp CollectActions (modal cast emission) + src/ai/DecisionProvider.h",
+   "function_or_struct": "X axis for modal X modes",
+   "what": "For each enumerated plan with an X mode, emit one cast per X from DrawXCandidates(target) for DrawsX and a new MillXCandidates(target) for MillsX (default: opponent = the minimal X with mult*X >= their library when affordable, plus max affordable; self = the DrawX self set). Variants share hand_index; the signature keys mode, target and X.",
+   "why": "X is a searched choice; the provider only restricts/orders (no greedy)."
+  },
+  {
+   "file": "src/runner/GoldFishRunner.cpp (~670 opponent-library scan) + src/duel/DuelChannel.cpp ReadsOpponentLibrary (~157)",
+   "function_or_struct": "opponent library dealing",
+   "what": "Return true for a card whose modal_modes contain TargetPlayerDrawsX or TargetPlayerMillsX.",
+   "why": "Without a dealt opponent library both opponent-target modes are no-ops."
+  },
+  {
+   "file": "src/ai/duel/OpponentResponses.cpp",
+   "function_or_struct": "ModalOptions / OwnActionOptions (SC1)",
+   "what": "End-step options for X modal instants: one Option per (mode, target, X candidate); self draw -> resolve_own, opponent draw/mill -> resolve on the active state.",
+   "why": "Draw-go and end-step mill in the duel."
+  },
+  {
+   "file": "src/core/SpellEffects / TurnSolver apply_one x_value chooser site",
+   "function_or_struct": "g_play_x_value_chooser",
+   "what": "Ask the human X for a modal card with an X mode at cast payment (new x_kind 'modal_draw' / 'modal_mill', consequence line 'mills 2X').",
+   "why": "Viewer: the human picks X (the Stroke pattern)."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Mode (draw vs mill) and target player",
+   "bucket": "A",
+   "wiring": "main_phase plan variants labelled by ModalPlanLabel (the P4 route); duel: duel_window option labels."
+  },
+  {
+   "choice": "X",
+   "bucket": "A (existing x_value type, new x_kind)",
+   "wiring": "g_play_x_value_chooser at payment; human play gets one representative per (mode, target) and picks X in the dialog, as Stroke of Genius."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Cast or not, when (main phase; duel end step)",
+   "how searched": "Cast variants in CollectActions; end-step options in the responder search (pass always offered)."
+  },
+  {
+   "decision": "Mode x target x X",
+   "how searched": "One variant per combination from the candidate hooks; MTG_UNPRUNED opens every X 1..max."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Mode 1 at self with X=3 draws 3; at the opponent with X = their library sets opponent_decked",
+   "fails_without": "TargetPlayerDrawsX + X threading"
+  },
+  {
+   "what": "Mode 2 at the opponent with X=4 mills 8; with 2X >= library the opponent loses at its next draw",
+   "fails_without": "TargetPlayerMillsX + modal_mill_x_multiplier"
+  },
+  {
+   "what": "Executor and rollout give identical states for every (mode, target, X)",
+   "fails_without": "ResolveModalSpell taking X in both callers"
+  },
+  {
+   "what": "The goldfish opponent library is dealt for a deck holding only Drown as its opponent-library reader",
+   "fails_without": "GoldFishRunner scan"
+  },
+  {
+   "what": "Cannot choose both modes (no commander)",
+   "fails_without": "modal_choose_max 1"
+  },
+  {
+   "what": "Duel: end-step option exists for Drown with X candidates; countered by the active side's counterspell -> nothing drawn",
+   "fails_without": "SC1 end-step X option"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Sphinx's Revelation (SC1 end-step X instant; X candidate sets)",
+  "Stroke of Genius (draw_x / PerformDrawX / DrawXCandidates)",
+  "Comet Storm (agent A: X instant at the end step / upkeep)",
+  "Cryptic Command / Archmage's Charm / Sublime Epiphany (P4 modal mask)",
+  "Glimpse the Unthinkable / Archive Trap (opponent mill body)",
+  "Braid of Fire upkeep window (X payable with Braid's {R})"
+ ],
+ "risks": [
+  "The modal enumerator x X axis multiplies variants; keep the X sets small (provider) and fold X=0 (identical to not casting except the cast count) where no cast-count reader exists.",
+  "Self-mill is almost always dominated but not provably so; pruning it is a USER-owned lossy prune.",
+  "R4 window_x_op: the responder's search samples the active side's library; an opponent-mill option's value is read on that sample."
+ ]
+}

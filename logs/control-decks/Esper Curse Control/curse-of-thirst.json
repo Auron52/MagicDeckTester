@@ -1,0 +1,93 @@
+{
+ "name": "Curse of Thirst",
+ "scryfall": {
+  "mana_cost": "{4}{B}",
+  "type_line": "Enchantment — Aura Curse",
+  "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, this Aura deals damage to that player equal to the number of Curses attached to them.",
+  "pt": null,
+  "verified_against_scryfall": true
+ },
+ "tier": "Tier 3 only because of the shared EPU set (the trigger on the enchanted player's upkeep); the effect is Tier 2: noncombat damage from the Aura (a black enchantment source controlled by the Aura's controller) equal to CursesAttachedTo(enchanted) on resolution. No choice anywhere.",
+ "goldfish_behaviour": "Cast at the passive opponent: at each notional opponent upkeep it deals N damage, N = Curses attached to them (itself included). Alone 1 per turn; with Curse of Misfortunes putting a new Curse each of our upkeeps N climbs quickly (Misfortunes + Thirst + Cruel Reality + Unbinding ... = 4+ per turn), and the other curses add their own clocks. Damage (not life loss): DealDamageEvent with the Aura as source (noncombat), so damage-prevention readers apply. Cursing ourselves: N damage to us at our upkeep (searched, last).",
+ "duel_behaviour": "An inevitability clock that scales with the curse count; resolved in the ENCHANTED player's process (EPU scope), so their damage prevention and any priority they get in their upkeep apply in their own state; their life is public and syncs to our state. In our lookahead it is modelled at the notional opponent upkeep. Counterable / Stormtamer-legal spell; Misfortunes puts it uncounterably.",
+ "cards_json_entry": {
+  "name": "Curse of Thirst",
+  "mana_cost": "{4}{B}",
+  "types": [
+   "Enchantment"
+  ],
+  "subtypes": [
+   "Aura",
+   "Curse"
+  ],
+  "keywords": [
+   "Enchant"
+  ],
+  "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, this Aura deals damage to that player equal to the number of Curses attached to them. [ENCHANT PLAYER (P14 enchant_player): a searched cast variant per player, the opponent first; a Curse of Misfortunes put target. UPKEEP DAMAGE (upkeep_enchanted_player_damage_per_curse; the EPU set, resolved in the ENCHANTED player's state): at the beginning of the enchanted player's upkeep -- the passive opponent's notional upkeep in goldfish (rollout twin lockstep), that player's own upkeep in the duel -- the Aura deals NONCOMBAT damage to that player equal to the number of Curses attached to them ON RESOLUTION (CursesAttachedTo: subtype Curse, any controller, itself included). Damage from a black enchantment we control: prevention applies. Paradox Haze's additional upkeep step triggers it again.]",
+  "template": "custom",
+  "parameters": {
+   "enchant_player": true,
+   "upkeep_enchanted_player_damage_per_curse": true
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h/.cpp",
+   "function_or_struct": "CardParams",
+   "what": "New bool upkeep_enchanted_player_damage_per_curse (an EPU param, scope = enchanted player's process).",
+   "why": "The clause."
+  },
+  {
+   "file": "src/core/SpellEffects.h",
+   "function_or_struct": "EPU -> ResolveCurseThirst",
+   "what": "n = CursesAttachedTo(state, enchanted) (shared with Surveillance); n > 0: dmgev::DealDamageEvent from the Aura (controller = aura.controller_index, noncombat, source name 'Curse of Thirst') to the enchanted player; the duel records the damage event in the enchanted player's real state. OpponentHasLost check after (stop the remaining EPU triggers).",
+   "why": "The effect."
+  },
+  {
+   "file": "scripts/control_card_class.py + audit_viewer_decisions.py",
+   "function_or_struct": "rows",
+   "what": "No control kind (a clock); manifest: no decision.",
+   "why": "Gates exhaustive."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "which player to curse",
+   "bucket": "A (players-only `target`, P14)",
+   "wiring": "existing"
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "cast target / timing",
+   "how searched": "P14 cast variants (opponent first, self last); do-nothing offered. The resolution has no choice."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Goldfish: Thirst + Misfortunes on player 1: 2 damage at each notional opponent upkeep; 3 after Misfortunes puts a third Curse; executor/rollout lockstep.",
+   "fails_without": "EPU + CursesAttachedTo"
+  },
+  {
+   "what": "Duel: fires once per opponent turn in their process; our real state does not also deal it.",
+   "fails_without": "EPU scope gate"
+  },
+  {
+   "what": "Paradox Haze on the enchanted player: two triggers that turn.",
+   "fails_without": "EPU in the additional upkeep steps"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Curse of Surveillance (CursesAttachedTo)",
+  "Cruel Reality, Curse of Unbinding (EPU set)",
+  "Curse of Misfortunes (raises N; puts it)",
+  "Mogis (opponent-upkeep damage precedent)",
+  "Paradox Haze (Blue Lifegain): additional upkeep steps re-trigger the EPU set"
+ ],
+ "risks": [
+  "Duel double-fire: the EPU walk must run in exactly one process per trigger on the real states (see EPU scope); a missed gate applies the effect once in each process.",
+  "Siren Stormtamer ('counter target spell or ability that targets you'): the Curse SPELL targets the enchanted player, so it is a legal Stormtamer target -- VERIFY the duel responder's Stormtamer menu reads StackEntry::player_target as 'targets you'.",
+  "Must count Curses (subtype), not every enchant_player Aura (Paradox Haze is not a Curse)."
+ ]
+}

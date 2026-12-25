@@ -1,0 +1,62 @@
+f9675bf77 <- c3a504b61 W3-LDF: land counterfactuals in the duel development forecast (LD-F)
+8bdcc77af <- 9d86f5f06 [Dominance GameState 2024 PREMERGE-W3-SIZE; ArmCrossSide union P14/P15/P16 + LDF]
+58036c67c <- ef331c3a8 docs: duel protocol -- wire version 2 zone messages and keys (W3-LDF)
+ce4c95ede <- fedc08acc W3-LDF review: thread-safe land counterfactual cache, E8/zone-hand multiset, unscoped-hand gap
+5e09dfa8e <- ec42596fb [TricksOf: W1-1 bounce + P1a typed destroy + MODAL ModalCombatTrick]
+5e54a18af <- 9161ebfdf [LDF+MODAL MsgKind superset (MODAL's reserved LDF kinds = LDF's), kMsgNames/MsgKindName THEIRS superset, Given/Diff/GivenFromJson union, kVersion 3, protocol doc LDF detail + Steal]
+4ec586fa8 <- d1ee68a80 [index.html SUBDECISIONS token union (+fof_separate, opp_choice_pick)]
+f47a59a2e <- eb0e8d64c [ModalOptions: P11 o.cast_def + MODAL C9 comment (union)]
+861ee3b03 <- 86a9a4cd4 W3-MODAL: unit tests (test_w3_modal.cpp), P4 duel counts for own-bounce, card notes [AUTO-UNION: CMakeLists.txt]
+6e6a1dfb4 <- 6166387df [Dominance GameState 2048 PREMERGE-W3-SIZE (LDF + MODAL)]
+1ca706089 <- eb4ac374c [Dominance Player 248 / GameState 2096 PREMERGE-W3-SIZE]
+6da54afc9 <- 1921e317b W3-R3: the exchange engine (DuelExchange.{h,cpp}): priority 117.3b-d, stacking, lower-object counters, fizzles, casting zone, choice nodes + flattening, follow-ups, transposition memo, cap-2 limits
+8c40669e8 <- 3cc683677 W3-R3: GenericWindow and FovCounterStep on the exchange at cap 2; R3b (copy-backs as follow-ups, S1 lift); D4 hook; exchange census; units
+173ceefba <- 75a87f5c0 W3-R3: DECISIONS.md -- named deferral of deeper exchange nodes to R9's duel_priority
+44e175ec0 <- 403b491c9 W3-R3 review: LeaveCasting graveyard via the shuffle replacement + entry triggers; PushYOp paused on the tracked Y copy; D4 price reads the decider's unlimited budget
+3a7d18b41 <- e317e4771 [kVersion 4 (renumbered: LDF 2, MODAL 3, R45 4) + protocol doc row; FcDiag token merge (+casting)]
+43982137f <- bb904c2c4 W3-R45 / R5 (part 1): opresp::ExchangeMenu filled (counter family over the stack, casting-zone card_number), CountLeavesAll, SetMaxActs
+8bf6364e5 <- 56910ebce W3-R45 / R5: uncap the exchange for engine sides (depth waves, per-decider pricing, K samples via Combine), counters through the casting zone, SearchResponse deleted
+886e0d99f <- a85cf0510 W3-R45 / R5: DECISIONS.md status of the R3 deferral (human sides capped, PriorityAsk built); deeper decisions count leaves without overwriting the root's scores
+EMPTY-SKIP c3a21e124 W3-R3 review: LeaveCasting graveyard via the shuffle replacement + entry triggers; PushYOp paused on the tracked Y copy; D4 price reads the decider's unlimited budget
+8214d1956 <- 510c90737 W3-R45 review: window_x_op draws through TrickDraw on X's real state; mirrored draw bookkeeping exempted from the patch; X's levers on the uncapped level-2 menu
+e21621427 <- af1bcb35b [GenericWindowY: THEIRS (build_answers deleted); P11 DropLockedCasts moved into WindowSpace level-2 X menu + deeper-node menus (PREMERGE-W3)]
+e7c01f8c5 <- 988bd0d9d [viewer: duel.js DUEL_TYPES + index.html SUBDECISIONS/labels = MODAL + R9; audit: ours (Mind Twist, Foil) + R9 FoW wording; DECISIONS.md union]
+5fa38e1b4 <- 0beacbd28 W3-R9b: the responder's resolution choices (OwnerChoose in resolve_own) become exchange choice nodes
+b20d17c17 <- b6e26baf9 W3-R9 review: R9b replay owns its resolve_own closure (no dangling menu Ref); paused tracked-Y owner ops; priority-stop keys held/as_responder; choice prompts; DECISIONS named gaps
+ee445a418 <- 776e323b6 W3-R9 review: unit check of the duel_priority frame's held / as_responder keys
+EMPTY-SKIP 5838d119a W3-R3 review: LeaveCasting graveyard via the shuffle replacement + entry triggers; PushYOp paused on the tracked Y copy; D4 price reads the decider's unlimited budget
+DUP-SKIP 79ca9f512 W3-R45 review (re-pick on r9; content already in 8214d1956 <- 510c90737; only conflict was the P11 line next to it)
+9c73fc2ad <- 3985be28f W3-HOLD / H1: forecast events (ForecastEvent, the cast recorder in PlayForecast), shared declarations for H0/H3
+693047478 <- 4b762fbab [RecordOnState: P17 doth_ext + HOLD react_pins (both params, one caller); GameState 2120 PREMERGE-W3-SIZE; CMake union]
+d3304d144 <- a5a21b907 W3-HOLD / H4 (part): payment hold-up and the beyond-horizon playout rule, both default-OFF levers
+1795c9d74 <- f6298c2b8 W3-HOLD / H3 fix: the fan probe is taken only by the pinned turn and cleared (no nested rollout reports into it)
+046c442f3 <- 7445773e6 [LookaheadOpponentCombatImpl: LDF land counterfactual first (H5 ctr=null on it, PREMERGE-W3), else HOLD indexed alt loop; Forecast struct union; GameState 2144 PREMERGE-W3-SIZE]
+5f7e72d2b <- 14739d997 W3-HOLD: replay identity check by card name; EndStep loop shadowing; test include
+257ec0059 <- 11f552c9b W3-HOLD review: fold duel_fc_ctr and the reaction pin into BuildSimKeyBase
+979e8a54f <- 23a0eeb41 W3-HOLD review: report the H0/H3 lookahead census at exit
+EMPTY-SKIP 374399106 W3-R3 review: LeaveCasting graveyard via the shuffle replacement + entry triggers; PushYOp paused on the tracked Y copy; D4 price reads the decider's unlimited budget
+DUP-SKIP f9e9448ee W3-R45 review (re-pick on hold; content already in 8214d1956 <- 510c90737)
+73368b8c3 <- c7ba9478b [SpellEffects burn: E8 creature-target re-check then TRIG ward::Settle (union)]
+07d19c6c2 <- 200b4f720 [DestroyRemoveTogether: TRIG umbra list + P9 ConsumeRegenShield (umbra replaces first; CR 616.1 order is the controller's)]
+fed0a8ff8 <- f4b8ac913 [OpponentResponses .cpp/.h end-of-file union (R3 ExchangeMenu + TRIG TriggerResponses.inc / decls); GameEngine ResolveStack: one site.countered skip (MODAL C9 == TRIG)]
+66b7ba26f <- 21d533405 W3-TRIG tests + viewer deferrals: test_w3_trig.cpp (ward, umbra, E27 guard, trigger-window scaffold); DECISIONS.md named deferrals (human ward payment, human trigger windows -> R9); ward params classified inert for the controller [AUTO-UNION: scripts/audit_viewer_decisions.py]
+17ed53f05 <- 528705bde W3-TRIG review: ward pay/decline soundness per effect kind, public payer, O-Ring decline branch, pin alignment
+a11df2067 <- (fix-up) PREMERGE-W3 keep R3 KindBit, drop TRIG TrigKindBit
+516c49a77 <- 99ea74993 [CardParams union (W1-5 + EOT)]
+70492a718 <- 3a1dbc5fd [OpponentResponses: W1-1 IsSink (IsSingleTargetBounceSpell) + EOT's IsFlashCreature removal]
+ffd230fd0 <- 0da68f5c1 W3-EOT window core: entry-pin resolution hook (EotEntryPins / EotResolveOwnInstant), no rows on the base
+54596fc40 <- aa4dcfd95 [FireBounceTriggerInstance: if (t_offturn_own_cast && !mandatory) decline, then ctl-w1's !mandatory prune (review resolution); DuelHooks.h union HOLD + EOT]
+9daa057e4 <- 1020b3153 W3-EOT light-up [REQUIRES wip/ctl-w1-3]: Peer Through Depths / Silundi Vision, Flow of Knowledge, Ire of Kaminari
+5a4e3c561 <- 49d773fb0 W3-EOT light-up [REQUIRES wip/ctl-w1]: typecycling at instant speed searches instead of drawing
+d79645d3e <- b418b7b51 W3-EOT review light-up [REQUIRES wip/ctl-w1, after 49d773fb0]: a human responder's typecycling find reads human play on both threads
+c2b2ea80a <- 36fc1cfd8 W3-EOT light-up [REQUIRES wip/ctl-p8]: Fact or Fiction at the end step, our pile searched after the reveal
+cbcc63a1d <- 3e310f8df [PutUnsupported: W1-4 EntersAsCopy() + EOT Gearhulk etb_cast_instant_from_graveyard_free]
+8410fd38e <- 5cbbb9d4f [Maze: Combat prevented = E17/P9 CombatDamagePreventedNow||RegenLeftCombat || OFF MazeShielded (both sites); Dominance refuses RegenShields||maze; Blocking MoC first then Maze; resets/Permanent bits/DuelWire/BuildSimKey/DECISIONS union; audit ours + Maze row]
+0400a5dc5 <- 17f3a428f [Windows(): P9/P11/P10/P4 + OFF OffTurnWindows; Menu(): P4 ModalOptions then OFF OffTurnMenu; DuelRunner union]
+94638f468 <- 5bb361763 W3-OFF (3/4): unit tests (prefix 'W3-OFF ') + OffTurnLanded.h (the landed-branch macros, shared by the .inc and the test) [AUTO-UNION: CMakeLists.txt]
+270508eb2 <- d7fecbc27 [maze_shield_eot folds beside P9 RegenShields at every key/refusal site (unions; two return-false conditions carry both); DuelRunner: ActivePutSpace kept, NoteGap redeclaration dropped (OFF review intent)]
+7d17e1265 <- (fix-up) PREMERGE-W3 flip all nine MTG_W3OFF_HAVE switches to 1
+a8d45e6b9 <- (fix-up) PREMERGE-W3-SIZE markers on both Permanent asserts
+1386ea717 <- (fix-up) PREMERGE-W3 FcDiagMembers.inc W3 GameState members + header restored
+92e16ff09 <- (fix-up) PREMERGE base defect: audit_viewer_decisions.py parse errors x2 (drop on rebase if ctl-premerge fixes it)
+a665f3ca2 <- (fix-up) PREMERGE-W3 test_w3_off bit-field CHECKs static_cast<bool> (GCC), 3 sites

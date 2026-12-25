@@ -1,0 +1,67 @@
+{
+  "name": "Waterlogged Teachings // Inundated Archive",
+  "scryfall": {
+    "mana_cost": "{3}{U/B} // (land)",
+    "type_line": "Instant // Land",
+    "oracle_text": "FRONT Waterlogged Teachings {3}{U/B} Instant: Search your library for an instant card or a card with flash, reveal it, put it into your hand, then shuffle.\nBACK Inundated Archive, Land: This land enters tapped. {T}: Add {U} or {B}.",
+    "pt": null
+  },
+  "tier": "Tier 2 only through the shared 'Flash' pseudo-name (mystical-teachings.json); otherwise Tier 1. FRONT = Mystical Teachings' tutor without flashback (tutor_to_hand + tutor_types [Instant, Flash] + tutor_shuffle_after) with a HYBRID {U/B} pip (hybrid mana costs exist: {2}{W/U}, {1}{R/W} ... in cards.json). BACK = the existing spell//land MDFC synthesis with the Legion Leadership // Legion Stronghold shape: mdfc_back_name + mdfc_back_produces [U, B] + mdfc_back_enters_tapped (CardDatabase.h:176-177, 5199). The duel end-step window takes the front through IsInstantTutor (no X, no target, draw 0), priced EffectiveSpellCostFor(caster) incl. Semblance Anvil.",
+  "goldfish_behaviour": "Four flexible slots: a tapped U/B land on turns 1-3 (the deck runs only 25-ish real lands and wants 5-7 mana for Revelation / Dig / buyback Sprout Swarm), or a 4-mana instant tutor later ({1}{U/B} under one Anvil imprinting an instant, {U/B} under two). Same targets as Mystical Teachings (Sprout Swarm, Whir, Enlightened Tutor, Cunning Wish, Dig, Revelation, a reshuffled Nexus of Fate). Land enumeration offers the back face as the land drop (the MDFC back trick), so land-vs-spell is a searched decision; keep evaluation counts it as a land (existing MDFC behaviour). Not counted as a land in the library for 'lands in deck' purposes beyond what the existing MDFC route does.",
+  "duel_behaviour": "As Mystical Teachings: the front at the other side's END STEP (existing OwnActionOptions tutor option, searched pick), counterable by the active side (WP-C3). The land face is played on our own turn only (land drops are sorcery-speed). The hybrid pip lets a U-only or B-only board cast it (CanPayLive must accept either colour for {U/B}: the existing hybrid payer). Reveal not public (E27).",
+  "cards_json_entry": {
+    "name": "Waterlogged Teachings",
+    "mana_cost": "{3}{U/B}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Search your library for an instant card or a card with flash, reveal it, put it into your hand, then shuffle. [Modal double-faced SPELL//LAND (back: Inundated Archive -- Land, 'This land enters tapped. {T}: Add {U} or {B}.'), synthesized by the MDFC back trick (mdfc_back_name / mdfc_back_produces [U, B] / mdfc_back_enters_tapped, the Legion Leadership precedent): land enumeration offers the back as the land drop, so spell vs land is a searched choice; the card counts as a land for keep evaluation. FRONT: Mystical Teachings' tutor (tutor_to_hand + tutor_types [Instant, Flash], 'Flash' = CardMatchesTypeName's keyword pseudo-name; every legal name a searched variant; then shuffle). Hybrid {U/B}: either colour pays it. Instant speed: own main phases in goldfish (main 2 = the passive-opponent end step, disclosed); duel: also the other side's end step (OwnActionOptions). [PARTIAL: 'reveal' -- not public to the duel opponent model (E27).]]",
+    "template": "custom",
+    "parameters": {
+      "tutor_to_hand": true,
+      "tutor_types": ["Instant", "Flash"],
+      "tutor_shuffle_after": true,
+      "mdfc_back_name": "Inundated Archive",
+      "mdfc_back_produces": ["U", "B"],
+      "mdfc_back_enters_tapped": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "CardMatchesTypeName",
+      "what": "The 'Flash' pseudo-name, landed ONCE with Mystical Teachings (see mystical-teachings.json).",
+      "why": "'or a card with flash'."
+    },
+    {
+      "file": "none (verify)",
+      "function_or_struct": "MDFC back synthesis + hybrid front pip",
+      "what": "VERIFY: (1) the synthesized 'Inundated Archive' face is a two-colour land entering tapped (Legion Stronghold proves R/W); (2) the front's hybrid {U/B} is payable by U alone and by B alone in EffectiveSpellCostFor / CanPayLive (duel) and the subset payer (own turn); (3) a Semblance Anvil's generic reduction leaves the hybrid pip intact ({3}{U/B} -> {1}{U/B}); (4) scripts/scryfall_check / audit_card_fields accept the MDFC mana_cost written as the FRONT cost (the existing MDFC entries do this).",
+      "why": "Data-only card; the hybrid pip on an MDFC tutor is a new combination of existing pieces."
+    }
+  ],
+  "viewer_decisions": [
+    { "choice": "play as land (Inundated Archive) vs keep as the spell", "bucket": "A", "wiring": "main_phase plans: the land drop menu already lists the MDFC back face." },
+    { "choice": "which instant / flash card to fetch", "bucket": "A", "wiring": "tutor_target plan variants; duel EndStep OwnerChoose." },
+    { "choice": "which colour Inundated Archive taps for", "bucket": "A", "wiring": "mana payment (standing mana-payment exemption)." }
+  ],
+  "search_decisions": [
+    { "decision": "land vs spell", "how searched": "the land-drop axis (MDFC back) vs keeping it for the cast; both in the plan enumeration." },
+    { "decision": "tutor target", "how searched": "Plan::tutor_choice; OwnerChoose in the duel end step." }
+  ],
+  "tests": [
+    { "what": "Land enumeration offers 'Inundated Archive' from a hand holding Waterlogged Teachings; played, it enters tapped and later taps for U or B.", "fails_without": "mdfc_back_* params" },
+    { "what": "Cast with only Swamps + one Island ({3}{U/B} paid with B for the hybrid) fetches an instant and shuffles.", "fails_without": "hybrid pip unsupported on this path" },
+    { "what": "Same tutor filter test as Mystical Teachings (instant + flash creature admitted, sorcery rejected).", "fails_without": "'Flash' pseudo-name" }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Mystical Teachings (this deck): the tutor + 'Flash' filter",
+    "Legion Leadership // Legion Stronghold, Silundi Vision, Jwari Disruption (Atemsis drafts): the spell//land MDFC shape",
+    "Cunning Wish (this deck): the duel EndStep tutor window"
+  ],
+  "risks": [
+    "Keep evaluation: four MDFCs that count as lands can make a 2-real-land hand look keepable; the mulligan profile (generated later) is what prices it. Nothing to change in the card.",
+    "The front's hybrid pip and Anvil: the reduction applies to GENERIC only; a {U/B} pip must never be absorbed as generic by the reducer (the existing hybrid side tables are indexed against flat ints -- the kicker face code warns about this; no kicker here, so no throw)."
+  ]
+}

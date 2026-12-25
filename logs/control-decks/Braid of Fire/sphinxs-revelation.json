@@ -1,0 +1,104 @@
+{
+ "name": "Sphinx's Revelation",
+ "decks": [
+  "Braid of Fire",
+  "Reduce Cost Instants"
+ ],
+ "scryfall": {
+  "mana_cost": "{X}{W}{U}{U}",
+  "type_line": "Instant",
+  "oracle_text": "You gain X life and draw X cards.",
+  "pt": null
+ },
+ "tier": "Tier 2: the draw_x template (Stroke of Genius / Braingeyser; PerformDrawX, DrawXCandidates, the x_value viewer decision) with ONE new rider, draw_x_gain_life_x ('you gain X life' before the draw). cast_lifegain_equals_x (Consuming Corruption) is NOT reusable: it is read only inside the direct-damage resolver. No target (always the caster), so draw_target_player stays false and the AccomplishedAlchemist signature (draw_target_player || storm) is not crossed.",
+ "goldfish_behaviour": "A big draw spell. X is searched from DrawXCandidates' self set (our library cap, half of it, 1..3; every X under MTG_UNPRUNED), capped by library size because an over-draw loses (CR 104.3c). In goldfish the life gain changes nothing (our life is never threatened; no lifegain payoff in either deck), and instant speed is equivalent to a main-phase cast. Reduce Cost Instants: Semblance Anvil imprinting an instant makes it cost {2} less (the reduction comes off the generic part including X, CR 601.2f). Braid of Fire: X may be paid with Braid's upkeep {R} (W/U/U still need other sources) if the upkeep action window exists (agent A).",
+ "duel_behaviour": "The classic draw-go finisher of the control turn: cast at the opponent's END STEP for X with counter mana held during their turn. Today OwnActionOptions (b) IsInstantDraw rejects {X} cards (OpponentResponses.cpp ~2512 on wip/ctl-premerge e869c4072), so the duel would only cast it in our own main phase. Needs the shared END-STEP X-INSTANT option (SC1): one Option per DrawXCandidates self value, spell_def set so the active side's counters may answer it, resolve_own = gain X then draw X on our state. Life gain matters in the duel (Burn, Stompy races).",
+ "cards_json_entry": {
+  "name": "Sphinx's Revelation",
+  "mana_cost": "{X}{W}{U}{U}",
+  "types": [
+   "Instant"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "You gain X life and draw X cards. [All clauses modelled. draw_x template, caster only (no target): one shared resolver gains X life (draw_x_gain_life_x) then draws X (PerformDrawX; an over-draw loses, so the X candidates are capped at the library). X is SEARCHED (DrawXCandidates' self set; every X under MTG_UNPRUNED); the human picks X in the x_value decision. Cost reducers (Semblance Anvil) apply to the generic part including X. In the duel also cast at the opponent's end step (the shared X-instant end-step option).]",
+  "template": "draw_x",
+  "parameters": {
+   "draw_x_gain_life_x": true
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h/.cpp",
+   "function_or_struct": "CardParams::draw_x_gain_life_x",
+   "what": "New bool, parsed; load error unless template draw_x.",
+   "why": "The life clause."
+  },
+  {
+   "file": "src/core/SpellEffects.h (beside PerformDrawX ~76972)",
+   "function_or_struct": "new PerformDrawXSpell(state, controller, def, target_opponent, x)",
+   "what": "If def.params.draw_x_gain_life_x: GainLife(controller, x) (x > 0) then PerformDrawX. Called by EffectHandler::ResolveDrawX (~1465) and the rollout's ApplyPlanDirect DrawX branch.",
+   "why": "Lockstep: one body for both worlds (the existing PerformDrawX contract)."
+  },
+  {
+   "file": "src/ai/duel/OpponentResponses.cpp OwnActionOptions",
+   "function_or_struct": "new (b-X) END-STEP X-instant option (SC1)",
+   "what": "For an instant draw_x card (self draw) and the X modal draw cards: one Option per X from the provider's DrawXCandidates (self), cost = EffectiveSpellCostFor + X, CanPayLive; pay/resolve_own split as (b).",
+   "why": "Draw-go."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp / DecisionProviders",
+   "function_or_struct": "lifegain readers",
+   "what": "VERIFY only: GainLife fires the lifegain watchers in both worlds (no deck here has one).",
+   "why": "Completeness."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "X",
+   "bucket": "A",
+   "wiring": "x_value decision (g_play_x_value_chooser, draw_target self); summary 'Sphinx's Revelation (X chosen at cast)'. Cosmetic: the consequence line may add 'gain X life'."
+  },
+  {
+   "choice": "Duel: cast at the opponent's end step, and X",
+   "bucket": "A",
+   "wiring": "duel_window end-step option per X (or one option + the x_value dialog for a human responder)."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Cast or not, when, and X",
+   "how searched": "DrawX cast variants per X candidate in CollectActions; duel end-step options per X; the breakpoint re-solve after the draw (IsSelfDrawXCast, TurnSolver ~40480) plays what was drawn."
+  }
+ ],
+ "tests": [
+  {
+   "what": "X=4: life +4, hand +4, library -4; executor and rollout identical",
+   "fails_without": "draw_x_gain_life_x in the shared resolver"
+  },
+  {
+   "what": "X capped at library size in the candidate set; X > library (unpruned) loses",
+   "fails_without": "existing DrawX cap (regression guard)"
+  },
+  {
+   "what": "Semblance Anvil imprinting an instant: max X rises by 2 on the same lands",
+   "fails_without": "reducer applied to the X cost (verify)"
+  },
+  {
+   "what": "Duel: end-step Revelation option with X candidates; countered -> no life, no draw",
+   "fails_without": "SC1 (b-X)"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Drown in Dreams (SC1; X sets)",
+  "Stroke of Genius / Braingeyser (draw_x)",
+  "Comet Storm (agent A, X instant)",
+  "Braid of Fire upkeep window (X payable with {R})",
+  "Semblance Anvil (cost reduction, Reduce Cost Instants + Braid)"
+ ],
+ "risks": [
+  "DrawXCandidates' self set is an existing provider restriction; in the duel a smaller X that keeps counter mana up is a real line and is in the set (1..3).",
+  "Do not set draw_target_player (would cross the AccomplishedAlchemist signature and offer an opponent target the card does not have)."
+ ]
+}

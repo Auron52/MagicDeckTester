@@ -1,0 +1,115 @@
+{
+  "name": "Reinforced Ronin",
+  "scryfall": {
+    "mana_cost": "{R}",
+    "type_line": "Artifact Creature — Human Samurai",
+    "oracle_text": "Haste\nAt the beginning of your end step, return this creature to its owner's hand.\nChannel — {1}{R}, Discard this card: Draw a card.",
+    "pt": "2/2",
+    "rulings": [
+      "2022-02-18 Discarding the card is part of the cost to activate a channel ability.",
+      "2022-02-18 If a channel ability requires a target, you may not activate it without a target just to discard the card."
+    ]
+  },
+  "tier": "Tier 2. (1) The end step return = endstep_return_self_to_hand \"controller\" (the shared END-STEP SELF-BOUNCE CORE, glitterfang.json). (2) Channel {1}{R}, discard: draw a card. The existing channel path is damage-only (channel_cost + channel_damage, Twinshot Sniper: TurnSolver.cpp:59884, SpellEffects.h:34124). The effect is exactly cycling's, so REUSE the cycling machinery (cycling_cost {1}{R}: hand activation, draw breakpoint / re-solve, the duel's end-step cycling window at OpponentResponses.cpp:2369) with a new bool cycling_is_channel that keeps it out of every CYCLING-specific reader: FireCycleWatchers (Drannith Stinger), reduces_cycling_activation, Unpredictable Cyclone's 'cycling ability' replacement, and any 'cycled' event or log. It still counts as a DISCARD for the cards_cycled_or_discarded_this_turn counter (Hollow One), which is correct. (3) It is an ARTIFACT creature (existing type): a Confusion entrant that can take an opposing artifact (Aether Vial, Sol Ring, Myr tokens, artifact lands) as well as a creature. Haste is an existing keyword.",
+  "goldfish_behaviour": "A 1-mana 2/2 haste attacker that returns to hand at our end step and is recast each turn (2 damage per turn per copy, a Myr per cast with Genesis Chamber untapped). Late in the game, or when flooded, it is a {1}{R} cycler from hand (channel: draw a card). The search chooses cast vs channel. Four copies. Goldfish edge case: because it is an ARTIFACT creature, if the passive opponent holds an artifact land (Ancient Den / Tree of Tales in 2 of the 50 pool lists) and Confusion is out, Ronin entering MUST be swapped for that land (mandatory). It then returns to our hand at the PASSIVE OPPONENT's end step ('your end step' = its controller's), and we keep the land. Under Mycosynth Lattice the same happens with any opposing land. Not second-main relevant in goldfish. The channel is a draw breakpoint: a land or creature drawn can still be played the same turn, which the cycling machinery already re-solves.",
+  "duel_behaviour": "Like Fleeting Effigy (a recurring 2/2 haste attacker that dodges sorcery-speed removal; once swapped by Confusion it stays with the opponent through THEIR turn and returns to us at their end step) but without the pump. In exchange it is an ARTIFACT creature, so as Confusion fodder it can take Merfolk's Aether Vial or Stompy's Sol Ring and Myr tokens as well as creatures. Being an artifact also exposes it to artifact removal and to Karn's static if the opponent ever controls a Karn (no activated abilities on the battlefield anyway; channel works from the hand, which no static stops). The channel is an instant-speed draw: the duel's existing end-step cycling window offers it on the opponent's end step (draw-go), and after a cast that would remove our cycling-draw replacer (n/a here). Holding R+1 open for it at the opponent's end step is a searched option, never forced. A Pithing Needle naming it stops the channel (Needle names a card in any zone, CR 602.2; the existing hand-ability check OpponentResponses.cpp:220).",
+  "cards_json_entry": {
+    "name": "Reinforced Ronin",
+    "mana_cost": "{R}",
+    "types": [
+      "Artifact",
+      "Creature"
+    ],
+    "subtypes": [
+      "Human",
+      "Samurai"
+    ],
+    "keywords": [
+      "Haste"
+    ],
+    "power": 2,
+    "toughness": 2,
+    "oracle_text": "Haste\nAt the beginning of your end step, return this creature to its owner's hand.\nChannel — {1}{R}, Discard this card: Draw a card. [END-STEP SELF-BOUNCE CORE (control batch 5): endstep_return_self_to_hand \"controller\" = at its CONTROLLER's end step, to its OWNER's hand (swapped to the opponent by Confusion in the Ranks, it stays with them through their turn and returns to OUR hand at THEIR end step). CHANNEL as cycling machinery: cycling_cost {1}{R} + cycling_is_channel (a hand activation, discard as cost, draw one; the draw re-solves the turn; offered in the duel's end-step instant window). It is NOT cycling: excluded from cycle watchers (Drannith Stinger), cycling cost reducers and Unpredictable Cyclone's replacement. It IS a discard (Hollow One's counter). An ARTIFACT creature: a Confusion exchange entrant able to take an opposing artifact or creature.]",
+    "template": "custom",
+    "parameters": {
+      "endstep_return_self_to_hand": "controller",
+      "cycling_cost": "{1}{R}",
+      "cycling_is_channel": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams + BuildParamsFromJson",
+      "what": "New bool cycling_is_channel (default false: every existing cycler byte-identical).",
+      "why": "Distinguish channel from cycling on the shared machinery."
+    },
+    {
+      "file": "src/core/SpellEffects.h + TurnSolver.cpp + OpponentResponses.cpp",
+      "function_or_struct": "FireCycleWatchers (all three cycle sites: executor / rollout / human play), the reduces_cycling_activation cost reducer, the cycle_draw_exile_shared_type_freecast replacement (Unpredictable Cyclone), any cycling-named event text / log / viewer label",
+      "what": "Skip a card with cycling_is_channel in every CYCLING-specific reader; keep the discard counter (cards_cycled_or_discarded_this_turn) and the draw. Label the action 'Channel' (plan tag '(channel: draw)', event text 'Reinforced Ronin: channel -- draw a card').",
+      "why": "Faithful: channel is not cycling; nothing in this deck reads cycling, but the shared machinery must not lie to a future deck (or to an opponent's Cyclone replacement, which reads 'a cycling ability of another nonland card' and is the replacer's own controller's only, so it is a risk only for a mixed list)."
+    },
+    {
+      "file": "(shared) END-STEP SELF-BOUNCE CORE",
+      "function_or_struct": "glitterfang.json",
+      "what": "No Ronin-specific code ('controller' form).",
+      "why": "-"
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp",
+      "function_or_struct": "Hand-ability candidate lists / discard ladders",
+      "what": "VERIFY that the deck's provider treats Ronin in hand as both a castable creature and a {1}{R} cycler, and that the discard/bottoming buckets (USER-owned) see it. No root change.",
+      "why": "Reuse check."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Cast Ronin vs channel it (and when)",
+      "bucket": "A (main_phase plan variants: the cycling action shape, labelled Channel; duel end-step instant window option)",
+      "wiring": "Existing cycling plan action; label only."
+    },
+    {
+      "choice": "End-step return",
+      "bucket": "none (mandatory)",
+      "wiring": "Shared registry line."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast (attack / Confusion fodder / Myr) vs channel for a card",
+      "how searched": "Both are actions in the main-phase search; channel also in the duel end-step window."
+    },
+    {
+      "decision": "Which opposing artifact or creature the exchange takes",
+      "how searched": "Confusion core pins."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Unit: channel from hand pays {1}{R}, discards Ronin, draws one; a Drannith Stinger on our battlefield does NOT trigger; Hollow One's discard counter increments.",
+      "fails_without": "cycling_is_channel exclusions"
+    },
+    {
+      "what": "Unit: Ronin is an artifact (HasType Artifact) and, with Confusion out, is swapped for an opposing Ancient Den in goldfish (mandatory), returning to our hand at the passive opponent's end step.",
+      "fails_without": "Exchange core + 'controller' timing in OpponentEndStepHalf"
+    },
+    {
+      "what": "Unit: Ronin attacks for 2 and returns at our end step.",
+      "fails_without": "Self-bounce core"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "glitterfang.json / fleeting-effigy.json (END-STEP SELF-BOUNCE CORE)",
+    "confusion-in-the-ranks.json (artifact-creature exchange entrant)",
+    "genesis-chamber.json (nontoken creature entrant)",
+    "Twinshot Sniper (the damage-only channel path; NOT reused because the effect here is a draw)",
+    "Any future channel-draw card (Kamigawa: Neon Dynasty channel cards whose channel effect is 'draw' can reuse cycling_is_channel)"
+  ],
+  "risks": [
+    "If an integrator instead extends Twinshot's channel path with a draw, it must re-implement the draw breakpoint and the duel window that cycling already has. Reusing cycling is the smaller change.",
+    "Pithing Needle naming Reinforced Ronin must stop the channel (a hand ability, CR 602.2). The existing Needle hand-ability check covers cycling; confirm it covers cycling_is_channel too.",
+    "Do NOT list 'Channel' in keywords: KeywordFromString (CardDatabase.cpp:1452) throws 'Unknown keyword' on it (Twinshot Sniper omits it too). Add it to the keyword table only if a reader needs it."
+  ]
+}

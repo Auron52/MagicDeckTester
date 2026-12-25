@@ -1,0 +1,75 @@
+{
+  "name": "Cityscape Leveler",
+  "deck": "Confusion (SIDEBOARD, reachable only through Karn, the Great Creator -2)",
+  "scryfall": {
+    "mana_cost": "{8}",
+    "type_line": "Artifact Creature — Construct",
+    "oracle_text": "Trample\nWhen you cast this spell and whenever this creature attacks, destroy up to one target nonland permanent. Its controller creates a tapped Powerstone token.\nUnearth {8}",
+    "pt": "8/8"
+  },
+  "tier": "Tier 2/3. Existing: trample, the 8/8 body, UNEARTH ({8}) fully modelled (Hellspark Elemental's unearth_cost -> Action::Kind::Unearth, ApplyUnearth, Permanent::unearthed: haste, exile at the next end step, the leave-the-battlefield replacement on both the sacrifice and destroy routes). Close precedents for the trigger: Ulamog, the Infinite Gyre's cast_trigger_destroy_target_permanents (a MANDATORY N-target destroy over every permanent) and Hullbreaker / Brinelin's 'up to one target nonland permanent' cast trigger with decline (cast_trigger_bounce_nonland, Plan::cast_trigger_target_choice). NEW: (1) the 'up to one target NONLAND permanent' DESTROY variant, on cast AND on every attack (the attack trigger is a new attack-trigger payload beside annihilator / attack_exile_defender_top; the unearthed Leveler's attack trigger fires -- ruling; its cast trigger does not fire on unearth -- ruling). (2) The rider 'its controller creates a tapped Powerstone token' -- a NEW predefined token (artifact, subtype Powerstone, '{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.') with restricted mana (the restricted-mana machinery: mana_only_spell_min_mv / colored_creature_only / RestrictedManaUsable reading PayingSpellCard), created for the TARGET'S CONTROLLER: usually the opponent, which in the duel is a cross-side GIFT token (Terastodon's Elephant precedent, DuelChannel.h:75 / DuelView.h:112). Ruling: the Powerstone comes even if the permanent is not destroyed (indestructible); none if the target became illegal (the trigger does nothing).",
+  "goldfish_behaviour": "An 8-mana 8/8 trampler: Karn -2 fetches it, the deck's ramp (Utopia Sprawl, Wild Growth, Cultivate, Boros Garrison, Jetmir's Garden) casts it. Cast trigger: the passive opponent controls no nonland permanents (or only lands), so the legal targets are OUR nonland permanents or none ('up to one': declining is always offered). Destroying our own permanent yields a tapped Powerstone for us ({C} for artifact spells / any ability: it can pay Leveler's own unearth {8}, Genesis Chamber, Relic's {1}, Treasure Vault's {X}{X}, Fleeting Effigy's pump). Usually dominated by declining, but not provably (a destroyed own creature goes to the graveyard, where Portal to Phyrexia can reanimate it, and the Powerstone is real mana), so it stays searched; provider ORDER: decline first. Attack: 8 trample per swing, and each attack trigger again offers an own target or decline. Unearth {8} from our graveyard (after a discard or a death): a hasty 8/8 trample swing, exiled at the end step -- face up in exile, so Karn -2's exile half can return it to hand for a recast. Under Confusion in the Ranks with a passive opponent: no exchange target. Second-main relevant: cast it in main 1 to keep the attack option open next turn (it has no haste); unearth in main 1 to attack (sorcery speed).",
+  "duel_behaviour": "Repeatable removal: on cast and on each attack, destroy the opponent's best nonland permanent (Parallax Wave, Opalescence, Chandra, Lord of Atlantis, Sol Ring, Unpredictable Cyclone). Each kill gives the opponent a tapped Powerstone (+1 colourless next turn for their artifact spells and ANY activated ability: Grim Lavamancer's {R} needs red, so only generic parts; Sol Ring / artifact spells). While we control Karn, the Great Creator the gift is worthless to them: the Powerstone's {T} is an activated mana ability of an artifact they control, which Karn's static blocks ('anything with a colon', Karn ruling). The cast trigger resolves BEFORE the Leveler (it is above it on the stack), so it happens even if the Leveler is countered (Remand from Cyclone). Confusion in the Ranks is the big interaction: (a) the Powerstone entering under the opponent's control triggers Confusion, and THEY choose one of our permanents that shares a type (artifact; under Lattice anything) to swap for it; (b) the Leveler entering (artifact + creature) forces US to exchange it for an opposing artifact or creature if one exists -- so the cast trigger should usually kill their last creature/artifact first, and the search must see that. Unearthed Leveler: if exchanged away it is still exiled at the end step (the delayed trigger follows the object). Opponent responses: the attack trigger is a stack object the duel lacks a trigger window for (respond with instant removal before it resolves: the general trigger-window gap).",
+  "cards_json_entry": {
+    "name": "Cityscape Leveler",
+    "mana_cost": "{8}",
+    "types": ["Artifact", "Creature"],
+    "subtypes": ["Construct"],
+    "keywords": ["Trample"],
+    "power": 8,
+    "toughness": 8,
+    "oracle_text": "Trample\nWhen you cast this spell and whenever this creature attacks, destroy up to one target nonland permanent. Its controller creates a tapped Powerstone token.\nUnearth {8} [cast_trigger_destroy_nonland_up_to_one + attack_trigger_destroy_nonland_up_to_one: the Hullbreaker 'up to one nonland' target axis (either side, decline always offered; Plan::cast_trigger_target_choice / an attack-trigger target pin), DESTROY semantics (Ulamog Gyre: indestructible = legal no-op, death through OnCreatureDies, unearthed objects exiled instead); then destroyed_controller_creates_powerstone: the TARGET'S controller (on resolution, if the target is still legal -- even if not destroyed) creates a TAPPED 'Powerstone Token' (duel: a cross-side gift token when that is the opponent). The cast trigger does NOT fire on unearth; the attack trigger does. Unearth {8}: existing unearth_cost route (haste, exile at next end step, exile replacement); Karn -2's exile half can return the exiled card. Confusion: SIDEBOARD, reachable by Karn, the Great Creator -2.]",
+    "template": "custom",
+    "parameters": {
+      "cast_trigger_destroy_nonland_up_to_one": true,
+      "attack_trigger_destroy_nonland_up_to_one": true,
+      "destroyed_controller_creates_powerstone": true,
+      "unearth_cost": "{8}"
+    }
+  },
+  "token_definition_needed": {
+    "name": "Powerstone Token",
+    "mana_cost": "",
+    "types": ["Artifact"],
+    "subtypes": ["Powerstone"],
+    "keywords": [],
+    "oracle_text": "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell. [Token definition (never in a decklist). Created TAPPED by Cityscape Leveler (entering tapped is the creator's instruction, NOT part of the token -- ruling). Restricted mana: mana_not_for_nonartifact_spells -- pays artifact SPELLS and ANY activated ability's cost (unearth, equip, Relic, Treasure Vault, firebreathing), never a nonartifact spell. Artifact type checked on the spell being cast (Mycosynth Lattice does not make spells artifacts -- it affects permanents only).]",
+    "template": "custom",
+    "parameters": { "mana_rock": true, "produces": ["C"], "mana_not_for_nonartifact_spells": true }
+  },
+  "cpp_changes": [
+    { "file": "src/cards/CardDatabase.h / .cpp + src/cards/data/cards.json", "function_or_struct": "CardParams: bool cast_trigger_destroy_nonland_up_to_one, attack_trigger_destroy_nonland_up_to_one, destroyed_controller_creates_powerstone, mana_not_for_nonartifact_spells; token def 'Powerstone Token'", "what": "Parse; audited-params; play digest; token def marked never-in-decklist (as Treasure Token). Load check: destroyed_controller_creates_powerstone requires one of the two destroy triggers.", "why": "Data hooks." },
+    { "file": "src/core/SpellEffects.h FireOnCastTriggers (beside cast_trigger_destroy_target_permanents / cast_trigger_bounce_nonland)", "function_or_struct": "ResolveLevelerDestroy(state, controller, target_number, src)", "what": "Target from the searched cast-trigger rank pin (0 = decline). Legal set: every NONLAND permanent either side, minus opposing hexproof / shroud (OpposingHexproof, CreatureHasShroud) and protection from artifacts (the source is a colourless artifact: colour protection never applies). On resolution: if target still legal: destroy through the shared destroy route (DestroyRemoveTogether / DestroyFireTogether: indestructible stays, unearthed exiled, death triggers), then CreatePowerstoneToken(state, target_controller, tapped=true) regardless of whether it was destroyed (ruling).", "why": "Cast trigger." },
+    { "file": "src/ai/Combat.cpp + src/core/SpellEffects.h (attack-trigger site beside ApplyAnnihilator / attack_exile_defender_top) + TurnSolver PendingAttack*", "function_or_struct": "attack trigger, both worlds in lockstep", "what": "At declare attackers, for each attacking Leveler: the same ResolveLevelerDestroy with an attack-trigger target pin (new Plan field attack_trigger_target_choice, one digit per attacking Leveler; or reuse the cast-trigger rank encoding). The kill lands BEFORE blockers (a destroyed would-be blocker cannot block).", "why": "Attack trigger." },
+    { "file": "src/core/SpellEffects.h", "function_or_struct": "CreatePowerstoneToken(state, controller, tapped) (the CreateTreasureTokens shape) + restricted mana", "what": "Push a 'Powerstone Token' artifact (subtypes Powerstone, is_token, tapped=true) THROUGH the enter cascade (Confusion in the Ranks must see an artifact entering -- shared fix E1 with CreateTreasureTokens). Restricted mana: add mana_not_for_nonartifact_spells to RestrictedManaUsable / ProducesForPayment: usable when the payment is an ACTIVATED ability (any), or a spell whose card HasType(Artifact); excess floats in a restricted reserve (the floating_bigspell_mana precedent), never as general float.", "why": "The Powerstone and its restriction." },
+    { "file": "src/duel/DuelChannel.cpp / DuelView.h / DuelRunner.cpp", "function_or_struct": "gift token (Terastodon Elephant route)", "what": "A Powerstone created for the opponent on our turn crosses as a gift token (tapped) into the opponent's real state; their payer then uses it with the restriction; our forecast prices it (+1 restricted mana next turn). Under our Karn their Powerstone's mana ability is blocked (ActivationBlocked at EffectiveProducesFor -- Karn draft).", "why": "Cross-side token creation." },
+    { "file": "src/ai/TurnSolver.cpp CollectActions cast loop + Plan / rollout", "function_or_struct": "cast-trigger target fan", "what": "On casting Leveler, one variant per legal nonland target class (identity fold of interchangeable permanents) + decline. A provider may ORDER (opposing permanents by threat, decline before own targets), never drop. Attack-trigger targets likewise in the attack plan.", "why": "Searched targets; decline always offered." },
+    { "file": "src/ai/duel/OpponentResponses.cpp", "function_or_struct": "opponent responses", "what": "The cast trigger and the Leveler spell are separate stack objects: a counterspell (Remand) targets the Leveler only; the cast trigger still resolves. Make sure CounterOptions do not treat the cast trigger as part of the spell.", "why": "Rules fidelity in the duel." }
+  ],
+  "viewer_decisions": [
+    { "choice": "Cast-trigger target (any nonland permanent either side) or no target", "bucket": "A if the Hullbreaker cast-trigger board picker with '(no target)' is reusable for a destroy; else B", "wiring": "Board picker filtered to nonland permanents + (no target)." },
+    { "choice": "Attack-trigger target each attack, or no target", "bucket": "B (new attack-trigger target chooser)", "wiring": "Board picker at declare attackers." },
+    { "choice": "Unearth {8}", "bucket": "A (existing unearth verb)", "wiring": "Existing (main.cpp Kind::Unearth)." },
+    { "choice": "Spend Powerstone mana", "bucket": "A (payment)", "wiring": "Payer respects the restriction." },
+    { "choice": "Karn -2 pin 'Cityscape Leveler' / 'EX:Cityscape Leveler' after an unearth", "bucket": "A", "wiring": "Existing." }
+  ],
+  "search_decisions": [
+    { "decision": "Cast-trigger target or decline", "how searched": "Cast variants per target class + decline (Plan::cast_trigger_target_choice)." },
+    { "decision": "Attack with Leveler and the attack-trigger target", "how searched": "Attack plan; per-attack target digit + decline." },
+    { "decision": "Hard-cast vs unearth vs Karn-recast", "how searched": "Ordinary action enumeration." }
+  ],
+  "tests": [
+    { "what": "Unit: cast Leveler with the opponent controlling Parallax Wave -> variant 'destroy Wave' kills it and the opponent gets a TAPPED Powerstone; 'no target' variant exists; a land is never a legal target.", "fails_without": "cast_trigger_destroy_nonland_up_to_one + Powerstone" },
+    { "what": "Unit: unearth Leveler -> no cast trigger; attack -> attack trigger fires; end step -> Leveler in exile; KarnWishPins lists 'EX:Cityscape Leveler'.", "fails_without": "attack trigger + unearth path" },
+    { "what": "Unit: Powerstone mana cannot pay a nonartifact spell (Cultivate) but pays Genesis Chamber, Relic's {1}, unearth {8}.", "fails_without": "mana_not_for_nonartifact_spells in RestrictedManaUsable" },
+    { "what": "Unit: target an indestructible permanent -> not destroyed, Powerstone still created.", "fails_without": "Powerstone independent of the destroy result" },
+    { "what": "Unit (with Confusion): Powerstone created for the opponent triggers Confusion for them.", "fails_without": "enter cascade in CreatePowerstoneToken (E1)" }
+  ],
+  "deferrals": [],
+  "shared_with": ["Ulamog, the Infinite Gyre (cast-trigger destroy)", "Hullbreaker Horror / Brinelin (up-to-one nonland cast-trigger target axis with decline)", "Hellspark Elemental (unearth route)", "Terastodon (gift token to the opponent)", "Troyan / Unclaimed Territory (restricted-mana machinery)", "Treasure Vault (token enter cascade, E1)", "Karn, the Great Creator (exile half recursion; static blocks the opponent's Powerstone)", "Confusion in the Ranks (Powerstone and Leveler entering both trigger exchanges)", "Portal to Phyrexia (a 9-drop sibling; reanimation can return a destroyed Leveler)"],
+  "risks": [
+    "Attack-trigger target encoding: a new Plan field must be folded into dedup / TT keys and DuelWire.",
+    "Powerstone restriction: a leak (paying a nonartifact spell) would overvalue Leveler kills for the opponent and our own own-target lines.",
+    "Confusion ordering: the Powerstone's Confusion trigger is chosen by the OPPONENT (its controller) -- the opponent's process must make that choice in the duel; in goldfish a passive opponent would never get one unless we target it."
+  ]
+}

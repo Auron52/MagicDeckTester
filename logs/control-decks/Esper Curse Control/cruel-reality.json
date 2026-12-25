@@ -1,0 +1,119 @@
+{
+ "name": "Cruel Reality",
+ "scryfall": {
+  "mana_cost": "{5}{B}{B}",
+  "type_line": "Enchantment — Aura Curse",
+  "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, that player sacrifices a creature or planeswalker of their choice. If the player can't, they lose 5 life.",
+  "pt": null,
+  "verified_against_scryfall": true
+ },
+ "tier": "Tier 3: the existing P14 enchant-player Aura (enchant_player, Permanent::chosen_player) plus the NEW shared EPU trigger set (a trigger on the ENCHANTED player's upkeep, which is the passive opponent's notional upkeep in goldfish and the other process's real upkeep in the duel). The effect itself is Tier 2: an edict of the victim's choice over creatures AND planeswalkers, else life loss 5.",
+ "goldfish_behaviour": "Cast at the passive opponent (P14 cast variant per player, opponent first). At each of the opponent's notional upkeeps (RunTurnFrom opponent_turn + the rollout twin): if they control a creature or planeswalker (the scheduled spawn bodies), they sacrifice one -- the PASSIVE OPPONENT's own choice, not our search window: the Fleshbag/Mogis passive rule (a token/spawn first, then lowest power; spawns are vanilla and never attack or block, so every choice is equivalent); otherwise they LOSE 5 life (life loss, not damage: no prevention). With Supreme Verdict / Swords / Porphyry Nodes clearing the spawn bodies it is a 5-per-turn clock; Curse of Misfortunes can PUT it (no 7-mana cast). Cursing ourselves is legal (searched, ordered last): we control no creature or planeswalker except Unbinding's stolen bodies, so it costs us 5 per own upkeep.",
+ "duel_behaviour": "A recurring edict that the opponent cannot dodge with one creature: at the start of each of their turns they sacrifice a creature or planeswalker of THEIR choice, else lose 5. Resolved in the ENCHANTED player's process at their real upkeep (EPU scope), so the choice is theirs and SEARCHED there on their upkeep boundary axis (the DothUpkeepCursor ordinal stream used by Varchild's War-Riders' pay-or-sacrifice pin, WP20 / P17): menu = one option per identity class of their creatures and planeswalkers (LeastPowerDestroyClasses-style fold), ordered least-valuable first by their provider. Their sacrifice crosses to us as a projection diff (MsgKind::Sacrifice via DuelLeave::Sacrifice), their life loss as their public life. In OUR lookahead their choice is the opponent model's pick (a forecast hook, least valuable by their eval), not a decision in our window. Our curse triggers resolve BEFORE their own upkeep triggers (APNAP: we are the nonactive player). The Curse spell itself can be countered (it is counterable) and, because it targets the player, Siren Stormtamer can counter it.",
+ "cards_json_entry": {
+  "name": "Cruel Reality",
+  "mana_cost": "{5}{B}{B}",
+  "types": [
+   "Enchantment"
+  ],
+  "subtypes": [
+   "Aura",
+   "Curse"
+  ],
+  "keywords": [
+   "Enchant"
+  ],
+  "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, that player sacrifices a creature or planeswalker of their choice. If the player can't, they lose 5 life. [ENCHANT PLAYER (P14 enchant_player, see Curse of Death's Hold): a searched cast variant per player, the opponent first; a Curse of Misfortunes put target. UPKEEP EDICT (upkeep_enchanted_player_edict_else_lose_life 5; the EPU set, PerformEnchantedPlayerUpkeepCurses): at the beginning of the ENCHANTED player's upkeep -- the passive opponent's notional upkeep in goldfish (RunTurnFrom opponent_turn, rollout twin lockstep), that player's own real upkeep in the duel (resolved in the enchanted player's process only) -- that player sacrifices a creature or planeswalker THEY choose (passive opponent: a spawn/token first, then lowest power; duel: searched by them on their upkeep boundary axis; a human enchanted player gets the `sacrifice` prompt); if they control neither, they LOSE 5 life (life loss, not damage). A stolen creature WE control is not theirs to sacrifice. Our curses on the opponent resolve before the opponent's own upkeep triggers (APNAP). Paradox Haze's additional upkeep step triggers it again.]",
+  "template": "custom",
+  "parameters": {
+   "enchant_player": true,
+   "upkeep_enchanted_player_edict_else_lose_life": 5
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h/.cpp",
+   "function_or_struct": "CardParams",
+   "what": "New int upkeep_enchanted_player_edict_else_lose_life (0 = off; 5). Registered in the param list; an EPU param (README-E: the EPU set's member list).",
+   "why": "The card's only clause beyond Enchant player."
+  },
+  {
+   "file": "src/core/SpellEffects.h",
+   "function_or_struct": "PerformEnchantedPlayerUpkeepCurses (EPU core) -> ResolveCurseEdict",
+   "what": "For a Cruel Reality attached to `enchanted`: legal = creatures (live type: animated lands, Opalescence bodies count) and planeswalkers that `enchanted` CONTROLS. Non-empty: pick by (1) the human chooser (g_play_sacrifice_chooser) when the enchanted player is the human, (2) the upkeep-axis pin when the enchanted player is the searching side (its own process / its own lookahead: DothUpkeepCursor ordinal), (3) else the opponent-model hook DecisionProvider::OpponentEdictVictimOrder front (passive goldfish opponent: spawn/token first, then lowest power -- the ResolveEachPlayerSacrificeCreatureEtb rule). Remove via SacrificePermanentAt(state, enchanted, idx) (owner graveyard, death triggers, sacrifice watchers, DuelLeave::Sacrifice). Empty: LoseLife(enchanted, 5) through the shared life-loss helper (ApplyLoseLifeOnResolve's route; records the duel life event; OpponentHasLost check after).",
+   "why": "The edict and its 'can't' branch."
+  },
+  {
+   "file": "src/ai/DecisionProvider.h",
+   "function_or_struct": "EdictVictimClasses / OpponentEdictVictimOrder",
+   "what": "The menu the enchanted searching player branches over (one representative per identity class: name + tapped + counters + attachments, the LeastPowerDestroyClasses fold) and the opponent-model order (least valuable by eval first). Human play never narrows.",
+   "why": "The victim is the enchanted player's choice: searched when that player searches, modelled otherwise."
+  },
+  {
+   "file": "scripts/audit_viewer_decisions.py MANIFEST + tools/play/DECISIONS.md",
+   "function_or_struct": "manifest row",
+   "what": "upkeep_enchanted_player_edict_else_lose_life -> `sacrifice` (reuse of the Abhorrent Overlord upkeep row) when the human is the enchanted player; enchant_player -> players-only `target` already mapped (P14).",
+   "why": "Viewer gate exhaustive."
+  },
+  {
+   "file": "scripts/control_card_class.py",
+   "function_or_struct": "param rows",
+   "what": "upkeep_enchanted_player_edict_else_lose_life -> removal (recurring edict, primary) + the life-loss clock; propose inject 'ext:edict_each:T' (one edict per goldfisher turn from round T, else 5 life).",
+   "why": "Control-score mode credit."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "which player to curse",
+   "bucket": "A (players-only `target`, P14)",
+   "wiring": "existing"
+  },
+  {
+   "choice": "which creature/planeswalker to sacrifice (when the HUMAN is the enchanted player: duel viewer, or a self-curse)",
+   "bucket": "A (`sacrifice` reuse)",
+   "wiring": "g_play_sacrifice_chooser from ResolveCurseEdict; legal set = every creature and planeswalker the human controls"
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "cast target player / cast timing",
+   "how searched": "P14 cast variant per player (opponent first, self last with the lowest eval, NOT pruned); do-nothing always offered."
+  },
+  {
+   "decision": "the enchanted player's sacrifice choice",
+   "how searched": "when the enchanted player is the searching side: its upkeep boundary axis (DothUpkeepCursor ordinal) over EdictVictimClasses; otherwise the opponent model (it is not a decision of the searching side)."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Goldfish: Cruel Reality on player 1 with two spawn bodies: one leaves per notional opponent upkeep; with none, opponent life -5 per upkeep; identical in executor and rollout (lockstep digest).",
+   "fails_without": "EPU call in opponent_turn + rollout twin"
+  },
+  {
+   "what": "Duel: our Cruel Reality on the opponent fires ONCE per opponent turn (in their process), their sacrifice appears in our state as a Sacrifice message; our real state does not also fire it.",
+   "fails_without": "EPU duel scope gate"
+  },
+  {
+   "what": "A planeswalker-only opponent sacrifices the planeswalker, not life.",
+   "fails_without": "planeswalkers in the legal set"
+  },
+  {
+   "what": "Our stolen (Unbinding) creature is not a legal victim when the opponent is enchanted.",
+   "fails_without": "legal set filtered by CONTROLLER"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Curse of Thirst, Curse of Surveillance, Curse of Unbinding (EPU set)",
+  "Curse of Death's Hold / Curse of Misfortunes / Overwhelming Splendor (P14 enchant-player core; Misfortunes can PUT this card)",
+  "Varchild's War-Riders / P17 upkeep axis (the enchanted player's searched choice)",
+  "Mogis, God of Slaughter (opponent-upkeep sacrifice precedent, passive choice)",
+  "Supreme Verdict, Swords to Plowshares, Porphyry Nodes (empty the board -> 5 life branch)"
+ ],
+ "risks": [
+  "Duel double-fire: the EPU walk must run in exactly one process per trigger on the real states (see EPU scope); a missed gate applies the effect once in each process.",
+  "Siren Stormtamer ('counter target spell or ability that targets you'): the Curse SPELL targets the enchanted player, so it is a legal Stormtamer target -- VERIFY the duel responder's Stormtamer menu reads StackEntry::player_target as 'targets you'.",
+  "The passive-opponent pick is a model, not a search; in goldfish it is provably irrelevant (vanilla spawns).",
+  "Life LOSS, not damage: must not route through DealDamageEvent (prevention would wrongly apply)."
+ ]
+}

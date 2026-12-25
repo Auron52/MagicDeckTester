@@ -1,0 +1,264 @@
+diff --git a/src/ai/AIEngine.cpp b/src/ai/AIEngine.cpp
+index 5d8fd2374..de08c229f 100644
+--- a/src/ai/AIEngine.cpp
++++ b/src/ai/AIEngine.cpp
+@@ -11616,6 +11616,18 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
+     // Earlier casts have already left it, so recheck this live hand before payment.
+     if (splice_count > 0 && def->params.splice_onto_arcane
+         && !SpliceHandHasReveals(state, *hand_card_p, splice_count)) { return; }
++    // P19 CROSS-CARD SPLICE PACK (Action::splice_pack via the riders): the host must be Arcane, every spliced card still
++    // in the LIVE hand (an earlier cast this plan may have hard-cast it), every part modelled and every part's target
++    // legal (CR 601.2c). Refused -> nothing paid, the card stays in hand. Rollout twin: apply_one's identical gate.
++    if (!riders.splice_pack.empty()
++        && (!IsArcaneSpell(*def)
++            || !SplicePackCastLegal(state, state.active_player_index, hand_card_p->m_number, riders.splice_pack.str())))
++    { return; }
++    // P19 / CR 202.1b: a card with NO mana cost (Evermind) can't be cast normally. Only an effect that casts it without
++    // paying its mana cost could (free_cast; none reaches Evermind today). The suspend-only cards (Lotus Bloom, Profane
++    // Tutor) keep their own route (never a hand cast here). Rollout twin: CollectActions never emits the cast.
++    if (def->params.no_mana_cost && def->params.suspend_time_counters == 0 && !free_cast && !riders.cast_copy)
++    { return; }
+     // ADVENTURE (Brightcap Badger // Fungus Frolic, CR 715): swap in the adventure face's def for
+     // the whole cast -- its cost is paid and its text resolves. The hand card is still `hand_card`
+     // (removed below by number, never by def name), and entry.source keeps that number, so
+@@ -11820,6 +11832,9 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
+     // spells_cast_this_turn increment fires ONCE per base cast here, NOT per (k+1); each later hard-cast
+     // of a leftover copy is its own increment. Unset (== 0 splices) for every non-splice spell.
+     if (splice_count > 0) { entry.splice_count = splice_count; }
++    // P19: the cross-card splice pack rides the entry to resolution (EffectHandler::Resolve: CR 608.2b over host + parts,
++    // then ResolveSplicedParts). The revealed cards are other hand entries, never touched -> they stay in hand.
++    entry.splice_pack = riders.splice_pack;
+     // Apex of Power: carry the searched float COLOUR + the CAST-FROM-HAND gate to resolution. The gate
+     // is read off the ACTUAL hand card (hand_card.m_is_staged): a hand Apex has m_is_staged == false ->
+     // cast_from_hand true (adds the 10-of-one-colour float); an Apex cast off another Apex's staged exile
+@@ -12077,6 +12092,10 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
+         ? EffectiveSpellCostWithBase(*def, state, *def->params.miracle_cost)
+         : gy_cast_src >= 0 ? GraveyardCastSpellCost(*def, state, splice_count + 1)
+                            : EffectiveCost(*def, state, splice_count + 1);
++    // P19: a hand cast carrying a splice pack adds every spliced card's splice cost to the RAW cost (one reduction
++    // floor; EffectiveSpellCostSpliced). Same price as the enumeration's a.cost and the rollout's apply_one.
++    if (!riders.splice_pack.empty() && !riders.miracle && gy_cast_src < 0)
++    { effective = EffectiveSpellCostSpliced(*def, state, splice_count + 1, riders.splice_pack.str()); }
+     // EVOKE (Reveillark): the alternate cost replaces the printed one wholesale (CR 702.75;
+     // lockstep with the enumeration's a.cost and the rollout's apply_one).
+     if (evoke && def->params.evoke_cost.has_value()) { effective = *def->params.evoke_cost; }
+@@ -12666,6 +12685,17 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
+     // Paying life to zero is legal, but the SBA ends the game before any CAST
+     // trigger or spell can resolve. The paid cast remains committed on the stack.
+     if (state.own_death_live && SelfHasLost(state)) { return; }
++    // P19 PYROMANCER ASCENSION clause 2 ("you may copy that spell"): which of our Ascensions trigger is read NOW, before
++    // FireOnCastTriggers adds this cast's own clause-1 counter (CR 603.2). The ACCEPTED count is the cast's searched pin
++    // (Action::asc_copies via the riders); each accepted copy keeps the original's target pin (CR 707.10c "you MAY choose
++    // new targets" -- see docs/design/splice-p19.md for why the copy-target axis is a hook) and carries its splice pack
++    // (PushSpellCopies copies the entry memberwise). Appended AFTER P12's replicate pins; the rollout's SPELL-COPY block
++    // appends in the same place and order.
++    {
++        const int asc = AscensionCopiesAccepted(AscensionCopyTriggers(state, state.active_player_index, *def),
++                                                riders.asc_copies);
++        for (int c = 0; c < asc; ++c) { spell_copy_pins.push_back(tutor_target); }
++    }
+     // On-cast triggers fire when the spell is cast (CR 603.3), before it resolves.
+     FireOnCastTriggers(state, *def, cast_mana_spent);
+     FireProwess(state, *def);
+diff --git a/src/ai/ManaPayment.cpp b/src/ai/ManaPayment.cpp
+index b80ddefd1..9a3d8d335 100644
+--- a/src/ai/ManaPayment.cpp
++++ b/src/ai/ManaPayment.cpp
+@@ -4991,7 +4991,8 @@ static int CtrlInjectSpellTax(const CardDefinition& def, const GameState& state)
+ // part once X is chosen -- see XSpellUnabsorbedReduction. Summing each floored step's own excess is
+ // exact: for a, b >= 0, max(0, a - g) + max(0, b - max(0, g - a)) == max(0, a + b - g).
+ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameState& state, int copies,
+-                                       const ManaCost* alternate_base, int* x_excess = nullptr, int caster_in = -1)
++                                       const ManaCost* alternate_base, int* x_excess = nullptr, int caster_in = -1,
++                                       const ManaCost* splice_extra = nullptr)
+ {
+     // THE CASTER (WP-C1, Counterspells 2026-12-24): whose permanents reduce this spell ("spells YOU cast"). -1 = the
+     // active player, which is every own-turn caller (byte-identical). A duel response is cast by the side that is NOT
+@@ -5011,6 +5012,7 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
+     {
+         // An alternative cost still takes cost increases (CR 118.9d).
+         ManaCost sc = def.params.spectacle_cost.value();
++        if (splice_extra != nullptr) { sc = sc.PlusAdditionalCost(*splice_extra); }   // P19: splice is additional
+         sc.generic += NoncreatureSpellTax(def, state) + CtrlInjectSpellTax(def, state);
+         return sc;
+     }
+@@ -5036,6 +5038,10 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
+         cost.green     += k * sc.green;
+         cost.colorless += k * sc.colorless;
+     }
++    // P19 CROSS-CARD SPLICE PACK: every spliced card's splice cost joins the RAW cost here, before every reduction
++    // below (CR 601.2f -- one floor for the whole total, the same rule as the same-name splice above). nullptr (every
++    // cast without a pack) adds nothing -> byte-identical.
++    if (splice_extra != nullptr) { cost = cost.PlusAdditionalCost(*splice_extra); }
+     // ADDITIONAL COST "reveal a <subtype> card or pay <cost>" (Daring Buccaneer: Pirate / {2}).
+     // CR 601.2f: total cost = mana cost + additional costs - reductions, so it joins the RAW cost
+     // here, before every reducer below (a Warchief-style Pirate discount would take the {2} off too).
+@@ -5249,6 +5255,14 @@ ManaCost EffectiveSpellCost(const CardDefinition& def, const GameState& state, i
+ ManaCost EffectiveSpellCostFor(const CardDefinition& def, const GameState& state, int caster)
+ { return EffectiveSpellCostImpl(def, state, 1, nullptr, nullptr, caster); }
+ 
++ManaCost EffectiveSpellCostSpliced(const CardDefinition& def, const GameState& state, int copies,
++                                   const std::string& splice_pack)
++{
++    if (splice_pack.empty()) { return EffectiveSpellCostImpl(def, state, copies, nullptr); }
++    const ManaCost extra = SplicePackRawCost(splice_pack);
++    return EffectiveSpellCostImpl(def, state, copies, nullptr, nullptr, -1, &extra);
++}
++
+ ManaCost EffectiveSpellCostWithBase(const CardDefinition& def, const GameState& state,
+                                     const ManaCost& alternate_base)
+ { return EffectiveSpellCostImpl(def, state, 1, &alternate_base); }
+@@ -6861,6 +6875,25 @@ static int ExactOrderWalkOnce(const GameState& state, const std::vector<Action>&
+             if (copies - 1 - prior < a.splice_count)
+             { if (paid == nullptr) { return pos; } if (first_fail < 0) { first_fail = pos; } continue; }
+         }
++        // P19 CROSS-CARD SPLICE PACK: each spliced name needs its count of copies still IN HAND at this cast -- the hand's
++        // copies, less the casts of that name earlier in this order, less the host itself when it shares the name (the
++        // cast-time gate SplicePackCastLegal asks the same of the live hand, both worlds).
++        if (!a.splice_pack.empty())
++        {
++            const SplicePack pk = DecodeSplicePack(a.splice_pack.str());
++            bool short_pack = false;
++            for (const SplicePart& part : pk.parts)
++            {
++                int copies = 0;
++                for (const Card& c : hand) { if (!c.m_is_staged && c.m_name == part.name) { ++copies; } }
++                int prior = 0;
++                for (const InternedName& n : cast_names) { if (n == part.name) { ++prior; } }
++                const int self = a.card_name == part.name ? 1 : 0;
++                if (copies - prior - self < pk.CountOf(part.name)) { short_pack = true; break; }
++            }
++            if (short_pack)
++            { if (paid == nullptr) { return pos; } if (first_fail < 0) { first_fail = pos; } continue; }
++        }
+         if (!a.alt_cost)
+         {
+             ManaCost cost = a.cost;
+diff --git a/src/ai/ManaPayment.h b/src/ai/ManaPayment.h
+index 5a9e351ae..75bad7fd5 100644
+--- a/src/ai/ManaPayment.h
++++ b/src/ai/ManaPayment.h
+@@ -79,6 +79,11 @@ ManaCost EffectiveSpellCost(const CardDefinition& def, const GameState& state, i
+ // state.active_player_index it is EffectiveSpellCost exactly. The spell's MANA VALUE is still its printed one (a
+ // counter's legality, FactsOf): never read it off this result.
+ ManaCost EffectiveSpellCostFor(const CardDefinition& def, const GameState& state, int caster);
++// P19: EffectiveSpellCost of an Arcane HOST cast carrying a cross-card splice pack (core/Splice.h encoding): every
++// spliced card's splice cost joins the RAW cost before every reduction (CR 601.2f). An empty pack is exactly
++// EffectiveSpellCost(def, state, copies). The ONE price both cast paths and the enumeration use (lockstep).
++ManaCost EffectiveSpellCostSpliced(const CardDefinition& def, const GameState& state, int copies,
++                                   const std::string& splice_pack);
+ // A Vodalian Hexcatcher card, by name: a projection is named "<name> (opp)" by DuelChannel's Snapshot.
+ bool DuelIsHexcatcher(const Card& c);
+ // A duel side's state shows the other side's Vodalian Hexcatcher (a controller-1 projection) on its REAL board -- not
+diff --git a/src/ai/TurnSolver.h b/src/ai/TurnSolver.h
+index 678460f21..2250d7a52 100644
+--- a/src/ai/TurnSolver.h
++++ b/src/ai/TurnSolver.h
+@@ -444,6 +444,17 @@ struct Action
+                                        // 0 for every non-splice action (all other decks). A per-plan
+                                        // legality guard (SubsetHasIllegalSplice) rejects the physically
+                                        // impossible over-splice combinations.
++    InternedName splice_pack;          // P19 cross-card SPLICE PACK onto an Arcane host (core/Splice.h canonical
++                                       // encoding: which splice cards are revealed, with a target / mode per spliced
++                                       // instance). A SEARCHED cast axis: CollectActions' "P19 SPLICE PACK" post-pass
++                                       // emits one variant per pack (sharing hand_index -> mutually exclusive), cost
++                                       // already includes every part's splice cost; both apply worlds read it off the
++                                       // cast riders. Empty for every action without a pack (every existing deck).
++    std::int8_t asc_copies = -1;       // P19 Pyromancer Ascension's "you may copy that spell": how many of this cast's
++                                       // live copy triggers are ACCEPTED (0 = decline all). A SEARCHED cast axis (the
++                                       // "P19 ASCENSION COPY" post-pass emits 0..n). -1 = unpinned: accept every
++                                       // trigger (reached only when no Ascension was live at enumeration -- see
++                                       // AscensionCopiesAccepted). -1 for every action of every deck without one.
+     InternedName chosen_float_color;    // The REUSABLE "N mana of one CHOSEN colour" dimension
+                                        // (Lotus Bloom's SacForMana; Apex of Power's "add ten of one
+                                        // colour" will reuse it). CollectActions emits one plan VARIANT
+@@ -1289,10 +1300,16 @@ struct CastRiders
+     // Read by AIEngine::CastSpellFromHand only. NEVER set by Of() (no plan Action carries it): the executor's Scepter
+     // branch sets it on the riders it builds for the nested cast.
+     bool     cast_copy         = false;
++    // P19: Action::splice_pack (the cross-card splice pack, core/Splice.h) and Action::asc_copies (Pyromancer Ascension's
++    // accepted copy count). Read by both worlds' cast paths: CastSpellFromHand and apply_one.
++    InternedName splice_pack;
++    std::int8_t  asc_copies    = -1;
+ 
+     static CastRiders Of(const Action& a)
+     {
+         CastRiders r;
++        r.splice_pack       = a.splice_pack;
++        r.asc_copies        = a.asc_copies;
+         r.cast_from_top = a.cast_from_top;
+         r.emerge            = a.emerge;
+         r.dies_tuck         = a.dies_tuck;
+diff --git a/src/core/EffectHandler.cpp b/src/core/EffectHandler.cpp
+index 6c29b215b..094e3aeb5 100644
+--- a/src/core/EffectHandler.cpp
++++ b/src/core/EffectHandler.cpp
+@@ -322,7 +322,27 @@ bool EffectHandler::Resolve(GameState& state, const StackEntry& entry, const Car
+         return ResolveTriggered(state, entry, def);
+     }
+ 
++    // P19 CR 608.2b over the spliced spell (host + spliced parts): a spell with targets, every one of them illegal now,
++    // does not resolve at all -- none of its effects (the host's untargeted draw included) -- and the host goes to its
++    // graveyard (a copy ceases to exist: MoveToGraveyard's is_copy test). Empty pack -> one empty() test.
++    // Rollout twin: apply_one's test before its resolution chain.
++    if (entry.type == StackEntry::EntryType::Spell && !entry.splice_pack.empty()
++        && SpliceWholeSpellFizzles(state, entry.controller_index, def, entry.tutor_target, entry.splice_pack.str()))
++    {
++        if (g_play_event_sink && !g_tap_speculating)
++        {
++            EmitPlayEvent(state.turn_number, "ability",
++                          def.card.m_name.str() + ": every target is illegal -- the spliced spell does nothing");
++        }
++        MoveToGraveyard(state, entry);
++        return true;
++    }
+     const bool ok = ResolveImpl(state, entry, def);
++    // P19: the spliced parts, after the host's own effect (CR 702.47b), each skipped alone when its target is illegal.
++    // The host card has already been filed by its template resolver; no modelled part reads the spell's zone, the
++    // graveyard or the library order, so the rollout's position (just before its graveyard move) gives the same state.
++    if (entry.type == StackEntry::EntryType::Spell && !entry.splice_pack.empty())
++    { ResolveSplicedParts(state, entry.controller_index, def, entry.splice_pack.str()); }
+     // Legend rule (CR 704.5j) is a STATE-BASED ACTION: it is checked the moment the duplicate is on
+     // the battlefield, NOT deferred. The executor used to enforce it only for Vial-deployed
+     // creatures (AIEngine) and at the start of combat (GameEngine::CombatPhase), so a legendary CAST
+@@ -873,6 +893,14 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
+                 { ResolveCalmingVerse(state, entry.controller_index, def, entry.tutor_target); }
+                 if (def.params.destroy_up_to_artifacts_enchantments > 0)
+                 { ResolveDestroyUpToArtEnch(state, entry.controller_index, def, entry.tutor_target); }
++                // P19 Psychic Puppetry: "You may tap or untap target permanent." -- the searched "@pup/<target>/<mode>"
++                // pin. Rollout twin in apply_one beside its Force of Vigor call (lockstep).
++                if (def.params.tap_or_untap_target_permanent)
++                {
++                    int pup_t = 0, pup_m = 0;
++                    if (DecodePuppetPin(entry.tutor_target, pup_t, pup_m))
++                    { ResolveTapOrUntapTarget(state, entry.controller_index, pup_t, pup_m, def); }
++                }
+                 MoveToGraveyard(state, entry);
+             }
+             return true;
+diff --git a/src/main.cpp b/src/main.cpp
+index a95d590a4..17f208871 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -3836,6 +3836,21 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
+                 else { os << ", \"soulfire_targets\": " << ac.soulfire_own_targets; }
+             }
+             if (ac.splice_count > 0)      { os << ", \"splice_count\": " << ac.splice_count; }
++            // P19: the cross-card splice pack (one object per spliced instance) and Pyromancer Ascension's accepted copies.
++            if (!ac.splice_pack.empty())
++            {
++                os << ", \"splices\": [";
++                const SplicePack pk = DecodeSplicePack(ac.splice_pack.str());
++                for (std::size_t pi = 0; pi < pk.parts.size(); ++pi)
++                {
++                    if (pi > 0) { os << ", "; }
++                    os << "{\"name\": ";
++                    JsonStr(os, pk.parts[pi].name);
++                    os << ", \"target\": " << pk.parts[pi].target << ", \"mode\": " << pk.parts[pi].mode << "}";
++                }
++                os << "]";
++            }
++            if (ac.asc_copies >= 0)       { os << ", \"asc_copies\": " << static_cast<int>(ac.asc_copies); }
+             // Replicate: how many EXTRA token copies this cast pays for (CR 702.56). Emitted from
+             // >= 0, not > 0 -- "replicate zero times" is a real declared line whose whole point is
+             // the mana it does NOT spend, so the GUI must be able to tell it from a cast that never

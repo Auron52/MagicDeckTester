@@ -1,6 +1,6 @@
 # Scryfall check of control-deck research drafts
 
-174 drafts, 174 names. Not found: []
+221 drafts, 221 names. Not found: []
 
 | Draft | Status | Detail |
 |---|---|---|
@@ -48,6 +48,7 @@
 | Blue Lifegain/academy-ruins.json | ok | |
 | Blue Lifegain/aetherflux-reservoir.json | ok | |
 | Blue Lifegain/alhammarret-s-archive.json | ok | |
+| Blue Lifegain/ancestral-vision.json | ok | |
 | Blue Lifegain/dimir-aqueduct.json | ok | |
 | Blue Lifegain/fabricate.json | ok | |
 | Blue Lifegain/foil.json | ok | |
@@ -71,6 +72,31 @@
 | Boros Control/orims-chant.json | ok | |
 | Boros Control/rugged-prairie.json | ok | |
 | Boros Control/wrath-of-god.json | ok | |
+| Braid of Fire/braid-of-fire.json | ok | |
+| Braid of Fire/comet-storm.json | ok | |
+| Braid of Fire/cyclonic-rift.json | ok | |
+| Braid of Fire/drown-in-dreams.json | ok | |
+| Braid of Fire/expansion-explosion.json | CHECK | oracle differs |
+| Braid of Fire/glacial-fortress.json | ok | |
+| Braid of Fire/impulse.json | ok | |
+| Braid of Fire/karns-bastion.json | ok | |
+| Braid of Fire/raffines-tower.json | ok | |
+| Braid of Fire/sparas-headquarters.json | ok | |
+| Braid of Fire/sphinxs-revelation.json | ok | |
+| Braid of Fire/starstorm.json | ok | |
+| Confusion/cityscape-leveler.json | ok | |
+| Confusion/confusion-in-the-ranks.json | ok | |
+| Confusion/fleeting-effigy.json | ok | |
+| Confusion/genesis-chamber.json | ok | |
+| Confusion/glitterfang.json | ok | |
+| Confusion/great-furnace.json | ok | |
+| Confusion/norin-the-wary.json | ok | |
+| Confusion/portal-to-phyrexia.json | ok | |
+| Confusion/reinforced-ronin.json | ok | |
+| Confusion/relic-of-progenitus.json | ok | |
+| Confusion/the-great-henge.json | ok | |
+| Confusion/the-stone-brain.json | ok | |
+| Confusion/treasure-vault.json | ok | |
 | Counterspells/archmages-charm.json | ok | |
 | Counterspells/cryptic-command.json | ok | |
 | Counterspells/dismiss.json | ok | |
@@ -97,6 +123,12 @@
 | Crucible/urborg-tomb-of-yawgmoth.json | ok | |
 | Crucible/wasteland.json | ok | |
 | Crucible/yavimaya-cradle-of-growth.json | ok | |
+| Esper Curse Control/cruel-reality.json | ok | |
+| Esper Curse Control/curse-of-fools-wisdom.json | ok | |
+| Esper Curse Control/curse-of-surveillance.json | ok | |
+| Esper Curse Control/curse-of-thirst.json | ok | |
+| Esper Curse Control/curse-of-unbinding.json | ok | |
+| Esper Curse Control/supreme-verdict.json | ok | |
 | Grandeur/animate-dead.json | ok | |
 | Grandeur/buried-alive.json | ok | |
 | Grandeur/creeping-renaissance.json | ok | |
@@ -143,6 +175,21 @@
 | Red Land Destruction/ruination.json | ok | |
 | Red Land Destruction/shrine-of-burning-rage.json | ok | |
 | Red Land Destruction/stone-rain.json | ok | |
+| Reduce Cost Instants/arcane-denial.json | ok | |
+| Reduce Cost Instants/cunning-wish.json | ok | |
+| Reduce Cost Instants/curtains-call.json | ok | |
+| Reduce Cost Instants/evacuation.json | ok | |
+| Reduce Cost Instants/exclude.json | ok | |
+| Reduce Cost Instants/frantic-search.json | ok | |
+| Reduce Cost Instants/mystical-teachings.json | ok | |
+| Reduce Cost Instants/perplex.json | ok | |
+| Reduce Cost Instants/rewind.json | ok | |
+| Reduce Cost Instants/snap.json | ok | |
+| Reduce Cost Instants/sprout-swarm.json | ok | |
+| Reduce Cost Instants/unwind.json | ok | |
+| Reduce Cost Instants/veil-of-summer.json | ok | |
+| Reduce Cost Instants/waterlogged-teachings.json | CHECK | oracle differs; cost '{3}{U/B} // (land)' vs '{3}{U/B} // ' |
+| Reduce Cost Instants/whir-of-invention.json | ok | |
 | Reduce Cost Sorceries/approach-of-the-second-sun.json | ok | |
 | Reduce Cost Sorceries/debt-to-the-deathless.json | ok | |
 | Reduce Cost Sorceries/increasing-ambition.json | ok | |
@@ -179,14 +226,4 @@
 | Wizards/triskaidekaphile.json | ok | |
 | Wizards/vedalken-aethermage.json | NOT-FOUND | Vedalken AEthermage |
 
-13 drafts need a look. For "oracle differs", compare the draft against scryfall-oracle.json: most are wording-only (Oracle updates); a semantic difference means the draft must be revised before integration.
-
-## Verdicts on the 13 (parent, 2026-12-24)
-- Wording only (current Oracle says "this artifact/creature", face formatting): Embereth Shieldbreaker, Pithing Needle,
-  Ratchet Bomb, Tormod's Crypt, Trygon Predator, Commit // Memory, Jwari Disruption, Silundi Vision, Intuition, Plargg.
-- Vedalken AEthermage: NOT-FOUND is a name-case artefact (Scryfall "Vedalken Aethermage"); the agent verified it.
-- SEMANTIC, integrator must fix:
-  - Smash: current Oracle has NO "It can't be regenerated" clause. Drop it from the draft.
-  - Murmuring Bosk: missing "As this land enters, you may reveal a Treefolk card from your hand. If you don't, this
-    land enters tapped." Humility has 0 Treefolk, so it always enters tapped in this deck, but model the clause
-    (reveal gate) or record why it is inert in every deck that runs it.
+15 drafts need a look. For "oracle differs", compare the draft against scryfall-oracle.json: most are wording-only (Oracle updates); a semantic difference means the draft must be revised before integration.

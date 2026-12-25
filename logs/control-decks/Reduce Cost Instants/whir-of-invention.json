@@ -1,0 +1,98 @@
+{
+  "name": "Whir of Invention",
+  "scryfall": {
+    "mana_cost": "{X}{U}{U}{U}",
+    "type_line": "Instant",
+    "oracle_text": "Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)\nSearch your library for an artifact card with mana value X or less, put it onto the battlefield, then shuffle.",
+    "pt": null
+  },
+  "tier": "Tier 3 (small): three pieces. (a) The FETCH is Chord of Calling's / Green Sun's Zenith's route (tutor_to_battlefield_single + tutor_mv_max_is_x + tutor_shuffle_after; one variant per distinct library target name with X = its MV, X > MV strictly dominated), but that enumeration hard-codes creatures (TurnSolver.cpp ~47921 `if (!lcard.IsCreature()) continue;`): it must read tutor_types (Artifact). (b) IMPROVISE is NEW (grep: no improvise anywhere): convoke's sibling (CR 702.126) -- tap untapped ARTIFACTS you control to pay {1} GENERIC each (never a coloured pip), summoning sickness irrelevant, done after mana abilities, so an artifact tapped for mana cannot also improvise. Model it exactly as convoke is modelled (a cast-time cost reduction with an explicit tap set on the Action, a Classify*Bodies single source of truth shared by enumeration and both apply worlds). (c) THE PUT ANVIL MUST IMPRINT: Semblance Anvil's imprint rides the ANVIL'S OWN CAST VARIANT (etb_kx = the hand card's number); SpellEffects.h ~20139 says an entry with no cast variant 'a put: no route reaches either card today' DECLINES. Whir is exactly that route, and Semblance Anvil is its only artifact target in this list, so without a Whir-side imprint pin Whir puts a blank Anvil -- the card would be modelled but useless. Nothing is Tier 4.",
+  "goldfish_behaviour": "In this list the only artifact is Semblance Anvil (MV 3), so Whir is three more copies of 'find an Anvil and put it in play' at X = 3: {3}{U}{U}{U} = 6 mana, {1}{U}{U}{U} under one Anvil imprinting an instant (CR 601.2f: the reduction applies to the total incl. X), and improvise taps the already-in-play Anvil(s) for the remaining generic -> {U}{U}{U}. The put Anvil's ETB imprint (exile a nonland card from hand: an instant for the deck's engine; the goldfish-dead counters Memory Lapse / Rewind / Arcane Denial / Perplex are the natural fodder) is a SEARCHED choice carried on the Whir variant. A second Anvil imprinting an instant makes buyback Sprout Swarm cost {G} (the unbounded Saproling loop, sprout-swarm.json), so Whir is the deck's main combo tutor. No artifact in library -> Whir is not cast (a fail-to-find cast is dominated by not casting; do-nothing covers it). Main phases only (main 2 = the passive-opponent end step).",
+  "duel_behaviour": "Classic play: hold counter mana through the other side's turn, then Whir for an Anvil at its END STEP (the Anvil untaps with us and discounts our whole next turn, and its imprint happens with the end-step hand). The existing duel end-step window does NOT cover it: IsInstantTutor rejects X costs and IsLibraryTutor excludes tutor_to_battlefield. Extend OwnActionOptions with an 'instant put-tutor' option family (X = target MV, improvise taps, the imprint pick as a second OwnerChoose, the put's full ETB cascade). Counterable by the active side (pay/resolve split, WP-C3). Opposing answers to the Anvil (Force of Vigor, Terastodon, Ulamog's trigger, Sink into Stupor) are handled by the Anvil draft. Own-turn casts are ordinary searched main-phase casts.",
+  "cards_json_entry": {
+    "name": "Whir of Invention",
+    "mana_cost": "{X}{U}{U}{U}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": ["Improvise"],
+    "oracle_text": "Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)\nSearch your library for an artifact card with mana value X or less, put it onto the battlefield, then shuffle. [FETCH: Chord of Calling's route generalised to tutor_types -- tutor_to_battlefield_single + tutor_mv_max_is_x + tutor_types [Artifact] + tutor_shuffle_after: one variant per (distinct library artifact name, X = its MV); X > MV(target) is strictly dominated (same fetch, more mana); the put artifact gets its full ETB cascade. A put Semblance Anvil's IMPRINT is a searched second axis on the Whir variant (one per distinct nonland hand card other than Whir itself, plus decline), passed to the enter trigger as etb_kx exactly as an Anvil cast passes it. IMPROVISE (improvise): a cast-time GENERIC reduction with an explicit tap set (ClassifyImproviseBodies): untapped artifacts we control, summoning sickness irrelevant (no {T} symbol); an artifact with a live mana ability is excluded by dominance (tapping it for mana yields at least the {1}); artifact creatures that could attack are a separate arm (the convoke free / free+attackers shape). Reducers (Semblance Anvil) apply first, improvise pays from what is left (CR 601.2f-h). Instant speed: own main phases in goldfish (main 2 = the passive-opponent end step, disclosed); duel: also the other side's end step (the put-tutor end-step option).]",
+    "template": "custom",
+    "parameters": {
+      "improvise": true,
+      "tutor_to_battlefield_single": true,
+      "tutor_mv_max_is_x": true,
+      "tutor_types": ["Artifact"],
+      "tutor_shuffle_after": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp (params + kAuditedParams)",
+      "function_or_struct": "CardParams::improvise",
+      "what": "New `bool improvise = false;` parsed from JSON; audit list; scripts/audit_card_fields.py MODELED keyword 'Improvise'.",
+      "why": "The keyword."
+    },
+    {
+      "file": "src/core/SpellEffects.h (beside ClassifyConvokeBodies ~6857-6940)",
+      "function_or_struct": "ClassifyImproviseBodies + ApplyImproviseReduction + ApplyImproviseTaps",
+      "what": "Classes: free artifacts (untapped, controller = caster, not a creature or a creature that cannot attack, NO live mana ability -- the dominance exclusion convoke uses for dorks, which also prevents AvailableManaPool double-counting) and would-attack artifact creatures. Reduction: generic only, min(taps, cost.generic). ApplyImproviseTaps taps the same bodies at apply in BOTH worlds (executor + apply_one) off the Action's counts, in a deterministic order (identity-fold so two blank Anvils are one class).",
+      "why": "One source of truth for enumeration and both apply worlds (the convoke 5d dropped-cast lesson)."
+    },
+    {
+      "file": "src/ai/TurnSolver.h (Action) + TurnSolver.cpp CollectActions Chord branch (~47858-47990) + apply twin (~13782) + executor (~84717) + rollout (~77231)",
+      "function_or_struct": "the tutor_to_battlefield_single && tutor_mv_max_is_x branch",
+      "what": "(1) Replace `if (!lcard.IsCreature()) continue;` with the shared tutor filter (CardMatchesTypeName over def.params.tutor_types; empty = Creature for backwards compatibility is NOT needed: Chord and GSZ already list [Creature]) -> byte-identical for Chord/GSZ. (2) Add `Action::improvise_taps` (uint8) beside convoke_green/convoke_other; when def.params.improvise, cost = EffectiveCost (reducers first, X added) then ApplyImproviseReduction with the free class (one arm; a second arm with attack-able artifact creatures only when that class is non-empty); plan signature includes improvise_taps. (3) The pool check `c.ManaValue() > pool_total` must count the improvise discount but not double-count artifacts that are also mana sources (excluded by construction). (4) Imprint axis: when the target's definition HasHandImprint, emit one variant per distinct legal hand card name (ImprintFromHandLegal, excluding this Whir's own slot) + decline, the card number in a new Action field (or a packed second pin, e.g. tutor_target = \"<name>|IMP<n>\") which the put path passes to FireOwnEtbTriggers as etb_kx.",
+      "why": "Artifact fetch, improvise and a non-blank Anvil."
+    },
+    {
+      "file": "src/core/SpellEffects.h PerformTutorToBattlefield (+ its EffectHandler / apply_one callers) and the imprint body (~20134-20190)",
+      "function_or_struct": "put-tutor etb_kx pass-through",
+      "what": "Accept an etb_kx from the resolving spell's pin and pass it to the put permanent's FireOwnEtbTriggers; update the imprint comment ('a put ... declines') to 'a put from Whir of Invention carries the pin; any other put declines'. Unpinned (beyond horizon / d0): decline (never a re-pick). Human play: the existing g_play_lackey_chooser re-ask on the live hand already fires for any entry.",
+      "why": "CR 603: the imprint is the Anvil's own ETB trigger; it must work however the Anvil enters."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp OwnActionOptions + CastOwnInstant",
+      "function_or_struct": "EndStep 'instant put-tutor' family",
+      "what": "For an instant with tutor_to_battlefield_single (Whir, and Chord of Calling for free), one option per (target name, X = MV) payable with EffectiveSpellCostFor(caster) minus improvise/convoke taps; resolve: OwnerChoose over the imprint pick when the target HasHandImprint, then the put + ETB cascade + shuffle. pay_active projects the taps.",
+      "why": "Draw-go Whir is the card's real duel play; also closes Chord of Calling's off-turn gap in the duel."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp + scripts/audit_viewer_decisions.py",
+      "function_or_struct": "PutTargetPolicy / manifest",
+      "what": "Provider ORDER for the imprint pick (goldfish-dead counters first, Sprout Swarm / Nexus / Teachings last; ORDER only). Manifest: improvise -> no decision (taps are a payment detail, bucket A main_phase variants), tutor_types Artifact put -> main_phase variants.",
+      "why": "Budget ordering; viewer audit."
+    }
+  ],
+  "viewer_decisions": [
+    { "choice": "X / which artifact to fetch", "bucket": "A", "wiring": "main_phase plan variants (chosen_x + tutor_target), the Chord axis; human play unpruned (PutTargetPolicy narrow=false)." },
+    { "choice": "which artifacts to tap for improvise", "bucket": "A", "wiring": "a payment detail: the plan variant's tap count; identical blank Anvils fold. If artifact creatures ever matter, the two arms are two plan variants." },
+    { "choice": "the put Anvil's imprint card (or decline)", "bucket": "A", "wiring": "plan variant (new imprint axis on Whir) + the existing g_play_lackey_chooser '(imprint)' re-ask on resolution." }
+  ],
+  "search_decisions": [
+    { "decision": "target artifact and X", "how searched": "one variant per distinct library artifact, X = MV (dominance fold)." },
+    { "decision": "improvise tap count / arm", "how searched": "free-artifact arm (dominant: tapping a no-ability, non-attacking artifact costs nothing) + attackers arm when present." },
+    { "decision": "imprint pick for the put Anvil", "how searched": "variant per distinct legal hand card + decline; never a resolution-time heuristic." },
+    { "decision": "cast now / main 2 / end step (duel) / never", "how searched": "action enumeration and the EndStep option vs pass." }
+  ],
+  "tests": [
+    { "what": "Goldfish: library with one Semblance Anvil, hand Whir + Memory Lapse, 6 lands: a variant Whir X=3 puts the Anvil and imprints Memory Lapse; a following Cunning Wish costs {U}.", "fails_without": "the IsCreature hard-code (no variant at all), or the put imprint (blank Anvil: Wish still {2}{U})" },
+    { "what": "Improvise: one Anvil (imprinting an instant) in play, untapped; Whir X=3 is payable from three Islands ({1}{U}{U}{U} after the discount, the {1} improvised by tapping the Anvil); the Anvil ends tapped.", "fails_without": "improvise" },
+    { "what": "Improvise never pays a coloured pip: with 3 untapped Anvils and two Islands, Whir X=3 is NOT castable.", "fails_without": "improvise applied to {U} pips" },
+    { "what": "Chord of Calling / Green Sun's Zenith variants unchanged (byte-identical smoke on decks running them).", "fails_without": "the generalised filter changing creature tutors" },
+    { "what": "Duel: the responder's EndStep menu lists 'Whir of Invention (Semblance Anvil, X=3)'; resolving asks/searches the imprint.", "fails_without": "the put-tutor end-step family" }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Semblance Anvil (Reduce Cost Sorceries draft; premerge P13): the imprint pin, the discount on X",
+    "Isochron Scepter (Boros Control draft): the same put-imprint gap if a put route ever reaches it",
+    "Chord of Calling / Green Sun's Zenith (existing): the X put-tutor axis; the duel end-step family also fixes Chord's off-turn gap",
+    "Sprout Swarm (this deck): convoke, the sibling of improvise; the 2-Anvil loop Whir assembles",
+    "Enlightened Tutor (existing, this deck): the other Anvil finder (upkeep tutor-to-top window)"
+  ],
+  "risks": [
+    "Improvise and Anvil double-use: an Anvil tapped for improvise still DISCOUNTS (a static ability works tapped) -- correct, and the test should assert it.",
+    "pool_total and same-turn reducers: an Anvil put by Whir earlier in the same plan is a same-turn reducer for later casts; the same-turn reducer credit must see a PUT Anvil's pinned imprint (the Anvil draft covers casts; extend it to the Whir pin) or later casts are under-credited (a payable line never enumerated).",
+    "X is a hand-cast X spell: the AA ledger notes hand-cast {X} non-damage spells were once skipped in enumeration; Chord's branch handles X itself, so keep Whir inside that branch rather than the generic X path.",
+    "Executor vs rollout drift on improvise taps (which artifacts): fold identical artifacts and tap in a fixed order in both worlds."
+  ]
+}

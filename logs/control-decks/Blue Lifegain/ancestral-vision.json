@@ -1,0 +1,69 @@
+{
+ "name": "Ancestral Vision",
+ "decks": [
+  "Blue Lifegain (2, SIDEBOARD)"
+ ],
+ "scryfall": {
+  "verified": true,
+  "note": "Verified against Scryfall /cards/named on 2026-12-24 (exact oracle match); added to scryfall-oracle.json.",
+  "mana_cost": "",
+  "type_line": "Sorcery",
+  "color_indicator": [
+   "U"
+  ],
+  "oracle_text": "Suspend 4\u2014{U} (Rather than cast this card from your hand, pay {U} and exile it with four time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)\nTarget player draws three cards."
+ },
+ "tier": "Tier 2 (NOT W0 data-only). One small shared engine change: CastOffSuspend resolves no draw_spell effect.",
+ "w0b_check": {
+  "a_hard_cast_skip": "PASS. TurnSolver.cpp CollectActions (~45265): suspend_time_counters > 0 && mana value 0 && !has_x -> no hard-cast action; the {U} Suspend action is emitted by its own block (the Profane Tutor / Lotus Bloom route).",
+  "b_suspend_cast_resolves_draw_spell": "FAIL. SpellEffects.h CastOffSuspend (~33481): a non-permanent suspended spell resolves ONLY (1) a DirectDamage template (Rift Bolt), (2) land_search_on_resolve (Search for Tomorrow), (3) tutor_to_hand (Profane Tutor), then goes to the graveyard. A draw_spell 'draw 3' would be counted as a cast (storm, spells_cast_this_turn) and then silently draw NOTHING. Landing it as data would be a partial card.",
+  "c_target_player_in_duel": "Not reached (b fails). Note for the implementer: 'target player' in the duel collapses to self (drawing the opponent three is never better for us except vs decking, which no small-set deck plays toward); say so in the bracket note. The draw happens in the UPKEEP, before the draw step."
+ },
+ "cards_json_entry_when_unblocked": {
+  "name": "Ancestral Vision",
+  "mana_cost": "",
+  "types": [
+   "Sorcery"
+  ],
+  "subtypes": [],
+  "colors": [
+   "U"
+  ],
+  "keywords": [
+   "Suspend"
+  ],
+  "oracle_text": "<paste Scryfall> [Suspend-only (no mana cost, CR 202.1b): the Profane Tutor route -- suspend_time_counters 4, suspend_cost {U}; cast off suspend at the 4th upkeep through CastOffSuspend, resolving draw 3 for its controller. COLOR INDICATOR blue -> explicit colors [U] (the loader derives colour from pips, and there are none).]",
+  "template": "draw_spell",
+  "parameters": {
+   "draw": 3,
+   "suspend_time_counters": 4,
+   "suspend_cost": "{U}"
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/core/SpellEffects.h",
+   "function_or_struct": "CastOffSuspend, the !IsPermanentCard() branch",
+   "what": "Resolve a draw_spell template off suspend: DrawCards(controller, def->params.draw) (the same helper the draw_spell cast path uses, so draw watchers / replacement effects and the cantrip breakpoint bookkeeping agree), before the card goes to the graveyard. Gate on tmpl == DrawSpell so every existing suspend deck is byte-identical.",
+   "why": "Without it the suspended spell resolves to nothing."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp (rollout upkeep) / src/ai/AIEngine.cpp",
+   "function_or_struct": "the upkeep arrival in both worlds",
+   "what": "VERIFY only: both worlds already call CastOffSuspend at upkeep (executor GameEngine::UpkeepStep + rollout SimulateEndAndStartNextTurn), so one site covers both. Check the duel's upkeep path calls it too (DuelRunner), and that a draw in the upkeep is visible to the non-clairvoyant draw model (hidden-card count).",
+   "why": "Lockstep executor / rollout."
+  },
+  {
+   "file": "src/core/CardDatabase.cpp",
+   "function_or_struct": "colors",
+   "what": "None: an explicit \"colors\": [\"U\"] already overrides pip derivation (CardDatabase.cpp ~1546).",
+   "why": "Color indicator."
+  }
+ ],
+ "tests": [
+  "unit: suspend Ancestral Vision T1, assert hand +3 at the T5 upkeep (before the draw step) and the card in the graveyard; executor and rollout agree."
+ ],
+ "risks": [
+  "Sideboard card: no main-deck game is affected until the USER plays it in."
+ ]
+}

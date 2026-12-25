@@ -1,0 +1,57 @@
+{
+  "name": "Treasure Vault",
+  "deck": "Confusion (SIDEBOARD, reachable only through Karn, the Great Creator -2)",
+  "scryfall": {
+    "mana_cost": "",
+    "type_line": "Artifact Land",
+    "oracle_text": "{T}: Add {C}.\n{X}{X}, {T}, Sacrifice this land: Create X Treasure tokens.",
+    "pt": null
+  },
+  "tier": "Tier 2. The land half is the Ancient Den shape (types Artifact+Land, produces [C]). The activation is one new PermAbilityMode: {X}{X} + {T} + sacrifice self -> CreateTreasureTokens(X). Precedents: Gorilla Shaman's {X}{X}{1} activation (destroy_noncreature_artifact_mv_x_cost -> PermAbilityMode::DestroyArtifactMvX, X enumerated) for the XX cost and its X fan; Haven of the Spirit Dragon's land self-sacrifice cost (gy_return_cost / gy_return_sacrifices_source); the Treasure Token def + CreateTreasureTokens (core/SpellEffects.h ~43288). One ENGINE-FIX item, shared: CreateTreasureTokens pushes tokens straight onto the battlefield and does NOT run the enter cascade. Confusion in the Ranks ('whenever an artifact ... enters') must see every Treasure, so the token entries have to fire the artifact-enter watchers (see risks / README-D E1).",
+  "goldfish_behaviour": "A colourless untapped land after a Karn -2. Activation: pay {X}{X} from OTHER sources (it taps itself as part of the cost, so it never pays its own X) and sacrifice it for X Treasures (each '{T}, sacrifice: one mana of any colour'). Net mana: X=1 turns 2 mana + a land into 1 later mana of any colour (fixing only). X>=2 trades a land and 2X mana now for X any-colour mana later: a bank for The Great Henge's {G}{G} / Karn / an 8-9 drop. X=0 sacrifices the land for nothing, a sound dominance fold vs not activating. Under Confusion in the Ranks with a passive opponent that controls nothing, the Treasures' triggers have no target. Karn +1 on it: a 0/0 that dies (dominated by +1 with no target). Second-main relevant only as an end-of-turn bank (activate at the opponent's end step in the duel; in goldfish any time before the mana is needed).",
+  "duel_behaviour": "With Confusion in the Ranks this is a MASS STEAL. Each of the X Treasures is an artifact entering, so each fires a separate mandatory Confusion trigger: we exchange that Treasure for an opposing permanent that shares a type with a Treasure (artifact). Under Mycosynth Lattice every opposing permanent is an artifact, so X Treasures steal X permanents of our choice (lands, creatures, Parallax Wave, Chandra). Without Lattice they steal opposing artifacts only (Sol Ring, Aether Vial). Playing the Vault as a land also triggers Confusion (exchange for an opposing land or artifact, as Great Furnace). The opponent receives Treasures (mana of any colour for them: the forecast must price that). Instant speed: activate at the opponent's end step, or in response (Confusion's exchanges happen on the trigger resolutions, so a response window that stacks X triggers matters for ordering). Karn's static does not touch our own activation. If an opponent controls a Vault (taken by exchange), our Karn stops its activation (artifact).",
+  "cards_json_entry": {
+    "name": "Treasure Vault",
+    "mana_cost": "",
+    "types": ["Artifact", "Land"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "{T}: Add {C}.\n{X}{X}, {T}, Sacrifice this land: Create X Treasure tokens. [Artifact land (Ancient Den shape, produces C, enters untapped). Activation: PermAbilityMode::SacCreateXTreasures (sac_self_create_x_treasures) -- cost {X}{X} paid from OTHER sources (the {T} is part of the cost, so the Vault never pays its own X), X searched 1..max affordable (X=0 folded: sacrifices for nothing), instant speed; X Treasure Tokens via CreateTreasureTokens, each ENTERING through the enter cascade so Confusion in the Ranks triggers once per Treasure. Confusion: SIDEBOARD, reachable only by Karn, the Great Creator -2.]",
+    "template": "basic_land",
+    "parameters": {
+      "produces": ["C"],
+      "sac_self_create_x_treasures": true
+    }
+  },
+  "cpp_changes": [
+    { "file": "src/cards/CardDatabase.h / .cpp", "function_or_struct": "CardParams: bool sac_self_create_x_treasures", "what": "New bool, parsed in BuildParamsFromJson, added to the audited-params list and the play-digest list. Load-time check: requires a Land or Artifact type (a permanent).", "why": "Data hook." },
+    { "file": "src/core/Permanent.h", "function_or_struct": "enum class PermAbilityMode", "what": "Append SacCreateXTreasures LAST. Taps (not in PermAbilityTaps' exclusion list); sacrifices self (PermAbilitySacrificesSelf). Add its name to the TurnSolver mode-name table (~155652).", "why": "The activation route every searched permanent ability uses." },
+    { "file": "src/ai/TurnSolver.cpp (CollectActions activation block, beside the W1-4 SacExileGraveyard / DestroyArtifactMvX emission) + src/ai/AIEngine.cpp (rollout lockstep)", "function_or_struct": "PermAbility enumeration", "what": "Live when the source is untapped and CanTapNow (a land: no summoning sickness) and ActivationBlocked(...) is false. Emit one Action per X in 1..floor(available_mana_excluding_this_source / 2), X on Action::chosen_x (the Gorilla Shaman DestroyArtifactMvX X fan), cost = {2X} generic. Complete at unlimited budget (every X). A provider may ORDER X (largest first when Confusion is on the battlefield and opposing targets exist; smallest first otherwise), never drop.", "why": "X is a real choice (how many Treasures / how many Confusion steals)." },
+    { "file": "src/core/SpellEffects.h", "function_or_struct": "ApplyPermAbility case SacCreateXTreasures", "what": "SacrificeSourceAsCost(state, controller, idx) (the land goes to the owner's graveyard; sacrifice watchers fire), then CreateTreasureTokens(state, controller, X). Event: 'Treasure Vault: sacrificed, created X Treasures'.", "why": "Resolution." },
+    { "file": "src/core/SpellEffects.h", "function_or_struct": "CreateTreasureTokens (~43288) -- ENGINE FIX shared with Confusion in the Ranks, Gold Rush, Corsair Captain", "what": "After pushing each Treasure, run the artifact-enter part of the universal enter cascade (FireEtbWatchers / the Confusion watcher) for that token, gated on a per-game stamp (deck_has_artifact_enter_watcher, set when either side's list or sideboard holds Confusion in the Ranks or another artifact-enter watcher) so Mirrorwing / Pirates stay byte-identical. CreateTokens (bulk, Elspeth) already runs the cascade per token; CreateTreasureTokens does not.", "why": "Without it the X Confusion exchanges silently never happen -- the card's main duel value." },
+    { "file": "src/ai/duel/OpponentResponses.cpp", "function_or_struct": "own-side instant-speed activation options (ArtifactHateOptions family shared with Ratchet Bomb / Tormod's Crypt)", "what": "Offer 'Treasure Vault: X=k' at the opponent's EndStep (and AfterCast when a Confusion exchange in response matters). Pass always offered.", "why": "Instant-speed ability; the end-step bank is the natural use." },
+    { "file": "src/cards/LandAbilityClasses.h / src/core/LandAbilityLoss.h", "function_or_struct": "land ability classification", "what": "Register the new non-mana land ability so land-ability-loss statics (if any deck has one) and the passive opponent's land code treat it correctly; verify the land's {T}: Add {C} stays the plain basic_land path.", "why": "Land with a non-mana activation." }
+  ],
+  "viewer_decisions": [
+    { "choice": "Activate Treasure Vault and choose X", "bucket": "B (new activation; X chooser exists for Gorilla Shaman)", "wiring": "Activation offer with an X spinner bounded by available mana / 2; emits PermAbilityMode::SacCreateXTreasures with chosen_x." },
+    { "choice": "Per-Treasure Confusion exchange target", "bucket": "Owned by the Confusion draft", "wiring": "One target pick per Treasure trigger." },
+    { "choice": "Karn -2 pin 'Treasure Vault'", "bucket": "A", "wiring": "Existing." }
+  ],
+  "search_decisions": [
+    { "decision": "Activate or not, and X", "how searched": "Action fan over X = 1..max (X=0 folded as dominated); 'do nothing' always present." },
+    { "decision": "Timing (main phase vs opponent's end step)", "how searched": "Main-phase action in our turn; duel responder option at their end step." },
+    { "decision": "Each Treasure's Confusion target", "how searched": "Confusion draft's per-trigger searched target axis (identical Treasures: the trigger ORDER is an identity fold, only the multiset of stolen permanents matters)." }
+  ],
+  "tests": [
+    { "what": "Unit: Vault + 4 other untapped lands -> actions X=1 and X=2; X=2 leaves 2 Treasures, the Vault in the graveyard, 4 lands tapped.", "fails_without": "SacCreateXTreasures + the X fan excluding the Vault itself" },
+    { "what": "Unit: Confusion on our side, Mycosynth Lattice on board, opponent controls 2 lands; Vault X=2 -> two Confusion triggers, both opposing lands become ours, the opponent controls 2 Treasures.", "fails_without": "the enter cascade in CreateTreasureTokens" },
+    { "what": "Unit: Karn on the opponent's side (exchanged) and the Vault under our control -> activation still offered; Vault under the opponent's control with our Karn -> its activation not offered.", "fails_without": "ActivationBlocked at the new mode" }
+  ],
+  "deferrals": [],
+  "shared_with": ["Great Furnace / Ancient Den (artifact lands)", "Confusion in the Ranks (one trigger per Treasure; shares-a-type with artifact)", "Mycosynth Lattice (turns every opposing permanent into a legal steal)", "Gorilla Shaman (XX activation precedent)", "Gold Rush / Corsair Captain / Monument to Endurance (CreateTreasureTokens callers that inherit the enter-cascade fix)", "Karn, the Great Creator (wish pool, ActivationBlocked)"],
+  "risks": [
+    "CreateTreasureTokens currently bypasses the enter cascade; fixing it moves Gold Rush / Corsair Captain decks only if they hold an artifact-enter watcher -- gate on the stamp so they stay byte-identical.",
+    "X fan width: with 10+ mana X up to 5; cheap, but each X multiplies Confusion target fans (k-of-n multisets over opposing permanents). Fold identical Treasures by multiset, never by order.",
+    "The opponent's Treasures must cross to their real state (gift-token route, the Terastodon Elephant precedent, DuelView.h:112) after a Confusion exchange."
+  ]
+}

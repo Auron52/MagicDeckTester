@@ -1,0 +1,64 @@
+{
+  "name": "The Great Henge",
+  "deck": "Confusion (SIDEBOARD, reachable only through Karn, the Great Creator -2)",
+  "scryfall": {
+    "mana_cost": "{7}{G}{G}",
+    "type_line": "Legendary Artifact",
+    "oracle_text": "This spell costs {X} less to cast, where X is the greatest power among creatures you control.\n{T}: Add {G}{G}. You gain 2 life.\nWhenever a nontoken creature you control enters, put a +1/+1 counter on it and draw a card.",
+    "pt": null
+  },
+  "tier": "Tier 2. Three clauses, each a small extension of existing machinery. (1) COST REDUCTION by the greatest power among our creatures: GreatestPowerAmongOwnCreatures already exists (core/SpellEffects.h ~75090, Garruk's -3). It is a new term in EffectiveSpellCostImpl beside cost_less_per_creature_on_battlefield (Blasphemous Act). Generic only (ruling: the {G}{G} is always paid), floored at the coloured pips, locked in before mana abilities (ruling), and read with the spell already on the stack (ruling: moving it can change the greatest power -- irrelevant here since the Henge is not a creature unless Karn-animated, which needs it on the battlefield). The discount FALLS as bigger creatures enter or get pumped this turn, so it must join CostFallsAsCreaturesEnter (TurnSolver scalar bounds ~65906 / ~66120 / ManaPayment ~5329) like affinity / Blasphemous Act. (2) MANA ABILITY {T}: {G}{G} + gain 2 life: the mana is the existing mana_rock + produces [G] + produces_amount 2 shape (Hickory Woodlot is a GG land). The life gain on tapping is new for a mana source: the mirror of tap_self_damage (the painland hook, ~71 sites, lands only today) as a positive life delta at the mana-tap chokepoint. (3) WATCHER: 'whenever a nontoken creature you control enters, +1/+1 counter on it and draw a card' = Surrak and Goreclaw's other_nontoken_enters_counter_haste counter path (FireCreatureEnterWatchers, core/SpellEffects.h ~12949, nontoken test already there) WITHOUT haste, plus own_creature_enters_draw (Garruk's Packleader / Vaultborn Tyrant) with a NEW nontoken filter. Ruling: the draw happens even if the counter cannot be placed (the creature left).",
+  "goldfish_behaviour": "A Karn -2 target that turns the deck's re-entering creatures into a card engine. Every Fleeting Effigy / Reinforced Ronin / Glitterfang recast (they return to hand at our end step) and every Norin the Wary return (it re-enters at the next end step) enters as a NONTOKEN creature: +1/+1 counter and a card each time. Genesis Chamber's Myr are tokens (no trigger). Cost: {7}{G}{G} minus the greatest power. The deck's creatures are small (Reinforced Ronin is a 2/2; the others are printed 2 power or less; Fleeting Effigy can be firebreathed up), so typically {5}{G}{G}. Karn +1 on a big noncreature artifact we control raises it (a Karn-animated Mycosynth Lattice is a 6/6 -> Henge costs {1}{G}{G}; a Karn-animated Portal to Phyrexia 9/9 -> {G}{G}). The {G}{G} must be green: Utopia Sprawl / Wild Growth / Forests / Temple Garden / Stomping Ground / Jetmir's Garden, or any mana under Mycosynth Lattice (spend as any colour). It then taps for {G}{G} (net ramp, the turn it enters: an artifact has no summoning sickness) and 2 life (irrelevant to the goldfish clock). Legendary (one copy). Second-main relevant: cast it BEFORE the turn's creature drops (main 1) so they draw, unless the creatures' power is needed first for the discount. That cast order is searched.",
+  "duel_behaviour": "Same engine plus 2 life per tap (real against Midrange Burn). A must-answer artifact: EE's Force of Vigor, Merfolk/Stompy have little artifact removal. Under Confusion in the Ranks the Henge is an ARTIFACT entering. If the opponent controls an artifact (Sol Ring, Aether Vial; under Mycosynth Lattice, ANY permanent) the exchange is mandatory: we must give the Henge away for one of theirs, and the opponent then draws off ITS nontoken creatures. Casting the Henge while the opponent has no legal target (or before Confusion resolves / after it leaves) is a real sequencing choice the search must see. Creatures we gain by a Confusion exchange do NOT 'enter' (a control change), so no Henge trigger; but a creature that enters under our control and is then exchanged still gave us the counter + card first or later depending on trigger order (both triggers are ours when we control Confusion: we order them, searched). If exchanged away to the opponent, our Karn's static stops its mana ability for them.",
+  "cards_json_entry": {
+    "name": "The Great Henge",
+    "mana_cost": "{7}{G}{G}",
+    "types": ["Artifact"],
+    "supertypes": ["Legendary"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "This spell costs {X} less to cast, where X is the greatest power among creatures you control.\n{T}: Add {G}{G}. You gain 2 life.\nWhenever a nontoken creature you control enters, put a +1/+1 counter on it and draw a card. [cost_less_greatest_power_own: generic reduction = GreatestPowerAmongOwnCreatures at cast time (EffectiveSpellCostImpl; CostFallsAsCreaturesEnter so scalar bounds do not cache a stale price; never below {G}{G}). Mana: mana_rock, produces G x2, tap_self_lifegain 2 (life gained at the tap chokepoint, every payment path; no summoning sickness: artifact). Watcher: own_nontoken_creature_enters_counter 1 (Surrak's counter path without haste) + own_creature_enters_draw 1 with creature_enters_nontoken_only (draw even if the counter cannot be placed). Legendary. Confusion: SIDEBOARD, reachable by Karn, the Great Creator -2.]",
+    "template": "custom",
+    "parameters": {
+      "cost_less_greatest_power_own": true,
+      "mana_rock": true,
+      "produces": ["G"],
+      "produces_amount": 2,
+      "tap_self_lifegain": 2,
+      "own_nontoken_creature_enters_counter": 1,
+      "own_creature_enters_draw": 1,
+      "creature_enters_nontoken_only": true
+    }
+  },
+  "cpp_changes": [
+    { "file": "src/cards/CardDatabase.h / .cpp", "function_or_struct": "CardParams: bool cost_less_greatest_power_own; int tap_self_lifegain; int own_nontoken_creature_enters_counter; bool creature_enters_nontoken_only", "what": "Parse; audited-params; play digest; stamp deck_has_cost_reducer for the first; DefHasCreatureEnterWatcher term for the third (and the existing own_creature_enters_draw term already covers the draw); the nontoken filter is a filter-only param (add it to the filter-only list near CardDatabase.h ~7149 so the watcher detector is not fooled).", "why": "Data hooks." },
+    { "file": "src/ai/ManaPayment.cpp (~5110 cost_less_per_creature_on_battlefield) / EffectiveSpellCostImpl + src/ai/TurnSolver.cpp (~9357, ~41767, ~65906, ~66120) + src/ai/DecisionProviders.cpp (~3207, ~3885)", "function_or_struct": "cost reduction + CostFallsAsCreaturesEnter", "what": "Generic reduction = min(generic, GreatestPowerAmongOwnCreatures(state, controller)) computed BEFORE payment (locked in). Include cost_less_greatest_power_own in CostFallsAsCreaturesEnter (a creature entering / a pump this turn lowers the price, so the scalar affordability bounds and the castability caches must not treat the price as fixed). Mirror at every site that already special-cases cost_less_per_creature_on_battlefield. Karn-animated artifacts count (they are creatures: read the CURRENT creature type after RefreshTypeStatics).", "why": "Correct price; stale price caches would hide the cast." },
+    { "file": "src/core/SpellEffects.h (mana-tap chokepoint used by tap_self_damage) + src/ai/ManaPayment.cpp + src/ai/PayRollback.h + src/duel/DuelChannel.cpp", "function_or_struct": "tap_self_lifegain", "what": "At every site where a mana source's tap applies tap_self_damage, apply +tap_self_lifegain life to the controller (life gain, so lifegain watchers fire through the shared GainLife helper, not a raw life +=). Must be rolled back by PayRollback like the pain. A NONLAND source: verify the painland sites are not land-gated in a way that skips a mana_rock (grep the 71 tap_self_damage sites; most are in land paths -- add the rock path). Payment ordering: the payer may prefer the Henge over a land that pays the same (it gains life) -- a tie-break ORDER only.", "why": "The duel values the 2 life; goldfish only moves life (no reader in this deck)." },
+    { "file": "src/core/SpellEffects.h FireCreatureEnterWatchers (~12949)", "function_or_struct": "own_nontoken_creature_enters_counter + nontoken draw filter", "what": "Beside Surrak's block: if wp.own_nontoken_creature_enters_counter > 0 && w.controller_index == entered_controller && !entrant.is_token -> PutPlusCounters(entrant, n) (no haste). In the own_creature_enters_draw block: skip when wp.creature_enters_nontoken_only && entrant.is_token. Draw happens even if the entrant left before resolution (ruling) -- in the engine both apply at once, so moot unless a response window exists.", "why": "The engine clause." },
+    { "file": "src/ai/duel/* (forecast)", "function_or_struct": "opponent-side Henge after an exchange", "what": "If Confusion hands the Henge to the opponent, the opponent's process must see it as a definition-present projection (its watcher draws for THEIR creatures; its mana ability for them is blocked by our Karn via ActivationBlocked).", "why": "Cross-side permanent with live abilities." }
+  ],
+  "viewer_decisions": [
+    { "choice": "Cast The Great Henge (shown with its reduced cost)", "bucket": "A (cast list; reduced cost displayed via EffectiveSpellCost)", "wiring": "Existing cast path once the reduction is in EffectiveSpellCostImpl." },
+    { "choice": "Tap Henge for {G}{G} (+2 life) when paying", "bucket": "A (mana payment; auto-pay exemption)", "wiring": "Existing payer; life gain shown in the event log." },
+    { "choice": "Order of our simultaneous triggers when a creature enters (Henge draw vs Confusion exchange vs Genesis Chamber)", "bucket": "B if the viewer has no trigger-order chooser for these; else A", "wiring": "Owned with the Confusion draft's trigger-order surface." },
+    { "choice": "Karn -2 pin 'The Great Henge'", "bucket": "A", "wiring": "Existing." }
+  ],
+  "search_decisions": [
+    { "decision": "When to cast Henge relative to creature drops and Confusion", "how searched": "Ordinary cast ordering in the plan search (no special handling); the discount read live at each cast." },
+    { "decision": "Mana source choice including Henge", "how searched": "Payment (standing mana-payment exemption)." },
+    { "decision": "Trigger order with Confusion / Genesis Chamber", "how searched": "Owned by the Confusion draft (searched order of our simultaneous triggers)." }
+  ],
+  "tests": [
+    { "what": "Unit: we control a 2/2 and a Karn-animated 6/6 Lattice -> Henge costs {1}{G}{G}; with no creatures {7}{G}{G}; never below {G}{G} with a 12-power creature.", "fails_without": "cost_less_greatest_power_own (+ reading animated creatures)" },
+    { "what": "Unit: Henge on board, cast Reinforced Ronin -> Ronin enters with a +1/+1 counter, we draw 1; a Genesis Chamber Myr token entering -> no counter, no draw.", "fails_without": "own_nontoken_creature_enters_counter + creature_enters_nontoken_only" },
+    { "what": "Unit: pay a {G}{G} spell with Henge -> life +2, rolled back if the payment is speculative and abandoned.", "fails_without": "tap_self_lifegain + PayRollback" },
+    { "what": "Unit: castability precheck sees the Henge becoming affordable after a 4-power creature enters this turn (no stale cached price).", "fails_without": "CostFallsAsCreaturesEnter term" }
+  ],
+  "deferrals": [],
+  "shared_with": ["Surrak and Goreclaw (counter-on-entrant path)", "Garruk's Packleader / Vaultborn Tyrant / Enduring Innocence (own_creature_enters_draw)", "Blasphemous Act (board-counted generic reduction, CostFallsAsCreaturesEnter)", "Garruk, Primal Hunter (GreatestPowerAmongOwnCreatures)", "Karn, the Great Creator (+1 animated artifacts raise the discount; wish pool)", "Confusion in the Ranks (mandatory exchange on entering; trigger ordering)", "Fleeting Effigy / Reinforced Ronin / Glitterfang / Norin the Wary (re-entering nontoken creatures = repeated draws)"],
+  "risks": [
+    "tap_self_lifegain on a NONLAND mana source: the painland hook lives on land paths; missing one payment path silently drops the life (duel only) or, worse, desyncs executor vs rollout.",
+    "Norin the Wary re-enters at 'the next end step' -- confirm the engine's delayed re-entry runs through the enter cascade (otherwise Henge draws are missed).",
+    "Trigger-order interplay with Confusion (Henge draw before vs after the creature is exchanged away) must be searched, not fixed."
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "name": "Veil of Summer",
+  "scryfall": {
+    "mana_cost": "{G}",
+    "type_line": "Instant",
+    "oracle_text": "Draw a card if an opponent has cast a blue or black spell this turn. Spells you control can't be countered this turn. You and permanents you control gain hexproof from blue and from black until end of turn. (You and they can't be the targets of blue or black spells or abilities your opponents control.)",
+    "pt": null
+  },
+  "tier": "Tier 3 (three small new per-turn statics; nothing Tier 4). (1) DRAW CONDITION: a per-turn record of the COLOURS of spells each player has cast (GameState: `uint8_t colors_cast_this_turn[2]`, WUBRG bits, reset at each turn start, set on every cast incl. copies? -- no, 'cast' only), read on resolution. In the duel each side's state must also record the OTHER side's casts it sees (the responder windows know the active side's spell; the active side's own-turn model knows its opponent's responses). (2) 'SPELLS YOU CONTROL CAN'T BE COUNTERED THIS TURN': a per-player turn flag (turn_player_locks is a full uint8 -- four flags x two players, GameState.h:677-679 -- so a second lock byte, e.g. turn_player_locks2 with kLock2Uncounterable << player). It is a rule-modifying effect, so it covers spells already on the stack AND spells cast later this turn (Veil ruling). Every counter-legality read must go through ONE predicate SpellUncounterableNow(state, def, caster) = def.params.cant_be_countered || the flag: today ~12 sites read the param directly (AIEngine.cpp:11420/11931, TurnSolver.cpp:21167/28543/62222/62347/62352/62383, DuelDefenderModel.cpp:214, OpponentResponses.cpp FactsOf:1497, main.cpp:1712). (3) HEXPROOF FROM BLUE AND BLACK for the player (until end of turn) and for the permanents we control AT RESOLUTION (CR 611.2c: a resolving spell's ability grant affects only objects there then; later permanents do not gain it -- Veil ruling): Permanent::temp_hexproof_from_colors (WUBRG mask, cleared at cleanup; the Everybody Lives temp_hexproof precedent) + per-player hexproof-from colour masks; the targeting predicates that already take the source's colours (DestroyTargetLegal's src_colors, the protection checks) test 'source controlled by an opponent && source colours & mask'. Effects that don't target (Cyclonic Rift overloaded, wraths, edicts) are unaffected (CR 702.11).",
+  "goldfish_behaviour": "A faithful dead card: the passive opponent casts no spells, counters nothing and targets nothing, so Veil never draws and protects nothing. Sideboard-only (1 copy), reached only by Cunning Wish, which the provider orders last in goldfish. Castable for {G} (do-nothing). Modelling all three clauses costs goldfish nothing (the flags are never read with effect).",
+  "duel_behaviour": "Three uses vs the small set's blue decks (Merfolk: Vodalian Hexcatcher, Siren Stormtamer, Mausoleum Wanderer counters and Sink into Stupor bounce; Unpredictable Cyclone: Remand, Brainstorm; any black discard such as Thoughtseize). (a) OWN TURN, PROACTIVE: cast Veil in main phase before the key spell (Sprout Swarm loop, Nexus of Fate, Whir for the second Anvil): everything after it cannot be countered -- the own-turn search's counter model (duel_hex_search, the opponent forecast's counter answers via FactsOf) must read the flag; Remand / Memory Lapse on such a spell do nothing (they counter nothing, so no 'countered this way' rider; Remand still draws). (b) IN RESPONSE to the other side's counterspell aimed at our spell: needs OUR response window to their counter (the counter-war package R3 / re-priority) -- not built; until then use (a). (c) OTHER SIDE'S TURN: in response to a blue/black spell that TARGETS us or our permanents (Thoughtseize, Sink into Stupor on an Anvil): Veil resolves first, the target becomes illegal, their spell fizzles (CR 608.2b) -- a new AfterCast 'protect' option (the counter-menu sibling); and Veil draws a card because they cast a blue/black spell this turn. At their END STEP after any blue/black spell it is a {G} cantrip (an end-step instant draw with a condition). Hexcatcher's and Stormtamer's counters target SPELLS, so hexproof does not stop them; 'can't be countered' does.",
+  "cards_json_entry": {
+    "name": "Veil of Summer",
+    "mana_cost": "{G}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Draw a card if an opponent has cast a blue or black spell this turn. Spells you control can't be countered this turn. You and permanents you control gain hexproof from blue and from black until end of turn. (You and they can't be the targets of blue or black spells or abilities your opponents control.) [DRAW (draw_if_opponent_cast_colors [U, B], 1 card): read on RESOLUTION from the per-turn record of the colours of spells each opponent has CAST this turn (GameState::colors_cast_this_turn; in the duel each side records the other side's casts it sees). UNCOUNTERABLE (spells_cant_be_countered_this_turn): a per-player turn lock covering our spells already on the stack and those cast later this turn; every counter reads one predicate (SpellUncounterableNow = printed cant_be_countered or the lock), so Remand / Memory Lapse / Counterspell / Hexcatcher do nothing to them. HEXPROOF FROM BLUE AND BLACK (temp_hexproof_from_colors [U, B]): the caster until end of turn, and the permanents the caster controls AT RESOLUTION (CR 611.2c) -- an opponent's blue or black spell or ability can't target them; non-targeting effects are unaffected. Goldfish: dead (the passive opponent casts and targets nothing). Duel: own-turn proactive cast before a key spell; the other side's turn in response to a targeting blue/black spell (fizzle) and at its end step (draw). [PARTIAL (duel): casting it in response to the other side's counterspell aimed at our spell needs the counter-war response window (R3) -- until then the proactive cast is the route.]]",
+    "template": "custom",
+    "parameters": {
+      "draw_if_opponent_cast_colors": ["U", "B"],
+      "draw_if_opponent_cast_colors_count": 1,
+      "spells_cant_be_countered_this_turn": true,
+      "temp_hexproof_from_colors": ["U", "B"]
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams",
+      "what": "`uint8_t draw_if_opponent_cast_colors_mask = 0; int draw_if_opponent_cast_colors_count = 0; bool spells_cant_be_countered_this_turn = false; uint8_t temp_hexproof_from_colors_mask = 0;` (JSON colour lists -> WUBRG masks). Audit list.",
+      "why": "Data hooks."
+    },
+    {
+      "file": "src/core/GameState.h (+ BuildSimKey / state hash, DuelWire PubState if the other side must see it)",
+      "function_or_struct": "colors_cast_this_turn[2], turn_player_locks2, player_hexproof_from_colors[2]",
+      "what": "New per-turn state, reset where turn_player_locks resets (the untap/turn start). colors_cast_this_turn[p] |= the cast spell's colour mask at every CAST site (the one FireOnCastTriggers chokepoint or the cast counter beside spells_cast_this_turn, both worlds); in the duel, the responder records the active side's spell when its AfterCast window opens, and the active side records a response it sees. Fold all three into the sim key (they change legality).",
+      "why": "Draw condition + the two locks."
+    },
+    {
+      "file": "src/core/Permanent.h (+ cleanup resets: GameEngine, TurnSolver, Blocking ProjectNextTurn, EotWindowEndOfTurnReset -- the maze_shield_eot reset list from the W3-OFF handoff) + DuelWire MTG_PERM_FIELDS",
+      "function_or_struct": "Permanent::temp_hexproof_from_colors (uint8 WUBRG)",
+      "what": "Set on every permanent the caster controls at resolution; cleared at cleanup; carried on the wire (the opponent must not target it).",
+      "why": "CR 702.11d hexproof from [quality]."
+    },
+    {
+      "file": "src/core/SpellEffects.h (+ AIEngine / TurnSolver / DuelDefenderModel / OpponentResponses / main.cpp readers)",
+      "function_or_struct": "SpellUncounterableNow(state, def, caster)",
+      "what": "One inline predicate; replace every direct `params.cant_be_countered` read on a counter-legality path with it (list in tier). OpponentResponses FactsOf gains the state + caster to OR the lock. The own-turn search's counter models (duel_hex_search, TurnSolver ~62222-62383 Remand/counter branches) read it per spell at the moment the counter would apply.",
+      "why": "One rule, one place (the Niv-Mizzet cant_be_countered sites already show the drift risk)."
+    },
+    {
+      "file": "src/core/SpellEffects.h targeting predicates (SpellCanTargetPermanent, DestroyTargetLegal, bounce/steal/aura target checks, player-target checks incl. discard spells)",
+      "function_or_struct": "hexproof-from-colours test",
+      "what": "`if (source_controller != q.controller_index && (q.temp_hexproof_from_colors & src_colors)) return false;` beside the existing hexproof/protection tests; player: `PlayerHexproofFromNow(s, player, src_colors)` beside PlayerHexproofNow (GameState.h:2790). Sites without src_colors today get the source's colour mask threaded (the Force of Vigor protection work threaded src_colors for destroy; bounce (Sink into Stupor) and player-targeting discard need it).",
+      "why": "Without the colour on the source, 'hexproof from blue' cannot be evaluated."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp + TurnSolver.cpp apply_one",
+      "function_or_struct": "ApplyVeilOfSummer (custom resolver, both worlds)",
+      "what": "On resolution: if colors_cast_this_turn[opponent] & draw mask -> draw count (the ordinary draw hook); set the caster's uncounterable lock; set the caster's player hexproof-from mask; set temp_hexproof_from_colors on each permanent the caster controls now.",
+      "why": "The card."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp",
+      "function_or_struct": "AfterCast 'protect' option + EndStep conditional draw",
+      "what": "Responder side: when the active side casts a blue/black spell that targets us or one of our permanents (or a counter aimed at our spell once R3 exists), offer 'Veil of Summer' (payable, not already resolved this turn); resolution makes the target illegal -> the active spell fizzles on its re-check (CR 608.2b); draws if the condition holds. EndStep: offer it as a conditional instant draw only when colors_cast_this_turn[active] & (U|B) (otherwise it is a do-nothing and dominated by passing).",
+      "why": "The card's off-turn uses."
+    }
+  ],
+  "viewer_decisions": [
+    { "choice": "cast it (own turn before a key spell; in response; at end step)", "bucket": "A", "wiring": "main_phase plans; duel_priority options (responder side) once the protect / end-step options exist." }
+  ],
+  "search_decisions": [
+    { "decision": "cast Veil before a key spell this turn vs not", "how searched": "plan enumeration: Veil is a castable action whose value appears only through the opponent counter model reading the lock; no forced ordering." },
+    { "decision": "respond with Veil to a targeting blue/black spell", "how searched": "AfterCast option vs pass (responder window, searched)." }
+  ],
+  "tests": [
+    { "what": "Duel own turn: Veil resolved, then Sprout Swarm cast; the opponent forecast's Counterspell / Hexcatcher option is not offered (or does nothing) for it.", "fails_without": "SpellUncounterableNow at the FactsOf / forecast sites" },
+    { "what": "Remand on a spell cast after Veil: spell stays on the stack and resolves; Remand's controller still draws.", "fails_without": "Remand path reading the lock" },
+    { "what": "Opponent casts Sink into Stupor targeting our Semblance Anvil; we respond with Veil: Sink fizzles, Anvil stays, we draw a card.", "fails_without": "hexproof-from-colour on permanents / the draw condition record" },
+    { "what": "A permanent entering after Veil resolved (a Sprout Swarm Saproling) can be targeted by a blue spell.", "fails_without": "CR 611.2c (grant applied as a continuous rule instead of to the resolution-time set)" },
+    { "what": "Goldfish: Veil resolves, draws nothing.", "fails_without": "draw unconditional" }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Everybody Lives (Boros Control draft, premerge P3): temp hexproof on permanents and players, turn locks",
+    "Niv-Mizzet, Parun / Abrupt Decay (existing / drafts): cant_be_countered -- the one predicate",
+    "Counter-war package R3 (Counterspells, Atemsis, Isochron ...): the response-to-a-counter window Veil needs for its classic play",
+    "Thoughtseize / Hymn / Inquisition (Swamps drafts): the black player-targeting spells Veil answers",
+    "Sink into Stupor / Boomerang (existing / Isochron draft): the blue permanent-targeting spells Veil answers"
+  ],
+  "risks": [
+    "~12 direct cant_be_countered reads: missing one leaves a counter that ignores Veil (silent mis-model in the duel only). The change should replace them all in one commit with a grep-based test (no raw read left on a counter path).",
+    "Colour of a spell for the draw condition: the spell's colour as cast (hybrid / colourless-with-coloured-X cases); a kicked face has the printed card's colours.",
+    "Hexproof-from needs the SOURCE's colours at every targeting site; sites without them silently ignore the protection. Grep every target-legality function.",
+    "Copies (Isochron Scepter copies, storm) are not 'cast' -- they must not set colors_cast_this_turn."
+  ]
+}

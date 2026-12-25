@@ -1,0 +1,206 @@
+Windows build and checks	Build (Release)	﻿2026-12-25T02:05:14.3462926Z ##[group]Run cmake --build build --config Release -j 4
+Windows build and checks	Build (Release)	2026-12-25T02:05:14.3463559Z ^[[36;1mcmake --build build --config Release -j 4^[[0m
+Windows build and checks	Build (Release)	2026-12-25T02:05:14.3522046Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+Windows build and checks	Build (Release)	2026-12-25T02:05:14.3522441Z ##[endgroup]
+Windows build and checks	Build (Release)	2026-12-25T02:05:14.7109681Z MSBuild version 18.13.1-1.26561.2+ed0dd0e9b for .NET Framework
+Windows build and checks	Build (Release)	2026-12-25T02:05:14.7458232Z 
+Windows build and checks	Build (Release)	2026-12-25T02:05:14.9952947Z   1>Checking Build System
+Windows build and checks	Build (Release)	2026-12-25T02:05:15.2960145Z   Stamping build provenance (mtg --version)
+Windows build and checks	Build (Release)	2026-12-25T02:05:15.7471134Z   Computing engine fingerprint (MTG_ENGINE_FP)
+Windows build and checks	Build (Release)	2026-12-25T02:05:15.7671696Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/build/_deps/pugixml-src/CMakeLists.txt
+Windows build and checks	Build (Release)	2026-12-25T02:05:15.8081036Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/build/_deps/zlib-src/CMakeLists.txt
+Windows build and checks	Build (Release)	2026-12-25T02:05:15.9081670Z   Generating MTG_* flag registry
+Windows build and checks	Build (Release)	2026-12-25T02:05:15.9630113Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/build/_deps/zlib-src/CMakeLists.txt
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.0121469Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/CMakeLists.txt
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.0616077Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/CMakeLists.txt
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.1650031Z   adler32.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.1782576Z   adler32.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.2502301Z   compress.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.2513499Z   compress.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.2632693Z   crc32.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.2647750Z   crc32.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.2877860Z   deflate.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.2886257Z   deflate.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.3148600Z   gzclose.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.3150083Z   gzclose.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.3810558Z   gzlib.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.3823715Z   gzlib.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.4129536Z   gzread.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.4132004Z   gzread.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.4368451Z   gzwrite.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.4466479Z   gzwrite.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.4701510Z   inflate.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.4781576Z   inflate.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.4916779Z   infback.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.5063139Z   infback.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.5089476Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/CMakeLists.txt
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.5157959Z   inftrees.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.5314843Z   inftrees.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.5358886Z   inffast.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.5584580Z   inffast.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.5644897Z   trees.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.5837368Z   trees.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.5944582Z   uncompr.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.6044204Z   zutil.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.6100864Z   uncompr.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.6234352Z   zutil.c
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.6329111Z   Generating Code...
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.6513897Z   Generating Code...
+Windows build and checks	Build (Release)	2026-12-25T02:05:16.8140039Z   pugixml.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:05:18.4502688Z      Creating library D:/a/MagicDeckTester/MagicDeckTester/build/_deps/zlib-build/Release/zlib.lib and object D:/a/MagicDeckTester/MagicDeckTester/build/_deps/zlib-build/Release/zlib.exp
+Windows build and checks	Build (Release)	2026-12-25T02:05:18.5428031Z   zlib.vcxproj -> D:\a\MagicDeckTester\MagicDeckTester\build\_deps\zlib-build\Release\zlib.dll
+Windows build and checks	Build (Release)	2026-12-25T02:05:18.6706451Z   zlibstatic.vcxproj -> D:\a\MagicDeckTester\MagicDeckTester\build\_deps\zlib-build\Release\zlibstatic.lib
+Windows build and checks	Build (Release)	2026-12-25T02:05:20.3844532Z   pugixml-static.vcxproj -> D:\a\MagicDeckTester\MagicDeckTester\build\_deps\pugixml-build\Release\pugixml.lib
+Windows build and checks	Build (Release)	2026-12-25T02:05:20.4426268Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/CMakeLists.txt
+Windows build and checks	Build (Release)	2026-12-25T02:05:20.6696828Z   GameEngine.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:05:20.6725998Z   ControlInject.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:05:20.6753675Z   ControlSched.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:05:20.6754317Z   SpellEffects.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:05:29.0659332Z D:\a\MagicDeckTester\MagicDeckTester\src\core\DamageEvents.h(1352,68): warning C4804: '>': unsafe use of type 'bool' in operation [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	Build (Release)	2026-12-25T02:05:29.0678499Z   (compiling source file '../src/core/SpellEffects.cpp')
+Windows build and checks	Build (Release)	2026-12-25T02:05:29.0780093Z       D:\a\MagicDeckTester\MagicDeckTester\src\core\DamageEvents.h(1352,68):
+Windows build and checks	Build (Release)	2026-12-25T02:05:29.0817416Z       the template instantiation context (the oldest one first) is
+Windows build and checks	Build (Release)	2026-12-25T02:05:29.0989318Z           D:\a\MagicDeckTester\MagicDeckTester\src\core\SpellEffects.cpp(7253,28):
+Windows build and checks	Build (Release)	2026-12-25T02:05:29.1026191Z           see reference to function template instantiation or specialization 'bool dmgev::PainAwarePay<TapForCostBacktrackPass::<lambda_1>,TapForCostBacktrackPass::<lambda_2>,TapForCostBacktrackPass::<lambda_3>,TapForCostBacktrackPass::<lambda_4>>(GameState &,ManaPool *,bool,Attempt &&,LowerBound &&,LineOk &&,Defer &&)' being compiled
+Windows build and checks	Build (Release)	2026-12-25T02:05:29.1116305Z           with
+Windows build and checks	Build (Release)	2026-12-25T02:05:29.1148563Z           [
+Windows build and checks	Build (Release)	2026-12-25T02:05:29.1311225Z               Attempt=TapForCostBacktrackPass::<lambda_1>,
+Windows build and checks	Build (Release)	2026-12-25T02:05:29.1354562Z               LowerBound=TapForCostBacktrackPass::<lambda_2>,
+Windows build and checks	Build (Release)	2026-12-25T02:05:29.1453060Z               LineOk=TapForCostBacktrackPass::<lambda_3>,
+Windows build and checks	Build (Release)	2026-12-25T02:05:29.1471032Z               Defer=TapForCostBacktrackPass::<lambda_4>
+Windows build and checks	Build (Release)	2026-12-25T02:05:29.1628738Z           ]
+Windows build and checks	Build (Release)	2026-12-25T02:05:29.1676088Z   
+Windows build and checks	Build (Release)	2026-12-25T02:05:35.8655019Z   GameLogger.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:06:00.5995678Z   EffectHandler.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:06:50.9384046Z   DeckLoader.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:07:02.4067214Z   AIEngine.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:07:04.2140011Z   DecisionProviders.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:07:15.4674161Z   ProviderHeuristicRequired.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:07:22.9615301Z D:\a\MagicDeckTester\MagicDeckTester\src\ai\DecisionProviders.cpp(31934,17): warning C4804: '>': unsafe use of type 'bool' in operation [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	Build (Release)	2026-12-25T02:07:24.3904987Z   TurnSolver.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:07:38.5128973Z D:\a\MagicDeckTester\MagicDeckTester\src\ai\TurnSolver.cpp(14530,41): warning C4804: '>': unsafe use of type 'bool' in operation [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	Build (Release)	2026-12-25T02:07:39.0495860Z   ManaPayment.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:07:43.7325753Z D:\a\MagicDeckTester\MagicDeckTester\src\ai\TurnSolver.cpp(74102,22): warning C4804: '>': unsafe use of type 'bool' in operation [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	Build (Release)	2026-12-25T02:07:45.7356701Z D:\a\MagicDeckTester\MagicDeckTester\src\ai\TurnSolver.cpp(97456,25): error C2039: 'back': is not a member of 'EnumeratePlansCore::<lambda_28>::()::SigBucket' [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	Build (Release)	2026-12-25T02:07:45.7677570Z       D:\a\MagicDeckTester\MagicDeckTester\src\ai\TurnSolver.cpp(97052,16):
+Windows build and checks	Build (Release)	2026-12-25T02:07:45.7996715Z       see declaration of 'EnumeratePlansCore::<lambda_28>::()::SigBucket'
+Windows build and checks	Build (Release)	2026-12-25T02:07:45.8322711Z   
+Windows build and checks	Build (Release)	2026-12-25T02:07:45.8654956Z D:\a\MagicDeckTester\MagicDeckTester\src\ai\TurnSolver.cpp(97456,44): error C2039: 'back': is not a member of 'EnumeratePlansCore::<lambda_28>::()::SigBucket' [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	Build (Release)	2026-12-25T02:07:45.8974767Z       D:\a\MagicDeckTester\MagicDeckTester\src\ai\TurnSolver.cpp(97052,16):
+Windows build and checks	Build (Release)	2026-12-25T02:07:45.9409985Z       see declaration of 'EnumeratePlansCore::<lambda_28>::()::SigBucket'
+Windows build and checks	Build (Release)	2026-12-25T02:07:45.9790007Z   
+Windows build and checks	Build (Release)	2026-12-25T02:07:52.9211098Z   ManaOracle.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:07:57.5657942Z D:\a\MagicDeckTester\MagicDeckTester\src\core\DamageEvents.h(1352,68): warning C4804: '>': unsafe use of type 'bool' in operation [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	Build (Release)	2026-12-25T02:07:57.6320414Z   (compiling source file '../src/ai/ManaPayment.cpp')
+Windows build and checks	Build (Release)	2026-12-25T02:07:57.6884134Z       D:\a\MagicDeckTester\MagicDeckTester\src\core\DamageEvents.h(1352,68):
+Windows build and checks	Build (Release)	2026-12-25T02:07:57.7481414Z       the template instantiation context (the oldest one first) is
+Windows build and checks	Build (Release)	2026-12-25T02:07:57.8039602Z           D:\a\MagicDeckTester\MagicDeckTester\src\ai\ManaPayment.cpp(1540,19):
+Windows build and checks	Build (Release)	2026-12-25T02:07:57.8574272Z           see reference to function template instantiation or specialization 'bool dmgev::PainAwarePay<TapForCostSharedOnce::<lambda_1>,TapForCostSharedOnce::<lambda_2>,TapForCostSharedOnce::<lambda_3>,TapForCostSharedOnce::<lambda_4>>(GameState &,ManaPool *,bool,Attempt &&,LowerBound &&,LineOk &&,Defer &&)' being compiled
+Windows build and checks	Build (Release)	2026-12-25T02:07:57.9181445Z           with
+Windows build and checks	Build (Release)	2026-12-25T02:07:57.9782823Z           [
+Windows build and checks	Build (Release)	2026-12-25T02:07:58.0310877Z               Attempt=TapForCostSharedOnce::<lambda_1>,
+Windows build and checks	Build (Release)	2026-12-25T02:07:58.0831316Z               LowerBound=TapForCostSharedOnce::<lambda_2>,
+Windows build and checks	Build (Release)	2026-12-25T02:07:58.1484137Z               LineOk=TapForCostSharedOnce::<lambda_3>,
+Windows build and checks	Build (Release)	2026-12-25T02:07:58.2124748Z               Defer=TapForCostSharedOnce::<lambda_4>
+Windows build and checks	Build (Release)	2026-12-25T02:07:58.2736925Z           ]
+Windows build and checks	Build (Release)	2026-12-25T02:07:58.3258319Z   
+Windows build and checks	Build (Release)	2026-12-25T02:09:29.7717633Z   PlanContext.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:09:39.5334325Z   LandPlay.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:09:42.4565272Z   Combat.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:09:57.0096758Z   Blocking.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:11:10.7066078Z   DuelDefenderModel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:11:14.1896551Z   KeepModel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:11:18.7308126Z   GoldFishRunner.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:11:26.5057074Z   BatchRunner.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:11:33.4730490Z   BatchPartial.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:11:36.4910383Z   DuelChannel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:11:51.1349941Z   DuelRunner.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:12:07.2290907Z   DuelCensus.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:12:30.0814926Z   DuelDpe.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:12:35.6468133Z   DuelWire.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:12:42.6175879Z   DuelProc.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:12:57.6967147Z   AccomplishedAlchemistDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:13:00.2824376Z   AngelsDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:13:09.6233969Z   AntiLifegainDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:13:12.8272242Z   AurasDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:13:23.4732588Z   BeastsDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:13:27.9758097Z   BloodSunDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:13:28.6554384Z   BoarsDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:13:36.8836068Z   BreachingDragonstormDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:13:40.3559192Z   BrunaDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:13:40.7658902Z   BurnDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:13:45.3050124Z   ColossusHammerDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:13:46.7369540Z   CreatureBurnDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:13:47.0027258Z   CreatureGivingDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:13:47.7069641Z   CritterLifegainDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:13:50.2142544Z   CycloneDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:13:51.5901830Z   DragonsDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:13:52.0493904Z   DragonstormDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:13:52.8140842Z   DuelProviders.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:13:56.7210091Z   LifeDanger.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:13:57.0842959Z   ColourNeed.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:14:04.9615913Z   EldraziFlickerDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:14:06.1067350Z   ElvesDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:14:09.0740109Z   EnchantedEveningDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:14:10.6038253Z   EquipmentDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:14:11.6972917Z   ExtraTurnsDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:14:15.5947699Z   FiveColourDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:14:16.7459413Z   FluctuatorDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:14:20.6388247Z   FungusDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:14:21.8784343Z   GaladrielDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:14:29.3417111Z   GenericDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:14:32.4530029Z   GiantsDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:14:43.7365314Z   GoblinsDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:14:48.3519351Z   GodsDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:15:00.9955039Z   HinataDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:15:05.0226031Z   HydrasDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:15:13.2895163Z   JumboCactuarDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:15:15.4934517Z   KithkinDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:15:22.1611531Z   KnightsDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:15:24.4243554Z   LandfallDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:15:24.5283404Z   LandfallElementalsDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:15:30.9566472Z   LifegainHeliodComboDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:15:33.0747487Z   MartyrLifegainDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:15:33.6412626Z   MazesEndDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:15:39.8166094Z   MeliraPodDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:15:41.9787687Z   MerfolkDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:15:42.5713650Z   MerfolkTurnsDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:15:48.7946507Z   OpponentResponses.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:15:50.6807199Z   MidrangeBurnDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:15:51.6507916Z   MillDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:15:55.5243418Z   MinotaurDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:15:56.6617823Z   MirrorwingDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:00.9840590Z   ModernRwBurnDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:01.1339048Z   MorphDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:02.1897203Z   NivMizzetComboDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:06.9273292Z   OneDropBurnDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:07.1331251Z   PiratesDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:09.0617557Z   PreventDamageDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:15.8975070Z   RedElementalsDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:16.0751068Z   SeaCreaturesDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:18.2434633Z   SelesnyaLifegainDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:24.8300324Z   ShadowbornDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:25.0789873Z   SliversDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:27.1612374Z   SnowDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:33.8381101Z   SoldiersDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:34.0889462Z   SpiritsDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:36.0902085Z   StompyDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:39.9475566Z   StuffyDollDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:40.0843972Z   TreasureHuntDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:41.4772269Z   VampiresDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:45.2749112Z   VialDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:45.4709433Z   WhiteKnightsDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:45.6058295Z   WorldfireDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:46.7229487Z   WizardsDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:50.1429090Z   ZombiesDuel.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:50.3714305Z   CardDatabase.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:50.6271667Z   NameRegistry.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:51.7238013Z   PoolAllocator.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:51.9335489Z   FlagRegistry.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:52.1276563Z   MemBudget.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:16:52.7540559Z D:\a\MagicDeckTester\MagicDeckTester\src\core\FlagRegistry.cpp(11,15): warning C4273: '__p__environ': inconsistent dll linkage [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	Build (Release)	2026-12-25T02:16:52.7542364Z       C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\ucrt\stdlib.h(1158,29):
+Windows build and checks	Build (Release)	2026-12-25T02:16:52.7543100Z       see previous definition of '__p__environ'
+Windows build and checks	Build (Release)	2026-12-25T02:16:52.7543785Z   
+Windows build and checks	Build (Release)	2026-12-25T02:16:53.1143956Z   Tier2Overflow.cpp
+Windows build and checks	Build (Release)	2026-12-25T02:17:14.6298900Z ##[error]Process completed with exit code 1.

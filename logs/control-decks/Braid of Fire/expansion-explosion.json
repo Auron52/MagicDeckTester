@@ -1,0 +1,164 @@
+{
+  "name": "Expansion // Explosion",
+  "scryfall": {
+    "mana_cost": "{U/R}{U/R} // {X}{U}{U}{R}{R}",
+    "type_line": "Instant // Instant",
+    "oracle_text": "Expansion: Copy target instant or sorcery spell with mana value 4 or less. You may choose new targets for the copy.\n//\nExplosion: Explosion deals X damage to any target. Target player draws X cards.",
+    "pt": null,
+    "rulings": "none returned by Scryfall; rules applied: a SPLIT card (CR 709): from hand you choose which half to cast and only that half's characteristics exist on the stack (CR 709.3); off the stack its mana value is the SUM, {U/R}{U/R} (2) + {X}{U}{U}{R}{R} with X = 0 (4) = 6 (CR 709.4); its colours are blue and red. Expansion: the copy keeps every choice of the original -- X, kicks, modes, overload (CR 707.10) -- may take new targets (CR 707.10c), is NOT cast (no cast triggers); the target spell's MV on the stack includes X (CR 202.3e). Explosion: two targets (any target for the damage, a player for the draw); if one becomes illegal the other part still happens, if both are illegal it does not resolve (CR 608.2b); damage is dealt before the draw."
+  },
+  "tier": "Tier 3 overall. EXPLOSION is Tier 2: an {X} DirectDamage (Crackle's route, multiplier 1) plus ONE new rider `cast_draw_equals_x` whose player is the existing searched draw-target axis (Stroke of Genius's draw_target_player / Action::draw_target / opponentdeck::ForcedDraw). The SPLIT CARD is Tier 2-3: the aftermath precedent (Commit // Memory: the physical entry IS the hand-cast half, the other half is its own entry, split_combined_mana_value for off-stack readers) needs a sibling `split_face_name` whose face is castable FROM HAND (the adventure route's hand-cast fan, Action::adventure-style flag, but the card goes to the GRAVEYARD on resolution). EXPANSION is Tier 3 but small on top of P12 (spell copy, implemented on wip/ctl-premerge: PushSpellCopies / the apply_one SPELL-COPY block / per-family target pins): a new PRODUCER -- 'cast Expansion targeting a spell on the stack' -- modelled in goldfish as a searched copy RIDER on the cast of our own instant/sorcery (the Pyromancer Ascension hook shape, docs/design/spell-copy-p12.md section 3), and in the duel additionally as responder options that copy an OPPONENT's spell (copy their burn at a new target; copy their counterspell to counter it). Nothing is Tier 4.",
+  "goldfish_behaviour": "EXPLOSION is the deck's best finisher: X damage to the opponent's face AND we draw X (the draw-target axis offers the opponent only as a deck-out kill, Stroke's rule). Cast in our upkeep (P21) with Braid of Fire's floating {R} paying {R}{R} and X while lands pay {U}{U}, before the draw step -- the drawn cards are then available to the main phase; or in a main phase. Self-draw X is capped at our library (an over-draw loses, CR 704.5b; when the X needed for lethal exceeds our library, the opponent-draw variant -- they draw X too -- is the winning line, since damage-lethal plus our own deck-out would be a DRAW, CR 104.4a). With Reliquary Tower (in the list) the hand size never forces a discard. EXPANSION in goldfish copies OUR spell: Lightning Bolt (3 more damage for 2 mana: the best rate in the deck), Impulse (a second dig), Enlightened Tutor (a second artifact/enchantment put on top: the copy resolves FIRST, so the original's pick ends above the copy's pick and is drawn first), Sphinx's Revelation at X <= 1, Comet Storm / Starstorm at X <= 2, Cyclonic Rift (overloaded or not; its MV stays 2). Copying an X burn for face damage never beats spending the same mana on X (2X <= X+2 for X <= 2) and the search sees that. A copy of Explosion is only legal at X = 0 (MV 4) and does nothing -- a sound fold. Expansion with no spell of ours to copy is uncastable (no legal target) -- the passive opponent casts nothing.",
+  "duel_behaviour": "EXPLOSION: removal + card advantage at instant speed (kill a creature and draw X), or a face finisher; the draw target is normally us. Instant windows: our upkeep (Braid mana, P21), main phases, and the opponent's turn once the W3 {X}-burn responder family exists (shared with Comet Storm). EXPANSION is a real interaction card in the duel: (a) copy the opponent's Lightning Bolt / burn spell (MV <= 4) and point the copy at their face or creature; (b) copy the opponent's COUNTERSPELL (Counterspell, Memory Lapse, Remand, Drown in the Loch are all MV 2) and have the copy target THAT counterspell -- the original is countered (Memory Lapse's copy puts their Memory Lapse on top of their library; Remand's copy returns their Remand to hand and WE draw), so our spell resolves: a counter-war answer; (c) copy our own spell in response to their response (copy our Bolt when they protect a creature). It is itself an instant spell the opponent can counter (MV 2 on the stack: Spell Snare-able). Copying is not casting: a copied spell triggers no cast watchers (Pyromancer-style, Mausoleum Wanderer's 'whenever you cast').",
+  "cards_json_entry": [
+    {
+      "name": "Expansion // Explosion",
+      "mana_cost": "{X}{U}{U}{R}{R}",
+      "types": [
+        "Instant"
+      ],
+      "subtypes": [],
+      "keywords": [],
+      "oracle_text": "Expansion {U/R}{U/R}: Copy target instant or sorcery spell with mana value 4 or less. You may choose new targets for the copy.\n//\nExplosion {X}{U}{U}{R}{R}: Explosion deals X damage to any target. Target player draws X cards. [SPLIT CARD (CR 709), modelled like Commit // Memory: THIS entry is the physical card AND its EXPLOSION half (mana_cost / template are Explosion's, so every on-stack reader sees an Instant of mana value X+4); EXPANSION is its own entry (split_face_name), cast FROM HAND as the other half; off the stack the card's mana value is 6 (split_combined_mana_value, read through ZoneManaValue -- Muddle the Mixture's MV-2 transmute cannot find it). EXPLOSION: an {X} DirectDamage at any target (the Crackle route, multiplier 1) plus cast_draw_equals_x: after the damage, the target player draws X (draw_target_player: a SEARCHED self/opponent axis, Stroke of Genius's -- the opponent only at the minimal deck-out X, MTG_UNPRUNED=xspell opens it; a self draw is capped at our library). Either target illegal on resolution: the other part still happens; both illegal: nothing (CR 608.2b). DUEL: the opponent's-turn casts need the W3 {X}-burn responder family.]",
+      "template": "direct_damage",
+      "parameters": {
+        "damage": 0,
+        "targeting": "any",
+        "cast_draw_equals_x": true,
+        "draw_target_player": true,
+        "split_face_name": "Expansion",
+        "split_combined_mana_value": 6
+      }
+    },
+    {
+      "name": "Expansion",
+      "mana_cost": "{U/R}{U/R}",
+      "types": [
+        "Instant"
+      ],
+      "subtypes": [],
+      "keywords": [],
+      "oracle_text": "Copy target instant or sorcery spell with mana value 4 or less. You may choose new targets for the copy. [The EXPANSION half of Expansion // Explosion (split_parent_name; never in a decklist). A P12 spell-copy PRODUCER (copy_target_spell_max_mv 4): it can only be cast while a legal target spell is on the stack. GOLDFISH / own turn: modelled as a SEARCHED copy RIDER on the cast of OUR instant or sorcery (Action::expansion_rider = the hand card, plus the copy's new-target pin in the copied spell's own pin family): Expansion is CAST (paid, moved hand -> stack -> graveyard, counted as a cast), resolves first, pushes ONE copy of the target through PushSpellCopies (executor) / the apply_one SPELL-COPY block (rollout), the copy resolves, then the original. The copy keeps X, kicks, modes and overload (CR 707.10) and is not cast. A copy with no possible effect (Explosion at X = 0) is not offered (sound fold). DUEL: additionally a responder option against an OPPONENT's instant/sorcery of MV <= 4 -- copy their burn at a new target, or copy their counterspell targeting that counterspell.]",
+      "template": "custom",
+      "parameters": {
+        "copy_target_spell_max_mv": 4,
+        "split_parent_name": "Expansion // Explosion"
+      }
+    }
+  ],
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams beside aftermath_face_name (~4527) + loader link assertions (~1178)",
+      "what": "Add `std::string split_face_name; std::string split_parent_name;` -- the OTHER half of a split card, castable from HAND (unlike aftermath_face_name, which is graveyard-only). Assert the link both ways at load (the aftermath block's shape). The physical card's colour identity = union of both halves (U and R here; hybrid {U/R} counts as both). Add `int copy_target_spell_max_mv = 0;` (0 = not a copy-target-spell card) and `bool cast_draw_equals_x = false;`.",
+      "why": "The first normal split card. Both halves must be castable from hand; the aftermath route only allows the graveyard."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp + src/ai/AIEngine.cpp + src/core/EffectHandler.cpp",
+      "function_or_struct": "split face hand cast (the adventure route's fan ~49537, KickedFaceOr/face lookup ~13187 / ~63577, the '#A' signature keys ~95095 / ~100906)",
+      "what": "Generalise the adventure 'cast the other face from this hand card' plumbing to split faces: Action::split_face (bool) -> the face's cost/eval/MV at enumeration, the face's resolution at apply/cast, signature key '#SF'. DIFFERENCE from adventure: after either half resolves (or is countered) the PHYSICAL card goes to the graveyard (no 'on an adventure' exile, no staging). For Expansion the face is never emitted as a stand-alone hand cast (it needs a target spell) -- it is emitted only as the copy rider below and as duel responder options.",
+      "why": "Reuses tested plumbing; one flag, no second face mechanism."
+    },
+    {
+      "file": "src/core/SpellEffects.h + src/core/EffectHandler.cpp + src/ai/TurnSolver.cpp (apply_one DirectDamage branch)",
+      "function_or_struct": "EXPLOSION: cast_draw_equals_x rider in ResolveDirectDamage (beside the cast_draw rider ~1268) and its rollout twin",
+      "what": "After the damage: target player (entry's draw_target: self or the opponent) draws chosen_x -- self through DrawIntoHandDetailed with LogDraw (the Magma Opus rider comment: an unlogged draw breaks explain_game.py), the opponent through opponentdeck::ForcedDraw (opponent_decked when X >= their library). The damage target may be illegal while the draw still happens and vice versa (CR 608.2b).",
+      "why": "Explosion's second clause; Stroke's draw-target machinery already models both players."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp CollectActions {X} DirectDamage branch + DecisionProviders",
+      "function_or_struct": "draw-target axis on an {X} DirectDamage card; XCandidates cap",
+      "what": "For cast_draw_equals_x: per X candidate emit the self-draw variant (X capped at our library size) and, only when X >= the opponent's library (DeckTouchesOpponentZones: draw_target_player is already such a trait), the opponent-draw variant -- the DrawXCandidates rule; DecisionUnpruned(XSpell) opens every combination. When the lethal X exceeds our library, the opponent-draw variant carries the kill. Signature key: draw target + X.",
+      "why": "Searched, never a fixed draw target; avoids the self-deck-out draw game."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp + src/ai/AIEngine.cpp (the P12 cast path and the apply_one SPELL-COPY block)",
+      "function_or_struct": "EXPANSION copy rider (a P12 producer, spell-copy-p12.md section 3 'P19 hook' shape)",
+      "what": "Enumeration: for each emitted CastFromHand of OUR instant/sorcery S whose MV on the stack (printed + chosen X; kicks and overload excluded) <= copy_target_spell_max_mv, and for each Expansion // Explosion in hand other than S itself, emit the variant 'S + Expansion rider' (cost of S + Expansion's {U/R}{U/R}, hybrid via hybrid_pair), times the copy's NEW-target pins in S's own pin family (Bolt: the P13 @burn target set; Comet Storm: a CS set of the same size; Explosion-family / draw targets; FV destroy pins; untargeted S: one variant). A second Expansion rider on the same S (two copies) is allowed; Expansion-copying-Expansion is an identity fold of 'both target S'. A copy that can do nothing (Explosion at X = 0) is not emitted (sound fold). Executor: cast S (on the stack), then cast Expansion (paid, cast count, cast triggers, its own duel AfterCast window), resolve Expansion -> PushSpellCopies(S, {copy pin}), resolve the copy, then S (ResolveStack order). Rollout: the same order through the SPELL-COPY block (copy resolved in resolve-only mode, Expansion's card to the graveyard, cast counted).",
+      "why": "In goldfish nothing intervenes between our two casts, so 'cast S, hold priority, cast Expansion on S' is exactly a rider on S's cast. Searched (rider or not, which copy targets), never automatic."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (W3 R3-R5 counter wars + 'Off-turn instant removal')",
+      "function_or_struct": "Expansion responder options: CounterMenu / AnswerOptions entry and a burn-copy entry",
+      "what": "(1) vs an opponent instant/sorcery burn spell with MV <= 4 on the stack: copy it with a new target on the active side (face / creature), resolved through ResolveChainCopy's cross-state burn path (FixedBurnPin). (2) vs an opponent counterspell targeting our spell (AnswerOptions / CounterCtx): copy it targeting the original counter -> the original is countered by the copy's own rules text (Counterspell: to the graveyard; Memory Lapse: on top of their library; Remand: to their hand, and the copy's controller -- us -- draws; Drown in the Loch: checks the TARGET's controller's graveyard). (3) X burn and Explosion itself are excluded from (1) unless their MV <= 4.",
+      "why": "Expansion's duel value is almost entirely here; without it the card only copies our own spells."
+    },
+    {
+      "file": "src/core/SpellEffects.h ZoneManaValue readers",
+      "function_or_struct": "off-stack MV 6",
+      "what": "Muddle the Mixture's transmute (MV 2) must read ZoneManaValue (6) and so NOT find this card; Enlightened Tutor cannot (instant). Verify Muddle's transmute search uses ZoneManaValue, not the entry's printed cost (which would read Explosion's 4 at X = 0).",
+      "why": "Commit // Memory's PARTIAL note: no existing off-stack MV reader was switched to split_combined_mana_value."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which half to cast",
+      "bucket": "existing alternative-face choice (the adventure / MDFC face picker); Expansion appears only while a legal target spell is on the stack",
+      "wiring": "Human own-turn: Expansion is offered at the 'respond to your own spell' point (the viewer must let a human hold priority after casting S -- the P13 Scepter / rider precedent shows it as part of S's cast: 'copy with Expansion?'); in the duel as a responder option."
+    },
+    {
+      "choice": "Expansion's target spell, and the copy's new targets",
+      "bucket": "target prompt (spell target) + the copied spell's own target prompt for the copy (keep / new)",
+      "wiring": "Ask in the cast path when HumanPlayActive; write the copy pin."
+    },
+    {
+      "choice": "Explosion: X, the damage target, the draw player",
+      "bucket": "existing X chooser + any-target prompt + the players-only target prompt (Stroke's)",
+      "wiring": "Existing choosers; the human sees every legal X (over-draw included, the Stroke human rule)."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Explosion X and draw target",
+      "how searched": "Goldfish: max affordable X (capped at our library for a self-draw) with self draw, plus the opponent-draw variant at the minimal deck-out X; duel: full X range (removal X vs face X vs draw). Unpruned opens everything."
+    },
+    {
+      "decision": "Whether to add an Expansion copy rider to a cast, and the copy's targets",
+      "how searched": "One variant per (rider count 0..#Expansion in hand, copy pin); 'no rider' is always the first variant."
+    },
+    {
+      "decision": "Duel: copy an opponent's spell",
+      "how searched": "Window scorer over the new responder options; 'pass' always offered."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Split cast: from hand, Explosion is castable (X variants) and the card ends in the graveyard; off the stack its MV reads 6 (ZoneManaValue) and Muddle's MV-2 transmute does not find it.",
+      "fails_without": "split_face_name plumbing / ZoneManaValue reader."
+    },
+    {
+      "what": "Explosion X=4 at the opponent, self draw: opponent loses 4, we draw 4 (logged); with our library at 3 the self-draw X caps at 3 and an X=4 lethal shot uses the opponent-draw variant.",
+      "fails_without": "cast_draw_equals_x and the draw-target axis on DirectDamage."
+    },
+    {
+      "what": "Expansion rider: Lightning Bolt + Expansion (2 mana) deals 6 to the opponent in both worlds; Expansion counted as a cast, the copy not; the copy resolves before the original.",
+      "fails_without": "the P12 producer."
+    },
+    {
+      "what": "Copy keeps choices: Comet Storm X=2 kicked x1 copied by Expansion: the copy is X=2 with two targets (new targets allowed).",
+      "fails_without": "P12 copying kick_count / X and E19's MV."
+    },
+    {
+      "what": "Duel: the opponent casts Memory Lapse on our Comet Storm; our Expansion copies Memory Lapse targeting their Memory Lapse; their Memory Lapse goes on top of their library and Comet Storm resolves.",
+      "fails_without": "the AnswerOptions copy-a-counter entry."
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Comet Storm (the other {X} any-target burn: W3 XBurnOptions, P21 upkeep casts)",
+    "Stroke of Genius (draw_target_player axis), Magma Opus (cast_draw rider logging)",
+    "Commit // Memory (aftermath split card: split_combined_mana_value, ZoneManaValue) and the adventure hand-cast route",
+    "P12 spell copy (PushSpellCopies, SPELL-COPY block), Pyromancer Ascension / Jaya emblem (the producer hook shape), Isochron Scepter (P13 @burn pin family)",
+    "Muddle the Mixture (transmute MV 2 must not find this MV-6 card; Muddle itself is a copyable MV-2 counter in the duel)",
+    "Braid of Fire / P21 (upkeep Explosion out of Braid mana)",
+    "Merfolk's counterspells in the duel (Counterspell, Memory Lapse, Remand, Drown in the Loch): copy-a-counter targets",
+    "README-B SC1 (the off-turn {X} instant family; Explosion joins it with Comet Storm)",
+    "Cyclonic Rift (README-B SC5 overload face): Expansion may copy an overloaded Rift -- the copy is overloaded (CR 707.10), MV stays 2"
+  ],
+  "risks": [
+    "A copy rider multiplies cast variants (copy pins x the original's variants). Bounded: at most 2 Expansions, and each copy pin family is the original's own fan. Price through ChargeDecisionUnits if the census shows it.",
+    "Hybrid {U/R}{U/R}: confirm ManaPayment / ManaOracle pay hybrid out of a floating {R} pool (Braid) -- Expansion paid entirely with Braid's {R}{R} in the upkeep is legal.",
+    "E19: a kicked Comet Storm must report MV X+2, or Expansion's legality test is wrong.",
+    "The split-card plumbing touches every reader that assumes one card name = one castable face (decklist parsing of 'A // B' names -- check DeckLoader / the Cockatrice parser accepts the name as written in the .cod; the viewer's card image lookup)."
+  ]
+}

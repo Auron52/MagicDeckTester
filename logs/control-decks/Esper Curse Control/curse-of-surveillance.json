@@ -1,0 +1,115 @@
+{
+ "name": "Curse of Surveillance",
+ "scryfall": {
+  "mana_cost": "{4}{U}",
+  "type_line": "Enchantment — Aura Curse",
+  "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, any number of target players other than that player each draw cards equal to the number of Curses attached to that player.",
+  "pt": null,
+  "verified_against_scryfall": true
+ },
+ "tier": "Tier 3: P14 enchant-player + the EPU set + a Tier-2 effect: a targeted draw of N = Curses attached to the enchanted player (new shared count helper CursesAttachedTo, also used by Curse of Thirst), where the target set (in two-player: nobody, or the one other player) is the Aura CONTROLLER's searched choice made on the OPPONENT's turn -- a new opponent-turn plan pin (the scripted_eot_face_up pattern), not the own-upkeep Defense of the Heart axis.",
+ "goldfish_behaviour": "Cast at the passive opponent. At each of their notional upkeeps we may draw N, N = Curses attached to them (Surveillance itself included; Curse of Misfortunes keeps adding names, so N grows 1 -> 2 -> 4...). The decision 'target ourselves or not' is OURS, searched: the plan chosen on our turn carries a pin consumed at the opponent's notional upkeep (executor and rollout lockstep); beyond the horizon the provider's front (draw). Drawing is near-dominant but not provably (decking with a short library, a draw-punisher on us), so both options stay searched (USER Q1 on a fold). The draws are ordinary draws (HandEntryReason::Draw; our draw-count watchers; not on our turn, so cards_drawn_this_turn is restored as for Asylum Visitor's opponent-upkeep draw). Cursing ourselves (searched, last): the OPPONENT would be the only legal target -- giving the passive opponent cards matters only for decking it (a dealt library), so the choice is still offered.",
+ "duel_behaviour": "Card advantage that grows with the curse count, drawn at the start of the opponent's turn (so Memory Lapse / instants drawn are live on their turn). Resolved in the CONTROLLER's process (EPU scope: our library): our real state runs it at the notional opponent upkeep, beside Mogis / Asylum Visitor's opponent-upkeep draw, BEFORE the deferral gate, and our searched pin decides the target; the opponent's process skips it (the trigger is not its own and the drawing library is not there). Our hand count crosses with the public view. Disclosed timing gap: the opponent's instant-speed removal of a Curse in response to the trigger during their upkeep (lowering N) is not offered -- they get no upkeep window between the trigger and its resolution in this route.",
+ "cards_json_entry": {
+  "name": "Curse of Surveillance",
+  "mana_cost": "{4}{U}",
+  "types": [
+   "Enchantment"
+  ],
+  "subtypes": [
+   "Aura",
+   "Curse"
+  ],
+  "keywords": [
+   "Enchant"
+  ],
+  "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, any number of target players other than that player each draw cards equal to the number of Curses attached to that player. [ENCHANT PLAYER (P14 enchant_player): a searched cast variant per player, the opponent first; a Curse of Misfortunes put target. UPKEEP DRAW (upkeep_others_draw_per_curse; the EPU set, resolved in the Aura CONTROLLER's state): at the beginning of the enchanted player's upkeep, the controller chooses the target set among the OTHER players (two-player: none or the one other player) -- SEARCHED, a pin carried from the controller's turn plan into the opponent's turn (the scripted_eot_face_up pattern); beyond the horizon the provider's front (draw); a human gets a `dig` may-prompt. Each target draws N = the number of Curses attached to the enchanted player ON RESOLUTION (CursesAttachedTo: subtype Curse, any controller, this one included). Ordinary draws (empty library = loss at the next SBA; draw watchers fire). Duel: the opponent's process skips it; no opponent response window between trigger and resolution (disclosed).]",
+  "template": "custom",
+  "parameters": {
+   "enchant_player": true,
+   "upkeep_others_draw_per_curse": true
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h/.cpp",
+   "function_or_struct": "CardParams",
+   "what": "New bool upkeep_others_draw_per_curse (an EPU param, scope = controller's process).",
+   "why": "The clause."
+  },
+  {
+   "file": "src/core/SpellEffects.h",
+   "function_or_struct": "CursesAttachedTo(state, player) + EPU -> ResolveCurseSurveillance",
+   "what": "CursesAttachedTo: count ForEachAuraOnPlayer(player) whose card has subtype Curse (Paradox Haze is not a Curse). ResolveCurseSurveillance: target set from the pin (bit k of the opponent-turn pin per Surveillance trigger ordinal; unpinned = provider front), N read on resolution; each target draws N via AttemptDrawIntoHand (MarkLostOnDraw on an empty library); cards_drawn_this_turn restored when it is not the drawer's turn (the PerformOpponentUpkeepHellbentDraw precedent, draw-cap aware).",
+   "why": "The effect."
+  },
+  {
+   "file": "src/core/GameState.h + TurnSolver Plan + GameEngine/rollout opponent_turn",
+   "function_or_struct": "scripted_opp_upkeep_draw (opponent-turn pin)",
+   "what": "A small pin (bitmask per Surveillance trigger, -1 = unpinned) set by the plan that ends our turn and consumed at the notional opponent upkeep in BOTH worlds, like scripted_eot_face_up for morph flips; folded into the sim/dedup keys when set; the plan enumerator emits the two variants only when a Surveillance on the opponent exists (else no fan). Human: g_play_dig_chooser 'draw N / decline'.",
+   "why": "The target choice is ours and made on THEIR turn; the own-upkeep DoTH axis does not reach it."
+  },
+  {
+   "file": "src/ai/DecisionProvider.h",
+   "function_or_struct": "SurveillanceTargetOrder",
+   "what": "Order: draw first, decline second (beyond-horizon pick = front). No narrowing (USER Q1).",
+   "why": "Provider orders, the search branches."
+  },
+  {
+   "file": "scripts/audit_viewer_decisions.py + tools/play/DECISIONS.md + control_card_class.py",
+   "function_or_struct": "rows",
+   "what": "upkeep_others_draw_per_curse -> `dig` (may: draw N / decline; Gateway Plaza / Leaf-Crowned Visionary reuse). Classifier: none (card draw).",
+   "why": "Gates exhaustive."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "which player to curse",
+   "bucket": "A (players-only `target`, P14)",
+   "wiring": "existing"
+  },
+  {
+   "choice": "target ourselves (draw N) or nobody",
+   "bucket": "A (`dig` may-prompt reuse)",
+   "wiring": "g_play_dig_chooser from ResolveCurseSurveillance; source '<name> (opponent's upkeep: draw N)'; -1 = decline"
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "cast target / timing",
+   "how searched": "P14 cast variants."
+  },
+  {
+   "decision": "draw or decline at the opponent's upkeep",
+   "how searched": "opponent-turn pin from our plan (both options enumerated); provider front beyond the horizon."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Goldfish: Surveillance + Misfortunes on player 1: at their upkeep we draw 2 (pinned 'draw'), 0 when pinned 'decline'; executor and rollout agree.",
+   "fails_without": "CursesAttachedTo + pin in both worlds"
+  },
+  {
+   "what": "Duel: our draw happens in OUR process exactly once per opponent turn; their process does not resolve it.",
+   "fails_without": "EPU controller-scope gate"
+  },
+  {
+   "what": "Library of 1 with N = 2, pinned 'draw': we lose at the next SBA; 'decline' survives.",
+   "fails_without": "ordinary draw semantics"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Curse of Thirst (CursesAttachedTo)",
+  "Cruel Reality, Curse of Unbinding (EPU set)",
+  "Asylum Visitor (opponent-upkeep draw for us; cards_drawn_this_turn restore)",
+  "Morph end-step flip pin (scripted_eot_face_up): the opponent-turn pin pattern",
+  "Curse of Misfortunes (raises N)"
+ ],
+ "risks": [
+  "Duel double-fire: the EPU walk must run in exactly one process per trigger on the real states (see EPU scope); a missed gate applies the effect once in each process.",
+  "Siren Stormtamer ('counter target spell or ability that targets you'): the Curse SPELL targets the enchanted player, so it is a legal Stormtamer target -- VERIFY the duel responder's Stormtamer menu reads StackEntry::player_target as 'targets you'.",
+  "A new pin must not leak: consumed at the opponent upkeep whether or not the trigger fires.",
+  "Curse of Fool's Wisdom on OURSELVES would make these draws cost life -- the search sees it (no fold)."
+ ]
+}

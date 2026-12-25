@@ -1,0 +1,12 @@
+Dig searched choice: gi1106 T2 -- main 1 offers the cycle AND the mana-keeping pass
+Dig searched choice: MTG_TH_DIG_PRUNE=0 gives treasure_hunt the no-dig twin again
+Fluct drawn land: City drawn first, then the Stinger -- the Stinger draw counts the open drop
+Fluct drawn land: the Stinger drawn first, then the City -- the City draw itself re-solves
+W1-1 E5: a duel end-step Vial put of Trufflesnout is one option PER MODE, each resolving its own mode
+W1-1 Aether Channeler: a provider that searches opposing targets offers the opponent's permanent; goldfish folds it
+W1-1 C: Boomerang resolves identically in the rollout and the executor
+W1-1 C: Islandcycling -- one searched seed per Island class, no draw, executor == rollout
+W1-1 E7: hand cycling is a searched seed for every deck; the in-window legacy loop no longer hand-cycles
+W1-1 F: Azami -- one plan variant per body class (sick Wizards FREE and folded, attackers by identity)
+W1-1 F: Triskaidekaphile -- {3}{U}: draw is ONE emission (no K block) and pays four mana
+W1-1 F: byte-identity guards -- goldfish FREE codes are the steal's; cards without the params emit nothing

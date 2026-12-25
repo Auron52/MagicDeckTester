@@ -1,0 +1,9 @@
+Batch 5 (USER 2026-12-25 ~07:10): Braid of Fire, Confusion, Esper Curse Control, Reduce Cost Instants (committed 4ee... on feature/control-mode local).
+Missing vs wip/ctl-premerge cards.json AND the 174 existing drafts (46 unique):
+Braid of Fire: Braid of Fire; Starstorm; Comet Storm; Karn's Bastion; Cyclonic Rift; Impulse; Expansion // Explosion; Sphinx's Revelation; Drown in Dreams; Glacial Fortress
+Confusion main: Confusion in the Ranks; Glitterfang; Norin the Wary; Genesis Chamber; Fleeting Effigy; Reinforced Ronin
+Confusion side: The Stone Brain; Treasure Vault; Great Furnace; Relic of Progenitus; The Great Henge; Cityscape Leveler; Portal to Phyrexia
+Esper Curse Control: Supreme Verdict; Glacial Fortress; Cruel Reality; Curse of Fool's Wisdom; Curse of Unbinding; Curse of Surveillance; Curse of Thirst
+Reduce Cost Instants main: Rewind; Cunning Wish; Cyclonic Rift; Mystical Teachings; Whir of Invention; Waterlogged Teachings; Sprout Swarm; Sphinx's Revelation; Raffine's Tower; Spara's Headquarters; Unwind; Perplex; Curtains' Call; Arcane Denial  (Dig Through Time already drafted)
+Reduce Cost Instants side (Cunning Wish reaches instants): Exclude; Frantic Search; Evacuation; Snap; Veil of Summer (+ shared)
+Agent groups A-G: see docs/design/control-decks-checkpoint.md batch-5 entry.

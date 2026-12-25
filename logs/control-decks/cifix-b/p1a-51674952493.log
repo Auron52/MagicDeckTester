@@ -1,0 +1,481 @@
+Windows build and checks	UNKNOWN STEP	﻿2026-12-24T22:03:31.5706049Z Current runner version: '2.338.2'
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5724209Z ##[group]Runner Image Provisioner
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5724778Z Hosted Compute Agent
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5725181Z Version: 20261207.648
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5725514Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5725949Z Build Date: 2026-12-07T12:11:09Z
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5726351Z Worker ID: {e8bc3d9e-16e6-464c-b6fa-9f2ca405b7fb}
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5726778Z Region: centralus
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5727084Z Cloud: Azure
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5727388Z ##[endgroup]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5728136Z ##[group]Operating System
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5728486Z Microsoft Windows Server 2025
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5728814Z 10.0.26100
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5729136Z Datacenter
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5729468Z ##[endgroup]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5729769Z ##[group]Runner Image
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5730099Z Image: windows-2025-vs2026
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5730451Z Version: 20261213.340.1
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5731337Z Included Software: https://github.com/actions/runner-images/blob/win25-vs2026/20261213.340/images/windows/Windows2025-VS2026-Readme.md
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5732270Z Image Release: https://github.com/actions/runner-images/releases/tag/win25-vs2026%2F20261213.340
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5732880Z ##[endgroup]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5733572Z ##[group]GITHUB_TOKEN Permissions
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5734742Z Contents: read
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5735092Z Metadata: read
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5735440Z Packages: read
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5735744Z ##[endgroup]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5737449Z Secret source: Actions
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5738018Z Cache mode: write
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5738438Z Prepare workflow directory
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.5995231Z Prepare all required actions
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.6052012Z Getting action download info
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:31.9331301Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.0892914Z Complete job name: Windows build and checks
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.2171861Z ##[group]Run actions/checkout@v4
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.2172600Z with:
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.2172914Z   repository: Auron52/MagicDeckTester
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.2175338Z   token: ***
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.2175566Z   ssh-strict: true
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.2175792Z   ssh-user: git
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.2176028Z   persist-credentials: true
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.2176285Z   clean: true
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.2176522Z   sparse-checkout-cone-mode: true
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.2176798Z   fetch-depth: 1
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.2177024Z   fetch-tags: false
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.2177263Z   show-progress: true
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.2177504Z   lfs: false
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.2177731Z   submodules: false
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.2177970Z   set-safe-directory: true
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.2178253Z   allow-unsafe-pr-checkout: false
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.2178695Z ##[endgroup]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.3255648Z Syncing repository: Auron52/MagicDeckTester
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.3257384Z ##[group]Getting Git version info
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.3258113Z Working directory is 'D:\a\MagicDeckTester\MagicDeckTester'
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.3749656Z [command]"C:\Program Files\Git\bin\git.exe" version
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.6801437Z git version 2.56.1.windows.2
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.6844914Z ##[endgroup]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.6861466Z Temporarily overriding HOME='D:\a\_temp\1ae03fdd-7c07-4111-8461-5f28ac20f2bc' before making global git config changes
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.6863797Z Adding repository directory to the temporary git global config as a safe directory
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.6870147Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\MagicDeckTester\MagicDeckTester
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.7419787Z Deleting the contents of 'D:\a\MagicDeckTester\MagicDeckTester'
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.7423698Z ##[group]Initializing the repository
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.7429868Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\MagicDeckTester\MagicDeckTester
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.8055983Z Initialized empty Git repository in D:/a/MagicDeckTester/MagicDeckTester/.git/
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.8085287Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/Auron52/MagicDeckTester
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.8657850Z ##[endgroup]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.8659278Z ##[group]Disabling automatic garbage collection
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.8663013Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.8890786Z ##[endgroup]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.8897807Z ##[group]Setting up auth
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.8899017Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:32.9119137Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:34.1379334Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:34.1603101Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:34.5020515Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:34.5253982Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:34.8760964Z [command]"C:\Program Files\Git\bin\git.exe" config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ***"
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:34.9014195Z ##[endgroup]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:34.9014636Z ##[group]Fetching the repository
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:34.9025385Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +aa10b9576c9db83da376186564de8d1c921492a5:refs/remotes/origin/wip/ctl-p1a
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:47.7292210Z From https://github.com/Auron52/MagicDeckTester
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:47.7293201Z  * [new ref]         aa10b9576c9db83da376186564de8d1c921492a5 -> origin/wip/ctl-p1a
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:47.7336030Z ##[endgroup]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:47.7336459Z ##[group]Determining the checkout info
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:47.7338474Z ##[endgroup]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:47.7346738Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:47.7749319Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:47.8016050Z ##[group]Checking out the ref
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:47.8022806Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force -B wip/ctl-p1a refs/remotes/origin/wip/ctl-p1a
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:49.3330053Z Updating files:   2% (150/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:49.6415534Z Updating files:   3% (206/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:49.8517462Z Updating files:   4% (274/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.0373163Z Updating files:   4% (293/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.3870719Z Updating files:   5% (342/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.5646691Z Updating files:   6% (411/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.6019186Z Updating files:   7% (479/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.6159290Z Updating files:   8% (548/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.6281660Z Updating files:   9% (616/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.6434290Z Updating files:  10% (684/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.6591222Z Updating files:  11% (753/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.6705240Z Updating files:  12% (821/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.6853875Z Updating files:  13% (889/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.6966310Z Updating files:  14% (958/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.7115508Z Updating files:  15% (1026/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.7227206Z Updating files:  16% (1095/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.7332722Z Updating files:  17% (1163/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.7446707Z Updating files:  18% (1231/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.7567311Z Updating files:  19% (1300/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.7682221Z Updating files:  20% (1368/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.7769882Z Updating files:  21% (1436/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.8029660Z Updating files:  22% (1505/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.8111153Z Updating files:  23% (1573/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.8206946Z Updating files:  24% (1642/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.8288594Z Updating files:  25% (1710/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.8369489Z Updating files:  26% (1778/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.8464418Z Updating files:  27% (1847/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.8473294Z Updating files:  27% (1907/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.8554964Z Updating files:  28% (1915/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.8685263Z Updating files:  29% (1984/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.8842496Z Updating files:  30% (2052/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.8988229Z Updating files:  31% (2120/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.9161460Z Updating files:  32% (2189/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.9281731Z Updating files:  33% (2257/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:50.9825850Z Updating files:  34% (2325/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.0008167Z Updating files:  35% (2394/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.0173467Z Updating files:  36% (2462/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.0707865Z Updating files:  37% (2531/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.0853228Z Updating files:  38% (2599/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.1093459Z Updating files:  39% (2667/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.4186935Z Updating files:  40% (2736/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.4340666Z Updating files:  41% (2804/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.4469337Z Updating files:  42% (2872/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.4617123Z Updating files:  43% (2941/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.4753283Z Updating files:  44% (3009/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.4842311Z Updating files:  45% (3078/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.4928889Z Updating files:  46% (3146/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.5025615Z Updating files:  47% (3214/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.5120152Z Updating files:  48% (3283/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.5421423Z Updating files:  49% (3351/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.5901079Z Updating files:  50% (3419/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.5974696Z Updating files:  51% (3488/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.6153385Z Updating files:  52% (3556/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.6437606Z Updating files:  53% (3625/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.6578115Z Updating files:  54% (3693/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.6669928Z Updating files:  55% (3761/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.6766881Z Updating files:  56% (3830/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.6893511Z Updating files:  57% (3898/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.7015453Z Updating files:  58% (3967/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.7141432Z Updating files:  59% (4035/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.7262317Z Updating files:  60% (4103/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.7375427Z Updating files:  61% (4172/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.7490737Z Updating files:  62% (4240/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.7594618Z Updating files:  63% (4308/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.7709314Z Updating files:  64% (4377/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.7819254Z Updating files:  65% (4445/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.7934455Z Updating files:  66% (4514/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.8063612Z Updating files:  67% (4582/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.8165933Z Updating files:  68% (4650/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.8272859Z Updating files:  69% (4719/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.8379366Z Updating files:  70% (4787/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.8495014Z Updating files:  71% (4855/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.8498104Z Updating files:  72% (4924/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.8600207Z Updating files:  72% (4926/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.8717648Z Updating files:  73% (4992/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.8834218Z Updating files:  74% (5061/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.8951561Z Updating files:  75% (5129/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.9060372Z Updating files:  76% (5197/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.9191948Z Updating files:  77% (5266/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.9288952Z Updating files:  78% (5334/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.9389132Z Updating files:  79% (5403/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.9458711Z Updating files:  80% (5471/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.9530041Z Updating files:  81% (5539/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.9595247Z Updating files:  82% (5608/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.9663181Z Updating files:  83% (5676/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.9736611Z Updating files:  84% (5744/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.9803503Z Updating files:  85% (5813/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.9868358Z Updating files:  86% (5881/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:51.9939590Z Updating files:  87% (5950/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.0011480Z Updating files:  88% (6018/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.0082645Z Updating files:  89% (6086/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.0163733Z Updating files:  90% (6155/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.0238357Z Updating files:  91% (6223/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.0318606Z Updating files:  92% (6291/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.0429422Z Updating files:  93% (6360/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.0547704Z Updating files:  94% (6428/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.0653024Z Updating files:  95% (6497/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.0761772Z Updating files:  96% (6565/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.0883875Z Updating files:  97% (6633/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.0984898Z Updating files:  98% (6702/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.1153188Z Updating files:  99% (6770/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.1153452Z Updating files: 100% (6838/6838)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.1153677Z Updating files: 100% (6838/6838), done.
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.1295983Z Switched to a new branch 'wip/ctl-p1a'
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.1305930Z branch 'wip/ctl-p1a' set up to track 'origin/wip/ctl-p1a'.
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.2044791Z ##[endgroup]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.2326616Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.2550559Z aa10b9576c9db83da376186564de8d1c921492a5
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.2867101Z ##[group]Run cmake --preset windows
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.2867360Z ^[[36;1mcmake --preset windows^[[0m
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.3421278Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:03:52.3421520Z ##[endgroup]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:05.5064087Z -- Building for: Visual Studio 18 2026
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:05.5064595Z -- The CXX compiler identification is MSVC 19.52.37032.0
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:05.6226542Z -- Detecting CXX compiler ABI info
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:08.7563881Z -- Detecting CXX compiler ABI info - done
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:08.7829130Z -- Check for working CXX compiler: C:/Program Files/Microsoft Visual Studio/18/Enterprise/VC/Tools/MSVC/14.52.37025/bin/Hostx64/x64/cl.exe - skipped
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:08.8004821Z -- Detecting CXX compile features
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:08.8443327Z -- Detecting CXX compile features - done
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:11.9927782Z CMake Warning (deprecated) at build/_deps/pugixml-src/CMakeLists.txt:1 (cmake_minimum_required):
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:11.9928444Z   Compatibility with CMake < 3.10 will be removed from a future version of
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:11.9928760Z   CMake.
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:11.9928851Z 
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:11.9929024Z   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:11.9929437Z   to tell CMake that the project requires at least <min> but has been updated
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:11.9929797Z   to work with policies introduced by <max> or earlier.
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:11.9930196Z This warning is for project developers.  Use -Wno-author or -Wno-deprecated
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:11.9930528Z to suppress it.
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:11.9930643Z 
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:31.0646791Z -- Using the multi-header code from D:/a/MagicDeckTester/MagicDeckTester/build/_deps/nlohmann_json-src/include/
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:31.6229623Z -- mtg: no system zlib -- building it via FetchContent (gzipped profiles enabled)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:35.0765072Z -- The C compiler identification is MSVC 19.52.37032.0
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:35.0916748Z -- Detecting C compiler ABI info
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:35.6413552Z -- Detecting C compiler ABI info - done
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:35.6524820Z -- Check for working C compiler: C:/Program Files/Microsoft Visual Studio/18/Enterprise/VC/Tools/MSVC/14.52.37025/bin/Hostx64/x64/cl.exe - skipped
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:35.6528762Z -- Detecting C compile features
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:35.6534110Z -- Detecting C compile features - done
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:35.6822354Z -- Looking for sys/types.h
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:36.4525959Z -- Looking for sys/types.h - found
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:36.4526592Z -- Looking for stdint.h
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:37.0136621Z -- Looking for stdint.h - found
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:37.0184692Z -- Looking for stddef.h
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:37.5701981Z -- Looking for stddef.h - found
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:37.5703381Z -- Check size of off64_t
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:38.0560873Z -- Check size of off64_t - failed
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:38.0561608Z -- Looking for fseeko
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:38.6100913Z -- Looking for fseeko - not found
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:38.6101701Z -- Looking for unistd.h
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:39.2732985Z -- Looking for unistd.h - not found
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:39.2733839Z -- Renaming
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:39.2734175Z --     D:/a/MagicDeckTester/MagicDeckTester/build/_deps/zlib-src/zconf.h
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:39.2734449Z -- to 'zconf.h.included' because this file is included with zlib
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:39.2734689Z -- but CMake generates it automatically in the build directory.
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:39.5920726Z -- mtg: no fast allocator found -- using the system allocator
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:42.2646220Z CMake Warning (deprecated) at build/_deps/doctest-src/CMakeLists.txt:1 (cmake_minimum_required):
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:42.2646637Z   Compatibility with CMake < 3.10 will be removed from a future version of
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:42.2646849Z   CMake.
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:42.2646915Z 
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:42.2647031Z   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:42.2647487Z   to tell CMake that the project requires at least <min> but has been updated
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:42.2649527Z   to work with policies introduced by <max> or earlier.
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:42.2649827Z This warning is for project developers.  Use -Wno-author or -Wno-deprecated
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:42.2650048Z to suppress it.
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:42.2650126Z 
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:42.2680373Z -- Configuring done (49.1s)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:42.4369328Z -- Generating done (0.2s)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:42.4376743Z -- Build files have been written to: D:/a/MagicDeckTester/MagicDeckTester/build
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:42.5302575Z ##[group]Run cmake --build build --config Release -j 4
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:42.5302891Z ^[[36;1mcmake --build build --config Release -j 4^[[0m
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:42.5349778Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:42.5349999Z ##[endgroup]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:42.8511941Z MSBuild version 18.13.1-1.26561.2+ed0dd0e9b for .NET Framework
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:42.8806923Z 
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:43.0715338Z   1>Checking Build System
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:43.3485252Z   Stamping build provenance (mtg --version)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:43.6311467Z   Computing engine fingerprint (MTG_ENGINE_FP)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:43.6378480Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/build/_deps/pugixml-src/CMakeLists.txt
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:43.6709987Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/build/_deps/zlib-src/CMakeLists.txt
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:43.7624133Z   Generating MTG_* flag registry
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:43.8170408Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/build/_deps/zlib-src/CMakeLists.txt
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:43.8369301Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/CMakeLists.txt
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:43.8625503Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/CMakeLists.txt
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:43.9615958Z   adler32.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:43.9833300Z   adler32.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.0426935Z   compress.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.0432897Z   compress.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.0528152Z   crc32.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.0528648Z   crc32.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.0672712Z   deflate.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.0714666Z   deflate.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.0863616Z   gzclose.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.0935950Z   gzclose.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.1429524Z   gzlib.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.1435341Z   gzlib.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.1617076Z   gzread.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.1690736Z   gzread.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.1874173Z   gzwrite.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.1922772Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/CMakeLists.txt
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.1940440Z   gzwrite.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.2115674Z   inflate.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.2195768Z   inflate.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.2337128Z   infback.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.2450121Z   infback.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.2577300Z   inftrees.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.2679582Z   inftrees.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.2750986Z   inffast.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.2848738Z   inffast.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.2883137Z   trees.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.2984651Z   trees.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.3063695Z   uncompr.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.3163725Z   uncompr.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.3166536Z   zutil.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.3263167Z   zutil.c
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.3370549Z   Generating Code...
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.3509095Z   Generating Code...
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:44.3952703Z   pugixml.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:45.5848964Z   zlibstatic.vcxproj -> D:\a\MagicDeckTester\MagicDeckTester\build\_deps\zlib-build\Release\zlibstatic.lib
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:45.9904456Z      Creating library D:/a/MagicDeckTester/MagicDeckTester/build/_deps/zlib-build/Release/zlib.lib and object D:/a/MagicDeckTester/MagicDeckTester/build/_deps/zlib-build/Release/zlib.exp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:46.0776206Z   zlib.vcxproj -> D:\a\MagicDeckTester\MagicDeckTester\build\_deps\zlib-build\Release\zlib.dll
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:47.6541079Z   pugixml-static.vcxproj -> D:\a\MagicDeckTester\MagicDeckTester\build\_deps\pugixml-build\Release\pugixml.lib
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:47.6930116Z   Building Custom Rule D:/a/MagicDeckTester/MagicDeckTester/CMakeLists.txt
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:47.8749016Z   GameEngine.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:47.8749672Z   ControlInject.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:47.8755946Z   ControlSched.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:47.8756696Z   SpellEffects.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:55.2899324Z D:\a\MagicDeckTester\MagicDeckTester\src\core\DamageEvents.h(1352,68): warning C4804: '>': unsafe use of type 'bool' in operation [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:55.2938183Z   (compiling source file '../src/core/SpellEffects.cpp')
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:55.3042427Z       D:\a\MagicDeckTester\MagicDeckTester\src\core\DamageEvents.h(1352,68):
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:55.3175674Z       the template instantiation context (the oldest one first) is
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:55.3233810Z           D:\a\MagicDeckTester\MagicDeckTester\src\core\SpellEffects.cpp(7255,28):
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:55.3262202Z           see reference to function template instantiation or specialization 'bool dmgev::PainAwarePay<TapForCostBacktrackPass::<lambda_1>,TapForCostBacktrackPass::<lambda_2>,TapForCostBacktrackPass::<lambda_3>,TapForCostBacktrackPass::<lambda_4>>(GameState &,ManaPool *,bool,Attempt &&,LowerBound &&,LineOk &&,Defer &&)' being compiled
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:55.3374127Z           with
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:55.3495704Z           [
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:55.3554088Z               Attempt=TapForCostBacktrackPass::<lambda_1>,
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:55.3597984Z               LowerBound=TapForCostBacktrackPass::<lambda_2>,
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:55.3691409Z               LineOk=TapForCostBacktrackPass::<lambda_3>,
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:55.3872166Z               Defer=TapForCostBacktrackPass::<lambda_4>
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:55.4035899Z           ]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:04:55.4192828Z   
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:05:01.1360804Z   GameLogger.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:05:21.5496892Z   EffectHandler.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:05:53.6469255Z   DeckLoader.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:00.8456321Z   AIEngine.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:01.3373914Z   DecisionProviders.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:09.2708821Z   ProviderHeuristicRequired.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:16.1690666Z D:\a\MagicDeckTester\MagicDeckTester\src\ai\DecisionProviders.cpp(31945,17): warning C4804: '>': unsafe use of type 'bool' in operation [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:16.6528048Z   TurnSolver.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:29.5389404Z D:\a\MagicDeckTester\MagicDeckTester\src\ai\TurnSolver.cpp(14525,41): warning C4804: '>': unsafe use of type 'bool' in operation [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:30.9234760Z   ManaPayment.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:34.4060188Z D:\a\MagicDeckTester\MagicDeckTester\src\ai\TurnSolver.cpp(73915,22): warning C4804: '>': unsafe use of type 'bool' in operation [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:36.1395143Z D:\a\MagicDeckTester\MagicDeckTester\src\ai\TurnSolver.cpp(97248,25): error C2039: 'back': is not a member of 'EnumeratePlansCore::<lambda_28>::()::SigBucket' [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:36.2381594Z       D:\a\MagicDeckTester\MagicDeckTester\src\ai\TurnSolver.cpp(96845,16):
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:36.2708198Z       see declaration of 'EnumeratePlansCore::<lambda_28>::()::SigBucket'
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:36.3236669Z   
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:36.3919818Z D:\a\MagicDeckTester\MagicDeckTester\src\ai\TurnSolver.cpp(97248,44): error C2039: 'back': is not a member of 'EnumeratePlansCore::<lambda_28>::()::SigBucket' [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:36.5200515Z       D:\a\MagicDeckTester\MagicDeckTester\src\ai\TurnSolver.cpp(96845,16):
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:36.5576686Z       see declaration of 'EnumeratePlansCore::<lambda_28>::()::SigBucket'
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:36.5932487Z   
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:42.6357260Z   ManaOracle.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:47.5244447Z D:\a\MagicDeckTester\MagicDeckTester\src\core\DamageEvents.h(1352,68): warning C4804: '>': unsafe use of type 'bool' in operation [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:47.6862129Z   (compiling source file '../src/ai/ManaPayment.cpp')
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:47.7528950Z       D:\a\MagicDeckTester\MagicDeckTester\src\core\DamageEvents.h(1352,68):
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:47.8226652Z       the template instantiation context (the oldest one first) is
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:47.8802594Z           D:\a\MagicDeckTester\MagicDeckTester\src\ai\ManaPayment.cpp(1540,19):
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:47.9380404Z           see reference to function template instantiation or specialization 'bool dmgev::PainAwarePay<TapForCostSharedOnce::<lambda_1>,TapForCostSharedOnce::<lambda_2>,TapForCostSharedOnce::<lambda_3>,TapForCostSharedOnce::<lambda_4>>(GameState &,ManaPool *,bool,Attempt &&,LowerBound &&,LineOk &&,Defer &&)' being compiled
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:47.9889700Z           with
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:48.0488100Z           [
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:48.1061947Z               Attempt=TapForCostSharedOnce::<lambda_1>,
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:48.1637439Z               LowerBound=TapForCostSharedOnce::<lambda_2>,
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:48.2216509Z               LineOk=TapForCostSharedOnce::<lambda_3>,
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:48.2791693Z               Defer=TapForCostSharedOnce::<lambda_4>
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:48.3457476Z           ]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:06:48.4124851Z   
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:07:57.7762901Z   PlanContext.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:08:00.4815491Z   LandPlay.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:08:05.7238192Z   Combat.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:08:16.1790807Z   Blocking.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:09:09.8667466Z   DuelDefenderModel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:09:12.1325420Z   KeepModel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:09:20.1369303Z   GoldFishRunner.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:09:26.2641633Z   BatchRunner.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:09:31.2008615Z   BatchPartial.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:09:33.7245651Z   DuelChannel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:09:47.8613017Z   DuelRunner.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:09:54.2854167Z   DuelCensus.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:10:17.4911675Z   DuelDpe.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:10:20.7339070Z   DuelWire.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:10:23.0333862Z   DuelProc.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:10:34.4873185Z   AccomplishedAlchemistDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:10:37.1342866Z   AngelsDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:10:42.2724834Z   AntiLifegainDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:10:44.4653038Z   AurasDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:10:50.8239418Z   BeastsDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:10:53.0996911Z   BloodSunDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:10:53.3613489Z   BoarsDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:10:58.2191943Z   BreachingDragonstormDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:00.0680675Z   BrunaDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:00.4214720Z   BurnDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:04.7515363Z   ColossusHammerDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:05.8114870Z   CreatureBurnDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:05.9902688Z   CreatureGivingDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:07.1907763Z   CritterLifegainDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:08.7505137Z   CycloneDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:09.6537216Z   DragonsDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:10.0248266Z   DragonstormDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:11.3224428Z   DuelProviders.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:13.6810851Z   LifeDanger.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:13.9443636Z   ColourNeed.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:20.0139498Z   EldraziFlickerDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:20.9477841Z   ElvesDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:23.7279563Z   EnchantedEveningDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:24.6018823Z   EquipmentDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:25.4591027Z   ExtraTurnsDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:28.6367215Z   FiveColourDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:29.3592281Z   FluctuatorDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:32.5580269Z   FungusDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:33.2163518Z   GaladrielDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:39.3068857Z   GenericDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:41.4140904Z   GiantsDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:50.0357878Z   GoblinsDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:11:52.2491041Z   GodsDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:00.9716103Z   HinataDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:02.8398947Z   HydrasDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:09.5429355Z   JumboCactuarDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:10.9341793Z   KithkinDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:14.8550674Z   KnightsDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:17.0033826Z   LandfallDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:18.2177679Z   LandfallElementalsDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:22.3199175Z   LifegainHeliodComboDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:24.3410635Z   MartyrLifegainDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:25.9497471Z   MazesEndDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:29.7223106Z   MeliraPodDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:31.7027307Z   MerfolkDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:33.2015769Z   MerfolkTurnsDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:36.9859223Z   OpponentResponses.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:38.9418654Z   MidrangeBurnDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:39.2786807Z   MillDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:43.2323848Z   MinotaurDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:43.7511900Z   MirrorwingDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:47.5370972Z   ModernRwBurnDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:48.1396432Z   MorphDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:48.6684674Z   NivMizzetComboDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:54.1941892Z   OneDropBurnDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:55.2569349Z   PiratesDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:12:56.4971008Z   PreventDamageDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:04.1927624Z   RedElementalsDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:05.3604708Z   SeaCreaturesDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:06.8699812Z   SelesnyaLifegainDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:13.8599735Z   ShadowbornDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:15.0101308Z   SliversDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:16.6707103Z   SnowDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:23.4679530Z   SoldiersDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:23.9959981Z   SpiritsDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:25.2174242Z   StompyDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:28.2166917Z   StuffyDollDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:28.5010980Z   TreasureHuntDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:29.6440939Z   VampiresDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:30.4714567Z   VialDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:32.4355666Z   WhiteKnightsDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:32.7129129Z   WorldfireDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:33.6446471Z   WizardsDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:34.5531222Z   ZombiesDuel.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:36.3934963Z   CardDatabase.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:36.7963325Z   NameRegistry.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:37.5749221Z   PoolAllocator.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:37.6681955Z   FlagRegistry.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:38.0252541Z   MemBudget.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:38.4754919Z D:\a\MagicDeckTester\MagicDeckTester\src\core\FlagRegistry.cpp(11,15): warning C4273: '__p__environ': inconsistent dll linkage [D:\a\MagicDeckTester\MagicDeckTester\build\mtg-core.vcxproj]
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:38.4784816Z       C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\ucrt\stdlib.h(1158,29):
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:38.4840252Z       see previous definition of '__p__environ'
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:38.4865166Z   
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:38.7070069Z   Tier2Overflow.cpp
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:55.8097568Z ##[error]Process completed with exit code 1.
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:55.8354809Z Post job cleanup.
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:55.9463908Z [command]"C:\Program Files\Git\bin\git.exe" version
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:55.9714181Z git version 2.56.1.windows.2
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:55.9766465Z Temporarily overriding HOME='D:\a\_temp\37e647db-90ee-4f56-9aaf-f32113f53311' before making global git config changes
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:55.9767439Z Adding repository directory to the temporary git global config as a safe directory
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:55.9774021Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\MagicDeckTester\MagicDeckTester
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:56.0057484Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:56.0339853Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:56.8203903Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:56.8441849Z http.https://github.com/.extraheader
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:56.8478404Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all http.https://github.com/.extraheader
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:56.8752031Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:57.3405844Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:57.3745569Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:57.7956837Z Cleaning up orphan processes
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:57.8504003Z Terminate orphan process: pid (1116) (vctip)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:57.8571680Z Terminate orphan process: pid (5068) (MSBuild)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:57.8613749Z Terminate orphan process: pid (7340) (MSBuild)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:57.8644927Z Terminate orphan process: pid (5604) (MSBuild)
+Windows build and checks	UNKNOWN STEP	2026-12-24T22:13:57.9084608Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

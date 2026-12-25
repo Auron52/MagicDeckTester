@@ -1,0 +1,53 @@
+{
+  "name": "Unwind",
+  "scryfall": {
+    "mana_cost": "{2}{U}",
+    "type_line": "Instant",
+    "oracle_text": "Counter target noncreature spell. Untap up to three lands.",
+    "pt": null
+  },
+  "tier": "Tier 2. Rewind's two parts (Tier 1 hard counter + shared core C1 UNTAP-ON-RESOLVE, `untap_lands_on_resolve: 3`) plus shared core C2 COUNTER TYPE NEGATION: 'noncreature' cannot be written in today's counter_target_spell_types (CounterTargetTypeOk is an any-match: listing Instant/Sorcery/Artifact/Enchantment/Planeswalker/Battle would wrongly admit an ARTIFACT CREATURE spell). Fix: CounterTargetTypeOk adopts DigFilterMatches' '-Name' exclusion (Narset's {\"Card\",\"-Creature\",\"-Land\"} precedent), so Unwind is [\"Card\", \"-Creature\"]. Nothing is Tier 4.",
+  "goldfish_behaviour": "Only legal target: one of OUR OWN noncreature spells (every spell in this list is noncreature: Sprout Swarm, Cunning Wish, Mystical Teachings, Semblance Anvil, Whir of Invention, Sphinx's Revelation, ...). Self-target rider exactly as Rewind (Action::remand_by, one combined bill, CastAndResolveRemand counters X then untaps up to three lands). With an instant-imprinted Anvil Unwind costs {U}: the rider nets +2 mana for two cards. Usually dominated; a legal line the search evaluates. The refund must be credited to the plan (C1 census). Instant timing collapses to our main phase.",
+  "duel_behaviour": "Rewind's duel behaviour restricted to NONCREATURE spells (type filter read off the spell's definition at both counter legality predicates: CounterRiderCanTarget and OpponentResponses CounterLegal). Small-set targets: Enchanted Evening (Enchanted Evening, Opalescence, Parallax Wave, Idyllic Tutor, Calming Verse, Force of Vigor), Unpredictable Cyclone (the Cyclone, Brainstorm, Ponder, Remand, Toxic Deluge, Seething Song, Long-Term Plans; NOT its Eldrazi), Midrange Burn (every burn spell), Stompy (Natural Order, Worldly Tutor, Call of the Wild; NOT its creatures), Merfolk (Sink into Stupor, Aether Vial-type artifacts). An ARTIFACT CREATURE spell is a creature spell (not a legal target). On RESOLUTION: counter to graveyard, untap up to three of our tapped lands (our projections in X's state + our own state); countered/fizzled Unwind untaps nothing. Against a can't-be-countered noncreature spell: still legal, untap only (C3). With an Anvil: {U} -> +2 mana when it resolves, so it can pay for a second counter or an end-step Sphinx's Revelation the same turn.",
+  "cards_json_entry": {
+    "name": "Unwind",
+    "mana_cost": "{2}{U}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Counter target noncreature spell. Untap up to three lands. [HARD COUNTER of a NONCREATURE spell + UNTAP-ON-RESOLVE (counters_target_spell_to_graveyard, counter_target_spell_types [\"Card\",\"-Creature\"] read by the shared CounterTargetTypeOk at both counter legality predicates -- an artifact creature spell is a creature spell, never a target; untap_lands_on_resolve 3). Both clauses happen when Unwind RESOLVES: countered or fizzled, nothing untaps. 'Up to three lands' is taken in full over OUR tapped lands by the shared EtbUntapLands yield rule (dominance folds; a human picks in the viewer). GOLDFISH: the only target is one of our own noncreature spells -- the self-target rider on another hand cast, one combined bill, the untap credited to the rest of the plan. DUEL: a searched counter at the after-cast window and on our own turn; the untapped lands (and our projections in the opponent's state) are live for the rest of the turn. Semblance Anvil imprinting an instant makes it {U}.]",
+    "template": "counter_spell",
+    "parameters": {
+      "counters_target_spell_to_graveyard": true,
+      "counter_target_spell_types": ["Card", "-Creature"],
+      "untap_lands_on_resolve": 3
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/core/SpellEffects.h", "function_or_struct": "CounterTargetTypeOk (~3796)", "what": "Replace the any-match loop with `return DigFilterMatches(spell, counter.counter_target_spell_types);` (DigFilterMatches is defined just above it; with no '-' entry it is exactly the old any-match, so Muddle the Mixture and every existing filter are byte-identical). Update the comment: '-Name' excludes.", "why": "'noncreature' needs an exclusion; one shared filter keeps the goldfish rider and the duel menus agreeing."},
+    {"file": "src/cards/CardDatabase.cpp", "function_or_struct": "counter_target_spell_types loader (~2631)", "what": "Validate each entry: a known card type name, 'Card', or '-'+type (fatal on a typo, the ReflectTo precedent).", "why": "A typo would silently make the filter reject everything (Unwind never castable)."},
+    {"file": "(shared C1, see rewind.json)", "function_or_struct": "untap_lands_on_resolve: CastAndResolveRemand, the planner refund census, the duel untap closures, the viewer untap chooser", "what": "No Unwind-specific code beyond Rewind's.", "why": "Same mechanic, N = 3."},
+    {"file": "(shared C3, see rewind.json)", "function_or_struct": "CounterLegal: counter-with-extras vs an uncounterable spell", "what": "Offer Unwind with counter None + untap only against a can't-be-countered NONCREATURE spell (the type filter still applies: a creature spell is never a legal target, countered or not).", "why": "CR 101.1 / the card's text."}
+  ],
+  "viewer_decisions": [
+    {"choice": "Duel: counter a noncreature spell with Unwind (vs pass / another counter)", "bucket": "A", "wiring": "duel_window / duel_answer menus; only offered against noncreature spells."},
+    {"choice": "Goldfish: ride Unwind on one of our own noncreature casts", "bucket": "A", "wiring": "main_phase plan variants (remand_by)."},
+    {"choice": "Which lands to untap (up to three)", "bucket": "B (shared C1 chooser)", "wiring": "See rewind.json: one-at-a-time board click over every tapped land, 'done' to stop early, default = yield order."}
+  ],
+  "search_decisions": [
+    {"decision": "Unwind vs Rewind vs Memory Lapse etc. vs pass", "how searched": "Response menu / exchange, pass first."},
+    {"decision": "Which lands to untap", "how searched": "EtbUntapLands yield order for the engine (USER Q1), asked of a human."},
+    {"decision": "Goldfish rider target", "how searched": "Rider enumeration, type-filtered."}
+  ],
+  "tests": [
+    {"what": "CounterTargetTypeOk([\"Card\",\"-Creature\"]): true for Instant, Sorcery, Artifact, Enchantment; false for Creature and Artifact Creature; Muddle's [Instant, Sorcery] unchanged.", "fails_without": "the DigFilterMatches switch"},
+    {"what": "Duel: Unwind is not offered against a Stompy creature spell; it is offered against Natural Order and untaps three lands on resolution.", "fails_without": "type filter at CounterLegal / C1"},
+    {"what": "Goldfish rider: Unwind riding Cunning Wish counters it (Wish to graveyard, not exiled -- Wish only exiles itself on resolution) and untaps three lands.", "fails_without": "CastAndResolveRemand untap"}
+  ],
+  "deferrals": [],
+  "shared_with": ["Rewind (C1, C3)", "Snap (C1)", "Frantic Search (sideboard, C1)", "Muddle the Mixture (Isochron draft: counter_target_spell_types)", "Narset, Parter of Veils (Atemsis draft: the '-Name' exclusion syntax)", "Cunning Wish (fetches the sideboard Unwind)"],
+  "risks": [
+    "Face/type of an MDFC or adventure spell on the stack: the filter reads the definition card; a spell cast as its creature face (none in the small set today) must report Creature.",
+    "Everything in rewind.json's C1 risks applies."
+  ]
+}

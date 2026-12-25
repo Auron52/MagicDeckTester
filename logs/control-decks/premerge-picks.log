@@ -1,0 +1,206 @@
+953257486 <- ad2b0ea62 (I1, conflicts resolved)
+0867f5892 <- d79a583d9 docs: Counterspells ledger -- integrator I1 rows and Stage 2b section
+a43a4856e <- 883c4a58c ctl-routing: own DecisionProvider per new control deck, name-keyed routing first
+5be7a4daa <- 717cd24f0 ctl-routing: skeleton duel class per new control deck + registry/CMake
+9b31f9b57 <- 0e899c10c ctl-routing: ROUTING unit tests (test_ctl_routing.cpp)
+5f952b742 <- aee4043ac ctl-routing: record the statically read before-routing of all sixteen lists
+596cddd39 <- 6fcc944c6 ctl-routing: wrap the duel skeleton headers' comments
+2c06b08e3 <- 32be41d1f ctl-routing CI fix: FAIL("...", folder) -- doctest's mb * __VA_ARGS__ does not take a + expression
+cb9d7b5cc <- e322be24e ctl-routing CI fix: the deck-walk floor is 70 (decks/ holds 80 lists, not 90+)
+8b41d2ed3 <- b8fd861b7 W1-2 E2: a tap ping's damage carries its source -- deathtouch / lifelink (LKI) and the Curiosity draw
+a07c8d632 <- 62be7f951 W1-2 E1+PG3: the tap ping is a searched action (target any); end sweep is a fold only vs the passive opponent
+81fdc2598 <- 63a51364b W1-2 PG5: Basilisk Collar + Gorgon's Head (equip_grants_deathtouch)
+83d144a78 <- 1c99eaf5e W1-2 Goblin Sharpshooter (+ Razorfin / pinger / Curiosity brackets)
+93e069323 <- 4a015e0d5 W1-2 Chandra's Spitfire (opp_noncombat_damage_self_pump_power) + its face-ping timing reader
+fe7d6150d <- eff29fde7 W1-2 Master of Cruelties: attack-alone (searched set) + unblocked set-life trigger
+29e9d664a <- 03e579af8 W1-2 Ajani Vengeant: freeze_target_permanent / damage_any_gain_life / destroy_lands_target_player
+78ea8c072 <- 475543bc7 W1-2 Sorin the Mirthless: look_top_take_pay_life_mv (searched take/leave) + vampire_token_23_flying_lifelink
+9bddfffa0 <- b3a3a74fb W1-2 Ob Nixilis Reignited: draw_lose_life / destroy_target_creature / emblem_draws_lose_life
+7a1dbe320 <- 512482abd W1-2 Narset, Parter of Veils: each_opponent_draw_cap_per_turn + look_take_dig (searched pick)
+21af5c80c <- 25129649d W1-2 CI fix: sizeof(GameState) 1896 -> 1920 (Player +8 x 2, deck_has_attack_alone +8)
+f622e7c88 <- 25947c1e3 W1-2 CI fix: the three new tests that failed on Windows
+2a44ef2ae <- b9f6c62a3 W1-2 CI fix: keep the Sharpshooter self-target offered (no proof it is dominated); the test expects {11, 13}
+8cbc7f8d7 <- 1002f1b33 [AUTO-UNION CMakeLists]
+73ea43c1f <- 7835f0cf9 W1-3 E9: dynamic burn amounts read the caster (DynamicBurnAmount), not the active player
+a5e15263f <- 992a36740 W1-3 E8: Skred's target is a searched fixed-burn pin (one variant per legal creature)
+81e09e3ca <- 2fdbc30f5 W1-3: Go for the Throat + Rend Flesh (Fatal Push family: any-MV + nonartifact / non-subtype restrictions)
+8ddfa1995 <- b379e86ce W1-3: Consuming Corruption + Ire of Kaminari (dynamic burn amounts for the caster)
+80b7de4bb <- 77c7403be W1-3: Mutilate (all creatures -X/-X, X = the caster's Swamps at resolution)
+d765fd3a0 <- 6ec43f9ec W1-3: Flow of Knowledge (draw per Island the caster controls, then the searched discard-two fan)
+2bd98aa75 <- 51897a317 W1-3: Timely Reinforcements (two intervening conditions in ApplyCastCreatesTokens)
+6935b68a8 <- b7de8a448 [manual: DecisionProviders RouteSig, Dominance sizes]
+81142bffe <- 836fe5996 W1-3: Imperial Recruiter (tutor_max_power, the printed-power twin of tutor_max_toughness)
+5313f6ea7 <- 78ae65b74 W1-3: Debt to the Deathless (drain_x_each_opponent_multiplier, X searched over the whole range)
+755b89c77 <- 756a78ad7 W1-3: Increasing Ambition (tutor_count_if_cast_from_graveyard: the flashback cast's searched two-card package)
+b50b854be <- ad5a66bd4 W1-3: Creeping Renaissance (gy_return_all_of_chosen_type: the type is a searched cast pin)
+3ef1dc103 <- 67a3455a0 W1-3: Pack Hunt (tutor_same_name_as_target_count: the target creature's name class is a searched pin)
+1f3814132 <- 707dd24b3 W1-3: Silundi Vision + Peer Through Depths (cast_dig_count/types/bottom_random: the cast look-take dig)
+099614719 <- bdc84cec0 W1-3: classify every new W1-3 param in audit_viewer_decisions (MANIFEST / INERT / MAINPHASE)
+c12b1ca2c <- f40f54175 W1-3 CI fix: three new tests read the wrong thing
+33c07b51c <- 7218f558d E3 (W1-4): the unpinned enter-as-copy cast is replaced by searched same-line RANK variants; a gone named source declines [AUTO-UNION: CMakeLists.txt]
+3b6473f3c <- 036012fc9 E24 (W1-4): an enter-as-copy no longer copies the source's layer-4 type-static grants
+aca9bc14e <- d1747c333 E12 (W1-4): a counted landfall payload reads the board as the land entered (Karoo bounce, fetch crack-on-play)
+d8b3aa781 <- 7cb70d3ea E13 (W1-4): the drop re-arm pass cap no longer binds while a land drop is open
+14d68dd36 <- b9ab63d9f E22 (W1-4): cumulative upkeep age counters go through the counter doubler
+9ae8f067b <- 1edb0dfa1 W1-4 Field of the Dead: landfall Zombie behind the seven-names intervening if
+d78c8c3a4 <- b8c5163d9 W1-4 copy plumbing (WIP): type-filtered enter-as-copy (enter_as_copy_of_types, copy_adds_types)
+10b6dcdad <- 74c22f322 W1-4: classify the batch's new params for audit_viewer_decisions (copy source = main_phase decision; Field count, copy exception = inert)
+c0111ec03 <- a68e32c50 W1-4 Copy Artifact + Sculpting Steel: the rollout's noncreature enter branch makes the copy swap (lockstep with EnterBattlefield)
+82499db88 <- c667250e0 W1-4 Nightmare: pt_equals_lands_you_control_subtype (live Swamp count on both axes)
+0f319c295 <- f9aea2f24 W1-4 Phyrexian Arena, Squee, Assemble the Legion: upkeep triggers in both worlds
+c18d6279c <- c2483359d W1-4 Alhammarret's Archive: draw_doubler in the one draw primitive + lifegain_multiplier 2
+5a4190f22 <- dd78374f9 W1-4 Murmuring Bosk: tap_painless_produces (the intrinsic Forest {G} is painless) + the Treefolk reveal entry
+e8ceb759c <- 3fdb5c3af [manual: AIEngine/TurnSolver pin scopes, act keys]
+f353569ae <- 75b3dcc9b W1-4 Shrine of Burning Rage: card + tests (upkeep / red-cast charge, searched-target sacrifice damage)
+65b3f2941 <- 79f463cab W1-4 Ratchet Bomb: card + tests (tick / detonate, the MV = X destroy set on both sides, X = 0 tokens)
+bd41eb8e8 <- b00979339 W1-4 Tormod's Crypt: card + tests (searched target player, the empty/empty identity fold, self target exiles the Crypt)
+e161d2958 <- 4eeedfd3a W1-4 Aetherflux Reservoir: card + tests (per-spell cast lifegain, pay-50 damage gated on life >= 50, rollout kill)
+9912dd4fc <- d3421363c W1-4 Aetherflux: never offer a 50-life payment that leaves us at 0 or less (self-kill fold; goldfish has no own death)
+754b84fab <- 7e6d05b16 W1-4 Atemsis, All-Seeing: loot on the Magus TapDraw route + the six-mana-value reveal alt-win
+94ab4576d <- 5b6e8faa9 W1-4 Thalia and The Gitrog Monster: searched attack-trigger sacrifice (fling pin) + extra land drop
+6522839ee <- 1b8d447cc W1-4 Lashwrithe (WIP, no card yet): +1/+1-per-Swamp equip scaler and living weapon
+ef398948d <- 7a07b8b02 W1-4 Lashwrithe: the {B/P}{B/P} equip (full equip cost + Phyrexian twins on Equip), card + tests
+fe84671bd <- b126c4e02 W1-4 E3b: an Aether Vial put of Phantasmal Image takes a SEARCHED copy pick
+b5cb6e74b <- 1eadb0654 W1-4 E3b: the Pirates/Merfolk Vial-Image test skips the put's decline variant (now one of its searched pins)
+bc384f641 <- 13de097a9 W1-4 CI fixes: classify Field of the Dead's landfall keys (SelfGuard); fastbond test follows E13; E12 test counts the Swarm copy as the Insect token it is
+b028f89ce <- a435bcc7e W1-4 CI fixes: test compile errors (MSVC)
+26e855a7d <- f367acd6f W1-4 CI fixes: two test-side dangling references
+3d7b3bf91 <- e01542d84 [manual: AIEngine gy cast pin, TurnSolver resolver/pins/sigs, main.cpp, union audit+scryfall]
+5a11e53cc <- 9cbdd04be P1a: doctests for the typed destroy-target route (test/unit/test_ctl_p1a.cpp)
+4d4e229c2 <- aa10b9576 E4 (rides in with P1a): search Shriekmaw / Acidic Slime's mandatory ETB target in the goldfish
+fe8ba94ac <- 60a6637ba P1a CI fix: SigBucket gains back() for the graveyard cast's #DV pin suffix (MSVC C2039)
+db067cdd8 <- 499622b29 P1a CI fixes: three tests follow the batch's intended behaviour
+0958bfb27 <- e4b7895ee [manual: P1b vs W1-4/W1-2 activation unions, act keys renumbered]
+614a1f680 <- 4c81219c3 P1b: typed destroy-target COMBAT TRIGGERS -- Trygon Predator, Deus of Calamity, Sword of Sinew and Steel (engine)
+40050de12 <- 8460d5e9d P1b: cards.json -- Strip Mine, Wasteland, Gorilla Shaman, Sylvok Replica, Trygon Predator, Deus of Calamity, Sword of Sinew and Steel [AUTO-UNION: src/cards/data/scryfall_reference.json]
+51188594e <- 15b288847 P1b: DestroyTargetOptions land order -- an opposing fetchland sorts LAST (ORDER only; USER question)
+0bc745b7f <- ac80aac49 P1b: E4 remainder -- searched sacrifice-outlet destroy target (Fulminator Mage, Curious Farm Animals) + Foundation Breaker outside the duel
+81bbc725c <- 28a37a861 P1b: doctest test_ctl_p1b.cpp (prefix 'P1b ') + CMake registration
+EMPTY-SKIP 51a4c37c3 (dup of 499622b29)
+c81bb90ee <- 3e0d246f1 P1b CI fix: the combat destroy fan test fans a real idle base plan (SubdecisionAxesForTest, the Harbinger dig test's route)
+8e7b07609 <- 54fbfdcad [manual: DealPermanentAbilityDamage dt_lethal + regen shield]
+e63ad5c74 <- 3e4148ced E17: Kami of False Hope's combat-damage prevention yields to "damage can't be prevented"
+7fcdb22a8 <- 898f321d7 E16: regeneration for both players, in and out of combat (duel response menus, removal from combat)
+774bfe15f <- 40be25c0a P9: shield-aware keys and equality at the temp_evasion mirror sites the first pass missed
+cb8d7ef78 <- 37a427283 [manual: P2 vs P1a/P1b/W1-3]
+00b677d46 <- caa938fbf P2 cards: Wrath of God, Day of Judgment, Jokulhaups, Ruination, Elspeth Sun's Champion, Porphyry Nodes (partial: destroy half; upkeep is P17) [AUTO-UNION: scripts/audit_viewer_decisions.py]
+563613960 <- f7a5f4559 P2 tests (test_ctl_p2.cpp, 'P2 ' prefix) + Farewell's exile-mode bodies for P4 (not wired; no card entry) [AUTO-UNION: CMakeLists.txt]
+818a42a6e <- 69ccbca67 [manual: Dominance size, FcDiag merge; SpellEffects via p10 rerere]
+cbb7fd0a0 <- 13bdea1d5 [manual: AnswerOptions cast_def in I1 base lambda; Windows regen+chant]
+a7ff692fb <- c0ab3ee3f P11: register cast-lock params (viewer audit MANIFEST/INERT/DEFERRED, control card class lock_piece) [AUTO-UNION: scripts/audit_viewer_decisions.py]
+2d30172f9 <- 6b512ba17 [FcDiag token merge]
+221964a26 <- f43908f28 E19: a kicked cast books the PRINTED mana value in the executor and the duel spell facts
+58a96ab3c <- 799de3933 P11 unit tests (test_ctl_p11.cpp, prefix 'P11 '): predicate, enumeration, free casts, suspend, attacks, executor/rollout lockstep, keys, duel menus, E18, E19
+8fb0b7276 <- d73231faf P11 CI fix: pass AvailableManaPool's skip explicitly (the default lives in ManaPayment.h, not included)
+86f139627 <- 174acee37 P11 CI fix: Orim's Chant lists no 'Kicker' keyword (the loader has none; kicker is param-modelled)
+e22cf38bf <- dd197e082 [manual: P10 vs W1-4/P1b activations; Korlash param dedup; act keys renumbered]
+d6bedd2d1 <- 5754b84b1 [manual: audit DEFERRED Oriss row removed per P10; unions]
+0b52ce719 <- 0993f7186 P10 grandeur unit tests (test_ctl_p10.cpp)
+5f76272bd <- c29446035 P20: opponent-discard card data -- CardParams (discard_target_player, opp_discard_random[_x], reveal_hand_choose_*, each_other_player_discards, draw_per_card_discarded) + Hymn to Tourach, Mind Twist, Thoughtseize, Inquisition of Kozilek, Syphon Mind [AUTO-UNION: src/cards/data/scryfall_reference.json]
+3d7d25d0c <- 97aba52f7 [manual: DeckMayLockOpponent P1a/P1b/P2/P20]
+1455fb656 <- 1507dc35c [union: Chant + P20 post-passes]
+7be952fbc <- 90eff1e26 P20: unit tests (test_ctl_p20.cpp, 'P20 ' prefix) + <functional> include, post-pass comment
+1574f2d25 <- 57c7726f2 P20 CI fix: key the reveal-and-choose pick (#OD) in both plan signatures
+2e191ee4c <- f4a415ff7 [sizes; sim key union]
+ff8909fe6 <- 599639979 P3 migrate: 84 raw life decrements -> LoseLife (72 loss/damage) or PayLife (12 costs)
+572b30424 <- 7a8803600 [GameEngine upkeep: MarkLostOnDraw for W1-4 line too]
+42cfc6e66 <- 5f0466446 P3 CR 119.8: a player who can't lose life can't pay life
+c83ce43f4 <- e90af6925 [unions]
+ab01c6d81 <- d3f1f5a13 P3 tests: test/unit/test_ctl_p3.cpp ('P3 ' prefix) -- helper identity + per-player lock, untap reset, key fold, ApplyLoseLife / Grim Tutor identity, armed SBA, damage dealt-not-lost, game-end lock, CR 119.8, Everybody Lives! resolver and rollout == executor [AUTO-UNION: CMakeLists.txt]
+2dfb2664d <- 93f3b2bdf P3 CR 119.8 follow-up: the second opponent-fetch gate; CrackFirstSources uses its own state name
+198b0fae6 <- b0e5d560d P3 tests: the executor == rollout case resolves the stack (TakeTurn's callback was a no-op, so the instant never resolved)
+05e063a69 <- fd4c1c72e P6 (1/n): graveyard land-drop source -- params, deck stamp, shared predicates, PlayLandFromGraveyard, Plan/Action/LineSpec land_from_gy threaded through TurnSolver (enumeration GY group, breakpoint site-10 twins, keys, greedy ranker) [AUTO-UNION: src/duel/FcDiagMembers.inc]
+f29251239 <- 259061319 E14 (P6): the position keys fold graveyard LAND names under the play-from-graveyard permission
+bb2b0242e <- d99c9837f P6 (2/n): executor twins + main.cpp landgy= / JSON
+382556602 <- 1eb206c0b P6 (3/n): viewer -- graveyard land drop (landgy=)
+0fa7050e3 <- acd0320fe P6 (4/n): Icetill Explorer landfall self-mill (landfall_mill_self)
+926c51bed <- a8820016b P6 (5/n): cards -- Crucible of Worlds, Icetill Explorer
+d4c77423a <- 65d5e4de3 E23 (P6): Kaldring graveyard play -- premise audited, comment only
+84d051e27 <- f769f9336 P6 (6/n): unit tests -- test_ctl_p6.cpp (prefix P6)
+abf97e4bb <- 31d632fde [W1-5 TapGyToTop appended after P10; unions]
+e6a3f4f1d <- 78dffdd1e W1-5: unit tests (test_ctl_w1_5.cpp, prefix 'W1-5 ')
+b0cf3bb7f <- 160a8fe56 [union Option fields]
+5a0f95b4e <- e08168b30 W1-5 tests: Jwari Disruption needs two Islands ({1}{U}); Foil's 'nothing in X's view' checks the applied view
+b242d572a <- 2e3e398b8 [TurnSolver.h int16 scry_pin + modal; unions]
+9ec75331f <- 94b33341c E21: Tooth and Nail's entwine priced off the synthesized (Entwined) face (reductions on printed + {2}, CR 601.2f)
+e6c5ea429 <- 3884d36f4 [Windows: P9/P11/P10 loops + ModalWindows]
+64ac13d3e <- c48be21c5 [cards.json union]
+273dd3a8a <- 04d57d57d P4 tests: test_ctl_p4.cpp (params, entwine face, E21 face cost, enumeration folds, resolver per mode incl. 608.2b, CollectActions variants, executor == rollout per Cryptic plan, duel menus/answers); seam CastModalFromHand [AUTO-UNION: CMakeLists.txt]
+934d7b54d <- 1ece89e8d P4 tests: CAPTURE a named plan key (no temporary)
+05e61d503 <- bc8d7816e P4 tests: compile fixes (CI run 51680236120)
+5f29431af <- eb96b2321 [manual: P5 gy fan composed with W1-3; apply_one gets a.tutor_target]
+d928c1915 <- 879bfb26a P5: Snapcaster grant resolution, Gearhulk recast pin helpers + ETB record
+be24e65fb <- 71cfc47e0 [manual: gy-cast signature keys W1-3/P1a/P5; Vial put keys W1-1/E3b/E5/P5]
+76f98f320 <- 3ee5cbd35 P5: delve (Treasure Cruise / Dig Through Time): shared cost helpers, searched count + exile multiset, both worlds
+ea35f1f04 <- d35758771 [Memory wheel + W1-3 caster-aware SpellDrawCount]
+1db6cefd5 <- 2fafa2273 P5 data: Snapcaster Mage, Torrential Gearhulk, Treasure Cruise, Commit // Memory + Memory (cards.json, Scryfall reference, divergence allowlist), audit registration [AUTO-UNION: scripts/audit_viewer_decisions.py src/cards/data/cards.json src/cards/data/scryfall_divergences.json src/cards/data/scryfall_reference.json]
+a2152e1e8 <- c243d7526 P5 tests: test_ctl_p5.cpp (no default mode on any graveyard cast, grants, Snapcaster/Gearhulk pins, lockstep grant/recast/delve, aftermath + wheel, Commit fixed tuck) + seam CastWithRidersForTest
+2ec254123 <- aaf5ca7e5 [Dominance size marker]
+EMPTY-SKIP 2ae309e47 P4 tests: compile fixes (CI run 51680236120)
+05f0b1d9b <- acf1e70e6 [Dominance size marker]
+2cc644221 <- 0dbbf60f1 P5: Commit's fixed-depth tuck reaches its emitter; grant-cast test pays Nourish with Forests
+f8aa77406 <- 21ad09d79 [union P4 modal + P8 opp-choice cast branches]
+3df7d4413 <- 20ddc978f [DECISIONS.md role row merged; linebuild/cards union]
+15cd5abbe <- 5e3f66f63 P8 tests: test_ctl_p8.cpp (params, W0 resolutions, policy swap points, emission waves, lockstep, wave-1 completeness)
+3a1d2a7a1 <- 242d9845a P8 tests: CardTemplate::None is the custom template
+7c69b602d <- 282a94da8 P8 tests: the lockstep test names its pin, plan and both worlds' hands/graveyards on failure
+481c1c32b <- a6ba928e6 P8 tests: the lockstep test hands the executor the rollout's recorded plan and runs the real turn
+(hashes for the P8 picks after 21ad09d79 were rewritten by an autosquash fixup of DECISIONS.md: b31a4a1e3 .. 5f22df0db)
+a0adadcdd <- fe4ea99ea P13: one spell-cost-reducer predicate family (byte-identical refactor)
+ea5c21fb1 <- 173cfae74 [PushFreeCast signature: P5 modal/exile then P13 scry_pin (int16)]
+b3c5fd2c4 <- 383c7a4f1 P13: Semblance Anvil + the shared per-permanent hand imprint (Isochron Scepter imprint half)
+3174ee3bf <- f487723d1 [Scepter: cast_copy after P5/E10 params; kActImprintCopy 226->238; enum appended]
+9cddb6b30 <- 29f59815d P13: unit tests (test/unit/test_ctl_p13.cpp) [AUTO-UNION: CMakeLists.txt]
+18ab9c870 <- 33622c77d P13 tests: StackEntry::tutor_target is a std::string (no .str()) -- CI run 51684478415
+9607c7f1f <- d080979c0 P13: Semblance Anvil ranks before the Warchief in the canonical cast order (7 < 8)
+57395ac2d <- 36aef7ca5 [P12: CastRiders union; cast-copy option carries ModalPlan; P13 test arg order]
+160fa3690 <- ac9644800 P12: Shattering Spree card data (spell_replicate_cost {R}; destroy resolver = P1a hook) + audit manifest row [AUTO-UNION: src/cards/data/scryfall_reference.json]
+44300a453 <- 64c1ebfbe P12: tests (test_ctl_p12.cpp, prefix 'P12 '), seam CastReplicatedFromHand, P13 test updated for the generic route
+9cdafef6e <- 03fbec351 P12: spell_copy_pins producer list in both worlds (P19/Jaya hook) + docs/design/spell-copy-p12.md
+c6db5ec4a <- 5ccf14e74 P12: replicate post-pass checks the FV pin before the def lookup (hot path)
+10cce30e8 <- 7ccdc6a4b P12 tests: the cast-copy decoder's failure sentinel is the empty card name / null def
+b748c1f09 <- a196c007d [P14: post-pass union; enchant_player reads W1-4 edef]
+348e873d4 <- b80e905d0 P14: unit tests (test_ctl_p14.cpp, -tc='P14*') [AUTO-UNION: CMakeLists.txt]
+f1cf05c50 <- b4b9890e8 [P15 data: unions (audit, cards.json, land classes)]
+9f41dccc9 <- 57232bd61 [P15 engine: P9+P15 bitfields (third byte), P14 curse SBA + P15 scrub; unions]
+222a2a8d2 <- a196c007d (P14 rewritten after fixup: restored Chant/P20/P14 post-passes)
+9ba3f2c28 <- b80e905d0 (rewritten)
+6d5c2fbdc <- b4b9890e8 (rewritten)
+e0a33ab86 <- 57232bd61 (rewritten)
+ba6b842e8 <- 5277777ea [P15 TapGrantArtifact: enum idx 63 (last uint64 slot), key 239, target-mode lists]
+73fd1d754 <- d3c4661eb P15 tests: Humility, Living Plane, Lattice, Liquimetal, Urborg/Yavimaya, CR 613.7 order, byte-identity guard (uncompiled) [AUTO-UNION: CMakeLists.txt]
+968860f45 <- 6f2a4e033 [Permanent 344 kept with PREMERGE marker (P9 bits join the run)]
+dd287cb28 <- 58f90c824 [P5 aftermath link check + P15 twins: union]
+14387cf88 <- fa0a5eda7 P16 data: Pithing Needle, Karn, the Great Creator [AUTO-UNION: scripts/audit_viewer_decisions.py src/cards/data/scryfall_reference.json]
+6a0ad5d3f <- d6738ea52 [P16 engine: fetch guards P3+P16; helper union]
+e4493c5b4 <- 83059cf2e [P16 Karn: loyalty effect lists union]
+b4ac46580 <- a68b7292c P16 duel menus: the activation check in every responder option that activates an ability
+5b517574e <- bc66ff01e P16 tests: test/unit/test_ctl_p16.cpp (12 cases, prefix P16) added to mtg-test
+a9cb0ae30 <- 56d4efa4e P16 x P14 GLUE (REQUIRES wip/ctl-p14): Overwhelming Splendor's activation lock in the one predicate
+5010e4314 <- 244320a75 [GameState size note: P15/P16 +0 added; 1920 kept]
+0460f3115 <- 73744086e [GameState note: P17 +24 est. added; 1920 kept (sum larger)]
+c2b54da14 <- 429906d04 [P17 upkeep: own-death clause P4+P17]
+cafd0f0cb <- 17239f79a P17 cards: Ivory Tower, Venser's Journal, Land Tax, The One Ring, Well of Lost Dreams, Scroll Rack (deferred); Paradox Haze step [AUTO-UNION: src/cards/data/scryfall_reference.json]
+a5b546a8f <- a48f9221b P17: unit tests (test_ctl_p17.cpp, -tc='P17*') [AUTO-UNION: CMakeLists.txt]
+1ef72d046 <- a07ec2b16 P17 CI fix: test resets the library with Library{} (Library has no clear(); MSVC C2039)
+bbd444f2d <- 13d50d605 P17 x P2 glue: Porphyry Nodes' upkeep destroy fires (P2's ResolveLeastPowerDestroy), tie searched on the upkeep axis [AUTO-UNION: scripts/audit_viewer_decisions.py]
+f856e5fbf <- 7210a3d9c [P7 core: gy pin lambda shared, one GyCopyRun pin, #RA last, P3 ApplyLoseLife kept]
+3b31de02d <- d092b195c E31 (P7): Unearth's target is searched -- ReanimateTargetIndex greedy pick -> the P7 reanimation pin
+ea6d69467 <- 84bfa07f1 P7 card data: Reanimate, Animate Dead, Dance of the Dead, Unburial Rites (modelled); Buried Alive (P8 shape, inert alone); Soul of Innistrad (body; abilities deferred) [AUTO-UNION: src/cards/data/scryfall_reference.json]
+aa120a22b <- fc708d9eb P7 tests: test/unit/test_ctl_p7.cpp ("P7 " prefix) -- target list, fan, rollout == executor, Auras, Dance upkeep, E31 [AUTO-UNION: CMakeLists.txt]
+970025c90 <- 5acebdd9c P7: keep reanimation Auras out of the creature-host Aura injectors (illegal target class)
+b40400dc2 <- df058d62a [SigBucket::back(): one definition (P1a = P7)]
+f3ca91a59 <- 3729686a2 [P18 params/Monument bits: union; 4th bitfield byte noted]
+d8a9bf509 <- d4f7f9554 [P18 madness: Monument fold bits 53-55 (P15 owns 50-52); P9+P18 conditions; P11 cast lock kept]
+6b6b0c828 <- c01a80de3 [P18 TapDiscardAbility: enum idx 64 (overflow flagged at the assert); pin scopes union]
+fbaa21600 <- 7f4f0cbbe [P18 Chandra: loyalty branches union]
+7ed864c7a <- 1b4a26634 P18: cards.json + scryfall rows (Fiery Temper, Violent Eruption, Jaya, Plargg front face, Monument, Chandra Ablaze, Rings); viewer-audit manifest [AUTO-UNION: scripts/audit_viewer_decisions.py]
+e32acf96f <- b6d669ca5 P18: unit tests (test_ctl_p18.cpp, prefix 'P18 ') + CMake entry
+702f7356f <- b72893aa7 docs: control-decks-p18 design (model, deferrals, P5 hook, Jaya fan census, byte-identity audit, USER questions)
+d433c9ee1 <- f4f55ed18 P18: Chandra -2 routes its madness pin to the named card's trigger (never another card's)
+2e4fc21f1 <- f94a25fe5 [P19 core: splice price before E21; is_wheel kept; Puppetry before Approach move]
+7539ae4b8 <- 782102f88 [P19 enum: signature keys union; SPSX fields; fixed legacy d->cd typo]
+f45fc3e5c <- cbd85795a P19: record/replay carries the pack; spliced casts pay per cast in the prepay; untap parts credit their mana to the subset
+ec9d10983 <- 7c68d3877 P19: unit tests (test_ctl_p19.cpp, P19 prefix) + docs/design/splice-p19.md [AUTO-UNION: CMakeLists.txt]
+357fd6178 <- 5f348c571 P19: StackEntry::splice_pack on the duel wire (StackEntryToJson / FromJson); GCC size assert 384 -> 392 (ESTIMATED: +8 for the InternedName between optional<int> and std::string; confirm at the local Linux build)
+67cd97047 <- (premerge marker commit: StackEntry assert)

@@ -1,0 +1,155 @@
+{
+ "name": "Karn's Bastion",
+ "decks": [
+  "Braid of Fire"
+ ],
+ "scryfall": {
+  "mana_cost": "",
+  "type_line": "Land",
+  "oracle_text": "{T}: Add {C}.\n{4}, {T}: Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+  "pt": null
+ },
+ "tier": "Tier 2: one new {cost},{T} land ability mode (PermAbilityMode::TapProliferate, param tap_proliferate_cost) on the Mariposa Military Base / Shivan Gorge shape (tap_draw_cost / tap_damage_cost mode tables), resolved by the EXISTING proliferate primitives built for Bloated Contaminator (ProliferateCandidates, ProliferateMenu, ProliferateDefaultSubset, ApplyProliferate, DecisionProvider::ProliferateCollapse, the human dragon multi-pick; SpellEffects.cpp ~3093-3395 on wip/ctl-premerge e869c4072). ApplyProliferate already increments every dedicated counter kind including Permanent::age_counters (ForEachDedicatedCounter), so Braid of Fire's age counters proliferate with no new counter code.",
+ "goldfish_behaviour": "A colourless land. Its ability is live only when something we control has a counter. In Braid of Fire the one source is Braid of Fire's AGE counters (cumulative upkeep 'Add {R}'): proliferating Braid adds one more {R} at every later upkeep (and with Paradox Haze, at every extra upkeep too). That is the card's whole goldfish job, a mana-engine accelerator for the X burn (Comet Storm, Starstorm, Explosion). The goldfish opponent's permanents carry no counters, so they are never candidates. Timing: the activation is offered in our main phases (TurnSolver activation action + executor ApplyPermAbility). IMPORTANT DEPENDENCY: the strongest line spends Braid's upkeep {R} (which empties at the end of the upkeep step, MTG_UPKEEP_FLOAT_CLEAR) on this {4} activation DURING the upkeep, compounding across Paradox Haze's extra upkeep. That needs the upkeep action window the Braid of Fire agent (research agent A) is drafting; Bastion must be one of that window's actions.",
+ "duel_behaviour": "Same main-phase activation, plus: (1) an END-STEP option on the opponent's turn (a new OwnActionOptions entry beside (e) Horizon-land draw / (f) Azami draw), so we can hold {4} for Muddle the Mixture / Cyclonic Rift and sink it into the Bastion if unused; (2) candidates now include the OPPONENT's counters (planeswalker loyalty, +1/+1 counters, poison is ours to give only if they have some): never auto-added, every subset searched (ProliferateCandBeneficial already refuses any opponent-permanent counter, so the collapse never fires then). The opponent cannot respond to the activation (gap G1: no activated-ability priority), which matches the small set: none of its decks holds an ability counter.",
+ "cards_json_entry": {
+  "name": "Karn's Bastion",
+  "mana_cost": "",
+  "types": [
+   "Land"
+  ],
+  "subtypes": [],
+  "keywords": [
+   "Proliferate"
+  ],
+  "oracle_text": "{T}: Add {C}.\n{4}, {T}: Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.) [Both abilities modelled. Mana: produces C. PROLIFERATE ({4},{T}; PermAbilityMode::TapProliferate, tap_proliferate_cost): CR 701.34 through the shared Bloated Contaminator primitives -- every permanent (either side) and player with a counter is a candidate; each chosen one gets one more counter of EACH kind it has (+1/+1 doubler-aware, loyalty, age, oil, every dedicated kind, poison). WHICH ones is SEARCHED: one activation variant per ProliferateMenu subset (identity-folded), collapsed to the one dominant subset only when every candidate holds proven-beneficial kinds (DecisionProvider::ProliferateCollapse; MTG_UNPRUNE=proliferate restores the menu). Braid of Fire's age counters are the deck's use: more {R} at each later upkeep. Activated in our main phases, during our upkeep with Braid's mana (the shared upkeep window), and in the duel at the opponent's end step. HUMAN PLAY: every candidate and subset (the dragon multi-pick, players as tiles). Not legendary.]",
+  "template": "basic_land",
+  "parameters": {
+   "produces": [
+    "C"
+   ],
+   "tap_proliferate_cost": "{4}"
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/core/Permanent.h",
+   "function_or_struct": "enum class PermAbilityMode",
+   "what": "Add TapProliferate ({cost}, {T}: Proliferate).",
+   "why": "New activated land ability mode."
+  },
+  {
+   "file": "src/cards/CardDatabase.h/.cpp",
+   "function_or_struct": "CardParams::tap_proliferate_cost (std::optional<ManaCost>), BuildParamsFromJson",
+   "what": "Parse tap_proliferate_cost like tap_draw_cost.",
+   "why": "Data hook for the mode."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp (~7227 and ~36827 mode tables, ~66608 label switch) + src/core/SpellEffects.h (~6889 PermAbilityTaps list, ~56691 cost lookup, ~54135/54199 label)",
+   "function_or_struct": "the PermAbilityMode -> cost tables",
+   "what": "Add { TapProliferate, &params.tap_proliferate_cost } to every table tap_draw_cost appears in; label 'proliferate'.",
+   "why": "Enumeration, affordability and executor all read these tables (the Mariposa pattern)."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp CollectActions (perm-ability emission)",
+   "function_or_struct": "activation variants",
+   "what": "Emit one TapProliferate activation per ProliferateMenu entry (the subset rank pinned on the Action, keyed into the plan signature, e.g. '#P<rank>'), or the single collapsed subset when ResolveProvider(state).ProliferateCollapse(...) holds; none when ProliferateCandidates is empty (the activation would do nothing: a sound fold).",
+   "why": "No greedy pick: the subset is a searched axis, as on the combat proliferate pin."
+  },
+  {
+   "file": "src/core/SpellEffects.h ApplyPermAbility (~54889) + src/core/SpellEffects.cpp",
+   "function_or_struct": "case PermAbilityMode::TapProliferate; new shared helper ChooseProliferateSubset(state, controller, source_name, rank)",
+   "what": "Factor FireCombatDamageProliferate's human-chooser / menu-rank block into ChooseProliferateSubset and call it from both the combat trigger and the new case, then ApplyProliferate. The rank rides a pin like g_tap_target_pump_pin (TapBounceMvX precedent) so executor and rollout resolve the same subset.",
+   "why": "One body for both proliferate sources; human play keeps the full menu."
+  },
+  {
+   "file": "src/core/GameState.h",
+   "function_or_struct": "deck_has_combat_proliferate (gate)",
+   "what": "Add a deck stamp for activated proliferate (or widen the existing stamp to 'deck_has_proliferate') wherever the proliferate key/eval readers are gated (TurnSolver ~97093, ~122088).",
+   "why": "Counter state must enter the search keys for any deck that can proliferate; the gate is currently combat-only."
+  },
+  {
+   "file": "src/core/SpellEffects.cpp ProliferateCandBeneficial",
+   "function_or_struct": "the proven-beneficial kind table",
+   "what": "Admit AGE counters on our own permanent whose cumulative upkeep is a mana ADD (Braid of Fire's param, whatever agent A names it): paying it is free and optional mana, so one more counter is weakly beneficial. Every other age counter (Mystic Remora-type costs) stays unproven.",
+   "why": "A sound dominance fold (default ON per the collapse rule); without it the Braid subset is searched (correct, just wider)."
+  },
+  {
+   "file": "src/ai/duel/OpponentResponses.cpp OwnActionOptions",
+   "function_or_struct": "new (g) entry at Window::EndStep",
+   "what": "Karn's Bastion proliferate at the opponent's end step: one Option per menu subset (collapsed when proven), pay = {4} + tap the Bastion on our state, resolve_own = ApplyProliferate on our state. Opponent-permanent candidates live in the ACTIVE state, so a subset touching them also needs a `resolve` closure on the active state (the Sink option's split).",
+   "why": "Draw-go style mana sink; the duel otherwise never activates it off-turn."
+  },
+  {
+   "file": "src/main.cpp + tools/play (linebuild.js / DECISIONS.md)",
+   "function_or_struct": "CheckLine verb",
+   "what": "A 'tapprolif=<source>' board activation verb (tapdraw= precedent), the subset asked through the dragon chooser at resolution; DECISIONS.md row 'dragon (reuse: Karn's Bastion proliferate)'.",
+   "why": "Viewer surfacing (bucket A shape, one new verb)."
+  },
+  {
+   "file": "Braid of Fire upkeep window (agent A's draft)",
+   "function_or_struct": "upkeep action menu",
+   "what": "List TapProliferate among the actions payable from Braid's upkeep mana.",
+   "why": "The card's main line in this deck."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Activate the Bastion (and when: main phase / upkeep / opponent's end step) vs tap it for {C}",
+   "bucket": "A",
+   "wiring": "Board activation (new verb tapprolif=, the tapdraw= shape); duel: duel_window end-step option."
+  },
+  {
+   "choice": "Which permanents/players get the counter (any number, either side)",
+   "bucket": "A",
+   "wiring": "`dragon` multi-pick reuse, exactly the Bloated Contaminator proliferate branch (player tiles, counter labels, empty reply stands)."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Activate or not, and when",
+   "how searched": "An activation action in the main-phase enumeration (and the upkeep window, agent A); duel end-step option in the responder search ({pass} is always an option)."
+  },
+  {
+   "decision": "Proliferate subset",
+   "how searched": "One variant per ProliferateMenu subset (identity-folded, cap kProlifMenuCap 256), collapsed only by the sound ProliferateCollapse."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Activation with a Braid of Fire (or, until Braid lands, any own permanent with a +1/+1 counter) adds one counter; costs {4} + taps the Bastion",
+   "fails_without": "TapProliferate mode + tap_proliferate_cost"
+  },
+  {
+   "what": "Executor and rollout resolve the same pinned subset (lockstep)",
+   "fails_without": "the shared ChooseProliferateSubset + pin"
+  },
+  {
+   "what": "Opponent's planeswalker with loyalty present: the collapse is refused and the menu offers subsets with and without it",
+   "fails_without": "ProliferateCandBeneficial routing for the new source"
+  },
+  {
+   "what": "No counters anywhere: no activation variant is emitted",
+   "fails_without": "the empty-candidates fold"
+  },
+  {
+   "what": "Human play: the dragon chooser lists every candidate, source 'Karn's Bastion (proliferate)'",
+   "fails_without": "the chooser call in the new case"
+  },
+  {
+   "what": "Duel: end-step option present only when {4} + an untapped Bastion are available and a candidate exists",
+   "fails_without": "OwnActionOptions (g)"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Bloated Contaminator (Beasts): the proliferate primitives and the dragon chooser",
+  "Braid of Fire (agent A): age counters + the upkeep action window",
+  "Mariposa Military Base / Shivan Gorge: the {cost},{T} land ability tables"
+ ],
+ "risks": [
+  "If agent A models Braid's cumulative upkeep with a counter OTHER than Permanent::age_counters, proliferate will not see it. Coordinate.",
+  "Without the upkeep window the deck's best Bastion line (spend Braid's upkeep mana) is unfindable; main-phase activations alone under-rate the card.",
+  "The activation shares {T} with the mana ability: the payment search must not tap the Bastion for {C} toward its own {4}."
+ ]
+}

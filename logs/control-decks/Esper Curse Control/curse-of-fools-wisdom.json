@@ -1,0 +1,142 @@
+{
+ "name": "Curse of Fool's Wisdom",
+ "scryfall": {
+  "mana_cost": "{4}{B}{B}",
+  "type_line": "Enchantment — Aura Curse",
+  "oracle_text": "Enchant player\nWhenever enchanted player draws a card, they lose 2 life and you gain 2 life.\nMadness {3}{B} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
+  "pt": null,
+  "verified_against_scryfall": true
+ },
+ "tier": "Tier 2 + a Tier-2 extension of madness. (1) Enchant player: existing P14. (2) A DRAW trigger on the enchanted player: a sibling of drawemblem::OnActualDraw (DrawCap.h; Ob Nixilis -8 emblem, already hooked at every actual-draw chokepoint: HandEntry.h:523 player draws, OpponentDeck.h:301 the passive opponent's notional draw, OpponentDeck.h:539 forced draws) but keyed on WHO drew. (3) Madness {3}{B}: madness_cost exists (Vampires A1: every discard routes through DiscardCardFromHand -> MadnessCostsFor), and CastFromMadness's PERMANENT branch puts the card onto the battlefield -- but an enchant_player permanent needs a PLAYER target on the madness cast (P18's MadnessPin.target, drafted for Fiery Temper, gives the field: 0 opponent, -1 self). Nothing Tier 4.",
+ "goldfish_behaviour": "Cast at the passive opponent; from then on each of their notional draws (opponentdeck::EndOfTurnDraw, once per opponent turn, plus Howling-Mine-style forced draws) costs them 2 life and gains us 2: a 2-per-turn clock. REQUIRES the opponent to be DEALT a library -- otherwise the passive opponent never draws and the card is silently dead: add the new param to GoldFishRunner::DeckTouchesOpponentZones (the Ob Nixilis emblem precedent). Madness in goldfish: the only discard routes are the cleanup discard over seven (the madness core's cleanup dominance rule casts it when {3}{B} is payable) and a SELF-targeted Thoughtseize (Inquisition cannot take it: MV 6 > 3) -- the latter is pruned today by DecisionProvider::OffersDiscardSelfTarget (premise 'no card in these lists profits from its own discard', FALSE for this list; see USER Q2). Cursing ourselves is legal (searched, last): each of our draws would cost us 2 and gain the opponent 2.",
+ "duel_behaviour": "Punishes every opposing draw: their draw step plus every cantrip (Brainstorm/Ponder/Preordain decks pay 2 per card; a Brainstorm costs them 6 and gains us 6). The trigger fires where the draw is REAL: in the enchanted player's own process (their life -2 is their own; our +2 is player 1's life in their state and must go through the recording life-gain helper so it crosses as a DuelLifeEv::Gain Life message); in our lookahead their modelled draw step drains (the duel projection deals opponent_library_dealt). A projected draw in our REAL state must NOT fire it (double count; VERIFY whether the real-side opponent_turn runs EndOfTurnDraw on the projection). MADNESS in the duel: the opponent's own discard spells (Swamps' Thoughtseize, Hymn to Tourach, Mind Twist) make US discard in OUR process (the owner's DiscardCardFromHand, per the Swamps Thoughtseize draft), so the madness trigger fires in our state on their turn: an instant-speed {3}{B} cast that must be a searched decision there and routed through the AfterCast window so they can counter it (P18's duel madness window, drafted for Fiery Temper). Counterable; Stormtamer-legal (targets the player).",
+ "cards_json_entry": {
+  "name": "Curse of Fool's Wisdom",
+  "mana_cost": "{4}{B}{B}",
+  "types": [
+   "Enchantment"
+  ],
+  "subtypes": [
+   "Aura",
+   "Curse"
+  ],
+  "keywords": [
+   "Enchant",
+   "Madness"
+  ],
+  "oracle_text": "Enchant player\nWhenever enchanted player draws a card, they lose 2 life and you gain 2 life.\nMadness {3}{B} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.) [ENCHANT PLAYER (P14 enchant_player, see Curse of Death's Hold): a searched cast variant per player, the opponent first; a Curse of Misfortunes put target. DRAW DRAIN (curse_enchanted_player_draw_drain 2; cursedraw::OnActualDraw beside drawemblem::OnActualDraw at every ACTUAL-draw chokepoint -- player draws, the passive opponent's notional draw, forced draws): per card the enchanted player draws, they LOSE 2 life and the Aura's controller GAINS 2 (the shared life-gain route: lifegain watchers fire, 'can't gain life' applies, the duel records a Gain event). Per card, so Brainstorm = 3 triggers. Fires only where the draw is real (the drawer's own process in the duel). Goldfish: the passive opponent is DEALT a library for this deck so its notional draw exists (one drain per opponent turn). MADNESS {3}{B} (madness_cost): any discard (cleanup, a self-targeted Thoughtseize, an opponent's discard spell in the duel) exiles it and offers the madness cast -- a CAST (cast triggers, counterable in the duel) that targets a PLAYER (MadnessPin.target: opponent first, self after; human: the `madness` prompt then the players-only `target`).]",
+  "template": "custom",
+  "parameters": {
+   "enchant_player": true,
+   "curse_enchanted_player_draw_drain": 2,
+   "madness_cost": "{3}{B}"
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h/.cpp",
+   "function_or_struct": "CardParams",
+   "what": "New int curse_enchanted_player_draw_drain (0 = off). Stamps a deck bit GameState::deck_has_curse_draw_drain (StampDeckTraits; duel ArmCrossSide for the other side's) so every other deck's draw pays one bool test.",
+   "why": "The draw trigger."
+  },
+  {
+   "file": "src/core/DrawCap.h (namespace drawemblem) + HandEntry.h:523 + OpponentDeck.h:301/:539",
+   "function_or_struct": "cursedraw::OnActualDraw(state, drawer)",
+   "what": "Called next to every drawemblem::OnActualDraw with the drawer's index (the emblem call has none; add it). ForEachAuraOnPlayer(drawer) with curse_enchanted_player_draw_drain > 0: LoseLife(drawer, n) then GainLife(aura.controller_index, n) through the shared helpers (lifegain triggers; Sulfuric-Vortex-style 'can't gain'; DuelLifeEv::Gain recorded). Skip a draw that is not real on a duel real side (the drawer is a projection: g_duel_life_real / m_duel_real_side test). Check OpponentHasLost after.",
+   "why": "Per-card drain on the enchanted player's draws, in every world."
+  },
+  {
+   "file": "src/runner/GoldFishRunner.cpp",
+   "function_or_struct": "DeckTouchesOpponentZones",
+   "what": "Return true for curse_enchanted_player_draw_drain > 0 (as for the Ob Nixilis emblem): the passive opponent must be dealt a library or it never draws.",
+   "why": "Otherwise the card is dead in goldfish."
+  },
+  {
+   "file": "src/core/SpellEffects.h CastFromMadness + MadnessTypes.h MadnessPin + TurnSolver madness fan",
+   "function_or_struct": "madness cast of an enchant_player permanent",
+   "what": "In the permanent branch: when def.params.enchant_player, set perm.chosen_player = EnchantPlayerIndexForCast(controller, pin.target != 0 ? 0 : 1) (reuse P18's MadnessPin.target: 0 = opponent, -1 = self). The madness fan emits one variant per player target (opponent first, the EnchantPlayerOpponentFirst order); unpinned (cleanup / beyond horizon) = the opponent. Human: after the `madness` prompt, the players-only `target` click (the P14 HumanEnchantPlayerTarget route). Enchantress cast triggers fire (it is a cast).",
+   "why": "Without it a madness-cast Curse enters attached to nobody (chosen_player -1): a silent no-op Aura."
+  },
+  {
+   "file": "src/ai/DecisionProviders.cpp",
+   "function_or_struct": "OffersDiscardSelfTarget (Esper / generic provider)",
+   "what": "Premise fix: return true when the caster's hand (after casting the discard spell) holds a card with a madness cost the discard could take (Thoughtseize: nonland, any MV; Inquisition: MV <= 3 -> never Fool's Wisdom). The pick enumeration (OrderHandDiscardPicks) then includes the madness card. USER Q2.",
+   "why": "The existing prune's premise is false for this list: a self-Thoughtseize turns a 6-mana Curse into B + 3B."
+  },
+  {
+   "file": "scripts/audit_viewer_decisions.py + scripts/control_card_class.py",
+   "function_or_struct": "rows",
+   "what": "curse_enchanted_player_draw_drain -> no decision (manifest none); madness_cost already -> `madness`. Classifier: no control kind (it is a clock); note 'drain per opposing draw' as incidental.",
+   "why": "Gates exhaustive."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "which player to curse (hard cast)",
+   "bucket": "A (players-only `target`, P14)",
+   "wiring": "existing"
+  },
+  {
+   "choice": "madness: cast for {3}{B} or decline",
+   "bucket": "A (`madness`)",
+   "wiring": "ResolvePendingMadness"
+  },
+  {
+   "choice": "madness cast's player target",
+   "bucket": "A (players-only `target` after the madness prompt)",
+   "wiring": "CastFromMadness -> HumanEnchantPlayerTarget"
+  },
+  {
+   "choice": "Thoughtseize targeting ourselves to discard it",
+   "bucket": "A (Thoughtseize's target + `dig` hand_pick)",
+   "wiring": "existing P20 human route (human play is never pruned)"
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "cast target player / timing",
+   "how searched": "P14 cast variants (opponent first, self last)."
+  },
+  {
+   "decision": "madness cast-or-decline and its target",
+   "how searched": "the madness core (outlet Action pin; cleanup dominance rule) x one variant per player target via MadnessPin.target."
+  },
+  {
+   "decision": "self-Thoughtseize to enable madness",
+   "how searched": "Thoughtseize's player-target variants, self offered when OffersDiscardSelfTarget's premise holds; the pick enumeration includes the madness card."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Goldfish: with the Curse on player 1, each notional opponent turn: opponent life -2, ours +2; the deck is dealt an opponent library.",
+   "fails_without": "cursedraw hook + DeckTouchesOpponentZones"
+  },
+  {
+   "what": "Opponent Brainstorm in the duel (their process): 3 triggers, their life -6, ours +6 via a Life message; our real state does not also apply it.",
+   "fails_without": "real-draw gate + recorded Gain"
+  },
+  {
+   "what": "Cleanup discard of Fool's Wisdom with {3}{B} open: madness-cast, enters with chosen_player = opponent.",
+   "fails_without": "enchant_player branch in CastFromMadness"
+  },
+  {
+   "what": "Self-Thoughtseize variant exists only when the hand holds Fool's Wisdom; Inquisition never offers self.",
+   "fails_without": "OffersDiscardSelfTarget premise fix"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Ob Nixilis Reignited (Swamps): the draw-drain chokepoints (drawemblem::OnActualDraw)",
+  "Madness deck drafts (Fiery Temper: MadnessPin.target + duel madness AfterCast window, P18)",
+  "Thoughtseize / Inquisition of Kozilek (Swamps drafts; this deck): the self-target premise",
+  "P14 enchant-player core (Curse of Death's Hold, Misfortunes, Splendor)",
+  "Curse of Surveillance: our draws there do NOT trigger it (it enchants the opponent)"
+ ],
+ "risks": [
+  "Duel double-fire: the EPU walk must run in exactly one process per trigger on the real states (see EPU scope); a missed gate applies the effect once in each process.",
+  "Siren Stormtamer ('counter target spell or ability that targets you'): the Curse SPELL targets the enchanted player, so it is a legal Stormtamer target -- VERIFY the duel responder's Stormtamer menu reads StackEntry::player_target as 'targets you'.",
+  "Double count in the duel if a projected opponent draw in our real state fires the drain AND the real draw in their process sends the Gain message.",
+  "Dealing the opponent a library changes this deck's goldfish games (opponent decking becomes possible) -- intended; Thoughtseize/Inquisition need a dealt hand anyway (VERIFY they already gate dealing).",
+  "Per-draw immediate resolution vs the stack: life totals and loss timing are identical (SBA after resolution)."
+ ]
+}

@@ -1,0 +1,133 @@
+{
+  "name": "Starstorm",
+  "scryfall": {
+    "mana_cost": "{X}{R}{R}",
+    "type_line": "Instant",
+    "oracle_text": "Starstorm deals X damage to each creature.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+    "pt": null,
+    "rulings": [
+      "Cycling is an activated ability. Effects that interact with activated abilities (such as Stifle or Rings of Brighthearth) will interact with cycling. Effects that interact with spells (such as Remove Soul or Faerie Tauntings) will not."
+    ]
+  },
+  "tier": "Tier 2 for the card (one new bool on two existing routes): the SYMMETRIC Pyroclasm sweep (damage_all_creatures -> SweepDamageAmount / PerformDamageAllCreatures, both dispatch sites, marked damage, inline lethal, indestructible, equipment detach, OnCreatureDies) with the amount taken from the cast's chosen X, enumerated by Rolling Earthquake's dedicated {X} branch (TurnSolver CollectActions ~48147: one variant per GenericProvider::XCandidates value, '#Q'/'#XV' signature keys). Cycling {3} is Tier 1 (cycling_cost, the Triome / Lorien Revealed shape; cycle seeds exist; the duel's OwnActionOptions already offers end-step cycling). Two pieces ride on SHARED items rather than on this card: casting/cycling inside our upkeep with Braid mana (P21, the own-upkeep instant plan -- see braid-of-fire.json / README-A) and casting it on the OPPONENT's turn in the duel (a W3 responder family for an {X} sweeper instant: OpponentResponses' IsInstantBurn excludes every has_x card and no sweeper family exists). Nothing is Tier 4.",
+  "goldfish_behaviour": "This deck has NO creatures, and the passive opponent's spawn creatures never attack or block (GoldFishRunner::PopulateOpponentSpawns), so the sweep is OUTCOME-INERT for the clock (it kills spawns faithfully, the Pyroclasm precedent; no card here watches creature deaths). Its goldfish value is CYCLING {3}: a card for three mana, at instant speed -- in particular in our upkeep with Braid of Fire's {R} that would otherwise empty (P21), and in a main phase with spare mana. The search decides cast vs cycle vs hold; casting it is never better than cycling in goldfish, and the search sees that through the evaluation (no inert flag: `goldfish_inert` would also kill the cycling value). 2HG goldfish: the same (spawns on both heads are inert).",
+  "duel_behaviour": "A ONE-SIDED instant sweeper for this creatureless deck: X damage to every creature, both sides. vs Stompy (Slippery Bogle hexproof does not stop it -- untargeted; aura-pumped toughness does), vs Merfolk (lords: X must beat the pumped toughness; lords die together so the order of death is simultaneous), vs Midrange Burn creatures, vs Enchanted Evening + Opalescence: every enchantment becomes a creature with P/T = its MV, so Starstorm can sweep animated Parallax Wave / Enchanted Evening / Opalescence -- AND our own animated Braid of Fire (2/2), Paradox Haze (3/3) and other enchantments, which is exactly why X is a full searched range (X=1 keeps our 2/2 Braid; X=2 kills it). Indestructible respected. Timing: our main phase (works today through the normal plan) and, once the W3 families exist, the opponent's turn -- after attackers are declared (kill the attackers before damage), after blockers, at the end step, and in our own upkeep with Braid mana (P21). Cycling at the opponent's end step already works (OwnActionOptions; MTG_DUEL_CYCLE_NEEDS_REPLACER is inert here: no cycle-draw replacer in this deck). Cycling can be Stifled-style countered by ability counters (ruling) -- no such card in the small set.",
+  "cards_json_entry": {
+    "name": "Starstorm",
+    "mana_cost": "{X}{R}{R}",
+    "types": [
+      "Instant"
+    ],
+    "subtypes": [],
+    "keywords": [
+      "Cycling"
+    ],
+    "oracle_text": "Starstorm deals X damage to each creature.\nCycling {3} ({3}, Discard this card: Draw a card.) [x_damage_all_creatures: the SYMMETRIC Pyroclasm sweep (PerformDamageAllCreatures via SweepDamageAmount, both worlds lockstep) with the amount = the cast's X: real marked damage to every creature on BOTH sides, indestructible respected, deaths in a second pass with equipment detach and OnCreatureDies. X is a SEARCHED axis over the whole legal range (Rolling Earthquake's dedicated {X} branch; GenericProvider::XCandidates returns every X 1..max for this param -- the max-X rule is wrong for a sweeper: X decides which of OUR creatures survive, e.g. our own enchantments animated by an opposing Opalescence, and what mana is left for a second instant). X = 0 deals no damage and is offered only in unpruned / human play (a sound fold: nothing in the pool reads a zero-damage event). GOLDFISH: outcome-inert for the clock (the deck has no creatures; spawns never attack or block) -- its goldfish value is cycling. cycling_cost {3}: the shared cycle route (instant speed; in our upkeep with Braid of Fire's mana through the own-upkeep instant plan). DUEL: cast in our main phase; the opponent's-turn windows (after attackers / after blockers / end step) need the W3 {X}-sweeper responder family.]",
+    "template": "custom",
+    "parameters": {
+      "x_damage_all_creatures": true,
+      "cycling_cost": "{3}"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams (beside damage_all_creatures ~1088 / damage_all_creatures_count_creatures ~1159) + BuildParamsFromJson + kSafe",
+      "what": "Add `bool x_damage_all_creatures = false;` ('deals X damage to each creature': the damage_all_creatures sweep with the amount = the cast's chosen X). Loader: requires an {X} in mana_cost and is exclusive with damage_all_creatures / damage_all_creatures_count_creatures.",
+      "why": "Pyroclasm's amount is fixed and Chain Reaction's counts creatures; neither reads X."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "SweepDamageAmount (~27131) and its two callers (EffectHandler.cpp ~943, TurnSolver.cpp apply_one ~86777)",
+      "what": "Give SweepDamageAmount the cast's X: `SweepDamageAmount(state, def, int chosen_x)` returning chosen_x for x_damage_all_creatures (and the existing values otherwise). The executor passes entry.chosen_x.value_or(0); the rollout passes the Action's chosen_x. Same dispatch, so the reflection-armed path (dmgrx::Sweep) and the legacy two-pass body both serve it.",
+      "why": "One resolver for both worlds (lockstep by construction)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "CollectActions' Rolling Earthquake {X} branch (~48147) + the '#Q' / '#XV' signature sites (~95151, ~101072) + every other x_damage_each_creature_and_player reader",
+      "what": "Extend the branch condition to `x_damage_each_creature_and_player || x_damage_all_creatures`; for Starstorm set a.direct_damage = 0 and a.eval from the provider (no face damage -- do not reuse x * heads). Write '#Q'+X for it too (or rely on '#XV' via CastKeysX -- verify CastKeysX covers custom-template {X} casts). Then AUDIT each remaining reader of x_damage_each_creature_and_player (grep finds ~10 in TurnSolver.cpp: 18035, 25917, 75630, 75710, 101934-102179 -- sweep-classifier, kill-only tallies, the quake ordering passes) and decide per site whether 'damages our creatures' applies to Starstorm (it does: it is symmetric) while 'damages players' does not.",
+      "why": "The enumeration and the plan keys must carry X, or two different sweeps fold into one plan."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp",
+      "function_or_struct": "GenericProvider::XCandidates (~9609)",
+      "what": "Add x_damage_all_creatures to the full-range branch beside x_damage_each_creature_and_player, starting at X = 1 (X = 0 only under DecisionUnpruned(XSpell) || HumanPlayActive(), the Debt to the Deathless precedent).",
+      "why": "The generic max-X rule ('a larger X is never worse for closing') is false for a symmetric sweeper (our animated enchantments; mana left for a second instant in the same upkeep or response)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (W3: 'Off-turn instant removal' row of the integration plan)",
+      "function_or_struct": "NEW SweepOptions family (beside BurnOptions ~808), offered at AfterAttackers / AfterBlockers / EndStep (and AfterCast vs a pump, optional)",
+      "what": "For each instant in the responder's hand with x_damage_all_creatures (later: any instant sweeper), payable on the responder's live pool: one option per X in the provider's candidate set (full range), resolving through the same PerformDamageAllCreatures on the ACTIVE side's creatures and the responder's own creatures (both states in the duel), scored by the window scorer. Responder-side cycling already exists (OwnActionOptions).",
+      "why": "The instant timing is most of the card's duel value (kill attackers; sweep at end of turn). IsInstantBurn excludes has_x cards and no sweeper responder family exists; without this the duel plays Starstorm as a sorcery."
+    },
+    {
+      "file": "src/core/GameEngine.cpp / TurnSolver (P21, shared)",
+      "function_or_struct": "own-upkeep instant plan",
+      "what": "Nothing card-specific: the cast and the cycle seed are instant-speed actions and join the P21 menu automatically.",
+      "why": "Braid mana spent on cycling Starstorm is a common line."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Cast Starstorm or cycle it (or hold)",
+      "bucket": "existing: cast and cycle are separate menu entries (the cycle seed / human cycle sources, QR1)",
+      "wiring": "Existing; the P21 upkeep prompt lists both."
+    },
+    {
+      "choice": "X",
+      "bucket": "existing X chooser (g_play_x_value_chooser at the cast's payment, every legal X 0..max)",
+      "wiring": "The human sees one representative cast per X range (the DrawXCandidates human shape) or one per X; either way the X chooser fixes it."
+    },
+    {
+      "choice": "Duel: cast it on the opponent's turn (after attackers / blockers / end step) and with which X",
+      "bucket": "existing responder prompt family (duelresp options for a human responder), new entries from SweepOptions",
+      "wiring": "Human responders get every X (no prune)."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Cast vs cycle vs hold",
+      "how searched": "Ordinary plan enumeration (cast variants + the cycle seed); 'do nothing' always offered."
+    },
+    {
+      "decision": "X",
+      "how searched": "Full range 1..max (X = 0 unpruned/human only), one variant per X; signature key carries X."
+    },
+    {
+      "decision": "Duel timing (own main / opponent's windows / own upkeep)",
+      "how searched": "Main and upkeep: the plan enumerations. Opponent's turn: the window scorer over SweepOptions (W3)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Both worlds: X=2 Starstorm with a 2/2 and a 3/3 on each side kills both 2/2s, leaves the 3/3s with 2 marked damage, fires OnCreatureDies for each death; executor and rollout boards identical.",
+      "fails_without": "x_damage_all_creatures + the X-aware SweepDamageAmount."
+    },
+    {
+      "what": "XCandidates returns 1..max for Starstorm (not the single max) and the two plans X=1 / X=2 do not fold (distinct signature keys).",
+      "fails_without": "the XCandidates branch and the '#Q'/'#XV' key."
+    },
+    {
+      "what": "Goldfish: with {3} spare in the upkeep (Braid age 3) and Starstorm in hand, the P21 menu offers cycling it.",
+      "fails_without": "P21 (cycle seeds in the upkeep menu)."
+    },
+    {
+      "what": "Duel (W3): opponent attacks with two 1/1s; our responder menu offers Starstorm X=1 after attackers and the attackers die before damage.",
+      "fails_without": "SweepOptions."
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Pyroclasm (damage_all_creatures route), Rolling Earthquake (the {X} enumeration branch and full-range XCandidates rule), Chain Reaction (SweepDamageAmount)",
+    "Braid of Fire / P21 own-upkeep instant plan (cast and cycle with upkeep mana)",
+    "Raugrin Triome (cycling {3}: the same cycle route, also in the upkeep plan)",
+    "Comet Storm and Explosion (the W3 duel need for {X} spells in responder menus)",
+    "Semblance Anvil (P13): an imprinted instant reduces Starstorm's generic by 2 -- applied after X (EffectiveSpellCostImpl), so it raises the affordable X by 2",
+    "README-B SC1 (the off-turn {X} instant family: SweepOptions is its sweeper member)"
+  ],
+  "risks": [
+    "The ~10 x_damage_each_creature_and_player reader sites encode quake-specific assumptions (player damage, Tamanoa totals). Joining Starstorm site by site is the drift risk; a shared predicate 'X sweep of creatures' may be cleaner.",
+    "Goldfish: with the full X range, the search spends nodes on casting a clock-inert sweeper at every X. Cheap (a handful of variants), but a deck-provider prune 'no Starstorm cast in goldfish when no own creature and no opposing threat exists' would be a lossy-looking restriction needing USER agreement; not proposed (the evaluation already rejects it).",
+    "Opalescence interplay: our animated Braid of Fire / Paradox Haze die to our own Starstorm at X >= their MV; the sweep must read EffectiveToughness under the type statics (TypeStaticsSbaCheckpoint) -- verify in the duel test."
+  ]
+}

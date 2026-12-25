@@ -1,0 +1,57 @@
+{
+  "name": "Fleeting Effigy",
+  "scryfall": {
+    "mana_cost": "{R}",
+    "type_line": "Creature — Elemental",
+    "oracle_text": "Haste\nAt the beginning of your end step, return this creature to its owner's hand. (Return it only if it's on the battlefield.)\n{2}{R}: This creature gets +2/+0 until end of turn.",
+    "pt": "2/2",
+    "rulings": []
+  },
+  "tier": "Tier 1 + the shared Tier-2 END-STEP SELF-BOUNCE CORE defined in glitterfang.json. The pump is pure data: firebreathing_cost {2}{R} / firebreathing_power 2 (the Burning-Fist Minotaur / Scourge of Valkas machinery: ApplyFirebreathing in both worlds' combat converts leftover mana into attacker power, and the duel offers it on blockers via OpponentResponses.cpp:1179 FirebreathOptions). The end-step return is endstep_return_self_to_hand \"controller\" ('YOUR end step' = its CONTROLLER's end step, to its OWNER's hand). Haste is an existing keyword. In the duel its return after a Confusion exchange rides the DUEL CONTROL-CHANGE CORE (confusion-in-the-ranks.json).",
+  "goldfish_behaviour": "A 1-mana 2/2 haste that attacks every turn, returns to hand at our end step, and is recast for R: 2 damage per turn per copy, more with the pump ({2}{R}: +2/+0, repeatable, sink for leftover mana in combat). Four copies. With Genesis Chamber untapped every recast also makes a 1/1 Myr artifact token that stays. It is the deck's best goldfish damage source. Goldfish edge case: with the passive opponent holding an artifact land and Confusion out, Effigy is not an artifact, so it cannot be swapped for it. Under Mycosynth Lattice + Confusion it is swapped for an opposing land as it enters (mandatory). It then belongs to the opponent, so it returns at the OPPONENT's end step (OpponentEndStepHalf must run the 'controller' bounce for player 1) to our hand. Not second-main relevant in goldfish (haste: main 1, attack; the pump is a combat-time conversion).",
+  "duel_behaviour": "A recurring 2/2 haste attacker that dodges sorcery-speed removal (it is in our hand during the opponent's turn) and makes a Myr per cast with Chamber. As Confusion fodder it is WORSE than Glitterfang. 'At the beginning of YOUR end step' means its controller's, so once swapped to the opponent it stays with them through THEIR turn (they can attack us with a 2/2 haste: they have controlled it since their turn began, and it has haste anyway). They can pump it with their own {2}{R} if they have red mana (Midrange Burn). It can block our attackers if swapped before our combat. Only at THEIR end step does it return to our hand. So the search must weigh swapping Effigy (we get their creature permanently, they get a 2/2 for a turn) versus Glitterfang, and pre- vs post-combat swaps (2c-bis: duel post-combat main relevant). If swapped on our turn and the opponent has no end step in which it is still theirs (e.g. Norin's exchange takes it back first), it simply stays with whoever controls it at that player's end step. As a blocker on their turn: Effigy is never on our battlefield then (it returned at our end step) unless we did not recast it. The pump is offered on blocks and as a combat trick through the existing firebreathing duel options.",
+  "cards_json_entry": {
+    "name": "Fleeting Effigy",
+    "mana_cost": "{R}",
+    "types": ["Creature"],
+    "subtypes": ["Elemental"],
+    "keywords": ["Haste"],
+    "power": 2,
+    "toughness": 2,
+    "oracle_text": "Haste\nAt the beginning of your end step, return this creature to its owner's hand. (Return it only if it's on the battlefield.)\n{2}{R}: This creature gets +2/+0 until end of turn. [END-STEP SELF-BOUNCE CORE (control batch 5): endstep_return_self_to_hand \"controller\" = only at the end step of the player who CONTROLS it at that moment, returning it to its OWNER's hand (a Fleeting Effigy swapped to the opponent by Confusion in the Ranks stays with them through their turn and returns to OUR hand at THEIR end step). Swept by PerformEndStepSelfBounces at all four end-step sites. Mandatory. Pump: firebreathing_cost {2}{R} / firebreathing_power 2 (repeatable; combat conversion in both worlds; duel blocker/trick options).]",
+    "template": "custom",
+    "parameters": {
+      "endstep_return_self_to_hand": "controller",
+      "firebreathing_cost": "{2}{R}",
+      "firebreathing_power": 2
+    }
+  },
+  "cpp_changes": [
+    {"file": "(shared) src/core/SpellEffects.h / GameEngine.cpp / TurnSolver.cpp", "function_or_struct": "END-STEP SELF-BOUNCE CORE (glitterfang.json)", "what": "No Effigy-specific code. The 'controller' branch of PerformEndStepSelfBounces fires only when controller_index == the player whose end step it is. The goldfish OpponentEndStepHalf and the rollout opponent lambda must run it for player-1-controlled bouncers.", "why": "'Your end step'."},
+    {"file": "src/ai/DecisionProviders.cpp / combat firebreathing converter", "function_or_struct": "VERIFY: ApplyFirebreathing with a {2}{R} / +2 step and several Effigies", "what": "Verify the converter spends leftover mana across several firebreathers in the ratio order it already uses (Effigy: 2 power per 3 mana) and that it reads the activation as repeatable. No change expected.", "why": "Tier-1 reuse check."}
+  ],
+  "viewer_decisions": [
+    {"choice": "Cast / attack / pump amount", "bucket": "A (main_phase plans; firebreathing is the standing combat mana exemption in goldfish; duel firebreathing options)", "wiring": "Existing."},
+    {"choice": "End-step return", "bucket": "none (mandatory)", "wiring": "Registry '-- (no decision)' line shared with Glitterfang."}
+  ],
+  "search_decisions": [
+    {"decision": "Use Effigy as Confusion fodder vs attack with it", "how searched": "Cast actions + the exchange pin; the opponent's use of a swapped Effigy during its turn is simulated (the duel)."},
+    {"decision": "Main 1 vs main 2 in the duel", "how searched": "Duel post-combat main (2c-bis)."}
+  ],
+  "tests": [
+    {"what": "Unit: Effigy attacks for 2, pumps once with 3 spare mana for 4 total, returns to hand at our end step.", "fails_without": "Self-bounce core (pump is existing)"},
+    {"what": "Unit: Effigy controlled by the opponent at OUR end step does NOT return; at the opponent's end step it returns to OUR hand.", "fails_without": "'controller' timing + owner routing"},
+    {"what": "Goldfish unit (Lattice + Confusion): Effigy swapped for an opposing land returns at the passive opponent's end step half.", "fails_without": "OpponentEndStepHalf call"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "glitterfang.json (END-STEP SELF-BOUNCE CORE owner)",
+    "reinforced-ronin.json (same 'controller' form)",
+    "confusion-in-the-ranks.json (exchange fodder)",
+    "genesis-chamber.json (nontoken creature entrant)",
+    "Burning-Fist Minotaur / Scourge of Valkas (firebreathing machinery)"
+  ],
+  "risks": [
+    "If the opponent half of the end step does not sweep 'controller' bouncers for player 1, a swapped Effigy stays with the opponent forever."
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "name": "Sprout Swarm",
+  "scryfall": {
+    "mana_cost": "{1}{G}",
+    "type_line": "Instant",
+    "oracle_text": "Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nBuyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)\nCreate a 1/1 green Saproling creature token.",
+    "pt": null
+  },
+  "tier": "Tier 3. Three existing pieces and two new ones. EXISTING: (1) the token: cast_creates_tokens 1 + Saproling 1/1 green (Spore Swarm's params exactly); (2) mana BUYBACK: kicker_cost {3} + kicker_is_buyback (Shattering Pulse, P1a: the synthesized 'Sprout Swarm (Kicked)' face is a FULL COPY with cost {4}{G}, CardDatabase.cpp:886-934, so it inherits convoke and the token params; a RESOLVED buyback face returns the printed card to hand, IsBuybackResolved); (3) the convoke keyword/param and its reduction maths (ClassifyConvokeBodies / ApplyConvokeReduction, SpellEffects.h ~6857-6940) and second-main detection (GoldFishRunner.cpp:152 fires on convoke). NEW (a): a GENERIC convoke cast branch -- convoke enumeration exists only for Chord's X put-tutor shape (TurnSolver.cpp ~47858) and for convoke CREATURES (Markov Baron); a plain noncreature convoke spell (and its kicked face) has no enumeration route today, so Sprout Swarm would be cast only for full mana. NEW (b): the UNBOUNDED LOOP shortcut. Two Semblance Anvils imprinting instants reduce the buyback face {4}{G} to {G} (CR 601.2f: reducers on the total), and one green creature convoked pays {G}: each cast taps one Saproling and makes a new untapped one, so the loop is free and unbounded (CR 732 shortcut: name a number of iterations). The search cannot enumerate it; it needs a mechanical loop driver shared by rollout and executor (the ApplyBlinkLoop precedent, docs/design/flicker-combo.md). Nothing is Tier 4.",
+  "goldfish_behaviour": "THE WIN CONDITION of the list (1 main + 1 sideboard copy; Cunning Wish, Mystical Teachings and Waterlogged Teachings all find it). Unkicked {1}{G}: one Saproling. Buyback {4}{G}: one Saproling and the card back. Saprolings are GREEN, so each pays a {G} pip or {1} when convoked (summoning sickness irrelevant: no {T} symbol), i.e. after the first token the colour comes from the board. Under ONE Anvil imprinting an instant the buyback cast is {2}{G}: each cast with only bodies consumes three untapped creatures for one new one (bounded; mana + bodies is a searched trade). Under TWO Anvils it is {G}: the free loop -> as many Saprolings as needed in one action (all tapped but the last), which attack on the following turn. Timing: tokens made in main 1 are summoning sick and the convoke bodies tapped, so the realistic line is main 2 (second main is on via convoke detection) or before an extra turn (Nexus of Fate). In goldfish the passive opponent has no blockers and no wipes, so the kill is the turn after the loop with ~20 Saprolings (minus damage already dealt). Without the Anvil pair the deck grinds one buyback Saproling a turn, which is slow (expect many games past a 9-turn horizon; the deck is a control deck first).",
+  "duel_behaviour": "Draw-go army: at the other side's END STEP, convoke with Saprolings that are untapped (held back as blockers) -- they untap in our untap step and attack; the mana spent is counter mana that went unused. During the other side's COMBAT after attackers are declared, a Saproling made at instant speed can BLOCK (a flash chump blocker), but convoking taps would-be blockers: a searched trade. Neither window exists for this card today: OwnActionOptions offers instant draws / tutors / cycling / Sink-type bounces only. New option family 'instant token maker' (EndStep + AfterAttackers), with the convoke arms and the buyback variant, counterable by the active side (pay/resolve split, WP-C3; a countered buyback spell goes to the graveyard, CR 702.27a; Memory Lapse puts it on top). Its mana value for Drown in the Loch / Spell Snare style reads is the PRINTED 2 (E19: PrintedSpellManaValue). The unbounded loop at the end step makes a lethal army for our next turn; opposing wipes (EE's? Cyclone's Ulamog trigger targets two permanents only) and blockers are why the duel cap is generous (see loop cap below). Saproling tokens must cross the wire as ordinary tokens (existing).",
+  "cards_json_entry": {
+    "name": "Sprout Swarm",
+    "mana_cost": "{1}{G}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": ["Convoke", "Buyback"],
+    "oracle_text": "Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nBuyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)\nCreate a 1/1 green Saproling creature token. [TOKEN: cast_creates_tokens 1, 1/1 green Saproling (Spore Swarm's params). BUYBACK: the kicker face trick (kicker_cost {3} + kicker_is_buyback, Shattering Pulse): the synthesized 'Sprout Swarm (Kicked)' face costs {4}{G} and is a full copy (convoke and the token inherited); only a RESOLVED bought-back spell returns to hand (countered / Remanded / Memory Lapsed it goes where it would have, CR 702.27a); both casts are searched variants of one hand slot (plan verb 'buyback'). CONVOKE (convoke): a cast-time cost reduction with an explicit tap set (ClassifyConvokeBodies, shared by enumeration and both apply worlds): a green body pays the {G} pip or {1}, any other body {1}; summoning sickness irrelevant; dorks with a live mana tap excluded by dominance; arms = free bodies only, and free + would-attack bodies. Reducers (Semblance Anvil) apply to the total first (CR 601.2f), convoke pays from the remainder. LOOP (CR 732 shortcut): when the reduced buyback cost is exactly {G} and a green untapped creature can pay it, iterations are free and unbounded; one LOOP action makes K Saprolings (all tapped except the last; the card ends in hand), K = the cap described in the card's draft (enough for lethal next combat, generous in the duel), alongside the ordinary single casts and do-nothing. Instant speed: own main phases in goldfish (main 2 = the passive-opponent end step, disclosed); duel: also the other side's end step and after its attackers are declared (the instant token-maker option family).]",
+    "template": "custom",
+    "parameters": {
+      "convoke": true,
+      "kicker_cost": "{3}",
+      "kicker_is_buyback": true,
+      "cast_creates_tokens": 1,
+      "cast_created_token_power": 1,
+      "cast_created_token_toughness": 1,
+      "cast_created_token_subtypes": ["Saproling"],
+      "cast_created_token_color": "G"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/ai/TurnSolver.cpp CollectActions (new branch beside the Chord branch ~47858) + the apply twin (~13782) + executor (~84717) + rollout (~77231)",
+      "function_or_struct": "GENERIC CONVOKE CAST (noncreature, no X)",
+      "what": "For a hand card (and its kicked/buyback face) with params.convoke, not a creature, no tutor_mv_max_is_x: base = EffectiveCost(def or kicked face, state) (reducers incl. same-turn Anvils already applied); arms as Chord's: arm 0 free bodies, arm 1 free + would-attack bodies (skip when identical); greedy pip assignment (green bodies to the {G} pip first, other bodies to generic, leftover green to generic -- optimal for single-colour pips, the Chord comment's argument); ALSO a no-convoke variant when bodies have a real alternative use this phase (would-attack bodies are already the arm-1 trade; free bodies have none, so no-convoke vs free-convoke is dominated EXCEPT when a later action in the same plan needs those bodies -- e.g. a second Sprout Swarm cast or Snap targeting a Saproling -- so the arm must tap the MINIMUM bodies that make the cast payable with the mana the plan has left, i.e. the reduction is chosen at apply from the same counts; mirror ApplyConvokeReduction's contract). convoke_green / convoke_other on the Action, plan signature includes them; ApplyConvokeTaps in both worlds.",
+      "why": "Without it Sprout Swarm is cast only with full mana: the card's whole economy (bodies paying for bodies) is missing."
+    },
+    {
+      "file": "src/core/SpellEffects.h (new, beside ApplyBlinkLoop) + TurnSolver.cpp CollectActions + ApplyPlanDirect + AIEngine::TakeTurn",
+      "function_or_struct": "ApplyBuybackTokenLoop (the Sprout Swarm loop driver) + Action::loop_count",
+      "what": "Precondition (computed once per enumeration): the card is in hand, EffectiveCost(kicked face) after reducers == exactly one {G} pip and 0 generic, and a green untapped creature we control exists (or {G} mana is available for the first iteration). Emit ONE extra action 'Sprout Swarm loop x K' (do-nothing and the single casts stay on the menu). Apply = K iterations of: tap one green untapped creature (the newest Saproling) for the pip, put the kicked face through the ordinary cast/resolve path (so cast triggers, the duel counter window and buyback-to-hand all run per iteration), create the token. K: goldfish = the opponent's remaining life (each 1/1 unblocked deals 1) minus our board's power already able to attack next turn, min 1; duel = opponent life + the number of creatures it controls + 2 (chump blockers), capped at a hard representation limit (e.g. 60) with a log line when the cap binds. A cast that is countered ends the loop (the card is gone).",
+      "why": "CR 732.2a lets a player name an iteration count; the search cannot unroll an unbounded loop. More free iterations are never worse (each only adds a creature; no mana, no card), so K = 'enough' is a SOUND DOMINANCE fold, not a heuristic pick; the cap is a representation bound sized above any useful count. Shared driver = the realised line is the scored line (flicker-combo.md)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp OwnActionOptions (+ a Window::AfterAttackers arm)",
+      "function_or_struct": "'instant token maker' option family",
+      "what": "For an instant with cast_creates_tokens and no target (Sprout Swarm; also Spore-Swarm-like instants): options at EndStep and AfterAttackers: unkicked / buyback x convoke arm (free bodies; free + untapped potential blockers), plus the loop when its precondition holds; priced EffectiveSpellCostFor(caster); pay taps bodies + mana; resolve_own creates the token(s) (and returns the card for buyback). AfterAttackers: the new token joins our blocker pool for the block declaration that follows (the existing flash-creature composite route, integration plan §6).",
+      "why": "Draw-go army and flash chump blockers are the card's duel play."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp (Reduce Cost Instants provider, when created)",
+      "function_or_struct": "cast order / wish order",
+      "what": "ORDER: the loop action first when live; buyback before unkicked when affordable (keeps the engine); Cunning Wish / Teachings rank Sprout Swarm first when the loop precondition is one card away (an Anvil-pair, or one Anvil + Whir in hand). Order only.",
+      "why": "Budget spent on the winning line first."
+    },
+    {
+      "file": "scripts/audit_viewer_decisions.py",
+      "function_or_struct": "manifest",
+      "what": "convoke on a noncreature spell -> main_phase plan variants (tap counts are part of the variant); kicker_is_buyback -> 'buyback' plan verb (existing); loop -> a main_phase plan action 'loop x K'.",
+      "why": "2c-ter audit."
+    }
+  ],
+  "viewer_decisions": [
+    { "choice": "buyback or not", "bucket": "A", "wiring": "existing kicker-badge / 'buyback' plan verb (Shattering Pulse)." },
+    { "choice": "how many / which creatures to convoke", "bucket": "A (as plan variants) -- see risk", "wiring": "the convoke arms as distinct main_phase variants. A human may want an exact count (e.g. tap 2 Saprolings, pay {2} mana): offer every payable (green taps, other taps) split as a variant in HUMAN play (unpruned), the search keeps the arms." },
+    { "choice": "run the loop, and how many iterations", "bucket": "B (small)", "wiring": "a main_phase plan action 'Sprout Swarm loop x K' with K defaulted; the human should be able to pick K (an integer prompt reusing the X-value variant list: K in {1..cap} as plan variants is enough -- enumerated indices, no new input model)." },
+    { "choice": "cast at the other side's end step / after its attackers (duel)", "bucket": "A", "wiring": "duel_priority option list (the responder side; R9 covers the active side)." }
+  ],
+  "search_decisions": [
+    { "decision": "unkicked vs buyback", "how searched": "two variants of one hand slot (kicker face)." },
+    { "decision": "convoke arm / tap count", "how searched": "arms (free; free + attackers/blockers), minimum-tap payment off the plan's remaining mana; no greedy body pick inside the window beyond the dominance folds stated." },
+    { "decision": "loop and K", "how searched": "one loop action beside the single casts and do-nothing; K fixed by the dominance fold (more free tokens never worse), capped for representation." },
+    { "decision": "timing (main 1 / main 2 / end step / after attackers)", "how searched": "plan enumeration + duel window options vs pass." }
+  ],
+  "tests": [
+    { "what": "Goldfish: one untapped Saproling (token) + {1} available: Sprout Swarm unkicked is castable by convoking the Saproling for {G} and paying {1}; afterwards two Saprolings, one tapped.", "fails_without": "the generic convoke branch" },
+    { "what": "Buyback: {4}{G} paid -> token + Sprout Swarm back in HAND; Memory Lapse on the buyback cast (duel) -> library top, no token.", "fails_without": "kicker_is_buyback / IsBuybackResolved on this face" },
+    { "what": "Two Semblance Anvils imprinting instants, one Saproling, zero lands: the plan menu contains 'Sprout Swarm loop x K'; applying it gives K+1 Saprolings (K tapped), the card in hand, zero mana spent; executor and rollout boards identical.", "fails_without": "the loop driver" },
+    { "what": "One Anvil imprinting an instant: NO loop action (reduced buyback is {2}{G}); ordinary repeated casts remain.", "fails_without": "a loop precondition that ignores generic remainder" },
+    { "what": "Duel: responder EndStep menu offers 'Sprout Swarm (buyback, convoke 2)'; after the turn passes, the convoked Saprolings are untapped and can attack.", "fails_without": "the instant token-maker family" }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Semblance Anvil (Reduce Cost Sorceries draft / premerge P13): the discount that enables the loop",
+    "Whir of Invention (this deck): improvise = convoke's sibling, and the Anvil tutor",
+    "Chord of Calling / Markov Baron (existing): ClassifyConvokeBodies, ApplyConvokeReduction",
+    "Shattering Pulse (premerge P1a): the mana-buyback face",
+    "Spore Swarm / Saproling Migration (existing): cast_creates_tokens",
+    "Eldrazi Displacer Flicker's ApplyBlinkLoop: the loop-driver pattern",
+    "Snap (this deck, agent F): a Saproling is Snap's natural target (bounce a token = it ceases to exist, untap two lands)"
+  ],
+  "risks": [
+    "USER Q (README-G): confirm the intended kill is the 2-Anvil buyback Sprout Swarm loop (plus Nexus of Fate recursion). Default: build the loop driver.",
+    "Token count and performance: 20-60 Saproling Permanents per board in the search. Identical untapped/tapped Saprolings must fold in the sim key (identity fold for tokens); attack enumeration over 40 identical 1/1s must not explode (the passive opponent: attack-all is the standing exemption; duel: the blocker/attacker class folds).",
+    "Same-turn Anvil credit: an Anvil cast earlier in the same plan (or put by Whir) must make the loop precondition true for a later loop action in that plan (the same-turn reducer credit machinery); otherwise the loop is found only a turn late.",
+    "The generic convoke branch must never let the same body pay twice across two casts in one plan (apply-time taps from the shared counts, the Chord 5d lesson).",
+    "Convoke after attacking: attackers are tapped, so main-2 convoke uses only non-attackers and fresh tokens -- correct; do not count tapped bodies as available.",
+    "The loop cap in the duel is a representation bound; if it ever binds (a log line), raise it. More tokens beyond lethal+blockers are never needed in practice; a large-budget check is cheap."
+  ]
+}

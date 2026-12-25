@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <deckname>W1 Probe UW</deckname>
+    <comments>W1-1 probe list (logs only, never decks/)</comments>
+    <zone name="main">
+        <card number="16" name="Island"/>
+        <card number="4" name="Plains"/>
+        <card number="2" name="Karakas"/>
+        <card number="4" name="Boomerang"/>
+        <card number="4" name="Lórien Revealed"/>
+        <card number="2" name="Azami, Lady of Scrolls"/>
+        <card number="2" name="Naban, Dean of Iteration"/>
+        <card number="4" name="Faerie Seer"/>
+        <card number="4" name="Sea Gate Oracle"/>
+        <card number="4" name="Aether Channeler"/>
+        <card number="4" name="Serum Visionary"/>
+        <card number="2" name="Step Through"/>
+        <card number="4" name="Aether Vial"/>
+        <card number="2" name="Archmage of Echoes"/>
+        <card number="1" name="Thassa's Oracle"/>
+        <card number="1" name="Triskaidekaphile"/>
+    </zone>
+</cockatrice_deck>

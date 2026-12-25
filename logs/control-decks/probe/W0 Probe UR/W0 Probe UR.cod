@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <deckname>W0 Probe UR</deckname>
+    <comments>W0 probe list (logs only, never decks/)</comments>
+    <zone name="main">
+        <card number="3" name="Ketria Triome"/>
+        <card number="3" name="Raugrin Triome"/>
+        <card number="3" name="Crumbling Necropolis"/>
+        <card number="3" name="Dimir Aqueduct"/>
+        <card number="6" name="Island"/>
+        <card number="4" name="Mountain"/>
+        <card number="4" name="Razorfin Hunter"/>
+        <card number="3" name="Trinket Mage"/>
+        <card number="4" name="Slip Through Space"/>
+        <card number="4" name="Reach Through Mists"/>
+        <card number="3" name="Fabricate"/>
+        <card number="2" name="Eerie Procession"/>
+        <card number="2" name="Desperate Ritual"/>
+        <card number="4" name="Lightning Bolt"/>
+        <card number="2" name="Sol Ring"/>
+        <card number="2" name="Bonesplitter"/>
+        <card number="4" name="Monastery Swiftspear"/>
+        <card number="4" name="Chain Lightning"/>
+    </zone>
+</cockatrice_deck>

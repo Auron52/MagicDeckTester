@@ -1,0 +1,118 @@
+{
+  "name": "Frantic Search",
+  "scryfall": {
+    "mana_cost": "{2}{U}",
+    "type_line": "Instant",
+    "oracle_text": "Draw two cards, then discard two cards. Untap up to three lands.",
+    "pt": null
+  },
+  "tier": "Tier 2. 'Draw two, then discard two' is Careful Study / Faithless Looting exactly (draw_spell, draw 2, post_draw_discard 2; the discard pair is the searched put-back choice fan, human play the discard prompt). NEW small param shared with this deck's Rewind (4), Unwind (3) and Snap (2) (agent F's drafts): untap N lands as the SPELL resolves -> `untap_lands_on_resolve: N`, resolved by the existing EtbUntapLands (SpellEffects.h:58054; a real untap, pay_ledger.NoteUntapEffect) with the existing cast-site tap-ahead (EtbUntapTapAheadIntoFloat) so lands untapped beyond those used to pay are tapped into the turn float first -- exactly what Cloud of Faeries / Peregrine Drake do on ETB (etb_untap_lands). Duel: the existing end-step window would admit it as an IsInstantDraw (draw_spell, draw > 0, no target) BUT its post_draw_discard choice is not searched there (CastOwnInstant searches only put_back_from_hand) -> engine fix below.",
+  "goldfish_behaviour": "Sideboard-only (1 copy): reached by Cunning Wish. 'Free' card selection: {2}{U} paid, three lands untapped, so net mana 0 and +0 cards (draw 2, discard 2) but a much better hand. Under one Semblance Anvil imprinting an instant it costs {U} and still untaps three lands: NET +2 MANA plus the loot -- a mana engine for Sprout Swarm / Whir / Nexus in the same main phase (the untapped lands' mana is floated via the tap-ahead and must be spent in that phase). The discard pair is searched (Careful Study's fan) against the deck's discard buckets (not yet drafted for this deck; goldfish-dead counters are the natural discards). Which lands come back is the existing yield-order untap (mana-payment exemption; total dominance when the tapped lands are a colour superset of each other). Main phases only in goldfish (main 2 = the passive-opponent end step).",
+  "duel_behaviour": "Own turn: as goldfish, plus the interaction (discarding dead counters vs a creature deck, etc.). Other side's turn: at its END STEP the loot uses unspent counter mana and the untap re-opens three lands for MORE end-step instants in the same window (a Teachings, a Wish, a buyback Sprout Swarm) -- provided the window lets us act again after a resolved option (verify; the duel window may take one own option per window). In response to a spell (AfterCast), the untap lets us pay for a counter after looting into it -- a niche the AfterCast menu does not offer (it lists answers, not draws): not required for correctness, noted. The discard pair at the end step must be a searched OwnerChoose (fix below), not a resolution heuristic.",
+  "cards_json_entry": {
+    "name": "Frantic Search",
+    "mana_cost": "{2}{U}",
+    "types": [
+      "Instant"
+    ],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Draw two cards, then discard two cards. Untap up to three lands. [DRAW/DISCARD: Careful Study's shape (draw 2, post_draw_discard 2): the two discards are chosen from the post-draw hand by the searched put-back choice fan and moved to the graveyard through the shared discard hook (madness / discard watchers fire); human play selects each card through the discard prompt. UNTAP (untap_lands_on_resolve 3): a REAL untap of up to three of our lands as the spell resolves (EtbUntapLands, the Cloud of Faeries / Peregrine Drake body, yield order -- the standing mana-payment exemption), with the cast-site tap-ahead so untapped lands beyond those that paid are tapped into the turn float first (mana empties at the end of the phase). 'Up to': untapping fewer is never better and is not offered. Under a Semblance Anvil imprinting an instant it costs {U} and nets +2 mana. Instant speed: own main phases in goldfish (main 2 = the passive-opponent end step, disclosed); duel: also the other side's end step (OwnActionOptions instant draw, discard pair searched there).]",
+    "template": "draw_spell",
+    "parameters": {
+      "draw": 2,
+      "post_draw_discard": 2,
+      "untap_lands_on_resolve": 3
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams::untap_lands_on_resolve (SHARED core C1 with Rewind 4 / Unwind 3 / Snap 2 -- agent F's rewind.json carries the full site list; same param name chosen independently)",
+      "what": "`int untap_lands_on_resolve = 0;` parsed + audited. Doc: 'untap up to N lands' as an instant/sorcery RESOLVES (after its other effects, in oracle order: draw, discard, then untap).",
+      "why": "Data hook."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp (DrawSpell + custom resolution tails) + TurnSolver.cpp apply_one (the rollout's resolution)",
+      "function_or_struct": "resolution tail",
+      "what": "After the spell's own effect (and only if it RESOLVED -- a countered Rewind/Unwind/Frantic does nothing): `if (p.untap_lands_on_resolve > 0) EtbUntapLands(state, controller, p.untap_lands_on_resolve);` in both worlds (lockstep). For counters (agent F), the untap happens even if the countered target spell had already left (CR 608.2b: Rewind with an illegal target does not resolve at all -> no untap).",
+      "why": "The clause."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (cast sites that call EtbUntapTapAheadIntoFloat for ETB untappers) + ManaPayment same-turn credit",
+      "function_or_struct": "tap-ahead + pool projection for a spell untapper",
+      "what": "Treat a spell with untap_lands_on_resolve like an ETB untapper at the cast site: tap ahead up to N untapped lands into the float before the untap resolves; the plan's mana projection credits min(N, lands) refunded lands after the cast (EtbUntapLandsCredit). Use agent F's ONE shared predicate `LandUntapRefund(params)` = max(etb_untap_lands, untap_lands_on_resolve) (README-F core C1, rewind.json) at every refund-reading site -- this draft's earlier name UntapsLandsOnArrivalOrResolve is the same function; land it once, under F's name.",
+      "why": "Without the credit the search never sees the +2 mana under an Anvil, so the engine line (Frantic -> Sprout Swarm loop in the same main) is unfindable."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp CastOwnInstant",
+      "function_or_struct": "post_draw_discard choice at the end step",
+      "what": "Mirror the put_back_from_hand branch: probe-draw on a copy, list the discard selections (every distinct unordered pair of hand classes; human: every legal pair), OwnerChoose over them, resolve with the pin (g_scripted_putback_choice or the discard pin the Careful Study fan uses). Then the untap.",
+      "why": "Today the end-step resolution would fall to the engine's resolution default -- a greedy pick inside the duel window."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (window driver)",
+      "function_or_struct": "re-priority after an own end-step option",
+      "what": "VERIFY whether the EndStep window lets the same side take another option after one resolves (Frantic untaps lands to cast more). If not, add re-entry (bounded by the side's remaining payable options) -- this is the R3-style re-priority the counter-war package already plans.",
+      "why": "Frantic's off-turn value is chaining."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "which two cards to discard",
+      "bucket": "A",
+      "wiring": "existing discard prompt (post_draw_discard, Careful Study); duel end step: the new OwnerChoose (human: every legal pair)."
+    },
+    {
+      "choice": "which lands to untap",
+      "bucket": "A (via C1)",
+      "wiring": "the shared C1 untap handling in rewind.json (manifest row: choice-bearing 'which lands'); autonomous play keeps the existing yield-order untap under the mana-payment exemption, exactly as Cloud of Faeries. A literal pick only matters with mixed-colour tapped lands that are not a superset of each other."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "discard pair",
+      "how searched": "the put-back choice fan (own turn); OwnerChoose (duel end step)."
+    },
+    {
+      "decision": "cast timing",
+      "how searched": "plan enumeration; duel EndStep option vs pass."
+    },
+    {
+      "decision": "which lands untap",
+      "how searched": "not searched: yield order under the mana-payment exemption (same as every existing land untapper)."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Goldfish: 4 lands, one Semblance Anvil imprinting an instant, Frantic Search in hand: cast for {U}, after resolution 3 lands untapped (+ tap-ahead float) -> a following {3}-cost spell is castable the same main.",
+      "fails_without": "untap_lands_on_resolve or its same-turn credit"
+    },
+    {
+      "what": "Draw 2 then discard 2: the discards are searched variants; graveyard gets the chosen two.",
+      "fails_without": "post_draw_discard reuse"
+    },
+    {
+      "what": "Duel end step: Frantic Search option resolves with an OwnerChoose over discard pairs (no default pick when n > 1).",
+      "fails_without": "the CastOwnInstant discard branch"
+    },
+    {
+      "what": "Countered Frantic Search (Remand / Memory Lapse): no draw, no untap.",
+      "fails_without": "untap applied on cast instead of resolution"
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Rewind, Unwind, Snap (this deck, agent F): untap_lands_on_resolve",
+    "Careful Study / Faithless Looting (existing): draw + post_draw_discard",
+    "Cloud of Faeries / Peregrine Drake (existing): EtbUntapLands + tap-ahead",
+    "Semblance Anvil: the discount that makes it mana-positive",
+    "Cunning Wish (this deck): its only route into play"
+  ],
+  "risks": [
+    "Discard buckets for Reduce Cost Instants are not drafted yet (the control-deck discard drafts predate batch 5); they are USER-owned and drive this card's discard ordering.",
+    "Untap choice is a heuristic (yield order) that the mana oracle already flags as UNMODELED (g_untap_choice_calls); same status as every existing land untapper -- disclose in 6a.",
+    "Floating mana from the tap-ahead empties between steps/phases: at the duel end step the untapped lands are useful only within that window; the projection must not carry the float into our turn.",
+    "Madness / discard watchers: discarding a card with madness would fire it (none in this deck)."
+  ]
+}

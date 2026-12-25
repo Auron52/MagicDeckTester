@@ -62,7 +62,8 @@ def main():
             j = json.load(open(f))
         except Exception:
             drafts.append((f, None)); continue
-        drafts.append((f, j))
+        if isinstance(j, dict) and "scryfall" in j:
+            drafts.append((f, j))
     names = sorted({j['name'] for _, j in drafts if j and j.get('name')})
     # Scryfall wants the front face for split/adventure/MDFC names
     q = sorted({n.split(' // ')[0] for n in names})

@@ -1,0 +1,62 @@
+{
+  "name": "Glitterfang",
+  "scryfall": {
+    "mana_cost": "{R}",
+    "type_line": "Creature — Spirit",
+    "oracle_text": "Haste\nAt the beginning of the end step, return this creature to its owner's hand.",
+    "pt": "1/1",
+    "rulings": []
+  },
+  "tier": "Tier 2. A small new param on an existing sweep shape: Hellspark Elemental's endstep_sacrifice_self is swept at EVERY end step, any controller, by PerformEndStepSelfSacrifices (SpellEffects.h:27068), called from GameEngine::EndStep (GameEngine.cpp:2267), the goldfish OpponentEndStepHalf (:361) and the rollout's SimulateEndAndStartNextTurn (TurnSolver.cpp:92773 / :92976). Glitterfang needs the same sweep with 'return to its OWNER's hand' (ReturnPermanentToOwnersHand, SpellEffects.h:75194, owner_index) instead of sacrifice. This draft defines the shared END-STEP SELF-BOUNCE CORE (endstep_return_self_to_hand = 'each' | 'controller'). Fleeting Effigy and Reinforced Ronin use the 'controller' form. Haste is an existing keyword. In the duel, its return after a Confusion exchange rides the DUEL CONTROL-CHANGE CORE (confusion-in-the-ranks.json).",
+  "goldfish_behaviour": "A 1-mana 1/1 haste that attacks every turn and returns to hand at our end step: 1 damage for R each turn, recast each turn. Its real goldfish value is as a NONTOKEN CREATURE ENTRANT: with Genesis Chamber untapped, every recast makes us a 1/1 Myr artifact token that stays. 3 copies + Ranger of Eos (fetches MV<=1 creatures). It is on the battlefield only during our own turn, so 'the end step' (every end step) and 'your end step' behave the same in goldfish. Exception: with Mycosynth Lattice + Confusion it is swapped for an opposing land as it enters and still comes back to OUR hand at our end step (owner). Not second-main relevant in goldfish (haste: cast in main 1 and attack). Effectively it is a 1-damage-per-turn source plus a Myr per turn.",
+  "duel_behaviour": "THE premium Confusion fodder. Cast it (R), Confusion's trigger swaps it for the opponent's best creature (or, under Lattice, their best permanent), and at the beginning of the NEXT end step (our own end step, the same turn) it returns to ITS OWNER's (our) hand from the opponent's control. Net: R per permanent steal, repeatable every turn. Unlike Fleeting Effigy / Reinforced Ronin ('your end step' = the controller's), Glitterfang never stays with the opponent through their turn. Its return trigger is controlled by its CURRENT controller (the opponent, if swapped), so under APNAP it resolves before our own end-step triggers (Norin's delayed return). That is the right order for us anyway (a returned Norin's exchange cannot waste itself retaking a Glitterfang that is leaving). Without Confusion: a 1/1 haste attacker each turn, a chump blocker never (it is gone by their turn), and a Genesis Chamber Myr per cast. When the OPPONENT chooses an exchange for its own entrant, Glitterfang is almost never their best pick (it is in our hand by their turn). With Glitterfang only on our battlefield during our turn, it is rarely available to them anyway. Combat: haste lets it attack the turn it is cast when Confusion has no target. With Confusion out and a legal target it never attacks (it is swapped as it enters). An opponent instant that kills or bounces it in response to the exchange trigger voids the exchange (ruling of Confusion).",
+  "cards_json_entry": {
+    "name": "Glitterfang",
+    "mana_cost": "{R}",
+    "types": ["Creature"],
+    "subtypes": ["Spirit"],
+    "keywords": ["Haste"],
+    "power": 1,
+    "toughness": 1,
+    "oracle_text": "Haste\nAt the beginning of the end step, return this creature to its owner's hand. [END-STEP SELF-BOUNCE CORE (control batch 5): endstep_return_self_to_hand \"each\" = EVERY end step (ours and the opponent's), whoever controls it, swept by PerformEndStepSelfBounces at all four end-step sites (executor EndStep, goldfish OpponentEndStepHalf, both rollout lambdas). Returns to the OWNER's hand (owner_index: a Glitterfang swapped to the opponent by Confusion in the Ranks comes back to OUR hand). Mandatory, no choice. Skipped if it entered after the end step began (g_end_step_late_entrants, the Hellspark rule). Returns only if still on the battlefield. DUEL: under the opponent's control, the return crosses back to the owner through the control-change channel.]",
+    "template": "custom",
+    "parameters": {
+      "endstep_return_self_to_hand": "each"
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/cards/CardDatabase.h / CardDatabase.cpp", "function_or_struct": "CardParams + BuildParamsFromJson + StampDeckTraits", "what": "New std::uint8_t endstep_return_self_to_hand (0 none, 1 'each' = the end step of every turn, 2 'controller' = 'your end step'), parsed from the strings \"each\"/\"controller\". New stamp GameState::deck_has_endstep_self_bounce (decklist incl. sideboard + dealt/projected opponent cards), so other decks pay one bool test.", "why": "One param for Glitterfang (each) and Fleeting Effigy / Reinforced Ronin (controller)."},
+    {"file": "src/core/SpellEffects.h", "function_or_struct": "NEW PerformEndStepSelfBounces(GameState&, int active_player) beside PerformEndStepSelfSacrifices (:27068)", "what": "Collect (m_number, controller) of every permanent with the param that is NOT face down and NOT a late entrant of this end step (g_end_step_late_entrants). 'each' qualifies at every end step; 'controller' only when controller_index == the player whose end step it is. Order: APNAP, the non-active player's first (their triggers go on the stack last and resolve first); within one controller in battlefield order (all identical, no choice). Then re-find by number and ReturnPermanentToOwnersHand (owner_index; FireLeavesBattlefieldTriggers; detach Auras/Equipment). A face-down or token copy follows the normal rules (a token ceases). Log 'Glitterfang returns to its owner's hand'. Run it BEFORE PerformEndStepDelayedReturns / the Norin delayed return within the same controller: the order is a sound fold, documented in norin-the-wary.json.", "why": "The mechanic; returning to the OWNER is what makes Confusion swaps permanent gains."},
+    {"file": "src/core/GameEngine.cpp", "function_or_struct": "GameEngine::EndStep (:2261-2267), OpponentEndStepHalf (:361), RunDeferredOpponentEndStep", "what": "Call PerformEndStepSelfBounces at our end step (active = us) and in the goldfish / deferred opponent end-step half (active = the opponent). The opponent half must also handle 'controller' bouncers controlled by player 1 (our Effigy/Ronin given away).", "why": "'the end step' includes the opponent's. A swapped Effigy/Ronin returns at THEIR end step."},
+    {"file": "src/ai/TurnSolver.cpp", "function_or_struct": "SimulateEndAndStartNextTurn (:92724): our end step (:92767-92773) and the opponent_turn lambda (:92976)", "what": "Rollout twins of the same calls at the same points.", "why": "Lockstep."},
+    {"file": "src/ai/TurnSolver.cpp + src/ai/DecisionProviders.cpp (horizon / value)", "function_or_struct": "Leaf value / board eval of a self-bouncing creature", "what": "A creature that will be back in hand at the end step must not be counted as a lasting board body at the horizon (the Hellspark precedent, which the leaf already handles for endstep_sacrifice_self; extend the same predicate to endstep_return_self_to_hand, crediting the card back to HAND instead of the graveyard).", "why": "Avoid over-valuing a 1/1 that is gone at end of turn."},
+    {"file": "src/duel/DuelChannel.cpp", "function_or_struct": "CrossSideCard (:116)", "what": "Count endstep_return_self_to_hand as cross-side, so a Glitterfang projection controlled by the other side runs its 'each' trigger at the active side's end step, and the return to the owner's hand crosses (owner-side destination, see the control-change core).", "why": "A swapped Glitterfang's return happens on OUR turn, in our state, where it is a projection."}
+  ],
+  "viewer_decisions": [
+    {"choice": "Cast Glitterfang (and when: main 1 vs main 2 in the duel)", "bucket": "A (main_phase plan)", "wiring": "Existing."},
+    {"choice": "End-step return", "bucket": "none: mandatory, untargeted", "wiring": "Registry row as a '-- (no decision)' line, the Wild Defiance precedent."}
+  ],
+  "search_decisions": [
+    {"decision": "Cast and attack vs cast as Confusion fodder vs hold", "how searched": "Ordinary cast actions; the exchange target is pinned (confusion core)."},
+    {"decision": "Main 1 vs main 2 in the duel (a pre-combat swap hands the opponent an untapped 1/1 blocker that returns at our end step)", "how searched": "Duel post-combat main enabled for the deck (2c-bis)."}
+  ],
+  "tests": [
+    {"what": "Unit: Glitterfang cast, attacks for 1, returns to hand at our end step; recast next turn.", "fails_without": "PerformEndStepSelfBounces"},
+    {"what": "Unit: Glitterfang under the opponent's control (exchange) returns to OUR hand at our end step.", "fails_without": "Owner routing + the 'each' timing"},
+    {"what": "Unit: Genesis Chamber untapped + Glitterfang recast each turn -> one Myr per cast.", "fails_without": "genesis-chamber.json core"},
+    {"what": "Unit: rollout and executor agree on the end-step return (lockstep replay).", "fails_without": "Rollout twin"},
+    {"what": "Duel: a swapped Glitterfang returns to its owner across the channel at the active side's end step.", "fails_without": "CrossSideCard + control-change core"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "fleeting-effigy.json, reinforced-ronin.json (END-STEP SELF-BOUNCE CORE, 'controller' form)",
+    "confusion-in-the-ranks.json (exchange fodder; DUEL CONTROL-CHANGE CORE)",
+    "genesis-chamber.json (each recast is a nontoken creature entrant)",
+    "norin-the-wary.json (end-step trigger order)",
+    "Hellspark Elemental / Blistering Firecat (endstep_sacrifice_self: same sweep shape)"
+  ],
+  "risks": [
+    "Late-entrant rule: a creature that enters during the end step after the trigger point must not return that same end step (relevant to Norin, not to Glitterfang, which has no flash; the shared code must still honour it).",
+    "If the duel control-change core is missing, a swapped Glitterfang stays with the opponent forever (it never crosses back). That is worse than the exchange not happening at all."
+  ]
+}

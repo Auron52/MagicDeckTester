@@ -1,0 +1,126 @@
+{
+ "name": "Curse of Unbinding",
+ "scryfall": {
+  "mana_cost": "{6}{U}",
+  "type_line": "Enchantment — Aura Curse",
+  "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, that player reveals cards from the top of their library until they reveal a creature card. Put that card onto the battlefield under your control. That player puts the rest of the revealed cards into their graveyard.",
+  "pt": null,
+  "verified_against_scryfall": true
+ },
+ "tier": "Tier 3. P14 enchant-player + the EPU set + a NEW effect: reveal-until-creature from the ENCHANTED player's library, the creature ENTERS under the Aura controller's control (owner unchanged: an opponent-owned permanent we control -- GainControlOfPermanent's owner/controller split, Kiora III, but via an ENTERING, so its ETB fires for us), rest milled. Goldfish half is self-contained. DUEL half depends on the unbuilt WP-C8 cross-side control message (DuelChannel.cpp:786 'unsupported: control change'; analysis-Counterspells.md WP-C8): the card enters in the opponent's process (their library) but must become OUR real permanent, and its later departure must return the card to ITS OWNER's zones. Not Tier 4: C8 is planned shared duel infrastructure, not out of scope.",
+ "goldfish_behaviour": "The passive opponent must be DEALT a library (add the param to DeckTouchesOpponentZones). At each opponent notional upkeep: reveal from the top of their library until a CREATURE card (types from CardDatabase -- the library holds name-only placeholders; front face for an MDFC; a land creature counts); that card enters under OUR control (owner 1, controller 0; FireOwnEtbTriggers as ours; it entered on their turn, so it can attack on our next turn -- continuously controlled since that turn began, CR 302.6); the other revealed cards go to THEIR graveyard. The fixed list has 20 creatures in 60 (Birds, Swiftspear, Sinew Sliver, Venerable Knight, Goblin Guide), so it is a free creature + a few milled cards per turn: our only attackers (the passive opponent never blocks). No creature in the rest of the library: every card is revealed and milled, nothing enters, and their next draw decks them (opponent_decked: a win). Interplay the search must see: Supreme Verdict and Porphyry Nodes (least power, both sides) kill our stolen bodies. Cursing ourselves: WE reveal until a creature -- this list holds none, so it mills our whole library (a loss); legal, searched, last.",
+ "duel_behaviour": "Each opposing upkeep steals their next creature from the library and mills the cards above it (graveyard-matters decks benefit slightly). Resolved in the ENCHANTED player's process (EPU scope: their library). The stolen card then needs the WP-C8 control message: it becomes a REAL permanent in OUR state (owner = them, controller = us, card public), a projection of ours in theirs; when it leaves the battlefield the card goes to its OWNER's graveyard / hand / library, which must cross back (the reverse of today's projection-leave messages; Forbidden Orchard's Gift message is the nearest existing shape, for a token). In OUR lookahead the projected (determinised) opponent library models it. Counterable / Stormtamer-legal spell; 7 mana, usually PUT by Curse of Misfortunes.",
+ "cards_json_entry": {
+  "name": "Curse of Unbinding",
+  "mana_cost": "{6}{U}",
+  "types": [
+   "Enchantment"
+  ],
+  "subtypes": [
+   "Aura",
+   "Curse"
+  ],
+  "keywords": [
+   "Enchant"
+  ],
+  "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, that player reveals cards from the top of their library until they reveal a creature card. Put that card onto the battlefield under your control. That player puts the rest of the revealed cards into their graveyard. [ENCHANT PLAYER (P14 enchant_player): a searched cast variant per player, the opponent first; a Curse of Misfortunes put target. UPKEEP STEAL (upkeep_enchanted_player_reveal_until_creature_steal; the EPU set, resolved in the ENCHANTED player's state): reveal from the top of the enchanted player's library until a creature card (CardDatabase types, front face; a land creature counts); it ENTERS the battlefield under the Aura's CONTROLLER's control -- owner unchanged (owner_index = the enchanted player), its ETB fires for the new controller, summoning-sick by control; the other revealed cards go to the enchanted player's graveyard (a mill: graveyard watchers fire). No creature: the whole library is revealed and milled, nothing enters. When the stolen permanent leaves, it goes to its OWNER's zone. Goldfish: the passive opponent is DEALT a library for this deck. DUEL: the entered card crosses to its new controller through the WP-C8 control message [PENDING C8 -- until it lands, the duel steal is a known gap].]",
+  "template": "custom",
+  "parameters": {
+   "enchant_player": true,
+   "upkeep_enchanted_player_reveal_until_creature_steal": true
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h/.cpp",
+   "function_or_struct": "CardParams",
+   "what": "New bool upkeep_enchanted_player_reveal_until_creature_steal (an EPU param).",
+   "why": "The clause."
+  },
+  {
+   "file": "src/core/SpellEffects.h",
+   "function_or_struct": "EPU core -> ResolveCurseUnbinding(state, enchanted, controller)",
+   "what": "Walk players[enchanted].library from the top (the 2HG targeted head's band for a passive 2HG opponent): move each non-creature card to players[enchanted].graveyard (RevealedCard; mill watchers, opponent-graveyard readers), stop at the first CardDatabase creature card. Enter it with a new helper EnterStolenFromLibrary(state, card, owner = enchanted, controller): Permanent with owner_index/controller_index split, summoning sick (entered this turn under the controller), through the shared enter cascade with controller = the Aura's controller (ETB triggers, enter watchers, SBA/TypeStatics checkpoint: under our own Curse of Death's Hold elsewhere it is unaffected unless we cursed ourselves). Log a reveal event. Library emptied without a creature: nothing enters (the next draw decks them; opponent_decked for the passive opponent).",
+   "why": "The effect."
+  },
+  {
+   "file": "src/core/* every leave-the-battlefield path",
+   "function_or_struct": "owner routing",
+   "what": "VERIFY owner_index routing on destroy-all (ResolveDestroyAll), SBA death, exile, bounce (to OWNER's hand -- for the passive opponent a bounced stolen card goes to players[1].hand), tuck. SacrificePermanentAt already routes to the owner. Also audit the number-band tests (SpellEffects.h:7917 / :51102 classify by opponentdeck::kNumberBase): a stolen opponent-band card on OUR side must read as a non-token card we control, never as 'the opponent's' or a token.",
+   "why": "First real opponent-owned permanent under our control from a library in goldfish."
+  },
+  {
+   "file": "src/runner/GoldFishRunner.cpp",
+   "function_or_struct": "DeckTouchesOpponentZones",
+   "what": "Return true for the new param (a dealt library is required).",
+   "why": "Otherwise nothing to reveal."
+  },
+  {
+   "file": "src/duel/DuelChannel.h/.cpp (+ DuelWire codec, DuelRunner apply)",
+   "function_or_struct": "WP-C8: MsgKind::ControlEnter / owner-return",
+   "what": "(1) A permanent that enters in X's state under player 1 (the other side) and is OWNED by X: X sends ControlEnter {owner number, Permanent as it stands} to the controller, who creates it as a real permanent (controller 0, owner 1, public card); X's own copy becomes a projection of it. (2) When the controller's real permanent with owner != self leaves, a message to the owner adds the card to the owner's graveyard / hand / library position (the reverse direction of today's projection-leave messages). Shared with every duel steal (Archmage's Charm, Kiora III, Captivating Vampire) -- C8 is already a planned work package.",
+   "why": "The duel half of the card; without it the creature stays a stranded projection in their state."
+  },
+  {
+   "file": "scripts/control_card_class.py + audit_viewer_decisions.py",
+   "function_or_struct": "rows",
+   "what": "Classifier: 'removal/steal' incidental + mill (the steal hits the library, not the board: no control kind primary). Manifest: no decision (the stolen card's own ETB decisions map through their params).",
+   "why": "Gates exhaustive."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "which player to curse",
+   "bucket": "A (players-only `target`, P14)",
+   "wiring": "existing"
+  },
+  {
+   "choice": "none on resolution (no choice in the reveal); the stolen creature's own ETB choices are ours",
+   "bucket": "A (their existing types)",
+   "wiring": "the shared enter cascade with the human as controller"
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "cast target / timing",
+   "how searched": "P14 cast variants; do-nothing offered."
+  },
+  {
+   "decision": "using the stolen creatures (attacks, Verdict vs keep)",
+   "how searched": "ordinary combat / cast search; nothing new."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Goldfish: opponent library top = [Lightning Bolt, Island, Goblin Guide, ...]: after their upkeep Goblin Guide is ours (owner 1), Bolt + Island in players[1].graveyard; it attacks on our next turn.",
+   "fails_without": "ResolveCurseUnbinding + dealt library"
+  },
+  {
+   "what": "Creatureless remaining library: all milled, nothing enters, opponent decks on its next draw.",
+   "fails_without": "the no-creature branch"
+  },
+  {
+   "what": "Stolen creature destroyed by Supreme Verdict / bounced: lands in players[1].graveyard / players[1].hand.",
+   "fails_without": "owner routing on every leave path"
+  },
+  {
+   "what": "Duel (with C8): the creature becomes our real permanent; its later death adds the card to the opponent's real graveyard; EPU fires once (their process).",
+   "fails_without": "WP-C8 + EPU scope gate"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Cruel Reality, Curse of Thirst, Curse of Surveillance (EPU set)",
+  "P14 enchant-player core; Curse of Misfortunes puts it",
+  "WP-C8 duel steal message (Archmage's Charm, Kiora III Saga, Captivating Vampire)",
+  "Supreme Verdict / Porphyry Nodes (kill our stolen bodies)",
+  "spell_exile_opponent_until_mv (reveal-until shape on the opponent library)"
+ ],
+ "risks": [
+  "Duel double-fire: the EPU walk must run in exactly one process per trigger on the real states (see EPU scope); a missed gate applies the effect once in each process.",
+  "Siren Stormtamer ('counter target spell or ability that targets you'): the Curse SPELL targets the enchanted player, so it is a legal Stormtamer target -- VERIFY the duel responder's Stormtamer menu reads StackEntry::player_target as 'targets you'.",
+  "Duel steal is a gap until WP-C8 lands (see USER Q5): the integrator must either build C8 here or flag the card's duel half as PENDING in its bracket.",
+  "Number-band classifiers may misread an opponent-band card under our control.",
+  "Opponent pool lists with few or no creatures turn the card into a mill-out win -- faithful, but measure it."
+ ]
+}

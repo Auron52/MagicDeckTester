@@ -1,0 +1,47 @@
+{
+  "name": "Exclude",
+  "scryfall": {
+    "mana_cost": "{2}{U}",
+    "type_line": "Instant",
+    "oracle_text": "Counter target creature spell.\nDraw a card.",
+    "pt": null
+  },
+  "tier": "Tier 1 (data only on the premerge tree). Dismiss's shape (counter_spell template, counters_target_spell_to_graveyard + draw 1: the duel's CtrKind::Hard already reads params.draw into resolve_own, OpponentResponses ~1729, and the goldfish rider draws in CastAndResolveRemand) restricted by Muddle's counter_target_spell_types [\"Creature\"]. One completeness item is shared core C3 (offer it against a can't-be-countered creature spell for the draw alone). Nothing is Tier 4.",
+  "goldfish_behaviour": "DEAD in this list and correctly so: the only legal target is one of OUR OWN creature spells and Reduce Cost Instants casts none (Sprout Swarm is an instant that makes tokens; no creature card in main or sideboard). CounterRiderCanTarget's type filter therefore never admits a rider, so Exclude is never cast in goldfish. No goldfish_inert flag needed (the filter already says it; goldfish_inert would also hide it from other decks where a creature-spell self-counter is legal). Sideboard card: a Cunning Wish target only. A provider may ORDER it last among goldfish Wish targets; it must not drop it (human play / d8 b0).",
+  "duel_behaviour": "A creature counter that replaces itself. (1) Responder, opponent's turn, AfterCast (CounterOptions / W3 ExchangeMenu): against creature spells only -- Stompy (every creature), Merfolk (lords, Hexcatcher / Stormtamer flashed in: a flash creature SPELL is a legal target), Unpredictable Cyclone (the Eldrazi it casts, if the duel models Cyclone's free cast as a spell on the stack), Midrange Burn's creatures, Enchanted Evening's creature spells (Opalescence does not make enchantment SPELLS creatures: only permanents). An ARTIFACT CREATURE spell is a creature spell (legal). On RESOLUTION: countered to graveyard, we draw a card (resolve_own TrickDraw; a countered Exclude draws nothing, WP-C3 / W3). (2) Active side, our turn: counters a flashed-in creature response (Merfolk's Hexcatcher). (3) Against a can't-be-countered creature spell (Cyclone's Emrakul if listed): still legal, draw only (C3). Priced at the effective cost (Anvil-instant: {U}) and paid by the real payer.",
+  "cards_json_entry": {
+    "name": "Exclude",
+    "mana_cost": "{2}{U}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Counter target creature spell.\nDraw a card. [HARD COUNTER of a CREATURE spell + cantrip (counters_target_spell_to_graveyard, counter_target_spell_types [\"Creature\"] read by the shared CounterTargetTypeOk at both counter legality predicates, draw 1 on RESOLUTION). GOLDFISH: the only target would be one of our own creature spells and this list casts none, so it is never cast (no rider is ever eligible) -- a faithful dead draw, reached only through Cunning Wish. DUEL: a searched counter of a creature spell at the after-cast window (responder) and on our own turn (a flashed-in creature response); countered to its owner's graveyard, then we draw. Against a creature spell that can't be countered it still resolves and draws. Semblance Anvil imprinting an instant makes it {U}.]",
+    "template": "counter_spell",
+    "parameters": {
+      "counters_target_spell_to_graveyard": true,
+      "counter_target_spell_types": ["Creature"],
+      "draw": 1
+    }
+  },
+  "cpp_changes": [
+    {"file": "(none required on wip/ctl-premerge)", "function_or_struct": "--", "what": "Confirm on the integration base that CtrKind::Hard reads params.draw in BOTH menus (CounterOptions ~1729 and AnswerOptions) and in the W3 ExchangeMenu counter family; the Dismiss draft's 2-line generalisation must be present there.", "why": "Without it Exclude counters but never draws in the duel (a partial implementation)."},
+    {"file": "(shared C3, see rewind.json)", "function_or_struct": "CounterLegal: counter-with-extras vs an uncounterable spell", "what": "Offer Exclude with counter None + draw only against a can't-be-countered CREATURE spell.", "why": "CR 101.1: a legal target; Exclude resolves and draws."}
+  ],
+  "viewer_decisions": [
+    {"choice": "Duel: counter a creature spell with Exclude (vs pass / another counter)", "bucket": "A", "wiring": "duel_window / duel_answer menus; label 'Exclude -> <creature> (draw 1)'."},
+    {"choice": "Cunning Wish: fetch Exclude", "bucket": "A", "wiring": "the wish chooser (Cunning Wish's own draft)."}
+  ],
+  "search_decisions": [
+    {"decision": "Exclude vs Rewind vs Memory Lapse vs Arcane Denial vs pass against a creature spell", "how searched": "Response menu / exchange, pass first; copies fold."}
+  ],
+  "tests": [
+    {"what": "Duel: Exclude offered against a Stompy creature spell, not against Rancor (Aura) or Natural Order; resolving it draws one card in our state; countered by the active side, it draws nothing.", "fails_without": "type filter / Hard draw in resolve_own"},
+    {"what": "Goldfish: Reduce Cost Instants never casts Exclude (no rider eligible) even with Exclude in hand and spare mana.", "fails_without": "type filter in CounterRiderCanTarget"}
+  ],
+  "deferrals": [],
+  "shared_with": ["Dismiss (Counterspells draft: Hard + draw)", "Muddle the Mixture (type filter)", "Unwind (C2, the inverse filter)", "Rewind / Arcane Denial (C3)", "Cunning Wish (fetches it)"],
+  "risks": [
+    "KeepModel / cast-order predicates key on params.draw > 0 (Dismiss draft risk): in goldfish Exclude is never castable, so a draw-count feature must not credit it; it is sideboard-only here, so no keep-table effect.",
+    "Cyclone's free casts: whether a Cyclone-cast Eldrazi opens an AfterCast window for our counters is the Cyclone duel model's business; if it does not, Exclude is under-offered against that deck."
+  ]
+}

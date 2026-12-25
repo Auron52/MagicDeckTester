@@ -1,0 +1,144 @@
+{
+  "name": "Braid of Fire",
+  "scryfall": {
+    "mana_cost": "{1}{R}",
+    "type_line": "Enchantment",
+    "oracle_text": "Cumulative upkeep—Add {R}. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)",
+    "pt": null,
+    "rulings": [
+      "\"Add {R}\" is a cost. This enchantment does nothing but add increasing amounts of mana during your upkeep.",
+      "Any of this mana that isn't spent during your upkeep step will be removed before your draw step begins. You cannot save it to be spent on the card you will draw this turn."
+    ]
+  },
+  "tier": "Tier 3 overall. (a) The card itself is Tier 2: a new cumulative-upkeep PAYLOAD param (`cumulative_upkeep_add_mana`) on the existing cumulative-upkeep loop (PerformUpkeepCumulativeGifts: age counter through PutAgeCounters/DoublerShift, the PaysCumulativeUpkeep provider hook, the duel GiftPin::cu_pay pin, age_counters already folded in every sim/TT/dominance key). (b) What makes the card DO anything is Tier 3 and is the deck's central engine item: an OWN-UPKEEP INSTANT PLAN (proposed package P21, see README-A) in which the floating {R} and the untapped lands can be spent on instants and instant-speed activations before the pool empties at the end of the upkeep step (CR 500.4). Today the only upkeep cast is the tutor-to-top window (GameEngine::UpkeepTutorOptions, docs/design/upkeep-instant-tutor-window.md: 'narrow on purpose, not a general instant system'), so Braid's mana would be unspendable. (c) An engine fix (E-BR1): both end-of-upkeep pool clears are gated on `echo_processed` on the stated premise 'Nothing else floats mana during upkeep' (AIEngine.cpp ~1890, TurnSolver.cpp ~93420), so without the fix Braid's {R} would LEAK into main 1 -- an illegal free-mana line. Nothing is Tier 4.",
+  "goldfish_behaviour": "Cast in a main phase (T2 on curve; Enlightened Tutor puts it on top, Muddle the Mixture transmutes for it: MV 2). From our next upkeep on, at the beginning of EACH of our upkeep steps it gains an age counter and we pay by adding {R} per age counter (always paid: a sound dominance fold, see search_decisions). That mana exists only in the upkeep step: it is spent on instants and instant-speed abilities in the own-upkeep instant plan (Comet Storm / Explosion at the opponent's face, Sphinx's Revelation, Impulse, Lightning Bolt, Starstorm or Raugrin Triome CYCLING {3}, Karn's Bastion's {4},{T} proliferate -- which adds an AGE counter to Braid, Enlightened Tutor, Cyclonic Rift), together with any untapped lands, and is emptied before the draw step. With Paradox Haze on us (P17, implemented) every turn has two upkeep steps: Braid triggers in BOTH (CR 500.8 + 702.24a: 'at the beginning of your upkeep' triggers at the start of each upkeep step), so it gains two counters a turn and produces k {R} in step 1 and k+1 {R} in step 2, each step's pool emptying separately (CR 500.4). Karn's Bastion activated in step 1 with Braid mana adds a third counter before step 2. Several Braids are independent. The goldfish kill is X burn to the face out of the upkeep pools (README-A, win plan). Without the own-upkeep instant plan the card is a dead draw (its mana can never be spent); without E-BR1 it is an illegal accelerant.",
+  "duel_behaviour": "Same engine on our own turn; Braid never triggers on the opponent's turn. Casts made in our upkeep go through the ordinary cast path, so the opponent's AfterCast window (counters: Merfolk's Counterspell / Memory Lapse / Remand / Drown in the Loch, Spell Pierce-style taxes) applies to upkeep casts exactly as to main-phase casts -- the upkeep plan must therefore open the duel AfterCast hook on each cast (verify: the existing CastUpkeepTutor path calls m_ai.CastUpkeepTutor + ResolveStack; the duel hook must fire there too). The opponent can remove Braid as an enchantment (EE's enchantment interactions; under Opalescence Braid becomes a 2/2 enchantment creature with mana value 2 -- it can then be burned, blocked with and killed by our own Starstorm X>=2, which is why Starstorm's X stays a full searched range). The opponent cannot interact with the cumulative-upkeep trigger itself (no upkeep trigger window, duel-stack-priority.md G2/G7) -- correct enough: no opponent card in the small set answers a trigger. Burn decks (Midrange Burn) pressure our life total, so a turn's choice between spending the upkeep pool on face damage, on Sphinx's Revelation life, or on removal (Comet Storm at creatures) is a real searched decision. 2HG: the team shares the turn; only the controller's upkeep matters; unchanged.",
+  "cards_json_entry": {
+    "name": "Braid of Fire",
+    "mana_cost": "{1}{R}",
+    "types": [
+      "Enchantment"
+    ],
+    "subtypes": [],
+    "keywords": [
+      "Cumulative upkeep"
+    ],
+    "oracle_text": "Cumulative upkeep—Add {R}. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.) [cumulative_upkeep_add_mana \"R\": the shared cumulative-upkeep loop (PerformUpkeepCumulativeUpkeep, both worlds lockstep, run in EVERY upkeep step -- Paradox Haze's additional steps included, CR 500.8) puts one age counter through PutAgeCounters (DoublerShift) and PAYS by adding one {R} per age counter to the active player's pool. Paying is a sound dominance fold (no mana burn; a sacrificed Braid only loses future mana; no sacrifice payoff exists), disclosed, never a surfaced choice. The mana is spendable ONLY inside that upkeep step: the own-upkeep instant plan (instants, cycling, instant-speed activations such as Karn's Bastion) runs after the step's triggers, then the pool empties (CR 500.4; ruling: it cannot be saved for the card drawn this turn). Age counters are future-determining state (more counters = strictly more mana every later upkeep): folded in every key already; the deck provider reads AgeCounters as MoreDominates.]",
+    "template": "custom",
+    "parameters": {
+      "cumulative_upkeep_add_mana": "R"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams (beside cumulative_upkeep_opp_token, ~3415) + BuildParamsFromJson (~2760) + the kSafe 'reads no land' set (~130)",
+      "what": "Add `std::string cumulative_upkeep_add_mana;` -- colour letters, one unit of each per age counter (\"R\" = one {R} per counter). Loader: letters from WUBRGC only (throw otherwise); a card may not carry both this and cumulative_upkeep_opp_token. Add the key to kSafe beside cumulative_upkeep_opp_token. Update the Card.h:72 and GameState.h:1631 comments that enumerate the cumulative-upkeep cards.",
+      "why": "The payload differs from War-Riders' (opponent tokens): paying ADDS mana. Default empty keeps every other card byte-identical."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "PerformUpkeepCumulativeGifts (~39409) -> rename/generalise to PerformUpkeepCumulativeUpkeep (keep the old name as an inline alias if churn matters)",
+      "what": "Collect sources with cumulative_upkeep_opp_token OR non-empty cumulative_upkeep_add_mana (same snapshot-by-card-number walk). For an add-mana source: PutAgeCounters(state, perm, 1); pay = the provider's PaysCumulativeUpkeep (default true) unless the duel's GiftPin::cu_pay pins it; on pay add `age_counters` units of each letter to the active player's floating pool (the same pool every upkeep payment taps into; NOT floating_creature_mana / floating_bigspell_mana), set a new per-step latch `GameState::upkeep_mana_floated = true` (see E-BR1), emit a play event 'Braid of Fire: cumulative upkeep x N -> add {R}xN'. On decline: SacrificePermanentAt (the existing War-Riders decline path). Iterate sources in battlefield order (the P17 trigger-order axis may later order them; for two Braids the order is commutative -- each only adds mana).",
+      "why": "CR 702.24a: put an age counter, then pay the cost once per age counter or sacrifice. One resolver, called from both worlds' existing call sites (GameEngine.cpp:1066, TurnSolver.cpp:93349), so executor and rollout stay lockstep by construction."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "PerformP17UpkeepTriggers / PerformP17AdditionalUpkeepSteps (~40306)",
+      "what": "Add the cumulative-upkeep resolver (BOTH payloads: War-Riders gifts too -- currently first-step only, a latent CR 500.8 gap) to the P17 re-trigger set, and run the own-upkeep instant plan (P21) inside EACH additional step after its triggers, before the next step's CrossManaBoundary. Update Paradox Haze's PARTIAL bracket note ('only that P17 set re-triggers') accordingly.",
+      "why": "Paradox Haze + Braid is this deck's core engine: each additional upkeep step is a full upkeep (CR 500.8), Braid triggers again and its mana must be spendable in that step and emptied after it. Without this the Haze half of the deck does nothing."
+    },
+    {
+      "file": "src/ai/AIEngine.cpp (~1890) + src/ai/TurnSolver.cpp (~93420) + src/core/GameState.h",
+      "function_or_struct": "E-BR1: the end-of-upkeep pool clear (CR 500.4)",
+      "what": "Add `bool upkeep_mana_floated = false;` to GameState (reset at each upkeep step start; never folded into keys -- it is false at every cross-phase boundary). Change both clears from `if (echo_processed && UpkeepFloatClearEnabled())` to `if ((echo_processed || state.upkeep_mana_floated) && UpkeepFloatClearEnabled())`, and move the Braid-world clear to AFTER the upkeep instant plan (P21) so the plan can spend the pool. Keep the echo_processed latch semantics (the comment explains why an unconditional clear is wrong: TakeTurn's second pass would wipe a ritual float) -- upkeep_mana_floated is a once-per-step latch of the same shape, cleared when consumed.",
+      "why": "The comment at AIEngine.cpp ~1889 states the premise 'Nothing else floats mana during upkeep, so this is exactly the echo leftover'. Braid falsifies it: with no echo creature the gate never opens and Braid's {R} survives into the precombat main -- the rollout and executor would then both score and play an illegal line. Byte-identical for every deck without a Braid (the latch never sets)."
+    },
+    {
+      "file": "NEW CORE (P21, see README-A): src/core/GameEngine.cpp UpkeepTail + src/ai/TurnSolver.cpp SimulateUpkeepAfterArrivals / BoundaryFan + src/ai/AIEngine.cpp",
+      "function_or_struct": "Own-upkeep instant plan (generalises UpkeepTutorOptions / the scripted_upkeep_tutor digit)",
+      "what": "At each own upkeep step, after the step's triggers (Braid paid) and before the pool clear, offer a SEARCHED instant-speed plan: a TurnSolver plan enumeration restricted to instant-speed actions (CastFromHand of instants incl. their X / target / mode / dig fans and the Expansion copy rider, cycling seeds, instant-speed PermAbility activations such as Karn's Bastion proliferate, fetchland cracks) -- no land drop, no sorcery-speed casts, 'do nothing more' always offered first. Gate: the window opens only when the active player's floating pool is non-empty at that point (upkeep_mana_floated) OR a tutor-to-top instant is payable (the existing window, absorbed). Rationale for the gate: with no floating upkeep mana, an upkeep cast spends the same lands as a main-phase cast with strictly less information (the draw unseen), so it is weakly dominated in expectation (non-clairvoyant) -- except tutor-to-top, which the existing window keeps. Executor: the previous turn's search leaves a pin per upkeep step (the scripted_upkeep_tutor pattern widened to a plan pin per step ordinal, carried through P17's DothUpkeepCursor-style ordinal stream); an uncovered step (no pin) gets a real searched solve at the live upkeep (the RealStutNode 'resolution node' pattern). Rollout: the crossing fans over the step's plan menu (BoundaryFan digits, one per upkeep step), learned widths per crossing. Beyond the horizon / depth 0 (the only permitted greedy): the playout spends a floating upkeep pool on the provider's upkeep playout order (default: the largest face X burn, then card draw), else holds.",
+      "why": "Braid's mana is spendable only here; without the plan the card is blank and the search can never value it. Searched, not greedy: every option is branched and 'do nothing' is always offered (USER hard rules)."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp / .h",
+      "function_or_struct": "the Braid of Fire deck provider (new, archetype signature: a cumulative_upkeep_add_mana card)",
+      "what": "(1) DominanceAxisDirection(DomAxis::AgeCounters) -> MoreDominates when every age-counter permanent on our side is an add-mana or War-Riders source (fail closed otherwise; the CritterLifegain precedent). (2) PaysCumulativeUpkeep -> true (already the default; state the soundness here). (3) The upkeep-playout order beyond the horizon (see the P21 entry) and the main-phase cast order (USER-owned; drafted in README-A). (4) Leaf credit for an on-board Braid inside a short horizon: Braid adds nothing the turn it is cast, so at d1-d2 the search sees only the rollout's next upkeep -- the rollout's upkeep instant playout must spend the pool or Braid scores as a blank.",
+      "why": "Valuation and rules-derived dominance; no greedy choice inside the search window."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Pay Braid's cumulative upkeep (add {R} x age) or sacrifice it",
+      "bucket": "none surfaced: sound dominance fold (paying only adds mana; no mana burn; nothing in the pool rewards a sacrifice), disclosed in the bracket note. Shown as an event line with the age-counter badge ('age N').",
+      "wiring": "EmitPlayEvent 'trigger' at the payment. If the USER wants the prompt anyway it is the existing War-Riders pay/sacrifice prompt shape (see README-A question Q-BR3, default: no prompt)."
+    },
+    {
+      "choice": "The own-upkeep instant plan: which instants / cycles / activations to make with the floating {R} and untapped lands in each upkeep step (and their X, targets, kicks, Expansion copy, dig picks)",
+      "bucket": "NEW decision family (extends the existing upkeep tutor prompt: 'hold' default, now 'cast an instant / cycle / activate / done' repeated until done). Each cast's own sub-choices reuse the existing choosers (X chooser g_play_x_value_chooser, target prompts, dig chooser, kicker count).",
+      "wiring": "GameEngine::UpkeepTail's human branch (the HumanPlayActive upkeep-tutor prompt at ~1105-1185) becomes a loop over the instant-speed action menu with the floating pool shown ('upkeep 1 of 2 (Paradox Haze): {R}{R}{R} floating'). Default = done/hold, so references saved before the prompt existed replay unchanged (the tutor window's precedent)."
+    },
+    {
+      "choice": "When to cast Braid (main 1 / main 2; vs holding mana in the duel)",
+      "bucket": "existing cast decision; the deck has no creatures, so main 1 vs main 2 is a deck-level fold (README-A); the duel's hold-vs-deploy is H0-H6",
+      "wiring": "Existing."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "Pay vs sacrifice",
+      "how searched": "Not branched: sound dominance fold (stated in the code comment and bracket note). The duel GiftPin::cu_pay pin, if the driver pins it, is honoured."
+    },
+    {
+      "decision": "What to do with the upkeep pool in each upkeep step",
+      "how searched": "P21: a searched instant-speed plan per upkeep step (executor: pinned by the previous turn's crossing or solved at the live upkeep; rollout: BoundaryFan digits per step). 'Do nothing more' first. Inside each cast, the card's own fans (X, targets, kicks, copy, dig)."
+    },
+    {
+      "decision": "Order of Braid's trigger among other upkeep triggers (Paradox Haze, a second Braid)",
+      "how searched": "Commutative here (each only adds mana or adds a later step) -- a sound identity fold; if P17's searched trigger order lands it covers it."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Braid on the battlefield, no echo creature: at our upkeep it gets age 1 and the pool holds {R}; after the upkeep (no instant cast) the main phase starts with an EMPTY pool, in the executor AND in a rollout twin of the same state.",
+      "fails_without": "E-BR1 (the echo_processed-gated clear): the {R} leaks into main 1."
+    },
+    {
+      "what": "Age progression: three consecutive upkeeps give 1, 2, 3 {R}; with Doubling Season-style DoublerShift (if a doubler fixture exists) the counter put doubles.",
+      "fails_without": "the add-mana payload / PutAgeCounters routing."
+    },
+    {
+      "what": "Paradox Haze on us + Braid at age 1 entering the turn: step 1 adds {R}{R} (age 2), the pool empties, step 2 adds {R}{R}{R} (age 3); both worlds agree on the final age and on what was cast.",
+      "fails_without": "Braid in the P17 re-trigger set and the per-step clear."
+    },
+    {
+      "what": "Upkeep instant plan: Braid at age 3, Comet Storm in hand, two untapped Mountains: the search finds 'Comet Storm X=3 at the opponent' in the upkeep (3 floating {R} + 2 lands) and the executor plays it; 'do nothing' is in the menu.",
+      "fails_without": "P21 (no general upkeep window: the {R} is unspendable)."
+    },
+    {
+      "what": "Karn's Bastion activated in upkeep step 1 with Braid mana proliferates Braid's age counter, so step 2 pays one more {R}.",
+      "fails_without": "instant-speed activations in the P21 menu / proliferate reaching age_counters."
+    },
+    {
+      "what": "Duel: an upkeep Comet Storm opens the opponent's AfterCast window (a Counterspell can counter it).",
+      "fails_without": "the duel cast hook on the upkeep cast path."
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Paradox Haze (P17, implemented on wip/ctl-premerge): Braid joins the additional-step re-trigger set; the deck's core engine",
+    "Varchild's War-Riders: same cumulative-upkeep loop (its gifts also join the P17 per-step set: a latent CR 500.8 gap)",
+    "Karn's Bastion (proliferate adds Braid age counters; instant-speed activation in the upkeep plan)",
+    "Every instant in this deck uses the P21 own-upkeep instant plan: Starstorm (cast + cycling), Comet Storm, Expansion // Explosion, Impulse, Lightning Bolt, Sphinx's Revelation, Cyclonic Rift, Enlightened Tutor (absorbs the existing upkeep tutor window), Raugrin Triome cycling",
+    "Blue Lifegain/scroll-rack.json (its upkeep ACTIVATION window is the same P21 menu)",
+    "Semblance Anvil (P13): an imprinted instant makes every instant {2} cheaper, which enlarges every upkeep X",
+    "README-B SC2 = this draft's P21 own-upkeep instant plan (one core; agent B's Karn's Bastion TapProliferate, Sphinx's Revelation and Drown in Dreams X must be in its menu); README-B SC3 (ApplyProliferate already increments age_counters) and its engine item 3 (ProliferateCandBeneficial admits Braid's add-mana age counters: the same soundness as AgeCounters MoreDominates here)"
+  ],
+  "risks": [
+    "P21 is the deck's single largest item and touches the most delicate code (UpkeepTail ordering, the BoundaryFan, P17's per-step ordinal stream). Do the generalisation as a pure refactor of the tutor window first (byte-identical on every tutor deck), then widen the menu.",
+    "Leaf valuation: if the rollout's beyond-horizon upkeep playout does not spend the floating pool, Braid (and Paradox Haze in this deck) score as blanks at every shallow depth and the search will never cast them.",
+    "Mana-pool kinds: the {R} must land in the ordinary floating pool and be payable by every cost path (ManaPayment, ManaOracle snapshots) inside the upkeep; the prepay/joint-bill machinery assumes main phases -- audit that a floating upkeep pool is not double-counted (the HumanPlay DrawXCandidates comment warns the enumerator's max_affordable already counted the floating pool twice once).",
+    "Width: a large Braid (age 10+) with Paradox Haze gives two upkeep plans a turn with big pools; X fans with the generic max-X rule stay one variant per cast, but multi-cast sequences multiply. Price the upkeep frame through ChargeDecisionUnits (a price, never a cap) if the census shows it.",
+    "The duel's S1 upkeep priority site (GameEngine.cpp ~1206) sits AFTER P17's extra steps; if the P21 plan runs inside each step, make sure the S1 hook still fires once at the end of the upkeep and does not see a stale floating pool."
+  ]
+}

@@ -1,0 +1,244 @@
+=== I1 (2fb1076b4..d79a583d9)
+ad2b0ea62 dtippett-bot Counterspells Tier 1/2: WP-C1 caster-aware cost, WP-C2 Memory Lapse duel counter, WP-C3 countered responder resolution, 6 cards
+d79a583d9 dtippett-bot docs: Counterspells ledger -- integrator I1 rows and Stage 2b section
+=== ctl-routing (39638cb25..origin/wip/ctl-routing)
+883c4a58c dtippett-bot ctl-routing: own DecisionProvider per new control deck, name-keyed routing first
+717cd24f0 dtippett-bot ctl-routing: skeleton duel class per new control deck + registry/CMake
+0e899c10c dtippett-bot ctl-routing: ROUTING unit tests (test_ctl_routing.cpp)
+aee4043ac dtippett-bot ctl-routing: record the statically read before-routing of all sixteen lists
+6fcc944c6 dtippett-bot ctl-routing: wrap the duel skeleton headers' comments
+32be41d1f dtippett-bot ctl-routing CI fix: FAIL("...", folder) -- doctest's mb * __VA_ARGS__ does not take a + expression
+e322be24e dtippett-bot ctl-routing CI fix: the deck-walk floor is 70 (decks/ holds 80 lists, not 90+)
+=== ctl-w1-2 (39638cb25..origin/wip/ctl-w1-2)
+b8fd861b7 dtippett-bot W1-2 E2: a tap ping's damage carries its source -- deathtouch / lifelink (LKI) and the Curiosity draw
+62be7f951 dtippett-bot W1-2 E1+PG3: the tap ping is a searched action (target any); end sweep is a fold only vs the passive opponent
+63a51364b dtippett-bot W1-2 PG5: Basilisk Collar + Gorgon's Head (equip_grants_deathtouch)
+1c99eaf5e dtippett-bot W1-2 Goblin Sharpshooter (+ Razorfin / pinger / Curiosity brackets)
+4a015e0d5 dtippett-bot W1-2 Chandra's Spitfire (opp_noncombat_damage_self_pump_power) + its face-ping timing reader
+eff29fde7 dtippett-bot W1-2 Master of Cruelties: attack-alone (searched set) + unblocked set-life trigger
+03e579af8 dtippett-bot W1-2 Ajani Vengeant: freeze_target_permanent / damage_any_gain_life / destroy_lands_target_player
+475543bc7 dtippett-bot W1-2 Sorin the Mirthless: look_top_take_pay_life_mv (searched take/leave) + vampire_token_23_flying_lifelink
+b3a3a74fb dtippett-bot W1-2 Ob Nixilis Reignited: draw_lose_life / destroy_target_creature / emblem_draws_lose_life
+512482abd dtippett-bot W1-2 Narset, Parter of Veils: each_opponent_draw_cap_per_turn + look_take_dig (searched pick)
+25129649d dtippett-bot W1-2 CI fix: sizeof(GameState) 1896 -> 1920 (Player +8 x 2, deck_has_attack_alone +8)
+25947c1e3 dtippett-bot W1-2 CI fix: the three new tests that failed on Windows
+b9f6c62a3 dtippett-bot W1-2 CI fix: keep the Sharpshooter self-target offered (no proof it is dominated); the test expects {11, 13}
+=== ctl-w1-3 (39638cb25..origin/wip/ctl-w1-3)
+1002f1b33 dtippett-bot W1-3 E15: Fatal Push / Drown destroy runs the dies cascade; Swords / Path exile fires leave triggers
+7835f0cf9 dtippett-bot W1-3 E9: dynamic burn amounts read the caster (DynamicBurnAmount), not the active player
+992a36740 dtippett-bot W1-3 E8: Skred's target is a searched fixed-burn pin (one variant per legal creature)
+2fdbc30f5 dtippett-bot W1-3: Go for the Throat + Rend Flesh (Fatal Push family: any-MV + nonartifact / non-subtype restrictions)
+b379e86ce dtippett-bot W1-3: Consuming Corruption + Ire of Kaminari (dynamic burn amounts for the caster)
+77c7403be dtippett-bot W1-3: Mutilate (all creatures -X/-X, X = the caster's Swamps at resolution)
+6ec43f9ec dtippett-bot W1-3: Flow of Knowledge (draw per Island the caster controls, then the searched discard-two fan)
+51897a317 dtippett-bot W1-3: Timely Reinforcements (two intervening conditions in ApplyCastCreatesTokens)
+b7de8a448 dtippett-bot W1-3: Approach of the Second Sun (per-game named cast count, win on a second cast from hand, else 7th from the top + 7 life)
+836fe5996 dtippett-bot W1-3: Imperial Recruiter (tutor_max_power, the printed-power twin of tutor_max_toughness)
+78ae65b74 dtippett-bot W1-3: Debt to the Deathless (drain_x_each_opponent_multiplier, X searched over the whole range)
+756a78ad7 dtippett-bot W1-3: Increasing Ambition (tutor_count_if_cast_from_graveyard: the flashback cast's searched two-card package)
+ad5a66bd4 dtippett-bot W1-3: Creeping Renaissance (gy_return_all_of_chosen_type: the type is a searched cast pin)
+67a3455a0 dtippett-bot W1-3: Pack Hunt (tutor_same_name_as_target_count: the target creature's name class is a searched pin)
+707dd24b3 dtippett-bot W1-3: Silundi Vision + Peer Through Depths (cast_dig_count/types/bottom_random: the cast look-take dig)
+bdc84cec0 dtippett-bot W1-3: classify every new W1-3 param in audit_viewer_decisions (MANIFEST / INERT / MAINPHASE)
+f40f54175 dtippett-bot W1-3 CI fix: three new tests read the wrong thing
+=== ctl-w1-4 (39638cb25..origin/wip/ctl-w1-4)
+7218f558d dtippett-bot E3 (W1-4): the unpinned enter-as-copy cast is replaced by searched same-line RANK variants; a gone named source declines
+036012fc9 dtippett-bot E24 (W1-4): an enter-as-copy no longer copies the source's layer-4 type-static grants
+d1747c333 dtippett-bot E12 (W1-4): a counted landfall payload reads the board as the land entered (Karoo bounce, fetch crack-on-play)
+7cb70d3ea dtippett-bot E13 (W1-4): the drop re-arm pass cap no longer binds while a land drop is open
+b9ab63d9f dtippett-bot E22 (W1-4): cumulative upkeep age counters go through the counter doubler
+1edb0dfa1 dtippett-bot W1-4 Field of the Dead: landfall Zombie behind the seven-names intervening if
+b8c5163d9 dtippett-bot W1-4 copy plumbing (WIP): type-filtered enter-as-copy (enter_as_copy_of_types, copy_adds_types)
+74c22f322 dtippett-bot W1-4: classify the batch's new params for audit_viewer_decisions (copy source = main_phase decision; Field count, copy exception = inert)
+a68e32c50 dtippett-bot W1-4 Copy Artifact + Sculpting Steel: the rollout's noncreature enter branch makes the copy swap (lockstep with EnterBattlefield)
+c667250e0 dtippett-bot W1-4 Nightmare: pt_equals_lands_you_control_subtype (live Swamp count on both axes)
+f9aea2f24 dtippett-bot W1-4 Phyrexian Arena, Squee, Assemble the Legion: upkeep triggers in both worlds
+c2483359d dtippett-bot W1-4 Alhammarret's Archive: draw_doubler in the one draw primitive + lifegain_multiplier 2
+dd78374f9 dtippett-bot W1-4 Murmuring Bosk: tap_painless_produces (the intrinsic Forest {G} is painless) + the Treefolk reveal entry
+3fdb5c3af dtippett-bot W1-4 artifact activations (mechanism): five PermAbilityModes for Shrine of Burning Rage, Ratchet Bomb, Tormod's Crypt, Aetherflux Reservoir
+75b3dcc9b dtippett-bot W1-4 Shrine of Burning Rage: card + tests (upkeep / red-cast charge, searched-target sacrifice damage)
+79f463cab dtippett-bot W1-4 Ratchet Bomb: card + tests (tick / detonate, the MV = X destroy set on both sides, X = 0 tokens)
+b00979339 dtippett-bot W1-4 Tormod's Crypt: card + tests (searched target player, the empty/empty identity fold, self target exiles the Crypt)
+4eeedfd3a dtippett-bot W1-4 Aetherflux Reservoir: card + tests (per-spell cast lifegain, pay-50 damage gated on life >= 50, rollout kill)
+d3421363c dtippett-bot W1-4 Aetherflux: never offer a 50-life payment that leaves us at 0 or less (self-kill fold; goldfish has no own death)
+7e6d05b16 dtippett-bot W1-4 Atemsis, All-Seeing: loot on the Magus TapDraw route + the six-mana-value reveal alt-win
+5b6e8faa9 dtippett-bot W1-4 Thalia and The Gitrog Monster: searched attack-trigger sacrifice (fling pin) + extra land drop
+1b8d447cc dtippett-bot W1-4 Lashwrithe (WIP, no card yet): +1/+1-per-Swamp equip scaler and living weapon
+7a07b8b02 dtippett-bot W1-4 Lashwrithe: the {B/P}{B/P} equip (full equip cost + Phyrexian twins on Equip), card + tests
+b126c4e02 dtippett-bot W1-4 E3b: an Aether Vial put of Phantasmal Image takes a SEARCHED copy pick
+1eadb0654 dtippett-bot W1-4 E3b: the Pirates/Merfolk Vial-Image test skips the put's decline variant (now one of its searched pins)
+13de097a9 dtippett-bot W1-4 CI fixes: classify Field of the Dead's landfall keys (SelfGuard); fastbond test follows E13; E12 test counts the Swarm copy as the Insect token it is
+a435bcc7e dtippett-bot W1-4 CI fixes: test compile errors (MSVC)
+f367acd6f dtippett-bot W1-4 CI fixes: two test-side dangling references
+=== ctl-p1a (39638cb25..origin/wip/ctl-p1a)
+e01542d84 dtippett-bot P1a: typed destroy-target route (spells half) -- DestroyTargetSpec, searched target fan, resolver + did-it-resolve signal
+9cbdd04be dtippett-bot P1a: doctests for the typed destroy-target route (test/unit/test_ctl_p1a.cpp)
+aa10b9576 dtippett-bot E4 (rides in with P1a): search Shriekmaw / Acidic Slime's mandatory ETB target in the goldfish
+60a6637ba dtippett-bot P1a CI fix: SigBucket gains back() for the graveyard cast's #DV pin suffix (MSVC C2039)
+499622b29 dtippett-bot P1a CI fixes: three tests follow the batch's intended behaviour
+=== ctl-p1b (60a6637ba..origin/wip/ctl-p1b)
+e4b7895ee dtippett-bot P1b: typed destroy-target ACTIVATIONS -- Strip Mine / Wasteland, Sylvok Replica, Gorilla Shaman (engine)
+4c81219c3 dtippett-bot P1b: typed destroy-target COMBAT TRIGGERS -- Trygon Predator, Deus of Calamity, Sword of Sinew and Steel (engine)
+8460d5e9d dtippett-bot P1b: cards.json -- Strip Mine, Wasteland, Gorilla Shaman, Sylvok Replica, Trygon Predator, Deus of Calamity, Sword of Sinew and Steel
+15b288847 dtippett-bot P1b: DestroyTargetOptions land order -- an opposing fetchland sorts LAST (ORDER only; USER question)
+ac80aac49 dtippett-bot P1b: E4 remainder -- searched sacrifice-outlet destroy target (Fulminator Mage, Curious Farm Animals) + Foundation Breaker outside the duel
+28a37a861 dtippett-bot P1b: doctest test_ctl_p1b.cpp (prefix 'P1b ') + CMake registration
+51a4c37c3 dtippett-bot P1a CI fixes: three tests follow the batch's intended behaviour
+3e0d246f1 dtippett-bot P1b CI fix: the combat destroy fan test fans a real idle base plan (SubdecisionAxesForTest, the Harbinger dig test's route)
+=== ctl-p9 (39638cb25..origin/wip/ctl-p9)
+54fbfdcad dtippett-bot P9: regeneration shield core (CR 701.15) -- consumed at every destroy / lethal-damage chokepoint, both players
+3e4148ced dtippett-bot E17: Kami of False Hope's combat-damage prevention yields to "damage can't be prevented"
+898f321d7 dtippett-bot E16: regeneration for both players, in and out of combat (duel response menus, removal from combat)
+40be25c0a dtippett-bot P9: shield-aware keys and equality at the temp_evasion mirror sites the first pass missed
+=== ctl-p2 (39638cb25..origin/wip/ctl-p2)
+37a427283 dtippett-bot P2 destroy all: destroy_all_types mask + ResolveDestroyAll (both worlds), pre-float DF/DN axis, Elspeth +1/-3/-7 effects, Porphyry least-power destroy half, duel predicates
+caa938fbf dtippett-bot P2 cards: Wrath of God, Day of Judgment, Jokulhaups, Ruination, Elspeth Sun's Champion, Porphyry Nodes (partial: destroy half; upkeep is P17)
+f7a5f4559 dtippett-bot P2 tests (test_ctl_p2.cpp, 'P2 ' prefix) + Farewell's exile-mode bodies for P4 (not wired; no card entry)
+=== ctl-p11 (39638cb25..origin/wip/ctl-p11)
+69ccbca67 dtippett-bot P11 cast lock: CastLocked predicate at every cast route, per-player cast/no-attack masks, Orim's Chant (+ Oriss lock effect)
+13bdea1d5 dtippett-bot P11 duel: Orim's Chant responder menu (ChantOptions), locked casts dropped from every duel counter/response menu (DropLockedCasts), FovPayable honours the lock
+c0ab3ee3f dtippett-bot P11: register cast-lock params (viewer audit MANIFEST/INERT/DEFERRED, control card class lock_piece)
+6b512ba17 dtippett-bot E18: Ranger-Captain of Eos's noncreature lock routed through CastLocked (free casts no longer bypass it)
+f43908f28 dtippett-bot E19: a kicked cast books the PRINTED mana value in the executor and the duel spell facts
+799de3933 dtippett-bot P11 unit tests (test_ctl_p11.cpp, prefix 'P11 '): predicate, enumeration, free casts, suspend, attacks, executor/rollout lockstep, keys, duel menus, E18, E19
+d73231faf dtippett-bot P11 CI fix: pass AvailableManaPool's skip explicitly (the default lives in ManaPayment.h, not included)
+174acee37 dtippett-bot P11 CI fix: Orim's Chant lists no 'Kicker' keyword (the loader has none; kicker is param-modelled)
+=== ctl-p10 (40be25c0a..origin/wip/ctl-p10)
+0d321918d dtippett-bot P11 cast lock: CastLocked predicate at every cast route, per-player cast/no-attack masks, Orim's Chant (+ Oriss lock effect)
+b3b7d1e0b dtippett-bot P11 duel: Orim's Chant responder menu (ChantOptions), locked casts dropped from every duel counter/response menu (DropLockedCasts), FovPayable honours the lock
+d792d2590 dtippett-bot P11: register cast-lock params (viewer audit MANIFEST/INERT/DEFERRED, control card class lock_piece)
+5cbcba172 dtippett-bot E18: Ranger-Captain of Eos's noncreature lock routed through CastLocked (free casts no longer bypass it)
+0c6319eb4 dtippett-bot E19: a kicked cast books the PRINTED mana value in the executor and the duel spell facts
+1e10188ed dtippett-bot P11 unit tests (test_ctl_p11.cpp, prefix 'P11 '): predicate, enumeration, free casts, suspend, attacks, executor/rollout lockstep, keys, duel menus, E18, E19
+dd197e082 dtippett-bot P10 grandeur core: PermAbilityMode::Grandeur / GrandeurLandSearch / TapBounceMvX, PayGrandeurCost, searched target player + count in both worlds
+5754b84b1 dtippett-bot P10 grandeur cards + registry: Linessa, Korlash rows; Oriss bracket; viewer manifest + control classes
+0993f7186 dtippett-bot P10 grandeur unit tests (test_ctl_p10.cpp)
+4d178dc3f dtippett-bot P11 CI fix: pass AvailableManaPool's skip explicitly (the default lives in ManaPayment.h, not included)
+4762dfa8f dtippett-bot P11 CI fix: Orim's Chant lists no 'Kicker' keyword (the loader has none; kicker is param-modelled)
+=== ctl-p20 (39638cb25..origin/wip/ctl-p20)
+c29446035 dtippett-bot P20: opponent-discard card data -- CardParams (discard_target_player, opp_discard_random[_x], reveal_hand_choose_*, each_other_player_discards, draw_per_card_discarded) + Hymn to Tourach, Mind Twist, Thoughtseize, Inquisition of Kozilek, Syphon Mind
+97aba52f7 dtippett-bot P20: free-turn lock for opponent discard (USER Q6 defaults: trait IN, veto ON)
+1507dc35c dtippett-bot P20: opponent discard resolvers + search axes (Hymn, Mind Twist, Thoughtseize, Inquisition, Syphon Mind)
+90eff1e26 dtippett-bot P20: unit tests (test_ctl_p20.cpp, 'P20 ' prefix) + <functional> include, post-pass comment
+57c7726f2 dtippett-bot P20 CI fix: key the reveal-and-choose pick (#OD) in both plan signatures
+=== ctl-p3 (39638cb25..origin/wip/ctl-p3)
+f4a415ff7 dtippett-bot P3 helper: central LoseLife / PayLife / CanPayLifeNow + per-player this-turn locks (GameState::turn_player_locks)
+599639979 dtippett-bot P3 migrate: 84 raw life decrements -> LoseLife (72 loss/damage) or PayLife (12 costs)
+7a8803600 dtippett-bot P3 game-end lock: 'can't lose the game / can't win the game this turn'
+5f0466446 dtippett-bot P3 CR 119.8: a player who can't lose life can't pay life
+e90af6925 dtippett-bot P3 card: Everybody Lives! (Boros Control)
+d3f1f5a13 dtippett-bot P3 tests: test/unit/test_ctl_p3.cpp ('P3 ' prefix) -- helper identity + per-player lock, untap reset, key fold, ApplyLoseLife / Grim Tutor identity, armed SBA, damage dealt-not-lost, game-end lock, CR 119.8, Everybody Lives! resolver and rollout == executor
+93f3b2bdf dtippett-bot P3 CR 119.8 follow-up: the second opponent-fetch gate; CrackFirstSources uses its own state name
+b0e5d560d dtippett-bot P3 tests: the executor == rollout case resolves the stack (TakeTurn's callback was a no-op, so the instant never resolved)
+=== ctl-p6 (39638cb25..origin/wip/ctl-p6)
+fd4c1c72e dtippett-bot P6 (1/n): graveyard land-drop source -- params, deck stamp, shared predicates, PlayLandFromGraveyard, Plan/Action/LineSpec land_from_gy threaded through TurnSolver (enumeration GY group, breakpoint site-10 twins, keys, greedy ranker)
+259061319 dtippett-bot E14 (P6): the position keys fold graveyard LAND names under the play-from-graveyard permission
+d99c9837f dtippett-bot P6 (2/n): executor twins + main.cpp landgy= / JSON
+1eb206c0b dtippett-bot P6 (3/n): viewer -- graveyard land drop (landgy=)
+acd0320fe dtippett-bot P6 (4/n): Icetill Explorer landfall self-mill (landfall_mill_self)
+a8820016b dtippett-bot P6 (5/n): cards -- Crucible of Worlds, Icetill Explorer
+65d5e4de3 dtippett-bot E23 (P6): Kaldring graveyard play -- premise audited, comment only
+f769f9336 dtippett-bot P6 (6/n): unit tests -- test_ctl_p6.cpp (prefix P6)
+=== ctl-w1-5 (d79a583d9..origin/wip/ctl-w1-5)
+31d632fde dtippett-bot W1-5: Muddle the Mixture, Foil, Academy Ruins; W0c Witch's Cottage, Jwari Disruption
+78dffdd1e dtippett-bot W1-5: unit tests (test_ctl_w1_5.cpp, prefix 'W1-5 ')
+160a8fe56 dtippett-bot E25: AnswerOptions reads the answered spell's X (duelresp::Option::spell_x)
+e08168b30 dtippett-bot W1-5 tests: Jwari Disruption needs two Islands ({1}{U}); Foil's 'nothing in X's view' checks the applied view
+=== ctl-p4 (d79a583d9..origin/wip/ctl-p4)
+2e3e398b8 dtippett-bot P4 modal mode-mask core: ModalPlan/ModalMode, modal_modes params, (Entwined) face, EnumerateModalPlans + ResolveModalSpell (executor + rollout lockstep), CollectActions plan variants, signatures, labels
+94b33341c dtippett-bot E21: Tooth and Nail's entwine priced off the synthesized (Entwined) face (reductions on printed + {2}, CR 601.2f)
+3884d36f4 dtippett-bot P4 duel: modal spells as response options (every plan at AfterCast incl. counter subsets; non-counter plans at draw/combat/end windows; fog before damage) and as own-turn counter answers; ModalWindows
+c48be21c5 dtippett-bot P4 cards: Cryptic Command, Archmage's Charm, Sublime Epiphany, Dawn Charm (regenerate gated on P9), Promise of Power (entwine face), Farewell (P2's exile bodies, ported); viewer-audit + field-audit registration
+04d57d57d dtippett-bot P4 tests: test_ctl_p4.cpp (params, entwine face, E21 face cost, enumeration folds, resolver per mode incl. 608.2b, CollectActions variants, executor == rollout per Cryptic plan, duel menus/answers); seam CastModalFromHand
+1ece89e8d dtippett-bot P4 tests: CAPTURE a named plan key (no temporary)
+bc8d7816e dtippett-bot P4 tests: compile fixes (CI run 51680236120)
+=== ctl-p5 (1ece89e8d..origin/wip/ctl-p5)
+eb96b2321 dtippett-bot P5 core: the graveyard-cast route (reserved sources: printed flashback with riders, Snapcaster grant, aftermath), EmitGyCastVariants fans modes + burn targets on every graveyard cast (closes P4's default-mode gap), exile by cast mode in both worlds, exact-copy pick, Gearhulk exile_if_to_graveyard flag, grants state + clears + sim-key fold
+879bfb26a dtippett-bot P5: Snapcaster grant resolution, Gearhulk recast pin helpers + ETB record
+71cfc47e0 dtippett-bot P5: Gearhulk recast in both worlds, Snapcaster/Gearhulk searched variants, site-9 keys, P5 signature keys
+3ee5cbd35 dtippett-bot P5: delve (Treasure Cruise / Dig Through Time): shared cost helpers, searched count + exile multiset, both worlds
+d35758771 dtippett-bot P5: Commit // Memory engine half (fixed-depth tuck with own targets, Memory wheel in both worlds, aftermath link check, ZoneManaValue)
+2fafa2273 dtippett-bot P5 data: Snapcaster Mage, Torrential Gearhulk, Treasure Cruise, Commit // Memory + Memory (cards.json, Scryfall reference, divergence allowlist), audit registration
+c243d7526 dtippett-bot P5 tests: test_ctl_p5.cpp (no default mode on any graveyard cast, grants, Snapcaster/Gearhulk pins, lockstep grant/recast/delve, aftermath + wheel, Commit fixed tuck) + seam CastWithRidersForTest
+aaf5ca7e5 dtippett-bot P5: Dominance size-history note for flashback_grants (not folded: empty at clean boundaries); duel wire carries exile_if_to_graveyard
+2ae309e47 dtippett-bot P4 tests: compile fixes (CI run 51680236120)
+acf1e70e6 dtippett-bot P5: GameState size 1920 -- flashback_grants placed after an int (exactly +24 on MSVC and GCC)
+0dbbf60f1 dtippett-bot P5: Commit's fixed-depth tuck reaches its emitter; grant-cast test pays Nourish with Forests
+=== ctl-p8 (d79a583d9..origin/wip/ctl-p8)
+21ad09d79 dtippett-bot P8: opponent-choice packages module (RevelationPackages generalised, OpponentChoice.h)
+20ddc978f dtippett-bot P8 cards: Intuition, Gifts Ungiven, Fact or Fiction (cards.json + scryfall_reference) and viewer wiring
+5e3f66f63 dtippett-bot P8 tests: test_ctl_p8.cpp (params, W0 resolutions, policy swap points, emission waves, lockstep, wave-1 completeness)
+242d9845a dtippett-bot P8 tests: CardTemplate::None is the custom template
+282a94da8 dtippett-bot P8 tests: the lockstep test names its pin, plan and both worlds' hands/graveyards on failure
+a6ba928e6 dtippett-bot P8 tests: the lockstep test hands the executor the rollout's recorded plan and runs the real turn
+=== ctl-p13 (d79a583d9..origin/wip/ctl-p13)
+fe4ea99ea dtippett-bot P13: one spell-cost-reducer predicate family (byte-identical refactor)
+173cfae74 dtippett-bot E10 (P13): PushFreeCast honours a searched free-cast burn target and scry pin
+383c7a4f1 dtippett-bot P13: Semblance Anvil + the shared per-permanent hand imprint (Isochron Scepter imprint half)
+f487723d1 dtippett-bot P13: Isochron Scepter copy-cast activation (PermAbilityMode::ImprintCopyCast)
+29f59815d dtippett-bot P13: unit tests (test/unit/test_ctl_p13.cpp)
+33622c77d dtippett-bot P13 tests: StackEntry::tutor_target is a std::string (no .str()) -- CI run 51684478415
+d080979c0 dtippett-bot P13: Semblance Anvil ranks before the Warchief in the canonical cast order (7 < 8)
+=== ctl-p12 (29f59815d..origin/wip/ctl-p12)
+36aef7ca5 dtippett-bot P12: spell copy -- generic Isochron cast copy, spell replicate, P13 signature fix (uncompiled)
+ac9644800 dtippett-bot P12: Shattering Spree card data (spell_replicate_cost {R}; destroy resolver = P1a hook) + audit manifest row
+64c1ebfbe dtippett-bot P12: tests (test_ctl_p12.cpp, prefix 'P12 '), seam CastReplicatedFromHand, P13 test updated for the generic route
+03fbec351 dtippett-bot P12: spell_copy_pins producer list in both worlds (P19/Jaya hook) + docs/design/spell-copy-p12.md
+5ccf14e74 dtippett-bot P12: replicate post-pass checks the FV pin before the def lookup (hot path)
+7ccdc6a4b dtippett-bot P12 tests: the cast-copy decoder's failure sentinel is the empty card name / null def
+8506520b1 dtippett-bot P13: Semblance Anvil ranks before the Warchief in the canonical cast order (7 < 8)
+=== ctl-p14 (39638cb25..origin/wip/ctl-p14)
+a196c007d dtippett-bot P14: Enchant-player Auras -- Curse of Death's Hold, Curse of Misfortunes, Overwhelming Splendor, Paradox Haze
+b80e905d0 dtippett-bot P14: unit tests (test_ctl_p14.cpp, -tc='P14*')
+=== ctl-p15 (39638cb25..origin/wip/ctl-p15)
+b4b9890e8 dtippett-bot P15 data: Humility, Living Plane, Mycosynth Lattice, Liquimetal Coating / Torque, Urborg, Yavimaya
+57232bd61 dtippett-bot P15 engine: layers 4 / 6 / 7b in the type-statics refresh, timestamps, ability-loss twins, land sickness, land-type and any-colour grants
+5277777ea dtippett-bot P15: Liquimetal Coating / Torque TapGrantArtifact searched target
+d3c4661eb dtippett-bot P15 tests: Humility, Living Plane, Lattice, Liquimetal, Urborg/Yavimaya, CR 613.7 order, byte-identity guard (uncompiled)
+6f2a4e033 dtippett-bot P15 fix: sizeof(Permanent) 336 -> 344 (Dominance.h + DuelWire.cpp)
+58f90c824 dtippett-bot P15 fix: build the Humility ability-loss twins after the card loop
+=== ctl-p16 (d3c4661eb..origin/wip/ctl-p16)
+fa0a5eda7 dtippett-bot P16 data: Pithing Needle, Karn, the Great Creator
+d6738ea52 dtippett-bot P16 engine: the single ActivationBlocked predicate, its sites, and Pithing Needle's searched name axis
+83059cf2e dtippett-bot P16 Karn, the Great Creator: searched +1 (up to one noncreature artifact, P/T = MV until your next turn) and -2 (wish from sideboard / own exile)
+a68b7292c dtippett-bot P16 duel menus: the activation check in every responder option that activates an ability
+bc66ff01e dtippett-bot P16 tests: test/unit/test_ctl_p16.cpp (12 cases, prefix P16) added to mtg-test
+56d4efa4e dtippett-bot P16 x P14 GLUE (REQUIRES wip/ctl-p14): Overwhelming Splendor's activation lock in the one predicate
+c02889c28 dtippett-bot Revert "P16 x P14 GLUE (REQUIRES wip/ctl-p14): Overwhelming Splendor's activation lock in the one predicate"
+c29340474 dtippett-bot P15 fix: sizeof(Permanent) 336 -> 344 (Dominance.h + DuelWire.cpp)
+244320a75 dtippett-bot P16: GameState size note for deck_ctl_layers / deck_act_statics (+0 bytes, the pad before scripted_attack_choose_mode)
+e4e23b861 dtippett-bot P15 fix: build the Humility ability-loss twins after the card loop
+=== ctl-p17 (b80e905d0..origin/wip/ctl-p17)
+73744086e dtippett-bot P17 E: Defense of the Heart upkeep axis -- no ordinal cap (kDothPinMaxOrd gate -> extension pin)
+429906d04 dtippett-bot P17: own-upkeep trigger set + searched order (CR 603.3b) + Paradox Haze additional upkeep steps
+17239f79a dtippett-bot P17 cards: Ivory Tower, Venser's Journal, Land Tax, The One Ring, Well of Lost Dreams, Scroll Rack (deferred); Paradox Haze step
+a48f9221b dtippett-bot P17: unit tests (test_ctl_p17.cpp, -tc='P17*')
+a07ec2b16 dtippett-bot P17 CI fix: test resets the library with Library{} (Library has no clear(); MSVC C2039)
+=== ctl-p17-p2 (a48f9221b..origin/wip/ctl-p17-p2)
+1556ccc8a dtippett-bot P2 destroy all: destroy_all_types mask + ResolveDestroyAll (both worlds), pre-float DF/DN axis, Elspeth +1/-3/-7 effects, Porphyry least-power destroy half, duel predicates
+c04b60435 dtippett-bot P2 cards: Wrath of God, Day of Judgment, Jokulhaups, Ruination, Elspeth Sun's Champion, Porphyry Nodes (partial: destroy half; upkeep is P17)
+58c9af620 dtippett-bot P2 tests (test_ctl_p2.cpp, 'P2 ' prefix) + Farewell's exile-mode bodies for P4 (not wired; no card entry)
+13d50d605 dtippett-bot P17 x P2 glue: Porphyry Nodes' upkeep destroy fires (P2's ResolveLeastPowerDestroy), tie searched on the upkeep axis
+89a39bce3 dtippett-bot P17 CI fix: test resets the library with Library{} (Library has no clear(); MSVC C2039)
+=== ctl-p7 (25129649d..origin/wip/ctl-p7)
+7210a3d9c dtippett-bot P7 reanimation core: searched graveyard-target route (Reanimate / Unburial Rites / Animate Dead / Dance of the Dead)
+d092b195c dtippett-bot E31 (P7): Unearth's target is searched -- ReanimateTargetIndex greedy pick -> the P7 reanimation pin
+84bfa07f1 dtippett-bot P7 card data: Reanimate, Animate Dead, Dance of the Dead, Unburial Rites (modelled); Buried Alive (P8 shape, inert alone); Soul of Innistrad (body; abilities deferred)
+fc708d9eb dtippett-bot P7 tests: test/unit/test_ctl_p7.cpp ("P7 " prefix) -- target list, fan, rollout == executor, Auras, Dance upkeep, E31
+5acebdd9c dtippett-bot P7: keep reanimation Auras out of the creature-host Aura injectors (illegal target class)
+df058d62a dtippett-bot P7 CI fix: SigBucket gains back() for the reanimation flashback's #RA pin suffix (MSVC C2039; same fix as P1a 60a6637ba)
+=== ctl-p18 (5ccf14e74..origin/wip/ctl-p18)
+3729686a2 dtippett-bot P18: CardParams (tap_discard_abilities, discard_trigger_*, copy_activated_ability_cost) + Permanent Monument mode bits with the full fold treatment
+d4f7f9554 dtippett-bot P18: madness INSTANTS -- CastFromMadness non-permanent branch (fixed burn pinned target, divided to face), MadnessPin::target / Action::madness_target searched on duel fans, provider MadnessBurnTargetDefault + MonumentModeDefault
+c01a80de3 dtippett-bot P18: TapDiscardAbility (Jaya Ballard / Plargg rummage) + Monument to Endurance discard trigger + Rings copy for the family -- searched ability x target x discard x madness x Monument x Rings, both worlds
+7f4f0cbbe dtippett-bot P18: Chandra Ablaze loyalty effects (+1 discard/red damage, -2 wheel, -7 graveyard burn casts)
+1b4a26634 dtippett-bot P18: cards.json + scryfall rows (Fiery Temper, Violent Eruption, Jaya, Plargg front face, Monument, Chandra Ablaze, Rings); viewer-audit manifest
+b6d669ca5 dtippett-bot P18: unit tests (test_ctl_p18.cpp, prefix 'P18 ') + CMake entry
+b72893aa7 dtippett-bot docs: control-decks-p18 design (model, deferrals, P5 hook, Jaya fan census, byte-identity audit, USER questions)
+f4f55ed18 dtippett-bot P18: Chandra -2 routes its madness pin to the named card's trigger (never another card's)
+=== ctl-p19 (5ccf14e74..origin/wip/ctl-p19)
+f94a25fe5 dtippett-bot P19: splice pack core -- SplicePack encoding, cost, cast gate, CR 608.2b fizzle, ResolveSplicedParts (both worlds), Puppetry tap/untap resolver, Ascension quest counter + copy count, no_mana_cost
+782102f88 dtippett-bot P19: splice pack enumeration (searched pack + per-part targets, priced via ChargeDecisionUnits), Puppetry target fan, Ascension copy-count fan, plan signatures, order-walk reveal check, viewer emit + subs; cards Glacial Ray, Psychic Puppetry, Evermind, Wear Away (P1 hook), Pyromancer Ascension
+cbd85795a dtippett-bot P19: record/replay carries the pack; spliced casts pay per cast in the prepay; untap parts credit their mana to the subset
+7c68d3877 dtippett-bot P19: unit tests (test_ctl_p19.cpp, P19 prefix) + docs/design/splice-p19.md
+5f348c571 dtippett-bot P19: StackEntry::splice_pack on the duel wire (StackEntryToJson / FromJson); GCC size assert 384 -> 392 (ESTIMATED: +8 for the InternedName between optional<int> and std::string; confirm at the local Linux build)

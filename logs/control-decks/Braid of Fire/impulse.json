@@ -1,0 +1,120 @@
+{
+  "name": "Impulse",
+  "scryfall": {
+    "mana_cost": "{1}{U}",
+    "type_line": "Instant",
+    "oracle_text": "Look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.",
+    "pt": null,
+    "rulings": "none returned by Scryfall; rules applied: the take is MANDATORY (no 'may'); with fewer than four cards you look at all of them and still take one; the taken card is not revealed (hidden from the opponent); the bottom order is the caster's choice."
+  },
+  "tier": "Tier 2 (small). The resolution is the shared CAST look-take dig (cast_dig_count / cast_dig_types: Silundi Vision, Peer Through Depths -- PerformLookTakeDig at EffectHandler.cpp ~1041 and its rollout twin at TurnSolver.cpp ~87846, the searched pick on Plan::etbdig_choice sized at TurnSolver.cpp ~108821) with the ANY-card filter Sea Gate Oracle uses (\"Card\"). The one gap: the cast route never passes `mandatory` -- Sea Gate Oracle's mandatory take (etb_dig_mandatory: never take nothing, the empty-ranking fallback, the same-name identity fold FoldSameNameDigRanks) exists only on the ETB route. One new bool `cast_dig_mandatory` passed at the two cast resolution sites and honoured by the cast-dig axis sizer. Bottom 'in any order' = look order (Peer's identity fold, see risks). Duel off-turn casting rides the W3 end-step own-instant window (OwnActionOptions; 'SelfInstantOptions not wired' per Peer's note). Upkeep casting with Braid mana rides P21. Nothing is Tier 4.",
+  "goldfish_behaviour": "A two-mana instant dig: take the best of the top four (Braid of Fire / Paradox Haze early, an X spell or Lightning Bolt for the kill later, a land when short), the other three to the bottom. Cast in a main phase with spare mana or -- the deck's typical line -- in our upkeep with Braid of Fire's floating {R} paying the generic part (P21; the {U} from a land), before the draw step. Note the information trade: an upkeep Impulse sees cards 1-4 and the draw takes card 5; a main-phase Impulse sees the draw first. With no floating upkeep mana the main-phase cast is weakly better in expectation (more information, same lands) -- which is why the P21 window only opens on a floating upkeep pool. Expansion can copy it (MV 2): a second dig.",
+  "duel_behaviour": "Same dig; the taken card enters our hand HIDDEN (Impulse does not reveal: the duel's hand-entry reason must be the private dig reason, not 'reveal' -- correct as the existing cast dig does it). It is the classic draw-go instant: hold mana for Muddle the Mixture / Lightning Bolt on the opponent's turn and, if unused, Impulse at their end step. That needs the W3 end-step own-instant window ('End-step own-instant window (draw-go)' row of the integration plan; OwnActionOptions offers instant draws via IsInstantDraw, which requires the DrawSpell template, so a cast-dig instant is not offered today). Can be countered (MV 2).",
+  "cards_json_entry": {
+    "name": "Impulse",
+    "mana_cost": "{1}{U}",
+    "types": [
+      "Instant"
+    ],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order. [cast_dig_count 4 + cast_dig_types [\"Card\"] (any card) + cast_dig_mandatory: the shared CAST look-take dig (PerformLookTakeDig, EffectHandler + apply_one lockstep) with Sea Gate Oracle's MANDATORY take (never nothing: an empty provider ranking falls back to the legal set; same-name looks fold, FoldSameNameDigRanks -- a sound identity fold). The pick is the SEARCHED etb-dig axis (Plan::etbdig_choice: every legal pick, no width cap). Fewer than four cards: look at all, still take one. 'In any order' -> look order: the bottom order is unobservable unless the library is drawn down to these cards (an identity fold, disclosed). The taken card is not revealed. Instant: castable in our upkeep with Braid of Fire's mana (own-upkeep instant plan). DUEL: the opponent's end-step cast needs the W3 own-instant window.]",
+    "template": "custom",
+    "parameters": {
+      "cast_dig_count": 4,
+      "cast_dig_types": [
+        "Card"
+      ],
+      "cast_dig_mandatory": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams beside cast_dig_count / cast_dig_types / cast_dig_bottom_random (~4255) + loader + kSafe",
+      "what": "Add `bool cast_dig_mandatory = false;` (the cast twin of etb_dig_mandatory). Loader: requires cast_dig_count > 0.",
+      "why": "Impulse has no 'may'; today every cast dig is a 'may' (Silundi, Peer)."
+    },
+    {
+      "file": "src/core/EffectHandler.cpp (~1041) + src/ai/TurnSolver.cpp apply_one (~87846)",
+      "function_or_struct": "the two cast-dig resolution calls",
+      "what": "Pass `def.params.cast_dig_mandatory` as PerformLookTakeDig's existing `mandatory` argument (after bottom_random, which already exists). Lockstep: both sites in the same change.",
+      "why": "PerformLookTakeDig already implements the mandatory take, the fallback and the same-name fold."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "the cast-dig axis sizer (~108821) and EtbDigCandidateCountNow-style sizing (~32664)",
+      "what": "When cast_dig_mandatory: apply the same `if (ranked.empty()) ranked = legal; FoldSameNameDigRanks(examined, ranked);` the ETB mandatory sizer applies, so the plan's etbdig_choice indexes exactly the list resolution uses; and do NOT emit a decline variant.",
+      "why": "An axis sized differently from its resolver indexes the wrong card (the comment at ~32664 states the invariant)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (W3 end-step own-instant window)",
+      "function_or_struct": "OwnActionOptions (~2759) / IsInstantDraw (~2512)",
+      "what": "Admit cast-dig instants (cast_dig_count > 0, no targets) at the EndStep window (and as a response when the hand is otherwise dead): cast through CastOwnInstantPay with the dig pick chosen by the owner (duelresp::OwnerChoose over the ranked looks, the put-back precedent in the same file). Shared with Silundi Vision / Peer Through Depths (their notes say 'SelfInstantOptions not wired').",
+      "why": "Draw-go is how a control deck uses Impulse."
+    },
+    {
+      "file": "P21 (shared)",
+      "function_or_struct": "own-upkeep instant plan",
+      "what": "Nothing card-specific: the cast (with its etbdig fan) joins the menu.",
+      "why": "Upkeep Impulse with Braid mana."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Which of the four cards to take",
+      "bucket": "existing dig chooser (role 'dig_take_one'; mandatory: the human's -1 takes the AI's pick, Sea Gate Oracle's behaviour)",
+      "wiring": "Existing; ScriptedEtbDig around the apply."
+    },
+    {
+      "choice": "Bottom order of the other three",
+      "bucket": "folded (look order), disclosed in the bracket note; no prompt",
+      "wiring": "None. If the USER wants the order asked it is the existing reorder prompt (README-A Q-BR4, default: fold)."
+    },
+    {
+      "choice": "When to cast (upkeep with Braid mana / main / opponent's end step)",
+      "bucket": "P21 upkeep prompt; main-phase cast; duel responder prompt",
+      "wiring": "See braid-of-fire.json (P21) and the W3 row."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "The pick",
+      "how searched": "Every legal pick (provider-ranked, same-name folded), Plan::etbdig_choice; no decline variant (mandatory)."
+    },
+    {
+      "decision": "Bottom order",
+      "how searched": "Not branched: identity fold while no reader reaches the bottom (see risks)."
+    },
+    {
+      "decision": "Cast timing",
+      "how searched": "Plan enumeration in mains and the P21 upkeep plan; the W3 window scorer on the opponent's turn."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Impulse with library [A, B, A', C, D] (A, A' same name): the axis has 3 picks (A, B, C), no decline; picking B puts B in hand and A, A', C on the bottom in look order; executor and rollout identical.",
+      "fails_without": "cast_dig_mandatory passed at both resolution sites + the sizer fold."
+    },
+    {
+      "what": "Library of 2 cards: Impulse takes one of the two, the other goes to the bottom.",
+      "fails_without": "the short-library path (min(count, size))."
+    },
+    {
+      "what": "Duel (W3): at the opponent's end step with {1}{U} open, the responder menu offers Impulse.",
+      "fails_without": "the OwnActionOptions cast-dig entry."
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Silundi Vision / Peer Through Depths (cast look-take dig; their duel end-step gap is the same W3 item)",
+    "Sea Gate Oracle (the mandatory take and same-name fold on the ETB route)",
+    "Braid of Fire / P21 (upkeep Impulse), Expansion (copies it: MV 2)",
+    "Muddle the Mixture's transmute (MV 2) can find Impulse",
+    "README-B SC1/W3 end-step own-instant window (draw-go)"
+  ],
+  "risks": [
+    "Bottom-order fold: this deck can draw very deep (Sphinx's Revelation and Explosion with a large Braid pool, Reliquary Tower). If a game draws down to the bottomed cards, the look-order fold has fixed an order a human would have chosen. Rare (the library is ~45-50 cards); disclosed, with the USER question Q-BR4 in README-A.",
+    "The cast-dig sizer and resolver must stay in lockstep under an earlier same-plan cantrip (the existing clamp comment)."
+  ]
+}

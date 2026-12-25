@@ -1,0 +1,98 @@
+{
+  "name": "Curtains' Call",
+  "scryfall": {
+    "mana_cost": "{5}{B}",
+    "type_line": "Instant",
+    "oracle_text": "Undaunted (This spell costs {1} less to cast for each opponent.)\nDestroy two target creatures.",
+    "pt": null
+  },
+  "tier": "Tier 2 (two small extensions of existing routes). (a) DESTROY TWO TARGET CREATURES: the P1a typed destroy-target route (DestroyTargetSpec / DestroyTargetLegal / ResolveDestroyTargetSpec, SpellEffects.h ~28000-28100 and ~50320) already carries n_max with an exact-vs-up_to flag and Force of Vigor's searched PAIR enumeration (DestroyUpToArtEnchOptions: each class, two members of one class, each pair of classes; pin 'FV<n>,<m>'). Needed: a Creature type bit (kDestroyTypeCreature = 1u<<4; bits 0-3 are Artifact/Enchantment/Land/Planeswalker, CardDatabase.h:41-46), a count param destroy_target_count (exact N; DestroyTargetSpecOf maps n_max = N, up_to = false), the pair options generalised from art/ench to any spec with the empty set and singletons removed for an exact spec, and per-target CR 608.2b in the resolver (ResolveDestroyTargetSpec is single-target today). The Fatal Push / Go for the Throat 'removal' family is single-target and has no pair axis, so P1a is the better host. (b) UNDAUNTED is NEW (grep: none): CR 702.125a 'costs {1} less to cast for each opponent' -> one more generic term in the reducer walk (EffectiveSpellCostImpl), amount = gamesetup::OpponentHeads() (1 in goldfish and the duel, 2 in 2HG), floored with every other reducer. NOTE: .claude/skills/mtg-rules.md's keyword table says 'for each opponent beyond the first' -- WRONG (the oracle reminder text and CR 702.125a say each opponent); fix the skill. Nothing is Tier 4.",
+  "goldfish_behaviour": "A faithful dead card: the passive opponent has no creatures, and 'two target creatures' needs two distinct legal targets (CR 601.2c / 115.3), which in goldfish can only be our own Saprolings -- destroying them is never useful, and the existing USER-approved S13 own-target prune keeps the search from offering it (a human is offered every legal pair). Reachable only as a draw (1 main copy) or by Cunning Wish (the side copy), which the provider orders last in goldfish. Cost {4}{B} (undaunted, one opponent); {2}{B} under one Semblance Anvil imprinting an instant; {B} under two.",
+  "duel_behaviour": "A two-for-one answer vs creature decks (Stompy, Merfolk; any Cyclone/EE creature threat). Own turn: an ordinary searched main-phase cast over target PAIRS (opponent classes; hexproof / shroud / protection from black respected by DestroyTargetLegal). Its real home is the other side's turn: after attackers are declared (kill two attackers) or at the end step -- the 'off-turn instant removal' family (integration plan §6 row, duel-stack-priority S4; Shattering Pulse and Go for the Throat wait on the same window). On resolution each target is re-checked: one illegal target (bounced, sacrificed, gained hexproof) -> the other is still destroyed; both illegal -> the spell does not resolve. Indestructible targets survive (the spell still resolved). OWN FILLER TARGET: with only ONE opposing creature the spell is castable only by also targeting one of ours (a Saproling) -- see the USER question; the S13 own-target prune as written would forbid it.",
+  "cards_json_entry": {
+    "name": "Curtains' Call",
+    "mana_cost": "{5}{B}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": ["Undaunted"],
+    "oracle_text": "Undaunted (This spell costs {1} less to cast for each opponent.)\nDestroy two target creatures. [P1a TYPED DESTROY-TARGET ROUTE with an EXACT count of two (destroy_target_types [Creature] + destroy_target_count 2): exactly two DISTINCT targets, required (CR 601.2c / 115.3: fewer than two legal creatures -> not castable), either side, read off each permanent's CURRENT types; hexproof / shroud / protection from black respected. The target PAIR is a SEARCHED cast axis (Force of Vigor's pair options without the empty set and singletons: two members of one identity class, or one of each of two classes; pinned 'FV<n>,<m>'); the provider restricts / orders only (the S13 own-target prune; human play is offered every pair). CR 608.2b: each target re-checked on resolution -- an illegal one is unaffected, the legal ones are destroyed together; both illegal -> the spell does not resolve. Indestructible creatures stay. UNDAUNTED (undaunted): {1} less generic per opponent (gamesetup::OpponentHeads(): 1 in goldfish and the duel, 2 in 2HG), inside the one reducer walk with Semblance Anvil etc., floored once (CR 601.2f). Instant speed: own main phases in goldfish (dead there: no opposing creatures); duel: own main phases now, the other side's combat / end step with the off-turn instant-removal window.]",
+    "template": "custom",
+    "parameters": {
+      "destroy_target_types": ["Creature"],
+      "destroy_target_count": 2,
+      "undaunted": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "kDestroyTypeCreature + destroy_target_count + undaunted",
+      "what": "constexpr kDestroyTypeCreature = 1u << 4; loader maps \"Creature\" in destroy_target_types to it. `int destroy_target_count = 1;` (JSON; >1 = exact N). `bool undaunted = false;`. Audit list; audit_card_fields MODELED keyword 'Undaunted'.",
+      "why": "Data hooks."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "DestroyTargetSpecOf / DestroyTargetLegal / the pair options / ResolveDestroyTargetSpec",
+      "what": "SpecOf: n_max = destroy_target_count. Legal: a creature test for the new bit (q.card.IsCreature() on the CURRENT characteristics: an animated land / manland / Karn-animated artifact counts; an Opalescence enchantment counts). Options: generalise DestroyUpToArtEnchOptions to DestroyTargetSetOptions(state, me, spec, src_colors) -- for Exact() with n_max = 2 emit only full-size sets (two members of one class, one member of each of two classes); keep FoV's output byte-identical. Resolver: loop over the pinned targets, re-check each (608.2b), destroy the legal ones together (one SBA pass), return 'resolved' iff at least one target was still legal. Unpinned (beyond horizon / d0): the provider's DestroyTargetPick extended to pairs (an ORDER over the options), never a pick in the window.",
+      "why": "Two targets, per-target 608.2b, searched pair axis."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (the typed-destroy fan, 'FV<n>' cast variants)",
+      "function_or_struct": "typed-destroy cast fan",
+      "what": "When spec.n_max == 2 && Exact(), emit one variant per full pair option, pinned 'FV<a>,<b>' (the FoV pin format; the replicated-cast pin splitter at ~53507 already understands it). No legal pair -> not castable. Plan signature: the pin (existing).",
+      "why": "Search the pair."
+    },
+    {
+      "file": "src/ai/ManaPayment.cpp EffectiveSpellCostImpl (reducer walk ~5120-5230) + the reducer stamp (GoldFishRunner StampDeckTraits IsSpellCostReducer)",
+      "function_or_struct": "undaunted term",
+      "what": "if (def.params.undaunted) generic_reduction += gamesetup::OpponentHeads(); applied to the spell itself (a self-reducer like affinity, not a board reducer), before the single floor. It is constant within a game, so no same-turn credit is needed; but the deck-level `deck_has_cost_reducer` gate must not skip the walk for a deck whose only reducer is undaunted (stamp it, or apply the self-term outside the gate). The duel: EffectiveSpellCostFor(caster) -> OpponentHeads() is 1 for either side.",
+      "why": "CR 702.125a."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp (S13 own-target prune for typed destroy)",
+      "function_or_struct": "own-target admission for EXACT multi-target specs",
+      "what": "PROPOSAL pending the USER (README-G Q): when fewer opposing classes than n_max are legal, admit our own classes as FILLER (each own class a separate variant: which Saproling / which own creature is still searched), ordered cheapest-to-lose first. Unchanged for single-target specs. Until the USER answers, the default proposed here is ON for exact multi-target specs only (otherwise the spell is unfindable against a single threat at any budget -- a completeness defect, not a prune).",
+      "why": "S13 was approved for single targets; an exact-2 spell with one enemy creature needs an own filler to be castable at all."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (off-turn instant-removal family, W3/§9)",
+      "function_or_struct": "AfterAttackers / EndStep removal options",
+      "what": "When the family lands (Shattering Pulse, Go for the Throat, Abrupt Decay), include exact-pair typed destroys: options per full pair over the active side's creatures (attackers first at AfterAttackers), pay with undaunted + Anvil via EffectiveSpellCostFor(caster), resolve through ResolveDestroyTargetSpec.",
+      "why": "Instant-speed removal is the card's duel play."
+    },
+    {
+      "file": ".claude/skills/mtg-rules.md (keyword table, 'Undaunted' row)",
+      "function_or_struct": "documentation",
+      "what": "Change 'Costs {1} less for each opponent beyond the first' to 'Costs {1} less for each opponent (CR 702.125a)'.",
+      "why": "The skill is the authoritative reference; its row is wrong and would lead an implementer to make the card cost {5}{B} in 1v1."
+    }
+  ],
+  "viewer_decisions": [
+    { "choice": "which two creatures", "bucket": "A", "wiring": "main_phase plan variants pinned 'FV<a>,<b>' (the FoV pair surfacing; board-click 'target' decision if the human re-picks). Human play unpruned (own targets offered)." },
+    { "choice": "when to cast (incl. opponent's combat / end step in the duel)", "bucket": "A", "wiring": "main_phase plans; duel_priority options when the off-turn removal family lands." }
+  ],
+  "search_decisions": [
+    { "decision": "target pair", "how searched": "one variant per full pair option over identity classes (FoV pair enumeration, exact-size only)." },
+    { "decision": "cast vs hold", "how searched": "action enumeration; do-nothing." }
+  ],
+  "tests": [
+    { "what": "Duel own turn, opponent with three creatures (two identical): variants = {A,A'} folded to one, {A,B}, ... exactly the full pairs; resolution destroys both.", "fails_without": "exact-2 pair options" },
+    { "what": "608.2b: one target bounced in response -> the other is destroyed and the spell resolved; both gone -> not resolved (graveyard, nothing happens).", "fails_without": "per-target re-check" },
+    { "what": "Cost: 1v1 / goldfish {4}{B}; 2HG {3}{B}; with one Semblance Anvil imprinting an instant {2}{B}.", "fails_without": "undaunted term (or the skill's 'beyond the first' reading)" },
+    { "what": "Only one creature on the battlefield (either side): not castable.", "fails_without": "exact-count legality" },
+    { "what": "Force of Vigor variants byte-identical (smoke on EE).", "fails_without": "generalisation changing up-to-N output" }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Force of Vigor (existing), Shattering Pulse / Smash / Ancient Grudge / Maelstrom Pulse / Abrupt Decay (premerge P1a + drafts): the typed destroy route and pin",
+    "Go for the Throat / Rend Flesh / Fatal Push (removal family): the off-turn instant-removal window in the duel",
+    "Semblance Anvil: discount",
+    "Affinity / Medallions: the reducer walk (undaunted is the first per-opponent self-reducer)"
+  ],
+  "risks": [
+    "Creature type bit read on CURRENT characteristics: Karn's +1, Liquimetal / Mycosynth / Opalescence animations make non-creature cards legal targets (correct), and a Maze-of-Ith-style land is not a creature unless animated.",
+    "kDestroyTypeCreature widens a uint8 mask that is folded into plan signatures / the sim key in places; check every reader treats unknown bits safely.",
+    "Undaunted in 2HG: OpponentHeads() = 2 is right for 2HG (two opponents), the goldfish 2HG decks never run this card anyway.",
+    "Black mana: ~6 black sources (Watery Grave, Dimir Aqueduct, Raffine's Tower, Inundated Archive, fetches into Watery Grave); fine, nothing to model."
+  ]
+}

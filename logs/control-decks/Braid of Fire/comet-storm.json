@@ -1,0 +1,138 @@
+{
+  "name": "Comet Storm",
+  "scryfall": {
+    "mana_cost": "{X}{R}{R}",
+    "type_line": "Instant",
+    "oracle_text": "Multikicker {1} (You may pay an additional {1} any number of times as you cast this spell.)\nChoose any target, then choose another target for each time this spell was kicked. Comet Storm deals X damage to each of them.",
+    "pt": null,
+    "rulings": "none returned by Scryfall; rules applied: targets must be DISTINCT (CR 115.3 'another target'); X and the kick count are chosen at cast (CR 601.2b/f), so a copy keeps both (CR 707.10); mana value on the stack = X + 2 -- kicker never changes it (CR 202.3); if some targets are illegal on resolution the rest are still dealt damage, if all are illegal it does not resolve (CR 608.2b)."
+  },
+  "tier": "Tier 2/3. The single-target cast is Tier 1 data (template direct_damage, targeting any, an {X} cost: the generic {X} DirectDamage enumeration and ResolveDirectDamage with x_damage_multiplier 1 -- 'a hypothetical X-bolt', CardDatabase.h:2735). MULTIKICKER is existing machinery (multikicker_cost: CardDatabase synthesizes 'Comet Storm (Kicked xK)' faces K = 1..kMaxMultikick=20, Action::kick_count, KickedFaceFor at both cast sites). NEW (Tier 2-3): the multikick PAYLOAD 'one more distinct target per kick, X damage to each' -- a searched TARGET SET on the cast (the P12 ReplicateTargetSets shape: every set of distinct targets drawn from identity classes, no cap but affordability) and one multi-target X damage resolver shared by both worlds. Duel off-turn casting rides the W3 {X}-burn responder family (IsInstantBurn excludes has_x). Upkeep casting with Braid mana rides P21. Nothing is Tier 4.",
+  "goldfish_behaviour": "The deck's main finisher with Explosion: cast in our upkeep out of Braid of Fire's floating {R} plus untapped lands (P21), or in a main phase, for X damage to the opponent's face. In a 1-head goldfish no kick ever helps: the only other legal targets are the opponent's spawn creatures (outcome-inert: they never attack or block) and our own face (pure loss) -- we have no creatures -- so K = 0 is a sound dominance fold there and X takes the generic max-affordable rule (face burn: a larger X never closes the game slower; a second instant in the same plan is found by plan order, since max_affordable is computed on the pool left at that point). 2HG goldfish: ONE kick is the line -- the second opposing head is a distinct legal target, so X+2+1 mana deals 2X to the shared team pool (the Crackle CRACKLE_OPP_FACE2 precedent); more kicks only reach spawns or us. Semblance Anvil imprinted with an instant reduces the generic part by 2 after X and kicks, i.e. +2 X. Expansion can copy it only while X <= 2 (MV X+2 <= 4), and for face damage that never beats spending the same mana on X (2X <= X+2 for X <= 2) -- the search sees that without a rule.",
+  "duel_behaviour": "Removal and reach in one card: X to the face plus one X to each of K distinct opposing creatures (Stompy's small creatures, Merfolk lords and islandwalkers, Burn's creatures) or planeswalkers; a hexproof creature (Slippery Bogle) is not a legal target (OpposingUntargetable). The (X, K, target set) trade-off is real: X=2 with K=2 kills three x/2 creatures for 6 mana where X=4 at one target kills one -- so in the duel X is a full searched range, not max-X. Instant timing: our upkeep (Braid mana, P21), our main phases, and -- once W3 lands -- the opponent's turn: after attackers (kill attackers, burn face), after blockers, end step (face or creatures). The opponent may counter it (AfterCast). Opalescence (EE): enchantments are creatures and so legal targets; our own animated Braid is a legal target too (excluded by the own-target fold, see search_decisions). Spell Snare / MV-based answers see MV X+2 (needs E19 fixed: kicked faces must not report the kicked MV).",
+  "cards_json_entry": {
+    "name": "Comet Storm",
+    "mana_cost": "{X}{R}{R}",
+    "types": [
+      "Instant"
+    ],
+    "subtypes": [],
+    "keywords": [
+      "Multikicker"
+    ],
+    "oracle_text": "Multikicker {1} (You may pay an additional {1} any number of times as you cast this spell.)\nChoose any target, then choose another target for each time this spell was kicked. Comet Storm deals X damage to each of them. [An {X} DirectDamage (targeting any, x_damage_multiplier 1) with multikicker_cost {1} (the synthesized 'Comet Storm (Kicked xK)' faces, K = 1..20, kick_count on the cast) and multikick_extra_targets: the kicked cast names K+1 DISTINCT targets, a SEARCHED target set on the cast (pin 'CS<t0>,<t1>,...': opponent face, a second opposing head in 2HG, creature/planeswalker card numbers), every set drawn from identity classes (interchangeable permanents folded, the ReplicateTargetSets shape), no width cap but affordability; X damage to each through ONE shared resolver (PerformMultiTargetXDamage, executor + rollout lockstep), deaths in a second pass; illegal targets on resolution are skipped and the spell does nothing only if all are illegal (CR 608.2b). Own face / own permanents are never offered (a sound dominance fold: nothing in the pool rewards damaging our own side). 1-head GOLDFISH: K = 0 is a sound fold (the only other targets are inert spawns) and X = max affordable; 2HG: K = 1 hits the second head. DUEL: X is a full searched range (X vs more targets); the opponent's-turn windows need the W3 {X}-burn responder family. Mana value on the stack is X + 2, kicks excluded (CR 202.3, E19).]",
+    "template": "direct_damage",
+    "parameters": {
+      "damage": 0,
+      "targeting": "any",
+      "multikicker_cost": "{1}",
+      "multikick_extra_targets": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / CardDatabase.cpp",
+      "function_or_struct": "CardParams MULTIKICKER block (~5498) + loader + the face synthesis",
+      "what": "Add `bool multikick_extra_targets = false;` (the payload: K extra distinct targets). Loader: requires multikicker_cost and template direct_damage with targeting any|creature|player. The synthesized '(Kicked xK)' faces copy it. Verify the face synthesis keeps the {X} pip (x_pips) and that the face's mana VALUE reads the printed cost (E19: 'Kicked faces report the kicked MV' -- must be fixed or Expansion's MV <= 4 test and Spell Snare read X+2+K).",
+      "why": "Joraga Warcaller (counters) and Galadhrim Brigade (squad tokens) are the only multikick payloads; neither adds targets."
+    },
+    {
+      "file": "src/core/GameState.h (StackEntry) + src/ai/TurnSolver.h (Action)",
+      "function_or_struct": "the target-set pin",
+      "what": "Carry the ordered target set on the cast: reuse StackEntry::tutor_target / Action's pin string with a new family 'CS<t0>,<t1>,...' where t is a card number or a face sentinel (the Crackle sentinels: -2 opponent face, CRACKLE_OPP_FACE2 the second head, -1 self -- self never emitted), with Encode/Decode helpers beside DestroyUpToArtEnchPin. The single-target cast (K = 0) keeps the existing direct_damage target fields (byte-identical for every other burn spell); only kicked faces carry a CS pin.",
+      "why": "The set must ride the plan into both resolvers and into the signature key; a count with a fixed order (Crackle's crackle_targets) is a greedy target pick, not a searched set."
+    },
+    {
+      "file": "src/core/SpellEffects.h",
+      "function_or_struct": "NEW PerformMultiTargetXDamage(GameState&, int controller, int x, const std::vector<int>& targets)",
+      "what": "For each target still legal (CR 608.2b: a gone card number or a now-hexproof creature is skipped): face -> LoseLife + MarkPlayerDealtDamage (the opponent's, or the shared team pool per head in 2HG); creature -> marked damage, planeswalker -> loyalty loss; then the second-pass deaths exactly as CrackleHitExtraTargets does (descending erase, unearth exile, OnCreatureDies / FireOppCreatureDies). On a reflection-armed deck route through the dmgrx pipeline as one damage event. Called from EffectHandler::ResolveDirectDamage and apply_one's DirectDamage branch when the cast is a kicked face of a multikick_extra_targets card.",
+      "why": "One resolver, lockstep by construction."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "CollectActions {X} DirectDamage branch + the multikick face fan + signature keys (#XV, kick_count fold ~23451, a new #CS key)",
+      "what": "For a multikick_extra_targets card: for each K in 0..Kmax where Kmax = min(20, |legal beneficial targets| - 1, what the pool affords after RR + X=1), for each target set of size K+1 from the classes [opp face], [second head in 2HG], [each identity class of opposing creatures/planeswalkers] (ReplicateTargetSets(classes, K+1) plus singletons), for each X in the provider's XCandidates for the face (cost X + 2 + K, reducers after), emit one CastFromHand with kicked/kick_count/the CS pin/chosen_x. The signature key must include the CS pin (two different sets must not fold). Own-side targets are not emitted (sound dominance fold, stated in the comment).",
+      "why": "Searched (X, K, set): no greedy target choice; 'do nothing' stays offered by the plan enumeration."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp",
+      "function_or_struct": "GenericProvider::XCandidates + a Comet-Storm-aware kick bound",
+      "what": "Goldfish (no duel hook, 1 head): the existing max-X rule and K = 0 only (K = 1 in 2HG) -- a sound fold given GoldFishRunner's inert spawns; DecisionUnpruned(XSpell) opens K and X. Duel: full X range 1..max per face (the Rolling Earthquake reasoning: every X spends a different share and trades against targets).",
+      "why": "Keeps goldfish width at one variant while the duel searches the real trade-off."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (W3 'Off-turn instant removal')",
+      "function_or_struct": "NEW XBurnOptions (beside BurnOptions ~808; IsInstantBurn ~72 excludes has_x)",
+      "what": "Offer {X} burn instants (Comet Storm, Explosion) at AfterAttackers / AfterBlockers / EndStep (and as a lethal face shot at any window): per payable (X, K, target set) over the ACTIVE side's creatures/face, the same resolver applied across the two duel states (the ResolveChainCopy / FixedBurnPin precedent for cross-state burn), scored by the window scorer. Human responders see every option.",
+      "why": "Most of the card's duel value is instant timing; today the duel never offers an {X} spell off-turn."
+    },
+    {
+      "file": "P21 (shared, see braid-of-fire.json)",
+      "function_or_struct": "own-upkeep instant plan",
+      "what": "Nothing card-specific; the cast fan joins the P21 menu.",
+      "why": "Upkeep Comet Storm out of Braid mana is the goldfish kill."
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "X",
+      "bucket": "existing X chooser (g_play_x_value_chooser)",
+      "wiring": "Asked at payment, every legal X."
+    },
+    {
+      "choice": "How many times to kick",
+      "bucket": "existing kicker/multikicker prompt (the Joraga Warcaller kick-count choice)",
+      "wiring": "Existing; bounded by affordability and the number of legal distinct targets."
+    },
+    {
+      "choice": "The K+1 distinct targets",
+      "bucket": "existing target prompt, asked K+1 times with already-chosen targets removed (any target: players, creatures, planeswalkers -- own included for a human; the fold only restricts the engine)",
+      "wiring": "Ask in TurnSolver apply_one / the cast path when HumanPlayActive, write the CS pin. The Crackle human subset chooser is the nearest existing UI."
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "X, kick count K, and the target set",
+      "how searched": "One cast variant per (K, set, X) in the duel; goldfish folds to K = 0 (K = 1 in 2HG) and max X. Identity classes fold interchangeable creatures (sound). Own targets never emitted (sound dominance fold while no 'damage to own permanent/face' payoff exists in the deck -- the fold must check that, e.g. by a deck trait, not assume it)."
+    },
+    {
+      "decision": "When to cast (upkeep with Braid mana / main / opponent's turn)",
+      "how searched": "P21 upkeep plan, main-phase plans, the W3 window scorer."
+    }
+  ],
+  "tests": [
+    {
+      "what": "Duel board: opponent face + three 2/2 creatures (two identical): Comet Storm with 7 mana enumerates (K=2, X=3) and (K=3, X=2) etc.; the identical pair is one class (sets {A}, {A,A'} not {A'}); executor and rollout agree that X=2, K=3, set {face, A, A', B} kills all three and deals 2 to the face.",
+      "fails_without": "multikick_extra_targets + the CS pin + PerformMultiTargetXDamage."
+    },
+    {
+      "what": "Partial fizzle: one targeted creature leaves before resolution; the other targets are still dealt X; with all targets gone the spell does nothing and goes to the graveyard.",
+      "fails_without": "the CR 608.2b handling in the resolver."
+    },
+    {
+      "what": "1-head goldfish: only K = 0 variants, max X at the face; 2HG: K = 1 at both heads deals 2X to the team pool.",
+      "fails_without": "the goldfish fold / the second-head class."
+    },
+    {
+      "what": "Mana value on the stack of 'Comet Storm (Kicked x3)' with X = 2 reads 4 (Expansion may copy it; the copy keeps X = 2 and K = 3 and may take new targets).",
+      "fails_without": "E19 (kicked face MV) and the P12 copy keeping kick_count."
+    }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Explosion (Expansion // Explosion): the other {X} any-target burn; same W3 XBurnOptions family and P21 upkeep use",
+    "Crackle with Power (face sentinels, second-head target in 2HG, the extra-target death pass to mirror)",
+    "Shattering Spree / P12 (ReplicateTargetSets: the distinct-target-set enumeration shape), Joraga Warcaller / Galadhrim Brigade (multikicker faces)",
+    "Expansion (copies it while X <= 2; the copy keeps X and K)",
+    "Braid of Fire / P21 own-upkeep instant plan",
+    "Semblance Anvil (P13 reducer after X and kicks)",
+    "E19 (kicked faces report the kicked MV) -- Orim's Chant's P11 item",
+    "README-B SC1 (end-step X-instant option for Sphinx's Revelation / Drown / Stroke): build XBurnOptions and SC1 as ONE '{X} instant on the opponent's turn' family (one Option per X candidate; spell_def set so the active side may counter)"
+  ],
+  "risks": [
+    "Width in the duel: sets x X can reach a few hundred variants on a wide board with a big pool (Braid late game). The classes fold identical creatures; if the census shows it, price the fan (ChargeDecisionUnits), never cap it without an A/B and the USER.",
+    "kMaxMultikick = 20 faces exist per multikicker card: Comet Storm's face count x X range must not explode the card DB or the cast-variant cache; only faces with K <= |targets| - 1 are reachable.",
+    "The goldfish K = 0 fold relies on GoldFishRunner spawns being inert; a future goldfish change that lets spawns matter must reopen it (state the dependency in the comment).",
+    "2HG damage to two heads must charge the shared team pool twice (two damage events), not once."
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "name": "Evacuation",
+  "scryfall": {
+    "mana_cost": "{3}{U}{U}",
+    "type_line": "Instant",
+    "oracle_text": "Return all creatures to their owners' hands.",
+    "pt": null
+  },
+  "tier": "Tier 2. GOLDFISH / own turn: Tier 1 data -- Whelming Wave's untargeted mass bounce (`bounce_all_creatures: true`, empty except list; PerformBounceAllCreaturesExcept, shared by EffectHandler's Custom-spell resolution and the rollout twin) on an INSTANT (both resolution chains are param-keyed, not type-gated: checked). DUEL: Tier 2 -- the opponent's-turn instant menus have no mass-bounce entry (they cast instant draws, tutors, single-target bounces, flash creatures, counters), so Evacuation needs one new option class, shared core C7 INSTANT MASS BOUNCE, at the after-attackers and end-step windows. Nothing is Tier 4.",
+  "goldfish_behaviour": "Bounces every creature: our own Saproling tokens (they cease to exist, CR 111.7) and, where goldfish schedules them, the opponent's spawned blockers (spawns are tokens: they cease to exist). So in goldfish it is a 5-mana (Anvil-instant: {1}{U}{U}; two Anvils: {U}{U}) 'clear all blockers' that also kills our own tokens -- a legal, usually dominated line the search evaluates; e.g. before a Saproling attack it would kill our attackers too, so it is only ever right with no Saprolings out. Sideboard card: reached through Cunning Wish only. Instant timing collapses to our main phase.",
+  "duel_behaviour": "The classic control reset at instant speed. (1) Opponent's turn, AFTER ATTACKERS (before blockers): every attacking creature returns to its owner's hand (removed from combat, no damage), the opponent's tokens cease to exist, Auras on bounced creatures go to the graveyard (Rancor returns by its own trigger), and our own creatures (Saprolings) are bounced too. (2) Opponent's END STEP: they must recast everything; our untap follows. (3) In response to a spell (e.g. a pump or an Aura on their creature: the Aura fizzles) -- reachable only once the W3 exchange lists non-counter instants over the stack (shared). (4) Our own turn: sorcery-speed collapse in the own-turn search (bounce their blockers before our Saprolings attack: our tokens die too, so it is a pre-token play). Hits every small-set creature deck: Stompy, Merfolk (lords, Vial-put creatures), Cyclone's Eldrazi (a huge tempo swing: they return to hand and must be cast again or re-Cycloned), Burn's creatures, Enchanted Evening under Opalescence (animated enchantments are creatures: they return to hand -- a sweeping answer to EE's board; Parallax Wave's exiled creatures are not on the battlefield and are unaffected). In X's state: X's creatures to X's hand (tokens / spawns cease) and our projections leave; in our own state (resolve_own): our creatures bounced (tokens cease). Priced at the effective cost and paid by the real payer.",
+  "cards_json_entry": {
+    "name": "Evacuation",
+    "mana_cost": "{3}{U}{U}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Return all creatures to their owners' hands. [UNTARGETED SYMMETRIC MASS BOUNCE (bounce_all_creatures, empty except list: Whelming Wave's shared PerformBounceAllCreaturesExcept at the Custom-spell resolution of both worlds). Every creature on both sides goes to its OWNER's hand; a token or opponent spawn ceases to exist (CR 111.7); Auras and Equipment fall off (CR 301.5c / 704.5m); an animated land or enchantment (Opalescence) is a creature and returns too. GOLDFISH: clears scheduled opponent blockers but also kills our own Saproling tokens -- a legal line the search weighs. DUEL: an instant-speed reset offered after the opponent's attackers are declared and at the opponent's end step, and in our own main phases. Semblance Anvil imprinting an instant makes it {1}{U}{U}.]",
+    "template": "custom",
+    "parameters": {
+      "bounce_all_creatures": true
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/ai/TurnSolver.cpp", "function_or_struct": "apply_one's Custom-spell dispatch (~86797)", "what": "NONE NEEDED (checked on wip/ctl-premerge): the chain (~85873-86797, `if (remand_countered) ... else if (def.params.bounce_all_creatures)`) is a param-keyed else-if chain with no sorcery gate, so an instant reaches it. Keep a unit test so a later gate cannot silently drop it.", "why": "Otherwise the rollout scores Evacuation as doing nothing (the Whelming Wave comment's exact warning)."},
+    {"file": "src/ai/duel/OpponentResponses.cpp", "function_or_struct": "OwnActionOptions: new section 'instant mass bounce' beside (c) (shared core C7)", "what": "IsInstantMassBounce(d) = instant && bounce_all_creatures. Offered at Window::EndStep and Window::AfterAttackers (when attacked), first copy only, priced EffectiveSpellCostFor and gated by the exact payer (CanPayLive / PayMana). pay = CastOwnInstantPay; resolve (X's state) = PerformBounceAllCreaturesExcept(X, name, except) (X's own creatures to X's hand, our projections leave X's battlefield the way a Wave exile/bounce of a projection departs: through resolve_with_departures if attackers must be removed from combat); resolve_own (our state) = the same helper on our state for our own creatures. spell_def/spell_number set so the active side may counter it. o.order_temporary = true.", "why": "No opponent's-turn instant menu covers an untargeted sweep today."},
+    {"file": "src/duel/DuelRunner.cpp", "function_or_struct": "after-attackers window continuation", "what": "Verify that attackers bounced by a response are removed from combat (the attacker index list must drop departed creatures, as for Sink into Stupor's bounce of an attacker).", "why": "A bounced attacker must deal no damage."}
+  ],
+  "viewer_decisions": [
+    {"choice": "Duel: cast Evacuation after attackers / at the end step vs pass", "bucket": "A", "wiring": "duel_window menu entry (no target, no other choice)."},
+    {"choice": "Own turn: cast Evacuation in a main phase", "bucket": "A", "wiring": "main_phase plans."}
+  ],
+  "search_decisions": [
+    {"decision": "Evacuation now (after attackers / end step / own main) vs hold", "how searched": "Window menus with pass first; own-turn plans with 'do nothing more'. The forecast must see that the opponent recasts the bounced creatures (cards back in hand, tokens gone) to value it."}
+  ],
+  "tests": [
+    {"what": "Goldfish/rollout: Evacuation with our two Saprolings and one spawn: all three cease to exist; executor and rollout agree.", "fails_without": "instant reach of the bounce_all_creatures dispatch"},
+    {"what": "Duel: Stompy attacks with a Rancor-enchanted creature and a token; Evacuation after attackers: creature to hand, token gone, Rancor to graveyard then to hand, no combat damage dealt; our Saproling gone.", "fails_without": "C7 option + attacker removal"},
+    {"what": "Duel: EE with Opalescence: Evacuation returns the animated enchantments (Opalescence itself if animated by another Opalescence) to EE's hand.", "fails_without": "is_animated creature reading in PerformBounceAllCreaturesExcept"}
+  ],
+  "deferrals": [],
+  "shared_with": ["Whelming Wave (Sea Creatures: the shared mass bounce)", "Snap (duel instant bounce windows)", "Cyclonic Rift (overloaded mass bounce of nonland permanents, another agent's card: the C7 duel option class should take a predicate so Rift's overload reuses it)", "Cunning Wish (fetches it)"],
+  "risks": [
+    "The W3 exchange's 'every act spends a resource' termination holds (a card from hand).",
+    "Forecast valuation: if the leaf scores a bounced creature as merely 'gone' without its recast cost, Evacuation is over-valued; if it ignores our own token losses it is over-valued too. Check the forecast reads both."
+  ]
+}

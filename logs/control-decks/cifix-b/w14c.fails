@@ -1,0 +1,14 @@
+W1-4 Atemsis: the {2}{U},{T} loot is offered only once it can tap (summoning sickness)
+W1-4 Copy Artifact: the decline enters as the printed enchantment in both worlds
+Dig searched choice: gi1106 T2 -[duel-gw] job=unit-chain-copy gi=0 side=B windows=3 taken=1 scored=11 cpu_ms=0
+Dig searched choice: MTG_TH_DIG_PRUNE=0 gives treasure_hunt the no-dig twin again
+Fluct drawn land: City drawn first, then the Stinger -- the Stinger draw counts the open drop
+Fluct drawn land: the Stinger drawn first, then the City -- the City draw itself re-solves
+W1-1 E5: a duel end-step Vial put of Trufflesnout is one option PER MODE, each resolving its own mode
+W1-1 Aether Channeler: a provider that searches opposing targets offers the opponent's permanent; goldfish folds it
+W1-1 C: Boomerang resolves identically in the rollout and the executor
+W1-1 C: Islandcycling -- one searched seed per Island class, no draw, executor == rollout
+W1-1 E7: hand cycling is a searched seed for every deck; the in-window legacy loop no longer hand-cycles
+W1-1 F: Azami -- one plan variant per body class (sick Wizards FREE and folded, attackers by identity)
+W1-1 F: Triskaidekaphile -- {3}{U}: draw is ONE emission (no K block) and pays four mana
+W1-1 F: byte-identity guards -- goldfish FREE codes are the steal's; cards without the params emit nothing

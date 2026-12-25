@@ -1,0 +1,66 @@
+{
+  "name": "Cunning Wish",
+  "scryfall": {
+    "mana_cost": "{2}{U}",
+    "type_line": "Instant",
+    "oracle_text": "You may reveal an instant card you own from outside the game and put it into your hand. Exile Cunning Wish.",
+    "pt": null
+  },
+  "tier": "Tier 1 (data only) on wip/ctl-premerge, in goldfish AND in the duel's existing end-step window. It is Living Wish with tutor_types [Instant] on an instant: tutor_to_hand + wish_from_sideboard + exiles_self_on_resolve. Every downstream piece exists: GenericTutorList reads Player::sideboard when wish_from_sideboard is set (DecisionProviders.cpp:1825); GoldFishRunner::DealWishPool deals the .cod side zone as per-game singletons because a mainboard card carries wish_from_sideboard (GoldFishRunner.cpp:620-660); EffectHandler.cpp:293 exiles the card on resolution; the duel exports the sideboard on the wire (DuelWire.cpp:528/654) and OwnActionOptions offers it at the other side's END STEP, because IsInstantTutor keys on IsLibraryTutor = tutor_to_hand (OpponentResponses.cpp:2523; CardDatabase.h:6844), and CastOwnInstant searches the target with OwnerChoose over RankedTutorCandidates (which reads the wish pool). Cost: EffectiveSpellCostFor(caster) already walks Semblance Anvil's imprint discount (ManaPayment.cpp:5225), so an Anvil imprinting an instant makes it {U} on either side's turn.",
+  "goldfish_behaviour": "The deck's toolbox key. The whole 15-card side zone is instants (Rewind, Cyclonic Rift, Exclude, Whir of Invention, Nexus of Fate, Sphinx's Revelation, Unwind, Frantic Search, Evacuation, Fact or Fiction, Snap, Surgical Extraction, Curtains' Call, Sprout Swarm, Veil of Summer), so every sideboard card is a legal target, each a singleton consumed on fetch. In goldfish the live targets are Sprout Swarm (the win: see sprout-swarm.json), Whir of Invention (finds a second Semblance Anvil), Nexus of Fate (an extra turn; it shuffles itself into the library, where Mystical / Waterlogged Teachings can re-find it), Frantic Search (a mana-positive dig under an Anvil), Snap (a ritual on our own Saproling under an Anvil), Sphinx's Revelation / Fact or Fiction (dig). Counters, Exclude, Evacuation, Cyclonic Rift, Surgical Extraction, Curtains' Call and Veil of Summer are dead against the passive opponent (no spells, no creatures): offered, never useful. Cast in a main phase (goldfish has no opponent-turn window; main 2 is the faithful equivalent against a passive opponent, see README-G 'goldfish off-turn'). With an Anvil imprinting an instant: {U}; two Anvils: {U} (the generic floors at 0).",
+  "duel_behaviour": "Draw-go: hold counter mana on the other side's turn and, if it goes unused, wish at its END STEP (OwnActionOptions, Window::EndStep, already built: the option's pay/resolve split lets the active side counter it, WP-C3). The pick is SEARCHED there (duelresp::OwnerChoose over every name RankedTutorCandidates returns; the provider restricts and orders, never picks). On our own turn: the ordinary main-phase tutor axis (Plan::tutor_choice). Live duel targets add the interaction: Exclude / Rewind / Unwind (a counter fetched at EOT is live on the next turn cycle), Curtains' Call vs creature decks (Stompy, Merfolk), Evacuation / Cyclonic Rift vs wide boards, Veil of Summer vs blue decks (Merfolk, Unpredictable Cyclone), Surgical Extraction. The reveal is not marked public to the opponent's model (known gap E27, in our favour, shared by every revealing tutor).",
+  "cards_json_entry": {
+    "name": "Cunning Wish",
+    "mana_cost": "{2}{U}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "You may reveal an instant card you own from outside the game and put it into your hand. Exile Cunning Wish. [The Living Wish route on an INSTANT: a WISH is a tutor whose search zone is the sideboard (CR 400.11b), so tutor_to_hand + tutor_types [Instant] read Player::sideboard (wish_from_sideboard), and the Plan::tutor_choice index axis, the plan-signature folds, the breakpoint pin and the viewer tutor chooser apply unchanged. Each sideboard card is a per-game SINGLETON consumed on fetch. No shuffle (no library is searched). exiles_self_on_resolve files the card in exile (a countered Cunning Wish goes to the graveyard: it did not resolve). Instant speed: own main phases in goldfish (no opponent-turn window; against a passive opponent main 2 spends the same mana -- disclosed partial, README-G); in the duel also the other side's END STEP (OwnActionOptions: IsInstantTutor, the searched OwnerChoose pick). [PARTIAL: 'You may' -- declining is offered to a HUMAN (the tutor chooser returns -1) but not emitted as an autonomous variant: a to-hand fetch costs nothing beyond the spell, and a later wish wants a different singleton anyway (Living Wish precedent).] [PARTIAL: 'reveal' -- the information half is not public to the duel opponent model (E27).]]",
+    "template": "custom",
+    "parameters": {
+      "tutor_to_hand": true,
+      "tutor_types": ["Instant"],
+      "wish_from_sideboard": true,
+      "exiles_self_on_resolve": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "none required (wip/ctl-premerge)",
+      "function_or_struct": "-",
+      "what": "VERIFY only: (1) the .cod loader fills Decklist::sideboard from <zone name=\"side\"> for this deck (Living Wish decks are the precedent); (2) DeckWishesFromSideboard sees Cunning Wish in the mainboard and DealWishPool deals all 15 side cards; (3) the duel's EndStep option label/OwnerChoose lists sideboard names (CastOwnInstant -> RankedTutorCandidates -> GenericTutorList wish_pool).",
+      "why": "Data-only card: the risk is wiring, not code."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp (the deck's provider, when one is created for Reduce Cost Instants)",
+      "function_or_struct": "TutorCandidates / wish ORDER",
+      "what": "ORDER only (never drop a name in human play; any search restriction is a provider prune that needs data + USER agreement): Sprout Swarm first when an Anvil-pair or a large convoke board makes the loop live (sprout-swarm.json), then Whir of Invention while fewer than two Anvils are out, Nexus of Fate, Frantic Search, the dig spells; goldfish-dead interaction last. In the duel, rank answers (Exclude / Curtains' Call / Evacuation / Veil) by the forecast threat. The existing PD_WISH_RANK / wish-bucket machinery (DecisionProviders.cpp:29350, 59177) is the template.",
+      "why": "Ordering spends a finite budget on the useful targets first; completeness at large budget is kept."
+    }
+  ],
+  "viewer_decisions": [
+    { "choice": "which sideboard instant to take (or decline)", "bucket": "A", "wiring": "main_phase plan variants (tutor_target) via the provider's TutorCandidates (human play unpruned); in the duel EndStep window the existing OwnerChoose prompt (HumanResolutionScope)." },
+    { "choice": "cast it now vs hold (incl. at the other side's end step)", "bucket": "A", "wiring": "main_phase plans; duel EndStep option list (duel_priority for the responder side)." }
+  ],
+  "search_decisions": [
+    { "decision": "wish target", "how searched": "Plan::tutor_choice index axis over every name the provider returns (own turn); duelresp::OwnerChoose over RankedTutorCandidates (end step)." },
+    { "decision": "when to cast (main 1 / main 2 / other side's end step / never)", "how searched": "ordinary action enumeration; EndStep option vs pass in the duel window; do-nothing always offered." }
+  ],
+  "tests": [
+    { "what": "Goldfish fixture with Cunning Wish in hand and a 3-card side zone holding an instant and (synthetic) a sorcery: the plan variants list only the instant(s); after resolution the instant is in hand, the sideboard shrank by one, Cunning Wish is in EXILE.", "fails_without": "tutor_types [Instant] or exiles_self_on_resolve missing" },
+    { "what": "Countered Cunning Wish (duel, Memory Lapse / Counterspell from the active side) goes to the graveyard/library top, not exile, and fetches nothing.", "fails_without": "exile applied on cast instead of on resolution" },
+    { "what": "Duel EndStep menu on the responder side lists 'Cunning Wish' and its OwnerChoose names every sideboard instant; with an Anvil imprinting an instant the option is payable with one Island.", "fails_without": "wish pool not exported on the wire, or caster-keyed reducer not used" }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Living Wish (existing): the whole wish route",
+    "Karn, the Great Creator -2 (Artifact Destruction draft): the same sideboard pool and USER Q4 (wish toolbox vs real sideboard)",
+    "Mystical Teachings / Waterlogged Teachings (this deck): the same tutor axis and duel EndStep window",
+    "Semblance Anvil (Reduce Cost Sorceries draft): the discount"
+  ],
+  "risks": [
+    "USER Q1 (README-G): the side zone is treated as the Cunning Wish toolbox (every card reachable each game). If the USER means a real games-2/3 sideboard, DealWishPool must not deal it.",
+    "Two copies of a card in mainboard + one in the side zone (Rewind, Whir, Sphinx's Revelation, Unwind, Cyclonic Rift, Curtains' Call, Sprout Swarm): the wish pool card numbers start at 200000 so they never collide with mainboard numbers; plan-signature folds key on NAME, which is right (identical cards).",
+    "A wish whose only live targets are goldfish-dead will still be cast by the search if nothing better exists: harmless (it costs mana only), but it should never be pruned on the provider's say-so without data."
+  ]
+}

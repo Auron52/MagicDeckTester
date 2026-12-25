@@ -1,0 +1,144 @@
+{
+ "name": "Cyclonic Rift",
+ "decks": [
+  "Braid of Fire",
+  "Reduce Cost Instants"
+ ],
+ "scryfall": {
+  "mana_cost": "{1}{U}",
+  "type_line": "Instant",
+  "oracle_text": "Return target nonland permanent you don't control to its owner's hand.\nOverload {6}{U} (You may cast this spell for its overload cost. If you do, change \"target\" in its text to \"each.\")",
+  "pt": null
+ },
+ "tier": "Tier 3 (small): the single-target half is Tier 1 reuse of Sink into Stupor's permanent mode (bounce_opponent_nonland_permanent, targeting nonland_permanent; IsSingleTargetBounceSpell, BounceTargetCandidates, ReturnPermanentToOwnersHand; in 1v1 'you don't control' = 'an opponent controls'). OVERLOAD (CR 702.96) has NO route in the engine (grep on wip/ctl-premerge e869c4072). Proposed: an 'overload_cost' param that synthesizes a '<name> (Overloaded)' face in CardDatabase, the Entwine precedent (a kicked cast of an entwine card is its '(Entwined)' face via KickedFaceFor), except the face cost REPLACES the mana cost (an alternative cost, CR 118.9) instead of adding to it. The face carries no target and a new untargeted resolver, PerformBounceAllOppNonland (the asymmetric sibling of Whelming Wave's PerformBounceAllCreaturesExcept).",
+ "goldfish_behaviour": "A faithful dead card. The passive opponent controls no nonland permanents in these lists (no gifts, no spawns, no opponent tokens), so the single-target mode has no legal target and cannot be cast (CR 601.2c), and the overloaded cast is legal but does nothing; fold it out (sound identity fold: no cast-count reader in either deck) so the search does not spend nodes on it. Same status as Memory Lapse in goldfish.",
+ "duel_behaviour": "(1) Single target at instant speed: tempo on their best nonland permanent. Already reachable through the Sink option (OwnActionOptions (c), EndStep and AfterAttackers), since IsSink == IsSingleTargetBounceSpell && instant, and its land filter matches 'nonland'. (2) OVERLOAD, mostly at the opponent's END STEP (their whole nonland board back to hand, tokens cease to exist, Auras they control return, our Auras on their creatures fall off; we untap first) or AfterAttackers (every attacker removed from combat). The overload has no targets: it ignores hexproof/shroud/protection (Sterling Grove, aura-deck hexproof creatures) and cannot fizzle. Needs a new option beside Sink's in section (c), resolved on the ACTIVE state (every nonland permanent with controller_index != 0), cost from the overloaded face through EffectiveSpellCostFor (Semblance Anvil applies). (3) Own turn: single-target or overloaded main-phase casts against the opponent's board; verify the bounce crosses the duel channel the way Boomerang's own-turn bounce does, and add a channel effect for 'return every nonland permanent you control' if not.",
+ "cards_json_entry": {
+  "name": "Cyclonic Rift",
+  "mana_cost": "{1}{U}",
+  "types": [
+   "Instant"
+  ],
+  "subtypes": [],
+  "keywords": [
+   "Overload"
+  ],
+  "oracle_text": "Return target nonland permanent you don't control to its owner's hand.\nOverload {6}{U} (You may cast this spell for its overload cost. If you do, change \"target\" in its text to \"each.\") [All clauses modelled. SINGLE TARGET: Sink into Stupor's permanent route (bounce_opponent_nonland_permanent): the target is a searched cast variant per identity class of opposing nonland permanents; none in goldfish, so uncastable there (CR 601.2c). OVERLOAD (CR 702.96, overload_cost): an ALTERNATIVE cost -- CardDatabase synthesizes 'Cyclonic Rift (Overloaded)' (cost {6}{U}, reducers apply to it, CR 601.2f), untargeted: returns EACH nonland permanent an opponent controls to its owner's hand (tokens cease to exist; hexproof and shroud do not stop it; it cannot fizzle); the printed card goes to the graveyard. Not combinable with another alternative cost or a free cast (CR 118.9a). Normal vs overloaded is a searched choice. Goldfish: a dead card (the passive opponent has no nonland permanents). Duel: both modes at the opponent's end step and after attackers, and in our main phases.]",
+  "template": "removal",
+  "parameters": {
+   "targeting": "nonland_permanent",
+   "bounce_opponent_nonland_permanent": true,
+   "overload_cost": "{6}{U}"
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/cards/CardDatabase.h/.cpp",
+   "function_or_struct": "CardParams::overload_cost (optional<ManaCost>), bounce_all_opp_nonland (bool); face synthesis beside Entwine (~940)",
+   "what": "Parse overload_cost (must be flat; thrown otherwise; not combinable with kicker/entwine). Synthesize '<name> (Overloaded)': full copy, card.m_mana_cost = overload_cost (REPLACES), overload_cost reset, targeting None, bounce_opponent_nonland_permanent false, bounce_all_opp_nonland true, kicked_base_name = printed name, behaviour_identity 0, own m_def_hash.",
+   "why": "Overload = the same spell with 'target' -> 'each' and a different total cost."
+  },
+  {
+   "file": "src/core/SpellEffects.h KickedFaceFor (~6618)",
+   "function_or_struct": "face lookup",
+   "what": "A kicked cast of a card carrying overload_cost returns its '(Overloaded)' face (the Entwine branch). The cast variants: normal (per target) + one overloaded (no target).",
+   "why": "Reuses the existing alt-face cast plumbing in both cast sites (AIEngine ~11833, TurnSolver ~13149 / ~84412)."
+  },
+  {
+   "file": "src/main.cpp WriteDecisionJson + tools/play linebuild.js",
+   "function_or_struct": "kicked label",
+   "what": "For an overload-face cast write verb 'overload' (not 'kick'); a 'kicked' plan flag must not read as kicker anywhere a human sees it.",
+   "why": "Viewer labelling."
+  },
+  {
+   "file": "src/core/SpellEffects.h (beside PerformBounceAllCreaturesExcept ~75683)",
+   "function_or_struct": "new PerformBounceAllOppNonland(state, controller, src_name)",
+   "what": "Snapshot the m_numbers of every nonland permanent with controller_index != controller, then ReturnPermanentToOwnersHand each (tokens cease to exist), SweepOrphanedAuras, RefreshTypeStatics if stamped. Called from EffectHandler's instant dispatch (beside the Whelming Wave call ~950) and the rollout's apply_one twin.",
+   "why": "One resolver, both worlds."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp CollectActions",
+   "function_or_struct": "overloaded cast variant + fold",
+   "what": "Emit the overloaded variant only when at least one opposing nonland permanent exists, or a cast-count / cast-trigger reader exists in the deck (identity fold otherwise: a no-op cast). Same for the single-target variant (no target = not castable: the rule).",
+   "why": "Collapse wasted search (sound)."
+  },
+  {
+   "file": "src/ai/duel/OpponentResponses.cpp OwnActionOptions (c)",
+   "function_or_struct": "overload option beside Sink's",
+   "what": "Label '<name> (overload)'; cost from the overloaded face via EffectiveSpellCostFor; pay as Sink's; resolve on the active state = PerformBounceAllOppNonland(g, 1, ...) (the responder is player 1 there). EndStep and AfterAttackers (attackers leave combat).",
+   "why": "The card's main duel line."
+  },
+  {
+   "file": "free-cast / flashback / copy routes (PushFreeCast, gy-recast, Isochron, Snapcaster/Mystical Teachings paths)",
+   "function_or_struct": "alt-cost guard",
+   "what": "Never offer the '(Overloaded)' face when the spell is cast without paying its mana cost or via another alternative cost (CR 118.9a). A COPY of an overloaded Rift is overloaded (CR 707.10: copies copy choices) -- matters only if a copy route exists.",
+   "why": "Rules correctness."
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "Normal vs overloaded cast",
+   "bucket": "A",
+   "wiring": "main_phase plan variants (the kicked/entwine variant shape) with verb 'overload'; duel_window option labels."
+  },
+  {
+   "choice": "Single-target: which opposing nonland permanent",
+   "bucket": "A",
+   "wiring": "Sink/Boomerang route: enchant_target plan variants per identity class -> board-click `target` decision; duel: one option per target."
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "Cast or not; normal vs overload; when",
+   "how searched": "Cast variants in CollectActions (overload = the kicked axis); duel options at EndStep / AfterAttackers with pass always offered."
+  },
+  {
+   "decision": "Single target",
+   "how searched": "One variant per identity class of legal targets (existing bounce fan; the duel orders by DuelBase::OrderBounceOptions, never picks)."
+  }
+ ],
+ "tests": [
+  {
+   "what": "Overloaded face exists, costs {6}{U}; with Semblance Anvil imprinting an instant it costs {4}{U}",
+   "fails_without": "overload_cost face synthesis"
+  },
+  {
+   "what": "Overloaded resolution returns every opposing nonland permanent (a hexproof creature and a token included; the token ceases to exist), leaves lands and our permanents; graveyard gets 'Cyclonic Rift'",
+   "fails_without": "PerformBounceAllOppNonland + kicked_base_name"
+  },
+  {
+   "what": "Single-target cannot target a hexproof creature or a land; not castable with no legal target (goldfish)",
+   "fails_without": "existing SpellCanTargetPermanent route (regression guard)"
+  },
+  {
+   "what": "Executor and rollout identical for both casts",
+   "fails_without": "the shared resolver in both dispatches"
+  },
+  {
+   "what": "No overloaded variant is emitted in goldfish (no opposing nonland permanent)",
+   "fails_without": "the identity fold"
+  },
+  {
+   "what": "Duel: end-step overload option present with {6}{U} available; resolves on the active state; AfterAttackers removes all attackers",
+   "fails_without": "OwnActionOptions (c) overload option"
+  },
+  {
+   "what": "A free cast (e.g. a cast-without-paying route) never offers the overloaded face",
+   "fails_without": "alt-cost guard"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Sink into Stupor / Boomerang (single-target bounce route, duel Sink option)",
+  "Promise of Power / Tooth and Nail (Entwine face precedent)",
+  "Whelming Wave (mass-bounce resolver shape)",
+  "Evacuation (RCI sideboard, agent F: mass bounce, a sibling resolver)",
+  "Semblance Anvil (reduces both costs)",
+  "Mystical Teachings / Cunning Wish (agent G: fetch Rift)"
+ ],
+ "risks": [
+  "Riding the kicked axis: any reader that treats Action::kicked as 'kicker was paid' (none found in CardDatabase.h on wip/ctl-premerge e869c4072, and Entwine already shares the axis) would misfire; a dedicated Action::overload flag is the alternative if the integrator prefers.",
+  "Duel AfterCast window (bounce the creature their Aura/pump targets so the spell fizzles) is not added here; menu work for later (gap G10 type).",
+  "Own-turn bounce across the duel channel: verify before relying on main-phase Rift in the duel."
+ ]
+}
