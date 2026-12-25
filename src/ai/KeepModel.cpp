@@ -456,7 +456,7 @@ std::vector<int> ExtractMidGameFeatures(const GameState& state, const MidGamePla
             {
                 ++our_creatures;
                 our_power += power_of(p);
-                if (p.CanAttack()) { ++our_ready; }
+                if (CanAttackWithRestriction(p, state.battlefield, active)) { ++our_ready; }   // + Rhonas's clause (B6b)
             }
             if (p.card.IsLand()) { ++our_lands; }
             // Mana source: an untapped land, a usable dork, or a rock we control.

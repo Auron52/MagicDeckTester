@@ -44259,6 +44259,7 @@ static std::uint64_t M2TailActionKey(const Action& a)
 
 std::uint64_t M2TailKeyOf(const M2DeferredTail& t) { return t.key; }
 
+static bool WildPairProbePlan(const GameState& state, int me, const TurnSolver::Plan& p);   // below (champion probe)
 bool TurnSolver::SplitPostCombatTail(const GameState& s, const Plan& plan, Plan& head, Plan& tail)
 {
     const DecisionProvider& prov = ResolveProvider(s);
@@ -44296,6 +44297,18 @@ bool TurnSolver::SplitPostCombatTail(const GameState& s, const Plan& plan, Plan&
     tail.land_from_top = false;
     tail.land_exile_number = 0;
     tail.breakpoint_actions.clear();
+    // WILD PAIR B6b (the B6a open item): a deferred tail is applied AFTER the champion probe's apply (the probe runs the
+    // head only), so a Wild Pair-deck event in it (a Wild Pair fetch, a Dreadnought sacrifice set, an Ashen Rider target,
+    // a Serra's Emissary type) would resolve off pins the probe never sized -- a front pick inside the window. NOT
+    // REACHABLE TODAY: only KeepManaProvider defers (MayDeferToPostCombat), WildPairProvider inherits Generic's false, and
+    // no deck routed to KeepMana holds any of the four cards, so the deck bits read below are clear on every deck that
+    // splits. Counted, not silently assumed: census kind 11 (MTG_WILDPAIR_AXIS_STATS, "deferred-tail-events", must be 0).
+    // If a deck ever holds both, the fix is to probe the tail (or keep that action in the head) -- the provider's timing
+    // rule is the USER's, so that is a decision to surface, not to take here.
+    if (g_wildpair_unpinned_hook != nullptr
+        && (s.deck_has_wild_pair || s.deck_has_sac_power_etb || s.deck_has_enter_dies_choice)
+        && WildPairProbePlan(s, s.active_player_index, tail))
+    { g_wildpair_unpinned_hook(s, 1, 11); }
     return true;
 }
 
@@ -139730,15 +139743,17 @@ namespace wildpaircensus
 // B4: kinds 4 / 5 = Ashen Rider's exile target, 6 / 7 = Serra's Emissary's card type (same champion stream).
 // B6a: the fetch moved onto the champion stream (the probe-and-fan); kinds 8 (live total != printed total, RISK 9 guard),
 // 9 (a plan the probe-and-fan skipped: Prophets beside a Wild Pair event) and 10 (a truncated sacrifice menu) are informational and counted everywhere;
+// B6b: kind 11 (a MayDeferToPostCombat tail carrying a Wild Pair-deck event: applied after the probe, so unsized) likewise;
 // the probe-and-fan's own work (probes, leaves, out-of-sequence records) prints beside them.
 inline std::atomic<long long> g_exhausted[4] = {}, g_unlisted[4] = {}, g_narrow{0}, g_outside{0}, g_real{0};
-inline std::atomic<long long> g_total_drift{0}, g_unprobed{0}, g_menu_truncated{0};
+inline std::atomic<long long> g_total_drift{0}, g_unprobed{0}, g_menu_truncated{0}, g_tail_events{0};
 inline const char* const kWhich[4] = { "fetch", "sacrifice-set", "rider-target", "emissary-type" };
 static void Note(const GameState& s, int width, int kind)
 {
     if (kind == 8) { g_total_drift.fetch_add(1, std::memory_order_relaxed); return; }
     if (kind == 9) { g_unprobed.fetch_add(1, std::memory_order_relaxed); return; }
     if (kind == 10) { g_menu_truncated.fetch_add(1, std::memory_order_relaxed); return; }
+    if (kind == 11) { g_tail_events.fetch_add(1, std::memory_order_relaxed); return; }   // B6b: a deferred tail's event
     if (g_real_resolution) { g_real.fetch_add(1, std::memory_order_relaxed); return; }
     if (HumanPlayActive() || !greedywindow::InWindow(0)) { g_outside.fetch_add(1, std::memory_order_relaxed); return; }
     if (t_rollout_narrow || (g_rollout_nest > 0 && t_echo_rollout_turn_depth <= 0))
@@ -139772,9 +139787,9 @@ struct Installer
                      g_narrow.load(), g_outside.load(), g_real.load());
         std::fprintf(stderr, "[wildpair-axis] probe-and-fan: probes=%lld leaves=%lld out-of-sequence=%lld (must be 0) "
                              "unprobed-plans=%lld (must be 0) live-total-drift=%lld (must be 0 for the current list) "
-                             "sacrifice-menu-truncated=%lld (must be 0)\n",
+                             "sacrifice-menu-truncated=%lld (must be 0) deferred-tail-events=%lld (must be 0)\n",
                      wildpairfan::g_probes.load(), wildpairfan::g_leaves.load(), wildpairfan::g_gaps.load(),
-                     g_unprobed.load(), g_total_drift.load(), g_menu_truncated.load());
+                     g_unprobed.load(), g_total_drift.load(), g_menu_truncated.load(), g_tail_events.load());
     }
 };
 static Installer s_installer;
@@ -139782,6 +139797,7 @@ static Installer s_installer;
 long long TurnSolver::WildPairSearchedFrameExhaustedForTest(int which)
 { return wildpaircensus::g_exhausted[std::clamp(which, 0, 3)].load(); }
 void TurnSolver::ArmWildPairCensusForTest() { g_wildpair_unpinned_hook = &wildpaircensus::Note; }
+long long TurnSolver::WildPairDeferredTailEventsForTest() { return wildpaircensus::g_tail_events.load(); }
 
 namespace nativepriorityfold
 {

@@ -3577,6 +3577,8 @@ public:
     // Serra's Emissary's card type (B4). Must read 0.
     static long long WildPairSearchedFrameExhaustedForTest(int which);
     static void ArmWildPairCensusForTest();
+    // B6b: census kind 11 -- post-combat tails that carried a Wild Pair-deck event (must be 0; see SplitPostCombatTail).
+    static long long WildPairDeferredTailEventsForTest();
     static std::vector<std::pair<int, int>> FaceUpBoundaryForTest(const GameState& state);
     // ...and its RESOLUTION node: a suspended tutor's search the real upkeep meets uncovered (a ripple free copy no
     // crossing could foresee) is searched at resolution, one copy per rank; returns the rank (-1 = one candidate).

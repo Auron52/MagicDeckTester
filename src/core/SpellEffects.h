@@ -11093,6 +11093,16 @@ inline bool AttackRestrictionForbids(const Permanent& p, const std::vector<Perma
     const int need = d->params.attack_requires_other_power;
     return need > 0 && !OtherOwnCreaturePowerAtLeast(battlefield, controller_index, p.card.m_number, need);
 }
+// Permanent::CanAttack() (the battlefield-free test) PLUS the "can't attack unless" clause, which needs the battlefield
+// (2d "rest" NIT 6, B6b): the two remaining CanAttack() readers -- the keep model's ready-attacker count and
+// ReadyAttackPower (Reverent Silence's lethal check) -- read this, so a lone Rhonas is not a ready attacker there either
+// (consistent with CanAttackFull). Only an AttackRestricted card pays more than one bit test: every other deck is
+// byte-identical.
+inline bool CanAttackWithRestriction(const Permanent& p, const std::vector<Permanent>& battlefield, int controller_index)
+{
+    if (!p.CanAttack()) { return false; }
+    return !(p.card.HasKeyword(Keyword::AttackRestricted) && AttackRestrictionForbids(p, battlefield, controller_index));
+}
 
 // Overload taking a GatherHasteSources() prefilter, for callers that test EVERY creature on the
 // battlefield and would otherwise re-derive the same board-level answer once per creature. The
@@ -26264,7 +26274,9 @@ inline constexpr const char* kWildPairFailToFind  = "(search: find nothing, then
 // Emissary card type (B4). B6a: every kind fires only when the resolution has two or more options (a forced pick is no
 // choice), and two INFORMATIONAL kinds: 8 = a Wild Pair entrant whose live total differs from its printed total (RISK 9
 // guard), 9 = a plan the champion probe-and-fan did not probe (a Prophets entry beside a Wild Pair event: no such deck),
-// 10 = a Dreadnought menu truncated at SacPowerMenu's cap (a silent lossy cut if it ever happened).
+// 10 = a Dreadnought menu truncated at SacPowerMenu's cap (a silent lossy cut if it ever happened). B6b: 11 = a post-combat
+// tail (TurnSolver::SplitPostCombatTail) carrying a Wild Pair-deck event, which the champion probe never applies (no such
+// deck: only KeepManaProvider defers).
 // Null = off (every build).
 inline void (*g_wildpair_unpinned_hook)(const GameState&, int width, int kind) = nullptr;
 // The synthesized search spec for total X: any creature card, put onto the battlefield, "you may", then shuffle, with

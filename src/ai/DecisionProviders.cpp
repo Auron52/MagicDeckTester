@@ -13730,7 +13730,8 @@ static int ReadyAttackPower(const GameState& s, int controller)
     bool any_ready = false;
     for (const Permanent& p : s.battlefield)
     {
-        if (p.controller_index == controller && p.card.IsCreature() && p.CanAttack())
+        if (p.controller_index == controller && p.card.IsCreature()
+            && CanAttackWithRestriction(p, s.battlefield, controller))   // + Rhonas's clause (B6b, 2d NIT 6)
         {
             any_ready = true;
             int pw = p.EffectivePower();
