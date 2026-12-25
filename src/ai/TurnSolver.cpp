@@ -47487,6 +47487,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             && def.params.alt_cost_requires_subtype.empty()
             && !def.params.spectacle_cost.has_value()
             && !(def.params.convoke && def.card.IsCreature())
+            // W1-9: a NONCREATURE, non-X convoke spell (Sprout Swarm, either face) -- the convoke post-pass gates each
+            // arm on its reduced cost. Chord of Calling / GSZ (tutor_mv_max_is_x) keep the old gate byte-for-byte.
+            && !(def.params.convoke && !def.card.IsCreature() && !def.params.tutor_mv_max_is_x)
             // P5 DELVE: the graveyard pays generic, so the printed cost is no bound (the delve post-pass prices each k).
             && !def.params.delve
             // MORPH: the face-down cast's {3} is an alternative cost (CR 702.37a) -- gated on its own
@@ -61756,7 +61759,80 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (base.kind != Action::Kind::CastFromHand || base.free_cast || base.alt_cost) { continue; }
             if (base.convoke_green != 0 || base.convoke_other != 0 || base.bestow || base.adventure) { continue; }
             const CardDefinition* cd = base.def;
-            if (cd == nullptr || !cd->params.convoke || !cd->card.IsCreature()) { continue; }
+            if (cd == nullptr || !cd->params.convoke) { continue; }
+            // W1-9 GENERIC NONCREATURE CONVOKE (Sprout Swarm, and its synthesized buyback face, which inherits convoke).
+            // Before W1-9 a noncreature convoke spell had a route only as Chord's X put-tutor, so Sprout Swarm was cast
+            // for full mana. The Chord idiom: the tap counts ride convoke_green / convoke_other, the reduced cost rides
+            // Action::cost, the bodies tap in the apply pre-pass (ApplyConvokeTapsForCard, ConvokeRulesFor's noncreature
+            // rules -- the same classification as here) and every recompute site applies ApplyConvokeReduction with
+            // ConvokePipColor.
+            //   * ARM 0 = the FREE bodies the cost can absorb (greedy: pip-coloured bodies to the pip first, others to
+            //     generic, leftover pip-coloured to generic -- optimal for a one-colour cost). It REPLACES the
+            //     no-convoke cast when it taps anything: a free body (cannot attack, 0 power, or any after combat; a
+            //     live mana dork is excluded) has no other use, and the land mana it saves pays anything -- the Chord
+            //     dominance, weak and sound.
+            //   * Then one arm per (kg, ko) = arm 0's free bodies plus kg would-attack pip-coloured and ko would-attack
+            //     other bodies (lowest power first within each class, the classifier's order), deduplicated by the tap
+            //     counts it yields; a body the cost cannot absorb is never tapped. SEARCHED (same hand_index, #C keys),
+            //     decision space only; a rollout leaf keeps arm 0 (the permitted playout policy beyond the horizon).
+            //     The count is bounded by what the cost absorbs (5 for the buyback face), so a 20-60 Saproling board
+            //     yields a handful of arms: identical tokens fold into the counts.
+            //   * Each arm is gated on its reduced cost against the emit-prune ceiling (the printed cost is exempt above).
+            if (!cd->card.IsCreature())
+            {
+                if (cd->params.tutor_mv_max_is_x || base.cost.has_x) { continue; }   // Chord's own branch
+                const ConvokeRules nr = ConvokeRulesFor(*cd, !is_pre_combat);
+                const ConvokeClasses ncc = ClassifyConvokeBodiesEx(state, me, nr);
+                const int nfg = static_cast<int>(ncc.free_green.size()), nfo = static_cast<int>(ncc.free_other.size());
+                const int nag = static_cast<int>(ncc.atk_green.size()),  nao = static_cast<int>(ncc.atk_other.size());
+                auto counts = [&](int avail_p, int avail_o, int& tp, int& to)
+                {
+                    ManaCost c = base.cost;
+                    const int pips = *ConvokePipField(c, nr.pip);
+                    const int g1 = std::min(avail_p, pips);
+                    const int o1 = std::min(avail_o, c.generic);
+                    const int g2 = std::min(avail_p - g1, c.generic - o1);
+                    tp = g1 + g2; to = o1;
+                };
+                int p0 = 0, o0 = 0;
+                counts(nfg, nfo, p0, o0);
+                const Action nb0 = base;   // copy BEFORE any push_back (reallocation)
+                if (cv_decision_space)
+                {
+                    std::vector<std::pair<int, int>> seen_arm{ { p0, o0 } };
+                    for (int kg = 0; kg <= nag; ++kg)
+                    {
+                        for (int ko = 0; ko <= nao; ++ko)
+                        {
+                            if (kg == 0 && ko == 0) { continue; }
+                            int pk = 0, ok = 0;
+                            counts(nfg + kg, nfo + ko, pk, ok);
+                            // Every added costly body must pay something, else the arm taps an attacker for nothing.
+                            if (pk + ok < p0 + o0 + kg + ko) { continue; }
+                            if (std::find(seen_arm.begin(), seen_arm.end(), std::make_pair(pk, ok)) != seen_arm.end())
+                            { continue; }
+                            seen_arm.emplace_back(pk, ok);
+                            ManaCost ck = nb0.cost;
+                            ApplyConvokeReduction(ck, pk, ok, nr.pip);
+                            if (ck.ManaValue() > mana_ceiling) { continue; }
+                            Action v = nb0;
+                            v.convoke_green = pk;
+                            v.convoke_other = ok;
+                            v.cost          = ck;
+                            actions.push_back(std::move(v));
+                        }
+                    }
+                }
+                Action& na0 = actions[i];
+                if (p0 + o0 > 0)
+                {
+                    ApplyConvokeReduction(na0.cost, p0, o0, nr.pip);
+                    na0.convoke_green = p0;
+                    na0.convoke_other = o0;
+                }
+                if (na0.cost.ManaValue() > mana_ceiling && !free_charge_live) { cv_drop.push_back(i); }
+                continue;
+            }
             const ConvokeRules r = ConvokeRulesFor(*cd, !is_pre_combat);
             int hp = 0, ho = 0;
             {
