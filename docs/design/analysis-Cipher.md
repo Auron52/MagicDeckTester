@@ -118,6 +118,10 @@ Checkpoint 2026-12-24. Worktree `.claude/worktrees/cipher`, branch `cipher-analy
 3. All three tiers for the 60-card list (accepted Cipher rows are still the 61-card list's), accept Cipher rows only; `verify_deck.py`.
 4. Push queue (at most one join per 4 h; `hold`, MTG_PGO=0 smoke), Windows CI, final report, CronDelete 0fd2398a (timer for both decks) once Panglacial Ramp is also landed.
 
+## Checkpoint 2026-12-25 13:45 UTC
+- Done: all three tiers accepted for the 60-card list, `check_gt_logs.py` clean, `verify_deck.py` GATE PASS.
+- Next: land through the push queue in one batch with Panglacial Ramp (rebase, Release build, scoped smoke), watch Windows CI, final report. No mulligan profile or value leaf (USER 2026-12-25).
+
 ## Checkpoint 2026-12-25 09:25 UTC
 - Horizon tie-break (`GradesNoWinLeaf`), 720 paired games at play settings, unwon scored 9: off 5.4444 / 5.5167, on 5.4389 / 5.5083 (seeds 1000000 / 1100000), a net 5 turns saved. **Keep the default.** Only aggregates were kept for the "on" arm, so the count of changed games is unknown and the sign is weak; it shows no harm.
 - Harness on the rebased binary: nonconv 0, fd-diverge 0. Running: smoke, regression, overnight for `cipher,cipher2hg` (`logs/cipher/final/chain.out`; nothing is accepted automatically).
