@@ -17749,9 +17749,43 @@ bool PostApplyRefineCheck(const GameState& pre, const GameState& post, const Man
     return found;
 }
 
+bool atkpay::HoldPay(GameState& state, const std::function<bool(GameState&)>& pay)
+{
+    Hold& h = *t_hold;
+    ++h.depth;
+    struct Depth { Hold& h; ~Depth() { --h.depth; } } depth_guard{ h };
+    std::vector<int> held;
+    for (int num : h.order)
+    {
+        const Permanent* p = PermByNumber(state, num);
+        if (p != nullptr && !p->tapped && p->controller_index == state.active_player_index) { held.push_back(num); }
+    }
+    if (held.empty()) { return pay(state); }
+    const GameState pre = state;
+    for (std::size_t k = held.size(); k > 0; --k)
+    {
+        for (std::size_t i = 0; i < k; ++i) { if (Permanent* p = PermByNumber(state, held[i])) { p->tapped = true; } }
+        const bool ok = pay(state);
+        for (std::size_t i = 0; i < k; ++i) { if (Permanent* p = PermByNumber(state, held[i])) { p->tapped = false; } }
+        if (ok) { ++h.held_pays; return true; }
+        state = pre;
+    }
+    return pay(state);
+}
+
 bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creature,
                       ManaPool* available, bool honor_legacy_cco)
 {
+    // MTG_LINE_PAYER_ATTACK (ManaPayment.h atkpay): the attack release's re-apply holds its intended attackers.
+    if (atkpay::HoldHere(state))
+    {
+        const ManaPool av0 = available != nullptr ? *available : ManaPool{};
+        return atkpay::HoldPay(state, [&](GameState& b)
+        {
+            if (available != nullptr) { *available = av0; }
+            return TapForCostShared(b, cost_in, for_creature, available, honor_legacy_cco);
+        });
+    }
     // A mana payment may try and roll back several source assignments. Resolve Orchard's
     // trigger only for the committed taps, after the payer releases battlefield references.
     // The outer scope also covers payment refinements that call this payer recursively.

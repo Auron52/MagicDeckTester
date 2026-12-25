@@ -2904,6 +2904,8 @@ bool DemandCheck(Frame& f, const GameState& s, bool may_return)
 }
 }   // namespace
 bool RungsRetired() { return LiveOn() && !NcGuardOn(); }
+bool NcRechoiceAllowed(const GameState& entry, const GameState& now, unsigned long long epoch0)
+{ return !NcGuardOn() || (t_hidden_epoch == epoch0 && HiddenKinds(entry, now) == 0); }
 int LiveFrameWhy(const GameState& s)
 {
     if (!LiveOn()) { return 1; }

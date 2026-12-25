@@ -95,6 +95,10 @@ inline thread_local int t_nc_force = -1;
 //     (MTG_SCALED_ROUTE_ACTS protects the line's ACTIVATIONS, e.g. Maze's End's {3}) and MTG_LINE_FLOAT_TAP_FIRST
 //     (its plan also carries MTG_DIG_FLOAT_HAND_DEMAND, a held card outside the line, and MTG_LINE_FLOAT_UNSEEN_GUARD).
 bool RungsRetired();
+// The NC guard for a payment re-chosen after the fact (TurnSolver.cpp, the attack release): true unless the guard is on
+// (MTG_NC_SEARCH, human play) and hidden information appeared between `entry` and `now` (HiddenKinds, or a reported
+// hidden event since `epoch0` = t_hidden_epoch at entry). Under the guard a re-choice across a hidden event is refused.
+bool NcRechoiceAllowed(const GameState& entry, const GameState& now, unsigned long long epoch0);
 // Diagnostic (MTG_LINE_REDUCER_KEEP_STATS's per-context split): why the innermost frame on `s` cannot restart -- 0 it
 // can (a live restartable frame), 1 line payer off, 2 backtracker busy, 3 no frame, 4 the innermost frame is another board's,
 // 5 frame disabled (records nothing), 6 the frame's apply was ineligible (no live scope), 7 restart not allowed,

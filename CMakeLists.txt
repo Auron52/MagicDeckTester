@@ -628,6 +628,7 @@ add_executable(mtg-test
     test/unit/test_prepay_c_not_wild.cpp
     test/unit/test_prepay_wild_true.cpp
     test/unit/test_line_generic.cpp
+    test/unit/test_line_payer_attack.cpp
     test/unit/test_pay_refine.cpp
     test/unit/test_edf_aura_payer.cpp
     test/unit/test_edf_route_board_deploy.cpp
