@@ -334,7 +334,10 @@ TEST_CASE("ROUTING no other decklist under decks/ reaches a control-deck provide
         CAPTURE(e.path().string());
         CHECK_MESSAGE(folder == it->second, e.path().string(), " routed to the control-deck provider ", got);
     }
-    CHECK(lists >= 90);
+    // A floor that proves the walk really read the deck tree: decks/ holds 80 .cod/.txt lists (2026-12-25, counted on
+    // the Windows CI run 51689227022 and by `find`); the floor leaves room for a few removals without going vacuous.
+    INFO("decklists read: ", lists);
+    CHECK(lists >= 70);
 }
 
 TEST_CASE("ROUTING the duel small set and the decks the control lists used to ride route as before")
