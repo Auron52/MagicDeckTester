@@ -525,6 +525,17 @@ MANIFEST = {
     # card" -- the same `gy_return_one` pick (a graveyard card image, or the "Return nothing" alt button)
     # at the shared PerformUpkeepGyReanimate; asked only when the intervening if holds and a target exists.
     "upkeep_gy_reanimate":   ("gy_return_one",        truthy),
+    # P7 reanimation (Reanimate / Unburial Rites; Animate Dead / Dance of the Dead): WHICH graveyard creature card the
+    # spell or Aura targets -- the same `gy_return_one` pick (every legal graveyard COPY, ours then the opponent's for
+    # "a graveyard", mandatory: no alt button), asked at the CAST (ReanimatePinAtCast, CR 601.2c). E31: Unearth's
+    # target rides the same route, so it is asked too.
+    "reanimate_target_creature": ("gy_return_one",    truthy),
+    "aura_reanimate":        ("gy_return_one",        truthy),
+    "reanimate_creature_max_mv": ("gy_return_one",    positive),
+    # Dance of the Dead's upkeep "may pay {1}{B}. If the player does, untap that creature" -- a dig yes/no
+    # ("(upkeep untap: pay {1}{B})", 0 = pay) at the shared PerformUpkeepGyReanimate walk; asked only when the host is
+    # tapped and the cost is affordable.
+    "aura_upkeep_untap_cost": ("dig",                 present),
     # Celes: WHICH cards to rummage away -- its own `rummage` multi-pick chooser
     # (g_play_rummage_chooser at the etb_discard_any_number resolution, the sac_tutor reply
     # shape over the whole hand; zero picks legal) wired 2026-09-05. Default = excess lands.
@@ -1875,6 +1886,11 @@ INERT_PARAMS = {
     "lands_lose_nonmana_abilities": "static (Blood Sun, layer 6): changes how lands enter / tap, offers no choice; the land-position axis it opens is the existing land= / landat= queue",
     "unlimited_land_plays": "Fastbond -- static unlimited land drops (folded into the static extra drops); HOW MANY lands to play is the main_phase land drop the viewer already offers while a drop remains, one land per click, no choice of its own",
     "lose_life_on_resolve": "Grim Tutor's 'You lose 3 life' -- automatic life loss on resolution, no choice (the tutor's target is the `tutor` pick)",
+    "reanimate_lose_life_mv": "Reanimate's 'You lose life equal to that card's mana value' -- automatic on resolution, no choice (the target is the `gy_return_one` pick)",
+    "reanimate_any_graveyard": "Reanimate / Animate Dead read 'a graveyard' -- widens the `gy_return_one` pick to the opponent's graveyard (target-set detail, no decision of its own)",
+    "reanimate_tapped": "Dance of the Dead's 'onto the battlefield tapped' -- an entry detail of the returned card, no choice",
+    "aura_ltb_sacrifice_host": "Animate Dead / Dance of the Dead: 'When this Aura leaves the battlefield, that creature's controller sacrifices it' -- automatic, no target, no choice",
+    "aura_host_doesnt_untap": "Dance of the Dead: the enchanted creature 'doesn't untap during its controller's untap step' -- a static untap-step skip, no choice (the upkeep pay is aura_upkeep_untap_cost's `dig`)",
     "land_play_damage_after_first": "Fastbond's trigger -- automatic damage to you on each land play after the first; no choice (the human chooses how many lands to play through the land drop)",
     "upkeep_creates_tokens": "automatic upkeep trigger", "landfall_damage": "damage modifier (rides `targeting`)",
     "grants_double_strike": "static grant", "grants_haste": "static grant",
@@ -2614,7 +2630,6 @@ MAINPHASE_PARAMS = {
     # (MV 2) is the only creature in the 60 within the cap (Hollow One is MV 5) and its copies are
     # fungible. A deck holding several DISTINCT legal targets would want the per-name plan-variant
     # fan that Haven of the Spirit Dragon's gy_return_cost already uses (GYR#).
-    "reanimate_creature_max_mv": "Unearth graveyard-reanimate cast = a main_phase plan action; WHICH creature returns is auto-resolved (highest MV within the cap) -- disclosed 6a, and forced to a single legal target in this deck",
     # ---- Fungus (2026-09-17) ----
     # The spore outlet is a BOARD ACTIVATION: an Action::Kind::ActivatePermAbility with
     # PermAbilityMode::SporeSaproling, so it appears as a main_phase plan action on the clicked
@@ -3185,6 +3200,9 @@ def modeled_tokens(card):
         t.update({"target", "modal"})
     # Emeria's upkeep "you may return target creature card" -- the same `gy_return_one` pick.
     if p.get("upkeep_gy_reanimate"):
+        t.add("target")
+    # P7 reanimation casts (and E31 Unearth): the graveyard target is the `gy_return_one` pick at the cast.
+    if p.get("reanimate_target_creature") or p.get("aura_reanimate") or positive(p.get("reanimate_creature_max_mv")):
         t.add("target")
     # Thunderkin Awakener's attack trigger "choose target Elemental creature card" -- the `gy_return_one` pick.
     if p.get("attack_trigger_reanimate"):
