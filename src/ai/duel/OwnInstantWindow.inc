@@ -39,14 +39,16 @@
 // beyond the horizon). EotResolveSearched exposes a LOOK-TAKE DIG's pick that way: the rank pin ScriptedEtbDig (the
 // same axis the own-turn search uses for that dig, Plan::etbdig_choice) is swept on copies; candidate 0 = no pin (the
 // provider's front). Identical results by name are one candidate (a sound identity fold). Only a resolution a hook
-// says digs is swept (EotResolutionDigs), so every other resolution is byte-for-byte the old one.
+// says digs is swept (EotResolutionDigs), so every other resolution is byte-for-byte the old one. A resolution choice
+// the own-turn search carries on the cast's pin (StackEntry::tutor_target: Fact or Fiction's pile) is the same
+// OwnerChoose over the pins a hook names (EotEntryPins, EotResolveOwnInstant); no row on this base.
 //
 // THE FLASH FAMILY (section 6). A creature card we may cast at instant speed -- printed Flash, or Teferi, Mage of
 // Zhalfir's grant (core/FlashGrant.h CreatureHasFlashNow) -- is OwnActionOptions (d): after attackers when X attacked (a
 // flash blocker) and at the end step (it untaps with us). `pay` = cost + cast triggers, `resolve_own` = it enters with
 // its enter cascade (an enter LOOK-TAKE DIG's pick is EotResolveSearched's), `resolve` = its projection (PutResolve).
 // The section-6 windows for a creature whose ENTER acts on X's turn (draw step / beginning of combat) or fuels a
-// follow-up (AfterCast) are offered only through per-card hooks (EotFlashExtraWindows), none on this base: Teferi's
+// follow-up (AfterCast) are NOT offered: they need a per-card window hook (not written; no card on this base): Teferi's
 // early lock is the deferred lock package, and Snapcaster / Gearhulk follow-ups need R3 / R7 (the report's table).
 //
 // THE SPLIT ROUTE. Every closure here acts on the RESPONDER's own state (`pay`, `resolve_own`: queued as Y's owner ops
@@ -163,6 +165,66 @@ void EotResolveSearched(GameState& g, const std::string& what, bool digs, const 
     oc.describe = [labels](int i) { return "take " + labels[static_cast<std::size_t>(i)]; };
     const int k = duelresp::OwnerChoose(g, oc);
     EotApplyDigPin(g, pins[static_cast<std::size_t>(k)], true, resolve);
+}
+
+// PER-CARD HOOK: a resolution choice carried on the resolving entry's pin (StackEntry::tutor_target), the same string
+// the own-turn search fans for that card's cast: the candidate pins, candidate 0 first (the provider's default). Empty =
+// the card has no such choice. Rows (the light-up commits append them):
+//   // W3-EOT light-up rows go here.
+std::vector<std::string> EotEntryPins(const CardDefinition& d)
+{
+    (void)d;
+    return {};
+}
+
+// RESOLVE one of our instants (CastOwnInstant's generic route, after its tutor and put-back branches): an entry-pin
+// choice (EotEntryPins) is OwnerChoose over the pins -- each candidate's description is what it puts into our hand,
+// computed on a copy only when a chooser is installed; a chosen pin holds the human dig chooser off (one prompt binds);
+// otherwise the look-take dig route (EotResolveSearched), which is the plain resolve for every card without a hook.
+void EotResolveOwnInstant(GameState& g, const StackEntry& e, const CardDefinition& d)
+{
+    const CardDefinition* dp = &d;
+    auto with_pin = [e, dp](GameState& h, const std::string& pin)
+    {
+        StackEntry x = e;
+        if (!pin.empty()) { x.tutor_target = pin; }
+        (void)EffectHandler::Resolve(h, x, *dp);
+    };
+    const std::vector<std::string> pins = EotEntryPins(d);
+    if (pins.size() > 1)
+    {
+        const bool chooser = duelresp::t_owner_chooser != nullptr && *duelresp::t_owner_chooser;
+        std::vector<std::string> labels(pins.size());
+        if (chooser)
+        {
+            const RevealLogPause pause;
+            for (std::size_t i = 0; i < pins.size(); ++i)
+            {
+                GameState h = g;
+                with_pin(h, pins[i]);
+                labels[i] = EotTakenNames(g, h);
+            }
+        }
+        duelresp::OwnerChoice oc;
+        oc.what = d.card.m_name.str() + " (resolution choice)";
+        oc.n = static_cast<int>(pins.size());
+        oc.apply = [pins, with_pin](GameState& h, int i)
+        {
+            DigChooser* const saved = g_play_dig_chooser;
+            g_play_dig_chooser = nullptr;
+            with_pin(h, pins[static_cast<std::size_t>(i)]);
+            g_play_dig_chooser = saved;
+        };
+        oc.describe = [labels, pins](int i)
+        {
+            const std::size_t k = static_cast<std::size_t>(i);
+            return labels[k].empty() ? pins[k] : "take " + labels[k];
+        };
+        const int k = duelresp::OwnerChoose(g, oc);
+        oc.apply(g, k);
+        return;
+    }
+    EotResolveSearched(g, d.card.m_name.str(), EotResolutionDigs(d), [with_pin](GameState& h) { with_pin(h, std::string()); });
 }
 
 // PER-CARD HOOK: an instant whose resolution lands in OUR state only and whose choices are exposed (EotResolveSearched,
