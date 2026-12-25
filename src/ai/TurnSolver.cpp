@@ -82925,9 +82925,16 @@ static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Acti
 // the current cast opens a breakpoint (MTG_LINE_PAYER_DEMAND). `cur`: the card being cast, still in hand at its payment
 // (MTG_LINE_PAYER_ONECAST): the current cast must be the sequence's current one, and that card is never matched to a
 // cast of the rest. Empty when there is no known rest.
-static void LinePayKnownRest(const GameState& s, bool opener_only, const Card* cur, std::vector<Action>& rest)
+// `probe` (MTG_LINE_PAYER_ONECAST's existence test): stop at the first cast of the rest, whose copy is all `rest` holds
+// then -- the caller reads only whether it is empty (the same answer: the rest is empty exactly when its first action
+// ends it).
+static void LinePayKnownRest(const GameState& s, bool opener_only, const Card* cur, std::vector<Action>& rest,
+                             bool probe = false)
 {
-    rest.clear();
+    // `rest` is a warm buffer (LinePayRestLease): its kept Actions are copy-ASSIGNED (their buffers reused) and the
+    // surplus dropped on every return.
+    std::size_t n = 0;
+    struct Trim { std::vector<Action>& r; std::size_t& n; ~Trim() { if (r.size() > n) { r.resize(n); } } } trim{ rest, n };
     const LineSeq* q = g_line_seq;
     if (q == nullptr || !q->valid || q->acts == nullptr || q->next <= 0) { return; }
     const LineSeqView v = LineSeqActs(*q);
@@ -82936,7 +82943,8 @@ static void LinePayKnownRest(const GameState& s, bool opener_only, const Card* c
     if (opener_only && !CastOpensUnseen(s, now)) { return; }
     if (cur != nullptr && (static_cast<std::size_t>(q->next) >= v.size() || now.card_name != cur->m_name)) { return; }
     const auto& hand = s.players[s.active_player_index].hand;
-    std::vector<char> used(hand.size(), 0);
+    static thread_local std::vector<char> used;   // no call below re-enters this function
+    used.assign(hand.size(), 0);
     if (cur != nullptr)
     { for (std::size_t h = 0; h < hand.size(); ++h) { if (hand[h].m_number == cur->m_number) { used[h] = 1; } } }
     for (std::size_t i = static_cast<std::size_t>(q->next); i < v.size(); ++i)
@@ -82951,17 +82959,42 @@ static void LinePayKnownRest(const GameState& s, bool opener_only, const Card* c
         { if (!used[h] && hand[h].m_name == a.card_name) { hi = static_cast<int>(h); break; } }
         if (hi < 0) { break; }
         used[static_cast<std::size_t>(hi)] = 1;
-        Action b = a;
-        b.def = d;
-        b.hand_index = hi;
-        rest.push_back(std::move(b));
+        if (n < rest.size()) { rest[n] = a; } else { rest.push_back(a); }
+        rest[n].def = d;
+        rest[n].hand_index = hi;
+        ++n;
+        if (probe) { return; }
     }
 }
+// The rest's buffers, per nesting depth of the walks below (warm across calls: a copy-assign into a kept Action reuses
+// its buffers). RAII lease, strictly nested.
+struct LinePayRestBufs { std::vector<Action> rest; std::vector<int> ord; };
+struct LinePayRestLease
+{
+    static thread_local std::vector<std::unique_ptr<LinePayRestBufs>> pool;
+    static thread_local std::size_t top;
+    std::vector<Action>* v;
+    std::vector<int>* ord;
+    LinePayRestLease()
+    {
+        if (top == pool.size()) { pool.push_back(std::make_unique<LinePayRestBufs>()); }
+        LinePayRestBufs& b = *pool[top++];
+        v = &b.rest;
+        ord = &b.ord;
+    }
+    ~LinePayRestLease() { --top; }
+    LinePayRestLease(const LinePayRestLease&) = delete;
+    LinePayRestLease& operator=(const LinePayRestLease&) = delete;
+};
+thread_local std::vector<std::unique_ptr<LinePayRestBufs>> LinePayRestLease::pool;
+thread_local std::size_t LinePayRestLease::top = 0;
 // The sequential walk of `rest` from `s`, under a demand scope (a strand runs the backtracker over the caller's line), or
 // with `record` false a plain walk (the verdict only, nothing recorded).
 static bool LinePayWalkRest(const GameState& s, const std::vector<Action>& rest, bool record = true)
 {
-    std::vector<int> ord(rest.size());
+    LinePayRestLease lease;   // its `ord` only (warm)
+    std::vector<int>& ord = *lease.ord;
+    ord.resize(rest.size());
     for (std::size_t i = 0; i < rest.size(); ++i) { ord[i] = static_cast<int>(i); }
     std::optional<linepay::DemandScope> ds;
     if (record) { ds.emplace(); }
@@ -82969,7 +83002,8 @@ static bool LinePayWalkRest(const GameState& s, const std::vector<Action>& rest,
 }
 static bool LinePayDemandWalk(const GameState& s, bool& paid)
 {
-    std::vector<Action> rest;
+    LinePayRestLease lease;
+    std::vector<Action>& rest = *lease.v;
     LinePayKnownRest(s, /*opener_only=*/true, nullptr, rest);
     if (rest.empty()) { return false; }
     paid = LinePayWalkRest(s, rest);
@@ -82980,8 +83014,9 @@ static bool LinePayDemandWalk(const GameState& s, bool& paid)
 // demand scope when `record` -- and set `paid`.
 static bool LinePayOneCastRest(const GameState& s, const Card& cur, const GameState* walk_from, bool record, bool& paid)
 {
-    std::vector<Action> rest;
-    LinePayKnownRest(s, /*opener_only=*/false, &cur, rest);
+    LinePayRestLease lease;
+    std::vector<Action>& rest = *lease.v;
+    LinePayKnownRest(s, /*opener_only=*/false, &cur, rest, /*probe=*/walk_from == nullptr);
     if (rest.empty()) { return false; }
     if (walk_from != nullptr) { paid = LinePayWalkRest(*walk_from, rest, record); }
     return true;
