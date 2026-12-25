@@ -4006,6 +4006,7 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
                 os << "]";
             }
             if (ac.asc_copies >= 0)       { os << ", \"asc_copies\": " << static_cast<int>(ac.asc_copies); }
+            if (ac.copy_rider_n > 0)      { os << ", \"copy_rider_n\": " << static_cast<int>(ac.copy_rider_n); }   // W1-6
             // Replicate: how many EXTRA token copies this cast pays for (CR 702.56). Emitted from
             // >= 0, not > 0 -- "replicate zero times" is a real declared line whose whole point is
             // the mana it does NOT spend, so the GUI must be able to tell it from a cast that never

@@ -78353,6 +78353,140 @@ inline int PerformDrawXSpell(GameState& state, int controller, const CardDefinit
 }
 
 // =================================================================================================
+// W1-6 COPY RIDER -- Expansion // Explosion's Expansion half ("Copy target instant or sorcery spell with mana value 4
+// or less. You may choose new targets for the copy.") cast on OUR OWN instant / sorcery (Action::copy_rider_n).
+// =================================================================================================
+//
+// THE MODEL (the Remand rider's shape, CastAndResolveRemand): the copier rides the cast it copies -- one combined
+// plan action, paid in ONE bill (the target's cost + {U/R}{U/R} per copier, hybrid choices kept), searched over how
+// many copier cards in hand are spent on it (0..held: CollectActions' "W1-6 COPY RIDER" post-pass; the plain cast is
+// the 0). Each copier is CAST (it leaves the hand, counts toward spells cast, fires cast triggers and prowess),
+// resolves first and puts ONE copy of the target on the stack; the copies resolve through the shared spell-copy
+// block (PushSpellCopies in the executor, apply_one's SPELL-COPY block in the rollout -- the copy pins appended after
+// Pyromancer Ascension's), then the original. The copy keeps X, kicks, modes and the original's target pin (CR
+// 707.10; a new-target choice is the copied spell's own pin family -- the Ascension precedent, splice-p19.md).
+// ELIGIBLE: the target's mana value on the stack (printed + X; kicks excluded, CR 202.3 / E19) is at most the face's
+// copy_target_spell_max_mv. The copier card is the hand card whose definition names a split face carrying
+// copy_target_spell_max_mv (one such card in the pool -- two different copier cards in one hand would need the name
+// on the Action; disclosed). Executor and rollout share every helper below (lockstep).
+// DEFERRED (W3-X): Expansion against an OPPONENT's spell (copying their burn or counterspell) needs the responder
+// family; the face is never cast on its own on our turn (copying our own spell is the only own-turn use).
+inline const CardDefinition* CopyRiderFaceDef(const CardDefinition& card_def)
+{
+    if (card_def.params.split_face_name.empty()) { return nullptr; }
+    const CardDefinition* f = CardDatabase::Instance().Lookup(card_def.params.split_face_name);
+    return (f != nullptr && f->params.copy_target_spell_max_mv >= 0) ? f : nullptr;
+}
+// The copier name in `controller`'s hand ("" when none) and how many copies of it are there, the card numbered
+// `exclude_number` (the cast card itself) not counted.
+inline std::string CopyRiderNameInHand(const GameState& state, int controller, int exclude_number, int* count = nullptr)
+{
+    std::string name;
+    int n = 0;
+    for (const Card& c : state.players[static_cast<std::size_t>(controller)].hand)
+    {
+        if (c.m_number == exclude_number) { continue; }
+        if (!name.empty())
+        {
+            if (c.m_name.str() == name) { ++n; }
+            continue;
+        }
+        const CardDefinition* cd = CardDatabase::Instance().LookupCached(c);
+        if (cd == nullptr || CopyRiderFaceDef(*cd) == nullptr) { continue; }
+        name = c.m_name.str();
+        n    = 1;
+    }
+    if (count != nullptr) { *count = n; }
+    return name;
+}
+// May the face copy a cast of `target_def` at `chosen_x`? An instant or sorcery whose stack mana value is in range.
+inline bool CopyRiderTargetEligible(const CardDefinition& face, const CardDefinition& target_def, int chosen_x)
+{
+    if (!(target_def.card.IsInstant() || target_def.card.IsSorcery())) { return false; }
+    const ManaCost& mc = target_def.card.m_mana_cost;
+    const int mv = PrintedSpellManaValue(target_def) + (mc.has_x ? std::max(0, chosen_x) * std::max(1, static_cast<int>(mc.x_pips)) : 0);
+    return mv <= face.params.copy_target_spell_max_mv;
+}
+// The face's cost, `n` times, added to `bill` with its hybrid pips kept (ManaPayment's AddManaCost drops the hybrid
+// metadata; a {U/R} pip is its first colour in the flat ints plus a hybrid_pair entry, Card.h). A bill already
+// holding six hybrid pips keeps the flat first-colour reading for the rest (the representation's limit; disclosed).
+inline void AddCopyRiderCost(ManaCost& bill, const CardDefinition& face, int n)
+{
+    const ManaCost& fc = face.card.m_mana_cost;
+    for (int k = 0; k < n; ++k)
+    {
+        bill.generic += fc.generic;   bill.white += fc.white; bill.blue  += fc.blue;
+        bill.black   += fc.black;     bill.red   += fc.red;   bill.green += fc.green;
+        bill.colorless += fc.colorless;
+        for (int h = 0; h < static_cast<int>(fc.hybrid_count); ++h)
+        {
+            if (bill.hybrid_count >= 6) { break; }
+            bill.hybrid_pair[bill.hybrid_count++] = fc.hybrid_pair[h];
+        }
+    }
+}
+// How many copiers this cast really spends: the pin, capped by the copiers still in hand (a pin replayed on a board
+// that lost one is a smaller rider, never a failure), 0 when the target is not eligible. Both worlds price and cast
+// with this same number.
+inline int CopyRiderCount(const GameState& state, int controller, const CardDefinition& target_def, int chosen_x,
+                          int pin, int exclude_number)
+{
+    if (pin <= 0) { return 0; }
+    int held = 0;
+    const std::string nm = CopyRiderNameInHand(state, controller, exclude_number, &held);
+    if (nm.empty() || held <= 0) { return 0; }
+    const CardDefinition* cd = CardDatabase::Instance().Lookup(nm);
+    const CardDefinition* face = cd != nullptr ? CopyRiderFaceDef(*cd) : nullptr;
+    if (face == nullptr || !CopyRiderTargetEligible(*face, target_def, chosen_x)) { return 0; }
+    return std::min(pin, held);
+}
+// The face of the copier in hand (nullptr when none) -- the bill's addend.
+inline const CardDefinition* CopyRiderFaceInHand(const GameState& state, int controller, int exclude_number)
+{
+    const std::string nm = CopyRiderNameInHand(state, controller, exclude_number);
+    if (nm.empty()) { return nullptr; }
+    const CardDefinition* cd = CardDatabase::Instance().Lookup(nm);
+    return cd != nullptr ? CopyRiderFaceDef(*cd) : nullptr;
+}
+// CAST the `n` copiers (already paid in the target's bill): each leaves the hand, is counted as a cast (spells cast,
+// mana value, the cast cap), fires its cast triggers and prowess, and goes to the graveyard once it has resolved (its
+// copy is the caller's pin). The face is what is cast (CR 709.3: the cast half's characteristics; mana value 2).
+// Returns how many were cast.
+inline int CastCopyRiders(GameState& state, int controller, int n, int exclude_number, const std::string& target_name)
+{
+    int cast = 0;
+    for (int k = 0; k < n; ++k)
+    {
+        const std::string nm = CopyRiderNameInHand(state, controller, exclude_number);
+        if (nm.empty()) { break; }
+        const CardDefinition* cd = CardDatabase::Instance().Lookup(nm);
+        const CardDefinition* face = cd != nullptr ? CopyRiderFaceDef(*cd) : nullptr;
+        if (face == nullptr) { break; }
+        Player& p = state.players[static_cast<std::size_t>(controller)];
+        auto it = p.hand.end();
+        for (auto c = p.hand.begin(); c != p.hand.end(); ++c)
+        {
+            if (c->m_number == exclude_number || c->m_name.str() != nm) { continue; }
+            if (it == p.hand.end()) { it = c; continue; }
+            if (c->m_is_staged && (!it->m_is_staged || c->m_staged_expiry < it->m_staged_expiry)) { it = c; }
+        }
+        if (it == p.hand.end()) { break; }
+        const Card copier = *it;
+        p.hand.erase(it);
+        ++state.spells_cast_this_turn;
+        state.mv_cast_this_turn += face->card.m_mana_cost.ManaValue();
+        if (state.casts_remaining_this_turn > 0) { --state.casts_remaining_this_turn; }
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "cast", face->card.m_name.str() + " (" + nm + ") copying " + target_name); }
+        FireOnCastTriggers(state, *face, face->card.m_mana_cost.ManaValue());
+        FireProwess(state, *face);
+        state.players[static_cast<std::size_t>(controller)].graveyard.push_back(copier);
+        ++cast;
+    }
+    return cast;
+}
+
+// =================================================================================================
 // RIPPLE (CR 702.60) -- Thrumming Stone, "Spells you cast have ripple 4" (Shadowborn INT-3, 2026-11-03)
 // =================================================================================================
 //
