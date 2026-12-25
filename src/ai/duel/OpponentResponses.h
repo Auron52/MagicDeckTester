@@ -64,7 +64,13 @@
 // instant with no hook row in EotKindOf (token / lifegain / land-search instants such as Spore Swarm, Harrow, Nourish:
 // a completeness follow-up, each needing its projection or a stated end-step dominance); Teferi's own early windows
 // (draw step / beginning of combat / after a cast) and his sorcery-timing lock (the cast-lock package); a flash
-// creature's follow-up objects (Snapcaster's flashback cast, Gearhulk's recast: R3 / R7).
+// creature's follow-up objects (Snapcaster's flashback cast, Gearhulk's recast: R3 / R7). W3-EOT review additions: a
+// cast trigger's optional bounce (Hullbreaker Horror, Brinelin) fired by an own-state cast of (b) or (d) DECLINES on
+// every thread (duelhook::t_offturn_own_cast; the engine's unpinned default, and no human prompt: its opposing targets
+// are X's projections there) -- the off-turn bounce, Hullbreaker's "return target spell you don't control" included,
+// needs R4's window_x_op; the other own-state cast sites (burn, counters, Sink, Vial, the free casts) still fire the
+// trigger unscoped (the integrator's follow-up, one scope line each). A creature whose enter bounce is RECORDED for a
+// later drain (Brinelin: PutUnsupported) is never put or flashed here.
 #include "DuelResponse.h"
 
 #include <string>

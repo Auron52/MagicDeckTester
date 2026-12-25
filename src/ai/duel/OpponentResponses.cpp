@@ -93,6 +93,13 @@ bool IsInstantPairedBurn(const CardDefinition* d)
 bool PutUnsupported(const CardDefinition& d)
 {
     const CardParams& p = d.params;
+    // W3-EOT review: Brinelin's enter ("you may return target nonland permanent") is RECORDED on g_pending_etb_bounces
+    // by the enter cascade and drained only at EffectHandler / the rollout / the turn-start safety net -- never by this
+    // side's PutFromHand -- so a put here (flash under Teferi's grant, Vial, a putter) left a record for an unrelated
+    // later drain (a menu dry run's copy included); and in our state its opposing targets are X's projections (a free
+    // cast, FreeCastUnsupported, does drain it, but on projections too). Not offered until the bounce has its own option
+    // (R4's window_x_op). No deck holds Brinelin with Vial, a putter, a cycling free cast or a grant: byte-identical.
+    if (p.etb_bounce_nonland) { return true; }
     return p.etb_exile_opp_nonland_nontoken_max_mv > 0 || p.etb_destroy_nonbasic_land_optional
         || p.etb_destroy_artifact_enchantment_optional || p.etb_damage_divided_creatures > 0
         || p.EntersAsCopy();
@@ -2585,8 +2592,11 @@ void CastOwnInstantPay(GameState& g, int hn, const ManaCost& cost, const std::ve
     if (it == me.hand.end()) { return; }
     const Card card = *it;
     me.hand.erase(it);
-    FireOnCastTriggers(g, *d, cost.ManaValue());
-    ResolveOwnStack(g);   // its cast triggers (our own Eidolon / prowess) resolve first
+    {
+        const duelhook::OffTurnOwnCastScope offturn;   // W3-EOT review: an optional bounce trigger declines (DuelHooks.h)
+        FireOnCastTriggers(g, *d, cost.ManaValue());
+        ResolveOwnStack(g);   // its cast triggers (our own Eidolon / prowess) resolve first
+    }
     me.graveyard.push_back(card);
 }
 
@@ -2952,13 +2962,19 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                     std::vector<Card> gy;
                     if (!TakeFromHand(g, hn, gy)) { return; }
                     for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+                    const duelhook::OffTurnOwnCastScope offturn;   // W3-EOT review: an optional bounce trigger declines
                     FireOnCastTriggers(g, *dd, cost.ManaValue());
                 };
                 // W3-EOT: an enter LOOK-TAKE DIG's pick is searched (EotResolveSearched); without one, the plain entry.
+                // A HUMAN responder's resolution reads human play on every thread (HumanResolutionScope, WP-S2): the dig's
+                // candidates (the provider's EtbDigCandidates) are then the same list on the active side's thread and
+                // on the human's own, so the OwnerChoose prompt and its memo key agree.
                 const bool digs = EotResolutionDigs(*d);
                 const std::string what = h.m_name.str() + " (flash)";
-                o.resolve_own = [hn, digs, what](GameState& g)
+                const bool human = c.human;
+                o.resolve_own = [hn, digs, what, human](GameState& g)
                 {
+                    const HumanResolutionScope human_scope(human);
                     EotResolveSearched(g, what, digs, [hn](GameState& s)
                     {
                         Player& me = s.players[0];

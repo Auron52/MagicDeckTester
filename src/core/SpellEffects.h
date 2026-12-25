@@ -75991,6 +75991,19 @@ inline void FireBounceTriggerInstance(GameState& state, int controller, const Ca
                                       bool mandatory, int exclude_number)
 {
     const std::string name = src.card.m_name.str();
+    // W3-EOT review: the duel responder's own-state cast on the other side's turn (duelhook::t_offturn_own_cast, see
+    // DuelHooks.h): DECLINE, on every thread -- exactly the engine's unpinned default below (rank 0 = decline, the
+    // ordinal bumped unless the provider's one-option prune declined first), so the engine responder is unchanged; the
+    // human prompt (both sides' permanents: a projection bounced there is a fictional effect) is not opened. False
+    // outside a duel responder's closure. (W3 pre-merge, review resolution: only an OPTIONAL instance -- a MANDATORY one,
+    // wip/ctl-w1's Aether Channeler bounce mode, cannot decline and takes its searched digit below.)
+    if (duelhook::t_offturn_own_cast && !mandatory)
+    {
+        if (!ResolveProvider(state).BounceTriggerDeclineOnly(state, controller, src))
+        { state.cast_target_trigger_ordinal = static_cast<std::uint8_t>(state.cast_target_trigger_ordinal + 1); }
+        ResolveBounceTrigger(state, name, 0);
+        return;
+    }
     // The provider's decline-only prune is for a "may" trigger; a MANDATORY instance (Aether Channeler's chosen bounce
     // mode) cannot decline, so it always takes its searched digit.
     if (!mandatory && g_play_target_chooser == nullptr

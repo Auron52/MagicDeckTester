@@ -8,6 +8,8 @@
 #include "ai/duel/OpponentResponses.h"
 #include "cards/CardDatabase.h"
 #include "core/DuelResponseHooks.h"
+#include "core/DuelHooks.h"     // W3-EOT review: t_offturn_own_cast
+#include "core/GameLogger.h"    // W3-EOT review: TargetChooser / g_play_target_chooser
 #include "core/FlashGrant.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
@@ -257,6 +259,64 @@ TEST_CASE("W3-EOT a resolution with no dig is never swept: one plain resolution,
     o->resolve_own(g);
     CHECK(p.ns.empty());
     CHECK(Find(g, 12) >= 0);
+}
+
+TEST_CASE("W3-EOT review: a cast trigger's optional bounce in our own state on the other side's turn declines, with or "
+          "without a human target prompt (Hullbreaker Horror)")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Island", 20);
+    Ours(own, X, "Hullbreaker Horror", 21);
+    // The other side's creature as it stands in OUR state: a projection (controller 1). Bouncing it here would never
+    // reach the active state.
+    Permanent theirs;
+    theirs.card = Real("Siren Stormtamer", kProjBase + 70);
+    theirs.controller_index = 1;
+    theirs.owner_index = 1;
+    own.battlefield.push_back(theirs);
+    own.players[0].hand.push_back(Real("Brainstorm", 12));
+    for (int i = 0; i < 3; ++i) { own.players[0].library.push_back(Real("Island", 50 + i)); }
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    const Option* o = Labelled(menu, "Brainstorm");
+    REQUIRE(o != nullptr);
+    int asked = 0;
+    TargetChooser choose = [&asked](const GameState& s, const CardDefinition&, int, int, int,
+                                    const std::vector<ChosenTarget>&)
+    {
+        ++asked;
+        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+        {
+            if (s.battlefield[static_cast<std::size_t>(i)].controller_index == 1)
+            { return std::vector<ChosenTarget>{ ChosenTarget{ 1, i, 0 } }; }
+        }
+        return std::vector<ChosenTarget>{};
+    };
+    TargetChooser* const saved = g_play_target_chooser;
+    g_play_target_chooser = &choose;
+    GameState g = own;
+    o->pay(g);
+    g_play_target_chooser = saved;
+    CHECK(asked == 0);                        // no prompt: the decline binds on every thread
+    CHECK(Find(g, kProjBase + 70) >= 0);      // the projection stays
+    CHECK(Find(g, 21) >= 0);                  // and nothing of ours was returned
+    CHECK(InZone(g.players[0].graveyard, 12));
+    // Outside the responder's closure the flag is down (scoped).
+    CHECK_FALSE(duelhook::t_offturn_own_cast);
+}
+
+TEST_CASE("W3-EOT review: Brinelin is not a flash option under Teferi's grant (its enter record is never drained by a "
+          "put in our state)")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    for (int i = 0; i < 8; ++i) { Ours(own, X, "Island", 20 + i); }
+    Ours(own, X, "Teferi, Mage of Zhalfir", 40);
+    own.players[0].hand.push_back(Real("Brinelin, the Moon Kraken", 12));
+    own.players[0].hand.push_back(Real("Siren Stormtamer", 13));
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    CHECK(Labelled(menu, "Brinelin, the Moon Kraken (flash)") == nullptr);
+    CHECK(Labelled(menu, "Siren Stormtamer (flash)") != nullptr);
 }
 
 TEST_CASE("W3-EOT TricksOf: a list holding Teferi counts every creature card as a potential flash blocker")
