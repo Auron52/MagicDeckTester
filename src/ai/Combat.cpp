@@ -649,7 +649,9 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
             // Kami of False Hope: all combat damage this turn is prevented -- nothing is dealt, so
             // Jitte neither spends nor earns, and the power>0 consequences below (life loss, lifelink,
             // combat-damage triggers) do not happen. Attacking (and its tap) still did.
-            const bool prevented = state.combat_damage_prevented_this_turn;
+            // W3-OFF: Maze of Ith prevents this one creature's combat damage (MazeShielded: not when damage can't be
+            // prevented this turn).
+            const bool prevented = state.combat_damage_prevented_this_turn || MazeShielded(state, p);
             const int jitte_bf = prevented ? -1 : FindAttachedChargeEquip(state, p, &bs.attached);
             if (prevented) { power = 0; }
             if (jitte_bf >= 0)
@@ -958,7 +960,8 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
         // so Jitte neither spends nor earns, and every power>0 consequence below (life loss,
         // lifelink, Lackey / Shroofus / draw grants, the free-cast bank) is skipped. The attack
         // itself (tap, attack triggers' life loss, Utvara tokens) still happens.
-        const bool prevented = state.combat_damage_prevented_this_turn;
+        const bool prevented = state.combat_damage_prevented_this_turn
+                            || MazeShielded(state, p);   // W3-OFF: Maze of Ith, this creature only
         if (prevented) { power = 0; }
         const int jitte_bf = prevented ? -1 : FindAttachedChargeEquip(state, p, &bs.attached);
         if (jitte_bf >= 0)
@@ -1224,6 +1227,7 @@ static bool FbNextTurnLethal(GameState& probe, std::vector<int>& idx, FbPayer pa
         p.temp_power_bonus = 0;
         p.temp_tough_bonus = 0;
         p.temp_base_set = false;
+        p.maze_shield_eot = false;   // W3-OFF
     }
     probe.floating_mana = ManaPool{};
     probe.floating_haste_c = 0;

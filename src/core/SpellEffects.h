@@ -7928,6 +7928,33 @@ inline bool CreatureHasShroud(const Permanent& creature, const GameState& state,
 
 // Shroud on ANY permanent (a noncreature, nonland one included -- Oblivion Ring's "target nonland
 // permanent"): the land and creature predicates above, plus Sterling Grove's enchantment grant.
+// W3-OFF: MAZE OF ITH (CardParams::maze_untap_prevent_attacker). "{T}: Untap target attacking creature. Prevent all
+// combat damage that would be dealt to and dealt by that creature this turn." MazeShielded is THE test every combat
+// damage site and block projection reads: the creature's Permanent::maze_shield_eot, unless damage can't be prevented
+// this turn (Skullcrack: the untap still happened, the prevention does nothing -- CR 615 / the card's own text).
+inline bool MazeShielded(const GameState& state, const Permanent& p)
+{
+    return p.maze_shield_eot && !state.damage_cant_be_prevented_this_turn;
+}
+// The resolution, one body for every caller (the responder's window option on the active state, the active side's
+// own after-blockers option, tests). `target_number` = the attacking creature's card number in `state`. CR 608.2b:
+// gone, or no longer a creature -> nothing happens (false). The creature stays ATTACKING (CR 506.4: untapping does
+// not remove it from combat) and UNTAPPED (it may block on the next turn). The caller checked it was attacking when
+// the ability was put on the stack; nothing between that and the resolution can make it stop attacking here except
+// leaving, which the re-find catches.
+inline bool ResolveMazeOfIth(GameState& state, int target_number)
+{
+    for (Permanent& p : state.battlefield)
+    {
+        if (p.card.m_number != target_number) { continue; }
+        if (!(p.card.IsCreature() || p.is_animated)) { return false; }
+        p.tapped = false;
+        p.maze_shield_eot = true;
+        return true;
+    }
+    return false;
+}
+
 inline bool PermanentHasShroud(const Permanent& p, const GameState& state)
 {
     if (p.card.IsLand() && LandHasShroud(p, state)) { return true; }
@@ -55742,6 +55769,7 @@ inline void EotWindowEndOfTurnReset(GameState& state)
         p.temp_power_bonus      = 0;
         p.temp_tough_bonus      = 0;
         p.temp_base_set         = false;
+        p.maze_shield_eot       = false;   // W3-OFF
         p.temp_haste            = false;
         p.temp_lifelink         = false;
         p.temp_double_strike    = false;

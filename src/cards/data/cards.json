@@ -13487,6 +13487,20 @@
    }
   },
   {
+   "name": "Maze of Ith",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{T}: Untap target attacking creature. Prevent all combat damage that would be dealt to and dealt by that creature this turn. [A REAL land with NO mana ability: template custom (the Evolving Wilds precedent; a basic_land template with empty produces would tap for a phantom {C}). The ability (maze_untap_prevent_attacker) is a {T}-only activation (no summoning sickness: not a creature) resolved by the shared ResolveMazeOfIth: the target attacking creature untaps and gets Permanent::maze_shield_eot -- ResolveCombatDamage deals none of its combat damage (to a player, a planeswalker or a blocker: no trample spill, lifelink, combat-damage triggers or Jitte counters) and blockers deal it none; the block projections read the same predicate (MazeShielded). Unpreventable damage (damage_cant_be_prevented_this_turn, Skullcrack) defeats the prevention, not the untap. It stays attacking (CR 506.4) and untapped. DUEL: the responder's AfterAttackers and AfterBlockers windows (one option per legal attacking target, identical attackers folded; pass always offered), and on our own turn the active side's after-blockers priority on one of our attackers. GOLDFISH: the passive opponent never attacks, so it is a land drop that makes no mana (land count, a distinct name for Field of the Dead, sacrifice fodder); the own-attacker use is strictly dominated there and is not offered. [DEFERRED: a HUMAN active side is not offered the own-turn activation, and the split route counts it as the gap active_combat_split (the existing after-blockers route's limits; tools/play/DECISIONS.md).]]",
+   "template": "custom",
+   "parameters": {
+    "maze_untap_prevent_attacker": true
+   }
+  },
+  {
    "name": "Terramorphic Expanse",
    "mana_cost": "",
    "types": [

@@ -726,6 +726,8 @@ inline uint64_t FungibilityKey(const Permanent& p)
     if (p.unearthed) { Mix(h, 0x0E0A57E5ull); }
     // Allosaurus Shepherd's base set (Permanent::temp_base_set): decides what a second activation does.
     if (p.temp_base_set) { Mix(h, 0xBA5E5E7ull); }
+    // W3-OFF: Maze of Ith's per-creature combat-damage prevention (Permanent::maze_shield_eot). Set-gated.
+    if (p.maze_shield_eot) { Mix(h, 0x3A2E0F17ull); }
     // Soulbond partner (Silverblade Paladin). A full int, not a bit: WHICH creature is paired is
     // what decides who double-strikes, so two otherwise-identical Paladins paired to different
     // bodies are NOT fungible.
@@ -88283,6 +88285,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         p.temp_power_bonus      = 0;
         p.temp_tough_bonus      = 0;
         p.temp_base_set         = false;   // Allosaurus Shepherd's base set (lockstep w/ CleanupStep)
+        p.maze_shield_eot       = false;   // W3-OFF: Maze of Ith's prevention (lockstep w/ CleanupStep)
         p.temp_haste            = false;   // Expedite until-EOT haste expires (lockstep w/ CleanupStep)
         p.temp_lifelink         = false;   // Heliod's until-EOT lifelink grant expires (same lockstep)
         p.temp_double_strike    = false;   // Valiant Knight's until-EOT team grant expires (CR 514.2)

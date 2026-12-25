@@ -786,6 +786,14 @@ struct Permanent
     // second byte (sizeof unchanged). FLIPS MID-TURN: folded wherever unearthed is. Never set for any other
     // card -> byte-identical elsewhere.
     bool      temp_base_set        : 1 = false;
+    // W3-OFF: Maze of Ith (CardParams::maze_untap_prevent_attacker): "Prevent all combat damage that would be dealt to
+    // and dealt by that creature this turn." PER OBJECT (Maze names one attacking creature). Set only by the shared
+    // ResolveMazeOfIth (a duel window; Maze is never activated in goldfish: the passive opponent never attacks, and
+    // on our own attacker it is dominated there), read by ResolveCombatDamage (both shapes) and the block
+    // projections (ctrlblock::CombatDamageToItPrevented / MazeShielded), cleared with the until-EOT state at every
+    // cleanup site (CR 514.2). The 7th bit of this second byte (sizeof unchanged). FLIPS MID-TURN: folded into
+    // BuildSimKey and refused by dominance::Build like temp_base_set. Never set outside a duel -> byte-identical.
+    bool      maze_shield_eot      : 1 = false;
     // "As this permanent enters, choose a color" (Coldsteel Heart), CardParams::etb_choose_color.
     // The colour is LOCKED FOR THE PERMANENT'S LIFETIME -- it is a per-OBJECT property, which is
     // exactly why it cannot live on the CardDefinition like every other `produces`: four Coldsteel

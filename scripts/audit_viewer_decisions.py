@@ -2267,6 +2267,10 @@ MAINPHASE_PARAMS = {
     # window / answer options; WHICH blue card = the responder's searched pitch (a human is asked: duel_fov_pitch) or,
     # as the active side's answer, one answer option per distinct blue name.
     "pitch_alt_cost_color": "FORCE OF WILL PITCH: duel-only -- hard vs pitch are separate duel_window/duel answer options; which blue card is the duel pitch ask (duel_fov_pitch) or one answer option per name",
+    # W3-OFF: Maze of Ith is a DUEL-only activation (the passive goldfish opponent never attacks). The responder's
+    # use = one duel_window option per attacking target; the active side's own after-blockers use is DEFERRED for a
+    # human (tools/play/DECISIONS.md, "Active side's own combat priority").
+    "maze_untap_prevent_attacker": "MAZE OF ITH: duel-only -- one duel_window option per legal attacking target (responder, after attackers / after blockers); the own-turn after-blockers use is a named deferral for a human active side",
     "boros_charm_modal": "Boros Charm modes and double-strike creature target are separate main_phase plan variants (chosen_x and enchant_target)",
     # Fury (2026-10-18): "Evoke--Exile a red card from your hand" -- WHICH red card is exiled is one
     # main_phase CastFromHand evoke variant per distinct legal red hand name (Action::pitch_name, #EX in

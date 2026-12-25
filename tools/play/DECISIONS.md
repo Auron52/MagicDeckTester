@@ -862,6 +862,13 @@ fully wired (all four sites) regardless of the menu default.
 
 ## Known gaps (not yet a type — see analyze-deck Stage 6a)
 
+- **Active side's own combat priority (W3-OFF, 2026-12-25)** — in a duel, the ACTIVE side's own after-blockers
+  priority (`ActiveAfterBlockersPut`, DuelRunner.cpp) is searched for an engine side only: the Q9 lord Vial put and the
+  W3-OFF options (`opresp::OffTurnActiveOptions`: Maze of Ith on our own attacker, instant removal / a tap pinger at
+  the opponent's blockers). A HUMAN active side is not offered them (it is never auto-picked either: the route
+  returns before building the menu). Owed: a `duel_priority` ask at that site (architecture doc section 10, R9).
+  The responder-side W3-OFF options (Maze, instant removal, pingers, artifact hate, Jaya, Karakas, Puppetry on the
+  opponent's turn) are ordinary `duel_window` options and need no new type.
 - **Spellskite redirect in a recorded LINE** (Morph INT-1, 2026-11-11) — the plan picker offers the
   redirect variant (`verb: redirect`), but the human-sequence / `--choices` LineSpec has no `redirect`
   key yet, so `CheckLine` cannot match a hand-built line that uses it (it would read as an ENUM-GAP).
