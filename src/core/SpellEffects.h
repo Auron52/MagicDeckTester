@@ -24244,6 +24244,15 @@ inline bool GyPlayTargetLegal(const CardDefinition& def, const Card& gc)
 // real legend-rule event). A LAND consumes the land drop (++lands_played_this_turn); NOTE it does
 // not route through LandPlay, so land-only etb params (etb_scry/surveil/lifegain) would not fire
 // on this path -- none of the Snow deck's lands carry one (flagged in the analysis ledger).
+// P6 / E23 (control-decks plan): LANDFALL is NOT bypassed here -- FireEtbWatchers below reaches the
+// landfall chokepoint for a land entrant (route 3 of OnLandEntered's contract), so a Kaldring-played land
+// triggers Icetill Explorer / Courser like any other. What this path still skips is the land-PLAY body's
+// land-only part (PlayLandCore: etb scry/surveil/lifegain, Karoo bounce, ResolveLandEtbTargetPump,
+// DrawForPlayedLand). That is deliberately NOT fixed by routing through PlayLandFromGraveyard: the play body
+// lives in src/ai (LandPlay.cpp), below this core header, and Kaldring's ability is not the static
+// "play lands from your graveyard" permission -- Crucible of Worlds / Icetill Explorer use their own route
+// (Plan::land_from_gy -> PlayLandFromGraveyard), never this one. The drop check below equals
+// Player::LandDropsAvailable() (1 + bonus_land_drops_this_turn), so extra drops are counted identically.
 // Stranded-outlet safe: source tapped/gone, target gone, or the drop consumed -> full no-op
 // (returns false so the caller can refuse to pay the mana half FIRST -- check before paying).
 inline bool ApplyGraveyardPlayAbility(GameState& state, int controller, int source_id,
