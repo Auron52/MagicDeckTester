@@ -1142,7 +1142,11 @@ struct Action
 inline bool RemandXResolves(const Action& a)
 {
     const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
-    return d != nullptr && (d->params.cant_be_countered || a.remand_lock_resolves);   // P24: + the turn lock's shape
+    // W1-10 x P24 (fixed by W3-X): Perplex's "discard your hand" twin (Action::remand_discard != 0) is the shape where
+    // the controller discarded and the counter did NOTHING -- X resolves. Before, every reader here treated that twin as
+    // countered (no untap fan for X's own untap_lands_on_resolve, no Aura host, the ward / exile folds skipped).
+    return d != nullptr && (d->params.cant_be_countered || a.remand_lock_resolves   // P24: + the turn lock's shape
+                            || a.remand_discard != 0);
 }
 
 // VAMPIRES A1: the part of a discard-cost activation's `cost` the OUTLET itself pays -- `cost` minus the

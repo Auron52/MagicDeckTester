@@ -15,6 +15,8 @@
 //   { "op": "draw", "n": k }          -- k cards left the library top for the hand (a draw);
 //   { "op": "lib_top", "card": C }    -- a card (C, the whole public card record) was put on the library top;
 //   { "op": "lib_bottom", "card": C } -- a card was put on the library bottom.
+//   { "op": "mill", "n": k }          -- W3-X: k cards left the library top for the GRAVEYARD (Drown in Dreams' mill
+//                                        mode at the active side); the reply's "drawn" carries the real milled cards.
 // Each is sent to X's process (`window_x_op`, nested inside the `window` / response request that is being served),
 // which applies it to X's REAL state on its own thread (ApplyReal: a RAW zone move -- the draw's other effects, its
 // counters and triggers, already ran on the scratch and travel in the state patch as absolute values) and replies with
@@ -47,9 +49,9 @@ using json = nlohmann::json;
 
 struct Op
 {
-    enum class Kind : int { Draw = 0, LibTop = 1, LibBottom = 2 };
+    enum class Kind : int { Draw = 0, LibTop = 1, LibBottom = 2, Mill = 3 /*W3-X*/ };
     Kind kind = Kind::Draw;
-    int n = 0;      // Draw: how many cards
+    int n = 0;      // Draw / Mill: how many cards
     Card card;      // LibTop / LibBottom: the card put there (a card that was public: it was on the stack or in hand)
 };
 
@@ -65,7 +67,8 @@ std::vector<int> HandNums(const GameState& g);
 // THE CLASSIFIER: the change on X's scratch from (lib0, hand0) to its state now, as operations in order. Returns false
 // when the change is not one of the shapes above (the caller notes `window_xop_unsupported`). An unchanged library gives
 // true and no op. `sampled_draw` receives, for a Draw, the scratch's sampled card numbers that went to the hand (in draw
-// order), which ApplyDrawToScratch replaces with the real ones.
+// order), which ApplyDrawToScratch replaces with the real ones. A Mill fills it the same way (the sampled cards that went
+// to the graveyard, in mill order: ApplyMillToScratch).
 bool Classify(const std::vector<int>& lib0, const std::vector<int>& hand0, const GameState& now, std::vector<Op>& out,
               std::vector<int>& sampled_draw);
 
@@ -89,5 +92,8 @@ void ExemptMirrored(GameState& pre, const GameState& post);
 // (first_draw_card_number_this_turn, pending_miracle_card_number) are renumbered to the real card. Returns the number of
 // real cards that were in neither the hand nor the library (a pool miss: the caller notes it as `window_hand_pool`).
 int ApplyDrawToScratch(GameState& g, const std::vector<int>& sampled, const std::vector<Card>& drawn);
+// W3-X: the same after a real MILL -- the sampled cards in the scratch's GRAVEYARD replaced by the real milled ones (the
+// graveyard is public, so the patch's absolute p0.gy then matches the real state); the pool stays a permutation as above.
+int ApplyMillToScratch(GameState& g, const std::vector<int>& sampled, const std::vector<Card>& milled);
 }  // namespace xop
 }  // namespace duel
