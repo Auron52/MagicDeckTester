@@ -1530,7 +1530,8 @@ public:
             {
                 if (Y.cfg->human != nullptr && !cands.empty())
                 {
-                    // A human responder pitches the green card of its choice (no pass: the cast is committed).
+                    // A human responder pitches the green card of its choice (no pass: the cast is committed). Normally
+                    // asked at the cast (CastHumanFov's preset); this is the fallback when that card has left the hand.
                     HumanAsk a;
                     a.type = "duel_fov_pitch";
                     a.prompt = "Force of Vigor: exile which green card from your hand?";
