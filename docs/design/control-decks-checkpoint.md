@@ -709,3 +709,10 @@ USER (after the compact): "It would be nice to get them all in one branch at som
 ### CI
 - Premerge red = the known dangling-Plan* bug + PG5 + gi1106.
 - Duel stack a7036f467 green.
+
+## 2026-12-25 09:20 UTC — census chain unblocked (lock race)
+- At the 08:11 gate release, a K A/B resume queued by burst s2fixb2 (07:22) won both box locks ahead of the chain's PGO
+  build; the census sat behind it for ~1 h. Fix: `build/scratch/duel/int/kab/kab_resume12.sh` now holds at the top while
+  the census chain (pid 795794) runs and CHAIN.DONE is absent (backup .bak-prehold); mtg.kab paused (rc=143, marker
+  renamed batch.DONE.paused-census). Burst s2fixb3 (fix-b) took the locks next, then the PGO build, then the census.
+  Any burst's resume_k now queues a K A/B that waits for the chain.
