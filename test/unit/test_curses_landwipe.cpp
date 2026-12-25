@@ -234,6 +234,45 @@ TEST_CASE("Wildfire width: an upper bound counting the land drop, a land put, a 
     CHECK(EachPlayerSacLandsPickCount(t, 0, 4) > bare);
 }
 
+// 2d review finding 2: the node has no land in hand, but Kodama's Reach puts a Mountain onto the battlefield and a Swamp
+// into hand, which the open drop then plays (and a Diabolic Tutor can fetch a land to play). The width must bound the
+// resolution menu, or picks past the node's count are unreachable.
+TEST_CASE("Wildfire width: a land search to hand opens the drop; Reach counts both of its lands")
+{
+    GameState s = LwBase();
+    s.players[0].lands_played_this_turn = 0;
+    LwPut(s, "Forest", 100);
+    LwPut(s, "Forest", 101);
+    LwPut(s, "Forest", 102);
+    const int sp = LwPut(s, "Utopia Sprawl", 103);
+    s.battlefield[static_cast<std::size_t>(sp)].aura_attached_to = 102;
+    LwPut(s, "Overgrown Tomb", 104);
+    LwPut(s, "Overgrown Tomb", 105);
+    LwPut(s, "Savage Lands", 106);
+    LwPut(s, "Blood Crypt", 107);
+    LwPut(s, "Birds of Paradise", 108);
+    GameState t = s;
+    t.players[0].hand.push_back(LwCard("Kodama's Reach", 400));
+    t.players[0].hand.push_back(LwCard("Wildfire", 401));
+    // Resolution board: Reach's Mountain (tapped) put, its Swamp played as the drop.
+    GameState r = s;
+    LwPut(r, "Mountain", 402, 0, /*tapped=*/true);
+    LwPut(r, "Swamp", 403);
+    const int reach_menu = static_cast<int>(EachPlayerSacLandsPicks(r, 0, 4).size());
+    CHECK(reach_menu > static_cast<int>(EachPlayerSacLandsPicks(s, 0, 4).size()));
+    CHECK(EachPlayerSacLandsPickCount(t, 0, 4) >= reach_menu);
+    // Diabolic Tutor for a land, played with the open drop.
+    GameState u = s;
+    u.players[0].hand.push_back(LwCard("Diabolic Tutor", 410));
+    u.players[0].hand.push_back(LwCard("Wildfire", 411));
+    GameState ru = s;
+    LwPut(ru, "Mountain", 412);
+    CHECK(EachPlayerSacLandsPickCount(u, 0, 4) >= static_cast<int>(EachPlayerSacLandsPicks(ru, 0, 4).size()));
+    // The drop already used: the tutor adds nothing (no way to play the land this turn).
+    GameState used = u; used.players[0].lands_played_this_turn = 1;
+    CHECK(EachPlayerSacLandsPickCount(used, 0, 4) == static_cast<int>(EachPlayerSacLandsPicks(s, 0, 4).size()));
+}
+
 TEST_CASE("Wildfire resolution: our pinned four, the opponent's oldest four, then 4 damage to each creature once")
 {
     GameState s = LwBase();

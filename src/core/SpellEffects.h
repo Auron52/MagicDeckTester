@@ -67317,22 +67317,37 @@ inline std::vector<std::vector<int>> EachPlayerSacLandsPicks(const GameState& st
 // never grows it (the merged menu is the image of the separate one); and a new ONE-MEMBER class bounds a land joining
 // an existing class (every multiset that uses the joined copy maps injectively to one that uses the singleton). So
 // one virtual one-member class per possible addition / split / fetch replacement bounds the resolution menu:
-//   the open land drop (a land in hand), each hand card that can search out a land, each land Aura in hand, and each
+//   the open land drop (a land in hand, OR a hand card that can put a land into hand -- Kodama's Reach's to-hand basic,
+//   a Diabolic Tutor for a land -- which the drop then plays), land_search_count per hand card that can search out
+//   lands (Reach / Cultivate: the battlefield put AND the to-hand land; at least 1), each land Aura in hand, and each
 //   untapped fetchland we control (a crack replaces its land with a possibly new class).
+//   (2d review finding 2: counting the drop only for a land already in hand, and a two-land search as one, made picks
+//   of e.g. "Reach, play the Swamp it found, Wildfire" unfindable. Every term errs HIGH: an over-count costs only
+//   clamped duplicates.)
 // Over-counting is safe: an index past the resolution menu clamps to its last entry (duplicate-not-whiff, the tutor /
 // Lotus rule) and the post-apply dedup drops the duplicate. Under-counting would make a pick unfindable, so the width
 // is never taken from the restricted menu (the restriction reads tapped flags the line's payment changes).
 inline int EachPlayerSacLandsPickCount(const GameState& state, int controller, int need)
 {
     const Player& me = state.players[static_cast<std::size_t>(controller)];
-    bool land_in_hand = false;
+    bool land_in_hand = false;     // a land is, or can be put, in hand this turn (the open drop can then play it)
     int extra = 0;
     for (const Card& c : me.hand)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         if (d == nullptr) { continue; }
         if (d->card.IsLand()) { land_in_hand = true; continue; }
-        if (d->params.land_search_on_resolve || d->params.land_search_count > 0) { ++extra; }
+        if (d->params.land_search_on_resolve || d->params.land_search_count > 0)
+        {
+            extra += std::max(1, d->params.land_search_count);
+            if (d->params.land_search_to_hand > 0) { land_in_hand = true; }
+        }
+        if (d->params.tutor_to_hand)
+        {
+            bool finds_land = d->params.tutor_types.empty();
+            for (const std::string& ty : d->params.tutor_types) { if (ty == "Land" || ty == "land") { finds_land = true; } }
+            if (finds_land) { land_in_hand = true; }
+        }
         if (d->params.is_land_aura) { ++extra; }
     }
     if (land_in_hand && me.lands_played_this_turn < me.LandDropsAvailable()) { ++extra; }
