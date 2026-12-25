@@ -505,3 +505,11 @@ Plan:
   coherence behind MTG_DUEL_HOLD_WINDOW_EOT (default OFF until AB). GameState tripwire 1992 (measure). Calibrate the
   price from the [duel-hold] census at first compile. **W3 is now fully written** (r3, r45, r9, eot, ldf, off, modal,
   trig, hold); none compiled.
+- **W1-1 agent #3 handed off** (358K; logs/control-decks/w1-1-handoff-4.md; wip/ctl-w1 tip 3174e7653, pushed): all 12
+  unit failures were test defects (fixed); seat-B memory blowup root-caused = AppendRaggaInstanceVariants building every
+  Channeler bounce target combination per plan (1.3 GB lists) -> copies past 4,096 priced (1 unit each, inert at b0).
+  OWED: lazy instance fan (a b0 Wizards duel can still OOM). W1-1 units 65/65; GF probes 16/16; viewer audit passes;
+  duel probes 2/20. Chain build/scratch/ctl-w1/launch3.sh (PID 680482, one lane admission: duel probes -> post2 ->
+  markers val_v3/DU.DONE, val_v2/POST2.DONE, val_v3/PROBE3.DONE, LAUNCH3.DONE) ~6-10 h. Agent #4 launches at
+  LAUNCH3.DONE. P1b/W1-3 CI: W1-3 Increasing Ambition = real fold defect (BuildGyCopyRuns folded pinned packages),
+  fixed 4d5a56779.
