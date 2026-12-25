@@ -140,4 +140,30 @@ void ChainCopyBacks(const GameState& active, const CardDefinition& def, std::vec
 // the card goes onto the stack via Player::casting, Leave::ExileAlways for a flashback cast) is R5's to fill when it
 // lifts the cap, with its own units. An empty menu offers pass only, so the node is a forced pass.
 void ExchangeMenu(const duelresp::ExchangeCtx& c, std::vector<duelresp::Option>& out);
+
+// W3-TRIG: TRIGGER RESPONSE WINDOWS (duel-stack-priority.md S1 / G2 / G3; duel-control-response-architecture.md 3.9 and
+// C9; integration plan section 6 "Trigger response windows"). Card-driven, for EVERY responder (no provider override
+// needed, the ChainCopyWindows shape), defined in TriggerResponses.inc:
+//   TriggerWindowKinds -- the S1 trigger-point kinds (duelhook::TrigKindBit of PrioritySite::Kind; CastTrigger /
+//                         InlineTrigger) at which this side, from its own state `own` before the active side's turn,
+//                         holds something that answers a trigger. Read beside win_mask into RespCtx::trig_mask (both
+//                         routes; it crosses in the split's brief). 0 on the base: no card of any list answers a
+//                         trigger yet, so no trigger point opens and every duel is unchanged byte for byte.
+//   TriggerMenu        -- the responder's options at one S1 trigger point: `c.site->kind` CastTrigger / InlineTrigger,
+//                         `c.site->object` the trigger (a native StackEntry, or the engine's descriptor: source,
+//                         controller, targets), `c.site->counterable` whether the engine site can honour a counter.
+//                         Empty on the base. The light-ups that fill it, each its own commit with the card it needs:
+//                           * Sublime Epiphany's "counter target activated or triggered ability" (W3-MODAL / P4, C9):
+//                             one option per Sublime mode subset holding that mode, only where `counterable`; its
+//                             resolve sets the site's `countered` through the window driver (object 0 countered).
+//                           * Tormod's Crypt (ctl-w1-4, tap_sac_exile_target_player_graveyard) against a trigger whose
+//                             resolution reads the active player's graveyard -- needs a trigger fact the S1 descriptors
+//                             do not carry yet (no graveyard-reading trigger has an S1 point on the base: Emrakul's
+//                             graveyard shuffle and the attack reanimations open none). Deferred, stated.
+//                           * Atemsis's alt-win trigger: the defender's only answers would be an instant-speed discard
+//                             or a hand-size change; none in any duel list. Deferred (inert), stated.
+//                         Each option is an ordinary duelresp::Option: pass is always first (the driver's), the provider
+//                         may only restrict or order, and the choice is searched exactly as a window's.
+unsigned TriggerWindowKinds(const GameState& own);
+void TriggerMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out);
 }  // namespace opresp

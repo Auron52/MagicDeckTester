@@ -114,6 +114,13 @@ struct PrioritySite
     const StackEntry* spell = nullptr;           // AfterCast / EtbTrigger: the spell about to resolve (already popped)
     const StackEntry* object = nullptr;          // CastTrigger: native; InlineTrigger: virtual descriptor
     bool countered = false;                      // out, AfterCast: the window countered it and moved the card; skip it
+    // W3-TRIG (duel-stack-priority.md G2; duel-control-response-architecture.md 3.9 / C9): a CastTrigger / InlineTrigger
+    // site that sets this skips the trigger's resolution when the point sets `countered` (CR 701.5a: a countered ability
+    // does nothing). A site that does not set it cannot honour a counter, so no menu may offer one there (Sublime
+    // Epiphany's "counter target activated or triggered ability" reads it). Set today by the native cast triggers
+    // (GameEngine::ResolveStack) and the attack-trigger sites whose resolution follows the point in the same iteration
+    // (Adeline / Hero tokens, double team, hone, Utvara, quest counters, exile-top, Goblin Guide, attack land search).
+    bool counterable = false;
     // out, EtbTrigger: the chosen response's part that acts on the entering creature, run on the active state right
     // after the spell (and its inline enters trigger) resolved. Empty = none.
     std::function<void(GameState&)> after_resolve;
@@ -124,6 +131,11 @@ struct PrioritySite
     // chain is over (nothing taken, the copy countered, or the active side already decided its copy-back in the window).
     int chain_next = -1;
 };
+// W3-TRIG: the bit of an S1 point kind in a side's trigger-window mask (RespCtx::trig_mask; opresp::TriggerWindowKinds).
+// The same value as W3-R3's duelresp::KindBit (DuelResponse.h): the integrator keeps one of the two.
+constexpr unsigned TrigKindBit(PrioritySite::Kind k) { return 1u << static_cast<unsigned>(k); }
+constexpr unsigned kTrigKindsMask = TrigKindBit(PrioritySite::Kind::CastTrigger) | TrigKindBit(PrioritySite::Kind::InlineTrigger);
+
 // THE PENDING AFTER-RESOLVE (WP10e; EtbTrigger): `fn` runs on whatever state resolves the spell `spell_num` next on this
 // thread (GameEngine::ResolveStack, right after EffectHandler::Resolve), then is cleared. Set by the engine from
 // PrioritySite::after_resolve for the real game, and by the window scorer's playout thread for its probe. Empty on every

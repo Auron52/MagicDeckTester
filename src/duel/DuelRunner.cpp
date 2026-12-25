@@ -308,6 +308,9 @@ struct RespCtx
     // action of its own (opresp::ActiveWindows: a lord Vial put after blockers), read on X's state before its turn. Kept
     // apart from win_mask so Y's menus open exactly where Y's provider named them.
     unsigned x_win_mask = 0;
+    // W3-TRIG: the S1 trigger-point kinds (duelhook::TrigKindBit) at which Y holds an answer to a trigger
+    // (opresp::TriggerWindowKinds, read on Y's state before X's turn beside win_mask). 0 for every list on the base.
+    unsigned trig_mask = 0;
     const GameState* owner = nullptr;
     using PitchChoice = std::function<int(const GameState&, const std::vector<int>&)>;
     using OwnerPay = std::function<void(GameState&, const PitchChoice&)>;
@@ -2685,6 +2688,23 @@ static bool ActiveAfterBlockersPut(RespCtx& r, GameState& s, const duelhook::Pri
 }
 
 static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site);
+
+// W3-TRIG: THE CONTINUATION OF AN S1 TRIGGER POINT on a window probe `g` (a copy of X's state at the point, the chosen
+// response applied): the trigger itself, then the rest of X's turn. A NATIVE cast trigger (site.kind CastTrigger) was
+// popped from the stack before the point opened (GameEngine::ResolveStack's local `entry`), so unless the exchange
+// countered it, it goes back on top -- above its spell, which is still on the probe's stack -- and the scorer resolves
+// the stack first (RespCtx::resolve_stack_first must be true for a CastTrigger point). An INLINE trigger's effect is
+// engine code that runs after the point returns; the probe cannot re-enter it, so the probe resumes after it (a stated
+// approximation of the scorer: a response that only changes how that one inline trigger resolves is scored without
+// the trigger in either line; the real game is exact). Returns the GameEngine::ResumeAt to continue from.
+// Called by W3-R3's GenericWindowY continuation (`if (s1) { return TrigContinuation(g, site, countered); }`) once R3
+// lands; on the base no S1 point opens a window, so nothing calls it yet.
+[[maybe_unused]] static int TrigContinuation(GameState& g, const duelhook::PrioritySite& site, bool countered)
+{
+    if (site.kind == duelhook::PrioritySite::Kind::CastTrigger && site.object != nullptr && !countered)
+    { g.stack.push_back(*site.object); }
+    return FovResumeAfter(g);
+}
 
 bool GenericWindow(GameState& s, duelhook::PrioritySite& site)
 {
@@ -5809,6 +5829,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                                                   : Y.resp.y_menu->DuelResponseWindows(Y.st));
                 // The Chain Lightning copy (the driver's ChainCopy window): X's list holds one and Y can pay {R}{R}.
                 Y.resp.win_mask |= opresp::ChainCopyWindows(Y.st, X.cfg->deck->mainboard);
+                // W3-TRIG: the trigger points Y may answer (OpponentResponses.h TriggerWindowKinds; 0 on the base).
+                Y.resp.trig_mask = Y.resp.y_menu == nullptr ? 0u : opresp::TriggerWindowKinds(Y.st);
                 Y.resp.x_win_mask = x_own_windows;
                 Y.resp.owner = &Y.st;
                 if ((Y.cfg->respond && !Y.resp.fov.empty()) || Y.resp.win_mask != 0 || Y.resp.x_win_mask != 0

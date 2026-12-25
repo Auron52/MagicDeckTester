@@ -314,6 +314,7 @@ struct YBrief
     bool fov = false;        // a Force of Vigor in hand: the response requests carry X's Given (the scorer's input)
     bool window = false;     // a WP10 window is named (win_mask != 0): t_priority is installed
     unsigned win_mask = 0;   // ...which windows (RespCtx::win_mask): the others decline without a request
+    unsigned trig_mask = 0;  // W3-TRIG: RespCtx::trig_mask (the S1 trigger points Y may answer; 0 on the base)
     int devil_removal = 0;
     bool devil_soon = false;
     bool human = false;      // Y is a human side (DuelHuman.h): its Vexing Devil choice is asked (human_choice)
@@ -1411,6 +1412,8 @@ public:
             // list) holds one and Y can pay {R}{R}.
             if (X.cfg != nullptr && X.cfg->deck != nullptr)
             { Y.resp.win_mask |= opresp::ChainCopyWindows(Y.st, X.cfg->deck->mainboard); }
+            // W3-TRIG: the trigger points Y may answer (RunDuel's rule; OpponentResponses.h TriggerWindowKinds).
+            Y.resp.trig_mask = Y.resp.y_menu == nullptr ? 0u : opresp::TriggerWindowKinds(Y.st);
             Y.resp.owner = &Y.st;
             if ((Y.cfg->respond && !Y.resp.fov.empty()) || Y.resp.win_mask != 0
                 || (X.cfg != nullptr && X.cfg->deck != nullptr && ModalListHasOppChoice(X.cfg->deck->mainboard)))   // W3-MODAL
@@ -1457,6 +1460,7 @@ public:
         b.fov = !Y.resp.fov.empty();
         b.window = Y.resp.win_mask != 0;
         b.win_mask = Y.resp.win_mask;
+        b.trig_mask = Y.resp.trig_mask;   // W3-TRIG
         b.devil_removal = Y.devil_removal;
         b.devil_soon = Y.devil_soon;
         b.human = Y.cfg->human != nullptr;
@@ -2065,7 +2069,15 @@ private:
     // peer_fb == split on every gap-free duel.
     static bool EmuWindow(GameState& s, duelhook::PrioritySite& site)
     {
-        if (site.kind != duelhook::PrioritySite::Kind::Window) { return false; }
+        if (site.kind != duelhook::PrioritySite::Kind::Window)
+        {
+            // W3-TRIG: the window request does not carry an S1 trigger site yet. When Y's trigger mask names this point
+            // the in-process route may open an exchange here, so the duel is not comparable: a named GAP, never a
+            // silent divergence. (0 on the base: no list answers a trigger.)
+            if (RespCtx* rp = t_resp; rp != nullptr && &s == rp->real && !duelhook::TurnOver()
+                && (rp->trig_mask & duelhook::TrigKindBit(site.kind)) != 0) { NoteGap("trigger_window"); }
+            return false;
+        }
         LocalPeer& p = *t_emu;
         RespCtx* rp = t_resp;
         if (!(rp != nullptr && &s == rp->real
@@ -2235,6 +2247,7 @@ public:
         b.fov = r.at("fov").get<bool>();
         b.window = r.at("window").get<bool>();
         b.win_mask = r.value("win_mask", b.window ? ((1u << duelhook::kWindowCount) - 1u) : 0u);
+        b.trig_mask = r.value("trig_mask", 0u);   // W3-TRIG: absent from an older peer = no trigger point
         b.devil_removal = r.at("devil_removal").get<int>();
         b.devil_soon = r.at("devil_soon").get<bool>();
         b.human = r.value("human", false);
@@ -2435,8 +2448,14 @@ private:
     // GenericWindow's guards, then the window in Y's process (LocalPeer::Window): its reply applied to X's real state.
     static bool RemoteWindow(GameState& s, duelhook::PrioritySite& site)
     {
-        if (site.kind != duelhook::PrioritySite::Kind::Window) { return false; }
         RemotePeer& p = *t_remote;
+        if (site.kind != duelhook::PrioritySite::Kind::Window)
+        {
+            // W3-TRIG: as EmuWindow -- an S1 trigger point Y's mask names is a GAP until the wire carries the site.
+            if (&s == &p.x_->st && !duelhook::TurnOver() && (p.brief_.trig_mask & duelhook::TrigKindBit(site.kind)) != 0)
+            { p.Gap("trigger_window"); }
+            return false;
+        }
         if (&s != &p.x_->st) { return false; }   // the real state only (the in-process hook's `&s != real` guard)
         if (duelhook::TurnOver()) { return false; }
         if ((p.brief_.win_mask & duelhook::WindowBit(site.window)) == 0) { return false; }
@@ -2511,6 +2530,7 @@ json ServeYOp(LocalPeer& p, const XInfo& x, const DuelConfig& cfg, const std::st
         out["fov"] = b.fov;
         out["window"] = b.window;
         out["win_mask"] = b.win_mask;
+        if (b.trig_mask != 0) { out["trig_mask"] = b.trig_mask; }   // W3-TRIG: only when set (the base never sets it)
         out["devil_removal"] = b.devil_removal;
         out["devil_soon"] = b.devil_soon;
         out["human"] = b.human;

@@ -1776,12 +1776,14 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
             duelhook::PrioritySite site;
             site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
             site.object = &object;
+            site.counterable = true;   // W3-TRIG: this site skips its resolution when the point countered it
             if (duelhook::t_priority(state, site))
             {
                 m_ai.DropCommittedLineForCtrlInject();
                 duelhook::RefindAttackers(state, attacking_nums, original_declared_n, atk_idx, declared_n);
             }
             if (duelhook::TurnOver()) { return; }
+            if (site.countered) { continue; }   // W3-TRIG: a countered trigger does nothing (CR 701.5a); the next one opens
             const std::vector<AttackCreateTokenTrigger> one{trigger};
             const int tok_start = FireAttackCreateTokens(
                 state, state.active_player_index, &atk_idx, declared_n, &eoc_exile_nums, &one);
@@ -2476,11 +2478,13 @@ void GameEngine::ResolveStack(GameState& state)
             duelhook::PrioritySite site;
             site.kind = duelhook::PrioritySite::Kind::CastTrigger;
             site.object = &entry;
+            site.counterable = true;   // W3-TRIG: a countered native cast trigger never resolves (below)
             if (duelhook::t_priority(state, site)) { m_ai.DropCommittedLineForCtrlInject(); }
             if (duelhook::TurnOver()) { return; }
-            // W3-MODAL (C9): the responder countered the trigger (Sublime Epiphany's "counter target activated or
-            // triggered ability"): it is removed from the stack and does nothing (CR 701.5a). Never set until a window
-            // menu offers a counter-ability option at this point (R3b opens S1 menus), so inert today.
+            // W3-TRIG: COUNTERED (CR 701.5a; Sublime Epiphany's "counter target activated or triggered ability", C9):
+            // the trigger leaves the stack and does nothing -- Emrakul's extra turn, Ulamog's exiles, a cascade. The
+            // spell below it is untouched and opens its own AfterCast point when it reaches the top.
+            // (W3-MODAL C9 added the same skip; one copy kept at the W3 pre-merge.)
             if (site.countered) { continue; }
         }
 

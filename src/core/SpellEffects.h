@@ -6332,9 +6332,11 @@ inline int ApplyAttackDoubleTeamCounters(GameState& state, int controller, const
             duelhook::PrioritySite site;
             site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
             site.object = &object;
+            site.counterable = true;   // W3-TRIG: this site skips its resolution when the point countered it
             const bool changed = duelhook::t_priority(state, site);
             if (priority_changed != nullptr) { *priority_changed |= changed; }
             if (duelhook::TurnOver()) { return triggers; }
+            if (site.countered) { continue; }   // W3-TRIG: a countered trigger does nothing (CR 701.5a); the next one opens
             ++triggers;
             resolve_one(trigger.source.m_name.str());
         }
@@ -8385,8 +8387,10 @@ inline bool ApplyAttackHoneCounters(GameState& state, int controller,
                 duelhook::PrioritySite site;
                 site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
                 site.object = &object;
+                site.counterable = true;   // W3-TRIG: this site skips its resolution when the point countered it
                 priority_changed |= duelhook::t_priority(state, site);
                 if (duelhook::TurnOver()) { return priority_changed; }
+                if (site.countered) { continue; }   // W3-TRIG: a countered trigger does nothing (CR 701.5a); the next one opens
             }
             // Each captured attack is a separate trigger. Apply its counters only
             // after its own priority point, on the Equipment still present now.
@@ -34465,8 +34469,10 @@ inline bool FireUtvaraAttackTokens(GameState& state, int controller,
             duelhook::PrioritySite site;
             site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
             site.object = &object;
+            site.counterable = true;   // W3-TRIG: this site skips its resolution when the point countered it
             priority_changed |= duelhook::t_priority(state, site);
             if (duelhook::TurnOver()) { return priority_changed; }
+            if (site.countered) { continue; }   // W3-TRIG: a countered trigger does nothing (CR 701.5a); the next one opens
         }
         for (int k = 0; k < trigger.token_count; ++k)
         {
@@ -34684,8 +34690,10 @@ inline bool ApplyAttackQuestCounters(GameState& state, int controller,
                 duelhook::PrioritySite site;
                 site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
                 site.object = &object;
+                site.counterable = true;   // W3-TRIG: this site skips its resolution when the point countered it
                 priority_changed |= duelhook::t_priority(state, site);
                 if (duelhook::TurnOver()) { return priority_changed; }
+                if (site.countered) { continue; }   // W3-TRIG: a countered trigger does nothing (CR 701.5a); the next one opens
             }
             for (Permanent& src : state.battlefield)
             {
@@ -35199,8 +35207,10 @@ inline bool ApplyAttackExileDefenderTop(GameState& state, int controller,
                 duelhook::PrioritySite site;
                 site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
                 site.object = &object;
+                site.counterable = true;   // W3-TRIG: this site skips its resolution when the point countered it
                 priority_changed |= duelhook::t_priority(state, site);
                 if (duelhook::TurnOver()) { return priority_changed; }
+                if (site.countered) { continue; }   // W3-TRIG: a countered trigger does nothing (CR 701.5a); the next one opens
             }
             const int exiled = opponentdeck::TakeFromTop(state, trigger.count);
             if (g_play_event_sink && !g_tap_speculating)
@@ -35444,8 +35454,10 @@ inline bool ApplyGoblinGuideAttackTriggers(GameState& state, int controller,
                 duelhook::PrioritySite site;
                 site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
                 site.object = &object;
+                site.counterable = true;   // W3-TRIG: this site skips its resolution when the point countered it
                 priority_changed |= duelhook::t_priority(state, site);
                 if (duelhook::TurnOver()) { return priority_changed; }
+                if (site.countered) { continue; }   // W3-TRIG: a countered trigger does nothing (CR 701.5a); the next one opens
             }
             NoteDuelGuideReveal(state);
             if (defender.library.empty()) { continue; }

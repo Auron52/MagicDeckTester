@@ -4159,3 +4159,6 @@ void duelresp::Responder::DeeperExchangeMenu(const ExchangeCtx& c, std::vector<O
 {
     opresp::ExchangeMenu(c, out);
 }
+
+// W3-TRIG: trigger response windows (OpponentResponses.h TriggerWindowKinds / TriggerMenu).
+#include "TriggerResponses.inc"
