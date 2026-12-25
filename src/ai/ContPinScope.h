@@ -19,12 +19,18 @@
 // scope's ordinals) fanned the same event a second time. The fresh scope makes the continuation's events its own
 // derivation's alone, in BOTH worlds (ApplyPlanDirect's ContPinFrame, the executor's record replay and its three
 // continuation appliers): an empty list reads -1 = the front, exactly what the nested search scored.
-// Deck-gated, so every other deck keeps the "unset field leaves the outer pin" rule byte-identically. [PRE-EXISTING,
-// not changed] a Wanderwine Prophets deck has the same shape (a pin-less continuation's Prophets entry reads the outer
-// list; past its end ConsumeProphetsChampionPin returns -2, the decline) -- a Merfolk play change, surfaced to the USER.
+// WANDERWINE PROPHETS (fixed 2026-12-25; USER: "if there is a bug then yes it should be fixed" / "Okay, let's fix it when
+// we have time to do so."): a Prophets deck had the same defect. The outer plan's Prophets fan sizes its champion list off
+// the plan's OWN entries (TurnSolver AppendSubdecisionAxes counts p.actions, never a continuation's casts), so a pin-less
+// continuation's Prophets entry, replayed inside an outer plan, read the OUTER list at the outer cursor -- a pin meant for
+// another entry, or, past its end, -2 from ConsumeProphetsChampionPin: DECLINE, so the Prophets was sacrificed instead of
+// championing a Merfolk, while the nested search had scored that continuation with no list (-1: champion the first legal
+// Merfolk). deck_has_prophets now opens the fresh scope too. Expected mover: Merfolk Turns (the only Prophets list; it has
+// no Well of Lost Dreams, whose carry a ContPinScope zeroes).
+// Deck-gated, so every other deck keeps the "unset field leaves the outer pin" rule byte-identically.
 inline bool ContPinsFreshChampionScope(const GameState& st)
 {
-    return st.deck_has_wild_pair || st.deck_has_sac_power_etb || st.deck_has_enter_dies_choice;
+    return st.deck_has_wild_pair || st.deck_has_sac_power_etb || st.deck_has_enter_dies_choice || st.deck_has_prophets;
 }
 // Should a continuation install a ContPinScope at all? Its pins, or the champion scope above.
 inline bool ContPinScopeWanted(const ContPins& p, const GameState& st)
