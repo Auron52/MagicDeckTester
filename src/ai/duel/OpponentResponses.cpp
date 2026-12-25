@@ -2597,6 +2597,16 @@ void ModalOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, 
         f = FactsOf(Def(e.source), e.chosen_x.value_or(0));
     }
     const bool fog_live = ModalFogLive(c);
+    // W3-MODAL (C9, design 9): an S1 TRIGGER point (a native cast trigger / an inline trigger of the active side) is
+    // Sublime Epiphany's "counter target activated or triggered ability" target. Only plans holding that mode are offered
+    // there (the other plans belong to the windows). NAMED DEFERRAL C9-OPEN: GenericWindowY still returns before the
+    // menu at every S1 kind ("S1 points have empty menus for now"); opening them is R3b's ("S1 trigger points open an
+    // exchange when a menu names them"), so this branch is unreachable until then. The engine's CastTrigger site already
+    // skips a countered trigger (GameEngine.cpp, W3-MODAL); the InlineTrigger sites do not read site.countered yet.
+    const bool s1_trigger = c.site != nullptr && c.site->object != nullptr
+                         && (c.site->kind == duelhook::PrioritySite::Kind::CastTrigger
+                             || c.site->kind == duelhook::PrioritySite::Kind::InlineTrigger)
+                         && c.site->object->controller_index == 0;
     std::vector<std::string> names;
     for (const Card& h : own.players[0].hand)
     {
@@ -2621,12 +2631,20 @@ void ModalOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, 
         mc.spell_target = after_cast && f.def != nullptr;
         mc.spell_uncounterable = mc.spell_target && f.uncounterable;
         mc.spell_targets_caster = mc.spell_target && SpellTargetsPlayer(*c.site->spell, 1);
+        mc.ability_target = s1_trigger;   // W3-MODAL (C9)
         std::vector<ModalPlan> plans;
         EnumerateModalPlans(X, *d, mc, plans);
         const int hn = h.m_number;
         const CardDefinition* dd = d;
         for (const ModalPlan& mp : plans)
         {
+            if (s1_trigger)   // W3-MODAL (C9): only the counter-ability plans at a trigger point
+            {
+                bool ca = false;
+                for (std::size_t i = 0; i < d->params.modal_modes.size(); ++i)
+                { if (mp.Has(static_cast<int>(i)) && d->params.modal_modes[i] == ModalMode::CounterAbility) { ca = true; } }
+                if (!ca) { continue; }
+            }
             unsigned x_modes = 0, own_modes = 0;
             bool counter = false, fog = false, copy = false;
             int copy_own = 0;
@@ -2659,7 +2677,7 @@ void ModalOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, 
                 if (m == ModalMode::PreventAllCombatDamage) { fog = true; }
                 x_modes |= 1u << i;
             }
-            if (counter && !after_cast) { continue; }
+            if (counter && !after_cast && !s1_trigger) { continue; }
             if (fog && !fog_live) { continue; }   // a fog after combat damage prevents nothing
             if (copy && copy_own <= 0) { continue; }
             Option o;
@@ -2667,6 +2685,8 @@ void ModalOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, 
                     + (counter ? " -> " + SpellLabel(f) : std::string());
             o.spell_def = d;
             o.spell_number = hn;
+            // (at an S1 trigger point the driver counters the SITE's object -- site.countered -- and moves nothing: an
+            // ability is not a card; W3-MODAL C9, wired with R3b's opening)
             if (counter) { o.counter = Option::Counter::Graveyard; }
             o.pay = [hn, cost, unusable, dd](GameState& g)
             {
