@@ -80926,15 +80926,24 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // countered iff we cannot pay the {1} now, and then it never resolves (the REMAND skip below), goes to the
         // graveyard, and the other side sacrifices a Merfolk (DuelHexcatcherFodderIndex). Ripple / Remand casts are
         // left alone (no duel deck casts either).
+        // THE REAL STATE (duelhook::t_real: a plan applied to the active side's real duel state -- the human commit, the
+        // main-2 kill scan) never applies the prediction: its spell meets the other side's REAL after-cast window below,
+        // where the other side decides (sweep 2, Hexcatcher 4e: the model countered a human's Calming Verse and sacrificed
+        // a Merfolk on the real state, with no window and no Merfolk decision).
+        const bool duel_real = duelhook::t_real != nullptr && &state == duelhook::t_real;
         bool hex_countered = false;
-        if (state.duel_hex_search && remand_def == nullptr && !rip_precast && !def.card.IsCreature()
+        if (state.duel_hex_search && !duel_real && remand_def == nullptr && !rip_precast && !def.card.IsCreature()
             && !def.params.cant_be_countered && DuelOtherSideShowsHexcatcher(state))
         {
             ManaCost one;
             one.generic = 1;
             hex_countered = !AvailableManaPool(state).CanPay(one);
         }
-        const bool remand_countered = remand_countered0 || hex_countered;
+        bool remand_countered = remand_countered0 || hex_countered;   // also set by the real after-cast window below
+        // The card as cast, for the real after-cast window's stack entry (the zone entry is erased just below).
+        std::optional<Card> duel_real_card;
+        if (duel_real && duelhook::t_priority != nullptr && remand_def == nullptr && !rip_precast)
+        { duel_real_card = *cast_card; duel_real_card->m_number = cast_number; }
         // Lurrus: the cast is paid, so its permission is spent (the executor spends at the same point).
         if (gy_cast_src >= 0) { ConsumeGyCastPermission(state, state.active_player_index, gy_cast_src); }
         if (from_top) { ap.library.DrawTop(); }
@@ -81563,6 +81572,30 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 if (out_breakpoint && my_bp_sink) { bp_sink_pop(); }
             }
         };
+
+        // ---- THE REAL AFTER-CAST WINDOW (duel; duelhook::t_real) ----------------------------------------------
+        // A plan applied to the active side's REAL duel state resolves its spells here rather than through
+        // GameEngine::ResolveStack, so the window that opens there (WP10a) opens here for it, at the same point: the
+        // spell paid and off its zone, its cast triggers resolved, about to resolve (CR 117.4). The other side may
+        // respond; a counter moves the card itself (ctrlinject::MoveCounteredSpell off this entry) and the spell never
+        // resolves. Never on a search / rollout copy (t_real is the real state's address), where the Hexcatcher
+        // prediction above stands in for it. The entry carries no targets (apply_one's targets live in the plan), so a
+        // menu reads the spell's definition only (SpellThreatens' DestroysPermanents arm). The EtbTrigger and
+        // CastTrigger points of GameEngine are not raised here (no duel deck needs them on this route yet).
+        if (duel_real_card && duelhook::t_priority != nullptr && !remand_countered)
+        {
+            StackEntry entry;
+            entry.type = StackEntry::EntryType::Spell;
+            entry.source = *duel_real_card;
+            entry.controller_index = state.active_player_index;
+            entry.cast_with_flashback = from_graveyard && def.params.flashback_cost;
+            duelhook::PrioritySite site;
+            site.window = duelhook::Window::AfterCast;
+            site.spell = &entry;
+            (void)duelhook::t_priority(state, site);
+            if (duelhook::TurnOver()) { return; }   // the response ended the game (CR 704.5a): nothing more resolves
+            if (site.countered) { remand_countered = true; }
+        }
 
         // ---- REMAND (Action::remand_by) -----------------------------------------------------------
         // X is on the "stack" with its cast-time block done. The Remand is cast now, targeting X (its
