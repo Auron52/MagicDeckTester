@@ -227,7 +227,8 @@ TEST_CASE("Spirit of the Labyrinth: a loot after the turn's draw draws NOTHING b
     for (const bool labyrinth : { true, false })
     {
         const GameState s = LootBoard(/*drawn_this_turn=*/1, labyrinth);
-        const Action* cast = LbCast(TurnSolver::CollectActionsForTest(s, true), "Careful Study");
+        const std::vector<Action> acts = TurnSolver::CollectActionsForTest(s, true);   // named: LbCast points into it
+        const Action* cast = LbCast(acts, "Careful Study");
         REQUIRE(cast != nullptr);
         TurnSolver::Plan plan;
         plan.actions = { *cast };
@@ -252,7 +253,8 @@ TEST_CASE("Spirit of the Labyrinth: a loot after the turn's draw draws NOTHING b
 TEST_CASE("Spirit of the Labyrinth: the turn's first effect draw happens (one of two), both worlds")
 {
     const GameState s = LootBoard(/*drawn_this_turn=*/0, /*labyrinth=*/true);
-    const Action* cast = LbCast(TurnSolver::CollectActionsForTest(s, true), "Careful Study");
+    const std::vector<Action> acts = TurnSolver::CollectActionsForTest(s, true);   // named: LbCast points into it
+    const Action* cast = LbCast(acts, "Careful Study");
     REQUIRE(cast != nullptr);
     TurnSolver::Plan plan;
     plan.actions = { *cast };
