@@ -40957,7 +40957,19 @@ inline void DestroyLargestOppCreature(GameState& state, int controller)
 constexpr int kLinkedExileBase = -0x10000000;
 inline bool CardIsLinkedExile(const Card& c)
 { return !c.m_is_staged && c.m_staged_expiry <= kLinkedExileBase + 0 && c.m_staged_expiry > kLinkedExileBase - 0x08000000; }
-inline int LinkedExileSource(const Card& c) { return kLinkedExileBase - c.m_staged_expiry; }
+// P27 (F6, owner vs controller): the exiled card's OWNER rides in the encoding. Owner 1 (the passive opponent, every
+// goldfish exile) keeps the EXACT prior value kLinkedExileBase - source; owner 0 (our own card, reachable once a
+// control exchange lets the opponent control a creature we own, or lets the opponent control a Cathar) sits in the
+// disjoint sub-range below it, offset by kLinkedExileOwn0Offset (card numbers stay far below it: tokens start at
+// 1000, duel projections at 700000). Before P27 the return went to 1 - active_player_index, which is the owner
+// only while nothing has changed control.
+constexpr int kLinkedExileOwn0Offset = 0x04000000;
+inline int LinkedExileSource(const Card& c)
+{
+    const int d = kLinkedExileBase - c.m_staged_expiry;
+    return d >= kLinkedExileOwn0Offset ? d - kLinkedExileOwn0Offset : d;
+}
+inline int LinkedExileOwner(const Card& c) { return (kLinkedExileBase - c.m_staged_expiry) >= kLinkedExileOwn0Offset ? 0 : 1; }
 
 inline void SwapDayboundFace(Permanent& p, const CardDefinition& to)
 {
@@ -41401,7 +41413,8 @@ inline void ExileOppCreatureUntilLeaves(GameState& state, int controller, int so
     {
         Card c = RevealedCard(gone);
         c.m_is_staged     = false;
-        c.m_staged_expiry = kLinkedExileBase - source_number;
+        c.m_staged_expiry = kLinkedExileBase - source_number
+                          - ((gone.owner_index & 1) == 0 ? kLinkedExileOwn0Offset : 0);   // P27: owner rides along
         state.exile.push_back(c);
         for (Permanent& sp : state.battlefield)
         { if (sp.card.m_number == source_number) { sp.linked_exile_number = c.m_number; break; } }
@@ -41415,7 +41428,7 @@ inline void ExileOppCreatureUntilLeaves(GameState& state, int controller, int so
 }
 
 // Linked exiles whose source has left the battlefield return under their owner (see the block note).
-// Owner = the player the passive opponent seat is, i.e. NOT the active player of our turns.
+// Owner = the owner recorded in the encoding (LinkedExileOwner; P27) -- the passive opponent for every goldfish exile.
 inline void ReturnOrphanedLinkedExiles(GameState& state)
 {
     for (std::size_t i = 0; i < state.exile.size(); )
@@ -41429,7 +41442,7 @@ inline void ReturnOrphanedLinkedExiles(GameState& state)
         Permanent back;
         back.card = c;
         back.card.m_staged_expiry = 0;
-        back.controller_index = 1 - state.active_player_index;
+        back.controller_index = LinkedExileOwner(c);   // P27: the recorded OWNER (was 1 - active_player_index)
         back.owner_index      = back.controller_index;
         state.exile.erase(state.exile.begin() + static_cast<long>(i));
         state.battlefield.push_back(back);
@@ -41468,8 +41481,11 @@ inline void NormalizeLeftDayboundFace(GameState& state, int controller, const Ca
             c = f;
         }
     };
-    if (controller >= 0 && controller < static_cast<int>(state.players.size()))
-    { reface(state.players[static_cast<std::size_t>(controller)].graveyard); }
+    // P27 (F6): the card went to its OWNER's graveyard, which is not the controller's once control changed (a stolen
+    // or exchanged Moonrage Brute / Lord of Lineage). Re-face every graveyard: the match is on the unique m_number
+    // plus the back-face name, so on a board without a control change it touches exactly the copy it did before.
+    (void)controller;
+    for (Player& pl : state.players) { reface(pl.graveyard); }
     reface(state.exile);
 }
 
