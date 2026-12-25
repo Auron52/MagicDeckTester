@@ -11616,6 +11616,31 @@
    }
   },
   {
+   "name": "Sprout Swarm",
+   "mana_cost": "{1}{G}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [
+    "Convoke"
+   ],
+   "oracle_text": "Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nBuyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)\nCreate a 1/1 green Saproling creature token. [W1-9. TOKEN: cast_creates_tokens 1 (a 1/1 green Saproling; Spore Swarm's params). BUYBACK: the kicker face trick (kicker_cost {3} + kicker_is_buyback, Shattering Pulse's route): the DB-synthesised 'Sprout Swarm (Kicked)' face costs {4}{G} and inherits convoke and the token params; a RESOLVED buyback face returns the printed card to hand (IsBuybackResolved). Both casts are searched variants of one hand slot. CONVOKE (GENERIC NONCREATURE CONVOKE, W1-9): a cast-time cost reduction with an explicit tap set (Action convoke_green / convoke_other; ConvokeRulesFor's noncreature rules): a green body pays the {G} pip or {1}, any other body {1}; summoning sickness irrelevant (no {T} symbol), so the Saproling it made last time convokes the next cast; a mana dork with a live mana tap is excluded by dominance. Arm 0 taps the free bodies (cannot attack, 0 power, or any after combat) and replaces the no-convoke cast; further SEARCHED arms add would-attack bodies by count (green / other), deduplicated by the taps they yield, bounded by what the cost absorbs. Reducers come first (CR 601.2f: Semblance Anvil imprinting an instant takes {2} off the buyback face, two Anvils leave {G}). [PENDING (S-LOOP, Q-B5-12): the two-Anvil free loop (buyback face at {G}, one green body convoked per iteration, each iteration's Saproling paying the next) is not yet a single searched action; until the loop driver lands each iteration is one searched cast.] Instant speed: own main phases (goldfish: main 2 = the passive opponent's end step). [PARTIAL (duel): the other side's end step and after-attackers chump-block casts wait on the instant token-maker option family (W3-X).]]",
+   "template": "custom",
+   "parameters": {
+    "convoke": true,
+    "kicker_cost": "{3}",
+    "kicker_is_buyback": true,
+    "cast_creates_tokens": 1,
+    "cast_created_token_power": 1,
+    "cast_created_token_toughness": 1,
+    "cast_created_token_subtypes": [
+     "Saproling"
+    ],
+    "cast_created_token_color": "G"
+   }
+  },
+  {
    "name": "Saproling Migration",
    "mana_cost": "{1}{G}",
    "types": [

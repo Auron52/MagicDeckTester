@@ -7280,7 +7280,9 @@ inline ConvokeRules ConvokeRulesFor(const CardDefinition& d, bool post_combat_or
         r.all_free  = post_combat_or_cleanup;
         return r;
     }
-    if (!d.card.IsCreature()) { return r; }
+    // W1-9: a NONCREATURE convoke spell's bodies of ITS pip colour pay the pip (Sprout Swarm: green). Chord of Calling
+    // and Green Sun's Zenith are green, so their rules are unchanged (the default pip IS green).
+    if (!d.card.IsCreature()) { r.pip = ConvokePipColor(d); return r; }
     r.pip                = ConvokePipColor(d);
     r.all_free           = post_combat_or_cleanup;
     r.tap_ability_costly = true;

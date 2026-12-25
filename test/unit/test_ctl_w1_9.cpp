@@ -717,3 +717,92 @@ TEST_CASE("W1-9 E41: an Anvil Whir puts with a pinned imprint discounts the plan
         CHECK(InZoneW19(g.exile, 41));
     });
 }
+
+// ================================================================================================================
+// Sprout Swarm: the GENERIC NONCREATURE CONVOKE cast
+// ================================================================================================================
+
+namespace
+{
+int SaprolingsW19(const GameState& g)
+{
+    int n = 0;
+    for (const Permanent& p : g.battlefield)
+    { if (p.controller_index == 0 && p.is_token && CardHasSubtype(p.card, "Saproling")) { ++n; } }
+    return n;
+}
+
+std::vector<Action> SproutCastsW19(const std::vector<TurnSolver::Plan>& plans)
+{
+    std::vector<Action> out;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        if (p.actions.size() != 1) { continue; }
+        const Action& a = p.actions.front();
+        if (a.kind == Action::Kind::CastFromHand && a.card_name.str().rfind("Sprout Swarm", 0) == 0) { out.push_back(a); }
+    }
+    return out;
+}
+}  // namespace
+
+TEST_CASE("W1-9 Sprout Swarm convoke: a summoning-sick green body pays the {G}; one Forest pays the rest; both worlds")
+{
+    // Before the generic noncreature convoke branch, Sprout Swarm was castable only for full mana: {1}{G} on one land
+    // was never offered.
+    GameState s = BaseW19();
+    PutW19(s, "Forest", 20);
+    PutW19(s, "Llanowar Elves", 30).entered_this_turn = true;   // sick: no live mana tap, cannot attack -> a FREE body
+    s.players[0].hand.push_back(CardW19("Sprout Swarm", 40));
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const std::vector<Action> casts = SproutCastsW19(plans);
+    const auto hit = std::find_if(casts.begin(), casts.end(), [](const Action& a)
+                                  { return !a.kicked && a.convoke_green == 1 && a.convoke_other == 0; });
+    REQUIRE(hit != casts.end());
+    CHECK(hit->cost.ManaValue() == 1);
+    CHECK(hit->cost.green == 0);
+    W19Worlds w;
+    w.Run(s, PlanOfW19(*hit));
+    w.Check([](const GameState& g) {
+        CHECK(SaprolingsW19(g) == 1);
+        CHECK(InZoneW19(g.players[0].graveyard, 40));
+        CHECK(BfW19(const_cast<GameState&>(g), 30)->tapped);   // convoked
+        CHECK(BfW19(const_cast<GameState&>(g), 20)->tapped);
+    });
+}
+
+TEST_CASE("W1-9 Sprout Swarm convoke: a would-attack body is a SEARCHED extra arm, never the default")
+{
+    GameState s = BaseW19();
+    PutW19(s, "Forest", 20);
+    PutW19(s, "Llanowar Elves", 30).entered_this_turn = true;   // free
+    PutW19(s, "Skyshroud Cutter", 31);                          // green, can attack: costly
+    s.players[0].hand.push_back(CardW19("Sprout Swarm", 40));
+    const std::vector<Action> casts = SproutCastsW19(TurnSolver::EnumerateMainPlans(s, true));
+    std::set<std::pair<int, int>> arms;
+    for (const Action& a : casts) { if (!a.kicked) { arms.insert({ a.convoke_green, a.convoke_other }); } }
+    CHECK(arms.count({ 1, 0 }) == 1);   // arm 0: the free Elves
+    CHECK(arms.count({ 2, 0 }) == 1);   // + the attacker: Sprout for {0}, the attacker stays home
+    CHECK(arms.count({ 0, 0 }) == 0);   // no-convoke is dominated by arm 0
+}
+
+TEST_CASE("W1-9 Sprout Swarm buyback under two imprinted Anvils costs {G}; a convoked body makes it free and it returns")
+{
+    GameState s = BaseW19();
+    for (int k = 0; k < 2; ++k)
+    {
+        Permanent& anvil = PutW19(s, "Semblance Anvil", 10 + k);
+        anvil.lens_imprinted_land = DefW19("Lightning Bolt").card.m_name;
+    }
+    PutW19(s, "Llanowar Elves", 30).entered_this_turn = true;
+    s.players[0].hand.push_back(CardW19("Sprout Swarm", 40));
+    const std::vector<Action> casts = SproutCastsW19(TurnSolver::EnumerateMainPlans(s, true));
+    const auto bb = std::find_if(casts.begin(), casts.end(), [](const Action& a)
+                                 { return a.kicked && a.convoke_green == 1 && a.cost.ManaValue() == 0; });
+    REQUIRE(bb != casts.end());
+    W19Worlds w;
+    w.Run(s, PlanOfW19(*bb));
+    w.Check([](const GameState& g) {
+        CHECK(SaprolingsW19(g) == 1);
+        CHECK(InZoneW19(g.players[0].hand, 40));          // buyback
+    });
+}
