@@ -187,3 +187,16 @@ rescues today, at an acceptable cost. Probe in the applier, flag default off, li
   0 slower on 12,000 games, CPU -2.3%, NC identical, unit 5,416/5,416, scenarios 797/797, order independent. GT is the
   parent's. Next: close the two payer gaps, then re-test the scarce hold and line-spare for retirement.
 
+- 2026-12-25 ~12Z: GAPS CLOSED (branch `wip/line-payer-gaps-20261225`, report `logs/line-payer/gaps-report.md`). The
+  stand-down's two gaps were not the suspected ones. (1) EDF scarce hold: Cloud of Faeries' ETB-untap tap-ahead made
+  every drop unmodeled; it is now captured at its three sites and replayed by the backtracker (`CarryTo`). (2) Auras Kor
+  line-spare: a continuation's line sequence was bound in list order but cast in rank order, so it went invalid before
+  the one-cast demand could read it; `LineSeqRealisedOrder` now runs for continuations too. (3) Found by the unit
+  target: the arrival-aware rest bound paid a moved creature cast's pips as noncreature (a false root-infeasible on
+  Spirits). `49ee49f8b` + `8f9342561` retire the scarce-colour hold and line-spare generic-first / tight outside NC
+  and delete `MTG_LINE_PAYER_DROP`. Results:
+  - held-out 17,100 games (seeds 9900001/9910001): 1 faster / 0 slower, every deck net <= 0, CPU -3.2%;
+  - NC 500 games: digest-identical, CPU -0.9%;
+  - order independent at 1 vs 4 threads; unit 5,417/5,417; scenarios 797/797.
+  Thirteen decks' digests moved, so GT is the parent's. Still live outside NC: scaled-land route and line-float
+  tap-first.
