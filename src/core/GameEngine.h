@@ -7,6 +7,7 @@
 
 class AIEngine;
 namespace upkeepwin { struct Option; struct Cursor; }   // P21 (ai/UpkeepWindow.h)
+struct DothUpkeepCursor;                                 // P21: the Haze step tail (core/SpellEffects.h)
 
 // MTG_BOTTOM_TRIAL_TRACE (diagnostic only, default off => no behaviour): AIEngine::BottomCards sets
 // this to the trial's id right before a bottom trial's playout; PlayOutFrom takes it (resetting it
@@ -94,6 +95,10 @@ public:
     // Apply one menu entry (Hold does nothing and returns false).
     bool CastUpkeepWindowOption(GameState& state, const upkeepwin::Option& option, bool defer_float_clear = false);
     static void RunUpkeepWindowStep(GameState& state, upkeepwin::Cursor& cursor);   // casts through cursor.engine()
+    // ...and the same window in a Paradox Haze additional upkeep step (SpellEffects.h P17StepTail; ctx = the upkeep's
+    // upkeepwin::Cursor). Both worlds pass it to PerformP17AdditionalUpkeepSteps. A non-widened step has no window.
+    static bool UpkeepWindowStepTail(GameState& state, void* ctx, int floated, int steps_left,
+                                     const DothUpkeepCursor& p17);
     bool CastMiracleFromHand(GameState& state, int hand_number);
     // Focused lockstep hook: run the real phase primitives through the next
     // first-main trigger, stopping before the AI chooses a spell to cast.

@@ -17,6 +17,7 @@
 #include "EngineFlags.h"
 #include "NcK.h"
 #include "TurnSolver.h"
+#include "UpkeepWindow.h"   // P21: the own-upkeep window (its Cursor / Option for the live node)
 #include "TranspositionTable.h"
 #include "SearchBudget.h"
 #include "TurnCensus.h"   // per-decision census: the `site` tag for the executor's RE-SOLVE roots
@@ -845,6 +846,7 @@ inline void RecordReSolveRealized(const GameState& s, const TurnSolver::Plan& p,
     if (p.upkeep_gy_reanimate_choice >= 0
         && s.scripted_upkeep_gy_reanimate != p.upkeep_gy_reanimate_choice)                       { ok = false; }
     if (p.upkeep_tutor_choice >= 0 && s.scripted_upkeep_tutor != p.upkeep_tutor_choice)            { ok = false; }
+    if (p.upkeep_tutor_choice >= 0 && s.scripted_upkeep_plan != p.upkeep_plan_ext)                 { ok = false; }   // P21
     if (p.upkeep_horn_choice >= 0 && s.scripted_upkeep_horn != p.upkeep_horn_choice)               { ok = false; }
     if (p.miracle_choice >= 0 && s.scripted_miracle_choice != p.miracle_choice)                    { ok = false; }
     if (p.suspend_tutor_choice >= 0 && s.scripted_suspend_tutor != p.suspend_tutor_choice)          { ok = false; }
@@ -3587,6 +3589,7 @@ void AIEngine::DecideCrossingFetch(GameState& state)
     if (tut_pin != -2)
     {
         state.scripted_upkeep_tutor = static_cast<std::int16_t>(tut_pin);
+        state.scripted_upkeep_plan = view.scripted_upkeep_plan;   // P21: the window's ordinals 1.. the node chose with it
         if (tut_pin != 0) { m_committed_line.clear(); }
     }
     // The NEXT upkeep's legend-rule keep (Boars LK3), when the committed line's crossing recorded none (no-op without
@@ -3640,6 +3643,29 @@ int AIEngine::RealStutNodeThunk(void* owner, GameState& state, int controller, c
                                 const SuspendArrivalCtx& ctx)
 {
     return static_cast<AIEngine*>(owner)->DecideResolutionFetch(state, controller, pp, card, ctx);
+}
+// P21: the own-upkeep window's live node (AIEngine.h; TurnSolver::ChooseRealUpkeepWindowPick has the why), under the
+// same guards, scopes and per-decision budget as the resolution fetch node.
+int AIEngine::DecideUpkeepWindowPick(GameState& state, const upkeepwin::Cursor& cur,
+                                     const std::vector<upkeepwin::Option>& menu)
+{
+    if (m_in_rollout || m_lookahead_depth <= 0 || HumanPlayActive() || m_external_chooser) { return -1; }
+    UnbudgetedPlayScope _unbudgeted_play(m_budget_ms <= 0);
+    TurnSolver::SearchLeafDepthScope _sld(m_profile.search_leaf_depth, m_profile.search_leaf_first_turn_depth);
+    DeckShapeScope _shape(m_profile);
+    SearchBudget budget = DecisionBudget();
+    std::optional<GameState> _bsv;
+    const GameState& view = blindsearch::View(state, _bsv, 0x55505749ull);   // "UPWI"
+    const int rank = TurnSolver::ChooseRealUpkeepWindowPick(view, menu, cur.floated, cur.haze_remaining, cur.p17,
+                                                            m_lookahead_depth, m_max_turns, &budget,
+                                                            m_search_post_combat);
+    if (rank > 0) { m_committed_line.clear(); }   // the queued line's playout held
+    return rank;
+}
+int AIEngine::RealUpkeepWindowNodeThunk(void* owner, GameState& state, const upkeepwin::Cursor& cur,
+                                        const std::vector<upkeepwin::Option>& menu)
+{
+    return static_cast<AIEngine*>(owner)->DecideUpkeepWindowPick(state, cur, menu);
 }
 int AIEngine::DecideResolutionLand(GameState& state, int controller, const CardParams& pp, const Card& card,
                                    const SuspendArrivalCtx& ctx)
@@ -11699,6 +11725,40 @@ bool AIEngine::CastUpkeepTutor(GameState& state, int hand_number, const std::str
     CastSpellFromHand(state, *it, available, 0, target);
     return std::none_of(ap.hand.begin(), ap.hand.end(), [&](const Card& c)
     { return c.m_number == hand_number; });
+}
+
+// P21: the own-upkeep window's generic instant route (AIEngine.h). Mirrors the plan apply's CastFromHand branch
+// (ApplyConvokeTapsForCard when the action commits convoke taps, CastRiders::Of, then cast_by_name's CastSpellFromHand
+// argument list), without the apply's line bookkeeping (breakpoint snapshots, karoo deferral, staged-copy preference --
+// none can arise for a plain hand instant at upkeep). The card is the action's hand_index when it still names the card,
+// else the first copy of that name.
+bool AIEngine::CastUpkeepWindowAction(GameState& state, const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromHand) { return false; }
+    Player& ap = state.ActivePlayer();
+    int idx = -1;
+    if (a.hand_index >= 0 && a.hand_index < static_cast<int>(ap.hand.size())
+        && ap.hand[static_cast<std::size_t>(a.hand_index)].m_name == a.card_name) { idx = a.hand_index; }
+    for (int i = 0; idx < 0 && i < static_cast<int>(ap.hand.size()); ++i)
+    { if (ap.hand[static_cast<std::size_t>(i)].m_name == a.card_name) { idx = i; } }
+    if (idx < 0) { return false; }
+    const int number = ap.hand[static_cast<std::size_t>(idx)].m_number;
+    if (a.convoke_green > 0 || a.convoke_other > 0)
+    { ApplyConvokeTapsForCard(state, state.active_player_index, ActionCastDef(a), a.convoke_green, a.convoke_other); }
+    const CastRiders riders = CastRiders::Of(a);
+    ManaPool available = AvailableManaPool(state);
+    CastSpellFromHand(state, ap.hand[static_cast<std::size_t>(idx)], available, 0, a.tutor_target.str(), a.chosen_x,
+                      a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count,
+                      a.chosen_float_color.str(), a.enchant_target, a.free_cast, a.bestow, a.replicate_count,
+                      a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked, riders);
+    const Player& after = state.ActivePlayer();
+    return std::none_of(after.hand.begin(), after.hand.end(), [&](const Card& c) { return c.m_number == number; });
+}
+
+bool AIEngine::CycleUpkeepWindowCard(GameState& state, const std::string& name)
+{
+    return PerformDigFull(state, name, /*is_sacrifice=*/false, /*scry_pin=*/-1, kCycFcDefault, {}, 0, std::string())
+        != DigOutcome::Failed;
 }
 
 bool AIEngine::CastMiracleFromHand(GameState& state, int hand_number)

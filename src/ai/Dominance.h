@@ -816,7 +816,11 @@ static_assert(sizeof(Player) == 256,
 // after scripted_upkeep_land_search), FOLDED value-gated above and in the sim keys. COMPUTED, NOT BUILT: 2000 + 20 = 2020,
 // rounded to the struct's 8-byte alignment = 2024 if no hole absorbs it. INTEGRATOR: confirm at the first compile.
 // PREMERGE-INT (integrator #2): 2160 + P27 +20 (-> +24 at 8-byte alignment) = 2184 COMPUTED -- MEASURE.
-static_assert(sizeof(GameState) == 2184,   // control-injection lock bytes (Zombies marker and deck constants before)
+// +24 bytes (2026-12-25, P21 -- COMPUTED, NOT BUILT: confirm at the first compile): GameState::scripted_upkeep_plan, a
+// std::vector<uint8_t> right after the vector scripted_doth_put_ext (so exactly +24 on GCC and MSVC). FUTURE-DETERMINING
+// (the own-upkeep window's ordinals 1..): FOLDED in Build() value-gated (non-empty only), beside scripted_upkeep_tutor.
+// PREMERGE-INT (integrator #2): 2184 + P21 +24 = 2208 COMPUTED (P26's uint8 now follows the P21 vector) -- MEASURE.
+static_assert(sizeof(GameState) == 2208,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1371,6 +1375,12 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     if (s.doth_opp_upkeep_ord != 0) { fold(0xD0E70E000000ull + static_cast<std::uint64_t>(s.doth_opp_upkeep_ord)); }
     if (s.scripted_upkeep_tutor >= 0)
     { fold(0x555054555400ull + static_cast<std::uint64_t>(s.scripted_upkeep_tutor)); }
+    // ...and the own-upkeep window's ordinals 1.. (P21; empty -- not folded -- for every existing deck).
+    if (!s.scripted_upkeep_plan.empty())
+    {
+        fold(0x5550504C0000ull + s.scripted_upkeep_plan.size());
+        for (std::uint16_t r : s.scripted_upkeep_plan) { fold(static_cast<std::uint64_t>(r) + 1); }
+    }
     // Herald's Horn's take/leave mask (Boars I1): the same set-at-apply, consumed-at-next-upkeep class.
     if (s.scripted_upkeep_horn >= 0)
     { fold(0x484F524E0000ull + static_cast<std::uint64_t>(s.scripted_upkeep_horn)); }

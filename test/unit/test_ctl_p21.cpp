@@ -1,6 +1,8 @@
 // P21 (batch 5): the own-upkeep instant window -- Braid of Fire's cumulative-upkeep {R} payload, the end-of-upkeep clear of
 // that mana before the draw step (E34), the re-trigger in Paradox Haze's additional upkeep steps (E35), and the refactor
-// of the upkeep tutor menu into upkeepwin::Options (byte-identical: Hold at 0, then UpkeepTutorOptions 1..).
+// of the upkeep tutor menu into upkeepwin::Options (byte-identical: Hold at 0, then UpkeepTutorOptions 1..), and the
+// WIDENED window (commit 5): Braid's mana spent on upkeep instants through the generic cast route, in both worlds, across
+// Paradox Haze's steps, with the second step's ordinal a searched BoundaryFan digit.
 // Every TEST_CASE name starts "P21 " (filter: -tc='P21*').
 #include <doctest/doctest.h>
 #include "mtg_test_seam.h"
@@ -86,6 +88,34 @@ const Permanent* FindP21(const GameState& s, int number)
     return nullptr;
 }
 
+bool InHandP21(const GameState& s, int number)
+{
+    for (const Card& c : s.players[0].hand) { if (c.m_number == number) { return true; } }
+    return false;
+}
+
+// The rank of the first Cast of `name` in the widened menu of `s` with `red` floating (-1 = none).
+int CastRankP21(const GameState& board, const std::string& name, int red)
+{
+    GameState probe = board;
+    probe.floating_mana.red = red;
+    const auto menu = upkeepwin::Options(probe, /*widened=*/true);
+    for (std::size_t i = 1; i < menu.size(); ++i)
+    {
+        if (menu[i].kind == upkeepwin::Option::Kind::Cast && menu[i].action.card_name.str() == name)
+        { return static_cast<int>(i); }
+    }
+    return -1;
+}
+
+// The executor's upkeep through the end of that turn (the PlayOutFrom resume point the P17 tests use).
+void ExecutorTurnP21(GameState& ex)
+{
+    AIEngine eng(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine ge(eng);
+    ge.PlayOutFrom(ex, ex.turn_number, GameEngine::ResumeAt::UpkeepTail);
+}
+
 }   // namespace
 
 TEST_CASE("P21 Braid of Fire: the parameter parses; War-Riders keeps its own payload")
@@ -167,4 +197,150 @@ TEST_CASE("P21 refactor: upkeepwin::Options is Hold, then UpkeepTutorOptions 1..
         CHECK(new_menu[i].number == old_menu[i].first);
         CHECK(new_menu[i].target == old_menu[i].second);
     }
+}
+
+TEST_CASE("P21 widened menu: Braid's floating {R} offers an upkeep Lightning Bolt, Hold first; the tutor window does not")
+{
+    GameState s = BaseP21(0);
+    s.players[0].hand.push_back(CardP21("Lightning Bolt", 600));
+    s.players[0].hand.push_back(CardP21("Lava Spike", 601));   // a sorcery: never at instant speed
+    s.floating_mana.red = 1;
+    const auto wide = upkeepwin::Options(s, /*widened=*/true);
+    REQUIRE(!wide.empty());
+    CHECK(wide[0].kind == upkeepwin::Option::Kind::Hold);   // "do nothing more" is always entry 0
+    int bolts = 0, spikes = 0;
+    for (std::size_t i = 1; i < wide.size(); ++i)
+    {
+        if (wide[i].kind != upkeepwin::Option::Kind::Cast) { continue; }
+        if (wide[i].action.card_name.str() == "Lightning Bolt") { ++bolts; }
+        if (wide[i].action.card_name.str() == "Lava Spike") { ++spikes; }
+    }
+    CHECK(bolts >= 1);
+    CHECK(spikes == 0);
+    // Not widened (every existing deck): the tutor window's menu, no instant casts -- byte-identical.
+    for (const auto& o : upkeepwin::Options(s, /*widened=*/false)) { CHECK(o.kind != upkeepwin::Option::Kind::Cast); }
+    // Nothing to pay with: the Bolt is not offered.
+    s.floating_mana = ManaPool{};
+    CHECK(CastRankP21(s, "Lightning Bolt", 0) == -1);
+}
+
+TEST_CASE("P21 E34: Braid's {R} is gone before the draw step, so it cannot pay a drawn miracle (rollout and executor)")
+{
+    // End of turn 3: a fresh Braid (age 0 -> 1 at the upkeep: {R}), one untapped Island, Temporal Mastery on top
+    // (miracle {1}{U}). With E34 the {R} empties at the END of the upkeep, so the Island alone cannot pay the miracle and
+    // the card stays in hand. FAILS WITHOUT E34 (8d8dc52f9): the {R} survived into the draw step and paid it.
+    GameState board = BaseP21(0);
+    board.turn_number = 3;
+    PutP21(board, "Braid of Fire", 30);
+    PutP21(board, "Island", 31);
+    board.players[0].library.insert(board.players[0].library.begin(), CardP21("Temporal Mastery", 700));
+    GameState ro = board;
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(ro));
+    CHECK(FindP21(ro, 30)->age_counters == 1);
+    CHECK(InHandP21(ro, 700));
+    CHECK(ro.pending_extra_turns == 0);
+    GameState ex = board;
+    ex.turn_number = 4;
+    ExecutorTurnP21(ex);
+    CHECK(InHandP21(ex, 700));
+}
+
+TEST_CASE("P21 window: Braid's {R}{R} pays a pinned upkeep Lightning Bolt in both worlds; the rest empties before the draw")
+{
+    GameState board = BaseP21(0);
+    board.turn_number = 3;
+    PutP21(board, "Braid of Fire", 30).age_counters = 1;   // -> 2 at the upkeep: {R}{R}
+    board.players[0].hand.push_back(CardP21("Lightning Bolt", 600));
+    const int bolt = CastRankP21(board, "Lightning Bolt", 2);
+    REQUIRE(bolt > 0);
+    board.scripted_upkeep_tutor = static_cast<std::int16_t>(bolt);   // ordinal 0 of the window
+    GameState ro = board;
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(ro));
+    CHECK(ro.players[1].life == 17);
+    CHECK_FALSE(InHandP21(ro, 600));
+    CHECK(ro.floating_mana.red == 0);
+    CHECK(FindP21(ro, 30)->age_counters == 2);
+    CHECK(ro.scripted_upkeep_tutor == -1);   // consumed by the upkeep
+    GameState ex = board;
+    ex.turn_number = 4;
+    ExecutorTurnP21(ex);
+    CHECK(ex.players[1].life == ro.players[1].life);
+    CHECK_FALSE(InHandP21(ex, 600));
+}
+
+TEST_CASE("P21 Haze + Braid: pools 1 then 2, a Bolt in each step's window; executor == rollout on the pinned two-step plan")
+{
+    // Step 1 floats {R} (age 1) and casts Bolt #1 (ordinal 0); its menu then offers nothing payable. Paradox Haze's
+    // step 2 floats {R}{R} (age 2, E35) and its window casts Bolt #2 (ordinal 1, GameState::scripted_upkeep_plan[0]).
+    GameState board = BaseP21(0);
+    board.turn_number = 3;
+    PutP21(board, "Braid of Fire", 30);
+    PutP21(board, "Paradox Haze", 800).chosen_player = 0;
+    board.players[0].hand.push_back(CardP21("Lightning Bolt", 600));
+    board.players[0].hand.push_back(CardP21("Lightning Bolt", 601));
+    const int b0 = CastRankP21(board, "Lightning Bolt", 1);
+    GameState one = board;
+    one.players[0].hand.pop_back();
+    const int b1 = CastRankP21(one, "Lightning Bolt", 2);
+    REQUIRE(b0 > 0);
+    REQUIRE(b1 > 0);
+    board.scripted_upkeep_tutor = static_cast<std::int16_t>(b0);
+    board.scripted_upkeep_plan = { static_cast<std::uint16_t>(b1) };
+    const long long frames0 = upkeepwin::g_frames.load(), width0 = upkeepwin::g_frame_width.load();
+    GameState ro = board;
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(ro));
+    CHECK(FindP21(ro, 30)->age_counters == 2);
+    CHECK(ro.players[1].life == 14);   // fails without the Haze step tail (17) or without E35 (17)
+    CHECK_FALSE(InHandP21(ro, 600));
+    CHECK_FALSE(InHandP21(ro, 601));
+    CHECK(ro.scripted_upkeep_plan.empty());   // consumed by the upkeep
+    // Census (test 6): the two widened frames that took a decision were counted with their widths.
+    CHECK(upkeepwin::g_frames.load() - frames0 >= 2);
+    CHECK(upkeepwin::g_frame_width.load() - width0 >= 4);
+    GameState ex = board;
+    ex.turn_number = 4;
+    ExecutorTurnP21(ex);
+    CHECK(ex.players[1].life == ro.players[1].life);
+    CHECK(FindP21(ex, 30)->age_counters == FindP21(ro, 30)->age_counters);
+    CHECK(InHandP21(ex, 600) == InHandP21(ro, 600));
+    CHECK(InHandP21(ex, 601) == InHandP21(ro, 601));
+}
+
+TEST_CASE("P21 fan: the second upkeep step's window is a searched BoundaryFan digit, never a default")
+{
+    GameState board = BaseP21(0);
+    board.turn_number = 3;
+    PutP21(board, "Braid of Fire", 30);
+    PutP21(board, "Paradox Haze", 800).chosen_player = 0;
+    board.players[0].hand.push_back(CardP21("Lightning Bolt", 600));
+    board.players[0].hand.push_back(CardP21("Lightning Bolt", 601));
+    const auto crossings = TurnSolver::UpkeepWindowBoundaryForTest(board);
+    REQUIRE(crossings.size() >= 3);
+    bool all_hold = false, hold_then_step2_cast = false, both_bolts = false;
+    for (const auto& c : crossings)
+    {
+        const std::vector<int>& rec = c.first;
+        REQUIRE(!rec.empty());
+        CHECK(rec[0] != -2);   // ordinal 0 is recorded on every crossing (its menu offered a Bolt)
+        if (c.second == 20) { all_hold = true; }
+        // Hold at ordinal 0 (step 1), then a cast at a later ordinal (step 2): the second step was fanned on its own.
+        if (rec[0] == 0 && rec.size() >= 2 && rec[1] > 0 && c.second < 20) { hold_then_step2_cast = true; }
+        if (c.second == 14) { both_bolts = true; }
+    }
+    CHECK(all_hold);
+    CHECK(hold_then_step2_cast);
+    CHECK(both_bolts);
+}
+
+TEST_CASE("P21 byte-identity: without Braid's mana a pinned rank casts no instant (the tutor window's menu)")
+{
+    GameState board = BaseP21(0);
+    board.turn_number = 3;
+    PutP21(board, "Mountain", 31);
+    board.players[0].hand.push_back(CardP21("Lightning Bolt", 600));
+    board.scripted_upkeep_tutor = 1;   // no tutor in the menu: out of range -> Hold, as the tutor window always did
+    GameState ro = board;
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(ro));
+    CHECK(ro.players[1].life == 20);
+    CHECK(InHandP21(ro, 600));
 }

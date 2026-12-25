@@ -2859,6 +2859,17 @@ public:
         return true;
     }
 
+    // UpkeepWindowPlayoutScore -- P21, the own-upkeep instant window's PLAYOUT order (ai/UpkeepWindow.h): BEYOND THE
+    // HORIZON ONLY (a horizon playout, the d0 runner, an engine that cannot search), the window takes the entry with the
+    // highest POSITIVE score (the first on a tie), else Hold. Never read inside the search window: there every entry is
+    // searched (the BoundaryFan's digits, the executor's live node). `kind` = upkeepwin::Option::Kind (0 Hold, 1 Tutor,
+    // 2 Cast, 3 Cycle); `cast` = the Cast entry's action (else null); `name` = the tutored card (Tutor) or the cycled card
+    // (Cycle). DEFAULT (DecisionProviders.cpp; Q-B5-7 asks the USER for Braid of Fire's own full order): face burn first
+    // (by its damage), then any other instant by the enumeration's eval, then cycling; a tutor-to-top scores 0 (its
+    // playout default is the tutor window's: hold).
+    virtual long long UpkeepWindowPlayoutScore(const GameState& s, int kind, const Action* cast,
+                                               const std::string& name) const;
+
     // EtbDestroyK -- Terastodon-style "destroy up to N of your noncreature permanents" ETB: how many
     // to destroy when the entry carries no searched K (the autonomous cast and every PUT route send
     // kEtbKxHeuristic). A ONE-OPTION provider heuristic (USER 2026-08-20/21): the default is the

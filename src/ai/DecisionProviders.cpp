@@ -2447,6 +2447,22 @@ int DecisionProvider::EtbDestroyK(const GameState& s, int controller, const Card
 
 // The action-aware trailing rank (see the hook in DecisionProvider.h): the class rank, exactly as every
 // consumer read it before this hook existed -- byte-identical for every deck that does not override it.
+// P21: the own-upkeep window's playout order (DecisionProvider.h has the contract). Tiers: face burn (by damage) above any
+// other instant (by eval, floored at 1 so a castable instant beats Hold), above cycling (1); Hold and tutors 0.
+long long DecisionProvider::UpkeepWindowPlayoutScore(const GameState& s, int kind, const Action* cast,
+                                                     const std::string& name) const
+{
+    (void)s; (void)name;
+    constexpr int kKindCast = 2, kKindCycle = 3;   // upkeepwin::Option::Kind (ai/UpkeepWindow.h)
+    if (kind == kKindCast && cast != nullptr)
+    {
+        const int dmg = cast->direct_damage > 0 ? cast->direct_damage : 0;
+        if (dmg > 0) { return 2000000000LL + dmg; }
+        return 1000000000LL + std::max(1, std::min(cast->eval, 999999999));
+    }
+    if (kind == kKindCycle) { return 1; }
+    return 0;
+}
 int DecisionProvider::ActivationOrderRankForAction(const GameState& s, const CardDefinition& d, const Action& a) const
 {
     return ActivationOrderRankFor(s, d, TurnSolver::ActivationClass(a.kind));
@@ -50057,6 +50073,11 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
     {
         v.push_back(0xD0E7E000LL + static_cast<long long>(s.scripted_doth_put_ext.size()));
         for (std::uint8_t r : s.scripted_doth_put_ext) { v.push_back(static_cast<long long>(r)); }
+    }
+    if (!s.scripted_upkeep_plan.empty())   // P21: the own-upkeep window's ordinals 1.., value-gated (empty elsewhere)
+    {
+        v.push_back(0x5550504CLL + static_cast<long long>(s.scripted_upkeep_plan.size()));
+        for (std::uint16_t r : s.scripted_upkeep_plan) { v.push_back(static_cast<long long>(r)); }
     }
     if (s.scripted_attack_choose_mode != -1) { v.push_back(0x6A26C000LL + s.scripted_attack_choose_mode); }   // Gargaroth, value-gated
     if (s.scripted_combat_dig != -1) { v.push_back(0xC0D16A00LL + s.scripted_combat_dig); }   // Harbinger dig rank, value-gated

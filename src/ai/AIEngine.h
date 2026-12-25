@@ -58,6 +58,12 @@ public:
     // Cast a selected instant tutor during upkeep, using the ordinary paid-spell path.
     // The caller supplies the library target selected before the draw step.
     bool CastUpkeepTutor(GameState& state, int hand_number, const std::string& target);
+    // P21: the own-upkeep window's GENERIC INSTANT ROUTE (ai/UpkeepWindow.h), used by BOTH worlds (the executor's engine
+    // and the rollout's fresh one): the main-phase plan apply's cast of `a` -- its riders (CastRiders::Of), its convoke
+    // taps, then CastSpellFromHand with the action's own fields. The caller resolves the stack. True iff it was cast.
+    bool CastUpkeepWindowAction(GameState& state, const Action& a);
+    // ...and the window's cycle of a hand card by name (PerformDigFull's hand-cycling branch). True iff it cycled.
+    bool CycleUpkeepWindowCard(GameState& state, const std::string& name);
     bool CastMiracleFromHand(GameState& state, int hand_number);
 
     // Echo upkeep resolution (CR 702.29) at TRUE upkeep timing -- called from
@@ -316,6 +322,11 @@ public:
                               const SuspendArrivalCtx& ctx);
     static int RealStutNodeThunk(void* owner, GameState& state, int controller, const CardParams& pp, const Card& card,
                                  const SuspendArrivalCtx& ctx);
+    // P21: the own-upkeep window's live node for an uncovered ordinal met by the REAL upkeep (ai/UpkeepWindow.h); the
+    // thunk is what GameEngine::UpkeepTail installs (upkeepwin::t_real_node). -1 = no search runs for this engine.
+    int DecideUpkeepWindowPick(GameState& state, const upkeepwin::Cursor& cur, const std::vector<upkeepwin::Option>& menu);
+    static int RealUpkeepWindowNodeThunk(void* owner, GameState& state, const upkeepwin::Cursor& cur,
+                                         const std::vector<upkeepwin::Option>& menu);
     int DecideResolutionLand(GameState& state, int controller, const CardParams& pp, const Card& card,
                              const SuspendArrivalCtx& ctx);
     void DecideAttackLand(GameState& state, const std::vector<int>& attackers, bool additional,
