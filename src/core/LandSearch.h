@@ -1574,8 +1574,10 @@ inline bool FireAttackLandSearch(GameState& state, int controller, std::vector<i
                 duelhook::PrioritySite site;
                 site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
                 site.object = &object;
+                site.counterable = true;   // W3-TRIG: this site skips its resolution when the point countered it
                 priority_changed |= duelhook::t_priority(state, site);
                 if (duelhook::TurnOver()) { return priority_changed; }
+                if (site.countered) { continue; }   // W3-TRIG: a countered trigger does nothing (CR 701.5a); the next one opens
             }
             // A response has fully resolved before this search begins. Its landfalls must not
             // inherit the attack plan's target pin from this trigger.

@@ -2986,3 +2986,6 @@ void ChainCopyBacks(const GameState& active, const CardDefinition& def, std::vec
     }
 }
 }  // namespace opresp
+
+// W3-TRIG: trigger response windows (OpponentResponses.h TriggerWindowKinds / TriggerMenu).
+#include "TriggerResponses.inc"
