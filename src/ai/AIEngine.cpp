@@ -12110,6 +12110,12 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
                 }
                 entry.player_target = t.player_index == opp_index ? 1 : 0;
             }
+            else if (def->params.cast_draw_equals_x)
+            {
+                // W1-6 Explosion: the BURN target stays the opponent (t above); "target player draws X" is the separate
+                // searched draw target, carried on entry.player_target (read by ResolveDirectDamage's draw rider).
+                entry.player_target = riders.draw_target != 0 ? 1 : 0;
+            }
             else if (def->params.draw_target_player)
             { t.player_index = riders.draw_target != 0 ? opp_index : state.active_player_index; }
             else if (def->params.target_player_cant_cast_spells_this_turn)

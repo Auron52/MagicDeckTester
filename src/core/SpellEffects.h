@@ -24432,6 +24432,78 @@ inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardD
     return false;
 }
 
+// W1-6 COMET STORM ("Choose any target, then choose another target for each time this spell was kicked. Comet Storm
+// deals X damage to each of them."; multikick_extra_targets). The cast's searched target SET rides its tutor_target as
+// "CS<t0>,<t1>,..." (CometStormEncodePin): 0 = the opponent's face (head 1), -2 = the second opposing head in 2HG (the
+// team's one life pool takes it again), a positive value = a creature / planeswalker card number. ONE resolver for both
+// worlds (EffectHandler::ResolveDirectDamage + apply_one's DirectDamage branch): every target takes `damage` as one
+// simultaneous event (deaths deferred to one pass after the last hit, CR 704.3), a target illegal on resolution is
+// skipped (CR 608.2b), and the spell does nothing only when EVERY target is illegal (returns false). An unpinned cast
+// (a free / copied route with no pin) hits the opponent's face. Own targets are never pinned (the enumeration's
+// dominance fold), and a pinned own permanent is refused here too.
+inline int SbaKillDeadCreatures(GameState& state, const char* why);   // defined below (the shared creature SBA)
+inline std::string CometStormEncodePin(const std::vector<int>& targets)
+{
+    std::string s = "CS";
+    for (std::size_t k = 0; k < targets.size(); ++k)
+    {
+        if (k > 0) { s += ','; }
+        s += std::to_string(targets[k]);
+    }
+    return s;
+}
+inline bool CometStormDecodePin(const std::string& pin, std::vector<int>& out)
+{
+    out.clear();
+    if (pin.size() < 3 || pin[0] != 'C' || pin[1] != 'S') { return false; }
+    std::size_t p = 2;
+    while (p < pin.size())
+    {
+        std::size_t q = pin.find(',', p);
+        if (q == std::string::npos) { q = pin.size(); }
+        out.push_back(std::atoi(pin.substr(p, q - p).c_str()));
+        p = q + 1;
+    }
+    return !out.empty();
+}
+inline bool PerformMultiTargetXDamage(GameState& s, int controller, const CardDefinition& d, int damage,
+                                      const std::string& pin)
+{
+    std::vector<int> targets;
+    if (!CometStormDecodePin(pin, targets)) { targets.assign(1, 0); }
+    bool any_legal = false;
+    for (int t : targets)
+    {
+        if (t == 0 || t == -2)
+        {
+            if (t == -2 && gamesetup::OpponentHeads() < 2) { continue; }   // no second head: not a target
+            any_legal = true;
+            if (damage > 0) { (void)DealPermanentAbilityDamage(s, controller, d, damage, 0, false, /*defer_sba=*/true); }
+            continue;
+        }
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.card.m_number != t) { continue; }
+            if (q.controller_index == controller || !BurnPermanentTargetLegal(s, controller, q)) { break; }
+            any_legal = true;
+            if (damage > 0) { (void)DealPermanentAbilityDamage(s, controller, d, damage, t, false, /*defer_sba=*/true); }
+            break;
+        }
+    }
+    if (!any_legal) { return false; }
+    // The deferred deaths, once (one simultaneous damage event): a noncreature planeswalker at 0 loyalty goes to its
+    // owner's graveyard (DealPermanentAbilityDamage's own non-deferred rule), then the shared creature SBA pass.
+    for (std::size_t i = s.battlefield.size(); i-- > 0;)
+    {
+        const Permanent& p = s.battlefield[i];
+        if (!p.card.HasType(CardType::Planeswalker) || p.card.IsCreature() || p.is_animated || p.loyalty > 0) { continue; }
+        s.players[p.owner_index].graveyard.push_back(RevealedCard(p));
+        s.battlefield.erase(s.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+    }
+    (void)SbaKillDeadCreatures(s, ("lethal damage from " + d.card.m_name.str()).c_str());
+    return true;
+}
+
 // Fixed targeted burn uses stable target ids in tutor_target (already a lossless plan axis).
 // 0 = opponent, -1 = self, positive = permanent id; a second target is Blaze's creature.
 inline bool FixedBurnSearchEnabled(const GameState& s)

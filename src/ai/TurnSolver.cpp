@@ -48629,6 +48629,171 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
                 continue;
             }
+            // W1-6 COMET STORM ({X}{R}{R}, multikicker {1}, multikick_extra_targets: K kicks name K + 1 DISTINCT targets,
+            // X damage to each). THREE SEARCHED AXES, every (K, target set, X) its own cast variant sharing hand_index:
+            //   * K: the "(Kicked xK)" face (cost printed + K, #MK); K + 1 <= the number of distinct legal targets (a kick
+            //     with no new target is illegal, CR 601.2c) -- so 1-head goldfish, whose only target is the face, offers
+            //     K = 0 alone;
+            //   * the TARGET SET: every multiset of identity CLASSES of size K + 1 with no class used past its size
+            //     (CastTriggerTargetFoldKey: interchangeable permanents are one class -- the sound identity fold; human
+            //     play: no fold), on the pin "CS<t0>,..." (PerformMultiTargetXDamage), keyed #CS. Targets: the opponent's
+            //     face (0), the second head in 2HG (-2), and an opposing creature / planeswalker -- the latter only when
+            //     the opponent is LIVE (a duel side, a blocking control replay) or in human play: a goldfish spawn never
+            //     attacks or blocks, so damaging one instead of the face is dominated (TapPingOpponentLive, the tap-ping
+            //     precedent). Own face and own permanents are never offered (a sound dominance fold: nothing in the pool
+            //     rewards damaging our own side). No width cap: affordability bounds K (each kick costs {1} more);
+            //   * X: XCandidates over the X this K leaves affordable (every X 1..max in human play; X = 0 deals nothing).
+            // The cast's damage per target is X (x_damage_multiplier 1); direct_damage = X per face hit (ordering + the
+            // win projection).
+            if (def.tmpl == CardTemplate::DirectDamage && def.params.multikick_extra_targets && HasRepeatKicker(def.params))
+            {
+                const int me = state.active_player_index;
+                const bool human = HumanPlayActive();
+                std::vector<std::vector<int>> cs_classes;
+                cs_classes.push_back({ 0 });
+                if (gamesetup::OpponentHeads() >= 2) { cs_classes.push_back({ -2 }); }
+                if (human || TapPingOpponentLive(state))
+                {
+                    std::vector<int> linked;
+                    if (!human) { LandfallTargetLinks(state, linked); }
+                    std::vector<std::uint64_t> keys;
+                    std::vector<std::size_t> key_class;
+                    for (const Permanent& p : state.battlefield)
+                    {
+                        if (p.controller_index == me || !BurnPermanentTargetLegal(state, me, p)) { continue; }
+                        std::uint64_t k = 0;
+                        if (!human && CastTriggerTargetFoldKey(state, p, k, &linked) && k != 0)
+                        {
+                            const auto it = std::find(keys.begin(), keys.end(), k);
+                            if (it != keys.end())
+                            {
+                                cs_classes[key_class[static_cast<std::size_t>(it - keys.begin())]].push_back(p.card.m_number);
+                                continue;
+                            }
+                            keys.push_back(k);
+                            key_class.push_back(cs_classes.size());
+                        }
+                        cs_classes.push_back({ p.card.m_number });
+                    }
+                }
+                int cs_targets = 0;
+                for (const std::vector<int>& c : cs_classes) { cs_targets += static_cast<int>(c.size()); }
+                ManaPool cspool = turn_pool();
+                cspool.AddPool(state.floating_mana);
+                int cspips = def.card.m_mana_cost.x_pips; if (cspips < 1) { cspips = 1; }
+                int csmult = def.params.x_damage_multiplier; if (csmult < 1) { csmult = 1; }
+                const int csex = XSpellUnabsorbedReduction(def, state);   // CR 601.2f excess (0: no reducer)
+                const int kmax = std::min(cs_targets - 1, kMaxMultikick);
+                for (int k = 0; k <= kmax; ++k)
+                {
+                    const CardDefinition* face = k == 0 ? &def
+                        : CardDatabase::Instance().Lookup(MultikickFaceName(def.card.m_name.str(), k));
+                    if (face == nullptr) { continue; }
+                    const ManaCost fbase = EffectiveCost(*face, state);
+                    const int xmax = (static_cast<int>(cspool.Total()) - fbase.ManaValue() + csex) / cspips;
+                    if (xmax < 1) { break; }   // each kick costs more: no larger K is affordable at X >= 1 either
+                    std::vector<int> xs;
+                    if (human) { for (int xv = 1; xv <= xmax; ++xv) { xs.push_back(xv); } }
+                    else { xs = ResolveProvider(state).XCandidates(state, def, xmax); }
+                    // Every class-count vector summing to K + 1 (odometer over the classes, each count <= its size).
+                    std::vector<int> cnt(cs_classes.size(), 0);
+                    std::vector<std::vector<int>> sets;
+                    std::function<void(std::size_t, int)> walk = [&](std::size_t ci, int left)
+                    {
+                        if (left == 0)
+                        {
+                            std::vector<int> t;
+                            for (std::size_t c = 0; c < cs_classes.size(); ++c)
+                            { for (int m = 0; m < cnt[c]; ++m) { t.push_back(cs_classes[c][static_cast<std::size_t>(m)]); } }
+                            sets.push_back(std::move(t));
+                            return;
+                        }
+                        if (ci >= cs_classes.size()) { return; }
+                        const int cap = std::min(left, static_cast<int>(cs_classes[ci].size()));
+                        for (int take = cap; take >= 0; --take)
+                        {
+                            cnt[ci] = take;
+                            walk(ci + 1, left - take);
+                        }
+                        cnt[ci] = 0;
+                    };
+                    walk(0, k + 1);
+                    for (const std::vector<int>& set : sets)
+                    {
+                        int face_hits = 0;
+                        for (int t : set) { if (t <= 0) { ++face_hits; } }
+                        const std::string pin = CometStormEncodePin(set);
+                        for (int xv : xs)
+                        {
+                            if (xv < 1 || xv > xmax) { continue; }
+                            Action a;
+                            a.kind           = Action::Kind::CastFromHand;
+                            a.card_name      = ap.hand[i].m_name;
+                            a.hand_index     = i;
+                            ManaCost c = fbase; c.generic = std::max(0, c.generic + xv * cspips - csex);
+                            a.cost           = c;
+                            a.chosen_x       = xv;
+                            a.kicked         = k > 0;
+                            a.kick_count     = static_cast<std::int8_t>(k);
+                            a.tutor_target   = pin;
+                            a.eval           = (face_hits > 0 ? face_hits : 1) * xv * csmult * 100;   // ordering only
+                            a.direct_damage  = face_hits * xv * csmult;
+                            a.is_noncreature = !def.card.IsCreature();
+                            a.card_mv        = def.card.m_mana_cost.ManaValue();   // MV excludes kicks (CR 202.3)
+                            actions.push_back(std::move(a));
+                        }
+                    }
+                }
+                continue;
+            }
+            // W1-6 EXPLOSION (Expansion // Explosion's {X}{U}{U}{R}{R} half: "deals X damage to any target. Target player
+            // draws X cards."; cast_draw_equals_x). Two SEARCHED axes, every (draw target, X) its own cast variant sharing
+            // hand_index: the DRAW TARGET (Action::draw_target: 0 = us, 1 = the opponent; Stroke of Genius's axis, keyed
+            // #DX) and X. X candidates per target: ours = XCandidates over the X our library covers (an over-draw loses,
+            // CR 104.3c; the burn wants the largest X, so the provider's max-X rule applies there); the opponent's =
+            // DrawXCandidates' opponent set (the minimal deck-out X, else the max affordable -- the multi-turn line).
+            // Human play: every X 1..max at both targets. The damage target is the opponent's face (the generic {X} burn
+            // route: AIEngine's Targeting::Any stamp, the rollout's face hit), 1 head of face damage = direct_damage.
+            // Hinata's {X} discount is not modelled here (no Hinata deck holds Explosion; stated).
+            if (def.tmpl == CardTemplate::DirectDamage && def.params.cast_draw_equals_x)
+            {
+                const ManaCost ebase = EffectiveCost(def, state);
+                ManaPool epool = turn_pool();
+                epool.AddPool(state.floating_mana);
+                int epips = def.card.m_mana_cost.x_pips; if (epips < 1) { epips = 1; }
+                const int eex  = XSpellUnabsorbedReduction(def, state);   // CR 601.2f excess (0: no reducer)
+                const int emax = (static_cast<int>(epool.Total()) - ebase.ManaValue() + eex) / epips;
+                if (emax < 1) { continue; }   // X = 0 deals nothing and draws nothing: a sound fold
+                const bool human = HumanPlayActive();
+                const int lib = static_cast<int>(ap.library.size());
+                int emult = def.params.x_damage_multiplier; if (emult < 1) { emult = 1; }
+                for (const int tgt : { 0, 1 })
+                {
+                    std::vector<int> xs;
+                    if (human) { for (int xv = 1; xv <= emax; ++xv) { xs.push_back(xv); } }
+                    else if (tgt == 0) { xs = ResolveProvider(state).XCandidates(state, def, std::min(emax, lib)); }
+                    else { xs = ResolveProvider(state).DrawXCandidates(state, def, /*target_opponent=*/true, emax); }
+                    for (int xv : xs)
+                    {
+                        if (xv < 1 || xv > emax) { continue; }
+                        Action a;
+                        a.kind           = Action::Kind::CastFromHand;
+                        a.card_name      = ap.hand[i].m_name;
+                        a.hand_index     = i;
+                        ManaCost c = ebase; c.generic = std::max(0, c.generic + xv * epips - eex);
+                        a.cost           = c;
+                        a.chosen_x       = xv;
+                        a.draw_target    = tgt;
+                        a.eval           = xv * emult * 100;   // EvalCard's DMG unit (ordering)
+                        a.direct_damage  = xv * emult;
+                        a.is_noncreature = !def.card.IsCreature();
+                        a.is_draw        = tgt == 0;
+                        a.card_mv        = def.card.m_mana_cost.ManaValue();
+                        actions.push_back(std::move(a));
+                    }
+                }
+                continue;
+            }
             if (def.tmpl != CardTemplate::DirectDamage) { continue; }
             ManaCost base  = EffectiveCost(def, state);   // fixed part; ManaValue() ignores X
             ManaPool xpool = turn_pool();
@@ -86080,7 +86245,14 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                   deferred_hand_before = deferred_snapshot(hand_at_cast); note_acq_nest_rearm(); }
             }
 
-            if (fixed_burn_targeted)
+            if (def.params.multikick_extra_targets)
+            {
+                // W1-6 Comet Storm: X to each pinned target, the shared resolver (executor twin:
+                // EffectHandler::ResolveDirectDamage). All targets illegal -> nothing resolves (CR 608.2b).
+                chain_hit_controller = opp_idx;
+                direct_damage_resolved = PerformMultiTargetXDamage(state, state.active_player_index, def, dmg, tutor_target);
+            }
+            else if (fixed_burn_targeted)
             {
                 chain_hit_controller = BurnTargetController(state, state.active_player_index, fixed_burn_pin.first);
                 direct_damage_resolved = ResolveFixedBurnPin(state, state.active_player_index,
@@ -86379,6 +86551,11 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     { g_play_draw_sink->push_back({ state.turn_number, draw.second.str() }); }
                 }
             }
+            // W1-6 Explosion: "Target player draws X cards." -- the searched draw target (riders.draw_target: 0 us, 1 the
+            // opponent) through the one draw_x resolver (an over-draw loses; at the opponent the forced draw). Lockstep
+            // with EffectHandler::ResolveDirectDamage.
+            if (def.params.cast_draw_equals_x)
+            { (void)PerformDrawX(state, state.active_player_index, cast_draw_tgt != 0, chosen_x); }
             } // direct damage resolved: riders and scry
         }
         else if (is_creature)
@@ -95275,8 +95452,10 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                     w.Put("#MT"); w.Int(act.attach_equip_id); w.Put('>'); w.Int(act.enchant_target);
                     w.Put('/'); w.Put(act.attach_equip_hand); w.Put('/'); w.Put(act.trick_hand_target);
                 }
-                if (d && d->tmpl == CardTemplate::DrawX)
+                if (d && (d->tmpl == CardTemplate::DrawX || d->params.cast_draw_equals_x))   // + W1-6 Explosion
                 { w.Put("#DX"); w.Int(act.chosen_x); w.Put('/'); w.Int(act.draw_target); }
+                // W1-6 Comet Storm: the searched target SET (pin "CS<t0>,..."). Lockstep with the legacy builder.
+                if (d && d->params.multikick_extra_targets) { w.Put("#CS"); w.Put(act.tutor_target); }
                 if (rep_sig && act.replicate_count >= 0) { w.Put("#R"); w.Int(act.replicate_count); }   // human play is legacy-only
                 if (act.enchant_target == kTrickBestOwnTarget) { w.Put("#B"); }
                 if (d && d->params.solo_target_trick)   // the trick variant (Morph INT-5; lockstep with legacy)
@@ -101139,8 +101318,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         // lesson: without the key the name-only dedup keeps the highest-sorted
                         // variant and the rest are unfindable at any budget. Gated on the template
                         // (no draw_x card was ever cast from hand before), so no other deck moves.
-                        if (cd && cd->tmpl == CardTemplate::DrawX)
+                        if (cd && (cd->tmpl == CardTemplate::DrawX || cd->params.cast_draw_equals_x))   // + W1-6 Explosion
                         { k += "#DX"; k += std::to_string(act.chosen_x); k += '/'; k += std::to_string(act.draw_target); }
+                        // W1-6 Comet Storm: the searched target SET (lockstep with PlanSignatureFast).
+                        if (cd && cd->params.multikick_extra_targets) { k += "#CS"; k += act.tutor_target.str(); }
                         // REPLICATE COUNT (CR 702.56, Hatchery Sliver): the devour defect again, on
                         // the axis that was fanned for the USER's no-greedy rule (2026-09-30) and
                         // then never reached the search. CollectActions emits one variant per pinned
