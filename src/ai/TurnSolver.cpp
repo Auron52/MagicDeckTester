@@ -43452,7 +43452,11 @@ bool TurnSolver::PutsLandfallWatcher(const Action& a)
     return d != nullptr && (d->landfall_watcher || d->params.horn_draw_on_land_play
                             || d->params.reveal_x_put_permanents
                             || d->params.scry_reveal_land_to_battlefield
-                            || d->params.lands_lose_nonmana_abilities);
+                            || d->params.lands_lose_nonmana_abilities
+                            // A LAND WIPE counts too (Curses 2026-12-24: Jokulhaups, Wildfire): a land played after it
+                            // survives it, one played before it does not.
+                            || d->params.destroy_all_artifacts_creatures_lands
+                            || d->params.each_player_sacrifices_lands > 0);
 }
 
 // ---- The reveal outlet's position (Martyr of Sands; see TurnSolver.h) ------------------------------
@@ -49775,6 +49779,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     bool has_delve_hand_cast = false;
     bool has_donate_hand_cast = false;
     bool has_blood_hand_cast = false;
+    bool has_wildfire_hand_cast = false;   // Curses land wipe (each_player_sacrifices_lands)
 
     // Every paid spell source uses the SAME complete per-card variant emitter.
     // The library top is a source view, never a temporary hand entry: hand size,
@@ -49896,6 +49901,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         has_delve_hand_cast |= def.params.delve;
         has_donate_hand_cast |= def.params.donate_own_permanent;
         has_blood_hand_cast |= def.params.spell_each_player_sacrifice_creature;
+        has_wildfire_hand_cast |= def.params.each_player_sacrifices_lands > 0;
         // Goldfish-inert cards (counterspells / "tap target creature" / "bounce target
         // permanent" against a passive opponent that never casts, attacks or blocks): they
         // have no useful target, so the deck genuinely cannot productively cast them. Never
@@ -64359,6 +64365,37 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 if (k == 0) { actions[i] = std::move(v); }
                 else        { actions.push_back(std::move(v)); }
             }
+        }
+    }
+
+    // WILDFIRE (CardParams::each_player_sacrifices_lands, Curses 2026-12-24, int-b): OUR victims are a SEARCHED axis
+    // (NO-GREEDY: which of our lands survive is a board decision the engine may not pick) -- one cast variant per
+    // index of EachPlayerSacLandsPicks (an identity-folded multiset menu, provider-ordered, restricted only by a proven
+    // dominance at resolution), the index riding chosen_x as k+1 (#WF in both plan signatures). The width is an UPPER
+    // bound taken on the NODE state (EachPlayerSacLandsPickCount: one virtual class per land drop / land put / land
+    // Aura / fetch crack the line may make first); an index past the resolution menu clamps and the post-apply dedup
+    // drops the duplicate. Decision space only (the Calming Verse gate): a rollout leaf keeps the unpinned base (the
+    // provider's front -- the permitted beyond-horizon playout). Human play: the one cast, four `sacrifice` clicks at
+    // resolution. One option = no fan. A REMAND variant never resolves: no variants. Gated on the param.
+    if (has_wildfire_hand_cast && (g_search_candidate_enum || g_condemn_root_turn < 0) && !HumanPlayActive())
+    {
+        const std::size_t wf_n = actions.size();
+        int wf_width = -1;
+        for (std::size_t i = 0; i < wf_n; ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
+                || actions[i].def->params.each_player_sacrifices_lands <= 0 || actions[i].chosen_x != 0) { continue; }
+            if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty()
+                && !actions[i].def->params.cant_be_countered) { continue; }
+            if (wf_width < 0)
+            {
+                wf_width = EachPlayerSacLandsPickCount(state, state.active_player_index,
+                                                       actions[i].def->params.each_player_sacrifices_lands);
+            }
+            if (wf_width <= 1) { continue; }
+            actions[i].chosen_x = 1;
+            const Action base = actions[i];   // copy BEFORE push_back (reallocation)
+            for (int k = 2; k <= wf_width; ++k) { Action v = base; v.chosen_x = k; actions.push_back(std::move(v)); }
         }
     }
 
@@ -91045,6 +91082,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         if (!remand_countered
             && (def.params.exile_all_permanents_hands_graveyards || def.params.each_player_life_becomes >= 0))
         { ResolveExileAllAndSetLife(state, def.params); }
+        // Jokulhaups / Wildfire (Curses 2026-12-24): the shared resolvers -- executor twin in EffectHandler::ResolveImpl
+        // beside its Worldfire call (lockstep). Wildfire's searched victim pin rides chosen_x (k+1; 0 = the front).
+        if (!remand_countered && def.params.destroy_all_artifacts_creatures_lands)
+        { ResolveDestroyAllArtifactsCreaturesLands(state, state.active_player_index, def); }
+        if (!remand_countered && def.params.each_player_sacrifices_lands > 0)
+        { ResolveEachPlayerSacrificesLands(state, state.active_player_index, def, chosen_x - 1); }
         // Calming Verse / Force of Vigor (Enchanted Evening lock cluster steps 3 / 5): the shared resolvers with the
         // cast's searched pin -- executor twin in EffectHandler::ResolveImpl beside its Worldfire call (lockstep).
         if (!remand_countered && def.params.destroy_opp_enchantments_then_own_if_untapped_land)
@@ -98649,6 +98692,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.cast_target_player_sacrifices_creature && act.enchant_target != 0) { w.Put("#CV"); w.Int(act.enchant_target); }   // Vapors' own victim
                 if (d && d->params.donate_own_permanent && act.enchant_target != 0) { w.Put("#DN"); w.Int(act.enchant_target); }   // Donate's permanent
                 if (d && d->params.spell_each_player_sacrifice_creature && act.chosen_x != 0) { w.Put("#IB"); w.Int(act.chosen_x); }   // Innocent Blood's own victim
+                if (d && d->params.each_player_sacrifices_lands > 0 && act.chosen_x != 0) { w.Put("#WF"); w.Int(act.chosen_x); }   // Wildfire's own victims (Curses)
                 if (d && d->params.loyalty_start > 0 && act.loyalty_ability >= 0) { w.Put("#L"); w.Int(act.loyalty_ability); }
                 if (act.phyrexian_life > 0) { w.Put("#P"); w.Int(act.phyrexian_life); }
                 if (act.twobrid_colored > 0) { w.Put("#W"); w.Int(act.twobrid_colored); }
@@ -105974,6 +106018,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                         if (cd && cd->params.donate_own_permanent && act.enchant_target != 0) { k += "#DN"; k += std::to_string(act.enchant_target); }
                         // Innocent Blood's searched own victim.
                         if (cd && cd->params.spell_each_player_sacrifice_creature && act.chosen_x != 0) { k += "#IB"; k += std::to_string(act.chosen_x); }
+                        // Wildfire's searched own victims (Curses land wipe).
+                        if (cd && cd->params.each_player_sacrifices_lands > 0 && act.chosen_x != 0) { k += "#WF"; k += std::to_string(act.chosen_x); }
                         // Planeswalker cast + same-turn loyalty activation (CritterLifegain's Ajani):
                         // the plain cast and each "cast + activate #k" variant are DISTINCT plans
                         // (core invariant; the name-only dedup would keep the first and hide the

@@ -749,12 +749,18 @@ add_executable(mtg-test
     test/unit/test_greenstompy_forgotten_ancient.cpp
     test/unit/test_greenstompy_garruk.cpp
     test/unit/test_greenstompy_mosswort.cpp
+    test/unit/test_curses_landwipe.cpp
 )
 target_link_libraries(mtg-test PRIVATE mtg-core doctest::doctest)
 # Focused rules and searched-choice gate for the Cantrips integration.
 add_executable(mtg-cantrips-test EXCLUDE_FROM_ALL
     test/unit/cantrips_main.cpp test/unit/test_cantrips.cpp)
 target_link_libraries(mtg-cantrips-test PRIVATE mtg-core doctest::doctest)
+# Focused gate for the Curses land wipes (Jokulhaups, Wildfire; int-b 2026-12-24).
+add_executable(mtg-curses-landwipe-test EXCLUDE_FROM_ALL
+    test/unit/curses_landwipe_main.cpp test/unit/test_curses_landwipe.cpp
+    test/unit/test_free_turns.cpp)   # its lock-trait checks for the wipes
+target_link_libraries(mtg-curses-landwipe-test PRIVATE mtg-core doctest::doctest)
 
 # The test target has a large PCH and each concurrent GCC frontend consumed
 # over 1 GiB in measured parallel builds on a 23 GiB host (2026-11-30).

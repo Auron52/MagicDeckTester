@@ -1563,6 +1563,13 @@ struct GameState
     // unstamped state counts nothing (a unit test sets it). Never folded (deck constant); the count it arms
     // is folded wherever Moraug's already is (BuildSimKey, dominance::Build, the fungibility keys).
     bool                     deck_has_attack_count : 1       = false;
+    // CURSES LAND WIPES (2026-12-24, int-b), a BITFIELD in the same run (the run's second byte had room;
+    // sizeof(GameState) unchanged): the mainboard or sideboard holds a card with
+    // CardParams::destroy_all_artifacts_creatures_lands (Jokulhaups) or each_player_sacrifices_lands (Wildfire). DECK
+    // CONSTANT (StampDeckTraits), never folded; opens the land-POSITION axis (LandOrderMatters) -- a land played after
+    // the wipe survives it -- the Blood Sun precedent. DEFAULT TRUE: an unstamped state (a unit test, the scenario
+    // harness before its stamp) keeps the position axis, the only-err-true rule.
+    bool                     deck_has_land_wipe : 1          = true;
     // Does the deck hold an upkeep SAC-TUTOR (CardParams::upkeep_sac_tutor_creatures: Defense of the Heart)?
     // DECK CONSTANT, stamped by StampDeckTraits (mainboard + sideboard, Garth holding it open); gates the
     // searched put-list fan (MTG_DOTH_AXIS) so every deck without one never walks its battlefield for a
@@ -2670,9 +2677,12 @@ inline void ImportBattlefield(GameState& dst, const GameState& src)
 // BLOOD SUN (deck_has_land_ability_loss): a land played after Blood Sun resolves enters as its mana-only projection
 // (untapped, no bounce, no Lotus sacrifice), so the land before / after that cast is a real choice too
 // (TurnSolver::PutsLandfallWatcher counts the Blood Sun cast as the position's watcher).
+// A LAND WIPE (deck_has_land_wipe: Jokulhaups, Wildfire; Curses 2026-12-24): a land played after the wipe resolves
+// survives it and one played before it does not, so the land before / after that cast is a real choice too
+// (TurnSolver::PutsLandfallWatcher counts the wipe cast as the position's watcher).
 inline bool LandOrderMatters(const GameState& s)
 {
-    return s.deck_has_landfall || s.deck_has_scry_watcher || s.deck_has_land_ability_loss;
+    return s.deck_has_landfall || s.deck_has_scry_watcher || s.deck_has_land_ability_loss || s.deck_has_land_wipe;
 }
 
 // PROLIFERATE CANDIDATE (Bloated Contaminator, Beasts G): a permanent (`bf` = battlefield index) or a player (`player`

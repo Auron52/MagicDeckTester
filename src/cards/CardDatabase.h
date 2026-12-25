@@ -6257,6 +6257,18 @@ struct CardParams
     // In Garruk's Wake: "Destroy all creatures you don't control and all planeswalkers you don't control."
     // ResolveDestroyOppCreaturesPlaneswalkers (SpellEffects.h): one simultaneous destroy event, both worlds.
     bool                     destroy_opp_creatures_planeswalkers = false;
+    // ---- CURSES LAND WIPES (2026-12-24, docs/design/analysis-Curses.md; integrator int-b) -------------------------
+    // Jokulhaups: "Destroy all artifacts, creatures, and lands. They can't be regenerated." ONE simultaneous destroy
+    // event, both sides (ResolveDestroyAllArtifactsCreaturesLands, SpellEffects.h; both worlds' instant/sorcery
+    // resolution site beside Worldfire). Our untapped lands float their mana first (FloatLandBeforeSacrifice). Also a
+    // land-drop POSITION point (TurnSolver::PutsLandfallWatcher, GameState::deck_has_land_wipe) and a lock-trait card
+    // (GoldFishRunner::DeckMayLockOpponent). false = inert.
+    bool                     destroy_all_artifacts_creatures_lands = false;
+    // Wildfire: "Each player sacrifices N lands of their choice." OUR N = a searched multiset menu
+    // (EachPlayerSacLandsPicks; the pin rides Action/StackEntry::chosen_x as k+1, 0 = the provider's front); each
+    // OPPONENT head sacrifices its oldest N. Resolved with the card's damage_all_creatures AFTER the sacrifices
+    // (ResolveEachPlayerSacrificesLands; SweepDamageAmount returns 0 for such a card). 0 = none.
+    int                      each_player_sacrifices_lands = 0;
 };
 
 // A BOARD-COUNTED cost reducer: the spell's price falls as permanents enter the battlefield THIS turn

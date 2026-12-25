@@ -5866,6 +5866,23 @@ public:
         return out;
     }
 
+    // ---- CURSES LAND WIPES (2026-12-24, int-b; docs/design/analysis-Curses.md) ----------------------------------
+    // SpellLandSacrificeRanking -- the ORDER of the land classes of a SPELL's "each player sacrifices N lands of their
+    // choice" menu (EachPlayerSacLandsPicks, core/SpellEffects.h: Wildfire). ORDER only -- every multiset is offered
+    // whatever this returns; it moves which pick is the front (the beyond-horizon playout's, the d0 runner's, the human
+    // default). Battlefield indices of `land_indices`, best victim first. Base: the Lotus ranking (lowest per-tap yield
+    // first, then tapped first), so a deck without an override sees exactly the Lotus Field order.
+    virtual std::vector<int> SpellLandSacrificeRanking(const GameState& s, int controller,
+                                                       const std::vector<int>& land_indices) const
+    { return LotusSacrificeRanking(s, controller, land_indices); }
+    // SpellLandSacrificeRestrict -- a provider RESTRICTION of that menu (multisets of battlefield indices): it may
+    // only DROP entries, never add or reorder one, and only for a proven dominance. Called on the RESOLUTION board
+    // only (never on the count-only width menu), autonomous play only (the caller skips it in human play).
+    // Default: keep all. CursesProvider: CursesWipeKeepDominance (DecisionProviders.cpp).
+    virtual void SpellLandSacrificeRestrict(const GameState& s, int controller, int need,
+                                            std::vector<std::vector<int>>& picks) const
+    { (void)s; (void)controller; (void)need; (void)picks; }
+
     // CrossingDumpWithoutLandDominated -- Manabond's end-step "you may reveal your hand and put all land cards
     // from it onto the battlefield. If you do, discard your hand" with NO land in hand: "yes" only discards the
     // hand. A RESTRICTION hook (Maze's End I3b; core/SpellEffects.h PerformEndStepManabond): true drops "yes"

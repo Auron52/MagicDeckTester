@@ -1038,6 +1038,13 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 // rollout twin in apply_one just before its graveyard move (lockstep). Two param tests else.
                 if (def.params.exile_all_permanents_hands_graveyards || def.params.each_player_life_becomes >= 0)
                 { ResolveExileAllAndSetLife(state, def.params); }
+                // Jokulhaups / Wildfire (Curses 2026-12-24): the shared resolvers; rollout twins in apply_one beside
+                // its Worldfire call (lockstep). Wildfire's victim pin rides entry.chosen_x (k+1; 0 = the front).
+                // Two param tests else.
+                if (def.params.destroy_all_artifacts_creatures_lands)
+                { ResolveDestroyAllArtifactsCreaturesLands(state, entry.controller_index, def); }
+                if (def.params.each_player_sacrifices_lands > 0)
+                { ResolveEachPlayerSacrificesLands(state, entry.controller_index, def, entry.chosen_x.value_or(0) - 1); }
                 // Calming Verse / Force of Vigor (Enchanted Evening lock cluster steps 3 / 5): the shared resolvers,
                 // the searched variant / target set on entry.tutor_target ("VK"/"VS", "FV<n>[,<m>]"). Rollout twin
                 // in apply_one beside its Worldfire call (lockstep). Two param tests else.
