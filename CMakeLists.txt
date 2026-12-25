@@ -749,6 +749,7 @@ add_executable(mtg-test
     test/unit/test_greenstompy_forgotten_ancient.cpp
     test/unit/test_greenstompy_garruk.cpp
     test/unit/test_greenstompy_mosswort.cpp
+    test/unit/test_wildpair_b1.cpp
 )
 target_link_libraries(mtg-test PRIVATE mtg-core doctest::doctest)
 # Focused rules and searched-choice gate for the Cantrips integration.
