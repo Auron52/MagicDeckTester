@@ -256,6 +256,16 @@ struct CardParams
     // found 2026-08-19). Read by the equip host enumeration (TurnSolver); no general targeting
     // sites need it today (nothing else of ours targets our creatures in this deck class).
     bool protection_from_everything = false;
+    // W3-TRIG E28: WARD (CR 702.21a: "Whenever this permanent becomes the target of a spell or ability an opponent
+    // controls, counter it unless that player pays [cost]"). Keyword::Ward stays the faithful Scryfall tag; these carry
+    // the COST, read by core/Ward.h at the resolution of every targeting effect that can reach an opposing permanent
+    // (the SacrificeTargetedImageCopy sites). `ward_mana`: ward {N} (generic). `ward_life`: "Ward--Pay N life".
+    // `ward_life_power`: "Ward--Pay life equal to <this>'s power" (Raubahn). All 0/false = no ward cost (a Keyword::Ward
+    // card without one is taken as ward {0}: nothing to pay, the trigger is inert). Inert in goldfish (the passive
+    // opponent never targets, and our own targeting of our own permanents does not trigger ward).
+    int  ward_mana = 0;
+    int  ward_life = 0;
+    bool ward_life_power = false;
     // PROTECTION FROM COLOURS (duel R2-4, duel-audit-round2.md; CR 702.16b: it can't be the target of spells or abilities
     // of that colour). `protection_from_colors`: a Card::Bit(Color) mask (Auriok Champion: black and red; Goblin
     // Piledriver: blue). `protection_from_colored_spells`: "protection from spells that are one or more colors" (Emrakul,
