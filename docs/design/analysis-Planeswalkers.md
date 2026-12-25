@@ -15,7 +15,7 @@ the game (`analyze_deck.py --coverage-only`: `sideboard.reachable = false`). Not
 |---|---|
 | 1 coverage | done: 21 missing (below); sideboard unreachable |
 | 2/3 implement + review | done (batches A, B1, B2, C1, C2, D); coverage 34/34 full, nothing missing |
-| 4 baseline profile | pending |
+| 4 baseline profile | QUEUED (2026-12-25 ~01:45 UTC) on build/claude-box.lock behind the Cantrips prune A/B; see Running jobs |
 | 4a provider | `PlaneswalkersProvider` (batch A, below); routed FIRST |
 | 4-bis / 5j suite | parent session plans the cost gate |
 | 5 verify | pending |
@@ -392,6 +392,20 @@ Windows CI for C1 (run 51667218549): 5449/5451, the same two.
   hand-entry marks) cost 3.8x units on seed 38 gi7 vs the C1 binary (marks alone ~1/4 of it); no lossy cut taken.
   One sound collapse is still open: sub-lethal Chandra X is wasted unless another creature-damage source acts that turn.
 * The CLI default (unlimited budget) at d3 is very slow on this deck (batch A).
+
+## Running jobs (orchestrator, 2026-12-25 ~01:45 UTC) -- detached, survive the agent
+
+All under /workspaces/MagicDeckTester/build/scratch/claude-planeswalkers/ (D):
+* batch-D `mtg-test` build (started by batch D; ~1 TU/min on the saturated box, 199/432 at ~01:40) -> `D/d-unit-build.done`
+  (log `d-unit-build.log`).
+* `D/unittest_chain.sh` (PID 326110): waits for that marker, then runs the FULL unit suite once in the small lane ->
+  `D/d-full-tests.done`, log `D/d-full-tests.log`. Expect 5472 cases, only the two base-commit failures above.
+* `D/stage4_chain.sh` (PID 326109): `flock build/claude-box.lock` then
+  `MTG_RSS_CAP_GB=20 python3 scripts/analyze_deck.py decks/Planeswalkers/Planeswalkers.cod --no-rebuild`
+  -> `D/stage4.done` (rc), `D/stage4.json`, `D/stage4.err`; writes decks/Planeswalkers/Planeswalkers.profile.json in
+  the worktree (commit it). Uses build/Release/mtg built at a67f558bd's src (= HEAD src; verified no src newer).
+  Note: no keep table yet, so mulligan bottoming playouts make some games very slow; the cost diagnostic (400 games at
+  play settings) may take hours.
 
 ## Implementation batches (serial; one integrator at a time on this branch)
 
