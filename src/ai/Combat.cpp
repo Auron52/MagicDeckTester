@@ -412,6 +412,9 @@ static bool AfterBlockersWindow(GameState& s, const std::vector<int>& atk_in, in
 // 607.2a). The attackers stay blocked (their rows keep the departed blockers). The real game never comes here: its
 // active side answers in the searched after-blockers window (DuelRunner ActiveAfterBlockersPut). Returns true iff
 // something was exiled (then `atk_out` / `bc` / `declared_n` are rebuilt as after a window).
+// The policy is FIXED (exile the fewest targetable blockers that save each attacker the blocks kill, most valuable
+// attacker first), not searched: it is part of the standing attack / combat exemption for the lookahead's simulated
+// combat (parent ruling 2026-12-24), like the lookahead's blocks themselves. The real game's answer is searched.
 static bool AttackerAnswerModel(GameState& s, const std::vector<int>& atk_in, int& declared_n, BlockCtx& bc,
                                 std::vector<int>& atk_out)
 {
