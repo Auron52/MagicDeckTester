@@ -14995,6 +14995,21 @@ inline void FireLandfallTriggers(GameState& state, int controller, int land_numb
                               + " mill " + std::to_string(milled) + " card(s)");
             }
         }
+        // P6: Icetill Explorer's "Landfall -- Whenever a land you control enters, mill a card." MANDATORY, no
+        // target: the CONTROLLER mills (MillPlayerLibrary(controller), which for the duel's player 1 goes
+        // through opponentdeck::MillToGraveyard like every other mill of that seat). A milled LAND lands in the
+        // graveyard, where a play-from-graveyard permanent makes it a NEW land-drop option: the section /
+        // continuation re-arm (TurnSolver::GraveyardLandNewlyPlayable, by name) picks it up while a drop is
+        // open. Kept apart from landfall_mill_opponent: a self-mill never reads the opponent's library.
+        if (wp.landfall_mill_self > 0)
+        {
+            const int milled = MillPlayerLibrary(state, controller, wp.landfall_mill_self);
+            if (log)
+            {
+                EmitPlayEvent(state.turn_number, "mill",
+                              wname + " (landfall): you mill " + std::to_string(milled) + " card(s)");
+            }
+        }
 
         // Tokens (Rampaging Baloths' 4/4 Beast, Omnath's 5/5 Elemental). MANDATORY in the current
         // Oracle text of both. One event of N tokens through the token chokepoint (Doubling Season,
