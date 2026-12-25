@@ -1,0 +1,28 @@
+{
+  "deck": "decks/Wild Pair/Wild Pair.cod",
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "on_the_play": true,
+  "turn": 5,
+  "active_life": 20,
+  "opponent_life": 27,
+  "battlefield": [
+    { "name": "Swamp" },
+    { "name": "Swamp" },
+    { "name": "Wild Pair" },
+    { "name": "Griselbrand", "sick": false }
+  ],
+  "hand": [],
+  "library_top": ["Hunted Horror", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "library": ["Elderscale Wurm"],
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 7,
+  "expect_win_turn": 6,
+  "env": {
+    "MTG_WILDPAIR_AXIS_STATS": "1"
+  },
+  "_comment": "Wild Pair B6c (2d round-2 RISK 2; written under the CPU-free phase rule, NOT YET RUN). Griselbrand's pay-7 (site-10 continuation) draws Hunted Horror; the continuation casts it off the two Swamps with Wild Pair on the battlefield, and the Wild Pair trigger (total 14) has two options: fetch the library's only total-14 name, Elderscale Wurm, or decline. The only turn-6 kill is activate (20 -> 13), cast the drawn Horror, FETCH the Wurm: T5 Griselbrand 7 (27 -> 20, lifelink back to 20), T6 Griselbrand + Horror + Wurm 21 >= 20. Declining, or not activating, leaves T6 at 14 -> turn 7 (activating in the restricted main 2 after the lifelinked attack is the same line one main later, also T6). The fetch is an event of the CONTINUATION only: it must be branched by the continuation's own probe-and-fan and read inside the continuation's own champion scope (ContPinsFreshChampionScope) in both worlds. With MTG_WILDPAIR_AXIS_STATS=1 the [wildpair-axis] lines must read fetch exhausted=0 and out-of-sequence=0 (a pin-less continuation reading the outer plan's list was RISK 2)."
+}

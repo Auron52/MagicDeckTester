@@ -84681,11 +84681,13 @@ struct ContPinFrame
     std::optional<ContPinScope> scope;
     std::vector<Action>*        sink;
     std::size_t                 before;
+    bool                        fresh_champion = false;   // RISK 2 (B6c): ContPinsFreshChampionScope -- tag even with no pins
     ContPinFrame(const TurnSolver::Plan& p, std::vector<Action>* s, GameState& st)
         : pins(ContPinsOf(p)), sink(s), before(s != nullptr ? s->size() : 0)
     {
         ++pbfan::t_cont_frames;
-        if (pins.Any()) { scope.emplace(&pins, st); }
+        fresh_champion = ContPinsFreshChampionScope(st);
+        if (ContPinScopeWanted(pins, st)) { scope.emplace(&pins, st); }
         // MTG_PB_EXACT_WIDTH_VERIFY (F2): a continuation variant's fan width, checked where its pin is consumed.
         if (PbExactWidthVerifyOn()) { pbx.emplace(p.putback_group, p.putback_choice, /*pin_base=*/false); }
     }
@@ -84694,7 +84696,9 @@ struct ContPinFrame
     {
         --pbfan::t_cont_frames;
         if (sink == nullptr || sink->size() <= before) { return; }
-        bool tag = pins.Any();
+        // A Wild Pair-deck continuation is ALWAYS tagged (an empty set when it has no pins), so the executor's record
+        // replay opens the same fresh champion scope the rollout did (ContPinsFreshChampionScope, RISK 2).
+        bool tag = pins.Any() || fresh_champion;
         for (std::size_t i = before; !tag && i-- > 0;) { if ((*sink)[i].cont_pins) { tag = true; } }
         if (tag) { (*sink)[before].cont_pins = std::make_shared<const ContPins>(pins); }
     }
@@ -121685,7 +121689,11 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // Rider / Emissary), so an unstamped state of another deck probes nothing.
     // [DISCLOSED] a plan with BOTH a Prophets entry and a Wild Pair-deck event (no such deck) keeps the Prophets fan only;
     // census kind 9 counts it. Events consumed inside a NESTED apply (a different g_apd_depth: a breakpoint continuation
-    // applied by a nested ApplyPlanDirect) are fanned by that continuation's own derivation, not by this probe.
+    // applied by a nested ApplyPlanDirect) are fanned by that continuation's own derivation, not by this probe -- and so
+    // are a continuation's events replayed INLINE at this apply depth (apply_continuation_plan): on a Wild Pair-deck state
+    // every continuation opens its own champion scope (ContPinsFreshChampionScope, 2d round-2 RISK 2, B6c), pinned or
+    // not, so the probe (own scope only) never records them and the replay reads the continuation's own list (empty =
+    // every event at its front, as the nested search scored it), never this plan's.
     const bool wp_events_deck = state.deck_has_wild_pair || state.deck_has_sac_power_etb || state.deck_has_enter_dies_choice;
     if ((state.deck_has_prophets || wp_events_deck) && !HumanPlayActive()
         && (champprobe::t_rec == nullptr || g_apd_depth >= champprobe::t_rec->depth))

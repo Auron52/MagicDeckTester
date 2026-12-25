@@ -7940,7 +7940,7 @@ try
         {
         const ContPins rdb_pins = ContPinsOf(extra);
         std::optional<ContPinScope> rdb_scope;
-        if (rdb_pins.Any()) { rdb_scope.emplace(&rdb_pins, state); }
+        if (ContPinScopeWanted(rdb_pins, state)) { rdb_scope.emplace(&rdb_pins, state); }   // + RISK 2's champion scope
         exec_collected_orchard_prefix(extra);
         // Lockstep trace (MTG_BP_TRACE): the EXECUTOR's breakpoint sequence, to be diffed against
         // ApplyPlanDirect's [bp-apply] lines for the same committed line. Diagnosis only.
@@ -8686,7 +8686,7 @@ try
                     // this applier before a pod deck that does ever exists.
                     const ContPins ca_pins = ContPinsOf(extra);   // the continuation's during-cast pins (ContPins)
                     std::optional<ContPinScope> ca_scope;
-                    if (ca_pins.Any()) { ca_scope.emplace(&ca_pins, state); }
+                    if (ContPinScopeWanted(ca_pins, state)) { ca_scope.emplace(&ca_pins, state); }   // + RISK 2's champion scope
                     exec_collected_orchard_prefix(extra);
                     for (const Action& ca : extra.actions)
                     {
@@ -10906,7 +10906,7 @@ try
                 // ACTIVATIONS through the trailing dispatcher (the site-7 applier shape).
                 const ContPins ca_pins = ContPinsOf(extra);   // the continuation's during-cast pins (ContPins)
                 std::optional<ContPinScope> ca_scope;
-                if (ca_pins.Any()) { ca_scope.emplace(&ca_pins, state); }
+                if (ContPinScopeWanted(ca_pins, state)) { ca_scope.emplace(&ca_pins, state); }   // + RISK 2's champion scope
                 exec_collected_orchard_prefix(extra);
                 for (const Action& ca : extra.actions)
                 {

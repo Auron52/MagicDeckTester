@@ -9,6 +9,29 @@
 
 #include <optional>
 
+// THE CHAMPION STREAM OF A CONTINUATION (Wild Pair 2d round-2 RISK 2, B6c): on a state whose deck can raise a Wild
+// Pair-deck event (the Wild Pair fetch, Phyrexian Dreadnought's sacrifice set, Ashen Rider's target, Serra's Emissary's
+// type -- ConsumeChampionStreamPin), EVERY continuation opens its OWN champion scope, pinned or not. A pin-less
+// continuation is the all-front leaf of its own fan: the nested search scored it in its own ApplyPlanDirect (a fresh
+// scope with no list, every event at its front). Without a scope of its own, its inline replay inside an outer plan read
+// the OUTER plan's list at the outer cursor -- a non-front code in an outer child leaf, or "exhausted" -- so the
+// continuation was chosen on a premise its replay did not keep, and the outer probe-and-fan (which accepts only its own
+// scope's ordinals) fanned the same event a second time. The fresh scope makes the continuation's events its own
+// derivation's alone, in BOTH worlds (ApplyPlanDirect's ContPinFrame, the executor's record replay and its three
+// continuation appliers): an empty list reads -1 = the front, exactly what the nested search scored.
+// Deck-gated, so every other deck keeps the "unset field leaves the outer pin" rule byte-identically. [PRE-EXISTING,
+// not changed] a Wanderwine Prophets deck has the same shape (a pin-less continuation's Prophets entry reads the outer
+// list; past its end ConsumeProphetsChampionPin returns -2, the decline) -- a Merfolk play change, surfaced to the USER.
+inline bool ContPinsFreshChampionScope(const GameState& st)
+{
+    return st.deck_has_wild_pair || st.deck_has_sac_power_etb || st.deck_has_enter_dies_choice;
+}
+// Should a continuation install a ContPinScope at all? Its pins, or the champion scope above.
+inline bool ContPinScopeWanted(const ContPins& p, const GameState& st)
+{
+    return p.Any() || ContPinsFreshChampionScope(st);
+}
+
 struct ContPinScope
 {
     std::optional<ScriptedEtbDig>     etbdig;
@@ -61,7 +84,7 @@ struct ContPinScope
         if (p->tutor      >= 0) { tutor.emplace(p->tutor); }
         if (!p->sac.empty())    { sac.emplace(p->sac); }
         if (!p->land_search.empty()) { land_search.emplace(p->land_search); }
-        if (!p->champion.empty()) { champion.emplace(p->champion); }
+        if (!p->champion.empty() || ContPinsFreshChampionScope(st)) { champion.emplace(p->champion); }   // RISK 2 (above)
         if (!p->incinerator_targets.empty()) { incinerator.emplace(p->incinerator_targets); }
         if (!p->reflect_targets.empty()) { reflect.emplace(p->reflect_targets); }
         if (!p->look_top.empty())    { look_top.emplace(p->look_top); }
