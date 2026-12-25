@@ -20,6 +20,7 @@ const char* KindName(Op::Kind k)
         case Op::Kind::Draw: return "draw";
         case Op::Kind::LibTop: return "lib_top";
         case Op::Kind::LibBottom: return "lib_bottom";
+        case Op::Kind::Mill: return "mill";
     }
     return "?";
 }
@@ -28,7 +29,7 @@ json OpToJson(const Op& o)
 {
     json j;
     j["op"] = KindName(o.kind);
-    if (o.kind == Op::Kind::Draw) { j["n"] = o.n; }
+    if (o.kind == Op::Kind::Draw || o.kind == Op::Kind::Mill) { j["n"] = o.n; }
     else { j["card"] = wire::CardToJson(o.card); }
     return j;
 }
@@ -42,6 +43,12 @@ Op OpFromJson(const json& j)
         o.kind = Op::Kind::Draw;
         o.n = j.at("n").get<int>();
         if (o.n < 0) { throw wire::ProtocolGap("window_x_op: a negative draw"); }
+    }
+    else if (k == "mill")   // W3-X
+    {
+        o.kind = Op::Kind::Mill;
+        o.n = j.at("n").get<int>();
+        if (o.n < 0) { throw wire::ProtocolGap("window_x_op: a negative mill"); }
     }
     else if (k == "lib_top" || k == "lib_bottom")
     {
@@ -83,6 +90,27 @@ bool Classify(const std::vector<int>& lib0, const std::vector<int>& hand0, const
         const std::size_t k = lib0.size() - lib1.size();
         if (std::equal(lib1.begin(), lib1.end(), lib0.begin() + static_cast<std::ptrdiff_t>(k)))
         {
+            // W3-X: (1b) a MILL of k -- every one of the top k cards is now in the graveyard (none in the hand).
+            const bool all_gy = [&]
+            {
+                for (std::size_t i = 0; i < k; ++i)
+                {
+                    const int c = lib0[i];
+                    if (std::none_of(p.graveyard.begin(), p.graveyard.end(), [c](const Card& g) { return g.m_number == c; })
+                        || std::any_of(p.hand.begin(), p.hand.end(), [c](const Card& h) { return h.m_number == c; }))
+                    { return false; }
+                }
+                return true;
+            }();
+            if (all_gy)
+            {
+                for (std::size_t i = 0; i < k; ++i) { sampled_draw.push_back(lib0[i]); }
+                Op o;
+                o.kind = Op::Kind::Mill;
+                o.n = static_cast<int>(k);
+                out.push_back(std::move(o));
+                return true;
+            }
             for (std::size_t i = 0; i < k; ++i)
             {
                 const int c = lib0[i];
@@ -141,6 +169,15 @@ std::vector<Card> ApplyReal(GameState& g, const Op& o)
                 if (it != before.end()) { before.erase(it); continue; }
                 drawn.push_back(h);
             }
+            break;
+        }
+        case Op::Kind::Mill:
+        {
+            // W3-X: the SAME mill the in-process real path makes (the option's MillPlayerLibrary on X's real state), so
+            // its watchers run here, in X's own process; the cards milled are the reply's "drawn".
+            const std::size_t before = p.graveyard.size();
+            (void)MillPlayerLibrary(g, 0, o.n);
+            for (std::size_t i = before; i < p.graveyard.size(); ++i) { drawn.push_back(p.graveyard[i]); }
             break;
         }
         case Op::Kind::LibTop:
@@ -211,6 +248,31 @@ int ApplyDrawToScratch(GameState& g, const std::vector<int>& sampled, const std:
         if (!found) { ++miss; }
         if (p.first_draw_card_number_this_turn == sampled[i]) { p.first_draw_card_number_this_turn = real.m_number; }
         if (p.pending_miracle_card_number == sampled[i]) { p.pending_miracle_card_number = real.m_number; }
+    }
+    return miss;
+}
+// W3-X (DuelXOp.h): the sampled milled cards in the scratch's graveyard become the real ones.
+int ApplyMillToScratch(GameState& g, const std::vector<int>& sampled, const std::vector<Card>& milled)
+{
+    Player& p = g.players[0];
+    int miss = 0;
+    for (std::size_t i = 0; i < sampled.size() && i < milled.size(); ++i)
+    {
+        const Card& real = milled[i];
+        if (real.m_number == sampled[i]) { continue; }   // the sample was right
+        const auto gs = std::find_if(p.graveyard.begin(), p.graveyard.end(), [&](const Card& c) { return c.m_number == sampled[i]; });
+        if (gs == p.graveyard.end()) { continue; }
+        Card stand_in = *gs;
+        *gs = real;
+        bool found = false;
+        for (std::size_t k = 0; k < p.library.size(); ++k)
+        {
+            if (p.library.RawAt(k).m_number != real.m_number) { continue; }
+            p.library.RawAt(k) = std::move(stand_in);
+            found = true;
+            break;
+        }
+        if (!found) { ++miss; }
     }
     return miss;
 }

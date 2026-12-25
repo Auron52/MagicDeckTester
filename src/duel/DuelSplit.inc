@@ -873,6 +873,8 @@ bool WindowXLibSync(RespCtx& r, GameState& s, const std::vector<int>& lib0, cons
         const bool known_before = r.x_hand_known;
         const json rep = r.x_xop(xop::OpToJson(o));
         r.x_xop_used = true;
+        if (o.kind == xop::Op::Kind::Mill)   // W3-X: the real milled cards replace the sampled ones in the graveyard
+        { r.x_xop_miss += xop::ApplyMillToScratch(s, sampled, CardsFromJson(rep.at("drawn"))); continue; }
         if (o.kind != xop::Op::Kind::Draw) { continue; }
         if (!known_before) { r.x_xop_miss += HandSwap(s, CardsFromJson(rep.at("hand"))); }
         else { r.x_xop_miss += xop::ApplyDrawToScratch(s, sampled, CardsFromJson(rep.at("drawn"))); }
