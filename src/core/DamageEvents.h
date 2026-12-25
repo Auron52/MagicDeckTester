@@ -200,7 +200,9 @@ inline bool SbaCheckpoint(GameState& s)
 // Life may be paid down to zero (CR 119.4); insufficient life cannot pay an activation cost.
 inline bool CanPayManaTapLife(const GameState& s, int ctrl, const CardDefinition& d)
 {
-    return !d.params.tap_is_life_payment || s.players[ctrl].life >= d.params.tap_self_damage;
+    return !d.params.tap_is_life_payment
+        || (s.players[ctrl].life >= d.params.tap_self_damage
+            && CanPayLifeNow(s, ctrl, d.params.tap_self_damage));   // P3 / CR 119.8
 }
 
 inline void ArmedManaTap(GameState& s, int ctrl, Permanent& p, int pain)

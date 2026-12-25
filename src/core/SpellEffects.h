@@ -4406,7 +4406,7 @@ inline LandPlayResult PlayLeftmostLandFromLegacy(GameState& state, std::vector<C
     const int life_cost = typed_fetch
         ? std::max(1, def->params.land_search_activation_life_cost)
         : def->params.land_search_activation_life_cost;
-    if ((!typed_fetch && !basic_fetch) || opp.life <= life_cost)
+    if ((!typed_fetch && !basic_fetch) || opp.life <= life_cost || !CanPayLifeNow(state, 1, life_cost))
     {
         enter(card, *def, false);
         return result;
@@ -20293,7 +20293,7 @@ inline void ResolveAthreosDeath(GameState& state, const Card& dead_card, bool de
         const CardDefinition* d = CardDatabase::Instance().LookupCached(source.card);
         if (!d || !d->params.athreos_passage) { continue; }
         const int opponent = 1 - owner;
-        if (state.players[opponent].life > 3) { PayLife(state, opponent, 3); }
+        if (state.players[opponent].life > 3 && CanPayLifeNow(state, opponent, 3)) { PayLife(state, opponent, 3); }
         else
         {
             Card back = state.players[owner].graveyard[static_cast<std::size_t>(gy_idx)];
@@ -46828,7 +46828,8 @@ inline int AllCreaturesMinusXLifeCost(const CardDefinition& def, int x)
 inline bool AllCreaturesMinusXLifePayable(const GameState& state, int controller, const CardDefinition& def, int x)
 {
     const int n = AllCreaturesMinusXLifeCost(def, x);
-    return n <= 0 || state.players[static_cast<std::size_t>(controller)].life > n;
+    return n <= 0 || (state.players[static_cast<std::size_t>(controller)].life > n
+                      && CanPayLifeNow(state, controller, n));   // P3 / CR 119.8
 }
 inline void PayAllCreaturesMinusXLife(GameState& state, int controller, const CardDefinition& def, int x)
 {
@@ -50182,7 +50183,8 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
         if (mode == PermAbilityMode::SacLandSearch)
         {
             const CardDefinition* ld = CardDatabase::Instance().LookupCached(p.card);
-            if (ld == nullptr || state.players[controller].life < ld->params.land_search_activation_life_cost)
+            if (ld == nullptr || state.players[controller].life < ld->params.land_search_activation_life_cost
+                || !CanPayLifeNow(state, controller, ld->params.land_search_activation_life_cost))   // P3 / CR 119.8
             { return false; }
             // WP8 (R2-20): a land made an Island (Spreading Seas, kicked Tide Shaper) loses every ability from its rules
             // text (CR 305.7): a Seas'd fetchland no longer fetches.
@@ -62295,6 +62297,8 @@ inline bool LandWouldEnterTapped(const GameState& state, const CardDefinition& d
     // same function -- if the two disagreed, the plan's mana and the realised mana would diverge.
     if (pp.etb_pay_life_to_untap > 0)
     {
+        // P3 / CR 119.8: a player who can't lose life can't pay it -- the land enters tapped, whatever the provider.
+        if (!CanPayLifeNow(state, ctrl, pp.etb_pay_life_to_untap)) { return true; }
         const bool heur = allow_pay_life
                        && state.players[static_cast<std::size_t>(ctrl)].life > pp.etb_pay_life_to_untap
                        && !ShockPayDominatedOffTurn(state, ctrl);   // Blood Sun step 7 (own death; inert elsewhere)
@@ -62382,7 +62386,8 @@ inline bool LandEntryHasChoice(const GameState& state, const CardDefinition& def
     if (LandNonManaAbilitiesSuppressed(state)) { return false; }   // BLOOD SUN (G1): nothing to choose
     if (GateEntersUntappedByGond(state, def, ctrl)) return false;
     if (pp.etb_pay_life_to_untap > 0)
-        return state.players[static_cast<std::size_t>(ctrl)].life > pp.etb_pay_life_to_untap;
+        return state.players[static_cast<std::size_t>(ctrl)].life > pp.etb_pay_life_to_untap
+            && CanPayLifeNow(state, ctrl, pp.etb_pay_life_to_untap);   // P3 / CR 119.8
     // Fortified Beachhead with a Soldier already controlled: forced untapped, the reveal is moot.
     if (LandControlUntapMet(state, def, ctrl)) return false;
     if (!pp.etb_untap_reveal_subtypes.empty()) return LandCanReveal(state, def, ctrl);
@@ -62395,8 +62400,7 @@ inline void ApplyLandUntapPayment(GameState& state, const CardDefinition& def, i
 {
     if (LandNonManaAbilitiesSuppressed(state)) { return; }   // BLOOD SUN (G1): a shock's "as enters" is gone
     if (def.params.etb_pay_life_to_untap > 0)
-        state.players[static_cast<std::size_t>(LandEntryController(state, controller))].life
-            -= def.params.etb_pay_life_to_untap;
+        PayLife(state, LandEntryController(state, controller), def.params.etb_pay_life_to_untap);   // P3: a cost
 }
 
 // Decides whether a land enters tapped and applies any "as this land enters" payment (shock life).
@@ -62582,7 +62586,8 @@ inline ManaCost EffectiveCyclingCostFor(const GameState& state, const CardDefini
 inline bool CyclingLifePayable(const GameState& state, int controller, const CardDefinition& def)
 {
     const int n = def.params.cycling_life_cost;
-    return n <= 0 || state.players[static_cast<std::size_t>(controller)].life > n;
+    return n <= 0 || (state.players[static_cast<std::size_t>(controller)].life > n
+                      && CanPayLifeNow(state, controller, n));   // P3 / CR 119.8
 }
 
 // Mana half affordable from `pool` (on the Fluctuator-reduced cost) AND life half payable. The one
@@ -66322,7 +66327,8 @@ inline bool LandShockPayPinned(const GameState& state, const CardDefinition& def
     if (LandNonManaAbilitiesSuppressed(state)) { return false; }
     const int ctrl = state.active_player_index;
     if (GateEntersUntappedByGond(state, def, ctrl)) { return false; }
-    return state.players[static_cast<std::size_t>(ctrl)].life > def.params.etb_pay_life_to_untap;
+    return state.players[static_cast<std::size_t>(ctrl)].life > def.params.etb_pay_life_to_untap
+        && CanPayLifeNow(state, ctrl, def.params.etb_pay_life_to_untap);   // P3 / CR 119.8
 }
 // THE FETCHED SHOCK'S SEARCHED PAY (WP-L item 1, 2026-12-21; a COMPLETENESS fix, no USER decision). A shock land our own
 // fetch crack puts onto the battlefield has the same "As this land enters, you may pay 2 life. If you don't, it enters
@@ -66354,7 +66360,8 @@ inline bool FetchedShockTapChoiceLive(const GameState& state, const CardDefiniti
     if (!DuelFetchedShockSearchOn() || LandNonManaAbilitiesSuppressed(state)) { return false; }
     const int c = ctrl < 0 ? state.active_player_index : ctrl;
     if (GateEntersUntappedByGond(state, def, c)) { return false; }
-    return state.players[static_cast<std::size_t>(c)].life - life_cost > def.params.etb_pay_life_to_untap;
+    return state.players[static_cast<std::size_t>(c)].life - life_cost > def.params.etb_pay_life_to_untap
+        && CanPayLifeNow(state, c, def.params.etb_pay_life_to_untap);   // P3 / CR 119.8
 }
 // The entry of a land our fetch puts: PreDecidedTapped when the search chose TAPPED for a fetched shock whose choice is
 // live, else `fallback` (the put's own rule: Natural, or ForcedTapped for a tapped search).
