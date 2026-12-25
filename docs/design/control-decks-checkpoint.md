@@ -439,3 +439,7 @@ Plan:
   movement at integration: EE (FoV / O-Ring on lands), Stompy (Terastodon), Cyclone (Ulamog) -> play change, AB.
   Follow-up (correctness, not a USER question): existing graveyard readers (Deathrite etc.) into ZoneReadsOf (moves
   duels -> its own AB). Siblings adding MsgKinds append after Emblem (kVersion 2).
+- W3 wave 2 launched: **w3-modal** (R6 duel side + R8 FoF split/steal/C9; base wip/ctl-p4 bc8d7816e) and **w3-trig**
+  (trigger response windows S1/G2/G3 + E26 umbra, E27 reveal publicity, E28 Ward; base d79a583d9). Attackable walkers
+  need no port (already in 2fb1076b4, checked 12-24 12:20). Left for after R3: R4 split wire, R5 uncap, R9 viewer,
+  R9b, H0-H6 hold-vs-deploy.
