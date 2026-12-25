@@ -566,3 +566,25 @@ Plan:
   Image plan-local pins, creature-type mana, forced-discard wrong-hand bug).
 - W3 review agents (a: r3/r45/r9/hold; b: eot/ldf/off/modal/trig) fix by reading. Notes in logs/control-decks/w3-review-notes.md.
 - CI-fix agents all stopped or finished (USER: never wait on CI).
+
+## 2026-12-25 ~07:15 UTC — batch 5 decks (USER): research fan-out; PRE-COMPACT state
+- USER added: Braid of Fire, Confusion, Esper Curse Control, Reduce Cost Instants (committed in the primary checkout, feature/control-mode local; backup pushed).
+  Coverage is in logs/control-decks/coverage-batch5.txt: 46 unique cards missing vs wip/ctl-premerge cards.json plus the 174 drafts.
+- 7 research agents (Opus, drafts only, per research-brief.md, no worktrees needed). Drafts go to logs/control-decks/<Deck>/<slug>.json plus a README-<X>.md:
+  A Braid spells (Braid of Fire, Starstorm, Comet Storm, Expansion//Explosion, Impulse); B shared lands and blue cards (Karn's Bastion, Glacial Fortress, Raffine's Tower,
+  Spara's HQ, Drown in Dreams, Sphinx's Revelation, Cyclonic Rift) -> Braid of Fire dir; C Confusion main; D Confusion sideboard (reachability first);
+  E Esper curses and Supreme Verdict, Cruel Reality; F RCI counters (Rewind, Unwind, Perplex, Arcane Denial, Exclude, Snap, Evacuation); G RCI spells (Cunning Wish,
+  Mystical Teachings, Whir, Waterlogged Teachings, Sprout Swarm, Curtains' Call, Frantic Search, Veil of Summer).
+  Next after research: Scryfall check (logs/control-decks/scryfall_check.py), update draft-index.json, then cast-order and discard drafts for the 4 decks,
+  then add to the integration plan (packages), then write-ahead.
+- OTHER AGENTS IN FLIGHT:
+  - premerge successor (wip/ctl-premerge e869c4072+; lane builds; PG5; picks wip/ctl-nogreedy). Handoff: premerge-compile-handoff-2.md.
+  - nogreedy part 2 (wip/ctl-nogreedy; new pin field; gates to prices; Jaya/Terror). Handoff: nogreedy-handoff-2.md.
+  - W3 pre-merge (wip/w3-premerge off e869c4072; .claude/worktrees/w3-premerge; text-level picks of the 9 reviewed W3 branches). Notes: w3-premerge-notes.md.
+  - W1-1 agent #4 (wip/ctl-w1; FIRST: Windows-only CI red at 3174e7653, run 51710426048: Zagoth cycle + Fluctuator found; then handoff-4 items).
+    Its fix must be cherry-picked into wip/ctl-premerge.
+  - fix-4 (wip/duel-sweep2-fix4 in the duel-sweep2-fix3 worktree; WIP committed, lane build running; handoff logs/duel/sweep2-fix4-handoff.md). A successor runs the tests.
+  - sweep-2 fix-b successor (wip/duel-sweep2-fix-b in the duel-sweep2-fix worktree; EE N1/N2 plus displays; burst s2fixb2).
+- Census chain a7036f467 queued on the box locks behind burst s2fixb2 (chain.log; waiter wait_chain.sh). After the census: the K A/B resumes automatically.
+- Landing set for duel (after the census): stack a7036f467 + fix-b commits + fix-4 commits, then smoke, push queue, viewer restart, review links.
+- CI: notification only (build/scratch/ci_notify.sh). Never wait.
