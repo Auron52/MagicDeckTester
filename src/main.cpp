@@ -1466,6 +1466,22 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                 { tag += a.sac_victim_id == kAbilitySelfTarget ? " \xE2\x86\x92 your graveyard" : " \xE2\x86\x92 the opponent's graveyard"; }
                 else if (IsW14TargetedMode(a.ability_mode) && a.sac_victim_id > 0)
                 { tag += " \xE2\x86\x92 " + EnchantTargetName(s, a.sac_victim_id); }
+                // W1-8: Treasure Vault's X, Relic's target player (+ our pick), The Stone Brain's name + take (an
+                // unpinned Stone Brain -- human play -- asks both at resolution, so it carries no suffix).
+                if (a.ability_mode == Action::AbilityMode::TapSacXTreasures)
+                { tag += " -- X=" + std::to_string(a.chosen_x); }
+                if (a.ability_mode == Action::AbilityMode::TapPlayerExileGyCard)
+                {
+                    tag += a.chosen_x == 2 ? " \xE2\x86\x92 you exile " + (a.tutor_target.empty() ? std::string("a card") : a.tutor_target.str())
+                                           : std::string(" \xE2\x86\x92 the opponent's graveyard (their pick)");
+                }
+                if (a.ability_mode == Action::AbilityMode::StoneBrainExtirpate && a.chosen_x > 0)
+                {
+                    std::string nm;
+                    NeedleNameFromPin(a.tutor_target.str(), nm);
+                    tag += " -- naming " + (nm.empty() ? std::string("nothing they hold") : nm) + ", "
+                         + StoneBrainTakeLabel(a.chosen_x);
+                }
                 // P10 Linessa's X-bounce: the target and the X it fixes.
                 if (a.ability_mode == Action::AbilityMode::TapBounceMvX)
                 {
@@ -4135,6 +4151,22 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
                 os << ", \"grandeur_count\": " << ac.chosen_x;
                 if (ac.ability_mode == Action::AbilityMode::Grandeur)
                 { os << ", \"target_player\": \"" << (ac.draw_target != 0 ? "opponent" : "self") << "\""; }
+            }
+            if (ac.kind == Action::Kind::ActivatePermAbility && IsW18Mode(ac.ability_mode))   // W1-8
+            {
+                if (ac.ability_mode == Action::AbilityMode::TapSacXTreasures) { os << ", \"x\": " << ac.chosen_x; }
+                if (ac.ability_mode == Action::AbilityMode::TapPlayerExileGyCard)
+                {
+                    os << ", \"target_player\": \"" << (ac.chosen_x == 2 ? "self" : "opponent") << "\"";
+                    if (ac.chosen_x == 2) { os << ", \"exile_card_name\": "; JsonStr(os, ac.tutor_target.str()); }
+                }
+                if (ac.ability_mode == Action::AbilityMode::StoneBrainExtirpate && ac.chosen_x > 0)
+                {
+                    std::string nm;
+                    NeedleNameFromPin(ac.tutor_target.str(), nm);
+                    os << ", \"named_card\": "; JsonStr(os, nm);
+                    os << ", \"take\": "; JsonStr(os, StoneBrainTakeLabel(ac.chosen_x));
+                }
             }
             if (ac.kind == Action::Kind::ActivatePermAbility
                 && ac.ability_mode == Action::AbilityMode::UntapLand)

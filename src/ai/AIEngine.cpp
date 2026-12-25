@@ -8648,6 +8648,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             // W1-6 Karn's Bastion: the searched proliferate RANK (chosen_x - 1). Twin in the other world.
             const TapProliferatePinScope _prolif_pin(
                 a.ability_mode == Action::AbilityMode::TapProliferate ? a.chosen_x - 1 : -1);
+            // W1-8: Treasure Vault's X / Relic's target + pick / The Stone Brain's name + take (chosen_x, tutor_target), read
+            // by the liveness check and the resolver. Installed only for the four W1-8 modes. Twin in the other world.
+            std::optional<W18PinScope> _w18_pin;
+            if (IsW18Mode(a.ability_mode)) { _w18_pin.emplace(a.chosen_x, &a.tutor_target.str()); }
             if (a.def != nullptr && PermAbilitySourceLive(state, state.active_player_index,
                                                           src_id, a.ability_mode,
                                                           &a.discard_name.str()))
