@@ -2350,6 +2350,18 @@ public:
     virtual std::vector<int> DrawXCandidates(const GameState& s, const CardDefinition& def,
                                              bool target_opponent, int max_affordable) const;
 
+    // MillXCandidates (W1-6, Drown in Dreams' TargetPlayerMillsX: "target player mills N times X cards") -- candidate X
+    // values per target. A provider RESTRICTION over the searched X axis (never a pick: every value returned is its own
+    // cast variant). Default:
+    //   * opponent: the minimal X whose N*X mills their whole library (the deck-out at their next draw), when
+    //     affordable; otherwise the max affordable X (the multi-turn line, Stroke's C2b precedent). Nothing when no
+    //     library is dealt or they are already decked (the mill would change nothing).
+    //   * you: a self-mill is OFFERED (README-B Q1: not pruned), capped at the X that mills our whole library (a larger
+    //     X mills nothing more); the cap, half of it and 1..3, Stroke's self-draw shape.
+    //   * MTG_UNPRUNED(XSpell): every X 1..max (the opponent) / 1..cap (you).
+    virtual std::vector<int> MillXCandidates(const GameState& s, const CardDefinition& def,
+                                             bool target_opponent, int max_affordable) const;
+
     // OpponentDrawCandidates -- the OPPONENT target of a "target player draws" effect that is not a
     // hand-cast draw_x spell: Garth One-Eye's conjured Braingeyser ("Target player draws X cards"; `def`
     // = Braingeyser, one pick of X cards, so max_picks = the X the pool pays and draws_per_pick = 1) and

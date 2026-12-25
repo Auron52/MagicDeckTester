@@ -9772,6 +9772,44 @@ std::vector<int> DecisionProvider::DrawXCandidates(const GameState& s, const Car
     return out;
 }
 
+// See DecisionProvider::MillXCandidates (W1-6).
+std::vector<int> DecisionProvider::MillXCandidates(const GameState& s, const CardDefinition& def,
+                                                   bool target_opponent, int max_affordable) const
+{
+    std::vector<int> out;
+    if (max_affordable < 1) { return out; }
+    const int mult = std::max(1, def.params.modal_mill_x_multiplier);
+    const bool unpruned = DecisionUnpruned(UnprunedGate::XSpell);
+    if (target_opponent)
+    {
+        if (!s.opponent_library_dealt || s.opponent_decked) { return out; }
+        const int lib = static_cast<int>(s.players[1].library.size());
+        if (lib <= 0) { return out; }
+        if (unpruned)
+        {
+            for (int x = 1; x <= max_affordable; ++x) { out.push_back(x); }
+            return out;
+        }
+        const int lethal = (lib + mult - 1) / mult;   // the smallest X with mult * X >= their library
+        if (lethal <= max_affordable) { out.push_back(lethal); }
+        else { out.push_back(max_affordable); }
+        return out;
+    }
+    const int lib = static_cast<int>(s.ActivePlayer().library.size());
+    const int cap = std::min(max_affordable, (lib + mult - 1) / mult);
+    if (cap <= 0) { return out; }
+    if (unpruned)
+    {
+        for (int x = 1; x <= cap; ++x) { out.push_back(x); }
+        return out;
+    }
+    for (int x : { cap, (cap + 1) / 2, 1, 2, 3 })
+    {
+        if (x >= 1 && x <= cap && std::find(out.begin(), out.end(), x) == out.end()) { out.push_back(x); }
+    }
+    return out;
+}
+
 // See DecisionProvider::OpponentDrawCandidates. The counts are PICKS (Braingeyser: X, one card each;
 // Unite: draw modes aimed at the opponent, draws_per_pick cards each).
 std::vector<int> OpponentDrawCandidatesFor(const GameState& s, const CardDefinition& def, int max_picks,

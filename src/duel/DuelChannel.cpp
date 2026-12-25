@@ -332,6 +332,8 @@ bool ReadsOpponentLibrary(const std::vector<Card>& mainboard)
             // P26: Curse of Fool's Wisdom drains per projected draw in our lookahead; Curse of Unbinding reveals it.
             || p.curse_enchanted_player_draw_drain > 0 || p.upkeep_enchanted_player_reveal_until_creature_steal)
         { return true; }
+        // W1-6 Drown in Dreams: its mill-X mode mills the opponent's library (the deck-out sizes X off it).
+        for (const ModalMode mm : p.modal_modes) { if (mm == ModalMode::TargetPlayerMillsX) { return true; } }
     }
     return false;
 }
