@@ -21,6 +21,7 @@
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 #include "deck/DeckLoader.h"
+#include "mtg_test_seam.h"
 
 #include <algorithm>
 #include <set>
@@ -732,4 +733,124 @@ TEST_CASE("P18 Chandra -7 is not offered where burn targets are searched (the P5
     for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
     { if (a.kind == Action::Kind::ActivateLoyalty && a.loyalty_ability == 2) { ult = true; } }
     CHECK(ult == !FixedBurnSearchEnabled(s));
+}
+
+// ---- P18 no-greedy closure (2026-12-25): MONUMENT TO ENDURANCE AT THE CLEANUP DISCARD -------------------------------
+namespace
+{
+int P18Treasures(const GameState& s)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield) { if (p.card.m_name.str() == "Treasure Token") { ++n; } }
+    return n;
+}
+// A cleanup with a Monument and nine cards in hand: two sheds, two Monument triggers.
+GameState P18CleanupBoard()
+{
+    GameState s = P18Fresh();
+    s.phase = Phase::Ending;
+    P18Put(s, "Monument to Endurance", 60);
+    for (int k = 0; k < 9; ++k) { P18Hand(s, "Swamp", 10 + k); }
+    return s;
+}
+}   // namespace
+
+TEST_CASE("P18 no-greedy: a Monument rank resolves against the modes still unchosen, so it can never strand")
+{
+    CHECK(MonumentModeOfRank(7, 0) == 0);
+    CHECK(MonumentModeOfRank(7, 2) == 2);
+    CHECK(MonumentModeOfRank(6, 0) == 1);   // draw already chosen: rank 0 = Treasure
+    CHECK(MonumentModeOfRank(6, 1) == 2);
+    CHECK(MonumentModeOfRank(4, 1) == 2);   // one mode left: every rank clamps onto it
+    CHECK(MonumentModeOfRank(0, 0) == -1);
+    CHECK(MonCleanupField(0, 0) == 1);
+    CHECK(MonCleanupField(2, 1) == 6);
+}
+
+TEST_CASE("P18 no-greedy: the cleanup discard's Monument triggers resolve by the plan's ranks -- lockstep, pin spent")
+{
+    P18Load();
+    // Slot 0 = the Monument: first trigger rank 2 of {draw, Treasure, drain} = drain, second rank 1 of {draw, Treasure}
+    // = Treasure. The provider default (draw unless the drain is lethal) would have drawn.
+    const int f[1] = { MonCleanupField(2, 1) };
+    GameState base = P18CleanupBoard();
+    base.scripted_trigger_ext = MonCleanupWith(-1, f, 1);
+    const int opp = base.players[1].life;
+    // Executor: GameEngine::CleanupStep.
+    GameState exec = base;
+    AIEngine eng(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine ge(eng);
+    MtgTestSeam::GeCleanupStep(ge, exec);
+    CHECK(exec.players[0].hand.size() == 7u);              // two shed, nothing drawn
+    CHECK(exec.players[1].life == opp - 3);
+    CHECK(P18Treasures(exec) == 1);
+    CHECK(P18Monument(exec, 60) == 6);                     // Treasure + drain chosen this turn
+    CHECK(exec.scripted_trigger_ext == -1);                // the Monument half is spent at the cleanup
+    // Rollout: SimulateEndAndStartNextTurn (the same cleanup, then the turn boundary).
+    GameState roll = base;
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(roll));
+    CHECK(roll.players[1].life == opp - 3);
+    CHECK(P18Treasures(roll) == 1);
+    CHECK(roll.scripted_trigger_ext == -1);
+    // A destroy half on the same int is not the cleanup's to spend (the end of combat already would have).
+    GameState mixed = base;
+    const int r[1] = { 1 };
+    mixed.scripted_trigger_ext = MonCleanupWith(DestroyExtWith(-1, r, 1), f, 1);
+    MtgTestSeam::GeCleanupStep(ge, mixed);
+    CHECK(mixed.scripted_trigger_ext == DestroyExtWith(-1, r, 1));
+}
+
+TEST_CASE("P18 no-greedy: a cleanup with no discard still spends the Monument pin; a second cleanup reads nothing")
+{
+    P18Load();
+    GameState s = P18Fresh();
+    s.phase = Phase::Ending;
+    P18Put(s, "Monument to Endurance", 60);
+    const int f[1] = { MonCleanupField(2, 0) };
+    s.scripted_trigger_ext = MonCleanupWith(-1, f, 1);
+    AIEngine eng(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine ge(eng);
+    MtgTestSeam::GeCleanupStep(ge, s);                     // hand of 0: no shed
+    CHECK(s.scripted_trigger_ext == -1);
+    CHECK(P18Monument(s, 60) == 0);
+}
+
+TEST_CASE("P18 no-greedy: the plan fans the Monument's cleanup ranks (3 modes left: 6 fields; 2 left: 2; 1 left: none)")
+{
+    P18Load();
+    TurnSolver::Plan base;
+    base.land_decided = true;
+    auto fields_of = [&](const GameState& s, int slot)
+    {
+        std::set<int> out;
+        for (const TurnSolver::Plan& p : TurnSolver::SubdecisionAxesForTest(s, true, { base }))
+        { out.insert(MonCleanupFieldAt(p.trigger_ext_choice, slot)); }
+        return out;
+    };
+    GameState s = P18Fresh();
+    P18Put(s, "Monument to Endurance", 60);
+    CHECK(fields_of(s, 0) == std::set<int>{ 0, 1, 2, 3, 4, 5, 6 });     // the base (unpinned) + every (r0, r1)
+    GameState two = s;
+    two.battlefield.back().SetMonumentModesChosen(1);                     // draw taken earlier this turn
+    CHECK(fields_of(two, 0) == std::set<int>{ 0, MonCleanupField(0, 0), MonCleanupField(1, 0) });
+    GameState one = s;
+    one.battlefield.back().SetMonumentModesChosen(3);
+    CHECK(fields_of(one, 0) == std::set<int>{ 0 });                       // nothing to choose: no fan
+    // A Monument the plan CASTS is the slot after the live ones, with every mode offered.
+    GameState cast = P18Fresh();
+    P18Hand(cast, "Monument to Endurance", 61);
+    TurnSolver::Plan pc = base;
+    Action a;
+    a.kind = Action::Kind::CastFromHand;
+    a.def = &P18Def("Monument to Endurance");
+    a.card_name = a.def->card.m_name;
+    pc.actions.push_back(a);
+    std::set<int> cast_fields;
+    for (const TurnSolver::Plan& p : TurnSolver::SubdecisionAxesForTest(cast, true, { pc }))
+    { cast_fields.insert(MonCleanupFieldAt(p.trigger_ext_choice, 0)); }
+    CHECK(cast_fields.size() == 7u);
+    // No Monument anywhere: no plan carries the Monument half.
+    GameState none = P18Fresh();
+    for (const TurnSolver::Plan& p : TurnSolver::SubdecisionAxesForTest(none, true, { base }))
+    { CHECK_FALSE(MonCleanupPinned(p.trigger_ext_choice)); }
 }

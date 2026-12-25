@@ -791,6 +791,10 @@ static_assert(sizeof(Player) == 248,
 // (the strikes of returned counters, duel/DuelChannel.h ForecastCounterAlts). GAME STATE of the line, FOLDED in Build()
 // value-gated. WRITTEN UNCOMPILED: MEASURE at the first compile (1968 + 24 expected).
 // PREMERGE-W3-SIZE: computed 2144 = measured 2000 + LDF duel_zone_ops (+24) + MODAL duel_lent (+24) + 2 x R3 Player::casting (+48) + HOLD scripted_opp_reaction (+24) + HOLD duel_fc_ctr (std::vector<int> right after it, +24). MEASURE at first compile.
+// +0 bytes (2026-12-25, P1b / P18 no-greedy closures): GameState::scripted_trigger_ext (int32), the trigger-pin
+// extension (destroy ordinals 1..4, Monument cleanup ranks). FUTURE-DETERMINING: FOLDED in Build() value-gated. Placed
+// in the tail word the two P11 masks open (masks at +0/+1, the int32 at +4), so the size should not move.
+// PREMERGE-INT: scripted_trigger_ext lands in existing padding (+0 expected); 2144 stays the W3 computed value -- MEASURE.
 static_assert(sizeof(GameState) == 2144,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
@@ -1195,6 +1199,10 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     // Garruk's Harbinger's packed combat-dig ranks: the same FUTURE-DETERMINING class, value-gated.
     if (s.scripted_combat_dig >= 0)
     { fold(0xC0D16A0000000ull + static_cast<std::uint64_t>(static_cast<std::uint32_t>(s.scripted_combat_dig))); }
+    // The trigger-pin extension (P1b destroy ordinals 1..4, P18 Monument cleanup ranks): the same FUTURE-DETERMINING
+    // class, value-gated (-1 for every deck without those cards), own domain tag.
+    if (s.scripted_trigger_ext >= 0)
+    { fold(0x7E1C0E0000000ull + static_cast<std::uint64_t>(static_cast<std::uint32_t>(s.scripted_trigger_ext))); }
     // scripted_vial_charge is LIVE across the end-of-turn boundary by design (set during the
     // turn's apply, consumed at the NEXT turn's upkeep -- see its GameState note), so a pending
     // searched charge is future-determining and must fold exact-match like its sibling pins.

@@ -3733,6 +3733,7 @@ static void ClearPrivatePins(GameState& s)
     s.scripted_grace_choice = kFresh.scripted_grace_choice;
     s.scripted_athreos_coin = kFresh.scripted_athreos_coin;
     s.scripted_combat_dig = kFresh.scripted_combat_dig;
+    s.scripted_trigger_ext = kFresh.scripted_trigger_ext;   // P1b / P18 trigger-pin extension
     s.scripted_upkeep_gy_reanimate = kFresh.scripted_upkeep_gy_reanimate;
     s.scripted_attack_choose_mode = kFresh.scripted_attack_choose_mode;
     // These containers are also private plan choices. The split scalar patch skips them,

@@ -136,8 +136,10 @@ No suite deck holds a P18 card. No E-item.
 ## 6. USER questions (defaults taken)
 * Q1 Augusta back face: model it (needs creature-back MDFC support: cast-face variant + two statics + the attack
   untap/tap-any trigger) or leave Plargg front-only? Default: front only.
-* Q2 Monument's mode at the CLEANUP discard: the search does not fan it (cleanup is the stated dominance fold for
-  madness); default = provider order (drain if lethal, else draw, Treasure, drain). Fan it, or keep the default?
+* Q2 Monument's mode at the CLEANUP discard: CLOSED 2026-12-25 (not a USER question -- the no-greedy rule settles it).
+  The plan fans the cleanup triggers' RANKS on the Monument half of Plan::trigger_ext_choice (3 bits per Monument
+  slot; MonumentCleanupPinScope consumes them at both cleanup sites; every clone priced). Residual default: a sixth
+  Monument slot, a horizon / d0 / human cleanup (g_monument_cleanup_default counts them).
 
 Notes (not questions -- the standing rules decide them):
 * Chandra -7 "any number" collapsed to ALL where burn targets are not searched: a weak-dominance fold vs the passive
