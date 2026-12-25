@@ -135,6 +135,11 @@ measurement shows the search's demands miss holds the human wants.
 
 ## USER rules this must respect
 
+* **The mana system NEVER adds search branches** (USER 2026-12-25): *"Yes, and even in the case where the search does
+  inform the mana system the mana system itself is not adding the branches. The search is seeing what it might need and
+  letting the mana system know. The mana system NEVER adds branches."* Same day, on attacker-aware payment: *"best way to
+  pay turn with plan X is not something that should add branches."* Within-turn payment quality is optimised inside the
+  payer for the plan it is given; only the search, sampling unknown futures, may hand the payer demands.
 * The viewer uses exactly the human's order (`docs/design/human-line-order-as-is.md`). A stated rest is a DEMAND on
   payments, never steps the engine performs by itself. The human still commits each segment, and a later deviation
   forces nothing.
