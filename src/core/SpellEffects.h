@@ -43603,22 +43603,6 @@ inline int CountTreasuresControlled(const GameState& state, int controller)
     return n;
 }
 
-// E36 HOOK (control batch 5; W1-7 writes the call sites, P27 fills the body): the ARTIFACT-ENTER part of the enter
-// cascade for an artifact token that is pushed WITHOUT FireEtbWatchers. Today that is CreateTreasureTokens alone (the
-// Clue / Blood / Powerstone makers and the loyalty make_token run the full cascade). The full cascade is deliberately
-// NOT run for a Treasure: Gold Rush / Corsair Captain / Jared decks would then walk every enter reader for a Treasure
-// for the first time; the only "whenever an artifact enters" watcher the engine has is P27's control exchange (Confusion
-// in the Ranks), so that is all this runs.
-// INTERFACE FOR P27 (integrator): the body becomes `FireExchangeWatchersFor(state, token_number);` (P27's stamp-gated
-// watcher, kCtlExchangeWatcher; one bit test for every other deck) and P27's own direct call inside CreateTreasureTokens
-// is dropped, so a Treasure fires the exchange batch exactly once. A later artifact-enter watcher joins here too.
-// EMPTY on this branch (no artifact-enter watcher exists before P27) -> byte-identical.
-inline void OnArtifactTokenEntered(GameState& state, int token_number)
-{
-    (void)state;
-    (void)token_number;
-}
-
 // Create n "Treasure Token" artifact permanents (the existing cards.json token def -- its
 // sac_for_mana_amount:1 makes each a live, searched SacForMana source; the Jared precedent).
 // `fresh_hold_exempt` (MTG_ETB_TREASURE_SPEND): the caller passes true ONLY for a FREE enter-trigger
@@ -43640,7 +43624,6 @@ inline void CreateTreasureTokens(GameState& state, int controller, int n, bool f
         token.is_token          = true;
         token.fresh_hold_exempt = fresh_hold_exempt;
         state.battlefield.push_back(token);
-        OnArtifactTokenEntered(state, token.card.m_number);   // E36: the artifact-enter watchers (P27's exchange)
     }
 }
 
