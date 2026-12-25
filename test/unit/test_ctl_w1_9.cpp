@@ -678,3 +678,42 @@ TEST_CASE("W1-9 E39: Whir's put Semblance Anvil imprints the SEARCHED hand card 
         CHECK(InZoneW19(g.players[0].hand, 41));
     });
 }
+
+TEST_CASE("W1-9 E41: an Anvil Whir puts with a pinned imprint discounts the plan's LATER casts (credit + walk + apply)")
+{
+    // Five Islands. Whir for the Anvil costs {U}{U}{U} (three blank Anvils improvise X = 3) and pins Lightning Bolt as the
+    // put Anvil's imprint; Mystical Teachings then costs {1}{U} instead of {3}{U}: 3 + 2 = 5. Before E41 the mana
+    // bounds and the subset bill priced Teachings at {3}{U} (7 > 5) -- a cast Anvil was credited, a put one was not --
+    // so the two-spell line was never enumerated.
+    GameState s = BaseW19();
+    for (int k = 0; k < 5; ++k) { PutW19(s, "Island", 20 + k); }
+    for (int k = 0; k < 3; ++k) { PutW19(s, "Semblance Anvil", 10 + k); }   // blank: improvise fodder only
+    Player& me = s.players[0];
+    me.library.push_back(CardW19("Semblance Anvil", 62));
+    me.library.push_back(CardW19("Lightning Bolt", 64));                    // Teachings' fetch
+    me.hand.push_back(CardW19("Whir of Invention", 40));
+    me.hand.push_back(CardW19("Lightning Bolt", 41));
+    me.hand.push_back(CardW19("Mystical Teachings", 45));
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const TurnSolver::Plan* both = nullptr;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        bool whir = false, teach = false;
+        for (const Action& a : p.actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand) { continue; }
+            whir  = whir  || (a.card_name.str() == "Whir of Invention" && a.tutor_target.str() == "Semblance Anvil@IM41");
+            teach = teach || a.card_name.str() == "Mystical Teachings";
+        }
+        if (whir && teach) { both = &p; break; }
+    }
+    REQUIRE(both != nullptr);
+    W19Worlds w;
+    w.Run(s, *both);
+    w.Check([](const GameState& g) {
+        CHECK(InZoneW19(g.players[0].graveyard, 40));   // Whir resolved
+        CHECK(InZoneW19(g.players[0].graveyard, 45));   // ...and so did the discounted Teachings
+        CHECK(NameInZoneW19(g.players[0].hand, "Lightning Bolt"));   // the fetched Bolt (the hand one is imprinted)
+        CHECK(InZoneW19(g.exile, 41));
+    });
+}
