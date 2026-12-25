@@ -421,6 +421,9 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         // Cantrips (2026-12-22): CantripsProvider, routed by its instant/sorcery cast-trigger payoffs (damage to
         // each opponent, or keyworded tokens); generic cantrips are not signatures. Pinned once its profile landed.
         {"Cantrips", "Cantrips"},
+        // Wild Pair (2026-12-25): WildPairProvider (cast order, Dreadnought/Ashen Rider prunes, Iona colour, discard
+        // buckets), routed on the Wild Pair card.
+        {"Wild Pair", "WildPair"},
     };
 
     namespace fs = std::filesystem;
