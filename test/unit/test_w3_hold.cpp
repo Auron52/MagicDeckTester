@@ -264,7 +264,7 @@ TEST_CASE("W3-HOLD H3: draw-go -- an end-step Brainstorm beyond the forecast, it
         a.turn_number = 5;
         a.scripted_opp_reaction = { GameState::kOppReactionPinTag, 1 };   // cast it; the put-back takes its default
         CHECK(duel::LookaheadOpponentCombat(a));
-        CHECK(a.players[0].hand.size() == 2);       // draw 3, put back 2
+        CHECK(a.players[0].hand.size() == 1);       // Brainstorm cast (hand 0), draw 3, put back 2
         CHECK(a.players[0].library.size() == 5);    // 6 - 3 + 2
         CHECK(std::any_of(a.players[0].graveyard.begin(), a.players[0].graveyard.end(),
                           [](const Card& c) { return c.m_name.str() == "Brainstorm"; }));
@@ -520,7 +520,7 @@ TEST_CASE("W3-HOLD H4: the window scorer's end-step playout takes an own-state a
         act.players[1].life = 20;
         (void)duel::Project(act, duel::Snapshot(own));
         CHECK(duel::hold::EndStepPlayout(resp, act, own) == 1);
-        CHECK(own.players[0].hand.size() == 2);       // draw 3, put back 2
+        CHECK(own.players[0].hand.size() == 1);       // Brainstorm cast (hand 0), draw 3, put back 2
         CHECK(own.players[0].library.size() == 5);
     }
     {

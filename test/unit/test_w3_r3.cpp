@@ -69,6 +69,9 @@ struct TSpace final : ex::Space
     bool can_pay = true;
     mutable int paid = 0;
     int sbas = 0;
+    // When set, `sbas` counts only the SBAs run on this state: Exchange::Cands' flattening look-ahead runs Pass (and so a
+    // leaf's SBA) on a scratch COPY, which must not count as the real path's SBA.
+    const GameState* real = nullptr;
     int leaf_calls = 0;
     int leaf_class = INT32_MIN;   // INT32_MIN: the default (the root act)
 
@@ -89,10 +92,9 @@ struct TSpace final : ex::Space
     }
     void Sba(GameState& x, GameState* y, const ex::Node& n) override
     {
-        (void)x;
         (void)y;
         (void)n;
-        ++sbas;
+        if (real == nullptr || &x == real) { ++sbas; }
     }
     bool XCanPay(const GameState& x, int n) const override
     {
@@ -270,6 +272,7 @@ TEST_CASE("W3-R3 cap 2: no stacking, no re-priority, one SBA at the leaf only wh
     sp.answers.push_back({ XCounter("counter") });
     ex::Exchange xc(sp, ex::Limits::Cap2());
     GameState s = Fresh();
+    sp.real = &s;   // the flattening look-ahead's SBA on its scratch copy is not the leaf's
     ex::Node n = ex::RootNode();
     xc.Apply(s, nullptr, n, Act(0));
     CHECK(n.holder == 1);

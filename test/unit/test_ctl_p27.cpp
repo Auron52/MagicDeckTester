@@ -71,7 +71,10 @@ GameState P27State(bool stamped)
     s.active_player_index = 0;
     s.turn_number = 4;
     s.phase = Phase::PreCombatMain;
+    // deck_ctl_layers DEFAULTS to 0xFF (an unstamped unit-test state sees every static), so "unstamped" must CLEAR the
+    // watcher bit -- a real game stamps it from both lists (CtlLayerBits) and leaves it clear without the card.
     if (stamped) { s.deck_ctl_layers |= GameState::kCtlExchangeWatcher; }
+    else { s.deck_ctl_layers = static_cast<std::uint8_t>(s.deck_ctl_layers & ~GameState::kCtlExchangeWatcher); }
     return s;
 }
 

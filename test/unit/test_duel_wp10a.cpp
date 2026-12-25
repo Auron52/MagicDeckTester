@@ -702,9 +702,16 @@ public:
     void DuelResponseMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out) const override
     {
         if (!g_lethal_on || c.window != duelhook::Window::AfterAttackers) { return; }
-        ++g_lethal_calls;
-        g_lethal_x_life = c.active->players[0].life;
-        g_lethal_y_view = c.active->players[1].life;
+        // Count and record the REAL window only. W3-HOLD (DuelHold.cpp Walk::AfterAttackers) asks this same menu from
+        // B's own-turn lookahead, at the notional opponent turn's after-attackers point, on a mirrored scratch state
+        // (MirrorActive: a fresh GameState, no provider); the real window's active state is A's game state (or its NC
+        // copy), which carries A's provider.
+        if (c.active->m_provider != nullptr)
+        {
+            ++g_lethal_calls;
+            g_lethal_x_life = c.active->players[0].life;
+            g_lethal_y_view = c.active->players[1].life;
+        }
         duelresp::Option o;
         o.label = "unit: 50 to the face";
         o.resolve = [](GameState& a) { a.players[0].life -= 50; };

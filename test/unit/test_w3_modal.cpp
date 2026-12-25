@@ -140,7 +140,9 @@ TEST_CASE("W3-MODAL duel: Cryptic Command bounces our OWN permanent -- resolve_o
     own.players[0].hand.push_back(W3MCard("Cryptic Command", 12));
     own.players[0].library.push_back(W3MCard("Island", 30));
     const std::vector<Option> e = W3MMenu(X, own, Window::EndStep);
-    const Option* by = W3MLabelled(e, "Cryptic Command (return your Llanowar Elves to its owner's hand + draw 1)");
+    // The bounce target is our Elves' PROJECTION in X's state, named "Llanowar Elves (opp)" by duel::Snapshot (a
+    // non-cross-side creature), so the label reads "return your Llanowar Elves (opp) to its owner's hand + draw 1".
+    const Option* by = W3MLabelled(e, "Cryptic Command (return your Llanowar Elves (opp) to its owner's hand + draw 1)");
     REQUIRE(by != nullptr);
     CHECK(by->counter == Option::Counter::None);
     GameState g = own;

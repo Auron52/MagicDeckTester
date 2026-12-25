@@ -242,7 +242,8 @@ TEST_CASE("P24 C3: the responder offers a counter with a draw against an uncount
     CHECK(Labelled(m, "Counterspell") == nullptr);                // nothing to do: dominated by passing
     // Against a counterable spell the same Dismiss is a real counter (unchanged).
     const StackEntry bolt = SpellOf("Lightning Bolt", 51);
-    const Option* d2 = Labelled(MenuAt(X, own, Window::AfterCast, &bolt), "Dismiss");
+    const std::vector<Option> mb = MenuAt(X, own, Window::AfterCast, &bolt);   // named: d2 points into it
+    const Option* d2 = Labelled(mb, "Dismiss");
     REQUIRE(d2 != nullptr);
     CHECK(d2->counter == Option::Counter::Graveyard);
 }
@@ -261,7 +262,8 @@ TEST_CASE("P24 C3: the active side's counter with a draw answers an uncounterabl
     REQUIRE(d != nullptr);
     CHECK_FALSE(d->counters_answered);
     CHECK(Labelled(a, "Counterspell") == nullptr);
-    const Option* d2 = Labelled(AnswersTo(X, "Lightning Bolt", 78), "Dismiss");
+    const std::vector<Option> ab = AnswersTo(X, "Lightning Bolt", 78);   // named: d2 points into it
+    const Option* d2 = Labelled(ab, "Dismiss");
     REQUIRE(d2 != nullptr);
     CHECK(d2->counters_answered);
 }
@@ -721,15 +723,17 @@ TEST_CASE("P25 C3: the responder's Arcane Denial schedules both delayed draws, a
     // object RESOLVES (DuelExchange.cpp FinishResolve), so WP-C3's OwnResolutionRuns gate is gone (integration).
     // A counterable spell: a real hard counter.
     const StackEntry bolt = SpellOf("Lightning Bolt", 51);
-    const Option* d2 = Labelled(MenuAt(X, own, Window::AfterCast, &bolt), "Arcane Denial");
+    const std::vector<Option> mb = MenuAt(X, own, Window::AfterCast, &bolt);   // named: d2 points into it
+    const Option* d2 = Labelled(mb, "Arcane Denial");
     REQUIRE(d2 != nullptr);
     CHECK(d2->counter == Option::Counter::Graveyard);
     REQUIRE(static_cast<bool>(d2->resolve_own));
 }
 
 // DUEL C3 (the active side's answer): our Arcane Denial answering the responder's spell schedules our draw in our
-// (active) state and the responder's may-draw in its own state (`pay`). Against an uncounterable spell it is offered
-// and does not counter. FAIL-WITHOUT: the AnswerOptions closures.
+// (active) state and the responder's may-draw in its own state (`resolve_own`: the answer's Y-side RESOLUTION since
+// W3-R45 -- an answer is a counterable spell, so a countered Denial grants nothing; P25 first wrote `pay`). Against an
+// uncounterable spell it is offered and does not counter. FAIL-WITHOUT: the AnswerOptions closures.
 TEST_CASE("P25 C3: the active side's Arcane Denial answer schedules our draw and the responder's may-draw")
 {
     GameState X = DuelFresh();
@@ -741,15 +745,16 @@ TEST_CASE("P25 C3: the active side's Arcane Denial answer schedules our draw and
     REQUIRE(d != nullptr);
     CHECK_FALSE(d->counters_answered);
     REQUIRE(static_cast<bool>(d->resolve));
-    REQUIRE(static_cast<bool>(d->pay));
+    REQUIRE(static_cast<bool>(d->resolve_own));
     GameState act = X, owner = DuelFresh();
     d->resolve(act);
-    d->pay(owner);
+    d->resolve_own(owner);
     CHECK(act.players[0].pending_upkeep_draws == 1);
     CHECK(act.players[0].pending_upkeep_may_draw == 0);
     CHECK(owner.players[0].pending_upkeep_may_draw == 2);
     CHECK(owner.players[0].pending_upkeep_draws == 0);
-    const Option* d2 = Labelled(AnswersTo(X, "Lightning Bolt", 78), "Arcane Denial");
+    const std::vector<Option> ab = AnswersTo(X, "Lightning Bolt", 78);   // named: d2 points into it
+    const Option* d2 = Labelled(ab, "Arcane Denial");
     REQUIRE(d2 != nullptr);
     CHECK(d2->counters_answered);
 }

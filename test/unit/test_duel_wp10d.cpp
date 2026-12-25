@@ -190,7 +190,8 @@ TEST_CASE("Duel WP10d: Drown in the Loch -- counters only a spell of mana value 
     for (int i = 0; i < 3; ++i) { X.players[0].graveyard.push_back(Real("Forest", 60 + i)); }
     CHECK(Labelled(MenuAt(X, own, Window::AfterCast, &opal), "Drown in the Loch") == nullptr);
     X.players[0].graveyard.push_back(Real("Forest", 63));
-    const Option* o = Labelled(MenuAt(X, own, Window::AfterCast, &opal), "Drown in the Loch");
+    const std::vector<Option> m = MenuAt(X, own, Window::AfterCast, &opal);   // named: `o` points into it
+    const Option* o = Labelled(m, "Drown in the Loch");
     REQUIRE(o != nullptr);
     CHECK(o->counter == Option::Counter::Graveyard);
 }
@@ -219,9 +220,15 @@ TEST_CASE("Duel WP10d: Remand -- {1}{U}, the spell returns to its owner's hand a
     (void)ctrlinject::MoveCounteredSpell(x2, opal, 1);
     CHECK(InZone(x2.players[0].hand, 50));
     CHECK(!InZone(x2.players[0].graveyard, 50));
-    // Can't be countered: no Remand.
+    // Can't be countered (P24 C3, CR 101.2): Remand still TARGETS it and still resolves -- it counters nothing and
+    // its "Draw a card" happens -- so it is offered as a NON-counter (Counter::None) whose draw is resolve_own.
     const StackEntry hull = SpellOf("Hullbreaker Horror", 51);
-    CHECK(Labelled(MenuAt(X, own, Window::AfterCast, &hull), "Remand") == nullptr);
+    const std::vector<Option> mh = MenuAt(X, own, Window::AfterCast, &hull);
+    const Option* rh = Labelled(mh, "Remand");
+    REQUIRE(rh != nullptr);
+    CHECK(rh->counter == Option::Counter::None);
+    CHECK(rh->label.find("can't be countered") != std::string::npos);
+    CHECK(static_cast<bool>(rh->resolve_own));
 }
 
 TEST_CASE("Duel WP10d: Sink into Stupor's spell mode returns even a spell that can't be countered")
@@ -513,8 +520,12 @@ TEST_CASE("Duel sweep 2 N1: Remand is not offered with only Mountain + Blood Cry
     const Option* r = Labelled(m, "Remand");
     REQUIRE(r != nullptr);
     GameState o2 = own2;
+    REQUIRE(duel::exch::CastToStack(o2, 0, r->card_number));   // W3-R45 / R5: the driver's move (D2)
     r->pay(o2);
     CHECK(o2.battlefield[static_cast<std::size_t>(Find(o2, 22))].tapped);
+    REQUIRE(static_cast<bool>(r->resolve_own));
+    r->resolve_own(o2);                                         // WP-C3: the draw is the resolution's
+    REQUIRE(duel::exch::LeaveCasting(o2, 0, r->card_number, duel::exch::kGraveyard));
     CHECK(InZone(o2.players[0].graveyard, 38));
     CHECK(InZone(o2.players[0].hand, 40));   // Remand's draw
 }
