@@ -7535,13 +7535,20 @@ function duelStopStore(){ try { return JSON.parse(localStorage.getItem('mdt_duel
 function duelStopOn(k){ const s=duelStopStore(); return (k in s) ? !!s[k] : !!(DUEL_STOPS[k]||[])[1]; }
 function setDuelStop(k, on){ const s=duelStopStore(); s[k]=!!on; try { localStorage.setItem('mdt_duel_stops', JSON.stringify(s)); } catch(e){} }
 // Pass a duel_priority frame for the human? Keyed on the stack's TOP object (frame `stack`, top first): an opponent's
-// object -> its stop; the human's own (it just acted and holds priority) -> hold_priority; an empty stack (a step
-// window's root) -> the step's stop. Any other window with an empty stack stops (never guessed away).
+// object -> its stop; the human's own object while it holds priority because it JUST ACTED (frame `held`, CR 117.3c)
+// -> hold_priority; the human's own object otherwise (priority came back after a resolution, CR 117.3b) -> stop; an
+// empty stack (a step window) -> the step's stop, which names the OPPONENT's step, so it applies only when the human is
+// the window's responder (frame `as_responder`); a human active side always stops there. Any other window with an empty
+// stack stops (never guessed away).
 function duelPriorityAutoPass(d){
   if (!d || d.type!=='duel_priority') return false;
   const st=Array.isArray(d.stack)?d.stack:[];
   const top=st[0];
-  if (top) return !duelStopOn(top.mine ? 'hold_priority' : 'stop_opp_object');
+  if (top){
+    if (!top.mine) return !duelStopOn('stop_opp_object');
+    return d.held===true ? !duelStopOn('hold_priority') : false;
+  }
+  if (d.as_responder===false) return false;
   const key = d.window==='after-attackers' ? 'stop_after_attackers' : d.window==='after-blockers' ? 'stop_after_blockers'
             : d.window==='end-step' ? 'stop_end_step' : d.window==='begin-combat' ? 'stop_begin_combat'
             : d.window==='draw-step' ? 'stop_draw_step' : null;

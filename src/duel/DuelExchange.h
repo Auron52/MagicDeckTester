@@ -153,7 +153,7 @@ struct Pending
     std::vector<int> own_picks;                          // Own: the responder's resolution picks made so far, in order
     int own_n = 0;                                       // Own: the candidates of the choice this node makes
     std::string own_what;                                // Own: what it decides (OwnerChoice::what)
-    std::function<std::string(int)> own_describe;        // Own: candidate i, for a human and the log
+    std::shared_ptr<const std::function<std::string(int)>> own_describe;   // Own: candidate i (human, log); shared
     int N() const;                                       // the candidates at this node
 };
 
@@ -369,7 +369,9 @@ const char* AskTypeAt(const Node& n);
 // the tax payment after its pass, a copy-back) is asked as a SECOND prompt of that node's own type after the human
 // passes, so the human sees "pass" and then "do not pay / pay {N}", in rules order; the answer is mapped back to the
 // flattened candidate's index in `cands` (the search's numbering). Returns an index into `cands`. The human's menu is
-// never pruned (the Space builds it with ExchangeCtx / MenuCtx::human).
+// built unpruned (the Space builds it with ExchangeCtx / MenuCtx::human), except the named gaps in tools/play/DECISIONS.md
+// ("Named gaps of the human's exchange menus": a human active side's tax counter the responder could pay; a human
+// responder's non-counter instants at a deeper node).
 int AskHumanAt(Exchange& ex, HumanSide& h, duelhook::Window w, const GameState& x, const GameState* y, const Node& n,
                const std::vector<Cand>& cands, int asked, const AskDecor& decor);
 
