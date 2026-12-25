@@ -1,5 +1,8 @@
 # Line payer stand-down: handoff (2026-12-25)
 
+**COMPLETE (2026-12-25 ~08:30Z): every step below finished in the same session; the results are in
+`logs/line-payer/standdown-report.md`. Nothing is running. Kept for the record only.**
+
 Branch `wip/line-payer-standdown-20261225`, worktree `.claude/worktrees/line-payer-rollouts`. Report draft:
 `logs/line-payer/standdown-report.md` (inventory + the first combined A/B are written; the final-set sections are not).
 Scratch: `/workspaces/MagicDeckTester/build/scratch/line-payer-standdown/`. Never push `phase-1-2-deck-analyzer`, never
