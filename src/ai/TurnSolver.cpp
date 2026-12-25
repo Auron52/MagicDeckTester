@@ -89505,7 +89505,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         }
         // Curator's triggers, with the seed's SEARCHED disposition j (before the draw / the walk).
         ResolveDiscardScryTriggers(state, me, DiscardScryTriggers(state, me), seed.devour_count);
-        OnCardCycled(state, me, sd->params.cycling_mill_opponent);   // D3b -- searched chain
+        OnCardCycled(state, me, sd->params.cycling_mill_opponent, sd->params.cycling_is_channel);   // D3b -- searched chain
         std::vector<Action>* const rec_sink = sink_stack.empty() ? out_breakpoint : sink_stack.back();
         std::size_t rec_idx = std::numeric_limits<std::size_t>::max();
         if (out_breakpoint != nullptr && rec_sink != nullptr)
@@ -90638,7 +90638,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 ResolveDiscardScryTriggers(state, state.active_player_index,
                                            DiscardScryTriggers(state, state.active_player_index), -1);
                 // D2 -- the human-play cycle site.
-                OnCardCycled(state, state.active_player_index, sd->params.cycling_mill_opponent);
+                OnCardCycled(state, state.active_player_index, sd->params.cycling_mill_opponent, sd->params.cycling_is_channel);
                 // TYPECYCLING: the search replaces the draw; the human picks the find at resolution (the tutor
                 // chooser; a seed's own pin, if any, is the default). Lockstep with cycle_chain_step / PerformDigFull.
                 if (!sd->params.cycling_search_subtype.empty())
@@ -93124,7 +93124,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 ResolveDiscardScryTriggers(state, state.active_player_index,
                                            DiscardScryTriggers(state, state.active_player_index), -1);
                 // D3 -- the rollout's cycle site (lockstep with D1 in AIEngine::PerformDig).
-                OnCardCycled(state, state.active_player_index, sd->params.cycling_mill_opponent);
+                OnCardCycled(state, state.active_player_index, sd->params.cycling_mill_opponent, sd->params.cycling_is_channel);
             }
 
             // UNPREDICTABLE CYCLONE replaces the draw (the playout's default take: TakeFreeCast). The DigDraw

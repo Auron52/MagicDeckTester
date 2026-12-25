@@ -11420,7 +11420,7 @@ AIEngine::DigOutcome AIEngine::PerformDigFull(GameState& state, const std::strin
         ResolveDiscardScryTriggers(state, state.active_player_index,
                                    DiscardScryTriggers(state, state.active_player_index), scry_pin);
         // D1 -- the executor's cycle site: Hollow One's counter + Drannith Stinger's trigger.
-        OnCardCycled(state, state.active_player_index, sd->params.cycling_mill_opponent);
+        OnCardCycled(state, state.active_player_index, sd->params.cycling_mill_opponent, sd->params.cycling_is_channel);
         // TYPECYCLING (Wizardcycling / Islandcycling): the search REPLACES the draw entirely (no card is drawn,
         // so no Cyclone replacement and no draw trigger), with the seed's searched find. Lockstep with the
         // rollout's cycle_chain_step and human play's DigDraw pass (TypecyclingResolve, SpellEffects.h).

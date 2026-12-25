@@ -5846,6 +5846,12 @@ struct CardParams
     // no "can't reduce below one mana" clause, so a {2} cycler goes to {0} -- which is the whole
     // point of this deck. Generic half only (CR 601.2f); a coloured cycling pip survives.
     int reduces_cycling_activation = 0;
+    // W1-7: Reinforced Ronin's "Channel -- {1}{R}, Discard this card: Draw a card." rides the CYCLING machinery
+    // (cycling_cost: the hand activation, discard as a cost, the draw breakpoint / re-solve, the duel's end-step
+    // window) but is NOT cycling: no cycle watcher (Drannith Stinger: OnCardCycled), no cycling cost reducer
+    // (EffectiveCyclingCostOf), no Unpredictable Cyclone replacement (CycleDrawReplacer). It IS a discard (Hollow One's
+    // counter, Curator of Mysteries). Requires cycling_cost (load check). False on every existing card.
+    bool cycling_is_channel = false;
 
     // Drannith Stinger: "Whenever you cycle another card, this creature deals 1 damage to each
     // opponent." A player-ACTION watcher on a battlefield permanent (the FireSacrificeWatchers

@@ -2649,7 +2649,7 @@ void CycleResolveOwn(GameState& g, const CardDefinition& cyc)
             oc.apply = [nscry, cp](GameState& h, int i)
             {
                 ResolveDiscardScryTriggers(h, 0, nscry, i);
-                OnCardCycled(h, 0, cp->params.cycling_mill_opponent);
+                OnCardCycled(h, 0, cp->params.cycling_mill_opponent, cp->params.cycling_is_channel);
                 // the variant's playout: the draw (a replacer's walk is its own choice below); a typecycler's search
                 // instead (W3-EOT light-up [W1-1]: the provider's front, its own choice below).
                 if (IsTypecycler(*cp)) { TypecyclingResolve(h, 0, *cp, std::string()); }
@@ -2660,7 +2660,7 @@ void CycleResolveOwn(GameState& g, const CardDefinition& cyc)
         }
         ResolveDiscardScryTriggers(g, 0, nscry, j);
     }
-    OnCardCycled(g, 0, cyc.params.cycling_mill_opponent);
+    OnCardCycled(g, 0, cyc.params.cycling_mill_opponent, cyc.params.cycling_is_channel);
     // W3-EOT light-up [W1-1]: typecycling searches INSTEAD of drawing (CR 702.29e): no draw, so no draw replacement (the
     // Cyclone walk) and no draw trigger. Before this hook a duel end-step islandcycle DREW a card.
     if (IsTypecycler(cyc)) { EotTypecycleResolveOwn(g, cyc); return; }

@@ -642,7 +642,7 @@ static bool FetchManaNeededThisTurn(const GameState& s, int controller, const st
         const ManaCost* cheap = cast;
         if (cycling && d->params.cycling_cost.has_value())
         {
-            cyc.push_back(EffectiveCyclingCost(s, controller, d->params.cycling_cost.value()));
+            cyc.push_back(EffectiveCyclingCostOf(s, controller, *d));   // W1-7: a channel takes no reducer
             solo.push_back(&cyc.back());
             if (cyc.back().ManaValue() < cast->ManaValue()) { cheap = &cyc.back(); }
         }

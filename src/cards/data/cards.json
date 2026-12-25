@@ -20652,6 +20652,30 @@
    }
   },
   {
+   "name": "Reinforced Ronin",
+   "mana_cost": "{R}",
+   "types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Samurai"
+   ],
+   "keywords": [
+    "Haste"
+   ],
+   "power": 2,
+   "toughness": 2,
+   "oracle_text": "Haste\nAt the beginning of your end step, return this creature to its owner's hand.\nChannel — {1}{R}, Discard this card: Draw a card. [Haste (keyword; 'Channel' is deliberately NOT a keyword entry: KeywordFromString has none). END-STEP SELF-BOUNCE CORE (control batch 5, W1-7 S4): endstep_return_self_to_hand \"controller\" = at the end step of the player who CONTROLS it, to its OWNER's hand (exchanged away by Confusion in the Ranks, it stays with the opponent through their turn and comes home at THEIR end step); swept by PerformEndStepSelfBounces at all four end-step sites, mandatory, no decision. CHANNEL rides the CYCLING machinery: cycling_cost {1}{R} + cycling_is_channel (a hand activation, the discard is a cost, draw one; the draw re-solves the turn exactly as a cycle does; offered wherever a cycle is, including the duel's end-step instant window). It is NOT cycling: no 'whenever you cycle' watcher (Drannith Stinger), no cycling cost reducer (Fluctuator), no Unpredictable Cyclone replacement. It IS a discard (Hollow One's counter, Curator of Mysteries). The executor log shows it as a discard + draw (no separate 'Channel' label yet). An ARTIFACT creature: an exchange entrant for Confusion in the Ranks (P27) able to take an opposing artifact or creature. Pithing Needle naming it stops the channel through the existing hand-ability check (cycling_cost marks a non-mana activation). DUEL: crossing home from the other side is DEFERRED to W3-CC.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "endstep_return_self_to_hand": "controller",
+    "cycling_cost": "{1}{R}",
+    "cycling_is_channel": true
+   }
+  },
+  {
    "name": "Nova Chaser",
    "mana_cost": "{3}{R}",
    "types": [

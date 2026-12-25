@@ -68751,10 +68751,18 @@ inline ManaCost EffectiveCyclingCost(const GameState& state, int controller, con
     return c;
 }
 
+// W1-7: the effective cost of `def`'s cycling-machinery activation. A CHANNEL riding that machinery
+// (CardParams::cycling_is_channel, Reinforced Ronin) is not a cycling ability, so no cycling reducer applies to it.
+inline ManaCost EffectiveCyclingCostOf(const GameState& state, int controller, const CardDefinition& def)
+{
+    if (def.params.cycling_is_channel) { return def.params.cycling_cost.value(); }
+    return EffectiveCyclingCost(state, controller, def.params.cycling_cost.value());
+}
+
 // Convenience overload: the active player's effective cycling cost for a hand card's definition.
 inline ManaCost EffectiveCyclingCostFor(const GameState& state, const CardDefinition& def)
 {
-    return EffectiveCyclingCost(state, state.active_player_index, def.params.cycling_cost.value());
+    return EffectiveCyclingCostOf(state, state.active_player_index, def);
 }
 
 // ---- Life-cost cycling (Street Wraith: "Cycling--Pay 2 life.") ----------------------------------
@@ -68783,7 +68791,7 @@ inline bool CyclingPayable(const GameState& state, int controller, const CardDef
                            const ManaPool& pool)
 {
     return CyclingLifePayable(state, controller, def)
-        && pool.CanPay(EffectiveCyclingCost(state, controller, def.params.cycling_cost.value()));
+        && pool.CanPay(EffectiveCyclingCostOf(state, controller, def));   // W1-7: a channel takes no reducer
 }
 
 // Pay the life half. Called by each payer AFTER its mana half succeeded and BEFORE the discard (both
@@ -68837,7 +68845,7 @@ inline bool IsSaturatedCyclingReducer(const GameState& state, int controller,
     for (const Card& c : state.players[static_cast<std::size_t>(controller)].hand)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (!d || !d->params.cycling_cost.has_value()) { continue; }
+        if (!d || !d->params.cycling_cost.has_value() || d->params.cycling_is_channel) { continue; }   // W1-7
         if (EffectiveCyclingCost(state, controller, d->params.cycling_cost.value()).ManaValue() > 0)
         { return false; }
     }
@@ -68886,10 +68894,12 @@ inline void FireCycleWatchers(GameState& state, int controller)
 // Bookkeeping shared by all three cycle sites: a cycle is BOTH a "card cycled or discarded this
 // turn" (Hollow One's cost scaler) and the trigger event above. Kept as one call so a future cycle
 // site cannot pick up one half and miss the other.
-inline void OnCardCycled(GameState& state, int controller, int mill_opponent = 0)
+// W1-7: `is_channel` (CardParams::cycling_is_channel, Reinforced Ronin's channel riding the cycling machinery): the
+// card WAS discarded (Hollow One's counter counts it) but nothing was cycled, so no "whenever you cycle" watcher fires.
+inline void OnCardCycled(GameState& state, int controller, int mill_opponent = 0, bool is_channel = false)
 {
     state.players[controller].cards_cycled_or_discarded_this_turn += 1;
-    FireCycleWatchers(state, controller);
+    if (!is_channel) { FireCycleWatchers(state, controller); }
     if (mill_opponent > 0) { opponentdeck::MillToGraveyard(state, mill_opponent); }
 }
 
@@ -79211,6 +79221,7 @@ inline const CardDefinition* CycleDrawReplacer(const GameState& state, int contr
 {
     if (!state.deck_has_cycle_draw_replacement) { return nullptr; }
     if (cycled.card.IsLand()) { return nullptr; }
+    if (cycled.params.cycling_is_channel) { return nullptr; }   // W1-7: a channel draw is not a cycling ability's
     // A draw the per-turn draw cap ignores cannot be replaced (core/DrawCap.h): the cycle then simply draws
     // nothing (the caller's draw is ignored at the choke point). Deck-gated no-op elsewhere.
     if (drawcap::Blocks(state, controller)) { return nullptr; }
