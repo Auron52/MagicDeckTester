@@ -33,33 +33,7 @@
 // LANDED MACROS. The goldfish resolvers live on other write-ahead branches; each family below compiles only once its
 // branch has landed. The integrator sets the macro to 1 in the SAME commit that lands the branch, and deletes every
 // macro (making the code unconditional) once all have landed: they are not levers.
-#ifndef MTG_W3OFF_HAVE_W1    // wip/ctl-w1 (W1-1): Boomerang (bounce_target_permanent), Karakas (tap_bounce_legendary_creature)
-#define MTG_W3OFF_HAVE_W1 0
-#endif
-#ifndef MTG_W3OFF_HAVE_W1_2  // wip/ctl-w1-2: tap pingers (tap_ping_damage / tap_ping_any_target)
-#define MTG_W3OFF_HAVE_W1_2 0
-#endif
-#ifndef MTG_W3OFF_HAVE_W1_3  // wip/ctl-w1-3: Go for the Throat / Rend Flesh (MillRemovalTargetLegal), Consuming Corruption
-#define MTG_W3OFF_HAVE_W1_3 0
-#endif
-#ifndef MTG_W3OFF_HAVE_W1_4  // wip/ctl-w1-4: Ratchet Bomb, Tormod's Crypt
-#define MTG_W3OFF_HAVE_W1_4 0
-#endif
-#ifndef MTG_W3OFF_HAVE_P1A   // wip/ctl-p1a: DestroyTargetSpec route (Abrupt Decay, Smash, Ancient Grudge)
-#define MTG_W3OFF_HAVE_P1A 0
-#endif
-#ifndef MTG_W3OFF_HAVE_P1B   // wip/ctl-p1b: Gorilla Shaman (needs P1A)
-#define MTG_W3OFF_HAVE_P1B 0
-#endif
-#ifndef MTG_W3OFF_HAVE_P15   // wip/ctl-p15: Liquimetal Torque (TapGrantArtifactTargetLegal / ResolveTapGrantArtifact)
-#define MTG_W3OFF_HAVE_P15 0
-#endif
-#ifndef MTG_W3OFF_HAVE_P18   // wip/ctl-p18: Jaya Ballard, Task Mage (tap_discard_abilities)
-#define MTG_W3OFF_HAVE_P18 0
-#endif
-#ifndef MTG_W3OFF_HAVE_P19   // wip/ctl-p19: Psychic Puppetry (tap_or_untap_target_permanent)
-#define MTG_W3OFF_HAVE_P19 0
-#endif
+#include "OffTurnLanded.h"
 
 namespace offturn
 {
