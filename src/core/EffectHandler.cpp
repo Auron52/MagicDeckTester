@@ -1178,7 +1178,18 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
         MoveToGraveyard(state, entry);
         return;
     }
-    else for (const Target& t : entry.targets)
+    // The becomes-the-target point for every permanent target first (their triggers resolve before the spell): a
+    // sacrificed Phantasmal Image copy takes nothing, and the survivors' indices are re-found (PermanentsBecomeTargets).
+    // Lockstep twin: apply_one's DirectDamage branches.
+    else for (const Target& t : [&]
+             {
+                 std::vector<Target> ts = entry.targets;
+                 std::vector<int> idx;
+                 for (const Target& x : ts) { idx.push_back(x.type == Target::Type::Permanent ? x.permanent_index : -1); }
+                 if (PermanentsBecomeTargets(state, idx))
+                 { for (std::size_t k = 0; k < ts.size(); ++k) { if (ts[k].type == Target::Type::Permanent) { ts[k].permanent_index = idx[k]; } } }
+                 return ts;
+             }())
     {
         if (t.type == Target::Type::Player)
         {
@@ -1349,6 +1360,9 @@ void EffectHandler::ResolveRemoval(GameState& state, const StackEntry& entry,
             if (def.params.tuck_to_library)
             {
                 // Unearth's replacement (CR 702.84a): exiled instead. Lockstep twin: the rollout's tuck.
+                // The becomes-the-target point (a sacrificed Image copy is not tucked). Lockstep: the rollout's tuck.
+                if (PermanentBecomesTarget(state, state.battlefield[static_cast<std::size_t>(t.permanent_index)].card.m_number))
+                { continue; }
                 if (UnearthExileInstead(state, static_cast<std::size_t>(t.permanent_index),
                                         "put into its owner's library")) { continue; }
                 // THE shared body (SpellEffects.h): a token ceases, a card goes min(X, size) deep, attachments

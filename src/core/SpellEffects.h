@@ -10000,6 +10000,8 @@ inline void RecordNoncombatDamageToPlayer(GameState& state, int source_controlle
     if (state.noncombat_trigger_depth == 0) { FlushIncineratorDamageTriggers(state); }
 }
 
+// THE "BECOMES THE TARGET" POINT (defined with SacrificeTargetedImageCopy below; every targeting resolution calls it).
+inline bool PermanentBecomesTarget(GameState& state, int target_number);
 inline void FlushIncineratorDamageTriggers(GameState& state)
 {
     if (state.noncombat_trigger_depth != 0 || state.pending_incinerator_damage.empty()) { return; }
@@ -10045,6 +10047,7 @@ inline void FlushIncineratorDamageTriggers(GameState& state)
                 && chosen[0].index < static_cast<int>(state.battlefield.size()))
             { id = state.battlefield[chosen[0].index].card.m_number; }
         }
+        if (PermanentBecomesTarget(state, id)) { continue; }   // a sacrificed Image copy: the trigger does nothing
         for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
         {
             Permanent& p = state.battlefield[i];
@@ -24559,6 +24562,8 @@ inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardD
         }
         return true;
     }
+    // The becomes-the-target point first: a sacrificed Phantasmal Image copy takes nothing (CR 608.2b).
+    if (PermanentBecomesTarget(s, target)) { return false; }
     for (std::size_t i = 0; i < s.battlefield.size(); ++i)
     {
         Permanent& p = s.battlefield[i];
@@ -25040,8 +25045,8 @@ inline bool ResolveFixedBurnPin(GameState& s, int caster, const CardDefinition& 
             const ward::Via via = (d.params.targeting == Targeting::Multi || d.params.target_dealt_damage_this_turn)
                                 ? ward::Via::Spell : ward::Via::SpellAnyTarget;
             if (!ward::Settle(s, caster, target, via)) { return false; }
-            DealPermanentAbilityDamage(s, caster, d, damage, target, false, defer_sba);
-            return true;
+            // False when the target left as it became the target (PermanentBecomesTarget): an illegal target.
+            return DealPermanentAbilityDamage(s, caster, d, damage, target, false, defer_sba);
         }
         return false;
     };
@@ -27922,6 +27927,9 @@ inline void ResolveCastTriggerTargets(GameState& state, int controller, const st
                                       const std::vector<int>& numbers, bool destroy)
 {
     GyShuffleBatch _gyb(state);   // simultaneous destroys: an Emrakul's graveyard shuffle waits for both
+    // The becomes-the-target point for every target first (each such trigger resolves before this one); a target that
+    // left is skipped below like any other that left (CR 608.2b).
+    for (int num : numbers) { PermanentBecomesTarget(state, num); }
     // Simultaneous, so indestructibility is read for every target before any leaves (a Knight Exemplar destroyed
     // beside its Knight still protects it from this destroy: DestroyRemoveTogether's rule).
     std::vector<int> spared;
@@ -28828,6 +28836,54 @@ inline bool SacrificeTargetedImageCopy(GameState& state, int target_number)
     }
     return false;
 }
+// THE "BECOMES THE TARGET" POINT (duel Claude-play sweep 2, MBurn flag 1). A permanent `target_number` became the target
+// of a spell or ability. Its "when this becomes the target of a spell or ability" triggers go on the stack above that
+// spell or ability and resolve first (CR 603.2, 603.3), so the engine runs them HERE, where the targeting effect resolves,
+// before the effect touches the target. Returns true when the target is gone as a result (illegal on resolution, CR
+// 608.2b): the caller does nothing to it, and the rest of the effect still happens (Searing Blaze's player half, the
+// Ulamog's other target, a paid cost). The only such trigger modelled is Phantasmal Image's copy exception
+// (SacrificeTargetedImageCopy); ward and Wild Defiance are handled where they are (DestroyTargetingObserved lists them).
+// ONE point, called by the shared resolution primitives that executor and rollout both run, so the two agree:
+//   * DealPermanentAbilityDamage -- every targeted damage to a permanent: fixed-target burn (Bolt, Rift Bolt, Skewer,
+//     Fireblast, Magma Jet, Searing Blaze's creature half, Chain Lightning and its copies, suspend), Grim Lavamancer,
+//     planeswalker damage abilities (Chandra -3), the Chandra emblem, charms, tap pings;
+//   * PermanentsBecomeTargets (below) -- the heuristic burn loops (EffectHandler::ResolveDirectDamage and its rollout
+//     twins) that address targets by battlefield index;
+//   * the Incinerator trigger (FlushIncineratorDamageTriggers); the Ulamogs' cast triggers (ResolveCastTriggerTargets);
+//     Apex Altisaur's and Contested Cliffs' fights; creature removal (ResolveCreatureRemovalAt); Sink into Stupor's
+//     bounce (BounceOpponentNonlandAt); tuck removal (both resolution callers -- TuckPermanentIntoLibrary itself also
+//     replays the duel's Tuck message); Parallax Wave's exile, Oblivion Ring's trigger, Force of Vigor.
+// NOT routed (no such effect can reach an Image copy in any shipped list or the duel small set): auras cast on a
+// creature, pump spells, equip, and the many single-card target paths outside those primitives. A new route that can
+// target an opposing creature calls this before acting.
+inline bool PermanentBecomesTarget(GameState& state, int target_number)
+{
+    return SacrificeTargetedImageCopy(state, target_number);
+}
+// PermanentBecomesTarget for targets chosen together and addressed by battlefield INDEX (-1 = not a permanent target):
+// every trigger resolves before the effect, then each surviving target is re-found by card number (a sacrifice shifts
+// the indices after it) and a departed one becomes -1. Returns true iff any target left.
+inline bool PermanentsBecomeTargets(GameState& state, std::vector<int>& indices)
+{
+    std::vector<int> nums(indices.size(), 0);
+    for (std::size_t k = 0; k < indices.size(); ++k)
+    {
+        const int i = indices[k];
+        if (i >= 0 && i < static_cast<int>(state.battlefield.size()))
+        { nums[k] = state.battlefield[static_cast<std::size_t>(i)].card.m_number; }
+    }
+    bool any = false;
+    for (int& n : nums) { if (n != 0 && PermanentBecomesTarget(state, n)) { n = 0; any = true; } }
+    if (!any) { return false; }
+    for (std::size_t k = 0; k < indices.size(); ++k)
+    {
+        if (indices[k] < 0) { continue; }
+        indices[k] = -1;
+        for (int i = 0; nums[k] != 0 && i < static_cast<int>(state.battlefield.size()); ++i)
+        { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == nums[k]) { indices[k] = i; break; } }
+    }
+    return true;
+}
 // The pin: "FV" + the targets' m_numbers, comma-separated. ONE encoder / parser for the enumerator, the resolver,
 // the plan signatures (#DV) and the viewer label.
 inline std::string DestroyUpToArtEnchPin(const std::vector<int>& numbers)
@@ -28952,7 +29008,7 @@ inline void ResolveDestroyUpToArtEnch(GameState& state, int controller, const Ca
     live.erase(std::remove_if(live.begin(), live.end(),
                               [&state, &record_departure](int num)
                               {
-                                  if (!SacrificeTargetedImageCopy(state, num)) { return false; }
+                                  if (!PermanentBecomesTarget(state, num)) { return false; }
                                   record_departure(num);   // its dies trigger may have already returned the card number
                                   return true;
                               }),
@@ -29535,7 +29591,7 @@ inline void ResolveEtbExileNonlandUntilLeaves(GameState& state, int controller, 
     const bool ward_decline = pinned_k >= 0 && k == pinned_k && ExileUntilLeavesPinDeclinesWard(pin);   // W3-TRIG E28
     int bi = legal[static_cast<std::size_t>(k)];   // W3-TRIG E28: re-found after a ward payment (no longer const)
     // WP6 (R2-29): a targeted Phantasmal Image copy is sacrificed first; the trigger then has no legal target.
-    if (SacrificeTargetedImageCopy(state, state.battlefield[static_cast<std::size_t>(bi)].card.m_number)) { return; }
+    if (PermanentBecomesTarget(state, state.battlefield[static_cast<std::size_t>(bi)].card.m_number)) { return; }
     // W3-TRIG E28 (core/Ward.h, Via::EnterTrigger): an opposing ward target's trigger resolves first; unpaid (unable, or
     // the searched decline variant), the enters trigger is countered (nothing exiled, no link; the permanent stays).
     {
@@ -29726,7 +29782,7 @@ inline bool FadeExilePermanent(GameState& state, int controller, int source_numb
     if (ctrlsched::On(state)) { ctrlsched::OnFadeExile(state, controller, source_number, target_number, linked); }
     // WP6 (R2-29): a Phantasmal Image copy is sacrificed by its own trigger before the exile resolves (the counter stays
     // spent; nothing is exiled or linked).
-    if (target_number != source_number && SacrificeTargetedImageCopy(state, target_number)) { return true; }
+    if (target_number != source_number && PermanentBecomesTarget(state, target_number)) { return true; }
     // W3-TRIG E28 (core/Ward.h): an opposing ward target -- its ward trigger resolved first. Unpaid: the exile is
     // countered (the fade counter stays spent; nothing is exiled or linked). Paid: the controller's mana / life went.
     if (target_number != source_number && !ward::Settle(state, controller, target_number, ward::Via::Ability))
@@ -37725,7 +37781,9 @@ inline int ResolveSingleTargetBurn(GameState& state, int controller, const CardD
     FixedBurnPin pin;
     if (!PrepareFixedBurnPin(state, controller, def, "", pin)) { return -1; }
     const int damaged_controller = BurnTargetController(state, controller, pin.first);
-    ResolveFixedBurnPin(state, controller, def, pin, def.params.damage);
+    // Every target illegal (a Phantasmal Image copy sacrificed as it was targeted): the copy does nothing, so nobody
+    // is offered the next copy (CR 608.2b).
+    if (!ResolveFixedBurnPin(state, controller, def, pin, def.params.damage)) { return -1; }
     return damaged_controller;
 }
 
@@ -50812,6 +50870,9 @@ inline void ResolveAltisaurFights(GameState& state, int controller, int self_num
             { if (state.battlefield[static_cast<std::size_t>(li)].card.m_number == chain[static_cast<std::size_t>(step)]) { ti = li; break; } }
             if (ti < 0) { break; }   // the pinned creature is gone or no longer legal: this link has no target
         }
+        // The becomes-the-target point: a sacrificed Image copy is an illegal target, so no fight, no damage to the
+        // Altisaur and no Enrage (CR 701.12b).
+        if (PermanentBecomesTarget(state, state.battlefield[static_cast<std::size_t>(ti)].card.m_number)) { break; }
         const int its_pow = std::max(0, CombatPowerOf(state.battlefield[static_cast<std::size_t>(ti)], state));
         ResolveFight(state, si, ti, name + (step == 0 ? " (enters)" : " (Enrage)"));
         if (!enrage || its_pow <= 0) { break; }   // no damage dealt to it: no Enrage trigger
@@ -56823,6 +56884,11 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
                 else if (q.card.m_number == pin.opp && TapFightOppLegal(state, q, controller)) { ti = i; }
             }
             if (oi < 0 || ti < 0) { break; }
+            {   // both are targets: either leaving as it is targeted means no fight (CR 701.12b)
+                const bool own_gone = PermanentBecomesTarget(state, pin.own);
+                const bool opp_gone = PermanentBecomesTarget(state, pin.opp);
+                if (own_gone || opp_gone) { break; }
+            }
             ResolveFight(state, oi, ti, src_name);
             break;
         }
@@ -75923,6 +75989,9 @@ inline int TuckTargetIndex(const GameState& state, int caster, int target_number
 // Sink into Stupor's opponent-nonland bounce (both worlds: EffectHandler's removal resolution, apply_one).
 inline void BounceOpponentNonlandAt(GameState& state, int index)
 {
+    // The becomes-the-target point (the bounce is targeted): a sacrificed Image copy is not returned.
+    if (index >= 0 && index < static_cast<int>(state.battlefield.size())
+        && PermanentBecomesTarget(state, state.battlefield[static_cast<std::size_t>(index)].card.m_number)) { return; }
     ReturnPermanentToOwnersHand(state, index, std::string());
 }
 
@@ -77116,6 +77185,8 @@ inline void ResolveCreatureRemovalAt(GameState& state, int bi, const CardDefinit
                                      int pin)
 {
     if (bi < 0 || bi >= static_cast<int>(state.battlefield.size())) { return; }
+    // The becomes-the-target point: a sacrificed Image copy is an illegal target (CR 608.2b).
+    if (PermanentBecomesTarget(state, state.battlefield[static_cast<std::size_t>(bi)].card.m_number)) { return; }
     Permanent& target = state.battlefield[static_cast<std::size_t>(bi)];
     const bool destroys = def.params.destroy_target_creature_max_mv > 0
                        || def.params.modal_counter_or_destroy_by_controller_graveyard;

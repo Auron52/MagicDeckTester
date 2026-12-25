@@ -127,7 +127,8 @@ TEST_CASE("Duel human side: the defender's decisions are asked, pass is always o
     const Decklist opp = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Giants/Giants.cod"));
     // The do-nothing label every first option must carry (duel-viewer-protocol.md 2.1).
     const std::set<std::string> pass_labels{ "No block", "Don't use Parallax Wave", "Done", "Don't cast Force of Vigor",
-                                             "Let Vexing Devil stay (take no damage)", "Hold (no sweep)", "Pass" };
+                                             "Let Vexing Devil stay (take no damage)", "Hold (no sweep)", "Pass",
+                                             "Don't attack" };   // duel_attack (sweep 2: the human declares its attacks)
     const auto check_first_labels = [&](const ScriptedHuman& h)
     {
         for (const std::string& l : h.first_labels)

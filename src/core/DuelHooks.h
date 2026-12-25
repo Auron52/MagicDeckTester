@@ -3,6 +3,7 @@
 // (src/duel/DuelRunner.cpp) installs a hook on a side's own helper thread; GameEngine's rollout opponent turn and
 // TurnSolver's SimulateEndAndStartNextTurn call it at the passive opponent's notional combat. Null (one thread-local
 // pointer compare) on every goldfish, control and mulligan thread, so nothing outside a duel side can reach it.
+#include <utility>
 #include <vector>
 struct GameState;
 struct CardDefinition;
@@ -114,6 +115,14 @@ inline thread_local GiftPin t_gift_pin{};
 using AnnihilatorFn = bool (*)(GameState& s, int defender, int n, std::vector<int>& atk_idx, int& declared_n,
                                std::vector<int>& victims);
 inline thread_local AnnihilatorFn t_annihilator = nullptr;
+// THE HUMAN SIDE'S ATTACK DECLARATION (duel Claude-play sweep 2: Cyclone N3, MBurn flag 3 -- "the engine attacks for
+// the human"). Installed by DuelRunner on a HUMAN duel side's own thread (SideConfig::human), with that side's real state;
+// called by AIEngine::DeclareAttackers for the real declaration only (never a rollout). `natural` is the engine's own
+// declaration (card numbers), the frames' default. Returns true when it decided (`s` is the installed real state): `decl`
+// then holds every chosen attacker as (attacker card number, the planeswalker it attacks or 0 = the defending player).
+// False: not this state; the engine's declaration stands. Null on every engine side and outside a duel.
+using HumanAttackFn = bool (*)(GameState& s, const std::vector<int>& natural, std::vector<std::pair<int, int>>& decl);
+inline thread_local HumanAttackFn t_human_attack = nullptr;
 // CHAIN LIGHTNING'S COPY, THE OTHER SIDE'S DECISION (docs/design/duel-small-set-cross-audit.md "Chain Lightning's missing
 // copy"; CardParams::chain_lightning_copy). Called by SpellEffects.h ContinueChainLightning -- the executor's and the
 // rollout's shared continuation -- when the resolving Chain Lightning (or a copy of it) damaged the NON-active player or

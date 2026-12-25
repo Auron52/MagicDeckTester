@@ -81,7 +81,7 @@ number, as in `duel.opp.battlefield`; an EE number is EE's own).
 
 | type | when | options | extra keys |
 |---|---|---|---|
-| `duel_block` | the opponent's declare-blockers step, ONE frame per EE potential blocker that can legally block something | 0 no block, then each attacker this blocker may block | `blocker` (EE number), `attackers` [{num,label,menace}] |
+| `duel_block` | the opponent's declare-blockers step, ONE frame per EE potential blocker that can legally block something | 0 no block, then each attacker this blocker may block (its label ends "(attacking the player)" or "(attacking <walker> (loyalty N))") | `blocker` (EE number), `attackers` [{num,label,menace,attacking,attacking_walker}] (`attacking_walker` 0 = the player) |
 | `duel_wave` | after the opponent's attackers (and their triggers), EE has live Parallax Wave fade counters; repeated until "done" or counters/targets run out; BEFORE the block frames | 0 don't use / done, then each attacker the Wave can target | `counters_left` |
 | `duel_fov` | Force of Vigor is castable (EE's hand, mana or a green card to pitch): in response to a cycling (`window` "a cycle"), at the opponent's declare-attackers step ("declare attackers", before the Wave), at its end step ("the end step") | 0 don't cast, then each legal target | `window`, `pitched` |
 | `duel_fov_second` | after a first FoV target | 0 only the first, then each other target | `window`, `pitched` |
@@ -95,6 +95,7 @@ number, as in `duel.opp.battlefield`; an EE number is EE's own).
 | `duel_res_choice` | W3-R9: any other resolution choice of the human's without its own prompt type | candidate 0 = the default, then the rest | as `duel_priority` + `choice` |
 | `duel_owner_choice` | a choice the human's own window action makes while it resolves (Brainstorm's put-back, Long-Term Plans' / Worldly Tutor's card, a Curator scry, Unpredictable Cyclone's free cast): ONE frame per choice, every legal candidate (WP-S2) | each candidate (no pass: option 0 is the engine's default) | |
 | `duel_annihilator` | the opponent's annihilator trigger resolves and the human controls more permanents than it must sacrifice: one frame per sacrifice (CR 702.86a, the defending player chooses) | each permanent the human still controls (no pass) | `annihilator`, `left` |
+| `duel_attack` | the human's OWN declare-attackers step (sweep 2: the engine used to attack for the human): ONE frame per creature that can attack, in battlefield order (CR 508.1a/b) | 0 don't attack, 1 attack the opponent, then each planeswalker the opponent controls; `default_index` is the engine's own declaration | `attacker`, `engine_attacks`, `walkers` [{num,loyalty}] |
 
 A menace attacker left with a single blocker (or a "can't be blocked by more than one" attacker with several) is
 corrected to a legal declaration after the last block frame; the correction is said on stderr.
@@ -112,7 +113,7 @@ An out-of-range pick exits 2 with a message on stderr (never silently mapped to 
 | `duel_fov` at "the end step" | `end_step_response` |
 | `duel_priority`, `duel_tax_pay`, `duel_follow_up`, `duel_res_choice` | inside `window` (a human responder: in its own process; a human active side: nested `human_ask` from the responder's process, no `active` state) |
 | `duel_devil` | `devil` |
-| `duel_fetch_crack`, `duel_sweep` | none: EE's own state, decided in the driver |
+| `duel_fetch_crack`, `duel_sweep`, `duel_attack` | none: EE's own state, decided in the driver |
 
 ## 3. Result and trace
 

@@ -27,7 +27,8 @@
                       'duel_fetch_crack', 'duel_sweep', 'duel_window', 'duel_answer', 'duel_owner_choice',
                       'duel_annihilator', 'fof_separate', 'opp_choice_pick',   // W3-MODAL (R8)
                       // W3-R9: the response exchange (duel-control-response-architecture.md section 10)
-                      'duel_priority', 'duel_tax_pay', 'duel_follow_up', 'duel_res_choice'];
+                      'duel_priority', 'duel_tax_pay', 'duel_follow_up', 'duel_res_choice',
+                      'duel_attack'];   // duel sweep 2 (human attack declaration)
   const DUEL_MAX_TURNS = 15;   // rounds; the engine's own default for a duel (protocol section 1)
 
   const isDuelType = (t) => typeof t === 'string' && t.indexOf('duel_') === 0;
