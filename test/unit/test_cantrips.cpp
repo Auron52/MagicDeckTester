@@ -4061,6 +4061,7 @@ TEST_CASE("Cantrips OLD forecast oracle: original full TakeTurn versus shortcut 
 {
     if(HumanPlayActive()||DecisionUnpruned()){return;}
     HumanPlaySuppress autonomous;CBArm arm(true,true,true,true);
+    const NoResponsePrune unpruned_host;   // the oracle compares the owned host's response windows
     for(bool pre:{false,true})for(int variant:{0,1,2,3,4,5,6,7,8,9})
     {
         CAPTURE(pre);CAPTURE(variant);const auto initial=OFFixture(pre,variant);
