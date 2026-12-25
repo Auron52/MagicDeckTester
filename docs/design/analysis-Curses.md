@@ -25,9 +25,10 @@ the Curses (enchanting a PLAYER) survive.
 | 2 integrate | int-a1 done (bba93623e..819a5b7e6); int-b land wipes done on wip/curses-landwipe-20261224-claude 21a1f423b, cherry-picked as 6d99fd030; int-a2: land-wipe wiring ec3b1255a, Misfortunes + Bloodletting (see the per-card rows) |
 | 2c-ter viewer / 2d review / 2d-bis audit | all 10 cards (table below); audit_viewer_decisions --no-sweep, provider_audit --check run by int-a2 |
 | 3 coverage clean | done (int-a2): missing = [], every card `full`; audit_card_costs rc 0 (14/14 match) |
-| 4 baseline profile / 4a provider | pending |
+| 4 baseline profile / 4a provider | 4a done (CursesProvider routed first; provider_audit --check fails only on pre-existing Landfall/Selesnya flags). Stage 4 RUNNING since 02:54 UTC 12-25: `analyze_deck.py --no-rebuild --no-cost-diagnostic` under box_lane on CPUs 30,31 (mtg-analyze PID 346171, binary = the 2c46341d9 build), card scores 800/1000 at 08:05; out `build/scratch/claude-curses/stage4.{json,err,done}`; writes `decks/Curses/Curses.profile.json` (commit it when done). Cost diagnostic (stage 7) skipped -- OWED |
 | 4-bis / 5j suite | OWED: cost bar 0.65x Hinata excl. bottoming (USER 12-24). FIRST READ (5f, 2026-12-25, snapshot 2c46341d9, one pooled batch, d5 b20 = the no-profile play shape, seed 2002, **20 games per deck**, contended box): Curses excl. bottoming **4.48 s CPU/game vs Hinata 26.6 s (b20, same batch) = 0.17x** (wall 5.21 vs 31.5 s = 0.17x); bottoming = 86% of Curses' cost (4 mulligan games of 20). Small heavy-tailed sample: confirm on the suite's pooled cost run. Details `logs/curses/perf-5f.md` |
-| 5 verify | pending |
+| 5 verify | 2d adversarial review done (`logs/curses/review-2d.md`): 2 bugs + the 4th-Misfortunes greedy, all fixed (27240ad0b, 9d443ea5e, 63a1fd86e; Emeria byte-identity shown on 1560 games, 7 digests). 5f first read done. 5a nonconv/fd-diverge, 5b multi-depth, 5c2 leaf tie-break, 5d claude-play sweep, 5e/5g, 5h sweep, 5i discard buckets: NOT RUN (box saturated) |
+| CI (Windows) | runs 51711906989 / 51722739956 FAILED: 4 new assertions in test_landfall / test_cyclone_sound_folds (unstamped `deck_has_land_wipe` default TRUE) -- fixed a1ef0c560 (local 39/39); test_cantrips + test_pirates_provider failures are PRE-EXISTING on the base branch (run 51598822414). Verdict on a1ef0c560: run 51752443940, pending |
 
 ## USER rulings (verbatim)
 
