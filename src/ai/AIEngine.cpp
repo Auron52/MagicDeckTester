@@ -5181,6 +5181,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             GameState kv = state;
                             blindsearch::BlindInPlace(kv, blindsearch::Mix(blindsearch::Key(state, tag0, true),
                                                                            0x4B53414D50ull + static_cast<std::uint64_t>(k)));
+                            if (nck::t_view_sample != nullptr) { nck::t_view_sample(kv, k); }   // W3-LDF (NcK.h)
                             views.push_back(std::move(kv));
                             int kd = m_lookahead_depth;
                             lines.push_back(run(views.back(), m_lookahead_depth, &kd));

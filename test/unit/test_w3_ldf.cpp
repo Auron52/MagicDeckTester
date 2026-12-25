@@ -6,6 +6,10 @@
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "duel/DuelChannel.h"
+#include "duel/DuelWire.h"
+
+#include <algorithm>
+#include <cstdint>
 
 #include <string>
 #include <vector>
@@ -58,6 +62,52 @@ int FindLdf(const GameState& s, int number)
     { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == number) { return i; } }
     return -1;
 }
+Card CardLdf(const std::string& name, int number, bool known = false)
+{
+    Card c;
+    if (const CardDefinition* d = CardDatabase::Instance().Lookup(name)) { c = d->card; }
+    c.m_name = name;
+    c.RehashName();
+    c.m_number = number;
+    c.m_public_known = known;
+    return c;
+}
+
+std::vector<int> NumsLdf(const std::vector<Card>& z)
+{
+    std::vector<int> out;
+    for (const Card& c : z) { out.push_back(c.m_number); }
+    return out;
+}
+
+std::vector<int> HiddenLdf(const Player& p)   // hand + library numbers, sorted (the multiset a re-deal must keep)
+{
+    std::vector<int> out = NumsLdf(p.hand);
+    for (std::size_t i = 0; i < p.library.size(); ++i) { out.push_back(p.library.RawAt(i).m_number); }
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
+bool HasLdf(const std::vector<Card>& z, int number)
+{
+    return std::any_of(z.begin(), z.end(), [&](const Card& c) { return c.m_number == number; });
+}
+
+// The owner of the zones: hand Lightning Bolt #5 (publicly known), Forest #6, Mountain #7; library #8 #9 #10; graveyard #11.
+GameState OwnerLdf()
+{
+    GameState o = FreshLdf();
+    o.game_seed = 77;
+    o.players[0].hand = { CardLdf("Lightning Bolt", 5, true), CardLdf("Forest", 6), CardLdf("Mountain", 7) };
+    for (int n = 8; n <= 10; ++n) { o.players[0].library.push_back(CardLdf("Forest", n)); }
+    o.players[0].graveyard = { CardLdf("Lightning Bolt", 11) };
+    return o;
+}
+
+int g_ldf_gaps = 0;
+void CountGapLdf(const char*) { ++g_ldf_gaps; }
+
+constexpr int kPL = duel::kProjBase;
 }  // namespace
 
 // The forecast burns us 12 with all its lands (its development); the same forecast played without its land #20 burns
@@ -197,4 +247,299 @@ TEST_CASE("W3-LDF ApplyForecastRemovals puts each removed permanent where the li
     CHECK(st.players[0].library.RawAt(1).m_number == 23);
     REQUIRE(st.exile.size() == 1);
     CHECK(st.exile[0].m_number == 24);
+}
+
+// The owner side's turn view carries its zones only when the other list reads them (the stamp): no stamp = no zone view
+// (identity). With it: the graveyard as projections, the hand as its known cards + a canonical sample of the unseen pool.
+TEST_CASE("W3-LDF the zone view: nothing without the stamp, graveyard + known hand + a sample with it")
+{
+    EnsureCardsLoadedLdf();
+    GameState o = OwnerLdf();
+    {
+        duel::PublicView v;
+        duel::FillZoneView(o, v);
+        CHECK(!v.has_zones);
+        CHECK(v.graveyard.empty());
+        CHECK(v.hand.empty());
+        CHECK(v.unseen.empty());
+        CHECK(v.emblems.empty());   // no crossing emblem on this base
+    }
+    o.duel_send_zones = static_cast<std::uint8_t>(duel::kZoneGraveyard | duel::kZoneHand);
+    duel::PublicView v;
+    duel::FillZoneView(o, v);
+    REQUIRE(v.has_zones);
+    REQUIRE(v.graveyard.size() == 1);
+    CHECK(v.graveyard[0].m_number == kPL + 11);
+    CHECK(v.hand_n == 3);
+    REQUIRE(v.hand.size() == 3);
+    CHECK(v.hand[0].m_number == kPL + 5);      // known: kept, first
+    CHECK(v.hand[0].m_public_known);
+    CHECK(!v.hand[1].m_public_known);
+    CHECK(!v.hand[2].m_public_known);
+    CHECK(v.unseen.size() == 3);
+    std::vector<int> pool = { v.hand[1].m_number, v.hand[2].m_number };
+    for (const Card& c : v.unseen) { pool.push_back(c.m_number); }
+    std::sort(pool.begin(), pool.end());
+    CHECK(pool == std::vector<int>{ kPL + 6, kPL + 7, kPL + 8, kPL + 9, kPL + 10 });   // the unseen pool, exactly
+    duel::PublicView again;
+    duel::FillZoneView(o, again);
+    CHECK(NumsLdf(again.hand) == NumsLdf(v.hand));   // deterministic in the owner's state
+    CHECK(NumsLdf(again.unseen) == NumsLdf(v.unseen));
+    o.duel_send_zones = duel::kZoneGraveyard;
+    duel::PublicView gy;
+    duel::FillZoneView(o, gy);
+    CHECK(gy.has_zones);
+    CHECK(gy.graveyard.size() == 1);
+    CHECK(gy.hand.empty());
+    CHECK(gy.hand_n == 0);
+}
+
+TEST_CASE("W3-LDF the zone view, its messages and the zone-view hand round-trip on the wire")
+{
+    EnsureCardsLoadedLdf();
+    GameState o = OwnerLdf();
+    o.duel_send_zones = static_cast<std::uint8_t>(duel::kZoneGraveyard | duel::kZoneHand);
+    duel::PublicView v;
+    v.life = 20;
+    duel::FillZoneView(o, v);
+    v.emblems = { { "draw_life_loss", 1 } };
+    const duel::wire::json j = duel::wire::ViewToJson(v);
+    const duel::PublicView w = duel::wire::ViewFromJson(duel::wire::json::parse(j.dump()));
+    CHECK(w.has_zones);
+    CHECK(NumsLdf(w.graveyard) == NumsLdf(v.graveyard));
+    CHECK(w.hand_n == v.hand_n);
+    CHECK(NumsLdf(w.hand) == NumsLdf(v.hand));
+    REQUIRE(!w.hand.empty());
+    CHECK(w.hand[0].m_public_known);
+    CHECK(NumsLdf(w.unseen) == NumsLdf(v.unseen));
+    CHECK(w.emblems == v.emblems);
+    CHECK(duel::wire::ViewToJson(w) == j);
+    duel::PublicView plain;
+    plain.life = 20;
+    const duel::wire::json pj = duel::wire::ViewToJson(plain);
+    CHECK(!pj.contains("zones"));     // no zone view: the version-1 message, unchanged
+    CHECK(!pj.contains("emblems"));
+
+    duel::Given g;
+    g.graveyard = { kPL + 11 };
+    g.emblems = { { "draw_life_loss", 2 } };
+    const duel::Given gr = duel::wire::GivenFromJson(duel::wire::GivenToJson(g));
+    CHECK(gr.graveyard == g.graveyard);
+    CHECK(gr.emblems == g.emblems);
+    CHECK(!duel::wire::GivenToJson(duel::Given{}).contains("graveyard"));
+
+    for (const duel::MsgKind k : { duel::MsgKind::Discard, duel::MsgKind::DiscardOwner, duel::MsgKind::RevealHand,
+                                   duel::MsgKind::GraveExile, duel::MsgKind::Emblem })
+    {
+        duel::Msg m;
+        m.kind = k;
+        m.number = 7;
+        m.amount = 2;
+        m.name = k == duel::MsgKind::Emblem ? "draw_life_loss" : "";
+        const duel::Msg r = duel::wire::MsgFromJson(duel::wire::MsgToJson(m));
+        CHECK(r.kind == k);
+        CHECK(r.number == 7);
+        CHECK(r.amount == 2);
+        CHECK(r.name == m.name);
+    }
+
+    // The receiver's zone-view hand rides in the export (seat 1), so a scratch rebuilt from it holds the same sample.
+    GameState r = FreshLdf();
+    duel::Project(r, v);
+    REQUIRE((r.duel_send_zones & duel::kZoneRecvHand) != 0);
+    const duel::wire::PublicExport e = duel::wire::ExportOf(r, {}, "x");
+    CHECK(e.seat[1].zone_hand_on);
+    CHECK(NumsLdf(e.seat[1].zone_hand) == NumsLdf(r.players[1].hand));
+    const duel::wire::json ej = duel::wire::ExportToJson(e);
+    CHECK(ej.dump().find("zone_hand") != std::string::npos);
+    const duel::wire::PublicExport er = duel::wire::ExportFromJson(duel::wire::json::parse(ej.dump()));
+    CHECK(er.seat[1].zone_hand_on);
+    CHECK(NumsLdf(er.seat[1].zone_hand) == NumsLdf(r.players[1].hand));
+    GameState r0 = FreshLdf();
+    CHECK(!duel::wire::ExportOf(r0, {}, "x").seat[1].zone_hand_on);
+}
+
+// The receiver: Project puts the zone view on players[1] (graveyard, hand, the unseen pool as its library) and marks it;
+// the next view without zones takes it all away. The K-sample hook re-deals the hidden part for k > 0 only, keeping
+// the known cards and the multiset (never the real hand: the receiver has only the view).
+TEST_CASE("W3-LDF Project holds the zone view; the K-sample hook re-deals only its hidden part")
+{
+    EnsureCardsLoadedLdf();
+    GameState o = OwnerLdf();
+    o.duel_send_zones = static_cast<std::uint8_t>(duel::kZoneGraveyard | duel::kZoneHand);
+    duel::PublicView v;
+    v.life = 20;
+    duel::FillZoneView(o, v);
+    GameState r = FreshLdf();
+    r.game_seed = 5;
+    const duel::Given g = duel::Project(r, v);
+    CHECK((r.duel_send_zones & duel::kZoneRecvHand) != 0);
+    CHECK(g.graveyard == std::vector<int>{ kPL + 11 });
+    CHECK(NumsLdf(r.players[1].graveyard) == std::vector<int>{ kPL + 11 });
+    CHECK(NumsLdf(r.players[1].hand) == NumsLdf(v.hand));
+    CHECK(r.players[1].library.size() == 3);
+    const std::vector<int> hidden = HiddenLdf(r.players[1]);
+
+    GameState k0 = r;
+    duel::ResampleOpponentHidden(k0, 0);
+    CHECK(NumsLdf(k0.players[1].hand) == NumsLdf(r.players[1].hand));   // sample 0 = the view itself
+    GameState off = r;
+    off.duel_send_zones = 0;
+    duel::ResampleOpponentHidden(off, 3);
+    CHECK(NumsLdf(off.players[1].hand) == NumsLdf(r.players[1].hand));  // no zone view: nothing to re-deal
+    for (int k = 1; k <= 4; ++k)
+    {
+        GameState kk = r;
+        duel::ResampleOpponentHidden(kk, k);
+        REQUIRE(kk.players[1].hand.size() == 3);
+        CHECK(kk.players[1].hand[0].m_number == kPL + 5);   // the known card stays in every sample
+        CHECK(HiddenLdf(kk.players[1]) == hidden);
+    }
+
+    duel::PublicView plain;
+    plain.life = 20;
+    duel::Project(r, plain);
+    CHECK((r.duel_send_zones & duel::kZoneRecvHand) == 0);
+    CHECK(r.players[1].hand.empty());
+    CHECK(r.players[1].graveyard.empty());
+    CHECK(r.players[1].library.empty());
+}
+
+// The executor's real-hand scope (a Hymn's resolution in the side's REAL turn): players[1].hand IS the real hand inside
+// it; what left is recorded as a Discard op; afterwards the remainder goes back to a sample (unless revealed).
+TEST_CASE("W3-LDF RealHandScope resolves on the real hand, records the discard, and hides the rest again")
+{
+    EnsureCardsLoadedLdf();
+    GameState o = OwnerLdf();
+    o.duel_send_zones = static_cast<std::uint8_t>(duel::kZoneGraveyard | duel::kZoneHand);
+    duel::PublicView v;
+    v.life = 20;
+    duel::FillZoneView(o, v);
+    GameState r = FreshLdf();
+    duel::Project(r, v);
+    std::vector<Card> real = { CardLdf("Lightning Bolt", kPL + 5, true), CardLdf("Forest", kPL + 6), CardLdf("Mountain", kPL + 7) };
+    duel::t_opp_real_hand = &real;
+    {
+        g_duel_life_real = nullptr;   // not the driver's real state (a search copy): inactive, acts on the sample
+        const std::vector<int> before = NumsLdf(r.players[1].hand);
+        {
+            duel::RealHandScope sc(r, false);
+            CHECK(!sc.Active());
+            CHECK(NumsLdf(r.players[1].hand) == before);
+        }
+        CHECK(r.duel_zone_ops.empty());
+    }
+    g_duel_life_real = &r;
+    {
+        duel::RealHandScope sc(r, false);
+        REQUIRE(sc.Active());
+        CHECK(NumsLdf(r.players[1].hand) == std::vector<int>{ kPL + 5, kPL + 6, kPL + 7 });
+        CHECK(HiddenLdf(r.players[1]) == std::vector<int>{ kPL + 5, kPL + 6, kPL + 7, kPL + 8, kPL + 9, kPL + 10 });
+        auto& h = r.players[1].hand;
+        const auto it = std::find_if(h.begin(), h.end(), [](const Card& c) { return c.m_number == kPL + 6; });
+        REQUIRE(it != h.end());
+        r.players[1].graveyard.push_back(*it);   // the effect discards the Forest
+        h.erase(it);
+    }
+    REQUIRE(r.duel_zone_ops.size() == 1);
+    CHECK(r.duel_zone_ops[0] == ((1 << 16) | 6));
+    CHECK(NumsLdf(real) == std::vector<int>{ kPL + 5, kPL + 7 });
+    CHECK(r.players[1].hand.size() == 2);
+    CHECK(HasLdf(r.players[1].hand, kPL + 5));
+    CHECK(HiddenLdf(r.players[1]) == std::vector<int>{ kPL + 5, kPL + 7, kPL + 8, kPL + 9, kPL + 10 });
+    {
+        duel::RealHandScope sc(r, /*revealed=*/true);
+        REQUIRE(sc.Active());
+        for (const Card& c : r.players[1].hand) { CHECK(c.m_public_known); }
+    }
+    REQUIRE(r.duel_zone_ops.size() == 2);
+    CHECK(r.duel_zone_ops[1] == (3 << 16));
+    CHECK(NumsLdf(r.players[1].hand) == std::vector<int>{ kPL + 5, kPL + 7 });   // revealed: the real cards stay, known
+    for (const Card& c : real) { CHECK(c.m_public_known); }
+    duel::RecordOwnerDiscard(r, 2);
+    REQUIRE(r.duel_zone_ops.size() == 3);
+    CHECK(r.duel_zone_ops[2] == ((2 << 16) | 2));
+    g_duel_life_real = nullptr;
+    duel::t_opp_real_hand = nullptr;
+    duel::RecordOwnerDiscard(r, 1);   // not the real state any more: nothing recorded
+    CHECK(r.duel_zone_ops.size() == 3);
+}
+
+// Diff -> Apply: the receiver's record becomes messages; the owner applies them to its REAL zones with its own primitives.
+TEST_CASE("W3-LDF the zone messages: Diff emits them, Apply plays them in the owner's state")
+{
+    EnsureCardsLoadedLdf();
+    GameState o = OwnerLdf();
+    o.duel_send_zones = static_cast<std::uint8_t>(duel::kZoneGraveyard | duel::kZoneHand);
+    duel::PublicView v;
+    v.life = 20;
+    duel::FillZoneView(o, v);
+    GameState r = FreshLdf();
+    const duel::Given g = duel::Project(r, v);
+    duel::t_zone_gap = &CountGapLdf;
+    g_ldf_gaps = 0;
+    {
+        std::vector<duel::Msg> out;
+        std::vector<std::string> notes;
+        duel::DiffZones(r, g, out, &notes);
+        CHECK(out.empty());   // nothing happened to the zones
+        CHECK(notes.empty());
+    }
+    GameState d = r;
+    d.exile.push_back(d.players[1].graveyard[0]);   // a Crypt exiled its graveyard card
+    d.players[1].graveyard.clear();
+    d.duel_zone_ops = { (1 << 16) | 6, (2 << 16) | 1, 3 << 16 };
+    std::vector<duel::Msg> out;
+    std::vector<std::string> notes;
+    duel::DiffZones(d, g, out, &notes);
+    REQUIRE(out.size() == 4);
+    CHECK(out[0].kind == duel::MsgKind::GraveExile);
+    CHECK(out[0].number == 11);
+    CHECK(out[1].kind == duel::MsgKind::Discard);
+    CHECK(out[1].number == 6);
+    CHECK(out[2].kind == duel::MsgKind::DiscardOwner);
+    CHECK(out[2].amount == 1);
+    CHECK(out[3].kind == duel::MsgKind::RevealHand);
+    CHECK(notes.empty());
+    CHECK(g_ldf_gaps == 0);
+    {
+        GameState other = r;   // the graveyard card went to the receiver's hand: a named gap, never a silent drop
+        other.players[0].hand.push_back(other.players[1].graveyard[0]);
+        other.players[1].graveyard.clear();
+        std::vector<duel::Msg> o2;
+        std::vector<std::string> n2;
+        duel::DiffZones(other, g, o2, &n2);
+        CHECK(o2.empty());
+        REQUIRE(n2.size() == 1);
+        CHECK(n2[0].find("LDF-GY-OTHER") != std::string::npos);
+        CHECK(g_ldf_gaps == 1);
+    }
+
+    // The owner applies them (its own state: it is player 0 and the active index is 0 between turns here).
+    GameState w = OwnerLdf();
+    std::vector<std::string> log;
+    CHECK(duel::Apply(w, { out[0], out[1] }, &log));
+    CHECK(!HasLdf(w.players[0].hand, 6));
+    CHECK(HasLdf(w.players[0].graveyard, 6));     // discarded through the owner's DiscardCardFromHand
+    CHECK(!HasLdf(w.players[0].graveyard, 11));
+    CHECK(HasLdf(w.exile, 11));
+    CHECK(duel::Apply(w, { out[3] }, &log));
+    for (const Card& c : w.players[0].hand) { CHECK(c.m_public_known); }
+    const std::size_t before = w.players[0].hand.size();
+    CHECK(duel::Apply(w, { out[2] }, &log));
+    CHECK(w.players[0].hand.size() == before - 1);   // the owner chose one (its provider's order: LDF-OWNER-DISCARD)
+    duel::Msg missing;
+    missing.kind = duel::MsgKind::Discard;
+    missing.number = 99;
+    std::vector<std::string> mlog;
+    CHECK(!duel::ApplyZoneMsg(w, missing, &mlog));
+    REQUIRE(!mlog.empty());
+    CHECK(mlog.back().find("LDF-DISCARD-MISSING") != std::string::npos);
+    CHECK(g_ldf_gaps == 2);
+    duel::Msg emblem;
+    emblem.kind = duel::MsgKind::Emblem;
+    emblem.amount = 1;
+    emblem.name = "draw_life_loss";
+    CHECK(!duel::ApplyZoneMsg(w, emblem, nullptr));   // no crossing emblem on this base (W1-2 adds it)
+    duel::t_zone_gap = nullptr;
 }

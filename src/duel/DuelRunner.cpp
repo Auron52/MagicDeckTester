@@ -5011,7 +5011,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
         // No `searched` bit: the next turn's view sends it. No library from O either: a READER (S.reads_lib) keeps the
         // library it already projects (CarryProjectedLibrary, below), so its own end-of-turn opponent draw does not deck
         // an emptied projection (the scorer's E8 defect, in the real state).
-        O.thread.Run([&] { pv2 = Snapshot(O.st); });
+        O.thread.Run([&] { pv2 = Snapshot(O.st); FillZoneView(O.st, pv2); });   // W3-LDF: zones as at the turn view
         pv2.life = ViewLife(O);
         Loop(pv2);
         std::vector<Msg> m2;
@@ -5202,10 +5202,19 @@ DuelResult RunDuel(const DuelConfig& cfg)
             if (X.cfg->human == nullptr) { X.thread.Run([&] { x_own_windows = opresp::ActiveWindows(X.st); }); }
             // Y's public state into X's view.
             PublicView pv;
+            std::vector<Card> y_real_hand;   // W3-LDF: Y's real hand for X's executor (RealHandScope), as YBrief::real_hand
+            bool y_real_hand_on = false;
             Y.resp.Reset();
             Y.thread.Run([&]
             {
                 pv = Snapshot(Y.st);
+                FillZoneView(Y.st, pv);   // W3-LDF (no-op unless X's list reads Y's zones)
+                y_real_hand.clear();
+                y_real_hand_on = (Y.st.duel_send_zones & kZoneHand) != 0;   // W3-LDF (as the split's ZoneRealHand)
+                if (y_real_hand_on)
+                {
+                    for (Card c : Y.st.players[0].hand) { c.m_number = kProjBase + c.m_number; y_real_hand.push_back(std::move(c)); }
+                }
                 // WP8 (R2-16): Y searched its library since X last looked (its own turn, an end-of-turn fetch crack, a
                 // White Orchid search): X's coming turn counts it as "an opponent searched this turn". search_count
                 // counts the post-search shuffles (ShuffleAfterSearch), one per library search.
@@ -5420,6 +5429,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 nck::t_k = (X.cfg->nc && X.cfg->human == nullptr) ? std::max(1, X.cfg->nc_k) : 1;
                 nck::t_sample = &InstallNcKSample;
                 nck::t_sample_ctx = &nck_ctx;
+                nck::t_view_sample = &ResampleOpponentHidden;   // W3-LDF: no-op without a zone-view hand
+                t_opp_real_hand = y_real_hand_on ? &y_real_hand : nullptr;   // W3-LDF (RealHandScope)
                 // WP-S0 PRIORITY-POINT CENSUS (duel/DuelCensus.h; MTG_DUEL_CENSUS=1, default off). LOGGING ONLY: it
                 // reads X's real state and Y's own (idle) state at each engine event of this turn and changes nothing.
                 static const bool s_census = EnvOn("MTG_DUEL_CENSUS");
@@ -5437,6 +5448,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     duelcensus::t_ctx = nullptr;
                     X.census_tally.EndTurn();
                 }
+                t_opp_real_hand = nullptr;
+                nck::t_view_sample = nullptr;
                 nck::t_k = 1;
                 nck::t_sample = nullptr;
                 nck::t_sample_ctx = nullptr;

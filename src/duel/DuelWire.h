@@ -24,7 +24,10 @@
 
 namespace duel::wire
 {
-inline constexpr int kVersion = 1;
+// W3-LDF: 2 = the zone view (PublicView "zones" / "emblems", Given "graveyard" / "emblems", ExportSeat "zone_hand", the
+// `view` reply's "real_hand") and the messages Discard, DiscardOwner, RevealHand, GraveExile, Emblem. A version-1 peer
+// cannot name the new kinds (ProtocolGap: the duel fails closed).
+inline constexpr int kVersion = 2;
 using json = nlohmann::json;
 
 // A name (or shape) this receiver cannot represent: the duel is marked PROTOCOL-GAP, never silently defaulted.
@@ -94,6 +97,10 @@ struct ExportSeat
     // TELEPATHY (duel-nc.md 7.8): the hand is revealed to the importer, so known_hand is the WHOLE hand, in order, and the
     // import keeps it whole (ImportScratch) even when the exporter's battlefield does not show the revealer yet.
     bool hand_revealed = false;
+    // W3-LDF seat[1] only: the other side's ZONE-VIEW hand as the exporter's state holds it (GameState::kZoneRecvHand);
+    // ImportScratch restores it into players[1].hand (and the bit). The rest of that pool travels as `library` above.
+    bool zone_hand_on = false;
+    std::vector<Card> zone_hand;
 };
 struct PublicExport
 {

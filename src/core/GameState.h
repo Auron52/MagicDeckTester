@@ -886,6 +886,13 @@ struct GameState
     // top card. 0 in every goldfish and control game; reset by the duel Project. Not folded into dominance (history the
     // duel driver reads off the real state). Lives in the padding after duel_opp_searched (sizeof unchanged).
     std::uint8_t             duel_guide_reveals           = 0;
+    // W3-LDF DUEL ZONE STAMP (duel/DuelChannel.h "OPPONENT ZONES ON THE WIRE", ZoneBits). Low bits: which of THIS side's
+    // zones its turn view sends, stamped by ArmCrossSide from the OTHER side's open list (a deck constant). Bit 0x80: this
+    // state's players[1].hand / library hold the other side's zone view (set and cleared by the duel Project). 0 in every
+    // goldfish and control game and in every duel without a zone-reading card. Not folded into dominance: a deck constant
+    // plus a marker of where players[1]'s cards came from (the cards themselves are state). In the padding after
+    // duel_guide_reveals (sizeof unchanged).
+    std::uint8_t             duel_send_zones              = 0;
     // DUEL LEAVE CAUSES (R2-17, WP3; docs/design/duel-audit-round2.md G10 part 1). HOW a duel projection (number >=
     // kDuelProjectionBase) left this state's battlefield, when the zone it landed in cannot say: a SACRIFICE and a
     // toughness-SBA death (CR 704.5f) both put the card into the graveyard exactly as a destroy does, and an exiled or
@@ -921,6 +928,17 @@ struct GameState
         e.flags = flags;
         e.amount = amount;
         duel_life.push_back(e);
+    }
+    // W3-LDF DUEL ZONE OPS: what an effect of THIS side did to the other side's REAL hand this turn (duel/DuelChannel.h
+    // RealHandScope / RecordOwnerDiscard): (kind << 16) | value, kind 1 = discarded its card `value` (owner number),
+    // 2 = it discards `value` cards of its own choice, 3 = its hand was revealed. Recorded only into the duel driver's
+    // REAL state (g_duel_life_real, the same gate as duel_life) and read by the duel Diff; cleared by the duel Project.
+    // History, not position; empty in every search, goldfish and control state. Not folded.
+    std::vector<std::int32_t> duel_zone_ops;
+    void NoteDuelZoneOp(int kind, int value)
+    {
+        if (this != g_duel_life_real || g_tap_speculating) { return; }
+        duel_zone_ops.push_back(static_cast<std::int32_t>((kind << 16) | (value & 0xFFFF)));
     }
     // Extra turns are taken in reverse creation order (CR 500.7). Zero names our player;
     // one names the passive opponent. Keep the old own-turn count for the existing search

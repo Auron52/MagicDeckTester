@@ -327,6 +327,23 @@ json ViewToJson(const PublicView& v)
         j["library"] = std::move(lib);
     }
     j["searched"] = v.searched;
+    // W3-LDF zone view (optional keys: absent = no zone view, every older message)
+    auto cards = [](const std::vector<Card>& z) { json a = json::array(); for (const Card& c : z) { a.push_back(CardToJson(c)); } return a; };
+    if (v.has_zones)
+    {
+        json z;
+        z["graveyard"] = cards(v.graveyard);
+        z["hand_n"] = v.hand_n;
+        z["hand"] = cards(v.hand);
+        z["unseen"] = cards(v.unseen);
+        j["zones"] = std::move(z);
+    }
+    if (!v.emblems.empty())
+    {
+        json e = json::array();
+        for (const auto& [n, k] : v.emblems) { e.push_back(json::array({ n, k })); }
+        j["emblems"] = std::move(e);
+    }
     return j;
 }
 
@@ -342,6 +359,17 @@ PublicView ViewFromJson(const json& j)
         for (const json& c : j["library"]) { v.library.push_back(CardFromJson(c)); }
     }
     v.searched = j.value("searched", false);
+    if (j.contains("zones"))   // W3-LDF
+    {
+        const json& z = j["zones"];
+        v.has_zones = true;
+        for (const json& c : z.at("graveyard")) { v.graveyard.push_back(CardFromJson(c)); }
+        v.hand_n = z.at("hand_n").get<int>();
+        for (const json& c : z.at("hand")) { v.hand.push_back(CardFromJson(c)); }
+        for (const json& c : z.at("unseen")) { v.unseen.push_back(CardFromJson(c)); }
+    }
+    if (j.contains("emblems"))
+    { for (const json& e : j["emblems"]) { v.emblems.emplace_back(e.at(0).get<std::string>(), e.at(1).get<int>()); } }
     return v;
 }
 
@@ -349,8 +377,10 @@ namespace
 {
 const char* const kMsgNames[] = { "Life", "Poison", "Destroy", "Exile", "Bounce", "Tap", "Gift", "Return", "Mill",
                                   "ExileTop", "ExileUntilMv", "ExileName", "Sacrifice", "Dies", "Tuck", "Counters",
-                                  "SearchBasic", "Island", "RevealTopLand", "Loyalty" };
-static_assert(sizeof(kMsgNames) / sizeof(kMsgNames[0]) == static_cast<std::size_t>(MsgKind::Loyalty) + 1,
+                                  "SearchBasic", "Island", "RevealTopLand", "Loyalty",
+                                  // W3-LDF (wire version 2)
+                                  "Discard", "DiscardOwner", "RevealHand", "GraveExile", "Emblem" };
+static_assert(sizeof(kMsgNames) / sizeof(kMsgNames[0]) == static_cast<std::size_t>(MsgKind::Emblem) + 1,
               "a MsgKind was added: name it on the duel wire (and in docs/design/duel-protocol-v1.md 3.3)");
 const char* const kLifeEvNames[] = { "?", "Damage", "Gain", "SourceDealt" };
 const char* const kBlocksNames[] = { "Searched", "Rule", "None" };
@@ -455,6 +485,13 @@ json GivenToJson(const Given& g)
         for (const auto& [n, l] : g.loyalty) { loy.push_back(json::array({ n, l })); }
         j["loyalty"] = std::move(loy);
     }
+    if (!g.graveyard.empty()) { j["graveyard"] = g.graveyard; }   // W3-LDF (optional: absent = no zone view)
+    if (!g.emblems.empty())
+    {
+        json e = json::array();
+        for (const auto& [n, k] : g.emblems) { e.push_back(json::array({ n, k })); }
+        j["emblems"] = std::move(e);
+    }
     return j;
 }
 
@@ -469,6 +506,9 @@ Given GivenFromJson(const json& j)
     g.island = j.at("island").get<std::vector<int>>();
     if (j.contains("loyalty"))
     { for (const json& p : j.at("loyalty")) { g.loyalty.emplace_back(p.at(0).get<int>(), p.at(1).get<int>()); } }
+    if (j.contains("graveyard")) { g.graveyard = j.at("graveyard").get<std::vector<int>>(); }   // W3-LDF
+    if (j.contains("emblems"))
+    { for (const json& e : j.at("emblems")) { g.emblems.emplace_back(e.at(0).get<std::string>(), e.at(1).get<int>()); } }
     return g;
 }
 
@@ -509,6 +549,9 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
         st.staged = pl.staged_cards;
         st.suspended = pl.suspended_cards;
         if (i == 1) { for (std::size_t k = 0; k < pl.library.size(); ++k) { st.library.push_back(pl.library.RawAt(k)); } }
+        // W3-LDF: the other side's zone-view hand as this state holds it (a scratch rebuilt from this export must hold
+        // the same sample, or a model of this side would act on a different opposing hand in the split).
+        if (i == 1 && (s.duel_send_zones & kZoneRecvHand) != 0) { st.zone_hand = pl.hand; st.zone_hand_on = true; }
         if (i == 0)
         {
             // Public knowledge (DeterminiseSample's `keep` and `top_known`, exactly): exported always, used under t_nc_known.
@@ -619,6 +662,12 @@ json ExportToJson(const PublicExport& e)
             p["known_top"] = std::move(a);
         }
         if (st.hand_revealed) { p["hand_revealed"] = true; }
+        if (st.zone_hand_on)   // W3-LDF
+        {
+            json a = json::array();
+            for (const Card& c : st.zone_hand) { a.push_back(CardToJson(c)); }
+            p["zone_hand"] = std::move(a);
+        }
         p["lands_played"] = st.lands_played;
         p["cards_drawn"] = st.cards_drawn;
         p["life_gained"] = st.life_gained;
@@ -685,6 +734,11 @@ PublicExport ExportFromJson(const json& j)
         if (p.contains("library")) { for (const json& c : p["library"]) { st.library.push_back(CardFromJson(c)); } }
         if (p.contains("graveyard")) { for (const json& c : p["graveyard"]) { st.graveyard.push_back(CardFromJson(c)); } }
         if (p.contains("known_hand")) { for (const json& c : p["known_hand"]) { st.known_hand.push_back(CardFromJson(c)); } }
+        if (p.contains("zone_hand"))   // W3-LDF
+        {
+            st.zone_hand_on = true;
+            for (const json& c : p["zone_hand"]) { st.zone_hand.push_back(CardFromJson(c)); }
+        }
         if (p.contains("known_top")) { for (const json& c : p["known_top"]) { st.known_top.push_back(CardFromJson(c)); } }
         st.hand_revealed = p.value("hand_revealed", false);
         st.lands_played = p.value("lands_played", 0);

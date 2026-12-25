@@ -109,6 +109,11 @@ const char* MsgKindName(MsgKind k)
     case MsgKind::Island:  return "island";
     case MsgKind::RevealTopLand: return "reveal-top-land";
     case MsgKind::Loyalty: return "loyalty";
+    case MsgKind::Discard: return "discard";               // W3-LDF
+    case MsgKind::DiscardOwner: return "discard-owner";
+    case MsgKind::RevealHand: return "reveal-hand";
+    case MsgKind::GraveExile: return "graveyard-exile";
+    case MsgKind::Emblem: return "emblem";
     }
     return "?";
 }
@@ -150,6 +155,8 @@ void ArmCrossSide(GameState& s, const std::vector<Card>& other_mainboard)
         { s.deck_has_type_statics = true; s.deck_ctl_layers |= cb; }
         // P16: the other side's Pithing Needle / Karn prohibit this side's activations (in this side's own process).
         s.deck_act_statics |= ActStaticBits(d->params);
+        // W3-LDF: the other side reads this side's graveyard / hand: this side's turn view sends them (ZoneReadsOf).
+        s.duel_send_zones = static_cast<std::uint8_t>(s.duel_send_zones | (ZoneReadsOf(*d) & 0x7F));
     }
 }
 
@@ -524,6 +531,22 @@ Given Project(GameState& s, const PublicView& v)
         for (const Card& c : v.library) { s.players[1].library.push_back(c); g.library.push_back(c.m_number); }
         s.opponent_library_dealt = true;
     }
+    // W3-LDF ZONE VIEW (DuelChannel.h "OPPONENT ZONES ON THE WIRE"): the other side's graveyard, hand (known + a sample)
+    // and the rest of its unseen pool as an unordered library (unless the view already carries the E8 library), and its
+    // crossing emblems. Without a zone view (every duel without a zone-reading card) nothing here changes the state.
+    s.duel_send_zones = static_cast<std::uint8_t>(s.duel_send_zones & ~kZoneRecvHand);
+    s.duel_zone_ops.clear();
+    if (!v.emblems.empty()) { ProjectEmblems(s.players[1], v.emblems); g.emblems = v.emblems; }
+    if (v.has_zones)
+    {
+        for (const Card& c : v.graveyard) { s.players[1].graveyard.push_back(c); g.graveyard.push_back(c.m_number); }
+        if (!v.hand.empty() || !v.unseen.empty())
+        {
+            for (const Card& c : v.hand) { s.players[1].hand.push_back(c); }
+            if (!v.has_library) { for (const Card& c : v.unseen) { s.players[1].library.push_back(c); } }
+            s.duel_send_zones = static_cast<std::uint8_t>(s.duel_send_zones | kZoneRecvHand);
+        }
+    }
     if (s.deck_has_type_statics)
     { RefreshTypeStatics(s); } // the next side can act at a response window before its turn-start SBA
     return g;
@@ -848,6 +871,7 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
         q.def_absent = p.def_absent;
         out.push_back(std::move(m));
     }
+    DiffZones(s, g, out, notes);   // W3-LDF: graveyard exiles, the real-hand discards / reveal, emblems (none without zones)
     return out;
 }
 
@@ -1052,6 +1076,14 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             applied = 1;
             break;
         }
+        case MsgKind::Discard:        // W3-LDF (DuelZoneWire.cpp ApplyZoneMsg)
+        case MsgKind::DiscardOwner:
+        case MsgKind::RevealHand:
+        case MsgKind::GraveExile:
+        case MsgKind::Emblem:
+            name = m.name;
+            applied = ApplyZoneMsg(s, m, log) ? 1 : 0;
+            break;
         case MsgKind::Loyalty:
         {
             // R2-33: our planeswalker lost `amount` loyalty in the other state (its projection was attacked or burned
