@@ -525,3 +525,22 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
 - Wild Pair: inference-only Opus agent running (B3 committed f8e91ab6d); CPU phase after the others finish.
 - Owed at landing: smoke PERSIST games recovered (d8 b0); Cantrips discard analysis, suite admission, Stage 5,
   claude-play sweep; then Cantrips mulligan profile.
+
+## 2026-12-25 ~12:40 UTC -- pre-compaction snapshot 2
+
+- Prune A/B: 8293/8300 at 12:24 (tail of 7 slow games); latest read std -0.214 [-0.241,-0.187], 2HG -0.280
+  [-0.330,-0.231]; BAR 0.657x (creeping up as slow games land). Next on DONE: final read + BAR,
+  `prune-rec/make_classify.py` -> one pooled classify batch (b80/b320), `--d8` on 16x persists only.
+- CI fixes: `7293d83a6` (Cantrips routing-table entry + oracle test NoResponsePrune); cherry-picked to Curses as
+  `9a940d183`. Remaining red: known OLD forecast oracle pre=true variant 2 (singleton-shortcut convergence; do not relax)
+  -- a LANDING BLOCKER for Cantrips. CI watcher on runs 51783853896 / 51783925446.
+- Curses: Stage 4 profile committed `7f966d294` (discard STATUS_QUO_OK); provider_audit FAILs are only the pre-existing
+  Landfall/Selesnya Genesis Wave red flags. Next: cost bar, suite rows, smoke, Stage 5; 4 USER Qs in its ledger.
+- Planeswalkers: Stage 4 analyze running DIRECTLY (box-lock chain killed to fill the idle A/B tail), cap 12 GB,
+  -> build/scratch/claude-planeswalkers/stage4.{done,json,err}; then commit decks/Planeswalkers/Planeswalkers.profile.json
+  + provider_audit --check.
+- Wild Pair: inference phase + USER rulings done through `e6ae43ecd` (cast order, Dreadnought/Rider prunes, Iona
+  deck-based colour + lock, upkeep tutor = existing route, storage fewest-banked, narrowed M2, Prophets fix). "Find
+  nothing" IS searched (kept). Discard-bucket agent running (USER ruling + 3 addenda: 1 Wild Pair hand+bf / tutor
+  stand-in; >=2 of Dreadnought/Horror/Rhonas; 6+ mana; multi-mana sources when tight; colours from KEPT spells, green
+  always, black only with Hunted Horror). CPU phase when box frees (list in its ledger).
