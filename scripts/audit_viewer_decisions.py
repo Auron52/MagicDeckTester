@@ -1447,6 +1447,9 @@ INERT_PARAMS = {
     "discard_trigger_draw": "Monument to Endurance -- the draw mode's card count (rides discard_trigger_modal), no choice of its own",
     "discard_trigger_treasure": "Monument to Endurance -- the Treasure mode's token count (rides discard_trigger_modal), no choice of its own",
     "discard_trigger_drain": "Monument to Endurance -- the drain mode's life loss per opponent (rides discard_trigger_modal), no choice of its own",
+    # P19 Pyromancer Ascension clause 1: the 'may put a quest counter' is folded TAKE (no cost, cap or downside -- the
+    # quest_counter_per_attacker precedent), so there is nothing to choose.
+    "cast_quest_counter_same_name_gy": "Pyromancer Ascension's 'you may put a quest counter' on a same-name cast -- folded TAKE (a counter has no cost, cap or downside; the quest_counter_per_attacker precedent), no choice",
     # Counterspells (2026-12-24).
     "counter_target_spell_exact_mv": "Spell Snare -- a target-legality filter (mana value 2) on the counter rider and the duel counter menus, no choice of its own",
     "counters_target_spell_to_library_top": "Memory Lapse -- the duel counter kind (the countered spell to its library top); the card is goldfish_inert (never cast in goldfish); in a duel it is a searched duel-window option, no extra choice",
@@ -2692,7 +2695,11 @@ MAINPHASE_PARAMS = {
     "alt_lifegain_cost":   "free-pitch alt cost (opponent-lifegain half is goldfish-inert)",
     "animate_cost":        "animate = main_phase activation",
     "can_animate":         "capability flag; animate rides main_phase",
-    "splice_onto_arcane":  "Desperate Ritual splice count = a main_phase plan variant (emitted in main.cpp)",
+    "splice_onto_arcane":  "Desperate Ritual splice count = a main_phase plan variant (emitted in main.cpp); P19 cross-card splice PACK onto an Arcane host (Glacial Ray, Psychic Puppetry, Evermind, Wear Away) = a main_phase plan variant per pack (Action::splice_pack, the CheckLine `splicepack` sub, main.cpp `splices`), every part's target inside the pack",
+    # P19 (control-deck splice package): Psychic Puppetry's target + tap/untap mode is a main_phase plan variant (the
+    # "@pup/<target>/<mode>" pin, the CheckLine `puppet` sub); Pyromancer Ascension's accepted copy count likewise.
+    "tap_or_untap_target_permanent": "Psychic Puppetry target + tap/untap mode = a main_phase plan variant (the @pup pin on tutor_target, CheckLine `puppet` sub; the unpinned cast is the 'may' declined); a spliced Puppetry's target rides its splice pack",
+    "cast_copy_spell_min_quest": "Pyromancer Ascension 'you may copy that spell' = a main_phase plan variant per accepted copy count (Action::asc_copies, CheckLine `asccopy` sub, main.cpp asc_copies); the copy keeps the original's targets (disclosed in the card's bracket)",
     "suspend_time_counters": "Lotus Bloom suspend = a {0} main_phase action; when-to-suspend is a plan variant",
     "is_aura":             "Aura enchant-target = a main_phase plan variant (one per legal creature, offered unpruned; SummarizePlan labels it, main.cpp emits enchant_target)",
     # --- Goblins: activated abilities the search enumerates as top-level plan actions ---------

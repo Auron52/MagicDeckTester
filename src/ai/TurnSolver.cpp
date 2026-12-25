@@ -3724,6 +3724,8 @@ static std::vector<std::string> PlanActionKeys(const TurnSolver::Plan& p)
         k += "#" + std::to_string(static_cast<int>(a.kind));
         if (a.chosen_x)               { k += "/x" + std::to_string(a.chosen_x); }
         if (a.splice_count)           { k += "/s" + std::to_string(a.splice_count); }
+        if (!a.splice_pack.empty())   { k += "/SP" + a.splice_pack.str(); }      // P19
+        if (a.asc_copies >= 0)        { k += "/AC" + std::to_string(a.asc_copies); }   // P19
         if (a.replicate_count >= 0)   { k += "/r" + std::to_string(a.replicate_count); }
         // Mycoloth's devour count. WITHOUT THIS the name-only dedup collapses every k to the
         // first-enumerated variant -- the documented tutor-target failure mode, where a generic
@@ -11714,6 +11716,8 @@ inline std::uint64_t ActSig(const Action& a)
             | (static_cast<std::uint64_t>(a.face_down) << 5)    // morph face-down cast (0 elsewhere)
             | (static_cast<std::uint64_t>(a.kick_count) << 8)); // multikicker / squad count (0 elsewhere)
     MixA(h, static_cast<std::uint64_t>(a.rock_mana.Total()) * 7 + static_cast<std::uint64_t>(a.splice_count));
+    if (!a.splice_pack.empty()) { MixA(h, 0x5B1Cull ^ static_cast<std::uint64_t>(std::hash<std::string>{}(a.splice_pack.str()))); }   // P19 (set-gated)
+    if (a.asc_copies >= 0) { MixA(h, 0xA5C0ull + static_cast<std::uint64_t>(a.asc_copies)); }   // P19 (set-gated)
     if (a.player_target != 0) { MixA(h, 0x9A7Eull + static_cast<std::uint64_t>(a.player_target)); }   // set -> folded
     if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::Grandeur)
     { MixA(h, 0x6A4Dull + static_cast<std::uint64_t>(a.draw_target)); }   // P10 grandeur's target player (mode-gated)
@@ -13679,6 +13683,8 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
         {
             // Live cost -- the same recompute the rollout's apply_one performs at cast time.
             ManaCost ec = EffectiveCost(def, cp, a.splice_count + 1);
+            // P19: a spliced cast's live price carries its splice pack (apply_one's EffectiveSpellCostSpliced).
+            if (!a.splice_pack.empty()) { ec = EffectiveSpellCostSpliced(def, cp, a.splice_count + 1, a.splice_pack.str()); }
             // Entwined Tooth and Nail adds {2} to the printed cost in the real
             // cast path. The rescue walk must pay it too, or it can certify a
             // plan that the executor necessarily drops.
@@ -14304,7 +14310,7 @@ static bool SeqWalkProvablyShort(const GameState& state, const std::vector<Actio
         if (SeqWalkSkipsFreeAttach(state, a)) { continue; }
         const CardDefinition* d = a.def;
         if (a.kind != Action::Kind::CastFromHand || d == nullptr || !d->walk_bound_audited
-            || a.evoke || a.awaken || a.splice_count != 0 || a.phyrexian_life != 0 || a.twobrid_colored != 0
+            || a.evoke || a.awaken || a.splice_count != 0 || !a.splice_pack.empty() || a.phyrexian_life != 0 || a.twobrid_colored != 0
             || a.convoke_green != 0 || a.convoke_other != 0 || a.soulfire_own_targets != 0)
         { if (census) { walkpre::g_ft_member.fetch_add(1, std::memory_order_relaxed); } return false; }
         any_cast = true;
@@ -14471,7 +14477,7 @@ struct KH { std::size_t operator()(const K& k) const { return static_cast<std::s
 struct Entry { bool verdict = false; std::vector<Action> acts; long long work[workctr::kKinds] = {}; unsigned long long cp_reads = 0; };
 constexpr std::size_t kMaxBytes = std::size_t{32} << 20;   // per thread: stored Actions, approximated by sizeof
 // VERIFY diagnostic: per-field census of EVERY Action member on an action difference (declaration order).
-#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(land_from_gy) X(cast_from_top) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(madness_target) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord)
+#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(land_from_gy) X(cast_from_top) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(splice_pack) X(asc_copies) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(madness_target) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord)
 inline constexpr const char* kFieldNames[] = {
 #define SPSX_NAME(f) #f,
 SPSX_FIELDS(SPSX_NAME)
@@ -23366,6 +23372,8 @@ static std::uint64_t ActionFoldSig(const Action& a)
     FoldMixPool(h, a.rock_mana);
     FoldMix(h, static_cast<std::uint64_t>(a.chosen_x));
     FoldMix(h, static_cast<std::uint64_t>(a.splice_count));
+    if (!a.splice_pack.empty()) { FoldMix(h, static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(&a.splice_pack.str()))); }   // P19
+    if (a.asc_copies >= 0) { FoldMix(h, 0xA5C0ull + static_cast<std::uint64_t>(a.asc_copies)); }   // P19
     FoldMix(h, static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(&a.chosen_float_color.str())));
     if (!src_is_sac) { FoldMix(h, static_cast<std::uint64_t>(a.sac_source_id)); }
     FoldMix(h, static_cast<std::uint64_t>(a.sac_victim_id));
@@ -29661,6 +29669,7 @@ static int AppendFungibleHandCopyClasses(const GameState& state, const std::vect
             const Action& a = cands[j];
             if (a.kind != Action::Kind::CastFromHand || a.hand_index != a0.hand_index || a.free_cast
                 || a.ritual_float > 0 || a.rock_mana.Total() > 0 || a.splice_count > 0 || a.max_casts_after >= 0
+                || !a.splice_pack.empty()   // P19: a splice HOST reveals other hand cards (refused like splice_count)
                 || a.cont_pins != nullptr || a.attach_equip_id != 0
                 || (a.def != nullptr && (a.def->params.ritual_floating_mana > 0 || a.def->params.splice_onto_arcane
                                          || a.def->params.is_equipment)))
@@ -33249,6 +33258,8 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
         fold(static_cast<uint64_t>(a.sacrifice_land) | (static_cast<uint64_t>(a.free_cast) << 1)
              | (static_cast<uint64_t>(a.alt_cost) << 2) | (static_cast<uint64_t>(a.dig_sacrifice) << 3));
         fold(static_cast<uint64_t>(a.chosen_x + 7) * 31 + static_cast<uint64_t>(a.splice_count));
+        if (!a.splice_pack.empty()) { folds(a.splice_pack.str()); }   // P19 (set-gated)
+        if (a.asc_copies >= 0) { fold(0xA5C0ull + static_cast<uint64_t>(a.asc_copies)); }   // P19 (set-gated)
         fold(static_cast<uint64_t>(a.sac_source_id) * 131 + static_cast<uint64_t>(a.sac_victim_id));
         fold(static_cast<uint64_t>(a.sac_count) * 17 + static_cast<uint64_t>(a.discard_lands));
         // `devour_count` -- MUST be folded, and it was the third hole found at this site (after
@@ -33574,6 +33585,9 @@ static std::string ExactFalseActionDiff(const Action& x, const Action& y)
     if (static_cast<long long>(x.splice_count) != static_cast<long long>(y.splice_count))
     { add("splice_count", std::to_string(static_cast<long long>(x.splice_count)),
            std::to_string(static_cast<long long>(y.splice_count))); }
+    if (!(x.splice_pack == y.splice_pack)) { add("splice_pack", x.splice_pack.str(), y.splice_pack.str()); }   // P19
+    if (x.asc_copies != y.asc_copies)
+    { add("asc_copies", std::to_string(static_cast<int>(x.asc_copies)), std::to_string(static_cast<int>(y.asc_copies))); }
     if (static_cast<long long>(x.sac_source_id) != static_cast<long long>(y.sac_source_id))
     { add("sac_source_id", std::to_string(static_cast<long long>(x.sac_source_id)),
            std::to_string(static_cast<long long>(y.sac_source_id))); }
@@ -45795,6 +45809,69 @@ static const CardDefinition* CollectedActionDef(const Player& ap, const Action& 
                              : CardDatabase::Instance().LookupInterned(a.card_name));
 }
 
+// P19 -- the per-instance TARGET OPTIONS of a spliced part, and of Psychic Puppetry's hard cast (the "@pup/" pin). A
+// SEARCHED axis: every option is one variant. What is folded / restricted, and why:
+//   Draw     : untargeted -- one option.
+//   Damage   : the card's OWN target route (FixedBurnCandidates, the same list a hard cast of the card fans): on the
+//              autonomous face-only route (FixedBurnSearchEnabled false: no human, no MTG_UNPRUNED, the provider does not
+//              search burn targets) the opponent only, exactly as the hard-cast Glacial Ray targets.
+//   TapUntap : own permanents get UNTAP, opposing ones get TAP (a one-sided mode pin: tapping our own permanent buys
+//              nothing an untap with its float-first rule does not, and untapping an opposing one only helps the
+//              opponent -- a dominance claim, disclosed as a USER question with the default ON). An own untap is
+//              offered only on a mana source the untap can turn into mana (tapped, or untapped and live -- the
+//              float-first rule); an opposing tap only on an UNTAPPED CREATURE (nothing the pool reads cares whether
+//              an opposing land or artifact is tapped on our turn -- in goldfish there is none at all). IDENTITY FOLD:
+//              one option per (controller, name, tapped, mana yield) class -- interchangeable permanents.
+struct SpliceTargetOpt { int target = 0; int mode = 0; };
+static std::vector<SpliceTargetOpt> SpliceTargetOptions(const GameState& state, int me, const CardDefinition& src,
+                                                        SplicePartKind kind)
+{
+    std::vector<SpliceTargetOpt> out;
+    if (kind == SplicePartKind::Draw) { out.push_back({0, 0}); return out; }
+    if (kind == SplicePartKind::Damage)
+    {
+        if (!FixedBurnSearchEnabled(state)) { out.push_back({0, 0}); return out; }
+        for (const FixedBurnPin& bp : FixedBurnCandidates(state, me, src))
+        {
+            if (bp.second != -2) { continue; }   // a paired (Multi) pin -- not this card's shape
+            bool dup = false;
+            for (const SpliceTargetOpt& o : out) { if (o.target == bp.first) { dup = true; break; } }
+            if (!dup) { out.push_back({bp.first, 0}); }
+        }
+        return out;
+    }
+    if (kind != SplicePartKind::TapUntap) { return out; }
+    std::vector<std::string> seen;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.def_absent) { continue; }
+        SplicePart probe;
+        probe.target = p.card.m_number;
+        if (!SplicePartTargetLegal(state, me, probe, SplicePartKind::TapUntap)) { continue; }
+        const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
+        if (pd == nullptr) { continue; }
+        int mode = 0, yield = 0;
+        if (p.controller_index == me)
+        {
+            if (pd->params.produces.empty()) { continue; }
+            yield = PermanentManaYield(state, p, *pd);
+            if (yield <= 0 || (!p.tapped && !UntapTargetIsLiveManaCreature(state, p))) { continue; }
+            mode = 1;
+        }
+        else
+        {
+            if (p.tapped || !(p.card.IsCreature() || p.is_animated)) { continue; }
+            mode = 2;
+        }
+        const std::string key = std::to_string(p.controller_index) + "|" + p.card.m_name.str() + "|"
+                              + (p.tapped ? "T" : "U") + "|" + std::to_string(yield);
+        if (std::find(seen.begin(), seen.end(), key) != seen.end()) { continue; }
+        seen.push_back(key);
+        out.push_back({p.card.m_number, mode});
+    }
+    return out;
+}
+
 // The untap loop's KILL action of payoff kind `payoff` sized for `count` (chunk C2b; see the kill fold in
 // BpDeriveContinuationList): Stroke at the opponent for X >= the lethal X, the drain activated >= count
 // times, the main-phase team pump >= count times.
@@ -46956,8 +47033,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // A suspend card WITH a mana cost (Search for Tomorrow, {2}{G}) is ALSO hard-castable: the
         // cast and the Suspend action share the hand slot (hand_index), so the subset picks at most
         // one. Only a card with NO mana cost (CR 202.1b) is suspend-only.
-        if (def.params.suspend_time_counters > 0 && def.card.m_mana_cost.ManaValue() == 0
-            && !def.card.m_mana_cost.has_x) { continue; }
+        // P19: the same rule, as ONE derived flag (CardParams::no_mana_cost, CR 202.1b / 118.6): it also covers
+        // Evermind (can never be cast; spliced only). The old test selected exactly Lotus Bloom and Profane Tutor
+        // (the only nonland cards with mana_cost "" that ever sit in a hand), so this is byte-identical for them.
+        if (def.params.no_mana_cost) { continue; }
         // Sorceries/non-flash spells require an empty stack and a main phase.
         bool timing_ok = def.card.IsInstant()
                       || def.card.HasKeyword(Keyword::Flash)
@@ -49079,7 +49158,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // (never pruned) so MTG_UNPRUNED opens the full range. STORM (future): the spells_cast_this_turn
         // increment fires ONCE per base cast, NOT per (k+1); a later hard-cast of a leftover copy is its
         // own increment. Inert for every non-splice deck (splice_onto_arcane false) -> byte-identical.
-        if (def.params.splice_onto_arcane)
+        // P19: ONLY a ritual splice card (Desperate Ritual) takes this legacy same-name route; every other splice card
+        // (Glacial Ray, Psychic Puppetry, Wear Away) is cast like any card of its template and joins packs through the
+        // "P19 SPLICE PACK" post-pass. IsPackSpliceSource is false for every Dragonstorm card -> byte-identical.
+        if (def.params.splice_onto_arcane && !IsPackSpliceSource(def))
         {
             int others = 0;
             for (const Card& c : ap.hand) { if (c.m_name == ap.hand[i].m_name) { ++others; } }
@@ -60135,6 +60217,191 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
     }
 
+    // ---- P19: PSYCHIC PUPPETRY's own target + mode (the hard cast's "@pup/<target>/<mode>" pin) ----------------------
+    // The unpinned cast stays: it is the "may" declined (mode 0) -- still a real cast (an Arcane card for Ascension's
+    // same-name counter, a host for splices), legal while any permanent can be targeted. Every option of
+    // SpliceTargetOptions (TapUntap) becomes a pinned variant sharing the hand slot. Param-gated.
+    {
+        const std::size_t base_n = actions.size();
+        for (std::size_t i = 0; i < base_n; ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand || !actions[i].tutor_target.empty()) { continue; }
+            const CardDefinition* pd = CollectedActionDef(ap, actions[i]);
+            if (pd == nullptr || !pd->params.tap_or_untap_target_permanent) { continue; }
+            const Action base = actions[i];
+            for (const SpliceTargetOpt& o : SpliceTargetOptions(state, state.active_player_index, *pd,
+                                                                SplicePartKind::TapUntap))
+            {
+                Action v = base;
+                v.tutor_target = EncodePuppetPin(o.target, o.mode);
+                actions.push_back(std::move(v));
+            }
+        }
+    }
+
+    // ---- P19: SPLICE PACK (CR 702.47 -- "Splice onto Arcane"; core/Splice.h, docs/design/splice-p19.md) -------------
+    // WHICH splice cards to reveal onto each Arcane host cast, and each spliced instance's target, are a SEARCHED cast
+    // axis: every hand-cast variant of an Arcane host (its own target / X / pin variants already emitted above) gains
+    // one variant per non-empty PACK, sharing the hand slot (mutually exclusive; the bare host stays = no splice, and
+    // not casting stays in the subset search). A pack = for each distinct pack-source NAME in hand, a count 0..n (n =
+    // that name's hand copies other than the host card -- a same-name copy of the host IS a legal splice) and a
+    // MULTISET of target options for those instances (SpliceTargetOptions). SOUND FOLDS: identical copies are
+    // interchangeable (a count, never a subset of copies); identical-copy targets are unordered (a multiset); the
+    // order of spliced effects is canonical (ResolveSplicedParts states why that is sound for the pool). LOSSLESS
+    // GATES: the pack's total price must fit OptimisticTurnMana (it cannot be paid this turn otherwise) and every part
+    // must be castable now (SplicePackCastLegal: modelled text, legal target). PRICE (not a cap): one decision unit per
+    // emitted pack through ChargeDecisionUnits on the decision's budget -- inert at an unlimited budget (no budget
+    // object), so every pack stays findable there and a finite budget only pays for the width. Inert for every deck
+    // without a pack-source card in hand (one hand scan).
+    {
+        const int me = state.active_player_index;
+        struct SpliceSrc { std::string name; const CardDefinition* def; SplicePartKind kind; std::vector<int> nums;
+                           std::vector<SpliceTargetOpt> opts; };
+        std::vector<SpliceSrc> srcs;
+        for (const Card& c : ap.hand)
+        {
+            if (c.m_is_staged) { continue; }
+            const CardDefinition* sd = CardDatabase::Instance().LookupCached(c);
+            if (sd == nullptr || !IsPackSpliceSource(*sd)) { continue; }
+            const SplicePartKind kind = SplicePartKindOf(*sd);
+            if (kind == SplicePartKind::None) { continue; }
+            std::size_t k = 0;
+            while (k < srcs.size() && srcs[k].name != c.m_name.str()) { ++k; }
+            if (k == srcs.size()) { srcs.push_back(SpliceSrc{ c.m_name.str(), sd, kind, {}, {} }); }
+            srcs[k].nums.push_back(c.m_number);
+        }
+        for (SpliceSrc& sr : srcs) { sr.opts = SpliceTargetOptions(state, me, *sr.def, sr.kind); }
+        if (!srcs.empty())
+        {
+            const int ceiling = OptimisticTurnMana(state);
+            long long emitted = 0;
+            const std::size_t base_n = actions.size();
+            for (std::size_t i = 0; i < base_n; ++i)
+            {
+                const Action& a0 = actions[i];
+                if (a0.kind != Action::Kind::CastFromHand || a0.hand_index < 0
+                    || a0.hand_index >= static_cast<int>(ap.hand.size()) || !a0.splice_pack.empty() || a0.alt_cost
+                    || a0.free_cast || a0.replicate_count >= 0 || !a0.remand_by.empty() || !a0.remand_chain_by.empty()
+                    || a0.cast_from_top || a0.face_down != 0 || a0.adventure || a0.bestow || a0.evoke)
+                { continue; }
+                const CardDefinition* hd = CollectedActionDef(ap, a0);
+                if (hd == nullptr || !IsArcaneSpell(*hd)) { continue; }
+                const Action base = a0;   // copy: the pushes below reallocate `actions`
+                const int host_num = ap.hand[static_cast<std::size_t>(base.hand_index)].m_number;
+                // Per source: every multiset (combination with repetition, non-decreasing option index) of size
+                // 0..n over its options. Index 0 of each list is the empty multiset.
+                std::vector<std::vector<std::vector<int>>> per(srcs.size());
+                for (std::size_t si = 0; si < srcs.size(); ++si)
+                {
+                    int n = 0;
+                    for (int num : srcs[si].nums) { if (num != host_num) { ++n; } }
+                    const int nopt = static_cast<int>(srcs[si].opts.size());
+                    per[si].push_back({});
+                    if (nopt == 0) { continue; }
+                    std::vector<std::vector<int>> frontier{ {} };
+                    for (int size = 1; size <= n; ++size)
+                    {
+                        std::vector<std::vector<int>> next;
+                        for (const std::vector<int>& ms : frontier)
+                        {
+                            for (int o = ms.empty() ? 0 : ms.back(); o < nopt; ++o)
+                            { std::vector<int> e = ms; e.push_back(o); next.push_back(std::move(e)); }
+                        }
+                        for (const std::vector<int>& ms : next) { per[si].push_back(ms); }
+                        frontier = std::move(next);
+                    }
+                }
+                const ManaCost plain = EffectiveSpellCostSpliced(*hd, state, base.splice_count + 1, std::string());
+                std::vector<std::size_t> odo(srcs.size(), 0);
+                while (true)
+                {
+                    // advance the odometer (skips the all-empty pack: the bare host is `base` itself)
+                    std::size_t d = 0;
+                    while (d < odo.size() && ++odo[d] == per[d].size()) { odo[d] = 0; ++d; }
+                    if (d == odo.size()) { break; }
+                    SplicePack pack;
+                    for (std::size_t si = 0; si < srcs.size(); ++si)
+                    {
+                        for (int o : per[si][odo[si]])
+                        {
+                            SplicePart part;
+                            part.name   = srcs[si].name;
+                            part.target = srcs[si].opts[static_cast<std::size_t>(o)].target;
+                            part.mode   = srcs[si].opts[static_cast<std::size_t>(o)].mode;
+                            pack.parts.push_back(std::move(part));
+                        }
+                    }
+                    const std::string key = EncodeSplicePack(pack);
+                    if (!SplicePackCastLegal(state, me, host_num, key)) { continue; }
+                    // The pack's share of the price, through the ONE cost function the cast paths use (so a reducer's
+                    // single floor is honoured): spliced - plain, added to the variant's own cost.
+                    const ManaCost spliced = EffectiveSpellCostSpliced(*hd, state, base.splice_count + 1, key);
+                    Action v = base;
+                    v.cost.generic   += std::max(0, spliced.generic   - plain.generic);
+                    v.cost.white     += std::max(0, spliced.white     - plain.white);
+                    v.cost.blue      += std::max(0, spliced.blue      - plain.blue);
+                    v.cost.black     += std::max(0, spliced.black     - plain.black);
+                    v.cost.red       += std::max(0, spliced.red       - plain.red);
+                    v.cost.green     += std::max(0, spliced.green     - plain.green);
+                    v.cost.colorless += std::max(0, spliced.colorless - plain.colorless);
+                    if (v.cost.ManaValue() > ceiling) { continue; }   // cannot be paid this turn (lossless)
+                    v.splice_pack = InternedName(key);
+                    actions.push_back(std::move(v));
+                    ++emitted;
+                }
+            }
+            if (emitted > 0)
+            { TurnSolver::ChargeDecisionUnits(TurnSolver::DecisionBudget(), static_cast<int>(std::min<long long>(emitted, INT_MAX))); }
+        }
+    }
+
+    // ---- P19: PYROMANCER ASCENSION "you may copy that spell" -- the accepted copy count is SEARCHED ------------------
+    // For every instant / sorcery hand cast, when one of OUR Ascensions could have its N quest counters by the time
+    // this cast is made (counters now + the other instants / sorceries in hand, each adding at most one counter --
+    // a sound necessary condition), the cast fans asc_copies = 0..L (L = those Ascensions): 0 declines every copy, L
+    // accepts every trigger that fires (AscensionCopiesAccepted takes min(pin, triggers) at the cast, both worlds).
+    // The copies keep the original's targets and splice pack (see docs/design/splice-p19.md: the copy-target axis).
+    // Inert without an Ascension on our battlefield.
+    {
+        const int me = state.active_player_index;
+        int inst = 0;
+        for (const Card& c : ap.hand)
+        {
+            const CardDefinition* cd = CardDatabase::Instance().LookupCached(c);
+            if (cd != nullptr && (cd->card.IsInstant() || cd->card.IsSorcery())) { ++inst; }
+        }
+        int live = 0;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != me || p.def_absent) { continue; }
+            const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
+            if (pd == nullptr || pd->params.cast_copy_spell_min_quest <= 0) { continue; }
+            if (p.quest_counters + std::max(0, inst - 1) >= pd->params.cast_copy_spell_min_quest) { ++live; }
+        }
+        if (live > 0)
+        {
+            long long emitted = 0;
+            const std::size_t base_n = actions.size();
+            for (std::size_t i = 0; i < base_n; ++i)
+            {
+                if (actions[i].kind != Action::Kind::CastFromHand || actions[i].asc_copies >= 0) { continue; }
+                const CardDefinition* cd = CollectedActionDef(ap, actions[i]);
+                if (cd == nullptr || !(cd->card.IsInstant() || cd->card.IsSorcery())) { continue; }
+                actions[i].asc_copies = static_cast<std::int8_t>(std::min(live, 100));   // accept every trigger
+                const Action base = actions[i];
+                for (int c = 0; c < std::min(live, 100); ++c)
+                {
+                    Action v = base;
+                    v.asc_copies = static_cast<std::int8_t>(c);
+                    actions.push_back(std::move(v));
+                    ++emitted;
+                }
+            }
+            if (emitted > 0)
+            { TurnSolver::ChargeDecisionUnits(TurnSolver::DecisionBudget(), static_cast<int>(std::min<long long>(emitted, INT_MAX))); }
+        }
+    }
+
     // Maelstrom Archangel free-cast variants: with N banked free casts (post-combat main only --
     // the counter is 0 pre-combat), every CastFromHand candidate gains one variant per bank SLOT
     // with its mana cost cleared. Same-card variants share hand_index (mutually exclusive with the
@@ -61896,6 +62163,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                      + "|" + std::to_string(b.chosen_x) + "|" + std::to_string(b.phyrexian_life)
                      + "|" + std::to_string(b.twobrid_colored) + "|" + std::to_string(b.convoke_green)
                      + "|" + std::to_string(b.convoke_other) + "|" + std::to_string(b.splice_count)
+                     + (b.splice_pack.empty() ? std::string() : "|SP" + b.splice_pack.str())   // P19
+                     + (b.asc_copies < 0 ? std::string() : "|AC" + std::to_string(static_cast<int>(b.asc_copies)))
                      + "|" + std::to_string(b.soulfire_own_targets)
                      + "|" + std::to_string(b.crackle_targets)
                      + (b.evoke ? "|e" : "") + (b.kicked ? (b.kick_count > 0 ? "|k" + std::to_string(b.kick_count) : std::string("|k")) : std::string()) + (b.bestow ? "|b" : "")
@@ -66546,6 +66815,8 @@ namespace shapestats
                     { line += ":src=" + std::to_string(a.sac_source_id) + ":m" + std::to_string(a.gy_exile_mode); }
                     if (a.alt_cost)           { line += ":alt"; }
                     if (a.splice_count != 0)  { line += ":splice=" + std::to_string(a.splice_count); }
+                    if (!a.splice_pack.empty()) { line += ":pack=" + a.splice_pack.str(); }   // P19
+                    if (a.asc_copies >= 0)    { line += ":asc=" + std::to_string(static_cast<int>(a.asc_copies)); }
                 }
                 line += "]";
                 out.push_back(line);
@@ -69059,6 +69330,7 @@ namespace solvememo
             const Action& y = b.actions[i];
             if (x.kind != y.kind || !(x.card_name == y.card_name) || x.hand_index != y.hand_index
                 || x.chosen_x != y.chosen_x || x.splice_count != y.splice_count
+                || !(x.splice_pack == y.splice_pack) || x.asc_copies != y.asc_copies   // P19
                 || x.replicate_count != y.replicate_count || x.devour_count != y.devour_count
                 || x.seed_pay_split != y.seed_pay_split
                 || !(x.tutor_target == y.tutor_target) || x.sacrifice_land != y.sacrifice_land
@@ -70128,6 +70400,8 @@ static std::uint64_t UntapKDomKey(const Action& a)
     FoldMix(h, static_cast<std::uint64_t>(static_cast<std::int64_t>(a.cond_artifact_haste_power)));
     FoldMix(h, static_cast<std::uint64_t>(static_cast<std::int64_t>(a.max_casts_after)));
     FoldMix(h, static_cast<std::uint64_t>(static_cast<std::int64_t>(a.splice_count)));
+    if (!a.splice_pack.empty()) { FoldMix(h, static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(&a.splice_pack.str()))); }   // P19
+    if (a.asc_copies >= 0) { FoldMix(h, 0xA5C0ull + static_cast<std::uint64_t>(a.asc_copies)); }   // P19
     return h;
 }
 // MTG_GREEDY_UNTAP_TARGET_TIE (DEFAULT ON, =0 keeps every target): the same walk cannot tell untap TARGETS
@@ -71076,7 +71350,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     // deck without either never even scans the subset (see OrderedSubsetRealisable in consider).
     bool order_check_cands = false;
     for (const Action& oc : cands)
-    { if (oc.max_casts_after >= 0 || oc.splice_count > 0) { order_check_cands = true; break; } }
+    { if (oc.max_casts_after >= 0 || oc.splice_count > 0 || !oc.splice_pack.empty()) { order_check_cands = true; break; } }
     considerstats::Record("solve", is_pre_combat, cands, state);
     int n = static_cast<int>(ap.hand.size());
     // The attack this subset forfeits to its own taps (mana AND non-mana {T} activations) -- see
@@ -72534,7 +72808,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         {
             bool ask = false;
             for (int j : sel)
-            { if (cands[j].max_casts_after >= 0 || cands[j].splice_count > 0) { ask = true; break; } }
+            { if (cands[j].max_casts_after >= 0 || cands[j].splice_count > 0 || !cands[j].splice_pack.empty()) { ask = true; break; } }
             if (ask && !ResolveProvider(state).OrderedSubsetRealisable(state, cands, sel)) { return; }
         }
 
@@ -94816,6 +95090,11 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 else if (CastCarriesDestroyTargetPin(d, act)) { w.Put("#DV"); w.Put(act.tutor_target); }   // P1a typed destroy target
                 if (d && d->params.gy_return_all_of_chosen_type) { w.Put("#CR"); w.Put(act.tutor_target); }   // W1-3 Creeping Renaissance's type
                 if (d && d->params.tutor_same_name_as_target_count > 0) { w.Put("#PH"); w.Put(act.tutor_target); }   // W1-3 Pack Hunt's target
+                // P19: the splice pack, Pyromancer Ascension's accepted copies and Psychic Puppetry's target/mode are
+                // DISTINCT plans (writer twin of the legacy signature's #SP/#AC/#PU). Set-gated: no existing deck moves.
+                if (!act.splice_pack.empty()) { w.Put("#SP"); w.Put(act.splice_pack); }
+                if (act.asc_copies >= 0) { w.Put("#AC"); w.Int(act.asc_copies); }
+                if (d && d->params.tap_or_untap_target_permanent) { w.Put("#PU"); w.Put(act.tutor_target); }
                 if (d && d->params.evoke_cost.has_value()) { w.Put(act.evoke ? "#E1" : "#E0"); }
                 if (d && d->params.emerge_cost.has_value()) { w.Put(act.emerge ? "#EM1" : "#EM0"); }   // Decimator (I4)
                 if (DiesTuckTagLive(p.actions, act)) { w.Put((act.dies_tuck & 1) ? "#DT1" : "#DT2"); }   // Ilharg's death (I5b)
@@ -95919,7 +96198,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // Does any candidate need the deck's order check (a restrictor or a spliced cast)? Twin of Solve's.
     bool order_check_cands = false;
     for (const Action& oc : cands)
-    { if (oc.max_casts_after >= 0 || oc.splice_count > 0) { order_check_cands = true; break; } }
+    { if (oc.max_casts_after >= 0 || oc.splice_count > 0 || !oc.splice_pack.empty()) { order_check_cands = true; break; } }
     int n = static_cast<int>(ap.hand.size());
     // The attack this subset forfeits to its own taps -- see AttackTapLoss. Lockstep twin in Solve.
     AttackTapCtx atk_tap_ctx;
@@ -98692,7 +98971,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         {
             bool ask = false;
             for (int j : sel)
-            { if (cands[j].max_casts_after >= 0 || cands[j].splice_count > 0) { ask = true; break; } }
+            { if (cands[j].max_casts_after >= 0 || cands[j].splice_count > 0 || !cands[j].splice_pack.empty()) { ask = true; break; } }
             if (ask && !ResolveProvider(state).OrderedSubsetRealisable(state, cands, sel))
             { _ct.label = "deck-order"; return; }
         }
@@ -100735,10 +101014,15 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         if (cd && cd->params.etb_modal_fight_opp_creature) { k += "#VM"; k += act.tutor_target.str(); }
                         // Archdruid's Charm: mode 1 vs exile <target> are DISTINCT plans (the #VM precedent).
                         if (cd && cd->params.modal_exile_target_artifact_enchantment) { k += "#AX"; k += act.tutor_target.str(); }
-                        if (cd && (cd->params.destroy_opp_enchantments_then_own_if_untapped_land || cd->params.destroy_up_to_artifacts_enchantments > 0 || d->params.destroy_all_type_mask != 0)) { k += "#DV"; k += act.tutor_target.str(); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
+                        if (cd && (cd->params.destroy_opp_enchantments_then_own_if_untapped_land || cd->params.destroy_up_to_artifacts_enchantments > 0 || cd->params.destroy_all_type_mask != 0)) { k += "#DV"; k += act.tutor_target.str(); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
                         else if (CastCarriesDestroyTargetPin(cd, act)) { k += "#DV"; k += act.tutor_target.str(); }   // P1a typed destroy target
                         if (cd && cd->params.gy_return_all_of_chosen_type) { k += "#CR"; k += act.tutor_target.str(); }   // W1-3 Creeping Renaissance's type
                         if (cd && cd->params.tutor_same_name_as_target_count > 0) { k += "#PH"; k += act.tutor_target.str(); }   // W1-3 Pack Hunt's target
+                        // P19 (writer twin of PlanSignatureFast's #SP/#AC/#PU): the splice pack, the Ascension copy count and
+                        // Psychic Puppetry's target/mode are DISTINCT plans. Set-gated: no existing deck's signature moves.
+                        if (!act.splice_pack.empty()) { k += "#SP"; k += act.splice_pack.str(); }
+                        if (act.asc_copies >= 0) { k += "#AC"; k += std::to_string(act.asc_copies); }
+                        if (cd && cd->params.tap_or_untap_target_permanent) { k += "#PU"; k += act.tutor_target.str(); }
                         // Evoke (Reveillark): the evoke cast and the hard cast are two different
                         // spells sharing a name (different cost, the body self-sacs) -- the
                         // bestow lesson. Gated on the param, so no existing deck moves.
@@ -101162,6 +101446,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 // human-play. Autonomous dedup keys only on cast NAMES (the 's' bucket above), so distinct
                 // k collapse to the first-enumerated representative -- exactly the chosen_x precedent.
                 if (act.splice_count > 0)        { sub.push_back("k" + act.card_name + "=" + std::to_string(act.splice_count)); }
+                // P19: the splice pack and the Ascension copy count are distinct human choices too.
+                if (!act.splice_pack.empty())    { sub.push_back("p" + act.card_name + "=" + act.splice_pack.str()); }
+                if (act.asc_copies >= 0)         { sub.push_back("a" + act.card_name + "=" + std::to_string(static_cast<int>(act.asc_copies))); }
                 // Replicate COUNT: distinct k are distinct human choices (each buys another token
                 // copy with mana the rest of the turn wanted), so they must survive as separate plan
                 // variants. Keyed from >= 0, not > 0: "replicate ZERO times" is a real, chosen line
@@ -125172,6 +125459,8 @@ static std::string PlanCopySig(const TurnSolver::Plan& plan)
         s += std::to_string(a.discard_lands);
         s += ':';
         s += std::to_string(a.splice_count);
+        if (!a.splice_pack.empty()) { s += "/SP"; s += a.splice_pack.str(); }   // P19 (set-gated)
+        if (a.asc_copies >= 0) { s += "/AC"; s += std::to_string(static_cast<int>(a.asc_copies)); }
         s += ':';
         s += std::to_string(a.ritual_float);
         s += ':';
@@ -142927,6 +143216,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     if (a.sac_victim_id != 0) { s += "|sv" + std::to_string(a.sac_victim_id); }
                     if (a.sac_count != 0)     { s += "|sc" + std::to_string(a.sac_count); }
                     if (a.splice_count != 0)  { s += "|sp" + std::to_string(a.splice_count); }
+                    if (!a.splice_pack.empty()) { s += "|SP" + a.splice_pack.str(); }   // P19
+                    if (a.asc_copies >= 0)    { s += "|AC" + std::to_string(static_cast<int>(a.asc_copies)); }
                     if (a.alt_cost)       { s += "|alt"; }
                     if (a.free_cast)      { s += "|free"; }
                     if (a.sacrifice_land) { s += "|sacland"; }
@@ -152667,11 +152958,32 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                 // silently dropping the human's splice (the same failure the float_color/soulfire subs
                 // fix). Emit for EVERY count >= 0 (like Soulfire/Crackle) so a multi-copy hand surfaces a
                 // clean per-count picker; a single-copy hand has only k=0 -> one variant -> Accept, no dialog.
-                if (adef && adef->params.splice_onto_arcane && a.splice_count >= 0)
+                // P19: legacy (ritual) splice cards only -- a pack-source card's own cast has no splice count.
+                if (adef && adef->params.splice_onto_arcane && !IsPackSpliceSource(*adef) && a.splice_count >= 0)
                 {
                     addSub(a.card_name + " splice+" + std::to_string(a.splice_count),
                            a.card_name + " splice", "+" + std::to_string(a.splice_count),
                            a.card_name, "splice");
+                }
+                // P19: the cross-card SPLICE PACK, Pyromancer Ascension's accepted copy count and Psychic Puppetry's
+                // target/mode are human choices -- each its own sub, so the dedup below keeps every variant and the
+                // human picks among them (kind "splicepack" is NOT the legacy "splice" kind, so #7's greedy
+                // max-splice default never applies to a pack: the human chooses the pack).
+                if (!a.splice_pack.empty())
+                {
+                    addSub(a.card_name + " splices " + a.splice_pack.str(), a.card_name + " splices",
+                           a.splice_pack.str(), a.card_name, "splicepack");
+                }
+                if (a.asc_copies >= 0)
+                {
+                    addSub(a.card_name + " copies " + std::to_string(static_cast<int>(a.asc_copies)),
+                           a.card_name + " Ascension copies", std::to_string(static_cast<int>(a.asc_copies)),
+                           a.card_name, "asccopy");
+                }
+                if (adef && adef->params.tap_or_untap_target_permanent && !a.tutor_target.empty())
+                {
+                    addSub(a.card_name + " " + a.tutor_target.str(), a.card_name + " target",
+                           a.tutor_target.str(), a.card_name, "puppet");
                 }
                 // Replicate COUNT (CR 702.56): how many extra token copies the cast pays for. Same
                 // shape as splice -- the k-variants share a card name, so without a sub the dedup
@@ -154720,6 +155032,8 @@ int TurnSolver::PositionedLandTwinIndex(const GameState& state, const std::vecto
                 && GyCastSourceReserved(a.gy_cast_source_id))
             { k += "|gs" + std::to_string(a.gy_cast_source_id); }
             if (a.delve_count >= 0) { k += "|dl" + std::to_string(a.delve_count) + "/" + std::to_string(a.delve_pick); }
+            if (!a.splice_pack.empty()) { k += "|SP" + a.splice_pack.str(); }   // P19, set only when on
+            if (a.asc_copies >= 0) { k += "|AC" + std::to_string(static_cast<int>(a.asc_copies)); }   // P19
             ks.push_back(std::move(k));
         }
         std::sort(ks.begin(), ks.end());
@@ -156061,6 +156375,7 @@ static bool CastCopyVariantAdmissible(const Action& a, const CardDefinition& cd)
         || a.emerge || a.awaken || !a.pitch_name.empty()) { return false; }
     if (a.gy_cast_source_id >= 0 || a.cast_from_top) { return false; }
     if (!a.remand_by.empty() || !a.remand_chain_by.empty() || a.splice_count > 0) { return false; }
+    if (!a.splice_pack.empty()) { return false; }   // P19: a splice host reveals hand cards (the splice_count rule)
     if (a.convoke_green > 0 || a.convoke_other > 0 || a.phyrexian_life > 0 || a.twobrid_colored > 0
         || a.trick_redirect != 0) { return false; }
     if (!a.trick_hand_target.empty() || a.trick_put_target || !a.attach_equip_hand.empty()) { return false; }

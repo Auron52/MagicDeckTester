@@ -6888,6 +6888,25 @@ static int ExactOrderWalkOnce(const GameState& state, const std::vector<Action>&
             if (copies - 1 - prior < a.splice_count)
             { if (paid == nullptr) { return pos; } if (first_fail < 0) { first_fail = pos; } continue; }
         }
+        // P19 CROSS-CARD SPLICE PACK: each spliced name needs its count of copies still IN HAND at this cast -- the hand's
+        // copies, less the casts of that name earlier in this order, less the host itself when it shares the name (the
+        // cast-time gate SplicePackCastLegal asks the same of the live hand, both worlds).
+        if (!a.splice_pack.empty())
+        {
+            const SplicePack pk = DecodeSplicePack(a.splice_pack.str());
+            bool short_pack = false;
+            for (const SplicePart& part : pk.parts)
+            {
+                int copies = 0;
+                for (const Card& c : hand) { if (!c.m_is_staged && c.m_name == part.name) { ++copies; } }
+                int prior = 0;
+                for (const InternedName& n : cast_names) { if (n == part.name) { ++prior; } }
+                const int self = a.card_name == part.name ? 1 : 0;
+                if (copies - prior - self < pk.CountOf(part.name)) { short_pack = true; break; }
+            }
+            if (short_pack)
+            { if (paid == nullptr) { return pos; } if (first_fail < 0) { first_fail = pos; } continue; }
+        }
         if (!a.alt_cost)
         {
             ManaCost cost = a.cost;

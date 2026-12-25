@@ -3410,6 +3410,108 @@
    }
   },
   {
+   "name": "Glacial Ray",
+   "mana_cost": "{1}{R}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [
+    "Arcane"
+   ],
+   "keywords": [
+    "Splice"
+   ],
+   "oracle_text": "Glacial Ray deals 2 damage to any target.\nSplice onto Arcane {1}{R} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.) [direct_damage 2, any target (the hard cast is the Lightning Bolt route: the face on the autonomous route, every legal target when targets are searched). SPLICE SOURCE (splice_onto_arcane + splice_cost, P19 cross-card pack; core/Splice.h, docs/design/splice-p19.md): as we cast ANY Arcane spell we may reveal any number of splice cards from hand and pay their splice costs -- WHICH cards (a count per name, identical copies folded) and each spliced instance's target are a SEARCHED cast axis (one variant per pack, CollectActions' P19 SPLICE PACK post-pass; priced per pack through ChargeDecisionUnits, inert at an unlimited budget; lossless affordability + legal-target gates). The part resolves after the host's own text with the HOST as the spell (its name, colour, mana value), and the card STAYS IN HAND (reusable). CR 608.2b over host + parts: all targets illegal -> nothing happens; otherwise only the illegal parts do nothing. Executor (EffectHandler::Resolve) and rollout (apply_one) share ResolveSplicedParts. Spliced effects resolve in a canonical order (a sound fold: the pool's splice texts commute). Copied with the spell by Pyromancer Ascension. Spliced: 2 damage to its own searched target. DUEL: own-turn casts and splices reach the same resolvers; DEFERRED (W3, plan section 6): casting it or a spliced host on the OPPONENT's turn / in response (the duel ArcaneOptions response family, the reveal made public to the other side, SplicePack on the duel wire).]",
+   "template": "direct_damage",
+   "parameters": {
+    "damage": 2,
+    "targeting": "any",
+    "splice_onto_arcane": true,
+    "splice_cost": "{1}{R}"
+   }
+  },
+  {
+   "name": "Psychic Puppetry",
+   "mana_cost": "{1}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [
+    "Arcane"
+   ],
+   "keywords": [
+    "Splice"
+   ],
+   "oracle_text": "You may tap or untap target permanent.\nSplice onto Arcane {U} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.) [tap_or_untap_target_permanent (ResolveTapOrUntapTarget, both worlds): the target and the tap/untap choice are SEARCHED -- the hard cast's pin rides tutor_target \"@pup/<target>/<mode>\", a spliced instance's rides its pack part. Options (SpliceTargetOptions): UNTAP one of our mana sources the untap can turn into mana, TAP an opposing untapped creature (a one-sided mode pin, disclosed as a USER question); identical permanents folded. An untap aimed at our UNTAPPED live mana source taps it for mana into the float first (we hold priority before it resolves -- the ApplyActivatedUntap rule). The unpinned hard cast is the 'may' declined. NOT MODELLED: the extra mana an Utopia Sprawl / Wild Growth on the untapped land adds for that pre-tap. SPLICE SOURCE (splice_onto_arcane + splice_cost, P19 cross-card pack; core/Splice.h, docs/design/splice-p19.md): as we cast ANY Arcane spell we may reveal any number of splice cards from hand and pay their splice costs -- WHICH cards (a count per name, identical copies folded) and each spliced instance's target are a SEARCHED cast axis (one variant per pack, CollectActions' P19 SPLICE PACK post-pass; priced per pack through ChargeDecisionUnits, inert at an unlimited budget; lossless affordability + legal-target gates). The part resolves after the host's own text with the HOST as the spell (its name, colour, mana value), and the card STAYS IN HAND (reusable). CR 608.2b over host + parts: all targets illegal -> nothing happens; otherwise only the illegal parts do nothing. Executor (EffectHandler::Resolve) and rollout (apply_one) share ResolveSplicedParts. Spliced effects resolve in a canonical order (a sound fold: the pool's splice texts commute). Copied with the spell by Pyromancer Ascension. A spliced nil part is never offered (dominated by not splicing it). DUEL: own-turn casts and splices reach the same resolvers; DEFERRED (W3, plan section 6): casting it or a spliced host on the OPPONENT's turn / in response (the duel ArcaneOptions response family, the reveal made public to the other side, SplicePack on the duel wire).]",
+   "template": "custom",
+   "parameters": {
+    "tap_or_untap_target_permanent": true,
+    "splice_onto_arcane": true,
+    "splice_cost": "{U}"
+   }
+  },
+  {
+   "name": "Evermind",
+   "mana_cost": "",
+   "colors": [
+    "U"
+   ],
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [
+    "Arcane"
+   ],
+   "keywords": [
+    "Splice"
+   ],
+   "oracle_text": "(Nonexistent mana costs can't be paid.)\nDraw a card.\nSplice onto Arcane {1}{U} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.) [NO MANA COST (blue by colour indicator): CardParams::no_mana_cost (derived at load, CR 202.1b / 118.6) -- it can never be cast; CollectActions never emits the cast and AIEngine::CastSpellFromHand refuses one (only a 'without paying its mana cost' effect could cast it -- none reaches it). SPLICE SOURCE (splice_onto_arcane + splice_cost, P19 cross-card pack; core/Splice.h, docs/design/splice-p19.md): as we cast ANY Arcane spell we may reveal any number of splice cards from hand and pay their splice costs -- WHICH cards (a count per name, identical copies folded) and each spliced instance's target are a SEARCHED cast axis (one variant per pack, CollectActions' P19 SPLICE PACK post-pass; priced per pack through ChargeDecisionUnits, inert at an unlimited budget; lossless affordability + legal-target gates). The part resolves after the host's own text with the HOST as the spell (its name, colour, mana value), and the card STAYS IN HAND (reusable). CR 608.2b over host + parts: all targets illegal -> nothing happens; otherwise only the illegal parts do nothing. Executor (EffectHandler::Resolve) and rollout (apply_one) share ResolveSplicedParts. Spliced effects resolve in a canonical order (a sound fold: the pool's splice texts commute). Copied with the spell by Pyromancer Ascension. Spliced: 'draw a card' (a real draw: TrickDraw, decking, the viewer sink, the saved log); a spliced draw host resolves the part before its cantrip breakpoint. DUEL: own-turn casts and splices reach the same resolvers; DEFERRED (W3, plan section 6): casting it or a spliced host on the OPPONENT's turn / in response (the duel ArcaneOptions response family, the reveal made public to the other side, SplicePack on the duel wire).]",
+   "template": "draw_spell",
+   "parameters": {
+    "draw": 1,
+    "splice_onto_arcane": true,
+    "splice_cost": "{1}{U}"
+   }
+  },
+  {
+   "name": "Wear Away",
+   "mana_cost": "{G}{G}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [
+    "Arcane"
+   ],
+   "keywords": [
+    "Splice"
+   ],
+   "oracle_text": "Destroy target artifact or enchantment.\nSplice onto Arcane {3}{G} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.) [destroy_target_types [Artifact, Enchantment]: P1a's typed destroy-target route (DestroyTargetSpec, the FV<n> searched target pin, ResolveDestroyTarget) -- PENDING P1 (wip/ctl-p1a): on a tree without P1 the key is inert, so the hard cast resolves with no effect and the card is never spliced (SplicePartKindOf returns None until the P1 hook adds a Destroy part kind). SPLICE SOURCE (splice_onto_arcane + splice_cost, P19 cross-card pack; core/Splice.h, docs/design/splice-p19.md): as we cast ANY Arcane spell we may reveal any number of splice cards from hand and pay their splice costs -- WHICH cards (a count per name, identical copies folded) and each spliced instance's target are a SEARCHED cast axis (one variant per pack, CollectActions' P19 SPLICE PACK post-pass; priced per pack through ChargeDecisionUnits, inert at an unlimited budget; lossless affordability + legal-target gates). The part resolves after the host's own text with the HOST as the spell (its name, colour, mana value), and the card STAYS IN HAND (reusable). CR 608.2b over host + parts: all targets illegal -> nothing happens; otherwise only the illegal parts do nothing. Executor (EffectHandler::Resolve) and rollout (apply_one) share ResolveSplicedParts. Spliced effects resolve in a canonical order (a sound fold: the pool's splice texts commute). Copied with the spell by Pyromancer Ascension. DUEL: own-turn casts and splices reach the same resolvers; DEFERRED (W3, plan section 6): casting it or a spliced host on the OPPONENT's turn / in response (the duel ArcaneOptions response family, the reveal made public to the other side, SplicePack on the duel wire).]",
+   "template": "custom",
+   "parameters": {
+    "destroy_target_types": [
+     "Artifact",
+     "Enchantment"
+    ],
+    "splice_onto_arcane": true,
+    "splice_cost": "{3}{G}"
+   }
+  },
+  {
+   "name": "Pyromancer Ascension",
+   "mana_cost": "{1}{R}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Whenever you cast an instant or sorcery spell that has the same name as a card in your graveyard, you may put a quest counter on this enchantment.\nWhenever you cast an instant or sorcery spell while this enchantment has two or more quest counters on it, you may copy that spell. You may choose new targets for the copy. [Both clauses are CAST triggers, once per REAL cast (a spell copy is never cast, CR 707.10; a spliced card is only revealed). Clause 1 (cast_quest_counter_same_name_gy 1, FireOnCastTriggers, both worlds): some card in our graveyard has the cast spell's name as it is cast -> one quest counter on THIS Ascension; the 'may' is folded TAKE (no cost, cap or downside). Clause 2 (cast_copy_spell_min_quest 2): an Ascension with 2+ counters BEFORE this cast's own clause-1 counter (CR 603.2) triggers; HOW MANY of the triggers are accepted is SEARCHED (Action::asc_copies 0..L, the P19 ASCENSION COPY post-pass), and each accepted copy rides P12's spell-copy machinery (spell_copy_pins: PushSpellCopies in the executor, apply_one's SPELL-COPY block in the rollout): it resolves first, copies every cast choice including a SPLICE PACK, is not cast and ceases to exist. PARTIAL: each copy keeps the ORIGINAL's targets ('you may choose new targets' -- the copy-target axis is a hook, docs/design/splice-p19.md; on the autonomous burn route the only target is the opponent anyway). The copy and counter triggers are not separate duel stack objects (DEFERRED W3: respondable triggers).]",
+   "template": "custom",
+   "parameters": {
+    "cast_quest_counter_same_name_gy": 1,
+    "cast_copy_spell_min_quest": 2
+   }
+  },
+  {
    "name": "Dragonlord Kolaghan",
    "mana_cost": "{4}{B}{R}",
    "types": [
