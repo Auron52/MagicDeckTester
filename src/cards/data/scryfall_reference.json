@@ -4260,6 +4260,15 @@
     "toughness": null,
     "type_line": "Basic Land — Island"
   },
+  "Ivory Tower": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{1}",
+    "oracle_text": "At the beginning of your upkeep, you gain X life, where X is the number of cards in your hand minus 4.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
+  },
   "Izzet Boilerworks": {
     "cmc": 0.0,
     "keywords": [],
@@ -4758,6 +4767,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Land"
+  },
+  "Land Tax": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{W}",
+    "oracle_text": "At the beginning of your upkeep, if an opponent controls more lands than you, you may search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
   },
   "Land's Edge": {
     "cmc": 3.0,
@@ -7156,6 +7174,15 @@
     "toughness": "3",
     "type_line": "Creature — Spirit"
   },
+  "Scroll Rack": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{2}",
+    "oracle_text": "{1}, {T}: Exile any number of cards from your hand face down. Put that many cards from the top of your library into your hand. Then look at the exiled cards and put them on top of your library in any order.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
+  },
   "Scrying Sheets": {
     "cmc": 0.0,
     "keywords": [],
@@ -8708,6 +8735,17 @@
     "toughness": "*",
     "type_line": "Legendary Creature — Elder Fungus"
   },
+  "The One Ring": {
+    "cmc": 4.0,
+    "keywords": [
+      "Indestructible"
+    ],
+    "mana_cost": "{4}",
+    "oracle_text": "Indestructible\nWhen The One Ring enters, if you cast it, you gain protection from everything until your next turn.\nAt the beginning of your upkeep, you lose 1 life for each burden counter on The One Ring.\n{T}: Put a burden counter on The One Ring, then draw a card for each burden counter on The One Ring.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Artifact"
+  },
   "Thraben Inspector": {
     "cmc": 1.0,
     "keywords": [
@@ -9259,6 +9297,15 @@
     "toughness": "1",
     "type_line": "Creature — Human Knight"
   },
+  "Venser's Journal": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{5}",
+    "oracle_text": "You have no maximum hand size.\nAt the beginning of your upkeep, you gain 1 life for each card in your hand.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact — Book"
+  },
   "Verdant Catacombs": {
     "cmc": 0.0,
     "keywords": [],
@@ -9490,6 +9537,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Instant"
+  },
+  "Well of Lost Dreams": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{4}",
+    "oracle_text": "Whenever you gain life, you may pay {X}, where X is less than or equal to the amount of life you gained. If you do, draw X cards.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
   },
   "Wellwisher": {
     "cmc": 2.0,

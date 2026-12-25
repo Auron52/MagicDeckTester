@@ -1004,6 +1004,12 @@ MANIFEST = {
     # PerformUpkeepCursePuts).
     "enchant_player":                        ("target", truthy),
     "upkeep_put_curse_attached_same_player": ("dig",    truthy),
+    # P17 (control decks, 2026-12-25): our upkeep trigger set (PerformP17UpkeepTriggers). Land Tax's may + pick is the
+    # land search's own `tutor_etb` prompts (PerformLandSearch, decline = -1 on the first); Well of Lost Dreams' X is the
+    # `x_value` prompt (draw_target self). The trigger ORDER (only with a Well out and 2+ kinds left) is a `dig` prompt
+    # over one card per kind, asked by the same routine -- keyed on the Well, the card that makes it a decision.
+    "upkeep_land_tax_basics":                ("tutor_etb", positive),
+    "lifegain_pay_x_draw":                   ("x_value",  truthy),
     # Soulfire own-target selection is name/logic-driven (no param); handled by NAME_CHOICES.
 }
 
@@ -1224,7 +1230,13 @@ INERT_PARAMS = {
     "curse_enchanted_player_creatures_toughness": "Curse of Death's Hold -- the static -1/-1 (toughness half), no choice",
     "curse_enchanted_player_creatures_humility": "Overwhelming Splendor -- static ability loss + base 1/1 on the enchanted player's creatures (P15 hook), no choice",
     "curse_enchanted_player_activation_lock": "Overwhelming Splendor -- static activation lock on the enchanted player (P16 hook), no choice",
-    "extra_upkeep_steps_for_enchanted_player": "Paradox Haze -- the mandatory additional upkeep step (P17 hook); decisions inside the step are the existing upkeep prompts",
+    "extra_upkeep_steps_for_enchanted_player": "Paradox Haze -- the mandatory additional upkeep step (P17); decisions inside the step are the P17 upkeep prompts (Land Tax tutor_etb, Well x_value, order dig)",
+    # P17 (control decks, 2026-12-25).
+    "upkeep_lifegain_per_hand_card": "Ivory Tower / Venser's Journal -- the mandatory upkeep gain, X computed from the hand (the trigger ORDER, when a Well makes it a decision, is the Well's `dig`)",
+    "upkeep_lifegain_hand_offset": "Ivory Tower -- the printed 'minus 4' of the upkeep gain, a constant",
+    "upkeep_life_loss_per_burden": "The One Ring -- the mandatory upkeep burden loss, no choice",
+    "tap_draw_burden": "The One Ring -- modifies the tap_draw_cost activation's resolution (burden counter, draw that many); the activation itself is the main_phase action",
+    "etb_cast_player_protection_everything": "The One Ring -- ETB protection, parsed only (not modelled; goldfish-inert), no choice",
     # Wizards (W1-1, 2026-12-24).
     "cast_copy_permanent_spell_subtypes": "Archmage of Echoes -- the mandatory cast copy (no 'may', no target); a copied legend's keep is the `legend_keep` decision (LegendKeepPick), the copy's own ETB choices are that card's",
     "etb_devotion_look_color": "Thassa's Oracle -- the devotion colour X counts, a printed constant (the keep-on-top choice rides etb_devotion_look_keep_top_max -> dig)",
