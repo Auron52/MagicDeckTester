@@ -44,13 +44,17 @@ See the end of this file for what was built and tested.
 ## Claude-play sweep
 - commit: `b094204c1` (before the speed folds and the rebase)
 - seeds: 970001-970018 games: 18 (all won, T5-T7; six Opus players, `logs/panglacial/sweep/P1..P6.md`)
-- flags: 4 unresolved
-  - Line-payer restart asks a human prompt twice and leaves phantom events: fix `0551f08c3`, not yet compiled
-  - Human menu takes 50-200 CPU-s on some boards: bound `10f57e7bf`, not yet compiled
-  - Human payment holds a float the untapped lands still make (taps one land too many): fix `851bb6c3e`, not yet compiled
+- flags: 0 unresolved (3 fixed, 1 known limit)
+  - Line-payer restart asks a human prompt twice and leaves phantom events: FIXED `0551f08c3`
+  - Human menu takes 50-200 CPU-s on some boards: FIXED `10f57e7bf` (53.6 / 10.6 / 21.6 -> 5.4 / 1.6 / 2.9 CPU-s)
+  - Human payment holds a float the untapped lands still make (taps one land too many): FIXED `851bb6c3e`, with the reserved-land check on top
   - Farewell then Debt X=2 is labelled DROPS though 12 floated mana pays both (970015); Debt first is offered and better. Traced 2026-12-25: the line payer exhausts its own space (exhausted=1, capped=0, 19,064 nodes) because it never taps lands beyond a spell's cost before Farewell exiles Mirari's Wake. Human play only (the AI never casts Farewell); known limit
 - Wording fixed: the library-cast prompt, and the name of a fetchland cracked at the land drop. Cosmetic, open: that route logs no search event.
 - Not exercised: Merciless Eviction (sideboard).
+
+## Checkpoint 2026-12-25 13:15 UTC (parent session)
+- Build at the withdrawn two-copy fold: units 194/194, scenarios 46/46. The nine stages are running (`logs/panglacial/stages/chain.out`).
+- Cipher (worktree `cipher`) has all three tiers accepted; both decks land in one batch.
 
 ## Checkpoint 2026-12-25 08:05 UTC (parent session)
 - **Work only from `panglacial-next`** (HEAD includes the reserved-land check and the suite entry rows; the two-copy twin fold was tried and withdrawn). `panglacial-wurm` is finished: 170 cases of which 2 had wrong expectations (fixed here), 2,910 games of other decks unchanged, folds d3 5.775 -> 5.775, d5 5.875 -> 5.850, CPU 158 -> 131 and 177 -> 153 s a game.
