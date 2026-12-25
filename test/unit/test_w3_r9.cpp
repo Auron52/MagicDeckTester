@@ -332,6 +332,14 @@ TEST_CASE("W3-R9 PriorityAsk decor: object 0 named or left out of a step window;
         CHECK(j.at("stack")[0].at("num") == 41);
         CHECK(j.at("stack")[0].at("mine") == false);   // object 0 is X's; the human is Y
         CHECK(j.at("spell") == "Tarmogoyf");
+        // W3-R9 review: the viewer's priority stops key on these (index.html duelPriorityAutoPass).
+        CHECK(j.at("held") == false);          // the root: Y holds priority because X passed, not because Y acted
+        CHECK(j.at("as_responder") == true);
+        ex::Node held = root;
+        held.just_acted = true;
+        const nlohmann::json jh = nlohmann::json::parse("{" + ex::PriorityAsk(duelhook::Window::AfterCast, held, { pass, act }, 0).extra_json + "}");
+        CHECK(jh.at("held") == true);
+        CHECK(jh.at("as_responder") == false);
     }
     {
         ex::AskDecor d;
