@@ -60,6 +60,9 @@ KNOWN_TYPES = {
     # heuristic_default (Elemental for this deck); the generic reply follows it.
     # The newer creature_type prompt uses the same single-index reply contract.
     "choose_creature_type", "creature_type",
+    # Serra's Emissary's as-enters card-type choice (Wild Pair deck): same single-index
+    # reply contract with heuristic_default.
+    "choose_card_type",
     # Finale's optional library search after an empty graveyard choice; one
     # option index, with heuristic_default emitted by the spell decision.
     "attack_mode",
