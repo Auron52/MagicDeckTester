@@ -328,3 +328,98 @@ TEST_CASE("W3-EOT TricksOf: a list holding Teferi counts every creature card as 
     const duel::TrickList t = duel::TricksOf(list);
     CHECK(t.size() == 2u);   // Siren Stormtamer (granted) and Teferi (printed Flash); the Island is not a trick
 }
+
+// ---- light-up [W1-3]: these cases need wip/ctl-w1-3's cards (Peer Through Depths, Flow of Knowledge, Ire of Kaminari,
+// Reach Through Mists) and land with that commit. -----------------------------------------------------------------------
+
+TEST_CASE("W3-EOT [W1-3] Peer Through Depths at the end step: a spell, and the instant or sorcery taken is the chooser's")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Island", 20);
+    Ours(own, X, "Island", 21);
+    own.players[0].hand.push_back(Real("Peer Through Depths", 12));
+    own.players[0].library.push_back(Real("Lightning Bolt", 50));
+    own.players[0].library.push_back(Real("Island", 51));
+    own.players[0].library.push_back(Real("Brainstorm", 52));
+    own.players[0].library.push_back(Real("Island", 53));
+    own.players[0].library.push_back(Real("Island", 54));
+    own.players[0].library.push_back(Real("Island", 55));
+    CHECK((opresp::Windows(own) & WindowBit(Window::EndStep)) != 0u);
+    CHECK(Labelled(MenuAt(X, own, Window::AfterAttackers), "Peer Through Depths") == nullptr);   // end step only
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    const Option* o = Labelled(menu, "Peer Through Depths");
+    REQUIRE(o != nullptr);
+    CHECK(o->spell_def != nullptr);   // the active side may counter it
+    REQUIRE(o->resolve_own);
+    // Countered (R0): the card is in our graveyard and nothing was looked at.
+    GameState c = own;
+    o->pay(c);
+    CHECK(InZone(c.players[0].graveyard, 12));
+    CHECK(c.players[0].library.size() == 6u);
+    // Resolved without a chooser: the provider's front (the first legal look).
+    GameState g = own;
+    o->pay(g);
+    o->resolve_own(g);
+    CHECK(InZone(g.players[0].hand, 50));
+    CHECK(InZone(g.players[0].graveyard, 12));
+    // With a chooser: two candidates (Bolt, Brainstorm); the pick binds.
+    Pick p(1);
+    const duelresp::OwnerChooserScope scope(&p.fn);
+    GameState h = own;
+    o->pay(h);
+    o->resolve_own(h);
+    REQUIRE(p.ns.size() == 1u);
+    CHECK(p.ns[0] == 2);
+    CHECK(InZone(h.players[0].hand, 52));
+    CHECK_FALSE(InZone(h.players[0].hand, 50));
+}
+
+TEST_CASE("W3-EOT [W1-3] Flow of Knowledge at the end step: draws one per Island WE control, the discard pair is the "
+          "chooser's")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    for (int i = 0; i < 5; ++i) { Ours(own, X, "Island", 20 + i); }
+    own.players[0].hand.push_back(Real("Flow of Knowledge", 12));
+    own.players[0].hand.push_back(Real("Mountain", 13));
+    for (int i = 0; i < 8; ++i) { own.players[0].library.push_back(Real(i % 2 == 0 ? "Island" : "Lightning Bolt", 50 + i)); }
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    const Option* o = Labelled(menu, "Flow of Knowledge");
+    REQUIRE(o != nullptr);
+    REQUIRE(o->resolve_own);
+    GameState g = own;
+    o->pay(g);
+    o->resolve_own(g);
+    CHECK(g.players[0].library.size() == 3u);   // five Islands -> five draws
+    CHECK(g.players[0].hand.size() == 4u);      // Mountain + 5 - 2 discarded
+    CHECK(g.players[0].graveyard.size() == 3u); // Flow + the two discards
+    Pick p(1);
+    const duelresp::OwnerChooserScope scope(&p.fn);
+    GameState h = own;
+    o->pay(h);
+    o->resolve_own(h);
+    REQUIRE(p.ns.size() == 1u);
+    CHECK(p.ns[0] >= 2);
+    CHECK(h.players[0].hand.size() == 4u);
+}
+
+TEST_CASE("W3-EOT [W1-3] Ire of Kaminari at the end step: the live Arcane count of OUR graveyard; none -> not offered")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Mountain", 20);
+    for (int i = 0; i < 3; ++i) { Ours(own, X, "Island", 21 + i); }
+    own.players[0].hand.push_back(Real("Ire of Kaminari", 12));
+    CHECK(Labelled(MenuAt(X, own, Window::EndStep), "Ire of Kaminari -> face") == nullptr);   // 0 damage: dominated
+    own.players[0].graveyard.push_back(Real("Reach Through Mists", 30));
+    own.players[0].graveyard.push_back(Real("Reach Through Mists", 31));
+    own.players[0].graveyard.push_back(Real("Island", 32));   // not Arcane
+    const std::vector<Option> menu = MenuAt(X, own, Window::EndStep);
+    const Option* o = Labelled(menu, "Ire of Kaminari -> face");
+    REQUIRE(o != nullptr);
+    GameState x2 = X;
+    o->pay_active(x2);
+    o->resolve(x2);
+    CHECK(x2.players[0].life == X.players[0].life - 2);
+}

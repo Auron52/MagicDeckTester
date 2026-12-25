@@ -76,7 +76,10 @@ bool IsInstantBurn(const CardDefinition* d)
     if (d == nullptr || !d->card.IsInstant()) { return false; }
     if (d->params.boros_charm_modal) { return true; }
     if (d->tmpl != CardTemplate::DirectDamage || d->card.m_mana_cost.has_x || d->params.damage_divided) { return false; }
-    if (d->params.damage <= 0) { return false; }
+    // W3-EOT light-up [W1-3]: Ire of Kaminari's amount is read on resolution (DynamicBurnAmount: the Arcane cards in the
+    // CASTER's graveyard); BurnOptions prices it from our own state. Skred / Consuming Corruption share the helper but
+    // are the off-turn-removal package's call (they are not this package's cards).
+    if (d->params.damage <= 0 && d->params.damage_equals_graveyard_subtype.empty()) { return false; }
     const Targeting t = d->params.targeting;
     return t == Targeting::Any || t == Targeting::Creature || t == Targeting::Player;
 }
@@ -829,7 +832,13 @@ void BurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, c
         names.push_back(h.m_name.str());
         const CardParams& pp = d->params;
         const bool charm = pp.boros_charm_modal;
-        const int amount = charm ? 4 : pp.damage;
+        // W3-EOT light-up [W1-3]: a resolution-time amount (Ire of Kaminari) read from OUR state, the caster's (player
+        // 0 here). At cap 2 nothing between the cast and its resolution changes our graveyard (an answer either counters
+        // it or does not touch it), so the menu-time count is the resolution's. 0 damage and nothing else: dominated by
+        // pass, not offered.
+        const int dyn = pp.damage_equals_graveyard_subtype.empty() ? -1 : DynamicBurnAmount(*d, own, 0);
+        if (dyn == 0) { continue; }
+        const int amount = charm ? 4 : (dyn > 0 ? dyn : pp.damage);
         const Targeting tg = charm ? Targeting::Player : pp.targeting;
         // The ways to pay: the mana cost; Fireblast's two Mountains; Shard Volley's mana plus a land.
         struct Way { bool mana = true; std::vector<int> sac; std::string tag; };

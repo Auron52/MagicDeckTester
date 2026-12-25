@@ -86,10 +86,13 @@ std::string EotOwnKey(const GameState& g, bool by_name)
 // PER-CARD HOOK: does this card's resolution in our state hold a LOOK-TAKE DIG whose pick is the ScriptedEtbDig rank
 // axis (PerformLookTakeDig)? Rows:
 //   * an enter dig (etb_dig_count: PerformEtbDig) -- a flash creature's enter cascade;
+//   * a CAST dig (cast_dig_count, W1-3: Peer Through Depths "look at the top five ... you may reveal an instant or
+//     sorcery card", Silundi Vision's six with the rest in a random order) -- PerformLookTakeDig with the same pin;
 //   // W3-EOT light-up rows (each needs another branch's params) go here.
 bool EotResolutionDigs(const CardDefinition& d)
 {
-    return d.params.etb_dig_count > 0;
+    return d.params.etb_dig_count > 0
+        || d.params.cast_dig_count > 0;   // W3-EOT light-up [W1-3]
 }
 
 // The card names a candidate result added to our hand (for a human prompt and the log).
@@ -226,12 +229,31 @@ void EotResolveOwnInstant(GameState& g, const StackEntry& e, const CardDefinitio
 
 // PER-CARD HOOK: an instant whose resolution lands in OUR state only and whose choices are exposed (EotResolveSearched,
 // the put-back / tutor OwnerChoose of CastOwnInstant, or a pin the hook's row names), beyond the Draw / Tutor rows.
-// Rows (the light-up commits append them; none is in this base's card pool):
+// Rows (the light-up commits append them):
+//   * [W1-3] a cast look-take dig and nothing else that acts (Peer Through Depths, Silundi Vision): the dig is our
+//     library and hand, its pick EotResolveSearched's. A target or another effect would need its own row;
 //   // W3-EOT light-up rows go here.
 bool EotOwnResolveCard(const CardDefinition& d)
 {
-    (void)d;
+    const CardParams& p = d.params;
+    if (p.targeting != Targeting::None) { return false; }
+    if (p.cast_dig_count > 0) { return true; }   // W3-EOT light-up [W1-3]
     return false;
+}
+
+// PER-CARD HOOK (the Draw route): an instant draw_spell whose COUNT is read on resolution (IsInstantDraw requires a
+// fixed draw > 0). Rows:
+//   * [W1-3] Flow of Knowledge: "draw a card for each Island you control, then discard two cards" -- the count is the
+//     CASTER's Islands (SpellDrawCount's controller, W1-3), the discard pair is the put-back OwnerChoose (post_draw_discard
+//     derives put_back_from_hand; ResolvePutBackFromHand discards them).
+bool EotVariableDrawCard(const CardDefinition& d)
+{
+    const CardParams& p = d.params;
+    if (!d.card.IsInstant() || d.card.IsCreature() || d.tmpl != CardTemplate::DrawSpell || d.card.m_mana_cost.has_x)
+    { return false; }
+    if (p.targeting != Targeting::None || p.counters_target_spell_to_hand || p.counters_target_spell_to_graveyard)
+    { return false; }
+    return !p.draw_per_controlled_land_subtype.empty();   // W3-EOT light-up [W1-3]
 }
 
 enum class EotKind : std::uint8_t { None, Draw, Tutor, Resolve };
@@ -242,7 +264,7 @@ enum class EotKind : std::uint8_t { None, Draw, Tutor, Resolve };
 EotKind EotKindOf(const CardDefinition* d)
 {
     if (d == nullptr) { return EotKind::None; }
-    if (IsInstantDraw(d)) { return EotKind::Draw; }
+    if (IsInstantDraw(d) || EotVariableDrawCard(*d)) { return EotKind::Draw; }
     if (IsInstantTutor(d)) { return EotKind::Tutor; }
     if (d->card.IsInstant() && !d->card.IsCreature() && !d->card.m_mana_cost.has_x && EotOwnResolveCard(*d))
     { return EotKind::Resolve; }
