@@ -335,6 +335,9 @@ static void MaterializeOpponentSpawns(GameState& state)
         // cascade, so fire the watchers directly (mirrors the rollout's spawn site, lockstep).
         FireCreatureEnterWatchers(state, opp_index,
                                   static_cast<int>(state.battlefield.size()) - 1);
+        // E45 / P27: a spawn is a creature entering under the opponent's control -- an exchange entrant, the passive
+        // opponent the chooser (lockstep with the rollout's spawn site). Re-found by number inside; stamp-gated.
+        FireExchangeWatchersFor(state, token.m_number);
     }
 }
 
