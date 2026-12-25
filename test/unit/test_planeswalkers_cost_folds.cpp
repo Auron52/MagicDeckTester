@@ -1,0 +1,317 @@
+// Unit tests for the Planeswalkers COST FOLDS (2026-12-25, analyze-deck 5f): PlaneswalkersProvider's collected-action
+// restriction (MTG_PW_LOYALTY_FOLDS, DEFAULT ON). Each fold drops an option whose outcome is identical to, or dominated by,
+// one that stays (or by not activating):
+//   F1 a borrowed loyalty-only +1 beside an identical one on the same borrower;
+//   F2 a borrowed Vraska the Unseen -3 at a creature beside Nicol Bolas, Dragon-God's own -3;
+//   F3 a borrowed Ral Zarek -2 at the opponent beside a borrowed Ajani Vengeant -2 at the opponent;
+//   F4 a SUB-LETHAL Chandra Nalaar -X (own or borrowed, on board or as a cast + activate variant) when no finisher (Chandra
+//      / Sorin -X, Chandra -8 short of lethal, any borrower) is present on our battlefield (unactivated) or in our hand.
+// Without the provider (no deck routed) every option stays -- the engine itself prunes nothing here.
+#include <doctest/doctest.h>
+
+#include "ai/DecisionProviders.h"
+#include "ai/TurnSolver.h"
+#include "cards/CardDatabase.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "core/OpponentDeck.h"
+#include "core/SpellEffects.h"
+
+#include <string>
+#include <vector>
+
+namespace
+{
+const CardDefinition& FDef(const char* name)
+{
+    static const bool loaded = [] {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE_MESSAGE(d != nullptr, name);
+    return *d;
+}
+Card FCard(const char* name, int number)
+{
+    Card c = FDef(name).card;
+    c.m_number = number;
+    return c;
+}
+int FPutWalker(GameState& s, const char* name, int number, int loyalty, bool activated = false)
+{
+    Permanent p;
+    p.card = FCard(name, number);
+    p.controller_index = p.owner_index = 0;
+    p.loyalty = loyalty;
+    p.counters.Add(Counter{Counter::Type::Loyalty, loyalty});
+    p.loyalty_activated_this_turn = activated;
+    s.battlefield.push_back(p);
+    return static_cast<int>(s.battlefield.size()) - 1;
+}
+int FPutBody(GameState& s, int number, int controller, int power, int toughness)
+{
+    Permanent p;
+    p.card.m_name = "Test Body " + std::to_string(power) + "/" + std::to_string(toughness);
+    p.card.RehashName();
+    p.card.AddType(CardType::Creature);
+    p.card.m_power = power;
+    p.card.m_toughness = toughness;
+    p.card.m_number = number;
+    p.controller_index = p.owner_index = controller;
+    s.battlefield.push_back(p);
+    return static_cast<int>(s.battlefield.size()) - 1;
+}
+GameState FBase()
+{
+    FDef("Forest");
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number         = 5;
+    s.phase               = Phase::PreCombatMain;
+    s.players[0].life     = 20;
+    s.players[1].life     = 20;
+    s.game_seed           = 1225;
+    return s;
+}
+int FAbility(const CardDefinition& d, const char* effect)
+{
+    for (int i = 0; i < static_cast<int>(d.params.loyalty_abilities.size()); ++i)
+    { if (d.params.loyalty_abilities[static_cast<std::size_t>(i)].effect == effect) { return i; } }
+    return -1;
+}
+std::vector<Action> FActs(const GameState& s, int walker_number, int code)
+{
+    std::vector<Action> out;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    {
+        if (a.kind == Action::Kind::ActivateLoyalty && a.sac_source_id == walker_number && a.loyalty_ability == code)
+        { out.push_back(a); }
+    }
+    return out;
+}
+const PlaneswalkersProvider& FProv()
+{
+    static const PlaneswalkersProvider prov;
+    return prov;
+}
+GameState WithProv(GameState s) { s.m_provider = &FProv(); return s; }
+constexpr int kOpp = opponentdeck::kNumberBase;
+const char* const kBolas = "Nicol Bolas, Dragon-God";
+}  // namespace
+
+TEST_CASE("Cost fold F4: a sub-lethal Chandra Nalaar -X is dropped when no finisher is present")
+{
+    const int ab = FAbility(FDef("Chandra Nalaar"), "damage_x_target_creature");
+    REQUIRE(ab >= 0);
+    GameState s = FBase();
+    FPutWalker(s, "Chandra Nalaar", 20, 6);
+    FPutBody(s, kOpp + 1, 1, 4, 4);
+    FPutBody(s, kOpp + 2, 1, 1, 1);
+    // No provider: X = 1..4 at the 4/4 and X = 1 at the 1/1.
+    CHECK(FActs(s, 20, ab).size() == 5);
+    // The provider keeps only the lethal X at each class.
+    const std::vector<Action> folded = FActs(WithProv(s), 20, ab);
+    REQUIRE(folded.size() == 2);
+    for (const Action& a : folded)
+    {
+        if (a.enchant_target == kOpp + 1) { CHECK(a.chosen_x == 5); }   // X = 4
+        else { CHECK(a.enchant_target == kOpp + 2); CHECK(a.chosen_x == 2); }
+    }
+    // Chandra's loyalty below the 4/4's lethal: every X there is sub-lethal -> none at the 4/4.
+    GameState low = FBase();
+    FPutWalker(low, "Chandra Nalaar", 20, 3);
+    FPutBody(low, kOpp + 1, 1, 4, 4);
+    CHECK(FActs(low, 20, ab).size() == 3);
+    CHECK(FActs(WithProv(low), 20, ab).empty());
+    // Marked damage lowers the lethal amount: 4/4 with 2 damage -> X = 2 is lethal and stays.
+    GameState hurt = FBase();
+    FPutWalker(hurt, "Chandra Nalaar", 20, 6);
+    const int b = FPutBody(hurt, kOpp + 1, 1, 4, 4);
+    hurt.battlefield[static_cast<std::size_t>(b)].damage = 2;
+    const std::vector<Action> h = FActs(WithProv(hurt), 20, ab);
+    REQUIRE(h.size() == 1);
+    CHECK(h[0].chosen_x == 3);
+}
+
+TEST_CASE("Cost fold F4: a finisher present keeps every sub-lethal X")
+{
+    const int ab = FAbility(FDef("Chandra Nalaar"), "damage_x_target_creature");
+    auto board = [] {
+        GameState s = FBase();
+        FPutWalker(s, "Chandra Nalaar", 20, 6);
+        FPutBody(s, kOpp + 1, 1, 4, 4);
+        return s;
+    };
+    {   // Sorin on the battlefield, not yet activated this turn.
+        GameState s = board();
+        FPutWalker(s, "Sorin, Grim Nemesis", 21, 6);
+        CHECK(FActs(WithProv(s), 20, ab).size() == 4);
+    }
+    {   // Sorin already activated this turn: no finisher.
+        GameState s = board();
+        FPutWalker(s, "Sorin, Grim Nemesis", 21, 6, /*activated=*/true);
+        CHECK(FActs(WithProv(s), 20, ab).size() == 1);
+    }
+    {   // Sorin in hand.
+        GameState s = board();
+        s.players[0].hand.push_back(FCard("Sorin, Grim Nemesis", 40));
+        CHECK(FActs(WithProv(s), 20, ab).size() == 4);
+    }
+    {   // A borrower in hand (Bolas could borrow Chandra's -X).
+        GameState s = board();
+        s.players[0].hand.push_back(FCard(kBolas, 40));
+        CHECK(FActs(WithProv(s), 20, ab).size() == 4);
+    }
+    {   // A walker in hand with no creature damage: not a finisher.
+        GameState s = board();
+        s.players[0].hand.push_back(FCard("Teferi, Time Raveler", 40));
+        CHECK(FActs(WithProv(s), 20, ab).size() == 1);
+    }
+}
+
+TEST_CASE("Cost fold F4: Bolas borrowing Chandra -X -- Chandra herself unactivated is the finisher")
+{
+    const CardDefinition& ch = FDef("Chandra Nalaar");
+    const int code = EncodeBorrowedLoyalty("Chandra Nalaar", FAbility(ch, "damage_x_target_creature"));
+    GameState s = FBase();
+    FPutWalker(s, kBolas, 20, 5);
+    FPutWalker(s, "Chandra Nalaar", 21, 6);
+    FPutBody(s, kOpp + 1, 1, 4, 4);
+    CHECK(FActs(s, 20, code).size() == 4);
+    CHECK(FActs(WithProv(s), 20, code).size() == 4);   // Chandra can still finish
+    GameState t = FBase();
+    FPutWalker(t, kBolas, 20, 5);
+    FPutWalker(t, "Chandra Nalaar", 21, 6, /*activated=*/true);
+    FPutBody(t, kOpp + 1, 1, 4, 4);
+    const std::vector<Action> acts = FActs(WithProv(t), 20, code);
+    REQUIRE(acts.size() == 1);
+    CHECK(acts[0].chosen_x == 5);
+}
+
+TEST_CASE("Cost fold F4 on a cast + activate variant (the pin in tutor_target)")
+{
+    const int ab = FAbility(FDef("Chandra Nalaar"), "damage_x_target_creature");
+    GameState s = WithProv(FBase());
+    FPutBody(s, kOpp + 1, 1, 4, 4);
+    s.players[0].hand.push_back(FCard("Chandra Nalaar", 40));
+    Action v;
+    v.kind = Action::Kind::CastFromHand;
+    v.card_name = "Chandra Nalaar";
+    v.hand_index = 0;
+    v.loyalty_ability = ab;
+    v.tutor_target = EncodeCastLoyaltyPin(kOpp + 1, /*chosen_x=X+1*/ 3, std::string());
+    CHECK_FALSE(FProv().CollectedActionAllowed(s, v, true));   // X = 2 at a 4/4, nothing else
+    v.tutor_target = EncodeCastLoyaltyPin(kOpp + 1, 5, std::string());
+    CHECK(FProv().CollectedActionAllowed(s, v, true));         // X = 4: lethal
+    s.players[0].hand.push_back(FCard("Sorin, Grim Nemesis", 41));
+    v.tutor_target = EncodeCastLoyaltyPin(kOpp + 1, 3, std::string());
+    CHECK(FProv().CollectedActionAllowed(s, v, true));         // Sorin in hand can finish
+    // The plain cast (no ability) is never touched.
+    Action plain = v;
+    plain.loyalty_ability = -1;
+    plain.tutor_target = std::string();
+    CHECK(FProv().CollectedActionAllowed(s, plain, true));
+}
+
+TEST_CASE("Cost fold F1: one borrowed loyalty-only +1 per borrower")
+{
+    GameState s = FBase();
+    FPutWalker(s, kBolas, 20, 4);
+    FPutWalker(s, "Ajani Vengeant", 21, 3);
+    FPutWalker(s, "Vraska the Unseen", 22, 5);
+    FPutWalker(s, "Teferi, Time Raveler", 23, 4);
+    auto loyalty_only = [](const GameState& g) {
+        int n = 0;
+        for (const Action& a : TurnSolver::CollectActionsForTest(g, true))
+        {
+            if (a.kind != Action::Kind::ActivateLoyalty || a.sac_source_id != 20) { continue; }
+            const CardParams::LoyaltyAbilityParam* ab = LoyaltyAbilityOf(CardDatabase::Instance().Lookup(kBolas),
+                                                                         a.loyalty_ability);
+            if (ab != nullptr && ab->effect == "loyalty_only") { ++n; }
+        }
+        return n;
+    };
+    CHECK(loyalty_only(s) == 3);
+    CHECK(loyalty_only(WithProv(s)) == 1);
+    // The lenders keep their own +1.
+    const int aj = FAbility(FDef("Ajani Vengeant"), "loyalty_only");
+    CHECK(FActs(WithProv(s), 21, aj).size() == 1);
+    // The representative is the first lender in name order (Ajani Vengeant).
+    CHECK(FActs(WithProv(s), 20, EncodeBorrowedLoyalty("Ajani Vengeant", aj)).size() == 1);
+}
+
+TEST_CASE("Cost fold F2: a borrowed Vraska -3 at a creature is Bolas's own -3")
+{
+    const int vcode = EncodeBorrowedLoyalty("Vraska the Unseen",
+                                            FAbility(FDef("Vraska the Unseen"), "destroy_target_nonland_permanent"));
+    const int own = FAbility(FDef(kBolas), "destroy_target_creature_or_planeswalker");
+    GameState s = FBase();
+    FPutWalker(s, kBolas, 20, 5);
+    FPutWalker(s, "Vraska the Unseen", 21, 5);
+    FPutBody(s, kOpp + 1, 1, 2, 2);
+    CHECK(FActs(s, 20, vcode).size() == 1);
+    CHECK(FActs(WithProv(s), 20, vcode).empty());
+    CHECK(FActs(WithProv(s), 20, own).size() == 1);
+    // Vraska's own -3 is untouched.
+    CHECK(FActs(WithProv(s), 21, FAbility(FDef("Vraska the Unseen"), "destroy_target_nonland_permanent")).size() == 1);
+}
+
+TEST_CASE("Cost fold F3: a borrowed Ral -2 at the opponent is dominated by a borrowed Ajani -2")
+{
+    const int ral  = EncodeBorrowedLoyalty("Ral Zarek", FAbility(FDef("Ral Zarek"), "damage_any_target"));
+    const int ajni = EncodeBorrowedLoyalty("Ajani Vengeant", FAbility(FDef("Ajani Vengeant"), "damage_any_target_gain_life"));
+    GameState s = FBase();
+    FPutWalker(s, kBolas, 20, 5);
+    FPutWalker(s, "Ajani Vengeant", 21, 3);
+    FPutWalker(s, "Ral Zarek", 22, 4);
+    CHECK(FActs(s, 20, ral).size() == 2);            // no provider: both players
+    CHECK(FActs(WithProv(s), 20, ral).empty());      // self pruned (B1), opponent folded (F3)
+    CHECK(FActs(WithProv(s), 20, ajni).size() == 1);
+    // Without Ajani on the battlefield the borrowed Ral -2 at the opponent stays.
+    GameState t = FBase();
+    FPutWalker(t, kBolas, 20, 5);
+    FPutWalker(t, "Ral Zarek", 22, 4);
+    const std::vector<Action> r = FActs(WithProv(t), 20, ral);
+    REQUIRE(r.size() == 1);
+    CHECK(r[0].player_target == 1);
+}
+
+TEST_CASE("Cost fold F5: on Bolas, the cheapest way to make an opponent token leave stays")
+{
+    const CardDefinition& bolas = FDef(kBolas);
+    const int own3  = FAbility(bolas, "destroy_target_creature_or_planeswalker");
+    const int vra3  = EncodeBorrowedLoyalty("Vraska the Unseen", FAbility(FDef("Vraska the Unseen"), "destroy_target_nonland_permanent"));
+    const int jace1 = EncodeBorrowedLoyalty("Jace, the Mind Sculptor", FAbility(FDef("Jace, the Mind Sculptor"), "bounce_target_creature"));
+    const int sorx  = EncodeBorrowedLoyalty("Sorin, Grim Nemesis", FAbility(FDef("Sorin, Grim Nemesis"), "damage_x_creature_or_walker_gain_life"));
+    const int tok = GameState::kFirstOppSpawnNumber + 1;   // a spawn: a token
+    GameState s = FBase();
+    FPutWalker(s, kBolas, 20, 5);
+    FPutWalker(s, "Vraska the Unseen", 21, 5);
+    FPutWalker(s, "Jace, the Mind Sculptor", 22, 3);
+    FPutBody(s, tok, 1, 1, 1);
+    CHECK(FActs(s, 20, own3).size() == 1);
+    CHECK(FActs(s, 20, vra3).size() == 1);
+    CHECK(FActs(s, 20, jace1).size() == 1);
+    GameState p = WithProv(s);
+    CHECK(FActs(p, 20, own3).empty());          // 3 loyalty vs Jace -1's 1
+    CHECK(FActs(p, 20, vra3).empty());
+    CHECK(FActs(p, 20, jace1).size() == 1);
+    // A borrowed Sorin -X kills it for 1 AND gains 1: every pure removal goes; Sorin's every X stays.
+    GameState t = s;
+    FPutWalker(t, "Sorin, Grim Nemesis", 23, 6);
+    GameState tp = WithProv(t);
+    CHECK(FActs(tp, 20, jace1).empty());
+    CHECK(FActs(tp, 20, own3).empty());
+    CHECK(FActs(tp, 20, sorx).size() == FActs(t, 20, sorx).size());
+    // The lenders' own activations are untouched (a different walker's loyalty).
+    CHECK(FActs(tp, 22, FAbility(FDef("Jace, the Mind Sculptor"), "bounce_target_creature")).size() == 1);
+    // An opponent creature that is NOT a token keeps every route (exile and destroy differ for a card).
+    GameState c = FBase();
+    FPutWalker(c, kBolas, 20, 5);
+    FPutWalker(c, "Jace, the Mind Sculptor", 22, 3);
+    FPutBody(c, kOpp + 1, 1, 1, 1);
+    CHECK(FActs(WithProv(c), 20, own3).size() == 1);
+    CHECK(FActs(WithProv(c), 20, jace1).size() == 1);
+}

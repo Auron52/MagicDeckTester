@@ -5275,6 +5275,12 @@ public:
     // target_player ability is searched at both players.
     bool OffersLoyaltyTargetPlayer(const GameState& s, const CardDefinition& walker, int ability_index,
                                    int player_target) const override;
+    // COST FOLDS (2026-12-25, analyze-deck 5f; MTG_PW_LOYALTY_FOLDS, DEFAULT ON): SOUND identity / dominance folds of the
+    // loyalty options -- a borrowed loyalty-only +1 beside an identical one, a borrowed Vraska -3 at a creature beside
+    // Bolas's own -3, a borrowed Ral -2 beside a borrowed Ajani -2, and a sub-lethal Chandra -X with no finisher present.
+    // Each fold's soundness argument and the condition under which it stops being sound: DecisionProviders.cpp.
+    bool RestrictsCollectedActions() const override;
+    bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
 };
 
 class CycloneProvider : public DeckProvider

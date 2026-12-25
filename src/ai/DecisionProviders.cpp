@@ -89619,3 +89619,199 @@ bool PlaneswalkersProvider::OffersLoyaltyTargetPlayer(const GameState& s, const 
     { return false; }
     return true;
 }
+
+// ---- PLANESWALKERS COST FOLDS (2026-12-25, analyze-deck 5f) -----------------------------------------------------------
+// SOUND folds of the loyalty options (C1LoyaltyOptions / the generic emission / the cast + activate table): each drops an
+// option whose outcome is IDENTICAL to, or DOMINATED by, an option that stays (or by not activating), so nothing is made
+// unfindable at any budget. Applied through the collected-action restriction (TurnSolver::CollectActions' tail): the
+// search, the rollout, the d0 runner and the executor lose the same options; human play keeps the full set; MTG_UNPRUNED
+// keeps the full set too. DEFAULT ON (USER 2026-10-01: "collapse unnecessary search as much as possible");
+// MTG_PW_LOYALTY_FOLDS=0 restores the unfolded menu (the A/B arm).
+//   F1 IDENTITY -- a BORROWED loyalty-only ability (Ajani Vengeant +1, Vraska the Unseen +1, Teferi, Time Raveler +1: the
+//      engine resolves each as "+1 loyalty", nothing else) on a borrower that already offers a loyalty-only ability of the
+//      same delta: one representative (the first in LoyaltyAbilityRefs order) stays.
+//   F2 IDENTITY -- a BORROWED Vraska the Unseen -3 ("destroy target nonland permanent") aimed at a creature or planeswalker
+//      when the borrower's own ability of the same cost destroys exactly that ("destroy target creature or planeswalker",
+//      Nicol Bolas, Dragon-God -3): both resolve through ResolveDestroyPermanentsTogether on the same pinned permanent.
+//      (A stale pin -- the target already gone when the activation resolves -- falls back differently, onto a permanent of
+//      OURS when no opponent one is left; such a line is the own-side loss C1/C2 already keep out of autonomous play.)
+//   F3 DOMINANCE -- a BORROWED Ral Zarek -2 at the opponent (3 damage) when the borrower also offers Ajani Vengeant -2 at
+//      the same cost and amount (3 damage AND 3 life). SOUND WHILE nothing in the list rewards a lower life total of ours
+//      (life only feeds Sorin, Grim Nemesis -9's N) and nothing reads which card a damage event names (both checked
+//      2026-12-25 against decks/Planeswalkers).
+//   F4 DOMINANCE -- a SUB-LETHAL Chandra Nalaar -X (own or borrowed: "X damage to target creature", no other effect) when
+//      no other source that could add damage to that creature later THIS TURN is present. Marked damage is read by
+//      nothing but lethality and wears off at cleanup, so a sub-lethal hit with no finisher is dominated by not
+//      activating (the X loyalty for nothing). A finisher that ARRIVES later in the turn (drawn / dug) acts at a later
+//      search root -- a hand-entry continuation (whose candidates keep every walker activation: MTG_BP_NEW_ONLY keys
+//      none) or the second main -- where Chandra, still unactivated, is offered on the post-finisher-arrival board with
+//      the finisher PRESENT, so the combination stays findable there: moving her activation later changes nothing else
+//      (nothing reads her loyalty or the marked damage in between; the opponent's edict picks by toughness, not damage).
+//      "Present" = another walker of ours on the battlefield that has not activated this turn, or a card in our hand,
+//      whose abilities (own; any borrower counts) include Chandra / Sorin -X, or Chandra -8 when its 10 would not be
+//      lethal alone. SOUND WHILE the list has no other way to damage an opponent creature: no burn / fight / pinger, the
+//      opponent never blocks (no combat damage to its creatures), and Ajani -2 / Ral -2 are never ENUMERATED at a
+//      creature autonomously (their creature targets are human play only). A card that adds any of those makes F4 unsound.
+//   F5 DOMINANCE -- on a BORROWER (Nicol Bolas, Dragon-God), the options that only make one OPPONENT TOKEN leave the
+//      battlefield -- destroy it (his own -3, a borrowed Vraska -3), exile it (a borrowed Karn -3 / Kaya -1), bounce it (a
+//      borrowed Jace -1) or deal it exactly lethal damage (a borrowed Chandra -X) -- differ only in the loyalty they cost:
+//      a token that leaves the battlefield by any route ceases to exist (CR 111.7 / 704.5d). So one that costs MORE than
+//      another such option at the same token is dropped (equal cost: the first in LoyaltyAbilityRefs order stays), and
+//      every one of them is dropped beside a borrowed Sorin -X that kills the token for no more loyalty (the same kill
+//      plus X life). SOUND WHILE nothing in the list rewards a lower loyalty (the C2 X > lethal argument), nothing tells
+//      apart HOW an opponent token left (no dies / leaves / exile watcher on opponent permanents; Kaya -5 counts owned
+//      exiled CARDS, never tokens) and life is never a cost (F3) -- all checked 2026-12-25 against decks/Planeswalkers.
+//      Opponent CARDS (never on the battlefield as nonland permanents here: the opponent casts nothing) are not touched.
+//   The X > lethal and X = 0 folds of Chandra -X stay in C1LoyaltyOptions (the engine) as before.
+static bool PwLoyaltyFoldsOn()
+{
+    static const bool on = EnvOn("MTG_PW_LOYALTY_FOLDS", true);   // DEFAULT ON; =0 disables (A/B arm)
+    return on;
+}
+bool PlaneswalkersProvider::RestrictsCollectedActions() const { return PwLoyaltyFoldsOn(); }
+// Can `ab` add damage to an opponent creature whose remaining lethal damage is `r`, after a sub-lethal hit, so that the
+// two together kill it (F4's finisher test)?
+static bool PwFinishesCreature(const CardParams::LoyaltyAbilityParam& ab, int r)
+{
+    if (ab.effect == "damage_x_target_creature" || ab.effect == "damage_x_creature_or_walker_gain_life") { return true; }
+    return ab.effect == "damage_target_player_and_creatures" && ab.amount < r;
+}
+// F5's view of one loyalty ability at opponent token `t` (lethal damage `r`) for a borrower at loyalty `loyalty`: 0 = not
+// a token-leaving option there (or unpayable), 1 = a pure "the token leaves" option, 2 = the same plus life (Sorin -X).
+// `cost` receives the loyalty it spends (an -X's X is the lethal amount: the only X C1LoyaltyOptions offers that kills).
+static int PwTokenLeaveKind(const GameState& s, const CardParams::LoyaltyAbilityParam& ab, const Permanent& t, int r,
+                            int loyalty, int& cost)
+{
+    const bool creature = t.card.IsCreature() || t.is_animated;
+    cost = -ab.delta;
+    int kind = 0;
+    if (ab.effect == "destroy_target_creature_or_planeswalker") { kind = (creature || t.card.HasType(CardType::Planeswalker)) ? 1 : 0; }
+    else if (ab.effect == "destroy_target_nonland_permanent")   { kind = t.card.IsLand() ? 0 : 1; }
+    else if (ab.effect == "exile_target_permanent")             { kind = 1; }
+    else if (ab.effect == "exile_target_nonland_permanent_mv_le") { kind = LoyaltyExileNonlandMvTargetLegal(s, t, ab.amount) ? 1 : 0; }
+    else if (ab.effect == "bounce_target_creature")             { kind = creature ? 1 : 0; }
+    else if (ab.effect == "damage_x_target_creature")           { kind = creature ? 1 : 0; cost = r; }
+    else if (ab.effect == "damage_x_creature_or_walker_gain_life") { kind = creature ? 2 : 0; cost = r; }
+    if (kind == 0 || cost < 0 || cost > loyalty) { return 0; }
+    return kind;
+}
+bool PlaneswalkersProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
+{
+    (void)is_pre_combat;
+    if (DecisionUnpruned()) { return true; }
+    const bool cast_variant = a.kind == Action::Kind::CastFromHand && a.loyalty_ability >= 0;
+    if (a.kind != Action::Kind::ActivateLoyalty && !cast_variant) { return true; }
+    const CardDefinition* wdef = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
+    if (wdef == nullptr) { return true; }
+    const int me = s.active_player_index;
+    int activator = a.sac_source_id;   // the walker's permanent number (on board) / its hand card number (cast variant)
+    int target = a.enchant_target;
+    int x = a.chosen_x - 1;
+    if (cast_variant)
+    {
+        const std::vector<Card>& hand = s.players[static_cast<std::size_t>(me)].hand;
+        activator = (a.hand_index >= 0 && a.hand_index < static_cast<int>(hand.size()))
+            ? hand[static_cast<std::size_t>(a.hand_index)].m_number : 0;
+        const CastLoyaltyPin pin = DecodeCastLoyaltyPin(a.tutor_target.str());
+        target = pin.target;
+        x = pin.chosen_x - 1;
+    }
+    const CardParams::LoyaltyAbilityParam* ab = LoyaltyAbilityOf(wdef, a.loyalty_ability);
+    if (ab == nullptr) { return true; }
+    const bool borrowed = IsBorrowedLoyalty(a.loyalty_ability);
+    // F5: a token-leaving option on a borrower beside a no-dearer one at the same opponent token.
+    if (BorrowsLoyaltyAbilities(wdef) && target != 0)
+    {
+        const Permanent* t = nullptr;
+        for (const Permanent& q : s.battlefield) { if (q.card.m_number == target) { t = &q; break; } }
+        const int tn = t != nullptr ? t->card.m_number : 0;
+        const bool token = t != nullptr && (t->is_token || tn >= GameState::kFirstOppSpawnNumber
+                                            || (tn >= GameState::kFirstTokenNumber && tn < opponentdeck::kNumberBase));
+        if (token && t->controller_index != me)
+        {
+            int loyalty = 0;
+            if (cast_variant) { loyalty = EntryLoyalty(s, me, *wdef); }
+            else { for (const Permanent& q : s.battlefield) { if (q.card.m_number == activator) { loyalty = q.loyalty; break; } } }
+            const int r = std::max(1, CombatToughnessOf(*t, s) - t->damage);
+            int my_cost = 0;
+            const int my_kind = PwTokenLeaveKind(s, *ab, *t, r, loyalty, my_cost);
+            // Only the lethal X of a Chandra -X is a token-leaving option (a sub-lethal one is F4's).
+            if (my_kind == 1 && !(ab->effect == "damage_x_target_creature" && x != r))
+            {
+                std::vector<LoyaltyAbilityRef> refs;
+                LoyaltyAbilityRefs(s, activator, *wdef, refs);
+                bool before_me = true;   // refs ahead of this action's own (the equal-cost tie-break)
+                for (const LoyaltyAbilityRef& rf : refs)
+                {
+                    if (rf.code == a.loyalty_ability) { before_me = false; continue; }
+                    const CardParams::LoyaltyAbilityParam& o = rf.def->params.loyalty_abilities[static_cast<std::size_t>(rf.li)];
+                    int c = 0;
+                    const int k = PwTokenLeaveKind(s, o, *t, r, loyalty, c);
+                    if (k == 2 && c <= my_cost) { return false; }
+                    if (k == 1 && (c < my_cost || (c == my_cost && before_me))) { return false; }
+                }
+            }
+        }
+    }
+    // F1 / F2 / F3: a borrowed ability beside an equivalent or better one on the SAME borrower.
+    if (borrowed && (ab->effect == "loyalty_only" || ab->effect == "destroy_target_nonland_permanent"
+                     || (ab->effect == "damage_any_target" && a.player_target == 1)))
+    {
+        std::vector<LoyaltyAbilityRef> refs;
+        LoyaltyAbilityRefs(s, activator, *wdef, refs);
+        if (ab->effect == "loyalty_only")
+        {
+            for (const LoyaltyAbilityRef& r : refs)
+            {
+                const CardParams::LoyaltyAbilityParam& o = r.def->params.loyalty_abilities[static_cast<std::size_t>(r.li)];
+                if (o.effect == "loyalty_only" && o.delta == ab->delta) { return r.code == a.loyalty_ability; }   // F1
+            }
+            return true;
+        }
+        if (ab->effect == "destroy_target_nonland_permanent")
+        {
+            const Permanent* t = nullptr;
+            for (const Permanent& q : s.battlefield) { if (target != 0 && q.card.m_number == target) { t = &q; break; } }
+            if (t == nullptr || !(t->card.IsCreature() || t->is_animated || t->card.HasType(CardType::Planeswalker)))
+            { return true; }
+            for (const LoyaltyAbilityRef& r : refs)
+            {
+                const CardParams::LoyaltyAbilityParam& o = r.def->params.loyalty_abilities[static_cast<std::size_t>(r.li)];
+                if (o.effect == "destroy_target_creature_or_planeswalker" && o.delta == ab->delta) { return false; }   // F2
+            }
+            return true;
+        }
+        for (const LoyaltyAbilityRef& r : refs)   // F3
+        {
+            const CardParams::LoyaltyAbilityParam& o = r.def->params.loyalty_abilities[static_cast<std::size_t>(r.li)];
+            if (o.effect == "damage_any_target_gain_life" && o.delta == ab->delta && o.amount >= ab->amount
+                && OffersLoyaltyTargetPlayer(s, *r.def, r.li, 1))
+            { return false; }
+        }
+        return true;
+    }
+    // F4: a sub-lethal Chandra -X with no finisher present.
+    if (ab->effect != "damage_x_target_creature" || x < 1) { return true; }
+    const Permanent* t = nullptr;
+    for (const Permanent& q : s.battlefield) { if (target != 0 && q.card.m_number == target) { t = &q; break; } }
+    if (t == nullptr || t->controller_index == me) { return true; }
+    const int r = std::max(1, CombatToughnessOf(*t, s) - t->damage);   // C1LoyaltyOptions' lethal
+    if (x >= r) { return true; }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me || q.card.m_number == activator || q.loyalty_activated_this_turn) { continue; }
+        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+        if (qd == nullptr || qd->params.loyalty_abilities.empty()) { continue; }
+        if (BorrowsLoyaltyAbilities(qd)) { return true; }
+        for (const CardParams::LoyaltyAbilityParam& o : qd->params.loyalty_abilities) { if (PwFinishesCreature(o, r)) { return true; } }
+    }
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        if (c.m_number == activator) { continue; }
+        const CardDefinition* cd = CardDatabase::Instance().LookupCached(c);
+        if (cd == nullptr || cd->params.loyalty_abilities.empty()) { continue; }
+        if (BorrowsLoyaltyAbilities(cd)) { return true; }
+        for (const CardParams::LoyaltyAbilityParam& o : cd->params.loyalty_abilities) { if (PwFinishesCreature(o, r)) { return true; } }
+    }
+    return false;
+}
