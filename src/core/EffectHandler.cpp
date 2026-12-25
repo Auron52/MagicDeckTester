@@ -1159,7 +1159,20 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
     if (def.params.damage_per_nonbasic_land > 0)
     { ResolveNonbasicLandDamage(state, entry.controller_index, def.params.damage_per_nonbasic_land); }
     FixedBurnPin fixed_burn_pin;
-    if (FixedTargetedBurn(def) && DecodeFixedBurnPin(entry.tutor_target, fixed_burn_pin))
+    if (def.params.multikick_extra_targets)
+    {
+        // W1-6 Comet Storm: X to each target of the cast's searched set (entry.tutor_target "CS..."), the shared
+        // resolver (rollout twin: apply_one's DirectDamage branch). Every target illegal: nothing resolves (CR 608.2b).
+        chain_hit_controller = 1 - entry.controller_index;
+        if (!PerformMultiTargetXDamage(state, entry.controller_index, def, damage, entry.tutor_target))
+        {
+            state.players_cant_gain_life_this_turn = prior_no_gain;
+            state.damage_cant_be_prevented_this_turn = prior_no_prevent;
+            MoveToGraveyard(state, entry);
+            return;
+        }
+    }
+    else if (FixedTargetedBurn(def) && DecodeFixedBurnPin(entry.tutor_target, fixed_burn_pin))
     {
         chain_hit_controller = BurnTargetController(state, entry.controller_index, fixed_burn_pin.first);
         if (!ResolveFixedBurnPin(state, entry.controller_index, def, fixed_burn_pin, damage))
@@ -1313,6 +1326,10 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
             { g_reveal_logger->LogDraw(draw.first, draw.second); }
         }
     }
+    // W1-6 Explosion: "Target player draws X cards." -- the searched draw target (StackEntry::player_target, stamped from
+    // Action::draw_target at the cast: 0 us, 1 the opponent), the one draw_x resolver. Lockstep with apply_one.
+    if (def.params.cast_draw_equals_x)
+    { (void)PerformDrawX(state, entry.controller_index, entry.player_target != 0, entry.chosen_x.value_or(0)); }
 
     ContinueChainLightning(state, def, chain_hit_controller);
     if (def.params.cast_scry > 0)
