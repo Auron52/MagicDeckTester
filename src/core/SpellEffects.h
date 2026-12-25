@@ -8742,8 +8742,10 @@ inline int CombatDigPackRanks(const int* ranks, int n)
 inline int CombatDigPinShift(int packed)
 {
     if (packed < 0) { return -1; }
-    // Only the DIG half (bits 0-15) shifts; the proliferate half (bits 16-30, below) belongs to other triggers.
-    const int v = ((packed & 0xFFFF) >> 4) | (packed & 0x7FFF0000);
+    // Only the DIG half shifts: its three ordinals live in bits 0-11. Bits 12-15 are the P1b destroy-trigger field and
+    // bits 16-30 the proliferate half (below) -- other triggers' pins, kept in place. (Bits 12-15 were always 0 before
+    // P1b, so this equals the old `(packed & 0xFFFF) >> 4` on every pre-P1b pin.)
+    const int v = ((packed & 0x0FFF) >> 4) | (packed & 0x7FFFF000);
     return v != 0 ? v : -1;
 }
 
@@ -8779,7 +8781,38 @@ inline int ProlifPackRanks(const int* ranks, int n)
 // INHERITED state pin's other half (a breakpoint continuation re-solving mid-main), so neither trigger's pin is lost.
 inline int CombatPinMerge(int dig_part, int prolif_part)
 {
-    const int v = (dig_part < 0 ? 0 : (dig_part & 0xFFFF)) | (prolif_part < 0 ? 0 : (prolif_part & 0x7FFF0000));
+    const int d = dig_part < 0 ? 0 : dig_part;
+    const int q = prolif_part < 0 ? 0 : prolif_part;
+    // P1b: bits 12-15 (the destroy-trigger field) are carried by whichever side holds them -- the INHERITED pin, which
+    // either axis passes as its other half -- so neither axis drops it. Both sides held 0 there before P1b, so this is
+    // the old `(dig & 0xFFFF) | (prolif & 0x7FFF0000)` on every pre-P1b pin.
+    const int v = (d & 0x0FFF) | ((d | q) & 0xF000) | (q & 0x7FFF0000);
+    return v != 0 ? v : -1;
+}
+// ---- P1b: THE DESTROY-TRIGGER FIELD OF THE SAME PIN (Trygon Predator, Deus of Calamity, Sword of Sinew and Steel) --
+// Bits 12-15 of GameState::scripted_combat_dig / Plan::combat_dig_choice: ONE combat-damage destroy-trigger ordinal,
+// the dig half's conventions -- 0 = unpinned (menu rank 0, the provider's front), r + 1 = RANK r into
+// CombatDestroyMenu as it stands at RESOLUTION (clamped to its last entry); spent by the first destroy trigger of the
+// combat (CombatDestroyPinSpend) and with the whole pin at the end of combat damage. ONE ordinal (4 free bits): a SECOND
+// destroy trigger in the same combat (two Deus connecting, Trygon carrying the Sword) reads 0 -- the provider's front --
+// a disclosed representation limit, counted in the window (g_typed_destroy_unpinned).
+constexpr int kCombatDestroyPinBase = 12;
+constexpr int kCombatDestroyMaxRank = 14;   // a field holds rank + 1 <= 15
+inline int CombatDestroyRankAt(int packed)
+{
+    if (packed < 0) { return -1; }
+    return ((packed >> kCombatDestroyPinBase) & 15) - 1;
+}
+inline int CombatDestroyPinWith(int inherited, int rank)
+{
+    int v = inherited < 0 ? 0 : (inherited & ~0xF000);
+    if (rank >= 0) { v |= (std::min(rank, kCombatDestroyMaxRank) + 1) << kCombatDestroyPinBase; }
+    return v != 0 ? v : -1;
+}
+inline int CombatDestroyPinSpend(int packed)
+{
+    if (packed < 0) { return -1; }
+    const int v = packed & ~0xF000;
     return v != 0 ? v : -1;
 }
 inline int ProlifPinShift(int packed)
@@ -46269,6 +46302,251 @@ inline bool ResolveActivatedDestroy(GameState& state, int controller, int idx, c
     }
     const std::string pin = want > 0 ? DestroyUpToArtEnchPin(std::vector<int>{ want }) : std::string();
     return ResolveDestroyTargetSpec(state, controller, def, spec, def.card.m_color_mask, /*same_name=*/false, pin);
+}
+
+// ==== P1b: THE TYPED DESTROY-TARGET ROUTE, COMBAT-TRIGGER HALF ===================================================
+// Trygon Predator ("you may destroy target artifact or enchantment that player controls"), Deus of Calamity ("destroy
+// target land that player controls", at 6+ damage) and Sword of Sinew and Steel ("destroy up to one target planeswalker
+// and up to one target artifact", either side). Fired from BOTH damage-step shapes of the shared combat core
+// (FireCombatDamageDestroy, Combat.cpp), so the executor and the rollout resolve them identically.
+//   * THE CHOICE IS SEARCHED: CombatDestroyMenu lists the trigger's OPTIONS as they stand at resolution -- one per
+//     identity class of legal target (DestroyTargetClassReps; DecisionProvider::DestroyTargetOptions restricts / orders,
+//     its root holding the USER's S13 own-target prune), Trygon's decline LAST, Sword's (planeswalker or none) x
+//     (artifact or none) product with "none, none" LAST. The main phase fans each base plan over the menu's RANKS on
+//     bits 12-15 of the combat-time pin (TurnSolver, "SEARCHED COMBAT DESTROY TRIGGER"; a rank, not a card number,
+//     for the Harbinger reason: the board at combat damage is this plan's to change). Unpinned = rank 0 (the
+//     provider's front): beyond the horizon, the depth-0 runner, or a second trigger in one combat (counted).
+//   * Human play: the choosers at resolution over the FULL legal sets -- Trygon and Sword the `dig` "(may destroy)"
+//     modal (-1 declines), Deus the board-click `target`.
+//   * RESOLUTION: the chosen targets (re-checked: they are the live board's) are destroyed TOGETHER (one event,
+//     DestroyRemoveTogether + DestroyFireTogether); a targeted Phantasmal Image copy is sacrificed first (CR 608.2b).
+enum class CombatDestroyKind : std::uint8_t { Trygon, Deus, Sword };
+struct CombatDestroyOption { int a = 0; int b = 0; };   // target m_numbers (0 = none); `b` = Sword's artifact
+inline DestroyTargetSpec CombatDestroySpecOf(CombatDestroyKind kind, int damaged, bool sword_artifact)
+{
+    DestroyTargetSpec s;
+    s.n_max   = 1;
+    s.ability = true;
+    switch (kind)
+    {
+        case CombatDestroyKind::Trygon:
+            s.type_mask = kDestroyTypeArtifact | kDestroyTypeEnchantment; s.controller_only = damaged; s.up_to = true;
+            break;
+        case CombatDestroyKind::Deus:
+            s.type_mask = kDestroyTypeLand; s.controller_only = damaged;
+            break;
+        case CombatDestroyKind::Sword:
+            s.type_mask = sword_artifact ? kDestroyTypeArtifact : kDestroyTypePlaneswalker; s.up_to = true;
+            break;
+    }
+    return s;
+}
+// The admitted target classes of one spec (m_numbers): human play every legal target (unfolded); otherwise the identity
+// classes, restricted / ordered by the provider (restrict-only enforced).
+inline std::vector<int> CombatDestroyTargets(const GameState& state, int controller, const CardDefinition& src_def,
+                                             const DestroyTargetSpec& spec)
+{
+    const bool human = HumanPlayActive();
+    std::vector<int> idx;
+    if (human)
+    {
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            if (DestroyTargetLegal(state, controller, state.battlefield[static_cast<std::size_t>(i)], spec,
+                                   src_def.card.m_color_mask))
+            { idx.push_back(i); }
+        }
+    }
+    else
+    {
+        const std::vector<int> legal
+            = DestroyTargetClassReps(state, controller, spec, src_def.card.m_color_mask, /*same_name=*/false);
+        std::vector<int> offered = legal;
+        if (!offered.empty()) { ResolveProvider(state).DestroyTargetOptions(state, controller, src_def, offered); }
+        for (int bi : offered)
+        {
+            if (std::find(legal.begin(), legal.end(), bi) == legal.end()) { continue; }
+            if (std::find(idx.begin(), idx.end(), bi) != idx.end()) { continue; }
+            idx.push_back(bi);
+        }
+    }
+    std::vector<int> nums;
+    for (int bi : idx) { nums.push_back(state.battlefield[static_cast<std::size_t>(bi)].card.m_number); }
+    return nums;
+}
+// THE MENU (one function for the main-phase fan's width and the resolution): see the block note. Empty = the trigger
+// has no legal target (CR 603.3d: it is removed) -- Trygon / Deus with nothing to aim at, Sword with neither kind.
+inline std::vector<CombatDestroyOption> CombatDestroyMenu(const GameState& state, int controller,
+                                                          const CardDefinition& src_def, CombatDestroyKind kind,
+                                                          int damaged)
+{
+    std::vector<CombatDestroyOption> out;
+    if (kind == CombatDestroyKind::Sword)
+    {
+        std::vector<int> pw  = CombatDestroyTargets(state, controller, src_def, CombatDestroySpecOf(kind, damaged, false));
+        std::vector<int> art = CombatDestroyTargets(state, controller, src_def, CombatDestroySpecOf(kind, damaged, true));
+        if (pw.empty() && art.empty()) { return out; }
+        pw.push_back(0);
+        art.push_back(0);
+        for (int a : pw) { for (int b : art) { out.push_back(CombatDestroyOption{ a, b }); } }   // (none, none) last
+        return out;
+    }
+    for (int n : CombatDestroyTargets(state, controller, src_def, CombatDestroySpecOf(kind, damaged, false)))
+    { out.push_back(CombatDestroyOption{ n, 0 }); }
+    if (kind == CombatDestroyKind::Trygon && !out.empty()) { out.push_back(CombatDestroyOption{}); }   // "you may"
+    return out;
+}
+// One trigger's resolution. `rank` = the pin's rank (-1 = unpinned: the menu's front).
+inline void ResolveCombatDestroyTrigger(GameState& state, int controller, const CardDefinition& src_def,
+                                        CombatDestroyKind kind, int damaged, int rank)
+{
+    const std::string src = src_def.card.m_name.str();
+    CombatDestroyOption pick;
+    if (g_play_dig_chooser != nullptr && !g_tap_speculating && HumanPlayActive())
+    {
+        // HUMAN PLAY: the full legal sets, asked one target at a time ("up to one" / "you may": -1 = none).
+        auto ask_may = [&](const DestroyTargetSpec& spec, const std::string& what) -> int
+        {
+            const std::vector<int> nums = CombatDestroyTargets(state, controller, src_def, spec);
+            if (nums.empty()) { return 0; }
+            std::vector<Card> examined;
+            std::vector<int>  idx;
+            for (std::size_t i = 0; i < nums.size(); ++i)
+            {
+                for (const Permanent& q : state.battlefield)
+                { if (q.card.m_number == nums[i]) { examined.push_back(q.card); break; } }
+                idx.push_back(static_cast<int>(i));
+            }
+            const int c = (*g_play_dig_chooser)(state, controller, src + " (" + what + ")", examined, idx, 0);
+            return (c >= 0 && c < static_cast<int>(nums.size())) ? nums[static_cast<std::size_t>(c)] : 0;
+        };
+        if (kind == CombatDestroyKind::Trygon)
+        { pick.a = ask_may(CombatDestroySpecOf(kind, damaged, false), "may destroy"); }
+        else if (kind == CombatDestroyKind::Sword)
+        {
+            pick.a = ask_may(CombatDestroySpecOf(kind, damaged, false), "destroy up to one planeswalker");
+            pick.b = ask_may(CombatDestroySpecOf(kind, damaged, true), "destroy up to one artifact");
+        }
+        else
+        {
+            // Deus: mandatory -- the board-click `target` over every legal land of that player.
+            const DestroyTargetSpec spec = CombatDestroySpecOf(kind, damaged, false);
+            std::vector<int> legal;
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            {
+                if (DestroyTargetLegal(state, controller, state.battlefield[static_cast<std::size_t>(i)], spec,
+                                       src_def.card.m_color_mask))
+                { legal.push_back(i); }
+            }
+            if (legal.empty()) { return; }
+            int k = 0;
+            if (g_play_loyalty_chooser != nullptr && legal.size() > 1)
+            {
+                const int c = (*g_play_loyalty_chooser)(state, controller, src, "destroyed (target land that player controls)",
+                                                        legal, 0);
+                if (c >= 0 && c < static_cast<int>(legal.size())) { k = c; }
+            }
+            pick.a = state.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(k)])].card.m_number;
+        }
+    }
+    else
+    {
+        const std::vector<CombatDestroyOption> menu = CombatDestroyMenu(state, controller, src_def, kind, damaged);
+        if (menu.empty()) { return; }   // no legal target: the trigger is removed (CR 603.3d)
+        if (rank < 0 && menu.size() > 1 && !HumanPlayActive() && greedywindow::InWindow(0))
+        { g_typed_destroy_unpinned.fetch_add(1, std::memory_order_relaxed); }
+        const int r = std::min(std::max(rank, 0), static_cast<int>(menu.size()) - 1);
+        pick = menu[static_cast<std::size_t>(r)];
+    }
+    if (pick.a == 0 && pick.b == 0)
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "trigger", src + ": destroys nothing"); }
+        return;
+    }
+    // CR 608.2b: each chosen target is re-checked; an illegal one is not destroyed (the rest still is).
+    std::vector<int> nums;
+    const int chosen[2] = { pick.a, pick.b };
+    for (int part = 0; part < 2; ++part)
+    {
+        const int num = chosen[part];
+        if (num == 0 || std::find(nums.begin(), nums.end(), num) != nums.end()) { continue; }
+        const DestroyTargetSpec spec = CombatDestroySpecOf(kind, damaged, part == 1);
+        bool legal = false;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.card.m_number != num) { continue; }
+            legal = DestroyTargetLegal(state, controller, q, spec, src_def.card.m_color_mask);
+            break;
+        }
+        if (!legal) { continue; }
+        if (SacrificeTargetedImageCopy(state, num)) { continue; }   // WP6: the Image copy left before resolution
+        nums.push_back(num);
+    }
+    if (nums.empty()) { return; }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        std::string names;
+        for (int num : nums)
+        {
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.card.m_number != num) { continue; }
+                if (!names.empty()) { names += ", "; }
+                names += (q.controller_index == controller ? "your " : "the opponent's ") + q.card.m_name.str();
+                break;
+            }
+        }
+        EmitPlayEvent(state.turn_number, "removal", "\xF0\x9F\x92\x80 " + src + ": destroys " + names);
+    }
+    std::vector<DestroyedTogether> gone;
+    std::vector<Permanent> unearth_left;
+    DestroyRemoveTogether(state, nums, src, gone, unearth_left);
+    DestroyFireTogether(state, controller, gone, unearth_left);
+}
+// THE COMBAT-CORE HOOK (Combat.cpp, both damage-step shapes, after Bloated Contaminator's proliferate). `damaging_idx` /
+// `damaging_pw` are the core's aligned connector lists (battlefield index, damage dealt to the player in this event).
+// The triggers are COLLECTED first (a destroy shifts battlefield positions), then resolved in connector order (a
+// creature's own trigger, then the Swords on connected hosts in battlefield order). Skipped once the game is over.
+// Every other deck: one LookupCached per connector and one pass over the battlefield's equipped permanents.
+inline void FireCombatDamageDestroy(GameState& state, int active, const std::vector<int>& damaging_idx,
+                                    const std::vector<int>& damaging_pw)
+{
+    if (damaging_idx.empty()) { return; }
+    const int damaged = 1 - active;
+    struct Trig { CombatDestroyKind kind; const CardDefinition* def; };
+    std::vector<Trig> trig;
+    std::vector<int> hosts;
+    const int n = static_cast<int>(state.battlefield.size());
+    for (std::size_t k = 0; k < damaging_idx.size(); ++k)
+    {
+        const int idx = damaging_idx[k];
+        if (idx < 0 || idx >= n) { continue; }
+        const Permanent& p = state.battlefield[static_cast<std::size_t>(idx)];
+        hosts.push_back(p.card.m_number);
+        const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (d->params.combat_damage_self_destroy_art_ench_of_player) { trig.push_back({ CombatDestroyKind::Trygon, d }); }
+        const int pw = k < damaging_pw.size() ? damaging_pw[k] : 0;
+        if (d->params.damage_to_opponent_min_destroy_land > 0 && pw >= d->params.damage_to_opponent_min_destroy_land)
+        { trig.push_back({ CombatDestroyKind::Deus, d }); }
+    }
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.equipped_to == 0 || q.controller_index != active || q.def_absent) { continue; }
+        if (std::find(hosts.begin(), hosts.end(), q.equipped_to) == hosts.end()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr && d->params.equip_combat_damage_player_destroy_pw_artifact)
+        { trig.push_back({ CombatDestroyKind::Sword, d }); }
+    }
+    for (const Trig& t : trig)
+    {
+        if (state.players[static_cast<std::size_t>(damaged)].life <= 0 || state.players[static_cast<std::size_t>(active)].life <= 0)
+        { return; }   // state-based actions end a lethal combat before its triggers resolve
+        const int rank = CombatDestroyRankAt(state.scripted_combat_dig);
+        state.scripted_combat_dig = CombatDestroyPinSpend(state.scripted_combat_dig);
+        ResolveCombatDestroyTrigger(state, active, *t.def, t.kind, damaged, rank);
+    }
 }
 
 // ==== GRAVEYARD -> BATTLEFIELD SINGLE-TARGET RETURN: the shared helper set ===========================

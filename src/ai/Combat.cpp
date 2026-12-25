@@ -748,6 +748,10 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
         FireCombatDamageDig(state, active, step_idx, step_pw);
         // Bloated Contaminator's proliferate (deck-gated inert): LAST of this step's counter-putting triggers.
         FireCombatDamageProliferate(state, active, step_idx);
+        // P1b: Trygon Predator / Deus of Calamity / Sword of Sinew and Steel (the searched combat-time destroy pin). A
+        // destroy can remove a permanent, so the connectors are re-found after it.
+        FireCombatDamageDestroy(state, active, step_idx, step_pw);
+        if (stable) { RefindCombatSources(state, active, step_idx, step_id); }
         FireNehebCombatDamageDiscards(state, active, step_idx);
         if (stable) { RefindCombatSources(state, active, step_idx, step_id); }   // a madness cast can remove
         // A double striker connects in BOTH steps, so it draws once per step -- the two events the
@@ -1094,6 +1098,12 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     // counter-putting combat-damage trigger (Drana, Lackey's put, Shroofus, the dig), so the proliferate sees them. The
     // toxic poison is already on (above, in the damage loop). Deck-gated inert; adds counters only, no re-find needed.
     FireCombatDamageProliferate(state, active, damaging_idx);
+
+    // P1b: Trygon Predator / Deus of Calamity / Sword of Sinew and Steel -- the typed destroy-target combat triggers
+    // (FireCombatDamageDestroy, SpellEffects.h; the searched combat-time destroy pin). Every other deck: one lookup per
+    // connector. A destroy can remove a permanent, so the connectors are re-found after it.
+    FireCombatDamageDestroy(state, active, damaging_idx, damaging_pw);
+    if (stable) { RefindCombatSources(state, active, damaging_idx, damaging_id); }
 
     // Neheb, the Worthy: "Whenever Neheb deals combat damage to a player, each player discards a
     // card." Fired here, after damage, off the same damaging_idx list Goblin Lackey uses -- so it
