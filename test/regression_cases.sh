@@ -69,6 +69,7 @@ declare -A DECK_FILE=(
   [dragons]=decks/Dragons/Dragons.cod
   [firebreathing]=decks/Firebreathing/Firebreathing.cod
   [cipher]=decks/Cipher/Cipher.cod
+  [panglacial]="decks/Panglacial Ramp/Panglacial Ramp.cod"
   [breaching]="decks/Breaching Dragonstorm/Breaching Dragonstorm.cod"
   [critter]="decks/Critter Lifegain/Critter Lifegain.cod"
   [lhc]="decks/Lifegain Heliod Combo/Lifegain Heliod Combo.cod"
@@ -158,6 +159,7 @@ declare -A DECK_PROF=(
   [dragons]=decks/Dragons/Dragons.profile.json
   [firebreathing]=decks/Firebreathing/Firebreathing.profile.json
   [cipher]=decks/Cipher/Cipher.profile.json
+  [panglacial]="decks/Panglacial Ramp/Panglacial Ramp.profile.json"
   [breaching]="decks/Breaching Dragonstorm/Breaching Dragonstorm.profile.json"
   [critter]="decks/Critter Lifegain/Critter Lifegain.profile.json"
   [lhc]="decks/Lifegain Heliod Combo/Lifegain Heliod Combo.profile.json"
@@ -634,6 +636,11 @@ SMOKE_CASES=(
   "cipher 0 1001 1000 0"
   "cipher 3 1001   30 10"
   "cipher 5 1001   30 20"
+  # Panglacial Ramp: the heaviest entry so far (~150 core-s/game until its keep table exists: 80-90% is mulligan
+  # bottoming), so half of Cipher's and Beasts' counts.
+  "panglacial 0 1001 1000 0"
+  "panglacial 3 1001   12 10"
+  "panglacial 5 1001   12 20"
   # breaching: BreachingDragonstorm -- Temur cascade/free-cast combo (double sac-land burst into
   # Wanderer/Creative Technique chains; wins ~T3.5, 62% T3 at converged budgets). Pooled-probe
   # 2026-09-03 vs dragonstorm as in-batch anchor: d0 ~0.007 ms/game, d3 b10 ~0.38 s/game,
@@ -749,6 +756,7 @@ SMOKE_CASES=(
   "dragons2hg 5  1001    50 20"
   "firebreathing2hg 5 1001 25 20"
   "cipher2hg 5 1001 10 20"
+  "panglacial2hg 5 1001 5 20"
   "breaching2hg 5  1001    50 20"
   "critter2hg 5  1001    50 80"
   "lhc2hg     5  1001    50 20"
@@ -1535,6 +1543,11 @@ REGRESSION_CASES=(
   # 2e6 cap), so only four blocks passed at either depth. 30017: d3 28 s, d5 21 s in total. Disjoint from overnight.
   "cipher 3 30017   2 0"
   "cipher 5 30017   2 0"
+  # Panglacial Ramp baseline entry sample (see SMOKE; no keep table yet).
+  "panglacial 0 2002 1000 0"
+  "panglacial 3 2002   25 10"
+  "panglacial 5 2002   25 20"
+  "panglacial 5 3003   25 20"
   # breaching: kitty-shaped two-seed sweep at reduced counts (~0.38/0.56 s/game at the gate
   # budgets => ~7 min ST added, pools inside the existing makespan).
   "breaching 0 2002 1000 0"
@@ -1584,6 +1597,8 @@ REGRESSION_CASES=(
   "firebreathing2hg 5 2002 50 20"
   "cipher2hg 5 2002 25 20"
   "cipher2hg 5 3003 25 20"
+  "panglacial2hg 5 2002 12 20"
+  "panglacial2hg 5 3003 12 20"
   # pd2hg: see the pd SMOKE block (a 2HG-relevant deck).
   "pd2hg      5  2002    75 20"
   # fluctuator: gate budgets at both seeds (~14 core-min). See the SMOKE block for measured costs.
@@ -2583,6 +2598,19 @@ OVERNIGHT_CASES=(
   # Cipher unlimited backstop: see the regression block for the screen. d3 16 s, d5 15 s for two games.
   "cipher 3 30057   2 0"
   "cipher 5 30021   2 0"
+  # Panglacial Ramp overnight ENTRY set (no exhaustive keep table yet).
+  "panglacial 0 4004 2000 0"
+  "panglacial 0 6006 2000 0"
+  "panglacial 0 8008 2000 0"
+  "panglacial 0 10010 2000 0"
+  "panglacial 3 4004 100 10"
+  "panglacial 3 5005 100 10"
+  "panglacial 3 6006 100 10"
+  "panglacial 3 7007 100 10"
+  "panglacial 5 4004 100 20"
+  "panglacial 5 5005 100 20"
+  "panglacial 5 6006 100 20"
+  "panglacial 5 7007 100 20"
   # breaching: kitty-shaped 4-seed sweep at 2x gate budgets. Probed at the ACTUAL overnight
   # budgets 2026-09-03: d3 b20 ~0.43 s/game, d5 b40 ~0.60 s/game (the deck's search plateaus at
   # d3, so 2x budget costs almost nothing over the gates) => ~2.1 core-hours added. Counts obey
@@ -2812,6 +2840,10 @@ OVERNIGHT_CASES=(
   "cipher2hg 5 5005 50 20"
   "cipher2hg 5 6006 50 20"
   "cipher2hg 5 7007 50 20"
+  "panglacial2hg 5 4004 20 20"
+  "panglacial2hg 5 5005 20 20"
+  "panglacial2hg 5 6006 20 20"
+  "panglacial2hg 5 7007 20 20"
   # pirates2hg: angels2hg's shape (150 against the deck's own 500-game d5 rows, b40).
   "pirates2hg 5  4004   150 20"
   "pirates2hg 5  5005   150 20"

@@ -34,8 +34,7 @@ the Deathless, with Panglacial Wurms cast from the library during a search. The 
   least one Panglacial Wurm during the search (`LibrarySearchOffMainBank`, searched; human play is asked). A plain crack on
   that turn is not offered. A fetchland already in play is cracked at our own end step unless `MTG_PANGLACIAL_CARRY_FETCH`
   (default off) keeps it.
-- Cultivate and Kodama's Reach are not folded as twins, because "Arcane" is part of a card's identity. This costs search
-  time only.
+- Cultivate and Kodama's Reach are searched as one spell (`PlanIdentityFold`): no card of the deck splices onto Arcane.
 - Arbor Elf style untappers together with Wake would still project the extra mana as any colour. No list holds both.
 
 ## State
