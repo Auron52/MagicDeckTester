@@ -149,6 +149,8 @@ public:
 
     // Does this deck WISH (fetch from outside the game)? Gates whether the sideboard is dealt as a
     // real per-game zone at all. Mainboard only -- a wish in the sideboard could never be cast.
+    // A spell wish (wish_from_sideboard: Living Wish, Cunning Wish) or a loyalty wish (W0-5: Karn, the Great
+    // Creator's -2, wish_artifact_or_own_exile).
     static bool DeckWishesFromSideboard(const Decklist& deck);
 
     // Aether Vial's charge ceiling: the deck's most common creature mana value, or 0 if the deck
