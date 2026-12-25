@@ -276,6 +276,7 @@ EotKind EotKindOf(const CardDefinition* d)
     if (d == nullptr) { return EotKind::None; }
     if (IsInstantDraw(d) || EotVariableDrawCard(*d)) { return EotKind::Draw; }
     if (IsInstantTutor(d)) { return EotKind::Tutor; }
+    // A printed {X} instant is W3-X's (XSpellWindow.inc: the X families, X searched); these rows resolve a fixed cast.
     if (d->card.IsInstant() && !d->card.IsCreature() && !d->card.m_mana_cost.has_x && EotOwnResolveCard(*d))
     { return EotKind::Resolve; }
     return EotKind::None;

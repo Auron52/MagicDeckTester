@@ -76,6 +76,7 @@ bool IsInstantBurn(const CardDefinition* d)
 {
     if (d == nullptr || !d->card.IsInstant()) { return false; }
     if (d->params.boros_charm_modal) { return true; }
+    // A printed {X} is W3-X's XBurnOptions (XSpellWindow.inc: X is a searched axis there); this menu prices a FIXED amount.
     if (d->tmpl != CardTemplate::DirectDamage || d->card.m_mana_cost.has_x || d->params.damage_divided) { return false; }
     // W3-EOT light-up [W1-3]: Ire of Kaminari's amount is read on resolution (DynamicBurnAmount: the Arcane cards in the
     // CASTER's graveyard); BurnOptions prices it from our own state. Skred / Consuming Corruption share the helper but
@@ -2744,6 +2745,7 @@ bool IsInstantDraw(const CardDefinition* d)
 {
     if (d == nullptr || !d->card.IsInstant() || d->card.IsCreature()) { return false; }
     const CardParams& p = d->params;
+    // A printed {X} draw is W3-X's XDrawOptions (XSpellWindow.inc); this classifier casts a FIXED draw.
     if (d->tmpl != CardTemplate::DrawSpell || p.draw <= 0 || d->card.m_mana_cost.has_x) { return false; }
     return p.targeting == Targeting::None && p.cast_scry == 0 && p.cast_reorder == 0 && !p.stages_cards
         && !p.expressive_iteration && p.opp_may_take_damage_instead_of_draw == 0 && !p.counters_target_spell_to_hand
@@ -2823,7 +2825,10 @@ bool CastOwnInstantPay(GameState& g, int hn, const ManaCost& cost, const std::ve
 // RESOLVING it (the option's `resolve_own`: skipped when the active side counters it, WP-C3), with its resolution
 // choice searched (a human responder: asked, HumanResolutionScope). The card comes back off the graveyard first:
 // the resolution puts it there itself (EffectHandler::Resolve), exactly as the one-step cast always did.
-void CastOwnInstant(GameState& g, int hn, bool human)
+// W3-X: `untap_pin` = the searched untap set of an untap-on-resolve instant (Frantic Search: StackEntry::untap_pin, the
+// resolver's own axis; XSpellWindow.inc EotUntapVariants); `flashback` = cast from the graveyard with flashback (the
+// entry exiles it on resolution: XSpellWindow.inc FlashbackOwnOptions). Both default to the old resolution exactly.
+void CastOwnInstant(GameState& g, int hn, bool human, int untap_pin = 0, bool flashback = false)
 {
     const HumanResolutionScope human_scope(human);
     Player& me = g.players[0];
@@ -2835,6 +2840,8 @@ void CastOwnInstant(GameState& g, int hn, bool human)
     e.type = StackEntry::EntryType::Spell;
     e.source = *it;
     e.controller_index = 0;
+    e.untap_pin = static_cast<std::int8_t>(untap_pin);   // W3-X (P22's duel closure)
+    e.cast_with_flashback = flashback;                   // W3-X (R7's end-step flashback)
     me.graveyard.erase(std::next(it).base());
     const CardParams& p = d->params;
     if (IsInstantTutor(d))
@@ -2946,10 +2953,16 @@ void CastOwnInstant(GameState& g, int hn, bool human)
                 };
                 DigChooser* const saved = g_play_dig_chooser;
                 const int saved_pin = g_scripted_putback_choice;
+                // W3-X (E53): a DISCARD put-back (post_draw_discard: Frantic Search, Careful Study) asks the human's
+                // discard chooser BEFORE the dig chooser (ResolvePutBackFromHand), so the OwnerChoose answer would be
+                // asked again and could be overridden. Held off for this resolution: the pinned dig chooser binds.
+                auto* const saved_discard = g_play_discard_chooser;
+                g_play_discard_chooser = nullptr;
                 g_play_dig_chooser = &pin;
                 g_scripted_putback_choice = -1;
                 (void)EffectHandler::Resolve(h, e, *d);
                 g_play_dig_chooser = saved;
+                g_play_discard_chooser = saved_discard;
                 g_scripted_putback_choice = saved_pin;
             };
             duelresp::OwnerChoice oc;
@@ -2995,6 +3008,11 @@ void CastOwnInstant(GameState& g, int hn, bool human)
     // other resolution is exactly the plain resolve.
     EotResolveOwnInstant(g, e, *d);
 }
+
+// W3-X (XSpellWindow.inc, included below): Frantic Search's untap-set variants and its after-cast window bit.
+void EotUntapVariants(const GameState& own, const GameState& after, const Option& o, int hn, bool human,
+                      const CardDefinition& d, std::vector<Option>& out);
+bool EotUntapAfterCast(const GameState& own, const CardDefinition* d);
 
 void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, const std::vector<int>& gone,
                       std::vector<Option>& out)
@@ -3085,7 +3103,10 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
         }
         // (b) Our own-state instants at the end step (W3-EOT: the classifier EotKindOf -- instant draws, tutors and the
         // per-card hook rows; OwnInstantWindow.inc).
-        if (end && EotKindOf(d) != EotKind::None && first_of(h.m_name.str()))
+        // W3-X: an untap-on-resolve instant (Frantic Search) also after a cast while we hold a counter (the Rewind chain:
+        // EotUntapAfterCast, a window statement).
+        if ((end || (c.window == Window::AfterCast && EotUntapAfterCast(own, d))) && EotKindOf(d) != EotKind::None
+            && first_of(h.m_name.str()))
         {
             const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);   // WP-C1: the caster's reducers
             if (CanPayLive(own, unusable, cost))
@@ -3105,7 +3126,10 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                     o.pay = Committed(body);
                     o.resolve_own = [hn, human](GameState& g) { CastOwnInstant(g, hn, human); };
                     o.pay_active = TapProjections(TapsOf(own, after));
-                    out.push_back(std::move(o));
+                    // W3-X (P22's duel closure): an untap-on-resolve instant's untap set is a searched variant, applied
+                    // to our lands and to their projections in X's state (XSpellWindow.inc EotUntapVariants).
+                    if (d->params.untap_lands_on_resolve > 0) { EotUntapVariants(own, after, o, hn, human, *d, out); }
+                    else { out.push_back(std::move(o)); }
                 }
             }
         }
@@ -3402,6 +3426,9 @@ unsigned OwnActionWindows(const GameState& own)
     }
     return m | EotWindows(own);   // W3-EOT: the classifier's instants (end step) and the flash family (after attackers, end)
 }
+
+// W3-X: the end-of-turn X spells and the own-instant families (section 6c, its own file); the re-priority menu.
+#include "XSpellWindow.inc"
 
 // The windows our counters may need during the other side's coming turn.
 unsigned CounterWindows(const GameState& own)
@@ -3960,7 +3987,8 @@ unsigned Windows(const GameState& own)
         { m |= WindowBit(Window::DrawStep) | WindowBit(Window::BeginCombat) | WindowBit(Window::AfterCast) | aa | ab; break; }
     }
     return m | CounterWindows(own) | OwnActionWindows(own) | ModalWindows(own)   // WP10d, WP-C2, P4
-             | OffTurnWindows(own);                                         // W3-OFF
+             | OffTurnWindows(own)                                          // W3-OFF
+             | XSpellWindows(own);                                          // W3-X
 }
 
 void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
@@ -3981,6 +4009,7 @@ void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
     OwnActionOptions(c, unusable, Gone(*c.active, *c.owner), out);   // WP-C2
     ModalOptions(c, unusable, Gone(*c.active, *c.owner), out);   // P4: the modal spells (section 7)
     OffTurnMenu(c, unusable, out);   // W3-OFF: off-turn instant removal and activations (section 7)
+    XSpellOptions(c, unusable, Gone(*c.active, *c.owner), out);   // W3-X: X spells + own-instant families (section 6c)
     // Combat on the active turn reads the responder's projected permanents (player 1 here).
     // The responder's own state replays costs AFTER that turn, so an until-end-of-turn bonus there
     // would survive into its next turn. Prowess belongs on the live projection at CAST time, even
@@ -4441,6 +4470,10 @@ void ExchangeMenu(const duelresp::ExchangeCtx& c, std::vector<duelresp::Option>&
     const std::vector<int> none;
     const std::vector<int> unusable = x_holds ? none : Unusable(X, own);
     const std::vector<int> gone = x_holds ? none : Gone(X, own);
+    // W3-X (E52): RE-PRIORITY after an own option resolved -- the responder's own-action families on this node's tracked
+    // state when nothing is left above the window's object (XSpellWindow.inc OwnActionsAtRepriority; closes the
+    // "non-counter options are not offered deeper" gap stated above for those families).
+    if (!x_holds) { OwnActionsAtRepriority(c, out); }
     auto other_pays = [&c](int n) { return c.other_can_pay && c.other_can_pay(n); };
     // The exact payment for both holders (duel sweep 2 N1/N2, extended to the W3-R3 exchange menu at integration): the
     // flat pool's colour optimism is never the answer by itself.

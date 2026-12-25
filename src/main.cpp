@@ -1754,11 +1754,12 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                 // W1-10 PERPLEX: "counter unless its controller discards their hand" -- the two
                 // twins differ only in Action::remand_discard (we discard and X resolves, or we
                 // let X be countered to the graveyard).
+                // (W3-X: the discard twin is tested FIRST -- RemandXResolves now reads it as resolving too.)
                 tag += " + " + a.remand_by.str() + " on it "
-                    + (RemandXResolves(a)   // P24 / E42 (integration: the port's `xd` never existed here)
-                        ? "(can't be countered: it resolves)"
-                        : (a.remand_discard != 0 ? "(discard your hand: it resolves)"
-                                                 : "(countered to graveyard)"));
+                    + (a.remand_discard != 0 ? "(discard your hand: it resolves)"
+                       : RemandXResolves(a)   // P24 / E42 (integration: the port's `xd` never existed here)
+                           ? "(can't be countered: it resolves)"
+                           : "(countered to graveyard)");
             }
             else if (rider != nullptr && rider->params.counters_target_spell_to_graveyard)
             {
