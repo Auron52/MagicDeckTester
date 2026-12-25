@@ -343,3 +343,148 @@ TEST_CASE("W3-R9 PriorityAsk decor: object 0 named or left out of a step window;
     }
     (void)xc;
 }
+
+// ---- R9b ---------------------------------------------------------------------------------------------------------------
+
+namespace
+{
+// A Brainstorm-shaped responder option: its resolve_own makes ONE resolution choice in Y's own state (OwnerChoose, n =
+// `gains.size()`): candidate i adds gains[i] life (standing in for "which cards go back": what the window's leaf reads).
+// `second` adds a second choice after the first (a cycling scry, then Cyclone's free cast).
+Option PutBack(const std::vector<int>& gains, const std::vector<int>& second = {})
+{
+    Option o;
+    o.label = "Brainstorm";
+    o.resolve_own = [gains, second](GameState& g)
+    {
+        duelresp::OwnerChoice oc;
+        oc.what = "Brainstorm put-back";
+        oc.n = static_cast<int>(gains.size());
+        oc.apply = [gains](GameState& h, int i) { h.players[0].life += gains[static_cast<std::size_t>(i)]; };
+        oc.describe = [](int i) { return "put back #" + std::to_string(i); };
+        const int k = duelresp::OwnerChoose(g, oc);
+        oc.apply(g, k);
+        if (second.empty()) { return; }
+        duelresp::OwnerChoice o2;
+        o2.what = "free cast";
+        o2.n = static_cast<int>(second.size());
+        o2.describe = [](int i) { return i == 0 ? std::string("cast it") : std::string("decline"); };
+        const int k2 = duelresp::OwnerChoose(g, o2);
+        g.players[0].life += second[static_cast<std::size_t>(k2)];
+    };
+    return o;
+}
+// The leaf reads Y's tracked state (its life): only the resolution choice decides it.
+FovScore YLife(const GameState&, const GameState* y, const ex::Node&)
+{
+    FovScore f;
+    f.leaf.life = y != nullptr ? y->players[0].life : 0;
+    return f;
+}
+}  // namespace
+
+TEST_CASE("W3-R9b a put-back that matters only to the window is FOUND: the responder's choice is a searched choice node")
+{
+    HSpace sp;
+    sp.ys = { PutBack({ 0, 1, 5 }) };
+    sp.answers.push_back({});
+    sp.leaf_fn = YLife;
+    ex::Exchange xc(sp, ex::Limits::Uncapped());   // every wave: the unlimited budget's tree
+    const GameState x = Fresh();
+    const GameState y = Fresh();
+    const ex::Result r = xc.Search(x, &y, ex::RootNode());
+    REQUIRE(r.cands.size() == 2);
+    CHECK(r.vals[0].leaf.life == 20);   // pass
+    // Before R9b the window's search took candidate 0 (+0): Brainstorm tied pass and pass won the tie.
+    CHECK(r.vals[1].leaf.life == 25);
+    CHECK(r.best == 1);
+    REQUIRE_FALSE(r.pv[1].empty());
+    CHECK(r.pv[1].back() == 2);         // the put-back found below Brainstorm
+
+    // The real path: the choice node is Y's, with the provider's candidates and labels.
+    GameState rx = x, ry = y;
+    ex::Node n = ex::RootNode();
+    xc.Apply(rx, &ry, n, Act(0));
+    xc.Forward(rx, &ry, n);
+    REQUIRE(n.pend.kind == ex::Pending::Kind::Own);
+    CHECK(ex::Decider(n) == 1);
+    const std::vector<ex::Cand> cs = xc.Cands(rx, &ry, n);
+    REQUIRE(cs.size() == 3);
+    CHECK(cs[2].label == "put back #2");
+    xc.Apply(rx, &ry, n, cs[2]);
+    xc.Forward(rx, &ry, n);
+    CHECK(n.leaf);
+    CHECK(ry.players[0].life == 25);
+
+    // The queued Y-side op REPLAYS the pick even where another chooser is installed (the real application's searched
+    // OwnerPick, a reconstruction of Y's state): applied to Y's real state it gives the exchange's state.
+    GameState yreal = y;
+    const duelresp::OwnerChooser always0 = [](const GameState&, const duelresp::OwnerChoice&) { return 0; };
+    {
+        const duelresp::OwnerChooserScope scope(&always0);
+        for (const ex::YOp& op : n.yops) { sp.ApplyOwner(yreal, op); }
+    }
+    CHECK(yreal.players[0].life == 25);
+}
+
+TEST_CASE("W3-R9b two resolution choices in one resolve_own are two choice nodes, replayed in order")
+{
+    HSpace sp;
+    sp.ys = { PutBack({ 0, 3 }, { 10, 0 }) };   // the put-back, then "cast it" (+10) / "decline"
+    sp.answers.push_back({});
+    sp.leaf_fn = YLife;
+    ex::Exchange xc(sp, ex::Limits::Uncapped());
+    GameState x = Fresh(), y = Fresh();
+    ex::Node n = ex::RootNode();
+    xc.Apply(x, &y, n, Act(0));
+    xc.Forward(x, &y, n);
+    REQUIRE(n.pend.kind == ex::Pending::Kind::Own);
+    CHECK(n.pend.own_what == "Brainstorm put-back");
+    xc.Apply(x, &y, n, xc.Cands(x, &y, n)[1]);
+    REQUIRE(n.pend.kind == ex::Pending::Kind::Own);   // the second choice, after the first pick
+    CHECK(n.pend.own_what == "free cast");
+    CHECK(n.pend.own_picks == std::vector<int>{ 1 });
+    xc.Apply(x, &y, n, xc.Cands(x, &y, n)[0]);
+    xc.Forward(x, &y, n);
+    CHECK(n.leaf);
+    CHECK(y.players[0].life == 20 + 3 + 10);
+    const ex::Result r = xc.Search(Fresh(), &y, ex::RootNode());
+    (void)r;
+}
+
+TEST_CASE("W3-R9b untracked (cap 2): no choice node -- the legacy owner op, decided later by the driver")
+{
+    HSpace sp;
+    sp.ys = { PutBack({ 0, 1, 5 }) };
+    sp.answers.push_back({});
+    ex::Exchange xc(sp, ex::Limits::Cap2());
+    GameState x = Fresh();
+    ex::Node n = ex::RootNode();
+    xc.Apply(x, nullptr, n, Act(0));
+    xc.Forward(x, nullptr, n);
+    CHECK(n.leaf);
+    REQUIRE_FALSE(n.yops.empty());
+    CHECK(n.yops.back().kind == ex::YOp::Kind::ResolveOwn);
+}
+
+TEST_CASE("W3-R9b a HUMAN responder's resolution choice is asked as duel_owner_choice inside the exchange")
+{
+    HSpace sp;
+    sp.ys = { PutBack({ 0, 1, 5 }) };
+    sp.answers.push_back({});
+    ex::Exchange xc(sp, ex::Limits::Uncapped());
+    GameState x = Fresh(), y = Fresh();
+    ex::Node n = ex::RootNode();
+    xc.Apply(x, &y, n, Act(0));
+    xc.Forward(x, &y, n);
+    REQUIRE(n.pend.kind == ex::Pending::Kind::Own);
+    const std::vector<ex::Cand> cs = xc.Cands(x, &y, n);
+    StubHuman h;
+    h.picks = { 1 };
+    CHECK(ex::AskHumanAt(xc, h, duelhook::Window::EndStep, x, &y, n, cs, 1, ex::AskDecor{}) == 1);
+    REQUIRE(h.types.size() == 1);
+    CHECK(h.types[0] == "duel_owner_choice");
+    CHECK(h.labels[0][1] == "put back #1");
+    const nlohmann::json j = nlohmann::json::parse("{" + h.extras[0] + "}");
+    CHECK(j.at("choice") == "Brainstorm put-back");
+}

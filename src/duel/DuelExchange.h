@@ -136,15 +136,24 @@ struct YOp
 // A choice node in progress (3.5 / follow-ups).
 struct Pending
 {
-    enum class Kind : std::uint8_t { None, Res, Follow };
+    // W3-R9 / R9b: Own = THE RESPONDER'S OWN RESOLUTION CHOICE (duelresp::OwnerChoose inside the resolving object's
+    // resolve_own: Brainstorm's put-back, Long-Term Plans' card, a cycling scry, Cyclone's free cast). Opened only when
+    // the exchange tracks Y's state (Limits::track_owner): a probe runs resolve_own on a copy of Y's state with the picks
+    // so far scripted and records the next OwnerChoose that has a choice (n > 1); each one is a choice node of Y. The
+    // object's Res choices (rc / picks, all made) are carried along, so FinishResolve applies both.
+    enum class Kind : std::uint8_t { None, Res, Follow, Own };
     Kind kind = Kind::None;
     int decider = -1;                                    // 0 = X, 1 = Y
-    ExObj obj;                                           // the object resolving (Res) / that resolved (Follow)
+    ExObj obj;                                           // the object resolving (Res, Own) / that resolved (Follow)
     std::shared_ptr<const std::vector<ResChoice>> rc;    // Res: its choices, made in order
     std::size_t rc_at = 0;                               // Res: the choice this node makes
     std::vector<int> picks;                              // Res: the candidates picked so far
     std::shared_ptr<const std::vector<Option>> follow;   // Follow: the follow-up options
     bool may = true;                                     // Follow: "decline" is candidate 0
+    std::vector<int> own_picks;                          // Own: the responder's resolution picks made so far, in order
+    int own_n = 0;                                       // Own: the candidates of the choice this node makes
+    std::string own_what;                                // Own: what it decides (OwnerChoice::what)
+    std::function<std::string(int)> own_describe;        // Own: candidate i, for a human and the log
     int N() const;                                       // the candidates at this node
 };
 
@@ -286,6 +295,10 @@ private:
     void ResolveTop(GameState& x, GameState* y, Node& n);
     void BeginResolve(GameState& x, GameState* y, Node& n, const ExObj& top);
     void FinishResolve(GameState& x, GameState* y, Node& n, const ExObj& top, const Pending* choices);
+    // W3-R9 / R9b: the responder's own resolution choices of `top` (Pending::Own) before FinishResolve, or FinishResolve.
+    void OwnOrFinish(GameState& x, GameState* y, Node& n, const ExObj& top, const Pending* res);
+    bool ProbeOwn(const GameState& y, const ExObj& top, const Pending* res, const std::vector<int>& prefix,
+                  Pending& out) const;
     void ApplyChoice(GameState& x, GameState* y, Node& n, int i);
     void LeaveStack(GameState& x, GameState* y, Node& n, const ExObj& o, int dest);
     void AfterResolution(GameState& x, GameState* y, Node& n);
@@ -347,6 +360,7 @@ HumanAsk PriorityAsk(duelhook::Window w, const Node& n, const std::vector<Cand>&
 //                                           payment, else "duel_res_choice"
 //   a follow-up choice (Pending::Follow) -> "duel_follow_up" (Gearhulk's trigger target / free recast, Snapcaster's
 //                                           graveyard target, a Chain Lightning copy-back: the candidates + "decline")
+//   the responder's own resolution choice (Pending::Own, R9b) -> "duel_owner_choice" (the existing type)
 const char* AskTypeAt(const Node& n);
 // ONE REAL DECISION of a HUMAN decider (`asked`: 0 = X, 1 = Y) at `n`, where `cands` = ex.Cands(x, y, n) on the real
 // path's states. Never asked with fewer than two candidates (the auto-pass: pass is the only legal action; returns 0).

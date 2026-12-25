@@ -237,6 +237,9 @@ inline Option::Obj ObjOf(const Option& o)
 //     the responder's engine, scored as the Force of Vigor pitch is; memoised for the turn, so every reconstruction
 //     agrees with the real one);
 //   * a human responder is asked (decision type duel_owner_choice);
+//   * W3-R9 / R9b: INSIDE A WINDOW'S EXCHANGE (Y's state tracked) each such choice of a resolving object's resolve_own is
+//     a CHOICE NODE of Y (DuelExchange.h Pending::Own): searched there (a human asked there), and the queued owner op
+//     replays the picks scripted, so the real application and every reconstruction agree without asking again;
 //   * with no chooser installed -- the menu's own dry run (which only learns what the action taps) and the window
 //     scorer's forecast (FovForecast: the leaf's playout, beyond the window search's horizon) -- candidate 0, the
 //     provider's default, is the playout policy.
