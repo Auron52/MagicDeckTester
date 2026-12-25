@@ -8528,6 +8528,118 @@
    }
   },
   {
+   "name": "Starstorm",
+   "mana_cost": "{X}{R}{R}",
+   "types": ["Instant"],
+   "subtypes": [],
+   "keywords": ["Cycling"],
+   "oracle_text": "Starstorm deals X damage to each creature.\nCycling {3} ({3}, Discard this card: Draw a card.) [W1-6 (control batch 5). x_damage_all_creatures: the SYMMETRIC Pyroclasm sweep (PerformDamageAllCreatures, both worlds lockstep: EffectHandler + apply_one) with the amount = the cast's X: marked damage to every creature on BOTH sides, indestructible respected, deaths in a second pass. X is a SEARCHED cast axis over the legal range (a dedicated {X} branch in CollectActions, Rolling Earthquake's shape; GenericProvider::XCandidates returns every X 1..max for this param -- the max-X rule is wrong for a sweeper: X decides which of OUR creatures survive and what mana is left). X = 0 deals no damage and is offered only in unpruned / human play (a sound fold). GOLDFISH: outcome-inert for the clock (spawns never attack or block); its goldfish value is cycling (cycling_cost {3}, the shared cycle route). DEFERRED: casting it in our upkeep with Braid of Fire's mana is P21's upkeep window; the opponent's-turn windows (after attackers / blockers / end step) need the W3 {X}-sweeper responder family (W3-X).]",
+   "template": "custom",
+   "parameters": {
+    "x_damage_all_creatures": true,
+    "cycling_cost": "{3}"
+   }
+  },
+  {
+   "name": "Impulse",
+   "mana_cost": "{1}{U}",
+   "types": ["Instant"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order. [W1-6 (control batch 5). cast_dig_count 4 + cast_dig_types [\"Card\"] + cast_dig_mandatory: the shared CAST look-take dig (PerformLookTakeDig, EffectHandler + apply_one lockstep) with Sea Gate Oracle's MANDATORY take (never nothing: an empty provider ranking falls back to the legal set; same-name looks fold, FoldSameNameDigRanks -- a sound identity fold). The pick is the SEARCHED cast-dig axis (every legal pick, no width cap). Fewer than four cards: look at all, still take one. 'In any order' -> look order: the bottom order is unobservable unless the library is drawn down to these cards (an identity fold, disclosed). DEFERRED: the upkeep cast with Braid of Fire's mana is P21's window; the opponent's end-step cast needs the W3 own-instant window.]",
+   "template": "custom",
+   "parameters": {
+    "cast_dig_count": 4,
+    "cast_dig_types": ["Card"],
+    "cast_dig_mandatory": true
+   }
+  },
+  {
+   "name": "Sphinx's Revelation",
+   "mana_cost": "{X}{W}{U}{U}",
+   "types": ["Instant"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "You gain X life and draw X cards. [W1-6 (control batch 5). All clauses modelled. draw_x template, caster only (no target): one shared resolver (PerformDrawXSpell, all three draw_x call sites) gains X life (draw_x_gain_life_x) then draws X (PerformDrawX; an over-draw loses, so the X candidates are capped at the library). X is SEARCHED (DrawXCandidates' self set; every X under MTG_UNPRUNED); the human picks X in the x_value decision. DEFERRED: the duel's opponent-end-step cast needs the W3 X-instant window (W3-X).]",
+   "template": "draw_x",
+   "parameters": {
+    "draw_x_gain_life_x": true
+   }
+  },
+  {
+   "name": "Comet Storm",
+   "mana_cost": "{X}{R}{R}",
+   "types": ["Instant"],
+   "subtypes": [],
+   "keywords": ["Multikicker"],
+   "oracle_text": "Multikicker {1} (You may pay an additional {1} any number of times as you cast this spell.)\nChoose any target, then choose another target for each time this spell was kicked. Comet Storm deals X damage to each of them. [W1-6 (control batch 5). An {X} DirectDamage with multikicker_cost {1} (the synthesized 'Comet Storm (Kicked xK)' faces, kick_count on the cast) and multikick_extra_targets: the kicked cast names K+1 DISTINCT targets, a SEARCHED target set on the cast (pin 'CS<t0>,<t1>,...' in the cast's tutor_target: -1 = the first opposing face, -2 = the second opposing head in 2HG, otherwise a creature / planeswalker card number), every set drawn from identity classes (interchangeable permanents folded), no width cap; X damage to each through ONE shared resolver (PerformMultiTargetXDamage, executor + rollout lockstep), deaths in a second pass; targets illegal on resolution are skipped (CR 608.2b). Own face / own permanents are never offered (a sound dominance fold: nothing in the pool rewards damaging our own side). Kicks K are searched up to one less than the number of distinct legal targets (a kick with no new target is illegal). 1-head GOLDFISH: K = 0 is what remains when the opponent's face is the only target. Mana value on the stack is X + 2, kicks excluded (CR 202.3, E19). DEFERRED: the opponent's-turn windows need the W3 {X}-burn responder family (W3-X).]",
+   "template": "direct_damage",
+   "parameters": {
+    "damage": 0,
+    "targeting": "any",
+    "multikicker_cost": "{1}",
+    "multikick_extra_targets": true
+   }
+  },
+  {
+   "name": "Karn's Bastion",
+   "mana_cost": "",
+   "types": ["Land"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{T}: Add {C}.\n{4}, {T}: Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.) [W1-6 (control batch 5). Both abilities modelled. Mana: produces C. PROLIFERATE ({4},{T}; PermAbilityMode::TapProliferate, tap_proliferate_cost): CR 701.34 through the shared Bloated Contaminator primitives (ProliferateCandidates / ProliferateMenu / ApplyProliferate, the subset picked by the shared ChooseProliferateSubset) -- every permanent (either side) and player with a counter is a candidate; each chosen one gets one more counter of EACH kind it has. WHICH ones is SEARCHED: one activation variant per ProliferateMenu rank (identity-folded), collapsed to the dominant subset only when every candidate holds proven-beneficial kinds (DecisionProvider::ProliferateCollapse; MTG_UNPRUNE=proliferate restores the menu). Not offered when nothing has a counter (a sound fold: proliferate with no candidate does nothing). Braid of Fire's age counters are proven-beneficial (E50: more {R} at each later upkeep). Activated in our main phases. HUMAN PLAY: every candidate and subset (the multi-pick). DEFERRED: activation in our upkeep with Braid's mana is P21's upkeep window; at the opponent's end step it needs the W3 own-instant window.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": ["C"],
+    "tap_proliferate_cost": "{4}"
+   }
+  },
+  {
+   "name": "Drown in Dreams",
+   "mana_cost": "{X}{2}{U}",
+   "types": ["Instant"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n\u2022 Target player draws X cards.\n\u2022 Target player mills twice X cards. [W1-6 (control batch 5). All clauses modelled. MODAL X (P4 mode mask, choose exactly one): TargetPlayerDrawsX (PerformDrawX at us: an over-draw loses; at the opponent the forced draw, a deck-out kill) or TargetPlayerMillsX (modal_mill_x_multiplier 2: 2X cards, MillPlayerLibrary; at the opponent a deck-out on their next draw). Mode, target player and X are SEARCHED cast variants (a dedicated modal-X branch in CollectActions; X from the per-target candidate sets -- DrawXCandidates for the draw, MillXCandidates for the mill -- every X 0..max under MTG_UNPRUNED; the human picks X in the x_value decision). Self-mill is offered (not pruned). COMMANDER CLAUSE: inert by the rules -- no format here has a commander, so 'choose both' never applies (CR 903 only). DEFERRED: the duel's opponent-end-step cast needs the W3 X-instant window (W3-X).]",
+   "template": "custom",
+   "parameters": {
+    "modal_modes": ["TargetPlayerDrawsX", "TargetPlayerMillsX"],
+    "modal_choose_min": 1,
+    "modal_choose_max": 1,
+    "modal_mill_x_multiplier": 2
+   }
+  },
+  {
+   "name": "Expansion // Explosion",
+   "mana_cost": "{X}{U}{U}{R}{R}",
+   "types": ["Instant"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Expansion {U/R}{U/R}: Copy target instant or sorcery spell with mana value 4 or less. You may choose new targets for the copy.\n//\nExplosion {X}{U}{U}{R}{R}: Explosion deals X damage to any target. Target player draws X cards. [W1-6 (control batch 5). SPLIT CARD (CR 709), modelled like Commit // Memory: THIS entry is the physical card AND its EXPLOSION half (mana_cost / template are Explosion's, so every on-stack reader sees an Instant of mana value X+4); EXPANSION is its own entry (split_face_name). Off the stack the card's mana value is 6 (split_combined_mana_value, read through ZoneManaValue and by the exact-MV tutor filter, E48: Muddle the Mixture's MV-2 transmute cannot find it). EXPLOSION: an {X} DirectDamage at any target (the generic {X} DirectDamage route, multiplier 1) plus cast_draw_equals_x: after the damage, a player draws X (draw_target_player: a SEARCHED self/opponent axis, Stroke of Genius's -- the opponent only at the minimal deck-out X, MTG_UNPRUNED=xspell opens it; a self draw is capped at our library). EXPANSION: our-turn copy RIDER (see the Expansion entry). DEFERRED: casting Expansion on its own against an OPPONENT's spell, and every opponent's-turn cast of either half, need the W3 responder family (W3-X); the adventure-style standalone face cast (Action::split_face) is W3.]",
+   "template": "direct_damage",
+   "parameters": {
+    "damage": 0,
+    "targeting": "any",
+    "cast_draw_equals_x": true,
+    "draw_target_player": true,
+    "split_face_name": "Expansion",
+    "split_combined_mana_value": 6
+   }
+  },
+  {
+   "name": "Expansion",
+   "mana_cost": "{U/R}{U/R}",
+   "types": ["Instant"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Copy target instant or sorcery spell with mana value 4 or less. You may choose new targets for the copy. [W1-6 (control batch 5). The EXPANSION half of Expansion // Explosion (split_parent_name; never in a decklist). A P12 spell-copy PRODUCER (copy_target_spell_max_mv 4). OWN TURN: modelled as a SEARCHED copy RIDER on the cast of OUR instant or sorcery (Action::expansion_copies = how many Expansion // Explosion cards in hand are cast on it, 0..held; each pays {U/R}{U/R} with its hybrid choice, moves hand -> graveyard, counts as a cast and fires cast triggers); each resolves first and pushes ONE copy of the target spell (PushSpellCopies / the apply_one spell-copy block, one shared pin list), the copies resolve, then the original. The copy keeps X, kicks, modes (CR 707.10) and is not cast; it keeps the original's targets (new-target choice for the copy is the copied spell's own pin family where it has one). Eligible only when the target's stack mana value (printed + X; kicks excluded, CR 202.3) is 4 or less. A copy with no possible effect (Explosion at X = 0) is not offered (sound fold). DEFERRED (W3-X): Expansion cast against an OPPONENT's spell (copy their burn at a new target, copy their counterspell) needs the responder family.]",
+   "template": "custom",
+   "parameters": {
+    "copy_target_spell_max_mv": 4,
+    "split_parent_name": "Expansion // Explosion"
+   }
+  },
+  {
    "name": "Vexing Shusher",
    "mana_cost": "{R/G}{R/G}",
    "types": [

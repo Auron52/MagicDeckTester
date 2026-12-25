@@ -1193,6 +1193,25 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
                                          + " must name a card whose aftermath_face_name names it back");
             }
         }
+        // W1-6 SPLIT link (Expansion // Explosion): same two-way contract as the aftermath link above.
+        if (!ap.split_face_name.empty())
+        {
+            auto f = m_cards.find(ap.split_face_name);
+            if (f == m_cards.end() || f->second.params.split_parent_name != kv.first)
+            {
+                throw std::runtime_error("split_face_name \"" + ap.split_face_name + "\" of " + kv.first
+                                         + " must name a card whose split_parent_name names it back");
+            }
+        }
+        if (!ap.split_parent_name.empty())
+        {
+            auto f = m_cards.find(ap.split_parent_name);
+            if (f == m_cards.end() || f->second.params.split_face_name != kv.first)
+            {
+                throw std::runtime_error("split_parent_name \"" + ap.split_parent_name + "\" of " + kv.first
+                                         + " must name a card whose split_face_name names it back");
+            }
+        }
     }
     // P15 HUMILITY's ability-loss twins (CardDefinition::ability_loss_twin): every PERMANENT definition, a copy with
     // every param at its default, no keyword and no derived behaviour. A twin has no twin (idempotent), and points back
@@ -3854,6 +3873,23 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.deathtouch_min_other_snow         = params.value("deathtouch_min_other_snow", 0);
     p.cant_block                        = params.value("cant_block", false);
     p.aura_grants_cant_block            = params.value("aura_grants_cant_block", false);
+    // ---- W1-6 (control batch 5) ----
+    p.x_damage_all_creatures            = params.value("x_damage_all_creatures", false);
+    p.cast_dig_mandatory                = params.value("cast_dig_mandatory", false);
+    p.draw_x_gain_life_x                = params.value("draw_x_gain_life_x", false);
+    p.multikick_extra_targets           = params.value("multikick_extra_targets", false);
+    if (params.contains("tap_proliferate_cost"))
+        p.tap_proliferate_cost = ManaCostFromString(params["tap_proliferate_cost"].get<std::string>());
+    p.modal_mill_x_multiplier           = params.value("modal_mill_x_multiplier", 1);
+    if (p.modal_mill_x_multiplier < 1)
+        throw std::runtime_error("modal_mill_x_multiplier must be >= 1");
+    p.split_face_name                   = params.value("split_face_name", std::string{});
+    p.split_parent_name                 = params.value("split_parent_name", std::string{});
+    p.copy_target_spell_max_mv          = params.value("copy_target_spell_max_mv", -1);
+    p.cast_draw_equals_x                = params.value("cast_draw_equals_x", false);
+    // Braid of Fire (P21 owns the upkeep window; W1-6 reads it only for the E50 proliferate kind). A mana STRING
+    // ("R"), the colour added per age counter.
+    p.cumulative_upkeep_add_mana        = params.value("cumulative_upkeep_add_mana", std::string{});
 
     return p;
 }

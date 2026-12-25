@@ -6771,6 +6771,40 @@ struct CardParams
     int deathtouch_min_other_snow = 0;
     bool cant_block = false;
     bool aura_grants_cant_block = false;
+    // ---- W1-6 (control batch 5: Braid of Fire's resolvers) ----
+    //   x_damage_all_creatures: "deals X damage to each creature" (Starstorm) -- the symmetric Pyroclasm sweep
+    //     (PerformDamageAllCreatures) with the amount = the cast's chosen X. X is searched (XCandidates: every
+    //     X 1..max; X = 0 only in unpruned / human play).
+    //   cast_dig_mandatory: the CAST look-take dig must take one card (Impulse) -- Sea Gate Oracle's mandatory take,
+    //     same fallback and same-name fold, on the cast_dig route.
+    //   draw_x_gain_life_x: a draw_x spell that also gains X life before drawing (Sphinx's Revelation).
+    //   multikick_extra_targets: a multikicked {X} DirectDamage that names one more DISTINCT target per kick (Comet
+    //     Storm). The target set is a searched cast axis (pin "CS<t0>,<t1>,..." in Action::tutor_target).
+    //   tap_proliferate_cost: "{cost}, {T}: Proliferate" (Karn's Bastion) -- PermAbilityMode::TapProliferate.
+    //   modal_mill_x_multiplier: the "mills N*X cards" multiplier of a ModalMode::TargetPlayerMillsX mode (Drown in
+    //     Dreams: 2).
+    //   split_face_name / split_parent_name: a SPLIT card's second half (CR 709) cast from hand as its own entry
+    //     (Expansion // Explosion: the physical card is the Explosion half; "Expansion" is the other). Two-way link,
+    //     thrown at load like the aftermath link.
+    //   copy_target_spell_max_mv: "Copy target instant or sorcery spell with mana value N or less" (Expansion) -- a
+    //     P12 copy producer, modelled on our own turn as a searched copy RIDER on our instant / sorcery cast
+    //     (Action::expansion_copies).
+    //   cast_draw_equals_x: after its other effects the spell makes a player draw X (Explosion: "Target player draws
+    //     X cards"); the player is draw_target_player's searched self/opponent axis (Action::draw_target).
+    //   cumulative_upkeep_add_mana: Braid of Fire's "Cumulative upkeep -- Add {R}" (P21 consumes it for the upkeep
+    //     window). W1-6 reads it in ONE place: ProliferateCandBeneficial admits that permanent's "age" counters as a
+    //     proven-beneficial kind (E50). Declared here so both packages share the key; the P21 parse is identical.
+    bool x_damage_all_creatures = false;
+    bool cast_dig_mandatory = false;
+    bool draw_x_gain_life_x = false;
+    bool multikick_extra_targets = false;
+    std::optional<ManaCost> tap_proliferate_cost;
+    int  modal_mill_x_multiplier = 1;
+    std::string split_face_name;
+    std::string split_parent_name;
+    int  copy_target_spell_max_mv = -1;
+    bool cast_draw_equals_x = false;
+    std::string cumulative_upkeep_add_mana;
 };
 
 // A BLOCKING-ONLY param key (CardParams::kEv* block; defined in CardDatabase.cpp).

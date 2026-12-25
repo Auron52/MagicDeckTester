@@ -11186,5 +11186,76 @@
     "power": "1",
     "toughness": "1",
     "type_line": "Creature — Human Druid"
+  },
+  "Starstorm": {
+    "cmc": 2.0,
+    "keywords": [
+      "Cycling"
+    ],
+    "mana_cost": "{X}{R}{R}",
+    "oracle_text": "Starstorm deals X damage to each creature.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
+  "Impulse": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{U}",
+    "oracle_text": "Look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
+  "Sphinx's Revelation": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{X}{W}{U}{U}",
+    "oracle_text": "You gain X life and draw X cards.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
+  "Comet Storm": {
+    "cmc": 2.0,
+    "keywords": [
+      "Multikicker"
+    ],
+    "mana_cost": "{X}{R}{R}",
+    "oracle_text": "Multikicker {1} (You may pay an additional {1} any number of times as you cast this spell.)\nChoose any target, then choose another target for each time this spell was kicked. Comet Storm deals X damage to each of them.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
+  "Karn's Bastion": {
+    "cmc": 0.0,
+    "keywords": [
+      "Proliferate"
+    ],
+    "mana_cost": "",
+    "oracle_text": "{T}: Add {C}.\n{4}, {T}: Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
+  },
+  "Drown in Dreams": {
+    "cmc": 3.0,
+    "keywords": [
+      "Mill"
+    ],
+    "mana_cost": "{X}{2}{U}",
+    "oracle_text": "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• Target player draws X cards.\n• Target player mills twice X cards.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
+  "Expansion // Explosion": {
+    "cmc": 6.0,
+    "keywords": [],
+    "mana_cost": "{U/R}{U/R} // {X}{U}{U}{R}{R}",
+    "oracle_text": "Copy target instant or sorcery spell with mana value 4 or less. You may choose new targets for the copy.\n//\nExplosion deals X damage to any target. Target player draws X cards.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant // Instant"
   }
 }
