@@ -194,6 +194,8 @@ now." "(until the others are done in which case we should continue with it)"
   `4c16358b9` probe verify / price / identity skip (RISK 3); `5d9f55ed4` prepay decline narrowed + FULL line keep (RISK 4,
   NIT 7); `42b696ee9` triggered pain never refused + effective lethal zone (RISK 5, NIT 6); `7d17c4c3d` NITs 8-12. Tests
   `test/unit/test_wildpair_b6c.cpp` + a Garruk case in `test_greenstompy_garruk.cpp` (syntax-checked only)
+* 5i discard buckets (USER ruling + 3 addenda, 2026-12-25): `d3fa73d80` WildPairProvider::CleanupDiscardCandidates,
+  `MTG_WILDPAIR_BUCKET_DISCARD` default ON, tests `test/unit/test_wildpair_discard.cpp` (syntax-checked only)
 * B1 audits (2026-12-25): `audit_card_fields.py` exit 0 (all hard fields match, 1093 cards); full
   `audit_card_costs.py` exit 2 = DID-NOT-RUN for 14 unrelated cards (HTTP 429; 859/859 compared match) --
   re-run the full sweep later; deck-scoped `--deck decks/Wild Pair/Wild Pair.cod` exit 0 (13/13 costed match).
@@ -608,7 +610,7 @@ test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
 
 * **Discard buckets (5i, Q7 of the open list):** "we should keep 1 wild pair between hand and battlefield (duplicates are not worth it and tutors can take the place of a missing one) and often discard the expensive cards. We should keep mana sources with the idea to spend either 6 or more mana in one turn, but we also need to keep at least two critters to play after dropping Wild Pair, usually Dreadnought. Hunted Horror or Rhonas which get significant bonuses from Wild Pair being active. So if we have to trim mana slightly to fit those in hand we probably should."
   Addenda, VERBATIM: "In addition if mana is tight we should keep more multi mana sources to mitigate." -- "Naturally also trying our best to get the required colours, especially green and black." -- "Though we might be able to drop black if our sources do not include Hunted Horror."
-  -> IMPLEMENTED (syntax-checked only) as `WildPairProvider::CleanupDiscardCandidates`, `MTG_WILDPAIR_BUCKET_DISCARD`
+  -> IMPLEMENTED `d3fa73d80` (syntax-checked only) as `WildPairProvider::CleanupDiscardCandidates`, `MTG_WILDPAIR_BUCKET_DISCARD`
   DEFAULT ON (USER-directed); see section "Discard bucket policy -- IMPLEMENTED". The 5i proposal is SUPERSEDED.
 
 ## Post-combat main (item 2, USER Q2 2026-12-25) -- made cheaper; the shape stays a USER decision
