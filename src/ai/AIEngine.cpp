@@ -6503,7 +6503,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // so it remains available to retrace again on a later turn.
     // P7: `pin` = the plan action's tutor_target -- a reanimation flashback's searched target rank (Unburial Rites,
     // "RA<n>"), converted to the exact card at this cast (ReanimatePinAtCast); ignored for every other graveyard cast.
-    // Lockstep with the rollout's ReanimateGyPin. (P1a reads the same `pin` as a typed-destroy "FV<n>" pin.)
+    // Lockstep with the rollout's graveyard apply_one, which passes a.tutor_target (the full pin since P5). (P1a reads the same `pin` as a typed-destroy "FV<n>" pin.)
     auto cast_from_graveyard = [&](const std::string& name, int discard_lands,
                                    const std::string& gy_tutor_target = std::string(),   // W1-3 Ambition package
                                    const std::string& pin = std::string())               // P1a typed-destroy / P7 pin

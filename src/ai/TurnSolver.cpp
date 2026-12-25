@@ -7060,10 +7060,20 @@ static std::vector<int> FadeExileAdmittedTargets(const GameState& state, int ctr
     }
     return out;
 }
-// PREMERGE: FIRST-COMPILE FIX-UP -- P18 TapDiscardAbility is the 65th PermAbilityMode (index 64): this assert FAILS
-// until the availability bits (uint64 masks built with `1ull << static_cast<int>(PermAbilityMode::X)`) are widened
-// (e.g. two words or std::bitset<128>) at every producer / consumer. Do NOT renumber or drop a mode to fit.
-static_assert(static_cast<int>(PermAbilityMode::TapDiscardAbility) < 64, "PermAbilityMode availability bits are a uint64");
+// The breakpoint availability bits: one bit per PermAbilityMode value, two 64-bit words (the 65th mode,
+// P18 TapDiscardAbility, overflowed the old single uint64 at the control-deck pre-merge). Every mode keeps its
+// number; BpActivationKey stores the mode in 8 bits, so the enum may grow to 255 there and to 128 here.
+struct PermModeBits
+{
+    std::uint64_t w[2] = {0, 0};
+    void Set(PermAbilityMode m)
+    {
+        const int i = static_cast<int>(m);
+        w[i >> 6] |= 1ull << (i & 63);
+    }
+    bool Test(int i) const { return ((w[i >> 6] >> (i & 63)) & 1ull) != 0; }
+};
+static_assert(static_cast<int>(PermAbilityMode::TapDiscardAbility) < 128, "PermModeBits holds 128 modes");
 
 // W1-4: is one of the batch's artifact activations available on `src` right now (ignoring mana: the caller prices
 // the cost)? The ONE predicate behind the breakpoint availability bits, site 9's activation keys and the emission
@@ -7169,10 +7179,10 @@ static void TapTargetPumpSamePlanTargets(const GameState& state, const Permanent
     }
 }
 
-static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const Permanent& src,
+static PermModeBits BpAvailablePermAbilityModes(const GameState& state, const Permanent& src,
                                                   const CardDefinition& sd, const ManaPool& pool)
 {
-    std::uint64_t bits = 0;
+    PermModeBits bits;
     struct ModeSpec { PermAbilityMode mode; const std::optional<ManaCost>* cost; };
     const ModeSpec modes[] = {
         { PermAbilityMode::TapDamage,      &sd.params.tap_damage_cost         },
@@ -7222,7 +7232,7 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
         // Voldaren Estate: the Vampire-reduced cost NOW; the Blood crack: a card to discard.
         if (m.mode == PermAbilityMode::TapBlood)
         {
-            if (pool.CanPay(TapBloodCostNow(state, ctrl, sd))) { bits |= 1ull << static_cast<int>(m.mode); }
+            if (pool.CanPay(TapBloodCostNow(state, ctrl, sd))) { bits.Set(m.mode); }
             continue;
         }
         if (m.mode == PermAbilityMode::BloodDraw
@@ -7271,20 +7281,20 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
                                    sd.params.activated_dig_types,
                                    sd.params.activated_dig_max_mv).empty())
         { continue; }
-        bits |= 1ull << static_cast<int>(m.mode);
+        bits.Set(m.mode);
     }
     if (sd.params.spore_saproling_cost > 0 && src.spore_counters >= sd.params.spore_saproling_cost)
-    { bits |= 1ull << static_cast<int>(PermAbilityMode::SporeSaproling); }
+    { bits.Set(PermAbilityMode::SporeSaproling); }
     // Khalni Heart Expedition: the counter-costed land search (no {T}, no mana) -- the spore clause's
     // shape. Mirrors the enumerator's block (see CollectActions, "QuestSacLandSearch").
     if (sd.params.land_search_activation_remove_quest > 0 && sd.params.land_search_count > 0
         && src.quest_counters >= sd.params.land_search_activation_remove_quest)
-    { bits |= 1ull << static_cast<int>(PermAbilityMode::QuestSacLandSearch); }
+    { bits.Set(PermAbilityMode::QuestSacLandSearch); }
     // Lizard Blades' reconfigure unattach: the out-of-band block's conditions, mirrored (attached,
     // cost payable by colour). Mirrors the enumerator's block (see CollectActions, "UNATTACH half").
     if (sd.params.reconfigure_cost.has_value() && src.equipped_to != 0
         && pool.CanPay(EffectiveActivationCost(state, ctrl, src.card, *sd.params.reconfigure_cost)))
-    { bits |= 1ull << static_cast<int>(PermAbilityMode::ReconfigureUnattach); }
+    { bits.Set(PermAbilityMode::ReconfigureUnattach); }
     // Kessig Wolf Run's targeted pump: the out-of-band block's conditions, mirrored (an untapped,
     // tappable source, {R}{G} at X = 0 payable, a legal own target). See CollectActions, "Kessig Wolf Run".
     if (sd.params.tap_target_pump_cost.has_value() && !src.tapped && CanTapNow(src, state.battlefield)
@@ -7296,21 +7306,21 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
             if (q.controller_index == ctrl && q.card.m_number != 0 && TapTargetPumpTargetLegal(state, q, ctrl))
             { target = true; break; }
         }
-        if (target) { bits |= 1ull << static_cast<int>(PermAbilityMode::TapTargetPump); }
+        if (target) { bits.Set(PermAbilityMode::TapTargetPump); }
     }
     // Contested Cliffs' fight: the out-of-band block's conditions, mirrored (an untapped, tappable source,
     // {R}{G} payable, a legal own AND a legal opponent target). See CollectActions, "Contested Cliffs".
     if (sd.params.tap_fight_cost.has_value() && !src.tapped && CanTapNow(src, state.battlefield)
         && pool.CanPay(EffectiveActivationCost(state, ctrl, src.card, *sd.params.tap_fight_cost))
         && TapFightTargetsLive(state, ctrl, sd, TapFightPin{}))
-    { bits |= 1ull << static_cast<int>(PermAbilityMode::TapFight); }
+    { bits.Set(PermAbilityMode::TapFight); }
     if (sd.params.target_pump_cost.has_value()
         && pool.CanPay(EffectiveActivationCost(state, ctrl, src.card, *sd.params.target_pump_cost)))
     {
         for (const Permanent& q : state.battlefield)
         {
             if (TapTargetPumpTargetLegal(state, q, ctrl))
-            { bits |= 1ull << static_cast<int>(PermAbilityMode::TargetPump); break; }
+            { bits.Set(PermAbilityMode::TargetPump); break; }
         }
     }
     // Steelbane Hydra: the out-of-band block's condition, mirrored (a counter, the mana, and an ADMITTED target
@@ -7318,24 +7328,24 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
     if (sd.params.remove_counter_destroy_art_ench_cost.has_value() && CounterDestroyCostPayable(src, sd)
         && pool.CanPay(EffectiveActivationCost(state, ctrl, src.card, *sd.params.remove_counter_destroy_art_ench_cost))
         && !CounterDestroyAdmittedTargets(state, ctrl, src).empty())
-    { bits |= 1ull << static_cast<int>(PermAbilityMode::CounterDestroyArtEnch); }
+    { bits.Set(PermAbilityMode::CounterDestroyArtEnch); }
     // Parallax Wave: the out-of-band block's condition, mirrored (a fade counter and an ADMITTED target). No mana.
     if (sd.params.fade_exile_target_creature && src.fade_counters >= 1
         && !FadeExileAdmittedTargets(state, ctrl, src).empty())
-    { bits |= 1ull << static_cast<int>(PermAbilityMode::FadeExileCreature); }
+    { bits.Set(PermAbilityMode::FadeExileCreature); }
     // Isochron Scepter (P13): the out-of-band block's conditions, mirrored (ImprintCopyCastOfferable + the {2}).
     // See CollectActions, "ISOCHRON SCEPTER".
     if (sd.params.imprint_copy_cast_cost.has_value() && ImprintCopyCastOfferable(state, ctrl, src, sd)
         && pool.CanPay(EffectiveActivationCost(state, ctrl, src.card, *sd.params.imprint_copy_cast_cost)))
-    { bits |= 1ull << static_cast<int>(PermAbilityMode::ImprintCopyCast); }
+    { bits.Set(PermAbilityMode::ImprintCopyCast); }
     // Walking Ballista's counter ping and the Heliod loop: the out-of-band blocks' conditions, mirrored
     // (the shared CollectCounterPingOffers / PingLoopLiveNow). See CollectActions, "WALKING BALLISTA".
     if (sd.params.remove_counter_ping_damage > 0)
     {
         const int total = static_cast<int>(pool.Total());
         if (CounterPingAnyOffer(state, ctrl, src, total))
-        { bits |= 1ull << static_cast<int>(PermAbilityMode::CounterPing); }
-        if (PingLoopLiveNow(state, ctrl, src, total)) { bits |= 1ull << static_cast<int>(PermAbilityMode::PingLoop); }
+        { bits.Set(PermAbilityMode::CounterPing); }
+        if (PingLoopLiveNow(state, ctrl, src, total)) { bits.Set(PermAbilityMode::PingLoop); }
     }
     // W1-1 F: Azami's tap-a-Wizard draw (an untapped body of the subtype, the source included; no mana) and Karakas's
     // legend bounce (untapped, able to tap, a legal target). See CollectActions, EmitTapSubtypeDrawVariants /
@@ -7345,18 +7355,18 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
         for (const Permanent& q : state.battlefield)
         {
             if (q.controller_index == ctrl && !q.tapped && PermCountsAsSubtype(q, sd.params.tap_subtype_draw_subtype))
-            { bits |= 1ull << static_cast<int>(PermAbilityMode::TapSubtypeDraw); break; }
+            { bits.Set(PermAbilityMode::TapSubtypeDraw); break; }
         }
     }
     if (sd.params.tap_bounce_legendary_creature && !src.tapped && CanTapNow(src, state.battlefield)
         && !(src.card.IsLand() && LandTypeChangedToIsland(state, src))
         && TapBounceLegendTargetLive(state, ctrl, 0))
-    { bits |= 1ull << static_cast<int>(PermAbilityMode::TapBounceLegend); }
+    { bits.Set(PermAbilityMode::TapBounceLegend); }
     // W1-2 E1: a tap pinger's SEARCHED ping (CollectTapPingTargets offers a target). The mirror has no is_pre_combat, so
     // the phase is read off the state. Empty for every pinger vs the passive goldfish without a timing reader.
     if (sd.params.tap_ping_damage > 0
         && TapPingSearchedLive(state, ctrl, src, state.phase != Phase::PostCombatMain))
-    { bits |= 1ull << static_cast<int>(PermAbilityMode::TapPing); }
+    { bits.Set(PermAbilityMode::TapPing); }
     // W1-4: the batch's artifact activations (Shrine's {3} priced against the pool; the rest cost no mana).
     if (CardHasW14Activation(sd.params))
     {
@@ -7365,7 +7375,7 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
             if (!W14ActivationLive(state, ctrl, src, sd, m)) { continue; }
             if (m == PermAbilityMode::SacCounterDamage
                 && static_cast<int>(pool.Total()) < sd.params.sac_counter_damage_cost->ManaValue()) { continue; }
-            bits |= 1ull << static_cast<int>(m);
+            bits.Set(m);
         }
     }
     // P1b: the typed destroy-target activations, mirrored off the enumerator (EmitTypedDestroyActivations): the {T}
@@ -7389,14 +7399,14 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
                 if (pool.CanPay(EffectiveActivationCost(state, ctrl, src.card, GorillaShamanCostFor(sd, mv))))
                 { live = true; break; }
             }
-            if (live) { bits |= 1ull << static_cast<int>(m); }
+            if (live) { bits.Set(m); }
         }
     }
     // P10 grandeur (no {T}, no mana: another copy in hand is the whole cost) and Linessa's X-bounce ({T}: untapped,
     // able to tap; some legal creature target whose {X}{U}{U} the pool covers). See EmitGrandeurVariants /
     // EmitTapBounceMvXVariants.
     if (CardHasGrandeur(sd.params) && GrandeurHandCopies(state, ctrl, src.card.m_name) >= 1)
-    { bits |= 1ull << static_cast<int>(GrandeurModeOf(sd.params)); }
+    { bits.Set(GrandeurModeOf(sd.params)); }
     if (sd.params.tap_bounce_creature_mv_x_cost.has_value() && !src.tapped && CanTapNow(src, state.battlefield))
     {
         for (const Permanent& q : state.battlefield)
@@ -7404,13 +7414,13 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
             if (!TapBounceMvXTargetLegal(state, ctrl, q, -1)) { continue; }
             ManaCost c = EffectiveActivationCost(state, ctrl, src.card, *sd.params.tap_bounce_creature_mv_x_cost);
             c.generic += q.card.m_mana_cost.ManaValue();
-            if (pool.CanPay(c)) { bits |= 1ull << static_cast<int>(PermAbilityMode::TapBounceMvX); break; }
+            if (pool.CanPay(c)) { bits.Set(PermAbilityMode::TapBounceMvX); break; }
         }
     }
     // P15: Liquimetal Coating / Torque's artifact grant (untapped, able to tap, a legal target). EmitTapGrantArtifactVariants.
     if (!sd.params.tap_grant_artifact_type_target.empty() && !src.tapped && CanTapNow(src, state.battlefield)
         && TapGrantArtifactTargetLive(state, ctrl, sd, 0))
-    { bits |= 1ull << static_cast<int>(PermAbilityMode::TapGrantArtifact); }
+    { bits.Set(PermAbilityMode::TapGrantArtifact); }
     return bits;
 }
 
@@ -27920,32 +27930,12 @@ static bool CastCarriesDestroyTargetPin(const CardDefinition* d, const Action& a
     return f != nullptr && HasExactDestroyTarget(f->params);
 }
 
-// P1a: the pin a graveyard cast hands to apply_one -- a typed-destroy flashback's searched target (Ancient Grudge,
-// "FV<n>"), else empty (every other graveyard cast passes no pin, as before: byte-identical). Lockstep with AIEngine's
-// cast_from_graveyard, which stamps the same pin on its StackEntry.
-static std::string TypedDestroyGyPin(const Action& a)
-{
-    if (a.gy_cast_source_id >= 0 || a.tutor_target.str().empty()) { return std::string(); }
-    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
-    return (d != nullptr && HasExactDestroyTarget(d->params)) ? a.tutor_target.str() : std::string();
-}
-
 // P7: does this cast carry a reanimation target pin (the P7 fan in CollectActions)? Both plan signatures key the pin
 // (#RA) when this holds, so the dedup never folds two targets. False for every card without the P7 params (and, until
 // E31, Unearth): byte-identical signatures. An unpinned route cast (K <= 1, beyond the horizon) writes nothing.
 static bool CastCarriesReanimatePin(const CardDefinition* d, const Action& act)
 {
     return d != nullptr && UsesReanimatePin(d->params) && IsReanimatePin(act.tutor_target.str());
-}
-
-// P7: the pin a graveyard cast hands to apply_one -- a reanimation flashback's searched target (Unburial Rites,
-// "RA<n>"), else empty (every other graveyard cast passes no pin, as before: byte-identical). Lockstep with AIEngine's
-// cast_from_graveyard, which stamps the same pin on its StackEntry.
-static std::string ReanimateGyPin(const Action& a)
-{
-    if (a.gy_cast_source_id >= 0 || a.tutor_target.str().empty()) { return std::string(); }
-    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
-    return (d != nullptr && UsesReanimatePin(d->params)) ? a.tutor_target.str() : std::string();
 }
 
 static void BuildGyCopyRuns(const GameState& state, const std::vector<Action>& cands, std::vector<GyCopyRun>& out)
@@ -37427,17 +37417,21 @@ std::vector<std::uint64_t> TurnSolver::PrePlanAvailabilityKeys(const GameState& 
         if (p.controller_index != state.active_player_index || p.card.m_number == 0) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d == nullptr) { continue; }
-        const std::uint64_t bits = BpAvailablePermAbilityModes(state, p, *d, pool);
+        const PermModeBits bits = BpAvailablePermAbilityModes(state, p, *d, pool);
         // Walk the SET bits, not all mode slots. A permanent offers one or two modes at most, so the
         // old `for (mode = 1..N) if (bits & (1 << mode))` paid N iterations to find them -- 1.03%
         // of the whole program's instructions at the mulligan-generation shape (0.52% loop control +
         // 0.51% test). `rest &= rest - 1` clears the lowest set bit, so this visits exactly the modes
         // that are on, in the same ASCENDING order, and mode 0 is masked off exactly as `mode = 1`
         // excluded it. Identity, not a narrowing.
-        for (std::uint64_t rest = bits & ~1ull; rest != 0; rest &= rest - 1)
+        // (Two words since the pre-merge widened PermModeBits; word 0 first keeps the ascending order.)
+        for (int wi = 0; wi < 2; ++wi)
         {
-            const int mode = std::countr_zero(rest);
-            out.push_back(BpActivationKey(p.card.m_number, mode));
+            for (std::uint64_t rest = bits.w[wi] & (wi == 0 ? ~1ull : ~0ull); rest != 0; rest &= rest - 1)
+            {
+                const int mode = (wi << 6) + std::countr_zero(rest);
+                out.push_back(BpActivationKey(p.card.m_number, mode));
+            }
         }
     }
     std::sort(out.begin(), out.end());
