@@ -4469,7 +4469,8 @@ inline LandPlayResult PlayLeftmostLandFrom(GameState& state, std::vector<Card>& 
     // ENCHANTED EVENING + OPALESCENCE: the fetchland is a 0/0 creature as it enters and dies to the toughness SBA
     // before the opponent receives priority (CR 117.5 / 704.3), so its fetch can never be activated: it enters (and
     // ResolvePassiveOpponentLandTurn's type-statics checkpoint puts it into the graveyard).
-    if ((!typed_fetch && !basic_fetch) || opp.life <= life_cost || LandNonManaAbilitiesSuppressed(state)
+    if ((!typed_fetch && !basic_fetch) || opp.life <= life_cost || !CanPayLifeNow(state, 1, life_cost)   // P3
+        || LandNonManaAbilitiesSuppressed(state)
         || LandDiesToTypeStatics(state, *face))
     {
         OpponentLandEnters(state, card, *face, false, head, hand, graveyard, result.notes, result.life_gains);
