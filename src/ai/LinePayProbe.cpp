@@ -1709,7 +1709,7 @@ std::uint32_t InternSnap(const GameState& s, std::uint64_t& gen, std::uint32_t& 
     return id;
 }
 // The payer's thread context HookA's payments read: PayContextDigest, plus the line-keep / line-sequence context it
-// does not fold (read by rungs of TapForCostDirect), the rung stand-down bind, the playout flag and the caps.
+// does not fold (read by rungs of TapForCostDirect), the line-keep rung's retirement, the playout flag and the caps.
 std::uint64_t CtxDigest()
 {
     std::uint64_t h = Mix(0xC7D16E57ull, PayContextDigest());
@@ -1719,7 +1719,7 @@ std::uint64_t CtxDigest()
     h = Mix(h, static_cast<std::uint32_t>(g_line_noncreature_left));
     h = Mix(h, static_cast<std::uint32_t>(g_line_haste_takers));
     h = Mix(h, static_cast<std::uint32_t>(t_pay_self_tap_src));
-    h = Mix(h, static_cast<std::uint32_t>(t_bind_drop));
+    h = Mix(h, LineKeepRetired() ? 1u : 0u);   // whether the line-keep rung runs in TapForCostDirect (was the drop bind)
     h = Mix(h, (g_line_hold_has_acts ? 1u : 0u) | (g_line_unseen_carried ? 2u : 0u)
                | (TurnSolver::InRolloutPlayout() ? 4u : 0u) | (CapsOn() ? 8u : 0u) | (t_suppress_lrk > 0 ? 16u : 0u)
                | (static_cast<std::uint64_t>(static_cast<std::uint32_t>(NodeCap())) << 8));
