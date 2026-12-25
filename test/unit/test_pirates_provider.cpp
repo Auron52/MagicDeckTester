@@ -421,6 +421,9 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         // Curses (2026-12-24): CursesProvider, routed FIRST on enchant_player (the five Curses) /
         // destroy_target_unenchanted (Brainspoil); without it the list would ride Generic.
         {"Curses", "Curses"},
+        // Cantrips (2026-12-22): CantripsProvider, routed by its instant/sorcery cast-trigger payoffs (damage to
+        // each opponent, or keyworded tokens); generic cantrips are not signatures. Pinned once its profile landed.
+        {"Cantrips", "Cantrips"},
     };
 
     namespace fs = std::filesystem;
