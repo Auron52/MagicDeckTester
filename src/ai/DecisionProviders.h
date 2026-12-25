@@ -5292,6 +5292,10 @@ public:
     // lands and spells the untapped mana pays. NOT DeckUsesSecondMain (a main 2 every turn, 1.6-4x).
     bool RestrictedSecondMainLive(const GameState& s) const override;
     bool MayOpenRestrictedSecondMain() const override { return true; }
+    // CAST ORDER (2d review RISK 4, B6a) -- PROVISIONAL, USER-owned: Wild Pair (rank 9) before the creatures (10), so
+    // "cast Wild Pair, then a creature" is reachable in one main. A weak-dominance argument (the definition); every
+    // other card keeps the generic rank.
+    int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     // Wild Pair's fetch (a WildPairTutorSpec, marked by tutor_exact_total_pt >= 0): ORDER ONLY -- every distinct library
     // name with the entrant's total stays (the in-plan pin fans every rank plus the decline). The front is the unpinned
     // default (beyond the horizon, the d0 runner, the human prompt's preselection): a legend we already control last (it

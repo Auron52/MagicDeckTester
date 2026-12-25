@@ -1051,6 +1051,26 @@ bool WildPairProvider::RestrictedSecondMainLive(const GameState& s) const
     return WildPairSecondMainLive(s);
 }
 
+// CAST ORDER (2d review RISK 4; B6a, 2026-12-25) -- PROVISIONAL: cast order is the USER's decision per deck; surfaced.
+// The generic ranks put creatures (10) before noncreature spells (20), so within one canonical plan Wild Pair resolved
+// after every creature of the same main and its trigger was dead code: "cast Wild Pair, then Hunted Horror for a fetch"
+// (Lotus Bloom / storage-land mana makes it real) was unreachable in one main, and no breakpoint re-solves after a
+// watcher cast. Wild Pair goes FIRST (9, the MTG_WATCHER_ORDER watcher-before-triggerer rank). WEAK DOMINANCE for this
+// list: (a) the plan's spells and their total cost are the same in either order -- no creature in the list is a mana
+// source, a cost reducer, or changes another spell's cost, and the mana solver allocates the plan's sources whatever the
+// order (USER: allocation is the solver's job, never a search branch); (b) the only difference is the triggers Wild Pair
+// raises for the creatures cast after it, each a "you may search" whose DECLINE does nothing -- no search, no shuffle
+// (ResolveWildPairTriggers' -2 branch: no library touch) -- and the champion probe-and-fan offers that decline on every
+// trigger, so every outcome of casting Wild Pair after the creatures is reproduced by casting it first and declining.
+// A breakpoint after the Wild Pair cast was the alternative; it buys nothing the rank does not (the decline is searched)
+// and costs a re-solve. Enlightened Tutor / Sterling Grove keep their generic rank (no equally provable order). Re-check
+// if a list adds a creature that makes mana, reduces a cost, or reads the library order on entry.
+int WildPairProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (def.params.cast_creature_enter_tutor_same_total_pt) { return 9; }
+    return DeckProvider::CastOrderRank(s, def);
+}
+
 std::vector<std::string> WildPairProvider::TutorCandidates(const GameState& s, int controller,
                                                            const CardParams& pp) const
 {
