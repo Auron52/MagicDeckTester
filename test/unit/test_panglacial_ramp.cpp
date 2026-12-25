@@ -739,6 +739,25 @@ TEST_CASE("Panglacial Ramp: Kodama's Reach beside a Cultivate is one spell, and 
         MESSAGE("ramp twins: plans " << before.plans << " -> " << after.plans << ", end states up to the name " << b.size());
         CHECK(a == b);
         CHECK(after.plans < before.plans);
+
+        // Every breakpoint variant still names its own base plan (Plan::bp_base is a list index the search's wave-0
+        // skips read), and no dropped plan left variants behind.
+        s.m_provider = &PrProv();
+        TurnSolver::ClearPerGameCaches();
+        const std::vector<TurnSolver::Plan> list = TurnSolver::EnumerateMainPlans(s, true);
+        int variants = 0;
+        for (const TurnSolver::Plan& p : list)
+        {
+            if (p.bp_base < 0) { continue; }
+            ++variants;
+            REQUIRE(p.bp_base < static_cast<int>(list.size()));
+            const TurnSolver::Plan& base = list[static_cast<std::size_t>(p.bp_base)];
+            CHECK(base.bp_base < 0);
+            CHECK(base.land_to_play == p.land_to_play);
+            CHECK(base.actions == p.actions);
+        }
+        CHECK(variants > 0);
+        TurnSolver::ClearPerGameCaches();
     }
     // One of the two alone: nothing to fold. A splice card anywhere of ours: the Arcane subtype matters, so no fold.
     GameState one = PrSearchBoard(lands, { "Kodama's Reach" }, { "Forest", "Plains" });

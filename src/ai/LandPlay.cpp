@@ -74,7 +74,7 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
         // the fetch because that is the order the two entries happen in. Gated per game inside, so
         // every deck without a landfall card is byte-identical.
         OnLandEntered(state, state.active_player_index, fetchland.m_number);
-        PerformFetch(state, state.active_player_index, def.params, opts.fetch_target);
+        PerformFetch(state, state.active_player_index, def.params, opts.fetch_target, def.card.m_name.str());
         DrawForPlayedLand(state, state.active_player_index, opts.logger);
         return true;
     }

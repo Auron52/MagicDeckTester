@@ -5582,6 +5582,13 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
         d.Note("reply 0 to reveal the examined top card of your library and put it into your hand, or -1 to leave "
                "it on top. Default = the AI's pick.");
     }
+    else if (source.find("(cast it from your library while searching with ") != std::string::npos)
+    {
+        // Panglacial Wurm (LibrarySearchCasts, the same dig chooser). Note text only.
+        d.Note("you are searching your library: reply an examined index to CAST that card now, paying its mana cost "
+               "(it goes on the stack, not to your hand; mana you planned for later spells this turn is spent), or -1 "
+               "to go on searching without casting it. Default = the AI's pick.");
+    }
     else if (source.find("(extort: pay ") != std::string::npos)
     {
         // Crypt Ghast's extort rides the dig chooser (SpellEffects ResolveExtortTrigger; the viewer's linebuild.js

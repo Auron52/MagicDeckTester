@@ -115626,7 +115626,9 @@ struct CrackFirstPinTwins
 // FOLD 3: "crack these, then only crack more" is the trailing-crack plan. With no cast in the plan nothing runs between
 // the pre-cast pass and the trailing pass, so the two resolve the same certain cracks in the same order. Dropped only
 // when that plan is on the base list with the same sources in the same order, and its pin fan is the full product (the
-// widest list to the power of the cracks, within the cap), so every combination of picks stays.
+// widest list to the power of the cracks, within the cap), so every combination of picks stays. A continuation at a
+// crack's breakpoint is then reached from that plan's pinned clones, which carry no wave-0 variants: later at a finite
+// budget, never lost.
 static bool CrackFirstIsTrailing(const GameState& board, const std::vector<TurnSolver::Plan>& base,
                                  const std::vector<Action>& prefix, const std::vector<Action>& rest)
 {
@@ -125999,6 +126001,26 @@ static void ApplyProviderPlanListFilter(const GameState& state, bool is_pre_comb
     all.resize(w);
 }
 
+// The provider's IDENTITY fold (DecisionProvider::PlanIdentityFold) on the base list. It runs BEFORE
+// AppendBreakpointVariants on every host: a variant records its base plan's INDEX (Plan::bp_base), which the wave-0
+// skips read, so removing a base plan after the variants exist would point them at the wrong base and lose lines at
+// every budget. It also means a dropped plan never fans variants of its own.
+static void ApplyProviderPlanIdentityFold(const GameState& state, std::vector<TurnSolver::Plan>& all)
+{
+    if (all.empty() || HumanPlayActive() || DecisionUnpruned()) { return; }
+    const DecisionProvider& prov = ResolveProvider(state);
+    if (!prov.PlanIdentityFoldLive(state)) { return; }
+    std::vector<DecisionProvider::PlanView> views;
+    views.reserve(all.size());
+    for (const TurnSolver::Plan& p : all) { views.push_back({ &p.actions, &p.land_to_play, &p }); }
+    std::vector<char> admit(all.size(), 1);
+    prov.PlanIdentityFold(state, views, admit);
+    std::size_t w = 0;
+    for (std::size_t i = 0; i < all.size(); ++i)
+    { if (admit[i]) { if (w != i) { all[w] = std::move(all[i]); } ++w; } }
+    all.resize(w);
+}
+
 // The same restriction on the BASE list, before the sub-decision axes fan it (DecisionProvider::
 // PlanListFilterBeforeAxes; ElvesBaseProvider). The end-of-enumeration call above still runs. Placed AFTER
 // AppendBreakpointVariants on every host, so the breakpoint fan's base cap (MTG_BP_MAXBASE, list order) sees the
@@ -126007,21 +126029,7 @@ static void PreAxesProviderPlanListFilter(const GameState& state, bool is_pre_co
                                           std::vector<TurnSolver::Plan>& all, PbLazyLayout* pb_lazy)
 {
     if (all.empty() || HumanPlayActive() || DecisionUnpruned()) { return; }
-    // The provider's IDENTITY fold (DecisionProvider::PlanIdentityFold): the base list only, never the fanned one.
-    const DecisionProvider& prov = ResolveProvider(state);
-    if (!(pb_lazy != nullptr && pb_lazy->active) && prov.PlanIdentityFoldLive(state))
-    {
-        std::vector<DecisionProvider::PlanView> views;
-        views.reserve(all.size());
-        for (const TurnSolver::Plan& p : all) { views.push_back({ &p.actions, &p.land_to_play, &p }); }
-        std::vector<char> admit(all.size(), 1);
-        prov.PlanIdentityFold(state, views, admit);
-        std::size_t w = 0;
-        for (std::size_t i = 0; i < all.size(); ++i)
-        { if (admit[i]) { if (w != i) { all[w] = std::move(all[i]); } ++w; } }
-        all.resize(w);
-    }
-    if (!prov.PlanListFilterBeforeAxes(state)) { return; }
+    if (!ResolveProvider(state).PlanListFilterBeforeAxes(state)) { return; }
     ApplyProviderPlanListFilter(state, is_pre_combat, all, pb_lazy);
 }
 
@@ -126040,6 +126048,7 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     // (AppendBreakpointVariants first, axes second -- the axes' base-plan filters skip
     // bp_choice >= 0, which is what keeps the two additive rather than a cross product).
     // AppendBreakpointVariants self-gates on g_bp_enum_depth != 0.
+    ApplyProviderPlanIdentityFold(state, plans);
     AppendBreakpointVariants(state, plans);
     PreAxesProviderPlanListFilter(state, /*is_pre_combat=*/false, plans, pb_lazy);
     AppendSubdecisionAxes(state, /*is_pre_combat=*/false, plans, /*idle_pass=*/false, pb_lazy);   // during-cast axes only inside a derivation
@@ -127294,6 +127303,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         AppendHumanPlayLandsEdgePlans(state, plans);
         AppendHumanPlayDigPlans(state, plans);
         for (TurnSolver::Plan& p : plans) { p.land_decided = true; }
+        ApplyProviderPlanIdentityFold(state, plans);
         AppendBreakpointVariants(state, plans);
         // Sub-decision axes on the no-drop path, BOTH mains (unconditional since 2026-09-30, USER
         // HARD RULE docs/design/no-greedy-in-search-window.md). The interior m2 solve arrives here
@@ -129038,6 +129048,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     // first" here, or the seeds take the fan an older plan always had (EldraziDisplacerFlicker claude_s16_gi15 T4).
     PreferMillFetchHold(state, all);
     OrderHumanCycleSeedPlans(state, all);
+    ApplyProviderPlanIdentityFold(state, all);
     AppendBreakpointVariants(state, all);
     if (EnvOn("MTG_AXES_MEM_TRACE") && all.size() >= 10000)
     { std::fprintf(stderr, "[axes-mem] turn=%d stage=post-bp plans=%zu pre-bp=%lld rss_mb=%lld\n",

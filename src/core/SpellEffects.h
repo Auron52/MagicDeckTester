@@ -66569,7 +66569,8 @@ private:
 // Shared by the real engine (AIEngine) and the rollout (TurnSolver/ApplyPlanDirect) so both fetch
 // alike.
 inline void PerformFetch(GameState& state, int controller_index,
-                         const CardParams& fetch_pp, const std::string& target_name = "")
+                         const CardParams& fetch_pp, const std::string& target_name = "",
+                         const std::string& source_name = "fetchland")   // display only (a search-time cast's prompt)
 {
     // Collapse callers check this before leaving the source zone or committing the sacrifice.
     // Recheck here for direct/stale callers, before watchers, search pins or shuffle change.
@@ -66585,7 +66586,7 @@ inline void PerformFetch(GameState& state, int controller_index,
     // Bloodstained Mire pumps a Slaughter-Priest of Mogis. Fired here, at the cost, before the
     // search resolves. Param-gated -> byte-identical for every deck with no watcher in play.
     FireSacrificeWatchers(state, controller_index);
-    library_casts.Begin(controller_index, "fetchland");
+    library_casts.Begin(controller_index, source_name);
 
     std::string want = target_name;
     if (want.empty())

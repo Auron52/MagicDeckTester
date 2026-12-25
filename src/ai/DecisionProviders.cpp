@@ -66888,8 +66888,9 @@ bool PanglacialRampProvider::LandEntersUntapped(const GameState& s, const CardDe
 // turn are put in card-number order. So every other field -- life (a shock land's 2), tapped flags, the shuffled
 // library, the hand, the drops left -- is compared exactly, and what the class must rule out is a reader of a land's
 // POSITION. Per case in this list:
-//   * basics, dual, shock and Triome lands: nothing reads the position but a payment's tie between equal sources (the
-//     residual MTG_FOLD_LAND_ORDER_SEEN documents). Tapped or untapped rides the permanent, so a tapped land never
+//   * basics, dual, shock and Triome lands: nothing reads the position but a payment's tie between sources of equal
+//     rank. That tie can decide which colour is left after a generic cost (the residual MTG_FOLD_LAND_ORDER_SEEN
+//     documents, accepted by the USER for Maze's End). Tapped or untapped rides the permanent, so a tapped land never
 //     stands in for an untapped one. One class.
 //   * the fetchlands and Krosan Verge: -1. The trailing pass and the end-of-turn crack walk them in battlefield order,
 //     and each crack shuffles, so their order reaches different libraries.
