@@ -297,8 +297,8 @@ TEST_CASE("Dig searched choice: gi1106 T2 -- main 1 offers the cycle AND the man
     { pre.players[0].hand.push_back(NumberedCard(n, num++)); }
     for (int k = 0; k < 10; ++k) { pre.players[0].library.push_back(NumberedCard("Forest", 900 + k)); }
     // E7: the cycle is a searched seed plan; the pass is the mana-keeping world.
-    const TurnSolver::Plan* cyc = SeedPlanWith(TurnSolver::EnumerateMainPlans(pre, /*is_pre_combat=*/true),
-                                               "Zagoth Triome");
+    const std::vector<TurnSolver::Plan> en = TurnSolver::EnumerateMainPlans(pre, /*is_pre_combat=*/true);   // a NAMED list: the helper returns a pointer INTO it (a temporary would dangle -- UB that read differently on MSVC)
+    const TurnSolver::Plan* cyc = SeedPlanWith(en, "Zagoth Triome");
     REQUIRE(cyc != nullptr);
     const std::vector<TurnSolver::Plan> m1 = TurnSolver::IdlePassWithAxes(pre);
     REQUIRE(m1.size() == 1);

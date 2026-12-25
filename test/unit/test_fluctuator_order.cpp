@@ -438,7 +438,8 @@ static void CheckDrawnLandLine(const std::vector<std::string>& top)
             TurnSolver::ApplyPlan(a, StopAfter(*seed1), true);
             CHECK_FALSE(OnBf(a, kS));
             CHECK(a.players[1].life == 20);
-            const TurnSolver::Plan* seed2 = OneForsakeSeed(TurnSolver::EnumerateMainPlans(a, true));
+            const std::vector<TurnSolver::Plan> plans_a = TurnSolver::EnumerateMainPlans(a, true);   // a NAMED list: the helper returns a pointer INTO it (a temporary would dangle -- UB that read differently on MSVC)
+            const TurnSolver::Plan* seed2 = OneForsakeSeed(plans_a);
             REQUIRE(seed2 != nullptr);
             GameState b = a;
             TurnSolver::ApplyPlan(b, StopAfter(*seed2), true);
@@ -452,7 +453,8 @@ static void CheckDrawnLandLine(const std::vector<std::string>& top)
                 GameState c = b;
                 TurnSolver::ApplyPlan(c, StopAfter(p), true);
                 if (line(c)) { found = true; break; }
-                const TurnSolver::Plan* seed3 = OneForsakeSeed(TurnSolver::EnumerateMainPlans(c, true));
+                const std::vector<TurnSolver::Plan> plans_c = TurnSolver::EnumerateMainPlans(c, true);   // named: see plans_a
+                const TurnSolver::Plan* seed3 = OneForsakeSeed(plans_c);
                 if (seed3 == nullptr) { continue; }
                 TurnSolver::ApplyPlan(c, StopAfter(*seed3), true);
                 found = line(c);
