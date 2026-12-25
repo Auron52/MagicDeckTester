@@ -6,6 +6,7 @@
 // the same pin; completeness (a package only a later wave admits is found by the search).
 #include <doctest/doctest.h>
 
+#include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
@@ -15,6 +16,7 @@
 #include "core/OpponentChoice.h"
 #include "core/RevelationPackages.h"
 #include "core/SpellEffects.h"
+#include "mtg_test_seam.h"
 
 #include <algorithm>
 #include <set>
@@ -91,6 +93,24 @@ StackEntry EntryP8(const std::string& card, const std::string& pin)
     e.controller_index = 0;
     e.tutor_target     = pin;
     return e;
+}
+// GameEngine::ResolveStack's shape (top first): the executor world's resolver.
+void ResolveAllP8(GameState& st)
+{
+    while (!st.stack.empty())
+    {
+        const StackEntry e = st.stack.back();
+        st.stack.pop_back();
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(e.source);
+        if (d != nullptr) { EffectHandler::Resolve(st, e, *d); }
+    }
+}
+std::vector<std::string> BfNamesP8(const GameState& s)
+{
+    std::vector<std::string> out;
+    for (const Permanent& p : s.battlefield) { out.push_back(p.card.m_name.str() + (p.tapped ? "(T)" : "")); }
+    std::sort(out.begin(), out.end());
+    return out;
 }
 // The base evaluator's hand value with fewer than five lands: nonland 4, land 2.
 int HandValueP8(const std::vector<Card>& hand)
@@ -338,26 +358,39 @@ TEST_CASE("P8 lockstep: the rollout's plan apply and the executor's resolution a
         if (casts != 1 || cast == nullptr) { continue; }
         const std::string card = cast->card_name.str(), pin = cast->tutor_target.str();
         if (card != "Intuition" && card != "Fact or Fiction") { continue; }
+        // The rollout applies the plan and RECORDS its breakpoint continuations: the found cards enter the hand
+        // mid-main, so the hand-entry breakpoint (site 10) re-solves the rest of the main (a found land is the
+        // turn's drop, a found Chain Lightning is cast off it). The executor is handed that recorded plan -- the
+        // committed-line contract -- and runs the REAL turn (cast, stack, EffectHandler resolution, its own
+        // end-of-main re-solve). Both worlds must land on the same board.
         GameState roll = s;
         TurnSolver::ApplyPlanWithRecordsForTest(roll, p, /*is_pre_combat=*/true);
         GameState exec = s;
-        auto& hand = exec.players[0].hand;
-        hand.erase(std::find_if(hand.begin(), hand.end(), [&](const Card& c) { return c.m_name.str() == card; }));
-        EffectHandler::Resolve(exec, EntryP8(card, pin), DefP8(card));
+        {
+            AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+            MtgTestSeam::CommitPhasePlan(eng, p, /*is_pre_combat=*/true);
+            eng.TakeTurn(exec, true, ResolveAllP8);
+        }
         auto join = [](const std::vector<std::string>& v)
         {
             std::string out;
             for (const std::string& x : v) { out += (out.empty() ? "" : ", ") + x; }
             return "[" + out + "]";
         };
-        std::string plan_kinds;
+        std::string plan_kinds, bp_names;
         for (const Action& a : p.actions) { plan_kinds += std::to_string(static_cast<int>(a.kind)) + " "; }
-        INFO("card=", card, " pin=", pin, " plan action kinds=", plan_kinds);
+        for (const Action& a : p.breakpoint_actions) { bp_names += a.card_name.str() + " "; }
+        INFO("card=", card, " pin=", pin, " plan action kinds=", plan_kinds, " recorded continuation=", bp_names);
         INFO("roll hand=", join(NamesP8(roll.players[0].hand)), " exec hand=", join(NamesP8(exec.players[0].hand)));
         INFO("roll gy=", join(NamesP8(roll.players[0].graveyard)), " exec gy=", join(NamesP8(exec.players[0].graveyard)));
+        INFO("roll bf=", join(BfNamesP8(roll)), " exec bf=", join(BfNamesP8(exec)));
         CHECK(NamesP8(roll.players[0].hand) == NamesP8(exec.players[0].hand));
-        CHECK(NamesP8(roll.players[0].graveyard, card) == NamesP8(exec.players[0].graveyard, card));
+        CHECK(NamesP8(roll.players[0].graveyard) == NamesP8(exec.players[0].graveyard));
         CHECK(roll.players[0].library.size() == exec.players[0].library.size());
+        CHECK(BfNamesP8(roll) == BfNamesP8(exec));
+        // The resolution itself took the cast card off the hand and put it (an instant) into the graveyard.
+        CHECK(CountP8(exec.players[0].hand, card) == 0);
+        CHECK(CountP8(exec.players[0].graveyard, card) == 1);
         ++checked;
     }
     CHECK(checked >= 2 + revpkg::kWave0PerX - 1);   // both piles and (nearly) every wave-0 package, alone
