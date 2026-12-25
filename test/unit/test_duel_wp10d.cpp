@@ -469,3 +469,109 @@ TEST_CASE("Duel cand11-fix: the own-turn Hexcatcher model reads only a Hexcatche
     Ours(own, X, "Vodalian Hexcatcher", 23);
     CHECK(DuelOtherSideShowsHexcatcher(X));
 }
+
+// ---- THE EXACT PAYMENT (duel Claude-play sweep 2, N1/N2, 2026-12-25) ----------------------------------------------------
+// The flat pool (AvailableManaPool) credits a dual as one `wild` that pays any pip, and a colored_creature_only land as
+// coloured mana for any spell. The menus read it as payability, so they offered (and Remand's closure, ignoring the
+// payer's failure, RESOLVED) responses the real payer cannot pay. Every responder's menu, engine or human, now asks the
+// real payer, and an option whose simulated payment fails is not offered.
+
+TEST_CASE("Duel sweep 2 N1: Remand is not offered with only Mountain + Blood Crypt untapped (no blue source); an "
+          "untapped Island makes it payable again")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    // The keep_37 board: three Islands and a Mountain tapped (our own turn and the first Remand), Blood Crypt and a
+    // Mountain untapped.
+    Ours(own, X, "Island", 19, /*tapped=*/true);
+    Ours(own, X, "Island", 20, /*tapped=*/true);
+    Ours(own, X, "Island", 21, /*tapped=*/true);
+    Ours(own, X, "Mountain", 25, /*tapped=*/true);
+    Ours(own, X, "Blood Crypt", 1);
+    Ours(own, X, "Mountain", 26);
+    own.players[0].hand.push_back(Real("Remand", 38));
+    own.players[0].library.push_back(Real("Island", 40));
+    const StackEntry ee = SpellOf("Enchanted Evening", 4);
+    CHECK(Labelled(MenuAt(X, own, Window::AfterCast, &ee), "Remand") == nullptr);
+    // The responder's own Island untapped (and its projection): payable, and paying taps the Island.
+    GameState own2 = own, X2 = X;
+    Ours(own2, X2, "Island", 22);
+    const std::vector<Option> m = MenuAt(X2, own2, Window::AfterCast, &ee);
+    const Option* r = Labelled(m, "Remand");
+    REQUIRE(r != nullptr);
+    GameState o2 = own2;
+    r->pay(o2);
+    CHECK(o2.battlefield[static_cast<std::size_t>(Find(o2, 22))].tapped);
+    CHECK(InZone(o2.players[0].graveyard, 38));
+    CHECK(InZone(o2.players[0].hand, 40));   // Remand's draw
+}
+
+TEST_CASE("Duel sweep 2 N2: cycling Curator of Mysteries ({U}) is not offered at the end step with only Blood Crypt "
+          "untapped")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Island", 19, /*tapped=*/true);
+    Ours(own, X, "Blood Crypt", 1);
+    own.players[0].hand.push_back(Real("Curator of Mysteries", 13));
+    own.players[0].library.push_back(Real("Island", 40));
+    CHECK(Labelled(MenuAt(X, own, Window::EndStep), "cycle Curator of Mysteries") == nullptr);
+    GameState own2 = own, X2 = X;
+    Ours(own2, X2, "Island", 22);
+    const std::vector<Option> m = MenuAt(X2, own2, Window::EndStep);
+    const Option* cyc = Labelled(m, "cycle Curator of Mysteries");
+    REQUIRE(cyc != nullptr);
+    GameState o2 = own2;
+    cyc->pay(o2);
+    CHECK(!InZone(o2.players[0].hand, 13));
+    CHECK(InZone(o2.players[0].hand, 40));   // the cycling draw
+}
+
+TEST_CASE("Duel sweep 2: creature-only lands pay Vodalian Hexcatcher's flash but not Sink into Stupor")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    // One Island and two lands whose coloured mana only casts creatures: {1}{U} for a creature, never {U}{U}.
+    Ours(own, X, "Island", 20);
+    Ours(own, X, "Unclaimed Territory", 21);
+    Ours(own, X, "Secluded Courtyard", 22);
+    own.players[0].hand.push_back(Real("Sink into Stupor", 12));
+    own.players[0].hand.push_back(Real("Vodalian Hexcatcher", 13));
+    const StackEntry opal = SpellOf("Opalescence", 50);
+    const std::vector<Option> m = MenuAt(X, own, Window::AfterCast, &opal);
+    CHECK(Labelled(m, "Sink into Stupor") == nullptr);
+    CHECK(Labelled(m, "Vodalian Hexcatcher (flash") != nullptr);
+    // The permanent mode at the end step (X has a nonland permanent to bounce): not payable either.
+    Mine(X, "Opalescence", 51);
+    CHECK(Labelled(MenuAt(X, own, Window::EndStep), "Sink into Stupor") == nullptr);
+    // A second Island pays {1}{U}{U} (Island, Island and a creature-only land's {C}).
+    Ours(own, X, "Island", 23);
+    CHECK(Labelled(MenuAt(X, own, Window::AfterCast, &opal), "Sink into Stupor") != nullptr);
+}
+
+TEST_CASE("Duel sweep 2: the active side's Remand answer is not offered with only Mountain + Blood Crypt untapped")
+{
+    Load();
+    GameState X = Fresh();
+    Mine(X, "Mountain", 1);
+    Mine(X, "Blood Crypt", 2);
+    X.players[0].hand.push_back(Real("Remand", 3));
+    X.players[0].library.push_back(Real("Island", 4));
+    const CardDefinition* fov = CardDatabase::Instance().Lookup("Force of Vigor");
+    REQUIRE(fov != nullptr);
+    Option f;
+    f.label = "Force of Vigor";
+    f.spell_def = fov;
+    f.spell_number = 77;
+    duelresp::CounterCtx cc;
+    cc.window = Window::AfterAttackers;
+    cc.active = &X;
+    cc.answering = &f;
+    std::vector<Option> a;
+    opresp::Answers(cc, a);
+    CHECK(Labelled(a, "Remand") == nullptr);
+    Mine(X, "Island", 5);
+    a.clear();
+    opresp::Answers(cc, a);
+    CHECK(Labelled(a, "Remand") != nullptr);
+}
