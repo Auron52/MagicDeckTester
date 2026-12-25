@@ -90,8 +90,9 @@ never repays the costs (no second discard). One Rings, one copy (a second Rings 
    `g_rings_copy_unwired`), Mind Stone, equip, Plargg's reveal (uncounted).
 7. **Viewer chooser for Monument's mode** (human play takes the provider default, announced in the log); the Rings copy
    is offered as separate plan entries in human play (no chooser needed).
-8. **Chandra -2's second madness trigger** in one wheel: provider default, counted by `g_madness_unpinned_in_window`.
-   Fix: a per-queue pin list (`MadnessPin` per queued card) and a sequential fan.
+8. ~~**Chandra -2's second madness trigger** in one wheel~~ CLOSED (wip/ctl-nogreedy): each later madness card's
+   answer is crossed into the -2 action as `TapDiscardPin::mad_extra` (pins keyed by card name, consumed in queue
+   order by `ResolvePendingMadness`), priced one decision unit per extra variant.
 9. **Chandra -7 on a duel board**: not offered until P5's graveyard-cast route lands (THE P5 HOOK below).
 10. **Monument LKI** (a Monument that left before its trigger resolves) and **opponent-turn discards** (the mode bits
     reset only at our untap): inert in the list / duel-only.
