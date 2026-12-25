@@ -3910,6 +3910,21 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
         p.gy_to_top_activation_cost = ManaCostFromString(params["gy_to_top_activation_cost"].get<std::string>());
     for (const std::string& s : params.value("gy_to_top_types", json::array()))
         p.gy_to_top_types.push_back(s);
+    // W1-8: Treasure Vault, Relic of Progenitus, The Stone Brain, Portal to Phyrexia (see CardDatabase.h).
+    p.tap_sac_create_x_treasures       = params.value("tap_sac_create_x_treasures", false);
+    p.tap_target_player_exiles_gy_card = params.value("tap_target_player_exiles_gy_card", false);
+    if (params.contains("exile_self_exile_all_graveyards_draw_cost"))
+        p.exile_self_exile_all_graveyards_draw_cost
+            = ManaCostFromString(params["exile_self_exile_all_graveyards_draw_cost"].get<std::string>());
+    if (params.contains("stone_brain_extirpate_cost"))
+        p.stone_brain_extirpate_cost = ManaCostFromString(params["stone_brain_extirpate_cost"].get<std::string>());
+    p.stone_brain_extirpate_max              = params.value("stone_brain_extirpate_max", 0);
+    p.etb_each_opponent_sacrifices_creatures = params.value("etb_each_opponent_sacrifices_creatures", 0);
+    p.upkeep_gy_reanimate_any_graveyard      = params.value("upkeep_gy_reanimate_any_graveyard", false);
+    p.upkeep_gy_reanimate_add_subtype        = params.value("upkeep_gy_reanimate_add_subtype", std::string{});
+    // Interned at LOAD (single-threaded), so the runtime append (ResolveUpkeepReanimate: push_back_id of Id()) never
+    // inserts into the frozen registry from a worker thread.
+    if (!p.upkeep_gy_reanimate_add_subtype.empty()) { SubtypeRegistry::Instance().Intern(p.upkeep_gy_reanimate_add_subtype); }
     p.mana_per_other_controlled_subtype = params.value("mana_per_other_controlled_subtype", std::string{});
     p.mana_per_devotion                 = params.value("mana_per_devotion", false);
     p.tap_target_pump_per_subtype_both  = params.value("tap_target_pump_per_subtype_both", std::string{});

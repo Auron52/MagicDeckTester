@@ -6653,6 +6653,30 @@ struct CardParams
     // is SEARCHED (one Action per distinct eligible name, Action::tutor_target). nullopt = no such ability.
     std::optional<ManaCost>  gy_to_top_activation_cost;
     std::vector<std::string> gy_to_top_types;
+    // ---- W1-8 (Confusion sideboard artifacts; every key defaults off, so every other card is untouched) ----
+    // Treasure Vault: "{X}{X}, {T}, Sacrifice this land: Create X Treasure tokens." PermAbilityMode::TapSacXTreasures --
+    // a {T} mode on an artifact LAND (its own {T} is paid first, so it never pays its own X); X SEARCHED (chosen_x).
+    bool                     tap_sac_create_x_treasures = false;
+    // Relic of Progenitus (a): "{T}: Target player exiles a card from their graveyard." PermAbilityMode::
+    // TapPlayerExileGyCard -- the target player searched; the TARGET PLAYER picks the card (ours: searched by name).
+    bool                     tap_target_player_exiles_gy_card = false;
+    // Relic of Progenitus (b): "{1}, Exile this artifact: Exile all graveyards. Draw a card." PermAbilityMode::
+    // ExileSelfExileAllGyDraw -- no {T}; the source is EXILED as part of the cost (ExileSourceAsCost).
+    std::optional<ManaCost>  exile_self_exile_all_graveyards_draw_cost;
+    // The Stone Brain: "{2}, {T}, Exile The Stone Brain: Choose a card name. Search target opponent's graveyard, hand,
+    // and library for up to four cards with that name and exile them. That player shuffles, then draws a card for each
+    // card exiled from their hand this way. Activate only as a sorcery." PermAbilityMode::StoneBrainExtirpate -- the
+    // cost (the {T} and the exile are implied by the mode) and the "up to N" cap (4).
+    std::optional<ManaCost>  stone_brain_extirpate_cost;
+    int                      stone_brain_extirpate_max = 0;
+    // Portal to Phyrexia: "When this artifact enters, each opponent sacrifices three creatures of their choice." N; the
+    // OPPONENT chooses (a fixed in-state rule here, the Fleshbag doctrine: not our decision).
+    int                      etb_each_opponent_sacrifices_creatures = 0;
+    // ...and "At the beginning of your upkeep, put target creature card from A graveyard onto the battlefield under your
+    // control. It's a Phyrexian in addition to its other types." The Emeria route (upkeep_gy_reanimate, NOT may) with the
+    // options widened to the opponent's graveyard, and the subtype the returned creature gains.
+    bool                     upkeep_gy_reanimate_any_graveyard = false;
+    std::string              upkeep_gy_reanimate_add_subtype;
     // Baldur's Gate: "{2}, {T}: Add X mana of any one color, where X is the number of other Gates you
     // control." The Three Tree City scaled-mana-land shape (feeder = mana_per_creature_feeder_generic),
     // with N = OTHER permanents the controller controls with this subtype (tapped or not) instead of

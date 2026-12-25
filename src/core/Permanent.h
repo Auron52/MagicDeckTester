@@ -538,7 +538,38 @@ enum class PermAbilityMode
     // (Action::chosen_x = rank + 1), installed by TapProliferatePinScope in both trailing passes; resolver:
     // ApplyPermAbility's TapProliferate case (ChooseProliferateSubset + ApplyProliferate). Appended LAST.
     TapProliferate,
+    // W1-8 (Confusion sideboard artifacts). The four ride ONE pin carrier, W18PinScope (SpellEffects.h; Action::chosen_x
+    // and Action::tutor_target, installed by both trailing passes for IsW18Mode), and one liveness / emission family
+    // (TurnSolver.cpp W18ActivationLive / EmitW18Activations). Appended LAST, in this order.
+    //   TapSacXTreasures        -- Treasure Vault: "{X}{X}, {T}, Sacrifice this land: Create X Treasure tokens." X is the
+    //                              SEARCHED chosen_x (0..what the other sources pay), priced per variant
+    //                              (ChargeDecisionUnits), never capped. Taps.
+    //   TapPlayerExileGyCard    -- Relic of Progenitus: "{T}: Target player exiles a card from their graveyard." The target
+    //                              player is chosen_x (1 = the opponent, 2 = ourselves); OUR pick (the self target) is
+    //                              tutor_target, the opponent's pick is the opponent's (a fixed rule in a goldfish). Taps.
+    //   ExileSelfExileAllGyDraw -- Relic of Progenitus: "{1}, Exile this artifact: Exile all graveyards. Draw a card." NO
+    //                              {T}; the source leaves by EXILE as a cost (ExileSourceAsCost, PermAbilityExilesSelf).
+    //   StoneBrainExtirpate     -- The Stone Brain: "{2}, {T}, Exile The Stone Brain: Choose a card name. Search target
+    //                              opponent's graveyard, hand, and library for up to four cards with that name and exile
+    //                              them. ..." Sorcery speed; the NAME is tutor_target ("NAME:<n>", the P16 Needle pin) and
+    //                              the per-zone take is chosen_x (StoneBrainTakeCode). Taps; exile as a cost.
+    TapSacXTreasures,
+    TapPlayerExileGyCard,
+    ExileSelfExileAllGyDraw,
+    StoneBrainExtirpate,
 };
+// W1-8: the modes whose pins ride W18PinScope (chosen_x + tutor_target), and the ones whose COST exiles the source
+// ("Exile this artifact" / "Exile The Stone Brain": face up, never the graveyard -- ExileSourceAsCost, never
+// SacrificeSourceAsCost, so Karn, the Great Creator's -2 exile half can return the card).
+inline bool IsW18Mode(PermAbilityMode m)
+{
+    return m == PermAbilityMode::TapSacXTreasures || m == PermAbilityMode::TapPlayerExileGyCard
+        || m == PermAbilityMode::ExileSelfExileAllGyDraw || m == PermAbilityMode::StoneBrainExtirpate;
+}
+inline bool PermAbilityExilesSelf(PermAbilityMode m)
+{
+    return m == PermAbilityMode::ExileSelfExileAllGyDraw || m == PermAbilityMode::StoneBrainExtirpate;
+}
 // P1b: is `m` one of the typed destroy-target ACTIVATIONS (its target rides Action::sac_victim_id)? One predicate for
 // every pin / signature / label site that lists the target-carrying modes.
 inline bool IsTypedDestroyAbilityMode(PermAbilityMode m)
@@ -600,7 +631,8 @@ inline bool PermAbilityTaps(PermAbilityMode m)
         && m != PermAbilityMode::TurnFaceUp           // morph: a special action, no {T} (CR 702.37e)
         && m != PermAbilityMode::TurnFaceUpLate
         && m != PermAbilityMode::SacDestroyTarget     // P1b Sylvok Replica: "{G}, Sacrifice this creature" -- no {T}
-        && m != PermAbilityMode::DestroyArtifactMvX;  // P1b Gorilla Shaman: "{X}{X}{1}:" -- no {T}
+        && m != PermAbilityMode::DestroyArtifactMvX   // P1b Gorilla Shaman: "{X}{X}{1}:" -- no {T}
+        && m != PermAbilityMode::ExileSelfExileAllGyDraw;   // W1-8 Relic of Progenitus: "{1}, Exile this artifact" -- no {T}
     // SacLandSearch (Evolving Wilds / Myriad Landscape) is deliberately ABSENT: its cost has {T}.
     // SacLifePerCreature (Blighted Steppe) and TapLifegain (Wellwisher) are deliberately ABSENT --
     // this is an EXCLUSION list, so anything not named here taps, which is what both want. Adding

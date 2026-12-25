@@ -74,6 +74,7 @@ inline constexpr std::string_view kSelfGuardKeys[] = {
     "all_lands_gain_basic_land_type",                // Urborg / Yavimaya: a static type grant (P15)
     "tap_blood_cost", "tap_blood_cost_less_per_subtype",
     "gy_to_top_activation_cost", "gy_to_top_types",   // Academy Ruins (W1-5): a non-mana graveyard -> top activation
+    "tap_sac_create_x_treasures",                     // Treasure Vault (W1-8): a non-mana {X}{X},{T},sac activation
     "team_pump_cost", "team_pump_power", "team_pump_subtypes", "team_pump_taps_source", "team_pump_tough",
     "untap_creature_cost", "untap_creature_subtype", "threshold_loot_cost", "self_bounce_cost",
     "sac_lifegain_per_creature", "sac_lifegain_per_creature_cost",

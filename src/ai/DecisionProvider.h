@@ -335,6 +335,14 @@ public:
     virtual std::vector<std::string> NeedleNameCandidates(const GameState&, int /*controller*/,
                                                           std::vector<std::string> menu) const
     { return menu; }
+    // W1-8 The Stone Brain's name menu (SpellEffects.h StoneBrainNameMenu builds `menu` from the state: every distinct
+    // name in the target opponent's graveyard, hand and library as the state holds them). A provider may ORDER it or
+    // RESTRICT it (a lossy restriction ships default off and is a USER question: e.g. the proposed "Stone Brain is dead
+    // in goldfish" prune); the engine appends the inert class "" after the provider (re-added if dropped). The duel's
+    // matchup names (OpponentProfile::decklist, plan Q-B5-6) are W3-ZN's override -- not built here.
+    virtual std::vector<std::string> StoneBrainNameCandidates(const GameState&, int /*controller*/,
+                                                              std::vector<std::string> menu) const
+    { return menu; }
     // Upper bound on freshly entered Wanderwine Prophets that can deal combat
     // damage this turn. The generic search keeps every entrant; a deck provider
     // may prove a lower bound from its available haste sources.

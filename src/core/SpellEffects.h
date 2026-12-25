@@ -18496,6 +18496,7 @@ inline int ConsumeProphetsChampionPin()
 inline void ResolveMerfolkChampion(GameState& state, int controller, int entered_index);
 inline void ResolveEachPlayerSacrificeCreatureEtb(GameState& state, int controller,
                                                  int entering_number, int pinned_victim);
+inline void ResolveEachOpponentSacrificesCreaturesEtb(GameState& state, int controller, int n);   // W1-8 Portal
 namespace dmgrx { inline void EtbChoosePlayer(GameState& s, int controller, int entered_index,
                                               const CardDefinition& def, int etb_kx); }   // DamageReflection.h
 inline void ResolveAltisaurFights(GameState& state, int controller, int self_number, const std::string& pin);
@@ -20865,6 +20866,7 @@ inline void FireOwnEtbTriggers(GameState& state, int controller, int entered_ind
     int devil_number = 0;
     bool fleshbag_etb = false;
     int fleshbag_number = 0;
+    int portal_edict = 0;   // W1-8 Portal to Phyrexia: "each opponent sacrifices three creatures of their choice"
     // NABAN (W1-1 E): how many instances the entrant's own enter triggers make (EtbTriggerReps, read at the entry --
     // before any instance resolves). 1 for every deck without a doubler (one bool test).
     int reps = 1;
@@ -20890,6 +20892,8 @@ inline void FireOwnEtbTriggers(GameState& state, int controller, int entered_ind
             && ep.controller_index == controller) { devil_def = ed; devil_number = ep.card.m_number; }
         if (ed != nullptr && ed->params.etb_each_player_sacrifice_creature)
         { fleshbag_etb = true; fleshbag_number = ep.card.m_number; }
+        if (ed != nullptr && ed->params.etb_each_opponent_sacrifices_creatures > 0 && ep.controller_index == controller)
+        { portal_edict = ed->params.etb_each_opponent_sacrifices_creatures; }   // W1-8
     }
     ++g_own_etb_depth;
     FireOwnEtbTriggersBody(state, controller, entered_index, chosen_tutor, etb_kx);
@@ -20904,6 +20908,7 @@ inline void FireOwnEtbTriggers(GameState& state, int controller, int entered_ind
     if (devil_def != nullptr) { ResolveVexingDevilEtb(state, controller, devil_number, *devil_def); }
     if (fleshbag_etb)
     { ResolveEachPlayerSacrificeCreatureEtb(state, controller, fleshbag_number, etb_kx); }
+    if (portal_edict > 0) { ResolveEachOpponentSacrificesCreaturesEtb(state, controller, portal_edict); }   // W1-8
     --g_own_etb_depth;
     if (g_own_etb_depth == 0 && !g_pending_look_top.empty()) { DrainPendingLookTop(state); }
 }
@@ -27068,6 +27073,77 @@ inline void ResolveEachPlayerSacrificeCreatureEtb(GameState& state, int controll
     {
         for (const Victim& v : victims)
         { if (CardIsLord(v.permanent.card)) { SweepZeroToughnessSba(state); break; } }
+    }
+}
+
+// W1-8 PORTAL TO PHYREXIA: "When this artifact enters, each opponent sacrifices three creatures of their choice." The
+// OPPONENT chooses (CR 701.17a), so it is not a searched axis of ours: the goldfish passive opponent takes a FIXED rule
+// (the Fleshbag doctrine): tokens first, then the lowest power + toughness, then the lowest mana value, then battlefield
+// order; min(n, creatures it controls). All n leave SIMULTANEOUSLY (CR 701.17: one sacrifice event) -- removed first,
+// then every sacrifice / dies trigger (Fleshbag's shape). DUEL: the defender's own choice (its provider) belongs to
+// W3-ZN (deferred; the oracle bracket) -- until then the same fixed rule picks there.
+inline void ResolveEachOpponentSacrificesCreaturesEtb(GameState& state, int controller, int n)
+{
+    if (n <= 0) { return; }
+    const int who = 1 - controller;
+    struct Cand { int index; int tok; int pt; int mv; };
+    std::vector<Cand> legal;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.controller_index != who || !(q.card.IsCreature() || q.is_animated)) { continue; }
+        legal.push_back({ i, q.is_token ? 0 : 1, q.EffectivePower() + q.EffectiveToughness(),
+                          q.card.m_mana_cost.ManaValue() });
+    }
+    if (legal.empty()) { return; }
+    std::stable_sort(legal.begin(), legal.end(), [](const Cand& a, const Cand& b)
+    {
+        if (a.tok != b.tok) { return a.tok < b.tok; }
+        if (a.pt  != b.pt)  { return a.pt  < b.pt; }
+        if (a.mv  != b.mv)  { return a.mv  < b.mv; }
+        return a.index < b.index;
+    });
+    if (static_cast<int>(legal.size()) > n) { legal.resize(static_cast<std::size_t>(n)); }
+    std::vector<Permanent> gone;
+    std::vector<int> idx;
+    for (const Cand& c : legal) { idx.push_back(c.index); }
+    std::sort(idx.begin(), idx.end(), [](int a, int b) { return a > b; });
+    for (int i : idx)
+    {
+        const Permanent v = state.battlefield[static_cast<std::size_t>(i)];
+        state.NoteDuelLeave(v.card.m_number, GameState::DuelLeave::Sacrifice);   // DUEL (R2-17)
+        if (v.unearthed) { state.exile.push_back(v.card); }
+        else if (!v.is_token) { state.players[static_cast<std::size_t>(v.owner_index)].graveyard.push_back(RevealedCard(v)); }
+        state.battlefield.erase(state.battlefield.begin() + i);
+        gone.push_back(v);
+    }
+    for (const Permanent& v : gone)
+    {
+        for (Permanent& q : state.battlefield)
+        {
+            if (q.equipped_to == v.card.m_number) { q.equipped_to = 0; }
+            if (q.aura_attached_to == v.card.m_number) { q.aura_attached_to = 0; }
+        }
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        std::string names;
+        for (const Permanent& v : gone) { names += (names.empty() ? "" : ", ") + v.card.m_name.str(); }
+        EmitPlayEvent(state.turn_number, "sacrifice", "Portal to Phyrexia: the opponent sacrifices " + names);
+    }
+    for (const Permanent& v : gone)
+    {
+        FireSacrificeWatchers(state, v.controller_index);
+        if (v.unearthed) { UnearthedLeftBattlefield(state, v); }
+        else
+        {
+            OnCreatureDies(state, v.controller_index, v.card, v.is_token, MinusCountersOn(v), nullptr,
+                           DyingCountersTotal(v), v.owner_index);
+        }
+    }
+    if (LordLeaveSbaOn())
+    {
+        for (const Permanent& v : gone) { if (CardIsLord(v.card)) { SweepZeroToughnessSba(state); break; } }
     }
 }
 
@@ -53248,6 +53324,121 @@ inline bool UpkeepGyReanimateConditionMet(const GameState& state, int controller
 // Emeria's target class: any creature card (no mana-value limit).
 inline GyReanimateFilter UpkeepGyReanimateFilter(const CardParams&) { return GyReanimateFilter{}; }
 
+// W1-8 PORTAL TO PHYREXIA: "put target creature card from A graveyard onto the battlefield under your control" -- the
+// Emeria route with the options widened to the opponent's graveyard (CardParams::upkeep_gy_reanimate_any_graveyard).
+// Card numbers are banded (ours below kFirstTokenNumber, the passive opponent's from opponentdeck::kNumberBase), so ONE
+// int list carries both graveyards unambiguously -- the snapshot, the options and the packed rank pin are unchanged in
+// shape. Every helper reduces EXACTLY to the Emeria code for a card without the param (byte-identical).
+// The opponent's legal targets now (one per COPY, graveyard order; P7's eligibility: ReanimateEligibleIn excludes
+// tokens and reads the definition).
+inline std::vector<int> UpkeepReanimateOppCandidates(const GameState& state, int me, const GyReanimateFilter& f,
+                                                     const std::vector<int>* only)
+{
+    std::vector<int> out;
+    const int opp = 1 - me;
+    if (opp < 0 || opp >= static_cast<int>(state.players.size())) { return out; }
+    for (const Card& gc : state.players[static_cast<std::size_t>(opp)].graveyard)
+    {
+        if (!ReanimateEligibleIn(gc, f, opp, me)) { continue; }
+        if (only != nullptr && std::find(only->begin(), only->end(), gc.m_number) == only->end()) { continue; }
+        out.push_back(gc.m_number);
+    }
+    return out;
+}
+// THE SEARCHED OPTIONS of one upkeep trigger: Emeria's (our graveyard, one per distinct NAME, provider-ordered), then --
+// any_graveyard -- the opponent's, one per distinct NAME (the lowest-numbered copy; copies are an identity fold, P7's
+// ReanimateTargetOptions rule), in graveyard order (ORDER only). An own and an opposing card of one name are DIFFERENT
+// options (the owner differs: where it goes when it dies, CR 400.3).
+inline std::vector<int> UpkeepReanimateOptions(const GameState& state, int me, const CardParams& pp,
+                                               const std::vector<int>* only)
+{
+    const GyReanimateFilter f = UpkeepGyReanimateFilter(pp);
+    std::vector<int> opts = GyReanimateCandidateNames(state, me, f, only);
+    if (!pp.upkeep_gy_reanimate_any_graveyard) { return opts; }
+    const std::vector<int> theirs = UpkeepReanimateOppCandidates(state, me, f, only);
+    const std::vector<Card>& gy = state.players[static_cast<std::size_t>(1 - me)].graveyard;
+    std::vector<InternedName> names;
+    std::vector<int> reps;
+    for (int num : theirs)
+    {
+        InternedName nm;
+        for (const Card& c : gy) { if (c.m_number == num) { nm = c.m_name; break; } }
+        const auto it = std::find(names.begin(), names.end(), nm);
+        if (it == names.end()) { names.push_back(nm); reps.push_back(num); continue; }
+        int& r = reps[static_cast<std::size_t>(it - names.begin())];
+        if (num < r) { r = num; }
+    }
+    opts.insert(opts.end(), reps.begin(), reps.end());
+    return opts;
+}
+// Every legal COPY (human play's list): ours, then the opponent's when any_graveyard.
+inline std::vector<int> UpkeepReanimatePerCopy(const GameState& state, int me, const CardParams& pp,
+                                               const std::vector<int>* only)
+{
+    const GyReanimateFilter f = UpkeepGyReanimateFilter(pp);
+    std::vector<int> out = GyReanimateCandidates(state, me, f, only);
+    if (pp.upkeep_gy_reanimate_any_graveyard)
+    {
+        const std::vector<int> theirs = UpkeepReanimateOppCandidates(state, me, f, only);
+        out.insert(out.end(), theirs.begin(), theirs.end());
+    }
+    return out;
+}
+// The graveyard card `num` (ours or, for Portal, the opponent's), for the human prompt.
+inline const Card* UpkeepReanimateCardOf(const GameState& state, int me, int num)
+{
+    for (int side = 0; side < 2; ++side)
+    {
+        const int who = side == 0 ? me : 1 - me;
+        if (who < 0 || who >= static_cast<int>(state.players.size())) { continue; }
+        for (const Card& c : state.players[static_cast<std::size_t>(who)].graveyard) { if (c.m_number == num) { return &c; } }
+    }
+    return nullptr;
+}
+// RESOLVE one return: our card through Emeria's ResolveGyReanimate (unchanged); an OPPOSING card leaves its owner's
+// graveyard onto the battlefield under our control with owner_index = the opponent (P7's ReanimatePutPinned shape:
+// GraveyardEnterScope, the universal enter cascade, the legend rule, the doomed-0/0 drain). Then "It's a Phyrexian in
+// addition to its other types" (upkeep_gy_reanimate_add_subtype, appended to the BATTLEFIELD permanent's own Card
+// copy -- the Metallic Mimic shape; interned at load). False when the target left (CR 608.2b).
+inline bool ResolveUpkeepReanimate(GameState& state, int me, int num, const std::string& src, const CardParams& pp)
+{
+    bool ok = false;
+    bool own = false;
+    for (const Card& c : state.players[static_cast<std::size_t>(me)].graveyard) { if (c.m_number == num) { own = true; break; } }
+    if (own || !pp.upkeep_gy_reanimate_any_graveyard) { ok = ResolveGyReanimate(state, me, num, src); }
+    else
+    {
+        const int opp = 1 - me;
+        std::vector<Card>& gy = state.players[static_cast<std::size_t>(opp)].graveyard;
+        int gi = -1;
+        for (int i = 0; i < static_cast<int>(gy.size()); ++i)
+        { if (gy[static_cast<std::size_t>(i)].m_number == num) { gi = i; break; } }
+        if (gi >= 0 && ReanimateEligibleIn(gy[static_cast<std::size_t>(gi)], UpkeepGyReanimateFilter(pp), opp, me))
+        {
+            const Card back = gy[static_cast<std::size_t>(gi)];
+            gy.erase(gy.begin() + gi);
+            bool legendary = false;
+            {
+                GraveyardEnterScope from_gy;
+                const int idx = PutCardOntoBattlefield(state, me, back, src, 0, false, opp, /*unearthed=*/false,
+                                                       /*tapped=*/false);
+                legendary = idx >= 0 && idx < static_cast<int>(state.battlefield.size())
+                         && state.battlefield[static_cast<std::size_t>(idx)].card.HasSupertype(Supertype::Legendary);
+            }
+            if (legendary) { EnforceLegendRule(state, me); }
+            DrainPendingZeroToughness(state);
+            ok = true;
+        }
+    }
+    if (ok && !pp.upkeep_gy_reanimate_add_subtype.empty())
+    {
+        const uint16_t sid = SubtypeRegistry::Instance().Id(pp.upkeep_gy_reanimate_add_subtype);
+        for (Permanent& q : state.battlefield)
+        { if (q.card.m_number == num && q.controller_index == me) { q.card.m_subtypes.push_back_id(sid); break; } }
+    }
+    return ok;
+}
+
 // What the upkeep's beginning fixed (CR 603.3d / 603.4): the sources whose intervening if held as the
 // upkeep began (their DEFINITIONS -- a return push_backs onto the battlefield) and the legal targets.
 // Taken at the TOP of the upkeep, BEFORE any other beginning-of-upkeep trigger resolves (upkeep tokens,
@@ -53279,6 +53470,15 @@ inline UpkeepGyReanimateSnapshot SnapshotUpkeepGyReanimate(const GameState& stat
     }
     if (!snap.triggers.empty())
     { snap.targets = GyReanimateCandidates(state, me, UpkeepGyReanimateFilter(snap.triggers[0]->params)); }
+    // W1-8 Portal: "a graveyard" -- the opponent's legal targets join the snapshot (banded numbers: Emeria's own-graveyard
+    // options filter by its own graveyard, so they never see these). Nothing added for a deck without the param.
+    for (const CardDefinition* td : snap.triggers)
+    {
+        if (!td->params.upkeep_gy_reanimate_any_graveyard) { continue; }
+        const std::vector<int> theirs = UpkeepReanimateOppCandidates(state, me, UpkeepGyReanimateFilter(td->params), nullptr);
+        snap.targets.insert(snap.targets.end(), theirs.begin(), theirs.end());
+        break;
+    }
     // P7 Dance of the Dead: every reanimation Aura records its host in aura_host_links (empty elsewhere).
     for (std::size_t i = 0; i + 1 < state.aura_host_links.size(); i += 2)
     {
@@ -53372,8 +53572,7 @@ inline void PerformUpkeepGyReanimate(GameState& state, const UpkeepGyReanimateSn
         if (UpkeepReanimatePickProbe* pr = t_upkeep_reanimate_pick_probe)
         { pr->n = std::min<int>(static_cast<int>(j) + 1, kUpkeepReanimateMaxOrdinals); }
         if (!UpkeepGyReanimateConditionMet(state, me, pp)) { continue; }
-        const GyReanimateFilter f = UpkeepGyReanimateFilter(pp);
-        const std::vector<int> opts = GyReanimateCandidateNames(state, me, f, &snapshot);
+        const std::vector<int> opts = UpkeepReanimateOptions(state, me, pp, &snapshot);   // W1-8: Emeria's list + Portal's
         if (UpkeepReanimatePickProbe* pr = t_upkeep_reanimate_pick_probe)
         {
             if (static_cast<int>(j) < kUpkeepReanimateMaxOrdinals)
@@ -53392,13 +53591,12 @@ inline void PerformUpkeepGyReanimate(GameState& state, const UpkeepGyReanimateSn
         // COPY, unfolded. 0 = decline (only when "may").
         if (g_play_gy_return_one_chooser != nullptr)
         {
-            const std::vector<int> per_copy = GyReanimateCandidates(state, me, f, &snapshot);
+            const std::vector<int> per_copy = UpkeepReanimatePerCopy(state, me, pp, &snapshot);   // W1-8
             if (!per_copy.empty())
             {
                 std::vector<Card> cards;
-                const std::vector<Card>& gy = state.players[static_cast<std::size_t>(me)].graveyard;
                 for (int num : per_copy)
-                { for (const Card& c : gy) { if (c.m_number == num) { cards.push_back(c); break; } } }
+                { if (const Card* c = UpkeepReanimateCardOf(state, me, num)) { cards.push_back(*c); } }
                 int def = 0;
                 if (!decline)
                 {
@@ -53422,14 +53620,20 @@ inline void PerformUpkeepGyReanimate(GameState& state, const UpkeepGyReanimateSn
             }
             continue;
         }
-        if (g_play_event_sink)
+        if (g_play_event_sink && pp.upkeep_gy_reanimate_land_subtype.empty())   // W1-8 Portal: no land count to show
+        {
+            const Card* tc = UpkeepReanimateCardOf(state, me, choice);
+            EmitPlayEvent(state.turn_number, "trigger", src + " (upkeep): put " + (tc != nullptr ? tc->m_name.str() : std::string("a creature card"))
+                          + " onto the battlefield under your control");
+        }
+        else if (g_play_event_sink)
         {
             EmitPlayEvent(state.turn_number, "trigger",
                           src + " (upkeep): " + std::to_string(CountControlledLandsWithSubtype(
                               state, me, pp.upkeep_gy_reanimate_land_subtype))
                           + " " + pp.upkeep_gy_reanimate_land_subtype + " -- return a creature card");
         }
-        ResolveGyReanimate(state, me, choice, src);
+        ResolveUpkeepReanimate(state, me, choice, src, pp);   // W1-8: Emeria's ResolveGyReanimate for our own cards
     }
     // P7: Dance of the Dead's untap triggers, at the ordinals after the Emeria triggers (see PerformUpkeepAuraUntapPay).
     for (std::size_t u = 0; u < snap.untap_auras.size(); ++u)
@@ -55007,6 +55211,168 @@ inline bool TapGrantArtifactTargetLive(const GameState& state, int controller, c
 inline bool ResolveTapGrantArtifact(GameState& state, int controller, const CardDefinition& src,
                                     const std::string& src_name, int want);
 
+// ---- W1-8: THE CONFUSION SIDEBOARD ARTIFACTS (Treasure Vault, Relic of Progenitus, The Stone Brain) ---------------
+// THE PIN CARRIER for the four W1-8 activation modes (IsW18Mode): `x` = Action::chosen_x (Treasure Vault's X; Relic's
+// tap target 1 = the opponent / 2 = ourselves; Stone Brain's take code, StoneBrainTakeCode), `name` = Action::
+// tutor_target (Relic's own-graveyard pick; Stone Brain's "NAME:<name>"). Installed by BOTH trailing passes (the
+// rollout's TurnSolver apply and the executor's AIEngine twin) around the liveness check AND ApplyPermAbility, so the two
+// worlds read the same searched choice. `pinned` false (no scope: human play's unpinned activation, a test) = the
+// resolver asks the human, else takes the menu's front (the playout policy only).
+struct W18Pin { int x = 0; const std::string* name = nullptr; bool pinned = false; };
+inline thread_local W18Pin g_w18_pin;
+struct W18PinScope
+{
+    W18Pin prev;
+    W18PinScope(int x, const std::string* name) : prev(g_w18_pin) { g_w18_pin = W18Pin{ x, name, true }; }
+    ~W18PinScope() { g_w18_pin = prev; }
+    W18PinScope(const W18PinScope&)            = delete;
+    W18PinScope& operator=(const W18PinScope&) = delete;
+};
+
+// The Stone Brain's TAKE: how many copies of the named card to exile from the target opponent's graveyard (g), library
+// (l) and hand (h) -- "up to four cards with that name", so g + l + h <= stone_brain_extirpate_max (4) and each zone
+// may take fewer than it holds (CR 701.19b: a search for cards with a stated quality may find fewer). Packed base 5 on
+// Action::chosen_x; 0 = unpinned (human play asks at resolution).
+inline int StoneBrainTakeCode(int g, int l, int h) { return 1 + g + 5 * l + 25 * h; }
+inline bool StoneBrainTakeDecode(int code, int& g, int& l, int& h)
+{
+    if (code < 1) { return false; }
+    const int r = code - 1;
+    g = r % 5; l = (r / 5) % 5; h = r / 25;
+    return h <= 4;
+}
+// Copies of `name` (by definition name) in `who`'s graveyard / library / hand as this state holds them.
+inline void StoneBrainZoneCounts(const GameState& s, int who, const std::string& name, int& gc, int& lc, int& hc)
+{
+    gc = lc = hc = 0;
+    if (name.empty() || who < 0 || who >= static_cast<int>(s.players.size())) { return; }
+    const Player& p = s.players[static_cast<std::size_t>(who)];
+    auto is = [&](const Card& c)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        return d != nullptr && d->card.m_name.str() == name;
+    };
+    for (const Card& c : p.graveyard) { if (is(c)) { ++gc; } }
+    for (const Card& c : p.library)   { if (is(c)) { ++lc; } }
+    for (const Card& c : p.hand)      { if (is(c)) { ++hc; } }
+}
+// THE NAME MENU (a searched axis: one ActivatePermAbility variant per name x take, Action::tutor_target "NAME:<name>",
+// P16's pin carrier NeedleNamePin / NeedleNameFromPin). Every distinct name among the target opponent's graveyard, hand
+// and library as this state holds them (the goldfish passive opponent's dealt cards; a duel side's hidden zones hold no
+// definitions and add nothing -- W3-ZN's matchup names come through the provider), in that zone order, then the
+// provider's order / restriction (DecisionProvider::StoneBrainNameCandidates), then the INERT CLASS "" (a name none of
+// those zones holds: the search finds nothing, they still shuffle) -- re-added if a provider dropped it. A name naming
+// cards only in exile or on the battlefield is the inert class too (the search reads graveyard, hand and library only).
+inline std::vector<std::string> StoneBrainNameMenu(const GameState& s, int controller)
+{
+    std::vector<std::string> menu;
+    if (controller < 0 || controller >= static_cast<int>(s.players.size()) || s.players.size() < 2) { return { std::string() }; }
+    const Player& opp = s.players[static_cast<std::size_t>(1 - controller)];
+    auto add = [&](const Card& c)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { return; }
+        const std::string& n = d->card.m_name.str();
+        if (!n.empty() && std::find(menu.begin(), menu.end(), n) == menu.end()) { menu.push_back(n); }
+    };
+    for (const Card& c : opp.graveyard) { add(c); }
+    for (const Card& c : opp.hand)      { add(c); }
+    for (const Card& c : opp.library)   { add(c); }
+    menu = ResolveProvider(s).StoneBrainNameCandidates(s, controller, std::move(menu));
+    if (std::find(menu.begin(), menu.end(), std::string()) == menu.end()) { menu.push_back(std::string()); }
+    return menu;
+}
+// Every take for `name` (the fan), max-take first then hand-heavy first (ORDER only; the search scores them): each
+// (g, l, h) with g <= copies in the graveyard, l <= library, h <= hand, g + l + h <= `cap`, g + l + h >= 1. The empty
+// take is the inert class's (StoneBrainTakeCode(0, 0, 0)), never a per-name variant: naming a card and exiling none of
+// it is the identical outcome to naming nothing (an identity fold).
+inline std::vector<int> StoneBrainTakes(const GameState& s, int controller, const std::string& name, int cap)
+{
+    std::vector<int> out;
+    int gc = 0, lc = 0, hc = 0;
+    StoneBrainZoneCounts(s, 1 - controller, name, gc, lc, hc);
+    cap = std::max(0, std::min(cap, 4));
+    for (int tot = std::min(cap, gc + lc + hc); tot >= 1; --tot)
+    {
+        for (int h = std::min(hc, tot); h >= 0; --h)
+        {
+            for (int l = std::min(lc, tot - h); l >= 0; --l)
+            {
+                const int g = tot - h - l;
+                if (g < 0 || g > gc) { continue; }
+                out.push_back(StoneBrainTakeCode(g, l, h));
+            }
+        }
+    }
+    return out;
+}
+inline std::string StoneBrainTakeLabel(int code)
+{
+    int g = 0, l = 0, h = 0;
+    if (!StoneBrainTakeDecode(code, g, l, h)) { return "ask"; }
+    if (g + l + h == 0) { return "exile none"; }
+    std::string out = "exile";
+    auto part = [&](int n, const char* zone)
+    {
+        if (n <= 0) { return; }
+        if (out.size() > 5) { out += ","; }
+        out += " " + std::to_string(n) + " from " + zone;
+    };
+    part(g, "graveyard"); part(l, "library"); part(h, "hand");
+    return out;
+}
+
+// Relic of Progenitus's "{T}: Target player exiles a card from their graveyard." THE TARGET PLAYER exiles the card of
+// THEIR choice:
+//   * the OPPONENT (goldfish passive opponent): a FIXED rule (the Fleshbag doctrine -- the opponent's own choice, not a
+//     searched axis of ours): a land first, else the lowest mana value, ties the oldest (lowest graveyard index).
+//   * OURSELVES: our choice, a SEARCHED axis -- one variant per distinct name in our graveyard (copies are an identity
+//     fold; the most recent copy goes), RelicSelfNames' order (most recent first; ORDER only).
+inline int RelicOpponentExileIndex(const GameState& s, int who)
+{
+    const auto& gy = s.players[static_cast<std::size_t>(who)].graveyard;
+    int best = -1, best_land = 0, best_mv = 0;
+    for (int i = 0; i < static_cast<int>(gy.size()); ++i)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(gy[static_cast<std::size_t>(i)]);
+        const int land = (d != nullptr && d->card.IsLand()) ? 0 : 1;
+        const int mv   = d != nullptr ? d->card.m_mana_cost.ManaValue() : 0;
+        if (best < 0 || land < best_land || (land == best_land && mv < best_mv))
+        { best = i; best_land = land; best_mv = mv; }
+    }
+    return best;
+}
+inline std::vector<std::string> RelicSelfNames(const GameState& s, int controller)
+{
+    std::vector<std::string> out;
+    const auto& gy = s.players[static_cast<std::size_t>(controller)].graveyard;
+    for (std::size_t i = gy.size(); i-- > 0; )
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(gy[i]);
+        const std::string n = d != nullptr ? d->card.m_name.str() : gy[i].m_name.str();
+        if (!n.empty() && std::find(out.begin(), out.end(), n) == out.end()) { out.push_back(n); }
+    }
+    return out;
+}
+
+// W1-8 liveness (PermAbilitySourceLive's branch; the emitter's predicate W18ActivationLive adds the mana): the source
+// carries the mode's param, a {T} mode needs the source untapped and able to tap (checked by PermAbilitySourceLive's
+// tail), and The Stone Brain is "Activate only as a sorcery" (CR 602.5d) -- on its controller's turn (the main-phase
+// emitter with an empty stack is the rest of the gate: no instant-speed window emits it).
+inline bool W18ModeCarried(const GameState& state, int controller, const CardDefinition& d, PermAbilityMode m)
+{
+    const CardParams& p = d.params;
+    switch (m)
+    {
+        case PermAbilityMode::TapSacXTreasures:        return p.tap_sac_create_x_treasures;
+        case PermAbilityMode::TapPlayerExileGyCard:    return p.tap_target_player_exiles_gy_card;
+        case PermAbilityMode::ExileSelfExileAllGyDraw: return p.exile_self_exile_all_graveyards_draw_cost.has_value();
+        case PermAbilityMode::StoneBrainExtirpate:
+            return p.stone_brain_extirpate_cost.has_value() && controller == state.active_player_index;
+        default: return false;
+    }
+}
+
 // Is an ActivatePermAbility's source still there and still activatable? Checked BEFORE paying in
 // both worlds, so a stranded activation (its source left, or it got tapped earlier in the same
 // plan) is a clean no-op rather than a paid one -- the UntapCreature discipline.
@@ -55263,6 +55629,15 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
                 && (wp.pay_life_damage <= 0
                     || state.players[static_cast<std::size_t>(controller)].life < wp.pay_life_damage_cost
                     || !W14AnyTargetDamageTargetLive(state, controller, g_counter_ping_target_pin))) { return false; }
+        }
+        // W1-8: Treasure Vault / Relic of Progenitus / The Stone Brain -- the source carries the mode (a mode emitted for
+        // one card is never live on another) and The Stone Brain's sorcery timing (W18ModeCarried). The {T} half is the
+        // shared tail below; a land made an Island loses its rules-text abilities (CR 305.7: a Harbinger'd Vault).
+        if (IsW18Mode(mode))
+        {
+            const CardDefinition* wd = CardDatabase::Instance().LookupCached(p.card);
+            if (wd == nullptr || !W18ModeCarried(state, controller, *wd, mode)) { return false; }
+            if (p.card.IsLand() && LandTypeChangedToIsland(state, p)) { return false; }
         }
         // Karakas (W1-1 F): the source carries the bounce, and the pinned TARGET (TapTargetPumpPinScope's target) is
         // still a legal legendary creature (CR 602.2b: a target is chosen on activation; a stale plan -- the legend
@@ -55602,6 +55977,11 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::PingLoop:       return "Heliod loop: ping until the opponent is dead";
         case PermAbilityMode::SacNamedTutorPut:
                                               return "sacrifice six of them: search for a Demon, put it onto the battlefield";
+        // W1-8 (Confusion sideboard artifacts)
+        case PermAbilityMode::TapSacXTreasures:   return "sacrifice it: create X Treasure tokens";
+        case PermAbilityMode::TapPlayerExileGyCard: return "target player exiles a card from their graveyard";
+        case PermAbilityMode::ExileSelfExileAllGyDraw: return "exile it: exile all graveyards, draw a card";
+        case PermAbilityMode::StoneBrainExtirpate: return "exile it: name a card, exile up to four from the opponent's graveyard, hand and library";
         default:                              return "activate";
     }
 }
@@ -56113,6 +56493,33 @@ inline void SacrificeSourceAsCost(GameState& state, int controller, int idx)
     FireLeavesBattlefieldTriggers(state, controller, dead);
 }
 
+// W1-8 CORE: "Exile <this permanent>" paid as an activation COST (CR 602.2b / 118.3; Relic of Progenitus, The Stone
+// Brain -- PermAbilityExilesSelf). NOT a sacrifice (CR 701.17: no sacrifice watchers, no dies trigger, no graveyard):
+// the card goes FACE UP to the shared exile zone as itself (RevealedCard: a face-down source exiles face up, CR
+// 708.11), unstaged and with no linked expiry, so the cards that read our exile see it -- Karn, the Great Creator's -2
+// ("put an artifact card you own from outside the game or in exile into your hand": KarnOwnExileArtifact / KarnWishPins
+// "EX:<name>"; README-D E3). A token ceases to exist (CR 704.5d: it is not added to exile). Attachments fall off (CR
+// 301.5c / 303.4c) and its own leave triggers fire (a linked exile returning). The duel projection notes an Exile leave.
+inline void ExileSourceAsCost(GameState& state, int controller, int idx)
+{
+    Permanent& sq = state.battlefield[static_cast<std::size_t>(idx)];
+    const int  snum = sq.card.m_number;
+    const Card dead = sq.card;
+    const bool tok  = sq.is_token;
+    Card zone = RevealedCard(sq);
+    zone.m_is_staged     = false;
+    zone.m_staged_expiry = 0;
+    state.NoteDuelLeave(snum, GameState::DuelLeave::Exile);
+    state.battlefield.erase(state.battlefield.begin() + idx);
+    for (Permanent& o : state.battlefield)   // CR 301.5c
+    {
+        if (o.equipped_to      == snum) { o.equipped_to      = 0; }
+        if (o.aura_attached_to == snum) { o.aura_attached_to = 0; }
+    }
+    if (!tok) { state.exile.push_back(zone); }
+    FireLeavesBattlefieldTriggers(state, controller, dead);
+}
+
 // Sterling Grove's activation AFTER its {1} is paid (CardParams::sac_tutor_top_cost): sacrifice the
 // source (the rest of the cost), then "search your library for an enchantment card, reveal it, then
 // shuffle and put that card on top" through the shared PerformTutor on the derived spec
@@ -56284,6 +56691,179 @@ inline void ResolveSacExileGraveyard(GameState& state, int controller, int idx, 
         EmitPlayEvent(state.turn_number, "ability", d.card.m_name.str() + ": exiled " + std::to_string(n)
                       + (who == controller ? " card(s) from your graveyard" : " card(s) from the opponent's graveyard"));
     }
+}
+
+// ---- W1-8 RESOLVERS (the ONE resolution both worlds reach through ApplyPermAbility). The {T} and the mana were paid by
+// the caller; the SACRIFICE / EXILE half of each cost is paid here first (SacrificeSourceAsCost / ExileSourceAsCost),
+// reading what the effect needs before the source leaves (CR 608.2h). The searched choice is g_w18_pin (W18PinScope,
+// installed by both trailing passes for IsW18Mode).
+//
+// TREASURE VAULT: "{X}{X}, {T}, Sacrifice this land: Create X Treasure tokens." X = the pin (the {2X} was paid as the
+// Action's cost); unpinned (no scope) = 0 -- the cost the caller then paid. The Treasures come through the shared
+// CreateTreasureTokens (spell-minted: the fresh-hold default, like Gold Rush), so any artifact-enters watcher the tree
+// learns (E36, owned by W1-7 / P27) fires for them with no change here.
+inline void ResolveTreasureVault(GameState& state, int controller, int idx, const CardDefinition& d, int x)
+{
+    const std::string nm = d.card.m_name.str();
+    x = std::max(0, x);
+    SacrificeSourceAsCost(state, controller, idx);
+    CreateTreasureTokens(state, controller, x);
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "ability", nm + ": sacrificed (X = " + std::to_string(x) + ") -- "
+                      + std::to_string(x) + " Treasure token(s)");
+    }
+}
+// RELIC OF PROGENITUS's {T}: target player exiles a card from THEIR graveyard (RelicOpponentExileIndex /
+// RelicSelfNames). `who_code` 1 = the opponent, 2 = ourselves (0 = unpinned: the opponent when its graveyard holds a
+// card, else ourselves -- the playout policy only). `self_name` = our searched pick (empty / gone: RelicSelfNames'
+// front -- the rules make the target player exile a card if one is there). An empty graveyard exiles nothing.
+inline void ResolveRelicTap(GameState& state, int controller, const CardDefinition& d, int who_code,
+                            const std::string& self_name)
+{
+    const int opp = 1 - controller;
+    if (who_code != 1 && who_code != 2)
+    { who_code = state.players[static_cast<std::size_t>(opp)].graveyard.empty() ? 2 : 1; }
+    const int who = who_code == 2 ? controller : opp;
+    auto& gy = state.players[static_cast<std::size_t>(who)].graveyard;
+    if (gy.empty()) { return; }
+    int pick = -1;
+    if (who == controller)
+    {
+        std::string want = self_name;
+        if (want.empty())
+        {
+            const std::vector<std::string> names = RelicSelfNames(state, controller);
+            if (!names.empty()) { want = names.front(); }
+        }
+        for (std::size_t i = gy.size(); i-- > 0 && pick < 0; )   // the most recent copy (copies: an identity fold)
+        {
+            const CardDefinition* cd = CardDatabase::Instance().LookupCached(gy[i]);
+            const std::string n = cd != nullptr ? cd->card.m_name.str() : gy[i].m_name.str();
+            if (n == want) { pick = static_cast<int>(i); }
+        }
+        if (pick < 0) { pick = static_cast<int>(gy.size()) - 1; }
+    }
+    else { pick = RelicOpponentExileIndex(state, who); }
+    if (pick < 0) { return; }
+    const Card gone = gy[static_cast<std::size_t>(pick)];
+    gy.erase(gy.begin() + pick);
+    state.exile.push_back(gone);
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "ability", d.card.m_name.str() + ": " + (who == controller ? "you exile " : "the opponent exiles ")
+                      + gone.m_name.str() + " from " + (who == controller ? "your" : "their") + " graveyard");
+    }
+}
+// RELIC OF PROGENITUS's "{1}, Exile this artifact: Exile all graveyards. Draw a card." The exile is the COST
+// (ExileSourceAsCost: Karn's exile half sees the Relic), then every player's graveyard goes to exile (Farewell's body:
+// gy_size_at_turn_start reset, DESCEND's snapshot cannot point past the emptied zone), then the controller draws.
+inline void ResolveRelicExileAll(GameState& state, int controller, int idx, const CardDefinition& d)
+{
+    ExileSourceAsCost(state, controller, idx);
+    std::size_t n = 0;
+    for (Player& pl : state.players)
+    {
+        n += pl.graveyard.size();
+        for (const Card& c : pl.graveyard) { state.exile.push_back(c); }
+        pl.graveyard.clear();
+        pl.gy_size_at_turn_start = 0;
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "ability", d.card.m_name.str() + ": exiled -- exile all graveyards ("
+                      + std::to_string(n) + " card(s)), draw a card");
+    }
+    TrickDraw(state, controller, 1);
+}
+// THE STONE BRAIN: "{2}, {T}, Exile The Stone Brain: Choose a card name. Search target opponent's graveyard, hand, and
+// library for up to four cards with that name and exile them. That player shuffles, then draws a card for each card
+// exiled from their hand this way." The exile is the COST (ExileSourceAsCost). The NAME is chosen on resolution (CR
+// 608.2) -- searched: the pin "NAME:<name>" (StoneBrainNameMenu); the TAKE is searched too (the pin's code,
+// StoneBrainTakes), clamped to what each zone still holds. Unpinned (code 0): human play asks the name (the
+// choose_card_name list) then the take (a labelled list); autonomously (the playout policy only) the menu's front and
+// its largest take. GOLDFISH: the passive opponent's dealt zones (players[1-controller]); its draws are the forced-draw
+// primitive (opponentdeck::ForcedDraw), and a library the search EMPTIES decks it (the TakeFromTop doctrine: nothing
+// refills it before its next draw). DUEL: the defender's hidden zones belong to W3-ZN (deferred; the oracle bracket).
+inline void ResolveStoneBrain(GameState& state, int controller, int idx, const CardDefinition& d, int code,
+                              const std::string& name_pin)
+{
+    const std::string src = d.card.m_name.str();
+    const int cap = d.params.stone_brain_extirpate_max > 0 ? d.params.stone_brain_extirpate_max : 4;
+    const int opp = 1 - controller;
+    ExileSourceAsCost(state, controller, idx);
+    std::string name;
+    const bool named = NeedleNameFromPin(name_pin, name);
+    if (code <= 0 || !named)
+    {
+        const std::vector<std::string> menu = StoneBrainNameMenu(state, controller);
+        name = menu.empty() ? std::string() : menu.front();
+        if (g_play_card_name_chooser != nullptr && !g_tap_speculating)
+        {
+            std::vector<std::string> hm = menu;
+            for (const std::string& n : HumanNeedleNameMenu(state, controller))
+            { if (std::find(hm.begin(), hm.end(), n) == hm.end()) { hm.push_back(n); } }
+            const int pick = (*g_play_card_name_chooser)(state, controller, src, hm, 0);
+            if (pick >= 0 && pick < static_cast<int>(hm.size())) { name = hm[static_cast<std::size_t>(pick)]; }
+        }
+        std::vector<int> takes = StoneBrainTakes(state, controller, name, cap);
+        takes.push_back(StoneBrainTakeCode(0, 0, 0));
+        code = takes.front();
+        if (g_play_tutor_chooser != nullptr && !g_tap_speculating && takes.size() > 1)
+        {
+            std::vector<std::string> labels;
+            for (int t : takes) { labels.push_back(StoneBrainTakeLabel(t)); }
+            const int pick = (*g_play_tutor_chooser)(state, controller, src + " (" + (name.empty() ? std::string("no name") : name)
+                                                     + ")", labels, 0, std::vector<int>{});
+            if (pick >= 0 && pick < static_cast<int>(takes.size())) { code = takes[static_cast<std::size_t>(pick)]; }
+        }
+    }
+    int g = 0, l = 0, h = 0;
+    if (!StoneBrainTakeDecode(code, g, l, h)) { g = l = h = 0; }
+    const int tot = g + l + h;
+    if (tot > cap) { g = l = h = 0; }   // a malformed pin takes nothing (never more than "up to four")
+    Player& op = state.players[static_cast<std::size_t>(opp)];
+    auto is = [&](const Card& c)
+    {
+        const CardDefinition* cd = CardDatabase::Instance().LookupCached(c);
+        return !name.empty() && cd != nullptr && cd->card.m_name.str() == name;
+    };
+    int eg = 0, el = 0, eh = 0;
+    for (std::size_t i = op.graveyard.size(); i-- > 0 && eg < g; )
+    {
+        if (!is(op.graveyard[i])) { continue; }
+        state.exile.push_back(op.graveyard[i]);
+        op.graveyard.erase(op.graveyard.begin() + static_cast<std::ptrdiff_t>(i));
+        ++eg;
+    }
+    for (std::size_t i = op.hand.size(); i-- > 0 && eh < h; )
+    {
+        if (!is(op.hand[i])) { continue; }
+        state.exile.push_back(op.hand[i]);
+        op.hand.erase(op.hand.begin() + static_cast<std::ptrdiff_t>(i));
+        ++eh;
+    }
+    const bool had_library = !op.library.empty();
+    for (auto it = op.library.begin(); it != op.library.end() && el < l; )
+    {
+        if (!is(*it)) { ++it; continue; }
+        state.exile.push_back(*it);
+        it = op.library.erase(it);
+        ++el;
+    }
+    ShuffleAfterSearch(state, opp);   // "That player shuffles" -- even when nothing was found (CR 701.19b)
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "ability", src + ": named " + (name.empty() ? std::string("nothing in their zones") : name)
+                      + " -- exiled " + std::to_string(eg) + " from the graveyard, " + std::to_string(el) + " from the library, "
+                      + std::to_string(eh) + " from the hand");
+    }
+    if (opp == 1)
+    {
+        opponentdeck::ForcedDraw(state, eh);
+        if (state.opponent_library_dealt && had_library && op.library.empty()) { state.opponent_decked = true; }
+    }
+    else if (eh > 0) { TrickDraw(state, opp, eh); }
 }
 
 inline void ApplyPermAbility(GameState& state, int controller, int source_id, PermAbilityMode mode)
@@ -57257,6 +57837,22 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             break;
         case PermAbilityMode::SacExileGraveyard:  // Tormod's Crypt (W1-4)
             ResolveSacExileGraveyard(state, controller, idx, *d, g_counter_ping_target_pin);
+            break;
+        // W1-8: Treasure Vault / Relic of Progenitus / The Stone Brain (the W1-8 RESOLVERS above). The searched choice
+        // is g_w18_pin (W18PinScope, both trailing passes); unpinned = 0 / empty (see each resolver).
+        case PermAbilityMode::TapSacXTreasures:
+            ResolveTreasureVault(state, controller, idx, *d, g_w18_pin.pinned ? g_w18_pin.x : 0);
+            break;
+        case PermAbilityMode::TapPlayerExileGyCard:
+            ResolveRelicTap(state, controller, *d, g_w18_pin.pinned ? g_w18_pin.x : 0,
+                            g_w18_pin.pinned && g_w18_pin.name != nullptr ? *g_w18_pin.name : std::string());
+            break;
+        case PermAbilityMode::ExileSelfExileAllGyDraw:
+            ResolveRelicExileAll(state, controller, idx, *d);
+            break;
+        case PermAbilityMode::StoneBrainExtirpate:
+            ResolveStoneBrain(state, controller, idx, *d, g_w18_pin.pinned ? g_w18_pin.x : 0,
+                              g_w18_pin.pinned && g_w18_pin.name != nullptr ? *g_w18_pin.name : std::string());
             break;
         case PermAbilityMode::PayLifeDamage:      // Aetherflux Reservoir (W1-4)
             ResolvePayLifeDamage(state, controller, *d, g_counter_ping_target_pin);
