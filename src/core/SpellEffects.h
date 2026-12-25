@@ -8908,7 +8908,8 @@ inline thread_local int g_cast_trigger_mana_spent_probe = -1;
 // the executor's CastSpellFromHand and the rollout's apply_one compute it off their lockstep `effective` / `ec`.
 inline std::vector<int> ChooseCastTriggerTargets(const GameState& state, int controller, int n, bool destroy,
                                                  const std::string& src_name, bool untap_pump,
-                                                 int rank_override, const Card* source);                           // defined below
+                                                 int rank_override, const Card* source,
+                                                 const std::vector<int>* only_numbers = nullptr);                  // defined below
 inline int CastTargetTriggerRankFor(const GameState& state, int ahead = 0);                              // defined below
 inline void ResolveUntapPumpTarget(GameState& state, int controller, const std::string& src_name, int number,
                                    int power, int tough);                                       // defined below
@@ -13965,8 +13966,60 @@ inline thread_local std::vector<PendingSelfBounce> g_pending_self_bounces;
 // and the CR order puts both triggers on the stack after the event that caused them). Sharing the queue keeps every
 // boundary assertion (MainSetupForeignContext, the clean-boundary checks, PreserveSetupQueues) covering it for free.
 constexpr int kPendingEtbBounce = 0, kPendingEtbExile = 1, kPendingDiesExile = 2;
-struct PendingEtbBounce { int controller; int src_number; const CardDefinition* src; int kind = kPendingEtbBounce; };
+// `legal` / `snapshot` (Ashen Rider's records only; 2d review fix B6a, CR 603.3d): the m_numbers of the permanents on
+// the battlefield when the trigger was PUT ON THE STACK -- its target is chosen then, not at the drain -- so a creature a
+// simultaneous Wild Pair trigger puts, or anything a later event of the same resolution adds, is not a legal target.
+// The drain (FireExileTargetPermanentTrigger) offers only snapshot members still on the battlefield.
+struct PendingEtbBounce { int controller; int src_number; const CardDefinition* src; int kind = kPendingEtbBounce;
+                          std::vector<int> legal = {}; bool snapshot = false; };
 inline thread_local std::vector<PendingEtbBounce> g_pending_etb_bounces;
+inline std::vector<int> BattlefieldNumbersSnapshot(const GameState& s)
+{
+    std::vector<int> out;
+    out.reserve(s.battlefield.size());
+    for (const Permanent& q : s.battlefield) { out.push_back(q.card.m_number); }
+    return out;
+}
+// THE ENTRY SNAPSHOT for a cast Ashen Rider under Wild Pair (B6a). Its enter trigger and the Wild Pair triggers trigger
+// together as it enters; the engine resolves Wild Pair first (the proven order fold at ResolveWildPairTriggers) and
+// records the Rider's exile afterwards (FireOwnEtbTriggersBody) -- so ResolveWildPairTriggers snapshots the battlefield
+// BEFORE its puts, keyed by the entrant, and the record takes it. One slot suffices: Wild Pair's puts never retrigger it.
+// Lifetime: consumed by the entrant's own record; cleared by the FireOwnEtbTriggers wrapper on exit when the body never
+// reached the record, and by ~RiderEntrySnapshot when the entrant left during the triggers (the call sites then skip its
+// own ETB), so a stale slot can never meet a later entry of the same card number. Both worlds share it.
+// [DISCLOSED] permanents created by FireEtbWatchers (they run before Wild Pair) are in the snapshot; no enter watcher in
+// the Wild Pair list creates a permanent.
+inline thread_local int g_rider_entry_snapshot_entrant = 0;
+inline thread_local std::vector<int> g_rider_entry_snapshot;
+struct RiderEntrySnapshot
+{
+    const GameState& state;
+    int entrant = 0;
+    RiderEntrySnapshot(const GameState& s, int entrant_number) : state(s)
+    {
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.card.m_number != entrant_number) { continue; }
+            const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+            if (d != nullptr && d->params.etb_exile_target_permanent > 0)
+            {
+                entrant = entrant_number;
+                g_rider_entry_snapshot_entrant = entrant_number;
+                g_rider_entry_snapshot = BattlefieldNumbersSnapshot(s);
+            }
+            break;
+        }
+    }
+    ~RiderEntrySnapshot()
+    {
+        if (entrant == 0 || g_rider_entry_snapshot_entrant != entrant) { return; }
+        for (const Permanent& q : state.battlefield) { if (q.card.m_number == entrant) { return; } }   // record follows
+        g_rider_entry_snapshot_entrant = 0;
+        g_rider_entry_snapshot.clear();
+    }
+    RiderEntrySnapshot(const RiderEntrySnapshot&) = delete;
+    RiderEntrySnapshot& operator=(const RiderEntrySnapshot&) = delete;
+};
 
 // Marit Lage's Slumber clause 1: "Whenever Marit Lage's Slumber or another snow permanent you
 // control enters, scry 1." A watcher on the enter cascade, fired once PER COPY per entering snow
@@ -16826,6 +16879,24 @@ inline int ConsumeProphetsChampionPin()
         ? (*g_prophets_champion_pins)[static_cast<std::size_t>(ordinal)]
         : g_prophets_champion_pins != nullptr ? -2 : -1;
 }
+// THE WILD PAIR DECK'S EVENTS ON THE SAME STREAM (2d review fix B6a, 2026-12-25): the Wild Pair fetch, Phyrexian
+// Dreadnought's sacrifice set, Ashen Rider's exile target and Serra's Emissary's card type each consume ONE ordinal per
+// resolution, in resolution order, through this reader. `ranks` = the menu ranks 0 .. ranks-1 the resolution offers and
+// `decline` = whether -2 (the stream's decline code) is a further, distinct option. Returns the installed value (k >= 0 a
+// rank, -2 decline), or -1 unpinned; `exhausted` = a list is installed but this ordinal is past its end.
+// THE PROBE (TurnSolver.cpp AppendSubdecisionAxes, the champion probe-and-fan): while installed it is told every
+// ordinal's real option count, so the axis fans exactly the options each event really has, conditioned on the choices
+// pinned before it -- no up-front width, no product over over-counted events. Null = off (every build, every other deck).
+inline thread_local void (*g_champion_stream_probe)(int ordinal, int ranks, bool decline) = nullptr;
+inline int ConsumeChampionStreamPin(int ranks, bool decline, bool& exhausted)
+{
+    const std::vector<int>* pins = g_prophets_champion_pins;
+    const int ordinal = g_prophets_champion_cursor++;
+    if (g_champion_stream_probe != nullptr) { g_champion_stream_probe(ordinal, std::max(0, ranks), decline); }
+    exhausted = pins != nullptr && ordinal >= static_cast<int>(pins->size());
+    if (pins != nullptr && !exhausted) { return (*pins)[static_cast<std::size_t>(ordinal)]; }
+    return -1;
+}
 inline void ResolveMerfolkChampion(GameState& state, int controller, int entered_index);
 inline void ResolveEachPlayerSacrificeCreatureEtb(GameState& state, int controller,
                                                  int entering_number, int pinned_victim,
@@ -16906,10 +16977,21 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // (it erases a permanent while this cascade's callers hold slots; it goes on the stack after the event), drained
     // by DrainPendingEtbBounces -> FireExileTargetPermanentTrigger in both worlds. Every entry route reaches this body
     // (cast, a Wild Pair put, a Vial put). Param-gated -> byte-identical for every deck without it.
-    for (int k = 0; k < p.etb_exile_target_permanent; ++k)
+    // B6a (CR 603.3d): the target set is the battlefield as the trigger goes on the stack -- the entry snapshot when a
+    // Wild Pair resolved in between (RiderEntrySnapshot), else the battlefield now.
+    if (p.etb_exile_target_permanent > 0)
     {
-        g_pending_etb_bounces.push_back(
-            PendingEtbBounce{ controller, state.battlefield[entered_index].card.m_number, def, kPendingEtbExile });
+        const int num = state.battlefield[entered_index].card.m_number;
+        std::vector<int> legal;
+        if (g_rider_entry_snapshot_entrant == num)
+        {
+            legal = std::move(g_rider_entry_snapshot);
+            g_rider_entry_snapshot.clear();
+            g_rider_entry_snapshot_entrant = 0;
+        }
+        else { legal = BattlefieldNumbersSnapshot(state); }
+        for (int k = 0; k < p.etb_exile_target_permanent; ++k)
+        { g_pending_etb_bounces.push_back(PendingEtbBounce{ controller, num, def, kPendingEtbExile, legal, true }); }
     }
 
     // SAGA (CR 714.2a): record the enter so the first lore counter -- and therefore chapter I --
@@ -18755,6 +18837,16 @@ inline bool ResolveDamageInsteadOfDraw(GameState& state, int controller, const C
 inline void FireOwnEtbTriggers(GameState& state, int controller, int entered_index,
                                const std::string& chosen_tutor = "", int etb_kx = -1)
 {
+    // Ashen Rider's ENTRY SNAPSHOT (RiderEntrySnapshot, B6a): the body's record consumes it; if the body returned before
+    // the record, clear it here so it can never meet a later entry of the same card number. One int test otherwise.
+    struct ClearRiderEntrySnapshot
+    {
+        int n;
+        ~ClearRiderEntrySnapshot()
+        { if (n != 0 && g_rider_entry_snapshot_entrant == n) { g_rider_entry_snapshot_entrant = 0; g_rider_entry_snapshot.clear(); } }
+    } _rider_snap{ (g_rider_entry_snapshot_entrant != 0 && entered_index >= 0
+                    && entered_index < static_cast<int>(state.battlefield.size()))
+                   ? state.battlefield[static_cast<std::size_t>(entered_index)].card.m_number : 0 };
     // CHAMPION (CR 702.72; CardParams::champion_subtype): "When this enters, sacrifice it unless you
     // exile another <subtype> you control" -- resolved AFTER the entrant's other own ETBs (the controller
     // orders its own triggers, CR 603.3b), here rather than in the body so none of the body's early
@@ -19811,7 +19903,12 @@ inline void OnCreatureDies(GameState& state, int dead_controller, const Card& de
         if (rd != nullptr)
         {
             for (int k = 0; k < rd->params.dies_exile_target_permanent; ++k)
-            { g_pending_etb_bounces.push_back(PendingEtbBounce{ dead_controller, dead_card.m_number, rd, kPendingDiesExile }); }
+            {
+                // B6a: the dies trigger's target set is the battlefield as it goes on the stack (after this death event),
+                // so a creature a later event of the same resolution adds is not a legal target (CR 603.3d).
+                g_pending_etb_bounces.push_back(PendingEtbBounce{ dead_controller, dead_card.m_number, rd, kPendingDiesExile,
+                                                                  BattlefieldNumbersSnapshot(state), true });
+            }
         }
     }
 
@@ -25209,11 +25306,18 @@ inline bool CastTriggerTargetFixedPickLive(const GameState& state, bool untap_pu
 // keeps the full set. The fold key already splits tapped / untapped and summoning-sick / not (LandfallTargetFoldKey
 // mixes `tapped` and `entered_this_turn`), and refuses any temp bonus -- so "untap the tapped Sage" and "pump the
 // untapped Sage" are distinct options, as they must be.
+// `only_numbers` (Ashen Rider, B6a): when non-null, a permanent whose m_number is not listed is not a legal target (the
+// trigger's targets were chosen as it went on the stack -- PendingEtbBounce::legal). Null = every permanent (the rest).
 inline void CastTriggerTargetClasses(const GameState& state, int controller, bool destroy,
                                      std::vector<std::vector<int>>& classes, bool untap_pump = false,
-                                     const Card* source = nullptr)
+                                     const Card* source = nullptr, const std::vector<int>* only_numbers = nullptr)
 {
     classes.clear();
+    auto listed = [&](const Permanent& q)
+    {
+        return only_numbers == nullptr
+            || std::find(only_numbers->begin(), only_numbers->end(), q.card.m_number) != only_numbers->end();
+    };
     bool opponent_only = false;
     if (!HumanPlayActive() && !g_play_loyalty_chooser
         && ResolveProvider(state).CastTriggerTargetsOpponentOnly(state, controller, destroy, untap_pump))
@@ -25221,7 +25325,7 @@ inline void CastTriggerTargetClasses(const GameState& state, int controller, boo
         int legal_opp = 0;
         for (const Permanent& q : state.battlefield)
         {
-            if (q.controller_index != controller && CastTriggerPermanentTargetLegal(state,controller,q,source))
+            if (q.controller_index != controller && listed(q) && CastTriggerPermanentTargetLegal(state,controller,q,source))
             { ++legal_opp; }
         }
         opponent_only = legal_opp >= 2;
@@ -25234,7 +25338,7 @@ inline void CastTriggerTargetClasses(const GameState& state, int controller, boo
     {
         for (const Permanent& q : state.battlefield)
         {
-            if (q.controller_index == controller && (q.card.IsCreature() || q.is_animated)
+            if (q.controller_index == controller && (q.card.IsCreature() || q.is_animated) && listed(q)
                 && CastTriggerPermanentTargetLegal(state,controller,q,source)) { drop_opp = true; break; }
         }
     }
@@ -25242,7 +25346,7 @@ inline void CastTriggerTargetClasses(const GameState& state, int controller, boo
     {
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
         if (opponent_only && q.controller_index == controller) { continue; }
-        if (!CastTriggerPermanentTargetLegal(state,controller,q,source)) { continue; }
+        if (!listed(q) || !CastTriggerPermanentTargetLegal(state,controller,q,source)) { continue; }
         if (untap_pump && !(q.card.IsCreature() || q.is_animated)) { continue; }
         if (drop_opp && q.controller_index != controller) { continue; }
         std::uint64_t k = 0;
@@ -25315,10 +25419,11 @@ inline std::vector<int> CastTriggerTargetOption(const std::vector<std::vector<in
 // `source` (Ashen Rider, B4): the ability's source card -- protection against it is enforced (CastTriggerPermanentTargetLegal).
 inline std::vector<int> ChooseCastTriggerTargets(const GameState& state, int controller, int n, bool destroy,
                                                  const std::string& src_name, bool untap_pump = false,
-                                                 int rank_override = -2, const Card* source = nullptr)
+                                                 int rank_override = -2, const Card* source = nullptr,
+                                                 const std::vector<int>* only_numbers /* = nullptr, fwd decl */)
 {
     std::vector<std::vector<int>> classes;
-    CastTriggerTargetClasses(state, controller, destroy, classes, untap_pump, source);
+    CastTriggerTargetClasses(state, controller, destroy, classes, untap_pump, source, only_numbers);
     std::size_t legal_n = 0;
     for (const auto& c : classes) { legal_n += c.size(); }
     if (n <= 0 || legal_n < static_cast<std::size_t>(n))
@@ -26080,7 +26185,7 @@ inline void ResolveCreatureCastTutorEmblem(GameState& state, int active)
         }
         if (pick.empty())
         {
-            const int r = (pin >= 0 && pin < kLandSearchPinMask) ? pin : 0;
+            const int r = pin >= 0 ? pin : 0;
             pick = uniq[std::min<std::size_t>(static_cast<std::size_t>(r), uniq.size() - 1)];
         }
     }
@@ -26117,13 +26222,16 @@ inline void ResolveCreatureCastTutorEmblem(GameState& state, int active)
 // fires -- then the library is shuffled (ShuffleAfterSearch, inside SearchPutTriggerScope). The nested put's own
 // enter trigger resolves before the next Wild Pair trigger: the real stack order for triggers created mid-resolution.
 //
-// SEARCHED on the in-plan land-search pin stream (ConsumeScriptedLandSearchPin, the Garruk emblem shape; the fan is
-// TurnSolver.cpp's in-plan block, one ordinal per Wild Pair trigger a creature cast of the plan can raise):
-//   -1 (unpinned)               rank 0 = the provider's front (WildPairProvider orders, never prunes);
-//   0 .. kLandSearchPinMask - 1 rank r of the DISTINCT library creature names with total X AT RESOLUTION (copies are
-//                               one choice -- an identity fold), clamped to the last (a duplicate, never a whiff);
-//   kLandSearchPinMask          DECLINE: no search, no shuffle. A real option (a fetched Arbiter can RAISE the
-//                               opponent's life; a dead legend; keeping the library order), so the fan always offers it.
+// SEARCHED on the per-event CHAMPION pin stream (ConsumeChampionStreamPin; 2d review fix B6a -- it rode the in-plan
+// land-search stream until then, whose additive fallback past a product of 64 left every trigger but one at the
+// provider's front: an in-window greedy). One ordinal per trigger, in resolution order; TurnSolver.cpp's champion
+// probe-and-fan branches every option each trigger REALLY has, conditioned on the picks before it, so a joint line
+// ("Horror fetches Griselbrand AND Rhonas fetches Gisela", any number of triggers) is findable at any budget:
+//   -1 (unpinned)   rank 0 = the provider's front (WildPairProvider orders, never prunes);
+//   0 .. names - 1  rank r of the DISTINCT library creature names with total X AT RESOLUTION (copies are one choice --
+//                   an identity fold), clamped to the last (a duplicate, never a whiff);
+//   -2              DECLINE: no search, no shuffle. A real option (a fetched Arbiter can RAISE the opponent's life; a
+//                   dead legend; keeping the library order), so the fan always offers it when a name exists.
 // [PARTIAL, PROVISIONAL] the FAIL-TO-FIND (search, put nothing, shuffle) is offered to the HUMAN only (the Garruk emblem /
 // Chord / Sterling Grove convention): it differs from the decline only by a shuffle the search evaluates under its own
 // salt. HUMAN PLAY: the `tutor` dialog over every distinct legal name, the fail-to-find entry, and -1 = decline.
@@ -26150,7 +26258,10 @@ inline constexpr const char* kWildPairFailToFind  = "(search: find nothing, then
 // wildpaircensus, MTG_WILDPAIR_AXIS_STATS). kind 0 = a Wild Pair fetch whose pin list was EXHAUSTED (the fan under-
 // sized it), 1 = a Wild Pair fetch with NO list installed (a base plan's front: the fan's elided rank-0 variant, or a
 // frame the fan did not visit), 2 / 3 = the same two for a Dreadnought sacrifice set, 4 / 5 for an Ashen Rider exile target and 6 / 7 for a Serra's
-// Emissary card type (B4). Null = off (every build).
+// Emissary card type (B4). B6a: every kind fires only when the resolution has two or more options (a forced pick is no
+// choice), and two INFORMATIONAL kinds: 8 = a Wild Pair entrant whose live total differs from its printed total (RISK 9
+// guard), 9 = a plan the champion probe-and-fan did not probe (a Prophets entry beside a Wild Pair event: no such deck).
+// Null = off (every build).
 inline void (*g_wildpair_unpinned_hook)(const GameState&, int width, int kind) = nullptr;
 // The synthesized search spec for total X: any creature card, put onto the battlefield, "you may", then shuffle, with
 // tutor_exact_total_pt = X (TutorNumericFilterOk). One cached spec per total, so a provider reads a stable object; the
@@ -26222,15 +26333,30 @@ inline void ResolveWildPairTriggers(GameState& state, int controller, int entran
     std::optional<int> live = WildPairEntrantTotal(state, entrant_number);
     if (!live.has_value()) { return; }   // not a creature as it entered ("whenever a CREATURE enters")
     int lki = *live;
+    // RISK 9 guard (2d review, B6a): the fan no longer sizes anything off the PRINTED total (the probe reads the live
+    // menu), but the provider ordering and the docs assume printed == live for this list; a list change that breaks it
+    // is counted here (census kind 8, MTG_WILDPAIR_AXIS_STATS), no behaviour change.
+    if (g_wildpair_unpinned_hook != nullptr)
+    {
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.card.m_number != entrant_number) { continue; }
+            if (q.card.m_power.has_value() && q.card.m_toughness.has_value()
+                && q.card.m_power.value() + q.card.m_toughness.value() != *live)
+            { g_wildpair_unpinned_hook(state, *live, 8); }
+            break;
+        }
+    }
+    // ASHEN RIDER's enter target is chosen as its trigger is put on the stack (CR 603.3d), i.e. BEFORE these Wild Pair
+    // triggers resolve: snapshot the battlefield now for the entrant's own exile record (RiderEntrySnapshot).
+    RiderEntrySnapshot rider_snap(state, entrant_number);
     for (int t = 0; t < triggers; ++t)
     {
         // The entrant's total NOW, or its last-known total once it has left (sacrificed to a fetched Dreadnought).
         if (const std::optional<int> now = WildPairEntrantTotal(state, entrant_number)) { lki = *now; }
-        const bool listed    = g_scripted_land_search_pins != nullptr;
-        const bool exhausted = listed
-            && g_scripted_land_search_cursor >= static_cast<int>(g_scripted_land_search_pins->size());
-        const int pin = ConsumeScriptedLandSearchPin();
-        g_in_plan_ls_last = -1;   // not a land search: the put-bounce fold's ordinal witness records nothing for it
+        const std::vector<std::string> uniq = WildPairCandidates(state, controller, lki);
+        bool exhausted = false;
+        const int pin = ConsumeChampionStreamPin(static_cast<int>(uniq.size()), !uniq.empty(), exhausted);
         auto declined = [&]()
         {
             if (g_play_event_sink && !g_tap_speculating)
@@ -26240,8 +26366,7 @@ inline void ResolveWildPairTriggers(GameState& state, int controller, int entran
                               + std::to_string(lki) + ")");
             }
         };
-        if (pin == kLandSearchPinMask) { declined(); continue; }
-        const std::vector<std::string> uniq = WildPairCandidates(state, controller, lki);
+        if (pin == -2) { declined(); continue; }
         std::string pick;
         if (g_play_tutor_chooser != nullptr)   // human play: nulled in every search / rollout scope
         {
@@ -26265,7 +26390,7 @@ inline void ResolveWildPairTriggers(GameState& state, int controller, int entran
             if (uniq.empty()) { declined(); continue; }   // nothing to find; the fail-to-find is human-only (above)
             if (pin < 0 && g_wildpair_unpinned_hook != nullptr)
             { g_wildpair_unpinned_hook(state, static_cast<int>(uniq.size()) + 1, exhausted ? 0 : 1); }
-            const int r = (pin >= 0 && pin < kLandSearchPinMask) ? pin : 0;
+            const int r = pin >= 0 ? pin : 0;
             pick = uniq[std::min<std::size_t>(static_cast<std::size_t>(r), uniq.size() - 1)];
         }
         Player& me = state.players[static_cast<std::size_t>(controller)];
@@ -67638,7 +67763,8 @@ inline void ResolveSacUnlessTotalPowerEtb(GameState& state, int controller, int 
         if (a == b) { menu.swap(ordered); }
     }
     bool exhausted = false;
-    const int pin = ConsumeSacPowerPin(exhausted);
+    // Options: every menu rank plus "sacrifice it" (-2) -- or none when the menu is empty (the sacrifice is forced).
+    const int pin = ConsumeChampionStreamPin(static_cast<int>(menu.size()), !menu.empty(), exhausted);
     int choice = -1;   // -1 = sacrifice it
     if (!menu.empty())
     {
@@ -71198,7 +71324,8 @@ inline void FireBounceTriggerInstance(GameState& state, int controller, const Ca
 // exists independently of its source) and in ANY player's graveyard (a dies record of a stolen creature), and one
 // instance per (source, kind) per drain. ONE pass, as before: neither an exile nor a bounce makes a new record (no
 // entry, no death), so nothing is left behind. Queue order = trigger order (both worlds record in the same order).
-inline void FireExileTargetPermanentTrigger(GameState& state, int controller, const CardDefinition& src, bool dies);
+inline void FireExileTargetPermanentTrigger(GameState& state, int controller, const CardDefinition& src, bool dies,
+                                            const std::vector<int>* legal_numbers = nullptr);
 inline void DrainPendingEtbBounces(GameState& state)
 {
     if (g_pending_etb_bounces.empty()) { return; }
@@ -71222,7 +71349,11 @@ inline void DrainPendingEtbBounces(GameState& state)
             if (!live) { continue; }
             done.emplace_back(b.src_number, b.kind);
             if (b.kind == kPendingEtbBounce) { FireBounceTriggerInstance(state, b.controller, *b.src, "enters"); }
-            else { FireExileTargetPermanentTrigger(state, b.controller, *b.src, b.kind == kPendingDiesExile); }
+            else
+            {
+                FireExileTargetPermanentTrigger(state, b.controller, *b.src, b.kind == kPendingDiesExile,
+                                                b.snapshot ? &b.legal : nullptr);
+            }
         }
     }
 }
@@ -71252,17 +71383,29 @@ inline void DrainPendingEtbBounces(GameState& state)
 //     ChooseCastTriggerTargets), preselected to the engine's option; a forced pick is not prompted.
 //   * RESOLUTION re-checks the target (CR 608.2b) and exiles it: a token or an opponent spawn ceases to exist, a card
 //     goes to exile, leaves-the-battlefield triggers fire (ResolveCastTriggerTargets' exile branch).
-// TIMING (disclosed): the enter trigger's target is chosen at the drain, after the entering event finished -- after a
-// simultaneous Wild Pair trigger has resolved -- so the set can include the creature Wild Pair fetched (strictly, the
-// target is chosen as the trigger is put on the stack, before Wild Pair resolves). That only ADDS options (our own
-// just-fetched creature) and loses none, since nothing leaves the battlefield in between in this list.
-inline void FireExileTargetPermanentTrigger(GameState& state, int controller, const CardDefinition& src, bool dies)
+// TIMING (B6a, CR 603.3d): the target is chosen as the trigger is put on the stack. The engine resolves the record at
+// the drain, so the record carries the battlefield's m_numbers at that moment (`legal_numbers`, PendingEtbBounce::legal:
+// the ENTRY snapshot taken before a simultaneous Wild Pair trigger resolves -- RiderEntrySnapshot -- or the battlefield
+// after the death event for the dies trigger) and only those still on the battlefield are offered: the creature Wild
+// Pair fetched for the Rider's own cast, or one a later trigger of the same resolution puts, is not a legal target.
+// [DISCLOSED, not modelled] the RESOLUTION of a Rider fetched by the first of two Wild Pair triggers still waits for the
+// drain (after the second trigger), where the real stack resolves it first; its target set is right (snapshot at its
+// entry), and a target the second trigger's put removes is re-checked at resolution (CR 608.2b).
+// `legal_numbers` null = every permanent (a caller with no record, e.g. a unit test).
+inline void FireExileTargetPermanentTrigger(GameState& state, int controller, const CardDefinition& src, bool dies,
+                                            const std::vector<int>* legal_numbers)
 {
     const std::string name = src.card.m_name.str();
+    // The options this event really has (the probe-and-fan reads them): the folded, provider-ordered classes.
+    std::vector<std::vector<int>> classes;
+    CastTriggerTargetClasses(state, controller, /*destroy=*/false, classes, /*untap_pump=*/false, &src.card,
+                             legal_numbers);
+    const int ranks = CastTriggerTargetFixedPickLive(state, false) ? std::min<int>(1, static_cast<int>(classes.size()))
+                                                                   : static_cast<int>(classes.size());
     bool exhausted = false;
-    const int pin = ConsumeSacPowerPin(exhausted);
-    if (pin == -1 && g_wildpair_unpinned_hook != nullptr && g_play_loyalty_chooser == nullptr)
-    { g_wildpair_unpinned_hook(state, static_cast<int>(state.battlefield.size()), exhausted ? 4 : 5); }
+    const int pin = ConsumeChampionStreamPin(ranks, /*decline=*/false, exhausted);
+    if (pin == -1 && ranks > 1 && g_wildpair_unpinned_hook != nullptr && g_play_loyalty_chooser == nullptr)
+    { g_wildpair_unpinned_hook(state, ranks, exhausted ? 4 : 5); }
     const int rank = pin >= 0 ? pin : 0;
     if (g_play_event_sink && !g_tap_speculating)
     {
@@ -71270,7 +71413,7 @@ inline void FireExileTargetPermanentTrigger(GameState& state, int controller, co
                       name + (dies ? " died" : " entered") + " -- exile target permanent");
     }
     const std::vector<int> nums = ChooseCastTriggerTargets(state, controller, 1, /*destroy=*/false, name,
-                                                           /*untap_pump=*/false, rank, &src.card);
+                                                           /*untap_pump=*/false, rank, &src.card, legal_numbers);
     if (nums.empty()) { return; }   // no legal target: removed (CR 603.3d)
     ResolveCastTriggerTargets(state, controller, name, nums, /*destroy=*/false, &src.card);
 }
@@ -71301,12 +71444,21 @@ inline std::vector<int> CardTypeProtectionMenu(const GameState& state, int contr
 // stream's decline code) = menu[0], -1 unpinned = menu[0], the provider's front (census kinds 6 exhausted / 7 unlisted,
 // MTG_WILDPAIR_AXIS_STATS). HUMAN PLAY: the `choose_card_type` decision over all nine types (g_play_card_type_chooser),
 // preselected to the engine's pick.
+// TIMING (2d review, B6a): "As this creature enters, choose a card type" is made AS it enters, before any trigger --
+// including a Wild Pair trigger raised by casting the Emissary -- while the engine asks here, in FireOwnEtbTriggersBody,
+// after ResolveWildPairTriggers. PROVABLY UNOBSERVABLE for the Wild Pair list, so not moved: (a) the MENU cannot depend on
+// the fetch (TypeProtectionEngineMenu reads only the union of the game's zones, invariant within a plan); (b) between the
+// entry and this choice only the Wild Pair put and the fetched creature's INLINE enter cascade run, and none of those can
+// target or damage us or a creature of ours (Hunted Horror's gift targets the opponent; a fetched Ashen Rider's exile is
+// RECORDED and drained after this choice -- DrainPendingEtbBounces runs after the cast's own ETB in both worlds, so it
+// sees the protection, as the real stack would; Dreadnought's sacrifice targets nothing; Arbiter / Griselbrand / Gisela /
+// Iona deal no damage on entry). Re-check if a list adds a fetchable creature whose inline ETB targets or damages us.
 inline int ChooseCardTypeProtection(GameState& state, int controller, const CardDefinition& src)
 {
     const std::vector<int> menu = CardTypeProtectionMenu(state, controller);
     bool exhausted = false;
-    const int pin = ConsumeSacPowerPin(exhausted);
-    if (pin == -1 && g_wildpair_unpinned_hook != nullptr && g_play_card_type_chooser == nullptr)
+    const int pin = ConsumeChampionStreamPin(static_cast<int>(menu.size()), /*decline=*/false, exhausted);
+    if (pin == -1 && menu.size() > 1 && g_wildpair_unpinned_hook != nullptr && g_play_card_type_chooser == nullptr)
     { g_wildpair_unpinned_hook(state, static_cast<int>(menu.size()), exhausted ? 6 : 7); }
     const int r = std::clamp(pin >= 0 ? pin : 0, 0, static_cast<int>(menu.size()) - 1);
     int pick = menu.empty() ? static_cast<int>(CardType::Land) : menu[static_cast<std::size_t>(r)];
