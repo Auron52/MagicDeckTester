@@ -90367,7 +90367,32 @@ bool CursesProvider::PrunesOwnFixedBurnTargets() const { return CursesPruneLive(
 // either way, and the list holds no "dealt damage this turn" payoff). Equal multipliers: an IDENTITY (the same state);
 // a lower one: strictly DOMINATED (less life lost, nothing else differs). Keeping the higher-multiplier head (head 1 on
 // a tie) therefore loses no line. Human play and MTG_UNPRUNED keep both heads.
-bool CursesProvider::FoldsBurnHeadsByDamageMultiplier(const GameState& s) const { (void)s; return CursesPruneLive(); }
+// The proof holds for the board the Bolt RESOLVES on, so the fold runs only on the enumeration list (FixedBurnCandidates'
+// `pending` path; the cast-time legality list is never folded) and only while no card the plan can still cast this turn
+// changes a head multiplier: a multiplier Curse in hand (Bloodletting onto head 2, then Bolt head 2), or a tutor /
+// transmute in hand while the library holds one (Diabolic Tutor, Brainspoil's transmute: fetch, cast, Bolt). Curse of
+// Misfortunes on the battlefield does NOT disable it: its put happens at OUR UPKEEP, which no plan enumerated in this
+// turn's mains can reach before its Bolt resolves (the next turn's mains are enumerated afresh after that upkeep).
+static bool CursesHeadMultiplierMayChangeThisTurn(const GameState& s)
+{
+    const CardDatabase& db = CardDatabase::Instance();
+    bool library_has = false;
+    for (const Card& c : s.players[0].library)
+    {
+        const CardDefinition* d = db.LookupCached(c);
+        if (d && d->params.enchanted_player_damage_multiplier != 1) { library_has = true; break; }
+    }
+    for (const Card& c : s.players[0].hand)
+    {
+        const CardDefinition* d = db.LookupCached(c);
+        if (!d) { continue; }
+        if (d->params.enchanted_player_damage_multiplier != 1) { return true; }
+        if (library_has && (d->params.tutor_to_hand || d->params.transmute_cost.has_value())) { return true; }
+    }
+    return false;
+}
+bool CursesProvider::FoldsBurnHeadsByDamageMultiplier(const GameState& s) const
+{ return CursesPruneLive() && !CursesHeadMultiplierMayChangeThisTurn(s); }
 
 // CURSE OF MISFORTUNES' FRONT (ORDER only): Bloodletting > Thirst > the Pierced Heart > Death's Hold > anything else.
 // Bloodletting doubles every later hit (Thirst, Pierced Heart, Bolt), Thirst grows with each Curse, the Pierced Heart

@@ -767,24 +767,82 @@ TEST_CASE("Bloodletting 2HG: only the enchanted head doubles; Bolt offers the be
     CHECK(dmgscale::LethalThreshold(s, 1) == 15);
     REQUIRE(DealPermanentAbilityDamage(s, 0, CD("Lightning Bolt"), 3, kXBurnHead2, false));
     CHECK(s.players[1].life == 24);
-    // Autonomous candidates (CursesProvider folds the heads): head 2's face pin, not head 1's; never our face.
-    const auto c = FixedBurnCandidates(s, 0, CD("Lightning Bolt"));
+    // Autonomous ENUMERATION candidates (CursesProvider folds the heads): head 2's face pin, not head 1's; never our face.
+    const auto c = FixedBurnCandidates(s, 0, CD("Lightning Bolt"), true);
     auto has = [&](int first) { for (const auto& p : c) { if (p.first == first && p.second == -2) { return true; } } return false; };
     CHECK(has(kXBurnHead2));
     CHECK_FALSE(has(0));
     CHECK_FALSE(has(-1));
     // The base provider keeps both heads (no fold without a proof).
     GameState g = s; g.m_provider = &Gen();
-    const auto gc = FixedBurnCandidates(g, 0, CD("Lightning Bolt"));
+    const auto gc = FixedBurnCandidates(g, 0, CD("Lightning Bolt"), true);
     int faces = 0; for (const auto& p : gc) { if ((p.first == 0 || p.first == kXBurnHead2) && p.second == -2) { ++faces; } }
     CHECK(faces == 2);
     // Equal multipliers (none): head 1 kept, head 2 folded (identity).
     GameState e = Base(); e.players[1].life = 30;
-    const auto ec = FixedBurnCandidates(e, 0, CD("Lightning Bolt"));
+    const auto ec = FixedBurnCandidates(e, 0, CD("Lightning Bolt"), true);
     int h2 = 0, h1 = 0; for (const auto& p : ec) { if (p.first == kXBurnHead2) { ++h2; } if (p.first == 0) { ++h1; } }
     CHECK(h1 == 1); CHECK(h2 == 0);
+    // The CAST-TIME (legality) list is never folded: both heads stay legal.
+    const auto lc = FixedBurnCandidates(s, 0, CD("Lightning Bolt"));
+    int lf = 0; for (const auto& p : lc) { if ((p.first == 0 || p.first == kXBurnHead2) && p.second == -2) { ++lf; } }
+    CHECK(lf == 2);
     CHECK(BurnChoiceForPin(s, 0, kXBurnHead2).index == 2);
     CHECK(BurnPinForChoice(s, 0, ChosenTarget{ 0, 2, 0 }) == kXBurnHead2);
+}
+
+// 2d review finding 1: on a tied 2HG board the plan "Bloodletting onto head 2, then Bolt head 2" must be enumerable, and
+// the head-2 Bolt it pins must pass the cast-time check once the Curse has moved BestHead to head 2.
+TEST_CASE("Bloodletting 2HG: a same-plan Bloodletting onto head 2 keeps the head-2 Bolt findable and castable")
+{
+    HeadsScope heads(2);
+    GameState s = Base(); s.players[1].life = 30;
+    for (int k = 0; k < 5; ++k) { CP(s, "Mountain", 100 + k); }
+    s.players[0].hand.push_back(CC("Curse of Bloodletting", 200));
+    s.players[0].hand.push_back(CC("Lightning Bolt", 201));
+    REQUIRE(dmgscale::BestHead(s, 1) == 1);   // tie (no Curse yet)
+    auto bolt_heads = [](const GameState& g) {
+        std::set<int> h;
+        for (const Action& a : TurnSolver::CollectActionsForTest(g, true))
+        {
+            if (a.kind != Action::Kind::CastFromHand || a.card_name.str() != "Lightning Bolt") { continue; }
+            FixedBurnPin pin;
+            if (DecodeFixedBurnPin(a.tutor_target.str(), pin) && pin.second == -2) { h.insert(pin.first); }
+        }
+        return h;
+    };
+    // A multiplier Curse in hand: the fold is off, both heads are enumerated.
+    const auto both = bolt_heads(s);
+    CHECK(both.count(0) == 1);
+    CHECK(both.count(kXBurnHead2) == 1);
+    CHECK_FALSE(Prov().FoldsBurnHeadsByDamageMultiplier(s));
+    // The Curse resolves onto head 2; the head-2 Bolt pinned at enumeration is legal at cast time (and so is head 1's).
+    GameState after = s;
+    after.players[0].hand.erase(after.players[0].hand.begin());
+    after.battlefield.push_back(Curse("Curse of Bloodletting", 200, 2));
+    REQUIRE(dmgscale::BestHead(after, 1) == 2);
+    FixedBurnPin sel;
+    CHECK(PrepareFixedBurnPin(after, 0, CD("Lightning Bolt"), WithFixedBurnPin("", FixedBurnPin{kXBurnHead2, -2, -1}), sel));
+    CHECK(sel.first == kXBurnHead2);
+    CHECK(PrepareFixedBurnPin(after, 0, CD("Lightning Bolt"), WithFixedBurnPin("", FixedBurnPin{0, -2, -1}), sel));
+    CHECK(sel.first == 0);
+    // Nothing left that can move a multiplier: the enumeration folds to the better head (head 2).
+    CHECK(Prov().FoldsBurnHeadsByDamageMultiplier(after));
+    const auto folded = bolt_heads(after);
+    CHECK(folded.count(kXBurnHead2) == 1);
+    CHECK(folded.count(0) == 0);
+    // A tutor in hand with a Bloodletting still in the library keeps the fold off (fetch, cast, then Bolt).
+    GameState tut = Base(); tut.players[1].life = 30;
+    tut.players[0].hand.push_back(CC("Diabolic Tutor", 210));
+    tut.players[0].library.push_back(CC("Curse of Bloodletting", 211));
+    CHECK_FALSE(Prov().FoldsBurnHeadsByDamageMultiplier(tut));
+    GameState tr = Base(); tr.players[1].life = 30;
+    tr.players[0].hand.push_back(CC("Brainspoil", 212));
+    tr.players[0].library.push_back(CC("Curse of Bloodletting", 213));
+    CHECK_FALSE(Prov().FoldsBurnHeadsByDamageMultiplier(tr));
+    GameState tr0 = Base(); tr0.players[1].life = 30;   // nothing to fetch: the fold is back
+    tr0.players[0].hand.push_back(CC("Brainspoil", 212));
+    CHECK(Prov().FoldsBurnHeadsByDamageMultiplier(tr0));
 }
 
 TEST_CASE("Bloodletting: Curses search Bolt's target; the cast-order tier puts the Curse before Bolt")

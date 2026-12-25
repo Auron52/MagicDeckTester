@@ -22626,7 +22626,11 @@ inline std::vector<FixedBurnPin> FixedBurnCandidates(const GameState& s, int cas
     }
     // The provider's 2HG HEAD FOLD (DecisionProvider::FoldsBurnHeadsByDamageMultiplier; proof at CursesProvider's
     // override): keep only the face pin of the head with the higher damage multiplier, head 1 on a tie.
-    if (s.deck_has_player_curses && caster == 0 && gamesetup::OpponentHeads() >= 2 && !HumanPlayActive()
+    // ENUMERATION LIST ONLY (pending): the fold is a statement about the board the plan's Bolt will resolve on, and the
+    // provider vouches for it only while nothing in the plan can still change a head multiplier. The CAST-TIME list
+    // (PrepareFixedBurnPin) is the legality check and must hold every legal head: folding it there refused a head-2
+    // Bolt pinned after a same-plan Bloodletting onto head 2 moved BestHead (2d review finding 1).
+    if (pending && s.deck_has_player_curses && caster == 0 && gamesetup::OpponentHeads() >= 2 && !HumanPlayActive()
         && !DecisionUnpruned(UnprunedGate::FixedBurnTarget) && ResolveProvider(s).FoldsBurnHeadsByDamageMultiplier(s))
     {
         const int drop = dmgscale::BestHead(s, 1) == 2 ? 0 : kXBurnHead2;

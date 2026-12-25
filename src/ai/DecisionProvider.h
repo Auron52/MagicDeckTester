@@ -6104,7 +6104,8 @@ public:
     { return player == controller; }
     // FoldsBurnHeadsByDamageMultiplier -- 2HG with Curse of Bloodletting (FixedBurnCandidates): keep only the face pin
     // of the opposing head with the higher damage multiplier (head 1 on a tie). A provider FOLD; the override must
-    // prove it. Base: false (both heads searched). Never consulted in human play or under MTG_UNPRUNED.
+    // prove it. Base: false (both heads searched). Never consulted in human play or under MTG_UNPRUNED, and applied only
+    // to the ENUMERATION list (never the cast-time legality list), so the override vouches for the board at enumeration.
     virtual bool FoldsBurnHeadsByDamageMultiplier(const GameState&) const { return false; }
     // OffersSelfDiscardName -- for a self-targeted "you choose a nonland card" discard (Thoughtseize at OURSELVES,
     // discard_target_player_chosen_nonland), may autonomous play bin a card of THIS name? The engine emits one cast
