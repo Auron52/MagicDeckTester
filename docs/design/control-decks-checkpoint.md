@@ -633,3 +633,47 @@ USER (after the compact): "It would be nice to get them all in one branch at som
   **W1-1 #4:** commits the dangling-Plan* test fix standalone on wip/ctl-w1.
   W1-1 duel probes were killed at the 12 GB RSS cap (ProbeUW seat A vs EE / Stompy): a second memory blowup, owed (logs/control-decks/w1-1-handoff-4.md).
 - **Census chain:** gate build still running at 08:00 (the 10-job build competes with a full lane); PGO and census follow.
+
+## 2026-12-25 ~09:30 UTC — PRE-COMPACT #3
+**Combined branch** `wip/ctl-integrated` 0330ec589, pushed (handoff `logs/control-decks/integration-handoff.md`, notes `integration-notes.md`).
+- Contents: premerge + W3 + nogreedy 8 + duel stack 11/12 + fix-b 84a8a6ab7 + fix-4 5/6 + P26 5 + 3 integration commits.
+- ab271382b and ec1410249 were skipped, because W1-4 E3/E3b already pins the Image the same way.
+- Build 1: lane PID 926726, log `build/scratch/ctl-integrated/build1.log` (ends `EXIT <n>`).
+- Integrator #2 is running (compile fixes, units, Phase C batch W1-1 fix / premerge fixes / W0-5 / W1-6 / P23 / P24). Its next handoff: `integration-handoff-2.md`.
+- Owed: merge the in-process vs split after-blockers window (W3-OFF `active_combat_split` gap counter).
+
+**Batch-5 write-ahead status** (all off e869c4072, uncompiled, handoffs `logs/control-decks/<pkg>-handoff.md`):
+
+| Package | Status | Branch / commits |
+|---|---|---|
+| W0-5 | DONE | `wip/ctl-w0-5` (3; incl. the Karn sideboard-deal fix 3c8c5ec26) |
+| W1-6 | DONE | `wip/ctl-w1-6` 6d0a38d00 (13) |
+| P23 | DONE | `wip/ctl-p23` (6) |
+| P24 | DONE | `wip/ctl-p24` (25f99a44a, c6f30ad4b, b00033126) |
+| P22 + C2 | DONE | `wip/ctl-p22` (0a8630867, c0b14a186) |
+| P25 | agent running | on `wip/ctl-p24` |
+| P21 | successor running | commit 5 = searched window, commit 6 = priced wave 2 OFF, age-counter fold |
+| W1-7 | successor running | Henge rest, E36, Powerstone, Leveler |
+| W1-8 | running | — |
+| W1-9 + Perplex | running | — |
+| P27 | running | — |
+
+- Not yet sent to integrator #2: P22. Send it with the next batch.
+- Second wave, still to launch: W3-CC (needs P27), W3-X (needs W1-6 + W1-9), W3-ZN (needs W1-8), off the integrated tip.
+
+**Duel fixes**
+- fix-4 successor: narrowed to findings 1/2/3/7 compile + tests; its Q9(c) failure is moot (the commit was skipped on integrated).
+- fix-b successor: waits on burst s2fixb3, then the display commit, then Hexcatcher hypothesis 2 (possible real-play bug).
+
+**Other**
+- Premerge successor: build + units + PG5 only.
+- W1-1 #4: standalone dangling-Plan* commit on wip/ctl-w1. W1-1 probes OOM at 12 GB (ProbeUW seat A): owed.
+- Census chain: gate rc=0 08:11; PGO build running since ~08:12; then the 600-job census (~7.5 h); then the K resume. Waiter wait_chain.sh.
+- Waiters: ci_notify (wip/ctl-premerge, wip/duel-stage3-stack); wait_any_pid (lane jobs); claude-watch.sh 6600; wait_marker LAUNCH3.DONE.
+
+**New USER questions this window (defaults taken)**
+- Karn sideboard = toolbox (W0-5).
+- W1-6: Drown X choices, the opponent-Drown X restriction via MTG_UNPRUNED(XSpell), Comet Storm face-only, Impulse bottom order, Expansion rider limits.
+- P21: Q-B5-3 option (c), the Braid playout order, the viewer Braid prompt.
+- P23: delve counts as a reader for the no-target overload fold.
+- P22: searched untap set; viewer chooser deferred; the Watery Grave cut not built.
