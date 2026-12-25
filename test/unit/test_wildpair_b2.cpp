@@ -272,6 +272,9 @@ TEST_CASE("Griselbrand: PayLifeDrawLive at 6 / 7 / 8 life, and the folds")
     GameState t = FreshWp2();
     PutW2(t, kGriselbrand, 1);
     t.players[0].life = 8;
+    // GameState defaults deck_has_dredge to TRUE (conservative until the deck is stamped); the Wild Pair list holds
+    // no dredge, so its stamped games have it false -- the fold needs that.
+    t.deck_has_dredge = false;
     FillLibrary(t, 6);
     CHECK_FALSE(PayLifeDrawLive(t, 0, g));
     FillLibrary(t, 1);
