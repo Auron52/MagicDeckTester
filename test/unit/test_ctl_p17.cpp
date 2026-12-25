@@ -271,7 +271,7 @@ TEST_CASE("P17 Land Tax: the intervening if; the maximal pick; the decline searc
     auto board = [](int their_lands)
     {
         GameState s = BaseP17(3);
-        s.players[0].library.clear();
+        s.players[0].library = Library{};   // Library has no clear()
         for (int k = 0; k < 5; ++k) { s.players[0].library.push_back(PhP17("Plains", 900 + k)); }
         for (int k = 0; k < 5; ++k) { s.players[0].library.push_back(PhP17("Swamp", 910 + k)); }
         PutP17(s, "Land Tax", 20);
@@ -400,7 +400,7 @@ TEST_CASE("P17 the order axis: searched only with a Well and 2+ kinds; each orde
     auto board = []
     {
         GameState s = BaseP17(7);
-        s.players[0].library.clear();
+        s.players[0].library = Library{};   // Library has no clear()
         for (int k = 0; k < 10; ++k) { s.players[0].library.push_back(PhP17("Plains", 900 + k)); }
         PutP17(s, "Land Tax", 20);
         PutP17(s, "Ivory Tower", 21);
