@@ -122,4 +122,22 @@ inline thread_local AnnihilatorFn t_annihilator = nullptr;
 // so those games are untouched. Returns PrioritySite::chain_next: the player who may continue the chain (the responder
 // again, after a copy that hit its own side), else -1. Defined in GameEngine.cpp, beside the other priority sites.
 int ChainCopyPriority(GameState& s, const CardDefinition& def);
+// THE RESPONDER'S OWN-STATE CAST ON THE OTHER SIDE'S TURN (W3-EOT review, 2026-12-25). Set (scoped, OffTurnOwnCastScope)
+// by OpponentResponses' own-state cast closures (OwnActionOptions (b) CastOwnInstantPay and (d) the flash family) around
+// the cast's triggers. The other side's permanents in that state are PROJECTIONS: an effect on them never reaches the
+// active state. So a cast trigger's optional bounce there (Hullbreaker Horror's / Brinelin's "return target nonland
+// permanent", SpellEffects.h FireBounceTriggerInstance) takes the engine's unpinned default -- DECLINE -- on EVERY thread:
+// the human target prompt (the full legal set, both sides) is not opened there, because a projection bounced in the
+// responder's state is a fictional effect, and the active side's thread (no human chooser) would reconstruct a different
+// state (the WP-S2 divergence class). A named deferral (OpponentResponses.h NOT OFFERED): the off-turn bounce as a
+// searched choice with the target in the active state needs R4's window_x_op. False on every other path and thread.
+inline thread_local bool t_offturn_own_cast = false;
+struct OffTurnOwnCastScope
+{
+    bool saved;
+    OffTurnOwnCastScope() : saved(t_offturn_own_cast) { t_offturn_own_cast = true; }
+    ~OffTurnOwnCastScope() { t_offturn_own_cast = saved; }
+    OffTurnOwnCastScope(const OffTurnOwnCastScope&) = delete;
+    OffTurnOwnCastScope& operator=(const OffTurnOwnCastScope&) = delete;
+};
 }  // namespace duelhook

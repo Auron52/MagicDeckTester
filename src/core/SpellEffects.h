@@ -67403,6 +67403,18 @@ inline void ResolveBounceTrigger(GameState& state, const std::string& src_name, 
 inline void FireBounceTriggerInstance(GameState& state, int controller, const CardDefinition& src, const char* which)
 {
     const std::string name = src.card.m_name.str();
+    // W3-EOT review: the duel responder's own-state cast on the other side's turn (duelhook::t_offturn_own_cast, see
+    // DuelHooks.h): DECLINE, on every thread -- exactly the engine's unpinned default below (rank 0 = decline, the
+    // ordinal bumped unless the provider's one-option prune declined first), so the engine responder is unchanged; the
+    // human prompt (both sides' permanents: a projection bounced there is a fictional effect) is not opened. False
+    // outside a duel responder's closure.
+    if (duelhook::t_offturn_own_cast)
+    {
+        if (!ResolveProvider(state).BounceTriggerDeclineOnly(state, controller, src))
+        { state.cast_target_trigger_ordinal = static_cast<std::uint8_t>(state.cast_target_trigger_ordinal + 1); }
+        ResolveBounceTrigger(state, name, 0);
+        return;
+    }
     if (g_play_target_chooser == nullptr && ResolveProvider(state).BounceTriggerDeclineOnly(state, controller, src))
     { ResolveBounceTrigger(state, name, 0); return; }   // the provider's one-option prune: no digit
     const int rank = CastTargetTriggerRankFor(state);
