@@ -4256,6 +4256,17 @@ namespace
 // LAZY COUNTERFACTUALS (DuelChannel.h ForecastAlt; MTG_DUEL_ALT_LAZY, DEFAULT ON, =0 restores the eager loop).
 static bool AltLazyOn() { static const bool v = EnvOn("MTG_DUEL_ALT_LAZY", true); return v; }
 
+// A lazy counterfactual's CPU into `lazy_cpu_us` (MakeForecast's): every lazy alternative of one forecast -- removal
+// (ForecastAlt), land (W3-LDF ForecastRemovalAlt), counter (W3-HOLD ForecastCounterAlts) -- may be first read on a
+// different thread (the scratch-race forecast follow-up), so every booking takes this one lock (W3-LDF review item 5).
+static void BookLazyCpu(long long* lazy_cpu_us, long long d)
+{
+    if (lazy_cpu_us == nullptr) { return; }
+    static std::mutex s_mx;
+    const std::lock_guard<std::mutex> lk(s_mx);
+    *lazy_cpu_us += d;
+}
+
 // W3-HOLD H5: THE COUNTER COUNTERFACTUALS of one forecast (DuelChannel.h ForecastCounterAlts): each chain of strikes is the
 // forecast game from `st` replayed by the same engine copy with the same seed and sample, on a fresh scratch thread
 // prepared exactly as the forecast's (so every turn before a strike, and the strike's turn up to the countered spell,
@@ -4277,7 +4288,7 @@ static std::shared_ptr<const ForecastCounterAlts> CounterAltsFor(const SideConfi
             PrepareForecastThread(*ycfg, gi);
             out = PlayForecast(*ycfg, *yai, *st, turns, seed, abandon_units, sample, nullptr, &chain);
             TurnSolver::ClearPerGameCaches();
-            if (lazy_cpu_us != nullptr) { *lazy_cpu_us += ThisThreadCpuUs() - l0; }
+            BookLazyCpu(lazy_cpu_us, ThisThreadCpuUs() - l0);
         });
         return out;
     };
@@ -4352,13 +4363,7 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                             PrepareForecastThread(*ycfg, gi);
                             out = PlayForecast(*ycfg, *yai, *alt_st, turns, seed, abandon_units, sample);
                             TurnSolver::ClearPerGameCaches();
-                            if (lazy_cpu_us != nullptr)
-                            {
-                                static std::mutex s_cpu_mx;
-                                const long long d = ThisThreadCpuUs() - l0;
-                                const std::lock_guard<std::mutex> lk(s_cpu_mx);
-                                *lazy_cpu_us += d;
-                            }
+                            BookLazyCpu(lazy_cpu_us, ThisThreadCpuUs() - l0);
                         });
                         return out;
                     });
@@ -4399,7 +4404,7 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                         PrepareForecastThread(*ycfg, gi);
                         out = PlayForecast(*ycfg, *yai, std::move(alt), turns, seed, abandon_units, sample);
                         TurnSolver::ClearPerGameCaches();
-                        if (lazy_cpu_us != nullptr) { *lazy_cpu_us += ThisThreadCpuUs() - l0; }
+                        BookLazyCpu(lazy_cpu_us, ThisThreadCpuUs() - l0);
                     });
                     return out;
                 };
