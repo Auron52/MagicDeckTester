@@ -9421,7 +9421,9 @@ inline int CombatPinMerge(int dig_part, int prolif_part)
 // CombatDestroyMenu as it stands at RESOLUTION (clamped to its last entry); spent by the first destroy trigger of the
 // combat (CombatDestroyPinSpend) and with the whole pin at the end of combat damage. ONE ordinal (4 free bits): a SECOND
 // destroy trigger in the same combat (two Deus connecting, Trygon carrying the Sword) reads 0 -- the provider's front --
-// a disclosed representation limit, counted in the window (g_typed_destroy_unpinned).
+// a disclosed representation limit, counted in the window (g_typed_destroy_unpinned). P1b no-greedy closure
+// (2026-12-25): ordinals 1..4 now ride GameState::scripted_trigger_ext (CombatDestroyTakeRank, below); only a SIXTH
+// destroy trigger in one combat is still unpinned (counted).
 constexpr int kCombatDestroyPinBase = 12;
 constexpr int kCombatDestroyMaxRank = 14;   // a field holds rank + 1 <= 15
 inline int CombatDestroyRankAt(int packed)
@@ -9447,6 +9449,82 @@ inline int ProlifPinShift(int packed)
     const int hi = (packed >> kProlifPinBase) >> 5;
     const int v  = (packed & 0xFFFF) | (hi << kProlifPinBase);
     return v != 0 ? v : -1;
+}
+
+// ---- THE TRIGGER-PIN EXTENSION (GameState::scripted_trigger_ext / Plan::trigger_ext_choice; 2026-12-25) ----------
+// Two halves, disjoint bits, each read / spent / cleared only by its own consumer (the CombatPinMerge argument): a
+// field of 0 resolves exactly like -1, and every fold / key / compare site carries the whole int.
+//   * DESTROY half (P1b), bits 0-15: combat destroy-trigger ordinals 1..4, 4 bits each (rank + 1, 0 = unpinned).
+//     Ordinal 0 stays in bits 12-15 of scripted_combat_dig, so every pre-existing pin is unchanged.
+//   * MONUMENT half (P18), bits 16-30: Monument to Endurance's modes at the cleanup discard, 3 bits per Monument slot
+//     (5 slots); 0 = unpinned, 1 + 2*r0 + r1 = the ranks of that Monument's first and second cleanup trigger among
+//     its modes still unchosen at RESOLUTION (r0 in 0..2, r1 in 0..1; a third trigger has one mode left). Ranks, not
+//     modes, for the dig's reason: the plan's own earlier discards (a Chandra wheel, a Jaya activation) can take a
+//     mode before the cleanup, and a rank can never strand where a mode letter would.
+constexpr int kDestroyExtOrdinals   = 4;    // destroy ordinals 1..4 (16 bits)
+constexpr int kMonCleanupPinBase    = 16;
+constexpr int kMonCleanupSlots      = 5;    // 15 bits: 16..30, the int32 stays non-negative
+constexpr int kDestroyExtMask       = 0xFFFF;
+constexpr int kMonCleanupMask       = 0x7FFF0000;
+inline int TriggerExtJoin(int v) { return v != 0 ? v : -1; }
+inline int DestroyExtRankAt(int ext, int k)   // k = 0 is destroy ORDINAL 1
+{
+    if (ext < 0 || k < 0 || k >= kDestroyExtOrdinals) { return -1; }
+    return ((ext >> (4 * k)) & 15) - 1;
+}
+inline bool DestroyExtPinned(int ext) { return ext >= 0 && (ext & kDestroyExtMask) != 0; }
+// Replace the destroy half of `carried` (-1 = nothing) with `n` ranks (ordinals 1..n; a negative rank = unpinned);
+// the Monument half is kept.
+inline int DestroyExtWith(int carried, const int* ranks, int n)
+{
+    int v = carried < 0 ? 0 : (carried & kMonCleanupMask);
+    for (int k = 0; k < n && k < kDestroyExtOrdinals; ++k)
+    {
+        if (ranks[k] >= 0) { v |= (std::min(ranks[k], kCombatDestroyMaxRank) + 1) << (4 * k); }
+    }
+    return TriggerExtJoin(v);
+}
+inline int DestroyExtShift(int ext)
+{
+    if (ext < 0) { return -1; }
+    return TriggerExtJoin(((ext & kDestroyExtMask) >> 4) | (ext & kMonCleanupMask));
+}
+inline int DestroyExtClear(int ext)
+{
+    if (ext < 0) { return -1; }
+    return TriggerExtJoin(ext & kMonCleanupMask);
+}
+inline int MonCleanupFieldAt(int ext, int slot)
+{
+    if (ext < 0 || slot < 0 || slot >= kMonCleanupSlots) { return 0; }
+    return (ext >> (kMonCleanupPinBase + 3 * slot)) & 7;
+}
+inline bool MonCleanupPinned(int ext) { return ext >= 0 && (ext & kMonCleanupMask) != 0; }
+inline int MonCleanupField(int r0, int r1) { return 1 + 2 * std::clamp(r0, 0, 2) + std::clamp(r1, 0, 1); }
+// Replace the Monument half of `carried` with `n` slot fields (0 = unpinned); the destroy half is kept.
+inline int MonCleanupWith(int carried, const int* fields, int n)
+{
+    int v = carried < 0 ? 0 : (carried & kDestroyExtMask);
+    for (int j = 0; j < n && j < kMonCleanupSlots; ++j)
+    { v |= (fields[j] & 7) << (kMonCleanupPinBase + 3 * j); }
+    return TriggerExtJoin(v);
+}
+inline int MonCleanupClear(int ext)
+{
+    if (ext < 0) { return -1; }
+    return TriggerExtJoin(ext & kDestroyExtMask);
+}
+// The next combat destroy trigger's rank, consumed: ordinal 0 (bits 12-15 of scripted_combat_dig) while it is still
+// pinned, then the extension's ordinals in order. The enumerator always pins ordinal 0 explicitly whenever it pins an
+// extension ordinal (TurnSolver's SEARCHED COMBAT DESTROY TRIGGER), so the queue order is exact. -1 = unpinned.
+inline int CombatDestroyTakeRank(GameState& s)
+{
+    const int r0 = CombatDestroyRankAt(s.scripted_combat_dig);
+    if (r0 >= 0) { s.scripted_combat_dig = CombatDestroyPinSpend(s.scripted_combat_dig); return r0; }
+    if (!DestroyExtPinned(s.scripted_trigger_ext)) { return -1; }
+    const int r = DestroyExtRankAt(s.scripted_trigger_ext, 0);
+    s.scripted_trigger_ext = DestroyExtShift(s.scripted_trigger_ext);
+    return r;
 }
 
 // FireCombatDamageDig -- body in SpellEffects.cpp. Garruk's Harbinger's combat-damage trigger: per connecting source
@@ -48493,11 +48571,70 @@ inline int TakeMonumentPinnedMode(int id)
     return -1;
 }
 
+// P18 no-greedy: MONUMENT TO ENDURANCE AT THE CLEANUP DISCARD. The plan's pinned ranks (the Monument half of
+// GameState::scripted_trigger_ext) are decoded at the START of the cleanup step -- slot j = the j-th Monument
+// `controller` controls there, battlefield order, which is the enumerator's slot order (live Monuments, then the ones
+// the plan casts, appended) -- into a per-id rank queue that ResolveDiscardModalTriggers consumes one trigger at a
+// time (cause "cleanup" only). BOTH cleanup sites install it (GameEngine::CleanupStep, the rollout's
+// SimulateEndAndStartNextTurn) and clear the state half right after, so the pin is spent whether or not a discard
+// happens; a nested trial (the executor's searched-discard probe) installs an EMPTY scope so it cannot consume the
+// real cleanup's ranks. `src == nullptr` = empty.
+inline thread_local std::vector<std::pair<int, std::vector<std::int8_t>>> g_monument_cleanup_ranks;
+struct MonumentCleanupPinScope
+{
+    std::vector<std::pair<int, std::vector<std::int8_t>>> prev;
+    MonumentCleanupPinScope(const GameState* src, int controller) : prev(std::move(g_monument_cleanup_ranks))
+    {
+        g_monument_cleanup_ranks.clear();
+        if (src == nullptr || !MonCleanupPinned(src->scripted_trigger_ext)) { return; }
+        int slot = 0;
+        for (const Permanent& p : src->battlefield)
+        {
+            if (slot >= kMonCleanupSlots) { break; }
+            if (p.controller_index != controller || p.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr || !d->params.discard_trigger_modal) { continue; }
+            const int f = MonCleanupFieldAt(src->scripted_trigger_ext, slot++);
+            if (f == 0) { continue; }
+            const int r0 = (f - 1) / 2, r1 = (f - 1) % 2;
+            g_monument_cleanup_ranks.push_back({ p.card.m_number, { static_cast<std::int8_t>(r0), static_cast<std::int8_t>(r1), 0 } });
+        }
+    }
+    ~MonumentCleanupPinScope() { g_monument_cleanup_ranks = std::move(prev); }
+    MonumentCleanupPinScope(const MonumentCleanupPinScope&) = delete;
+    MonumentCleanupPinScope& operator=(const MonumentCleanupPinScope&) = delete;
+};
+// The next pinned cleanup RANK for Monument `id`'s trigger (consumed), or -1 = unpinned.
+inline int TakeMonumentCleanupRank(int id)
+{
+    for (auto& e : g_monument_cleanup_ranks)
+    {
+        if (e.first != id || e.second.empty()) { continue; }
+        const int r = e.second.front();
+        e.second.erase(e.second.begin());
+        return r;
+    }
+    return -1;
+}
+// The r-th mode (0 draw, 1 treasure, 2 drain order) set in `remaining`, clamped to the last one; -1 if none.
+inline int MonumentModeOfRank(int remaining, int r)
+{
+    int last = -1, seen = 0;
+    for (int m = 0; m < 3; ++m)
+    {
+        if ((remaining & (1 << m)) == 0) { continue; }
+        if (seen++ == r) { return m; }
+        last = m;
+    }
+    return last;
+}
+
 // ---- MONUMENT TO ENDURANCE: "Whenever you discard a card, choose one that hasn't been chosen this turn" -----------
 // Diagnostics (never read by play): UNPINNED_IN_WINDOW -- a non-cleanup trigger decided by the provider's default while
 // the search had depth (a discard site whose enumeration missed the Monument axis; must read 0 for the Madness list's
-// outlets). CLEANUP -- the cleanup discard's triggers (the disclosed gap: the cleanup discard node does not fan the mode;
-// USER question in docs/design/control-decks-p18.md). STRANDED -- a pinned mode that was already chosen this turn when
+// outlets). CLEANUP -- a cleanup discard's trigger with NO searched rank (P18 no-greedy closure 2026-12-25: the plan
+// fans the ranks, MonumentCleanupPinScope; still counted for a sixth Monument slot, a horizon / d0 / human cleanup, and
+// a Monument that arrived after the plan was enumerated). STRANDED -- a pinned mode that was already chosen this turn when
 // the trigger resolved (the plan's own earlier discard took it): resolved by the default, legal, counted.
 inline std::atomic<long long> g_monument_unpinned_in_window{0};
 inline std::atomic<long long> g_monument_cleanup_default{0};
@@ -48543,6 +48680,12 @@ inline void ResolveDiscardModalTriggers(GameState& state, int controller, const 
         int mode = TakeMonumentPinnedMode(id);
         if (mode >= 0 && (remaining & (1 << mode)) == 0)
         { g_monument_stranded.fetch_add(1, std::memory_order_relaxed); mode = -1; }
+        if (mode < 0 && cause == "cleanup")
+        {
+            // P18 no-greedy: the cleanup discard's searched rank (MonumentCleanupPinScope). A rank cannot strand.
+            const int r = TakeMonumentCleanupRank(id);
+            if (r >= 0) { mode = MonumentModeOfRank(remaining, r); }
+        }
         if (mode < 0)
         {
             mode = ResolveProvider(state).MonumentModeDefault(state, controller, remaining, drain_lethal);
@@ -51067,8 +51210,9 @@ inline void FireCombatDamageDestroy(GameState& state, int active, const std::vec
     {
         if (state.players[static_cast<std::size_t>(damaged)].life <= 0 || state.players[static_cast<std::size_t>(active)].life <= 0)
         { return; }   // state-based actions end a lethal combat before its triggers resolve
-        const int rank = CombatDestroyRankAt(state.scripted_combat_dig);
-        state.scripted_combat_dig = CombatDestroyPinSpend(state.scripted_combat_dig);
+        // Ordinal 0 off the combat pin, ordinals 1..4 off the trigger-pin extension (P1b no-greedy closure: a second
+        // destroy trigger in one combat -- two Deus, Trygon carrying the Sword -- is searched too).
+        const int rank = CombatDestroyTakeRank(state);
         ResolveCombatDestroyTrigger(state, active, *t.def, t.kind, damaged, rank);
     }
 }

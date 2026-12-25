@@ -774,6 +774,7 @@ inline bool CarriesPostApplyPin(const TurnSolver::Plan& p)
         || p.tectonic_mode_choice >= 0 || p.tectonic_keep_choice >= 0 || p.bruna_gather_choice >= 0
         || p.combat_aura_swap_choice >= 0 || p.attack_attach_choice >= 0 || p.fb_hold_choice >= 0
         || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.combat_dig_choice >= 0
+        || p.trigger_ext_choice >= 0
         || p.attack_land_search_choice >= 0 || p.combat_crack_choice >= 0 || p.discard_choice >= 0
         || p.vial_charge_choice >= 0 || p.saga_target_choice >= 0 || p.upkeep_land_search_choice >= 0
         || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0
@@ -818,6 +819,7 @@ inline void RecordReSolveRealized(const GameState& s, const TurnSolver::Plan& p,
     if (p.attack_reanimate_choice >= 0 && s.scripted_attack_reanimate != p.attack_reanimate_choice) { ok = false; }
     if (p.attack_choose_mode_choice >= 0 && s.scripted_attack_choose_mode != p.attack_choose_mode_choice) { ok = false; }
     if (p.combat_dig_choice >= 0       && s.scripted_combat_dig != p.combat_dig_choice)            { ok = false; }
+    if (p.trigger_ext_choice >= 0      && s.scripted_trigger_ext != p.trigger_ext_choice)          { ok = false; }   // P1b / P18
     if (p.fb_hold_choice >= 0          && s.scripted_fb_hold != p.fb_hold_choice)                  { ok = false; }
     if (p.attack_land_search_choice >= 0 && s.scripted_attack_land_search != p.attack_land_search_choice) { ok = false; }
     if (p.combat_crack_choice >= 0     && s.scripted_combat_land_search_crack != p.combat_crack_choice) { ok = false; }
@@ -13224,6 +13226,9 @@ Card* AIEngine::ChooseDiscard(GameState& state)
             if (j < 0 || j >= hand_size) { continue; }
             if (win_turn[j] != std::numeric_limits<int>::max()) { continue; }   // duplicate entry
             GameState trial = state;
+            // P18: the trial must not consume the REAL cleanup's Monument ranks (CleanupStep's scope is live around
+            // this call): an empty scope for the probe and the playout it resumes.
+            const MonumentCleanupPinScope _mon_trial(nullptr, 0);
             {
                 // THE SHARED DISCARD HOOK (Vampires A1). A madness card shed in the trial resolves at
                 // once by the cleanup rule (a throwaway projection: no human is asked, nothing logs).

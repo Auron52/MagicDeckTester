@@ -49962,6 +49962,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
     }
     if (s.scripted_attack_choose_mode != -1) { v.push_back(0x6A26C000LL + s.scripted_attack_choose_mode); }   // Gargaroth, value-gated
     if (s.scripted_combat_dig != -1) { v.push_back(0xC0D16A00LL + s.scripted_combat_dig); }   // Harbinger dig rank, value-gated
+    if (s.scripted_trigger_ext != -1) { v.push_back(0x7E1C0E00LL); v.push_back(s.scripted_trigger_ext); }   // P1b / P18 extension, value-gated
     if (const long long dk = s.DoublerDeferKey(); dk != -1) { v.push_back(dk); }   // doubler-after-exalted run
     v.push_back(s.scripted_demon_trigger); v.push_back(s.creature_died_this_turn);
     v.push_back(s.combat_damage_prevented_this_turn);

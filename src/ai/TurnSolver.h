@@ -2343,6 +2343,13 @@ public:
         // an axis clone, a source drawn mid-apply. The UNCOMMITTED executor path (no recorded script)
         // honours 0 / 1 / 2 in AIEngine::UseSurplusLandAbilities.
         int dig_choice = -1;   // (its fan's sibling identity is Plan::dig_group, at the end)
+        // THE TRIGGER-PIN EXTENSION (P1b + P18 no-greedy closures, 2026-12-25): bits 0-15 = combat destroy-trigger
+        // ordinals 1..4 (ordinal 0 is bits 12-15 of combat_dig_choice), bits 16-30 = Monument to Endurance's ranks at
+        // the CLEANUP discard, 3 bits per Monument slot (helpers DestroyExtWith / MonCleanupWith, SpellEffects.h);
+        // -1 == nothing pinned. Copied onto GameState::scripted_trigger_ext by WritePostApplyStatePins (write-when-set).
+        // Fills the 4-byte hole after the 13 ints that follow doth_put_ext (the next member is a vector), so
+        // sizeof(Plan) is unchanged. PREMERGE-SIZE: computed, not compiled -- 872 expected.
+        int trigger_ext_choice = -1;
 
         // Commit-the-line (MTG_FULL_DEPTH): the casts the search's draw-breakpoint
         // re-solve(s) made this phase, after a main `actions` draw engine revealed new

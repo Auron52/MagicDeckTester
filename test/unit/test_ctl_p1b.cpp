@@ -566,3 +566,126 @@ TEST_CASE("P1b land ORDER: an opposing fetchland sorts last (order only; it stay
     REQUIRE(nums.size() == 2u);
     CHECK(nums.back() == 100050);
 }
+
+// ---- P1b no-greedy closure (2026-12-25): the SECOND destroy trigger of one combat ----------------------------------
+TEST_CASE("P1b no-greedy: the trigger-pin extension's halves round-trip independently; ordinal 0 stays on the combat pin")
+{
+    const int r[3] = { 2, 0, 13 };
+    const int d = DestroyExtWith(-1, r, 3);
+    CHECK(DestroyExtRankAt(d, 0) == 2);
+    CHECK(DestroyExtRankAt(d, 1) == 0);
+    CHECK(DestroyExtRankAt(d, 2) == 13);
+    CHECK(DestroyExtRankAt(d, 3) == -1);
+    CHECK(DestroyExtPinned(d));
+    CHECK_FALSE(MonCleanupPinned(d));
+    // The Monument half rides beside it untouched by every destroy-half operation, and vice versa.
+    const int f[2] = { MonCleanupField(2, 1), MonCleanupField(0, 0) };
+    const int both = MonCleanupWith(d, f, 2);
+    CHECK(DestroyExtRankAt(both, 0) == 2);
+    CHECK(MonCleanupFieldAt(both, 0) == 6);
+    CHECK(MonCleanupFieldAt(both, 1) == 1);
+    const int shifted = DestroyExtShift(both);
+    CHECK(DestroyExtRankAt(shifted, 0) == 0);
+    CHECK(DestroyExtRankAt(shifted, 1) == 13);
+    CHECK(MonCleanupFieldAt(shifted, 0) == 6);
+    const int combat_over = DestroyExtClear(both);
+    CHECK_FALSE(DestroyExtPinned(combat_over));
+    CHECK(MonCleanupFieldAt(combat_over, 1) == 1);
+    CHECK(MonCleanupClear(MonCleanupClear(both)) == d);
+    CHECK(DestroyExtClear(d) == -1);
+    CHECK(MonCleanupClear(MonCleanupWith(-1, f, 2)) == -1);
+    // Replacing the destroy half keeps the Monument half; an all-unpinned destroy half with no Monument half is -1.
+    const int none[1] = { -1 };
+    CHECK(DestroyExtWith(-1, none, 1) == -1);
+    CHECK(MonCleanupFieldAt(DestroyExtWith(both, r, 1), 0) == 6);
+}
+
+TEST_CASE("P1b no-greedy: two Trygons connecting -- the SECOND trigger resolves by its own pin, not the provider's front")
+{
+    GameState s = PbBoard();
+    const int t1 = PbPut(s, "Trygon Predator", 7);
+    const int t2 = PbPut(s, "Trygon Predator", 9);
+    PbPut(s, "Sol Ring", 100040, 1);
+    PbPut(s, "Ancient Den", 100041, 1);
+    const std::vector<CombatDestroyOption> menu
+        = CombatDestroyMenu(s, 0, PbDef("Trygon Predator"), CombatDestroyKind::Trygon, 1);
+    REQUIRE(menu.size() == 3u);
+    const int front = menu[0].a, second = menu[1].a;
+    // Ordinal 0 declines (rank 2), ordinal 1 takes rank 1 -- the non-front artifact. Before the closure the second
+    // trigger read 0 and destroyed the front.
+    GameState g = s;
+    g.scripted_combat_dig = CombatDestroyPinWith(-1, 2);
+    const int r1[1] = { 1 };
+    g.scripted_trigger_ext = DestroyExtWith(-1, r1, 1);
+    FireCombatDamageDestroy(g, 0, { t1, t2 }, { 2, 2 });
+    CHECK(PbFind(g, front) != nullptr);
+    CHECK(PbFind(g, second) == nullptr);
+    CHECK(CombatDestroyRankAt(g.scripted_combat_dig) == -1);   // ordinal 0 spent
+    CHECK(g.scripted_trigger_ext == -1);                        // ordinal 1 spent
+    // Both destroy: ordinal 0 takes the front, ordinal 1 rank 0 of the SHRUNK menu (the other artifact).
+    GameState b = s;
+    b.scripted_combat_dig = CombatDestroyPinWith(-1, 0);
+    const int r0[1] = { 0 };
+    b.scripted_trigger_ext = DestroyExtWith(-1, r0, 1);
+    FireCombatDamageDestroy(b, 0, { t1, t2 }, { 2, 2 });
+    CHECK(PbFind(b, front) == nullptr);
+    CHECK(PbFind(b, second) == nullptr);
+    // A Monument half on the same int is left for the cleanup.
+    GameState m = s;
+    m.scripted_combat_dig = CombatDestroyPinWith(-1, 2);
+    const int f[1] = { MonCleanupField(1, 0) };
+    m.scripted_trigger_ext = MonCleanupWith(DestroyExtWith(-1, r1, 1), f, 1);
+    FireCombatDamageDestroy(m, 0, { t1, t2 }, { 2, 2 });
+    CHECK(PbFind(m, second) == nullptr);
+    CHECK_FALSE(DestroyExtPinned(m.scripted_trigger_ext));
+    CHECK(MonCleanupFieldAt(m.scripted_trigger_ext, 0) == MonCleanupField(1, 0));
+}
+
+TEST_CASE("P1b no-greedy: a plan that brings two destroy triggers fans ordinal 0 x ordinal 1 (every tuple but the base's)")
+{
+    GameState s = PbBoard();
+    PbPut(s, "Trygon Predator", 7);
+    PbPut(s, "Trygon Predator", 9);
+    PbPut(s, "Sol Ring", 100040, 1);
+    PbPut(s, "Ancient Den", 100041, 1);
+    TurnSolver::Plan base;
+    base.land_decided = true;
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::SubdecisionAxesForTest(s, true, { base });
+    std::set<std::pair<int, int>> tuples;
+    int ext_plans = 0;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        if (!DestroyExtPinned(p.trigger_ext_choice)) { continue; }
+        ++ext_plans;
+        CHECK(CombatDestroyRankAt(p.combat_dig_choice) >= 0);   // ordinal 0 always explicit beside an extension
+        tuples.insert({ CombatDestroyRankAt(p.combat_dig_choice), DestroyExtRankAt(p.trigger_ext_choice, 0) });
+    }
+    CHECK(ext_plans == 8);                                       // 3 x 3 menu ranks, less the base's (0, 0)
+    CHECK(tuples.size() == 8u);
+    CHECK(tuples.count({ 0, 0 }) == 0);
+    CHECK(tuples.count({ 2, 1 }) == 1);                          // decline, then the non-front artifact
+    CHECK(tuples.count({ 0, 2 }) == 1);
+    // One Trygon: the old one-ordinal fan exactly (no extension).
+    GameState one = PbBoard();
+    PbPut(one, "Trygon Predator", 7);
+    PbPut(one, "Sol Ring", 100040, 1);
+    PbPut(one, "Ancient Den", 100041, 1);
+    for (const TurnSolver::Plan& p : TurnSolver::SubdecisionAxesForTest(one, true, { base }))
+    { CHECK_FALSE(DestroyExtPinned(p.trigger_ext_choice)); }
+}
+
+TEST_CASE("P1b no-greedy: the extension is written by the shared post-apply writer in both worlds")
+{
+    GameState s = PbBoard();
+    TurnSolver::Plan p;
+    p.land_decided = true;
+    const int f[1] = { MonCleanupField(2, 0) };   // a Monument half: survives main phase and combat alike
+    p.trigger_ext_choice = MonCleanupWith(-1, f, 1);
+    GameState a = s, b = s;
+    TurnSolver::WritePostApplyStatePins(a, p);
+    CHECK(a.scripted_trigger_ext == p.trigger_ext_choice);
+    // An unpinned plan leaves an outer value alone (write-when-set).
+    b.scripted_trigger_ext = 12345;
+    TurnSolver::WritePostApplyStatePins(b, TurnSolver::Plan{});
+    CHECK(b.scripted_trigger_ext == 12345);
+}

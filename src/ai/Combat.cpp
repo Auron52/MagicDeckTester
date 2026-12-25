@@ -924,7 +924,9 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     struct SpendCombatDigPin
     {
         GameState& s;
-        ~SpendCombatDigPin() { s.scripted_combat_dig = -1; }
+        // ...and the DESTROY half of the trigger-pin extension (P1b destroy ordinals 1..4): this combat's as well.
+        // The Monument half (P18, read at the cleanup discard) is kept.
+        ~SpendCombatDigPin() { s.scripted_combat_dig = -1; s.scripted_trigger_ext = DestroyExtClear(s.scripted_trigger_ext); }
     } spend_combat_dig_pin{ state };
     WalkerHitScope walker_hits(state);   // R2-33: the walkers this combat damaged die (704.5i) before it returns
     // P9: the creatures a regeneration removes from THIS combat (CR 701.15b), from the after-blockers window to the last

@@ -2640,6 +2640,21 @@ struct GameState
     // Placed at the END so the size change is exactly +8 (the tail above is an 8-aligned uint64_t).
     std::uint8_t  all_cast_lock_mask = 0;
     std::uint8_t  cant_attack_mask   = 0;
+    // ---- THE TRIGGER-PIN EXTENSION (Plan::trigger_ext_choice; P1b + P18 no-greedy closures, 2026-12-25) ----
+    // One packed int, two halves with DISJOINT bits and their own lifetimes (helpers in SpellEffects.h beside the
+    // combat destroy pin); -1 = nothing pinned.
+    //   bits  0-15  P1b: combat destroy-trigger ORDINALS 1..4 (ordinal 0 is bits 12-15 of scripted_combat_dig), 4 bits
+    //               each, rank + 1 into CombatDestroyMenu at resolution (0 = unpinned). Spent one ordinal per trigger
+    //               after ordinal 0 (CombatDestroyTakeRank) and cleared with the combat pin at the end of combat damage.
+    //   bits 16-30  P18: MONUMENT TO ENDURANCE's modes at the CLEANUP discard, 3 bits per Monument slot (the j-th
+    //               Monument we control at the cleanup, battlefield order), 0 = unpinned, else 1 + 2*r0 + r1 = the
+    //               RANKS of its first / second trigger among the modes still unchosen at resolution (the third is
+    //               forced). Installed by both cleanup sites (MonumentCleanupPinScope) and cleared there.
+    // Decided in a main phase (WritePostApplyStatePins), cleared at both turn starts. FUTURE-DETERMINING: folded
+    // value-gated in dominance::Build(), BuildDedupKey, the plan-cache scalar key and the solver state hash.
+    // Placed in the tail pad after the two masks above (offset +4 of the 8-byte tail word the masks open), so
+    // sizeof(GameState) is unchanged. PREMERGE-SIZE: computed, not compiled -- 2000 expected.
+    std::int32_t  scripted_trigger_ext = -1;
 
     Player&       ActivePlayer()       { return players[active_player_index]; }
     const Player& ActivePlayer() const { return players[active_player_index]; }
