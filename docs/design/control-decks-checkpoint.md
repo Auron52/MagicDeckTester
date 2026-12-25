@@ -605,3 +605,31 @@ Plan:
 - fix-4: WIP committed on wip/duel-sweep2-fix4; lane build; handoff logs/duel/sweep2-fix4-handoff.md. A successor is needed to run the tests.
 - Census chain a7036f467: the gate (Release build) is running under the locks since ~07:22. Then PGO, then the census (~7.5 h), then the K resume. Waiter wait_chain.sh re-armed.
 - Running agents: premerge successor (lane builds), W1-1 #4, fix-b successor (finishing), fix-4 (finishing), P26, W1-6.
+
+## 2026-12-25 08:40 UTC — ONE COMBINED BRANCH + batch-5 write-ahead fan-out
+USER (after the compact): "It would be nice to get them all in one branch at some point."
+- **Integration branch:** `wip/ctl-integrated` (worktree `.claude/worktrees/ctl-integrated`, base `wip/w3-premerge` a665f3ca2 = premerge + W3). Brief: `logs/control-decks/integration-brief.md`.
+  - Phase A picks: nogreedy (8 commits), duel stage-3 stack (12), fix-b 84a8a6ab7, fix-4 (6), P26 (5).
+  - Phase B: lane build + units.
+  - Phase C: replays as the work below lands.
+  - Integrator agent running; its handoff will be `logs/control-decks/integration-handoff.md`.
+- **Batch-5 write-ahead** (all off e869c4072, uncompiled, brief `logs/control-decks/b5-write-ahead-brief.md`), one worktree `.claude/worktrees/ctl-<pkg>` and branch `wip/ctl-<pkg>` each:
+  - W0-5 (8 data cards);
+  - W1-7 (Confusion creatures);
+  - W1-8 (Confusion sideboard artifacts);
+  - W1-9 (RCI tutors/reducers/loop + W1-10 Perplex);
+  - P21 (Braid own-upkeep plan);
+  - P22 (untap on resolve + W1-10 C2);
+  - P23 (overload / mass bounce);
+  - P24 (uncounterable predicate + Veil, + P25 Arcane Denial);
+  - P27 (exchange core).
+
+  W1-6 is still running from before; P26 is DONE (wip/ctl-p26 d55f87de9).
+  Second wave, later: W3-CC (needs P27), W3-X (needs W1-6/W1-9), W3-ZN (needs W1-8), all off the integrated tip.
+- **Duel fix successors:**
+  - fix-4 successor: waiting on lane build 830849. Windows CI shows 1 unit failure, Duel Q9 (c) (Vial lord + Image pin); the fix is drafted.
+  - fix-b successor: waiting on burst s2fixb3; then the display commit, then Hexcatcher. Hypothesis 2 is a possible real-play bug: the search's Hexcatcher model applied on the real state.
+- **Premerge successor:** scope narrowed to its build + units + PG5 (the integrator owns nogreedy).
+  **W1-1 #4:** commits the dangling-Plan* test fix standalone on wip/ctl-w1.
+  W1-1 duel probes were killed at the 12 GB RSS cap (ProbeUW seat A vs EE / Stompy): a second memory blowup, owed (logs/control-decks/w1-1-handoff-4.md).
+- **Census chain:** gate build still running at 08:00 (the 10-job build competes with a full lane); PGO and census follow.
