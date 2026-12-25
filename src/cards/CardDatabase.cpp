@@ -3067,10 +3067,11 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
         if (t == "Artifact")         { p.destroy_target_type_mask |= kDestroyTypeArtifact; }
         else if (t == "Enchantment") { p.destroy_target_type_mask |= kDestroyTypeEnchantment; }
         else if (t == "Land")        { p.destroy_target_type_mask |= kDestroyTypeLand; }
+        else if (t == "Creature")    { p.destroy_target_type_mask |= kDestroyTypeCreature; }   // W1-9 (Curtains' Call)
         else
         {
             throw std::runtime_error("destroy_target_types: unknown type '" + t
-                                     + "' (Artifact / Enchantment / Land)");
+                                     + "' (Artifact / Enchantment / Land / Creature)");
         }
     }
     p.destroy_target_nonland_permanent = params.value("destroy_target_nonland_permanent", false);
@@ -3082,6 +3083,14 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.destroy_target_damage_controller_gy_lands
         = params.value("destroy_target_damage_controller_gy_lands", false);
     p.destroy_target_no_regenerate     = params.value("destroy_target_no_regenerate", false);
+    // W1-9 (S-DESTROY-N / S-UNDAUNTED; Curtains' Call).
+    p.destroy_target_count             = params.value("destroy_target_count", 1);
+    if (p.destroy_target_count < 1 || p.destroy_target_count > 2)
+        throw std::runtime_error("destroy_target_count: 1 or 2 (the target-set options enumerate pairs)");
+    if (p.destroy_target_count > 1
+        && (p.destroy_target_type_mask == 0 || p.destroy_same_name_as_target))
+        throw std::runtime_error("destroy_target_count > 1 needs destroy_target_types and no same-name sweep");
+    p.undaunted                        = params.value("undaunted", false);
     if (p.destroy_target_type_mask != 0 && p.destroy_target_nonland_permanent)
         throw std::runtime_error("destroy_target_types and destroy_target_nonland_permanent are exclusive");
     if ((p.destroy_target_type_mask != 0 || p.destroy_target_nonland_permanent)

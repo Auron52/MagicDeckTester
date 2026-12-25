@@ -2078,6 +2078,17 @@
     "toughness": null,
     "type_line": "Enchantment — Aura Curse"
   },
+  "Curtains' Call": {
+    "cmc": 6.0,
+    "keywords": [
+      "Undaunted"
+    ],
+    "mana_cost": "{5}{B}",
+    "oracle_text": "Undaunted (This spell costs {1} less to cast for each opponent.)\nDestroy two target creatures.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Curse of Thirst": {
     "cmc": 5.0,
     "keywords": [

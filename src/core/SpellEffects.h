@@ -28940,7 +28940,7 @@ inline DestroyTargetSpec DestroyTargetSpecOf(const CardParams& p)
     s.type_mask = p.destroy_target_type_mask;
     s.nonland   = p.destroy_target_nonland_permanent;
     s.max_mv    = p.destroy_target_max_mv;
-    s.n_max     = 1;
+    s.n_max     = p.destroy_target_count;   // W1-9: 2 = Curtains' Call (exact); 1 = every P1a spell
     return s;
 }
 // Can a spell of colours `src_colors` cast by `controller` TARGET `q` under `spec`? Enumeration, the unpinned pick,
@@ -28959,7 +28959,10 @@ inline bool DestroyTargetLegal(const GameState& state, int controller, const Per
         const bool ench = (spec.type_mask & kDestroyTypeEnchantment) != 0 && q.card.IsEnchantment();
         const bool land = (spec.type_mask & kDestroyTypeLand) != 0 && q.card.IsLand();
         const bool pw   = (spec.type_mask & kDestroyTypePlaneswalker) != 0 && q.card.HasType(CardType::Planeswalker);
-        if (!(art || ench || land || pw)) { return false; }
+        // W1-9: "target creature" (Curtains' Call), the current characteristics (an animated permanent counts, as in
+        // DestroyAllMatches). No spec before W1-9 carries the bit.
+        const bool crt  = (spec.type_mask & kDestroyTypeCreature) != 0 && (q.card.IsCreature() || q.is_animated);
+        if (!(art || ench || land || pw || crt)) { return false; }
     }
     if (spec.nonbasic_only && (!q.card.IsLand() || IsBasicLandCard(q.card))) { return false; }
     if (spec.noncreature && (q.card.IsCreature() || q.is_animated)) { return false; }
@@ -29070,6 +29073,104 @@ inline std::vector<int> DestroyTargetSearchReps(const GameState& state, int cont
         out.push_back(bi);
     }
     return out;
+}
+
+// ---- W1-9: S-DESTROY-N, THE EXACT MULTI-TARGET DESTROY (Curtains' Call: "Destroy two target creatures.") ----------
+// An exact spec with n_max == 2 (CardParams::destroy_target_count) needs two DISTINCT legal targets (CR 601.2c / 115.3)
+// and its target SET is the searched cast axis -- Force of Vigor's pair options without the empty set and the
+// singletons. The legal targets fold into identity classes exactly as DestroyTargetClassReps folds them
+// (CastTriggerTargetFoldKey: two identical untapped Saprolings are one class, a SOUND identity fold), the classes in the
+// provider's CastTriggerTargetOrder (destroy); the sets are two members of one class, then one member of each of two
+// classes. TurnSolver's typed-destroy fan pins each as "FV<a>,<b>" (DestroyUpToArtEnchPin: one pin format). No spared-
+// target fold (an exact spell aimed at an indestructible target still resolves, and {spared, X} has no smaller exact
+// twin). Every legal set in human play; otherwise DecisionProvider::DestroyTargetSetOptions restricts / orders.
+inline std::vector<std::vector<int>> DestroyTargetClassMembers(const GameState& state, int controller,
+                                                               const DestroyTargetSpec& spec, std::uint32_t src_colors)
+{
+    std::vector<std::vector<int>> classes;
+    std::vector<std::uint64_t> keys;
+    std::vector<int> linked;
+    LandfallTargetLinks(state, linked);
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (!DestroyTargetLegal(state, controller, q, spec, src_colors)) { continue; }
+        std::uint64_t k = 0;
+        const bool foldable = CastTriggerTargetFoldKey(state, q, k, &linked) && k != 0;
+        bool placed = false;
+        if (foldable)
+        {
+            for (std::size_t c = 0; c < classes.size(); ++c)
+            { if (keys[c] == k) { classes[c].push_back(i); placed = true; break; } }
+        }
+        if (!placed) { classes.push_back({ i }); keys.push_back(foldable ? k : 0); }
+    }
+    if (classes.size() >= 2)
+    {
+        std::vector<int> reps;
+        for (const auto& c : classes) { reps.push_back(c.front()); }
+        ResolveProvider(state).CastTriggerTargetOrder(state, controller, /*destroy=*/true, reps);
+        std::vector<std::vector<int>> ordered;
+        for (int r : reps)
+        { for (const auto& c : classes) { if (c.front() == r) { ordered.push_back(c); break; } } }
+        if (ordered.size() == classes.size()) { classes.swap(ordered); }   // a provider must not add / drop
+    }
+    return classes;
+}
+// Every full-size legal target set of an exact n_max == 2 spec (battlefield indices). Empty for any other spec.
+inline std::vector<std::vector<int>> DestroyTargetLegalSets(const GameState& state, int controller,
+                                                            const DestroyTargetSpec& spec, std::uint32_t src_colors)
+{
+    std::vector<std::vector<int>> out;
+    if (!spec.Exact() || spec.n_max != 2) { return out; }
+    const std::vector<std::vector<int>> classes = DestroyTargetClassMembers(state, controller, spec, src_colors);
+    for (std::size_t a = 0; a < classes.size(); ++a)
+    {
+        if (classes[a].size() >= 2) { out.push_back({ classes[a][0], classes[a][1] }); }
+        for (std::size_t b = a + 1; b < classes.size(); ++b) { out.push_back({ classes[a][0], classes[b][0] }); }
+    }
+    return out;
+}
+// The sets the SEARCH is offered for `spec` cast from `def`: every legal set in human play (the human owns the targets),
+// else the provider's DestroyTargetSetOptions restriction / order -- restrict-only enforced (a set the legal list does
+// not hold, or a duplicate, is ignored).
+inline std::vector<std::vector<int>> DestroyTargetSearchSets(const GameState& state, int controller,
+                                                             const CardDefinition& def, const DestroyTargetSpec& spec,
+                                                             std::uint32_t src_colors)
+{
+    const std::vector<std::vector<int>> legal = DestroyTargetLegalSets(state, controller, spec, src_colors);
+    if (HumanPlayActive() || legal.empty()) { return legal; }
+    std::vector<std::vector<int>> offered = legal;
+    ResolveProvider(state).DestroyTargetSetOptions(state, controller, def, offered);
+    std::vector<std::vector<int>> out;
+    for (const std::vector<int>& o : offered)
+    {
+        if (std::find(legal.begin(), legal.end(), o) == legal.end()) { continue; }   // restrict only
+        if (std::find(out.begin(), out.end(), o) != out.end()) { continue; }
+        out.push_back(o);
+    }
+    return out;
+}
+inline std::string DestroyUpToArtEnchPin(const std::vector<int>& numbers);   // defined below (Force of Vigor)
+// THE PINS the typed-destroy fan emits for `def`'s exact spec: one "FV<n>" per admitted class (n_max 1, exactly the
+// pre-W1-9 list: DestroyTargetSearchReps) or one "FV<a>,<b>" per admitted set (n_max 2). Empty -> no admissible target.
+inline std::vector<std::string> DestroyTargetSearchPins(const GameState& state, int controller, const CardDefinition& def)
+{
+    std::vector<std::string> pins;
+    const DestroyTargetSpec spec = DestroyTargetSpecOf(def.params);
+    if (spec.n_max >= 2)
+    {
+        for (const std::vector<int>& set : DestroyTargetSearchSets(state, controller, def, spec, def.card.m_color_mask))
+        {
+            std::vector<int> nums;
+            for (int bi : set) { nums.push_back(state.battlefield[static_cast<std::size_t>(bi)].card.m_number); }
+            pins.push_back(DestroyUpToArtEnchPin(nums));
+        }
+        return pins;
+    }
+    for (int bi : DestroyTargetSearchReps(state, controller, def))
+    { pins.push_back(DestroyUpToArtEnchPin({ state.battlefield[static_cast<std::size_t>(bi)].card.m_number })); }
+    return pins;
 }
 
 // ---- P2: DESTROY ALL (control-deck package P2, 2026-12-24; design source logs/control-decks/Boros Control/wrath-of-god)
@@ -52500,6 +52601,97 @@ struct DestroyTargetLki
     bool land       = false;
     bool basic      = false;
 };
+// W1-9 (S-DESTROY-N): the EXACT MULTI-TARGET core (spec.n_max >= 2; Curtains' Call), shared by both worlds through
+// ResolveDestroyTargetSpec. TARGETS: the pin's numbers ("FV<a>,<b>": the set the search scored, or the human's). UNPINNED
+// (a beyond-horizon cast, the d0 runner): the provider's FRONT admitted set (DestroyTargetSearchSets' order) -- the
+// playout policy, never a pick inside the search window. CR 608.2b: each target is re-checked on the live board; an
+// illegal one (gone, lost the type, gained shroud / protection, a Phantasmal Image copy sacrificed to the targeting) is
+// unaffected, the legal ones are destroyed TOGETHER (one DestroyRemoveTogether: indestructible stays). With no legal
+// target left the spell does not resolve (returns false). No riders on this route.
+inline bool ResolveDestroyTargetSetSpec(GameState& state, int controller, const CardDefinition& def,
+                                        const DestroyTargetSpec& spec, std::uint32_t src_colors,
+                                        const std::string& pin, std::vector<int>* departed)
+{
+    if (departed != nullptr) { departed->clear(); }
+    const std::string src = def.card.m_name.str();
+    std::vector<int> chosen;
+    if (!DestroyUpToArtEnchPinTargets(pin, chosen) || chosen.empty())
+    {
+        chosen.clear();
+        const std::vector<std::vector<int>> sets = DestroyTargetSearchSets(state, controller, def, spec, src_colors);
+        if (!sets.empty())
+        {
+            for (int bi : sets.front())
+            { chosen.push_back(state.battlefield[static_cast<std::size_t>(bi)].card.m_number); }
+        }
+    }
+    auto record_departure = [&](int n)
+    {
+        if (departed != nullptr && std::find(departed->begin(), departed->end(), n) == departed->end())
+        { departed->push_back(n); }
+    };
+    std::vector<int> live;
+    for (int num : chosen)
+    {
+        if (static_cast<int>(live.size()) >= spec.n_max) { break; }
+        if (std::find(live.begin(), live.end(), num) != live.end()) { continue; }
+        bool present = false;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.card.m_number != num) { continue; }
+            present = true;
+            if (DestroyTargetLegal(state, controller, q, spec, src_colors)) { live.push_back(num); }
+            break;
+        }
+        if (!present) { record_departure(num); }
+    }
+    // WP6 (R2-29): each targeted Phantasmal Image copy is sacrificed by its trigger before the spell resolves.
+    live.erase(std::remove_if(live.begin(), live.end(),
+                              [&state, &record_departure](int num)
+                              {
+                                  if (!SacrificeTargetedImageCopy(state, num)) { return false; }
+                                  record_departure(num);
+                                  return true;
+                              }),
+               live.end());
+    if (live.empty())
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "removal",
+                          "\xE2\x9C\x96 " + src + ": "
+                          + (chosen.empty() ? std::string("no targets") : std::string("its targets are gone or no longer legal"))
+                          + " -- it does not resolve");
+        }
+        return false;
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        std::string names;
+        for (int num : live)
+        {
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.card.m_number != num) { continue; }
+                if (!names.empty()) { names += ", "; }
+                names += (q.controller_index == controller ? "your " : "the opponent's ") + q.card.m_name.str();
+                break;
+            }
+        }
+        EmitPlayEvent(state.turn_number, "removal", "\xF0\x9F\x92\x80 " + src + ": destroys " + names);
+    }
+    std::vector<DestroyedTogether> gone;
+    std::vector<Permanent> unearth_left;
+    DestroyRemoveTogether(state, live, src, gone, unearth_left);
+    for (int n : live)
+    {
+        if (std::none_of(state.battlefield.begin(), state.battlefield.end(),
+                         [n](const Permanent& p) { return p.card.m_number == n; }))
+        { record_departure(n); }
+    }
+    DestroyFireTogether(state, controller, gone, unearth_left);
+    return true;
+}
 // The CORE, spec-explicit (P1b's activations / triggers call this with their own spec, source and pin): resolves the
 // destroy and its same-name sweep, no riders. `same_name` = Maelstrom Pulse's "and all other permanents with the same
 // name as that permanent" (not targeted: shroud / hexproof / protection do not stop the sweep; indestructible does).
@@ -52508,6 +52700,9 @@ inline bool ResolveDestroyTargetSpec(GameState& state, int controller, const Car
                                      const std::string& pin, std::vector<int>* departed = nullptr,
                                      DestroyTargetLki* out_lki = nullptr)
 {
+    // W1-9: an exact MULTI-target spec (Curtains' Call) resolves through the set core above. Every P1a / P1b spec has
+    // n_max 1 and takes the single-target path below unchanged.
+    if (spec.n_max >= 2) { return ResolveDestroyTargetSetSpec(state, controller, def, spec, src_colors, pin, departed); }
     if (departed != nullptr) { departed->clear(); }
     const std::string src = def.card.m_name.str();
     int target = 0;

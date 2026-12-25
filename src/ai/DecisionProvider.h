@@ -5381,6 +5381,15 @@ public:
     // inside the search window. Root: the first opponent class; none -> -1.
     virtual int DestroyTargetPick(const GameState& s, int controller, const CardDefinition& def,
                                   const std::vector<int>& reps) const;
+    // W1-9 (S-DESTROY-N): the target SETS of an EXACT multi-target typed destroy (Curtains' Call: "Destroy two target
+    // creatures") the search is offered -- `sets` = every full-size legal set (battlefield indices; identity-folded, in
+    // class order: SpellEffects.h DestroyTargetLegalSets). TurnSolver's typed-destroy fan emits one cast variant per
+    // admitted set (pinned "FV<a>,<b>"); an empty list drops the cast. RESTRICT / ORDER only (a set not in the list is
+    // ignored). Never consulted in human play. An UNPINNED cast (beyond the horizon) takes the FRONT admitted set.
+    // Root (DecisionProviders.cpp): the USER's S13 own-target prune applied to SETS -- a set holding one of our own
+    // permanents is withdrawn unless MTG_UNPRUNE=counterdestroy.
+    virtual void DestroyTargetSetOptions(const GameState& s, int controller, const CardDefinition& def,
+                                         std::vector<std::vector<int>>& sets) const;
 
     // FadeExileCreatureTargets -- the exile targets the SEARCH is offered for Parallax Wave's "Remove a fade counter
     // from this enchantment: Exile target creature" (lock cluster step 4; one activation action per returned target).
