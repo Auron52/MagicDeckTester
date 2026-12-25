@@ -1362,6 +1362,9 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     // and the reach loss shows up in a census.
     fold(static_cast<std::uint64_t>(s.hand_size_at_combat));
     fold(static_cast<std::uint64_t>(s.battlefield_at_combat));
+    // Wild Pair's life-at-combat snapshot (GameState::life_at_combat): read by the post-combat main gate; value-gated
+    // (stamped only on a Wild Pair deck) so every other deck keeps its exact key.
+    if (s.life_at_combat >= 0) { fold(0x11FEC0B0ull + static_cast<std::uint64_t>(s.life_at_combat)); }
     // The main-2 stager marker (GameState::m2_stage_turn) -- same turn-scoped classification, folded
     // value-gated (only a restricting provider ever writes it) so every other deck keeps its exact key.
     if (s.m2_stage_turn >= 0)

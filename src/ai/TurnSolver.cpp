@@ -96827,6 +96827,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state,
     state.casts_remaining_this_turn = -1;          // Irencrag "one more spell" budget clears each turn (see GameState)
     state.hand_size_at_combat   = -1;              // post-combat productivity markers are per turn (see
     state.battlefield_at_combat = -1;              // GameState); lockstep with GameEngine's turn start
+    state.life_at_combat        = -1;              // Wild Pair's Griselbrand M2 snapshot, with the markers
     state.scripted_cheat_choice   = -1;            // searched Lackey put is per-turn (lockstep w/ GameEngine::UntapStep)
     state.scripted_prophets_sac.clear();
     state.scripted_prophets_sac_cursor = 0;
@@ -127611,6 +127612,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             state.top_stacked_turn, state.top_stacked_card_number, state.floating_haste_c, state.draw_trigger_mark };
         for (std::int64_t v : sc) { mix(static_cast<std::uint64_t>(v)); }
         if (state.eot_attack_draw_n != 0) { mix(0xE07D4A00ull + state.eot_attack_draw_n); }   // value-gated
+        if (state.life_at_combat >= 0) { mix(0x11FEC0B0ull + static_cast<std::uint64_t>(state.life_at_combat)); }   // Wild Pair M2, value-gated
         if (state.scripted_attack_choose_mode != -1)   // Elder Gargaroth's mode pin, value-gated
         { mix(0x6A26C000ull + static_cast<std::uint64_t>(static_cast<std::uint16_t>(state.scripted_attack_choose_mode))); }
         if (state.scripted_combat_dig != -1)   // Garruk's Harbinger's dig-rank pin, value-gated
@@ -133835,6 +133837,7 @@ static std::string ScalarStateDiffForDiagnostics(const GameState& stored, const 
     if (stored.free_casts_available != now.free_casts_available) { d += " free_casts_available=" + std::to_string(static_cast<long long>(stored.free_casts_available)) + "/" + std::to_string(static_cast<long long>(now.free_casts_available)); }
     if (stored.game_seed != now.game_seed) { d += " game_seed=" + std::to_string(static_cast<long long>(stored.game_seed)) + "/" + std::to_string(static_cast<long long>(now.game_seed)); }
     if (stored.gy_shuffle_batch != now.gy_shuffle_batch) { d += " gy_shuffle_batch=" + std::to_string(static_cast<long long>(stored.gy_shuffle_batch)) + "/" + std::to_string(static_cast<long long>(now.gy_shuffle_batch)); }
+    if (stored.life_at_combat != now.life_at_combat) { d += " life_at_combat=" + std::to_string(static_cast<long long>(stored.life_at_combat)) + "/" + std::to_string(static_cast<long long>(now.life_at_combat)); }
     if (stored.hand_size_at_combat != now.hand_size_at_combat) { d += " hand_size_at_combat=" + std::to_string(static_cast<long long>(stored.hand_size_at_combat)) + "/" + std::to_string(static_cast<long long>(now.hand_size_at_combat)); }
     if (stored.in_extra_turn != now.in_extra_turn) { d += " in_extra_turn=" + std::to_string(static_cast<long long>(stored.in_extra_turn)) + "/" + std::to_string(static_cast<long long>(now.in_extra_turn)); }
     if (stored.inf_life_possible != now.inf_life_possible) { d += " inf_life_possible=" + std::to_string(static_cast<long long>(stored.inf_life_possible)) + "/" + std::to_string(static_cast<long long>(now.inf_life_possible)); }

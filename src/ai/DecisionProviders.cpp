@@ -962,19 +962,29 @@ void DecisionProvider::RestrictSagaStealCandidates(const GameState& s, int contr
 
 // Summon: Leviathan's draw turns open a full post-combat main (the class note). Pure state; read only through
 // ProviderSecondMainLive, which never fires on a deck that already plays a full second main.
-// ---- WildPairProvider: the restricted post-combat main (Wild Pair B2) ----------------------------------------------
-// One phase test per CLAUSE, OR-ed, so batch B3 adds Phyrexian Dreadnought's clause ("cast it after attacking with the
-// creatures it sacrifices") beside Griselbrand's without touching this one -- EXTENSION POINT: add the clause to
-// WildPairSecondMainLive below. A pure function of the post-combat state (the hook's contract: lockstep by construction,
-// nothing to fold). The menu is the base RestrictedSecondMainAdmits (everything): a restriction there would make a drawn
-// land or spell uncastable in the very phase opened for it.
+// ---- WildPairProvider: the restricted post-combat main (Wild Pair B2; narrowed 2026-12-25) ------------------------
+// A pure function of the post-combat state (the hook's contract: lockstep by construction; its one non-board input,
+// GameState::life_at_combat, is folded value-gated in every key). The menu is the base RestrictedSecondMainAdmits
+// (everything): a restriction there would make a drawn land or spell uncastable in the very phase opened for it.
 //
-// GRISELBRAND'S CLAUSE. His "Pay 7 life: Draw seven cards" (PayLifeDrawLive: payable, and not a suicide under our own
-// death) is live NOW, after combat, on a Griselbrand we control, with a library to draw from. Combat CREATES this
-// resource: his lifelink (14 with Gisela's doubling) can lift life back to a payable total, so "activate in main 1,
-// attack, activate again" exists only with this phase. Main 1's activation stays enumerated -- the search decides
-// between "draw now" and "attack, then draw"; a main-1 prune would be a second USER call. Cost is bounded: the phase
-// opens only on turns Griselbrand is out with the life to pay. DEFAULT ON, PROVISIONAL (USER-owned main-phase shape).
+// USER 2026-12-25, VERBATIM: "Honestly those lines are not super common. The Dreadnought one does not increase the power
+// of our creatures and the Griselbrand one is a bit suspect when we can already draw as much as we can now. You may end
+// up pitching a lot of stuff for little to no value. That said, we'll have to play with it a bit. I don't want to dismiss
+// this idea entirely, but figure out a way to make it cheaper."
+//
+// GRISELBRAND'S CLAUSE (the only one). Main 2 opens only when COMBAT CREATED a pay-7 activation: Griselbrand's "Pay 7
+// life: Draw seven cards" is live now (PayLifeDrawLive: payable, not a suicide under our own death) on a Griselbrand we
+// control, the library is not empty, and the number of activations our life pays for -- floor((life - 1) / 7) under our
+// own death, which this deck arms -- is HIGHER now than when the first combat began (GameState::life_at_combat: his
+// lifelink, doubled by Gisela, is what raises it). WHY that is the right cut (the USER's "a bit suspect"): with no new
+// activation, every draw main 2 could make, main 1 could make too with the same life, and drawing BEFORE combat weakly
+// dominates (same cards, known earlier, every main-1 option still open), so the phase only repeated main 1's work. With a
+// new activation, "draw, attack, draw again" exists only with this phase. -1 (no combat stamped this turn) keeps the
+// pre-narrowing reading (open while live) -- the markers' "assume productive" convention.
+// PHYREXIAN DREADNOUGHT'S CLAUSE: DELETED (2026-12-25). It opened main 2 to sacrifice creatures that had just attacked;
+// the USER's Dreadnought ruling (c) ("Dreadnoughts should only sacrifice other Dreadnoughts off Wild Pair") leaves its
+// sacrifice menu as the fresh partner Dreadnought only, so the clause could never fire usefully.
+// DEFAULT ON (MTG_WILDPAIR_M2; =0 closes the phase). Main 1 vs main 2 stays a USER decision (ledger "Post-combat main").
 namespace
 {
 bool WildPairM2Enabled()
@@ -983,10 +993,19 @@ bool WildPairM2Enabled()
     return on;
 }
 
+// Pay-7 activations a life total pays for when paying to 0 or below loses (own death armed): floor((life - 1) / 7).
+int GriselbrandPayableCount(int life)
+{
+    return life >= 1 ? (life - 1) / 7 : 0;
+}
+
 bool WildPairGriselbrandM2Clause(const GameState& s)
 {
     const int me = s.active_player_index;
-    if (s.players[static_cast<std::size_t>(me)].library.empty()) { return false; }
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    if (pl.library.empty()) { return false; }
+    if (s.life_at_combat >= 0 && GriselbrandPayableCount(pl.life) <= GriselbrandPayableCount(s.life_at_combat))
+    { return false; }   // combat created no new activation: main 1 already had every draw this phase could make
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != me || p.def_absent) { continue; }
@@ -996,53 +1015,9 @@ bool WildPairGriselbrandM2Clause(const GameState& s)
     return false;
 }
 
-// PHYREXIAN DREADNOUGHT'S CLAUSE (B3). A Dreadnought in HAND whose {1} the untapped board can pay (a land or mana source
-// we control that is untapped, a floating mana, or a storage counter -- a total test, the site-9 convention: a colour
-// miss only yields an empty phase), and our creatures' power (CombatPowerOf, the pumps of this turn included) reaches
-// its threshold. Combat CREATES the value: "attack with Hunted Horror and Rhonas, then sacrifice them to a post-combat
-// Dreadnought" keeps their damage, which a main-1 cast throws away (the Dreadnought is summoning sick either way). It is
-// also how "pump with Rhonas, then cast Dreadnought" is reached: a plan's activations run AFTER its casts, so within one
-// main the pump can never precede the Dreadnought's trigger; pumping in main 1 (the +2/+0 lasts until end of turn and the
-// pumped creature attacks for it) and casting in this phase reaches the same board with the attacks added, i.e. it weakly
-// dominates the same-main ordering. Main 1's cast stays enumerated (the search compares both). DEFAULT ON, PROVISIONAL
-// (USER-owned main-phase shape), under the same MTG_WILDPAIR_M2 switch.
-bool WildPairDreadnoughtM2Clause(const GameState& s)
-{
-    const int me = s.active_player_index;
-    const Player& pl = s.players[static_cast<std::size_t>(me)];
-    int threshold = 0;
-    for (const Card& c : pl.hand)
-    {
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (d != nullptr && d->params.etb_sacrifice_unless_sac_total_power > 0)
-        {
-            threshold = threshold == 0 ? d->params.etb_sacrifice_unless_sac_total_power
-                                       : std::min(threshold, d->params.etb_sacrifice_unless_sac_total_power);
-        }
-    }
-    if (threshold == 0) { return false; }
-    bool mana = s.floating_mana.Total() > 0;
-    int power = 0;
-    for (const Permanent& p : s.battlefield)
-    {
-        if (p.controller_index != me) { continue; }
-        if (p.card.IsCreature() || p.is_animated) { power += CombatPowerOf(p, s); }
-        if (!mana && !p.tapped && (p.card.IsLand() || p.storage_counters > 0)) { mana = true; }
-        if (!mana && !p.tapped && !p.def_absent)
-        {
-            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-            if (d != nullptr && d->params.sac_for_mana_amount > 0) { mana = true; }
-        }
-    }
-    return mana && power >= threshold;
-}
-
 bool WildPairSecondMainLive(const GameState& s)
 {
-    if (!WildPairM2Enabled()) { return false; }
-    if (WildPairGriselbrandM2Clause(s)) { return true; }
-    if (WildPairDreadnoughtM2Clause(s)) { return true; }   // B3
-    return false;
+    return WildPairM2Enabled() && WildPairGriselbrandM2Clause(s);
 }
 }   // namespace
 
@@ -58463,6 +58438,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
     v.push_back(s.spells_cast_this_turn); v.push_back(s.mv_cast_this_turn);
     v.push_back(s.dmg_events_armed); v.push_back(s.own_death_live);
     v.push_back(s.casts_remaining_this_turn); v.push_back(s.hand_size_at_combat); v.push_back(s.battlefield_at_combat);
+    if (s.life_at_combat >= 0) { v.push_back(0x11FEC0B0LL + s.life_at_combat); }   // Wild Pair M2 snapshot, value-gated
     v.push_back(static_cast<long long>(s.m1start_hand_mask[0])); v.push_back(static_cast<long long>(s.m1start_hand_mask[1]));
     v.push_back(s.m1start_hand_turn); v.push_back(s.m2_stage_turn);
     v.push_back(static_cast<long long>(s.m2_prestaged_mask[0])); v.push_back(static_cast<long long>(s.m2_prestaged_mask[1]));

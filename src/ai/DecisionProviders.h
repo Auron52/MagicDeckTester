@@ -5291,11 +5291,13 @@ public:
     // term (DecisionProvider::StorageFitCountsEveryBankedSource). MTG_WILDPAIR_STORAGE_FEWEST_BANKED, DEFAULT ON
     // (USER-directed); =0 -> the shared storage-only key. Lotus Bloom is already last (an on-demand crack, ManaPayment.cpp).
     bool StorageFitCountsEveryBankedSource() const override;
-    // THE RESTRICTED POST-COMBAT MAIN (Wild Pair B2; DecisionProviders.cpp WildPairSecondMainLive). Main 1 vs main 2 is
-    // the USER's call per deck: PROVISIONAL default ON (MTG_WILDPAIR_M2=0 closes it). Opens on the turns combat leaves a
-    // resource main 1 could not spend -- Griselbrand's pay-7 draw live after combat (his lifelink, doubled by Gisela,
-    // can fund a repeat). The menu admits EVERYTHING (the base RestrictedSecondMainAdmits): the drawn seven include
-    // lands and spells the untapped mana pays. NOT DeckUsesSecondMain (a main 2 every turn, 1.6-4x).
+    // THE RESTRICTED POST-COMBAT MAIN (Wild Pair B2, narrowed 2026-12-25 on the USER's "figure out a way to make it
+    // cheaper"; DecisionProviders.cpp WildPairSecondMainLive). Main 1 vs main 2 is the USER's call per deck: PROVISIONAL
+    // default ON (MTG_WILDPAIR_M2=0 closes it). Opens ONLY when combat created a NEW Griselbrand pay-7 activation (his
+    // lifelink, doubled by Gisela, raised floor((life - 1) / 7) above its value at combat start, GameState::life_at_combat).
+    // The Dreadnought clause is deleted (ruling (c) made it dead). The menu admits EVERYTHING (the base
+    // RestrictedSecondMainAdmits): the drawn seven include lands and spells the untapped mana pays. NOT
+    // DeckUsesSecondMain (a main 2 every turn, 1.6-4x).
     bool RestrictedSecondMainLive(const GameState& s) const override;
     bool MayOpenRestrictedSecondMain() const override { return true; }
     // CAST ORDER -- a FULL, tie-free order over every nonland card of the list (USER 2026-12-25: "Yes, Wild Pair should go

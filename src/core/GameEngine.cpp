@@ -507,6 +507,7 @@ void GameEngine::UntapStep(GameState& state)
     state.casts_remaining_this_turn = -1; // Irencrag "one more spell" budget clears each turn (see GameState); no-op for non-restrictor decks
     state.hand_size_at_combat   = -1;   // post-combat productivity markers are per turn (see GameState);
     state.battlefield_at_combat = -1;   // -1 = no combat yet this turn = "assume productive"
+    state.life_at_combat        = -1;   // Wild Pair's Griselbrand M2 snapshot, with the markers
     state.scripted_cheat_choice = -1;   // searched Lackey put is per-turn (lockstep w/ SimulateEndAndStartNextTurn)
     state.scripted_prophets_sac.clear();
     state.scripted_prophets_sac_cursor = 0;

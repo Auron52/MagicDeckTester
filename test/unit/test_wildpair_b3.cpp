@@ -7,8 +7,8 @@
 //  3. PHYREXIAN DREADNOUGHT (ResolveSacUnlessTotalPowerEtb + SacPowerMenu): the menu's identity / readiness / minimality
 //     folds, the Ashen Rider superset, the decline pin, the forced sacrifice under 12, the simultaneous sacrifice, and
 //     the Wild Pair line (Dreadnought fetches Dreadnought: one 12/12 stays).
-//  4. THE POST-COMBAT DREADNOUGHT CLAUSE of the restricted second main (pump in main 1, cast in main 2), and the deck
-//     stamps.
+//  4. THE POST-COMBAT DREADNOUGHT CLAUSE -- DELETED 2026-12-25 (the USER's Dreadnought ruling (c) made it dead): the
+//     restricted second main never opens for a Dreadnought in hand; and the deck stamps.
 //
 // Written under the CPU-free phase rule (no build, no run): syntax-checked only.
 #include <doctest/doctest.h>
@@ -434,7 +434,7 @@ TEST_CASE("SacrificeCreaturesTogether: every victim leaves, unsorted indices inc
 
 // ---- 4. THE POST-COMBAT DREADNOUGHT CLAUSE + STAMPS -----------------------------------------------------------------
 
-TEST_CASE("Wild Pair's restricted post-combat main opens for a Dreadnought in hand when our power reaches 12")
+TEST_CASE("Wild Pair's restricted post-combat main no longer opens for a Dreadnought in hand (clause deleted)")
 {
     LoadWp3();
     namespace fs = std::filesystem;
@@ -449,16 +449,11 @@ TEST_CASE("Wild Pair's restricted post-combat main opens for a Dreadnought in ha
     PutW3(s, "Forest", 60);
     const int h = PutW3(s, kHorror, 2, false, /*tapped=*/true);   // it attacked
     CHECK_FALSE(wp.RestrictedSecondMainLive(s));                 // 7 < 12
-    s.battlefield[static_cast<std::size_t>(h)].temp_power_bonus = 6;   // three Rhonas pumps in main 1
-    CHECK(wp.RestrictedSecondMainLive(s));
+    s.battlefield[static_cast<std::size_t>(h)].temp_power_bonus = 6;   // three Rhonas pumps in main 1: power 13
+    CHECK_FALSE(wp.RestrictedSecondMainLive(s));                 // the clause that opened here is gone
     s.battlefield[static_cast<std::size_t>(h)].temp_power_bonus = 0;
     PutW3(s, kRhonas, 3, false, true);
-    CHECK(wp.RestrictedSecondMainLive(s));                       // 7 + 5
-    for (Permanent& p : s.battlefield) { if (p.card.m_number == 60) { p.tapped = true; } }
-    CHECK_FALSE(wp.RestrictedSecondMainLive(s));                 // no mana to cast it
-    s.players[0].hand.clear();
-    for (Permanent& p : s.battlefield) { if (p.card.m_number == 60) { p.tapped = false; } }
-    CHECK_FALSE(wp.RestrictedSecondMainLive(s));                 // no Dreadnought in hand
+    CHECK_FALSE(wp.RestrictedSecondMainLive(s));                 // 7 + 5: still closed
 }
 
 TEST_CASE("the Wild Pair list stamps deck_has_wild_pair and deck_has_sac_power_etb; another deck clears both")
