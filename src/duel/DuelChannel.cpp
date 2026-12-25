@@ -11,6 +11,7 @@
 #include "../core/GameLogger.h"
 #include "../core/SpellEffects.h"
 #include "../core/EnvFlags.h"
+#include "../core/FlashGrant.h"   // W3-EOT: a creature-flash grant in the list (TricksOf)
 #include "../cards/CardDatabase.h"
 #include "../cards/RevealedHands.h"
 #include <algorithm>
@@ -1227,11 +1228,16 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
 TrickList TricksOf(const std::vector<Card>& mainboard)
 {
     TrickList out;
+    // W3-EOT: with a creature-flash grant in the list (Teferi, Mage of Zhalfir), every creature card is a potential flash
+    // blocker, so the block prune must count it (an under-count would make the prune unsound). False for every list
+    // without one: byte-identical.
+    const bool grant = ListHasCreatureFlashGrant(mainboard);
     for (const Card& c : mainboard)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         if (d == nullptr || d->card.IsLand()) { continue; }
-        const bool instant = d->card.IsInstant(), flash = d->card.HasKeyword(Keyword::Flash);
+        const bool instant = d->card.IsInstant();
+        const bool flash = d->card.HasKeyword(Keyword::Flash) || (grant && d->card.IsCreature());
         if (!instant && !flash) { continue; }
         const CardParams& p = d->params;
         const bool combat = (flash && d->card.IsCreature()) || p.damage > 0 || p.power_bonus != 0 || p.tough_bonus != 0

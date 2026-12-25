@@ -480,6 +480,7 @@ add_executable(mtg-test
     test/unit/test_duel_wp10d.cpp
     test/unit/test_counterspells_cards.cpp
     test/unit/test_duel_wpc2.cpp
+    test/unit/test_w3_eot.cpp   # W3-EOT: end-step own-instant window + flash family (Teferi grant)
     test/unit/test_duel_vial_q9.cpp
     test/unit/test_duel_wp10e.cpp
     test/unit/test_duel_census.cpp

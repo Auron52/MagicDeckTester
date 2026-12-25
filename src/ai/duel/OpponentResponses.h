@@ -34,9 +34,14 @@
 //      other side's turn); INSTANT DRAWS AND TUTORS at the end step (Brainstorm, Brainsurge, Long-Term Plans; any
 //      instant draw_spell without a target or another resolution choice); a HORIZON LAND's draw at the end step
 //      (Waterlogged Grove); SINK INTO STUPOR's permanent mode after attackers and at the end step; a FLASH CREATURE
-//      (Vodalian Hexcatcher) after attackers (a blocker) and at the end step; and AETHER VIAL after a cast of a spell
-//      that threatens the Vial. A choice made while the action resolves (a put-back, the tutored card, a cycling
-//      scry, the free cast) is the driver's searched OwnerChoose (DuelResponse.h).
+//      (Vodalian Hexcatcher; any creature card under Teferi, Mage of Zhalfir's grant -- W3-EOT) after attackers (a
+//      blocker) and at the end step; and AETHER VIAL after a cast of a spell that threatens the Vial. A choice made
+//      while the action resolves (a put-back, the tutored card, a cycling scry, the free cast, a look-take dig's pick)
+//      is the driver's searched OwnerChoose (DuelResponse.h).
+//      W3-EOT (OwnInstantWindow.inc): ONE classifier (EotKindOf, an allowlist of own-state resolution shapes with
+//      per-card hook rows) decides which instants the end-step window casts in our own state; the flash family reads
+//      core/FlashGrant.h. The hook rows that need another branch's params land with that branch (the W3-EOT report's
+//      readiness table).
 //
 // THE PRUNES (provider restrictions, each stated where it is applied in OpponentResponses.cpp):
 //   * face-only damage at the end step (the same damage earlier in the turn reaches the same total, and the end step
@@ -55,7 +60,11 @@
 // other side (the Ulamogs) or carries its own resolution choice (declined to the bottom instead); the active side's
 // own cycling in answer to a response (a second cycle against a Force of Vigor at its cycle point); instant digs with
 // a look (Opt's scry, a cast_reorder) or a target; the split route's responder extra turn (in-process only);
-// combat tricks (Swords to Plowshares, Invigorate, Heliod, Dina, Unexpectedly Absent).
+// combat tricks (Swords to Plowshares, Invigorate, Heliod, Dina, Unexpectedly Absent). W3-EOT additions: an own-state
+// instant with no hook row in EotKindOf (token / lifegain / land-search instants such as Spore Swarm, Harrow, Nourish:
+// a completeness follow-up, each needing its projection or a stated end-step dominance); Teferi's own early windows
+// (draw step / beginning of combat / after a cast) and his sorcery-timing lock (the cast-lock package); a flash
+// creature's follow-up objects (Snapcaster's flashback cast, Gearhulk's recast: R3 / R7).
 #include "DuelResponse.h"
 
 #include <string>
