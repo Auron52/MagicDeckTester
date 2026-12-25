@@ -10019,7 +10019,7 @@ try
     LineUnpaidCostScope _luc(LineCastCostTotal(payment_plan.actions));
     // ...and the line's same-turn reducer credit (MTG_LINE_REDUCER_KEEP), the twin of ApplyPlanDirect's scope.
     const int _lrc_credit = LineReducerCredit(state, payment_plan.actions);
-    const int _lrc_bound = LineKeepBound(payment_plan.actions);   // MTG_LINE_KEEP_ALL / _ROCK / _CRIT
+    const int _lrc_bound = LineKeepBound(state, payment_plan.actions);   // MTG_LINE_KEEP_ALL / _ROCK / _CRIT (+ B6c)
     LineReducerCreditScope _lrc(_lrc_credit, (_lrc_credit > 0 || _lrc_bound) ? LineNoncreatureMv(payment_plan.actions) : 0,
                                 _lrc_bound);
     // ...and whether the line casts a breakpoint opener (g_line_opens_unseen), seeded at the same point

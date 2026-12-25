@@ -25,9 +25,9 @@ public:
                           const std::vector<Action>& execution)
         : payment(semantic), unpaid(LineCastCostTotal(execution)),
           reducer(LineReducerCredit(state, execution),
-                  (LineReducerCredit(state, execution) > 0 || LineKeepBound(execution))
+                  (LineReducerCredit(state, execution) > 0 || LineKeepBound(state, execution))
                       ? LineNoncreatureMv(execution) : 0,
-                  LineKeepBound(execution)),
+                  LineKeepBound(state, execution)),   // (+ B6c damage-timing decline)
           unseen(LineOpensUnseenCasts(state, execution)),
           haste(LineHasteTakerCount(execution)), noncreature(LineNoncreatureLeftCount(execution)),
           sequence(execution), trail(TurnSolver::PlanTrailFlipsFor(state, semantic.actions)),

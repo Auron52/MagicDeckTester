@@ -1378,6 +1378,18 @@ private:
 int LineReducerCredit(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel);
 int LineKeepBound(const std::vector<Action>& cands, const std::vector<int>& sel);
 int LineKeepBound(const std::vector<Action>& acts);
+// THE STATE-AWARE BOUND (Wild Pair 2d round-2 RISK 4, B6c): LineKeepBound, raised to kLineKeepFull for a line of two or
+// more held casts whose whole-turn joint prepay DamageTimingDeclinesPrepay declines -- its per-cast payments are then
+// kept from stranding a later cast of the line, the joint allocation's guarantee. Identical to LineKeepBound(acts) on
+// every deck without the damage-replacement / type-protection stamps. Used at both apply worlds and every payer walk
+// that binds the hold from an action list.
+int LineKeepBound(const GameState& state, const std::vector<Action>& acts);
+int LineKeepBound(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel);
+// The joint prepay's DAMAGE-TIMING decline (Wild Pair B5, narrowed B6c; TurnSolver.cpp): on a deck stamped
+// deck_has_damage_replacement or deck_has_type_protection, with an untapped source of ours that hurts now, a creature
+// this line brings in (cast, Vial'd, graveyard cast, or a Wild Pair fetch candidate off a creature cast) can change
+// that damage (a damage halver, a damage floor, a card-type protection choice).
+bool DamageTimingDeclinesPrepay(const GameState& state, const std::vector<Action>& acts);
 int LineReducerCredit(const GameState& state, const std::vector<Action>& acts);
 int LineNoncreatureMv(const std::vector<Action>& cands, const std::vector<int>& sel);
 int LineNoncreatureMv(const std::vector<Action>& acts);

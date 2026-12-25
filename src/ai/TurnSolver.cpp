@@ -14006,7 +14006,7 @@ static bool SubsetPayableAsExecutedImpl(const GameState& state, const std::vecto
     GameState& cp = _scratch.Board();
     LineUnpaidCostScope _luc(LineCastCostTotal(acts));
     const int _lrc_credit = LineReducerCredit(cp, acts);   // the apply's twin (MTG_LINE_REDUCER_KEEP)
-    const int _lrc_bound = LineKeepBound(acts);   // MTG_LINE_KEEP_ALL / _ROCK / _CRIT
+    const int _lrc_bound = LineKeepBound(cp, acts);   // MTG_LINE_KEEP_ALL / _ROCK / _CRIT (+ B6c damage-timing decline)
     LineReducerCreditScope _lrc(_lrc_credit, (_lrc_credit > 0 || _lrc_bound) ? LineNoncreatureMv(acts) : 0, _lrc_bound);
     LineOpensUnseenScope _lou(LineOpensUnseenCasts(cp, acts));
     LineHasteTakersScope _lht(0);   // a walk: no cast-site count-down (MTG_SERVANT_HASTE_KEEP)
@@ -15099,7 +15099,7 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
     }
     LineUnpaidCostScope _luc(_walk_total);
     const int _lrc_credit = LineReducerCredit(cp, cands, ord);   // the apply's twin (MTG_LINE_REDUCER_KEEP)
-    const int _lrc_bound = LineKeepBound(cands, ord);   // MTG_LINE_KEEP_ALL / _ROCK / _CRIT
+    const int _lrc_bound = LineKeepBound(cp, cands, ord);   // MTG_LINE_KEEP_ALL / _ROCK / _CRIT (+ B6c)
     const int _lrc_mv = (_lrc_credit > 0 || _lrc_bound) ? LineNoncreatureMv(cands, ord) : 0;
     LineReducerCreditScope _lrc(_lrc_credit, _lrc_mv, _lrc_bound);
     LineHasteTakersScope _lht(0);   // a walk: no cast-site count-down (MTG_SERVANT_HASTE_KEEP)
@@ -17189,7 +17189,7 @@ static bool OrderPrepaysWholeTurnImpl(const GameState& state, const std::vector<
     GameState& cp = _scratch.Board();
     LineUnpaidCostScope _luc(LineCastCostTotal(sub));
     const int _lrc_credit = LineReducerCredit(cp, sub);   // the apply's twin (MTG_LINE_REDUCER_KEEP)
-    const int _lrc_bound = LineKeepBound(sub);   // MTG_LINE_KEEP_ALL / _ROCK / _CRIT
+    const int _lrc_bound = LineKeepBound(cp, sub);   // MTG_LINE_KEEP_ALL / _ROCK / _CRIT (+ B6c)
     LineReducerCreditScope _lrc(_lrc_credit, (_lrc_credit > 0 || _lrc_bound) ? LineNoncreatureMv(sub) : 0, _lrc_bound);
     LineOpensUnseenScope _lou(LineOpensUnseenCasts(cp, sub));
     LineHasteTakersScope _lht(0);   // a walk: no cast-site count-down (MTG_SERVANT_HASTE_KEEP)
@@ -77390,7 +77390,8 @@ namespace
 enum PrepayOutcome { PP_OK = 0, PP_DIG, PP_FLOOD, PP_FLOAT_NZ, PP_PRODUCER, PP_NO_DEF, PP_XSPELL,
                      PP_SOULFIRE, PP_HINATA, PP_FEW_CASTS, PP_UNPAYABLE, PP_WILD, PP_OK_MIXED,
                      PP_MINT_HOLD, PP_BIGMANA_MIXED, PP_PD_TIMING, PP_LIFE_SCALED, PP_SUBTYPE_MANA,
-                     PP_AURA_PARTIAL, PP_DYNAMIC_COST, PP_SCALER_GROWN, PP_CCO_VIAL_DIG, PP_CCO_TYPE_MIXED, PP_N };
+                     PP_AURA_PARTIAL, PP_DYNAMIC_COST, PP_SCALER_GROWN, PP_CCO_VIAL_DIG, PP_CCO_TYPE_MIXED,
+                     PP_DMG_TIMING, PP_N };
 const char* const kPrepayName[PP_N] = {
     "PREPAID (no per-cast search)", "declined: dig-draw", "declined: flood engine",
     "declined: float non-empty", "declined: producer (ritual/rock)", "declined: no card def",
@@ -77407,7 +77408,8 @@ const char* const kPrepayName[PP_N] = {
     "declined: a cast in the line can reduce a later cast's cost",
     "declined: a subtype-scaled dork the batch's creatures grow (MTG_PREPAY_SCALER_GROWN)",
     "declined: Vial dig with tight noncreature hand demand (MTG_PREPAY_CCO_VIAL_DIG)",
-    "declined: a typed Cavern of Souls + a creature cast outside its chosen type" };
+    "declined: a typed Cavern of Souls + a creature cast outside its chosen type",
+    "declined: a plan entry changes a damaging tap's damage (DamageTimingDeclinesPrepay, Wild Pair B5/B6c)" };
 struct PrepayProbe
 {
     std::atomic<std::uint64_t> n[PP_N];
@@ -79142,6 +79144,60 @@ bool TurnSolver::ApplyOrchardPreCastTaps(GameState& scratch, const std::vector<A
     return true;
 }
 
+// DamageTimingDeclinesPrepay (ManaPayment.h; Wild Pair B5, narrowed by the 2d round-2 RISK 4 fix, B6c). Does a creature
+// card change the damage our own damaging tap deals us once it is on the battlefield? A halver (Gisela), a floor
+// (Elderscale Wurm), a card-type protection choice (Serra's Emissary: Land prevents Ancient Tomb's damage).
+static bool CardChangesOwnTapDamage(const CardDefinition& d)
+{
+    const CardParams& p = d.params;
+    return p.damage_to_self_prevent_half || p.damage_life_floor > 0 || p.etb_choose_card_type_protection;
+}
+bool DamageTimingDeclinesPrepay(const GameState& state, const std::vector<Action>& acts)
+{
+    if (!state.deck_has_damage_replacement && !state.deck_has_type_protection) { return false; }
+    const int me = state.active_player_index;
+    bool hurts_now = false;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.tapped || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.tap_self_damage > 0 && !d->params.tap_is_life_payment
+            && dmgev::TapSelfDamageNow(state, me, *d) > 0)
+        { hurts_now = true; break; }
+    }
+    if (!hurts_now) { return false; }
+    int wp_live = state.deck_has_wild_pair ? WildPairCount(state, me) : 0;
+    const auto& lib = state.players[static_cast<std::size_t>(me)].library;
+    for (const Action& a : acts)
+    {
+        if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::ActivateVial
+            && a.kind != Action::Kind::CastFromGraveyard) { continue; }
+        const CardDefinition* cd = ActionCastDef(a);
+        if (cd == nullptr) { continue; }
+        if (cd->card.IsCreature())
+        {
+            if (CardChangesOwnTapDamage(*cd)) { return true; }
+            // A Wild Pair trigger off this cast can PUT a damage changer: any library creature with the entrant's total
+            // (a superset of the fetch's candidates -- the provider orders, never prunes). An entrant without a fixed
+            // printed total is assumed to reach one (conservative: the per-cast path is the B5 behaviour).
+            if (a.kind == Action::Kind::CastFromHand && wp_live > 0)
+            {
+                if (!cd->card.m_power.has_value() || !cd->card.m_toughness.has_value()) { return true; }
+                const int total = cd->card.m_power.value() + cd->card.m_toughness.value();
+                for (const Card& c : lib)
+                {
+                    if (!c.IsCreature() || !c.m_power.has_value() || !c.m_toughness.has_value()
+                        || c.m_power.value() + c.m_toughness.value() != total) { continue; }
+                    const CardDefinition* ld = CardDatabase::Instance().LookupCached(c);
+                    if (ld != nullptr && CardChangesOwnTapDamage(*ld)) { return true; }
+                }
+            }
+        }
+        if (a.kind == Action::Kind::CastFromHand && cd->params.cast_creature_enter_tutor_same_total_pt) { ++wp_live; }
+    }
+    return false;
+}
+
 bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action>& acts,
                                       bool mint_prefix, bool hand_demand, bool allow_partial)
 {
@@ -79187,38 +79243,19 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             { return false; }
         }
     }
-    // WILD PAIR B5: the joint prepay taps the turn's sources BEFORE its casts resolve, so a damaging tap (Ancient Tomb)
-    // takes its damage on the board as it stands now. A creature this plan brings in -- cast, Vial'd, or fetched by Wild
-    // Pair off a creature cast -- can be Gisela (halves it), Elderscale Wurm (floors it) or Serra's Emissary on Land
-    // (prevents it); per-cast payment taps the Tomb when ITS spell is paid, after those have entered, which is when the
-    // real game takes the damage. So on a deck with either stamp, with an untapped source of ours that hurts now, a
-    // plan with a creature entry declines the joint prepay and pays per cast (the standing rung every decline takes --
-    // an ordering of the same payment machinery, no search branch). Every deck without the stamps: untouched. (With
-    // own death live this also keeps the prepay from killing us at low life before a protection arrives:
-    // dmgev::ManaTapKillsUs refuses the lethal tap here, and the per-cast payer re-reads it after the entry.)
-    if (state.deck_has_damage_replacement || state.deck_has_type_protection)
-    {
-        const int me = state.active_player_index;
-        bool hurts_now = false;
-        for (const Permanent& p : state.battlefield)
-        {
-            if (p.controller_index != me || p.tapped || p.def_absent) { continue; }
-            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-            if (d != nullptr && d->params.tap_self_damage > 0 && !d->params.tap_is_life_payment
-                && dmgev::TapSelfDamageNow(state, me, *d) > 0)
-            { hurts_now = true; break; }
-        }
-        if (hurts_now)
-        {
-            for (const Action& a : acts)
-            {
-                if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::ActivateVial
-                    && a.kind != Action::Kind::CastFromGraveyard) { continue; }
-                const CardDefinition* cd = ActionCastDef(a);
-                if (cd != nullptr && cd->card.IsCreature()) { return false; }
-            }
-        }
-    }
+    // WILD PAIR B5 (narrowed by the 2d round-2 RISK 4 fix, B6c): the joint prepay taps the turn's sources BEFORE its casts
+    // resolve, so a damaging tap (Ancient Tomb) takes its damage on the board as it stands now. When a creature this plan
+    // brings in CHANGES that damage -- Gisela (halves it), Elderscale Wurm (floors it), Serra's Emissary (on Land: prevents
+    // it), cast, Vial'd or fetched by Wild Pair off a creature cast -- per-cast payment taps the Tomb when ITS spell is
+    // paid, after those have entered, which is when the real game takes the damage; so the plan declines the joint
+    // prepay and pays per cast (DamageTimingDeclinesPrepay). When no plan entry can change it, the damage is the same
+    // either way and the joint allocation is KEPT (B5 declined on any creature entry; that lost the joint colour split
+    // for nothing). A declined line's per-cast payments bind the line-keep rung in FULL mode (LineKeepBound(state, acts)
+    // below), so a payment that would strand a later cast of the plan is re-made from a hold-out of its own sources --
+    // the joint allocation's guarantee, kept on the per-cast path (no search branch, the payer's job). Every deck
+    // without the stamps: untouched. (Own death live: dmgev::ManaTapKillsUs refuses a lethal tap in either path, and the
+    // per-cast payer re-reads it after the entry.) The attribution counters below count this decline (2d NIT 7).
+    const bool dmg_timing_decline = DamageTimingDeclinesPrepay(state, acts);
     // Attribution (fivecolour-payment-query-fold.md step 0): count every invocation, and every one
     // that DECLINES -- a decline is what routes the turn's casts to the per-cast fallback, i.e. what
     // turns one folded question into one question per cast.
@@ -79259,6 +79296,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         { if (!ok && tapstats::Enabled())
           { tapstats::g_prepay_declined.fetch_add(1, std::memory_order_relaxed); } }
     } _decl;
+    if (dmg_timing_decline) { return Pp(PP_DMG_TIMING); }   // B5 / B6c (above), counted like every decline (2d NIT 7)
     // FAST DECLINE on single-cast turns (MTG_PREPAY_FASTDECLINE, default ON; =0 reverts).
     // Measured 2026-08-20 on the FiveColour gen tail: 85.6% of 4.44M invocations per rollout decline
     // at the `eligible < 2` test far below -- but only AFTER two full passes over `acts`, each doing a
@@ -82674,6 +82712,23 @@ int LineKeepBound(const std::vector<Action>& acts)
 {
     return LineKeepBoundOver(acts.size(), [&](std::size_t i) -> const Action& { return acts[i]; });
 }
+int LineKeepBound(const GameState& state, const std::vector<Action>& acts)
+{
+    const int b = LineKeepBound(acts);
+    if (b == kLineKeepFull || (!state.deck_has_damage_replacement && !state.deck_has_type_protection)) { return b; }
+    int held = 0;
+    for (const Action& a : acts) { if (LineCastHeld(a)) { ++held; } }
+    return held >= 2 && DamageTimingDeclinesPrepay(state, acts) ? kLineKeepFull : b;
+}
+int LineKeepBound(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    const int b = LineKeepBound(cands, sel);
+    if (b == kLineKeepFull || (!state.deck_has_damage_replacement && !state.deck_has_type_protection)) { return b; }
+    std::vector<Action> sub;
+    sub.reserve(sel.size());
+    for (int j : sel) { sub.push_back(cands[static_cast<std::size_t>(j)]); }
+    return LineKeepBound(state, sub);
+}
 int LineNoncreatureMv(const std::vector<Action>& cands, const std::vector<int>& sel)
 {
     if (!LineReducerKeepOn() && !LineKeepAllOn() && !LineKeepRockOn() && !LineKeepCritOn()) { return 0; }
@@ -82790,7 +82845,7 @@ void BindContinuationLineSeeds(const GameState& state, const std::vector<Action>
     if (ContLineKeepOn())
     {
         const int credit = LineReducerCredit(state, cont);
-        const int bound = LineKeepBound(cont);
+        const int bound = LineKeepBound(state, cont);   // (+ B6c damage-timing decline)
         lrc.emplace(credit, (credit > 0 || bound) ? LineNoncreatureMv(cont) : 0, bound);
     }
     if (ContLineSeqOn()) { lsq.emplace(cont); }
@@ -85340,7 +85395,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // ...and the generic the line's own same-turn reducers take off its later casts (MTG_LINE_REDUCER_KEEP; the
     // executor's twin in AIEngine::TakeTurn). 0 -> the line-keep rung is inert.
     const int _lrc_credit = LineReducerCredit(state, payment_plan.actions);
-    const int _lrc_bound = LineKeepBound(payment_plan.actions);   // MTG_LINE_KEEP_ALL / _ROCK / _CRIT
+    const int _lrc_bound = LineKeepBound(state, payment_plan.actions);   // MTG_LINE_KEEP_ALL / _ROCK / _CRIT (+ B6c)
     LineReducerCreditScope _lrc(_lrc_credit, (_lrc_credit > 0 || _lrc_bound) ? LineNoncreatureMv(payment_plan.actions) : 0,
                                 _lrc_bound);
     // ...and whether this line casts a breakpoint opener, so the hold above is incomplete (see
