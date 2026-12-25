@@ -73,6 +73,10 @@ struct Tally
     int yturns = 0;   // ...in which the non-active side's precheck was positive at some point
     int mixed = 0;    // ...positive at some points and negative at others (the precheck folds only within those)
     bool any_pos = false, any_neg = false;
+    // W3-R3 (duel-control-response-architecture.md 3.6, the exchange census): the response exchanges searched on this
+    // side's real turns, their leaves, the leaves a transposition memo answered, and the deepest act level reached. Its
+    // own line ([duel-exch-census], FormatExchange): the [duel-census] line is unchanged.
+    struct Exch { long long n = 0, leaves = 0, transposed = 0; int max_level = 0; long long by_level[8] = {}; } ex;
     void BeginTurn() { any_pos = any_neg = false; ++turns; }
     void EndTurn()
     {
@@ -80,6 +84,7 @@ struct Tally
         if (any_pos && any_neg) { ++mixed; }
     }
     std::string Format() const;
+    std::string FormatExchange() const;
 };
 struct Ctx
 {
@@ -92,4 +97,9 @@ inline thread_local Ctx* t_ctx = nullptr;
 void OnEvent(const GameState& s, Ev ev, const EvArgs& a);
 // Today's GenericWindow (DuelRunner.cpp): the window `w` (duelhook::Window) was named; its menu was / was not empty.
 void OnWindow(int w, bool menu_nonempty);
+// W3-R3: an exchange searched at window `w` (duelhook::Window): the deepest act level it reached, its leaves (memo
+// hits included) and the memo hits. Logging only (null when the census is off).
+void OnExchange(int w, int max_level, long long leaves, long long transposed);
+// The census is on for this thread (a tally installed): the exchange's [duel-exch] log lines are written only then.
+inline bool Enabled() { return t_ctx != nullptr && t_ctx->tally != nullptr; }
 }  // namespace duelcensus

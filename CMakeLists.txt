@@ -163,6 +163,7 @@ add_library(mtg-core STATIC
     src/duel/DuelChannel.cpp
     src/duel/DuelRunner.cpp
     src/duel/DuelCensus.cpp
+    src/duel/DuelExchange.cpp
     src/duel/DuelDpe.cpp
     src/duel/DuelWire.cpp
     src/duel/DuelProc.cpp
@@ -514,6 +515,7 @@ add_executable(mtg-test
     test/unit/test_ctl_p11.cpp   # P11: control-deck cast lock (Orim's Chant) + E18 + E19
     test/unit/test_ctl_p10.cpp   # P10: control-deck grandeur (Oriss / Linessa / Korlash)
     test/unit/test_duel_census.cpp
+    test/unit/test_w3_r3.cpp
     test/unit/test_duel_sweep_s2.cpp
     test/unit/test_dup_action_fold.cpp
     test/unit/test_kitty_discard.cpp
