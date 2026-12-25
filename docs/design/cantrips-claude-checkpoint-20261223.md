@@ -500,3 +500,7 @@ over-weights s3003 gi102, a ~1 h game: 95.7 s). Cantrips d5, every 5th gi of bot
   commit decks/Planeswalkers/Planeswalkers.profile.json + provider_audit.py --check.
 - Curses analysis (USER 12-24 23:2x): Opus agent in .claude/worktrees/curses-20261224-claude, branch
   wip/curses-20261224-claude, ledger docs/design/analysis-Curses.md.
+- 02:50 UTC: killed my d8 b0 probe (prune-rec/probe.*) after 8.3 h with NEITHER game (ON gi8, gi52) finished, to free
+  lane slots for the Curses perf agent. Confirms d8 b0 Cantrips recovery costs 8 h+ per game: recovery must go via
+  the b80/b320 classify first, and d8 b0 only on a handful of 16x persists (or a USER call on the bar's scope).
+  Prune A/B rate ~300 lines/h -> projected end ~14:00-15:00 UTC 12-25.
