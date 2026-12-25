@@ -2791,32 +2791,34 @@ void ActiveBlockExiles(const GameState& active, const duelhook::PrioritySite& si
     const unsigned n_sets = 1u << cand.size();
     std::vector<std::vector<int>> oc(n_sets);
     for (unsigned m = 0; m < n_sets; ++m) { oc[m] = outcome(m); }
-    // THE PRUNE (a provider restriction): offered are the subsets every member of which changes this combat's outcome
-    // (oc[S] != oc[S minus it]). A member that changes nothing is dominated by exiling the same creature after combat,
-    // in main 2, with the same counter and more information -- or by not exiling it at all if it dies in the combat,
-    // which is better for us (a Wave's exile returns its card when the Wave leaves). Edges not priced, stated: a
-    // creature's own death trigger, and the other side's after-blockers response in between. Pass is the driver's.
+    // NO PRUNE (parent ruling 2026-12-24: an engine prune must be a sound identity/dominance fold or not be there). Every
+    // subset within the counters is offered. Dropping a subset with a member whose exile leaves this combat's per-attacker
+    // outcome unchanged is NOT sound: the outcome vector does not see which blockers die (an exile can redirect the
+    // attacker's damage onto another blocker), a blocker's death / leaves-the-battlefield triggers, the defender's
+    // graveyard use, or what the defender can do with that creature between combat damage and main 2. So the
+    // "changes this combat" test is used only to ORDER: subsets every member of which changes the outcome come first,
+    // then smaller sets first. The menu is small (the blockers of our attackers, <= 12 exilable; within the counters).
+    // Pass is the driver's and is always offered.
     std::vector<unsigned> sets;
+    std::vector<char> decisive(n_sets, 0);
+    auto bits = [](unsigned x) { int n = 0; for (; x != 0; x &= x - 1) { ++n; } return n; };
     for (unsigned m = 1; m < n_sets; ++m)
     {
-        int n = 0;
-        for (unsigned b = m; b != 0; b &= b - 1) { ++n; }
-        if (n > cap) { continue; }
-        bool minimal = true;
-        for (std::size_t j = 0; j < cand.size() && minimal; ++j)
+        if (bits(m) > cap) { continue; }
+        bool all_change = true;
+        for (std::size_t j = 0; j < cand.size() && all_change; ++j)
         {
             const unsigned bit = 1u << j;
-            if ((m & bit) != 0 && oc[m ^ bit] == oc[m]) { minimal = false; }
+            if ((m & bit) != 0 && oc[m ^ bit] == oc[m]) { all_change = false; }
         }
-        if (minimal) { sets.push_back(m); }
+        decisive[m] = all_change ? 1 : 0;
+        sets.push_back(m);
     }
-    // Smaller sets first (an ORDER only).
-    std::stable_sort(sets.begin(), sets.end(), [](unsigned a, unsigned b)
+    // An ORDER only: decisive subsets first, then smaller sets first.
+    std::stable_sort(sets.begin(), sets.end(), [&](unsigned x, unsigned y)
     {
-        int na = 0, nb = 0;
-        for (unsigned x = a; x != 0; x &= x - 1) { ++na; }
-        for (unsigned x = b; x != 0; x &= x - 1) { ++nb; }
-        return na < nb;
+        if (decisive[x] != decisive[y]) { return decisive[x] > decisive[y]; }
+        return bits(x) < bits(y);
     });
     for (unsigned m : sets)
     {

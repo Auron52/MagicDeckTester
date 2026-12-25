@@ -298,6 +298,10 @@ struct XInfo
     bool reads_lib = false;
     const char* name = "";
     int view_life = 20;                // ViewLife(X) before its turn (WP10c: GameOverCheck's one-way-life X)
+    // X's OWN windows (opresp::ActiveWindows on X's state, RunDuel's x_own_windows): the after-blockers bit while X holds
+    // a lord Vial or a fade-exile source with a counter (ActiveAfterBlockersPut runs inside the responder's window, as
+    // in-process). Set by the driver on X's thread before Brief.
+    unsigned x_own_windows = 0;
 };
 XInfo InfoOf(const Side& X) { return XInfo{ X.cfg, &X.tricks, &X.given, X.reads_lib, X.cfg->name.c_str(), ViewLife(X) }; }
 
@@ -1355,8 +1359,9 @@ public:
             // list) holds one and Y can pay {R}{R}.
             if (X.cfg != nullptr && X.cfg->deck != nullptr)
             { Y.resp.win_mask |= opresp::ChainCopyWindows(Y.st, X.cfg->deck->mainboard); }
+            Y.resp.x_win_mask = X.x_own_windows;
             Y.resp.owner = &Y.st;
-            if ((Y.cfg->respond && !Y.resp.fov.empty()) || Y.resp.win_mask != 0)
+            if ((Y.cfg->respond && !Y.resp.fov.empty()) || Y.resp.win_mask != 0 || Y.resp.x_win_mask != 0)
             {
                 Y.resp.y_st = std::make_shared<const GameState>(Y.st);
                 Y.resp.y_ai = std::make_shared<const AIEngine>(*Y.ai);
@@ -1398,8 +1403,8 @@ public:
         b.respond = Y.cfg->respond;
         b.inert = RespInert(Y.resp);
         b.fov = !Y.resp.fov.empty();
-        b.window = Y.resp.win_mask != 0;
-        b.win_mask = Y.resp.win_mask;
+        b.window = (Y.resp.win_mask | Y.resp.x_win_mask) != 0;
+        b.win_mask = Y.resp.win_mask | Y.resp.x_win_mask;   // X's process sends a window request for either side's
         b.devil_removal = Y.devil_removal;
         b.devil_soon = Y.devil_soon;
         b.human = Y.cfg->human != nullptr;
@@ -1449,7 +1454,7 @@ public:
         }
         // S1 priority points open on every real duel turn; only named legacy windows build menus.
         duelhook::t_priority = &GenericWindow;
-        if (Y.resp.win_mask != 0)
+        if (Y.resp.win_mask != 0 || Y.resp.x_win_mask != 0)
         {
             t_resp = &Y.resp;
             if (!Y.resp.x_ai) { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
@@ -1738,10 +1743,14 @@ public:
             t_resp = &Y.resp;
             GameState own;
             std::vector<duelresp::Option> menu;
-            BuildWindowMenu(Y.resp, xs, h.site, own, menu);
+            // The responder's menu only for ITS windows (GenericWindowY's gate: a responder with no duel menu, or a
+            // window named only for X's own answer, builds none).
+            const unsigned bit = duelhook::WindowBit(h.site.window);
+            if (Y.resp.y_menu != nullptr && Y.resp.owner != nullptr && (Y.resp.win_mask & bit) != 0)
+            { BuildWindowMenu(Y.resp, xs, h.site, own, menu); }
             t_resp = saved;
             Y.resp.real = saved_real;
-            empty = menu.empty();
+            empty = menu.empty() && (Y.resp.x_win_mask & bit) == 0;
         });
         if (empty)
         {
@@ -1953,7 +1962,7 @@ private:
         RespCtx* rp = t_resp;
         if (!(rp != nullptr && &s == rp->real
               && (rp->y_menu != nullptr || site.window == duelhook::Window::ChainCopy) && rp->owner != nullptr
-              && !duelhook::TurnOver() && (rp->win_mask & duelhook::WindowBit(site.window)) != 0))
+              && !duelhook::TurnOver() && ((rp->win_mask | rp->x_win_mask) & duelhook::WindowBit(site.window)) != 0))
         { return GenericWindow(s, site); }   // declines, as in-process
         // DIAGNOSTIC (MTG_DUEL_WINDOW_DIAG=1; log only): which members of X's real state the scratch import lacks at this
         // window (the hidden zones set equal first), i.e. what the responder's window search reads differently.
@@ -2105,7 +2114,7 @@ public:
     YBrief Brief(const XInfo& x, int round, int oi, const DuelConfig&) override
     {
         const json r = s_.Call("view", json{ { "round", round }, { "oi", oi }, { "reads_lib", x.reads_lib },
-                                             { "x_view_life", x.view_life } });
+                                             { "x_view_life", x.view_life }, { "x_own_windows", x.x_own_windows } });
         Note(r);
         YBrief b;
         b.pv = wire::ViewFromJson(r.at("view"));
@@ -2374,6 +2383,7 @@ json ServeYOp(LocalPeer& p, const XInfo& x, const DuelConfig& cfg, const std::st
         XInfo xi = x;
         xi.reads_lib = req.at("reads_lib").get<bool>();
         xi.view_life = req.at("x_view_life").get<int>();
+        xi.x_own_windows = req.value("x_own_windows", 0u);
         const YBrief b = p.Brief(xi, req.at("round").get<int>(), req.at("oi").get<int>(), cfg);
         out["view"] = wire::ViewToJson(b.pv);
         out["view_life"] = b.view_life;
@@ -2561,7 +2571,10 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
             return out;
         }
     }
-    YBrief yb = Y.Brief(InfoOf(X), round, oi, cfg);
+    XInfo xinfo = InfoOf(X);
+    // X's own instant-speed windows in its coming turn, read on X's state as RunDuel reads them (x_own_windows).
+    X.thread.Run([&] { xinfo.x_own_windows = opresp::ActiveWindows(X.st); });
+    YBrief yb = Y.Brief(xinfo, round, oi, cfg);
     PublicView& pv = yb.pv;
     if (X.cfg->land_life && round > 1 && !extra_turn) { EndOfTurnFetchCracks(X, round, cfg, gi); }
     std::optional<Forecast> fc;

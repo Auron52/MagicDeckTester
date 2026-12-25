@@ -165,8 +165,57 @@ would be enchantments we can just kill with the combo, so the Hexproof creatures
   after-blockers window (beside the Vial puts, searched, pass first), (2) the same answer in the attacker's lookahead
   combat and in `RuleKills` (a killed attacker whose blockers the attacker's Wave counters can all exile is not
   threatened; an untargetable blocker -- hexproof / shroud / protection, the USER's counterexample -- still counts), and
-  (3) the human chooser offered the same option. Not built here (scope); it changes duel play wherever EE attacks into
-  blockers, so it needs the usual held-out A/B on the EE cells.
+  (3) the human chooser offered the same option. Built on `wip/duel-wave-attack` (below).
+
+#### FIXED on `wip/duel-wave-attack` (2026-12-24/25): the attacker's own Wave answer to blocks
+
+USER (2026-12-24): *"With the combo active we should be attacking with at least Parallax Wave every turn."* It is a
+completeness fix (a missing option), so there is no lever. Everything keys on `CardParams::fade_exile_target_creature`
+and runs only on a duel side's state (`duel_hex_search`).
+* **Real game, both routes:** `opresp::ActiveBlockExiles` (`src/ai/duel/OpponentResponses.cpp`) builds the active side's
+  after-blockers menu: every subset of the blockers its fade sources can target (FadeExileTargetLegal + protection from
+  the source's colours), within its counters. `ActiveAfterBlockersPut` (`src/duel/DuelRunner.cpp`) searches it beside the
+  Vial puts (the FovForecast scorer, pass first so it wins ties). A HUMAN active side gets a `duel_window` ask with Pass
+  first. `ActiveWindows` names the after-blockers bit while such a source holds a counter. **No prune** (parent ruling:
+  an engine prune must be a sound fold or not be there). The first draft dropped subsets with a member whose exile left
+  each attacker's outcome unchanged. That is not sound: the outcome does not see which blockers die (an exile can send
+  the attacker's damage to another blocker), death or leaves-the-battlefield triggers, or what the defender does with the
+  creature before main 2. The test now only ORDERS the menu (subsets that change the outcome first, then smaller ones).
+* **Split route** (`src/duel/DuelSplit.inc`): `XInfo::x_own_windows` (ActiveWindows on X's thread) crosses in the `view`
+  request and becomes `RespCtx::x_win_mask` and part of the brief's `win_mask`, so X's process sends the window request.
+  The responder's `window` handler builds Y's menu only for Y's own windows (an unguarded build crashed on a responder
+  with no duel menu, the human-over-split test), and runs `ActiveAfterBlockersPut` on its scratch. X's real hand is
+  fetched in first (`RespCtx::x_hand`), and X's change crosses back in the reply's state patch. A human X is asked
+  through `RemoteHuman`. This also puts the Vial puts on the split route, so the two routes agree.
+* **Hold-back:** `ctrlblock::RuleKills` (`src/ai/Blocking.cpp`) drops a killed attacker when
+  `AttackerBlockAnswer` can save it by exiling its blockers. So `HoldBackAttacker` / `TeamHeld` stop keeping the Wave home
+  against targetable blockers. A hexproof / shroud / protected blocker still counts (the USER's counterexample).
+* **Lookahead:** inside TurnSolver's SimulateOneCombat (`AttackerAnswerModelScope`), `ResolveCombatDamage` applies the
+  same policy after the blocks (`AttackerAnswerModel`, `src/ai/Combat.cpp`). It is a FIXED policy: the fewest targetable
+  blockers that save each attacker, most valuable attacker first. That falls under the standing combat exemption for
+  lookahead combat (parent ruling), and the code comment says so. The real game never opens the scope.
+* **Tests** (`test/unit/test_duel_wave_attack.cpp`): (a) the menu and the searched exile of a lethal 5/5 blocker on a 4/4
+  animated Wave, and no menu against a hexproof blocker; (b) the hold-back: not held with 5 counters, held against a
+  hexproof blocker and with 0 counters; (c) the lookahead combat exiles the blocker and the Wave lives, while the real
+  combat (no scope) loses the Wave. With the three call sites disabled all three fail: (a) `REQUIRE(acted)` at line 138;
+  (b) line 155; (c) lines 197-199, 5 of 86 assertions. With them enabled: 3/3 pass, 107/107 assertions. Full mtg-test:
+  4987/4987 test cases, 3,749,145 assertions.
+* **Game check** (`build/scratch/wave/{before,after}`, stage-3 settings, 8 games: EE vs Stompy and EE vs Merfolk, both
+  seats, seeds 00/01): outcomes identical (EE loses all 8 in both arms, same rounds). In neither arm does EE reach a
+  turn where the combo is live and the Wave can attack: **0 Wave attacks and 0 after-blockers answers in both**, so
+  this sample does not exercise the new option. 7/8 digests are identical. In `CEN__EE__Merfolk__01`
+  (a rerun of the before binary reproduces its old digest, so this is the change and not noise), EE now sacrifices
+  Sterling Grove at Merfolk's end step on round 2 to put Parallax Wave on top. It cannot cast the Wave on T3 (3 mana)
+  and skips its land drop (the land it would have drawn is under the Wave). Before, it drew Wooded Foothills, cast
+  Opalescence and attacked twice with an animated Grove. Both lose on round 4. It is a search judgment that follows from
+  the lookahead now valuing the Wave more; it has not been checked at d8 b0. CPU 5,983 s before vs 5,475 s after
+  (the before arm ran on a more contended box, so wall is not comparable).
+* **Gaps (stated, not built):** Y's block search and probes (DuelChannel ResolveRestOfCombat, SearchBlocks,
+  LookaheadOpponentCombat) do not model X's answer, and neither do GameEngine-driven model games (same as the
+  DuelDefenderModel precedent). No mid-combat loop blink (the Wave exiling itself to refresh its counters). Vial puts
+  are still not offered to a human. Control mode is untouched. More than 12 exilable blockers: no menu (a stated bound).
+  The real-game menu has one payer per exile (the source with the most counters left that can target it).
+
 
 ## Flag 3: Terastodon in the MBurn game
 

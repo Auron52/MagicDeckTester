@@ -102,9 +102,9 @@ void ActivePuts(const GameState& active, const duelhook::PrioritySite& site, std
 // least Parallax Wave every turn."; ai/Blocking.h "THE ATTACKER'S OWN ANSWER TO BLOCKS"). At the same after-blockers
 // site, the active side's "remove a fade counter: exile target creature" sources (Parallax Wave) may exile blockers
 // (CR 509.6 / 117.3b; the attacker stays blocked, CR 509.1h). Options: every subset of the blockers our sources can
-// target (FadeExileTargetLegal + protection from the source's colours), within the counters, whose every member changes
-// this combat's outcome (an attacker's death, its damage through, the defender's lifelink) -- the prune and its
-// dominance argument are stated at the definition. Pass is the driver's. ActiveWindows names the after-blockers bit while
+// target (FadeExileTargetLegal + protection from the source's colours), within the counters -- no prune (none is sound
+// cheaply; the definition says why); the subsets that change this combat's outcome are ORDERED first. Pass is the
+// driver's. ActiveWindows names the after-blockers bit while
 // such a source holds a counter.
 void ActiveBlockExiles(const GameState& active, const duelhook::PrioritySite& site, std::vector<duelresp::Option>& out);
 // (e) THE OTHER SIDE'S END-OF-TURN FETCH CRACK. Our Vial puts of a creature that watches the other side's shuffles
