@@ -109,10 +109,10 @@ struct ChampionPins6
 // A probe that records (ordinal, ranks, decline) for every consumed ordinal.
 struct Seen { int ordinal; int ranks; bool decline; };
 thread_local std::vector<Seen> t_seen;
-void RecordProbe(int ordinal, int ranks, bool decline) { t_seen.push_back(Seen{ ordinal, ranks, decline }); }
+void RecordProbe(int ordinal, int ranks, bool decline, int /*kind, B6c*/) { t_seen.push_back(Seen{ ordinal, ranks, decline }); }
 struct ProbeOn
 {
-    void (*old)(int, int, bool) = g_champion_stream_probe;
+    void (*old)(int, int, bool, int) = g_champion_stream_probe;
     ProbeOn() { t_seen.clear(); g_champion_stream_probe = &RecordProbe; }
     ~ProbeOn() { g_champion_stream_probe = old; }
 };
