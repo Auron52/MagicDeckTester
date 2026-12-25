@@ -1,0 +1,46 @@
+{
+  "_comment": "Wake off four Forests and a Plains, then Debt for X = 2 off the Swamp and two Plains, all doubled. With one Swamp, Debt is uncastable without Wake.",
+  "deck": "decks/Panglacial Ramp/Panglacial Ramp.cod",
+  "turn": 8,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 4,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "battlefield": [
+    {
+      "name": "Swamp"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    }
+  ],
+  "hand": [
+    "Mirari's Wake",
+    "Debt to the Deathless"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 8,
+  "expect_win_turn": 8
+}

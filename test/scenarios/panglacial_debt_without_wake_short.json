@@ -1,0 +1,54 @@
+{
+  "_comment": "The same eleven lands without Wake: X = 7, 14 life. No kill at 16.",
+  "deck": "decks/Panglacial Ramp/Panglacial Ramp.cod",
+  "turn": 11,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 16,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "battlefield": [
+    {
+      "name": "Swamp"
+    },
+    {
+      "name": "Swamp"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    }
+  ],
+  "hand": [
+    "Debt to the Deathless"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 11,
+  "expect_no_win": true
+}

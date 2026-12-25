@@ -1,0 +1,52 @@
+{
+  "_comment": "The second Wake is paid with three doubled lands and floats one; six tripled lands make 18: 19 mana, X = 15 for exactly 30. Without the second Wake 18 mana is X = 14, two short.",
+  "deck": "decks/Panglacial Ramp/Panglacial Ramp.cod",
+  "turn": 9,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 30,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "battlefield": [
+    {
+      "name": "Mirari's Wake"
+    },
+    {
+      "name": "Swamp"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    }
+  ],
+  "hand": [
+    "Mirari's Wake",
+    "Debt to the Deathless"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 9,
+  "expect_win_turn": 9
+}

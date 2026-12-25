@@ -1,0 +1,38 @@
+{
+  "_comment": "Hold the drop: Kodama's Reach (two doubled Forests, one floating) puts a Swamp onto the battlefield tapped and one into hand; that Swamp is the land drop and makes the only {B}{B}. Swamp and Plains then make 4, plus the float: Debt for X = 1, exactly 2.",
+  "deck": "decks/Panglacial Ramp/Panglacial Ramp.cod",
+  "turn": 6,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 2,
+  "resume_at": "main1",
+  "lands_played_this_turn": 0,
+  "battlefield": [
+    {
+      "name": "Mirari's Wake"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    }
+  ],
+  "hand": [
+    "Kodama's Reach",
+    "Debt to the Deathless"
+  ],
+  "library_filler": "Farewell",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 6,
+  "library": [
+    "Swamp",
+    "Swamp"
+  ],
+  "expect_win_turn": 6
+}
