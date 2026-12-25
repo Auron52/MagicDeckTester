@@ -2507,16 +2507,19 @@ STATE_GATED_TYPES = {
     ("combat_damage_self_destroy_art_ench_of_player", "dig"):
         "Trygon Predator asks only when it CONNECTS while the damaged player controls an artifact or enchantment -- "
         "against the goldfish opponent only its artifact lands (Ancient Den, Tree of Tales), so a short forward sweep "
-        "rarely reaches it. Pinned by test/unit/test_ctl_p1b.cpp 'P1b Trygon: human play sees every legal target, "
-        "-1 declines'.",
+        "rarely reaches it. The menu and its resolution are pinned by test/unit/test_ctl_p1b.cpp 'P1b Trygon Predator: menu = each "
+        "opposing artifact / enchantment class then the decline; rank resolves' (the human chooser itself is not "
+        "unit-tested: HumanPlayActive reads MTG_HUMAN_PLAY once per process).",
     ("equip_combat_damage_player_destroy_pw_artifact", "dig"):
         "Sword of Sinew and Steel asks only when the equipped creature CONNECTS while a planeswalker or artifact is on "
-        "the battlefield (a sideboard Equipment: cast, equipped and connecting is several turns deep). Pinned by "
-        "test/unit/test_ctl_p1b.cpp 'P1b Sword: human play asks once per kind'.",
+        "the battlefield (a sideboard Equipment: cast, equipped and connecting is several turns deep). The menu is pinned "
+        "by test/unit/test_ctl_p1b.cpp 'P1b Sword of Sinew and Steel: (planeswalker or none) x (artifact or none), "
+        "none-none last; host must connect' (the human chooser is not unit-tested).",
     ("damage_to_opponent_min_destroy_land", "target"):
         "Deus of Calamity asks only when ONE damage event of it deals 6+ to the opponent while that player controls two "
-        "or more lands (a single land is not prompted) -- a 5-drop attacking, rarely reached by a short sweep. Pinned "
-        "by test/unit/test_ctl_p1b.cpp 'P1b Deus: human play picks from every legal land'.",
+        "or more lands (a single land is not prompted) -- a 5-drop attacking, rarely reached by a short sweep. The menu is "
+        "pinned by test/unit/test_ctl_p1b.cpp 'P1b Deus of Calamity: fires only at 6+ damage in one event; mandatory; "
+        "rank picks the land class' (the human chooser is not unit-tested).",
     ("combat_damage_self_proliferate", "dragon"):
         "Bloated Contaminator asks only when it CONNECTS (combat damage to the opponent) and something then has a "
         "counter -- always true after its own toxic poison, but a short forward sweep rarely reaches an attack with the "
