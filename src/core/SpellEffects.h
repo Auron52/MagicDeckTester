@@ -7190,6 +7190,7 @@ inline bool ConvokeBodyTapAbilityLive(const GameState& s, const Permanent& p, co
     return has_tap_ability && CanTapNow(p, s.battlefield, nullptr);
 }
 inline int CombatPowerOf(const Permanent& p, const GameState& state);   // defined far below
+inline bool CardDefHasManaAbility(const CardDefinition& d);               // defined far below
 inline ConvokeClasses ClassifyConvokeBodiesEx(const GameState& s, int controller, const ConvokeRules& r)
 {
     ConvokeClasses out;
@@ -7208,7 +7209,10 @@ inline ConvokeClasses ClassifyConvokeBodiesEx(const GameState& s, int controller
         {
             if (p.controller_index != controller || p.tapped || !p.card.HasType(CardType::Artifact)) { continue; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-            if (d != nullptr && PermanentManaYield(s, p, *d) > 0 && CanTapNow(p, s.battlefield, nullptr)) { continue; }
+            // A PRINTED mana ability first: PermanentManaYield alone is not a mana-source test (ManaProducedPerTap floors
+            // at 1 for EVERY definition), so it excluded every untapped artifact -- Semblance Anvil included.
+            if (d != nullptr && CardDefHasManaAbility(*d) && PermanentManaYield(s, p, *d) > 0
+                && CanTapNow(p, s.battlefield, nullptr)) { continue; }
             const bool crt = p.card.IsCreature();
             const int  pw  = crt ? std::max(0, p.EffectivePower()) : 0;
             const bool atk = crt && !r.all_free && CanAttackFull(p, s.battlefield, controller) && pw > 0;
