@@ -8564,6 +8564,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             // Walking Ballista's searched ping TARGET (0 = the opponent's face); twin in the other world.
             const CounterPingTargetPinScope _cp_pin(
                 a.ability_mode == Action::AbilityMode::CounterPing ? a.sac_victim_id : 0);
+            // P18: a TapDiscardAbility's searched pins (ability, target, Rings copy, Monument modes -- "@tda/..." in
+            // tutor_target), read by the liveness check and the resolver. Null for every other mode. Twin in the other world.
+            const TapDiscardPinScope _tda_pin(
+                a.ability_mode == Action::AbilityMode::TapDiscardAbility ? &a.tutor_target.str() : nullptr);
             if (a.def != nullptr && PermAbilitySourceLive(state, state.active_player_index,
                                                           src_id, a.ability_mode,
                                                           &a.discard_name.str()))

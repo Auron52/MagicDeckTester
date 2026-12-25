@@ -956,6 +956,11 @@ inline DiscardDest DiscardCardFromHand(GameState& state, int controller, int han
 // Cyclone block further down.
 inline int  DiscardScryTriggers(const GameState& state, int controller);
 inline void ResolveDiscardScryTriggers(GameState& state, int controller, int n, int j_pin);
+// P18 Monument to Endurance's watcher (defined with the TapDiscardAbility block further down): collected at the discard,
+// resolved once the card has reached its zone -- before the caller's madness queue (the Monument-first fold).
+inline void CollectDiscardModalTriggers(const GameState& state, int controller, std::vector<int>& ids);
+inline void ResolveDiscardModalTriggers(GameState& state, int controller, const std::vector<int>& ids,
+                                        const std::string& cause);
 // The cycle sites discard through the shared DiscardCardFromHand, whose own watcher hook must then stand
 // down (the cycle fires the trigger ONCE, with its searched pin, through ResolveDiscardScryTriggers). Scoped.
 inline thread_local int g_cycle_discard_scope = 0;
@@ -27417,8 +27422,13 @@ inline DiscardDest DiscardCardFromHand(GameState& state, int controller, int han
     // A CYCLE's discard stands down here: its site fires the trigger itself with the searched pin.
     // Deck-gated: n == 0 for every deck without the watcher (one bool test).
     const int scry_n = g_cycle_discard_scope == 0 ? DiscardScryTriggers(state, controller) : 0;
+    // P18 Monument to Endurance: one trigger per Monument per card discarded (any discard, a cycle's included). Empty
+    // for every deck without one (the walk changes nothing).
+    std::vector<int> mon_ids;
+    CollectDiscardModalTriggers(state, controller, mon_ids);
     const DiscardDest dest = DiscardCardFromHandImpl(state, controller, hand_idx, mq, cause);
     if (scry_n > 0) { ResolveDiscardScryTriggers(state, controller, scry_n, -1); }
+    if (!mon_ids.empty()) { ResolveDiscardModalTriggers(state, controller, mon_ids, cause); }
     return dest;
 }
 inline DiscardDest DiscardCardFromHandImpl(GameState& state, int controller, int hand_idx,
@@ -43392,6 +43402,294 @@ struct ActivationDiscardPinScope
     ActivationDiscardPinScope& operator=(const ActivationDiscardPinScope&) = delete;
 };
 
+// ===== P18 (control decks): TAP+DISCARD ABILITIES, MONUMENT TO ENDURANCE, RINGS OF BRIGHTHEARTH ===========
+// docs/design/control-decks-p18.md. Everything here is param-gated (tap_discard_abilities / discard_trigger_modal /
+// copy_activated_ability_cost), so every deck without those cards is byte-identical.
+//
+// THE PIN of a TapDiscardAbility activation (and of Chandra Ablaze's discard-bearing loyalty abilities), carried in
+// Action::tutor_target as "@tda/<ability>/<target>/<rings>/<copy_target>/<mon>" -- a string field every plan signature,
+// fold key and dominance key already folds, so two variants that differ in ANY of these are distinct plans:
+//   ability      index into CardParams::tap_discard_abilities (-1 on a loyalty action)
+//   target       0 = the opponent, kAbilitySelfTarget (-1) = us, > 0 = a permanent's m_number (never an index)
+//   rings        1 = Rings of Brighthearth: pay {2} (folded into Action::cost, paid with the activation) and copy it
+//   copy_target  the copy's own target (CR 707.10c: "you may choose new targets for the copy")
+//   mon          Monument to Endurance modes, "<monument id>=<seq>[;...]", seq over 'd' (draw) / 't' (Treasure) /
+//                'x' (drain), one char per discard trigger in order; "" = unpinned
+struct TapDiscardPin
+{
+    int         ability     = -1;
+    int         target      = 0;
+    int         rings       = 0;
+    int         copy_target = 0;
+    std::string mon;
+};
+inline std::string EncodeTapDiscardPin(const TapDiscardPin& p)
+{
+    return "@tda/" + std::to_string(p.ability) + "/" + std::to_string(p.target) + "/" + std::to_string(p.rings)
+         + "/" + std::to_string(p.copy_target) + "/" + p.mon;
+}
+inline bool DecodeTapDiscardPin(const std::string& str, TapDiscardPin& p)
+{
+    const auto at = str.find("@tda/");
+    if (at == std::string::npos) { return false; }
+    const char* cur = str.data() + at + 5;
+    const char* end = str.data() + str.size();
+    int v[4] = { -1, 0, 0, 0 };
+    for (int k = 0; k < 4; ++k)
+    {
+        const auto [next, ec] = std::from_chars(cur, end, v[k]);
+        if (ec != std::errc{} || next == cur || next == end || *next != '/') { return false; }
+        cur = next + 1;
+    }
+    p.ability = v[0]; p.target = v[1]; p.rings = v[2]; p.copy_target = v[3];
+    p.mon.assign(cur, end);
+    return true;
+}
+inline char MonumentModeChar(int mode) { return mode == 0 ? 'd' : mode == 1 ? 't' : 'x'; }
+inline int  MonumentModeOfChar(char c) { return c == 'd' ? 0 : c == 't' ? 1 : c == 'x' ? 2 : -1; }
+
+// The pins of the activation being applied. ApplyPermAbility / ApplyLoyaltyAbility carry no Action, so both trailing
+// passes install them around the call (the ActivationDiscardPinScope precedent). The Monument part is CONSUMED one
+// trigger at a time (TakeMonumentPinnedMode), so a nested discard can never reuse a mode another trigger took.
+inline thread_local TapDiscardPin g_tap_discard_pin{};
+inline thread_local bool          g_tap_discard_pinned = false;
+inline thread_local std::vector<std::pair<int, std::string>> g_monument_pin;   // monument id -> remaining modes
+struct TapDiscardPinScope
+{
+    TapDiscardPin prev_pin; bool prev_pinned; std::vector<std::pair<int, std::string>> prev_mon;
+    explicit TapDiscardPinScope(const std::string* enc)
+        : prev_pin(g_tap_discard_pin), prev_pinned(g_tap_discard_pinned), prev_mon(g_monument_pin)
+    {
+        g_tap_discard_pin = TapDiscardPin{};
+        g_tap_discard_pinned = enc != nullptr && DecodeTapDiscardPin(*enc, g_tap_discard_pin);
+        g_monument_pin.clear();
+        if (!g_tap_discard_pinned) { return; }
+        // "<id>=<seq>;<id>=<seq>"
+        const std::string& m = g_tap_discard_pin.mon;
+        std::size_t i = 0;
+        while (i < m.size())
+        {
+            std::size_t j = m.find(';', i);
+            if (j == std::string::npos) { j = m.size(); }
+            const std::size_t eq = m.find('=', i);
+            if (eq != std::string::npos && eq < j)
+            {
+                int id = 0;
+                const auto [nx, ec] = std::from_chars(m.data() + i, m.data() + eq, id);
+                if (ec == std::errc{} && nx == m.data() + eq) { g_monument_pin.emplace_back(id, m.substr(eq + 1, j - eq - 1)); }
+            }
+            i = j + 1;
+        }
+    }
+    ~TapDiscardPinScope() { g_tap_discard_pin = prev_pin; g_tap_discard_pinned = prev_pinned; g_monument_pin.swap(prev_mon); }
+    TapDiscardPinScope(const TapDiscardPinScope&) = delete;
+    TapDiscardPinScope& operator=(const TapDiscardPinScope&) = delete;
+};
+// The next pinned mode for Monument `id`'s trigger (consumed), or -1 = unpinned.
+inline int TakeMonumentPinnedMode(int id)
+{
+    for (auto& e : g_monument_pin)
+    {
+        if (e.first != id || e.second.empty()) { continue; }
+        const int m = MonumentModeOfChar(e.second.front());
+        e.second.erase(e.second.begin());
+        return m;
+    }
+    return -1;
+}
+
+// ---- MONUMENT TO ENDURANCE: "Whenever you discard a card, choose one that hasn't been chosen this turn" -----------
+// Diagnostics (never read by play): UNPINNED_IN_WINDOW -- a non-cleanup trigger decided by the provider's default while
+// the search had depth (a discard site whose enumeration missed the Monument axis; must read 0 for the Madness list's
+// outlets). CLEANUP -- the cleanup discard's triggers (the disclosed gap: the cleanup discard node does not fan the mode;
+// USER question in docs/design/control-decks-p18.md). STRANDED -- a pinned mode that was already chosen this turn when
+// the trigger resolved (the plan's own earlier discard took it): resolved by the default, legal, counted.
+inline std::atomic<long long> g_monument_unpinned_in_window{0};
+inline std::atomic<long long> g_monument_cleanup_default{0};
+inline std::atomic<long long> g_monument_stranded{0};
+// The mode mask a Monument `d` OFFERS at all (a mode with amount 0 is absent).
+inline int MonumentModesOffered(const CardParams& p)
+{
+    return (p.discard_trigger_draw > 0 ? 1 : 0) | (p.discard_trigger_treasure > 0 ? 2 : 0) | (p.discard_trigger_drain > 0 ? 4 : 0);
+}
+// The Monuments `controller` controls AT THE DISCARD (the watchers that trigger -- CR 603.10 does not apply; a Monument
+// that leaves before its trigger resolves still resolves it, reading its last known params).
+inline void CollectDiscardModalTriggers(const GameState& state, int controller, std::vector<int>& ids)
+{
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.discard_trigger_modal) { ids.push_back(p.card.m_number); }
+    }
+}
+inline void ResolveDiscardModalTriggers(GameState& state, int controller, const std::vector<int>& ids,
+                                        const std::string& cause)
+{
+    for (const int id : ids)
+    {
+        int pi = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == id) { pi = i; break; } }
+        // A Monument that left the battlefield between the discard and its trigger is NOT resolved (last-known-information
+        // resolution is not modelled -- disclosed, inert: nothing in the Madness list can remove it in between).
+        const CardDefinition* d = nullptr;
+        int chosen = 0;
+        if (pi >= 0)
+        {
+            d = CardDatabase::Instance().LookupCached(state.battlefield[static_cast<std::size_t>(pi)].card);
+            chosen = state.battlefield[static_cast<std::size_t>(pi)].MonumentModesChosen();
+        }
+        if (d == nullptr) { continue; }   // LKI of a gone Monument is not tracked: disclosed (inert -- no list sacrifices it)
+        const int remaining = MonumentModesOffered(d->params) & ~chosen & 7;
+        if (remaining == 0) { continue; }   // CR 700.2: no legal mode -> the trigger is removed
+        const int drain_amt = d->params.discard_trigger_drain * gamesetup::OpponentHeads();
+        const bool drain_lethal = drain_amt > 0 && state.players[static_cast<std::size_t>(1 - controller)].life <= drain_amt;
+        int mode = TakeMonumentPinnedMode(id);
+        if (mode >= 0 && (remaining & (1 << mode)) == 0)
+        { g_monument_stranded.fetch_add(1, std::memory_order_relaxed); mode = -1; }
+        if (mode < 0)
+        {
+            mode = ResolveProvider(state).MonumentModeDefault(state, controller, remaining, drain_lethal);
+            if (mode < 0 || mode > 2 || (remaining & (1 << mode)) == 0)
+            { mode = (remaining & 1) != 0 ? 0 : (remaining & 2) != 0 ? 1 : 2; }
+            if (cause == "cleanup") { g_monument_cleanup_default.fetch_add(1, std::memory_order_relaxed); }
+            else if (!HumanPlayActive() && !g_tap_speculating && greedywindow::InWindow(0))
+            { g_monument_unpinned_in_window.fetch_add(1, std::memory_order_relaxed); }
+        }
+        state.battlefield[static_cast<std::size_t>(pi)].SetMonumentModesChosen(chosen | (1 << mode));
+        const std::string src = d->card.m_name.str();
+        if (mode == 0)
+        {
+            if (g_play_event_sink && !g_tap_speculating) { EmitPlayEvent(state.turn_number, "trigger", src + ": draw a card"); }
+            TrickDraw(state, controller, d->params.discard_trigger_draw);
+        }
+        else if (mode == 1)
+        {
+            CreateTreasureTokens(state, controller, d->params.discard_trigger_treasure);
+            if (g_play_event_sink && !g_tap_speculating) { EmitPlayEvent(state.turn_number, "trigger", src + ": created a Treasure token"); }
+        }
+        else
+        {
+            // "Each opponent loses 3 life": life LOSS, not damage (the Drain precedent) -- once per head.
+            state.players[static_cast<std::size_t>(1 - controller)].life -= drain_amt;
+            state.opponent_lost_life_this_turn = true;
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "damage", "\xF0\x9F\x94\xA5 " + src + ": opponent loses " + std::to_string(drain_amt) + " life"); }
+        }
+    }
+}
+
+// ---- THE TAP+DISCARD ABILITY FAMILY (Jaya Ballard, Task Mage; Plargg, Dean of Chaos) ------------------------------
+inline bool TapDiscardColorMatch(const Card& c, char col)
+{
+    switch (col)
+    {
+        case 'W': return c.HasColor(Color::White);
+        case 'U': return c.HasColor(Color::Blue);
+        case 'B': return c.HasColor(Color::Black);
+        case 'R': return c.HasColor(Color::Red);
+        case 'G': return c.HasColor(Color::Green);
+        default:  return false;
+    }
+}
+// Is `target` a legal target of ability `ab` NOW (chosen at activation, CR 602.2b; re-checked at resolution, 608.2b)?
+inline bool TapDiscardTargetLegal(const GameState& s, int controller, const CardParams::TapDiscardAbilityParam& ab,
+                                  int target)
+{
+    if (ab.effect == "draw" || ab.effect == "damage_each_creature_and_player") { return true; }   // no target
+    if (ab.effect == "damage_any_target")
+    {
+        if (target == 0 || target == kAbilitySelfTarget) { return true; }
+        for (const Permanent& q : s.battlefield)
+        { if (q.card.m_number == target) { return BurnPermanentTargetLegal(s, controller, q); } }
+        return false;
+    }
+    if (ab.effect == "destroy_target_color_permanent")
+    {
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.card.m_number != target) { continue; }
+            if (OpposingUntargetable(s, q, controller)) { return false; }   // hexproof / shroud on theirs
+            if (q.controller_index == controller && CreatureHasShroud(q, s)) { return false; }
+            return TapDiscardColorMatch(q.card, ab.color);   // the PERMANENT's colour: a basic land never is
+        }
+        return false;
+    }
+    return false;
+}
+// Does ability `ab` take a target at all?
+inline bool TapDiscardTargeted(const CardParams::TapDiscardAbilityParam& ab)
+{ return ab.effect == "damage_any_target" || ab.effect == "destroy_target_color_permanent"; }
+// The legal targets of `ab` on this board, in a stable order (face, us, then battlefield order).
+inline std::vector<int> TapDiscardTargets(const GameState& s, int controller, const CardParams::TapDiscardAbilityParam& ab)
+{
+    std::vector<int> out;
+    if (!TapDiscardTargeted(ab)) { out.push_back(0); return out; }
+    if (ab.effect == "damage_any_target") { out.push_back(0); out.push_back(kAbilitySelfTarget); }
+    for (const Permanent& q : s.battlefield)
+    { if (TapDiscardTargetLegal(s, controller, ab, q.card.m_number)) { out.push_back(q.card.m_number); } }
+    return out;
+}
+// Resolve ONE instance of ability `ab` (the original, or a Rings copy -- a copy runs exactly this, never the costs).
+inline void ResolveTapDiscardEffect(GameState& state, int controller, const CardDefinition& src_def,
+                                    const CardParams::TapDiscardAbilityParam& ab, int target, const std::string& label)
+{
+    NoncombatTriggerScope noncombat_triggers(state);
+    if (TapDiscardTargeted(ab) && !TapDiscardTargetLegal(state, controller, ab, target))
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "ability", label + ": its target is illegal -- does nothing"); }
+        return;   // CR 608.2b
+    }
+    if (ab.effect == "draw")
+    {
+        if (g_play_event_sink && !g_tap_speculating) { EmitPlayEvent(state.turn_number, "ability", label + ": draw a card"); }
+        TrickDraw(state, controller, std::max(1, ab.amount));
+    }
+    else if (ab.effect == "damage_any_target")
+    {
+        // ab.no_regen ("can't be regenerated this turn"): INERT until P9's regeneration-shield reader (disclosed).
+        DealPermanentAbilityDamage(state, controller, src_def, ab.amount, target, /*ask_human=*/false);
+    }
+    else if (ab.effect == "damage_each_creature_and_player")
+    {
+        PerformDamageEachCreatureAndPlayer(state, controller, src_def, ab.amount);
+    }
+    else if (ab.effect == "destroy_target_color_permanent")
+    {
+        std::vector<DestroyedTogether> gone;
+        std::vector<Permanent> unearth_left;
+        DestroyRemoveTogether(state, std::vector<int>{ target }, label, gone, unearth_left);
+        DestroyFireTogether(state, controller, gone, unearth_left);
+    }
+}
+// Is a Rings of Brighthearth on `controller`'s battlefield? (The copy trigger needs one at the activation.)
+inline bool RingsOfBrighthearthLive(const GameState& s, int controller)
+{
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.copy_activated_ability_cost.has_value()) { return true; }
+    }
+    return false;
+}
+// The Rings copy cost (the first live Rings' -- one Rings, one copy; a second Rings would trigger again: disclosed).
+inline ManaCost RingsCopyCost(const GameState& s, int controller)
+{
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.copy_activated_ability_cost.has_value()) { return *d->params.copy_activated_ability_cost; }
+    }
+    return ManaCost{};
+}
+// Activation kinds a live Rings cannot copy yet (the gap is counted, never silent): every non-mana activation the
+// engine models other than the TapDiscardAbility family and Chandra Ablaze's loyalty abilities.
+inline std::atomic<long long> g_rings_copy_unwired{0};
+
 // ===== VAMPIRES B (2026-10-18): CAPTIVATING VAMPIRE'S STEAL + BLOODLINE KEEPER'S TRANSFORM ==========
 // Design: docs/design/vampires/design_B_lords.md §3-§4. Everything here is param-gated
 // (CardParams::steal_tap_count / transform_back_name), so every other deck is byte-identical.
@@ -47005,6 +47303,24 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
             && !ActivationDiscardPayable(state, controller,
                                          discard_pin != nullptr ? *discard_pin : std::string()))
         { return false; }
+        // P18: a TapDiscardAbility activation (Jaya Ballard, Task Mage; Plargg's rummage). The pinned ability must be on the
+        // source, its pinned target legal NOW (chosen as it is activated, CR 602.2b) -- and a Rings copy's own target too --
+        // the discard cost payable, and a Rings copy needs a live Rings (its {2} rides the Action's cost). All checked
+        // before anything is paid: a stale plan is a clean no-op. The {T} half is the shared tail below.
+        if (mode == PermAbilityMode::TapDiscardAbility)
+        {
+            const CardDefinition* td = CardDatabase::Instance().LookupCached(p.card);
+            const int ai = g_tap_discard_pinned ? g_tap_discard_pin.ability : -1;
+            if (td == nullptr || ai < 0 || ai >= static_cast<int>(td->params.tap_discard_abilities.size())) { return false; }
+            const CardParams::TapDiscardAbilityParam& ab = td->params.tap_discard_abilities[static_cast<std::size_t>(ai)];
+            if (TapDiscardTargeted(ab) && !TapDiscardTargetLegal(state, controller, ab, g_tap_discard_pin.target)) { return false; }
+            if (!ActivationDiscardPayable(state, controller, discard_pin != nullptr ? *discard_pin : std::string()))
+            { return false; }
+            if (g_tap_discard_pin.rings != 0
+                && (!RingsOfBrighthearthLive(state, controller)
+                    || (TapDiscardTargeted(ab) && !TapDiscardTargetLegal(state, controller, ab, g_tap_discard_pin.copy_target))))
+            { return false; }
+        }
         // Bloodline Keeper's transform: "Activate only if you control five or more Vampires" -- an
         // activation RESTRICTION (CR 602.5b), counted now, before the {B} is paid. A back face (no
         // transform_back_name) has no such ability: a stale plan is a clean no-op.
@@ -47284,6 +47600,7 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::TapBlood:       return "create a Blood token";
         case PermAbilityMode::TapTreasure:    return "tap an untapped Gate you control: create a Treasure token";
         case PermAbilityMode::BloodDraw:      return "discard a card, sacrifice it: draw a card";
+        case PermAbilityMode::TapDiscardAbility: return "discard a card: activate its ability";   // P18
         case PermAbilityMode::TapSubtypeSteal:
                                               return "tap five untapped Vampires: gain control of target creature";
         case PermAbilityMode::TransformSelf:  return "transform it (you control five or more Vampires)";
@@ -48487,6 +48804,41 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
                               src_name + ": discarded " + shed + ", sacrificed -- draw a card");
             }
             TrickDraw(state, controller, 1);
+            break;
+        }
+        case PermAbilityMode::TapDiscardAbility:
+        {
+            // P18: "{cost}, {T}, Discard a card: <effect>" (Jaya Ballard, Task Mage; Plargg, Dean of Chaos). The {T}, the
+            // mana -- and a Rings of Brighthearth copy's {2}, folded into the Action's cost -- were paid by the caller.
+            // The DISCARD is a COST too (CR 602.2b), paid here; then, in stack order (top first): Monument to Endurance's
+            // triggers (inside the discard hook -- the Monument-first fold), the MADNESS trigger, the Rings COPY (it was
+            // put on the stack above the ability, CR 603.3 / 707.10), and finally the ability itself. Ordering our own
+            // simultaneous triggers is ours; this fixed order is a stated fold (docs/design/control-decks-p18.md).
+            // Every pin is CONSUMED (TapDiscardPinScope / ActivationDiscardPinScope / MadnessHostScope).
+            const TapDiscardPin pin = g_tap_discard_pin;
+            const bool pinned = g_tap_discard_pinned;
+            g_tap_discard_pinned = false;
+            if (!pinned || pin.ability < 0 || pin.ability >= static_cast<int>(d->params.tap_discard_abilities.size())) { break; }
+            const CardParams::TapDiscardAbilityParam& ab = d->params.tap_discard_abilities[static_cast<std::size_t>(pin.ability)];
+            const std::string dpin = g_activation_discard_pin != nullptr ? *g_activation_discard_pin : std::string();
+            g_activation_discard_pin = nullptr;
+            const int hi = ChooseActivationDiscardIndex(state, controller, src_name, dpin);
+            if (hi < 0) { break; }   // unreachable after PermAbilitySourceLive
+            Player& ap = state.players[controller];
+            const std::string shed = ap.hand[static_cast<std::size_t>(hi)].m_name.str();
+            std::vector<MadnessPending> mq;
+            DiscardCardFromHand(state, controller, hi, &mq, src_name);
+            ++state.players[controller].cards_cycled_or_discarded_this_turn;
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "ability", src_name + ": discarded " + shed + " (cost)"); }
+            ResolvePendingMadness(state, mq, MadnessWindowNow(state), TakeMadnessPin(), src_name);
+            if (pin.rings != 0 && RingsOfBrighthearthLive(state, controller))
+            {
+                if (g_play_event_sink && !g_tap_speculating)
+                { EmitPlayEvent(state.turn_number, "trigger", "Rings of Brighthearth: copies " + src_name + "'s ability"); }
+                ResolveTapDiscardEffect(state, controller, *d, ab, pin.copy_target, src_name + " (copy)");
+            }
+            ResolveTapDiscardEffect(state, controller, *d, ab, pin.target, src_name);
             break;
         }
         case PermAbilityMode::TapSubtypeSteal:

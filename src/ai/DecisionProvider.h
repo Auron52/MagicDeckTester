@@ -2889,6 +2889,13 @@ public:
     // list carries the mode pin (TapDiscardPin::mon); an unpinned in-window trigger is counted
     // (g_monument_unpinned_in_window) and must read 0 except at the cleanup (a disclosed gap, USER question).
     // DEFAULT ORDER (the playout policy only): drain when lethal, else draw, else Treasure, else drain.
+    // P18: TapDiscardTargetCandidates -- the provider may ORDER and RESTRICT (never collapse to one it did not branch
+    // on) the targets of a "{cost}, {T}, Discard a card: <effect>" ability (Jaya Ballard, Task Mage). `targets` = the
+    // rules-legal set (0 = the opponent, -1 = us, > 0 = a permanent's m_number) after the engine's existing provider
+    // gate (PrunesOwnFixedBurnTargets drops our own face / permanents from a damage ability exactly as from a fixed
+    // burn spell). Never consulted in human play or under MTG_UNPRUNE=fixedburntarget. DEFAULT: unchanged.
+    virtual void TapDiscardTargetCandidates(const GameState& /*s*/, int /*controller*/, const std::string& /*effect*/,
+                                            std::vector<int>& /*targets*/) const {}
     virtual int MonumentModeDefault(const GameState& /*s*/, int /*controller*/, int remaining, bool drain_lethal) const
     {
         if (drain_lethal && (remaining & 4) != 0) { return 2; }
