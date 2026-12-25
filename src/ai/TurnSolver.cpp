@@ -13669,13 +13669,19 @@ static bool SubsetPayableWithFiltersWalk(const GameState& state, const std::vect
             const bool untapper = untap_walk && IsEtbUntapCast(a);
             if (untapper)
             {
+                linepay::TapAheadPre(cp, def->card);   // MTG_LINE_PAYER walks: captured for the record (TapAheadPre)
                 EtbUntapTapAheadIntoFloat(cp, cp.active_player_index, def->params.etb_untap_lands,
                                           ColoredPipReserveMask(bill), &bill, &g_line_unpaid_cost);
+                linepay::TapAheadPost(cp, def->card, def->params.etb_untap_lands, ColoredPipReserveMask(bill), bill,
+                                      g_line_unpaid_cost);
             }
             bool cost_ok = false, pin_paid = false;
             if (_lp_walk && def != nullptr)   // MTG_LINE_PAYER walks: record; a restarted walk applies its pin
             {
-                const char* um = (def->params.untap_x_mana_sources || def->params.etb_untap_lands > 0) ? "tap-ahead"
+                // (An untapper whose tap-ahead this walk ran is modeled when the tap-ahead was captured; one this walk
+                // pays without a tap-ahead is a plain payment.)
+                const char* um = (def->params.untap_x_mana_sources
+                                  || (untapper && !linepay::TapAheadArmed(cp, def->card))) ? "tap-ahead"
                                : def->params.trick_double_power ? "doubler" : nullptr;
                 _lp_unmod = _lp_unmod || um != nullptr;
                 linepay::CastPre(cp, bill, for_creature, def->card, 0, reserved_host, def->card.m_name.str().c_str(),
@@ -15460,8 +15466,11 @@ static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Acti
                 // gi=8 T4). g_line_unpaid_cost still includes THIS cast's own cost here (it is
                 // subtracted after payment), which is fine: the pending-pip override outranks the
                 // line priority for the cast's own pips.
+                linepay::TapAheadPre(cp, def.card);   // MTG_LINE_PAYER walks: captured for the record (TapAheadPre)
                 EtbUntapTapAheadIntoFloat(cp, cp.active_player_index, def.params.etb_untap_lands,
                                           ColoredPipReserveMask(ec), &ec, &g_line_unpaid_cost);
+                linepay::TapAheadPost(cp, def.card, def.params.etb_untap_lands, ColoredPipReserveMask(ec), ec,
+                                      g_line_unpaid_cost);
             }
             if (_dbg) { ManaPool _ap = AvailableManaPool(cp);
                         std::fprintf(stderr, "[dbgseq]   pay %s cost=%s float{w%d u%d b%d r%d g%d c%d *%d} avail{w%d u%d b%d r%d g%d c%d *%d}\n",
@@ -15503,7 +15512,8 @@ static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Acti
             bool paid_ok = false, pin_paid = false;
             if (_lp_walk)   // MTG_LINE_PAYER walks: record the payment; a restarted walk applies its pinned payment
             {
-                const char* um = (def.params.untap_x_mana_sources || def.params.etb_untap_lands > 0) ? "tap-ahead"
+                const char* um = (def.params.untap_x_mana_sources
+                                  || (def.params.etb_untap_lands > 0 && !linepay::TapAheadArmed(cp, def.card))) ? "tap-ahead"
                                : def.params.trick_double_power ? "doubler" : nullptr;
                 _lp_unmod = _lp_unmod || um != nullptr;
                 linepay::CastPre(cp, ec, def.card.IsCreature(), def.card, 0, reserved_host, def.card.m_name.str().c_str(),
@@ -88924,10 +88934,15 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             }
             if (def.params.etb_untap_lands > 0)
             {
+                // MTG_LINE_PAYER: the tap-ahead is captured for the cast's record (LinePayProbe.h TapAheadPre), so the
+                // line backtracker can re-run it on a board an earlier re-chosen payment left. Not a scripted one.
+                linepay::TapAheadPre(state, def.card);
+                bool ta_scripted = false;
                 _tau.Run(state, state.active_player_index, [&]
                 {
                     if (oracle_owns && !manaoracle::TakeEngineStep(state, def.params.etb_untap_lands)
-                        && manaoracle::ScriptedTapAhead(state, def.params.etb_untap_lands, /*lands_only=*/true)) {}
+                        && manaoracle::ScriptedTapAhead(state, def.params.etb_untap_lands, /*lands_only=*/true))
+                    { ta_scripted = true; }
                     else
                     {
                         manaoracle::EngineStepScope _es(state, oracle_owns);
@@ -88935,6 +88950,11 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                                                   ColoredPipReserveMask(ec), &ec, &g_line_unpaid_cost);
                     }
                 });
+                if (!ta_scripted)
+                {
+                    linepay::TapAheadPost(state, def.card, def.params.etb_untap_lands, ColoredPipReserveMask(ec), ec,
+                                          g_line_unpaid_cost);
+                }
             }
             // ...and a sacrifice-a-LAND cast's predicted victim (SacLandPayVictim; executor twin in
             // CastSpellFromHand) -- the land is leaving, so its mana is free.
@@ -89059,7 +89079,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             if (linepay::On())
             {
                 linepay::CastPre(state, pay_bill, is_creature, def.card, g_pay_sac_victim, reserved_host, name.c_str(),
-                                 (def.params.untap_x_mana_sources || def.params.etb_untap_lands > 0) ? "tap-ahead"
+                                 (def.params.untap_x_mana_sources
+                                  || (def.params.etb_untap_lands > 0 && !linepay::TapAheadArmed(state, def.card))) ? "tap-ahead"
                                  : def.params.trick_double_power ? "doubler" : nullptr, chosen_x,
                                  /*haste_missed=*/is_creature && !bestow && !cast_haste_from_mana);
                 pin_paid = linepay::PinPay(state, reserved_host, paid_ok);
@@ -93832,7 +93853,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 // (MTG_ETB_TREASURE_SPEND; no-op without a stamped maker; MTG_PAYABLE_ORDER generalises it to
                 // the nearest payable, reveal-aware order). Mirrored in TakeTurn.
                 ApplyPayableCastOrder(state, acts, ord);
-                if (&acts == &plan.actions) { LineSeqRealisedOrder(acts, ord); }   // MTG_LINE_SEQ_ORDER (TakeTurn twin)
+                // MTG_LINE_SEQ_ORDER: the main section's sequence, and a continuation's own (cont_line: MTG_CONT_LINE_SEQ
+                // binds the continuation's list in LIST order too; see LineSeqRealisedOrder).
+                if (&acts == &plan.actions || cont_line) { LineSeqRealisedOrder(acts, ord); }
                 for (int i : ord)
                 {
                     const Action& a = acts[i];
@@ -93896,7 +93919,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 // no-op without a stamped maker; MTG_PAYABLE_ORDER generalises it). Mirrored in
                 // AIEngine::TakeTurn (lockstep).
                 ApplyPayableCastOrder(state, acts, order);
-                if (&acts == &plan.actions) { LineSeqRealisedOrder(acts, order); }   // MTG_LINE_SEQ_ORDER (TakeTurn twin)
+                // MTG_LINE_SEQ_ORDER: the main section's sequence, and a continuation's own (cont_line: MTG_CONT_LINE_SEQ
+                // binds the continuation's list in LIST order too; see LineSeqRealisedOrder).
+                if (&acts == &plan.actions || cont_line) { LineSeqRealisedOrder(acts, order); }
                 for (int i : order)
                 {
                     const Action& a = acts[i];

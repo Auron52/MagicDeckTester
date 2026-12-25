@@ -4,6 +4,7 @@
 
 #include "ai/DecisionProviders.h"
 #include "ai/HeuristicArm.h"
+#include "ai/LinePayProbe.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
@@ -104,14 +105,23 @@ TEST_CASE("payment: a generic pip spends the colour the line does not owe (MTG_A
 // The staged land-Aura prepay (MTG_PREPAY_AURA_STAGE) now pays the Mariposa batch itself, before the per-cast payer
 // is asked, but not the Brushland one (its host is the board's only spare {G}). The test isolates the per-cast payer
 // (the staged split off), which is what pays every batch the prepay declines.
+// THE LINE PAYER (lp = 1, the default) owns the line outside the NC guard, so the mask stands down there
+// (linepay::RungsRetired) and the line backtracker repairs the drop: Cloud of Faeries' tap-ahead (an ETB-untap cast,
+// EtbUntapTapAheadIntoFloat) is part of its record (LinePayProbe.h TapAheadPre), so the backtracker re-chooses Wild
+// Growth's payment and re-runs the tap-ahead on the board that leaves. Before, the tap-ahead made the Cloud's record
+// "unmodeled" and the line was never repaired: with the mask retired, both hosts dropped the Cloud. lp = 0 pins the
+// native payer (MTG_LINE_PAYER=0, and the NC guard's forward rungs): the mask's two arms as before.
 TEST_CASE("payment: the scarce hold keeps the line's only {U} for Cloud of Faeries, over a land Aura's host hold (MTG_SCARCE_COLOR_MASK)")
 {
     static const EldraziFlickerProvider edf;
+    for (int lp : { 0, 1 })
     for (int host : { 1, 3 })   // Wild Growth onto Mariposa (#1) / Brushland (#3)
     for (int arm : { 0, 1 })
     {
+        CAPTURE(lp);
         CAPTURE(host);
         CAPTURE(arm);
+        linepay::LiveForce lp_pin(lp);
         GameState s;
         int num = 1;
         s.active_player_index = 0;
@@ -156,6 +166,7 @@ TEST_CASE("payment: the scarce hold keeps the line's only {U} for Cloud of Faeri
         heurarm::t_arm[heurarm::LINE_KEEP_CRIT] = -1;
         heurarm::t_arm[heurarm::PREPAY_AURA_STAGE] = -1;
         heurarm::t_arm[heurarm::SCARCE_COLOR_MASK] = -1;
-        CHECK(g.spells_cast_this_turn == (arm == 1 ? 2 : 1));   // =0 pins the historical drop
+        if (lp == 1) { CHECK(g.spells_cast_this_turn == 2); }               // the line payer, the mask retired
+        else         { CHECK(g.spells_cast_this_turn == (arm == 1 ? 2 : 1)); }   // =0 pins the historical drop
     }
 }

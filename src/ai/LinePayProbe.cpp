@@ -297,6 +297,12 @@ struct Rec
     int x = -1;   // the cast's chosen X (an X spell only; the oracle cross-check pairs plans on it)
     bool after_hidden = false;   // NC guard only: hidden information was revealed between the apply's entry and this cast
     bool haste_strand = false;   // MTG_LINE_PAYER_HASTE: a creature cast that could take a tagged {C} and found none
+    // AN ETB-UNTAP CAST'S TAP-AHEAD (LinePayProbe.h TapAheadPre): the board before and after the cast site's tap-ahead
+    // and its inputs. `pre` is the board after it (the payment's board), as for every record.
+    bool ta = false;
+    GameState ta_pre, ta_post;
+    int ta_count = 0, ta_mask = 0;
+    ManaCost ta_pending, ta_line;
     // MTG_LINE_PAYER_MEMO: the memo's interned id of `pre` / `post`, valid while the stamp equals the store's generation
     // (memo::t_gen); set by the memo, cleared whenever the snapshot is (re)written.
     mutable std::uint64_t mg_pre = 0, mg_post = 0;
@@ -307,7 +313,7 @@ struct Rec
     {
         pre_full.reset(); bill = ManaCost{}; for_creature = false; spell = Card{}; sac_victim = 0;
         done = ok = lrk_fired = false; name.clear(); unmodeled.clear(); lrk0 = 0; x = -1; after_hidden = false;
-        haste_strand = false; mg_pre = mg_post = 0;
+        haste_strand = false; mg_pre = mg_post = 0; ta = false;
     }
 };
 // A frame's records: stable addresses (each record its own allocation), REUSED across applies -- the frames come from a
@@ -611,6 +617,11 @@ Tx Transfer(const GameState& a_post, const GameState& n_post, const GameState& n
     return Tx::Ok;
 }
 
+// The board an alternative payment `a_post` of record `r` (whose native payment is r.post) leaves for the next record
+// `nx`'s payment. A record with a tap-ahead (Rec::ta) is carried to the tap-ahead's entry, the cast site's SAME tap-ahead
+// is run there (it reads the board, so it may tap other lands than native's did), and the result is carried on to the
+// payment's board: native's tap-ahead is never transplanted onto a board it does not fit.
+Tx CarryTo(const GameState& a_post, const Rec& r, const Rec& nx, GameState& out, std::string* why);
 // ---- the line backtracker --------------------------------------------------------------------------------------
 // WARM SCRATCH BOARDS (step-1c perf). The backtracker copies a mana snapshot for every payment it tries (the payer
 // mutates its board), and every fresh GameState allocates each of its containers. A Scratch leases a board from a
@@ -632,6 +643,19 @@ struct Scratch
     Scratch(const Scratch&) = delete;
     Scratch& operator=(const Scratch&) = delete;
 };
+Tx CarryTo(const GameState& a_post, const Rec& r, const Rec& nx, GameState& out, std::string* why)
+{
+    if (!nx.ta) { return Transfer(a_post, r.post, nx.pre, out, why); }
+    Scratch b;
+    const Tx tx = Transfer(a_post, r.post, nx.ta_pre, *b, why);
+    if (tx != Tx::Ok) { return tx; }
+    try
+    {
+        EtbUntapTapAheadIntoFloat(*b, b->active_player_index, nx.ta_count, nx.ta_mask, &nx.ta_pending, &nx.ta_line);
+    }
+    catch (...) { if (why != nullptr) { *why = "tap-ahead-throw"; } return Tx::Unmodeled; }
+    return Transfer(*b, nx.ta_post, nx.pre, out, why);
+}
 
 struct Run
 {
@@ -1288,6 +1312,9 @@ int ArrivalColours(const GameState& se, const GameState& late)
 thread_local std::vector<std::unique_ptr<GameState>> t_rb_pool;
 bool RestBound(Run& R, const std::vector<const Rec*>& line, std::size_t from, const GameState& x)
 {
+    // A later cast's tap-ahead (Rec::ta) commits colours the carried board cannot reproduce soundly (carrying native's
+    // commits is not a relaxation, and skipping the tap-ahead loses the float its ETB untap gives back): no proof.
+    for (std::size_t m = from + 1; m < line.size(); ++m) { if (line[m]->ta) { return true; } }
     std::vector<const GameState*> carried;
     carried.reserve(line.size() - from);
     carried.push_back(&x);
@@ -1438,7 +1465,7 @@ bool Dfs(Run& R, const std::vector<const Rec*>& line, std::size_t t, const GameS
             if (!nat)
             {
                 std::string why;
-                const Tx tx = Transfer(opt, r.post, line[t + 1]->pre, *next_s, &why);
+                const Tx tx = CarryTo(opt, r, *line[t + 1], *next_s, &why);
                 if (tx == Tx::Conflict) { ++R.conflicts; continue; }
                 if (tx == Tx::Unmodeled) { ++R.unmod; R.unmod_why = why; continue; }
                 if (!native_only && t + 2 < line.size())
@@ -1990,7 +2017,11 @@ void HookA(Frame& f, Rec& dropped, bool haste = false)
         }
         // THE VERDICT MEMO (memo:: above): an exhausted / capped verdict this game already reached on an equal input.
         // Consulted only past the root bound: a root-infeasible line costs the bound's one payment, less than a lookup.
-        const bool use_memo = live && !ProbeOn() && memo::On();
+        // (Not for a line with a tap-ahead past its first cast: the memo's key holds the payment boards, not the
+        // tap-ahead's, so two such lines it calls equal may not be.)
+        bool ta_inside = false;
+        for (std::size_t i = 1; i < line.size(); ++i) { if (line[i]->ta) { ta_inside = true; break; } }
+        const bool use_memo = live && !ProbeOn() && memo::On() && !ta_inside;
         R.dead_skip = use_memo && memo::DeadSkipOn();
         if (!RestBound(R, line, 0, line[0]->pre)) { res = "root-infeasible"; }
         else
@@ -2277,17 +2308,82 @@ void NoteLrkFire()
     S().lrk_fires_all.fetch_add(1, std::memory_order_relaxed);
 }
 
+// ---- an ETB-untap cast's tap-ahead (LinePayProbe.h TapAheadPre) ----
+// The capture between TapAheadPre / TapAheadPost and the cast's CastPre, keyed on the recording frame, its record count
+// and the spell, so a cast that stops between its tap-ahead and its payment (a gate after the tap-ahead) leaves nothing
+// a later cast could take for its own. CastPre consumes it either way.
+namespace
+{
+struct TaCapture
+{
+    const Frame* f = nullptr;
+    std::size_t nrec = 0;
+    int card = 0;
+    int stage = 0;   // 0 none, 1 pre taken, 2 complete
+    GameState pre, post;
+    int count = 0, mask = 0;
+    ManaCost pending, line;
+};
+thread_local TaCapture t_ta;
+const Frame* RecordingFrame(const GameState& s)
+{
+    if (!On() || t_busy != 0 || t_frames.empty()) { return nullptr; }
+    const Frame& f = *t_frames.back();
+    return (f.s == &s && !f.disabled) ? &f : nullptr;
+}
+}   // namespace
+void TapAheadPre(const GameState& s, const Card& spell)
+{
+    t_ta.stage = 0;
+    const Frame* f = RecordingFrame(s);
+    if (f == nullptr) { return; }
+    SnapCopy(s, t_ta.pre);
+    t_ta.f = f;
+    t_ta.nrec = f->recs.size();
+    t_ta.card = spell.m_number;
+    t_ta.stage = 1;
+}
+void TapAheadPost(const GameState& s, const Card& spell, int count, int reserve_mask, const ManaCost& pending,
+                  const ManaCost& line_cost)
+{
+    const Frame* f = RecordingFrame(s);
+    if (t_ta.stage != 1 || f == nullptr || f != t_ta.f || f->recs.size() != t_ta.nrec || spell.m_number != t_ta.card)
+    { t_ta.stage = 0; return; }
+    SnapCopy(s, t_ta.post);
+    t_ta.count = count;
+    t_ta.mask = reserve_mask;
+    t_ta.pending = pending;
+    t_ta.line = line_cost;
+    t_ta.stage = 2;
+}
+bool TapAheadArmed(const GameState& s, const Card& spell)
+{
+    if (t_ta.stage != 2) { return false; }
+    const Frame* f = RecordingFrame(s);
+    return f != nullptr && f == t_ta.f && f->recs.size() == t_ta.nrec && spell.m_number == t_ta.card;
+}
+
 void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const Card& spell, int sac_victim,
              int reserved_host, const char* name, const char* unmodeled_why, int chosen_x, bool haste_missed)
 {
-    t_cast_live = false;
     if (!On() || t_busy != 0 || t_frames.empty()) { return; }
     Frame& f = *t_frames.back();
     if (f.s != &s || f.disabled) { return; }
-    if (DropMask() != 0) { t_cast_live = LiveFrameDrop(s) != 0; }
+    const bool ta = TapAheadArmed(s, spell);
+    t_ta.stage = 0;   // consumed (attached or stale)
     f.recs.emplace_back();
     Rec& r = f.recs.back();
     SnapCopy(s, r.pre);
+    if (ta)
+    {
+        r.ta = true;
+        std::swap(r.ta_pre, t_ta.pre);
+        std::swap(r.ta_post, t_ta.post);
+        r.ta_count = t_ta.count;
+        r.ta_mask = t_ta.mask;
+        r.ta_pending = t_ta.pending;
+        r.ta_line = t_ta.line;
+    }
     r.mg_pre = 0;
     if (SnapCheckOn()) { r.pre_full = std::make_unique<GameState>(s); }
     if (reserved_host > 0)
@@ -2324,7 +2420,6 @@ void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const 
 namespace { void DemandCheck(Frame& f, const GameState& s); }
 void CastPost(const GameState& s, bool ok)
 {
-    t_cast_live = false;
     if (!On() || t_busy != 0 || t_frames.empty()) { return; }
     Frame& f = *t_frames.back();
     if (f.s != &s || !f.pending || f.disabled) { return; }
@@ -2570,19 +2665,6 @@ void DemandCheck(Frame& f, const GameState& s)
     throw Restart{};
 }
 }   // namespace
-int DropMask()
-{
-    // value-carrying bitmask (LinePayProbe.h DropBit). Default kDropAdopted (step 1c C); 0 restores the rung.
-    static const int v = EnvInt("MTG_LINE_PAYER_DROP", kDropAdopted);
-    return v;
-}
-int LiveFrameDrop(const GameState& s)
-{
-    if (!LiveOn() || t_busy != 0 || t_frames.empty()) { return 0; }
-    const Frame& f = *t_frames.back();
-    if (f.s != &s || f.disabled || f.live == nullptr || !f.live->allow || f.live->kind > 1 || NcGuardOn()) { return 0; }
-    return DropMask();
-}
 bool RungsRetired() { return LiveOn() && !NcGuardOn(); }
 int LiveFrameWhy(const GameState& s)
 {

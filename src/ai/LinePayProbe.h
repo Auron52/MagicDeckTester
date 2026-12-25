@@ -84,30 +84,17 @@ inline thread_local int t_nc_force = -1;
 //     stood down in live frames only since step 1c by MTG_LINE_PAYER_DROP), the any-colour filter
 //     feed route, the owed-float keep + leftover swap, MTG_ONDEMAND_KEEP_COLOUR / MTG_ONDEMAND_LUMP_KEEP_OWED,
 //     MTG_UNSEEN_KEEP_SCARCE and the exact line float.
-//     NOT retired, because the line payer does not realise their hole in every frame (full unit target): the scarce-
-//     colour hold mask (EDF Cloud of Faeries + Wild Growth onto a land: the payer does not model a land Aura's host
-//     hold; test_line_generic.cpp) and MTG_LINE_SPARE_GENERIC_FIRST + MTG_LINE_SPARE_TIGHT (a breakpoint continuation
-//     whose rest ends in a creature Aura; test_mana_oracle.cpp, Auras Kor draw).
+//   * 2026-12-25 (logs/line-payer/gaps-report.md): the scarce-colour hold mask (ScarceColorHoldMask) and
+//     MTG_LINE_SPARE_GENERIC_FIRST + MTG_LINE_SPARE_TIGHT (the latter stood down in live frames only since step 1c, by the
+//     deleted MTG_LINE_PAYER_DROP). The stand-down kept them for two line-payer gaps the full unit target found, now
+//     closed: an ETB-untap cast's tap-ahead made its record unmodeled (EDF {Wild Growth, Cloud of Faeries}; TapAheadPre
+//     below), and a breakpoint continuation bound its line sequence in LIST order while its cast section casts in RANK
+//     order, so the first cast invalidated the sequence and the one-cast demand saw no known rest (Auras Kor draw
+//     [Light-Paws, Rancor]; TurnSolver.cpp LineSeqRealisedOrder now runs for a continuation's section too).
 //     NOT retired, because part of their hole is a demand the line payer does not carry: the scaled-land feed route
 //     (MTG_SCALED_ROUTE_ACTS protects the line's ACTIVATIONS, e.g. Maze's End's {3}) and MTG_LINE_FLOAT_TAP_FIRST
 //     (its plan also carries MTG_DIG_FLOAT_HAND_DEMAND, a held card outside the line, and MTG_LINE_FLOAT_UNSEEN_GUARD).
 bool RungsRetired();
-// THE LIVE-FRAME DROP (step 1c C; MTG_LINE_PAYER_DROP, a bitmask, DEFAULT kDropAdopted; =0 = the rung as before). Only
-// MTG_LINE_SPARE_TIGHT is left: it stands down where the line payer can repair the payment it protected (a payment inside
-// a live, restartable apply or a walk's pass 2 on that board, outside the NC guard) and runs everywhere else, because a
-// continuation of a one-cast plan needs it (test_mana_oracle.cpp, Auras Kor draw: the one-cast demand does not realise a
-// rest that ends in a creature Aura). The other step-1c bits (PREPAY_FLOAT_POOL, RAMP_FEED_ROUTE) are RungsRetired now.
-enum DropBit
-{
-    kDropSpareTight = 16,   // MTG_LINE_SPARE_TIGHT (per payment)
-    kDropAdopted = kDropSpareTight,
-};
-int DropMask();
-// CastPre..CastPost of a payment the line payer can repair (set only when DropMask() != 0).
-inline thread_local bool t_cast_live = false;
-inline bool RungDropped(int bit) { return t_cast_live && (DropMask() & bit) != 0; }
-// DropMask() when the innermost frame on `s` is a live restartable apply or walk pass 2 (not under the NC guard), else 0.
-int LiveFrameDrop(const GameState& s);
 // Diagnostic (MTG_LINE_REDUCER_KEEP_STATS's per-context split): why the innermost frame on `s` cannot restart -- 0 it
 // can (a live restartable frame), 1 line payer off, 2 backtracker busy, 3 no frame, 4 the innermost frame is another board's,
 // 5 frame disabled (records nothing), 6 the frame's apply was ineligible (no live scope), 7 restart not allowed,
@@ -164,6 +151,22 @@ void CastPre(const GameState& s, const ManaCost& bill, bool for_creature, const 
              int reserved_host, const char* name, const char* unmodeled_why, int chosen_x = -1,
              bool haste_missed = false);
 void CastPost(const GameState& s, bool ok);
+// AN ETB-UNTAP CAST'S TAP-AHEAD (2026-12-25, the scarce-colour hold gap; logs/line-payer/gaps-report.md). An ETB-untap
+// creature (etb_untap_lands > 0: Cloud of Faeries, Peregrine Drake) is paid after its cast site TAPS AHEAD into the float
+// (EtbUntapTapAheadIntoFloat: the lands its ETB untaps make mana twice). The tap-ahead runs before CastPre, so the record's
+// board already holds it, and a re-chosen EARLIER payment changes which lands the tap-ahead finds: the delta model could
+// not carry native's tap-ahead onto that board (a land the alternative tapped is a conflict), so such a cast was
+// "unmodeled" and HookA refused every line through it -- EDF {Wild Growth onto Mariposa Military Base, Cloud of Faeries}:
+// Wild Growth's {G} took Yavimaya Coast, the board's only {U}, and nothing could repair it (test_line_generic.cpp).
+// The cast sites (ApplyPlanDirect's apply_one and both payability walks) bracket the tap-ahead with TapAheadPre /
+// TapAheadPost; the cast's record keeps the board before and after it and its inputs, and the backtracker carries an
+// alternative board to the tap-ahead's entry, runs the SAME tap-ahead there and carries the result on to the payment
+// (LinePayProbe.cpp CarryTo). TapAheadArmed: CastPre will attach a captured tap-ahead for `spell` on `s` -- the cast is
+// then modeled. The untap ritual's tap-ahead (untap_x_mana_sources, RitualTapAheadIntoFloat) stays unmodeled.
+void TapAheadPre(const GameState& s, const Card& spell);
+void TapAheadPost(const GameState& s, const Card& spell, int count, int reserve_mask, const ManaCost& pending,
+                  const ManaCost& line_cost);
+bool TapAheadArmed(const GameState& s, const Card& spell);
 
 // ---- live (MTG_LINE_PAYER) ----
 // Thrown by CastPost when the backtracker realised a dropped cast live; caught only by the LiveScope's owner
