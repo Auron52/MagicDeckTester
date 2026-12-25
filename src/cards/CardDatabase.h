@@ -6870,7 +6870,7 @@ struct CardParams
     //     X cards"); the player is draw_target_player's searched self/opponent axis (Action::draw_target).
     //   cumulative_upkeep_add_mana: Braid of Fire's "Cumulative upkeep -- Add {R}" (P21 consumes it for the upkeep
     //     window). W1-6 reads it in ONE place: ProliferateCandBeneficial admits that permanent's "age" counters as a
-    //     proven-beneficial kind (E50). Declared here so both packages share the key; the P21 parse is identical.
+    //     proven-beneficial kind (E50). Declared once by P21 (beside cumulative_upkeep_opp_token); W1-6 reads it.
     bool x_damage_all_creatures = false;
     bool cast_dig_mandatory = false;
     bool draw_x_gain_life_x = false;
@@ -6881,7 +6881,8 @@ struct CardParams
     std::string split_parent_name;
     int  copy_target_spell_max_mv = -1;
     bool cast_draw_equals_x = false;
-    std::string cumulative_upkeep_add_mana;
+    // cumulative_upkeep_add_mana: declared ONCE, by P21, beside cumulative_upkeep_opp_token above (integration: W1-6's
+    // duplicate member removed; W1-6's E50 reads the same field).
 };
 
 // P22 THE LAND-UNTAP REFUND PREDICATE (control-decks batch 5, shared core C1): how many lands a card's own arrival or
