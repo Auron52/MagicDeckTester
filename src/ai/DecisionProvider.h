@@ -5923,6 +5923,19 @@ public:
     {
         if (names.size() > 1 && names.front().empty()) { std::rotate(names.begin(), names.begin() + 1, names.end()); }
     }
+    // P17UpkeepOrderOptions -- P17, the ORDER of our simultaneous upkeep triggers that read the hand (CR 603.3b;
+    // PerformP17UpkeepTriggers, SpellEffects.h). Asked only when the order is a real decision (Well of Lost Dreams on our
+    // battlefield and two or more distinct trigger kinds left); one call per resolution position ("which kind resolves
+    // next"). `kinds` arrives as the engine's canonical order: Land Tax (key -N, N = its basics) first, then each life-gain class key
+    // ((per << 8) | offset) by ascending offset -- Venser's Journal (offset 0) before Ivory Tower (offset 4), so the
+    // bigger gain feeds Well's X first. REORDER only (entry 0 is the playout's pick beyond the horizon and the human
+    // prompt's default); the engine re-adds anything dropped.
+    virtual void P17UpkeepOrderOptions(const GameState&, int /*controller*/, std::vector<int>& /*kinds*/) const {}
+    // WellDrawXOptions -- P17, Well of Lost Dreams' X for one life-gain event (0 = decline). `xs` arrives as the engine's
+    // canonical order, cap down to 0 (cap = min(life gained, generic mana payable now, cards left in the library) --
+    // drawing past the library is dominated by drawing it all: the same cards, and a loss). REORDER only (entry 0 is
+    // the playout's pick beyond the horizon and the human prompt's default); the engine re-adds anything dropped.
+    virtual void WellDrawXOptions(const GameState&, int /*controller*/, int /*gained*/, std::vector<int>& /*xs*/) const {}
     // SearchesShockLandPay -- does the autonomous land DROP search a shock land's "As this land enters, you may pay N
     // life. If you don't, it enters tapped." (etb_pay_life_to_untap) as two land options, pay / tapped (the land-entry
     // pin, LandShockPayPinned in SpellEffects.h), instead of the engine rule "pay whenever life stays above 0"?

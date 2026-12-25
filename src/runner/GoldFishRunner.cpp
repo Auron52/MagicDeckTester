@@ -1917,7 +1917,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                     || p.mana_per_life_gained || p.attack_team_pump_per_life_gained
                     || p.endstep_lifegain_tokens > 0 || p.activate_min_life > 0
                     || p.life_threshold_pump_life > 0 || p.life_above_start_anthem_life > 0
-                    || p.tap_token_min_life_above_start > 0)
+                    || p.tap_token_min_life_above_start > 0
+                    || p.lifegain_pay_x_draw)   // P17 Well of Lost Dreams: each life-gain event is read
                 { return false; }
             }
         }
@@ -2174,6 +2175,13 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 // upkeep put rides the Defense of the Heart boundary axis, so it arms that gate too.
                 if (d->params.enchant_player) { player_auras = true; }
                 if (d->params.upkeep_put_curse_attached_same_player) { sac_tutor = true; }
+                // P17: our own upkeep trigger set (PerformP17UpkeepTriggers) and Paradox Haze's additional steps ride
+                // the Defense of the Heart upkeep axis and its pass, so they arm that gate too (decks holding none of
+                // these keep the stamp exactly as before).
+                if (d->params.upkeep_lifegain_per_hand_card > 0 || d->params.upkeep_land_tax_basics > 0
+                    || d->params.upkeep_life_loss_per_burden || d->params.lifegain_pay_x_draw
+                    || d->params.extra_upkeep_steps_for_enchanted_player > 0)
+                { sac_tutor = true; }
                 if (d->params.draw_trigger_damage > 0 || d->params.cast_trigger_instant_sorcery_draw > 0
                     || d->params.aura_damage_trigger_draw || d->params.soulbond_damage_trigger_draw
                     || d->params.combat_damage_self_may_draw > 0)   // Hystrodon (Morph INT-2)
@@ -2529,7 +2537,9 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                           // Stuffy Doll precedent. These params are carried by no other list's cards.
                           || d->params.land_play_damage_after_first > 0     // Fastbond (step 4)
                           || d->params.lose_life_on_resolve > 0             // Grim Tutor (step 5)
-                          || d->params.modal_lose_life > 0))                // P4: Promise of Power's draw mode
+                          || d->params.modal_lose_life > 0                  // P4: Promise of Power's draw mode
+                          // P17 THE ONE RING: the upkeep burden loss can take us to 0 (CR 704.5a).
+                          || d->params.upkeep_life_loss_per_burden))
                 { return true; }
                 // W1-2 Sorin the Mirthless +1: a take loses life equal to the card's mana value.
                 if (d)
