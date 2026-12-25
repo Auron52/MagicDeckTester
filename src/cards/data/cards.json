@@ -5135,6 +5135,54 @@
    }
   },
   {
+   "name": "Raffine's Tower",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [
+    "Plains",
+    "Island",
+    "Swamp"
+   ],
+   "keywords": [],
+   "oracle_text": "({T}: Add {W}, {U}, or {B}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.) [Tapped tri-land, the Raugrin Triome shape; all clauses modelled, nothing deferred. Mana: produces W/U/B (the intrinsic ability of its printed basic types, CR 305.6). Enters tapped: enters_tapped, also when fetched -- Flooded Strand (Plains/Island), Polluted Delta (Island/Swamp) and Misty Rainforest (Island) each find it by its PRINTED subtype (the fetch target list reads the definition's subtypes; no provider narrows a fetch in human play). Not basic: land destruction and Wasteland can hit it. Its Plains/Island types switch Glacial Fortress on. Cycling {3}: the existing hand ability, searched against playing it as the land drop; in the duel also at the opponent's end step (the card-driven own-action cycling option, OwnActionOptions).]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "W",
+     "U",
+     "B"
+    ],
+    "enters_tapped": true,
+    "cycling_cost": "{3}"
+   }
+  },
+  {
+   "name": "Spara's Headquarters",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [
+    "Forest",
+    "Plains",
+    "Island"
+   ],
+   "keywords": [],
+   "oracle_text": "({T}: Add {G}, {W}, or {U}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.) [Tapped tri-land, the Raugrin Triome shape; all clauses modelled, nothing deferred. Mana: produces G/W/U (the intrinsic ability of its printed basic types, CR 305.6). Enters tapped: enters_tapped, also when fetched -- Flooded Strand (Plains/Island), Polluted Delta (Island) and Misty Rainforest (Forest/Island) each find it by its PRINTED subtype (the fetch target list reads the definition's subtypes; no provider narrows a fetch in human play). Not basic: land destruction and Wasteland can hit it. Its Plains/Island types switch Glacial Fortress on. Cycling {3}: the existing hand ability, searched against playing it as the land drop; in the duel also at the opponent's end step (the card-driven own-action cycling option, OwnActionOptions).]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "G",
+     "W",
+     "U"
+    ],
+    "enters_tapped": true,
+    "cycling_cost": "{3}"
+   }
+  },
+  {
    "name": "Indatha Triome",
    "mana_cost": "",
    "types": [
@@ -6267,6 +6315,23 @@
    "parameters": {
     "produces": [
      "W"
+    ]
+   }
+  },
+  {
+   "name": "Great Furnace",
+   "mana_cost": "",
+   "types": [
+    "Artifact",
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{T}: Add {R}. [Artifact land, the Ancient Den shape: types Artifact+Land, template basic_land so every mana path is a Mountain's, and the Land type keeps it out of cast enumeration. NOT basic (no Basic supertype, no Mountain subtype): no fetchland or basic-land search finds it. Confusion: a SIDEBOARD card, reached only through Karn, the Great Creator's -2 -- KarnWishPins offers a sideboard card whose DEFINITION is an Artifact, so without this entry it silently dropped out of the pool; the side zone is dealt for a Karn deck by DeckWishesFromSideboard (W0-5). The artifact half is load-bearing: it is a legal target of Karn's +1 (a noncreature artifact becomes an X/X with X its mana value, 0, so it dies at the SBA checkpoint) and of artifact removal, and it counts for every artifact count. Confusion in the Ranks' exchange (it shares a card type with an opposing artifact or land) is P27's.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "R"
     ]
    }
   },
@@ -8541,6 +8606,25 @@
     "tutor_types": [
      "Creature",
      "Land"
+    ],
+    "wish_from_sideboard": true,
+    "exiles_self_on_resolve": true
+   }
+  },
+  {
+   "name": "Cunning Wish",
+   "mana_cost": "{2}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "You may reveal an instant card you own from outside the game and put it into your hand. Exile Cunning Wish. [The Living Wish route on an INSTANT: a WISH is a tutor whose search zone is the sideboard (CR 400.11b), so tutor_to_hand + tutor_types [Instant] read Player::sideboard (wish_from_sideboard; the tutor list's type filter reads each card's DEFINITION, so a side card with no cards.json entry is never offered), and the Plan::tutor_choice index axis, the plan-signature folds, the breakpoint pin and the viewer tutor chooser apply unchanged. The side zone is the wish toolbox (USER Q-B5-2 / AD-1 default (a)): dealt per game by DealWishPool, each card a SINGLETON consumed on fetch. No shuffle (no library is searched). exiles_self_on_resolve files the card in exile on resolution; a countered Cunning Wish goes to the graveyard (it did not resolve). Instant speed: our own main phases in goldfish (the passive opponent's turn has no window); in the duel also the other side's END STEP (OwnActionOptions, IsInstantTutor: every name the provider ranks, the pick searched through OwnerChoose). [PARTIAL: 'You may' -- declining is offered to a HUMAN (the tutor chooser returns -1) but is not emitted as an autonomous variant: a to-hand fetch costs nothing beyond the spell, and a later wish wants a different singleton anyway (the Living Wish precedent).] [PARTIAL: 'reveal' -- the information half is not public to the duel opponent model (E27).]]",
+   "template": "custom",
+   "parameters": {
+    "tutor_to_hand": true,
+    "tutor_types": [
+     "Instant"
     ],
     "wish_from_sideboard": true,
     "exiles_self_on_resolve": true
@@ -15439,6 +15523,27 @@
    }
   },
   {
+   "name": "Glacial Fortress",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This land enters tapped unless you control a Plains or an Island.\n{T}: Add {W} or {U}. [Check land: enters untapped iff a controlled land has subtype Plains or Island (checkland_subtypes, evaluated in the shared LandWouldEnterTapped predicate so enumeration pricing and the real drop agree -- the Sulfur Falls / Rootbound Crag precedent). Only lands with a PRINTED Plains or Island type enable it: the basics, the shocks (Hallowed Fountain, Steam Vents, Sacred Foundry, Watery Grave, Godless Shrine) and the tri-lands (Raugrin Triome, Raffine's Tower, Spara's Headquarters). Sulfur Falls, Karn's Bastion, Reliquary Tower and Reflecting Pool have no land types, so they do not. It has no land types itself, so no fetchland finds it and it enables no other check land. Fully modelled.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "W",
+     "U"
+    ],
+    "checkland_subtypes": [
+     "Plains",
+     "Island"
+    ]
+   }
+  },
+  {
    "name": "Gitaxian Probe",
    "mana_cost": "{U/P}",
    "types": [
@@ -19465,6 +19570,24 @@
    }
   },
   {
+   "name": "Exclude",
+   "mana_cost": "{2}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Counter target creature spell.\nDraw a card. [HARD COUNTER of a CREATURE spell + cantrip: counters_target_spell_to_graveyard, counter_target_spell_types [Creature] (the one shared CounterTargetTypeOk, read at both counter legality predicates: CounterRiderCanTarget, the goldfish self-target rider, and OpponentResponses' CounterLegal, the duel menus), draw 1 on RESOLUTION. GOLDFISH: the only legal target would be one of our own creature spells, and the Reduce Cost Instants list casts none, so it is never cast -- a faithful dead card, reached only through Cunning Wish (no goldfish_inert marker needed). DUEL: CtrKind::Hard, a searched counter of a creature spell at the after-cast window of the other side's turn (CounterOptions) and as our own turn's answer to a creature spell cast in response (AnswerOptions; the W3 exchange menu reads it the same way); countered to its owner's graveyard; the draw rides the option's resolution, so it does not happen when Exclude itself is countered. [PARTIAL until P24 (C3): not offered against a creature spell that can't be countered, where it would still resolve and draw (the Dismiss gap).]]",
+   "template": "counter_spell",
+   "parameters": {
+    "counters_target_spell_to_graveyard": true,
+    "counter_target_spell_types": [
+     "Creature"
+    ],
+    "draw": 1
+   }
+  },
+  {
    "name": "Spell Snare",
    "mana_cost": "{U}",
    "types": [
@@ -20546,6 +20669,20 @@
      "Octopus",
      "Serpent"
     ]
+   }
+  },
+  {
+   "name": "Evacuation",
+   "mana_cost": "{3}{U}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Return all creatures to their owners' hands. [UNTARGETED SYMMETRIC MASS BOUNCE: bounce_all_creatures with no exception list -- Whelming Wave's shared PerformBounceAllCreaturesExcept, reached by both worlds' param-keyed resolution (EffectHandler's custom non-permanent branch and the rollout's apply_one chain, lockstep), neither gated on card type, so the instant resolves exactly as the sorcery does. Every creature on both sides (a creature card, or an animated permanent) goes to its OWNER's hand (ReturnPermanentToOwnersHand: a stolen creature goes back to its owner); a token or a scheduled opponent spawn ceases to exist (CR 111.7); Auras fall off at the orphan sweep (CR 704.5m). GOLDFISH: castable in our own main phases and searched like any spell (do nothing is always offered); it removes the passive opponent's spawns but also returns our own creatures and kills our Saproling tokens. No NeverCast prune (that would be a USER-owned prune; Whelming Wave's is Sea Creatures' own). Reached in Reduce Cost Instants only through Cunning Wish. DEFERRED to P23 (C7): the duel's opponent-turn instant mass bounce (after attackers, at the end step); today the duel offers it only as an own main-phase cast, and whether the opposing projections it returns cross the duel channel is P23's verify item.]",
+   "template": "custom",
+   "parameters": {
+    "bounce_all_creatures": true
    }
   },
   {

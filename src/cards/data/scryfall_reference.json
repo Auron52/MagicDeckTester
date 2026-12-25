@@ -1975,6 +1975,15 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Cunning Wish": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{U}",
+    "oracle_text": "You may reveal an instant card you own from outside the game and put it into your hand. Exile Cunning Wish.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Curator of Mysteries": {
     "cmc": 4.0,
     "keywords": [
@@ -2836,6 +2845,15 @@
     "toughness": null,
     "type_line": "Enchantment — Aura"
   },
+  "Evacuation": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{3}{U}{U}",
+    "oracle_text": "Return all creatures to their owners' hands.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Everybody Lives!": {
     "cmc": 2.0,
     "keywords": [],
@@ -2864,6 +2882,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Land"
+  },
+  "Exclude": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{U}",
+    "oracle_text": "Counter target creature spell.\nDraw a card.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
   },
   "Expedite": {
     "cmc": 1.0,
@@ -3727,6 +3754,15 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Glacial Fortress": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "This land enters tapped unless you control a Plains or an Island.\n{T}: Add {W} or {U}.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
+  },
   "Glacial Ray": {
     "cmc": 2.0,
     "keywords": [
@@ -4073,6 +4109,15 @@
     "power": "2",
     "toughness": "4",
     "type_line": "Creature — Zombie"
+  },
+  "Great Furnace": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "{T}: Add {R}.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact Land"
   },
   "Green Sun's Zenith": {
     "cmc": 1.0,
@@ -7370,6 +7415,17 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Raffine's Tower": {
+    "cmc": 0.0,
+    "keywords": [
+      "Cycling"
+    ],
+    "mana_cost": "",
+    "oracle_text": "({T}: Add {W}, {U}, or {B}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land — Plains Island Swamp"
+  },
   "Rageblood Shaman": {
     "cmc": 3.0,
     "keywords": [
@@ -8855,6 +8911,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Sorcery"
+  },
+  "Spara's Headquarters": {
+    "cmc": 0.0,
+    "keywords": [
+      "Cycling"
+    ],
+    "mana_cost": "",
+    "oracle_text": "({T}: Add {G}, {W}, or {U}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land — Forest Plains Island"
   },
   "Spark Elemental": {
     "cmc": 1.0,
