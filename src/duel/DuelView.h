@@ -34,6 +34,9 @@ struct DuelPublicSnap
     static constexpr int kNoMine = -(1 << 30);
     int my_life = kNoMine;
     std::vector<std::pair<int, std::string>> my_bf;
+    // Sweep 2 (MBurn flag 2: "planeswalker damage is unlogged"): each planeswalker's loyalty, (card number, loyalty) --
+    // the side's own walkers in `loy`, the human's in `my_loy` (tracked with my_bf).
+    std::vector<std::pair<int, int>> loy, my_loy;
 };
 // A projection's name is its owner's plus " (opp)" (duel::Snapshot); the human's frames name its own cards plainly.
 inline std::string StripOppSuffix(std::string n)
@@ -47,10 +50,14 @@ inline void SnapMineFromActive(DuelPublicSnap& p, const GameState& act)
 {
     p.my_life = act.players[1].life;
     p.my_bf.clear();
+    p.my_loy.clear();
     for (const Permanent& q : act.battlefield)
     {
         if (q.controller_index == 1 && duel::IsProjection(q.card.m_number))
-        { p.my_bf.emplace_back(duel::OwnerNumber(q.card.m_number), StripOppSuffix(q.card.m_name.str())); }
+        {
+            p.my_bf.emplace_back(duel::OwnerNumber(q.card.m_number), StripOppSuffix(q.card.m_name.str()));
+            if (q.card.HasType(CardType::Planeswalker)) { p.my_loy.emplace_back(duel::OwnerNumber(q.card.m_number), q.loyalty); }
+        }
     }
 }
 // ... and as its own real state holds it (player 0 there).
@@ -58,9 +65,12 @@ inline void SnapMineFromOwn(DuelPublicSnap& p, const GameState& own)
 {
     p.my_life = own.players[0].life;
     p.my_bf.clear();
+    p.my_loy.clear();
     for (const Permanent& q : own.battlefield)
     {
-        if (q.controller_index == 0 && !duel::IsProjection(q.card.m_number)) { p.my_bf.emplace_back(q.card.m_number, q.card.m_name.str()); }
+        if (q.controller_index != 0 || duel::IsProjection(q.card.m_number)) { continue; }
+        p.my_bf.emplace_back(q.card.m_number, q.card.m_name.str());
+        if (q.card.HasType(CardType::Planeswalker)) { p.my_loy.emplace_back(q.card.m_number, q.loyalty); }
     }
 }
 // DUEL SWEEP 8 (stale decision state). Each side's real state is current only while that side is the one acting: the
@@ -143,7 +153,11 @@ inline DuelPublicSnap SnapPublic(const GameState& o)
     p.hand = o.players[0].hand.size();
     p.library = o.players[0].library.size();
     for (const Permanent& q : o.battlefield)
-    { if (q.controller_index == 0 && q.card.m_number < duel::kProjBase) { p.bf.emplace_back(q.card.m_number, q.card.m_name.str()); } }
+    {
+        if (q.controller_index != 0 || q.card.m_number >= duel::kProjBase) { continue; }
+        p.bf.emplace_back(q.card.m_number, q.card.m_name.str());
+        if (q.card.HasType(CardType::Planeswalker)) { p.loy.emplace_back(q.card.m_number, q.loyalty); }
+    }
     for (const Card& c : o.players[0].graveyard) { p.gy.emplace_back(c.m_number, c.m_name.str()); }
     for (const Card& c : o.exile) { if (c.m_number < duel::kProjBase) { p.ex.emplace_back(c.m_number, c.m_name.str()); } }
     return p;
@@ -152,6 +166,22 @@ inline bool HasNum(const std::vector<std::pair<int, std::string>>& v, int n)
 {
     for (const auto& e : v) { if (e.first == n) { return true; } }
     return false;
+}
+// Loyalty changes of the walkers present in both snapshots, as "<prefix><name> loyalty a -> b" lines.
+inline void LoyaltyDiff(const std::vector<std::pair<int, int>>& a, const std::vector<std::pair<int, int>>& b,
+                        const std::vector<std::pair<int, std::string>>& names, const std::string& prefix,
+                        std::vector<std::string>& out)
+{
+    for (const auto& e : b)
+    {
+        for (const auto& f : a)
+        {
+            if (f.first != e.first || f.second == e.second) { continue; }
+            std::string name = "a planeswalker";
+            for (const auto& n : names) { if (n.first == e.first) { name = n.second; break; } }
+            out.push_back(prefix + name + " loyalty " + std::to_string(f.second) + " -> " + std::to_string(e.second));
+        }
+    }
 }
 // What changed in the opponent's public zones between two snapshots, as log lines (never a hidden card).
 inline void PublicDiff(const DuelPublicSnap& a, const DuelPublicSnap& b, std::vector<std::string>& out)
@@ -169,6 +199,7 @@ inline void PublicDiff(const DuelPublicSnap& a, const DuelPublicSnap& b, std::ve
     { if (!HasNum(a.ex, e.first) && !HasNum(a.bf, e.first)) { out.push_back(e.second + " was exiled"); } }
     if (a.life != b.life) { out.push_back("life " + std::to_string(a.life) + " -> " + std::to_string(b.life)); }
     if (a.poison != b.poison) { out.push_back("poison " + std::to_string(a.poison) + " -> " + std::to_string(b.poison)); }
+    LoyaltyDiff(a.loy, b.loy, b.bf, "", out);
     // Duel sweep 9: what the opponent's turn did to the HUMAN's side (combat damage, an annihilator sacrifice, a
     // planeswalker attacked to death, a gifted token), when both snapshots track it.
     if (a.my_life == DuelPublicSnap::kNoMine || b.my_life == DuelPublicSnap::kNoMine) { return; }
@@ -177,6 +208,7 @@ inline void PublicDiff(const DuelPublicSnap& a, const DuelPublicSnap& b, std::ve
     { if (!HasNum(a.my_bf, e.first)) { out.push_back(e.second + " entered the battlefield under your control"); } }
     if (a.my_life != b.my_life)
     { out.push_back("your life " + std::to_string(a.my_life) + " -> " + std::to_string(b.my_life)); }
+    LoyaltyDiff(a.my_loy, b.my_loy, b.my_bf, "your ", out);
 }
 // Duel sweep 11: a label built in the OPPONENT's state names the human's own permanents as projections, "<name> (opp)";
 // shown to the human, "(opp)" read as the opponent's. Say "(yours)" instead.

@@ -81796,6 +81796,22 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     std::vector<ChosenTarget> picked =
                         (*g_play_target_chooser)(state, def, state.active_player_index, max_targets, dmg, heur);
                     if (picked.empty()) { picked = heur; }
+                    {   // the becomes-the-target point for every permanent target first (lockstep: EffectHandler)
+                        std::vector<int> idx;
+                        for (const ChosenTarget& c : picked) { idx.push_back(c.kind == 0 ? -1 : c.index); }
+                        if (PermanentsBecomeTargets(state, idx))
+                        {
+                            std::vector<ChosenTarget> kept;
+                            for (std::size_t k = 0; k < picked.size(); ++k)
+                            {
+                                if (picked[k].kind != 0 && idx[k] < 0) { continue; }   // left: takes nothing
+                                ChosenTarget c = picked[k];
+                                if (c.kind != 0) { c.index = idx[k]; }
+                                kept.push_back(c);
+                            }
+                            picked.swap(kept);
+                        }
+                    }
                     for (const ChosenTarget& c : picked)
                     {
                         int amt = divided ? c.amount : dmg;   // divided: per-target share; else flat dmg
@@ -81917,6 +81933,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                         RecordNoncombatDamageToPlayer(state, state.active_player_index, tgt_ctrl, dmg);
                         if (dmg > 0 && tgt_ctrl == opp_idx) { state.opponent_lost_life_this_turn = true; }
                     }
+                    // The becomes-the-target point (lockstep: EffectHandler's pre-pass): a sacrificed Phantasmal Image
+                    // copy takes nothing; Searing Blaze's player half above still happened (CR 608.2b).
+                    if (PermanentBecomesTarget(state, state.battlefield[static_cast<std::size_t>(ci)].card.m_number))
+                    { ci = -1; }
+                }
+                if (ci >= 0)
+                {
                     Permanent& tgt = state.battlefield[ci];
                     const int before = tgt.damage;
                     tgt.damage += dmg;
@@ -82592,6 +82615,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     && !OpposingUntargetable(state, state.battlefield[picked[0].index], state.active_player_index))
                 { ci = picked[0].index; }
             }
+            // The becomes-the-target point (a sacrificed Image copy is not tucked) -- lockstep with EffectHandler.
+            if (ci >= 0 && PermanentBecomesTarget(state, state.battlefield[static_cast<std::size_t>(ci)].card.m_number))
+            { ci = -1; }
             // Unearth's replacement (CR 702.84a): exiled instead -- lockstep with EffectHandler's tuck branch.
             if (ci >= 0 && !UnearthExileInstead(state, static_cast<std::size_t>(ci), "put into its owner's library"))
             { TuckPermanentIntoLibrary(state, ci, chosen_x); }

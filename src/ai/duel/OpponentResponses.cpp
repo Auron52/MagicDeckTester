@@ -903,7 +903,10 @@ void BurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, c
                                                             || dd->params.damage_cant_be_prevented_this_turn;
                     }
                     if (t != 0 && BfIndex(g, t) < 0) { return; }   // the target left: the spell does nothing
-                    (void)DealPermanentAbilityDamage(g, 1, *dd, amount, t, /*ask_human=*/false);
+                    // False for a target that left as it became the target (a Phantasmal Image copy sacrificed:
+                    // PermanentBecomesTarget): the spell does nothing, and Searing Blood's death rider below must not
+                    // read that sacrifice as a death by its damage.
+                    if (!DealPermanentAbilityDamage(g, 1, *dd, amount, t, /*ask_human=*/false) && t != 0) { return; }
                     // Searing Blood: "When that creature dies this turn, Searing Blood deals 3 damage to that creature's
                     // controller" -- the lethal damage killed it at once (DealPermanentAbilityDamage's lethal check).
                     if (death_dmg > 0 && t != 0 && BfIndex(g, t) < 0)

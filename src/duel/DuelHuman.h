@@ -11,6 +11,7 @@
 // in-process first (the opponent is the same binary on its own side thread); the two-process split (stage 1b) moves the
 // opponent into an opponent-server process and leaves this interface where it is: it is the EE process's half.
 #include <string>
+#include <utility>
 #include <vector>
 
 class AIEngine;
@@ -65,4 +66,21 @@ public:
     // attack), seen in its real state `live`. Goes to the frames' public turn log and the duel result's opponent_log.
     virtual void NotePublic(const GameState& live, const std::string& line) { (void)live; (void)line; }
 };
+
+// A HUMAN defender's annihilator sacrifices (CR 702.86a: the defending player chooses them) in `s`, where it is player
+// `defender`. Controls N or fewer permanents: every one of them, and NO frame (there is no choice). Otherwise one
+// `duel_annihilator` frame per sacrifice over the permanents it has not yet picked. The result is DISTINCT card numbers,
+// min(N, permanents) of them. (Sweep 2 Stompy N1: the all-of-them branch left the pool full, so the frames still came,
+// counted "left" wrongly, and recorded every victim twice.)
+std::vector<int> HumanAnnihilatorPicks(HumanSide& human, const GameState& s, int defender, int n);
+
+// A HUMAN side's attack declaration in its own real state `s` (duel Claude-play sweep 2: Cyclone N3, MBurn flag 3). One
+// `duel_attack` frame per creature that can attack (CanAttackFull), in battlefield order: option 0 "Don't attack",
+// 1 "Attack the opponent", then one "Attack <planeswalker>" per planeswalker the opponent controls (CR 508.1b). The
+// frame's default is the engine's own declaration `natural` (card numbers; with the walker its combat suffix names).
+// Returns (attacker card number, attacked planeswalker card number or 0 = the player) per chosen attacker.
+std::vector<std::pair<int, int>> HumanAttackDeclaration(HumanSide& human, const GameState& s, const std::vector<int>& natural);
+// Installs (h != null) or clears the human attack declaration (duelhook::t_human_attack) on THIS thread, for the real
+// state `own` only. DuelRunner calls it on a human side's own thread, right after HumanSide::InstallOnThread.
+void InstallHumanAttack(HumanSide* h, const GameState* own);
 }  // namespace duel
