@@ -14,7 +14,7 @@ the game (`analyze_deck.py --coverage-only`: `sideboard.reachable = false`). Not
 | stage | status |
 |---|---|
 | 1 coverage | done: 21 missing (below); sideboard unreachable |
-| 2/3 implement + review | in progress (batches A, B1, B2, C1, C2 done; D Bolas remains) |
+| 2/3 implement + review | done (batches A, B1, B2, C1, C2, D); coverage 34/34 full, nothing missing |
 | 4 baseline profile | pending |
 | 4a provider | `PlaneswalkersProvider` (batch A, below); routed FIRST |
 | 4-bis / 5j suite | parent session plans the cost gate |
@@ -317,6 +317,7 @@ Register the new key in CardDatabase.cpp (~841, ~1982), LandAbilityClasses.h (Ma
   in play: Teferi -3 on his cast turn (the drawn Nissa cast the same main -- the site-10 continuation), Teferi +1,
   Teferi -3 "-- return nothing", Narset -2 twice, Elspeth +1, Chandra +1, Vraska -7. The run was then ABORTED by the RSS
   cap (12.5 GB with three bottoming-heavy games in flight: gi 2, 4, 7) -- run sanity with a bigger cap.
+* **Unit tests (run by the batch D agent from the parent's copy `build/scratch/claude-planeswalkers/mtg-test-c2`, built at 9b54513c3):** Planeswalkers filter 196/196 cases, 10962 assertions pass; full suite 5461 cases, 5459 pass, 2 fail = the two known pre-existing ("Moltensteel can pay life for a Firebreathing activation in upkeep", "Leaf game over: ...").
 * **COST (for the parent's cost gate):** seed 38 gi 7 (hand Teferi + Narset + Chandra after a mulligan to 5, spawn
   pattern 7), pre-keep-table bottoming playouts, MTG_DECISION_PROGRESS: the C1 binary (same cards.json, so Narset -2 /
   Teferi -3 resolve as nothing there) finished the game in 171 s / 2.20 M units; the C2 binary spent 645 s / 5.71 M
@@ -333,6 +334,45 @@ Register the new key in CardDatabase.cpp (~841, ~1982), LandAbilityClasses.h (Ma
 * Narset -2 borrowed by Bolas: `LoyaltyLookTakeDigAbility` keys on (act.card_name's definition, loyalty_ability) -- a borrowed ability on Bolas needs the axis recognition (and `kTrDig`) to resolve the LENDER's ability, or the dig pick falls back to the ranked default.
 * Sorin -X life feeds a borrowed Sorin -9 (that is why no over-lethal fold was taken).
 
+## Batch D -- Nicol Bolas, Dragon-God (2026-12-24)
+
+| item | status |
+|---|---|
+| Static: borrowed loyalty abilities | **implemented + unit-tested**. Param `has_other_walkers_loyalty_abilities`. Evaluated LIVE off the battlefield at every enumeration and again at activation (layer 6). ENCODING: a borrowed ability rides `Action::loyalty_ability` as `kLoyaltyBorrowFlag (1<<30) \| LoyaltyLenderKey(lender name) << 4 \| the lender's ability index` (`SpellEffects.h`, "BORROWED LOYALTY ABILITIES"). Every plan signature / dedup / sim / fold key that already mixes `loyalty_ability` therefore folds WHICH lender and WHICH ability with no new field. Two copies of one lender emit the same code (identity fold). `LoyaltyLenderKey` = FNV-1a folded to 22 bits; a key two lender names share maps to nullptr (fail closed), and a unit test asserts the loaded database has no collision. Resolution and every option list read the LENDER's definition through `LoyaltyAbilityOf` (C1LoyaltyOptions, the provider's `OffersLoyaltyTargetPlayer`, the animate params, `LoyaltyLookTakeDigAbility` / `LoyaltyPutBackAbility` for the dig / put-back axes). Cost and any -X are paid from BOLAS's loyalty; it is Bolas's one activation per turn (the lender keeps its own); self-references mean Bolas (a borrowed Gideon +1 animates Bolas as a 5/5: the lender's animate P/T is carried as a layer-7b delta in `temp_power_bonus` / `temp_tough_bonus`, the Allosaurus Shepherd precedent). A bare bounds-checked index read sees a code as out of range, i.e. "not this effect" (fail closed). Only a walker with the param ever emits a code, so every other deck is byte-identical. |
+| Routes | on-board enumerator and cast-variant table both loop over `LoyaltyAbilityRefs` (own abilities, then each lender's, one lender per definition, in name order); the cast-variant table offers DS Bolas -8 on his cast turn and a cast Bolas borrowing an on-board walker's ability; site 9 (post-entry activation): the activation key carries `BorrowedLenderSetSig << 40`, so a lender entering mid-plan arms the searched continuation; the provider prune (`PlaneswalkersProvider::OffersLoyaltyTargetPlayer`) is keyed on the lender's definition and index; human play: the label names the source (`"Nicol Bolas, Dragon-God: Karn Liberated's +4: ..."`), as do the apply log, the plan summary and the viewer choose dialog. |
+| +1 `draw_then_opponents_exile_hand_or_permanent` | **implemented + unit-tested**. One real draw (`TrickDraw`), then each opponent head exiles a card of ITS choice (`ResolveEachOpponentExilesHandOrPermanent`): with the free-turn rule armed, the KIND the cleanup would shed (`opponentdeck::CleanupShedsLand`, refactored out of `CleanupShedIndex`), oldest hand card of that kind, else oldest permanent of that kind (creature tokens are not the nonland kind), else the cleanup's hand fallback, else any permanent; otherwise its oldest hand card, else its oldest permanent. Free-turn trait audit: IN for `DeckMayLockOpponent` and in `DeckLockNeedsLandStrip`'s touches list. |
+| -3 `destroy_target_creature_or_planeswalker` | **implemented + unit-tested**. Enumerated at every OPPONENT creature / planeswalker identity class (C1LoyaltyOptions; the cast-variant table too); own targets human play only (PROVISIONAL). One destroy event (indestructible stays). |
+| -8 `opponents_without_legend_creature_or_walker_lose` | **implemented + unit-tested**. Sets `won_by_effect` (the ONE win predicate every reader in both worlds uses), respects Abyssal Persecutor's lock (`PlayerCantWin`). 2HG: each head is checked, and one head losing is the team's loss (CR 810.8a). A legendary creature / planeswalker the opponent controls blocks it. |
+| Legend rule | applies (legendary supertype; the shared legend-rule path). |
+| Provider routing | `PlaneswalkersProvider` routing adds `has_other_walkers_loyalty_abilities`. |
+
+### Decisions taken (batch D)
+
+* **Encoding over a new Action field**: the lender rides `loyalty_ability` (see the table), so no key, signature or log needed a new member and none can forget it. Every reader that resolves an ability goes through `LoyaltyAbilityOf`; the other bounds-checked index reads fail closed (BlackDrain / Critter provider heuristics see a borrowed code as "not this effect", harmless: they key on effects this deck's lenders do not have).
+* **Lender presence is checked at activation** (`BorrowedLenderOnBattlefield`); activation and resolution are atomic in `ApplyLoyaltyAbility`, so an ability whose own effect removes the lender still finishes.
+* **Lenders**: every other planeswalker on the battlefield (any controller), one per definition (identity fold), in name order; another borrower lends nothing (its printed abilities are its own; the legend rule keeps one Bolas per controller).
+* **Borrowed Gideon +1 is not a cast variant**: on his cast turn Bolas is summoning sick, so animating him buys nothing that turn (it is offered on board from the next turn; the animate is a layer-7b delta, sound).
+* **Borrowed damage abilities** use the lender's definition for the event's source label ("Chandra Nalaar's +1"); nothing in this list reads the damage source's identity, so it is a log-only difference.
+* **Mana ceiling (B1 gap fixed here)**: the scan that disarms the mana ceiling now also counts Ral Zarek's `untap_own_mana_permanent` (it did not, so a plan that untaps a land with Ral +1 could be cut by the ceiling, a lossy prune). Moves play for this deck only.
+* **Free-turn trait audit** (`GoldFishRunner.cpp`): +1 IN (`DeckMayLockOpponent`'s loyalty list and `DeckLockNeedsLandStrip`'s touches list: it can strip an opponent permanent), -3 OUT (creatures / walkers only), -8 OUT (a win), the static adds nothing by itself (it lends abilities already audited).
+* **Whitelists NOT extended** (`kSafeLoyalty`, `kReachAuditedLoyaltyEffects` / params): fail closed per key, so the new param and the three effects are excluded automatically.
+
+### PROVISIONAL deferrals (batch D) -- USER sign-off owed
+
+* -3 against OUR OWN creatures / planeswalkers: human play only (the own-side rule of batches C1 / C2).
+
+### USER questions (batch D; the default taken in brackets)
+
+* +1's opponent choice: what does the passive opponent exile? [Free-turn rule armed: the kind the cleanup would shed, hand card first, then a permanent of that kind, creature tokens last. Otherwise: its oldest hand card, else its oldest permanent.]
+
+### Validation (batch D)
+
+* Release build rc 0 (2 jobs) at a67f558bd. `audit_card_costs.py` rc 0 (877 costs match Scryfall); `audit_card_fields.py --update` with a one-card `--cards` JSON (Bolas added to `scryfall_reference.json`, 1101 cards) + offline diff rc 0 (the only new divergence is the oracle text's bracket note); `audit_viewer_decisions.py decks/Planeswalkers/Planeswalkers.cod --no-sweep`: no new advisory (only the pre-existing Oko +1 `target`); `analyze_deck.py --coverage-only`: **34/34 `full`, nothing missing**.
+* Unit: `test_planeswalkers_batch_d.cpp` 11 cases / 259 assertions pass. They were run early from a mini runner (that TU + doctest main, linked against the freshly built `libmtg-core.a`) while the full `mtg-test` built; the full-suite result is below.
+* Scenario `planeswalkers_bolas_ds_minus8.json`: PASS (win T6: DS Bolas cast + -8 the same turn).
+* Root-menu probe (Bolas L4 + Gideon AoZ + Chandra Nalaar on board, `expect_menu` dump): 96 plans. Bolas offers his own +1 and every borrowed ability, labelled `"Nicol Bolas, Dragon-God: Gideon, Ally of Zendikar's +1: ..."`. Chandra's +1 keeps the target-player axis, the provider prunes the self target, and the idle pass "(nothing)" is present.
+* Sanity (d3 b20, seed 41, 1 thread, box lane 1 slot cap 8 GB): 5/5 finished games won (T5, T6 x2, T7 x2). Game gi 3 won T5 with **Bolas cast + -8** in real play. Probe stopped by me at ~11 min (gi 5 still running, single thread, pre-keep-table bottoming); per-game 44-250 s.
+
 ## Implementation batches (serial; one integrator at a time on this branch)
 
 * **A -- foundation:** DS entry loyalty; Interplanar Beacon; Oath of Nissa; Oath of Liliana; the shared
@@ -346,3 +386,4 @@ Register the new key in CardDatabase.cpp (~841, ~1982), LandAbilityClasses.h (Ma
 * 2026-12-24 Stage 1 coverage; Vivid lands committed (92517ee81).
 * 2026-12-24 Batch C1 (Karn Liberated, Kaya, Jace TMS, Liliana of the Veil) implemented + unit-tested (8ebe7811a, 98a239132, 87834b8f0 + ledger).
 * 2026-12-24 Batch C2 (Narset, Teferi; Chandra -X / Sorin -X / Vraska -3 / Elspeth -3 on the free-turn lens).
+* 2026-12-25 Batch D (Nicol Bolas, Dragon-God: borrowed abilities, +1 / -3 / -8) implemented + unit-tested (a67f558bd, 806758caa + ledger).
