@@ -25038,6 +25038,7 @@ inline bool CometStormDecodePin(const std::string& pin, std::vector<int>& out)
     }
     return !out.empty();
 }
+inline bool BurnPermanentTargetLegal(const GameState& s, int caster, const Permanent& p);   // defined below (integration)
 inline bool PerformMultiTargetXDamage(GameState& s, int controller, const CardDefinition& d, int damage,
                                       const std::string& pin)
 {
