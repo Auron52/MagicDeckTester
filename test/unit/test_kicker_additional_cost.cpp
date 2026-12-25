@@ -195,14 +195,16 @@ TEST_CASE("kicker: inert for every card without a kicker")
     // differs only in kicked_enters_with_plus_counters -- no target, so a `kicked=` naming the mode is complete.
     // Shattering Pulse (control decks P1a) is the sixth: its MANA BUYBACK {3} is modelled as a kicker face
     // (kicker_is_buyback); the face carries the same "FV<n>" destroy pin as the unkicked cast, so a `kicked=` naming
-    // the mode still leaves the target on the cast's own pin key.
+    // the mode still leaves the target on the cast's own pin key. Orim's Chant (control decks P11) is the seventh: its
+    // kicked face adds "creatures can't attack this turn" to the same player target (no new target), so a `kicked=`
+    // naming the mode is complete (census merged at the control-deck pre-merge).
     int with_kicker = 0;
     for (const auto& name : CardDatabase::Instance().AllNames())
     {
         const CardDefinition* d = CardDatabase::Instance().Lookup(name);
         if (d != nullptr && d->params.kicker_cost.has_value()) { ++with_kicker; }
     }
-    CHECK(with_kicker == 6);
+    CHECK(with_kicker == 7);
     CHECK(Def("Shattering Pulse").params.kicker_cost.has_value());
     CHECK(Def("Shattering Pulse").params.kicker_is_buyback);
     CHECK(Def("Cragplate Baloth").params.kicker_cost.has_value());
