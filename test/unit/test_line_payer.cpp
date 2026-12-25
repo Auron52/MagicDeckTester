@@ -469,6 +469,8 @@ TEST_CASE("Line payer memo: a repeated negative verdict equals the fresh one, a 
     const linepay::MemoCounts c5 = linepay::MemoCountsForTest();
     CHECK(c5.hits == c4.hits);
     CHECK(c5.stores > c4.stores);
+}
+
 // THE KNOWN REST OF A LINE AT A CAST THAT CANNOT RESTART (MTG_LINE_PAYER_ONECAST, LinePayProbe.h). The Remote Farm line
 // after Sol Ring has resolved (off the Seraph Sanctuary): Righteous Valkyrie {2}{W}, then Lightstall Inquisitor {W}, paid
 // in an apply that cannot restart (a one-cast plan's continuation, NivMizzetCombo s8600291 gi290's shape). The per-cast
