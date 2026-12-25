@@ -36269,10 +36269,40 @@ inline bool IsUpkeepSacTutor(const CardDefinition* d) { return d != nullptr && d
 // of the other side's Misfortunes) never triggers here.
 inline bool IsUpkeepCursePutter(const CardDefinition* d)
 { return d != nullptr && d->params.upkeep_put_curse_attached_same_player && d->params.enchant_player; }
+// ---- P17: THE OWN-UPKEEP TRIGGER SET (identification + the fan's liveness bound) -----------------------------------
+// A P17 trigger source the active player controls (never a duel projection of the other side's card, never a
+// definition-absent body). The triggers: Ivory Tower / Venser's Journal gains (upkeep_lifegain_per_hand_card), Land Tax
+// (upkeep_land_tax_basics), The One Ring's burden loss (upkeep_life_loss_per_burden); Well of Lost Dreams
+// (lifegain_pay_x_draw) is the watcher their gains trigger.
+inline bool P17OwnPermanent(const GameState& s, const Permanent& p)
+{
+    return p.controller_index == s.active_player_index && !p.def_absent
+        && p.card.m_number < GameState::kDuelProjectionBase;
+}
+// An UPPER bound on the decisions PerformP17UpkeepTriggers will put on the Defense of the Heart axis at the next upkeep
+// (a Land Tax pick per Land Tax, a Well X per gain per Well, one order choice per hand-reading trigger while a Well is
+// out), times the upkeep steps (Paradox Haze). Over-counting only opens a fan that learns width 1; 0 for every deck
+// without a P17 card (UpkeepSacTutorsOnBattlefield's caller already returned for a deck without the stamp).
+inline int P17UpkeepDecisionBound(const GameState& s)
+{
+    int taxes = 0, gains = 0, wells = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (!P17OwnPermanent(s, p)) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (d->params.upkeep_land_tax_basics > 0)        { ++taxes; }
+        if (d->params.upkeep_lifegain_per_hand_card > 0) { ++gains; }
+        if (d->params.lifegain_pay_x_draw)               { ++wells; }
+    }
+    if (taxes + gains == 0) { return 0; }
+    const int per_step = taxes + gains * wells + (wells > 0 ? taxes + gains : 0);
+    return per_step * (1 + ExtraUpkeepStepsFor(s, s.active_player_index));
+}
 inline int UpkeepSacTutorsOnBattlefield(const GameState& s)
 {
     if (!s.deck_has_sac_tutor) { return 0; }
-    int n = 0;
+    int n = P17UpkeepDecisionBound(s);   // P17 (0 for every deck without a P17 card)
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != s.active_player_index) { continue; }
@@ -36592,6 +36622,313 @@ inline void PerformUpkeepCursePuts(GameState& state, DothUpkeepCursor& cur)
     }
 }
 
+inline void CrossManaBoundary(GameState& state, int controller);   // defined below (P17 uses it)
+
+// ---- P17: OUR UPKEEP TRIGGERS AND THEIR SEARCHED ORDER (CR 603.3b; Blue Lifegain) -----------------------------------
+// The trigger set: Ivory Tower ("you gain X life, where X is the number of cards in your hand minus 4"), Venser's
+// Journal (X = cards in hand), Land Tax ("if an opponent controls more lands than you, you may search your library for up
+// to three basic land cards, reveal them, put them into your hand, then shuffle"), The One Ring ("you lose 1 life for
+// each burden counter"), and Well of Lost Dreams, whose "whenever you gain life, you may pay {X} ... draw X cards"
+// triggers on each gain event. All are "at the beginning of your upkeep": they trigger together and WE choose the order
+// they go on the stack (CR 603.3b). Each copy is its own trigger; each gain is its own life-gain EVENT.
+//
+// THE ORDER AXIS AND ITS FOLD. The hand-reading triggers (Land Tax, the gains) resolve in a canonical order -- Land Tax
+// first, then the gains by ascending hand offset (Journal before Tower) -- EXCEPT when a Well of Lost Dreams is on our
+// battlefield and two or more distinct trigger KINDS remain, where the order is SEARCHED. The fold is sound:
+//   * without a Well no gain changes the hand, the library or the mana, so the gains commute (an identity fold); Land
+//     Tax only GROWS the hand (every later gain reads more -- more life, the same cards) and its shuffle is read by no
+//     other upkeep trigger, and no gain changes the land counts its intervening if reads (a dominance fold);
+//   * copies of one kind are interchangeable (an identity fold), so the choice is "which KIND resolves next";
+//   * The One Ring's burden loss resolves LAST: a loss is read by none of these triggers and can only kill us earlier
+//     (CR 704.5a), so after every gain dominates (with a death guard for free).
+// WITH a Well, a gain's Well X draws cards (the next gain reads a bigger hand; Land Tax's shuffle changes what a Well
+// draws), so the order is a real decision: one "which kind next" choice per position, provider-ORDERED
+// (DecisionProvider::P17UpkeepOrderOptions), every order reachable (the decomposition keeps each menu <= 3 wide).
+//
+// EVERY DECISION IS SEARCHED on the Defense of the Heart upkeep axis (GameState::scripted_doth_put + its extension,
+// the ordinals continuing after the sac-tutors' and the Curse puts'), learned and fanned where the search crosses into
+// the upkeep (TurnSolver BoundaryFan) and consumed here in BOTH worlds (GameEngine::UpkeepTail and the rollout's
+// SimulateUpkeepAfterArrivals call PerformUpkeepSacTutor, which ends here): the order choice above, Land Tax's pick
+// (decline + every maximal pick of up to three basics, LandSearchPicksMemo; the decline keeps a known top: no search, no
+// shuffle), and Well's X per gain event (0..cap, cap = min(life gained, generic mana payable now, cards left in the
+// library); provider-ORDERED by DecisionProvider::WellDrawXOptions). A decision with ONE option takes no ordinal. An
+// ordinal the pin does not cover takes the menu's entry 0 -- the playout's pick beyond the horizon only (the census
+// counts any in-window uncovered resolution). Human play: the order is the `dig` prompt over one card per kind, Land
+// Tax the land search's own `tutor` prompts (with its decline), Well's X the `x_value` prompt (draw_target self).
+// "Search and fail to find" (a shuffle and nothing else) and a pick of FEWER than the maximal basics are not offered
+// (the land-search cluster's standing maximal-pick dominance) -- disclosed in Land Tax's oracle bracket.
+// Paradox Haze runs this whole set again in each additional upkeep step (PerformP17AdditionalUpkeepSteps).
+inline int P17GainKindKey(const CardParams& cp)
+{ return (cp.upkeep_lifegain_per_hand_card << 8) | (cp.upkeep_lifegain_hand_offset & 0xFF); }
+inline int P17RealHandSize(const Player& pl)
+{
+    int n = 0;
+    for (const Card& c : pl.hand) { if (!c.m_is_staged) { ++n; } }
+    return n;
+}
+// Lands `player` controls on the battlefield (the controller, not the owner). In 2HG the opposing team is one engine
+// player, so "an opponent controls more lands" reads that side's total.
+inline int P17LandsControlled(const GameState& s, int player)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield) { if (p.controller_index == player && p.card.IsLand()) { ++n; } }
+    return n;
+}
+inline bool P17LandTaxConditionHolds(const GameState& s, int me)
+{ return P17LandsControlled(s, 1 - me) > P17LandsControlled(s, me); }
+inline bool P17WellOnBattlefield(const GameState& s)
+{
+    for (const Permanent& p : s.battlefield)
+    {
+        if (!P17OwnPermanent(s, p)) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.lifegain_pay_x_draw) { return true; }
+    }
+    return false;
+}
+// One searched decision on the axis with `sz` >= 2 options: the rank to take (0 = the provider's first). Records the
+// menu size on the open probe (the fan learns it), feeds the census, and advances the ordinal.
+inline int P17AxisDecide(GameState& state, DothUpkeepCursor& cur, int sz)
+{
+    sz = std::min(sz, (cur.ord < kDothPinMaxOrd ? kDothPinRankMask : kDothExtRankMax) + 1);
+    NoteDothCover(cur.pin, cur.ord, &cur.ext);
+    if (cur.search_note != nullptr) { cur.search_note(state, cur.ord, cur.pin); }
+    if (cur.real_searched && DothCensusOn())
+    {
+        g_doth_real_resolutions.fetch_add(1, std::memory_order_relaxed);
+        if (!cur.Covered()) { g_doth_real_uncovered.fetch_add(1, std::memory_order_relaxed); }
+    }
+    DothProbeNote(cur.ord, sz);
+    const int rank = std::max(0, std::min(cur.Rank(), sz - 1));
+    ++cur.ord;
+    return rank;
+}
+// A provider REORDER of an int menu, sanitised: its legal entries once each in its order, then anything it dropped.
+inline std::vector<int> P17SanitizedOrder(const std::vector<int>& legal, const std::vector<int>& ordered)
+{
+    std::vector<int> out;
+    out.reserve(legal.size());
+    for (int v : ordered)
+    {
+        if (std::find(legal.begin(), legal.end(), v) != legal.end()
+            && std::find(out.begin(), out.end(), v) == out.end()) { out.push_back(v); }
+    }
+    for (int v : legal) { if (std::find(out.begin(), out.end(), v) == out.end()) { out.push_back(v); } }
+    return out;
+}
+// WELL OF LOST DREAMS: every Well we control triggers on one life-gain event of `gained` life (after replacement), each
+// resolving in battlefield order (identical Wells: an identity fold) with its own searched X. Sets `paid` when mana was
+// spent (the step's end clears the floating pool, CR 500.4).
+inline void P17ResolveWellTriggers(GameState& state, DothUpkeepCursor& cur, int gained, bool& paid)
+{
+    const int me = state.active_player_index;
+    std::vector<std::pair<int, std::string>> wells;   // (card number, name): the triggered copies
+    for (const Permanent& p : state.battlefield)
+    {
+        if (!P17OwnPermanent(state, p)) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.lifegain_pay_x_draw) { wells.emplace_back(p.card.m_number, p.card.m_name.str()); }
+    }
+    for (const auto& w : wells)
+    {
+        if (state.player_lost_on_draw) { return; }
+        const int limit = std::min(gained, static_cast<int>(state.players[static_cast<std::size_t>(me)].library.size()));
+        // The largest generic X payable now (payability is monotone in X): a binary search over probe payments.
+        int cap = 0;
+        if (limit > 0)
+        {
+            TapSpeculationScope _spec;   // probes: no play events from their payments
+            int lo = 0, hi = limit;
+            while (lo < hi)
+            {
+                const int mid = (lo + hi + 1) / 2;
+                GameState probe = state;
+                ManaCost c;
+                c.generic = mid;
+                if (TapForCostDirect(probe, c, /*for_creature=*/false)) { lo = mid; } else { hi = mid - 1; }
+            }
+            cap = lo;
+        }
+        if (cap <= 0) { continue; }   // X = 0 is the only option: no decision, no ordinal
+        std::vector<int> legal;
+        for (int x = cap; x >= 0; --x) { legal.push_back(x); }
+        std::vector<int> ordered = legal;
+        ResolveProvider(state).WellDrawXOptions(state, me, gained, ordered);
+        ordered = P17SanitizedOrder(legal, ordered);
+        const int rank = P17AxisDecide(state, cur, static_cast<int>(ordered.size()));
+        int x = ordered[static_cast<std::size_t>(rank)];
+        if (g_play_x_value_chooser != nullptr && !g_tap_speculating)
+        {
+            const int h = (*g_play_x_value_chooser)(state, me, w.second, /*target: self draws*/ 0, cap, x, 0);
+            if (h >= 0 && h <= cap) { x = h; }
+        }
+        if (x <= 0) { continue; }
+        ManaCost c;
+        c.generic = x;
+        if (!TapForCostDirect(state, c, /*for_creature=*/false)) { continue; }   // lockstep: cap was payable
+        paid = true;
+        TrickDraw(state, me, x);
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger", w.second + ": paid {" + std::to_string(x) + "}, drew "
+                          + std::to_string(x) + (x == 1 ? " card" : " cards"));
+        }
+    }
+}
+// One upkeep STEP's worth of the P17 triggers (see the block comment above). Called from the end of
+// PerformUpkeepSacTutor (the first step) and by PerformP17AdditionalUpkeepSteps (each additional step).
+inline void PerformP17UpkeepTriggers(GameState& state, DothUpkeepCursor& cur)
+{
+    if (!state.deck_has_sac_tutor) { return; }
+    const int me = state.active_player_index;
+    // The triggers of this step, snapshotted as they trigger (CR 603.2 / 603.3). Land Tax's intervening if is checked
+    // here (CR 603.4) and again on resolution.
+    struct Kind { int key = 0; int count = 0; int per = 0; int offset = 0; int basics = 0; Card rep; };
+    std::vector<Kind> kinds;    // the hand readers: Land Tax (key -basics) and the gain classes (key per << 8 | offset)
+    std::vector<int>  rings;    // our Rings' card numbers (the burden loss)
+    for (const Permanent& p : state.battlefield)
+    {
+        if (!P17OwnPermanent(state, p)) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        const CardParams& cp = d->params;
+        auto add = [&](int key, int per, int off, int basics)
+        {
+            for (Kind& k : kinds) { if (k.key == key) { ++k.count; return; } }
+            Kind k;
+            k.key = key; k.count = 1; k.per = per; k.offset = off; k.basics = basics; k.rep = p.card;
+            kinds.push_back(k);
+        };
+        if (cp.upkeep_land_tax_basics > 0 && P17LandTaxConditionHolds(state, me))
+        { add(-cp.upkeep_land_tax_basics, 0, 0, cp.upkeep_land_tax_basics); }
+        if (cp.upkeep_lifegain_per_hand_card > 0)
+        { add(P17GainKindKey(cp), cp.upkeep_lifegain_per_hand_card, cp.upkeep_lifegain_hand_offset, 0); }
+        if (cp.upkeep_life_loss_per_burden) { rings.push_back(p.card.m_number); }
+    }
+    if (kinds.empty() && rings.empty()) { return; }
+    // Canonical order: Land Tax kinds (negative keys) first, then the gains by ascending key (= ascending offset for one
+    // per-card rate: Journal before Tower).
+    std::sort(kinds.begin(), kinds.end(), [](const Kind& a, const Kind& b) { return a.key < b.key; });
+    bool paid = false;
+    Player& pl = state.players[static_cast<std::size_t>(me)];
+    for (;;)
+    {
+        if (state.player_lost_on_draw) { return; }
+        std::vector<int> live;   // kinds with a trigger left, canonical order (their keys)
+        for (const Kind& k : kinds) { if (k.count > 0) { live.push_back(k.key); } }
+        if (live.empty()) { break; }
+        int pick_key = live.front();
+        if (live.size() > 1 && P17WellOnBattlefield(state))
+        {
+            std::vector<int> ordered = live;
+            ResolveProvider(state).P17UpkeepOrderOptions(state, me, ordered);
+            ordered = P17SanitizedOrder(live, ordered);
+            pick_key = ordered[static_cast<std::size_t>(P17AxisDecide(state, cur, static_cast<int>(ordered.size())))];
+            if (g_play_dig_chooser != nullptr && !g_tap_speculating)
+            {
+                std::vector<Card> examined;
+                std::vector<int>  legal;
+                int heur = 0;
+                for (int key : ordered)
+                {
+                    for (const Kind& k : kinds)
+                    {
+                        if (k.key != key) { continue; }
+                        if (key == pick_key) { heur = static_cast<int>(examined.size()); }
+                        legal.push_back(static_cast<int>(examined.size()));
+                        examined.push_back(k.rep);
+                        break;
+                    }
+                }
+                const int h = (*g_play_dig_chooser)(state, me, "Upkeep trigger order (which resolves next)",
+                                                   examined, legal, heur);
+                if (h >= 0 && h < static_cast<int>(ordered.size())) { pick_key = ordered[static_cast<std::size_t>(h)]; }
+            }
+        }
+        Kind* kp = nullptr;
+        for (Kind& k : kinds) { if (k.key == pick_key) { kp = &k; break; } }
+        if (kp == nullptr) { break; }
+        --kp->count;
+        const std::string src = kp->rep.m_name.str();
+        if (kp->key < 0)
+        {
+            // LAND TAX: the intervening if again on resolution (CR 603.4) -- false = nothing, no shuffle.
+            if (!P17LandTaxConditionHolds(state, me)) { continue; }
+            LandSearchSpec spec;
+            spec.count      = kp->basics;
+            spec.basic_only = true;
+            spec.to_hand    = kp->basics;
+            spec.optional   = true;
+            const int n = std::min(static_cast<int>(LandSearchPicksMemo(state, me, spec).size()), kLandSearchPinMask);
+            int pin = kLandSearchPinMask;   // decline: no search, no shuffle (also: nothing to find)
+            if (n > 0)
+            {
+                const int rank = P17AxisDecide(state, cur, n + 1);   // the picks, then the decline
+                if (rank < n) { pin = rank; }
+            }
+            PerformLandSearch(state, me, spec, src, pin);
+        }
+        else
+        {
+            // IVORY TOWER / VENSER'S JOURNAL: X read on resolution from the real hand; X <= 0 is no event.
+            const int amount = kp->per * (P17RealHandSize(pl) - kp->offset);
+            if (amount <= 0) { continue; }
+            const int before = pl.life;
+            GainLife(state, me, amount);
+            const int gained = pl.life - before;   // after replacement (CR 614.1); 0 under a can't-gain lock
+            if (g_play_event_sink && !g_tap_speculating && gained > 0)
+            { EmitPlayEvent(state.turn_number, "trigger", src + ": gained " + std::to_string(gained) + " life"); }
+            if (gained > 0) { P17ResolveWellTriggers(state, cur, gained, paid); }
+        }
+    }
+    // THE ONE RING: the burden loss, last (see the fold above). Life LOSS, not damage (CR 119.3).
+    for (int num : rings)
+    {
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.card.m_number != num || p.controller_index != me) { continue; }
+            const int loss = std::max(0, p.charge_counters);
+            if (loss > 0)
+            {
+                pl.life -= loss;
+                if (g_play_event_sink && !g_tap_speculating)
+                {
+                    EmitPlayEvent(state.turn_number, "trigger", p.card.m_name.str() + ": lost " + std::to_string(loss)
+                                  + " life (burden)");
+                }
+            }
+            break;
+        }
+    }
+    // END OF THE STEP'S PAYMENTS (CR 500.4): Well's leftover mana cannot cross into the next step or the draw -- the
+    // echo payment's rule (UpkeepFloatClearEnabled), from the shared body so both worlds clear at the same point.
+    if (paid && UpkeepFloatClearEnabled()) { CrossManaBoundary(state, me); }
+}
+// PARADOX HAZE: "At the beginning of enchanted player's first upkeep each turn, that player gets an additional upkeep
+// step after this step." `extra` = ExtraUpkeepStepsFor(state, active) SNAPSHOTTED by the caller at the start of the first
+// upkeep (a Haze removed in response still grants its step, CR 113.7a; one cast later that turn adds none; the
+// additional steps never trigger a Haze -- not the first upkeep). Each additional step is its own step: the mana pool
+// empties first (CR 500.4), then the P17 trigger set triggers and resolves again, its decisions CONTINUING the first
+// step's ordinal stream on the same pin (`cur`, exported by PerformUpkeepSacTutor), so nothing in step 2 is unpinned.
+// SCOPE (disclosed in Paradox Haze's oracle bracket): only the P17 set re-triggers here. The other upkeep triggers --
+// suspend's time counters, the upkeep token makers, Defense of the Heart / Curse puts, Herald's Horn, Emeria, the Vial
+// charge, the upkeep tutor window -- run in the first step only (echo is correctly once: "since your last upkeep");
+// no deck combines Paradox Haze with any of them today. Called identically by GameEngine::UpkeepTail and the rollout's
+// SimulateUpkeepAfterArrivals, after the first step's triggers and tutor window, before the upkeep closes.
+inline void PerformP17AdditionalUpkeepSteps(GameState& state, int extra, DothUpkeepCursor& cur)
+{
+    for (int k = 0; k < extra; ++k)
+    {
+        if (state.player_lost_on_draw) { return; }
+        // A new step: the pool empties (CR 500.4) -- the shared upkeep-float rule's lever, as at every other upkeep clear.
+        if (UpkeepFloatClearEnabled()) { CrossManaBoundary(state, state.active_player_index); }
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "trigger", "Paradox Haze: an additional upkeep step"); }
+        PerformP17UpkeepTriggers(state, cur);
+    }
+}
+
+
 // Defense of the Heart: "At the beginning of your upkeep, if an opponent controls three or more
 // creatures, sacrifice this enchantment, search your library for up to two creature cards, put
 // those cards onto the battlefield, then shuffle." The intervening-if is checked here (trigger
@@ -36642,6 +36979,9 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
         {
             // P14: Curse of Misfortunes' searched puts take the ordinals after the sac-tutors' (same pin, same probe).
             PerformUpkeepCursePuts(state, cur);
+            // P17: our own upkeep trigger set (Ivory Tower / Venser's Journal / Land Tax / The One Ring, with Well of
+            // Lost Dreams' X) continues the same ordinal stream -- the first upkeep step.
+            PerformP17UpkeepTriggers(state, cur);
             if (cursor_out != nullptr) { *cursor_out = std::move(cur); }
             return;
         }
@@ -48700,6 +49040,20 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
                     // A whiff (or a decline) leaves the looked card on top, KNOWN (marked under the blind search only).
                     else if (gamesetup::BlindSearchSalt() >= 0) { ap.library.NoteKnownAt(0); }
                 }
+            }
+            else if (d->params.tap_draw_burden)
+            {
+                // P17 THE ONE RING: "{T}: Put a burden counter on The One Ring, then draw a card for each burden counter
+                // on The One Ring." The counter first (burden counters ride charge_counters, CardParams::
+                // tap_draw_burden), then that many draws through the shared trick draw (an empty library loses,
+                // CR 704.5b; each draw is an ordinary draw for every replacement / watcher). Both worlds resolve here.
+                const int burden = ++state.battlefield[static_cast<std::size_t>(idx)].charge_counters;
+                if (g_play_event_sink && !g_tap_speculating)
+                {
+                    EmitPlayEvent(state.turn_number, "ability", src_name + ": burden " + std::to_string(burden)
+                                  + ", draws " + std::to_string(burden));
+                }
+                TrickDraw(state, controller, burden);
             }
             else { TrickDraw(state, controller, std::max(1, d->params.tap_draw_count)); }
             // Troyan, Gutsy Explorer: "{U}, {T}: Draw a card, then discard a card." The discard is

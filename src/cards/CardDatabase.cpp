@@ -2542,6 +2542,14 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.curse_enchanted_player_creatures_humility  = params.value("curse_enchanted_player_creatures_humility", false);
     p.curse_enchanted_player_activation_lock     = params.value("curse_enchanted_player_activation_lock", false);
     p.extra_upkeep_steps_for_enchanted_player    = params.value("extra_upkeep_steps_for_enchanted_player", 0);
+    // P17: own-upkeep triggers (CardParams block beside extra_upkeep_steps_for_enchanted_player).
+    p.upkeep_lifegain_per_hand_card         = params.value("upkeep_lifegain_per_hand_card", 0);
+    p.upkeep_lifegain_hand_offset           = params.value("upkeep_lifegain_hand_offset", 0);
+    p.upkeep_land_tax_basics                = params.value("upkeep_land_tax_basics", 0);
+    p.upkeep_life_loss_per_burden           = params.value("upkeep_life_loss_per_burden", false);
+    p.tap_draw_burden                       = params.value("tap_draw_burden", false);
+    p.etb_cast_player_protection_everything = params.value("etb_cast_player_protection_everything", false);
+    p.lifegain_pay_x_draw                   = params.value("lifegain_pay_x_draw", false);
     p.aura_scale_kind           = params.value("aura_scale_kind", std::string());
     p.aura_scale_power          = params.value("aura_scale_power", 0);
     p.aura_scale_tough          = params.value("aura_scale_tough", 0);

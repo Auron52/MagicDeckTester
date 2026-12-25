@@ -89365,6 +89365,10 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     PerformUpkeepStorageHolds(state);
     // Triskaidekaphile's upkeep win (intervening if, CR 603.4) -- the SAME call as GameEngine::UpkeepTail's, same point.
     ResolveUpkeepWinExactHand(state);
+    // P17 PARADOX HAZE: the additional upkeep steps, snapshotted at the beginning of the first upkeep (lockstep twin of
+    // GameEngine::UpkeepTail's, same point); run after this step's tutor window below. 0 for every deck without a Haze.
+    const int p17_extra_steps = ExtraUpkeepStepsFor(state, state.active_player_index);
+    DothUpkeepCursor p17_cursor;   // the upkeep axis's pin + running ordinal, carried into the additional steps
     // Emeria, the Sky Ruin: its intervening if and legal targets are fixed as the beginning-of-upkeep
     // triggers go on the stack -- BEFORE any of the upkeep triggers below resolves (CR 603.3d / 603.4).
     // Lockstep twin at the top of GameEngine::UpkeepTail; empty for every deck without the card.
@@ -89422,7 +89426,7 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     PerformUpkeepCumulativeGifts(state);
     // Defense of the Heart: the searched put list the previous turn's plan pinned (or the fan's crossing stamped),
     // through the same function the executor's upkeep uses; consumes the pin whatever it finds.
-    PerformUpkeepSacTutor(state, &NoteDothUncoveredSearch);
+    PerformUpkeepSacTutor(state, &NoteDothUncoveredSearch, false, &p17_cursor);
     PerformUpkeepSlumber(state);   // Marit Lage's Slumber (lockstep twin in GameEngine's upkeep)
     // Emeria, the Sky Ruin (lockstep twin in GameEngine::UpkeepTail): consumes the searched pin the
     // previous turn's plan left on the state, against the snapshot taken before the upkeep tokens.
@@ -89541,6 +89545,13 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
             tutor_game.CastUpkeepTutor(state, options[static_cast<std::size_t>(pick)].first,
                                       options[static_cast<std::size_t>(pick)].second);
         }
+    }
+    // P17 PARADOX HAZE: each additional upkeep step (lockstep twin of GameEngine::UpkeepTail's, after the first step's
+    // tutor window). A no-op for every deck without a Haze.
+    if (p17_extra_steps > 0)
+    {
+        PerformP17AdditionalUpkeepSteps(state, p17_extra_steps, p17_cursor);
+        if (state.player_lost_on_draw) { return false; }
     }
     // The upkeep is over: its searched legend keep (Boars LK3) stops deciding (lockstep: the end of UpkeepTail).
     LegendKeepCloseUpkeep(state);

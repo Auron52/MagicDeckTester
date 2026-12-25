@@ -982,6 +982,12 @@ void GameEngine::UpkeepTail(GameState& state)
     PerformUpkeepStorageHolds(state);
     // Triskaidekaphile's upkeep win (intervening if, CR 603.4). Lockstep twin in SimulateEndAndStartNextTurn.
     ResolveUpkeepWinExactHand(state);
+    // P17 PARADOX HAZE: the additional upkeep steps this turn, SNAPSHOTTED at the beginning of the first upkeep (here:
+    // nothing before this point can attach or remove a Haze) and run at the end of this step
+    // (PerformP17AdditionalUpkeepSteps). 0 for every deck without a player Aura. Lockstep twin at the top of the
+    // rollout's SimulateUpkeepAfterArrivals.
+    const int p17_extra_steps = ExtraUpkeepStepsFor(state, state.active_player_index);
+    DothUpkeepCursor p17_cursor;   // the upkeep axis's pin + running ordinal, carried into the additional steps
 
     // Emeria, the Sky Ruin: its intervening if and legal targets are fixed as the beginning-of-upkeep
     // triggers go on the stack -- BEFORE any of the upkeep triggers below resolves (CR 603.3d / 603.4).
@@ -1038,7 +1044,7 @@ void GameEngine::UpkeepTail(GameState& state)
     // Defense of the Heart: resolves the searched put list the previous turn's plan pinned
     // (GameState::scripted_doth_put, MTG_DOTH_AXIS) through the same function the rollout uses, and
     // consumes the pin whatever it finds. The flag only feeds the MTG_DOTH_AXIS_STATS census.
-    PerformUpkeepSacTutor(state, nullptr, m_ai.SearchesTurnsForCensus());
+    PerformUpkeepSacTutor(state, nullptr, m_ai.SearchesTurnsForCensus(), &p17_cursor);
     PerformUpkeepSlumber(state);   // Marit Lage's Slumber (lockstep twin in SimulateEndAndStartNextTurn)
     // Emeria, the Sky Ruin's intervening-if return (consumes the previous turn's searched pin), against
     // the triggers and targets fixed at the top of this upkeep (emeria_snapshot). Lockstep twin in
@@ -1167,6 +1173,13 @@ void GameEngine::UpkeepTail(GameState& state)
     state.scripted_upkeep_tutor = -1;
 
     ResolveStack(state);
+    // P17 PARADOX HAZE: each additional upkeep step, after this step's triggers and its priority window (lockstep twin in
+    // the rollout's SimulateUpkeepAfterArrivals, after its tutor window). A no-op for every deck without a Haze.
+    if (p17_extra_steps > 0)
+    {
+        PerformP17AdditionalUpkeepSteps(state, p17_extra_steps, p17_cursor);   // nothing it does uses the stack
+        if (state.player_lost_on_draw) { return; }
+    }
     duelcensus::Note(state, duelcensus::Ev::Upkeep);   // WP-S0 census (logging only): the upkeep's priority point
     // S1: the upkeep's priority point after its triggers resolve and before the draw. Its menu remains empty until
     // the priority exchange is installed; the hook is null in goldfish, control, and rollout games.

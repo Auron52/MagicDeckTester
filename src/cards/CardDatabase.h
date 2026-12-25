@@ -3238,6 +3238,33 @@ struct CardParams
     // upkeep loop runs 1 + ExtraUpkeepStepsFor(state, active) steps (SpellEffects.h), snapshotted at the start of the
     // first upkeep. The value is the number of extra steps one copy grants (1).
     int  extra_upkeep_steps_for_enchanted_player = 0;
+    // ---- P17: OWN-UPKEEP TRIGGERS (Blue Lifegain; resolved by PerformP17UpkeepTriggers, SpellEffects.h, inside the
+    // shared upkeep pass in BOTH worlds, again in every additional upkeep step; their searched decisions ride the
+    // Defense of the Heart upkeep axis). Every default is 0/false: no existing card sets any of them.
+    // Ivory Tower (1 / 4) and Venser's Journal (1 / 0): "At the beginning of your upkeep, you gain X life, where X is
+    // [per x] (the number of cards in your hand minus OFFSET)" -- one life-gain EVENT per copy, X read on resolution
+    // from the real hand (staged cards excluded), X <= 0 = no event (CR 119.10).
+    int  upkeep_lifegain_per_hand_card = 0;
+    int  upkeep_lifegain_hand_offset   = 0;
+    // Land Tax: "At the beginning of your upkeep, if an opponent controls more lands than you, you may search your
+    // library for up to N basic land cards, reveal them, put them into your hand, then shuffle." N (3). A param of
+    // its own, NOT land_search_count: that key is read as a cast / ETB / fetch search by many provider heuristics.
+    int  upkeep_land_tax_basics = 0;
+    // The One Ring: "At the beginning of your upkeep, you lose 1 life for each burden counter on The One Ring."
+    // Burden counters ride Permanent::charge_counters (a per-kind counter field: proliferate adds one of each kind
+    // present, which is a burden counter on the Ring; the Vial charge loop is gated on upkeep_adds_charge).
+    bool upkeep_life_loss_per_burden = false;
+    // The One Ring: "{T}: Put a burden counter on The One Ring, then draw a card for each burden counter on The One
+    // Ring." Modifies the PermAbilityMode::TapDraw resolution of a tap_draw_cost source (cost {0}).
+    bool tap_draw_burden = false;
+    // The One Ring: "When The One Ring enters, if you cast it, you gain protection from everything until your next
+    // turn." Parsed; NOT modelled (no player-level protection exists; goldfish-inert -- nothing damages or targets us
+    // -- and the duel half is deferred, see the card's oracle bracket).
+    bool etb_cast_player_protection_everything = false;
+    // Well of Lost Dreams: "Whenever you gain life, you may pay {X}, where X is less than or equal to the amount of
+    // life you gained. If you do, draw X cards." Fired for the P17 upkeep gains (a searched X per event per Well);
+    // NOT for gains outside the upkeep yet (see the card's oracle bracket).
+    bool lifegain_pay_x_draw = false;
     // Lifelink grant (MODELED, per user 2026-07-22: life-total decks are coming). When true the enchanted
     // creature has lifelink -- combat damage it deals also gains its controller that much life (applied at
     // the combat sites). Daybreak Coronet, Armadillo Cloak ("deals damage -> gain that much life"), Spirit

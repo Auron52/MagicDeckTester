@@ -192,8 +192,9 @@ static void JsonBattlefield(std::ostream& os, const GameState& s, int controller
         if (dep)                { cs.push_back({ "depletion", "depletion", dep }); }
         if (p.charge_counters)
         { const bool mine = d && d->params.mana_counters_are_mining;
-          cs.push_back({ mine ? "mining" : "charge", mine ? "mining" : "charge",
-                         p.charge_counters }); }
+          const bool burden = d && d->params.tap_draw_burden;   // P17 The One Ring's burden counters ride charge_counters
+          const char* kind = burden ? "burden" : (mine ? "mining" : "charge");
+          cs.push_back({ kind, kind, p.charge_counters }); }
         if (p.verse_counters)   { cs.push_back({ "verse",     "verse",     p.verse_counters }); }
         if (p.storage_counters) { cs.push_back({ "storage",   "storage",   p.storage_counters }); }
         // Cumulative upkeep AGE counters (Varchild's War-Riders): the cost SCALES with this count
