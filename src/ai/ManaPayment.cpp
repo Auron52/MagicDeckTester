@@ -14781,8 +14781,7 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
     // THE SCALED-LAND FEED ROUTE (see ScaledLandRouteHold): the same hold-out, for a payment that leaves a scaled land
     // (Three Tree City) unable to fund the rest of the line.
     FedOverpayPick fed_pick;
-    if (t_pay_nest == 1 && !_ramp_route && haste_keep == 0 && afr_held == 0 && !manaoracle::t_float_only
-        && !linepay::RungsRetired())
+    if (t_pay_nest == 1 && !_ramp_route && haste_keep == 0 && afr_held == 0 && !manaoracle::t_float_only)
     { afr_held = ScaledLandRouteHold(state, cost_in, for_creature, available, honor_legacy_cco, &fed_pick); }
     const bool fed_over = fed_pick.num != 0;
     // THE PROVIDER'S HOLD-UP (see ProviderHoldUpHold): the same hold-out, for a cost the deck wants left payable.
@@ -19091,7 +19090,7 @@ static bool TapForCostSharedImpl(GameState& state, const ManaCost& cost_in, bool
     // human commit (and the viewer's declared-order walk) dropped Obliterator, while the same line pays in
     // autonomous play. Keep the human extension scoped to the deck that needs it: the global extension
     // moved a recorded Unpredictable Cyclone human line (s8_gi7) from a T5 win to a loss.
-    if (LineFloatTapFirstOn() && !linepay::RungsRetired()
+    if (LineFloatTapFirstOn()
         && (!HumanPlayActive() || std::strcmp(ResolveProvider(state).Name(), "BlackDrain") == 0))
     {
         int fk = 0;
