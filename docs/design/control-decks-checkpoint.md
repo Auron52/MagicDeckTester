@@ -448,3 +448,11 @@ Plan:
   transposition memo; `[duel-exch-census]`; 300-seed randomized unit test exchange vs SearchResponse). Expected
   movement: none (cap-2 identity argued, D gate is the check). D4 per-decider pricing wired but OFF until R5 (design
   question surfaced). Sizes hand-computed: Player 240, GameState 1944. R4 (split wire) + R5 (uncap) next, on top.
+- **wip/w3-trig done** (21d533405; merge AFTER w3-r3, which already built most of the in-process trigger window).
+  E28 Ward (src/core/Ward.h; settled at shared resolution sites; responder must prepay), E26 umbra in
+  DestroyRemoveTogether, PrioritySite::counterable + TriggerWindowKinds/TriggerMenu hooks (empty on base), split GAP
+  `trigger_window`; E27 already done on the base (test guard only). No small-set duel moves; ward/umbra decks
+  (Hydras, Pirates, Sea Creatures, Colossus Hammer, Soldiers, Auras, Bruna, Alchemist) move in wider duels.
+  **Integrator (soundness):** the ward "pay whenever able" fold is sound only when the cast itself is worth nothing --
+  restrict it to sides with no cast-matters effect (prowess, storm, magecraft, Archmage copy) and search pay/decline
+  otherwise. Viewer-audit inert classification of the ward params = USER OK (surfaced).
