@@ -3579,6 +3579,11 @@ public:
     static void ArmWildPairCensusForTest();
     // B6b: census kind 11 -- post-combat tails that carried a Wild Pair-deck event (must be 0; see SplitPostCombatTail).
     static long long WildPairDeferredTailEventsForTest();
+    // B6c (2d round-2 RISK 3b): the champion probe's identity skip (may any Wild Pair-deck event of `plan` offer a choice
+    // at this node?), and the probe-and-fan's running probe / skipped-probe counts (process-wide, monotone).
+    static bool WildPairPlanMayChooseForTest(const GameState& state, const Plan& plan);
+    static long long WildPairProbesForTest();
+    static long long WildPairProbesSkippedForTest();
     static std::vector<std::pair<int, int>> FaceUpBoundaryForTest(const GameState& state);
     // ...and its RESOLUTION node: a suspended tutor's search the real upkeep meets uncovered (a ripple free copy no
     // crossing could foresee) is searched at resolution, one copy per rank; returns the rank (-1 = one candidate).

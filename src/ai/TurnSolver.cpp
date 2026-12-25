@@ -1620,6 +1620,7 @@ enum Site
     kDeadCross,            // dead boundary-fan crossings: one unit per MTG_DEAD_CROSS_UNIT_W of one fan (DeadCrossMeter)
     kMainSetup,            // one real cumulative setup probe
     kMeterMainSetup,       // same probe on a host with only the decision meter
+    kChampProbe,           // the Wild Pair deck's champion probe-and-fan: one unit per probe (MTG_WILDPAIR_PROBE_CHARGE)
     kSiteCount
 };
 static constexpr int kFirstMeterOnly = kMeterRolloutStep;
@@ -1627,7 +1628,8 @@ static const char* kNames[kSiteCount] = {
     "rollout_step", "fs_main2", "fs_tranche", "fs_pre", "fs_bp_wave", "fs_group_wave",
     "greedy_fallback", "la_cand", "la_bp_wave", "la_group_wave", "esc_eval", "fs_bp_node",
     "fs_m2_wave", "greedy_walk", "equip_route", "putback_price", "enum_charge", "aa_route",
-    "meter_rollout_step", "meter_greedy_walk", "cache_hit", "rfx_fan", "plan_price", "dead_cross", "main_setup", "meter_main_setup"
+    "meter_rollout_step", "meter_greedy_walk", "cache_hit", "rfx_fan", "plan_price", "dead_cross", "main_setup", "meter_main_setup",
+    "champ_probe"
 };
 static std::atomic<long long> g_units[kSiteCount];
 }   // namespace unitsite
@@ -113124,10 +113126,45 @@ struct EtbcTwinInertCtx
 namespace wildpairfan
 {
 inline std::atomic<long long> g_probes{0}, g_leaves{0}, g_gaps{0};
+// B6c (2d round-2 RISK 3b): plans whose probe the identity skip below saved, and -- under the verify flag, which probes
+// them anyway -- skipped plans whose probe nonetheless found a choice (an unsound skip: must be 0).
+inline std::atomic<long long> g_skipped{0}, g_skip_unsound{0};
+// B6c (RISK 3a): the probe-fidelity verify's verdicts (ScriptedProphetsChampion / ConsumeChampionStreamPin, SpellEffects.h),
+// split by world: [0] the search's scored applies, [1] the executor's real resolution (g_real_resolution).
+inline std::atomic<long long> g_verify[2][5] = {};
+static void VerifyNote(int verdict)
+{
+    g_verify[g_real_resolution ? 1 : 0][std::clamp(verdict, 0, 4)].fetch_add(1, std::memory_order_relaxed);
+}
+// MTG_WILDPAIR_PROBE_VERIFY (DEFAULT OFF; a diagnostic): leaves carry the probe's view as a pin-list suffix (see
+// kChampionExpectMark) and skipped plans are probed anyway. It changes the leaves' plan keys (the suffix is folded with
+// the pins), never which options exist -- so play can differ only in tie order between otherwise-equal plans.
+static bool ProbeVerifyOn()
+{
+    static const bool v = EnvOn("MTG_WILDPAIR_PROBE_VERIFY");
+    return v;
+}
+// THE PROBE'S PRICE (2d round-2 RISK 3b, B6c; MTG_WILDPAIR_PROBE_CHARGE, DEFAULT ON, =0 = the uncharged B6a probes as a
+// measurement arm). Each probe applies a plan -- a candidate apply's worth of work, nested breakpoint solves aside (those
+// charge the same decision budget themselves) -- so it is billed ONE unit to the decision budget (site champ_probe), the
+// damage-reflection fans' shape (RfxFanChargeProbe). A pure RE-PRICING: at an unlimited budget DecisionBudget() is
+// nullptr and nothing is charged (the fan is exactly B6a's), and at a finite one the fan's output is unchanged -- what
+// moves is how much budget the rest of the decision has, so budgeted Wild Pair play moves (a play change, measured as
+// one). The fan polls RfxFanShouldStop every kRfxFanPollStride probes (the per-game stop and Overrun, whose work is
+// discarded anyway -- never the anytime Exhausted()), so a runaway fan is visible to the budget's backstops.
+static void ProbeCharge()
+{
+    static const bool on = EnvOn("MTG_WILDPAIR_PROBE_CHARGE", true);
+    if (!on) { return; }
+    SearchBudget* const d = TurnSolver::DecisionBudget();
+    if (d == nullptr) { if (cachecharge::t_rec != nullptr) { CacheChargeNoteNull(); } return; }
+    ConsumeAt(d, unitsite::kChampProbe);
+}
 }
 namespace champprobe
 {
-struct Opt { int ranks = 0; bool decline = false; };
+struct Opt { int ranks = 0; bool decline = false; int kind = 0; };
+inline int CodeOf(const Opt& o) { return ChampionExpectCode(o.kind, o.ranks, o.decline); }
 struct Rec
 {
     int want  = 0;          // the first unpinned ordinal (the plan's pin count)
@@ -113137,25 +113174,32 @@ struct Rec
     std::vector<Opt> seq;   // ordinals want, want + 1, ... in order
 };
 static thread_local Rec* t_rec = nullptr;
-static void Note(int ordinal, int ranks, bool decline)
+static void Note(int ordinal, int ranks, bool decline, int kind)
 {
     Rec* r = t_rec;
     if (r == nullptr || r->gap || g_apd_depth != r->depth || g_champion_scope_depth != r->scope
         || ordinal < r->want) { return; }
     if (ordinal != r->want + static_cast<int>(r->seq.size()))
     { r->gap = true; wildpairfan::g_gaps.fetch_add(1, std::memory_order_relaxed); return; }
-    r->seq.push_back(Opt{ ranks, decline });
+    r->seq.push_back(Opt{ ranks, decline, kind });
 }
-// Installs the probe; the no-greedy census hook is silenced (a probe's fronts are not resolutions of a searched frame).
+// Installs the probe; the no-greedy census hook and the verify hook are silenced (a probe's fronts are not resolutions
+// of a searched frame, and a nested continuation's verified pins inside a probe are not the scored apply).
 struct Scope
 {
     Rec* old_rec;
-    void (*old_probe)(int, int, bool);
+    void (*old_probe)(int, int, bool, int);
     void (*old_hook)(const GameState&, int, int);
+    void (*old_verify)(int);
     explicit Scope(Rec& r)
-        : old_rec(t_rec), old_probe(g_champion_stream_probe), old_hook(g_wildpair_unpinned_hook)
-    { t_rec = &r; g_champion_stream_probe = &Note; g_wildpair_unpinned_hook = nullptr; }
-    ~Scope() { t_rec = old_rec; g_champion_stream_probe = old_probe; g_wildpair_unpinned_hook = old_hook; }
+        : old_rec(t_rec), old_probe(g_champion_stream_probe), old_hook(g_wildpair_unpinned_hook),
+          old_verify(g_champion_expect_hook)
+    { t_rec = &r; g_champion_stream_probe = &Note; g_wildpair_unpinned_hook = nullptr; g_champion_expect_hook = nullptr; }
+    ~Scope()
+    {
+        t_rec = old_rec; g_champion_stream_probe = old_probe; g_wildpair_unpinned_hook = old_hook;
+        g_champion_expect_hook = old_verify;
+    }
     Scope(const Scope&) = delete;
     Scope& operator=(const Scope&) = delete;
 };
@@ -113179,6 +113223,60 @@ static bool WildPairProbePlan(const GameState& state, int me, const TurnSolver::
             if (state.deck_has_enter_dies_choice
                 && (d->params.etb_exile_target_permanent > 0 || d->params.etb_choose_card_type_protection)) { return true; }
             if (a.kind == Action::Kind::CastFromHand && wp_live > 0) { return true; }
+        }
+        if (state.deck_has_wild_pair && a.kind == Action::Kind::CastFromHand
+            && d->params.cast_creature_enter_tutor_same_total_pt) { ++wp_live; }
+        return false;
+    };
+    for (const Action& a : p.actions)
+    {
+        if (scan(a)) { return true; }
+        for (const Action& c : a.breakpoint_casts) { if (scan(c)) { return true; } }
+    }
+    for (const Action& a : p.breakpoint_actions) { if (scan(a)) { return true; } }
+    return false;
+}
+// THE PROBE'S IDENTITY SKIP (2d round-2 RISK 3b, B6c): may any Wild Pair-deck event of this plan offer a CHOICE? When
+// not, its probe finds only forced events, so the probe-and-fan adds no child and keeps the plan exactly as it is (the
+// B6a fan's output for it); skipping the probe changes nothing but the probe's cost. TRUE (probe) for an entering
+// Phyrexian Dreadnought / Ashen Rider / Serra's Emissary in the plan, and for a creature cast from hand while a Wild Pair
+// is live whose fetch could find something: a library creature name with the entrant's total (or an entrant with no
+// fixed printed power / toughness). FALSE only when every such cast's fetch has no candidate AT THIS NODE -- and then:
+//   (a) it has none at resolution either: within one plan the library only LOSES cards in this list (draws, fetches;
+//       Enlightened Tutor and Sterling Grove move a card within it) and the provider orders the fetch, never adds to it;
+//   (b) the entrant's total is its printed total (no lord, no enters-with counter; Rhonas pumps ANOTHER creature, and
+//       only after it entered -- census kind 8 counts any drift, MTG_WILDPAIR_AXIS_STATS);
+//   (c) with no fetch nothing can PUT a Dreadnought / Rider / Emissary, so no event of theirs can arise either.
+// (a) and (b) are facts of THIS list (the B6a RISK 9 caveat): a list that adds a library-adding effect, a lord or an
+// enters-with counter must re-check them; the verify flag (MTG_WILDPAIR_PROBE_VERIFY) probes skipped plans anyway and
+// counts a skip whose probe found a choice (skip-unsound, must be 0). Events inside a breakpoint continuation are that
+// continuation's own (RISK 2), so its drawn casts need no probe here; the recorded continuation casts are scanned anyway.
+static bool WildPairPlanMayChoose(const GameState& state, int me, const TurnSolver::Plan& p)
+{
+    int wp_live = state.deck_has_wild_pair ? WildPairCount(state, me) : 0;
+    std::vector<std::pair<int, bool>> memo;   // total -> has a candidate (one library walk per total)
+    auto has_candidate = [&](int total) -> bool
+    {
+        for (const auto& e : memo) { if (e.first == total) { return e.second; } }
+        const bool any = !WildPairCandidates(state, me, total).empty();
+        memo.emplace_back(total, any);
+        return any;
+    };
+    auto scan = [&](const Action& a) -> bool
+    {
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d == nullptr) { return true; }   // unknown: probe (conservative)
+        const bool entering = a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::ActivateVial;
+        if (entering && d->card.IsCreature())
+        {
+            if (state.deck_has_sac_power_etb && d->params.etb_sacrifice_unless_sac_total_power > 0) { return true; }
+            if (state.deck_has_enter_dies_choice
+                && (d->params.etb_exile_target_permanent > 0 || d->params.etb_choose_card_type_protection)) { return true; }
+            if (a.kind == Action::Kind::CastFromHand && wp_live > 0)
+            {
+                if (!d->card.m_power.has_value() || !d->card.m_toughness.has_value()) { return true; }
+                if (has_candidate(d->card.m_power.value() + d->card.m_toughness.value())) { return true; }
+            }
         }
         if (state.deck_has_wild_pair && a.kind == Action::Kind::CastFromHand
             && d->params.cast_creature_enter_tutor_same_total_pt) { ++wp_live; }
@@ -121699,12 +121797,27 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         && (champprobe::t_rec == nullptr || g_apd_depth >= champprobe::t_rec->depth))
     {
         const int me = state.active_player_index;
+        // B6c (RISK 3b): probe only a plan whose events may offer a choice (WildPairPlanMayChoose, the identity skip);
+        // the verify flag probes every plan that can raise an event and counts a skip that would have been unsound.
+        const bool wp_verify = wildpairfan::ProbeVerifyOn();
         auto wp_probe_plan = [&](const TurnSolver::Plan& p) -> bool
-        { return wp_events_deck && WildPairProbePlan(state, me, p); };
+        {
+            if (!wp_events_deck || !WildPairProbePlan(state, me, p)) { return false; }
+            return wp_verify || WildPairPlanMayChoose(state, me, p);
+        };
         bool wp_any = false;
         if (wp_events_deck)
         {
-            for (const TurnSolver::Plan& p : all) { if (p.champion_pins.empty() && wp_probe_plan(p)) { wp_any = true; break; } }
+            // The identity skip's count (census only; MTG_WILDPAIR_AXIS_STATS): a plan that can raise an event but
+            // provably offers no choice is not probed (RISK 3b). Counted here, where every plan is looked at.
+            const bool count_skips = g_wildpair_unpinned_hook != nullptr && !wp_verify;
+            for (const TurnSolver::Plan& p : all)
+            {
+                if (!p.champion_pins.empty()) { continue; }
+                if (wp_probe_plan(p)) { wp_any = true; if (!count_skips) { break; } }
+                else if (count_skips && WildPairProbePlan(state, me, p))
+                { wildpairfan::g_skipped.fetch_add(1, std::memory_order_relaxed); }
+            }
             if (!wp_any && pb_lazy != nullptr && pb_lazy->active)
             {
                 // A lazy fan's entries differ from their prototype only in a pin (PreparedActions rows: in actions too,
@@ -121731,12 +121844,28 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         // THE PROBE-AND-FAN (above). One probe per tree node: the probe of a node records the option counts of EVERY
         // ordinal from its first unpinned one on (each resolved at its front), so the node's leaf (fronts to the end) and
         // all its children come from that one apply.
-        auto champion_probe_fan = [&](const TurnSolver::Plan& root)
+        // B6c: every probe is charged to the decision budget (wildpairfan::ProbeCharge, RISK 3b) and the fan polls the
+        // budget's discard backstops every kRfxFanPollStride probes. Under the verify flag (RISK 3a) every leaf but the
+        // root carries the probes' view of ALL its ordinals as a pin suffix (`known`: the codes its ancestors' probes
+        // recorded for the ordinals before its own first unpinned one, then its own probe's), compared at every real
+        // apply of the leaf; and a plan the identity skip would have spared is probed and checked (skip-unsound).
+        // (The root -- the unpinned all-front leaf -- carries nothing: pinning it would change what the later base-only
+        // axes see. Its ordinals are verified through its children, whose suffixes start with the root's codes.)
+        // ARGUMENTS (RISK 3c): the probe calls ApplyPlanDirect with the default trailing arguments, the scored apply with
+        // the host's. They are identical in what resolves: out_breakpoint and the passive recorder are OUTPUT channels
+        // (what the apply did, for the executor and the canon audit); bp_capture / bp_resume split ONE apply at a
+        // breakpoint node into a prefix and its resumed children, the champion cursor riding the snapshot
+        // (BpPrefixSnap::pin_champion_cursor), so the same ordinals resolve in the same order; caller_line is a
+        // diagnostic. What CAN differ is the state those resolutions read -- above all the shared decision budget a
+        // nested breakpoint solve spends, which the probe consumes first -- and that is what the verify measures.
+        std::size_t champ_fan_probes = 0;
+        bool champ_fan_stop = false;
+        auto champion_probe_fan = [&](const TurnSolver::Plan& root, bool skippable)
         {
-            struct Node { TurnSolver::Plan plan; bool front; };
+            struct Node { TurnSolver::Plan plan; bool front; std::vector<int> known; };
             std::vector<Node> work;
-            work.push_back(Node{ root, true });
-            while (!work.empty())
+            work.push_back(Node{ root, true, {} });
+            while (!work.empty() && !champ_fan_stop)
             {
                 Node nd = std::move(work.back());
                 work.pop_back();
@@ -121744,6 +121873,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 rec.want  = static_cast<int>(nd.plan.champion_pins.size());
                 rec.depth = g_apd_depth + 1;            // the probe's own ApplyPlanDirect
                 rec.scope = g_champion_scope_depth + 1; // ...and the plan's own stream scope inside it
+                wildpairfan::ProbeCharge();
                 {
                     GameState copy = state;
                     RevealLogPause quiet;
@@ -121752,6 +121882,23 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 }
                 wildpairfan::g_probes.fetch_add(1, std::memory_order_relaxed);
                 const int n = static_cast<int>(rec.seq.size());
+                if (skippable)   // verify mode only: the identity skip said "no choice"
+                {
+                    bool any_choice = false;
+                    for (const champprobe::Opt& o : rec.seq)
+                    { if (o.ranks + (o.decline && o.ranks > 0 ? 1 : 0) > 1) { any_choice = true; break; } }
+                    if (any_choice) { wildpairfan::g_skip_unsound.fetch_add(1, std::memory_order_relaxed); }
+                    else { wildpairfan::g_skipped.fetch_add(1, std::memory_order_relaxed); }
+                    skippable = false;
+                }
+                if (++champ_fan_probes % kRfxFanPollStride == 0 && RfxFanShouldStop())
+                {
+                    // Discarded work (RfxFanShouldStop): keep what is already in the list; expand nothing further.
+                    champ_fan_stop = true;
+                    if (!nd.front) { nd.plan.champion_pins.insert(nd.plan.champion_pins.end(), static_cast<std::size_t>(n), 0);
+                                     extra.push_back(std::move(nd.plan)); }
+                    break;
+                }
                 // Children, pushed in reverse so they pop in (ordinal, option) order.
                 for (int j = n - 1; j >= 0; --j)
                 {
@@ -121760,18 +121907,30 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     std::vector<int> codes;
                     for (int r = 1; r < o.ranks; ++r) { codes.push_back(r); }
                     if (o.decline && o.ranks > 0) { codes.push_back(-2); }   // (front = rank 0)
+                    std::vector<int> known;
+                    if (wp_verify)
+                    {
+                        known = nd.known;
+                        for (int k = 0; k <= j; ++k) { known.push_back(champprobe::CodeOf(rec.seq[static_cast<std::size_t>(k)])); }
+                    }
                     for (auto it = codes.rbegin(); it != codes.rend(); ++it)
                     {
                         TurnSolver::Plan v = nd.plan;
                         v.champion_pins.insert(v.champion_pins.end(), static_cast<std::size_t>(j), 0);
                         v.champion_pins.push_back(*it);
-                        work.push_back(Node{ std::move(v), false });
+                        work.push_back(Node{ std::move(v), false, known });
                     }
                 }
                 if (nd.front) { continue; }   // the root itself: the all-front leaf, already in the list
                 // The node's leaf: explicit fronts for every later ordinal (0 is the front of each kind; a forced one
                 // reads any value alike).
                 nd.plan.champion_pins.insert(nd.plan.champion_pins.end(), static_cast<std::size_t>(n), 0);
+                if (wp_verify)
+                {
+                    nd.plan.champion_pins.push_back(kChampionExpectMark);
+                    nd.plan.champion_pins.insert(nd.plan.champion_pins.end(), nd.known.begin(), nd.known.end());
+                    for (const champprobe::Opt& o : rec.seq) { nd.plan.champion_pins.push_back(champprobe::CodeOf(o)); }
+                }
                 wildpairfan::g_leaves.fetch_add(1, std::memory_order_relaxed);
                 extra.push_back(std::move(nd.plan));
             }
@@ -121792,10 +121951,14 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     && a.tutor_target.str() == "Wanderwine Prophets") { ++entries; }
                 if (entering && d && d->card.IsCreature()) { ++added; }
             }
-            if (wp_any && wp_probe_plan(p))
+            if (wp_any && wp_events_deck && WildPairProbePlan(state, me, p))
             {
-                if (entries == 0) { champion_probe_fan(p); continue; }
-                if (g_wildpair_unpinned_hook != nullptr) { g_wildpair_unpinned_hook(state, entries, 9); }
+                const bool may_choose = WildPairPlanMayChoose(state, me, p);
+                if (may_choose || wp_verify)
+                {
+                    if (entries == 0) { champion_probe_fan(p, /*skippable=*/!may_choose); continue; }
+                    if (g_wildpair_unpinned_hook != nullptr) { g_wildpair_unpinned_hook(state, entries, 9); }
+                }
             }
             if (entries == 0) { continue; }
             const bool multiple_entries = entries > 1;
@@ -139781,9 +139944,27 @@ static void Note(const GameState& s, int width, int kind)
 }
 struct Installer
 {
-    Installer() { if (EnvOn("MTG_WILDPAIR_AXIS_STATS")) { g_wildpair_unpinned_hook = &Note; } }
+    Installer()
+    {
+        if (EnvOn("MTG_WILDPAIR_AXIS_STATS")) { g_wildpair_unpinned_hook = &Note; }
+        if (wildpairfan::ProbeVerifyOn()) { g_champion_expect_hook = &wildpairfan::VerifyNote; }   // B6c RISK 3a
+    }
     ~Installer()
     {
+        if (g_champion_expect_hook != nullptr)
+        {
+            using wildpairfan::g_verify;
+            std::fprintf(stderr, "[wildpair-axis] probe verify (MTG_WILDPAIR_PROBE_VERIFY): scored applies match=%lld "
+                                 "option-or-kind-mismatch=%lld (must be 0) extra-event=%lld (must be 0) short=%lld "
+                                 "(informational: a breakpoint-node partition apply stops early) skip-event-had-choice=%lld "
+                                 "(must be 0) | real resolution match=%lld option-or-kind-mismatch=%lld (must be 0) "
+                                 "extra-event=%lld (must be 0) short=%lld (must be 0) skip-event-had-choice=%lld (must be 0) | "
+                                 "probes-skipped=%lld skip-unsound=%lld (must be 0)\n",
+                         g_verify[0][0].load(), g_verify[0][1].load(), g_verify[0][2].load(), g_verify[0][3].load(),
+                         g_verify[0][4].load(), g_verify[1][0].load(), g_verify[1][1].load(), g_verify[1][2].load(),
+                         g_verify[1][3].load(), g_verify[1][4].load(), wildpairfan::g_skipped.load(),
+                         wildpairfan::g_skip_unsound.load());
+        }
         if (g_wildpair_unpinned_hook == nullptr) { return; }
         std::fprintf(stderr, "[wildpair-axis] fetch: searched-frame exhausted=%lld (must be 0) unlisted=%lld | "
                              "sacrifice-set: searched-frame exhausted=%lld (must be 0) unlisted=%lld | "
@@ -139798,6 +139979,7 @@ struct Installer
                              "sacrifice-menu-truncated=%lld (must be 0) deferred-tail-events=%lld (must be 0)\n",
                      wildpairfan::g_probes.load(), wildpairfan::g_leaves.load(), wildpairfan::g_gaps.load(),
                      g_unprobed.load(), g_total_drift.load(), g_menu_truncated.load(), g_tail_events.load());
+        std::fprintf(stderr, "[wildpair-axis] probe identity skip (B6c): probes-skipped=%lld\n", wildpairfan::g_skipped.load());
     }
 };
 static Installer s_installer;
@@ -139806,6 +139988,10 @@ long long TurnSolver::WildPairSearchedFrameExhaustedForTest(int which)
 { return wildpaircensus::g_exhausted[std::clamp(which, 0, 3)].load(); }
 void TurnSolver::ArmWildPairCensusForTest() { g_wildpair_unpinned_hook = &wildpaircensus::Note; }
 long long TurnSolver::WildPairDeferredTailEventsForTest() { return wildpaircensus::g_tail_events.load(); }
+bool TurnSolver::WildPairPlanMayChooseForTest(const GameState& state, const Plan& plan)
+{ return WildPairPlanMayChoose(state, state.active_player_index, plan); }
+long long TurnSolver::WildPairProbesForTest() { return wildpairfan::g_probes.load(); }
+long long TurnSolver::WildPairProbesSkippedForTest() { return wildpairfan::g_skipped.load(); }
 
 namespace nativepriorityfold
 {
@@ -167626,6 +167812,7 @@ static long long MtgTurnCensusFlag(int f)   // nodekind's non-exclusive plan fla
     X(u_dead_cross,       MTG_TURN_CENSUS_CV(unitsite::g_units[unitsite::kDeadCross]))            \
     X(u_main_setup,       MTG_TURN_CENSUS_CV(unitsite::g_units[unitsite::kMainSetup]))            \
     X(u_meter_main_setup, MTG_TURN_CENSUS_CV(unitsite::g_units[unitsite::kMeterMainSetup]))       \
+    X(u_champ_probe,      MTG_TURN_CENSUS_CV(unitsite::g_units[unitsite::kChampProbe]))           \
     /* ---- BRANCHING: how many lines were built, scored and paid for. ---- */                    \
     X(cand_scored,        MTG_TURN_CENSUS_CV(g_cand_scored))                                      \
     /* ---- THE ENUMERATION WALK: the space, and the FUNNEL that trims it. ----                   \

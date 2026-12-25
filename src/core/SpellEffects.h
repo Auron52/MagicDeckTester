@@ -16874,15 +16874,73 @@ inline thread_local std::vector<int> g_prophets_active_champion_entries;
 // How many ScriptedProphetsChampion scopes are open (B6a): the champion probe accepts only ordinals of the plan's OWN
 // scope, never a nested scope's (a rollout or continuation inside the probed apply restarts the cursor at 0).
 inline thread_local int g_champion_scope_depth = 0;
+// THE PROBE-FIDELITY VERIFY (Wild Pair 2d round-2 RISK 3a, B6c; MTG_WILDPAIR_PROBE_VERIFY, DEFAULT OFF, a diagnostic).
+// The champion probe-and-fan (TurnSolver.cpp) sizes every event of a plan off ONE probe apply; the scored apply and the
+// executor's real resolution can differ from it (the shared decision budget a nested breakpoint solve reads, a different
+// continuation). A real resolution with MORE options than the probe saw would hide the extra ones silently (a lossy cut
+// the "exhausted" census cannot see), and one with fewer clamps. Under the verify flag the fan appends the probe's view
+// to each leaf's pin list as a SUFFIX -- [pins] [kChampionExpectMark] [one ChampionExpectCode per ordinal] -- or, for a
+// plan whose probe was skipped as provably choiceless, [kChampionExpectMark] [kChampionExpectAllForced]. This scope
+// installs only the prefix as the stream (a copy it owns, so every reader and every pin-context key sees exactly what
+// it sees without the flag) and the suffix as the expectation; ConsumeChampionStreamPin compares each real event with
+// it and reports to g_champion_expect_hook: 0 match, 1 option-count or kind mismatch, 2 an event past the expected
+// sequence, 3 the scope closed before the expected sequence ended, 4 a skipped plan's event had a choice. Every
+// verdict but 0 must read 0 (the [wildpair-axis] verify line). Without the flag no list carries the mark: nothing here
+// runs beyond one empty() test.
+inline constexpr int kChampionExpectMark      = -0x40000000;
+inline constexpr int kChampionExpectAllForced = -0x3FFFFFFF;
+// kind: 1 the Wild Pair fetch, 2 Phyrexian Dreadnought's sacrifice set, 3 Ashen Rider's target, 4 Serra's Emissary's
+// type (0 = a caller that does not say, e.g. a unit test).
+inline int ChampionExpectCode(int kind, int ranks, bool decline)
+{
+    return ((kind << 20) + std::clamp(ranks, 0, (1 << 20) - 1)) * 2 + (decline ? 1 : 0);
+}
+inline thread_local const std::vector<int>* g_champion_expect = nullptr;   // the codes (after the mark)
+inline thread_local bool g_champion_expect_all_forced = false;
+inline thread_local void (*g_champion_expect_hook)(int verdict) = nullptr;
 struct ScriptedProphetsChampion
 {
     const std::vector<int>* saved;
     int saved_cursor;
+    const std::vector<int>* saved_expect;
+    bool saved_all_forced;
+    std::vector<int> prefix;   // verify mode only (see above): the pins before the mark
+    std::vector<int> expect;   // ...and the codes after it
+    bool verifying = false;
     explicit ScriptedProphetsChampion(const std::vector<int>& pins)
-        : saved(g_prophets_champion_pins), saved_cursor(g_prophets_champion_cursor)
-    { g_prophets_champion_pins = pins.empty() ? nullptr : &pins; g_prophets_champion_cursor = 0; ++g_champion_scope_depth; }
+        : saved(g_prophets_champion_pins), saved_cursor(g_prophets_champion_cursor),
+          saved_expect(g_champion_expect), saved_all_forced(g_champion_expect_all_forced)
+    {
+        const std::vector<int>* use = &pins;
+        g_champion_expect = nullptr;
+        g_champion_expect_all_forced = false;
+        if (!pins.empty())
+        {
+            const auto mark = std::find(pins.begin(), pins.end(), kChampionExpectMark);
+            if (mark != pins.end())
+            {
+                prefix.assign(pins.begin(), mark);
+                expect.assign(mark + 1, pins.end());
+                verifying = true;
+                if (expect.size() == 1 && expect.front() == kChampionExpectAllForced) { g_champion_expect_all_forced = true; }
+                else { g_champion_expect = &expect; }
+                use = &prefix;
+            }
+        }
+        g_prophets_champion_pins = use->empty() ? nullptr : use;
+        g_prophets_champion_cursor = 0;
+        ++g_champion_scope_depth;
+    }
     ~ScriptedProphetsChampion()
-    { g_prophets_champion_pins = saved; g_prophets_champion_cursor = saved_cursor; --g_champion_scope_depth; }
+    {
+        if (verifying && g_champion_expect == &expect && g_champion_expect_hook != nullptr
+            && g_prophets_champion_cursor < static_cast<int>(expect.size()))
+        { g_champion_expect_hook(3); }
+        g_prophets_champion_pins = saved; g_prophets_champion_cursor = saved_cursor; --g_champion_scope_depth;
+        g_champion_expect = saved_expect; g_champion_expect_all_forced = saved_all_forced;
+    }
+    ScriptedProphetsChampion(const ScriptedProphetsChampion&) = delete;
+    ScriptedProphetsChampion& operator=(const ScriptedProphetsChampion&) = delete;
 };
 inline int ConsumeProphetsChampionPin()
 {
@@ -16900,12 +16958,28 @@ inline int ConsumeProphetsChampionPin()
 // THE PROBE (TurnSolver.cpp AppendSubdecisionAxes, the champion probe-and-fan): while installed it is told every
 // ordinal's real option count, so the axis fans exactly the options each event really has, conditioned on the choices
 // pinned before it -- no up-front width, no product over over-counted events. Null = off (every build, every other deck).
-inline thread_local void (*g_champion_stream_probe)(int ordinal, int ranks, bool decline) = nullptr;
-inline int ConsumeChampionStreamPin(int ranks, bool decline, bool& exhausted)
+// `kind` (B6c): which of the four events this is (ChampionExpectCode); the probe records it and the verify compares it, so
+// a real resolution that reaches a DIFFERENT event at an ordinal is caught even when the option counts agree.
+inline thread_local void (*g_champion_stream_probe)(int ordinal, int ranks, bool decline, int kind) = nullptr;
+inline int ConsumeChampionStreamPin(int ranks, bool decline, bool& exhausted, int kind = 0)
 {
     const std::vector<int>* pins = g_prophets_champion_pins;
     const int ordinal = g_prophets_champion_cursor++;
-    if (g_champion_stream_probe != nullptr) { g_champion_stream_probe(ordinal, std::max(0, ranks), decline); }
+    if (g_champion_stream_probe != nullptr) { g_champion_stream_probe(ordinal, std::max(0, ranks), decline, kind); }
+    if (g_champion_expect_hook != nullptr)   // the probe-fidelity verify (above); off unless MTG_WILDPAIR_PROBE_VERIFY
+    {
+        const int r = std::max(0, ranks);
+        if (g_champion_expect_all_forced) { g_champion_expect_hook(r + (decline && r > 0 ? 1 : 0) > 1 ? 4 : 0); }
+        else if (g_champion_expect != nullptr)
+        {
+            if (ordinal >= static_cast<int>(g_champion_expect->size())) { g_champion_expect_hook(2); }
+            else
+            {
+                g_champion_expect_hook((*g_champion_expect)[static_cast<std::size_t>(ordinal)]
+                                       == ChampionExpectCode(kind, r, decline) ? 0 : 1);
+            }
+        }
+    }
     exhausted = pins != nullptr && ordinal >= static_cast<int>(pins->size());
     if (pins != nullptr && !exhausted) { return (*pins)[static_cast<std::size_t>(ordinal)]; }
     return -1;
@@ -26375,7 +26449,7 @@ inline void ResolveWildPairTriggers(GameState& state, int controller, int entran
         if (const std::optional<int> now = WildPairEntrantTotal(state, entrant_number)) { lki = *now; }
         const std::vector<std::string> uniq = WildPairCandidates(state, controller, lki);
         bool exhausted = false;
-        const int pin = ConsumeChampionStreamPin(static_cast<int>(uniq.size()), !uniq.empty(), exhausted);
+        const int pin = ConsumeChampionStreamPin(static_cast<int>(uniq.size()), !uniq.empty(), exhausted, /*kind=*/1);
         auto declined = [&]()
         {
             if (g_play_event_sink && !g_tap_speculating)
@@ -67795,7 +67869,7 @@ inline void ResolveSacUnlessTotalPowerEtb(GameState& state, int controller, int 
     }
     bool exhausted = false;
     // Options: every menu rank plus "sacrifice it" (-2) -- or none when the menu is empty (the sacrifice is forced).
-    const int pin = ConsumeChampionStreamPin(static_cast<int>(menu.size()), !menu.empty(), exhausted);
+    const int pin = ConsumeChampionStreamPin(static_cast<int>(menu.size()), !menu.empty(), exhausted, /*kind=*/2);
     int choice = -1;   // -1 = sacrifice it
     if (!menu.empty())
     {
@@ -71434,7 +71508,7 @@ inline void FireExileTargetPermanentTrigger(GameState& state, int controller, co
     const int ranks = CastTriggerTargetFixedPickLive(state, false) ? std::min<int>(1, static_cast<int>(classes.size()))
                                                                    : static_cast<int>(classes.size());
     bool exhausted = false;
-    const int pin = ConsumeChampionStreamPin(ranks, /*decline=*/false, exhausted);
+    const int pin = ConsumeChampionStreamPin(ranks, /*decline=*/false, exhausted, /*kind=*/3);
     if (pin == -1 && ranks > 1 && g_wildpair_unpinned_hook != nullptr && g_play_loyalty_chooser == nullptr)
     { g_wildpair_unpinned_hook(state, ranks, exhausted ? 4 : 5); }
     const int rank = pin >= 0 ? pin : 0;
@@ -71488,7 +71562,7 @@ inline int ChooseCardTypeProtection(GameState& state, int controller, const Card
 {
     const std::vector<int> menu = CardTypeProtectionMenu(state, controller);
     bool exhausted = false;
-    const int pin = ConsumeChampionStreamPin(static_cast<int>(menu.size()), /*decline=*/false, exhausted);
+    const int pin = ConsumeChampionStreamPin(static_cast<int>(menu.size()), /*decline=*/false, exhausted, /*kind=*/4);
     if (pin == -1 && menu.size() > 1 && g_wildpair_unpinned_hook != nullptr && g_play_card_type_chooser == nullptr)
     { g_wildpair_unpinned_hook(state, static_cast<int>(menu.size()), exhausted ? 6 : 7); }
     const int r = std::clamp(pin >= 0 ? pin : 0, 0, static_cast<int>(menu.size()) - 1);
