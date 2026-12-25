@@ -89086,6 +89086,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     state.opponent_searched_library_this_turn = false;
     state.players_cant_gain_life_this_turn = false;
     state.damage_cant_be_prevented_this_turn = false;
+    state.turn_player_locks = 0;             // P3: Everybody Lives!'s this-turn locks (lockstep w/ GameEngine::UntapStep)
     state.noncreature_cast_lock = false;     // Ranger-Captain's lock (WP10d; lockstep w/ GameEngine::UntapStep)
     state.creature_died_this_turn = false;   // morbid resets each turn (lockstep w/ GameEngine::UntapStep)
     state.permanent_left_under_control_this_turn = false;
@@ -117032,6 +117033,8 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         Fold(k, 0x474F44534000ull + (state.ephara_creature_entered_last_turn ? 1ull : 0ull));
     }
     if (state.players_cant_gain_life_this_turn) { Fold(k, 0x5C011); }
+    // P3: Everybody Lives!'s this-turn locks (GameState::turn_player_locks): folded only when set.
+    if (state.turn_player_locks != 0) { Fold(k, 0x5C0140 + static_cast<uint64_t>(state.turn_player_locks)); }
     // Screaming Nemesis's rest-of-game lock (GameState::cant_gain_life_rest_of_game_mask): folded only
     // when set, like the turn-scoped lock above -> every other deck keeps its exact prior key.
     if (state.cant_gain_life_rest_of_game_mask != 0)

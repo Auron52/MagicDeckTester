@@ -719,6 +719,9 @@ static_assert(sizeof(Player) == 216,
 // control game. Not folded.
 // +40 bytes (2026-12-22, duel suspended burn): target ranks, their consumed cursor, and alignment. Unconsumed
 // ranks are future determining and folded in Build(); consumed ranks expire at this upkeep.
+// P3 (2026-12-25, control decks): GameState::turn_player_locks, one byte of this-turn locks (Everybody Lives!), folded
+// in Build() when nonzero. WRITTEN WITHOUT A BUILD: if it landed in padding the number below is unchanged; otherwise
+// it moved by 8 -- the integrator measures and updates it.
 static_assert(sizeof(GameState) == 1896,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
@@ -1030,6 +1033,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     fold(s.on_the_play ? 1u : 0u);
     fold(s.opponent_lost_life_this_turn ? 1u : 0u);
     if (s.players_cant_gain_life_this_turn) { fold(0x5C011u); }
+    // P3: Everybody Lives!'s this-turn locks (can't lose life / lose / win, player hexproof). Only when set.
+    if (s.turn_player_locks != 0) { fold(0x5C0140u + static_cast<std::uint64_t>(s.turn_player_locks)); }
     // Screaming Nemesis's rest-of-game lock: monotone and future-determining (one state can gain life
     // for the rest of the game, the other cannot). Folded only when set -> byte-identical elsewhere.
     if (s.cant_gain_life_rest_of_game_mask != 0)
