@@ -719,7 +719,11 @@ static_assert(sizeof(Player) == 216,
 // control game. Not folded.
 // +40 bytes (2026-12-22, duel suspended burn): target ranks, their consumed cursor, and alignment. Unconsumed
 // ranks are future determining and folded in Build(); consumed ranks expire at this upkeep.
-static_assert(sizeof(GameState) == 1896,   // control-injection lock bytes (Zombies marker and deck constants before)
+// +24 bytes (2026-12-25, P17 -- ESTIMATED, NOT MEASURED: the write-ahead batch was not compiled; the integrator
+// measures with gdb ptype /o and corrects this number): GameState::scripted_doth_put_ext, a std::vector<uint8_t>
+// beside scripted_suspend_burn_cursor. FUTURE-DETERMINING (the Defense of the Heart axis's ordinals past the
+// fourth): FOLDED in Build() value-gated (non-empty only), so every existing deck keeps its exact key.
+static_assert(sizeof(GameState) == 1920,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1218,6 +1222,12 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     // consumed at the NEXT upkeep -- value-gated with its own domain tag so every deck without the card keeps its key.
     if (s.scripted_doth_put >= 0)
     { fold(0xD0E700000000ull + static_cast<std::uint64_t>(s.scripted_doth_put)); }
+    // ...and its extension past the fourth ordinal (P17; empty -- not folded -- for every pin of <= 4 ordinals).
+    if (!s.scripted_doth_put_ext.empty())
+    {
+        fold(0xD0E7E0000000ull + s.scripted_doth_put_ext.size());
+        for (std::uint8_t r : s.scripted_doth_put_ext) { fold(static_cast<std::uint64_t>(r) + 1); }
+    }
     if (s.scripted_upkeep_tutor >= 0)
     { fold(0x555054555400ull + static_cast<std::uint64_t>(s.scripted_upkeep_tutor)); }
     // Herald's Horn's take/leave mask (Boars I1): the same set-at-apply, consumed-at-next-upkeep class.

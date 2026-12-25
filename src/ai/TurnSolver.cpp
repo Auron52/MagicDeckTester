@@ -1777,7 +1777,7 @@ inline void Record(const GameState& s, const TurnSolver::Plan& first, const Turn
     pl("boundarydredge", first.next_draw_dredge_pins != dup.next_draw_dredge_pins);
     pl("demontrig", first.demon_trigger_choice != dup.demon_trigger_choice);
     pl("echo", first.echo_choice != dup.echo_choice);
-    pl("doth", first.doth_put_choice != dup.doth_put_choice);
+    pl("doth", first.doth_put_choice != dup.doth_put_choice || first.doth_put_ext != dup.doth_put_ext);
     pl("eotfu", first.eot_face_up_choice != dup.eot_face_up_choice);
     pl("xland", first.crossing_land_choice != dup.crossing_land_choice);
     pl("atkrel", first.atk_dork_release != dup.atk_dork_release);
@@ -32984,6 +32984,8 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
     if (p.echo_choice >= 0) { fold(0x4543484Full); fold(static_cast<uint64_t>(p.echo_choice)); }   // "ECHO"
     // The searched Defense of the Heart put list (next upkeep): the same must-fold, value-gated rule.
     if (p.doth_put_choice >= 0) { fold(0x444F5448ull); fold(static_cast<uint64_t>(p.doth_put_choice)); }   // "DOTH"
+    if (!p.doth_put_ext.empty())   // P17: the extension past the fourth ordinal (empty for every existing deck)
+    { fold(0x444F5445ull); fold(p.doth_put_ext.size()); for (std::uint8_t r : p.doth_put_ext) { fold(static_cast<uint64_t>(r) + 1); } }
     // Searched land-drop TIMING and the landfall-target policy (2026-10-15). MUST-FOLD, the fling /
     // Tectonic rule below: "land before the casts" and "land after the casts" are different plans
     // (and so are two target ranks), and a fingerprint that cannot tell them apart re-steals the
@@ -33437,7 +33439,7 @@ static bool IsApplyEmptyPlan(const TurnSolver::Plan& p)
         && p.next_draw_dredge_choice == -1 && p.next_draw_dredge_pins.empty()
         && p.next_klothys_choice == -1 && p.next_keranos_choice == -1
         && p.eot_face_up_choice == -1 && p.crossing_land_choice == -1
-        && p.echo_choice == -1 && p.doth_put_choice == -1
+        && p.echo_choice == -1 && p.doth_put_choice == -1 && p.doth_put_ext.empty()
         && p.fling_victim_choice == -1 && p.tectonic_mode_choice == -1
         && p.tectonic_keep_choice == -1
         && p.bruna_gather_choice == -1 && p.combat_aura_swap_choice == -1
@@ -34576,6 +34578,11 @@ inline std::uint64_t PlanH(const TurnSolver::Plan& p, int ax)
     if (p.echo_choice >= 0) { h = Mix(h, 0xEC40ull + static_cast<std::uint64_t>(p.echo_choice)); }   // value-gated
     if (p.doth_put_choice >= 0)
     { h = Mix(h, 0xD0E70000ull + static_cast<std::uint64_t>(p.doth_put_choice)); }   // value-gated
+    if (!p.doth_put_ext.empty())   // P17: the extension (value-gated: empty for every existing deck)
+    {
+        h = Mix(h, 0xD0E7E000ull + p.doth_put_ext.size());
+        for (std::uint8_t r : p.doth_put_ext) { h = Mix(h, static_cast<std::uint64_t>(r) + 1); }
+    }
     for (int x : p.sac_pins) { h = Mix(h, static_cast<std::uint64_t>(x + 7)); }
     for (int x : p.dredge_pins) { h = Mix(h, 0xD0ED6Eull + static_cast<std::uint64_t>(x)); }
     for (int x : p.keranos_targets) { h = Mix(h, 0x4B455241ull + static_cast<std::uint64_t>(x)); }
@@ -66068,6 +66075,7 @@ namespace solvememo
             || a.demon_trigger_choice != b.demon_trigger_choice
             || a.echo_choice != b.echo_choice
             || a.doth_put_choice != b.doth_put_choice
+            || a.doth_put_ext != b.doth_put_ext
             || a.saga_ch1_choice != b.saga_ch1_choice
             || a.land_slot != b.land_slot
             || a.land_from_top != b.land_from_top
@@ -112032,7 +112040,8 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     return plans;
 }
 
-static constexpr std::size_t kPlanDomAssertedSize = 848;   // +24: Plan::call_tera_choices (Call-created Terastodon triggers, keyed below); earlier changes documented in git history.
+static constexpr std::size_t kPlanDomAssertedSize = 872;   // +24 (P17, ESTIMATED -- not compiled): Plan::doth_put_ext.
+// (was 848)   // +24: Plan::call_tera_choices (Call-created Terastodon triggers, keyed below); earlier changes documented in git history.
 // Recheck after integrating Boars axes with dynamic Mihail choices.
 // ---- PLAN-LEVEL SUBSET DOMINANCE CENSUS (MTG_PLANDOM_CENSUS, default OFF) ----------------------
 //
@@ -112232,6 +112241,8 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
             add(pl.demon_trigger_choice);   // Shadowborn's demon triggers: in padding, so the size pin cannot catch it
             add(pl.echo_choice);   // the searched echo pin: in padding, so the size pin cannot catch it
             add(pl.doth_put_choice);   // the searched DotH put list: in padding, so the size pin cannot catch it
+            add(static_cast<long long>(pl.doth_put_ext.size()));   // P17: its extension
+            for (std::uint8_t r : pl.doth_put_ext) { add(static_cast<long long>(r)); }
             add(pl.land_slot); add(pl.landfall_target_choice); add(pl.combat_landfall_target_choice);
             add(pl.cast_trigger_target_choice);
             add(pl.fb_hold_choice);  // the searched banked hold: in padding, so the size pin cannot catch it
@@ -115557,6 +115568,13 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             state.battlefield_at_combat, state.dep_enabler_main1 ? 1 : 0, state.dep_castpayoff_main1 ? 1 : 0,
             state.top_stacked_turn, state.top_stacked_card_number, state.floating_haste_c, state.draw_trigger_mark };
         for (std::int64_t v : sc) { mix(static_cast<std::uint64_t>(v)); }
+        // P17: the Defense of the Heart pin's extension (value-gated: empty for every existing deck).
+        if (!state.scripted_doth_put_ext.empty())
+        {
+            mix(0xD0E7E);
+            mix(state.scripted_doth_put_ext.size());
+            for (std::uint8_t r : state.scripted_doth_put_ext) { mix(static_cast<std::uint64_t>(r) + 1); }
+        }
         if (state.scripted_suspend_burn_cursor < state.scripted_suspend_burn_targets.size())
         {
             mix(0x53554255ull);
@@ -120404,6 +120422,13 @@ static TranspositionTable::Key BuildDedupKeyBeforeLandSearchPins(const GameState
         { Fold(k, 0x9e3779b97f4a7c15ULL ^ (static_cast<std::uint64_t>(i + 1) << 40)
                      ^ static_cast<std::uint64_t>(static_cast<std::uint32_t>(pins[i]))); }
     }
+    // P17: the Defense of the Heart pin's extension past the fourth ordinal (value-gated: empty for every existing deck).
+    if (!state.scripted_doth_put_ext.empty())
+    {
+        Fold(k, 0xD0E7E0ull);
+        Fold(k, state.scripted_doth_put_ext.size());
+        for (std::uint8_t r : state.scripted_doth_put_ext) { Fold(k, static_cast<std::uint64_t>(r) + 1); }
+    }
     if (state.scripted_suspend_burn_cursor < state.scripted_suspend_burn_targets.size())
     {
         Fold(k, 0x53554255ull);
@@ -123945,7 +123970,8 @@ static bool DothAxisLiveHere(const GameState& state)
 // False for every deck without the card.
 static bool DothUncoveredPending(const GameState& state)
 {
-    return DothAxisLiveHere(state) && UpkeepSacTutorsOnBattlefield(state) > DothPinCover(state.scripted_doth_put);
+    return DothAxisLiveHere(state)
+        && UpkeepSacTutorsOnBattlefield(state) > DothCoverTotal(state.scripted_doth_put, state.scripted_doth_put_ext);
 }
 
 // PROFANE TUTOR's fetch pending at the next upkeep and not covered by the state's pin (MTG_PROFANE_RESOLVE_FAN): the
@@ -124413,11 +124439,17 @@ public:
         InitReanim(pre);
         if (DothAxisLiveHere(pre))
         {
-            c0_ = DothPinCover(pre.scripted_doth_put);
-            if (c0_ < kDothPinMaxOrd && UpkeepSacTutorsOnBattlefield(pre) > c0_)
+            // P17: the cover counts the extension too, and there is no ordinal cap -- a fifth trigger past a
+            // four-ordinal cover is fanned instead of taking the provider's pick (the old c0_ < kDothPinMaxOrd gate).
+            c0_ = DothCoverTotal(pre.scripted_doth_put, pre.scripted_doth_put_ext);
+            if (UpkeepSacTutorsOnBattlefield(pre) > c0_)
             {
                 doth_ = true;
-                for (int j = 0; j < c0_; ++j) { ranks_[j] = DothPinRank(pre.scripted_doth_put, j); }
+                const std::size_t n0 = static_cast<std::size_t>(std::max(c0_, kDothPinMaxOrd));
+                ranks_.assign(n0, 0);
+                sizes_.assign(n0, 1);
+                for (int j = 0; j < c0_; ++j)
+                { ranks_[static_cast<std::size_t>(j)] = DothRankAt(pre.scripted_doth_put, pre.scripted_doth_put_ext, j); }
             }
         }
         // MORPH's opponent-end-step flip: the INNERMOST digit (decided at the opponent's end step, the earliest
@@ -124586,12 +124618,12 @@ public:
         }
         if (doth_ && nobs_ > c0_)
         {
-            for (int j = std::min(nobs_, kDothPinMaxOrd) - 1; j >= c0_; --j)
+            for (int j = std::min(nobs_, static_cast<int>(ranks_.size())) - 1; j >= c0_; --j)
             {
-                if (ranks_[j] + 1 < sizes_[j])
+                if (ranks_[static_cast<std::size_t>(j)] + 1 < sizes_[static_cast<std::size_t>(j)])
                 {
-                    ++ranks_[j];
-                    for (int k = j + 1; k < kDothPinMaxOrd; ++k) { ranks_[k] = 0; }
+                    ++ranks_[static_cast<std::size_t>(j)];
+                    for (std::size_t k = static_cast<std::size_t>(j) + 1; k < ranks_.size(); ++k) { ranks_[k] = 0; }
                     nobs_ = j + 1;   // the later ordinals are re-learned by the next crossing
                     tutor_width_ = 1;
                     ResetStut();
@@ -124653,7 +124685,14 @@ public:
         if (emeria_) { sx.scripted_upkeep_gy_reanimate = static_cast<std::int16_t>(EmeriaPack()); }
         // The crossing's pin covers every ordinal (unexplored ones at rank 0 = the provider's pick, which IS the
         // branch being scored), so nothing in it resolves uncovered.
-        if (doth_) { sx.scripted_doth_put = DothPinPack(kDothPinMaxOrd, ranks_); }
+        if (doth_)
+        {
+            sx.scripted_doth_put = DothPinPack(kDothPinMaxOrd, ranks_.data());
+            // P17: the ordinals past the fourth this fan knows of (inherited cover + resolved); empty otherwise, so a
+            // fan of four or fewer ordinals stamps exactly the packed pin it always did. An ordinal past these is the
+            // provider's pick at rank 0 -- the branch being scored -- and is learned by this crossing's probe.
+            sx.scripted_doth_put_ext = DothExtPack(std::max(c0_, nobs_), ranks_);
+        }
         if (klothys_) { sx.scripted_boundary_klothys = klothys_rank_; }
         if (keranos_) { sx.scripted_boundary_keranos = keranos_rank_; }
         if (fu_) { sx.scripted_eot_face_up = static_cast<std::int16_t>(fu_rank_); }
@@ -124667,7 +124706,10 @@ public:
     int EchoPin() const { return echo_.empty() ? -2 : echo_[ei_]; }
     // The pin to RECORD for this crossing: the ordinals it actually resolved, with their ranks (-2 = record
     // nothing: no Defense of the Heart live, or no trigger past the inherited cover resolved).
-    int DothPin() const { return (doth_ && nobs_ > c0_) ? DothPinPack(nobs_, ranks_) : -2; }
+    int DothPin() const { return (doth_ && nobs_ > c0_) ? DothPinPack(nobs_, ranks_.data()) : -2; }
+    // P17: the recorded pin's extension (the ranks of ordinals kDothPinMaxOrd..nobs_); empty unless more than four.
+    std::vector<std::uint8_t> DothPinExt() const
+    { return (doth_ && nobs_ > c0_) ? DothExtPack(nobs_, ranks_) : std::vector<std::uint8_t>{}; }
     int TutorPin() const { return (tutor_ && tutor_width_ > 1) ? tutor_rank_ : -2; }
     int MiraclePin() const { return miracle_ ? miracle_rank_ : -2; }
     // Profane's fetch to RECORD: the ranks of the searches this crossing resolved, when any had a choice.
@@ -124721,7 +124763,7 @@ public:
     void Record(TurnSolver::Plan& p) const
     {
         if (EchoPin() != -2) { p.echo_choice = static_cast<std::int16_t>(EchoPin()); }
-        if (DothPin() != -2) { p.doth_put_choice = DothPin(); }
+        if (DothPin() != -2) { p.doth_put_choice = DothPin(); p.doth_put_ext = DothPinExt(); }
         if (TutorPin() != -2) { p.upkeep_tutor_choice = static_cast<std::int16_t>(TutorPin()); }
         if (MiraclePin() != -2) { p.miracle_choice = static_cast<std::int8_t>(MiraclePin()); }
         if (StutPin() != -2) { p.suspend_tutor_choice = static_cast<std::int16_t>(StutPin()); }
@@ -124743,14 +124785,19 @@ public:
                        const std::vector<int>& dredge_pins, const std::vector<int>& burn_pins,
                        int klothys_pin, int keranos_pin,
                        int face_up_pin = -2, int horn_pin = -2, int ulk_pin = -2,
-                       std::int64_t cl_pin = -2) const
+                       std::int64_t cl_pin = -2,
+                       const std::vector<std::uint8_t>* doth_ext = nullptr) const
     {
         if (cl_pin != -2) { sx.scripted_crossing_lands = cl_pin; }
         if (ulk_pin != -2) { SetLegendKeepUpkeepPin(sx, ulk_pin); }
         if (horn_pin != -2) { sx.scripted_upkeep_horn = static_cast<std::int16_t>(horn_pin); }
         if (face_up_pin != -2) { sx.scripted_eot_face_up = static_cast<std::int16_t>(face_up_pin); }
         if (echo_pin != -2) { sx.scripted_echo = static_cast<std::int16_t>(echo_pin); }
-        if (doth_pin != -2) { sx.scripted_doth_put = doth_pin; }
+        if (doth_pin != -2)
+        {
+            sx.scripted_doth_put = doth_pin;
+            if (doth_ext != nullptr) { sx.scripted_doth_put_ext = *doth_ext; } else { sx.scripted_doth_put_ext.clear(); }
+        }
         if (tutor_pin != -2) { sx.scripted_upkeep_tutor = static_cast<std::int16_t>(tutor_pin); }
         if (miracle_pin != -2) { sx.scripted_miracle_choice = static_cast<std::int8_t>(miracle_pin); }
         if (stut_pin != -2) { sx.scripted_suspend_tutor = static_cast<std::int16_t>(stut_pin); }
@@ -124862,7 +124909,8 @@ private:
     {
         ResetStut();
         tutor_rank_ = 0; tutor_width_ = 1;
-        for (int k = c0_; k < kDothPinMaxOrd; ++k) { ranks_[k] = 0; sizes_[k] = 1; }
+        for (std::size_t k = static_cast<std::size_t>(std::max(0, c0_)); k < ranks_.size(); ++k)
+        { ranks_[k] = 0; sizes_[k] = 1; }
         nobs_ = 0;
     }
     void ResetDredge()
@@ -124929,8 +124977,9 @@ private:
     bool             e_may_[kUpkeepReanimateMaxOrdinals] = {};
     int              c0_      = 0;                    // ordinals the state's pin already covers (kept fixed)
     int              nobs_    = 0;                    // ordinals the last crossing resolved
-    int              ranks_[kDothPinMaxOrd] = {};
-    int              sizes_[kDothPinMaxOrd] = { 1, 1, 1, 1 };
+    // P17: vectors (no ordinal cap); sized max(c0_, kDothPinMaxOrd) at construction and grown by Cross.
+    std::vector<int> ranks_ = std::vector<int>(static_cast<std::size_t>(kDothPinMaxOrd), 0);
+    std::vector<int> sizes_ = std::vector<int>(static_cast<std::size_t>(kDothPinMaxOrd), 1);
 };
 static std::atomic<long long> g_doth_fans{0}, g_doth_fan_crossings{0};
 static void DothStatsFanCounts(long long* fans, long long* crossings)
@@ -125159,14 +125208,20 @@ bool BoundaryFan::Cross(GameState& sx)
             e_may_[j] = emeria_probe.may[j];
         }
     }
-    nobs_ = std::min(pr.n, kDothPinMaxOrd);
-    for (int j = c0_; j < nobs_; ++j) { sizes_[j] = std::max(1, pr.size[j]); }
+    // P17: no ordinal cap -- every ordinal the crossing resolved is learned (the vectors grow to fit).
+    nobs_ = pr.n;
+    if (static_cast<int>(ranks_.size()) < nobs_)
+    {
+        ranks_.resize(static_cast<std::size_t>(nobs_), 0);
+        sizes_.resize(static_cast<std::size_t>(nobs_), 1);
+    }
+    for (int j = c0_; j < nobs_; ++j) { sizes_[static_cast<std::size_t>(j)] = std::max(1, pr.SizeAt(j)); }
     static const bool s_stats = EnvOn("MTG_DOTH_AXIS_STATS");
     if (s_stats)
     {
         g_doth_fan_crossings.fetch_add(1, std::memory_order_relaxed);
         bool first = true;
-        for (int j = c0_; j < kDothPinMaxOrd; ++j) { if (ranks_[j] != 0) { first = false; break; } }
+        for (std::size_t j = static_cast<std::size_t>(std::max(0, c0_)); j < ranks_.size(); ++j) { if (ranks_[j] != 0) { first = false; break; } }
         if (first && ei_ == 0) { g_doth_fans.fetch_add(1, std::memory_order_relaxed); }
     }
     return ok;
@@ -127545,6 +127600,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
         {
             TurnSolver::SearchLine best_tail{ max_turns + 1, {} };
             int  best_doth = -2;
+            std::vector<std::uint8_t> best_doth_ext;   // P17: the pin's extension past the fourth ordinal
             int  best_tutor = -2;
             int  best_miracle = -2;
             int  best_stut = -2;
@@ -127591,6 +127647,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                 {
                     best_tail = std::move(line);
                     best_doth = fan.DothPin();
+                    best_doth_ext = fan.DothPinExt();
                     best_tutor = fan.TutorPin();
                     best_miracle = fan.MiraclePin();
                     best_stut  = fan.StutPin();
@@ -127613,6 +127670,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
             }
             if (dcm_cut) { best_tail.truncated = true; }
             best_tail.boundary_doth = best_doth;
+            best_tail.boundary_doth_ext = std::move(best_doth_ext);
             best_tail.boundary_tutor = best_tutor;
             best_tail.boundary_miracle = best_miracle;
             best_tail.boundary_stut = best_stut;
@@ -127648,6 +127706,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
         FSLineWin(s, DepthAcrossTurn(s, depth), max_turns, cutoff, second_main, tt, lc, budget);
     if (DomActive() && dom_arch) { domin::RecordWin(*dom_arch, dprobe, tail_line.win_turn); }
     tail_line.boundary_doth = -2;   // nothing crossed here was fanned (a deeper level's pin is not this one's)
+    tail_line.boundary_doth_ext.clear();
     tail_line.boundary_tutor = -2;
     tail_line.boundary_miracle = -2;
     tail_line.boundary_stut = -2;
@@ -127668,7 +127727,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
 // crossed (WritePostApplyStatePins writes it at that plan's apply, in both worlds).
 static void StampBoundaryPins(TurnSolver::Plan& p, const TurnSolver::SearchLine& tail)
 {
-    if (tail.boundary_doth != -2) { p.doth_put_choice = tail.boundary_doth; }
+    if (tail.boundary_doth != -2) { p.doth_put_choice = tail.boundary_doth; p.doth_put_ext = tail.boundary_doth_ext; }
     if (tail.boundary_tutor != -2) { p.upkeep_tutor_choice = static_cast<std::int16_t>(tail.boundary_tutor); }
     if (tail.boundary_miracle != -2) { p.miracle_choice = static_cast<std::int8_t>(tail.boundary_miracle); }
     if (tail.boundary_stut != -2) { p.suspend_tutor_choice = static_cast<std::int16_t>(tail.boundary_stut); }
@@ -137468,6 +137527,7 @@ struct BoundaryChoice
 {
     int echo = -2, doth = -2, tutor = -2, stut = -2, miracle = -2, grace = -2, emeria = -2, land = -2;
     int klothys = -2, keranos = -2, face_up = -2, horn = -2, ulk = -2;
+    std::vector<std::uint8_t> doth_ext;   // P17: the Defense of the Heart pin's extension past the fourth ordinal
     std::int64_t crossing_lands = -2;   // Manabond / Burgeoning (I3)
     std::vector<int> dredge;
     std::vector<int> burn_targets;
@@ -137475,7 +137535,7 @@ struct BoundaryChoice
 static void RecordBoundaryChoice(TurnSolver::Plan& p, const BoundaryChoice& bc)
 {
     if (bc.echo != -2) { p.echo_choice = static_cast<std::int16_t>(bc.echo); }
-    if (bc.doth != -2) { p.doth_put_choice = bc.doth; }
+    if (bc.doth != -2) { p.doth_put_choice = bc.doth; p.doth_put_ext = bc.doth_ext; }
     if (bc.tutor != -2) { p.upkeep_tutor_choice = static_cast<std::int16_t>(bc.tutor); }
     if (bc.miracle != -2) { p.miracle_choice = static_cast<std::int8_t>(bc.miracle); }
     if (bc.stut != -2) { p.suspend_tutor_choice = static_cast<std::int16_t>(bc.stut); }
@@ -137514,7 +137574,7 @@ static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, in
         if (wt < best_wt)
         {
             best_wt = wt;
-            best.echo = fan.EchoPin(); best.doth = fan.DothPin(); best.tutor = fan.TutorPin();
+            best.echo = fan.EchoPin(); best.doth = fan.DothPin(); best.doth_ext = fan.DothPinExt(); best.tutor = fan.TutorPin();
             best.stut = fan.StutPin(); best.miracle = fan.MiraclePin(); best.grace = fan.GracePin(); best.emeria = fan.EmeriaPin();
             best.burn_targets = fan.BurnPins();
             best.land = fan.LandPin();
@@ -137528,7 +137588,7 @@ static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, in
     fan.RecordOnState(copy, best.echo, best.doth, best.tutor, best.stut,
                       best.miracle, best.grace, best.emeria, best.land,
                       best.dredge, best.burn_targets, best.klothys, best.keranos, best.face_up, best.horn, best.ulk,
-                      best.crossing_lands);
+                      best.crossing_lands, &best.doth_ext);
     return best;
 }
 
@@ -141877,6 +141937,11 @@ static TranspositionTable::Key BuildBreakpointKey(const GameState& state, bool i
     // continuation list (the echo pin's reason, above).
     if (fold_upkeep_pins && state.scripted_doth_put >= 0)
     { Fold(k, 0xD0E7); Fold(k, static_cast<uint64_t>(state.scripted_doth_put)); }
+    if (fold_upkeep_pins && !state.scripted_doth_put_ext.empty())   // P17: its extension (empty elsewhere)
+    {
+        Fold(k, 0xD0E7E); Fold(k, state.scripted_doth_put_ext.size());
+        for (std::uint8_t r : state.scripted_doth_put_ext) { Fold(k, static_cast<uint64_t>(r) + 1); }
+    }
     if (fold_upkeep_pins && state.scripted_upkeep_tutor >= 0)
     { Fold(k, 0x555054); Fold(k, static_cast<uint64_t>(state.scripted_upkeep_tutor)); }
     if (fold_upkeep_pins && state.scripted_upkeep_horn >= 0)
@@ -151094,7 +151159,7 @@ void TurnSolver::WritePostApplyStatePins(GameState& s, const Plan& p)
     if (p.echo_choice >= 0) { s.scripted_echo = p.echo_choice; }
     // The searched Defense of the Heart put list, read at the NEXT turn's upkeep (PerformUpkeepSacTutor, both
     // worlds) -- write-when-set, so a plan whose turn crossed no trigger leaves an earlier pin standing.
-    if (p.doth_put_choice >= 0) { s.scripted_doth_put = p.doth_put_choice; }
+    if (p.doth_put_choice >= 0) { s.scripted_doth_put = p.doth_put_choice; s.scripted_doth_put_ext = p.doth_put_ext; }
     // Land-search picks: Primeval Titan's attack trigger and the in-combat Khalni crack (this turn's
     // declare-attackers), Search for Tomorrow off suspend (the NEXT upkeep).
     if (p.attack_land_search_choice >= 0) { s.scripted_attack_land_search = p.attack_land_search_choice; }

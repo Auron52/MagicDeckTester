@@ -36214,6 +36214,52 @@ inline int DothPinPack(int cover, const int* ranks)
     { pin |= (std::max(0, std::min(ranks[j], kDothPinRankMask))) << (kDothPinRankBits * j); }
     return pin;
 }
+// ---- P17: NO ORDINAL CAP (the packed pin's EXTENSION, GameState::scripted_doth_put_ext) -----------------------------
+// The packed int holds four ordinals; an upkeep with more decisions on this axis (a fifth sac-tutor / Curse put, or the
+// P17 upkeep set -- Land Tax picks, Well of Lost Dreams X, the trigger order, Porphyry Nodes' tie, in every upkeep STEP
+// under Paradox Haze) used to take the provider's pick from the fifth on: an in-window greedy pick behind a
+// REPRESENTATION cap. The extension carries the ranks of ordinals kDothPinMaxOrd.. (element 0 = ordinal 4), so every
+// ordinal is searchable; what a finite budget can afford is now priced by the fan's crossings (each one a rollout the
+// budget pays for), never refused. An extension exists only beside a base pin covering all four ordinals; for every
+// pin of four or fewer ordinals it is empty and the reads below are exactly the packed ones (byte-identical).
+// Extension ranks are a byte each (a menu past 256 entries clamps to its last entry -- every P17 menu is decomposed
+// so it never gets near that: the order is one "which trigger next" choice per position, at most three wide).
+constexpr int kDothExtRankMax = 255;
+inline int DothCoverTotal(int pin, const std::vector<std::uint8_t>& ext)
+{
+    const int c = DothPinCover(pin);
+    return c >= kDothPinMaxOrd ? c + static_cast<int>(ext.size()) : c;
+}
+inline int DothRankAt(int pin, const std::vector<std::uint8_t>& ext, int ordinal)
+{
+    if (ordinal < kDothPinMaxOrd) { return DothPinRank(pin, ordinal); }
+    if (DothPinCover(pin) < kDothPinMaxOrd) { return 0; }
+    const std::size_t e = static_cast<std::size_t>(ordinal - kDothPinMaxOrd);
+    return e < ext.size() ? static_cast<int>(ext[e]) : 0;
+}
+// The extension of a rank list of `n` ordinals (ranks[kDothPinMaxOrd..n)); empty when n <= kDothPinMaxOrd.
+inline std::vector<std::uint8_t> DothExtPack(int n, const std::vector<int>& ranks)
+{
+    std::vector<std::uint8_t> out;
+    for (int j = kDothPinMaxOrd; j < n && j < static_cast<int>(ranks.size()); ++j)
+    { out.push_back(static_cast<std::uint8_t>(std::max(0, std::min(ranks[static_cast<std::size_t>(j)], kDothExtRankMax)))); }
+    return out;
+}
+// The upkeep's live view of the axis (P17): the pin the previous turn's plan left (consumed at the first upkeep step),
+// its extension, and the running ordinal -- carried by the caller across Paradox Haze's additional upkeep steps, so
+// the ordinals of a later step CONTINUE the same pin (a pin consumed in step 1 that left step 2 unpinned would be an
+// in-window greedy pick).
+using DothSearchNote = void (*)(const GameState&, int ordinal, int pin);
+struct DothUpkeepCursor
+{
+    int                       pin = -1;
+    std::vector<std::uint8_t> ext;
+    int                       ord = 0;
+    DothSearchNote            search_note = nullptr;
+    bool                      real_searched = false;
+    int  Rank() const { return DothRankAt(pin, ext, ord); }
+    bool Covered() const { return ord < DothCoverTotal(pin, ext); }
+};
 // Is `d` an upkeep sac-tutor (Defense of the Heart)? The trigger the pin answers.
 inline bool IsUpkeepSacTutor(const CardDefinition* d) { return d != nullptr && d->params.upkeep_sac_tutor_creatures > 0; }
 // The sac-tutors the active player controls -- an UPPER bound on this player's next-upkeep resolutions (each
@@ -36247,6 +36293,14 @@ struct DothProbe
     bool on = false;
     int  n  = 0;                       // resolutions seen (= highest ordinal + 1)
     int  size[kDothPinMaxOrd] = {};    // each one's menu size (capped at kDothPinRankMask + 1)
+    std::vector<int> size_ext;         // P17: ordinals kDothPinMaxOrd.. (capped at kDothExtRankMax + 1)
+    int SizeAt(int ordinal) const
+    {
+        if (ordinal < 0) { return 0; }
+        if (ordinal < kDothPinMaxOrd) { return size[ordinal]; }
+        const std::size_t e = static_cast<std::size_t>(ordinal - kDothPinMaxOrd);
+        return e < size_ext.size() ? size_ext[e] : 0;
+    }
 };
 inline thread_local DothProbe g_doth_probe;
 struct DothProbeScope
@@ -36258,6 +36312,20 @@ struct DothProbeScope
     DothProbeScope(const DothProbeScope&)            = delete;
     DothProbeScope& operator=(const DothProbeScope&) = delete;
 };
+// Record one resolution's menu size at `ordinal` on the open probe (every ordinal, no cap -- P17). `sz` is already
+// capped by the caller at its rank width.
+inline void DothProbeNote(int ordinal, int sz)
+{
+    if (!g_doth_probe.on || ordinal < 0) { return; }
+    if (ordinal < kDothPinMaxOrd) { g_doth_probe.size[ordinal] = sz; }
+    else
+    {
+        const std::size_t e = static_cast<std::size_t>(ordinal - kDothPinMaxOrd);
+        if (g_doth_probe.size_ext.size() <= e) { g_doth_probe.size_ext.resize(e + 1, 0); }
+        g_doth_probe.size_ext[e] = sz;
+    }
+    g_doth_probe.n = std::max(g_doth_probe.n, ordinal + 1);
+}
 
 // THE COVER CENSUS (never read by play; printed under MTG_DOTH_AXIS_STATS=1). Every resolution either rides the
 // pin's cover (searched) or takes the provider's pick. UNCOVERED_IN_WINDOW: the provider answered while the
@@ -36271,14 +36339,16 @@ inline std::atomic<long long> g_doth_menu_built{0}, g_doth_menu_sum{0}, g_doth_m
 // The census is OFF unless asked for: unlike the rest of the resolution, these shared counters are written by
 // every thread, so they are not touched at all on an ordinary run.
 inline bool DothCensusOn() { static const bool on = EnvOn("MTG_DOTH_AXIS_STATS"); return on; }
-inline void NoteDothCover(int pin, int ordinal)
+inline void NoteDothCover(int pin, int ordinal, const std::vector<std::uint8_t>* ext = nullptr)
 {
     if (!DothCensusOn()) { return; }
+    static const std::vector<std::uint8_t> kNoExt;
+    const std::vector<std::uint8_t>& ex = ext != nullptr ? *ext : kNoExt;
     g_doth_resolutions.fetch_add(1, std::memory_order_relaxed);
-    if (ordinal < DothPinCover(pin))
+    if (ordinal < DothCoverTotal(pin, ex))
     {
         g_doth_covered.fetch_add(1, std::memory_order_relaxed);
-        if (DothPinRank(pin, ordinal) > 0) { g_doth_off_front.fetch_add(1, std::memory_order_relaxed); }
+        if (DothRankAt(pin, ex, ordinal) > 0) { g_doth_off_front.fetch_add(1, std::memory_order_relaxed); }
     }
     else if (!HumanPlayActive() && greedywindow::InWindow(0))
     { g_doth_uncovered_in_window.fetch_add(1, std::memory_order_relaxed); }
@@ -36355,9 +36425,11 @@ inline const std::vector<std::vector<std::string>>& DothMenuCached(const GameSta
 // of the provider's menu built at THIS state. Rank 0 with no probe open calls SacTutorPutList directly -- the
 // exact pre-axis call, so every unpinned resolution (MTG_DOTH_AXIS=0, the playout, the d0 runner) is unchanged.
 inline std::vector<std::string> DothUpkeepPutList(const GameState& s, int controller, const CardParams& pp,
-                                                  int max_puts, int ordinal, int pin)
+                                                  int max_puts, int ordinal, int pin,
+                                                  const std::vector<std::uint8_t>* ext = nullptr)
 {
-    const int rank = DothPinRank(pin, ordinal);
+    static const std::vector<std::uint8_t> kNoExt;
+    const int rank = DothRankAt(pin, ext != nullptr ? *ext : kNoExt, ordinal);
     if (rank == 0 && !g_doth_probe.on)
     { return ResolveProvider(s).SacTutorPutList(s, controller, pp, max_puts); }
     const std::vector<std::vector<std::string>>& menu = DothMenuCached(s, controller, pp, max_puts);
@@ -36369,11 +36441,7 @@ inline std::vector<std::string> DothUpkeepPutList(const GameState& s, int contro
         for (long long cur = g_doth_menu_max.load(std::memory_order_relaxed);
              sz > cur && !g_doth_menu_max.compare_exchange_weak(cur, sz, std::memory_order_relaxed); ) {}
     }
-    if (g_doth_probe.on && ordinal >= 0 && ordinal < kDothPinMaxOrd)
-    {
-        g_doth_probe.size[ordinal] = sz;
-        g_doth_probe.n = std::max(g_doth_probe.n, ordinal + 1);
-    }
+    DothProbeNote(ordinal, sz);
     if (sz <= 0) { return {}; }
     return menu[static_cast<std::size_t>(std::min(rank, sz - 1))];
 }
@@ -36428,10 +36496,12 @@ inline std::vector<std::string> UpkeepCursePutMenu(const GameState& s, int contr
     { if (std::find(out.begin(), out.end(), nm) == out.end()) { out.push_back(nm); } }
     return out;
 }
-using DothSearchNote = void (*)(const GameState&, int ordinal, int pin);
-inline void PerformUpkeepCursePuts(GameState& state, int pin, int& ord, DothSearchNote search_note,
-                                   bool real_searched)
+inline void PerformUpkeepCursePuts(GameState& state, DothUpkeepCursor& cur)
 {
+    const int pin = cur.pin;
+    int& ord = cur.ord;
+    const DothSearchNote search_note = cur.search_note;
+    const bool real_searched = cur.real_searched;
     if (!state.deck_has_sac_tutor || !state.deck_has_player_auras) { return; }
     const int active = state.active_player_index;
     struct Trig { std::string name; int enchanted; };
@@ -36446,20 +36516,17 @@ inline void PerformUpkeepCursePuts(GameState& state, int pin, int& ord, DothSear
     for (const Trig& t : trigs)
     {
         const std::vector<std::string> menu = UpkeepCursePutMenu(state, active, t.enchanted);
-        const int sz = std::min(static_cast<int>(menu.size()), kDothPinRankMask + 1);
-        NoteDothCover(pin, ord);
+        const int sz = std::min(static_cast<int>(menu.size()),
+                                (ord < kDothPinMaxOrd ? kDothPinRankMask : kDothExtRankMax) + 1);
+        NoteDothCover(pin, ord, &cur.ext);
         if (search_note != nullptr) { search_note(state, ord, pin); }
         if (real_searched && DothCensusOn())
         {
             g_doth_real_resolutions.fetch_add(1, std::memory_order_relaxed);
-            if (ord >= DothPinCover(pin)) { g_doth_real_uncovered.fetch_add(1, std::memory_order_relaxed); }
+            if (!cur.Covered()) { g_doth_real_uncovered.fetch_add(1, std::memory_order_relaxed); }
         }
-        if (g_doth_probe.on && ord >= 0 && ord < kDothPinMaxOrd)
-        {
-            g_doth_probe.size[ord] = sz;
-            g_doth_probe.n = std::max(g_doth_probe.n, ord + 1);
-        }
-        const int rank = DothPinRank(pin, ord);
+        DothProbeNote(ord, sz);
+        const int rank = cur.Rank();
         ++ord;
         std::string pick = menu[static_cast<std::size_t>(std::min(rank, sz - 1))];
         Player& ap = state.players[static_cast<std::size_t>(active)];
@@ -36537,17 +36604,25 @@ inline void PerformUpkeepCursePuts(GameState& state, int pin, int& ord, DothSear
 // per Suture Priest) and a put Massacre Wurm sweeps. `search_note` (the rollout's census split,
 // TurnSolver) and `real_searched` (the executor's upkeep in a searched game) feed MTG_DOTH_AXIS_STATS
 // only. Called IDENTICALLY by both worlds (GameEngine::UpkeepTail, SimulateEndAndStartNextTurn).
+// `cursor_out` (P17): when non-null, receives the consumed pin, its extension and the next ordinal, so the caller's
+// additional upkeep steps (Paradox Haze) continue the same ordinal stream (DothUpkeepCursor).
 inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note = nullptr,
-                                  bool real_searched = false)
+                                  bool real_searched = false, DothUpkeepCursor* cursor_out = nullptr)
 {
     // CR 603.3: a put permanent's draw triggers wait for this search's "then shuffle" (SearchPutTriggerScope).
     SearchPutTriggerScope trigger_scope(state);
     const int active = state.active_player_index;
     // The searched pin (Plan::doth_put_choice) is CONSUMED by this upkeep whatever it finds, in both worlds,
     // so a pin whose trigger did not fire (the intervening if failed) cannot leak into the turn it opens.
-    const int doth_pin = state.scripted_doth_put;
+    DothUpkeepCursor cur;
+    cur.pin = state.scripted_doth_put;
+    cur.ext.swap(state.scripted_doth_put_ext);
+    cur.search_note = search_note;
+    cur.real_searched = real_searched;
     state.scripted_doth_put = -1;
-    int doth_ord = 0;
+    state.scripted_doth_put_ext.clear();
+    const int doth_pin = cur.pin;
+    int& doth_ord = cur.ord;
     // Snapshot the triggering copies first: resolving one (sacrifice + puts) mutates the
     // battlefield. Two copies both fire if the condition holds for each in turn.
     for (;;)
@@ -36566,7 +36641,8 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
         if (src_index < 0)
         {
             // P14: Curse of Misfortunes' searched puts take the ordinals after the sac-tutors' (same pin, same probe).
-            PerformUpkeepCursePuts(state, doth_pin, doth_ord, search_note, real_searched);
+            PerformUpkeepCursePuts(state, cur);
+            if (cursor_out != nullptr) { *cursor_out = std::move(cur); }
             return;
         }
 
@@ -36582,15 +36658,15 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
 
         // The put-list: the searched rank into the provider's menu (the provider's pick when the pin does
         // not cover this ordinal) -- ONE function in both worlds -- overridable by the human chooser.
-        NoteDothCover(doth_pin, doth_ord);
+        NoteDothCover(doth_pin, doth_ord, &cur.ext);
         if (search_note != nullptr) { search_note(state, doth_ord, doth_pin); }
         if (real_searched && DothCensusOn())
         {
             g_doth_real_resolutions.fetch_add(1, std::memory_order_relaxed);
-            if (doth_ord >= DothPinCover(doth_pin)) { g_doth_real_uncovered.fetch_add(1, std::memory_order_relaxed); }
+            if (!cur.Covered()) { g_doth_real_uncovered.fetch_add(1, std::memory_order_relaxed); }
         }
         std::vector<std::string> put_list =
-            DothUpkeepPutList(state, active, pp, max_puts, doth_ord++, doth_pin);
+            DothUpkeepPutList(state, active, pp, max_puts, doth_ord++, doth_pin, &cur.ext);
         if (g_play_sac_tutor_chooser)
         {
             // Candidates = every library creature card (one entry per copy), in library order.

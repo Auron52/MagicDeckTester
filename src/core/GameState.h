@@ -1873,6 +1873,15 @@ struct GameState
     // through CastOffSuspend in resolution order. Empty = provider's front beyond the horizon.
     std::vector<int>         scripted_suspend_burn_targets;
     std::size_t              scripted_suspend_burn_cursor = 0;
+    // THE DEFENSE OF THE HEART PIN'S EXTENSION (P17, 2026-12-25): the ranks of the upkeep-axis ordinals PAST the
+    // packed pin's kDothPinMaxOrd (ordinal kDothPinMaxOrd is element 0), so the axis covers ANY number of upkeep
+    // decisions instead of falling back to the provider's pick past the fourth (an in-window greedy pick that was
+    // a representation cap, not a budget). Meaningful only beside a scripted_doth_put that covers all
+    // kDothPinMaxOrd ordinals; empty for every pin of four or fewer ordinals -- i.e. for every existing deck, whose
+    // states and keys are therefore unchanged. Written and consumed exactly with scripted_doth_put (the plan
+    // apply, the boundary fan's Stamp, PerformUpkeepSacTutor). FUTURE-DETERMINING: folded value-gated (non-empty
+    // only) beside scripted_doth_put in dominance::Build(), BuildDedupKey's pending pins and BuildBreakpointKey.
+    std::vector<std::uint8_t> scripted_doth_put_ext;
     // Physical graveyard card number for the next draw step's dredge replacement.
     // 0 means draw normally; -1 means no searched answer is pending.
     std::int16_t             scripted_draw_dredge = -1;
