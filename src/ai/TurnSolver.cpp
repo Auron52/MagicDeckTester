@@ -9480,11 +9480,67 @@ static int AffinityFeedCount(const GameState& state, const Action& a, const Card
     return n;
 }
 
+// W1-7: THE GREAT HENGE's same-turn feed. The power the plan action `a` will add to OUR battlefield when it resolves
+// (0 if it puts no creature there): a creature cast / Vial put / Bronze put at its battlefield power on THIS board
+// (CombatPowerOf on a not-yet-entered copy: printed + lords + auras/equipment none + a dynamic */* base) plus its fixed
+// enters-with +1/+1 counters and a pinned X's counters (Walking Ballista), and a token-making cast's token power. A
+// graveyard cast that does not ride the cast sequence counts 0 (the AffinityFeedCount rule). The credit it feeds is a
+// MAX, never a sum ("the greatest power"), and is optimistic where it errs, which is the sound direction here (the
+// SameTurnReducer note below: an over-credited plan rolls out to a failed cast and is discarded; an under-credit hides
+// a payable "big creature, then Henge" line). Residual under-credits (disclosed in the card's bracket): counters from
+// a per-subtype / graveyard-count ETB and a pump cast earlier in the same plan.
+static int HengeFeedPower(const GameState& state, const Action& a)
+{
+    if (a.kind == Action::Kind::CastFromGraveyard && !GyCastRidesCastSequence(state, a)) { return 0; }
+    const bool enters = a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::CastFromGraveyard
+                     || a.kind == Action::Kind::ActivateVial || a.kind == Action::Kind::BronzePut;
+    if (!enters) { return 0; }
+    const CardDefinition* dk = a.def;
+    if (dk == nullptr && (a.kind == Action::Kind::ActivateVial || a.kind == Action::Kind::CastFromGraveyard))
+    { dk = CardDatabase::Instance().LookupInterned(a.card_name); }
+    if (dk == nullptr) { return 0; }
+    int best = 0;
+    if (dk->card.IsCreature())
+    {
+        Permanent tmp;
+        tmp.card = dk->card;
+        tmp.controller_index = tmp.owner_index = state.active_player_index;
+        int pw = CombatPowerOf(tmp, state) + std::max(0, dk->params.enters_with_plus_counters);
+        if (dk->params.enters_with_x_plus_counters) { pw += std::max(0, a.chosen_x); }
+        best = pw;
+    }
+    if ((a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::CastFromGraveyard)
+        && dk->params.cast_creates_tokens > 0)
+    { best = std::max(best, dk->params.cast_created_token_power); }
+    return best;
+}
+
 static int SameTurnAffinityDiscountFor(const GameState& state, const std::vector<Action>& cands,
                                        const std::vector<int>& sel, int j)
 {
     const CardDefinition* dj = cands[j].def;
     if (!dj) { return 0; }
+    // W1-7: The Great Henge ("{X} less, X = the greatest power among creatures you control"). cands[j].cost already
+    // carries the board's greatest power (EffectiveCost); a creature this plan casts EARLIER (CastOrderRank, the
+    // order both apply worlds cast in) adds max(0, its power - that). One MAX over the earlier casts, never a sum.
+    if (dj->params.cost_less_greatest_power_own)
+    {
+        const int hj_rank = ResolveProvider(state).CastOrderRank(state, *dj);
+        int best = 0;
+        for (int k : sel)
+        {
+            if (k == j) { continue; }
+            const Action& ak = cands[k];
+            const CardDefinition* dk = ak.def;
+            if (dk == nullptr && (ak.kind == Action::Kind::ActivateVial || ak.kind == Action::Kind::CastFromGraveyard))
+            { dk = CardDatabase::Instance().LookupInterned(ak.card_name); }
+            if (!dk) { continue; }
+            if (ResolveProvider(state).CastOrderRank(state, *dk) >= hj_rank) { continue; }   // cast after -> no credit
+            best = std::max(best, HengeFeedPower(state, ak));
+        }
+        const int cur = GreatestPowerAmongOwnCreatures(state, state.active_player_index);
+        return std::min(std::max(0, best - cur), cands[j].cost.generic);
+    }
     if (!dj->params.cost_less_per_creature_on_battlefield
         && (!dj->params.affinity_for_subtype || dj->params.subtypes_affected.empty())) { return 0; }
     const int j_rank = ResolveProvider(state).CastOrderRank(state, *dj);
@@ -78256,6 +78312,32 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
                 credit += AffinityFeedCount(state, r, *d);
             }
             ec.generic -= std::min(credit, static_cast<int>(ec.generic));
+        }
+        // W1-7: THE GREAT HENGE's same-line credit, under the same lever (MTG_PREPAY_LINE_AFFINITY): a creature this
+        // line casts before the Henge (CastOrderRank) and still in hand raises "the greatest power" by
+        // max(0, its power - the board's), exactly what SameTurnAffinityDiscountFor credits (HengeFeedPower). A MAX.
+        if (!a.evoke && d->params.cost_less_greatest_power_own && ec.generic > 0
+            && heurarm::Flag(heurarm::PREPAY_LINE_AFFINITY, s_line_affinity))
+        {
+            const int h_rank = ResolveProvider(state).CastOrderRank(state, *d);
+            int best = 0;
+            for (const Action& r : acts)
+            {
+                if (&r == &a) { continue; }
+                const bool gy_feed = r.kind == Action::Kind::CastFromGraveyard && GyCastRidesCastSequence(state, r);
+                if (r.kind != Action::Kind::ActivateVial && r.kind != Action::Kind::CastFromHand
+                    && r.kind != Action::Kind::BronzePut && !gy_feed) { continue; }
+                const CardDefinition* rd = r.def != nullptr ? r.def : CardDatabase::Instance().LookupInterned(r.card_name);
+                if (rd == nullptr) { continue; }
+                if (ResolveProvider(state).CastOrderRank(state, *rd) >= h_rank) { continue; }
+                bool in_zone = false;
+                const std::vector<Card>& zone = gy_feed ? state.players[active].graveyard : state.players[active].hand;
+                for (const Card& hc : zone) { if (hc.m_name == r.card_name) { in_zone = true; break; } }
+                if (!in_zone) { continue; }
+                best = std::max(best, HengeFeedPower(state, r));
+            }
+            const int cur = GreatestPowerAmongOwnCreatures(state, active);
+            ec.generic -= std::min(std::max(0, best - cur), static_cast<int>(ec.generic));
         }
         // Evoke variant (Reveillark): the alternate cost IS the bill (lockstep with a.cost).
         if (a.evoke && d->params.evoke_cost.has_value()) { ec = *d->params.evoke_cost; }

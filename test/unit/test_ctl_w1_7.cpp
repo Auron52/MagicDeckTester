@@ -10,6 +10,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/AIEngine.h"
+#include "ai/DecisionProviders.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
@@ -18,6 +19,8 @@
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 #include "runner/GoldFishRunner.h"
+#include "core/EffectHandler.h"
+#include "mtg_test_seam.h"
 
 #include <algorithm>
 #include <string>
@@ -484,4 +487,101 @@ TEST_CASE("W1-7 Henge: tapping for mana gains 2 life -- greedy tap, backtracker,
         CHECK(fl.green == 2);
         CHECK(s.players[0].life == 20);
     }
+}
+
+// ---- The Great Henge: the same-turn discount CREDIT ------------------------------------------------------------------
+// The generic order ranks the Henge (a non-creature mana_rock) at 5, BEFORE every creature, so on that order nothing
+// can feed it this turn (a USER-owned per-deck order -- the Confusion draft puts it at 20, after Ranger of Eos -- is
+// what ranks it later). This provider stands in for such an order: the Henge last, everything else generic.
+namespace
+{
+struct HengeLastProvider : public GenericProvider
+{
+    int CastOrderRank(const GameState& s, const CardDefinition& def) const override
+    { return def.params.cost_less_greatest_power_own ? 25 : GenericProvider::CastOrderRank(s, def); }
+};
+
+Card W17Zone(const std::string& name, int number)
+{
+    W17Def(name);
+    Card c;
+    c.m_name = name;
+    c.RehashName();
+    c.m_number = number;
+    return c;
+}
+
+GameState W17HengeBoard(const DecisionProvider* prov, int forests)
+{
+    GameState s = W17Board();
+    s.m_provider = prov;
+    for (int k = 0; k < forests; ++k) { W17Put(s, "Forest", 101 + k); }
+    s.players[0].hand.push_back(W17Zone("Questing Beast", 31));    // {2}{G}{G} 4/4
+    s.players[0].hand.push_back(W17Zone("The Great Henge", 32));   // {7}{G}{G}, X = greatest power
+    return s;
+}
+
+const TurnSolver::Plan* W17FindPair(const std::vector<TurnSolver::Plan>& plans)
+{
+    for (const TurnSolver::Plan& p : plans)
+    {
+        if (p.actions.size() != 2) { continue; }
+        bool beast = false, henge = false;
+        for (const Action& a : p.actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand) { continue; }
+            beast = beast || a.card_name.str() == "Questing Beast";
+            henge = henge || a.card_name.str() == "The Great Henge";
+        }
+        if (beast && henge) { return &p; }
+    }
+    return nullptr;
+}
+
+void W17ResolveAll(GameState& st)
+{
+    while (!st.stack.empty())
+    {
+        const StackEntry e = st.stack.back();
+        st.stack.pop_back();
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(e.source);
+        if (d != nullptr) { EffectHandler::Resolve(st, e, *d); }
+    }
+}
+}   // namespace
+
+TEST_CASE("W1-7 Henge SAME TURN: a 4-power creature cast first makes the Henge {3}{G}{G} -- both on NINE Forests, both worlds")
+{
+    // Beast {2}{G}{G} + Henge {7}{G}{G} - 4 = 4 + 5 = 9. Without the credit the pair prices 4 + 9 = 13 and is never
+    // enumerated (the completeness gap: the live price at application was already right).
+    HengeLastProvider prov;
+    const GameState s = W17HengeBoard(&prov, 9);
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    const TurnSolver::Plan* both = W17FindPair(plans);
+    REQUIRE(both != nullptr);
+    GameState roll = s;
+    TurnSolver::ApplyPlan(roll, *both, true);
+    AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(eng, *both, true);
+    GameState exec = s;
+    eng.TakeTurn(exec, true, W17ResolveAll);
+    for (const GameState* g : { static_cast<const GameState*>(&roll), static_cast<const GameState*>(&exec) })
+    {
+        INFO("world: " << std::string(g == &roll ? "rollout (ApplyPlan)" : "executor (AIEngine::TakeTurn)"));
+        bool beast = false, henge = false;
+        for (const Permanent& p : g->battlefield)
+        {
+            beast = beast || p.card.m_name.str() == "Questing Beast";
+            henge = henge || p.card.m_name.str() == "The Great Henge";
+        }
+        CHECK(beast);
+        CHECK(henge);
+    }
+}
+
+TEST_CASE("W1-7 Henge same-turn credit is a MAX and not a free lunch: EIGHT Forests cannot pay Beast + Henge")
+{
+    HengeLastProvider prov;
+    const GameState s = W17HengeBoard(&prov, 8);
+    CHECK(W17FindPair(TurnSolver::EnumerateMainPlans(s, true)) == nullptr);
 }
