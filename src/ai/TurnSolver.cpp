@@ -54747,6 +54747,109 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     }
                     continue;
                 }
+                else if (ab.effect == "discard_red_damage")
+                {
+                    // P18 CHANDRA ABLAZE +1: "Discard a card. If a red card is discarded this way, Chandra deals 4 damage
+                    // to any target." The TARGET is chosen at activation (CR 602.2b); the discarded card at resolution --
+                    // both are searched pins of the Action (TapDiscardPin target / discard_name), crossed with the madness
+                    // answer of that card (a red madness instant: damage first, then the madness trigger, CR 603.3) and
+                    // the Monument to Endurance modes. SOUND IDENTITY FOLD: a NON-red discard deals no damage, so every
+                    // target of that variant reaches the same board -- one variant (target 0). HUMAN PLAY: one variant per
+                    // legal target, the card asked at resolution. An empty hand: one variant that discards nothing (the
+                    // +1 still banks the loyalty). The Rings copy of a loyalty ability is NOT offered (P18 deferral,
+                    // docs/design/control-decks-p18.md; counted at apply when a Rings is live).
+                    const int me = state.active_player_index;
+                    bool any_card = false;
+                    for (const Card& hc : state.players[me].hand) { if (!hc.m_is_staged) { any_card = true; break; } }
+                    std::vector<std::string> dpins;
+                    if (!any_card || HumanPlayActive()) { dpins.push_back(std::string()); }
+                    else { dpins = ActivationDiscardClasses(state, *pd); }
+                    CardParams::TapDiscardAbilityParam dmg;
+                    dmg.effect = "damage_any_target"; dmg.amount = ab.amount;
+                    std::vector<int> red_t = TapDiscardTargets(state, me, dmg);
+                    if (!HumanPlayActive() && !DecisionUnpruned(UnprunedGate::FixedBurnTarget))
+                    {
+                        if (ResolveProvider(state).PrunesOwnFixedBurnTargets())
+                        {
+                            red_t.erase(std::remove_if(red_t.begin(), red_t.end(), [&](int t)
+                            { return t == kAbilitySelfTarget || (t > 0 && BurnTargetController(state, me, t) == me); }), red_t.end());
+                        }
+                        ResolveProvider(state).TapDiscardTargetCandidates(state, me, dmg.effect, red_t);
+                    }
+                    if (red_t.empty()) { red_t.push_back(0); }   // the opponent is always a legal target
+                    const std::vector<std::string> mons = MonumentModeSeqs(state, me, any_card ? 1 : 0);
+                    for (const std::string& dpin : dpins)
+                    {
+                        bool red = HumanPlayActive() && any_card;
+                        for (const Card& hc : state.players[me].hand)
+                        { if (!dpin.empty() && !hc.m_is_staged && hc.m_name.str() == dpin) { red = hc.HasColor(Color::Red); break; } }
+                        const std::vector<int> tg = red ? red_t : std::vector<int>{ 0 };
+                        for (const int t : tg) { for (const std::string& mon : mons)
+                        {
+                            TapDiscardPin tp;
+                            tp.ability = -1; tp.target = t; tp.mon = mon;
+                            Action a;
+                            a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                            a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
+                            a.loyalty_ability = li; a.discard_name = dpin; a.tutor_target = EncodeTapDiscardPin(tp);
+                            a.eval = (red && t == 0) ? ab.amount * DMG : 1; a.is_noncreature = true;
+                            PushWithMadnessFan(actions, std::move(a), MadnessFanFor(state, dpin, ManaCost{}, p.card.m_name.str()));
+                        } }
+                    }
+                    continue;
+                }
+                else if (ab.effect == "wheel_discard_hand_draw")
+                {
+                    // P18 CHANDRA ABLAZE -2: "Each player discards their hand, then draws three cards." No card choice. The
+                    // searched axes: the MADNESS answer of the FIRST madness trigger (the discard runs back to front, so
+                    // the last madness card in hand order -- ApplyLoyaltyAbility's order) and the Monument modes of the
+                    // hand-size discards. A SECOND madness card in the same wheel is decided by the provider default and
+                    // COUNTED by g_madness_unpinned_in_window (the multi-pin axis is a disclosed P18 gap,
+                    // docs/design/control-decks-p18.md).
+                    const int me = state.active_player_index;
+                    const std::vector<Card>& hand = state.players[me].hand;
+                    int nd = 0;
+                    std::string first_mad;
+                    for (int i = static_cast<int>(hand.size()) - 1; i >= 0; --i)
+                    {
+                        const Card& hc = hand[static_cast<std::size_t>(i)];
+                        if (hc.m_is_staged) { continue; }
+                        ++nd;
+                        if (first_mad.empty() && !MadnessCostsFor(state, me, hc).empty()) { first_mad = hc.m_name.str(); }
+                    }
+                    const std::vector<std::string> mons = MonumentModeSeqs(state, me, nd);
+                    for (const std::string& mon : mons)
+                    {
+                        TapDiscardPin tp;
+                        tp.ability = -1; tp.mon = mon;
+                        Action a;
+                        a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
+                        a.loyalty_ability = li; a.discard_name = first_mad; a.tutor_target = EncodeTapDiscardPin(tp);
+                        a.eval = std::max(1, (3 - nd) * DMG / 2); a.is_noncreature = true;
+                        if (first_mad.empty()) { actions.push_back(std::move(a)); }
+                        else { PushWithMadnessFan(actions, std::move(a), MadnessFanFor(state, first_mad, ManaCost{}, p.card.m_name.str())); }
+                    }
+                    continue;
+                }
+                else if (ab.effect == "cast_gy_red_instants_sorceries_free")
+                {
+                    // P18 CHANDRA ABLAZE -7: "Cast any number of red instant and/or sorcery cards from your graveyard
+                    // without paying their mana costs." Modelled where the cast set and the targets are provably
+                    // dominant: no fixed-burn target search on this board (FixedBurnSearchEnabled false -- the passive
+                    // goldfish), where every supported burn card cast at the opponent's face is weakly dominant over not
+                    // casting it (damage + cast triggers, and the card ends in the graveyard either way). On a board that
+                    // searches burn targets the "any number" subset and each target are owed to P5's graveyard-cast route
+                    // (the P5 HOOK, docs/design/control-decks-p18.md): not offered there rather than resolved by a pick.
+                    if (FixedBurnSearchEnabled(state)) { continue; }
+                    int dmg = 0;
+                    for (const Card& c : gy)
+                    {
+                        const CardDefinition* cd = CardDatabase::Instance().LookupCached(c);
+                        if (cd != nullptr && ChandraUltimateCastable(*cd)) { dmg += cd->params.damage; }
+                    }
+                    ev = std::max(1, dmg * DMG);
+                }
                 else if (ab.effect == "face_damage") { ev = ab.amount * DMG; }
                 else if (ab.effect == "food_token") { ev = DMG / 3; }
                 else if (ab.effect == "elk_transform")
@@ -90312,6 +90415,19 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 return cast;
             };
             const PaidExileCastScope chandra_host(&chandra_cast);
+            // P18 (Chandra Ablaze): a discard-bearing loyalty action carries its pins like a TapDiscardAbility -- the
+            // "@tda/..." target + Monument modes, the discarded card, the madness answer. Installed ONLY for such an
+            // action (every other loyalty ability sees exactly the scopes it saw before).
+            const bool p18_tda = a.tutor_target.str().rfind("@tda/", 0) == 0;
+            std::optional<TapDiscardPinScope> _tda_pin;
+            std::optional<ActivationDiscardPinScope> _discard_pin;
+            std::optional<MadnessHostScope> _mh;
+            if (p18_tda)
+            {
+                _tda_pin.emplace(&a.tutor_target.str());
+                _discard_pin.emplace(&a.discard_name.str());
+                _mh.emplace(&RolloutMadnessPayer(), MadnessPinOf(a));
+            }
             ApplyLoyaltyAbility(state, state.active_player_index, a.sac_source_id, a.loyalty_ability,
                                 a.enchant_target, a.tutor_target, a.ponder_keep == 1, a.chosen_x - 1);
         }

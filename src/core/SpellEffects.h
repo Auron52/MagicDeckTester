@@ -978,6 +978,9 @@ inline void ResolveDiscardScryTriggers(GameState& state, int controller, int n, 
 // P18 Monument to Endurance's watcher (defined with the TapDiscardAbility block further down): collected at the discard,
 // resolved once the card has reached its zone -- before the caller's madness queue (the Monument-first fold).
 inline void CollectDiscardModalTriggers(const GameState& state, int controller, std::vector<int>& ids);
+inline void ResolveChandraAblazeLoyalty(GameState& state, int controller, const CardDefinition& dref,
+                                        const CardParams::LoyaltyAbilityParam& ab);   // P18
+inline bool ChandraDiscardTargetStale(const GameState& state, int controller);   // P18
 inline void ResolveDiscardModalTriggers(GameState& state, int controller, const std::vector<int>& ids,
                                         const std::string& cause);
 // The cycle sites discard through the shared DiscardCardFromHand, whose own watcher hook must then stand
@@ -22133,6 +22136,9 @@ inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
         ab.effect == "damage_target_creature"   ? "deal 4 damage to target creature" :
         ab.effect == "emblem_spell_cast_damage" ? "emblem: each spell cast deals 5 damage to any target" :
         ab.effect == "face_damage"             ? (std::to_string(ab.amount) + " damage") :
+        ab.effect == "discard_red_damage"      ? ("discard a card; if it is red, " + std::to_string(ab.amount) + " damage to any target") :   // P18
+        ab.effect == "wheel_discard_hand_draw" ? ("each player discards their hand, then draws " + std::to_string(ab.amount)) :   // P18
+        ab.effect == "cast_gy_red_instants_sorceries_free" ? "cast red instants and sorceries from your graveyard free" :   // P18
         ab.effect == "food_token"              ? "create a Food token" :
         ab.effect == "elk_transform"           ? "turn a permanent into a 3/3 Elk" :
         ab.effect == "steal_creature"          ? "gain control of a creature" :
@@ -22284,6 +22290,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
               && (g_play_loyalty_chooser != nullptr || p.card.m_number == elk_target)) { legal = true; break; } }
         if (!legal) { return; }
     }
+    if (ab.effect == "discard_red_damage" && ChandraDiscardTargetStale(state, controller)) { return; }   // P18: stale target
     if (ab.delta < 0 && w.loyalty < -ab.delta) { return; }   // can't pay the cost
     w.loyalty += ab.delta;
     w.loyalty_activated_this_turn = true;
@@ -23105,6 +23112,9 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         if (pick >= 0)
         { DealPermanentAbilityDamage(state, controller, *d, ab.amount, state.battlefield[pick].card.m_number, false); }
     }
+    else if (ab.effect == "discard_red_damage" || ab.effect == "wheel_discard_hand_draw"
+             || ab.effect == "cast_gy_red_instants_sorceries_free")
+    { ResolveChandraAblazeLoyalty(state, controller, *d, ab); }   // P18 (defined with the P18 core block)
     else if (ab.effect == "face_damage")
     {
         // Bolas -9: 7 damage to the opponent's face (the discard-7 / sacrifice-7 riders are
@@ -33696,6 +33706,62 @@ inline void CastFromMadness(GameState& state, int controller, const Card& card, 
     }
     FireEtbWatchers(state, controller, idx);
     FireOwnEtbTriggers(state, controller, idx, std::string(), kEtbKxHeuristic);
+}
+
+// P18: CHANDRA ABLAZE -7's castable set -- a red instant / sorcery card whose resolution the engine models as a free cast
+// (the same set a madness instant may be cast from: a fixed targeted burn or a damage_divided burn spell, no X).
+inline bool ChandraUltimateCastable(const CardDefinition& d)
+{
+    return !d.card.IsPermanentCard() && d.card.HasColor(Color::Red)
+        && (d.card.IsInstant() || d.card.IsSorcery()) && MadnessInstantSupported(d);
+}
+// P18: CHANDRA ABLAZE -7: "Cast any number of red instant and/or sorcery cards from your graveyard without paying their
+// mana costs." Every ChandraUltimateCastable card in the graveyard AT RESOLUTION is cast (graveyard order), each at the
+// opponent's face (a fixed burn spell: target 0; a divided one: the whole amount to the face). Only offered where that is
+// weakly dominant (FixedBurnSearchEnabled false -- the enumeration's gate, see TurnSolver's emission); a cast-limit
+// (casts_remaining_this_turn == 0) stops it, as it stops any cast. Each card goes back to the graveyard after resolving
+// (CR 608.2n; a card cast this way is not exiled). Same stack simplification as the madness instant branch. The P5 HOOK:
+// P5's graveyard-cast route replaces this with a searched subset x target cast once it lands (docs/design/control-decks-p18.md).
+inline void ResolveChandraUltimate(GameState& state, int controller, const std::string& source)
+{
+    std::vector<int> numbers;
+    for (const Card& c : state.players[static_cast<std::size_t>(controller)].graveyard)
+    {
+        const CardDefinition* cd = CardDatabase::Instance().LookupCached(c);
+        if (cd != nullptr && ChandraUltimateCastable(*cd)) { numbers.push_back(c.m_number); }
+    }
+    for (const int num : numbers)
+    {
+        if (state.casts_remaining_this_turn == 0) { break; }
+        std::vector<Card>& gy = state.players[static_cast<std::size_t>(controller)].graveyard;
+        int gi = -1;
+        for (int k = 0; k < static_cast<int>(gy.size()); ++k) { if (gy[static_cast<std::size_t>(k)].m_number == num) { gi = k; break; } }
+        if (gi < 0) { continue; }   // left the graveyard during an earlier cast (nothing in the pool does that)
+        const Card card = gy[static_cast<std::size_t>(gi)];
+        gy.erase(gy.begin() + gi);
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
+        ++state.spells_cast_this_turn;
+        state.mv_cast_this_turn += PrintedSpellManaValue(*d);
+        if (state.casts_remaining_this_turn > 0) { --state.casts_remaining_this_turn; }
+        if (d->params.max_casts_after >= 0)
+        {
+            state.casts_remaining_this_turn =
+                (state.casts_remaining_this_turn < 0)
+                    ? d->params.max_casts_after
+                    : std::min(state.casts_remaining_this_turn, d->params.max_casts_after);
+        }
+        FireOnCastTriggers(state, *d, 0);
+        FireProwess(state, *d);
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "cast", card.m_name.str() + " -- cast from the graveyard without paying its mana cost (" + source + ")"); }
+        NoncombatTriggerScope noncombat_triggers(state);
+        if (FixedTargetedBurn(*d))
+        { ResolveFixedBurnPin(state, controller, *d, FixedBurnPin{ 0, -2, -1 }, d->params.damage); }
+        else
+        { DealPermanentAbilityDamage(state, controller, *d, d->params.damage, 0, false); }
+        if (!MaybeReplaceGraveyardWithLibraryShuffle(state, controller, card))
+        { state.players[static_cast<std::size_t>(controller)].graveyard.push_back(RevealedCard(card)); }
+    }
 }
 
 inline int ResolvePendingMadness(GameState& state, std::vector<MadnessPending>& mq, MadnessWindow w,
@@ -48467,9 +48533,119 @@ inline ManaCost RingsCopyCost(const GameState& s, int controller)
     }
     return ManaCost{};
 }
-// Activation kinds a live Rings cannot copy yet (the gap is counted, never silent): every non-mana activation the
-// engine models other than the TapDiscardAbility family and Chandra Ablaze's loyalty abilities.
+// Activations a live Rings does NOT copy yet: P18 copies only the TapDiscardAbility family. This counter ticks for Chandra
+// Ablaze's loyalty abilities under a live Rings (the Madness list's one other copyable activation); every other modelled
+// non-mana activation (equip, Mind Stone, Plargg's reveal, ...) is an uncounted gap -- disclosed in
+// docs/design/control-decks-p18.md and the Rings card's oracle bracket.
 inline std::atomic<long long> g_rings_copy_unwired{0};
+// P18: CHANDRA ABLAZE's three loyalty effects, resolved for ApplyLoyaltyAbility (which paid the loyalty; `d` is the
+// walker's definition). Defined here, after the P18 pins / Monument / Rings helpers it reads.
+inline void ResolveChandraAblazeLoyalty(GameState& state, int controller, const CardDefinition& dref,
+                                        const CardParams::LoyaltyAbilityParam& ab)
+{
+    const CardDefinition* d = &dref;
+    if (ab.effect == "discard_red_damage")
+    {
+        // P18 CHANDRA ABLAZE +1 (pins: TapDiscardPinScope target + Monument modes, ActivationDiscardPinScope card,
+        // MadnessHostScope madness answer -- all installed by both trailing passes, all CONSUMED here). "Discard a card"
+        // is mandatory: a pinned card that is no longer in hand (or the empty-hand variant meeting a non-empty hand) takes
+        // the unpinned route (ChooseActivationDiscardIndex: the provider's front, the human `discard` decision in play).
+        // Order (CR 608.2c / 603.3): the discard (Monument triggers inside the hook -- the Monument-first fold), the
+        // 4 damage if the card was red, then the madness trigger of that card.
+        const TapDiscardPin tpin = g_tap_discard_pin;
+        const bool tpinned = g_tap_discard_pinned;
+        g_tap_discard_pinned = false;
+        const std::string dpin = g_activation_discard_pin != nullptr ? *g_activation_discard_pin : std::string();
+        g_activation_discard_pin = nullptr;
+        const std::string src = d->card.m_name.str();
+        if (RingsOfBrighthearthLive(state, controller)) { g_rings_copy_unwired.fetch_add(1, std::memory_order_relaxed); }
+        int hi = dpin.empty() ? -1 : PinnedDiscardIndex(state, controller, dpin);
+        if (hi < 0) { hi = ChooseActivationDiscardIndex(state, controller, src, std::string()); }
+        if (hi >= 0)
+        {
+            const Card shed = state.players[controller].hand[static_cast<std::size_t>(hi)];
+            const bool red = shed.HasColor(Color::Red);
+            std::vector<MadnessPending> mq;
+            DiscardCardFromHand(state, controller, hi, &mq, src);
+            ++state.players[controller].cards_cycled_or_discarded_this_turn;
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "ability", src + ": discarded " + shed.m_name.str() + (red ? " (red)" : "")); }
+            if (red)
+            {
+                const int target = tpinned ? tpin.target : 0;
+                bool legal = target == 0 || target == kAbilitySelfTarget;
+                for (const Permanent& q : state.battlefield)
+                { if (target > 0 && q.card.m_number == target) { legal = BurnPermanentTargetLegal(state, controller, q); break; } }
+                if (legal) { DealPermanentAbilityDamage(state, controller, *d, ab.amount, target, /*ask_human=*/false); }
+            }
+            ResolvePendingMadness(state, mq, MadnessWindowNow(state), TakeMadnessPin(), src);
+        }
+    }
+    else if (ab.effect == "wheel_discard_hand_draw")
+    {
+        // P18 CHANDRA ABLAZE -2: each player discards their hand (ONE simultaneous discard event per player, back to
+        // front, through the shared DiscardCardFromHand hook -- the Sire of Insanity precedent; the opponent only when it
+        // was dealt a hand), then each player draws ab.amount, then our madness triggers resolve (the first one with the
+        // searched pin, the rest by the provider default -- counted, a disclosed P18 gap).
+        g_tap_discard_pinned = false;
+        g_activation_discard_pin = nullptr;
+        const std::string src = d->card.m_name.str();
+        if (RingsOfBrighthearthLive(state, controller)) { g_rings_copy_unwired.fetch_add(1, std::memory_order_relaxed); }
+        std::vector<MadnessPending> mq;
+        for (int k = 0; k < 2; ++k)
+        {
+            const int pi = k == 0 ? controller : 1 - controller;
+            if (pi != controller && !state.opponent_library_dealt) { continue; }
+            Player& pl = state.players[static_cast<std::size_t>(pi)];
+            int shed = 0;
+            {
+                GyShuffleBatch _gyb(state);
+                for (int i = static_cast<int>(pl.hand.size()) - 1; i >= 0; --i)
+                {
+                    if (i >= static_cast<int>(pl.hand.size())) { continue; }
+                    if (pl.hand[static_cast<std::size_t>(i)].m_is_staged) { continue; }
+                    DiscardCardFromHand(state, pi, i, pi == controller ? &mq : nullptr, src);
+                    ++shed;
+                }
+            }
+            if (pi == controller) { pl.cards_cycled_or_discarded_this_turn += shed; }
+            if (shed > 0 && g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "discard", src + ": " + (pi == controller ? "you discard " : "the opponent discards ")
+                              + std::to_string(shed) + " card" + (shed == 1 ? "" : "s"));
+            }
+        }
+        TrickDraw(state, controller, ab.amount);
+        if (state.opponent_library_dealt)
+        {
+            const int opp = 1 - controller;
+            for (int n = 0; n < ab.amount; ++n)
+            {
+                if (drawcap::Blocks(state, opp)) { break; }
+                if (state.players[static_cast<std::size_t>(opp)].library.empty()) { state.opponent_decked = true; break; }
+                std::vector<std::pair<int, InternedName>> actual;
+                const DrawBatchResult drawn = DrawIntoHandDetailed(state, opp, 1, HandEntryReason::Draw, &actual);
+                state.players[static_cast<std::size_t>(opp)].cards_drawn_this_turn += drawn.drawn;
+            }
+        }
+        ResolvePendingMadness(state, mq, MadnessWindowNow(state), TakeMadnessPin(), src);
+    }
+    else if (ab.effect == "cast_gy_red_instants_sorceries_free")
+    {
+        g_tap_discard_pinned = false;
+        if (RingsOfBrighthearthLive(state, controller)) { g_rings_copy_unwired.fetch_add(1, std::memory_order_relaxed); }
+        ResolveChandraUltimate(state, controller, d->card.m_name.str());
+    }
+}
+// P18: a Chandra +1 whose pinned target is a PERMANENT that is no longer a legal target -- the activation itself is not
+// legal (CR 602.2b), so ApplyLoyaltyAbility returns before paying anything (the damage_target_creature precedent).
+inline bool ChandraDiscardTargetStale(const GameState& state, int controller)
+{
+    if (!g_tap_discard_pinned || g_tap_discard_pin.target <= 0) { return false; }
+    for (const Permanent& q : state.battlefield)
+    { if (q.card.m_number == g_tap_discard_pin.target) { return !BurnPermanentTargetLegal(state, controller, q); } }
+    return true;
+}
 
 // ===== VAMPIRES B (2026-10-18): CAPTIVATING VAMPIRE'S STEAL + BLOODLINE KEEPER'S TRANSFORM ==========
 // Design: docs/design/vampires/design_B_lords.md §3-§4. Everything here is param-gated
