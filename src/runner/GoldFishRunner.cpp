@@ -976,6 +976,9 @@ std::uint32_t GoldFishRunner::DeckGraveyardReaders(const Decklist& deck)
         if (!p.gy_self_cast_requires_control_subtype.empty()) { m |= GyR_GyCastNames; }
         // Forge Anew: the ETB returns a graveyard EQUIPMENT card (see GyR_EquipmentNames).
         if (p.etb_return_equipment_from_gy)  { m |= GyR_EquipmentNames; }
+        // E14 (P6): Crucible of Worlds / Icetill Explorer -- every graveyard land is a land-drop option
+        // (see GyR_PlayableLandNames).
+        if (p.play_lands_from_graveyard)     { m |= GyR_PlayableLandNames; }
         // Bloodghast: a GRAVEYARD landfall watcher -- whether a copy sits in our graveyard decides
         // whether the next land returns it (see GyR_GyLandfallNames).
         if (p.landfall_return_self_from_gy)  { m |= GyR_GyLandfallNames; }
