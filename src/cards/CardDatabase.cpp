@@ -245,6 +245,8 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             if (entry["parameters"].is_object() && entry["parameters"].value("opponents_play_with_hands_revealed", false))
             { revealed_hands::Note(entry.value("name", std::string())); }
         }
+        // P19: CR 202.1b / 118.6 -- a NONLAND card with no mana cost can't be cast normally (CardParams::no_mana_cost).
+        def.params.no_mana_cost = entry.value("mana_cost", std::string{}).empty() && !def.card.IsLand();
         def.bpput_land_reader = BpPutLandReaderFromJson(entry, def.bpput_mana_reader);
         def.duel_cross_side   = DuelCrossSideFromJson(entry);
         // WP9 (R2-23): the conditional statics a duel projection re-evaluates in the other state (CardDefinition::
@@ -2644,6 +2646,10 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.ritual_float_color        = params.value("ritual_float_color", std::string());
     p.ritual_float_gy_self_bonus= params.value("ritual_float_gy_self_bonus", false);
     p.splice_onto_arcane        = params.value("splice_onto_arcane", false);
+    // P19: Psychic Puppetry / Pyromancer Ascension (no_mana_cost is derived in LoadFromJson, not parsed).
+    p.tap_or_untap_target_permanent   = params.value("tap_or_untap_target_permanent", false);
+    p.cast_quest_counter_same_name_gy = params.value("cast_quest_counter_same_name_gy", 0);
+    p.cast_copy_spell_min_quest       = params.value("cast_copy_spell_min_quest", 0);
     p.suspend_time_counters     = params.value("suspend_time_counters", 0);
     if (params.contains("suspend_cost"))   // Search for Tomorrow "Suspend 2--{G}"; absent = {0}
         p.suspend_cost = ManaCostFromString(params["suspend_cost"].get<std::string>());

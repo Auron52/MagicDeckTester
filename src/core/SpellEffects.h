@@ -19,6 +19,7 @@
 #include "OpponentDeck.h"               // TakeFromTop: THE mill primitive (sets opponent_decked)
 #include "LandAbilityLoss.h"            // Blood Sun: LandNonManaAbilitiesSuppressed / EffectiveLandDef
 #include "RevelationPackages.h"         // Blood Sun step 6: Diabolic Revelation's package encoding
+#include "Splice.h"                     // P19: the cross-card splice pack encoding (SplicePack)
 #include "../cards/CardDatabase.h"
 #include "CastLock.h"                   // P11: CastLocked / CantAttackThisTurn (inert while both masks are 0)
 #include "../ai/DecisionProviders.h"   // ResolveProvider: route deck decisions through the provider
@@ -10615,6 +10616,31 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
                                  def->params.cast_token_subtypes,
                                  def->params.created_token_color,
                                  HasteKeywords(def->params.created_token_haste)});
+        }
+
+        // P19 PYROMANCER ASCENSION clause 1: "Whenever you cast an instant or sorcery spell that has the same name as a
+        // card in your graveyard, you may put a quest counter on this enchantment." Read AS THE SPELL IS CAST (it is on
+        // the stack, not in the graveyard), one trigger per Ascension, the "may" folded TAKE (a counter has no cost, cap
+        // or downside -- the quest_counter_per_attacker precedent). Clause 2 (the copy) was read by the caller BEFORE
+        // this call (AscensionCopyTriggers), so this cast's own counter is too late for it (CR 603.2). A copy is never
+        // cast, so it never reaches here. Both worlds call FireOnCastTriggers: lockstep. Param-gated.
+        // NOTE: the name compared is cast_def's (a kicked / adventure face carries its own name; no Ascension deck holds one).
+        if (def->params.cast_quest_counter_same_name_gy > 0 && p.controller_index == active
+            && (cast_def.card.IsInstant() || cast_def.card.IsSorcery()))
+        {
+            const auto& gy = state.players[static_cast<std::size_t>(active)].graveyard;
+            const bool named = std::any_of(gy.begin(), gy.end(),
+                                           [&cast_def](const Card& g) { return g.m_name == cast_def.card.m_name; });
+            if (named)
+            {
+                state.battlefield[static_cast<std::size_t>(i)].quest_counters
+                    += def->params.cast_quest_counter_same_name_gy;
+                if (g_play_event_sink && !g_tap_speculating)
+                {
+                    EmitPlayEvent(state.turn_number, "trigger", def->card.m_name.str() + " ("
+                                  + cast_def.card.m_name.str() + "): quest counter");
+                }
+            }
         }
 
         // Kor Spiritdancer: "Whenever you cast an Aura spell, you may draw a card." Always draw
@@ -77610,3 +77636,298 @@ inline void ResolveSuspendRipple(GameState& state, int controller, const CardDef
     }
 }
 inline void RippleTraceNoteShuffle() { if (ripplestats::On()) { ripplestats::NoteShuffle(); } }
+
+
+// =====================================================================================================================
+// P19 -- SPLICE ONTO ARCANE (CR 702.47), the cross-card pack, + Psychic Puppetry's tap-or-untap + Pyromancer Ascension.
+// docs/design/splice-p19.md. Every helper here is shared by the executor (AIEngine::CastSpellFromHand,
+// EffectHandler::Resolve) and the rollout (TurnSolver apply_one), so the two resolve a spliced cast identically.
+// =====================================================================================================================
+
+// An ARCANE spell: an instant or sorcery with the Arcane subtype (CR 205.3k). The only legal splice host.
+inline bool IsArcaneSpell(const CardDefinition& d)
+{
+    return (d.card.IsInstant() || d.card.IsSorcery()) && CardMatchesTypeName(d.card, "Arcane");
+}
+// A splice card that joins the CROSS-CARD pack. Desperate Ritual (a ritual) keeps its legacy same-name route
+// (Action::splice_count, CollectActions' Desperate block): it is never a pack part, so Dragonstorm stays byte-identical.
+// DISCLOSED GAP: Desperate Ritual spliced onto a DIFFERENT Arcane host (no deck holds both) is not offered.
+inline bool IsPackSpliceSource(const CardDefinition& d)
+{
+    return d.params.splice_onto_arcane && d.params.ritual_floating_mana <= 0;
+}
+// What a spliced part DOES (CR 702.47c: the spliced card's rules text, with the host as the spell). A splice source
+// whose text is not one of these is never put in a pack (it is not offered rather than mis-resolved).
+enum class SplicePartKind : std::uint8_t { None, Damage, Draw, TapUntap };
+inline SplicePartKind SplicePartKindOf(const CardDefinition& d)
+{
+    if (d.params.tap_or_untap_target_permanent) { return SplicePartKind::TapUntap; }
+    if (d.tmpl == CardTemplate::DirectDamage && d.params.damage > 0 && d.params.targeting == Targeting::Any
+        && FixedTargetedBurn(d))
+    { return SplicePartKind::Damage; }
+    if (d.tmpl == CardTemplate::DrawSpell && d.params.draw > 0) { return SplicePartKind::Draw; }
+    // P1 HOOK (Wear Away, "destroy target artifact or enchantment"): once P1a's typed destroy route lands
+    // (CardParams::destroy_target_types, DestroyTargetSpec, ResolveDestroyTarget with an "FV<n>" pin), add a
+    // SplicePartKind::Destroy here, its legality in SplicePartTargetLegal (the spec's legality on the permanent), its
+    // targets in the CollectActions pack post-pass (the spec's legal targets, the provider's S13 own-target prune) and
+    // `ResolveDestroyTarget(state, caster, src, "FV" + std::to_string(part.target))` in ResolveSplicedParts.
+    return SplicePartKind::None;
+}
+inline bool SplicePartKindTargeted(SplicePartKind k)
+{
+    return k == SplicePartKind::Damage || k == SplicePartKind::TapUntap;
+}
+// The splice cost of one spliced instance (CR 702.47a): params.splice_cost, else the printed cost.
+inline ManaCost SpliceCostOf(const CardDefinition& d)
+{
+    return d.params.splice_cost.has_value() ? *d.params.splice_cost : d.card.m_mana_cost;
+}
+// The pack's summed splice costs -- an ADDITIONAL cost joining the host's RAW cost before every reduction (CR 601.2f;
+// EffectiveSpellCostSpliced, ManaPayment.cpp).
+inline ManaCost SplicePackRawCost(const SplicePack& pack)
+{
+    ManaCost sum;
+    for (const SplicePart& part : pack.parts)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(part.name);
+        if (d != nullptr) { sum = sum.PlusAdditionalCost(SpliceCostOf(*d)); }
+    }
+    return sum;
+}
+inline ManaCost SplicePackRawCost(const std::string& key) { return SplicePackRawCost(DecodeSplicePack(key)); }
+// CR 702.47a-b: every spliced instance is a card REVEALED FROM THE HAND, other than the host itself, as the host is
+// cast. A staged (exiled, castable) card is not in the hand. A same-name copy of the host IS a legal splice.
+inline bool SplicePackRevealable(const GameState& s, int caster, int host_number, const SplicePack& pack)
+{
+    const std::vector<Card>& hand = s.players[static_cast<std::size_t>(caster)].hand;
+    for (std::size_t i = 0; i < pack.parts.size(); ++i)
+    {
+        if (i > 0 && pack.parts[i].name == pack.parts[i - 1].name) { continue; }   // canonical: names are grouped
+        const int need = pack.CountOf(pack.parts[i].name);
+        int have = 0;
+        for (const Card& c : hand)
+        { if (c.m_number != host_number && !c.m_is_staged && c.m_name == pack.parts[i].name) { ++have; } }
+        if (have < need) { return false; }
+    }
+    return true;
+}
+// Is a spliced part's target legal NOW (CR 601.2c at the cast, CR 608.2b at resolution)?
+//   Damage   : a player (0 / -1), or a creature / planeswalker the spell can target (BurnPermanentTargetLegal).
+//   TapUntap : any permanent the spell can target (shroud; an opponent's hexproof).
+//   Draw     : untargeted.
+inline bool SplicePartTargetLegal(const GameState& s, int caster, const SplicePart& part, SplicePartKind kind)
+{
+    if (!SplicePartKindTargeted(kind)) { return true; }
+    if (kind == SplicePartKind::Damage && part.target <= 0) { return part.target == 0 || part.target == -1; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.card.m_number != part.target) { continue; }
+        if (kind == SplicePartKind::Damage) { return BurnPermanentTargetLegal(s, caster, p); }
+        return !CreatureHasShroud(p, s) && !OpposingHexproof(s, p, caster);
+    }
+    return false;
+}
+// THE CAST-TIME GATE both cast paths read before paying (AIEngine::CastSpellFromHand, apply_one): every spliced card
+// still in hand, every part's text modelled, every targeted part on a legal target. False -> the cast is refused and
+// nothing is paid (the stale-plan behaviour of every other cast gate). An empty pack passes.
+inline bool SplicePackCastLegal(const GameState& s, int caster, int host_number, const std::string& key)
+{
+    if (key.empty()) { return true; }
+    const SplicePack pack = DecodeSplicePack(key);
+    if (!SplicePackRevealable(s, caster, host_number, pack)) { return false; }
+    for (const SplicePart& part : pack.parts)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(part.name);
+        if (d == nullptr || !IsPackSpliceSource(*d)) { return false; }
+        const SplicePartKind kind = SplicePartKindOf(*d);
+        if (kind == SplicePartKind::None || !SplicePartTargetLegal(s, caster, part, kind)) { return false; }
+    }
+    return true;
+}
+
+// ---- Psychic Puppetry's own hard-cast pin: "@pup/<target>/<mode>" in tutor_target (mode 0 nothing, 1 untap, 2 tap) ----
+inline std::string EncodePuppetPin(int target, int mode)
+{
+    return "@pup/" + std::to_string(target) + "/" + std::to_string(mode);
+}
+inline bool DecodePuppetPin(const std::string& pin, int& target, int& mode)
+{
+    if (pin.rfind("@pup/", 0) != 0) { return false; }
+    const std::size_t slash = pin.find('/', 5);
+    if (slash == std::string::npos) { return false; }
+    target = std::atoi(pin.substr(5, slash - 5).c_str());
+    mode   = std::atoi(pin.substr(slash + 1).c_str());
+    return true;
+}
+
+// The HOST's own target state for CR 608.2b: 0 = the host has no target of its own; 1 = it has one and it is legal;
+// 2 = it has one and it is illegal. Read off the host's pin family: the fixed-burn pin ("@burn/...", a direct-damage
+// host on the searched-target route; the autonomous face-only route targets the opponent -> legal) and Puppetry's
+// "@pup/..." pin. Any other targeted host template (none is an Arcane host in the pool today -- Rend Flesh / Ire of
+// Kaminari are not in cards.json) reads as legal: the host's own resolver checks its own target.
+inline int SpliceHostTargetState(const GameState& s, int caster, const CardDefinition& host, const std::string& pin)
+{
+    if (host.params.tap_or_untap_target_permanent)
+    {
+        int t = 0, m = 0;
+        if (!DecodePuppetPin(pin, t, m)) { return 1; }
+        SplicePart part; part.target = t;
+        return SplicePartTargetLegal(s, caster, part, SplicePartKind::TapUntap) ? 1 : 2;
+    }
+    if (host.tmpl == CardTemplate::DirectDamage)
+    {
+        FixedBurnPin bp;
+        if (!DecodeFixedBurnPin(pin, bp)) { return 1; }
+        SplicePart part; part.target = bp.first;
+        return SplicePartTargetLegal(s, caster, part, SplicePartKind::Damage) ? 1 : 2;
+    }
+    return 0;
+}
+// CR 608.2b over host + parts: a spell with at least one target, ALL of them illegal on resolution, does not resolve at
+// all -- none of its effects happen (Reach Through Mists + a spliced Glacial Ray aimed at a creature that died draws
+// NOTHING). If at least one target is still legal, the spell resolves and only the illegal parts do nothing.
+inline bool SpliceWholeSpellFizzles(const GameState& s, int caster, const CardDefinition& host, const std::string& pin,
+                                    const std::string& key)
+{
+    if (key.empty()) { return false; }
+    const int host_state = SpliceHostTargetState(s, caster, host, pin);
+    if (host_state == 1) { return false; }
+    bool any_targeted = host_state == 2;
+    for (const SplicePart& part : DecodeSplicePack(key).parts)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(part.name);
+        if (d == nullptr) { continue; }
+        const SplicePartKind kind = SplicePartKindOf(*d);
+        if (!SplicePartKindTargeted(kind)) { continue; }
+        any_targeted = true;
+        if (SplicePartTargetLegal(s, caster, part, kind)) { return false; }
+    }
+    return any_targeted;
+}
+
+// PSYCHIC PUPPETRY: "You may tap or untap target permanent." mode 1 = untap, 2 = tap, 0 = do nothing (the "may"
+// declined; only the hard cast offers it -- a spliced nil part is dominated by not splicing). An UNTAP aimed at our own
+// UNTAPPED live mana source first taps it for mana into the float: we hold priority with the spell on the stack, so a
+// player taps the source in response and then lets the untap resolve (the ApplyActivatedUntap rule; with no mana burn
+// and the source untapped at the end, never worse). Its colour is a mana-payment choice (the standing exemption):
+// UntapPreTapColour's no-loop rule. NOT MODELLED (disclosed): the extra mana an Utopia Sprawl / Wild Growth on that
+// land would add for this tap (TapSourceIntoFloat's aura colours are passed null, as ApplyActivatedUntap does).
+// A gone or illegal target does nothing (CR 608.2b, the caller's whole-spell test aside).
+inline void ResolveTapOrUntapTarget(GameState& s, int caster, int target_number, int mode, const CardDefinition& src)
+{
+    if (mode != 1 && mode != 2) { return; }
+    auto find = [&s, target_number]() -> int
+    {
+        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+        { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == target_number) { return i; } }
+        return -1;
+    };
+    int ti = find();
+    if (ti < 0) { return; }
+    {
+        SplicePart part; part.target = target_number;
+        if (!SplicePartTargetLegal(s, caster, part, SplicePartKind::TapUntap)) { return; }
+    }
+    bool floated = false;
+    if (mode == 1)
+    {
+        Permanent& t = s.battlefield[static_cast<std::size_t>(ti)];
+        if (!t.tapped && t.controller_index == caster && UntapTargetIsLiveManaCreature(s, t))
+        {
+            const CardDefinition* td = CardDatabase::Instance().LookupCached(t.card);
+            if (td != nullptr)
+            {
+                const std::vector<Color>& prod = EffectiveProducesFor(s, caster, *td, &t);
+                const Color col = UntapPreTapColour(s.floating_mana, ManaCost{}, prod);
+                TapSourceIntoFloat(s, caster, t, *td, col, s.floating_mana, nullptr, /*for_creature=*/false, nullptr);
+                floated = true;
+            }
+        }
+        ti = find();   // the tap may have run triggers; re-find by the stable number
+        if (ti < 0) { return; }
+        s.battlefield[static_cast<std::size_t>(ti)].tapped = false;
+    }
+    else
+    {
+        s.battlefield[static_cast<std::size_t>(ti)].tapped = true;
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(s.turn_number, "ability", src.card.m_name.str() + ": "
+                      + (mode == 1 ? std::string(floated ? "tapped for mana, then untapped " : "untapped ")
+                                   : std::string("tapped "))
+                      + s.battlefield[static_cast<std::size_t>(ti)].card.m_name.str());
+    }
+}
+
+// THE SPLICED PARTS' RESOLUTION (CR 702.47b-c), called by both worlds AFTER the host's own effect, only when the spell
+// resolved (the caller ran SpliceWholeSpellFizzles first). Each part in the pack's canonical order:
+//   * an illegal target -> that part does nothing (CR 608.2b), the others still happen;
+//   * Damage   : the spliced card's damage, dealt by the HOST spell (the spell keeps the host's name, colour, mana
+//                value and types, CR 702.47c -- a Glacial Ray spliced onto Reach Through Mists is BLUE damage);
+//   * Draw     : a real CR 121 draw (TrickDraw: draw count, decking, the viewer sink, the saved log);
+//   * TapUntap : ResolveTapOrUntapTarget.
+// ORDER (CR 702.47b lets the controller order the spliced effects): canonical, a SOUND fold for every splice source the
+// pool models -- 2 damage, a draw, a tap/untap of a permanent commute once targets are locked (none reads the library
+// order, the hand, or another part's result). A splice card whose text does not commute must add an order axis
+// before it joins SplicePartKindOf. The revealed cards never leave the hand.
+inline void ResolveSplicedParts(GameState& s, int caster, const CardDefinition& host, const std::string& key)
+{
+    if (key.empty()) { return; }
+    const SplicePack pack = DecodeSplicePack(key);
+    for (const SplicePart& part : pack.parts)
+    {
+        if (OpponentHasLost(s) || s.player_lost_on_draw) { return; }
+        const CardDefinition* src = CardDatabase::Instance().Lookup(part.name);
+        if (src == nullptr) { continue; }
+        const SplicePartKind kind = SplicePartKindOf(*src);
+        if (!SplicePartTargetLegal(s, caster, part, kind)) { continue; }
+        switch (kind)
+        {
+            case SplicePartKind::Damage:
+                DealPermanentAbilityDamage(s, caster, host, src->params.damage,
+                                           part.target == -1 ? kAbilitySelfTarget : part.target,
+                                           /*ask_human=*/false, /*defer_sba=*/false);
+                break;
+            case SplicePartKind::Draw:
+                TrickDraw(s, caster, src->params.draw);
+                break;
+            case SplicePartKind::TapUntap:
+                ResolveTapOrUntapTarget(s, caster, part.target, part.mode, *src);
+                break;
+            case SplicePartKind::None:
+                break;
+        }
+        if (g_play_event_sink && !g_tap_speculating && kind != SplicePartKind::TapUntap)
+        {
+            EmitPlayEvent(s.turn_number, "ability", host.card.m_name.str() + " (spliced " + part.name + ")");
+        }
+    }
+}
+
+// ---- PYROMANCER ASCENSION clause 2: "you may copy that spell" -----------------------------------------------------------
+// How many of OUR Ascensions trigger on this cast: each with N+ quest counters BEFORE this cast's own clause-1 counter
+// (CR 603.2 -- both clauses trigger on the same cast event). Callers read it BEFORE FireOnCastTriggers. Copies are never
+// cast (CR 707.10), so a copy never asks.
+inline int AscensionCopyTriggers(const GameState& s, int caster, const CardDefinition& cast_def)
+{
+    if (!cast_def.card.IsInstant() && !cast_def.card.IsSorcery()) { return 0; }
+    int n = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != caster || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.cast_copy_spell_min_quest > 0
+            && p.quest_counters >= d->params.cast_copy_spell_min_quest)
+        { ++n; }
+    }
+    return n;
+}
+// The accepted copies under the cast's searched pin (Action::asc_copies): pin >= 0 accepts min(pin, triggers); -1
+// (unpinned -- no Ascension was live when the cast was enumerated, e.g. one cast and charged inside the same plan)
+// accepts every trigger: the provider's beyond-the-horizon default (copying a spell we cast is never worse in the
+// pool's goldfish -- see docs/design/splice-p19.md for the disclosed in-window gap this leaves).
+inline int AscensionCopiesAccepted(int triggers, int pin)
+{
+    return pin < 0 ? triggers : std::min(triggers, pin);
+}

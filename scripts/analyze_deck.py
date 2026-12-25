@@ -710,6 +710,8 @@ def CheckExistingCoverage(card_names: list[str], cards_json: Path,
             "persist",                        # "when this creature dies, return it"
             "battle_cry_power",               # "whenever this creature attacks" (CR 702.92)
             "quest_counter_per_attacker",     # "whenever you attack"
+            "cast_quest_counter_same_name_gy",  # P19 Pyromancer Ascension clause 1 ("whenever you cast ...")
+            "cast_copy_spell_min_quest",        # P19 Pyromancer Ascension clause 2 ("whenever you cast ...")
             "any_creature_enters_self_counters_power",
             "other_creature_gy_enter_team_counters",
             "doubles_tokens", "doubles_counters",   # replacement effects on trigger output

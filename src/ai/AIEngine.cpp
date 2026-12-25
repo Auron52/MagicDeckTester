@@ -11784,6 +11784,18 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // Earlier casts have already left it, so recheck this live hand before payment.
     if (splice_count > 0 && def->params.splice_onto_arcane
         && !SpliceHandHasReveals(state, *hand_card_p, splice_count)) { return; }
+    // P19 CROSS-CARD SPLICE PACK (Action::splice_pack via the riders): the host must be Arcane, every spliced card still
+    // in the LIVE hand (an earlier cast this plan may have hard-cast it), every part modelled and every part's target
+    // legal (CR 601.2c). Refused -> nothing paid, the card stays in hand. Rollout twin: apply_one's identical gate.
+    if (!riders.splice_pack.empty()
+        && (!IsArcaneSpell(*def)
+            || !SplicePackCastLegal(state, state.active_player_index, hand_card_p->m_number, riders.splice_pack.str())))
+    { return; }
+    // P19 / CR 202.1b: a card with NO mana cost (Evermind) can't be cast normally. Only an effect that casts it without
+    // paying its mana cost could (free_cast; none reaches Evermind today). The suspend-only cards (Lotus Bloom, Profane
+    // Tutor) keep their own route (never a hand cast here). Rollout twin: CollectActions never emits the cast.
+    if (def->params.no_mana_cost && def->params.suspend_time_counters == 0 && !free_cast && !riders.cast_copy)
+    { return; }
     // ADVENTURE (Brightcap Badger // Fungus Frolic, CR 715): swap in the adventure face's def for
     // the whole cast -- its cost is paid and its text resolves. The hand card is still `hand_card`
     // (removed below by number, never by def name), and entry.source keeps that number, so
@@ -12007,6 +12019,9 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // spells_cast_this_turn increment fires ONCE per base cast here, NOT per (k+1); each later hard-cast
     // of a leftover copy is its own increment. Unset (== 0 splices) for every non-splice spell.
     if (splice_count > 0) { entry.splice_count = splice_count; }
+    // P19: the cross-card splice pack rides the entry to resolution (EffectHandler::Resolve: CR 608.2b over host + parts,
+    // then ResolveSplicedParts). The revealed cards are other hand entries, never touched -> they stay in hand.
+    entry.splice_pack = riders.splice_pack;
     // Apex of Power: carry the searched float COLOUR + the CAST-FROM-HAND gate to resolution. The gate
     // is read off the ACTUAL hand card (hand_card.m_is_staged): a hand Apex has m_is_staged == false ->
     // cast_from_hand true (adds the 10-of-one-colour float); an Apex cast off another Apex's staged exile
@@ -12287,6 +12302,10 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         ? EffectiveSpellCostWithBase(*def, state, *def->params.miracle_cost)
         : gy_cast_src >= 0 ? GraveyardCastSpellCost(*def, state, splice_count + 1)
                            : EffectiveCost(*def, state, splice_count + 1);
+    // P19: a hand cast carrying a splice pack adds every spliced card's splice cost to the RAW cost (one reduction
+    // floor; EffectiveSpellCostSpliced). Same price as the enumeration's a.cost and the rollout's apply_one.
+    if (!riders.splice_pack.empty() && !riders.miracle && gy_cast_src < 0)
+    { effective = EffectiveSpellCostSpliced(*def, state, splice_count + 1, riders.splice_pack.str()); }
     // EVOKE (Reveillark): the alternate cost replaces the printed one wholesale (CR 702.75;
     // lockstep with the enumeration's a.cost and the rollout's apply_one).
     if (evoke && def->params.evoke_cost.has_value()) { effective = *def->params.evoke_cost; }
@@ -12900,6 +12919,17 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // Paying life to zero is legal, but the SBA ends the game before any CAST
     // trigger or spell can resolve. The paid cast remains committed on the stack.
     if (state.own_death_live && SelfHasLost(state)) { return; }
+    // P19 PYROMANCER ASCENSION clause 2 ("you may copy that spell"): which of our Ascensions trigger is read NOW, before
+    // FireOnCastTriggers adds this cast's own clause-1 counter (CR 603.2). The ACCEPTED count is the cast's searched pin
+    // (Action::asc_copies via the riders); each accepted copy keeps the original's target pin (CR 707.10c "you MAY choose
+    // new targets" -- see docs/design/splice-p19.md for why the copy-target axis is a hook) and carries its splice pack
+    // (PushSpellCopies copies the entry memberwise). Appended AFTER P12's replicate pins; the rollout's SPELL-COPY block
+    // appends in the same place and order.
+    {
+        const int asc = AscensionCopiesAccepted(AscensionCopyTriggers(state, state.active_player_index, *def),
+                                                riders.asc_copies);
+        for (int c = 0; c < asc; ++c) { spell_copy_pins.push_back(tutor_target); }
+    }
     // On-cast triggers fire when the spell is cast (CR 603.3), before it resolves.
     {
         // W1-1 E: an Archmage of Echoes token copy of this spell takes its own ETB choices from this cast's packed pins

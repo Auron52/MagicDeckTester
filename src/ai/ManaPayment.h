@@ -79,6 +79,11 @@ ManaCost EffectiveSpellCost(const CardDefinition& def, const GameState& state, i
 // state.active_player_index it is EffectiveSpellCost exactly. The spell's MANA VALUE is still its printed one (a
 // counter's legality, FactsOf): never read it off this result.
 ManaCost EffectiveSpellCostFor(const CardDefinition& def, const GameState& state, int caster);
+// P19: EffectiveSpellCost of an Arcane HOST cast carrying a cross-card splice pack (core/Splice.h encoding): every
+// spliced card's splice cost joins the RAW cost before every reduction (CR 601.2f). An empty pack is exactly
+// EffectiveSpellCost(def, state, copies). The ONE price both cast paths and the enumeration use (lockstep).
+ManaCost EffectiveSpellCostSpliced(const CardDefinition& def, const GameState& state, int copies,
+                                   const std::string& splice_pack);
 // A Vodalian Hexcatcher card, by name: a projection is named "<name> (opp)" by DuelChannel's Snapshot.
 bool DuelIsHexcatcher(const Card& c);
 // A duel side's state shows the other side's Vodalian Hexcatcher (a controller-1 projection) on its REAL board -- not

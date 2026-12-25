@@ -193,6 +193,13 @@ struct StackEntry
                                                // matching the cost CastSpellFromHand already scaled by
                                                // (k+1) and the rollout's apply_one (lockstep). Unset
                                                // (== 0 splices) for every non-splice spell.
+    InternedName        splice_pack;           // P19 cross-card SPLICE PACK (core/Splice.h encoding): the splice
+                                               // cards revealed onto this Arcane host cast, with each part's target /
+                                               // mode. Stamped by the executor's cast site from CastRiders::splice_pack;
+                                               // EffectHandler::Resolve runs the CR 608.2b whole-spell test and then
+                                               // ResolveSplicedParts after the host's own effect (rollout twin: apply_one).
+                                               // Copied memberwise by a spell copy (CR 707.10: copies copy the splice).
+                                               // Empty for every cast without a pack (every existing deck).
     std::string         tutor_target;   // for a tutor spell: the specific library card to fetch
                                         // (searched choice). Empty -> PerformTutor uses the
                                         // heuristic's top pick.
