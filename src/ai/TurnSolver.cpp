@@ -737,6 +737,8 @@ inline uint64_t FungibilityKey(const Permanent& p)
     // P18 Monument to Endurance's modes chosen this turn (Permanent::MonumentModesChosen): decides which modes a later
     // discard this turn can choose. Set-gated.
     if (p.MonumentModesChosen() != 0) { Mix(h, 0x30A0E000ull + static_cast<uint64_t>(p.MonumentModesChosen())); }
+    // W3-OFF: Maze of Ith's per-creature combat-damage prevention (Permanent::maze_shield_eot). Set-gated.
+    if (p.maze_shield_eot) { Mix(h, 0x3A2E0F17ull); }
     // Soulbond partner (Silverblade Paladin). A full int, not a bit: WHICH creature is paired is
     // what decides who double-strikes, so two otherwise-identical Paladins paired to different
     // bodies are NOT fungible.
@@ -92947,6 +92949,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         p.temp_tough_bonus      = 0;
         p.temp_base_set         = false;   // Allosaurus Shepherd's base set (lockstep w/ CleanupStep)
         p.SetRegenShields(0);              // P9: regeneration shields end at cleanup (lockstep w/ CleanupStep)
+        p.maze_shield_eot       = false;   // W3-OFF: Maze of Ith's prevention (lockstep w/ CleanupStep)
         p.temp_haste            = false;   // Expedite until-EOT haste expires (lockstep w/ CleanupStep)
         p.temp_lifelink         = false;   // Heliod's until-EOT lifelink grant expires (same lockstep)
         p.temp_double_strike    = false;   // Valiant Knight's until-EOT team grant expires (CR 514.2)

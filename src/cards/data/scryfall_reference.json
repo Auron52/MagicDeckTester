@@ -6008,6 +6008,15 @@
     "toughness": "2",
     "type_line": "Legendary Creature — Vampire Cleric"
   },
+  "Maze of Ith": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "{T}: Untap target attacking creature. Prevent all combat damage that would be dealt to and dealt by that creature this turn.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
+  },
   "Maze's End": {
     "cmc": 0.0,
     "keywords": [],

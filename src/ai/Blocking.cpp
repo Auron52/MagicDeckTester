@@ -447,6 +447,7 @@ int UnblockedDamage(const GameState& s, const Permanent& attacker)
         const int def_life = s.players[static_cast<std::size_t>(1 - attacker.controller_index)].life;
         return std::max(0, def_life - ad->params.unblocked_attack_sets_life);
     }
+    if (MazeShielded(s, attacker)) { return 0; }   // W3-OFF: Maze of Ith -- it deals no combat damage
     return std::max(0, CombatPowerOf(attacker, s)) * (CreatureHasDoubleStrike(attacker, s) ? 2 : 1);
 }
 
@@ -494,6 +495,7 @@ bool IsIndestructible(const GameState& s, const Permanent& p)
 
 bool CombatDamageToItPrevented(const GameState& s, const Permanent& p)
 {
+    if (MazeShielded(s, p)) { return true; }   // W3-OFF: Maze of Ith (any controller: it names the creature)
     if (p.controller_index != s.active_player_index) { return false; }
     for (const Permanent& q : s.battlefield)
     {
@@ -705,8 +707,8 @@ void SaveFromCombatDeath(GameState& s)
 Duel OneOnOne(const GameState& s, const Permanent& blocker, const Permanent& attacker)
 {
     Duel out;
-    const int ap = std::max(0, CombatPowerOf(attacker, s));
-    const int bp = std::max(0, CombatPowerOf(blocker, s));
+    const int ap = MazeShielded(s, attacker) ? 0 : std::max(0, CombatPowerOf(attacker, s));   // W3-OFF: Maze
+    const int bp = MazeShielded(s, blocker) ? 0 : std::max(0, CombatPowerOf(blocker, s));
     const bool a_ds = CreatureHasDoubleStrike(attacker, s), b_ds = CreatureHasDoubleStrike(blocker, s);
     const bool a_fs = a_ds || CreatureHasFirstStrike(attacker, s), b_fs = b_ds || CreatureHasFirstStrike(blocker, s);
     const bool trample = HasTrample(attacker, s);
@@ -766,7 +768,7 @@ CFact FactOf(const GameState& s, const Permanent& p)
 {
     CFact f;
     f.num = p.card.m_number;
-    f.pw = std::max(0, CombatPowerOf(p, s));
+    f.pw = MazeShielded(s, p) ? 0 : std::max(0, CombatPowerOf(p, s));   // W3-OFF: Maze of Ith
     f.tough = LethalToughness(p, s) - p.damage;
     f.value = ValueOf(s, p);
     f.indestr = SurvivesCombatDeath(s, p);   // indestructible, Iroas, umbra armor, an affordable regeneration
@@ -1547,6 +1549,7 @@ void ProjectNextTurn(GameState& g)
         p.temp_tough_bonus         = 0;
         p.temp_base_set            = false;
         p.SetRegenShields(0);                  // P9: shields end at cleanup (lockstep w/ CleanupStep)
+        p.maze_shield_eot          = false;   // W3-OFF: Maze of Ith's "this turn" prevention
         p.temp_lifelink            = false;
         p.temp_double_strike       = false;
         p.temp_evasion             = 0;

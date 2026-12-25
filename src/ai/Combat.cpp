@@ -746,8 +746,10 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
             // Jitte neither spends nor earns, and the power>0 consequences below (life loss, lifelink,
             // combat-damage triggers) do not happen. Attacking (and its tap) still did.
             // P9: an attacker a regeneration removed from combat (CR 701.15b; e.g. in the first damage step) deals
-            // nothing in this step, exactly as if its damage were prevented.
-            const bool prevented = CombatDamagePreventedNow(state) || RegenLeftCombat(p.card.m_number);   // E17 / P9
+            // nothing in this step, exactly as if its damage were prevented. W3-OFF: Maze of Ith prevents this one
+            // creature's combat damage (MazeShielded: not when damage can't be prevented this turn).
+            const bool prevented = CombatDamagePreventedNow(state) || RegenLeftCombat(p.card.m_number)   // E17 / P9
+                                || MazeShielded(state, p);   // W3-OFF
             const int jitte_bf = prevented ? -1 : FindAttachedChargeEquip(state, p, &bs.attached);
             if (prevented) { power = 0; }
             if (jitte_bf >= 0)
@@ -1073,7 +1075,8 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
         // lifelink, Lackey / Shroofus / draw grants, the free-cast bank) is skipped. The attack
         // itself (tap, attack triggers' life loss, Utvara tokens) still happens.
         // P9: an attacker a regeneration removed from combat (CR 701.15b; in the after-blockers window) deals nothing.
-        const bool prevented = CombatDamagePreventedNow(state) || RegenLeftCombat(p.card.m_number);   // E17 / P9
+        const bool prevented = CombatDamagePreventedNow(state) || RegenLeftCombat(p.card.m_number)   // E17 / P9
+                            || MazeShielded(state, p);   // W3-OFF: Maze of Ith, this creature only
         if (prevented) { power = 0; }
         const int jitte_bf = prevented ? -1 : FindAttachedChargeEquip(state, p, &bs.attached);
         if (jitte_bf >= 0)
@@ -1348,6 +1351,7 @@ static bool FbNextTurnLethal(GameState& probe, std::vector<int>& idx, FbPayer pa
         p.temp_tough_bonus = 0;
         p.temp_base_set = false;
         p.SetRegenShields(0);   // P9: shields end at cleanup
+        p.maze_shield_eot = false;   // W3-OFF
     }
     probe.floating_mana = ManaPool{};
     probe.floating_haste_c = 0;

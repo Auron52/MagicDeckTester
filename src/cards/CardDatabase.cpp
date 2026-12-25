@@ -2070,6 +2070,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.upkeep_win_exact_hand_size = params.value("upkeep_win_exact_hand_size", 0);
     p.xenagos_combat_pump = params.value("xenagos_combat_pump", false);
     p.iroas_combat_guard = params.value("iroas_combat_guard", false);
+    p.maze_untap_prevent_attacker = params.value("maze_untap_prevent_attacker", false);   // W3-OFF
     p.karametra_cast_land_search = params.value("karametra_cast_land_search", false);
     p.athreos_passage = params.value("athreos_passage", false);
     p.athreos_shroud = params.value("athreos_shroud", false);

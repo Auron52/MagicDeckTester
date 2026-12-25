@@ -977,6 +977,11 @@ struct CardParams
     // Gods deck: combat, creature-cast, and death/leave triggers.
     bool xenagos_combat_pump = false;
     bool iroas_combat_guard = false;
+    // W3-OFF: Maze of Ith -- "{T}: Untap target attacking creature. Prevent all combat damage that would be dealt to
+    // and dealt by that creature this turn." A land with NO mana ability (template custom). Read only by the duel
+    // windows (OffTurnResponses.inc: the responder's AfterAttackers / AfterBlockers, and the active side's own
+    // after-blockers priority); the resolution is the shared ResolveMazeOfIth (SpellEffects.h).
+    bool maze_untap_prevent_attacker = false;
     bool karametra_cast_land_search = false;
     bool athreos_passage = false;
     bool athreos_shroud = false;

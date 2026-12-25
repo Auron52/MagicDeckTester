@@ -2608,6 +2608,10 @@ MAINPHASE_PARAMS = {
     # Will; WHICH two cards = one duel_window / duel answer option per legal distinct-name set (the goldfish rider pays
     # the mana cost; the discard pitch there is a disclosed dominated gap).
     "pitch_alt_cost_discard": "FOIL PITCH: duel-only -- one duel_window/duel answer option per legal discard set (an Island card + another card)",
+    # W3-OFF: Maze of Ith is a DUEL-only activation (the passive goldfish opponent never attacks). The responder's
+    # use = one duel_window option per attacking target; the active side's own after-blockers use is DEFERRED for a
+    # human (tools/play/DECISIONS.md, "Active side's own combat priority").
+    "maze_untap_prevent_attacker": "MAZE OF ITH: duel-only -- one duel_window option per legal attacking target (responder, after attackers / after blockers); the own-turn after-blockers use is a named deferral for a human active side",
     "boros_charm_modal": "Boros Charm modes and double-strike creature target are separate main_phase plan variants (chosen_x and enchant_target)",
     # Teferi, Mage of Zhalfir (W3-EOT, 2026-12-25): the grant makes our creature cards instant-speed; each such cast on the
     # other side's turn is one duel_window option (OpponentResponses OwnActionOptions (d), the flash family), the same
