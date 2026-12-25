@@ -2847,7 +2847,8 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
             {
                 Option o;
                 o.label = "cycle " + h.m_name.str();
-                o.pay = [hn, cost, unusable](GameState& g)
+                const bool human = c.human;   // W3-EOT review [W1-1]: a typecycler's find is an OwnerChoose (below)
+                o.pay = [hn, cost, unusable, human](GameState& g)
                 {
                     Player& me = g.players[0];
                     auto it = std::find_if(me.hand.begin(), me.hand.end(), [hn](const Card& x) { return x.m_number == hn; });
@@ -2863,6 +2864,11 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                         (void)DiscardCardFromHand(g, 0, static_cast<int>(it - me.hand.begin()), &mq, cd->card.m_name.str());
                         ResolveEffectMadness(g, mq, cd->card.m_name.str());
                     }
+                    // W3-EOT review [W1-1]: a HUMAN responder's typecycling find reads human play on every thread
+                    // (HumanResolutionScope, WP-S2): the provider-ranked finds (RankedTutorCandidates / the land search
+                    // picks) are then one list on the active side's thread and on the human's own, so the OwnerChoose
+                    // prompt and its memo key agree. Plain cycling is untouched (the scope is off for it).
+                    const HumanResolutionScope human_scope(human && IsTypecycler(*cd));
                     CycleResolveOwn(g, *cd);
                 };
                 GameState after = own;
