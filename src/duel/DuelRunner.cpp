@@ -3305,7 +3305,10 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
                     {
                         // X's real hand reaches the scratch before X's first decision (the split; nc: Y's choice is fixed).
                         if (exch::Decider(rn) == 0) { real_answers(); }
-                        k = decide_uncapped(rn, exch::RootRules{}, &res);
+                        RespSearchResult deeper;   // the leaves only: the root's scores stay the window's (log, agreement)
+                        k = decide_uncapped(rn, exch::RootRules{}, &deeper);
+                        res.scored += deeper.scored;
+                        r.gw_scored += deeper.scored;
                         if (k > 0 && k < static_cast<int>(cs.size()))
                         {
                             path_labels.push_back((exch::Decider(rn) == 0 ? "X: " : "Y: ") + cs[static_cast<std::size_t>(k)].label);
