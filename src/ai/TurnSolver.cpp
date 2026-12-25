@@ -8988,6 +8988,21 @@ static bool EtbPutTargetReducesSpells(const CardDefinition& t)
 { return IsGenericSpellCostReducer(t.params); }   // P13: clauses (1) (2) (4)
 // The most generic {N} one put target's reducer can take off ONE later cast, for the gates that price reducers by an
 // amount; 0 when no legal target reduces. `st` null (a gate with no state) -> a large ceiling (the gate stays open).
+// W1-9 E41: does this cast PUT an imprint reducer with a PINNED imprint (Whir of Invention -> Semblance Anvil: the
+// "@IM<n>" carrier on tutor_target, n > 0)? Such a cast changes the cost of the plan's later casts exactly as a CAST
+// Anvil with an imprint pin does, so every site that bails, flags or credits on a cast imprint reducer
+// (ReducesSpellByImprint on a.def) treats it the same way. False for every action before Whir: only Whir's fan emits
+// the carrier, and a decline pin (n = 0) puts a blank Anvil that reduces nothing.
+static bool PutsPinnedImprintReducer(const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromHand || a.def == nullptr || !a.def->params.tutor_to_battlefield_single)
+    { return false; }
+    std::string base;
+    int n = 0;
+    if (!SplitImprintPutChoice(a.tutor_target.str(), base, n) || n <= 0) { return false; }
+    const CardDefinition* td = CardDatabase::Instance().Lookup(base);
+    return td != nullptr && ReducesSpellByImprint(td->params);
+}
 static int EtbPutReducerAmount(const GameState* st, const Action& a)
 {
     if (a.def == nullptr || !CastHasEtbLibraryPut(*a.def)) { return 0; }
@@ -9722,6 +9737,29 @@ static SameTurnReducerCounts CountSameTurnReducers(const GameState& state,
                 if (const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc))
                 { rc.type_red.push_back({ hd->card.m_type_mask, d->params.imprint_reduces_shared_type, j }); }
                 break;
+            }
+        }
+        // W1-9 E41: a PUT reducer with a pinned imprint (Whir of Invention -> Semblance Anvil: the "@IM<n>" carrier,
+        // n = the hand card's m_number) discounts the later casts of the plan exactly as a cast Anvil does (the P13
+        // block above). j = the Whir: the Anvil enters as Whir resolves, so it never discounts the Whir itself. A
+        // decline pin (n = 0) adds nothing. Reached only through the carrier, which only Whir's fan emits.
+        if (cands[j].kind == Action::Kind::CastFromHand && d->params.tutor_to_battlefield_single)
+        {
+            std::string put_base;
+            int put_n = 0;
+            if (SplitImprintPutChoice(cands[j].tutor_target.str(), put_base, put_n) && put_n > 0)
+            {
+                const CardDefinition* td = CardDatabase::Instance().Lookup(put_base);
+                if (td != nullptr && ReducesSpellByImprint(td->params))
+                {
+                    for (const Card& hc : state.players[static_cast<std::size_t>(state.active_player_index)].hand)
+                    {
+                        if (hc.m_number != put_n) { continue; }
+                        if (const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc))
+                        { rc.type_red.push_back({ hd->card.m_type_mask, td->params.imprint_reduces_shared_type, j }); }
+                        break;
+                    }
+                }
             }
         }
         // A Woodland Bellower in the subset PUTS one library card as it resolves: credit every legal target's
@@ -11211,7 +11249,8 @@ static bool SacFodderBoardShort(const std::vector<Action>& cands, const std::vec
             // P13: + the imprint reducer (Anvil); no chosen-type term, as before (see the P13 site list).
             // P22: the action-level refund (a Frantic Search / Snap cast, a Rewind / Unwind rider) -- census: REFUND.
             if (ActionLandUntapRefund(c) > 0 || cp.untap_x_mana_sources
-                || ReducesSpellByPrintedSubtype(cp) || ReducesSpellByColor(cp) || ReducesSpellByImprint(cp))
+                || ReducesSpellByPrintedSubtype(cp) || ReducesSpellByColor(cp) || ReducesSpellByImprint(cp)
+                || PutsPinnedImprintReducer(c))   // W1-9 E41: a Whir-put Anvil
             { return false; }
             if (cp.is_land_aura) { supply += std::max(0, cp.land_aura_extra_mana); }
         }
@@ -14294,6 +14333,32 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
         // LAND-PUT CREDIT (Search for Tomorrow hard-cast): the basic its credit names enters
         // untapped AFTER this cast paid, so it funds a later cast and never itself.
         if (a.rock_mana.Total() > 0 && LandSearchPutsUntapped(def)) { PutLandPutCreditOnScratch(cp, a); }
+        // W1-9 E41: a Whir-put imprint reducer (the "@IM<n>" carrier on a put-tutor cast) joins right after the Whir
+        // paid, with its PINNED imprint, so the live recompute discounts the casts after it -- the cast Anvil's join
+        // (joins_for_mana + the P13 imprint above), for the put route. A decline pin joins nothing (a blank Anvil
+        // reduces nothing). Only Whir's fan emits the carrier, so no other cast reaches this.
+        if (a.kind == Action::Kind::CastFromHand && def.params.tutor_to_battlefield_single)
+        {
+            std::string put_base;
+            int put_n = 0;
+            if (SplitImprintPutChoice(a.tutor_target.str(), put_base, put_n) && put_n > 0)
+            {
+                const CardDefinition* td = CardDatabase::Instance().Lookup(put_base);
+                const Player& wp = cp.players[static_cast<std::size_t>(cp.active_player_index)];
+                const auto hit = std::find_if(wp.hand.begin(), wp.hand.end(),
+                                              [&](const Card& hc) { return hc.m_number == put_n; });
+                if (td != nullptr && ReducesSpellByImprint(td->params) && hit != wp.hand.end())
+                {
+                    Permanent perm;
+                    perm.card                = td->card;
+                    perm.controller_index    = cp.active_player_index;
+                    perm.owner_index         = cp.active_player_index;
+                    perm.entered_this_turn   = true;
+                    perm.lens_imprinted_land = hit->m_name;
+                    cp.battlefield.push_back(perm);
+                }
+            }
+        }
         // WOODLAND BELLOWER (Beasts H): the permanent its ETB PUTS from the library joins right after it paid -- a
         // devotion grower (a live Nykthos) or a reducer (Krosan Warchief) the live recompute prices later casts off.
         if (a.kind == Action::Kind::CastFromHand && CastHasEtbLibraryPut(def))
@@ -15189,6 +15254,7 @@ static bool UnlockOrderDfsEligible(const std::vector<Action>& acts, const std::v
         if (ActionGyCastReducerAmount(a) > 0) { return false; }
         const CardDefinition* d = a.def;
         if (d != nullptr && IsGenericSpellCostReducer(d->params)) { return false; }   // P13
+        if (PutsPinnedImprintReducer(a)) { return false; }   // W1-9 E41: a Whir-put Anvil
     }
     return true;
 }
@@ -40462,7 +40528,8 @@ static bool MayPrecedeCantrip(const Action& a, const NivHoistCtx* niv_ctx = null
     if (d == nullptr) { return false; }
     // Cost reduction: Medallions (1), Goblin Warchief (2, printed), Semblance Anvil (4). P13: no chosen-type term,
     // as before (see the P13 site list).
-    if (ReducesSpellByColor(d->params) || ReducesSpellByPrintedSubtype(d->params) || ReducesSpellByImprint(d->params))
+    if (ReducesSpellByColor(d->params) || ReducesSpellByPrintedSubtype(d->params) || ReducesSpellByImprint(d->params)
+        || PutsPinnedImprintReducer(a))   // W1-9 E41: a Whir-put Anvil
     { return true; }
     // Per-TARGET cost reduction (Hinata). Her param is hinata_cost_reducer, NOT
     // reduces_spell_color -- the line above never matched her, so the collapse hoisted the
@@ -67111,7 +67178,8 @@ static int ManaPruneBound(const ManaPool& pool, const std::vector<Action>& cands
     // A Medallion cast THIS turn discounts later same-colour spells in the subset -- a reduction the
     // scalar bound cannot see (like a same-turn affinity enabler), so bail when one is among the cands.
     for (const Action& a : cands)
-    { if (a.def && (ReducesSpellByColor(a.def->params) || ReducesSpellByImprint(a.def->params)))   // P13: + Anvil
+    { if ((a.def && (ReducesSpellByColor(a.def->params) || ReducesSpellByImprint(a.def->params)))   // P13: + Anvil
+          || PutsPinnedImprintReducer(a))   // W1-9 E41: + a Whir-put Anvil
       { return std::numeric_limits<int>::max(); } }
     // ...and the SUBTYPE reducers (Dragonspeaker's reduces_spell_subtype, Incubator's
     // chooses_creature_type form) -- the credit CountSameTurnReducers grants in consider() that
@@ -67325,6 +67393,7 @@ static inline bool ManaGateWouldHelp(const std::vector<Action>& cands, const Gam
                           // The generic reducers (P13: Medallion, the subtype reducers -- the missing-bail
                           // fix, see ManaPruneBound (MTG_SUBRED_BAIL) -- and the imprint reducer).
                           || IsGenericSpellCostReducer(a.def->params)))
+            || PutsPinnedImprintReducer(a)   // W1-9 E41: a Whir-put Anvil
             || ActionGyCastReducerAmount(a) > 0   // Patrician Geist (soft term, below)
             || EtbPutReducerAmount(lib_state, a) > 0   // a reducer the cast's ETB puts (Bellower -> Warchief)
             || EtbUntapBoundCredit(etb_state, a) > 0
@@ -67410,7 +67479,8 @@ static bool BuildManaGateIndex(const ManaPool& pool, const std::vector<Action>& 
                                || a.def->params.cost_less_per_opponent_noncombat_damage)))
                    || ActionColoredReducerDef(a) != nullptr      // Ragemonger pip credit
                    || ActionGyCastReducerAmount(a) > 0           // Patrician Geist (graveyard casts)
-                   || EtbPutReducerAmount(lib_state, a) > 0) ? 1 : 0; // a put reducer (Bellower -> Warchief)
+                   || EtbPutReducerAmount(lib_state, a) > 0      // a put reducer (Bellower -> Warchief)
+                   || PutsPinnedImprintReducer(a)) ? 1 : 0;      // W1-9 E41: a Whir-put Anvil
         t.gen = std::max(0, a.cost.generic);
         if (ltb_sum > 0 && a.kind == Action::Kind::CastFromHand && a.def != nullptr)
         {
@@ -70087,6 +70157,7 @@ static void DropRitualGroupsIfNoPayoff(const GameState& state, const ManaPool& p
         if (!d) { continue; }
         if (CostFallsAsCreaturesEnter(d->params))    { return; }
         if (ReducesSpellByColor(d->params) || ReducesSpellByImprint(d->params)) { return; }   // P13: + Anvil
+        if (PutsPinnedImprintReducer(a)) { return; }   // W1-9 E41: + a Whir-put Anvil
         if (d->params.ritual_float_gy_self_bonus)    { ++gy_self; }   // Rite of Flame graveyard escalation
         if (d->params.tutor_to_battlefield || d->params.impulse_exile > 0 || d->card.IsCreature())
         { cheapest_payoff = std::min<long long>(cheapest_payoff, cost); }
@@ -75108,6 +75179,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                 || (cands[j].def && (CostFallsAsCreaturesEnter(cands[j].def->params)
                                      || ReducesSpellByColor(cands[j].def->params)
                                      || ReducesSpellByImprint(cands[j].def->params)))   // P13: + Anvil
+                || PutsPinnedImprintReducer(cands[j])   // W1-9 E41: + a Whir-put Anvil
                 || (GateSubredOn() && SubtypeReducerAction(cands[j]))))   // see EnumeratePlans' twin
         { gate_relevant = true; }
         // The group key: hand slot / free-cast bank slot / mutually-exclusive activation or
@@ -81140,6 +81212,7 @@ int LineReducerCredit(const GameState& state, const std::vector<Action>& cands, 
         if (ActionGyCastReducerAmount(a) > 0) { any_reducer = true; break; }
         const CardDefinition* d = a.def;
         if (d != nullptr && IsGenericSpellCostReducer(d->params)) { any_reducer = true; break; }   // P13
+        if (PutsPinnedImprintReducer(a)) { any_reducer = true; break; }   // W1-9 E41: a Whir-put Anvil
     }
     if (!any_reducer) { return 0; }
     const SameTurnReducerCounts rc = CountSameTurnReducers(state, cands, sel);
@@ -98023,6 +98096,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     for (const Action& ra : cands)
     {
         if (ra.def && IsGenericSpellCostReducer(ra.def->params)) { any_reducer = true; break; }   // P13
+        if (PutsPinnedImprintReducer(ra)) { any_reducer = true; break; }   // W1-9 E41: a Whir-put Anvil
     }
     // ...and Patrician Geist (cast or Vial-put) beside a graveyard cast it would discount.
     if (!any_reducer && AnyGyCastReducerWithGyCast(cands)) { any_reducer = true; }
@@ -98235,6 +98309,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 || (cands[j].def && (CostFallsAsCreaturesEnter(cands[j].def->params)
                                      || ReducesSpellByColor(cands[j].def->params)
                                      || ReducesSpellByImprint(cands[j].def->params)))   // P13: + Anvil
+                || PutsPinnedImprintReducer(cands[j])   // W1-9 E41: + a Whir-put Anvil
                 // ...and a SUBTYPE reducer (Gargos, Dragonspeaker, Warchief; Incubator's chosen type). The
                 // legacy scalar bound BAILS on one (MTG_SUBRED_BAIL: ManaPruneBound returns unbounded), so a
                 // hand holding Gargos and no rock pruned NOTHING: every Hydra X combination reached the body
