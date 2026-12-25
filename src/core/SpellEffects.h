@@ -27413,8 +27413,9 @@ inline void ResolveEachPlayerSacrificeCreatureEtb(GameState& state, int controll
 // OPPONENT chooses (CR 701.17a), so it is not a searched axis of ours: the goldfish passive opponent takes a FIXED rule
 // (the Fleshbag doctrine): tokens first, then the lowest power + toughness, then the lowest mana value, then battlefield
 // order; min(n, creatures it controls). All n leave SIMULTANEOUSLY (CR 701.17: one sacrifice event) -- removed first,
-// then every sacrifice / dies trigger (Fleshbag's shape). DUEL: the defender's own choice (its provider) belongs to
-// W3-ZN (deferred; the oracle bracket) -- until then the same fixed rule picks there.
+// then every sacrifice / dies trigger (Fleshbag's shape). DUEL (W3-ZN): on a duel side's REAL state the defender
+// chooses in its own process through duelhook::t_defender_pick (DefenderPick::EdictCreatures: its searched choice over
+// its creature classes, SearchAnnihilator outside combat); the fixed rule remains the prediction in every lookahead.
 inline void ResolveEachOpponentSacrificesCreaturesEtb(GameState& state, int controller, int n)
 {
     if (n <= 0) { return; }
@@ -27436,6 +27437,30 @@ inline void ResolveEachOpponentSacrificesCreaturesEtb(GameState& state, int cont
         if (a.mv  != b.mv)  { return a.mv  < b.mv; }
         return a.index < b.index;
     });
+    // W3-ZN (duelhook::t_defender_pick): on a duel side's REAL state the DEFENDER chooses, in its own process (its
+    // searched choice over its creature classes, or a human defender's frames). The chosen creatures move to the front
+    // in the defender's order; a short or stale reply is completed from the fixed rule (never fewer than min(n, legal):
+    // the sacrifice is mandatory). Not this state (lookahead, rollout, goldfish): the fixed rule is the prediction.
+    if (duelhook::t_defender_pick != nullptr && who == 1)
+    {
+        std::vector<int> picks;
+        if (duelhook::t_defender_pick(state, who, static_cast<int>(duelhook::DefenderPick::EdictCreatures), n, picks))
+        {
+            std::vector<Cand> front, rest;
+            for (const int num : picks)
+            {
+                for (std::size_t k = 0; k < legal.size(); ++k)
+                {
+                    if (state.battlefield[static_cast<std::size_t>(legal[k].index)].card.m_number != num) { continue; }
+                    front.push_back(legal[k]);
+                    legal.erase(legal.begin() + static_cast<std::ptrdiff_t>(k));
+                    break;
+                }
+            }
+            for (const Cand& c : legal) { front.push_back(c); }
+            legal = std::move(front);
+        }
+    }
     if (static_cast<int>(legal.size()) > n) { legal.resize(static_cast<std::size_t>(n)); }
     std::vector<Permanent> gone;
     std::vector<int> idx;
@@ -57778,7 +57803,22 @@ inline void ResolveRelicTap(GameState& state, int controller, const CardDefiniti
         }
         if (pick < 0) { pick = static_cast<int>(gy.size()) - 1; }
     }
-    else { pick = RelicOpponentExileIndex(state, who); }
+    else
+    {
+        // W3-ZN (duelhook::t_defender_pick): on a duel side's REAL state the target player chooses in its own process
+        // (DefenderPick::GraveyardExile); the fixed rule is the prediction everywhere else.
+        if (duelhook::t_defender_pick != nullptr && who == 1)
+        {
+            std::vector<int> picks;
+            if (duelhook::t_defender_pick(state, who, static_cast<int>(duelhook::DefenderPick::GraveyardExile), 1, picks)
+                && !picks.empty())
+            {
+                for (std::size_t i = 0; i < gy.size() && pick < 0; ++i)
+                { if (gy[i].m_number == picks.front()) { pick = static_cast<int>(i); } }
+            }
+        }
+        if (pick < 0) { pick = RelicOpponentExileIndex(state, who); }
+    }
     if (pick < 0) { return; }
     const Card gone = gy[static_cast<std::size_t>(pick)];
     gy.erase(gy.begin() + pick);
@@ -57818,7 +57858,11 @@ inline void ResolveRelicExileAll(GameState& state, int controller, int idx, cons
 // choose_card_name list) then the take (a labelled list); autonomously (the playout policy only) the menu's front and
 // its largest take. GOLDFISH: the passive opponent's dealt zones (players[1-controller]); its draws are the forced-draw
 // primitive (opponentdeck::ForcedDraw), and a library the search EMPTIES decks it (the TakeFromTop doctrine: nothing
-// refills it before its next draw). DUEL: the defender's hidden zones belong to W3-ZN (deferred; the oracle bracket).
+// refills it before its next draw). DUEL (W3-ZN): the graveyard part crosses as GraveExile (exact cards: public), the
+// hand part under the real-hand scope (revealed; HandExile per card), the library part as LibExile per card, and the
+// shuffle + draws as ShuffleDraw (DuelZoneWire.cpp). The NAME menu reads the opponent's graveyard, hand and library,
+// which in a duel are the public graveyard plus the zone view's known cards, sample and unseen pool: as a multiset the
+// opponent's open list minus its public zones, so the names come from its decklist, never its hidden hand (Q-B5-6).
 inline void ResolveStoneBrain(GameState& state, int controller, int idx, const CardDefinition& d, int code,
                               const std::string& name_pin)
 {
@@ -57870,6 +57914,11 @@ inline void ResolveStoneBrain(GameState& state, int controller, int idx, const C
         op.graveyard.erase(op.graveyard.begin() + static_cast<std::ptrdiff_t>(i));
         ++eg;
     }
+    // W3-ZN (DUEL): searching the hand REVEALS it (CR 701.19a: the searcher sees the zone). On a duel side's REAL state
+    // with the owner's real hand installed, players[1].hand IS that real hand inside this scope (and the library the
+    // rest of the owner's hidden pool); each hand card exiled is recorded for the owner (a hand exile), and the reveal
+    // too. Inactive elsewhere: the resolution acts on what the state holds (the rollout's sample, a goldfish dealt hand).
+    duelhook::CoreRealHandScope real_hand(state, /*revealed=*/true);
     for (std::size_t i = op.hand.size(); i-- > 0 && eh < h; )
     {
         if (!is(op.hand[i])) { continue; }
@@ -57881,10 +57930,18 @@ inline void ResolveStoneBrain(GameState& state, int controller, int idx, const C
     for (auto it = op.library.begin(); it != op.library.end() && el < l; )
     {
         if (!is(*it)) { ++it; continue; }
+        // W3-ZN: a projected card of the owner's hidden pool -- the owner exiles that card (or, if its pool's number
+        // went stale, one of the same name) from its REAL library (GameState::duel_zone_ops kind 5; real state only).
+        if (it->m_number >= GameState::kDuelProjectionBase)
+        { state.NoteDuelZoneOp(5, it->m_number - GameState::kDuelProjectionBase); }
         state.exile.push_back(*it);
         it = op.library.erase(it);
         ++el;
     }
+    real_hand.Close();   // the hand records come before the shuffle-and-draw record below
+    // W3-ZN: the owner shuffles its REAL library, then draws one per hand exile (kind 6; real state only). The draws
+    // below act on this state's projection of the owner (re-read at its next view).
+    state.NoteDuelZoneOp(6, eh);
     ShuffleAfterSearch(state, opp);   // "That player shuffles" -- even when nothing was found (CR 701.19b)
     if (g_play_event_sink && !g_tap_speculating)
     {

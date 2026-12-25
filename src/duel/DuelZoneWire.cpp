@@ -46,11 +46,23 @@ std::uint64_t ZoneSeed(const GameState& s, std::uint64_t salt)
     return (s.game_seed * 0x9E3779B97F4A7C15ull) ^ (static_cast<std::uint64_t>(s.turn_number) << 32) ^ kZoneTag ^ salt;
 }
 void Gap(const char* what) { if (t_zone_gap != nullptr) { t_zone_gap(what); } }
-// A recorded real-hand Discard op of the owner's card `own` (GameState::duel_zone_ops kind 1).
+// A recorded real-hand Discard op of the owner's card `own` (GameState::duel_zone_ops kind 1), or (W3-ZN) a hand
+// exile of it (kind 4) or a library exile of it (kind 5: a hidden card the zone view had dealt into the sample hand and
+// the real-hand scope's re-split put back into the library before The Stone Brain exiled it there).
 bool DiscardOpFor(const GameState& s, int own)
 {
-    for (const std::int32_t op : s.duel_zone_ops) { if ((op >> 16) == 1 && (op & 0xFFFF) == (own & 0xFFFF)) { return true; } }
+    for (const std::int32_t op : s.duel_zone_ops)
+    {
+        const int kind = static_cast<int>(op >> 16);
+        if ((kind == 1 || kind == 4 || kind == 5) && (op & 0xFFFF) == (own & 0xFFFF)) { return true; }
+    }
     return false;
+}
+// W3-ZN: the name of the card `kProjBase + own` this state exiled (the LibExile / HandExile fallback), or "".
+std::string ExiledName(const GameState& s, int own)
+{
+    for (const Card& c : s.exile) { if (c.m_number == kProjBase + own) { return c.m_name.str(); } }
+    return std::string();
 }
 }  // namespace
 
@@ -68,12 +80,26 @@ bool DiscardOpFor(const GameState& s, int own)
 //   * P7 (wip/ctl-p7; Reanimate, Animate Dead, Dance of the Dead): if (d.params.reanimate_any_graveyard) { bits |= kZoneGraveyard; }
 //     (its target then sees the other side's graveyard; putting that card onto OUR battlefield is the named gap
 //     LDF-FOREIGN-REANIMATE until the C8 control-change message exists.)
+// W3-ZN (2026-12-25): the W1-4 / P4 / P7 lines above are now IN ZoneReadsOf below (their params are on this base), with
+// W1-8's Relic of Progenitus, The Stone Brain and Portal to Phyrexia. The P20 hand lines are NOT (W3-ZN's scope is the
+// graveyard cards and The Stone Brain; P20's executor-side RealHandScope call is its own change).
 // Existing cards that read an opponent's graveyard (Deathrite Shaman's land exile, Scavenging Ooze-like effects) are
 // deliberately NOT listed: adding them is a correctness change that moves existing duels, for its own A/B.
 std::uint8_t ZoneReadsOf(const CardDefinition& d)
 {
     std::uint8_t bits = 0;
-    (void)d;
+    const CardParams& p = d.params;
+    // W3-ZN (control decks batch 5): the opponent-zone cards whose params are on this base. Each reads the OTHER
+    // side's graveyard (its target / its "all graveyards" / its reanimation candidates); The Stone Brain also searches
+    // the hand (revealing it) and the library, which the zone view's unseen pool stands for.
+    if (p.tap_sac_exile_target_player_graveyard) { bits |= kZoneGraveyard; }               // W1-4 Tormod's Crypt
+    for (const ModalMode mm : p.modal_modes)                                                // P4 Farewell
+    { if (mm == ModalMode::ExileAllGraveyards) { bits |= kZoneGraveyard; } }
+    if (p.reanimate_any_graveyard) { bits |= kZoneGraveyard; }                              // P7 Reanimate, Animate Dead
+    if (p.tap_target_player_exiles_gy_card || p.exile_self_exile_all_graveyards_draw_cost.has_value())
+    { bits |= kZoneGraveyard; }                                                              // W1-8 Relic of Progenitus
+    if (p.stone_brain_extirpate_cost.has_value()) { bits |= kZoneGraveyard | kZoneHand; }   // W1-8 The Stone Brain
+    if (p.upkeep_gy_reanimate_any_graveyard) { bits |= kZoneGraveyard; }                   // W1-8 Portal to Phyrexia
     return bits;
 }
 
@@ -196,7 +222,9 @@ RealHandScope::~RealHandScope()
     for (const int n : before_)
     {
         if (InCardsZ(opp.hand, n)) { continue; }
-        s.NoteDuelZoneOp(1, OwnerNumber(n));   // it left the real hand: the owner discards that card
+        // It left the real hand: the owner discards that card -- or (W3-ZN) exiles it, when it went to exile (The Stone
+        // Brain's search): no discard, no madness, no discard watcher.
+        s.NoteDuelZoneOp(InCardsZ(s.exile, n) ? 4 : 1, OwnerNumber(n));
         real.erase(std::remove_if(real.begin(), real.end(), [&](const Card& c) { return c.m_number == n; }), real.end());
     }
     if (revealed_)
@@ -220,6 +248,15 @@ RealHandScope::~RealHandScope()
     for (Card& c : rest) { opp.library.push_back(std::move(c)); }
 }
 
+// W3-ZN: the core resolvers' handle on RealHandScope (core/DuelHooks.h CoreRealHandScope; registered in DuelChannel.cpp).
+void* OpenRealHandForCore(GameState& s, bool revealed)
+{
+    RealHandScope* sc = new RealHandScope(s, revealed);
+    if (!sc->Active()) { delete sc; return nullptr; }   // inactive: nothing to close
+    return sc;
+}
+void CloseRealHandForCore(void* scope) { delete static_cast<RealHandScope*>(scope); }
+
 void RecordOwnerDiscard(GameState& s, int n)
 {
     if (n <= 0 || (s.duel_send_zones & kZoneRecvHand) == 0) { return; }
@@ -236,10 +273,16 @@ void DiffZones(const GameState& s, const Given& g, std::vector<Msg>& out, std::v
         const int own = OwnerNumber(num);
         if (InCardsZ(s.exile, num)) { out.push_back(Msg{ MsgKind::GraveExile, own, 0, "" }); continue; }
         const int bi = FindOnBfZ(s, num);
-        if (bi >= 0 && s.battlefield[static_cast<std::size_t>(bi)].controller_index != 1)
+        if (bi >= 0 && s.battlefield[static_cast<std::size_t>(bi)].controller_index == 0)
         {
-            if (notes) { notes->push_back("unsupported: LDF-FOREIGN-REANIMATE #" + std::to_string(own)); }
-            Gap("ldf_foreign_reanimate");
+            // W3-ZN (was the named gap LDF-FOREIGN-REANIMATE): we put the owner's graveyard card onto OUR battlefield
+            // (Reanimate / Animate Dead on either graveyard, Portal to Phyrexia's upkeep). A control split, the card
+            // leaving the owner's graveyard: the owner lends it (Steal direction 2, no reply); our permanent is the real
+            // card, and its later departure returns it to the owner (ReturnLentCard).
+            const Permanent& p = s.battlefield[static_cast<std::size_t>(bi)];
+            Msg m{ MsgKind::Steal, own, 2, p.card.m_name.str() };
+            m.gift = p;
+            out.push_back(std::move(m));
             continue;
         }
         if (notes) { notes->push_back("unsupported: LDF-GY-OTHER #" + std::to_string(own)); }
@@ -252,6 +295,11 @@ void DiffZones(const GameState& s, const Given& g, std::vector<Msg>& out, std::v
         if (kind == 1) { out.push_back(Msg{ MsgKind::Discard, val, 0, "" }); }
         else if (kind == 2) { out.push_back(Msg{ MsgKind::DiscardOwner, 0, val, "" }); }
         else if (kind == 3) { out.push_back(Msg{ MsgKind::RevealHand, 0, 0, "" }); }
+        // W3-ZN (The Stone Brain): a hand exile, a library exile (with the name: the owner's fallback), the shuffle +
+        // draws -- in the order the resolution recorded them.
+        else if (kind == 4) { out.push_back(Msg{ MsgKind::HandExile, val, 0, ExiledName(s, val) }); }
+        else if (kind == 5) { out.push_back(Msg{ MsgKind::LibExile, val, 0, ExiledName(s, val) }); }
+        else if (kind == 6) { out.push_back(Msg{ MsgKind::ShuffleDraw, 0, val, "" }); }
     }
     // W3-LDF review: a zone-view hand card that left players[1]'s hidden zones (hand + library) for any other zone
     // without a recorded op was taken by a hand effect that resolved on the SAMPLE outside RealHandScope (a rollout-only
@@ -326,6 +374,52 @@ bool ApplyZoneMsg(GameState& s, const Msg& m, std::vector<std::string>* log)
             return false;
         case MsgKind::Emblem:
             return GrantEmblem(p, m.name, m.amount);
+        // W3-ZN: The Stone Brain's search of the owner's REAL hidden zones (the owner holds them; the searcher chose
+        // the name and how many from each zone, and saw the hand). By number, else one card of the same name (a pool
+        // number that went stale); neither: a named gap, never silent.
+        case MsgKind::HandExile:
+        case MsgKind::LibExile:
+        {
+            const bool hand = m.kind == MsgKind::HandExile;
+            auto pick = [&](auto&& at, std::size_t n) -> int
+            {
+                for (std::size_t i = 0; i < n; ++i) { if (at(i).m_number == m.number) { return static_cast<int>(i); } }
+                for (std::size_t i = 0; i < n; ++i)
+                { if (!m.name.empty() && at(i).m_name.str() == m.name) { return static_cast<int>(i); } }
+                return -1;
+            };
+            if (hand)
+            {
+                const int i = pick([&](std::size_t k) -> const Card& { return p.hand[k]; }, p.hand.size());
+                if (i >= 0)
+                {
+                    s.exile.push_back(p.hand[static_cast<std::size_t>(i)]);
+                    p.hand.erase(p.hand.begin() + i);
+                    return true;
+                }
+            }
+            else
+            {
+                const int i = pick([&](std::size_t k) -> const Card& { return p.library.RawAt(k); }, p.library.size());
+                if (i >= 0)
+                {
+                    auto it = p.library.begin() + i;
+                    s.exile.push_back(*it);
+                    p.library.erase(it);
+                    return true;
+                }
+            }
+            if (log) { log->push_back(std::string("unsupported: ZN-") + (hand ? "HAND" : "LIB") + "-EXILE-MISSING #"
+                                      + std::to_string(m.number)); }
+            Gap(hand ? "zn_hand_exile_missing" : "zn_lib_exile_missing");
+            return false;
+        }
+        case MsgKind::ShuffleDraw:
+            // "That player shuffles, then draws a card for each card exiled from their hand this way." The owner's own
+            // shuffle (its shuffle watchers fire) and its own draw primitive (a short library loses: CR 704.5b).
+            ShuffleAfterSearch(s, me);
+            TrickDraw(s, me, m.amount);
+            return true;
         default:
             return false;
     }

@@ -73,6 +73,11 @@ public:
 // min(N, permanents) of them. (Sweep 2 Stompy N1: the all-of-them branch left the pool full, so the frames still came,
 // counted "left" wrongly, and recorded every victim twice.)
 std::vector<int> HumanAnnihilatorPicks(HumanSide& human, const GameState& s, int defender, int n);
+// W3-ZN: a HUMAN defender's choice outside combat (core/DuelHooks.h t_defender_pick; `kind` = duelhook::DefenderPick):
+// EdictCreatures = the creatures it sacrifices (Portal to Phyrexia), GraveyardExile = the graveyard cards it exiles
+// (Relic of Progenitus). As HumanAnnihilatorPicks: n or fewer candidates = all of them and no frame; otherwise one
+// frame ("duel_edict" / "duel_graveyard_exile") per pick over what is left. DISTINCT card numbers in `s`.
+std::vector<int> HumanDefenderPicks(HumanSide& human, const GameState& s, int defender, int kind, int n);
 
 // DISPLAY ONLY (duel Claude-play sweep 2: Merfolk G1-F2 / EE N4). A combat Wave exile in a duel window spends the
 // responder's counter in the responder's books (RespCtx::wave_ex), not on its projection in the active side's real

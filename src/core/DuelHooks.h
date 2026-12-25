@@ -115,6 +115,50 @@ inline thread_local GiftPin t_gift_pin{};
 using AnnihilatorFn = bool (*)(GameState& s, int defender, int n, std::vector<int>& atk_idx, int& declared_n,
                                std::vector<int>& victims);
 inline thread_local AnnihilatorFn t_annihilator = nullptr;
+// W3-ZN: THE DEFENDER'S CHOICE OUTSIDE COMBAT (control decks batch 5, docs/design/control-decks-integration-plan-batch5.md
+// W3-ZN; CR 701.17a "sacrifices ... of their choice"; Relic of Progenitus "target player exiles a card from their
+// graveyard"). The annihilator hook's shape, made callable outside combat: a resolver of the ACTIVE side's REAL state
+// whose clause makes the OTHER player choose calls it, and the defender's own process makes the choice -- its searched
+// candidates (SearchAnnihilator over its identity classes) or, for a human defender, its own frames. Never the active
+// side's pick. `kind` = DefenderPick; `n` = how many; `picks` receives card numbers in `s` (the defender's permanents /
+// graveyard cards there). True = chosen; false = not this state (a lookahead, a rollout, a goldfish game, or no duel):
+// the resolver's fixed rule then applies, as the attacker's PREDICTION of the choice (the annihilator doctrine).
+// Installed by DuelRunner (in-process) and DuelSplit (the emulating peer and the split) on the active side's thread for
+// its real turn; null everywhere else.
+enum class DefenderPick : int
+{
+    EdictCreatures = 1,   // Portal to Phyrexia's ETB: sacrifice n creatures
+    GraveyardExile = 2,   // Relic of Progenitus's {T}: exile n cards from your graveyard
+};
+using DefenderPickFn = bool (*)(GameState& s, int defender, int kind, int n, std::vector<int>& picks);
+inline thread_local DefenderPickFn t_defender_pick = nullptr;
+// W3-ZN: THE DUEL'S REAL-HAND SCOPE FOR A CORE RESOLVER (duel/DuelChannel.h RealHandScope). A resolver that searches or
+// reveals the other player's hand (The Stone Brain) opens it around the hand part of its resolution; in a duel side's
+// executor resolution on its REAL state with a real copy installed, players[1].hand is then the owner's REAL hand and
+// every card that leaves it is recorded for the owner (a discard or, when it went to exile, a hand exile). Inactive
+// everywhere else (the resolver acts on what the state holds, as the rollout does). Registered once by the duel module
+// (DuelChannel.cpp); null in a build or a binary without it.
+using RealHandOpenFn = void* (*)(GameState& s, bool revealed);
+using RealHandCloseFn = void (*)(void* scope);
+inline RealHandOpenFn g_real_hand_open = nullptr;
+inline RealHandCloseFn g_real_hand_close = nullptr;
+class CoreRealHandScope
+{
+public:
+    CoreRealHandScope(GameState& s, bool revealed)
+    { if (g_real_hand_open != nullptr) { h_ = g_real_hand_open(s, revealed); } }
+    ~CoreRealHandScope() { Close(); }
+    // Close early (the owner's records must precede a later record of the same resolution).
+    void Close()
+    {
+        if (h_ != nullptr && g_real_hand_close != nullptr) { g_real_hand_close(h_); }
+        h_ = nullptr;
+    }
+    CoreRealHandScope(const CoreRealHandScope&) = delete;
+    CoreRealHandScope& operator=(const CoreRealHandScope&) = delete;
+private:
+    void* h_ = nullptr;
+};
 // THE HUMAN SIDE'S ATTACK DECLARATION (duel Claude-play sweep 2: Cyclone N3, MBurn flag 3 -- "the engine attacks for
 // the human"). Installed by DuelRunner on a HUMAN duel side's own thread (SideConfig::human), with that side's real state;
 // called by AIEngine::DeclareAttackers for the real declaration only (never a rollout). `natural` is the engine's own

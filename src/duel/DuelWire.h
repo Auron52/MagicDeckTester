@@ -33,7 +33,11 @@ namespace duel::wire
 // exchange) and the state patch's "p0.casting" / "p1.casting" keys. A peer that does not know `window_x_op` answers it
 // with "unknown request" (a ProtocolGap: the duel fails closed, never silently approximates). W3 pre-merge renumbering
 // (2026-12-25): LDF 2, MODAL 3, R45 4 (R45 was written as 3).
-inline constexpr int kVersion = 4;
+// W3-ZN: 5 = the messages HandExile, LibExile, ShuffleDraw, the Steal direction 2 (a graveyard card reanimated by the
+// sender), and the `defender_pick` request (DuelSplit.inc: the defender's edict / graveyard choice outside combat). A
+// version-4 peer cannot name the kinds or answer the request (ProtocolGap: the duel fails closed). RENUMBER at merge if
+// W3-CC (or another W3 package) lands first with its own version.
+inline constexpr int kVersion = 5;
 using json = nlohmann::json;
 
 // A name (or shape) this receiver cannot represent: the duel is marked PROTOCOL-GAP, never silently defaulted.

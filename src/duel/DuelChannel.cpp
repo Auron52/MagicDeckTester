@@ -271,6 +271,9 @@ const char* MsgKindName(MsgKind k)
     case MsgKind::GraveExile: return "graveyard-exile";
     case MsgKind::Emblem: return "emblem";
     case MsgKind::Steal: return "steal";                   // W3-MODAL (C8)
+    case MsgKind::HandExile: return "hand-exile";          // W3-ZN
+    case MsgKind::LibExile: return "library-exile";
+    case MsgKind::ShuffleDraw: return "shuffle-draw";
     }
     return "?";
 }
@@ -1155,7 +1158,10 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             const int me_ix = s.active_player_index;
             Permanent lent;
             bool found = false;
-            if (const int bi = FindBf(s, m.number); bi >= 0)
+            // W3-ZN: direction 2 = the sender REANIMATED our graveyard card (only the graveyard is searched; no reply:
+            // the sender's permanent is already the real card, entered there).
+            const bool from_gy = m.amount == 2;
+            if (const int bi = from_gy ? -1 : FindBf(s, m.number); bi >= 0)
             {
                 lent = s.battlefield[static_cast<std::size_t>(bi)];
                 s.battlefield.erase(s.battlefield.begin() + bi);
@@ -1175,9 +1181,13 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
                     break;
                 }
             }
-            if (!found) { break; }
+            if (!found)
+            {
+                if (from_gy && log) { log->push_back("unsupported: ZN-REANIMATE-MISSING #" + std::to_string(m.number)); }
+                break;
+            }
             name = lent.card.m_name.str();
-            if (reply != nullptr)
+            if (reply != nullptr && !from_gy)
             {
                 Msg back{ MsgKind::Steal, m.number, 1, name };
                 back.gift = lent;
@@ -1375,6 +1385,9 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
         case MsgKind::RevealHand:
         case MsgKind::GraveExile:
         case MsgKind::Emblem:
+        case MsgKind::HandExile:      // W3-ZN
+        case MsgKind::LibExile:
+        case MsgKind::ShuffleDraw:
             name = m.name;
             applied = ApplyZoneMsg(s, m, log) ? 1 : 0;
             break;
@@ -2957,6 +2970,137 @@ SacChoice SearchAnnihilator(const GameState& s, const std::vector<int>& atk_idx,
     return out;
 }
 
+// ---- W3-ZN: THE DEFENDER'S CHOICE OUTSIDE COMBAT (DuelChannel.h DefenderPickChoice) ---------------------------------
+std::vector<std::vector<int>> DefenderGraveyardClasses(const GameState& s)
+{
+    struct G { int land, mv, idx, num; std::string name; };
+    std::vector<G> gs;
+    const std::vector<Card>& gy = s.players[1].graveyard;
+    for (int i = 0; i < static_cast<int>(gy.size()); ++i)
+    {
+        const Card& c = gy[static_cast<std::size_t>(i)];
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        G g;
+        g.land = (d != nullptr ? d->card.IsLand() : c.IsLand()) ? 0 : 1;
+        g.mv = d != nullptr ? d->card.m_mana_cost.ManaValue() : c.m_mana_cost.ManaValue();
+        g.idx = i;
+        g.num = c.m_number;
+        g.name = d != nullptr ? d->card.m_name.str() : c.m_name.str();
+        gs.push_back(std::move(g));
+    }
+    // The goldfish rule's order (RelicOpponentExileIndex: land first, then lowest mana value, then oldest), with the
+    // copies of one name adjacent so they form one class.
+    std::stable_sort(gs.begin(), gs.end(), [](const G& a, const G& b)
+    {
+        if (a.land != b.land) { return a.land < b.land; }
+        if (a.mv != b.mv) { return a.mv < b.mv; }
+        if (a.name != b.name) { return a.name < b.name; }
+        return a.idx < b.idx;
+    });
+    std::vector<std::vector<int>> out;
+    for (std::size_t i = 0; i < gs.size(); ++i)
+    {
+        if (i > 0 && gs[i].name == gs[i - 1].name) { out.back().push_back(gs[i].num); }
+        else { out.push_back({ gs[i].num }); }
+    }
+    return out;
+}
+
+namespace
+{
+// Every multiset of `m` members over `classes` (counts per class, most of the earlier classes first), at most `cap`.
+std::vector<std::vector<int>> ClassMultisets(const std::vector<std::vector<int>>& classes, int m, int cap)
+{
+    std::vector<std::vector<int>> sets;
+    const int k = static_cast<int>(classes.size());
+    std::vector<int> suffix(static_cast<std::size_t>(k) + 1, 0);
+    for (int i = k - 1; i >= 0; --i)
+    { suffix[static_cast<std::size_t>(i)] = suffix[static_cast<std::size_t>(i) + 1] + static_cast<int>(classes[static_cast<std::size_t>(i)].size()); }
+    std::vector<int> pick;
+    std::function<void(int, int)> rec = [&](int i, int left)
+    {
+        if (static_cast<int>(sets.size()) >= cap) { return; }
+        if (left == 0) { sets.push_back(pick); return; }
+        if (i >= k || suffix[static_cast<std::size_t>(i)] < left) { return; }
+        const std::vector<int>& c = classes[static_cast<std::size_t>(i)];
+        for (int t = std::min(left, static_cast<int>(c.size())); t >= 0; --t)
+        {
+            if (suffix[static_cast<std::size_t>(i) + 1] < left - t) { break; }
+            for (int j = 0; j < t; ++j) { pick.push_back(c[static_cast<std::size_t>(j)]); }
+            rec(i + 1, left - t);
+            pick.resize(pick.size() - static_cast<std::size_t>(t));
+            if (static_cast<int>(sets.size()) >= cap) { return; }
+        }
+    };
+    rec(0, m);
+    if (sets.empty()) { sets.emplace_back(); }
+    return sets;
+}
+}  // namespace
+
+std::vector<int> DefenderPickChoice(const GameState& s, const GameState& owner, int kind, int n,
+                                    const DecisionProvider* prov, bool unlimited, const BlockPrune* prune, int cap,
+                                    int* cands_out)
+{
+    if (cands_out != nullptr) { *cands_out = 0; }
+    if (n <= 0) { return {}; }
+    if (kind == static_cast<int>(duelhook::DefenderPick::EdictCreatures))
+    {
+        SacClasses sc = DefenderSacClasses(s, owner, prov);
+        std::vector<std::vector<int>> cr;
+        for (const std::vector<int>& c : sc.classes)
+        {
+            std::vector<int> keep;
+            for (const int num : c)
+            {
+                const int bi = FindBf(s, num);
+                if (bi >= 0 && CreatureNow(s.battlefield[static_cast<std::size_t>(bi)])) { keep.push_back(num); }
+            }
+            if (!keep.empty()) { cr.push_back(std::move(keep)); }
+        }
+        if (cr.empty()) { return {}; }
+        for (SacAttach& a : sc.attach) { a.fold = false; }   // its substitute (the Aura) is not a creature: not sound here
+        const SacChoice ch = SearchAnnihilator(s, std::vector<int>{}, 0, n, cr, {}, 0, unlimited, prune, &sc.attach, cap);
+        if (cands_out != nullptr) { *cands_out = ch.cands; }
+        return ch.sacrifice;
+    }
+    if (kind == static_cast<int>(duelhook::DefenderPick::GraveyardExile))
+    {
+        const std::vector<std::vector<int>> classes = DefenderGraveyardClasses(s);
+        int avail = 0;
+        for (const std::vector<int>& c : classes) { avail += static_cast<int>(c.size()); }
+        if (avail == 0) { return {}; }
+        const std::vector<std::vector<int>> sets
+            = ClassMultisets(classes, std::min(n, avail), unlimited ? 1 << 20 : std::max(1, cap));
+        RevealLogPause pause;   // the probes' events are not the real game's
+        std::vector<int> best;
+        LeafScore best_sc;
+        bool have = false;
+        int cands = 0;
+        for (const std::vector<int>& set : sets)
+        {
+            GameState probe = s;
+            std::vector<Card>& gy = probe.players[1].graveyard;
+            for (const int num : set)
+            {
+                for (std::size_t i = 0; i < gy.size(); ++i)
+                {
+                    if (gy[i].m_number != num) { continue; }
+                    probe.exile.push_back(gy[i]);
+                    gy.erase(gy.begin() + static_cast<std::ptrdiff_t>(i));
+                    break;
+                }
+            }
+            const LeafScore sc = DefenderLeaf(probe, prov);
+            ++cands;
+            if (!have || best_sc < sc) { have = true; best_sc = sc; best = set; }
+        }
+        if (cands_out != nullptr) { *cands_out = cands; }
+        return best;
+    }
+    return {};
+}
+
 namespace
 {
 // The forecast's permanent of projection number `num` in view `v`, or null.
@@ -3351,6 +3495,9 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
 namespace
 {
 [[maybe_unused]] const bool s_react_live_registered = (duelhook::g_react_live = &hold::ReactLive, true);
+// W3-ZN: the core resolvers' real-hand scope (core/DuelHooks.h CoreRealHandScope; DuelZoneWire.cpp).
+[[maybe_unused]] const bool s_real_hand_registered
+    = (duelhook::g_real_hand_open = &OpenRealHandForCore, duelhook::g_real_hand_close = &CloseRealHandForCore, true);
 }
 
 // WP-L item 2: does this duel side's own list (every zone that holds our cards after the mulligan) hold a land or

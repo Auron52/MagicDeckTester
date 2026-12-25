@@ -177,8 +177,20 @@ enum class MsgKind : std::uint8_t { Life, Poison, Destroy, Exile, Bounce, Tap, G
                                     //   1 = the RECEIVER (the taker) controls the sender's permanent `number`: `gift` is the
                                     //       real permanent as it stands in the owner's state (a responder's steal of the
                                     //       active side's permanent; or the owner's reply to a Steal 0, which makes the
-                                    //       taker's def-absent projection the real, def-present card).
-                                    Steal };
+                                    //       taker's def-absent projection the real, def-present card);
+                                    //   2 = W3-ZN: the SENDER put the receiver's GRAVEYARD card `number` onto its own
+                                    //       battlefield under its control (a reanimation: Reanimate / Animate Dead from
+                                    //       either graveyard, Portal to Phyrexia's upkeep). The receiver lends it from its
+                                    //       graveyard (duel_lent) and sends NO reply: the sender's permanent is already
+                                    //       the real card (it entered there, with whatever the entry gave it).
+                                    Steal,
+                                    // W3-ZN (wire version 5; OPPONENT ZONES, the section of that name below): the owner
+                                    // exiles its HAND card `number` (an effect searched its revealed hand: The Stone
+                                    // Brain; `name` = the card's name, the fallback when the number went stale); the owner
+                                    // exiles its LIBRARY card `number` (or one card named `name`); the owner shuffles its
+                                    // library, then draws `amount` cards (The Stone Brain's "That player shuffles, then
+                                    // draws a card for each card exiled from their hand this way").
+                                    HandExile, LibExile, ShuffleDraw };
 struct Msg
 {
     MsgKind kind = MsgKind::Life;
@@ -519,6 +531,25 @@ SacChoice SearchAnnihilator(const GameState& s, const std::vector<int>& atk_idx,
                             const std::vector<std::vector<int>>& classes, const std::vector<std::pair<int, int>>& waves,
                             int wave_left, bool unlimited, const BlockPrune* prune,
                             const std::vector<SacAttach>* attach = nullptr, int sac_cap = kSacCap);
+// W3-ZN: THE DEFENDER'S CHOICE OUTSIDE COMBAT (core/DuelHooks.h t_defender_pick; control-decks batch 5 W3-ZN). `s` = the
+// ACTIVE side's state (the defender is player 1), `owner` = the defender's real state (or a stand-in holding its own
+// board: read for the Aura attachments only), `kind` = duelhook::DefenderPick. Returns card numbers in `s`.
+//  * EdictCreatures (Portal to Phyrexia: "each opponent sacrifices three creatures of their choice"): the annihilator
+//    edict without the combat -- DefenderSacClasses' order and identity classes restricted to the defender's CREATURES
+//    (the Aura-host dominance is switched off: its premise substitutes an Aura, which is not a creature), then
+//    SearchAnnihilator with no attackers and no Waves: every multiset of min(n, creatures) resolved on a copy and scored
+//    by DefenderLeaf; ties go to the earlier (cheaper) candidate.
+//  * GraveyardExile (Relic of Progenitus: "target player exiles a card from their graveyard"): candidates = every
+//    multiset of min(n, cards) of the defender's graveyard IDENTITY classes (same name: interchangeable cards, an
+//    identity fold), in DefenderGraveyardOrder (lands first, then lowest mana value, then oldest: the goldfish rule's
+//    order), each resolved on a copy (the cards to exile) and scored by DefenderLeaf; ties go to the earlier candidate.
+// A searched choice of the DEFENDER, never the active side's pick. `cap` = the candidate count (SacCandidateCap of the
+// defender's play budget; every candidate when `unlimited`): a price, never a gate -- a larger budget reaches more.
+std::vector<int> DefenderPickChoice(const GameState& s, const GameState& owner, int kind, int n,
+                                    const DecisionProvider* prov, bool unlimited, const BlockPrune* prune, int cap,
+                                    int* cands_out = nullptr);
+// The defender's graveyard identity classes (card numbers in `s`, players[1].graveyard), in the candidate order above.
+std::vector<std::vector<int>> DefenderGraveyardClasses(const GameState& s);
 // ---- FORCE OF VIGOR WINDOWS ON THE ACTIVE SIDE'S TURN (duel-fov-audit.md section 7) -----------------------------
 // The responder (player 1 of the active side's state `s`) may cast Force of Vigor in three windows of the active
 // side's real turn: in response to a cycle Unpredictable Cyclone would replace (SearchFov), at the declare-attackers
@@ -1000,6 +1031,10 @@ private:
 };
 // Record the OWNER-CHOICE discard of `n` cards (Syphon Mind) on the active side's real state (no-op elsewhere).
 void RecordOwnerDiscard(GameState& s, int n);
+// W3-ZN: the core resolvers' RealHandScope (core/DuelHooks.h CoreRealHandScope, registered as duelhook::g_real_hand_open /
+// g_real_hand_close by DuelChannel.cpp). Open returns null when the scope is inactive (nothing to close).
+void* OpenRealHandForCore(GameState& s, bool revealed);
+void CloseRealHandForCore(void* scope);
 // Diff's and Apply's zone parts (DuelZoneWire.cpp).
 void DiffZones(const GameState& s, const Given& g, std::vector<Msg>& out, std::vector<std::string>* notes);
 bool ApplyZoneMsg(GameState& s, const Msg& m, std::vector<std::string>* log);
