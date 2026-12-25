@@ -1,0 +1,905 @@
+// ---- 7. W3-OFF: OFF-TURN INSTANT REMOVAL AND ACTIVATIONS (the "other response sites") -------------------------------
+// Included ONCE by OpponentResponses.cpp, inside namespace opresp after its anonymous namespace (so every helper above --
+// Def, BfIndex, Unusable, Gone, CanPayLive, PayMana, TakeFromHand, TapsOf, TapProjections, SacProjection, SacrificeOwn,
+// NameOf, CreatureTargets, SpellThreatens -- is in scope). docs/design/duel-control-response-architecture.md 3.9,
+// docs/design/duel-stack-priority.md S4 / G6, docs/design/control-decks-integration-plan.md section 6 (the W3 rows
+// "Off-turn instant removal / activations" and "Active-side priority in its own combat").
+//
+// WHAT. The responder's menus (the other side's turn; Y is player 1 of the active state X, player 0 of its own state):
+//   * instants from hand: typed destroy (P1a: Abrupt Decay, Smash, Ancient Grudge), creature destroy (W1-3: Go for the
+//     Throat, Rend Flesh), Consuming Corruption (W1-3), Boomerang (W1-1), Psychic Puppetry (P19);
+//   * activations of our permanents: tap pingers (W1-2: Razorfin Hunter, Goblin Sharpshooter -- the PG4 ping responder
+//     menu), Gorilla Shaman (P1b), Ratchet Bomb tick / detonate and Tormod's Crypt (W1-4), Liquimetal Torque composed
+//     with an artifact answer (P15), Jaya Ballard, Task Mage (P18), Karakas (W1-1), Maze of Ith (this package);
+// and the ACTIVE side's own after-blockers priority (CR 117.3b; the Q9 route, ActiveAfterBlockersPut in DuelRunner.cpp):
+// Maze of Ith on its own attacker, and an instant removal / a tap pinger at the responder's blockers.
+//
+// HOW (DuelResponse.h). Every option is SEARCHED by the driver beside "pass" (always offered, wins ties); this file only
+// lists legal options and restricts them (THE WINDOW RULE below, a provider restriction stated and shared with the burn
+// precedent). Costs: `pay` (our own state: the card to the graveyard, the caster-aware cost EffectiveSpellCostFor -- R1,
+// a tap, a sacrifice, a discard) + `pay_active` (the same permanents' projections tapped / sacrificed in X's state).
+// Effects: `resolve` in X's state through the card's SHARED resolver (no re-implementation), `resolve_own` (R0) for the
+// part that lands in our own state (Smash's draw, Ratchet's charge counter, Puppetry's untap of our creature) -- run
+// only when the option was not countered.
+//
+// THE WINDOW RULE (which of X's permanents a removal may aim at, per window; a HUMAN responder skips it and is offered
+// every legal target in every window that opens -- MenuCtx::human): end step: every legal target; after attackers /
+// after blockers: an attacking creature, or a noncreature permanent attached to an attacker (its equipment / aura);
+// draw step / beginning of combat: a noncreature permanent (before X's main phase / combat uses it; a creature can wait
+// for the attack, as the burn precedent states); after a cast: a permanent the spell targets (it then fizzles or loses
+// that target, CR 608.2b), and an activation whose SOURCE the spell threatens (the Lavamancer precedent). Damage
+// options keep the burn precedent's CreatureTargets prunes (kill now / blocked attacker; face at the end step).
+//
+// LANDED MACROS. The goldfish resolvers live on other write-ahead branches; each family below compiles only once its
+// branch has landed. The integrator sets the macro to 1 in the SAME commit that lands the branch, and deletes every
+// macro (making the code unconditional) once all have landed: they are not levers.
+#ifndef MTG_W3OFF_HAVE_W1    // wip/ctl-w1 (W1-1): Boomerang (bounce_target_permanent), Karakas (tap_bounce_legendary_creature)
+#define MTG_W3OFF_HAVE_W1 0
+#endif
+#ifndef MTG_W3OFF_HAVE_W1_2  // wip/ctl-w1-2: tap pingers (tap_ping_damage / tap_ping_any_target)
+#define MTG_W3OFF_HAVE_W1_2 0
+#endif
+#ifndef MTG_W3OFF_HAVE_W1_3  // wip/ctl-w1-3: Go for the Throat / Rend Flesh (MillRemovalTargetLegal), Consuming Corruption
+#define MTG_W3OFF_HAVE_W1_3 0
+#endif
+#ifndef MTG_W3OFF_HAVE_W1_4  // wip/ctl-w1-4: Ratchet Bomb, Tormod's Crypt
+#define MTG_W3OFF_HAVE_W1_4 0
+#endif
+#ifndef MTG_W3OFF_HAVE_P1A   // wip/ctl-p1a: DestroyTargetSpec route (Abrupt Decay, Smash, Ancient Grudge)
+#define MTG_W3OFF_HAVE_P1A 0
+#endif
+#ifndef MTG_W3OFF_HAVE_P1B   // wip/ctl-p1b: Gorilla Shaman (needs P1A)
+#define MTG_W3OFF_HAVE_P1B 0
+#endif
+#ifndef MTG_W3OFF_HAVE_P15   // wip/ctl-p15: Liquimetal Torque (TapGrantArtifactTargetLegal / ResolveTapGrantArtifact)
+#define MTG_W3OFF_HAVE_P15 0
+#endif
+#ifndef MTG_W3OFF_HAVE_P18   // wip/ctl-p18: Jaya Ballard, Task Mage (tap_discard_abilities)
+#define MTG_W3OFF_HAVE_P18 0
+#endif
+#ifndef MTG_W3OFF_HAVE_P19   // wip/ctl-p19: Psychic Puppetry (tap_or_untap_target_permanent)
+#define MTG_W3OFF_HAVE_P19 0
+#endif
+
+namespace offturn
+{
+using duelresp::MenuCtx;
+
+// Every window an off-turn answer may use (the bits are a cheap over-approximation; each window re-checks).
+unsigned AllOffWindows()
+{
+    return WindowBit(Window::DrawStep) | WindowBit(Window::BeginCombat) | WindowBit(Window::AfterAttackers)
+         | WindowBit(Window::AfterBlockers) | WindowBit(Window::EndStep) | WindowBit(Window::AfterCast);
+}
+
+bool In(const std::vector<int>& v, int n) { return std::find(v.begin(), v.end(), n) != v.end(); }
+bool IsCreatureNow(const Permanent& p) { return p.card.IsCreature() || p.is_animated; }
+
+// X's attacking creatures (card numbers) at this window.
+std::vector<int> AttackerNums(const GameState& X, const duelhook::PrioritySite* site)
+{
+    std::vector<int> out;
+    if (site == nullptr || site->atk_idx == nullptr) { return out; }
+    for (int i : *site->atk_idx)
+    { if (i >= 0 && i < static_cast<int>(X.battlefield.size())) { out.push_back(X.battlefield[static_cast<std::size_t>(i)].card.m_number); } }
+    return out;
+}
+// The permanents (card numbers) the pending spell targets (AfterCast / EtbTrigger).
+std::vector<int> SpellTargetNums(const GameState& X, const duelhook::PrioritySite* site)
+{
+    std::vector<int> out;
+    if (site == nullptr || site->spell == nullptr) { return out; }
+    for (const Target& t : site->spell->targets)
+    {
+        if (t.type == Target::Type::Permanent && t.permanent_index >= 0
+            && t.permanent_index < static_cast<int>(X.battlefield.size()))
+        { out.push_back(X.battlefield[static_cast<std::size_t>(t.permanent_index)].card.m_number); }
+    }
+    return out;
+}
+// THE WINDOW RULE (above) for one of X's permanents.
+bool AdmitTarget(const MenuCtx& c, const GameState& X, const Permanent& p)
+{
+    if (c.human || c.window == Window::EndStep) { return true; }
+    switch (c.window)
+    {
+    case Window::AfterAttackers:
+    case Window::AfterBlockers:
+    {
+        const std::vector<int> atk = AttackerNums(X, c.site);
+        if (IsCreatureNow(p)) { return In(atk, p.card.m_number); }
+        return (p.equipped_to != 0 && In(atk, p.equipped_to)) || (p.aura_attached_to != 0 && In(atk, p.aura_attached_to));
+    }
+    case Window::DrawStep:
+    case Window::BeginCombat: return !IsCreatureNow(p);
+    case Window::AfterCast: return In(SpellTargetNums(X, c.site), p.card.m_number);
+    default: return false;
+    }
+}
+// An activation of our permanent `own_num` at an after-cast window: only when the spell threatens it, or (checked by
+// the caller per target) when its target is the spell's.
+bool AfterCastSourceOk(const MenuCtx& c, int own_num) { return c.window != Window::AfterCast || c.human || SpellThreatens(c, own_num); }
+// Our permanent's projection is still on X's battlefield under our control.
+bool Live(const MenuCtx& c, int own_num) { return !In(Gone(*c.active, *c.owner), own_num); }
+// Ability targeting from a source of colours `colors` (a colourless land: Maze, Karakas): shroud, an opponent's
+// hexproof, protection from those colours.
+bool AbilityCanTarget(const GameState& X, const Permanent& q, int controller, std::uint32_t colors)
+{
+    return !PermanentHasShroud(q, X) && !OpposingHexproof(X, q, controller) && !ProtectedFromSource(q, colors, false);
+}
+// One target per identity class (LegendCopiesInterchangeable: a sound identity fold), card numbers.
+std::vector<int> Fold(const GameState& X, const std::vector<int>& nums)
+{
+    std::vector<int> kept_idx, out;
+    for (int n : nums)
+    {
+        const int i = BfIndex(X, n);
+        if (i < 0) { continue; }
+        bool dup = false;
+        for (int k : kept_idx)
+        {
+            if (X.battlefield[static_cast<std::size_t>(k)].card.m_name != X.battlefield[static_cast<std::size_t>(i)].card.m_name) { continue; }
+            if (LegendCopiesInterchangeable(X, std::vector<int>{ k, i })) { dup = true; break; }
+        }
+        if (dup) { continue; }
+        kept_idx.push_back(i);
+        out.push_back(n);
+    }
+    return out;
+}
+// X's permanents (controller 0 there) passing `legal` and the window rule, folded.
+template <class L>
+std::vector<int> XTargets(const MenuCtx& c, L&& legal)
+{
+    const GameState& X = *c.active;
+    std::vector<int> nums;
+    for (const Permanent& q : X.battlefield)
+    { if (q.controller_index == 0 && legal(q) && AdmitTarget(c, X, q)) { nums.push_back(q.card.m_number); } }
+    return Fold(X, nums);
+}
+// Destroy `nums` in `g` together (the shared destroy: indestructible stays, dies / LTB triggers fire).
+void DestroyNums(GameState& g, int controller, const std::vector<int>& nums, const std::string& src)
+{
+    std::vector<DestroyedTogether> gone;
+    std::vector<Permanent> unearth_left;
+    DestroyRemoveTogether(g, nums, src, gone, unearth_left);
+    DestroyFireTogether(g, controller, gone, unearth_left);
+}
+std::string TargetLabel(const GameState& X, int t) { return t == 0 ? std::string("face") : NameOf(X, t); }
+
+// A SPELL from our hand at X's target `t` (0 = X's face). Removal options re-find the pending spell's targets
+// (remap_spell_targets: a permanent leaving shifts battlefield indices).
+void PushSpell(const MenuCtx& c, const std::vector<int>& unusable, const Card& h, const CardDefinition* d, int t,
+               std::function<void(GameState&)> resolve, std::function<void(GameState&)> resolve_own,
+               std::vector<Option>& out)
+{
+    const GameState& own = *c.owner;
+    const int hn = h.m_number;
+    const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);   // R1: the caster-aware cost
+    if (!CanPayLive(own, unusable, cost)) { return; }
+    const CardDefinition* dd = d;
+    Option o;
+    o.label = h.m_name.str() + " -> " + TargetLabel(*c.active, t);
+    o.spell_def = d;   // a spell: X's counters may answer it (FactsOf reads cant_be_countered: Abrupt Decay)
+    o.spell_number = hn;
+    o.order_target = t > 0 ? t : 0;
+    o.remap_spell_targets = true;
+    o.pay = [hn, cost, unusable, dd](GameState& g)
+    {
+        std::vector<Card> gy;
+        if (!TakeFromHand(g, hn, gy)) { return; }
+        (void)PayMana(g, unusable, cost);
+        for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+        FireOnCastTriggers(g, *dd, cost.ManaValue());
+    };
+    GameState after = own;
+    o.pay(after);
+    o.pay_active = TapProjections(TapsOf(own, after));
+    o.resolve = std::move(resolve);
+    o.resolve_own = std::move(resolve_own);
+    out.push_back(std::move(o));
+}
+
+// An ACTIVATION of our permanent `src`: tap it (`tap`), pay `cost`, sacrifice it (`sac`), discard hand card `discard`
+// (0 = none). The ability uses the stack (answerable), it is not a spell (no spell_def).
+void PushAbility(const MenuCtx& c, const std::vector<int>& unusable, int src, bool tap, bool sac, const ManaCost& cost,
+                 int discard, const std::string& label, std::function<void(GameState&)> resolve,
+                 std::function<void(GameState&)> resolve_own, std::vector<Option>& out, int order_target = 0)
+{
+    const GameState& own = *c.owner;
+    std::vector<int> un = unusable;
+    un.push_back(src);   // the source never pays its own cost
+    if (cost.ManaValue() > 0 && !CanPayLive(own, un, cost)) { return; }
+    Option o;
+    o.label = label;
+    o.order_target = order_target;
+    o.remap_spell_targets = true;
+    o.pay = [src, tap, sac, cost, un, discard](GameState& g)
+    {
+        const int si = BfIndex(g, src);
+        if (si < 0) { return; }
+        if (tap) { g.battlefield[static_cast<std::size_t>(si)].tapped = true; }
+        if (cost.ManaValue() > 0) { (void)PayMana(g, un, cost); }
+        if (discard != 0)
+        {
+            // The discard is a COST (CR 602.2b): to our graveyard. A madness card discarded here is not cast for its
+            // madness cost (GAP jaya_madness_in_window, reported): the decline is a legal line, the cast is not offered.
+            std::vector<Card> gy;
+            if (TakeFromHand(g, discard, gy)) { for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); } }
+        }
+        if (sac) { SacrificeOwn(g, src); }
+    };
+    GameState after = own;
+    o.pay(after);
+    auto taps = TapProjections(TapsOf(own, after));
+    if (sac)
+    {
+        auto sacp = SacProjection(own, src);
+        o.pay_active = [taps, sacp](GameState& g) { if (taps) { taps(g); } if (sacp) { sacp(g); } };
+    }
+    else { o.pay_active = taps; }
+    o.resolve = std::move(resolve);
+    o.resolve_own = std::move(resolve_own);
+    out.push_back(std::move(o));
+}
+
+// ---- 7a. Instants from hand ------------------------------------------------------------------------------------------
+void SpellOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vector<Option>& out)
+{
+    const GameState& X = *c.active;
+    const GameState& own = *c.owner;
+    std::vector<std::string> names;
+    for (const Card& h : own.players[0].hand)
+    {
+        const CardDefinition* d = Def(h);
+        if (d == nullptr || !d->card.IsInstant()) { continue; }
+        if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }   // copies: identical
+        const CardParams& pp = d->params;
+        const CardDefinition* dd = d;
+        const std::size_t before = out.size();
+        (void)pp; (void)dd; (void)X;
+#if MTG_W3OFF_HAVE_P1A
+        // Typed destroy (Abrupt Decay "nonland, MV <= 3", Smash / Ancient Grudge "artifact"). The non-buyback cast only
+        // (a buyback face, kicker_is_buyback, would return the card to OUR hand on resolution: not offered here, GAP).
+        if (HasExactDestroyTarget(pp) && !pp.kicker_is_buyback)
+        {
+            const DestroyTargetSpec spec = DestroyTargetSpecOf(pp);
+            const std::uint32_t col = d->card.m_color_mask;
+            for (int t : XTargets(c, [&](const Permanent& q) { return DestroyTargetLegal(X, 1, q, spec, col); }))
+            {
+                const int draw = pp.destroy_then_draw;
+                PushSpell(c, unusable, h, d, t,
+                          [dd, t](GameState& g)
+                          {
+                              (void)ResolveDestroyTargetSpec(g, 1, *dd, DestroyTargetSpecOf(dd->params), dd->card.m_color_mask,
+                                                             dd->params.destroy_same_name_as_target,
+                                                             DestroyUpToArtEnchPin(std::vector<int>{ t }));
+                          },
+                          // Smash's "Draw a card." lands in OUR state (R0: only when not countered). The 608.2b fizzle
+                          // of the target is not visible here; inside this one-level window nothing can remove the
+                          // target between cast and resolution (X's answers are counters), so the two agree.
+                          draw > 0 ? std::function<void(GameState&)>([draw](GameState& g) { TrickDraw(g, 0, draw); })
+                                   : std::function<void(GameState&)>(),
+                          out);
+            }
+        }
+#endif
+#if MTG_W3OFF_HAVE_W1_3
+        // Go for the Throat ("nonartifact creature") / Rend Flesh ("non-Spirit creature"): W1-3's legality predicate
+        // and resolver. Only the W1-3 params arm it (Fatal Push / Swords keep their pre-W3 duel behaviour: not offered).
+        if (pp.destroy_target_nonartifact || !pp.destroy_target_non_subtype.empty())
+        {
+            for (int t : XTargets(c, [&](const Permanent& q) { return IsCreatureNow(q) && MillRemovalTargetLegal(X, 1, *d, q); }))
+            {
+                PushSpell(c, unusable, h, d, t,
+                          [dd, t](GameState& g)
+                          {
+                              const int bi = BfIndex(g, t);
+                              if (bi < 0 || !MillRemovalTargetLegal(g, 1, *dd, g.battlefield[static_cast<std::size_t>(bi)])) { return; }
+                              ResolveCreatureRemovalAt(g, bi, *dd, 1, -1);
+                          },
+                          {}, out);
+            }
+        }
+        // Consuming Corruption: X = the Swamps we control (our projected lands, controller 1 of X's state), read at
+        // resolution; damage to a creature or planeswalker, and we gain X. Creature targets per the burn precedent.
+        if (pp.cast_lifegain_equals_x && !pp.damage_x_per_land_subtype.empty())
+        {
+            const int amount = DynamicBurnAmount(*d, X, 1);
+            std::vector<int> targets = CreatureTargets(c, amount, false);
+            if (c.window == Window::EndStep || c.human)
+            {
+                for (const Permanent& q : X.battlefield)
+                {
+                    if (q.controller_index == 0 && q.card.HasType(CardType::Planeswalker) && BurnPermanentTargetLegal(X, 1, q))
+                    { targets.push_back(q.card.m_number); }
+                }
+            }
+            for (int t : targets)
+            {
+                PushSpell(c, unusable, h, d, t,
+                          [dd, t](GameState& g)
+                          {
+                              if (BfIndex(g, t) < 0) { return; }   // the target left: no damage, no life (CR 608.2b)
+                              const int x = DynamicBurnAmount(*dd, g, 1);
+                              (void)DealPermanentAbilityDamage(g, 1, *dd, x, t, /*ask_human=*/false);
+                              if (!g.players_cant_gain_life_this_turn) { g.players[1].life += x; }
+                          },
+                          {}, out);
+            }
+        }
+#endif
+#if MTG_W3OFF_HAVE_W1
+        // Boomerang: X's permanent to its owner's hand. Our OWN permanent (saving it) is not offered: its move lands in
+        // our state's hand, which needs a resolve_own path for the projection (GAP own_bounce_in_window, reported).
+        if (pp.bounce_target_permanent)
+        {
+            const BounceScope sc = BounceScopeOf(pp);
+            for (int t : XTargets(c, [&](const Permanent& q) { return BounceTargetLegal(X, 1, q, sc); }))
+            {
+                const std::string nm = h.m_name.str();
+                PushSpell(c, unusable, h, d, t,
+                          [t, sc, nm](GameState& g) { (void)BounceTargetByNumber(g, 1, t, sc, nm); }, {}, out);
+            }
+        }
+#endif
+#if MTG_W3OFF_HAVE_P19
+        // Psychic Puppetry: tap X's untapped creature at beginning of combat (it cannot attack) or X's untapped land at
+        // the draw step (mana denial); untap OUR tapped creature after attackers (a blocker). A human: any of these in
+        // any window that opens. Splicing onto an Arcane spell in a window is not offered (GAP splice_in_window).
+        if (pp.tap_or_untap_target_permanent)
+        {
+            const std::uint32_t col = d->card.m_color_mask;
+            for (const Permanent& q : X.battlefield)
+            {
+                if (q.tapped || !AbilityCanTarget(X, q, 1, col)) { continue; }
+                const bool tap_creature = q.controller_index == 0 && IsCreatureNow(q) && (c.window == Window::BeginCombat || c.human);
+                const bool tap_land = q.controller_index == 0 && q.card.IsLand() && (c.window == Window::DrawStep || c.human);
+                if (!tap_creature && !tap_land) { continue; }
+                const int t = q.card.m_number;
+                PushSpell(c, unusable, h, d, t,
+                          [t](GameState& g) { const int i = BfIndex(g, t); if (i >= 0) { g.battlefield[static_cast<std::size_t>(i)].tapped = true; } },
+                          {}, out);
+            }
+            if (c.window == Window::AfterAttackers || c.human)
+            {
+                for (const Permanent& p : own.battlefield)
+                {
+                    if (p.controller_index != 0 || !p.tapped || !IsCreatureNow(p) || !Live(c, p.card.m_number)) { continue; }
+                    const int pn = p.card.m_number;
+                    const int proj = kProjBase + pn;
+                    // Untapping does not pay mana: the projection and our own permanent simply untap (a mana creature's
+                    // float is not modelled here -- it would be our mana on X's turn, spendable only in this window).
+                    PushSpell(c, unusable, h, d, proj,
+                              [proj](GameState& g) { const int i = BfIndex(g, proj); if (i >= 0) { g.battlefield[static_cast<std::size_t>(i)].tapped = false; } },
+                              [pn](GameState& g) { const int i = BfIndex(g, pn); if (i >= 0) { g.battlefield[static_cast<std::size_t>(i)].tapped = false; } },
+                              out);
+                }
+            }
+        }
+#endif
+        if (out.size() != before) { names.push_back(h.m_name.str()); }
+    }
+}
+
+// ---- 7b. Activations of our permanents ------------------------------------------------------------------------------
+void AbilityOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vector<Option>& out)
+{
+    const GameState& X = *c.active;
+    const GameState& own = *c.owner;
+    std::vector<std::string> done;   // two copies of one source: identical options (an identity fold)
+    for (const Permanent& p : own.battlefield)
+    {
+        if (p.controller_index != 0 || !Live(c, p.card.m_number)) { continue; }
+        const CardDefinition* d = Def(p.card);
+        if (d == nullptr) { continue; }
+        const CardParams& pp = d->params;
+        const int src = p.card.m_number;
+        const bool tap_ok = !p.tapped && !In(unusable, src) && CanTapNow(p, own.battlefield);
+        const std::string nm = p.card.m_name.str();
+        const CardDefinition* dd = d;
+        if (std::find(done.begin(), done.end(), nm + (p.tapped ? "#t" : "#u")) != done.end()) { continue; }
+        const std::size_t before = out.size();
+        (void)pp; (void)dd; (void)tap_ok; (void)X;
+        // MAZE OF ITH (this package): after attackers and after blockers, one of X's attacking creatures (not already
+        // shielded). After attackers informs our blocks; after blockers saves a blocker we committed: both offered.
+        if (pp.maze_untap_prevent_attacker && tap_ok
+            && (c.window == Window::AfterAttackers || c.window == Window::AfterBlockers))
+        {
+            std::vector<int> cand;
+            for (int n : AttackerNums(X, c.site))
+            {
+                const int i = BfIndex(X, n);
+                if (i < 0) { continue; }
+                const Permanent& q = X.battlefield[static_cast<std::size_t>(i)];
+                if (!q.maze_shield_eot && AbilityCanTarget(X, q, 1, p.card.m_color_mask)) { cand.push_back(n); }
+            }
+            for (int t : Fold(X, cand))
+            {
+                PushAbility(c, unusable, src, true, false, ManaCost{}, 0, nm + " -> " + NameOf(X, t),
+                            [t](GameState& g) { (void)ResolveMazeOfIth(g, t); }, {}, out, t);
+            }
+        }
+#if MTG_W3OFF_HAVE_W1_2
+        // TAP PINGERS (PG4: Razorfin Hunter, Goblin Sharpshooter): the Lavamancer shape. Goblin Sharpshooter's "whenever
+        // a creature dies, untap" does not fire for our projection during X's turn (G8: our triggers resolve after the
+        // turn), so it pings once per turn here (GAP sharpshooter_untap_on_death, reported).
+        if (pp.tap_ping_damage > 0 && tap_ok && AfterCastSourceOk(c, src))
+        {
+            const int amount = pp.tap_ping_damage;
+            std::vector<int> targets;
+            if (pp.tap_ping_any_target)
+            {
+                if (c.window == Window::EndStep || c.window == Window::AfterCast || c.human) { targets.push_back(0); }
+                for (int n : CreatureTargets(c, amount, false)) { targets.push_back(n); }
+            }
+            for (int t : targets)
+            {
+                PushAbility(c, unusable, src, true, false, ManaCost{}, 0, nm + " -> " + TargetLabel(X, t),
+                            [dd, amount, t](GameState& g)
+                            {
+                                if (t != 0 && BfIndex(g, t) < 0) { return; }
+                                (void)DealPermanentAbilityDamage(g, 1, *dd, amount, t, /*ask_human=*/false);
+                            },
+                            {}, out, t);
+            }
+        }
+#endif
+#if MTG_W3OFF_HAVE_P1A && MTG_W3OFF_HAVE_P1B
+        // GORILLA SHAMAN: {X}{X}{1}, no {T} (usable while summoning sick): destroy target noncreature artifact with mana
+        // value X -- X is the target's MV (one option per target). One activation per window (G5).
+        if (pp.destroy_noncreature_artifact_mv_x_cost.has_value())
+        {
+            DestroyTargetSpec spec;
+            spec.type_mask = kDestroyTypeArtifact;
+            spec.noncreature = true;
+            spec.n_max = 1;
+            const std::uint32_t col = p.card.m_color_mask;
+            for (int t : XTargets(c, [&](const Permanent& q) { return DestroyTargetLegal(X, 1, q, spec, col); }))
+            {
+                if (c.window == Window::AfterCast && !c.human && !SpellThreatens(c, src) && !In(SpellTargetNums(X, c.site), t)) { continue; }
+                const int mv = X.battlefield[static_cast<std::size_t>(BfIndex(X, t))].card.m_mana_cost.ManaValue();
+                PushAbility(c, unusable, src, false, false, GorillaShamanCostFor(*d, mv), 0,
+                            nm + " (X=" + std::to_string(mv) + ") -> " + NameOf(X, t),
+                            [dd, spec, col, t](GameState& g)
+                            { (void)ResolveDestroyTargetSpec(g, 1, *dd, spec, col, false, DestroyUpToArtEnchPin(std::vector<int>{ t })); },
+                            {}, out, t);
+            }
+        }
+#endif
+#if MTG_W3OFF_HAVE_W1_4
+        // RATCHET BOMB tick at X's END STEP only (the counter arrives before our turn either way, and the bomb untaps at
+        // our untap step: the end step dominates every earlier window of X's turn). The counter is OUR state's.
+        if (pp.tap_add_charge_self && tap_ok && c.window == Window::EndStep)
+        {
+            PushAbility(c, unusable, src, true, false, ManaCost{}, 0, nm + " (tick)", {},
+                        [src](GameState& g)
+                        { const int i = BfIndex(g, src); if (i >= 0) { ++g.battlefield[static_cast<std::size_t>(i)].charge_counters; } },
+                        out);
+        }
+        // RATCHET BOMB detonate: destroy each nonland permanent (both sides) with MV = its charge counters. Offered when
+        // some affected permanent of X's passes the window rule.
+        if (pp.tap_sac_destroy_nonland_mv_eq_charge && tap_ok && AfterCastSourceOk(c, src))
+        {
+            const int n = p.charge_counters;
+            bool any = false;
+            for (const Permanent& q : X.battlefield)
+            {
+                if (q.controller_index == 0 && !q.card.IsLand() && q.card.m_mana_cost.ManaValue() == n && AdmitTarget(c, X, q))
+                { any = true; break; }
+            }
+            if (any || (c.window == Window::AfterCast && SpellThreatens(c, src)))
+            {
+                const int self_proj = kProjBase + src;
+                PushAbility(c, unusable, src, true, true, ManaCost{}, 0, nm + " (detonate " + std::to_string(n) + ")",
+                            [n, self_proj, nm](GameState& g)
+                            {
+                                std::vector<int> nums;
+                                for (const Permanent& q : g.battlefield)
+                                {
+                                    if (!q.card.IsLand() && q.card.m_number != self_proj && q.card.m_mana_cost.ManaValue() == n)
+                                    { nums.push_back(q.card.m_number); }
+                                }
+                                DestroyNums(g, 1, nums, nm);
+                            },
+                            {}, out);
+            }
+        }
+        // TORMOD'S CRYPT: exile X's graveyard, after a cast (the spell may use it: a reanimation, a flashback follow-up,
+        // delve) while it is not empty. Exiling OUR graveyard is not offered (GAP crypt_own_graveyard).
+        if (pp.tap_sac_exile_target_player_graveyard && tap_ok && !X.players[0].graveyard.empty()
+            && (c.window == Window::AfterCast || c.human))
+        {
+            PushAbility(c, unusable, src, true, true, ManaCost{}, 0, nm + " -> opponent's graveyard",
+                        [](GameState& g)
+                        {
+                            for (Card& gc : g.players[0].graveyard) { g.exile.push_back(gc); }
+                            g.players[0].graveyard.clear();
+                        },
+                        {}, out);
+        }
+#endif
+#if MTG_W3OFF_HAVE_W1
+        // KARAKAS: X's legendary creature to its owner's hand. Bouncing OUR legend (saving it) is not offered (GAP
+        // own_bounce_in_window).
+        if (pp.tap_bounce_legendary_creature && tap_ok && AfterCastSourceOk(c, src))
+        {
+            for (int t : XTargets(c, [&](const Permanent& q) { return BounceTargetLegal(X, 1, q, BounceScope::LegendaryCreature); }))
+            {
+                PushAbility(c, unusable, src, true, false, ManaCost{}, 0, nm + " -> " + NameOf(X, t),
+                            [t, nm](GameState& g) { (void)BounceTargetByNumber(g, 1, t, BounceScope::LegendaryCreature, nm); },
+                            {}, out, t);
+            }
+        }
+#endif
+#if MTG_W3OFF_HAVE_P18
+        // JAYA BALLARD, TASK MAGE: {T} + discard a card + the mode's mana. Fan = mode x target x DISTINCT discarded name.
+        if (!pp.tap_discard_abilities.empty() && tap_ok && AfterCastSourceOk(c, src))
+        {
+            std::vector<int> discards;   // one hand card per distinct name
+            std::vector<std::string> dn;
+            for (const Card& hc : own.players[0].hand)
+            {
+                if (std::find(dn.begin(), dn.end(), hc.m_name.str()) != dn.end()) { continue; }
+                dn.push_back(hc.m_name.str());
+                discards.push_back(hc.m_number);
+            }
+            for (const CardParams::TapDiscardAbilityParam& ab : pp.tap_discard_abilities)
+            {
+                std::vector<int> targets;   // 0 = X's face; -2 = no target (each creature and player)
+                if (ab.effect == "destroy_target_color_permanent")
+                {
+                    const Color want = ab.color == 'W' ? Color::White : ab.color == 'U' ? Color::Blue : ab.color == 'B' ? Color::Black
+                                     : ab.color == 'R' ? Color::Red : Color::Green;
+                    targets = XTargets(c, [&](const Permanent& q)
+                                       { return q.card.HasColor(want) && AbilityCanTarget(X, q, 1, p.card.m_color_mask); });
+                }
+                else if (ab.effect == "damage_any_target")
+                {
+                    if (c.window == Window::EndStep || c.window == Window::AfterCast || c.human) { targets.push_back(0); }
+                    for (int n : CreatureTargets(c, ab.amount, false)) { targets.push_back(n); }
+                }
+                else if (ab.effect == "damage_each_creature_and_player")
+                {
+                    if (c.window == Window::AfterBlockers || c.window == Window::EndStep || c.human) { targets.push_back(-2); }
+                }
+                const std::string eff = ab.effect;
+                const int amt = ab.amount;
+                for (int t : targets)
+                {
+                    for (std::size_t di = 0; di < discards.size(); ++di)
+                    {
+                        const int disc = discards[di];
+                        std::string lbl = nm + " (" + eff + ", discard " + dn[di] + ")";
+                        if (t != -2) { lbl += " -> " + TargetLabel(X, t); }
+                        PushAbility(c, unusable, src, true, false, ab.cost, disc, lbl,
+                                    [dd, eff, amt, t, nm](GameState& g)
+                                    {
+                                        if (eff == "damage_each_creature_and_player") { PerformDamageEachCreatureAndPlayer(g, 1, *dd, amt); return; }
+                                        if (t != 0 && BfIndex(g, t) < 0) { return; }
+                                        if (eff == "damage_any_target") { (void)DealPermanentAbilityDamage(g, 1, *dd, amt, t, false); return; }
+                                        DestroyNums(g, 1, std::vector<int>{ t }, nm);
+                                    },
+                                    {}, out, t > 0 ? t : 0);
+                    }
+                }
+            }
+        }
+#endif
+#if MTG_W3OFF_HAVE_P15 && MTG_W3OFF_HAVE_P1A && MTG_W3OFF_HAVE_P1B
+        // LIQUIMETAL TORQUE + an artifact answer as ONE option (we hold priority across both: CR 117.3c; the window gives
+        // the responder one action, G5, so the pair is composed): Torque makes X's nonland permanent an artifact until end
+        // of turn, then our Gorilla Shaman destroys it (X = its MV). Torque + a Smash-type instant is the same shape and is
+        // owed with R3's stacking (G5), reported.
+        if (!pp.tap_grant_artifact_type_target.empty() && tap_ok && AfterCastSourceOk(c, src))
+        {
+            for (const Permanent& sh : own.battlefield)
+            {
+                const CardDefinition* sd = Def(sh.card);
+                if (sh.controller_index != 0 || sd == nullptr || !sd->params.destroy_noncreature_artifact_mv_x_cost.has_value()
+                    || !Live(c, sh.card.m_number))
+                { continue; }
+                const int shn = sh.card.m_number;
+                const std::uint32_t scol = sh.card.m_color_mask;
+                for (int t : XTargets(c, [&](const Permanent& q)
+                                      { return !IsCreatureNow(q) && TapGrantArtifactTargetLegal(X, 1, *d, q); }))
+                {
+                    const int mv = X.battlefield[static_cast<std::size_t>(BfIndex(X, t))].card.m_mana_cost.ManaValue();
+                    const ManaCost scost = GorillaShamanCostFor(*sd, mv);
+                    const std::size_t at = out.size();
+                    PushAbility(c, unusable, src, true, false, scost, 0,
+                                nm + " + " + sh.card.m_name.str() + " (X=" + std::to_string(mv) + ") -> " + NameOf(X, t),
+                                [dd, sd, scol, t, nm](GameState& g)
+                                {
+                                    if (!ResolveTapGrantArtifact(g, 1, *dd, nm, t)) { return; }
+                                    DestroyTargetSpec spec;
+                                    spec.type_mask = kDestroyTypeArtifact;
+                                    spec.noncreature = true;
+                                    spec.n_max = 1;
+                                    (void)ResolveDestroyTargetSpec(g, 1, *sd, spec, scol, false, DestroyUpToArtEnchPin(std::vector<int>{ t }));
+                                },
+                                {}, out, t);
+                    (void)at;
+                    (void)shn;
+                }
+                break;   // one Shaman: identical
+            }
+        }
+#endif
+        if (out.size() != before) { done.push_back(nm + (p.tapped ? "#t" : "#u")); }
+    }
+}
+}  // namespace offturn
+
+unsigned OffTurnWindows(const GameState& own)
+{
+    using namespace offturn;
+    unsigned m = 0;
+    for (const Permanent& p : own.battlefield)
+    {
+        if (p.controller_index != 0) { continue; }
+        const CardDefinition* d = Def(p.card);
+        if (d == nullptr) { continue; }
+        const CardParams& pp = d->params;
+        if (pp.maze_untap_prevent_attacker && !p.tapped)
+        { m |= WindowBit(Window::AfterAttackers) | WindowBit(Window::AfterBlockers); }
+#if MTG_W3OFF_HAVE_W1_2
+        if (pp.tap_ping_damage > 0 && pp.tap_ping_any_target)
+        { m |= WindowBit(Window::AfterAttackers) | WindowBit(Window::AfterBlockers) | WindowBit(Window::EndStep) | WindowBit(Window::AfterCast); }
+#endif
+#if MTG_W3OFF_HAVE_P1B
+        if (pp.destroy_noncreature_artifact_mv_x_cost.has_value()) { m |= AllOffWindows(); }
+#endif
+#if MTG_W3OFF_HAVE_W1_4
+        if (pp.tap_add_charge_self) { m |= WindowBit(Window::EndStep); }
+        if (pp.tap_sac_destroy_nonland_mv_eq_charge) { m |= AllOffWindows(); }
+        if (pp.tap_sac_exile_target_player_graveyard) { m |= WindowBit(Window::AfterCast); }
+#endif
+#if MTG_W3OFF_HAVE_W1
+        if (pp.tap_bounce_legendary_creature) { m |= AllOffWindows(); }
+#endif
+#if MTG_W3OFF_HAVE_P18
+        if (!pp.tap_discard_abilities.empty()) { m |= AllOffWindows(); }
+#endif
+#if MTG_W3OFF_HAVE_P15
+        if (!pp.tap_grant_artifact_type_target.empty()) { m |= AllOffWindows(); }
+#endif
+        (void)pp;
+    }
+    for (const Card& h : own.players[0].hand)
+    {
+        const CardDefinition* d = Def(h);
+        if (d == nullptr || !d->card.IsInstant()) { continue; }
+        const CardParams& pp = d->params;
+        bool hit = false;
+#if MTG_W3OFF_HAVE_P1A
+        hit = hit || HasExactDestroyTarget(pp);
+#endif
+#if MTG_W3OFF_HAVE_W1_3
+        hit = hit || pp.destroy_target_nonartifact || !pp.destroy_target_non_subtype.empty()
+                  || (pp.cast_lifegain_equals_x && !pp.damage_x_per_land_subtype.empty());
+#endif
+#if MTG_W3OFF_HAVE_W1
+        hit = hit || pp.bounce_target_permanent;
+#endif
+#if MTG_W3OFF_HAVE_P19
+        if (pp.tap_or_untap_target_permanent)
+        { m |= WindowBit(Window::DrawStep) | WindowBit(Window::BeginCombat) | WindowBit(Window::AfterAttackers); }
+#endif
+        (void)pp;
+        if (hit) { m |= AllOffWindows(); }
+    }
+    return m;
+}
+
+void OffTurnMenu(const duelresp::MenuCtx& c, const std::vector<int>& unusable, std::vector<Option>& out)
+{
+    if (c.active == nullptr || c.owner == nullptr) { return; }
+    offturn::SpellOptions(c, unusable, out);
+    offturn::AbilityOptions(c, unusable, out);
+}
+
+// ---- 7c. THE ACTIVE SIDE'S OWN COMBAT (after blockers, CR 117.3b; USER Q9's route; integration plan Q19) ----------
+// X (player 0 of `active`) acts in its own state; Y's blockers are projections (controller 1). Every option's
+// `pay_active` is the WHOLE action (cost + effect): the route applies it to the scorer's copies and then for real, and Y's
+// counter-response to it is the window that follows (not modelled in X's leaf: the route's stated approximation; a
+// counter war over it is R3/R5's exchange).
+namespace offturn
+{
+bool PayActiveMana(GameState& g, const ManaCost& cost)
+{
+    if (cost.ManaValue() <= 0) { return true; }
+    ManaPool pool = AvailableManaPool(g);
+    if (!pool.CanPay(cost)) { return false; }
+    return TapForCostSharedOnce(g, cost, /*for_creature=*/false, 0, &pool, /*honor_legacy_cco=*/false);
+}
+// Y's blockers (card numbers) at this after-blockers site.
+std::vector<int> BlockerNums(const GameState& X, const duelhook::PrioritySite& site)
+{
+    std::vector<int> out;
+    if (site.blocks == nullptr) { return out; }
+    for (const std::vector<int>& row : *site.blocks)
+    { for (int n : row) { if (BfIndex(X, n) >= 0 && !In(out, n)) { out.push_back(n); } } }
+    return out;
+}
+void PushActiveSpell(GameState const& active, const Card& h, const CardDefinition* d, int t,
+                     std::function<void(GameState&)> effect, std::vector<Option>& out)
+{
+    const ManaCost cost = EffectiveSpellCostFor(*d, active, 0);
+    if (!AvailableManaPool(active).CanPay(cost)) { return; }
+    const int hn = h.m_number;
+    const CardDefinition* dd = d;
+    Option o;
+    o.label = h.m_name.str() + " -> " + NameOf(active, t);
+    o.spell_def = d;
+    o.spell_number = hn;
+    o.pay_active = [hn, cost, dd, effect](GameState& g)
+    {
+        std::vector<Card> gy;
+        if (!TakeFromHand(g, hn, gy)) { return; }
+        (void)PayActiveMana(g, cost);
+        for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
+        FireOnCastTriggers(g, *dd, cost.ManaValue());
+        if (effect) { effect(g); }
+    };
+    out.push_back(std::move(o));
+}
+}  // namespace offturn
+
+unsigned OffTurnActiveWindows(const GameState& active)
+{
+    using namespace offturn;
+    bool any = false;
+    for (const Permanent& p : active.battlefield)
+    {
+        if (p.controller_index != 0 || p.tapped) { continue; }
+        const CardDefinition* d = Def(p.card);
+        if (d == nullptr) { continue; }
+        any = any || d->params.maze_untap_prevent_attacker;
+#if MTG_W3OFF_HAVE_W1_2
+        any = any || (d->params.tap_ping_damage > 0 && d->params.tap_ping_any_target);
+#endif
+    }
+    for (const Card& h : active.players[0].hand)
+    {
+        const CardDefinition* d = Def(h);
+        if (d == nullptr || !d->card.IsInstant()) { continue; }
+        (void)d;
+#if MTG_W3OFF_HAVE_P1A
+        any = any || HasExactDestroyTarget(d->params);
+#endif
+#if MTG_W3OFF_HAVE_W1_3
+        any = any || d->params.destroy_target_nonartifact || !d->params.destroy_target_non_subtype.empty()
+                  || (d->params.cast_lifegain_equals_x && !d->params.damage_x_per_land_subtype.empty());
+#endif
+    }
+    return any ? WindowBit(Window::AfterBlockers) : 0u;
+}
+
+void OffTurnActiveOptions(const GameState& active, const duelhook::PrioritySite& site, std::vector<Option>& out)
+{
+    using namespace offturn;
+    if (site.window != Window::AfterBlockers || site.atk_idx == nullptr || site.atk_idx->empty()) { return; }
+    const GameState& X = active;
+    // MAZE OF ITH on our own attacker: it deals and takes no combat damage and stays untapped (a blocked attacker saved,
+    // or pseudo-vigilance). Searched against pass; no prune.
+    std::vector<int> atk;
+    for (int i : *site.atk_idx)
+    { if (i >= 0 && i < static_cast<int>(X.battlefield.size())) { atk.push_back(X.battlefield[static_cast<std::size_t>(i)].card.m_number); } }
+    std::vector<std::string> done;
+    for (const Permanent& p : X.battlefield)
+    {
+        if (p.controller_index != 0 || p.tapped) { continue; }
+        const CardDefinition* d = Def(p.card);
+        if (d == nullptr) { continue; }
+        const int src = p.card.m_number;
+        const std::string nm = p.card.m_name.str();
+        if (std::find(done.begin(), done.end(), nm) != done.end()) { continue; }
+        const std::size_t before = out.size();
+        if (d->params.maze_untap_prevent_attacker)
+        {
+            std::vector<int> cand;
+            for (int n : atk)
+            {
+                const int i = BfIndex(X, n);
+                if (i >= 0 && !X.battlefield[static_cast<std::size_t>(i)].maze_shield_eot
+                    && AbilityCanTarget(X, X.battlefield[static_cast<std::size_t>(i)], 0, p.card.m_color_mask))
+                { cand.push_back(n); }
+            }
+            for (int t : Fold(X, cand))
+            {
+                Option o;
+                o.label = nm + " -> own " + NameOf(X, t);
+                o.pay_active = [src, t](GameState& g)
+                {
+                    const int si = BfIndex(g, src);
+                    if (si < 0) { return; }
+                    g.battlefield[static_cast<std::size_t>(si)].tapped = true;
+                    (void)ResolveMazeOfIth(g, t);
+                };
+                out.push_back(std::move(o));
+            }
+        }
+#if MTG_W3OFF_HAVE_W1_2
+        // A tap pinger of ours at a blocker (kill it before damage).
+        if (d->params.tap_ping_damage > 0 && d->params.tap_ping_any_target && CanTapNow(p, X.battlefield))
+        {
+            const int amount = d->params.tap_ping_damage;
+            const CardDefinition* dd = d;
+            for (int t : BlockerNums(X, site))
+            {
+                const int i = BfIndex(X, t);
+                if (i < 0 || !BurnPermanentTargetLegal(X, 0, X.battlefield[static_cast<std::size_t>(i)])) { continue; }
+                Option o;
+                o.label = nm + " -> " + NameOf(X, t);
+                o.pay_active = [src, t, dd, amount](GameState& g)
+                {
+                    const int si = BfIndex(g, src);
+                    if (si < 0 || BfIndex(g, t) < 0) { return; }
+                    g.battlefield[static_cast<std::size_t>(si)].tapped = true;
+                    (void)DealPermanentAbilityDamage(g, 0, *dd, amount, t, /*ask_human=*/false);
+                };
+                out.push_back(std::move(o));
+            }
+        }
+#endif
+        if (out.size() != before) { done.push_back(nm); }
+    }
+    // Instants from our hand at the responder's blockers.
+    std::vector<std::string> names;
+    for (const Card& h : X.players[0].hand)
+    {
+        const CardDefinition* d = Def(h);
+        if (d == nullptr || !d->card.IsInstant()) { continue; }
+        if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }
+        names.push_back(h.m_name.str());
+        const CardDefinition* dd = d;
+        (void)dd;
+        for (int t : BlockerNums(X, site))
+        {
+            const int i = BfIndex(X, t);
+            if (i < 0) { continue; }
+            const Permanent& q = X.battlefield[static_cast<std::size_t>(i)];
+            (void)q;
+#if MTG_W3OFF_HAVE_P1A
+            if (HasExactDestroyTarget(d->params) && !d->params.kicker_is_buyback
+                && DestroyTargetLegal(X, 0, q, DestroyTargetSpecOf(d->params), d->card.m_color_mask))
+            {
+                const int draw = d->params.destroy_then_draw;
+                PushActiveSpell(X, h, d, t, [dd, t, draw](GameState& g)
+                {
+                    if (ResolveDestroyTargetSpec(g, 0, *dd, DestroyTargetSpecOf(dd->params), dd->card.m_color_mask,
+                                                 dd->params.destroy_same_name_as_target, DestroyUpToArtEnchPin(std::vector<int>{ t }))
+                        && draw > 0)
+                    { TrickDraw(g, 0, draw); }   // our own library, in our own state (the split route skips: a GAP)
+                }, out);
+                continue;
+            }
+#endif
+#if MTG_W3OFF_HAVE_W1_3
+            if ((d->params.destroy_target_nonartifact || !d->params.destroy_target_non_subtype.empty())
+                && MillRemovalTargetLegal(X, 0, *d, q))
+            {
+                PushActiveSpell(X, h, d, t, [dd, t](GameState& g)
+                {
+                    const int bi = BfIndex(g, t);
+                    if (bi < 0 || !MillRemovalTargetLegal(g, 0, *dd, g.battlefield[static_cast<std::size_t>(bi)])) { return; }
+                    ResolveCreatureRemovalAt(g, bi, *dd, 0, -1);
+                }, out);
+                continue;
+            }
+            if (d->params.cast_lifegain_equals_x && !d->params.damage_x_per_land_subtype.empty() && BurnPermanentTargetLegal(X, 0, q))
+            {
+                PushActiveSpell(X, h, d, t, [dd, t](GameState& g)
+                {
+                    if (BfIndex(g, t) < 0) { return; }
+                    const int x = DynamicBurnAmount(*dd, g, 0);
+                    (void)DealPermanentAbilityDamage(g, 0, *dd, x, t, false);
+                    if (!g.players_cant_gain_life_this_turn) { g.players[0].life += x; }
+                }, out);
+                continue;
+            }
+#endif
+        }
+    }
+}

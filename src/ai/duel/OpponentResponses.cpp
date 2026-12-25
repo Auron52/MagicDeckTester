@@ -2702,6 +2702,10 @@ std::string ChainTargetLabel(const GameState& X, int caster, int target)
 }
 }  // namespace
 
+// W3-OFF: off-turn instant removal and activations (section 7; the responder's menus and the active side's own
+// after-blockers options). One include so a sibling package's edits to this file stay conflict-free.
+#include "OffTurnResponses.inc"
+
 unsigned Windows(const GameState& own)
 {
     const unsigned aa = WindowBit(Window::AfterAttackers), ab = WindowBit(Window::AfterBlockers),
@@ -2734,7 +2738,8 @@ unsigned Windows(const GameState& own)
     }
     for (const Card& h : me.hand) { if (IsInstantBurn(Def(h)) || IsInstantPairedBurn(Def(h))) { m |= aa | ab | es; break; } }
     for (const Card& h : me.hand) { if (IsInstantNonbasicBurn(Def(h))) { m |= es; break; } }   // Price of Progress
-    return m | CounterWindows(own) | OwnActionWindows(own);   // WP10d, WP-C2
+    return m | CounterWindows(own) | OwnActionWindows(own)   // WP10d, WP-C2
+             | OffTurnWindows(own);                         // W3-OFF
 }
 
 void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
@@ -2750,6 +2755,7 @@ void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
     FirebreathOptions(c, unusable, out);
     CounterMenu(c, out);   // WP10d
     OwnActionOptions(c, unusable, Gone(*c.active, *c.owner), out);   // WP-C2
+    OffTurnMenu(c, unusable, out);   // W3-OFF: off-turn instant removal and activations (section 7)
     // Combat on the active turn reads the responder's projected permanents (player 1 here).
     // The responder's own state replays costs AFTER that turn, so an until-end-of-turn bonus there
     // would survive into its next turn. Prowess belongs on the live projection at CAST time, even
