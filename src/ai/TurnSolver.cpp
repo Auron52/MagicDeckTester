@@ -26869,6 +26869,10 @@ struct GyCopyRun
     // every other card, so their runs are unchanged. P7: the same for a reanimation flashback (Unburial Rites,
     // UsesReanimatePin) per target rank -- one field, both routes.
     InternedName     pin{};
+    // W1-3: the PIN class of each candidate (parallel to `cands`): candidates carrying different searched pins
+    // (TurnSolver::GyCastPackageTarget, within one (name, P1a/P7 pin) run: Increasing Ambition's package, Creeping Renaissance's type) are different
+    // plays of the same copies, so the prefix fold runs within a class. Every candidate of a pinless name is class 0.
+    std::vector<int> cls;
 };
 
 // A Surgical pin for a name absent from its owner's graveyard is intentionally emitted:
@@ -27951,8 +27955,17 @@ static void BuildGyCopyRuns(const GameState& state, const std::vector<Action>& c
                                      ? a.tutor_target : InternedName{};
         GyCopyRun* r = nullptr;
         for (GyCopyRun& e : out) { if (e.name == a.card_name && e.pin == pin) { r = &e; break; } }
-        if (r == nullptr) { out.push_back(GyCopyRun{ a.card_name, {}, 0, pin }); r = &out.back(); }
+        if (r == nullptr) { out.push_back(GyCopyRun{ a.card_name, {}, 0, pin, {} }); r = &out.back(); }
+        // W1-3: the pin class -- the first earlier candidate of this run with the same pin, else a new class.
+        const std::string pkg = TurnSolver::GyCastPackageTarget(a);   // disjoint from the P1a/P7 pin cards
+        int c = -1;
+        for (std::size_t t = 0; t < r->cands.size() && c < 0; ++t)
+        {
+            if (TurnSolver::GyCastPackageTarget(cands[static_cast<std::size_t>(r->cands[t])]) == pkg) { c = r->cls[t]; }
+        }
+        if (c < 0) { c = r->cls.empty() ? 0 : *std::max_element(r->cls.begin(), r->cls.end()) + 1; }
         r->cands.push_back(j);
+        r->cls.push_back(c);
     }
     if (out.empty()) { return; }
     const std::vector<Card>& gy = state.ActivePlayer().graveyard;
@@ -27973,7 +27986,10 @@ static void BuildGyCopyRuns(const GameState& state, const std::vector<Action>& c
 // (`fold`, as SubsetVampOutletInvalidWith's symmetry rule) selects a NON-PREFIX of a name's candidates.
 // The copies are identical (both applies cast "the first copy of that name in the graveyard", and the
 // plan signature keys a graveyard cast by name alone), so "which k" is no decision and only "how many"
-// is searched: k copies cost k+1 subsets, not 2^k. A copy that reaches the graveyard some OTHER way
+// is searched: k copies cost k+1 subsets, not 2^k. W1-3: a graveyard cast carrying a searched PIN (Increasing
+// Ambition's package, Creeping Renaissance's type; the signature keys it as #IA) is NOT interchangeable with a
+// differently pinned one, so the prefix rule applies within each pin class (GyCopyRun::cls); the surplus count
+// (1) still spans the whole name, since every class draws on the same graveyard copies. A copy that reaches the graveyard some OTHER way
 // mid-plan (Faithless Looting discarding a second Looting) is not a pending candidate: the cast that
 // put it there draws, and the draw's breakpoint continuation enumerates the real graveyard.
 static bool SubsetHasNonCanonicalGyCopies(const std::vector<Action>& cands, const std::vector<int>& sel,
@@ -27982,11 +27998,19 @@ static bool SubsetHasNonCanonicalGyCopies(const std::vector<Action>& cands, cons
     for (const GyCopyRun& r : runs)
     {
         int k = 0;
+        int pos[8] = {}, took[8] = {};   // per pin class (classes >= 7 share slot 7 and are never folded: conservative)
         for (std::size_t t = 0; t < r.cands.size(); ++t)
         {
-            if (std::find(sel.begin(), sel.end(), r.cands[t]) == sel.end()) { continue; }
-            if (fold && static_cast<int>(t) != k) { return true; }
-            ++k;
+            const int c = r.cls[t];
+            const int ci = c < 8 ? c : 7;
+            const bool in = std::find(sel.begin(), sel.end(), r.cands[t]) != sel.end();
+            if (in)
+            {
+                if (fold && c < 7 && pos[ci] != took[ci]) { return true; }
+                ++took[ci];
+                ++k;
+            }
+            ++pos[ci];
         }
         if (k <= r.real) { continue; }
         int h = 0;
