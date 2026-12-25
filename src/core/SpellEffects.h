@@ -65310,6 +65310,110 @@ inline thread_local int g_untap_loop_route_menu = 0;
 
 ManaCost EffectiveSpellCost(const CardDefinition& def, const GameState& state, int copies);   // ManaPayment.cpp
 
+// ---- W1-9 S-LOOP: THE BUYBACK TOKEN LOOP (Sprout Swarm; Q-B5-12; CR 732.2a shortcut) -----------------------------------
+// Two Semblance Anvils imprinting instants take {4} off Sprout Swarm's buyback face ({4}{G} -> {G}, CR 601.2f: reducers
+// on the total), and one green creature convoked pays the {G}. Each such cast taps one free body and makes a new 1/1
+// (summoning sick, so itself a free body), and the card returns to hand: the iteration is FREE and the untapped-body
+// count never changes, so the loop is unbounded. The search cannot unroll it cast by cast (one hand slot casts once per
+// plan), so a plan action carries the count (Action::loop_count) and BOTH worlds run THIS driver after the action's
+// ordinary first cast -- the ApplyBlinkLoop precedent (docs/design/flicker-combo.md): the realised line is the scored line.
+//   * STILL SEARCHED. The loop is a VARIANT of the card's buyback cast (CollectActions' S-LOOP post-pass: one twin per
+//     buyback arm), beside the single casts and "do nothing more"; the search decides whether to run it, in which main,
+//     and with what else. Each iteration goes through the world's ORDINARY cast path (cast count, cast triggers, the
+//     buyback return, a duel response), never a scripted board edit.
+//   * THE COUNT IS A SOUND DOMINANCE FOLD (plan batch 5 "sound folds ON"): a free iteration spends no mana and no card
+//     and keeps every untapped body, and only adds a 1/1 -- more of them is never worse in goldfish. Its cap is a
+//     REPRESENTATION bound sized ABOVE lethal plus chump blockers (BuybackTokenLoopCap), not a gate on a useful count.
+//   * PRICED: the rollout charges one decision unit per iteration (TurnSolver::ChargeDecisionUnits on the decision's
+//     budget, inert at an unlimited budget); the executor charges nothing. A price never changes what the apply does.
+//   * THE ITERATION IS LIVE only when it costs exactly ONE free body (BuybackTokenLoopIterationLive): an iteration that
+//     needs two or more bodies shrinks the untapped board, which is a real trade (blockers in a duel), not a fold -- it
+//     stays an ordinary searched single cast. Which free body taps is the classifier's deterministic order (lowest
+//     power, then card number): identical Saprolings are interchangeable, so that order is an identity fold.
+// The ONE predicate of the card class (enumeration, both worlds, the viewer). No existing card has it: buyback + convoke
+// + a token payload is Sprout Swarm alone.
+inline bool BuybackTokenLoopCard(const CardDefinition& d)
+{
+    const CardParams& p = d.params;
+    return p.convoke && p.kicker_is_buyback && p.kicker_cost.has_value() && p.cast_creates_tokens > 0
+        && !d.card.IsCreature() && !p.tutor_mv_max_is_x && !d.card.m_mana_cost.has_x;
+}
+// Is ONE FREE iteration of `printed`'s buyback face live for `controller` on `s` right now: the card in hand, the face's
+// cost after every reducer (EffectiveSpellCost, the cast sites' own price) payable by exactly one free convoke body (the
+// pip alone, {1} alone) or by nothing at all, and such a body untapped? Writes the (pip-coloured, other) taps the
+// iteration's convoke takes. Own main phase only (the active player). Read by the driver before EVERY iteration, in
+// both worlds, on each world's own state -- so the two iterate exactly as far as each other.
+inline bool BuybackTokenLoopIterationLive(const GameState& s, int controller, const CardDefinition& printed,
+                                          int& green, int& other)
+{
+    green = 0;
+    other = 0;
+    if (controller != s.active_player_index || !BuybackTokenLoopCard(printed)) { return false; }
+    const std::vector<Card>& hand = s.players[static_cast<std::size_t>(controller)].hand;
+    if (std::none_of(hand.begin(), hand.end(), [&printed](const Card& c) { return c.m_name == printed.card.m_name; }))
+    { return false; }
+    const CardDefinition* face = KickedFaceFor(printed, /*kicked=*/true, 0);
+    if (face == nullptr) { return false; }
+    ManaCost c = EffectiveSpellCost(*face, s, 1);
+    if (c.has_x) { return false; }
+    const ConvokeRules r = ConvokeRulesFor(*face, s.phase == Phase::PostCombatMain);
+    const int pips  = *ConvokePipField(c, r.pip);
+    const int total = c.ManaValue();
+    if (total - pips - c.generic != 0) { return false; }   // a pip of another colour (or {C}): no body pays it
+    if (total == 0) { return true; }                       // free outright: no body taps
+    if (total != 1) { return false; }                      // two or more bodies' worth: a trade, not the free loop
+    const ConvokeClasses cc = ClassifyConvokeBodiesEx(s, controller, r);
+    if (pips == 1)
+    {
+        if (cc.free_green.empty()) { return false; }
+        green = 1;
+        return true;
+    }
+    if (!cc.free_other.empty()) { other = 1; return true; }   // {1}: a body that cannot pay the pip first
+    if (!cc.free_green.empty()) { green = 1; return true; }
+    return false;
+}
+// THE REPRESENTATION BOUND on the loop's total cast count: enough 1/1s to be lethal next combat through a chump block
+// by every opposing creature (opposing life + opposing creatures + 2), at least 1. kBuybackTokenLoopReprMax caps the
+// board the engine has to carry; it binds only when the opposing life plus creatures exceed 248 (no list in the pool),
+// and the card is still in hand afterwards, so the loop can run again in the next main. Computed by the enumeration
+// (the S-LOOP post-pass) and carried on Action::loop_count, so both worlds read the same number.
+inline constexpr int kBuybackTokenLoopReprMax = 250;
+inline int BuybackTokenLoopCap(const GameState& s, int controller)
+{
+    const int opp = 1 - controller;
+    int blockers = 0;
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index != controller && p.card.IsCreature()) { ++blockers; } }
+    const int life = std::max(0, s.players[static_cast<std::size_t>(opp)].life);
+    return std::max(1, std::min(life + blockers + 2, kBuybackTokenLoopReprMax));
+}
+// THE DRIVER, shared by both worlds: up to `iterations` further FREE casts of `printed`'s buyback face, each re-checked
+// (BuybackTokenLoopIterationLive), its convoke body tapped here (ApplyConvokeTapsForCard -- a noncreature convoke
+// spell's bodies tap before the cast, the pre-pass shape), then cast by the world's own ordinary path: `cast_one(green,
+// other)` casts the buyback face with those convoke counts (the cast sites reduce the cost by them) and resolves it.
+// Stops at the first iteration that is not live (a countered cast leaves the card out of hand; a missing body; a
+// changed reducer) or that did not cast (spells_cast_this_turn did not move -- never expected, the cast is free).
+// Returns the iterations made.
+inline int ApplyBuybackTokenLoop(GameState& s, int controller, const CardDefinition& printed, int iterations,
+                                 const std::function<void(int green, int other)>& cast_one)
+{
+    const CardDefinition* face = KickedFaceFor(printed, /*kicked=*/true, 0);
+    if (face == nullptr) { return 0; }
+    int done = 0;
+    for (int k = 0; k < iterations; ++k)
+    {
+        int g = 0, o = 0;
+        if (!BuybackTokenLoopIterationLive(s, controller, printed, g, o)) { break; }
+        const int cast_before = s.spells_cast_this_turn;
+        ApplyConvokeTapsForCard(s, controller, face, g, o);
+        cast_one(g, o);
+        if (s.spells_cast_this_turn == cast_before) { break; }
+        ++done;
+    }
+    return done;
+}
+
 inline ManaCost ScaleFlatManaCost(const ManaCost& u, int k)
 {
     ManaCost c;
