@@ -10,6 +10,7 @@
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
+#include "core/PlayReplyTape.h"
 #include "core/SpellEffects.h"
 
 #include <algorithm>
@@ -557,4 +558,50 @@ TEST_CASE("Line payer one-cast demand: a cast that cannot restart keeps the know
     CHECK(nc_a.rest_payable);
     CHECK(nc_a.board == on.board);
     CHECK(nc_a.board == nc_b.board);
+}
+
+// HUMAN REPLIES ACROSS A RESTART (core/PlayReplyTape.h). The retried attempt gets the replies already given, prompt by
+// prompt; the first different prompt is asked again and drops the rest. Outside a restartable apply every prompt is asked.
+TEST_CASE("Line payer restart: human replies are re-used in order until the question changes")
+{
+    EnsureCardsLP();
+    GameState s;
+    PutLP(s, "Plains", 1);
+    int asked = 0;
+    DigChooser dig = [&](const GameState&, int, const std::string&, const std::vector<Card>&, const std::vector<int>&, int)
+    { return 10 + asked++; };
+    BounceChooser bounce = [&](const GameState&, int, const std::string&, const std::vector<int>&, int)
+    { return 100 + asked++; };
+    TapeReplies(dig, "dig", false);
+    TapeReplies(bounce, "bounce", true);
+    const std::vector<Card> cards{ DefLP("Island").card };
+    {
+        PlayReplyScope apply;
+        CHECK(dig(s, 0, "A", cards, { 0 }, 0) == 10);
+        CHECK(dig(s, 0, "A", cards, { 0 }, 0) == 11);   // the same question twice in one attempt is two replies
+        CHECK(bounce(s, 0, "K", { 0 }, 0) == 102);
+        apply.Rewind();
+        CHECK(dig(s, 0, "A", cards, { 0 }, 0) == 10);
+        {
+            PlayReplyScope nested;                       // a nested apply rewinds to its own start only
+            CHECK(dig(s, 0, "A", cards, { 0 }, 0) == 11);
+            nested.Rewind();
+            CHECK(dig(s, 0, "A", cards, { 0 }, 0) == 11);
+        }
+        s.battlefield[0].tapped = true;                  // other lands paid: still the same question
+        CHECK(bounce(s, 0, "K", { 0 }, 0) == 102);
+        CHECK(asked == 3);
+        apply.Rewind();
+        CHECK(dig(s, 0, "A", cards, { 0 }, 0) == 10);
+        CHECK(dig(s, 0, "B", cards, { 0 }, 0) == 13);    // a new question is asked, and the old third reply is gone
+        CHECK(bounce(s, 0, "K", { 0 }, 0) == 104);
+        apply.Rewind();
+        CHECK(dig(s, 0, "A", cards, { 0 }, 0) == 10);
+        CHECK(dig(s, 0, "B", cards, { 0 }, 0) == 13);
+        PutLP(s, "Plains", 2);                           // index 0 of another board is another question
+        CHECK(bounce(s, 0, "K", { 0 }, 0) == 105);
+    }
+    CHECK(dig(s, 0, "A", cards, { 0 }, 0) == 16);        // no apply open: nothing recorded, nothing re-used
+    CHECK(dig(s, 0, "A", cards, { 0 }, 0) == 17);
+    CHECK(t_play_reply_tape.entries.empty());
 }

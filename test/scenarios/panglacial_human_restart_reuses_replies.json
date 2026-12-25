@@ -1,0 +1,74 @@
+{
+  "_comment": "Human play, the line payer's restart (P5.md item 2). Heath fetches a Forest (the Wurm in the library is declined), Farewell exiles the enchantments, Mirari's Wake among them, and Debt is paid with X=1. Paying cast by cast strands Debt, so the apply is rewound and replayed with other taps: the recorded decline answers the replayed prompt. Without that the second listed answer is taken there and casts the Wurm. Farewell's event appears once.",
+  "deck": "decks/Panglacial Ramp/Panglacial Ramp.cod",
+  "turn": 5,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 20,
+  "resume_at": "main1",
+  "lands_played_this_turn": 0,
+  "battlefield": [
+    {
+      "name": "Temple Garden"
+    },
+    {
+      "name": "Swamp"
+    },
+    {
+      "name": "Overgrown Tomb"
+    },
+    {
+      "name": "Godless Shrine"
+    },
+    {
+      "name": "Indatha Triome"
+    },
+    {
+      "name": "Mirari's Wake"
+    }
+  ],
+  "hand": [
+    "Windswept Heath",
+    "Farewell",
+    "Farewell",
+    "Debt to the Deathless"
+  ],
+  "library_top": [
+    "Forest",
+    "Panglacial Wurm"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 1,
+  "budget_ms": 50,
+  "max_turns": 5,
+  "env": {
+    "MTG_HUMAN_PLAY": "1"
+  },
+  "expect_no_win": true,
+  "human_lines": [
+    "land=Windswept Heath;cast=Farewell;cast=Debt to the Deathless"
+  ],
+  "human_variants": [
+    "Exile all enchantments; Debt to the Deathless X=1; Windswept Heath fetches Forest"
+  ],
+  "human_cast_orders": [
+    [
+      "Farewell",
+      "Debt to the Deathless"
+    ]
+  ],
+  "human_dig_picks": [
+    "decline",
+    "Panglacial Wurm"
+  ],
+  "expect_history_lacks": [
+    "cast from the library"
+  ],
+  "expect_history_once": [
+    "Farewell: exile all enchantments"
+  ],
+  "expect_opponent_life": 18,
+  "expect_active_life": 21,
+  "expect_dropped": []
+}

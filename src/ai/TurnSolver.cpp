@@ -32,6 +32,7 @@
 #include "../core/OpponentDeck.h"
 #include "../core/EffectHandler.h"
 #include "../core/GameEngine.h"
+#include "../core/PlayReplyTape.h"   // human replies across the line payer's restart
 #include "../core/MemBudget.h"
 #include "AIEngine.h"
 #include "../core/SpellEffects.h"
@@ -86357,7 +86358,8 @@ struct ApplyRewind
 // THE LINE PAYER'S RESTART LOOP (MTG_LINE_PAYER, LinePayProbe.h; default OFF, one bool test when off). An attempt whose
 // cast is dropped for mana while the line backtracker realises the line throws linepay::Restart from the cast payment;
 // the apply is rewound to its entry (the board, the caller's output channels, the drop sinks, the live executor's
-// per-apply counters and, in the real game, the log) and run again with the realised payments pinned, so every cast
+// per-apply counters and, in the real game, the log, the viewer's history sinks and the read position of the human's
+// recorded replies: PlayReplyTape.h) and run again with the realised payments pinned, so every cast
 // and everything between is replayed by this same applier. Eligible: the search's applies and the real game's apply;
 // the beyond-horizon rollouts unless MTG_LINE_PAYER_ROLLOUT=0 (default ON since 2026-12-24; USER 2026-12-18 split them to start).
 // Not eligible (and counted): the mana oracle's copies, a breakpoint prefix capture already holding a snapshot, and a
@@ -86417,6 +86419,12 @@ static void ApplyPlanDirectLinePay(GameState& state, const TurnSolver::Plan& pla
     const GameState& entry = given_entry != nullptr ? *given_entry : *entry_lease->g;
     live.SetEntry(&entry);   // the restart's hidden-information test (LinePayProbe.cpp HiddenKinds)
     const ApplyRewind rewind(out_breakpoint, passive_complete, passive_events);
+    // The viewer's history (null in every search / rollout scope): an abandoned attempt's draws, reveals and events did
+    // not happen. The human's replies did: the retried attempt re-uses them prompt by prompt.
+    const std::size_t ev0 = g_play_event_sink != nullptr ? g_play_event_sink->size() : 0;
+    const std::size_t dr0 = g_play_draw_sink != nullptr ? g_play_draw_sink->size() : 0;
+    const std::size_t rv0 = g_play_reveal_sink != nullptr ? g_play_reveal_sink->size() : 0;
+    PlayReplyScope replies;
     for (;;)
     {
         try
@@ -86432,6 +86440,12 @@ static void ApplyPlanDirectLinePay(GameState& state, const TurnSolver::Plan& pla
         catch (const linepay::Restart&) {}
         {
             rewind.Restore(state, entry, out_breakpoint, bp_capture, passive_complete, passive_events);
+            auto cut = [](auto* v, std::size_t n)
+            { if (v != nullptr && v->size() > n) { v->erase(v->begin() + static_cast<std::ptrdiff_t>(n), v->end()); } };
+            cut(g_play_event_sink, ev0);
+            cut(g_play_draw_sink, dr0);
+            cut(g_play_reveal_sink, rv0);
+            replies.Rewind();
             (void)live.Next();
         }
     }

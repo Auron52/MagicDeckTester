@@ -32,6 +32,7 @@
 #include "core/GameEngine.h"
 #include "core/OpponentDeck.h"
 #include "core/GameLogger.h"
+#include "core/PlayReplyTape.h"  // mid-plan replies survive the line payer's restart
 #include "core/SpellEffects.h"   // LookKind / TopDisposition / EnumerateTopDispositions for look-top decisions
 #include "core/FreeTurns.h"      // MTG_FREE_TURNS: the scenario loader applies the opening hurdles
 #include "core/HardwareConcurrency.h"
@@ -8508,6 +8509,47 @@ void ClaudePlayHarness::Install(AIEngine& ai)
     InstallCardChoosers(ai);
     InstallSideChannelChoosers(ai);
     InstallLandAndSoulfireChoosers(ai);
+
+    // A plan whose apply is rewound (the line payer's restart) is replayed from its entry: the replies already given
+    // answer the same prompts again instead of the next --choices index (PlayReplyTape.h). Every chooser that reads the
+    // positional stream and can be asked while a main-phase plan is applied; the keyed side channels re-read their own
+    // pin, and the upkeep / combat / end-step choosers are never asked inside an apply. `true` = its options are
+    // battlefield or hand indices.
+    TapeReplies(top_chooser, "top", false);
+    TapeReplies(target_chooser, "target", true);
+    TapeReplies(bounce_chooser, "bounce", true);
+    TapeReplies(sacrifice_chooser, "sacrifice", true);
+    TapeReplies(dig_chooser, "dig", false);
+    TapeReplies(etb_color_chooser, "etb_color", false);
+    TapeReplies(etb_type_chooser, "etb_type", false);
+    TapeReplies(etb_keywords_chooser, "etb_keywords", false);
+    TapeReplies(creature_type_chooser, "creature_type", false);
+    TapeReplies(lightpaws_chooser, "lightpaws", false);
+    TapeReplies(lackey_chooser, "lackey", false);
+    TapeReplies(free_cast_chooser, "free_cast", false);
+    TapeReplies(madness_chooser, "madness", false);
+    TapeReplies(demonstrate_chooser, "demonstrate", false);
+    TapeReplies(attack_mode_chooser, "attack_mode", false);
+    TapeReplies(lifegain_counters_chooser, "lifegain_counters", false);
+    TapeReplies(fling_chooser, "fling", true);
+    TapeReplies(tutor_chooser, "tutor", false);
+    TapeReplies(dragon_chooser, "dragon", false);
+    TapeReplies(sac_tutor_chooser, "sac_tutor", false);
+    TapeReplies(revive_chooser, "revive", false);
+    TapeReplies(gy_return_one_chooser, "gy_return_one", false);
+    TapeReplies(flicker_chooser, "flicker", true);
+    TapeReplies(treasurify_chooser, "treasurify", true);
+    TapeReplies(rummage_chooser, "rummage", false);
+    TapeReplies(discard_chooser, "discard", true);
+    TapeReplies(dredge_chooser.callback, "dredge", false);
+    TapeReplies(ei_chooser, "ei", false);
+    TapeReplies(retrace_chooser, "retrace", true);
+    TapeReplies(replicate_chooser, "replicate", false);
+    TapeReplies(x_value_chooser, "x_value", false);
+    TapeReplies(attach_host_chooser, "attach_host", true);
+    TapeReplies(loyalty_chooser, "loyalty", true);
+    TapeReplies(land_entry_chooser, "land_entry", false);
+    TapeReplies(soulfire_chooser, "soulfire", true);
 }
 
 // The five choosers AIEngine owns directly (it stores them, so these are not g_play_* globals):
@@ -12879,6 +12921,7 @@ static int RunScenario(const std::filesystem::path& scenario_path)
     // The history the viewer would show is captured (g_play_event_sink) so a fixture can assert it:
     //   "expect_human_summary_contains": "...",   // the committed line's menu summary
     //   "expect_history_contains": ["...", ...]    // the play-event narration of the whole run
+    //   "expect_history_once": ["...", ...]        // ... in exactly ONE entry (a replayed apply narrates once)
     //   "human_variants": ["...", ...]             // per line (optional): a `choose` takes the first
     //                                              // variant whose label contains this, as the human
     //                                              // picks a sub-decision (an Aura's host); "" = first
@@ -12904,9 +12947,10 @@ static int RunScenario(const std::filesystem::path& scenario_path)
     // on the combo_off path above): an autonomous fixture binds no event sink, so the keys used to be
     // silently SKIPPED -- four LifegainHeliodCombo fixtures asserted nothing beyond their win turn
     // (2026-10-27 review). A key the harness cannot evaluate is a harness error, never a pass.
-    if (human_lines.empty() && (j.contains("expect_history_contains") || j.contains("expect_history_lacks")))
+    if (human_lines.empty() && (j.contains("expect_history_contains") || j.contains("expect_history_lacks")
+                                || j.contains("expect_history_once")))
     {
-        std::cerr << "scenario: \"expect_history_contains\" / \"expect_history_lacks\" are evaluated only "
+        std::cerr << "scenario: \"expect_history_contains\" / \"_lacks\" / \"_once\" are evaluated only "
                      "with \"human_lines\" (or expect_history_contains with \"expect_combo_off\") -- "
                      "use a binding assertion (expect_active_life / expect_opponent_life / ...) instead\n";
         return 2;
@@ -12937,6 +12981,7 @@ static int RunScenario(const std::filesystem::path& scenario_path)
                       << (pick >= 0 ? "" : " (none)") << "\n";
             return pick;
         };
+    TapeReplies(human_dig_chooser, "dig", false);   // as ClaudePlayHarness::Install does
     if (j.contains("human_dig_picks")) { g_play_dig_chooser = &human_dig_chooser; }
     const std::vector<std::string> human_free_cast_picks =
         j.value("human_free_cast_picks", std::vector<std::string>{});
@@ -12960,6 +13005,7 @@ static int RunScenario(const std::filesystem::path& scenario_path)
                       << "\" -> " << said << (pick >= 0 ? "" : " (none)") << "\n";
             return pick;
         };
+    TapeReplies(human_free_cast_chooser, "free_cast", false);
     if (j.contains("human_free_cast_picks")) { g_play_free_cast_chooser = &human_free_cast_chooser; }
     const std::vector<std::string> human_variants = j.value("human_variants", std::vector<std::string>{});
     const std::vector<std::vector<std::string>> human_orders =
@@ -13171,6 +13217,18 @@ static int RunScenario(const std::filesystem::path& scenario_path)
             if (!hit)
             {
                 std::cout << "scenario: FAIL history has no entry containing \"" << want_txt << "\"\n";
+                return 1;
+            }
+        }
+        for (const auto& once : j.value("expect_history_once", json::array()))
+        {
+            const std::string once_txt = once.get<std::string>();
+            int hits = 0;
+            for (const PlayEvent& e : human_events) { if (e.text.find(once_txt) != std::string::npos) { ++hits; } }
+            if (hits != 1)
+            {
+                std::cout << "scenario: FAIL history has " << hits << " entries containing \"" << once_txt
+                          << "\", expected 1\n";
                 return 1;
             }
         }
