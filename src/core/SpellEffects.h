@@ -13280,6 +13280,20 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
             PutPlusCounters(state, entrant, wp.other_nontoken_enters_counter_haste);
             entrant.temp_haste = true;
         }
+        // W1-7: The Great Henge's counter half ("whenever a nontoken creature you control enters, put a +1/+1 counter on
+        // it ..."): Surrak's path without the haste. Its draw half is the draw-only block below (nontoken-filtered).
+        if (wp.own_nontoken_creature_enters_counter > 0
+            && w.controller_index == entered_controller
+            && !state.battlefield[static_cast<std::size_t>(entered_index)].is_token)
+        {
+            Permanent& entrant = state.battlefield[static_cast<std::size_t>(entered_index)];
+            PutPlusCounters(state, entrant, wp.own_nontoken_creature_enters_counter);
+            if (log)
+            {
+                EmitPlayEvent(state.turn_number, "ability",
+                              "\xE2\x9E\x95 " + w.card.m_name.str() + ": +1/+1 counter on " + entrant.card.m_name.str());
+            }
+        }
         // "Whenever another creature enters, you gain N" (Soul Warden / Essence Warden: ANY side).
         // One GainLife call PER WATCHER, never summed: each watcher's trigger is its own life-gain
         // EVENT (CR 119.10), so 2 Soul Wardens + 2 Soul's Attendants on one creature entering are
@@ -13324,6 +13338,8 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
             && (wp.creature_enters_max_power < 0
                 || entered_power_now() <= wp.creature_enters_max_power)
             && enters_subtype_ok(wp)
+            && !(wp.creature_enters_nontoken_only   // W1-7: The Great Henge draws for NONTOKEN entrants only
+                 && state.battlefield[static_cast<std::size_t>(entered_index)].is_token)
             && !(wp.own_creature_enters_draw_once_each_turn && w.storied_draw_used_this_turn))
         {
             if (wp.own_creature_enters_draw_once_each_turn)

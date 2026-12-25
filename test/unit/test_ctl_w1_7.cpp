@@ -10,6 +10,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/AIEngine.h"
+#include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameEngine.h"
@@ -380,4 +381,35 @@ TEST_CASE("W1-7 S5: the deck stamp arms kCtlNorinWatch only for a list holding N
     W17Put(c, "Norin the Wary", 60);
     FireNorinWatchers(c, "test");
     CHECK(W17Find(c, 60) != nullptr);
+}
+
+// ---- The Great Henge ------------------------------------------------------------------------------------------------
+
+TEST_CASE("W1-7 Henge: costs {X} less (greatest power among OUR creatures), never below {G}{G}")
+{
+    GameState s = W17Board();
+    const CardDefinition& henge = W17Def("The Great Henge");
+    CHECK(EffectiveSpellCost(henge, s).ManaValue() == 9);
+    W17Put(s, "Fleeting Effigy", 20);                    // a 2/2
+    CHECK(EffectiveSpellCost(henge, s).ManaValue() == 7);
+    W17Put(s, "Glitterfang", 100011, /*controller=*/1);  // the opponent's creature does not count
+    CHECK(EffectiveSpellCost(henge, s).ManaValue() == 7);
+    const int big = W17Put(s, "Fleeting Effigy", 21);
+    s.battlefield[static_cast<std::size_t>(big)].temp_power_bonus = 10;   // a 12-power creature
+    CHECK(EffectiveSpellCost(henge, s).ManaValue() == 2);
+    CHECK(CostFallsAsCreaturesEnter(henge.params));
+}
+
+TEST_CASE("W1-7 Henge: a nontoken creature of ours enters with a +1/+1 counter and draws; a token draws nothing")
+{
+    GameState s = W17Board();
+    W17Put(s, "The Great Henge", 70);
+    const std::size_t hand0 = s.players[0].hand.size();
+    const int idx = PutCardOntoBattlefield(s, 0, W17Card("Reinforced Ronin", 21), "test");
+    REQUIRE(idx >= 0);
+    CHECK(PlusCountersOn(s.battlefield[static_cast<std::size_t>(idx)]) == 1);
+    CHECK(s.players[0].hand.size() == hand0 + 1);
+    CreateToken(s, 0, 1, 1, { "Saproling" }, "G");
+    CHECK(s.players[0].hand.size() == hand0 + 1);
+    CHECK(PlusCountersOn(s.battlefield.back()) == 0);
 }

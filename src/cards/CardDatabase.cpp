@@ -2075,6 +2075,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.grants_deathtouch     = params.value("grants_deathtouch", false);
     p.affinity_for_subtype   = params.value("affinity_for_subtype", false);
     p.cost_less_per_creature_on_battlefield = params.value("cost_less_per_creature_on_battlefield", false);
+    p.cost_less_greatest_power_own = params.value("cost_less_greatest_power_own", false);   // W1-7 (The Great Henge)
     p.upkeep_adds_charge     = params.value("upkeep_adds_charge", false);
     p.can_animate            = params.value("can_animate", false);
     p.animate_power          = params.value("animate_power", 0);
@@ -3503,6 +3504,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.creature_enters_min_power     = params.value("creature_enters_min_power", 0);
     p.own_creature_enters_draw      = params.value("own_creature_enters_draw", 0);
     p.creature_enters_includes_self = params.value("creature_enters_includes_self", false);
+    // W1-7: The Great Henge's enter watcher -- see CardParams::own_nontoken_creature_enters_counter.
+    p.own_nontoken_creature_enters_counter = params.value("own_nontoken_creature_enters_counter", 0);
+    p.creature_enters_nontoken_only        = params.value("creature_enters_nontoken_only", false);
     // W1-7: Genesis Chamber -- see CardParams::nontoken_creature_enters_token_for_its_controller.
     p.nontoken_creature_enters_token_for_its_controller =
         params.value("nontoken_creature_enters_token_for_its_controller", false);

@@ -20721,6 +20721,31 @@
    }
   },
   {
+   "name": "The Great Henge",
+   "mana_cost": "{7}{G}{G}",
+   "types": [
+    "Artifact"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This spell costs {X} less to cast, where X is the greatest power among creatures you control.\n{T}: Add {G}{G}. You gain 2 life.\nWhenever a nontoken creature you control enters, put a +1/+1 counter on it and draw a card. [W1-7 (control batch 5). COST: cost_less_greatest_power_own -- EffectiveSpellCostImpl reduces the generic part by GreatestPowerAmongOwnCreatures on the CASTER's board as priced (combat power; Karn-animated artifacts count), never below {G}{G}; a CostFallsAsCreaturesEnter term so scalar mana bounds do not cache a stale price. PARTIAL: the search's same-turn discount CREDIT (AffinityFeedCount / SameTurnAffinityDiscountFor, the provider castability scans) does not yet model 'a bigger creature cast earlier in this plan' -- owed (handoff). MANA: mana_rock, produces G x2. PARTIAL: the 2 life on tapping (tap_self_lifegain, the tap_self_damage mirror with a PayRollback entry, README-D E5) is NOT implemented yet -- the mana is real, the life gain is missing (duel-relevant only; owed, handoff). WATCHER: own_nontoken_creature_enters_counter 1 (Surrak's counter path without haste) + own_creature_enters_draw 1 filtered by creature_enters_nontoken_only (a Myr token draws nothing); the draw happens even if the counter could not be placed. Mandatory, untargeted. Legendary. Confusion: SIDEBOARD, reachable by Karn, the Great Creator -2. DUEL: a Henge exchanged to the other side (its watcher drawing for THEIR creatures) is DEFERRED to W3-CC.]",
+   "template": "custom",
+   "parameters": {
+    "cost_less_greatest_power_own": true,
+    "mana_rock": true,
+    "produces": [
+     "G"
+    ],
+    "produces_amount": 2,
+    "own_nontoken_creature_enters_counter": 1,
+    "own_creature_enters_draw": 1,
+    "creature_enters_nontoken_only": true
+   }
+  },
+  {
    "name": "Nova Chaser",
    "mana_cost": "{3}{R}",
    "types": [

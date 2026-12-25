@@ -10045,6 +10045,15 @@
     "toughness": null,
     "type_line": "Legendary Land — Gate"
   },
+  "The Great Henge": {
+    "cmc": 9.0,
+    "keywords": [],
+    "mana_cost": "{7}{G}{G}",
+    "oracle_text": "This spell costs {X} less to cast, where X is the greatest power among creatures you control.\n{T}: Add {G}{G}. You gain 2 life.\nWhenever a nontoken creature you control enters, put a +1/+1 counter on it and draw a card.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Artifact"
+  },
   "The Grey Havens": {
     "cmc": 0.0,
     "keywords": [

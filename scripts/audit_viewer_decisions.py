@@ -1416,6 +1416,9 @@ INERT_PARAMS = {
     "watcher_token_subtypes": "Genesis Chamber token spec constant", "watcher_token_types": "Genesis Chamber token spec constant (Artifact)",
     "watcher_token_color": "Genesis Chamber token spec constant (colourless)",
     "exile_self_on_any_cast_or_attack_return_next_end_step": "Norin the Wary -- MANDATORY any-cast / any-attack self-exile and delayed return under its owner (S5), untargeted; no choice (the legend rule on return reuses the existing keep decision)",
+    "cost_less_greatest_power_own": "The Great Henge -- STATIC cost reduction (greatest power among our creatures), no choice; the cast surfaces as the ordinary cast",
+    "own_nontoken_creature_enters_counter": "The Great Henge -- MANDATORY +1/+1 counter on our nontoken entrant, untargeted; no choice",
+    "creature_enters_nontoken_only": "The Great Henge -- the nontoken filter on its enter-draw, a condition; no choice",
     "endstep_return_self_to_hand": "Glitterfang / Fleeting Effigy / Reinforced Ronin -- MANDATORY end-step return to the owner's hand (S4), untargeted; no choice",
     # Control decks W1-4 (2026-12-24).
     "upkeep_charge_counter": "Shrine of Burning Rage -- MANDATORY upkeep charge counter, no choice",
