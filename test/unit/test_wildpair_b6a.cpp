@@ -6,7 +6,7 @@
 //     included -- instead of a sized product.
 //   * RISK 7: Ashen Rider's enter target set is the battlefield as the trigger went on the stack (before a simultaneous
 //     Wild Pair trigger put its creature).
-//   * RISK 4: Wild Pair casts before the creatures (WildPairProvider::CastOrderRank, PROVISIONAL).
+//   * RISK 4: Wild Pair casts before the creatures (WildPairProvider::CastOrderRank; now the FULL draft order).
 //   * RISK 6: the Emissary inert-type drop is computed (TypeProtectionLandObserversOnlyHurtUs).
 // Written, not run (the CPU phase builds and runs them).
 #include <doctest/doctest.h>
@@ -293,15 +293,27 @@ TEST_CASE("B6a Ashen Rider: a Rider put by Wild Pair snapshots at its own entry 
 
 // ---- 5. CAST ORDER (RISK 4) AND THE EMISSARY DROP (RISK 6) ------------------------------------------------------
 
-TEST_CASE("B6a cast order: Wild Pair ranks before every creature; other cards keep the generic rank")
+// The FULL order (USER 2026-12-25: "Yes, Wild Pair should go first, but you should create a full order for review.";
+// DRAFT, WildPairProvider::CastOrderRank): every nonland card of the list on its own rank, strictly increasing in the
+// draft's order -- Wild Pair before every creature, Enlightened Tutor after every creature (each Wild Pair fetch shuffles).
+TEST_CASE("Wild Pair cast order: the full draft order is total and strictly increasing")
 {
     LoadWp6();
     const GameState s = FreshWp6();
     WildPairProvider wp;
-    GenericProvider generic;
-    CHECK(wp.CastOrderRank(s, Dw6(kWildPair)) < wp.CastOrderRank(s, Dw6(kHorror)));
-    CHECK(wp.CastOrderRank(s, Dw6(kHorror)) == generic.CastOrderRank(s, Dw6(kHorror)));
-    CHECK(wp.CastOrderRank(s, Dw6("Enlightened Tutor")) == generic.CastOrderRank(s, Dw6("Enlightened Tutor")));
+    const char* const order[] = { "Lotus Bloom", kWildPair, "Phyrexian Dreadnought", "Gisela, Blade of Goldnight",
+                                  "Serra's Emissary", "Elderscale Wurm", kHorror, "Rhonas the Indomitable", "Ashen Rider",
+                                  "Griselbrand", "Iona, Shield of Emeria", "Arbiter of Knollridge", "Enlightened Tutor",
+                                  "Sterling Grove" };
+    int prev = -1;
+    for (const char* nm : order)
+    {
+        const int r = wp.CastOrderRank(s, Dw6(nm));
+        CHECK_MESSAGE(r > prev, nm);
+        CHECK_MESSAGE(wp.CastOrderTierName(r) != nullptr, nm);
+        prev = r;
+    }
+    CHECK(wp.CastOrderTotalByName());
 }
 
 TEST_CASE("B6a Emissary: the inert type is dropped under Land only while every land observer just hurts us")
