@@ -39241,10 +39241,9 @@ void CipherProvider::RestrictCopyTokenTargets(const GameState& s, int controller
     // no target for a plan that does not cast it). DEFAULT ON; MTG_CIPHER_COPY_ARTIFACTS=0 keeps the creature option.
     // The exception, also the USER's (same day): with no creature of our own the token is a creature, "because we want
     // to cipher the Stolen Identity on something". A hand creature may be cast ahead of it, so then both stay offered.
-    // MTG_CIPHER_COPY_BIG (DEFAULT OFF, being measured): with an artifact out, still offer a creature of power 4+ --
-    // the USER is unsure whether an opposing 6/6 is ever worth it over an artifact.
+    // (An opposing creature of power 4+ kept beside the artifacts was measured: 120 games, 5.408 both ways, one play
+    // changed. No benefit, so there is no such option.)
     static const bool s_artifacts = EnvOn("MTG_CIPHER_COPY_ARTIFACTS", true);
-    static const bool s_big       = EnvOn("MTG_CIPHER_COPY_BIG");
     if (s_artifacts)
     {
         const bool own_creature = std::any_of(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
@@ -39260,7 +39259,7 @@ void CipherProvider::RestrictCopyTokenTargets(const GameState& s, int controller
                              { return !c.in_hand && artifact_rank(c) != 3; }))
         {
             hand = -1;
-            if (!s_big || board < 0 || cands[static_cast<std::size_t>(board)].card->m_power.value_or(0) < 4) { board = -1; }
+            board = -1;
         }
     }
     std::vector<CopyTokenCand> kept;
