@@ -7058,7 +7058,10 @@ static std::vector<int> FadeExileAdmittedTargets(const GameState& state, int ctr
     }
     return out;
 }
-static_assert(static_cast<int>(PermAbilityMode::TapGrantArtifact) < 64, "PermAbilityMode availability bits are a uint64");
+// PREMERGE: FIRST-COMPILE FIX-UP -- P18 TapDiscardAbility is the 65th PermAbilityMode (index 64): this assert FAILS
+// until the availability bits (uint64 masks built with `1ull << static_cast<int>(PermAbilityMode::X)`) are widened
+// (e.g. two words or std::bitset<128>) at every producer / consumer. Do NOT renumber or drop a mode to fit.
+static_assert(static_cast<int>(PermAbilityMode::TapDiscardAbility) < 64, "PermAbilityMode availability bits are a uint64");
 
 // W1-4: is one of the batch's artifact activations available on `src` right now (ignoring mana: the caller prices
 // the cost)? The ONE predicate behind the breakpoint availability bits, site 9's activation keys and the emission
@@ -19640,6 +19643,18 @@ static bool SubsetConvokeBodiesInvalid(const GameState& state, const std::vector
 // executed order needs one and discards one, and draws what it draws (the crack 1, Pit Fighter 2) -- a
 // madness cast never returns the card. A NECESSARY condition: a selection over it cannot be realised as
 // listed (its outlet would no-op), so it is the plan without that outlet, which the walk also emits.
+// P18: the cards a TapDiscardAbility action draws (Plargg's rummage: 1; twice with a Rings copy; Jaya: 0). Decoded off the
+// "@tda/..." pin (only this mode carries one -- the Madness list's outlets).
+static int TapDiscardActionDraws(const Action& c)
+{
+    if (c.def == nullptr) { return 0; }
+    TapDiscardPin tp;
+    if (!DecodeTapDiscardPin(c.tutor_target.str(), tp)) { return 0; }
+    const auto& v = c.def->params.tap_discard_abilities;
+    if (tp.ability < 0 || tp.ability >= static_cast<int>(v.size())) { return 0; }
+    const CardParams::TapDiscardAbilityParam& ab = v[static_cast<std::size_t>(tp.ability)];
+    return ab.effect == "draw" ? std::max(1, ab.amount) * (tp.rings != 0 ? 2 : 1) : 0;
+}
 static bool SubsetDiscardOutletsUnpayable(const GameState& state, const std::vector<Action>& cands,
                                           const std::vector<int>& sel)
 {
@@ -19650,6 +19665,8 @@ static bool SubsetDiscardOutletsUnpayable(const GameState& state, const std::vec
         if (c.kind == Action::Kind::ActivatePump && c.gy_exile_mode == 4) { draws = 0; return true; }
         if (c.kind == Action::Kind::ActivatePermAbility && c.ability_mode == Action::AbilityMode::BloodDraw)
         { draws = 1; return true; }
+        if (c.kind == Action::Kind::ActivatePermAbility && c.ability_mode == Action::AbilityMode::TapDiscardAbility)   // P18
+        { draws = TapDiscardActionDraws(c); return true; }
         if (c.kind == Action::Kind::SacCreatureOutlet && c.def != nullptr && c.def->params.sac_outlet_discard_cost > 0)
         { draws = c.def->params.sac_outlet_draw; return true; }
         return false;
@@ -20321,6 +20338,8 @@ static void BuildVampRulePre(const GameState& state, const std::vector<Action>& 
         if (c.kind == Action::Kind::ActivatePump && c.gy_exile_mode == 4) { b |= kVfOut; x.out_draws = 0; }
         else if (c.kind == Action::Kind::ActivatePermAbility && c.ability_mode == Action::AbilityMode::BloodDraw)
         { b |= kVfOut; x.out_draws = 1; }
+        else if (c.kind == Action::Kind::ActivatePermAbility && c.ability_mode == Action::AbilityMode::TapDiscardAbility)   // P18
+        { b |= kVfOut; x.out_draws = i8(TapDiscardActionDraws(c)); }
         else if (c.kind == Action::Kind::SacCreatureOutlet && c.def != nullptr && c.def->params.sac_outlet_discard_cost > 0)
         { b |= kVfOut; x.out_draws = i8(c.def->params.sac_outlet_draw); }
         if (c.kind == Action::Kind::SacCreatureOutlet && c.def != nullptr)
@@ -28213,6 +28232,7 @@ static SubsetFilterPre BuildSubsetFilterPre(const GameState& state, const std::v
                 && ConvokeTapsAtCast(d))
             // Vampires sweep item E: an UNPINNED discard outlet (human play) -- rule 8's hand count.
             || (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::BloodDraw)
+            || (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TapDiscardAbility)   // P18
             || (a.kind == Action::Kind::SacCreatureOutlet && d != nullptr && d->params.sac_outlet_discard_cost > 0))
         { p.vamp_outlet = true; }   // Vampires A2 (SubsetVampOutletInvalid)
         if (a.free_cast)          { p.dup_source = true; }   // bank slots, and the paid/free pair
@@ -45645,6 +45665,79 @@ static void PushWithMadnessFan(std::vector<Action>& actions, Action&& a,
     actions.push_back(std::move(a));
 }
 
+// P18: MONUMENT TO ENDURANCE mode pins for ONE discard event of `ndisc` cards (TapDiscardPin::mon). One string per
+// joint choice: for each live Monument we control (battlefield order), a sequence of `ndisc` modes, each one not yet
+// chosen this turn by that Monument and distinct within the sequence ("choose one that hasn't been chosen this turn");
+// once a Monument has no mode left its later triggers do nothing (CR 700.2), so the sequence is cut short there.
+// SOUND IDENTITY FOLD: two Monuments with the same remaining mask are interchangeable objects, so their sequences are
+// emitted in non-decreasing order only (A=draw/B=drain and A=drain/B=draw reach the same board up to which copy holds
+// which bit). {""} when no Monument is live (every other deck: the fan is unchanged). Human play: {""} -- the trigger
+// resolves by the provider default there (the viewer chooser for the mode is owed, docs/design/control-decks-p18.md).
+static std::vector<std::string> MonumentModeSeqs(const GameState& state, int me, int ndisc)
+{
+    std::vector<std::string> out{ std::string() };
+    if (ndisc <= 0 || HumanPlayActive()) { return out; }
+    struct M { int id; int rem; };
+    std::vector<M> mons;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !d->params.discard_trigger_modal) { continue; }
+        const int rem = MonumentModesOffered(d->params) & ~p.MonumentModesChosen() & 7;
+        if (rem != 0) { mons.push_back(M{ p.card.m_number, rem }); }
+    }
+    if (mons.empty()) { return out; }
+    // Every ordered sequence of distinct remaining modes, length min(ndisc, |rem|).
+    auto seqs_of = [ndisc](int rem)
+    {
+        std::vector<std::string> r;
+        std::string cur;
+        std::function<void(int)> rec = [&](int left)
+        {
+            const int bits = ((rem & 1) != 0 ? 1 : 0) + ((rem & 2) != 0 ? 1 : 0) + ((rem & 4) != 0 ? 1 : 0);
+            const int want = std::min(ndisc, bits);
+            if (static_cast<int>(cur.size()) == want) { r.push_back(cur); return; }
+            for (int m = 0; m < 3; ++m)
+            {
+                if ((left & (1 << m)) == 0) { continue; }
+                cur.push_back(MonumentModeChar(m));
+                rec(left & ~(1 << m));
+                cur.pop_back();
+            }
+        };
+        rec(rem);
+        return r;
+    };
+    std::vector<std::string> acc{ std::string() };
+    std::vector<std::string> prev_seq_of_class;   // per position: the sequence chosen by the previous Monument
+    for (std::size_t mi = 0; mi < mons.size(); ++mi)
+    {
+        const std::vector<std::string> mine = seqs_of(mons[mi].rem);
+        std::vector<std::string> next;
+        for (const std::string& a : acc)
+        {
+            // The identity fold: the previous Monument with the SAME remaining mask chose `last` (parsed off `a`).
+            std::string last;
+            if (mi > 0 && mons[mi - 1].rem == mons[mi].rem)
+            {
+                const std::size_t eq = a.rfind('=');
+                if (eq != std::string::npos) { last = a.substr(eq + 1); }
+            }
+            for (const std::string& sq : mine)
+            {
+                if (!last.empty() && sq < last) { continue; }
+                std::string e = a;
+                if (!e.empty()) { e += ';'; }
+                e += std::to_string(mons[mi].id) + "=" + sq;
+                next.push_back(std::move(e));
+            }
+        }
+        acc.swap(next);
+    }
+    return acc;
+}
+
 // The VICTIM CLASSES of a discard-cost sac outlet on the PRE-PLAN board: one battlefield index per
 // identity class of legal victims (LandfallTargetFoldKey -- full-state and conservative: name, types,
 // P/T, subtypes, tapped / summoning-sick / control-age state, counters, token provenance, no
@@ -57151,6 +57244,84 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     a.is_noncreature = true;
                     // Vampires A1: crossed with the discard's madness answer (MadnessFanFor).
                     PushWithMadnessFan(actions, std::move(a), MadnessFanFor(state, pin, bcost, src.card.m_name.str()));
+                }
+            }
+
+            // ---- P18: "{cost}, {T}, Discard a card: <effect>" -- Jaya Ballard, Task Mage's three abilities and Plargg, Dean of
+            // Chaos's rummage (PermAbilityMode::TapDiscardAbility; ApplyPermAbility's resolver in both worlds). EVERY choice
+            // is a searched axis of the Action -- no greedy pick in the window:
+            //   WHICH ability x its TARGET (every rules-legal one, TapDiscardTargets; the provider may only ORDER / RESTRICT
+            //   through TapDiscardTargetCandidates and the existing PrunesOwnFixedBurnTargets gate, never collapse)
+            //   x WHICH card is discarded (one variant per distinct hand name, ActivationDiscardClasses -- the A2 contract;
+            //   human play: ONE unpinned entry per (ability, target), the card asked at resolution)
+            //   x the MADNESS answer of that card (MadnessFanFor: decline + each cast; on a duel board the madness
+            //   instant's target too)
+            //   x the MONUMENT TO ENDURANCE mode of each live Monument (MonumentModeSeqs)
+            //   x the RINGS OF BRIGHTHEARTH copy (decline = the plain variant; one copy variant per legal COPY target, its
+            //   {2} folded into the cost -- copy and original may name the same target or different ones).
+            // {T} in every cost: once per untap (one family per source), so no K block. An ability with NO legal target is
+            // not offered (Jaya's blue-destroy in goldfish: the spawns are colourless) -- no legal activation, not a prune.
+            // Only the affordability bound (CollectOptimisticTurnMana) limits which abilities are emitted.
+            if (!sd->params.tap_discard_abilities.empty() && src.controller_index == state.active_player_index
+                && !src.tapped && CanTapNow(src, state.battlefield, haste()))
+            {
+                const int me = state.active_player_index;
+                std::vector<std::string> dpins;
+                if (HumanPlayActive()) { dpins.push_back(std::string()); }
+                else { dpins = ActivationDiscardClasses(state, *sd); }
+                bool any_card = false;
+                for (const Card& hc : state.players[me].hand) { if (!hc.m_is_staged) { any_card = true; break; } }
+                const bool rings = any_card && RingsOfBrighthearthLive(state, me);
+                const ManaCost rcost = rings ? RingsCopyCost(state, me) : ManaCost{};
+                const std::vector<std::string> mons = MonumentModeSeqs(state, me, 1);
+                const int budget = CollectOptimisticTurnMana(state);
+                for (int ai = 0; any_card && ai < static_cast<int>(sd->params.tap_discard_abilities.size()); ++ai)
+                {
+                    const CardParams::TapDiscardAbilityParam& ab = sd->params.tap_discard_abilities[static_cast<std::size_t>(ai)];
+                    const ManaCost base = EffectiveActivationCost(state, me, src.card, ab.cost);
+                    if (budget != kNoManaCeiling && base.ManaValue() > budget) { continue; }
+                    std::vector<int> tgts = TapDiscardTargets(state, me, ab);
+                    if (TapDiscardTargeted(ab) && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::FixedBurnTarget))
+                    {
+                        if (ab.effect == "damage_any_target" && ResolveProvider(state).PrunesOwnFixedBurnTargets())
+                        {
+                            tgts.erase(std::remove_if(tgts.begin(), tgts.end(), [&](int t)
+                            { return t == kAbilitySelfTarget || (t > 0 && BurnTargetController(state, me, t) == me); }), tgts.end());
+                        }
+                        ResolveProvider(state).TapDiscardTargetCandidates(state, me, ab.effect, tgts);
+                    }
+                    if (tgts.empty()) { continue; }
+                    // The copy options: 0 = no copy; else (1, copy target). A copy is offered only when cost + {2} fits.
+                    std::vector<std::pair<int, int>> copies{ { 0, 0 } };
+                    if (rings && (budget == kNoManaCeiling || base.ManaValue() + rcost.ManaValue() <= budget))
+                    { for (const int ct : tgts) { copies.push_back({ 1, ct }); } }
+                    for (const int tgt : tgts) { for (const auto& cp : copies) { for (const std::string& mon : mons) { for (const std::string& dpin : dpins)
+                    {
+                        TapDiscardPin tp;
+                        tp.ability = ai; tp.target = tgt; tp.rings = cp.first; tp.copy_target = cp.second; tp.mon = mon;
+                        ManaCost cost = base;
+                        if (cp.first != 0) { cost = AddManaCosts(cost, rcost); }
+                        Action a;
+                        a.kind           = Action::Kind::ActivatePermAbility;
+                        a.card_name      = src.card.m_name;
+                        a.def            = sd;
+                        a.hand_index     = -1;
+                        a.sac_source_id  = src.card.m_number;
+                        a.ability_mode   = Action::AbilityMode::TapDiscardAbility;
+                        a.chosen_x       = 1;
+                        a.discard_name   = dpin;
+                        a.tutor_target   = EncodeTapDiscardPin(tp);
+                        a.cost           = cost;
+                        // Ordering / depth-0 only (the rollout scores the truth): face damage this line deals.
+                        int face = 0;
+                        if (ab.effect == "damage_each_creature_and_player") { face = ab.amount * (1 + cp.first); }
+                        else if (ab.effect == "damage_any_target")
+                        { face = (tgt == 0 ? ab.amount : 0) + (cp.first != 0 && cp.second == 0 ? ab.amount : 0); }
+                        a.direct_damage  = face;
+                        a.eval           = std::max(0, face * 100);   // 100 points per damage-equivalent (the DMG scale)
+                        a.is_noncreature = true;
+                        PushWithMadnessFan(actions, std::move(a), MadnessFanFor(state, dpin, cost, src.card.m_name.str()));
+                    } } } }
                 }
             }
 
@@ -89231,6 +89402,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // W1-2 E1: a tap pinger's searched ping TARGET (0 = the opponent's face); twin in the other world.
             const TapPingTargetPinScope _tp_pin(
                 a.ability_mode == Action::AbilityMode::TapPing ? a.sac_victim_id : 0);
+            // P18: a TapDiscardAbility's searched pins (ability, target, Rings copy, Monument modes -- "@tda/..." in
+            // tutor_target), read by the liveness check and the resolver. Null for every other mode. Twin in the other world.
+            const TapDiscardPinScope _tda_pin(
+                a.ability_mode == Action::AbilityMode::TapDiscardAbility ? &a.tutor_target.str() : nullptr);
             // The {T} half of the cost is paid BEFORE the mana half, so the source cannot tap
             // itself toward its own activation (see SetPermTapped). Restored if the mana fails.
             if (a.def != nullptr && PermAbilitySourceLive(state, state.active_player_index,
@@ -154932,7 +155107,8 @@ static const char* PlanDumpModeName(PermAbilityMode m)
         "Grandeur", "GrandeurLandSearch", "TapBounceMvX",             // P10
         "TapGyToTop",                                                 // W1-5
         "ImprintCopyCast",                                            // P13
-        "TapGrantArtifact"                                            // P15
+        "TapGrantArtifact",                                           // P15
+        "TapDiscardAbility"                                           // P18
     };
     const int i = static_cast<int>(m);
     if (i >= 0 && i < static_cast<int>(sizeof(kNames) / sizeof(kNames[0]))) { return kNames[i]; }

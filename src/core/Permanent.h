@@ -526,6 +526,13 @@ enum class PermAbilityMode
     // legal target, either side, carried in Action::sac_victim_id). Resolution sets Permanent::coated_artifact_eot and
     // refreshes the type statics (layer 4). Appended LAST.
     TapGrantArtifact,
+    // P18: "{cost}, {T}, Discard a card: <effect>" (Jaya Ballard, Task Mage's three abilities; Plargg, Dean of Chaos's
+    // rummage -- CardParams::tap_discard_abilities). A {T} mode (taps: NOT in PermAbilityTaps' exclusion list;
+    // summoning sickness applies). WHICH ability, its TARGET, the Rings of Brighthearth copy and the Monument to
+    // Endurance modes ride Action::tutor_target ("@tda/...", TapDiscardPin, installed by TapDiscardPinScope in both
+    // trailing passes); the DISCARD is Action::discard_name and the madness answer Action::madness_* (the A2 / A1
+    // outlet contract). Resolver: ApplyPermAbility's TapDiscardAbility case (ResolveTapDiscardEffect). Appended LAST.
+    TapDiscardAbility,
 };
 // P1b: is `m` one of the typed destroy-target ACTIVATIONS (its target rides Action::sac_victim_id)? One predicate for
 // every pin / signature / label site that lists the target-carrying modes.
