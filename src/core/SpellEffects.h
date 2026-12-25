@@ -13515,7 +13515,8 @@ inline bool LegendCopiesInterchangeable(const GameState& state, const std::vecto
             || p.chosen_subtype_id != 0 || p.chosen_keyword_mask != 0 || p.linked_exile_number != 0
             || p.chosen_player >= 0
             || p.once_per_turn_used || p.skip_next_untap || p.paired_with != 0
-            || p.RegenShields() != 0)   // P9: a regeneration shield is per-turn state the copy would not carry
+            || p.RegenShields() != 0   // P9: a regeneration shield is per-turn state the copy would not carry
+            || p.MonumentModesChosen() != 0)   // P18
         { return false; }
         if (p.tapped != a.tapped || p.entered_this_turn != a.entered_this_turn
             || p.gained_control_this_turn != a.gained_control_this_turn || p.is_token != a.is_token
@@ -15231,7 +15232,7 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
         || p.quest_counters != 0 || p.hone_counters != 0 || p.time_counters != 0 || p.oil_counters != 0) { return false; }
     if (p.storage_hold_this_turn || p.loyalty_activated_this_turn
         || p.colored_cast_lifegain_used_this_turn || p.storied_draw_used_this_turn
-        || p.lifegain_counters_used_this_turn || p.once_per_turn_used
+        || p.lifegain_counters_used_this_turn || p.once_per_turn_used || p.MonumentModesChosen() != 0
         || p.landfall_resolved_once || p.landfall_resolved_twice
         || (!mix_doom && p.AttacksThisTurn() != 0) || p.enduring_noncreature)     { return false; }
     if (p.chosen_color != -1 || p.garth_chosen_mask != 0 || p.chosen_keyword_mask != 0
@@ -33604,8 +33605,35 @@ inline bool MadnessPinnedOptionNow(const GameState& state, const MadnessPending&
 // ResolveSuspendRipple in CastOffSuspend). It is the ONE path both worlds
 // can call at every madness site, including the rollout's cleanup.
 inline void FireProwess(GameState& state, const CardDefinition& def);   // defined far below
+// P18: MADNESS INSTANTS / SORCERIES (Fiery Temper, Violent Eruption). Every madness card in the pool before P18 was a
+// creature, so CastFromMadness only knew how to put a PERMANENT onto the battlefield. A non-permanent madness card is
+// cast the same way (the bookkeeping above: a cast, on-cast triggers, prowess) and then RESOLVES here as the spell it
+// is, then goes to its owner's graveyard (Chandra Ablaze's -7 can cast it again from there). Same disclosed
+// simplification as the creature branch (D-A1-1): it does not physically traverse the stack -- inert vs the passive
+// goldfish opponent; the duel AfterCast window for a madness-cast spell is DEFERRED (W3, docs/design/
+// control-decks-p18.md). Supported resolutions (MadnessInstantSupported): a fixed targeted burn spell (the pinned
+// target, MadnessPin::target; CR 608.2b -- an illegal target means the spell does nothing) and a damage_divided burn
+// spell (all of it to the opponent's face -- the existing damage_divided model, provably optimal vs the passive
+// opponent; the duel's searched division is a P18 deferral). Anything else is never offered a madness CAST: the fan
+// and the resolver both read MadnessInstantSupported, so such a card is declined (graveyard), never a silent no-op.
+inline bool MadnessInstantSupported(const CardDefinition& d)
+{
+    if (d.card.IsPermanentCard()) { return true; }   // the creature branch
+    if (d.tmpl != CardTemplate::DirectDamage || d.card.m_mana_cost.has_x || d.params.damage_equals_top_mv) { return false; }
+    return FixedTargetedBurn(d) || d.params.damage_divided;
+}
+// Is the pinned target of a madness INSTANT still legal now (decided BEFORE anything is paid, the stranded-premise
+// rule: an illegal pinned target makes the cast a decline -- never a retarget, which would be an in-window pick).
+inline bool MadnessInstantTargetLegal(const GameState& s, int controller, const CardDefinition& d, int target)
+{
+    if (d.card.IsPermanentCard() || !FixedTargetedBurn(d)) { return true; }
+    for (const FixedBurnPin& p : FixedBurnCandidates(s, controller, d, false, /*all_legal=*/true))
+    { if (p.first == target) { return true; } }
+    return false;
+}
 inline void CastFromMadness(GameState& state, int controller, const Card& card, const std::string& source,
-                            int mana_spent)   // the madness cost actually paid (MadnessOption::reduced)
+                            int mana_spent,   // the madness cost actually paid (MadnessOption::reduced)
+                            int target = 0)   // P18: a madness instant's pinned target (MadnessPin::target)
 {
     const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
     if (d == nullptr) { state.players[controller].graveyard.push_back(card); return; }
@@ -33621,6 +33649,28 @@ inline void CastFromMadness(GameState& state, int controller, const Card& card, 
     }
     FireOnCastTriggers(state, *d, mana_spent);
     FireProwess(state, *d);
+    if (!d->card.IsPermanentCard())
+    {
+        // P18: the non-permanent branch (see MadnessInstantSupported). Resolve, then the graveyard.
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "cast",
+                          card.m_name.str() + " -- cast for its madness cost (" + source + ")");
+        }
+        NoncombatTriggerScope noncombat_triggers(state);
+        if (d->tmpl == CardTemplate::DirectDamage && FixedTargetedBurn(*d))
+        {
+            const FixedBurnPin pin{ target, -2, -1 };
+            if (!ResolveFixedBurnPin(state, controller, *d, pin, d->params.damage)
+                && g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "spell", card.m_name.str() + " -- its target is illegal: does nothing"); }
+        }
+        else if (d->tmpl == CardTemplate::DirectDamage && d->params.damage_divided)
+        { DealPermanentAbilityDamage(state, controller, *d, d->params.damage, 0, false); }
+        if (!MaybeReplaceGraveyardWithLibraryShuffle(state, controller, card))
+        { state.players[static_cast<std::size_t>(controller)].graveyard.push_back(RevealedCard(card)); }
+        return;
+    }
     Permanent perm;
     perm.card              = d->card;
     perm.card.m_number     = card.m_number;   // per-copy id (logging / state key / aura links)
@@ -33672,7 +33722,8 @@ inline int ResolvePendingMadness(GameState& state, std::vector<MadnessPending>& 
                 && MadnessPinnedOptionNow(state, pend, w, payer, use.choice - 1, use.arm, &po))
             { opts.push_back(po); choice = 0; }
         }
-        if (unpinned && payer != nullptr && d != nullptr) { opts = MadnessOptionsNow(state, pend, w, payer); }
+        if (unpinned && payer != nullptr && d != nullptr && MadnessInstantSupported(*d))   // P18: never offer an unsupported cast
+        { opts = MadnessOptionsNow(state, pend, w, payer); }
         // P11 THE CAST LOCK: casting it for its madness cost is a cast; a locked owner has only the decline (the card
         // goes to the graveyard). No option is offered, so neither the default nor a human is asked. Both worlds.
         if (d != nullptr && CastLocked(state, pend.owner, *d, CastWhen::DuringResolution)) { opts.clear(); choice = -1; }
@@ -33721,6 +33772,29 @@ inline int ResolvePendingMadness(GameState& state, std::vector<MadnessPending>& 
             choice = (got >= 0 && got < static_cast<int>(opts.size())) ? got : -1;
         }
         bool cast = false;
+        // P18: a madness INSTANT / SORCERY. Unsupported resolution -> never cast (declined, MadnessInstantSupported).
+        // Its TARGET: the pin's (searched) when pinned; unpinned, the provider's MadnessBurnTargetDefault (beyond the
+        // horizon / cleanup -- the face in goldfish) and, in human play, the board-click `target` decision. A pinned
+        // target that is no longer legal makes the cast a DECLINE (the stranded-premise rule), before anything is paid.
+        int mtarget = use.target;
+        if (choice >= 0 && d != nullptr && !d->card.IsPermanentCard())
+        {
+            if (!MadnessInstantSupported(*d)) { choice = -1; }
+            else if (FixedTargetedBurn(*d))
+            {
+                if (unpinned)
+                {
+                    mtarget = ResolveProvider(state).MadnessBurnTargetDefault(state, pend.owner, *d);
+                    if (g_play_target_chooser != nullptr && !g_tap_speculating)
+                    {
+                        FixedBurnPin sel{ mtarget, -2, -1 };
+                        if (PrepareFixedBurnPin(state, pend.owner, *d, EncodeFixedBurnPin(sel), sel, /*all_legal=*/true))
+                        { mtarget = sel.first; }
+                    }
+                }
+                if (!MadnessInstantTargetLegal(state, pend.owner, *d, mtarget)) { choice = -1; }
+            }
+        }
         if (choice >= 0 && payer != nullptr && d != nullptr)
         {
             const MadnessOption& o = opts[static_cast<std::size_t>(choice)];
@@ -33736,7 +33810,7 @@ inline int ResolvePendingMadness(GameState& state, std::vector<MadnessPending>& 
             pca = prev;
             if (paid)
             {
-                CastFromMadness(state, pend.owner, pend.card, pend.cause, o.reduced.ManaValue());
+                CastFromMadness(state, pend.owner, pend.card, pend.cause, o.reduced.ManaValue(), mtarget);
                 ++casts;
                 cast = true;
             }
