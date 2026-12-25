@@ -915,8 +915,8 @@ TEST_CASE("Merfolk land target abilities can identify every passive opponent lan
     {
         if (q.controller_index != 1 || !q.card.IsLand()) { continue; }
         CHECK(q.card.m_number != 0);
-        CHECK(TapTargetPumpTargetLegalFor(state, q, 0, *warrior));
-        CHECK(TapTargetPumpTargetLegalFor(state, q, 0, *dockhand));
+        CHECK(TapTargetPumpTargetLegalFor(state, q, 0, *warrior, 0));
+        CHECK(TapTargetPumpTargetLegalFor(state, q, 0, *dockhand, 0));
         ids.push_back(q.card.m_number);
     }
     REQUIRE(ids.size() == 3);
@@ -1142,12 +1142,12 @@ TEST_CASE("Tidal Warrior chooses a land played earlier in the same line from the
     bool offered_passage = false;
     TargetChooser choose = [&](const GameState& live, const CardDefinition&, int, int, int,
                                const std::vector<ChosenTarget>&) {
-        offered_passage = TapTargetPumpTargetLegalFor(live, live.battlefield[2], 0, *warrior);
+        offered_passage = TapTargetPumpTargetLegalFor(live, live.battlefield[2], 0, *warrior, 0);
         return std::vector<ChosenTarget>{{1, 2, 0}};
     };
     TargetChooser* saved = g_play_target_chooser;
     g_play_target_chooser = &choose;
-    const int chosen = ChooseTapTargetPumpTargetAtActivation(state, 0, *warrior, 10);
+    const int chosen = ChooseTapTargetPumpTargetAtActivation(state, 0, *warrior, 10, 0);
     g_play_target_chooser = saved;
     CHECK(offered_passage);
     CHECK(chosen == 35);
