@@ -485,7 +485,8 @@ test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
   up pitching a lot of stuff for little to no value. That said, we'll have to play with it a bit. I don't want to dismiss this
   idea entirely, but figure out a way to make it cheaper." Addenda: "We could almost make main 2 only work, but there is
   Gisela and, to a lesser extent, Rhonas that need main 1 casts." and "I guess we could potentially restrict casts to Gisela
-  and one big creature when Rhonas is missing it, but that is a bit messy." -> see "Post-combat main" section (item 2).
+  and one big creature when Rhonas is missing it, but that is a bit messy." -> see "Post-combat main" section (item 2):
+  gate NARROWED (Griselbrand only when combat created an activation), Dreadnought clause DELETED, main split designed not built.
 * **Storage lands (Q3):** "Yes, but we should try to prevent the need to tap other storage lands or Lotus Blooms etc. even if
   that costs us additional counters. We should not pick a few counters from here a few from there." Follow-up: "I think it
   might already work this way, I'm just giving you precautions." -> CHECKED, one gap found and fixed:
@@ -594,6 +595,32 @@ test_wildpair_b2.cpp, test_wildpair_b6b.cpp.
   another agent about that. For now you can leave it alone." -> nothing done (deferral 19 stands).
 * **Discard buckets:** no ruling yet; the proposal stands.
 
+## Post-combat main (item 2, USER Q2 2026-12-25) -- made cheaper; the shape stays a USER decision
+What changed (`WildPairSecondMainLive`, `DecisionProviders.cpp`; `MTG_WILDPAIR_M2`, default ON, PROVISIONAL):
+* **Griselbrand clause NARROWED.** Main 2 opens only when COMBAT CREATED a pay-7 activation: Griselbrand's activation is live,
+  the library is not empty, and floor((life - 1) / 7) -- the activations our life pays for under our own death -- is higher
+  now than at the first combat's start. Why this is the right cut (your "a bit suspect when we can already draw as much as we
+  can now"): with no new activation, every draw main 2 could make, main 1 could make with the same life, and drawing before
+  combat weakly dominates (same cards, known earlier, all main-1 options still open), so the phase only repeated main 1. With a
+  new one (lifelink 7, or 14 with Gisela), "draw, attack, draw again" exists only with this phase. Needs a combat-start life
+  snapshot: new `GameState::life_at_combat` (in padding, sizeof unchanged), stamped beside the post-combat markers ONLY on a
+  Wild Pair deck, reset at both turn starts, folded value-gated in the dominance key, the provider signature vector and the
+  transposition key (every other deck keeps its exact keys). An unstamped -1 keeps the old reading (open while live).
+* **Dreadnought clause DELETED.** It opened main 2 to sacrifice creatures that had just attacked; your ruling (c) leaves the
+  Dreadnought's sacrifice menu as the fresh partner only, so it was dead.
+* **Main split ("main 2 by default, main 1 only for Gisela / Rhonas") -- designed, NOT built.** Expressible with existing hooks
+  (the Martyr/Stuffy shape: `CollectedActionAllowed(is_pre_combat)` + a provider entry in `GoldFishRunner::DeckUsesSecondMain`
+  behind one env + heurarm reader). Main 1 would admit: Gisela; a power-4+ creature while a Rhonas that could attack has no
+  other power-4 partner; Rhonas while we control an attacker (its pump is +2/+0 and TRAMPLE, not haste); Wild Pair and a
+  total-10 creature while Gisela is in the library. Everything else in main 2; land and activations stay in main 1. Not built
+  because it is not cheaper: a full main 2 every turn makes each main-1 plan pay an in-search main-2 solve (cost >= the
+  single-main shape, the 1.6-4x the base note quotes), and it is lossy in contrived chains (Arbiter / Emissary life -> an extra
+  pre-combat Griselbrand draw -> Gisela). "One big creature" is plan-level and not expressible per action. Recommendation:
+  keep the narrowed gate; build the split as a default-OFF A/B arm only if the CPU-phase cost of the gate is still a problem.
+  **USER decision** (main 1 vs main 2 is yours): keep the narrowed restricted main 2 ON (current default), or turn it off.
+* Tests updated: `test_wildpair_b2.cpp` (life-at-combat cases), `test_wildpair_b3.cpp` (the deleted clause never opens).
+  Scenarios `wildpair_griselbrand_m2_*` still hold (the twin's combat lifelink raises the count; the frame starts unstamped).
+
 ## Upkeep tutor window (USER Q7, 2026-12-25) -- ALREADY LIVE for this deck, no code change
 USER, VERBATIM: "One thing I noticed is that we do need to consider the Enlightened Tutor + Sterling grove tutor in the upkeep."
 and "We already have this option for other decks in my understanding." -- correct: the route exists, is generic (keyed on card
@@ -684,8 +711,9 @@ Flag behind a default-on `MTG_WILDPAIR_BUCKET_DISCARD` once approved (=0 restore
 ## Open USER questions (genuine; defaults taken, work not blocked)
 1. Cast order: the FULL DRAFT order (section "Cast order -- DRAFT") is live for review -- in particular the three moves
    away from the parent's draft (Enlightened Tutor / Sterling Grove last, Arbiter last creature, Dreadnought first creature).
-2. Restricted post-combat main for Griselbrand (lifelink -> pay 7 again) and Dreadnought (attack, then sacrifice the
-   attackers) -- `MTG_WILDPAIR_M2`, default ON. Main-1 vs main-2 is yours.
+2. Restricted post-combat main, NARROWED 2026-12-25: opens only when combat created a new Griselbrand pay-7 activation
+   (Dreadnought clause deleted) -- `MTG_WILDPAIR_M2`, default ON. Keep it on? The main-split alternative is designed, not
+   built (section "Post-combat main").
 3. Storage-land activation amount = PlanExact (your Storage Lands ruling carried over). Keep for Wild Pair?
 4. B6c: FULL line-keep binds on lines whose joint prepay is declined (Ancient Tomb damage-timing), although
    `MTG_LINE_KEEP_ALL` is off (precedent `MTG_LINE_KEEP_ROCK`). Keep, or gate it on the line-keep flags?
