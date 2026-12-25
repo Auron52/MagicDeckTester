@@ -1,0 +1,67 @@
+{
+  "_comment": "Human play, 1 Mirari's Wake: Krosan Verge's {2} is one Forest tap. The float is not held for the Wurm in the library, because two Temple Gardens still make its green. The Wurm is declined; in the second main the other five lands make 10 mana, exactly enough for a lethal Debt with X=6 (10 mana). Holding the float taps the Plains too and leaves 8.",
+  "deck": "decks/Panglacial Ramp/Panglacial Ramp.cod",
+  "turn": 5,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 12,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "battlefield": [
+    {
+      "name": "Mirari's Wake"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Plains"
+    },
+    {
+      "name": "Swamp"
+    },
+    {
+      "name": "Swamp"
+    },
+    {
+      "name": "Temple Garden"
+    },
+    {
+      "name": "Temple Garden"
+    },
+    {
+      "name": "Krosan Verge"
+    }
+  ],
+  "hand": [
+    "Debt to the Deathless"
+  ],
+  "library_top": [
+    "Forest",
+    "Plains",
+    "Panglacial Wurm"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 1,
+  "budget_ms": 50,
+  "max_turns": 5,
+  "env": {
+    "MTG_HUMAN_PLAY": "1"
+  },
+  "human_lines": [
+    "landsearch=Krosan Verge",
+    "pass",
+    "cast=Debt to the Deathless"
+  ],
+  "human_variants": [
+    "",
+    "",
+    "X=6"
+  ],
+  "human_dig_picks": [
+    "decline"
+  ],
+  "expect_dropped": [],
+  "expect_win_turn": 5
+}

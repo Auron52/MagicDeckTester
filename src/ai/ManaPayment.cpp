@@ -2000,6 +2000,52 @@ static Color AuraLinePipColor(const GameState& state, const Permanent& p,
     return best;
 }
 
+// Can ordinary untapped lands still make the ONE colour the rest of the line (`later`, WUBRG) lacks when only `left`
+// floats? Then keeping a floating unit of it buys nothing. False when nothing is short, when two colours are, or when a
+// banked, restricted or painful land is untapped. Shared by the autonomous line-float rung (LineFloatTapFirstPlan) and
+// the human line-float hold in the payer below, so the two agree on when a float is worth holding.
+static bool LandsCoverOwedColour(const GameState& state, const ManaPool& left, const int (&later)[5], bool for_creature)
+{
+    if (left.wild != 0) { return false; }
+    const int remaining[5] = { left.white, left.blue, left.black, left.red, left.green };
+    int short_colour = -1, short_units = 0;
+    for (int ci = 0; ci < 5; ++ci)
+    {
+        const int need = std::max(0, later[ci] - remaining[ci]);
+        if (need == 0) { continue; }
+        if (short_colour >= 0) { return false; }
+        short_colour = ci; short_units = need;
+    }
+    if (short_colour < 0) { return false; }
+    int land_units = 0;
+    for (const Permanent& land : state.battlefield)
+    {
+        if (land.controller_index != state.active_player_index || land.tapped || !land.card.IsLand()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(land.card);
+        // A banked or restricted land changes which source the later
+        // payment should preserve. The simple capacity check does not
+        // model that choice (Dragonstorm's Sandstone Needle and
+        // Worldfire's Mercadian Bazaar), so leave the original hold plan.
+        if (d == nullptr) { return false; }
+        if (IsManaConversionSource(d->params)
+            || d->params.storage_land || d->params.enters_tapped_with_depletion > 0
+            || d->params.tap_self_damage > 0 || d->params.tap_self_damage_any_mode > 0
+            || d->params.energy_per_colored_tap > 0 || d->params.creature_mana_only
+            || d->params.colored_creature_only)
+        { return false; }
+        const auto& produces = ProducesForPayment(state, state.active_player_index, *d, for_creature, &land);
+        if (std::find(produces.begin(), produces.end(), static_cast<Color>(short_colour)) == produces.end())
+        { continue; }
+        // A land Aura can add a different colour, so count only the
+        // printed unit. The global land-tap bonuses have exact colours.
+        ManaPool bonus;
+        LandTapBonusAddToPool(bonus, state, land, short_colour);
+        const int by_colour[5] = { bonus.white, bonus.blue, bonus.black, bonus.red, bonus.green };
+        land_units += 1 + by_colour[short_colour];
+    }
+    return land_units >= short_units;
+}
+
 static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, bool for_creature,
                                      std::uint64_t reserved_mask, ManaPool* available,
                                      bool honor_legacy_cco)
@@ -2672,6 +2718,16 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                   bool all_needed = floating.Total() > 0;
                   for (int c = 0; c < 5 && all_needed; ++c)
                   { if (fl[c] > 0 && fl[c] > later[c]) { all_needed = false; } }
+                  // ...unless the lands still untapped make that colour anyway: then the hold only taps one land too
+                  // many (Krosan Verge's {2} under Mirari's Wake kept Forest's {G}{G} for a Panglacial Wurm beside two
+                  // untapped Temple Gardens and tapped a Plains).
+                  if (all_needed)
+                  {
+                      ManaPool left = floating;
+                      Color took;
+                      if (ConsumeFloatingAny(left, took) && LandsCoverOwedColour(state, left, later, for_creature))
+                      { all_needed = false; }
+                  }
                   // An untapped source of mana nobody later in the line needs.
                   bool spare = false;
                   if (all_needed)
@@ -18686,49 +18742,7 @@ static bool LineFloatTapFirstPlan(const GameState& state, const ManaCost& cost_i
     // make the one colour the remainder of the line needs. Tapping those lands
     // now only moves their mana into the pool, leaving the same later capacity
     // with fewer untapped permanents (Hydras T4 after Three Visits).
-    if (r_all.wild == 0)
-    {
-        const int remaining[5] = { r_all.white, r_all.blue, r_all.black, r_all.red, r_all.green };
-        int short_colour = -1, short_units = 0;
-        for (int ci = 0; ci < 5; ++ci)
-        {
-            const int need = std::max(0, later[ci] - remaining[ci]);
-            if (need == 0) { continue; }
-            if (short_colour >= 0) { short_colour = -2; break; }
-            short_colour = ci; short_units = need;
-        }
-        if (short_colour >= 0)
-        {
-            int land_units = 0;
-            bool has_special_land = false;
-            for (const Permanent& land : state.battlefield)
-            {
-                if (land.controller_index != state.active_player_index || land.tapped || !land.card.IsLand()) { continue; }
-                const CardDefinition* d = CardDatabase::Instance().LookupCached(land.card);
-                if (d == nullptr) { has_special_land = true; continue; }
-                if (IsManaConversionSource(d->params)
-                    || d->params.storage_land || d->params.enters_tapped_with_depletion > 0
-                    || d->params.tap_self_damage > 0 || d->params.tap_self_damage_any_mode > 0
-                    || d->params.energy_per_colored_tap > 0 || d->params.creature_mana_only
-                    || d->params.colored_creature_only)
-                { has_special_land = true; continue; }
-                const auto& produces = ProducesForPayment(state, state.active_player_index, *d, for_creature, &land);
-                if (std::find(produces.begin(), produces.end(), static_cast<Color>(short_colour)) == produces.end())
-                { continue; }
-                // A land Aura can add a different colour, so count only the
-                // printed unit. The global land-tap bonuses have exact colours.
-                ManaPool bonus;
-                LandTapBonusAddToPool(bonus, state, land, short_colour);
-                const int by_colour[5] = { bonus.white, bonus.blue, bonus.black, bonus.red, bonus.green };
-                land_units += 1 + by_colour[short_colour];
-            }
-            // A banked or restricted land changes which source the later
-            // payment should preserve. The simple capacity check does not
-            // model that choice (Dragonstorm's Sandstone Needle and
-            // Worldfire's Mercadian Bazaar), so leave the original hold plan.
-            if (!has_special_land && land_units >= short_units) { return false; }
-        }
-    }
+    if (LandsCoverOwedColour(state, r_all, later, for_creature)) { return false; }
     auto colour_idx = [](Color c) -> int
     {
         switch (c)
