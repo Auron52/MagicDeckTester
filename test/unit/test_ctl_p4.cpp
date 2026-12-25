@@ -259,8 +259,8 @@ TEST_CASE("P4 E21: Tooth and Nail's entwined cost is its (Entwined) face, printe
     CHECK(face->params.tooth_and_nail);            // the compound resolver still reads the printed behaviour
     CHECK(face->params.modal_modes.empty());       // Tooth and Nail keeps its own chosen_x mode axis
     GameState s = P4Goldfish();
-    CHECK(EffectiveCost(*face, s).generic == 7);
-    CHECK(EffectiveCost(tn, s).generic == 5);
+    CHECK(EffectiveSpellCost(*face, s, 1).generic == 7);
+    CHECK(EffectiveSpellCost(tn, s, 1).generic == 5);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -364,7 +364,7 @@ TEST_CASE("P4 enumerate: Archmage's Charm -- the opponent as the draw target onl
     od.opp_draw = true;
     EnumerateModalPlans(s, ac, od, plans);
     CHECK(plans.size() == 3);
-    s.players[0].library.resize(1);   // the draw would deck us: the own steal is no longer dominated
+    while (s.players[0].library.size() > 1) { (void)s.players[0].library.DrawTop(); }   // the draw would deck us: the own steal is no longer dominated
     EnumerateModalPlans(s, ac, ModalCtx{}, plans);
     CHECK(plans.size() == 3);
     for (const ModalPlan& p : plans) { if (p.Has(2)) { CHECK(p.tgt[2] != 61); } }
