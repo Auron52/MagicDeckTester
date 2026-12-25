@@ -27,6 +27,10 @@ attackers come from the engine's own attack policy. Work: `wip/attack-pay-202612
   suppose that idea is close to the mana system branching, but this is an actual distinguished plan for the attack phase
   and hence fair game."
 
+* USER, same day: "Yes, and the good part about leaving this to the attack phase part of the search is that frequently
+  we would attack with neither Ignoble or Birds and be able to prune that heuristically. In those cases the search would
+  be indifferent and the mana system can choose whichever it desires."
+
 ## The 1v1 shape (not built)
 
 1. **The payer offers.** While paying plan X, the payer reports what it can leave untapped. This is the frontier of
@@ -35,7 +39,11 @@ attackers come from the engine's own attack policy. Work: `wip/attack-pay-202612
 2. **The attack step chooses.** The search's attack step picks among the offered sets, or takes a priority from the 1v1
    search (evasion, blockers, an attack trigger). Any branch here belongs to the attack-phase plan, not to the mana
    system.
-3. **Goldfish is the degenerate case.** The engine's attack policy is the chooser, with no extra branch.
+3. **Indifference frees the payer.** When the attack step's (heuristically pruned) choice keeps none of the
+   contested creatures, for example neither Ignoble Hierarch nor Birds attacks, the search is indifferent, and the
+   payer pays as it likes. The offer only constrains payment when a creature the attack step wants could otherwise be
+   tapped. Most turns therefore cost nothing extra.
+4. **Goldfish is the degenerate case.** The engine's attack policy is the chooser, with no extra branch.
 
 ## Open: fitting it into the 1v1 design
 
