@@ -3460,6 +3460,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.cast_creature_enter_tutor_same_total_pt = params.value("cast_creature_enter_tutor_same_total_pt", false);
     p.etb_sacrifice_unless_sac_total_power    = params.value("etb_sacrifice_unless_sac_total_power", 0);
     p.dies_exile_target_permanent             = params.value("dies_exile_target_permanent", 0);
+    p.etb_exile_target_permanent              = params.value("etb_exile_target_permanent", 0);
+    p.etb_choose_card_type_protection         = params.value("etb_choose_card_type_protection", false);
     if (params.contains("defender_attack_grant_cost"))
         p.defender_attack_grant_cost = ManaCostFromString(params["defender_attack_grant_cost"].get<std::string>());
     for (const std::string& k : params.value("enters_watch_keywords", json::array()))

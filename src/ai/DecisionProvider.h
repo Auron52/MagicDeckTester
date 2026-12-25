@@ -1448,6 +1448,16 @@ public:
     virtual void CastTriggerTargetFixedOrder(const GameState& s, int controller, bool destroy,
                                              std::vector<int>& class_reps) const;
 
+    // CardTypeProtectionOrder -- Serra's Emissary's "As this creature enters, choose a card type" (Wild Pair B4). `menu`
+    // holds the ENGINE menu (core/TypeProtection.h TypeProtectionEngineMenu): every card type some source in the game can
+    // observe, then `inert_rep` (-1 if none) standing for ALL the unobserved types (a sound identity fold). The provider
+    // may ORDER it (the front is the unpinned default: beyond the horizon, the d0 runner, the human preselection) and
+    // drop an option ONLY under a SOUND dominance it justifies in a comment; it must leave at least one and never add.
+    // The search branches over what is left (the per-event champion stream). Never consulted for the HUMAN's menu
+    // (all nine types are offered); the front still preselects. Base: unchanged (engine order).
+    virtual void CardTypeProtectionOrder(const GameState&, int /*controller*/, int /*inert_rep*/,
+                                         std::vector<int>& /*menu*/) const {}
+
     // CastTriggerTargetsOpponentOnly -- a deck-specific target-set prune for an exile-two cast trigger.
     // The engine applies it only if two opposing permanents are legal targets. Human play and an
     // unpruned search must keep every legal target; providers enforce those gates.

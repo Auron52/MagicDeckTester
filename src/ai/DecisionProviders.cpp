@@ -1079,6 +1079,34 @@ std::vector<std::string> WildPairProvider::TutorCandidates(const GameState& s, i
     return out;
 }
 
+// SERRA'S EMISSARY'S CARD TYPE (Wild Pair B4). The engine menu is {observed types..., one inert representative}; for
+// this list the observed types are Land (Ancient Tomb's tap damage) and Creature (Rhonas's pump, Ashen Rider's exile).
+//   * ORDER: Land first (it prevents the Tomb's 2 damage to us -- life Griselbrand pays and the own-death rule reads),
+//     then the rest in engine order.
+//   * PRUNE (SOUND, default ON per the collapse rule): drop the inert representative whenever Land is a separate menu
+//     option. Land WEAKLY DOMINATES a type nothing observes: the only thing Land changes is that the land-type sources
+//     the engine reads stop dealing damage to us and stop targeting our creatures -- and in this list the land readers
+//     are tap self-damage only (Ancient Tomb; TypeProtectionObserverTypes), no land targets our creatures, and nothing
+//     rewards us for being dealt damage or for a lower life total (Arbiter of Knollridge only RAISES life; Elderscale
+//     Wurm's floor and Griselbrand's payments prefer more). So every line under the inert type is reachable, no worse,
+//     under Land. IT STOPS BEING SOUND if the list gains a land (or a land-type source) whose targeting of OUR creatures
+//     helps (a land pump / untap / blink), or a payoff for damage dealt to us / for life lost -- then keep the inert
+//     option (delete the drop below). Creature is never dropped (lossy).
+// Human play: never consulted for the human's menu (all nine types); the front still preselects.
+void WildPairProvider::CardTypeProtectionOrder(const GameState&, int, int inert_rep, std::vector<int>& menu) const
+{
+    const int land = static_cast<int>(CardType::Land);
+    const bool land_option = land != inert_rep && std::find(menu.begin(), menu.end(), land) != menu.end();
+    std::vector<int> out;
+    if (land_option) { out.push_back(land); }
+    for (int t : menu)
+    {
+        if (land_option && (t == land || t == inert_rep)) { continue; }
+        out.push_back(t);
+    }
+    if (!out.empty()) { menu.swap(out); }
+}
+
 void WildPairProvider::OrderSacPowerMenu(const GameState& s, int controller, int entrant_number,
                                          std::vector<std::vector<int>>& options) const
 {
@@ -58171,6 +58199,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         v.push_back(p.lifegain_counters_used_this_turn); v.push_back(p.chosen_color); v.push_back(p.garth_chosen_mask);
         v.push_back(p.chosen_keyword_mask); v.push_back(p.chosen_subtype_id); v.push_back(p.paired_with);
         if (p.chosen_player >= 0) { v.push_back(0xD011); v.push_back(p.chosen_player); }   // Stuffy Doll (gated)
+        if (p.chosen_card_type_p1 != 0) { v.push_back(0xC7A7E); v.push_back(p.chosen_card_type_p1); }   // Emissary (gated)
         v.push_back(p.damage); v.push_back(p.temp_power_bonus); v.push_back(p.temp_tough_bonus); v.push_back(p.equipped_to);
         v.push_back(p.aura_attached_to); v.push_back(0);
         if (p.delayed_death_head != 0)

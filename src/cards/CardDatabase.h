@@ -5806,10 +5806,21 @@ struct CardParams
     // the FireOwnEtbTriggers wrapper on every entry route; the sacrifice set is searched on the per-event champion pin
     // stream (Plan::champion_pins). 0 = inert.
     int                      etb_sacrifice_unless_sac_total_power = 0;
-    // Ashen Rider (Wild Pair, 2026-12-25): "When this creature enters or dies, exile target permanent." PARSED here in
-    // B3 for ONE reader -- SacPowerDeathObservable, the Dreadnought minimality fold's guard (a superset adding a
-    // creature whose death does something is kept). The trigger itself is batch B4, which reuses this field.
+    // Ashen Rider (Wild Pair, 2026-12-25): "When this creature enters or dies, exile target permanent." The count of
+    // targeted exile triggers on ENTERING (etb_) and on DYING (dies_). Both are RECORDED (the enter one by
+    // FireOwnEtbTriggersBody, the dies one by OnCreatureDies) on the pending enter-trigger queue and resolved by
+    // DrainPendingEtbBounces -> FireExileTargetPermanentTrigger (B4): the target is chosen over every permanent this
+    // source may target (shroud, hexproof, protection -- PermanentProtectedFromSource) and SEARCHED on the per-event
+    // champion pin stream. dies_ is also read by SacPowerDeathObservable (the Dreadnought minimality fold's guard).
+    // 0 = inert.
+    int                      etb_exile_target_permanent  = 0;
     int                      dies_exile_target_permanent = 0;
+    // Serra's Emissary (Wild Pair B4, 2026-12-25): "As this creature enters, choose a card type. You and creatures you
+    // control have protection from the chosen card type." The choice is a replacement (CR 614.12) made in
+    // FireOwnEtbTriggersBody and locked on the permanent (Permanent::chosen_card_type_p1); read by the type-protection
+    // helpers (core/TypeProtection.h): EffectiveTapSelfDamage (damage from a source of the type to you) and every
+    // targeting reader that passes a source (PermanentProtectedFromSource(state, ...), the pump legality). false = inert.
+    bool                     etb_choose_card_type_protection = false;
     // Assault Formation: "{G}: Target creature with defender can attack this turn as though it didn't have
     // defender." PermAbilityMode::GrantAttackDespiteDefender -- no {T}, repeatable; sets the target's
     // Permanent::temp_attack_despite_defender. The activation COUNT K is searched; the targets are the top K by

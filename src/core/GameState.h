@@ -1598,6 +1598,18 @@ struct GameState
     // DEFAULT TRUE (an unstamped unit-test / scenario state walks, finding a trigger only where one is).
     bool                     deck_has_wild_pair : 1          = true;
     bool                     deck_has_sac_power_etb : 1      = true;
+    // WILD PAIR B4 (2026-12-25), two more BITFIELDS in the same run (14 bits in 2 bytes: sizeof(GameState) unchanged):
+    //   * deck_has_enter_dies_choice: the deck holds an enter / dies choice SEARCHED on the per-event champion pin stream
+    //     -- Ashen Rider's targeted exile (CardParams::etb_exile_target_permanent / dies_exile_target_permanent) or
+    //     Serra's Emissary's card-type choice (etb_choose_card_type_protection). Gates their events in the champion
+    //     stream fan (TurnSolver AppendSubdecisionAxes), so every other deck counts nothing (byte-identical).
+    //   * deck_has_type_protection: the deck holds Serra's Emissary. Gates the battlefield walk of the type-protection
+    //     helpers (core/TypeProtection.h), read by EffectiveTapSelfDamage (a mana-solver hot path) and the targeting
+    //     legality readers -- a clear bit proves no player or creature has protection from a card type.
+    // DECK CONSTANTS (mainboard + sideboard, merged with the reachable-pool stamp), never folded. DEFAULT TRUE (an
+    // unstamped unit-test / scenario state walks, finding a choice / protection only where one is).
+    bool                     deck_has_enter_dies_choice : 1  = true;
+    bool                     deck_has_type_protection : 1    = true;
     // Does the deck hold an upkeep SAC-TUTOR (CardParams::upkeep_sac_tutor_creatures: Defense of the Heart)?
     // DECK CONSTANT, stamped by StampDeckTraits (mainboard + sideboard, Garth holding it open); gates the
     // searched put-list fan (MTG_DOTH_AXIS) so every deck without one never walks its battlefield for a

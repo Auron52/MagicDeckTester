@@ -62,6 +62,7 @@ struct Class
 inline bool CardCanEndOwnEnchantment(const CardParams& p)
 {
     return p.destroy_all_enchantments || p.cast_trigger_exile_target_permanents > 0
+        || p.etb_exile_target_permanent > 0 || p.dies_exile_target_permanent > 0   // Ashen Rider (Wild Pair B4)
         || p.cast_trigger_destroy_target_permanents > 0 || p.modal_exile_target_artifact_enchantment
         || p.etb_destroy_artifact_enchantment_land || p.etb_destroy_artifact_enchantment_optional
         || p.etb_destroy_artifact_enchantment

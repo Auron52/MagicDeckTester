@@ -5629,6 +5629,26 @@ static void WriteEtbTypeDecisionJson(std::ostream& os, const GameState& s,
     d.Note("Reply with the index of any creature type. The chosen type is locked to this permanent.");
 }
 
+// Serra's Emissary (Wild Pair B4): "As this creature enters, choose a card type. You and creatures you control have
+// protection from the chosen card type." All nine card types, alphabetical; reply = an option index (anything out of
+// range keeps the AI's pick). The type is locked to this permanent.
+static void WriteCardTypeDecisionJson(std::ostream& os, const GameState& s,
+                                      const std::string& source, const std::vector<std::string>& menu,
+                                      int heuristic_default, int decision_index)
+{
+    DecisionJson d(os, decision_index);
+    d.Type("choose_card_type").Source(source).Turn(s).Board(s).HeuristicDefault(heuristic_default);
+    d.Array("options", menu.size(), [&](std::size_t i)
+    {
+        os << "{ \"index\": " << i << ", \"name\": ";
+        JsonStr(os, menu[i]);
+        os << " }";
+    });
+    d.Note("Reply with the index of a card type. You and the creatures you control get protection from sources of that "
+           "type (damage from them is prevented; they cannot target you or your creatures). Locked for this permanent. "
+           "Default = the AI's pick.");
+}
+
 // Herald's Horn and other type choices with a deck-based creature-type menu.
 static void WriteCreatureTypeDecisionJson(std::ostream& os, const GameState& s,
                                           const std::string& source, const std::vector<std::string>& menu,
@@ -7562,6 +7582,7 @@ g_play_etb_color_chooser = nullptr;
 g_play_etb_type_chooser = nullptr;
 g_play_etb_keywords_chooser = nullptr;
 g_play_creature_type_chooser = nullptr;
+g_play_card_type_chooser = nullptr;
 g_play_discard_chooser = nullptr;
 g_dredge_chooser = nullptr;
 g_play_ei_chooser = nullptr;
@@ -7970,6 +7991,7 @@ struct ClaudePlayHarness
     EtbTypeChooser        etb_type_chooser;
     EtbKeywordsChooser    etb_keywords_chooser;
     CreatureTypeChooser   creature_type_chooser;
+    CardTypeChooser       card_type_chooser;    // Serra's Emissary (Wild Pair B4)
     LightPawsChooser      lightpaws_chooser;
     LackeyChooser         lackey_chooser;
     FreeCastChooser       free_cast_chooser;
@@ -10084,6 +10106,39 @@ void ClaudePlayHarness::InstallCardChoosers(AIEngine& ai)
             std::exit(70);
         };
     g_play_creature_type_chooser = &creature_type_chooser;
+
+    // "As this creature enters, choose a card type" (Serra's Emissary, Wild Pair B4). Shares the --choices stream; the
+    // reply is an index into all nine card types (alphabetical), anything out of range keeps the engine's pick. Locked for
+    // the permanent's lifetime, so the human is asked on every entry route (cast and Wild Pair put alike).
+    card_type_chooser =
+        [this](const GameState& s, int controller, const std::string& source,
+               const std::vector<std::string>& menu, int heuristic_index) -> int
+        {
+            (void)controller;
+            int di = static_cast<int>(cursor);
+        claude_retry_cardtype:  // --interactive: new picks arrived on stdin; re-test the consume branch
+            if (cursor < choices.size())
+            {
+                int chosen = choices[cursor++];
+                ++decisions_made;
+                if (!log_dir.empty())
+                {
+                    std::ostringstream ss;
+                    ss << "{ \"chosen\": " << chosen << ", \"decision\": ";
+                    WriteCardTypeDecisionJson(ss, s, source, menu, heuristic_index, di);
+                    ss << "}";
+                    trace.push_back(ss.str());
+                }
+                return chosen;
+            }
+            std::cout << "<<<CLAUDE_DECISION>>>\n";
+            WriteCardTypeDecisionJson(std::cout, s, source, menu, heuristic_index, di);
+            std::cout << "<<<END_DECISION>>>\n";
+            std::cout.flush();
+            if (AwaitMoreChoices()) { goto claude_retry_cardtype; }
+            std::exit(70);
+        };
+    g_play_card_type_chooser = &card_type_chooser;
 
 
     // Light-Paws tutor-attach (Light-Paws, Emperor's Voice): the player picks which library Aura it
@@ -12286,6 +12341,13 @@ static int RunScenario(const std::filesystem::path& scenario_path)
                 // ["Vigilance","Lifelink"]); otherwise the provider's pick, as a played Rick makes.
                 // Stuffy Doll's chosen player: an explicit "chosen_player" ("opponent" / "you") pins it;
                 // otherwise the opponent -- the pick a played Doll makes under the design-4.6 fold.
+                // Serra's Emissary's chosen card type (Wild Pair B4): an explicit "chosen_card_type" ("land",
+                // "creature", ...) pins it; otherwise Land -- the provider's front for the list that holds it.
+                if (pd->params.etb_choose_card_type_protection)
+                {
+                    const int ct = CardTypeFromName(e.value("chosen_card_type", std::string("land")));
+                    p.SetChosenCardType(ct >= 0 ? ct : static_cast<int>(CardType::Land));
+                }
                 if (pd->params.etb_choose_player)
                 {
                     const std::string cp = e.value("chosen_player", std::string("opponent"));

@@ -1775,6 +1775,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         if (p.chosen_keyword_mask != 0) { mfold(0xC4057ull); mfold(static_cast<std::uint64_t>(p.chosen_keyword_mask)); }
         // Stuffy Doll's chosen player (who its reflection hits): per-object, exact-match. >= 0-gated.
         if (p.chosen_player >= 0) { mfold(0xD011ull); mfold(static_cast<std::uint64_t>(p.chosen_player)); }
+        // Serra's Emissary's chosen card type (Wild Pair B4): per-object, exact-match. Nonzero-gated.
+        if (p.chosen_card_type_p1 != 0) { mfold(0xC7A7Eull); mfold(static_cast<std::uint64_t>(p.chosen_card_type_p1)); }
         if (p.linked_exile_number != 0) { mfold(0x11E7Eull); mfold(static_cast<std::uint64_t>(p.linked_exile_number)); }
         if (p.scepter_imprinted_card_number != 0)
         { mfold(0x5CE971Eull); mfold(static_cast<std::uint64_t>(p.scepter_imprinted_card_number)); }

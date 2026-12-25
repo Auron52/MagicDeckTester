@@ -3573,7 +3573,8 @@ public:
     static long long ChampionSearchedFrameUnpinnedForTest();
     static void ArmChampionCensusForTest();
     // The Wild Pair deck's no-greedy census (B3; MTG_WILDPAIR_AXIS_STATS): searched-frame EXHAUSTED pin lists, which = 0
-    // for the Wild Pair fetch, 1 for Phyrexian Dreadnought's sacrifice set. Must read 0.
+    // for the Wild Pair fetch, 1 for Phyrexian Dreadnought's sacrifice set, 2 for Ashen Rider's exile target, 3 for
+    // Serra's Emissary's card type (B4). Must read 0.
     static long long WildPairSearchedFrameExhaustedForTest(int which);
     static void ArmWildPairCensusForTest();
     static std::vector<std::pair<int, int>> FaceUpBoundaryForTest(const GameState& state);

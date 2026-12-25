@@ -568,6 +568,19 @@ using CreatureTypeChooser = std::function<int(const GameState& state, int contro
                                               int heuristic_index)>;
 extern thread_local CreatureTypeChooser* g_play_creature_type_chooser;
 
+// ---- Human-play "as this enters, choose a CARD type" chooser (Serra's Emissary, Wild Pair B4, 2026-12-25) ----------
+// CardParams::etb_choose_card_type_protection. Asked at the universal enter cascade (FireOwnEtbTriggersBody, via
+// ChooseCardTypeProtection) with the entering card's name, the MENU (all nine card types, alphabetical: artifact,
+// battle, creature, enchantment, instant, kindred, land, planeswalker, sorcery -- never the engine's folded menu) and the
+// engine pick's index; returns a menu index, anything out of range keeps the engine's pick. Same lifetime and gating as
+// the creature-type chooser above: set only by RunClaudePlay, nulled by RevealLogPause / ComboOffApplyPause and skipped
+// under g_tap_speculating, so autonomous play and every rollout take the searched pick in lockstep.
+using CardTypeChooser = std::function<int(const GameState& state, int controller,
+                                          const std::string& source,
+                                          const std::vector<std::string>& menu,
+                                          int heuristic_index)>;
+extern thread_local CardTypeChooser* g_play_card_type_chooser;
+
 // ---- Human-play Light-Paws tutor-attach chooser (which Aura Light-Paws fetches) -----------
 // Light-Paws, Emperor's Voice: whenever an Aura you CAST resolves, search your library for an Aura
 // (mana value <= the cast Aura's, a name different from every Aura you control, and whose own enchant
@@ -1228,6 +1241,7 @@ inline bool AllPlayHooksNull()
         && g_play_fling_chooser == nullptr
         && g_play_etb_color_chooser == nullptr && g_play_etb_type_chooser == nullptr
         && g_play_etb_keywords_chooser == nullptr && g_play_creature_type_chooser == nullptr
+        && g_play_card_type_chooser == nullptr
         && g_play_madness_chooser == nullptr
         && g_play_gy_return_one_chooser == nullptr
         && g_play_upkeep_response_chooser == nullptr
@@ -1303,6 +1317,7 @@ struct RevealLogPause
     EtbTypeChooser*     saved_etbtypechooser = nullptr;
     EtbKeywordsChooser* saved_etbkwchooser = nullptr;
     CreatureTypeChooser* saved_ctchooser = nullptr;
+    CardTypeChooser*    saved_cardtypechooser = nullptr;   // Serra's Emissary (Wild Pair B4)
     MadnessChooser*     saved_madchooser = nullptr;   // Vampires A1 madness (fires from ResolvePendingMadness)
     std::vector<PlayReveal>* saved_revealsink;
     bool saved_real;
@@ -1367,6 +1382,7 @@ struct RevealLogPause
         saved_etbtypechooser = g_play_etb_type_chooser;
         saved_etbkwchooser = g_play_etb_keywords_chooser;
         saved_ctchooser = g_play_creature_type_chooser;
+        saved_cardtypechooser = g_play_card_type_chooser;
         saved_madchooser = g_play_madness_chooser;
         g_real_resolution = false; g_reveal_logger = nullptr; g_play_top_chooser = nullptr; g_play_target_chooser = nullptr;
         g_play_bounce_chooser = nullptr; g_play_dig_chooser = nullptr; g_play_discard_chooser = nullptr;
@@ -1398,6 +1414,7 @@ struct RevealLogPause
         g_play_loyalty_chooser = nullptr;
         g_play_etb_color_chooser = nullptr; g_play_etb_type_chooser = nullptr;
         g_play_etb_keywords_chooser = nullptr; g_play_creature_type_chooser = nullptr;
+        g_play_card_type_chooser = nullptr;
         g_play_madness_chooser = nullptr;
     }
     ~RevealLogPause() { if (noop) { return; }
@@ -1443,6 +1460,7 @@ struct RevealLogPause
                         g_play_etb_type_chooser = saved_etbtypechooser;
                         g_play_etb_keywords_chooser = saved_etbkwchooser;
                         g_play_creature_type_chooser = saved_ctchooser;
+                        g_play_card_type_chooser = saved_cardtypechooser;
                         g_play_madness_chooser = saved_madchooser; }
     RevealLogPause(const RevealLogPause&)            = delete;
     RevealLogPause& operator=(const RevealLogPause&) = delete;
@@ -1484,7 +1502,7 @@ struct ComboOffApplyPause
     AttackModeChooser* c28; BounceChooser* c29; BounceChooser* c30;
     LifegainCountersChooser* c31;
     EtbColorChooser* c32; EtbKeywordsChooser* c33;
-    EtbTypeChooser* c37; CreatureTypeChooser* c_ct;
+    EtbTypeChooser* c37; CreatureTypeChooser* c_ct; CardTypeChooser* c_cardt;
     MadnessChooser* c34;
     XValueChooser* c35;
     GyReturnOneChooser* c36;
@@ -1510,6 +1528,7 @@ struct ComboOffApplyPause
         c31 = g_play_lifegain_counters_chooser;
         c32 = g_play_etb_color_chooser; c33 = g_play_etb_keywords_chooser;
         c37 = g_play_etb_type_chooser; c_ct = g_play_creature_type_chooser;
+        c_cardt = g_play_card_type_chooser;
         c34 = g_play_madness_chooser;
         c35 = g_play_x_value_chooser;
         c36 = g_play_gy_return_one_chooser;
@@ -1533,6 +1552,7 @@ struct ComboOffApplyPause
         g_play_lifegain_counters_chooser = nullptr;
         g_play_etb_color_chooser = nullptr; g_play_etb_type_chooser = nullptr;
         g_play_etb_keywords_chooser = nullptr; g_play_creature_type_chooser = nullptr;
+        g_play_card_type_chooser = nullptr;
         g_play_madness_chooser = nullptr;
         g_play_x_value_chooser = nullptr;
         g_play_gy_return_one_chooser = nullptr;
@@ -1559,6 +1579,7 @@ struct ComboOffApplyPause
         g_play_lifegain_counters_chooser = c31;
         g_play_etb_color_chooser = c32; g_play_etb_keywords_chooser = c33;
         g_play_etb_type_chooser = c37; g_play_creature_type_chooser = c_ct;
+        g_play_card_type_chooser = c_cardt;
         g_play_madness_chooser = c34;
         g_play_x_value_chooser = c35;
         g_play_gy_return_one_chooser = c36;

@@ -2435,28 +2435,9 @@ inline thread_local bool g_tap_speculating = false;
 struct TapSpeculationScope { bool prev; TapSpeculationScope() : prev(g_tap_speculating) { g_tap_speculating = true; } ~TapSpeculationScope() { g_tap_speculating = prev; } };
 inline bool TapSpeculatingNow() { return g_tap_speculating; }
 
-// "Players can't gain life" / "Damage can't be prevented": Skullcrack's THIS-TURN flags, or Sunspine
-// Lynx's STATIC forms while one is on the battlefield (CardParams::static_players_cant_gain_life /
-// static_damage_cant_be_prevented). The static is read live, so it ends the moment the Lynx leaves.
-// The walk is gated on the deck constant GameState::deck_has_static_life_locks (default true = scan), so
-// every deck without the card pays one bool test -> byte-identical.
-inline bool StaticLifeLockOnBattlefield(const GameState& state, bool want_no_gain)
-{
-    if (!state.deck_has_static_life_locks) { return false; }
-    for (const Permanent& p : state.battlefield)
-    {
-        if (p.def_absent || p.pay_sac_eaten) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d == nullptr) { continue; }
-        if (want_no_gain ? d->params.static_players_cant_gain_life : d->params.static_damage_cant_be_prevented)
-        { return true; }
-    }
-    return false;
-}
-inline bool PlayersCantGainLifeNow(const GameState& state)
-{ return state.players_cant_gain_life_this_turn || StaticLifeLockOnBattlefield(state, true); }
-inline bool DamageCantBePreventedNow(const GameState& state)
-{ return state.damage_cant_be_prevented_this_turn || StaticLifeLockOnBattlefield(state, false); }
+// StaticLifeLockOnBattlefield / PlayersCantGainLifeNow / DamageCantBePreventedNow live in core/TypeProtection.h
+// (included through LandAbilityLoss.h above; Wild Pair B4): EffectiveTapSelfDamage's protection-from-a-card-type
+// prevention must honour "damage can't be prevented", and that header precedes this one.
 
 // Damage events / own death / lifegain replacement (Prevent Damage). Included HERE, mid-header, on
 // purpose: it needs TapSpeculatingNow() above and must precede the first pain site below
@@ -8927,7 +8908,7 @@ inline thread_local int g_cast_trigger_mana_spent_probe = -1;
 // the executor's CastSpellFromHand and the rollout's apply_one compute it off their lockstep `effective` / `ec`.
 inline std::vector<int> ChooseCastTriggerTargets(const GameState& state, int controller, int n, bool destroy,
                                                  const std::string& src_name, bool untap_pump,
-                                                 int rank_override);                           // defined below
+                                                 int rank_override, const Card* source);                           // defined below
 inline int CastTargetTriggerRankFor(const GameState& state, int ahead = 0);                              // defined below
 inline void ResolveUntapPumpTarget(GameState& state, int controller, const std::string& src_name, int number,
                                    int power, int tough);                                       // defined below
@@ -9667,7 +9648,7 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
         const int rank = CastTargetTriggerRankFor(state);
         state.cast_target_trigger_ordinal = static_cast<std::uint8_t>(state.cast_target_trigger_ordinal + 1);
         const std::vector<int> nums = ChooseCastTriggerTargets(state, active, 1, /*destroy=*/false,
-                                                               rd->card.m_name.str(), /*untap_pump=*/true, rank);
+                                                               rd->card.m_name.str(), /*untap_pump=*/true, rank, nullptr);
         if (nums.empty()) { continue; }   // no legal target (every creature shrouded): removed (CR 603.3d)
         ResolveUntapPumpTarget(state, active, rd->card.m_name.str(), nums.front(),
                                rd->params.cast_trigger_untap_pump_power, rd->params.cast_trigger_untap_pump_tough);
@@ -11054,13 +11035,22 @@ inline uint32_t ProtectionColorMask(const Card& c)
 // `source` is the SOURCE's card as it exists (or last existed, for a dies trigger: its last-known information). Shroud
 // and hexproof are separate rules (CreatureHasShroud / LandHasShroud / the hexproof clause) that each caller already
 // applies. Not a hot path: read only where a targeted ability chooses (Ashen Rider's exile, B4), never by a board
-// walk. Serra's Emissary's protection from a card TYPE (B4) joins here when it lands.
+// walk. Serra's Emissary's protection from a card TYPE is the state-aware overload below (B4).
 inline bool PermanentProtectedFromSource(const Permanent& target, const Card& source)
 {
     if ((ProtectionColorMask(target.card) & source.m_color_mask) != 0) { return true; }
     if (target.def_absent) { return false; }
     const CardDefinition* d = CardDatabase::Instance().LookupCached(target.card);
     return d != nullptr && d->params.protection_from_everything;
+}
+// ...plus PROTECTION FROM A CARD TYPE (Serra's Emissary, Wild Pair B4; core/TypeProtection.h): a creature whose
+// controller controls an Emissary that chose one of the source's card types (Creature chosen: Ashen Rider, a creature,
+// cannot target our creatures -- the dying Rider included, by its last-known information, CR 113.7a / 603.10a). The
+// state-aware form every targeted reader with a source should call; the colour / everything half is unchanged.
+inline bool PermanentProtectedFromSource(const GameState& s, const Permanent& target, const Card& source)
+{
+    return PermanentProtectedFromSource(target, source)
+        || CreatureProtectedFromSourceTypes(s, target, source.m_type_mask);
 }
 
 // Rhonas the Indomitable's attack restriction (CardParams::attack_requires_other_power, Wild Pair 2026-12-25): "can't
@@ -12347,7 +12337,7 @@ inline bool LegendCopiesInterchangeable(const GameState& state, const std::vecto
             || !static_cast<const std::string&>(p.copy_printed_name).empty() || p.chosen_color != -1
             || p.chosen_subtype_id != 0 || p.chosen_keyword_mask != 0 || p.linked_exile_number != 0
             || p.scepter_imprinted_card_number != 0 || p.anvil_imprinted_card_number != 0
-            || p.chosen_player >= 0
+            || p.chosen_player >= 0 || p.chosen_card_type_p1 != 0
             || p.once_per_turn_used || p.multiverse_free_cast_used || p.skip_next_untap || p.paired_with != 0)
         { return false; }
         if (p.tapped != a.tapped || p.entered_this_turn != a.entered_this_turn
@@ -13970,7 +13960,12 @@ inline thread_local std::vector<PendingSelfBounce> g_pending_self_bounces;
 // to its owner's hand"; Sea Creatures I4) -- recorded by FireOwnEtbTriggersBody, drained by DrainPendingEtbBounces
 // (defined with ReturnPermanentToOwnersHand) AFTER the legend rule in both worlds. `src_number` = the entrant's
 // m_number; `src` = its definition (the trigger resolves even if the legend rule removed it).
-struct PendingEtbBounce { int controller; int src_number; const CardDefinition* src; };
+// ASHEN RIDER (Wild Pair B4) shares the queue: `kind` kPendingEtbExile / kPendingDiesExile records its "when this
+// creature enters or dies, exile target permanent" (the exile erases a permanent, exactly the hazard the bounce has,
+// and the CR order puts both triggers on the stack after the event that caused them). Sharing the queue keeps every
+// boundary assertion (MainSetupForeignContext, the clean-boundary checks, PreserveSetupQueues) covering it for free.
+constexpr int kPendingEtbBounce = 0, kPendingEtbExile = 1, kPendingDiesExile = 2;
+struct PendingEtbBounce { int controller; int src_number; const CardDefinition* src; int kind = kPendingEtbBounce; };
 inline thread_local std::vector<PendingEtbBounce> g_pending_etb_bounces;
 
 // Marit Lage's Slumber clause 1: "Whenever Marit Lage's Slumber or another snow permanent you
@@ -14171,7 +14166,8 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
         || p.landfall_resolved_once || p.landfall_resolved_twice
         || (!mix_doom && p.AttacksThisTurn() != 0) || p.enduring_noncreature)     { return false; }
     if (p.chosen_color != -1 || p.garth_chosen_mask != 0 || p.chosen_keyword_mask != 0
-        || p.chosen_subtype_id != 0 || p.linked_exile_number != 0 || p.chosen_player >= 0) { return false; }
+        || p.chosen_subtype_id != 0 || p.linked_exile_number != 0 || p.chosen_player >= 0
+        || p.chosen_card_type_p1 != 0) { return false; }
     if (!static_cast<const std::string&>(p.copy_printed_name).empty()
         || !p.lens_imprinted_land.empty() || p.scepter_imprinted_card_number != 0
         || p.anvil_imprinted_card_number != 0) { return false; }
@@ -16851,6 +16847,7 @@ inline std::optional<Card> ScepterImprintedCard(const GameState& state, const Pe
     return std::nullopt;
 }
 
+inline int ChooseCardTypeProtection(GameState& state, int controller, const CardDefinition& src);   // Emissary (B4)
 inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered_index,
                                    const std::string& chosen_tutor, int etb_kx)
 {
@@ -16904,6 +16901,15 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     {
         g_pending_etb_bounces.push_back(
             PendingEtbBounce{ controller, state.battlefield[entered_index].card.m_number, def });
+    }
+    // ASHEN RIDER'S ENTER EXILE (Wild Pair B4, CardParams::etb_exile_target_permanent): RECORDED for the same two reasons
+    // (it erases a permanent while this cascade's callers hold slots; it goes on the stack after the event), drained
+    // by DrainPendingEtbBounces -> FireExileTargetPermanentTrigger in both worlds. Every entry route reaches this body
+    // (cast, a Wild Pair put, a Vial put). Param-gated -> byte-identical for every deck without it.
+    for (int k = 0; k < p.etb_exile_target_permanent; ++k)
+    {
+        g_pending_etb_bounces.push_back(
+            PendingEtbBounce{ controller, state.battlefield[entered_index].card.m_number, def, kPendingEtbExile });
     }
 
     // SAGA (CR 714.2a): record the enter so the first lore counter -- and therefore chapter I --
@@ -16978,6 +16984,25 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                               def->card.m_name.str() + " -- chose "
                               + ColorName(static_cast<Color>(pick)));
             }
+        }
+    }
+
+    // SERRA'S EMISSARY (Wild Pair B4, CardParams::etb_choose_card_type_protection): "As this creature enters, choose a
+    // card type." A REPLACEMENT (CR 614.12), locked here beside the colour choice on EVERY entry route (cast, Wild Pair
+    // put, Vial put) and SEARCHED on the per-event champion pin stream (ChooseCardTypeProtection: the folded engine
+    // menu, the provider's order, one ordinal per entry). TIMING (disclosed): on a CAST entry this body runs after the
+    // simultaneous Wild Pair trigger resolved, so for an instant the Emissary is on the battlefield unchosen -- inert
+    // for every list holding it (nothing Wild Pair fetches at total 14 targets or damages us / our creatures).
+    // Param-gated -> byte-identical for every deck without it.
+    if (p.etb_choose_card_type_protection && state.battlefield[entered_index].chosen_card_type_p1 == 0)
+    {
+        const int t = ChooseCardTypeProtection(state, controller, *def);
+        state.battlefield[entered_index].SetChosenCardType(t);
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "choose_card_type",
+                          def->card.m_name.str() + " -- chose " + CardTypeName(t)
+                          + ": you and your creatures have protection from " + CardTypeName(t) + " sources");
         }
     }
 
@@ -19774,6 +19799,21 @@ inline void OnCreatureDies(GameState& state, int dead_controller, const Card& de
     RefreshTypeStatics(state);   // Enchanted Evening / Opalescence (layer 4 / 7b; retypes only)
     RefreshReconfigureCreatures(state);   // reconfigure (Lizard Blades): a departed host frees its piece -- RefreshReconfigureCreatures
     FireCreatureDiesWatchers(state, dead_controller, dwatch);
+    // ASHEN RIDER'S DIES EXILE (Wild Pair B4, CardParams::dies_exile_target_permanent): RECORDED on the pending enter-trigger
+    // queue and resolved at the next drain (DrainPendingEtbBounces -> FireExileTargetPermanentTrigger) -- the trigger goes
+    // on the stack after the event that killed it finishes (a Phyrexian Dreadnought's sacrifice resolves completely
+    // first, CR 603.3), and the exile erases a permanent while the death sites hold slots. Its controller is the dead
+    // creature's controller (CR 603.3a, last known); the source's characteristics are the printed card's (its
+    // last-known information for every list holding it: nothing changes the Rider's colour or types).
+    if (dead_card.IsCreature() && state.deck_has_enter_dies_choice)
+    {
+        const CardDefinition* rd = CardDatabase::Instance().LookupCached(dead_card);
+        if (rd != nullptr)
+        {
+            for (int k = 0; k < rd->params.dies_exile_target_permanent; ++k)
+            { g_pending_etb_bounces.push_back(PendingEtbBounce{ dead_controller, dead_card.m_number, rd, kPendingDiesExile }); }
+        }
+    }
 
     std::vector<CardParams> reactions;
     // Other watchers still in play under the same controller: "another <subtype> you control dies".
@@ -25135,12 +25175,18 @@ inline bool CastTriggerTargetFoldKey(const GameState& state, const Permanent& p,
 }
 // Shared permanent targeting for the Ulamogs' colourless cast abilities and
 // the existing untap/pump cast trigger. Indestructible does not prevent targeting.
-inline bool CastTriggerPermanentTargetLegal(const GameState& state, int controller, const Permanent& target)
+// `source` (Wild Pair B4, Ashen Rider): the ability's SOURCE card (its last-known characteristics for a dies trigger);
+// when given, protection is enforced against it (PermanentProtectedFromSource(state, ...): a colour -- the Rider is
+// white AND black, so a pro-black Centaur is illegal --, protection from everything, and Serra's Emissary's protection
+// from a card type). nullptr = the previous rule exactly (the Ulamogs and Raggadragga pass none: byte-identical).
+inline bool CastTriggerPermanentTargetLegal(const GameState& state, int controller, const Permanent& target,
+                                            const Card* source = nullptr)
 {
     if (target.pay_sac_eaten || target.card.HasKeyword(Keyword::Shroud)
         || PermanentHasShroud(target,state)
         || (target.controller_index != controller && target.card.HasKeyword(Keyword::Hexproof)))
     { return false; }
+    if (source != nullptr) { return !PermanentProtectedFromSource(state, target, *source); }
     const CardDefinition* def = target.def_absent ? nullptr : CardDatabase::Instance().LookupCached(target.card);
     return !def || !def->params.protection_from_everything;
 }
@@ -25164,7 +25210,8 @@ inline bool CastTriggerTargetFixedPickLive(const GameState& state, bool untap_pu
 // mixes `tapped` and `entered_this_turn`), and refuses any temp bonus -- so "untap the tapped Sage" and "pump the
 // untapped Sage" are distinct options, as they must be.
 inline void CastTriggerTargetClasses(const GameState& state, int controller, bool destroy,
-                                     std::vector<std::vector<int>>& classes, bool untap_pump = false)
+                                     std::vector<std::vector<int>>& classes, bool untap_pump = false,
+                                     const Card* source = nullptr)
 {
     classes.clear();
     bool opponent_only = false;
@@ -25174,7 +25221,7 @@ inline void CastTriggerTargetClasses(const GameState& state, int controller, boo
         int legal_opp = 0;
         for (const Permanent& q : state.battlefield)
         {
-            if (q.controller_index != controller && CastTriggerPermanentTargetLegal(state,controller,q))
+            if (q.controller_index != controller && CastTriggerPermanentTargetLegal(state,controller,q,source))
             { ++legal_opp; }
         }
         opponent_only = legal_opp >= 2;
@@ -25188,14 +25235,14 @@ inline void CastTriggerTargetClasses(const GameState& state, int controller, boo
         for (const Permanent& q : state.battlefield)
         {
             if (q.controller_index == controller && (q.card.IsCreature() || q.is_animated)
-                && CastTriggerPermanentTargetLegal(state,controller,q)) { drop_opp = true; break; }
+                && CastTriggerPermanentTargetLegal(state,controller,q,source)) { drop_opp = true; break; }
         }
     }
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
         if (opponent_only && q.controller_index == controller) { continue; }
-        if (!CastTriggerPermanentTargetLegal(state,controller,q)) { continue; }
+        if (!CastTriggerPermanentTargetLegal(state,controller,q,source)) { continue; }
         if (untap_pump && !(q.card.IsCreature() || q.is_animated)) { continue; }
         if (drop_opp && q.controller_index != controller) { continue; }
         std::uint64_t k = 0;
@@ -25265,12 +25312,13 @@ inline std::vector<int> CastTriggerTargetOption(const std::vector<std::vector<in
 // THE SHARED CHOOSER. Returns the chosen permanents' m_numbers (n of them), or empty = the trigger is
 // removed (fewer than n legal targets). `src_name` / `destroy` word the human prompt.
 // `rank_override` >= -1: use it instead of the live pin (Raggadragga's per-instance digit, CastTargetTriggerRankFor); -2 = the pin.
+// `source` (Ashen Rider, B4): the ability's source card -- protection against it is enforced (CastTriggerPermanentTargetLegal).
 inline std::vector<int> ChooseCastTriggerTargets(const GameState& state, int controller, int n, bool destroy,
                                                  const std::string& src_name, bool untap_pump = false,
-                                                 int rank_override = -2)
+                                                 int rank_override = -2, const Card* source = nullptr)
 {
     std::vector<std::vector<int>> classes;
-    CastTriggerTargetClasses(state, controller, destroy, classes, untap_pump);
+    CastTriggerTargetClasses(state, controller, destroy, classes, untap_pump, source);
     std::size_t legal_n = 0;
     for (const auto& c : classes) { legal_n += c.size(); }
     if (n <= 0 || legal_n < static_cast<std::size_t>(n))
@@ -25364,7 +25412,7 @@ inline void ResolveUntapPumpTarget(GameState& state, int controller, const std::
 }
 inline int SweepOrphanedAuras(GameState& state);   // defined below
 inline void ResolveCastTriggerTargets(GameState& state, int controller, const std::string& src_name,
-                                      const std::vector<int>& numbers, bool destroy)
+                                      const std::vector<int>& numbers, bool destroy, const Card* source = nullptr)
 {
     GyShuffleBatch _gyb(state);   // simultaneous destroys: an Emrakul's graveyard shuffle waits for both
     for (int num : numbers)
@@ -25374,7 +25422,7 @@ inline void ResolveCastTriggerTargets(GameState& state, int controller, const st
         { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == num) { bi = i; break; } }
         if (bi < 0) { continue; }   // CR 608.2b: the target left -- skipped, the rest still happen
         Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
-        if (!CastTriggerPermanentTargetLegal(state,controller,q)) { continue; } // CR608.2b
+        if (!CastTriggerPermanentTargetLegal(state,controller,q,source)) { continue; } // CR608.2b
         const Card dead = q.card;
         const int  dead_ctrl = q.controller_index;
         const int  dead_owner = q.owner_index;
@@ -26101,7 +26149,8 @@ inline constexpr const char* kWildPairFailToFind  = "(search: find nothing, then
 // The no-greedy census hook for the Wild Pair deck's two searched resolution-time choices (TurnSolver.cpp
 // wildpaircensus, MTG_WILDPAIR_AXIS_STATS). kind 0 = a Wild Pair fetch whose pin list was EXHAUSTED (the fan under-
 // sized it), 1 = a Wild Pair fetch with NO list installed (a base plan's front: the fan's elided rank-0 variant, or a
-// frame the fan did not visit), 2 / 3 = the same two for a Dreadnought sacrifice set. Null = off (every build).
+// frame the fan did not visit), 2 / 3 = the same two for a Dreadnought sacrifice set, 4 / 5 for an Ashen Rider exile target and 6 / 7 for a Serra's
+// Emissary card type (B4). Null = off (every build).
 inline void (*g_wildpair_unpinned_hook)(const GameState&, int width, int kind) = nullptr;
 // The synthesized search spec for total X: any creature card, put onto the battlefield, "you may", then shuffle, with
 // tutor_exact_total_pt = X (TutorNumericFilterOk). One cached spec per total, so a provider reads a stable object; the
@@ -29732,6 +29781,7 @@ inline bool SacOutletEatHasValue(const GameState& state, int controller, const C
         if (pays && vp.dies_watch_includes_self) { return true; }
         if (vp.ltb_return_creatures > 0) { return true; }
         if (vp.ltb_self_creates_tokens > 0) { return true; }   // Thragtusk: its own leave makes a token
+        if (vp.dies_exile_target_permanent > 0) { return true; }   // Ashen Rider: its own death exiles (Wild Pair B4)
     }
     return false;
 }
@@ -45901,6 +45951,10 @@ inline bool TapTargetPumpTargetLegalFor(const GameState& s, const Permanent& q, 
                                         const CardDefinition& source, int source_number)
 {
     if (source.params.target_pump_excludes_self && q.card.m_number == source_number) { return false; }
+    // Serra's Emissary (Wild Pair B4): a creature protected from one of the SOURCE's card types is not a legal target
+    // (CR 702.16b) -- with Creature chosen, Rhonas (a creature) cannot pump our creatures; protection applies to our own
+    // sources too. One bool test for every deck without the Emissary.
+    if (CreatureProtectedFromSourceTypes(s, q, source.card.m_type_mask)) { return false; }
     if (source.params.tap_target_pump_targets_land)
     { return q.card.IsLand() && !LandHasShroud(q, s)
           && !(q.controller_index != controller && q.card.HasKeyword(Keyword::Hexproof)); }
@@ -46554,6 +46608,7 @@ inline bool TapFightOwnLegal(const GameState& s, const Permanent& q, int control
 {
     if (q.controller_index != controller || q.card.m_number == 0) { return false; }
     if (!TapTargetPumpTargetLegal(s, q, controller)) { return false; }
+    if (CreatureProtectedFromSourceTypes(s, q, src.card.m_type_mask)) { return false; }   // Serra's Emissary (B4)
     return src.params.tap_fight_requires_subtype.empty() || q.AnimatedAllTypes()
         || CardHasSubtype(q.card, src.params.tap_fight_requires_subtype);
 }
@@ -67384,7 +67439,7 @@ inline bool SacPowerDeathObservable(const GameState& s, int controller, const Pe
         if (const CardDefinition* vd = db.LookupCached(v.card))
         {
             const CardParams& vp = vd->params;
-            if (vp.dies_exile_target_permanent > 0) { return true; }   // Ashen Rider (its trigger is batch B4)
+            if (vp.dies_exile_target_permanent > 0) { return true; }   // Ashen Rider (B4: FireExileTargetPermanentTrigger)
             if ((vp.persist && MinusCountersOn(v) == 0) || (vp.undying && PlusCountersOn(v) == 0)
                 || vp.ltb_self_creates_tokens > 0 || vp.ltb_return_creatures > 0) { return true; }
             if (vp.echo_cost.has_value() || vp.cumulative_upkeep_cost.has_value()) { return true; }
@@ -71138,26 +71193,141 @@ inline void FireBounceTriggerInstance(GameState& state, int controller, const Ca
 // safety nets). A record resolves when its source is on the battlefield or -- removed by the legend rule -- in its
 // controller's graveyard (it triggered on entering, CR 603.6a); any other record is stale (a projection that never
 // drained) and is dropped. One instance per source per drain (a duplicate record is dropped).
+// ASHEN RIDER (Wild Pair B4): an exile record resolves through FireExileTargetPermanentTrigger. Its liveness also
+// accepts the source in EXILE (another Rider's exile may have taken it: the trigger still resolves, CR 113.7a -- it
+// exists independently of its source) and in ANY player's graveyard (a dies record of a stolen creature), and one
+// instance per (source, kind) per drain. ONE pass, as before: neither an exile nor a bounce makes a new record (no
+// entry, no death), so nothing is left behind. Queue order = trigger order (both worlds record in the same order).
+inline void FireExileTargetPermanentTrigger(GameState& state, int controller, const CardDefinition& src, bool dies);
 inline void DrainPendingEtbBounces(GameState& state)
 {
     if (g_pending_etb_bounces.empty()) { return; }
-    std::vector<PendingEtbBounce> pend;
-    pend.swap(g_pending_etb_bounces);
-    std::vector<int> done;
-    for (const PendingEtbBounce& b : pend)
     {
-        if (b.src == nullptr || std::find(done.begin(), done.end(), b.src_number) != done.end()) { continue; }
-        bool live = false;
-        for (const Permanent& q : state.battlefield) { if (q.card.m_number == b.src_number) { live = true; break; } }
-        if (!live && b.controller >= 0 && b.controller < static_cast<int>(state.players.size()))
+        std::vector<PendingEtbBounce> pend;
+        pend.swap(g_pending_etb_bounces);
+        std::vector<std::pair<int, int>> done;   // (src_number, kind)
+        for (const PendingEtbBounce& b : pend)
         {
-            for (const Card& c : state.players[static_cast<std::size_t>(b.controller)].graveyard)
-            { if (c.m_number == b.src_number) { live = true; break; } }
+            if (b.src == nullptr
+                || std::find(done.begin(), done.end(), std::make_pair(b.src_number, b.kind)) != done.end()) { continue; }
+            bool live = false;
+            for (const Permanent& q : state.battlefield) { if (q.card.m_number == b.src_number) { live = true; break; } }
+            for (std::size_t pl = 0; !live && pl < state.players.size(); ++pl)
+            {
+                if (b.kind == kPendingEtbBounce && static_cast<int>(pl) != b.controller) { continue; }
+                for (const Card& c : state.players[pl].graveyard) { if (c.m_number == b.src_number) { live = true; break; } }
+            }
+            if (!live && b.kind != kPendingEtbBounce)
+            { for (const Card& c : state.exile) { if (c.m_number == b.src_number) { live = true; break; } } }
+            if (!live) { continue; }
+            done.emplace_back(b.src_number, b.kind);
+            if (b.kind == kPendingEtbBounce) { FireBounceTriggerInstance(state, b.controller, *b.src, "enters"); }
+            else { FireExileTargetPermanentTrigger(state, b.controller, *b.src, b.kind == kPendingDiesExile); }
         }
-        if (!live) { continue; }
-        done.push_back(b.src_number);
-        FireBounceTriggerInstance(state, b.controller, *b.src, "enters");
     }
+}
+
+// ==== ASHEN RIDER -- "When this creature enters or dies, exile target permanent." (Wild Pair B4, 2026-12-25) ==========
+// CardParams::etb_exile_target_permanent / dies_exile_target_permanent. ONE trigger instance, chosen and resolved (both
+// worlds; called only from DrainPendingEtbBounces, where no battlefield slot is held).
+//   * LEGAL SET (CR 115.1, 603.3d -- MANDATORY): every permanent on the battlefield, EITHER side, lands included, the
+//     Rider itself on its enter trigger (no "another"), that this source may target: shroud (Sterling Grove's grant on
+//     our other enchantments), the opponent's hexproof, and PROTECTION against the source -- a colour (the Rider is
+//     white and black: Hunted Horror's pro-black Centaurs are illegal), protection from everything, and Serra's
+//     Emissary's protection from a card type (the Rider is a creature; on the dies trigger by its last-known
+//     information, CR 113.7a / 603.10a). The shared cast-trigger targeting (CastTriggerPermanentTargetLegal with a
+//     `source`). No legal target -> the trigger is removed (603.3d; ChooseCastTriggerTargets says so in the log).
+//   * BRANCHING: the legal set is identity-folded (CastTriggerTargetFoldKey -- two identical untapped Forests are one
+//     option, sound) and the provider ORDERS the class representatives (DecisionProvider::CastTriggerTargetOrder: the
+//     opponent's permanents first). ORDER ONLY -- restricting the Rider to opponent targets would be a lossy prune
+//     (exiling our own permanent can be right in principle) and is NOT done (a USER decision if ever wanted).
+//   * SEARCH: WHICH class is the per-event CHAMPION PIN STREAM's ordinal (Plan::champion_pins, the Wanderwine Prophets /
+//     Phyrexian Dreadnought stream, ConsumeSacPowerPin): one ordinal per trigger instance in resolution order, k >= 0 =
+//     the k-th option (clamped), -2 (the stream's "decline" code) = option 0. The stream is per EVENT and independent of
+//     the entry route, so a Rider that is CAST, PUT by Wild Pair (whose put passes no etb_pin) or SACRIFICED to a
+//     Dreadnought is searched alike; the champion axis (TurnSolver AppendSubdecisionAxes) counts these events. Unpinned
+//     (-1: a base plan, whose front IS the fan's rank-0 variant, or a frame beyond the horizon) = option 0, the
+//     provider's front. The MTG_WILDPAIR_AXIS_STATS census counts kinds 4 (exhausted list, must be 0) / 5 (unlisted).
+//   * HUMAN PLAY: the board-click `target` decision over the FULL legal set (g_play_loyalty_chooser inside
+//     ChooseCastTriggerTargets), preselected to the engine's option; a forced pick is not prompted.
+//   * RESOLUTION re-checks the target (CR 608.2b) and exiles it: a token or an opponent spawn ceases to exist, a card
+//     goes to exile, leaves-the-battlefield triggers fire (ResolveCastTriggerTargets' exile branch).
+// TIMING (disclosed): the enter trigger's target is chosen at the drain, after the entering event finished -- after a
+// simultaneous Wild Pair trigger has resolved -- so the set can include the creature Wild Pair fetched (strictly, the
+// target is chosen as the trigger is put on the stack, before Wild Pair resolves). That only ADDS options (our own
+// just-fetched creature) and loses none, since nothing leaves the battlefield in between in this list.
+inline void FireExileTargetPermanentTrigger(GameState& state, int controller, const CardDefinition& src, bool dies)
+{
+    const std::string name = src.card.m_name.str();
+    bool exhausted = false;
+    const int pin = ConsumeSacPowerPin(exhausted);
+    if (pin == -1 && g_wildpair_unpinned_hook != nullptr && g_play_loyalty_chooser == nullptr)
+    { g_wildpair_unpinned_hook(state, static_cast<int>(state.battlefield.size()), exhausted ? 4 : 5); }
+    const int rank = pin >= 0 ? pin : 0;
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "trigger",
+                      name + (dies ? " died" : " entered") + " -- exile target permanent");
+    }
+    const std::vector<int> nums = ChooseCastTriggerTargets(state, controller, 1, /*destroy=*/false, name,
+                                                           /*untap_pump=*/false, rank, &src.card);
+    if (nums.empty()) { return; }   // no legal target: removed (CR 603.3d)
+    ResolveCastTriggerTargets(state, controller, name, nums, /*destroy=*/false, &src.card);
+}
+
+// ==== SERRA'S EMISSARY -- "As this creature enters, choose a card type." (Wild Pair B4, 2026-12-25) ==================
+// The menu the SEARCH branches over (core/TypeProtection.h): every card type some source in the game can observe (a
+// modelled protection reader sees it), then ONE representative of all the unobserved types (a sound identity fold --
+// nothing reads them, so they play identically), then the provider's ORDER and its justified sound drops
+// (DecisionProvider::CardTypeProtectionOrder; WildPairProvider drops the inert representative under Land). A provider
+// result that adds a type or empties the menu is ignored.
+inline std::vector<int> CardTypeProtectionMenu(const GameState& state, int controller)
+{
+    int inert = -1;
+    std::vector<int> menu = TypeProtectionEngineMenu(state, controller, &inert);
+    if (menu.size() > 1)
+    {
+        std::vector<int> ordered = menu;
+        ResolveProvider(state).CardTypeProtectionOrder(state, controller, inert, ordered);
+        bool ok = !ordered.empty();
+        for (int t : ordered) { ok = ok && std::find(menu.begin(), menu.end(), t) != menu.end(); }
+        if (ok) { menu.swap(ordered); }
+    }
+    return menu;
+}
+// THE CHOICE, both worlds (FireOwnEtbTriggersBody). SEARCHED on the per-event champion pin stream (ConsumeSacPowerPin --
+// the stream Ashen Rider's exile and Phyrexian Dreadnought's sacrifice set ride, independent of the entry route, so a
+// Wild Pair PUT, whose put passes no etb_pin, is searched exactly like a cast): k >= 0 = menu[k] (clamped), -2 (the
+// stream's decline code) = menu[0], -1 unpinned = menu[0], the provider's front (census kinds 6 exhausted / 7 unlisted,
+// MTG_WILDPAIR_AXIS_STATS). HUMAN PLAY: the `choose_card_type` decision over all nine types (g_play_card_type_chooser),
+// preselected to the engine's pick.
+inline int ChooseCardTypeProtection(GameState& state, int controller, const CardDefinition& src)
+{
+    const std::vector<int> menu = CardTypeProtectionMenu(state, controller);
+    bool exhausted = false;
+    const int pin = ConsumeSacPowerPin(exhausted);
+    if (pin == -1 && g_wildpair_unpinned_hook != nullptr && g_play_card_type_chooser == nullptr)
+    { g_wildpair_unpinned_hook(state, static_cast<int>(menu.size()), exhausted ? 6 : 7); }
+    const int r = std::clamp(pin >= 0 ? pin : 0, 0, static_cast<int>(menu.size()) - 1);
+    int pick = menu.empty() ? static_cast<int>(CardType::Land) : menu[static_cast<std::size_t>(r)];
+    if (g_play_card_type_chooser && !g_tap_speculating)
+    {
+        // Alphabetical, the rulings' list: artifact, battle, creature, enchantment, instant, kindred, land,
+        // planeswalker, sorcery.
+        static const CardType kOrder[kCardTypeCount] = { CardType::Artifact, CardType::Battle, CardType::Creature,
+            CardType::Enchantment, CardType::Instant, CardType::Kindred, CardType::Land, CardType::Planeswalker,
+            CardType::Sorcery };
+        std::vector<std::string> names;
+        int dflt = 0;
+        for (int i = 0; i < kCardTypeCount; ++i)
+        {
+            names.push_back(CardTypeName(static_cast<int>(kOrder[i])));
+            if (static_cast<int>(kOrder[i]) == pick) { dflt = i; }
+        }
+        const int got = (*g_play_card_type_chooser)(state, controller, src.card.m_name.str(), names, dflt);
+        if (got >= 0 && got < kCardTypeCount) { pick = static_cast<int>(kOrder[got]); }
+    }
+    return pick;
 }
 
 inline bool FreeCastHasLegalTargets(const GameState& s, int controller, const CardDefinition& d)
@@ -71890,6 +72060,7 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
     if (p.return_at_end_step) { k += "|ret"; }   // Ilharg put body: returns to hand at end step (gated)
     if (p.enduring_noncreature) { k += "|encr"; }   // Enduring Innocence's noncreature return (gated)
     if (p.chosen_player >= 0) { k += "|cp"; add(p.chosen_player); }   // Stuffy Doll's chosen player (gated)
+    if (p.chosen_card_type_p1 != 0) { k += "|ct"; add(p.chosen_card_type_p1); }   // Serra's Emissary's type (gated)
     if (p.temp_vigilance) { k += "|vig"; }   // End-Raze Forerunners' until-EOT vigilance (gated)
     if (p.temp_attack_despite_defender) { k += "|adf"; }   // Assault Formation's until-EOT grant (gated)
     add(p.damage); add(p.temp_power_bonus); add(p.temp_tough_bonus); add(0);

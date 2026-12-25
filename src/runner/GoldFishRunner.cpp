@@ -760,7 +760,9 @@ bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck, bool library
 //        lock out all lands and the turns where the opponent can play a land would still not be free.") --
 //        etb_destroy_artifact_enchantment_land (Acidic Slime), sac_outlet_destroy_nonbasic_land (Fulminator Mage),
 //        saga_ch3_gain_control_opp_permanent (Kiora Bests the Sea God ch. III), cast_trigger_destroy_target_permanents
-//        (Ulamog's cast trigger). The lock test itself is unchanged: a turn the opponent ends with a land is never free.
+//        (Ulamog's cast trigger), etb_exile_target_permanent / dies_exile_target_permanent (Ashen Rider's enter / dies
+//        exile -- Wild Pair B4: "exile target permanent" removes a land just as Ulamog's destroy does).
+//        The lock test itself is unchanged: a turn the opponent ends with a land is never free.
 //        (White Orchid Phantom stays OUT for its own reason above: the opponent's land count never falls.)
 // MAIN, plus the SIDEBOARD only when a main-deck wish can fetch from it (DeckWishesFromSideboard): an unreachable
 // sideboard card never resolves (Vampires holds Worldfire in a wishless sideboard). A deck this misses still
@@ -784,7 +786,8 @@ bool GoldFishRunner::DeckMayLockOpponent(const Decklist& deck)
             if (p.exile_all_permanents_hands_graveyards || p.annihilator > 0
                 || (sire_in && p.endstep_each_player_discards_hand)
                 || p.etb_destroy_artifact_enchantment_land || p.sac_outlet_destroy_nonbasic_land
-                || p.saga_ch3_gain_control_opp_permanent || p.cast_trigger_destroy_target_permanents > 0)
+                || p.saga_ch3_gain_control_opp_permanent || p.cast_trigger_destroy_target_permanents > 0
+                || p.etb_exile_target_permanent > 0 || p.dies_exile_target_permanent > 0)   // Ashen Rider (B4)
             { return true; }
         }
         return false;
@@ -1597,6 +1600,31 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
             {
                 const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
                 if (d && d->params.etb_sacrifice_unless_sac_total_power > 0) { return true; }
+            }
+        }
+        return false;
+    }();
+    // WILD PAIR B4: Ashen Rider's enter / dies exile and Serra's Emissary's card-type choice (the champion-stream events),
+    // and the Emissary's protection (the type-protection walk) -- mainboard + sideboard (a wish can fetch either).
+    state.deck_has_enter_dies_choice = [&deck]{
+        for (const std::vector<Card>* zone : { &deck.mainboard, &deck.sideboard })
+        {
+            for (const Card& c : *zone)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (d && (d->params.etb_exile_target_permanent > 0 || d->params.dies_exile_target_permanent > 0
+                          || d->params.etb_choose_card_type_protection)) { return true; }
+            }
+        }
+        return false;
+    }();
+    state.deck_has_type_protection = [&deck]{
+        for (const std::vector<Card>* zone : { &deck.mainboard, &deck.sideboard })
+        {
+            for (const Card& c : *zone)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (d && d->params.etb_choose_card_type_protection) { return true; }
             }
         }
         return false;
@@ -2827,6 +2855,8 @@ void GoldFishRunner::StampReachableOpponentRules(GameState& state, const Decklis
     state.deck_has_damage_replacement = state.deck_has_damage_replacement || rules.deck_has_damage_replacement;
     state.deck_has_wild_pair = state.deck_has_wild_pair || rules.deck_has_wild_pair;
     state.deck_has_sac_power_etb = state.deck_has_sac_power_etb || rules.deck_has_sac_power_etb;
+    state.deck_has_enter_dies_choice = state.deck_has_enter_dies_choice || rules.deck_has_enter_dies_choice;
+    state.deck_has_type_protection = state.deck_has_type_protection || rules.deck_has_type_protection;
     state.deck_has_deeproot_pilgrimage = state.deck_has_deeproot_pilgrimage || rules.deck_has_deeproot_pilgrimage;
     state.deck_has_demon_triggers = state.deck_has_demon_triggers || rules.deck_has_demon_triggers;
     state.deck_has_devotion_creature = state.deck_has_devotion_creature || rules.deck_has_devotion_creature;
