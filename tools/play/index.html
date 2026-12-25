@@ -2626,7 +2626,7 @@ function legendKeepLabel(o){
   if (Array.isArray(o.attached) && o.attached.length) bits.push('with '+o.attached.join(', '));
   return bits.join(' · ');
 }
-const SUBDECISIONS = ['scry','reorder','surveil','exile_reorder','target','vial_charge','bounce','sacrifice','legend_keep','dig','discard','dredge','divide','expressive_iteration','retrace_discard','replicate','mulligan','bottom','dragon','lightpaws','firebreathe','storage_hold','lackey_put','free_cast','demonstrate','echo','land_entry','tutor_etb','sac_tutor','revive','rummage','attach_host','flicker','champion','face_up','treasurify','jitte','choose_color','choose_creature_type','choose_abilities','creature_type','attack_mode','lifegain_counters','madness','x_value','gy_return_one','eot_put','duel_block','duel_wave','duel_fov','duel_fov_second','duel_fov_pitch','duel_devil','duel_fetch_crack','duel_sweep','duel_window','duel_answer','duel_owner_choice','duel_annihilator'];
+const SUBDECISIONS = ['scry','reorder','surveil','exile_reorder','target','vial_charge','bounce','sacrifice','legend_keep','dig','discard','dredge','divide','expressive_iteration','retrace_discard','replicate','mulligan','bottom','dragon','lightpaws','firebreathe','storage_hold','lackey_put','free_cast','demonstrate','echo','land_entry','tutor_etb','sac_tutor','revive','rummage','attach_host','flicker','champion','face_up','treasurify','jitte','choose_color','choose_creature_type','choose_abilities','creature_type','attack_mode','lifegain_counters','madness','x_value','gy_return_one','eot_put','duel_block','duel_wave','duel_fov','duel_fov_second','duel_fov_pitch','duel_devil','duel_fetch_crack','duel_sweep','duel_window','duel_answer','duel_owner_choice','duel_annihilator','duel_priority','duel_tax_pay','duel_follow_up','duel_res_choice'];
 // The plan the engine flagged as a go-off, or null.
 //
 // TWO STRENGTHS, and the button says which (USER 2026-09-10: *"we require a much more aggressive,
@@ -4968,7 +4968,7 @@ function renderDecisionPanel(d, dec){
                   : dec==='choose_creature_type' ? chooseCreatureTypePanelHtml(d)
                   : dec==='choose_abilities' ? chooseAbilitiesPanelHtml(d)
                   : dec==='creature_type' ? creatureTypePanelHtml(d)
-                  : dec.indexOf('duel_')===0 ? duelPanelHtml(d)   // DUEL: a bottom prompt, the board stays visible
+                  : isDuelDecision(dec) ? duelPanelHtml(d)   // DUEL: a bottom prompt, the board stays visible
                   : promptPanelHtml(d, dec);   // divide + target/bounce/vial are bottom board prompts
   wireDecisionPanel(d, dec);
   // Pre-game keep/bottom decisions consult the deck's MULLIGAN TABLE, but its parse is expensive, so it
@@ -6397,7 +6397,7 @@ function wireDecisionPanel(d, dec){
     panel.querySelectorAll('button[data-le]').forEach(b=>b.onclick=()=>commitLandEntry(d, +b.dataset.le));
   else if (dec==='mulligan')
     panel.querySelectorAll('button[data-mull]').forEach(b=>b.onclick=()=>commitMulligan(d, +b.dataset.mull));
-  else if (dec.indexOf('duel_')===0) wireDuelPanel(d);
+  else if (isDuelDecision(dec)) wireDuelPanel(d);
   else if (dec==='bottom'){
     panel.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>toggleBottom(d, +b.dataset.opt));
     const ai=panel.querySelector('#bottomai'); if (ai) ai.onclick=()=>followAiBottom(d);
@@ -7044,7 +7044,27 @@ const DUEL_TITLES = { duel_block:'Declare blockers', duel_wave:'Parallax Wave �
   duel_fov:'Force of Vigor', duel_fov_second:'Force of Vigor — second target', duel_fov_pitch:'Force of Vigor — pitch a green card',
   duel_devil:'Vexing Devil', duel_fetch_crack:'Crack your fetchland?', duel_sweep:'Wave + Opalescence sweep',
   duel_window:'Response window', duel_answer:'Answer the response',
-  duel_owner_choice:'Resolve your spell', duel_annihilator:'Annihilator — sacrifice' };
+  duel_owner_choice:'Resolve your spell', duel_annihilator:'Annihilator — sacrifice',
+  // W3-R9: the response exchange (duel-control-response-architecture.md section 10).
+  duel_priority:'Priority — respond?', duel_tax_pay:'Pay the tax?', duel_follow_up:'Your spell resolved — follow-up',
+  duel_res_choice:'Choose as it resolves' };
+// W3-R9: a duel ask with the shared duel panel shape. Every engine duel_* type, plus the opponent's choices in a
+// resolution that W3-MODAL emits without the prefix (fof_separate, opp_choice_pick): routed here too so they render.
+function isDuelDecision(t){ return typeof t==='string' && (t.indexOf('duel_')===0 || t==='fof_separate' || t==='opp_choice_pick'); }
+// W3-R9: THE STACK of a duel_priority frame (top first: { ord, mine, name, num, target }) as a panel block. A counter's
+// target is named from the same list (a target that already left the stack shows as "a spell no longer on the stack").
+function duelStackHtml(d){
+  const st=Array.isArray(d.stack)?d.stack:[];
+  if (!st.length) return '';
+  const byOrd={}; st.forEach(o=>{ byOrd[o.ord]=o; });
+  let h=`<div class="duelstack"><b>Stack</b> <small>(top first${d.level!=null?` · ${+d.level} response${+d.level===1?'':'s'} so far`:''})</small><ol style="margin:4px 0 0 18px;padding:0">`;
+  st.forEach((o,i)=>{
+    const who=o.mine?'yours':'opponent\'s';
+    const tgt=(o.target!=null && +o.target>=0) ? (byOrd[o.target] ? ` → <i>${esc(byOrd[o.target].name||('#'+o.target))}</i>` : ' → <i>a spell no longer on the stack</i>') : '';
+    h+=`<li class="duelatk" data-cards="${+o.num||0}"${i===0?' style="font-weight:600"':''}>${esc(o.name||('#'+o.ord))} <small>(${who})</small>${tgt}</li>`;
+  });
+  return h+`</ol></div>`;
+}
 function duelNameOf(num, side){
   const d=S.decision||{}; const du=d.duel||{};
   const pools = side==='me' ? [(d.me||{}).battlefield] : side==='opp' ? [((du.opp)||{}).battlefield]
@@ -7070,7 +7090,9 @@ function duelPanelHtml(d){
   if (d.type==='duel_devil') facts.push(`Damage if you take it: <b>${+d.amount||0}</b> (you are at ${d.life!=null?+d.life:'?'})`);
   if (d.type==='duel_sweep') facts.push(d.own_end?'Your end step':'The opponent\'s end step');
   if (d.type==='duel_fetch_crack' && d.fetch!=null){ const fn=duelNameOf(d.fetch,'me'); if (fn) facts.push(`Fetchland: <b>${esc(fn)}</b>`); }
+  if (d.choice) facts.push(`Deciding: <b>${esc(d.choice)}</b>`);   // W3-R9: a resolution choice (tax, pile, ...)
   if (facts.length) h+=`<div class="duelfacts">${facts.join('<br>')}</div>`;
+  h+=duelStackHtml(d);   // W3-R9: the exchange's stack (duel_priority and its choice prompts)
   h+=`<div class="pbtns duelopts" style="margin-top:8px;flex-wrap:wrap">`;
   for (const o of opts){
     h+=`<button class="${o.index===0?'ghost':'primary'}" data-duelopt="${o.index}" data-cards="${(o.cards||[]).map(n=>+n).join(' ')}">${esc(o.label)}</button>`;
@@ -7456,6 +7478,38 @@ function queueOptStore(){ try { return JSON.parse(localStorage.getItem('mdt_queu
 function queueOptEnabled(k){ const s=queueOptStore(); return (k in s) ? !!s[k] : !!QUEUE_OPT_DEFAULT[k]; }
 function setQueueOpt(k, on){ const s=queueOptStore(); s[k]=!!on; try { localStorage.setItem('mdt_queue', JSON.stringify(s)); } catch(e){} }
 function clueFuseEnabled(){ return queueOptEnabled('clue_fuse'); }
+// ---- W3-R9: DUEL PRIORITY STOPS (localStorage `mdt_duel_stops`) ----------------------------------------------
+// Which duel_priority points STOP for the human (show the prompt) vs pass for it (an auto-pass is the human's Pass:
+// option 0 on the --choices stream, so a recorded game replays the same whichever way these were set). Defaults =
+// duel-stack-priority.md Q2's recommendation (the default while the USER has not answered it): stop when the opponent
+// puts a spell or ability on the stack, at the opponent's declare attackers / blockers and end step; pass at its
+// beginning of combat and draw step; and after your OWN action pass priority rather than hold it (the "hold priority"
+// modifier stacks a second action of yours before the opponent can respond, CR 117.3c).
+const DUEL_STOPS = {
+  stop_opp_object:      ['The opponent puts a spell or ability on the stack (or it is on top)', true],
+  stop_after_attackers: ["The opponent's declare-attackers step", true],
+  stop_after_blockers:  ["The opponent's declare-blockers step", true],
+  stop_end_step:        ["The opponent's end step", true],
+  stop_begin_combat:    ["The opponent's beginning of combat", false],
+  stop_draw_step:       ["The opponent's draw step", false],
+  hold_priority:        ['Hold priority after your own action (stack another one before the opponent responds)', false],
+};
+function duelStopStore(){ try { return JSON.parse(localStorage.getItem('mdt_duel_stops')||'{}'); } catch(e){ return {}; } }
+function duelStopOn(k){ const s=duelStopStore(); return (k in s) ? !!s[k] : !!(DUEL_STOPS[k]||[])[1]; }
+function setDuelStop(k, on){ const s=duelStopStore(); s[k]=!!on; try { localStorage.setItem('mdt_duel_stops', JSON.stringify(s)); } catch(e){} }
+// Pass a duel_priority frame for the human? Keyed on the stack's TOP object (frame `stack`, top first): an opponent's
+// object -> its stop; the human's own (it just acted and holds priority) -> hold_priority; an empty stack (a step
+// window's root) -> the step's stop. Any other window with an empty stack stops (never guessed away).
+function duelPriorityAutoPass(d){
+  if (!d || d.type!=='duel_priority') return false;
+  const st=Array.isArray(d.stack)?d.stack:[];
+  const top=st[0];
+  if (top) return !duelStopOn(top.mine ? 'hold_priority' : 'stop_opp_object');
+  const key = d.window==='after-attackers' ? 'stop_after_attackers' : d.window==='after-blockers' ? 'stop_after_blockers'
+            : d.window==='end-step' ? 'stop_end_step' : d.window==='begin-combat' ? 'stop_begin_combat'
+            : d.window==='draw-step' ? 'stop_draw_step' : null;
+  return key ? !duelStopOn(key) : false;
+}
 function toggleOptMenu(){ const m=$('optmenu'); if (m.style.display==='block'){ m.style.display='none'; return; } renderOptMenu(); m.style.display='block'; }
 function renderOptMenu(){
   const m=$('optmenu');
@@ -7473,8 +7527,15 @@ function renderOptMenu(){
     h+=`<label class="optrow"><input type="checkbox" data-q="${k}" ${queueOptEnabled(k)?'checked':''}/>`+
        `<span>${QUEUE_OPTS[k][0]}<br/><small style="opacity:.7">${QUEUE_OPTS[k][1]}</small></span></label>`;
   });
+  // W3-R9: duel priority stops (a duel game only reads them; goldfish never asks duel_priority).
+  h+=`<h3 style="margin-top:16px">Duel priority stops</h3>`+
+     `<div class="sub">Checked = stop and ask me when I get priority there. Unchecked = pass for me (logged as an auto-pass). You are never asked when passing is your only legal action.</div>`;
+  Object.keys(DUEL_STOPS).forEach(k=>{
+    h+=`<label class="optrow"><input type="checkbox" data-ds="${k}" ${duelStopOn(k)?'checked':''}/><span>${esc(DUEL_STOPS[k][0])}</span></label>`;
+  });
   h+=`<div class="pbtns" style="margin-top:12px"><span class="spacer"></span><button id="optclose" class="ghost">Close</button></div>`;
   m.innerHTML=h;
+  m.querySelectorAll('input[data-ds]').forEach(cb=>cb.onchange=()=>setDuelStop(cb.dataset.ds, cb.checked));
   m.querySelectorAll('input[data-t]').forEach(cb=>cb.onchange=()=>setSurface(cb.dataset.t, cb.checked));
   // Re-render the board on change: the ⟳ badge and the click behaviour both read this pref, so an
   // un-rendered board would keep offering the old gesture until something else happened to redraw.
@@ -7493,6 +7554,14 @@ function landEntryLabel(d, v){
 // exactly like the user instantly clicking the AI default, so the checkpoint/steps stay 1:1.
 function autoResolveDecision(dec){
   if (!dec) return false;
+  // W3-R9: DUEL PRIORITY STOPS (duel-stack-priority.md Q2, its default while unanswered): a duel_priority frame at a
+  // point whose stop is OFF is passed for the human -- exactly the human clicking Pass (option 0) -- and logged as such,
+  // so nothing happens silently. The engine never asks a node whose only legal action is pass at all.
+  if (dec.type==='duel_priority' && duelPriorityAutoPass(dec)){
+    dec._autoStep = true;
+    pushChoice(dec, 0, `Priority (${dec.window||'duel'}): pass · auto (stop off)`);
+    return true;
+  }
   // A ONE-option attach-host dialog is not a choice (USER 2026-08-27, kitty s31 T5: "That
   // shouldn't exist") -- auto-take the AI's pick silently, whatever the surfacing toggles say.
   // The answer still rides the positional --choices stream, so replays of recorded games (which

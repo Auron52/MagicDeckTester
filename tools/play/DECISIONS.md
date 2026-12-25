@@ -840,6 +840,46 @@ zeroed either way, so no `#FREE` variant ever reaches the plan menu in human pla
 still uses the plan-variant path (the chooser is null there, and nulled by `RevealLogPause` in every
 rollout), so ground truth is unaffected.
 
+### Duel: the response exchange (W3-R9, 2026-12-25)
+
+The duel's response exchange (`src/duel/DuelExchange.h`; `docs/design/duel-control-response-architecture.md`
+sections 3 and 10) is UNCAPPED for every side: a counter war, a re-response after a resolution (CR 117.3b) and a second
+act stacked on your own (117.3c) are all reachable, and EVERY node where the human decides is a prompt
+(`exch::AskHumanAt`, called from `GenericWindowY`). These are DUEL asks (`HumanAsk`, the `duel_*` route:
+`tools/play/duel.js` DUEL_TYPES, `index.html` SUBDECISIONS + DUEL_TITLES + the duel panel), not goldfish choosers.
+
+| type | when | options | extra keys |
+|---|---|---|---|
+| `duel_priority` | the human holds priority in an exchange and has at least one legal action (it replaces `duel_window` -- the responder's first act -- and the exchange's `duel_answer`) | 0 `Pass`, then each act of the human's UNPRUNED menu (`MenuCtx::human` / `ExchangeCtx::human`), labelled with its target object ("Counterspell -> Dismiss") | `window`, `level` (acts so far), `stack` (top first: `ord`, `mine`, `name`, `num`, `target` = the countered object's `ord`), `spell` / `spell_num` (the window's object) |
+| `duel_tax_pay` | a tax counter ("unless its controller pays {N}") resolves against the human's object and the human can pay | 0 `do not pay`, 1 `pay {N}` | as above + `choice` ("tax {N}") |
+| `duel_follow_up` | an object of the human's resolved and puts a follow-up on the stack (a Chain Lightning copy-back; Gearhulk's trigger target / free recast and Snapcaster's graveyard target when R7 lands) | 0 `decline` (a "may"), then each follow-up | as above |
+| `duel_res_choice` | any other resolution choice the human makes (`ResChoice` without its own `ask_type`) | candidate 0 = the provider's default, then the rest | as above + `choice` |
+| a `ResChoice::ask_type` | a resolution choice whose builder names its prompt (`fof_separate`, `fof_pile`, ...) | the builder's candidates | as above + `choice` |
+
+**The payment after a pass.** In the search the tax payment and a copy-back are FLATTENED into the pass that leads to
+them (the W3-R3 rule, which keeps the one-level window's tie order). A human sees the rules' order instead: the
+`duel_priority` prompt lists only Pass and the acts; after Pass, the payment (`duel_tax_pay`) or the follow-up
+(`duel_follow_up`) is its own prompt. The answer is mapped back to the search's numbering, so the engine applies the
+same line either way.
+
+**The frame's state.** A human RESPONDER's prompt carries the active side's live state (the frame shows the window's
+board, the human's own permanents relabelled), as `duel_window` did. A human ACTIVE side's prompt carries none, so it
+crosses the two-process split as an Ask without `active` (`RemoteHuman`), as `duel_answer` did.
+
+**Auto-pass and stops (viewer).** The engine never asks a node whose only legal action is Pass. On top of that the
+viewer passes a `duel_priority` frame for the human at a point whose STOP is off (Options menu, "Duel priority stops";
+localStorage `mdt_duel_stops`). The defaults are `duel-stack-priority.md` Q2's recommendation, its default while the
+USER has not answered: stop when the opponent's spell or ability is on top of the stack, at the opponent's declare
+attackers / declare blockers / end step; pass at its beginning of combat and draw step; and after the human's OWN act,
+pass rather than hold priority (the "hold priority" stop stacks a second act). An auto-pass is option 0 on the
+`--choices` stream and is logged ("pass · auto (stop off)"), so a recorded game replays the same whichever way the stops
+were set.
+
+**Still a cap-2 shape (named deferrals):** the Force of Vigor counter step (`FovCounterStep`, R5-FOV) keeps asking the
+human active side `duel_answer` (one answer; its real application plays one); the active side's after-blockers put
+(`ActiveAfterBlockersPut`) is not offered to a human active side (a stated gap: no prompt, the engine does not take it
+for the human either).
+
 ## Surfacing options (viewer "⚙ Options" menu)
 
 The engine **always emits** every decision it can (the chooser is installed unconditionally in
@@ -880,19 +920,11 @@ fully wired (all four sites) regardless of the menu default.
   follow-up.
 - **Cascade / Retrace SEARCH target** — which card the flip casts. Heuristic-picked today;
   build a type only when a deck needs it.
-- **Duel exchange nodes past today's two levels** (W3-R3, 2026-12-25; named deferral to R9's
-  `duel_priority`) — the response exchange (`src/duel/DuelExchange.h`) runs at cap 2 in play, where
-  every human-facing decision is an existing prompt: the responder's option (`duel_window`) and the
-  active side's answer (`duel_answer`), the tax "pay {N}" and the Chain Lightning copy-backs offered
-  in `duel_answer` at their old positions. A deeper node (a re-response, an act after a resolution, a
-  stacked act, a non-flattened resolution choice) is reachable only uncapped (R5) and has NO prompt
-  yet; R5 must not lift the cap for a human side before R9 wires `duel_priority`.
-  **W3-R45 status:** R5 uncapped the exchange for ENGINE sides only; a window with a human side (either
-  role) keeps cap 2 (`GenericWindowY`'s `capped`), so every human decision is still one of the prompts
-  above. R4 added the frame R9 will send (`exch::PriorityAsk`: type `duel_priority`, option 0 = pass /
-  the choice's default, then the node's candidates by label; extras `window`, `level` and the public
-  `stack` top first) — built and unit-tested, asked by no play path yet. The Force of Vigor counter
-  step stays at cap 2 for every side (R5-FOV, `FovCounterStep`).
+- ~~**Duel exchange nodes past today's two levels**~~ (W3-R3 named deferral to R9) -- **RESOLVED by W3-R9
+  (2026-12-25):** every exchange node a human decides is a prompt (`duel_priority` and the choice-node types; see
+  "Duel: the response exchange" in the Registry), and the human cap is lifted. Remaining cap-2 shapes for a human:
+  the Force of Vigor counter step (`duel_answer`, R5-FOV) and the active side's after-blockers put (not offered to a
+  human active side).
   <!-- Light-Paws fetch target is now the wired `lightpaws` type (see Registry), no longer a gap. -->
 
 **A hand card's PLAYABLE FACES are a wiring site too** (added 2026-08-24 after a user report). An MDFC

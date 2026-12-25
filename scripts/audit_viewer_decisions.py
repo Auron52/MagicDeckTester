@@ -1187,8 +1187,8 @@ def _cost_mv(card, cost_from):
 INERT_PARAMS = {
     # Counterspells (2026-12-24).
     "counter_target_spell_exact_mv": "Spell Snare -- a target-legality filter (mana value 2) on the counter rider and the duel counter menus, no choice of its own",
-    "counters_target_spell_to_library_top": "Memory Lapse -- the duel counter kind (the countered spell to its library top); the card is goldfish_inert (never cast in goldfish); in a duel it is a searched duel-window option, no extra choice",
-    "counter_unless_pays": "Miscalculation -- the duel tax amount; the card is goldfish_inert (never cast in goldfish); in a duel the payer's pay-or-not is the driver's searched answer, no choice for the caster",
+    "counters_target_spell_to_library_top": "Memory Lapse -- the duel counter kind (the countered spell to its library top); the card is goldfish_inert (never cast in goldfish); in a duel it is a searched exchange option (a human: one duel_priority option per target object, W3-R9), no extra choice",
+    "counter_unless_pays": "Miscalculation -- the duel tax amount; the card is goldfish_inert (never cast in goldfish); in a duel the payer's pay-or-not is the exchange's tax choice node (searched; a human payer is asked duel_tax_pay, W3-R9), no choice for the caster",
     "checkland_min_count": "static land entry condition count (Mystic Sanctuary: three Islands), no choice",
     "pitch_alt_cost_count": "magnitude of the pitch alternative cost (rides pitch_alt_cost_color), no choice of its own",
     "pitch_alt_cost_life": "magnitude of the pitch alternative cost's life payment (rides pitch_alt_cost_color), no choice",
@@ -2266,7 +2266,7 @@ MAINPHASE_PARAMS = {
     # self-counter rider pays the mana cost; the pitched rider is a disclosed dominated gap). Hard vs pitch = two duel
     # window / answer options; WHICH blue card = the responder's searched pitch (a human is asked: duel_fov_pitch) or,
     # as the active side's answer, one answer option per distinct blue name.
-    "pitch_alt_cost_color": "FORCE OF WILL PITCH: duel-only -- hard vs pitch are separate duel_window/duel answer options; which blue card is the duel pitch ask (duel_fov_pitch) or one answer option per name",
+    "pitch_alt_cost_color": "FORCE OF WILL PITCH: duel-only -- hard vs pitch are separate duel_priority options (the response exchange, W3-R9); which blue card is the duel pitch ask (duel_fov_pitch) or one answer option per name",
     "boros_charm_modal": "Boros Charm modes and double-strike creature target are separate main_phase plan variants (chosen_x and enchant_target)",
     # Fury (2026-10-18): "Evoke--Exile a red card from your hand" -- WHICH red card is exiled is one
     # main_phase CastFromHand evoke variant per distinct legal red hand name (Action::pitch_name, #EX in
