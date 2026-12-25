@@ -10,9 +10,11 @@
 #include "../ai/Blocking.h"
 #include "../core/GameState.h"
 #include <algorithm>
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -705,19 +707,47 @@ struct ForecastTurn
 // cannot change what it returns -- and one never read is never computed. Measured: a side whose deck cannot remove
 // the other side's engines (most creature decks against Enchanted Evening) read none of them, yet paid for one
 // three-turn game of the forecast side per noncreature permanent per round.
+// THREAD-SAFE (duel scratch-race forecast follow-up, 2026-12-25): the side's forecast is also installed in the scratch
+// copies of the side's engine that play its turns (FovForecast's active-side copy, the own-end-step sweep window's
+// playout: ScratchModelScope), so a lazy alternative can be first read on a scratch thread. The build runs exactly once
+// (std::call_once), every reader waits for it and then sees the finished turns; a single-threaded reader sees exactly
+// what it saw before (the first read computes, later reads return the same vector). Copies of an alternative share its
+// lazy state, so a copy made before the first read never plays the game a second time.
 struct ForecastAlt
 {
+    struct Lazy
+    {
+        std::once_flag once;
+        std::function<std::vector<ForecastTurn>()> make;
+        std::vector<ForecastTurn> turns;
+        std::atomic<bool> done{ false };
+    };
     int num = 0;                    // the projection number of the removed permanent
-    // Turns(): the forecast without `num` (computed by `make` on the first call when not yet `ready`).
+    std::vector<ForecastTurn> turns;   // the forecast without `num` when computed up front (lazy == null)
+    std::shared_ptr<Lazy> lazy;        // non-null: computed by lazy->make on the first Turns() call, from any thread
+    // Turns(): the forecast without `num`.
     const std::vector<ForecastTurn>& Turns() const
     {
-        if (!ready) { turns = make(); ready = true; make = nullptr; }
-        return turns;
+        if (!lazy) { return turns; }
+        Lazy& l = *lazy;
+        std::call_once(l.once, [&l]
+        {
+            l.turns = l.make();
+            l.make = nullptr;
+            l.done.store(true, std::memory_order_release);
+        });
+        return l.turns;
     }
-    bool Ready() const { return ready; }
-    mutable std::vector<ForecastTurn> turns;
-    mutable bool ready = true;
-    mutable std::function<std::vector<ForecastTurn>()> make;
+    bool Ready() const { return !lazy || lazy->done.load(std::memory_order_acquire); }
+    // A lazy alternative of `num`, played by `make` on its first read.
+    static ForecastAlt MakeLazy(int num, std::function<std::vector<ForecastTurn>()> make)
+    {
+        ForecastAlt fa;
+        fa.num = num;
+        fa.lazy = std::make_shared<Lazy>();
+        fa.lazy->make = std::move(make);
+        return fa;
+    }
 };
 struct Forecast
 {
