@@ -7,6 +7,8 @@
 #include "../core/GameLogger.h"   // RevealLogPause
 #include "../core/SpellEffects.h"  // SbaKillDeadCreatures
 
+#include <nlohmann/json.hpp>
+
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -781,6 +783,38 @@ Result Combine(const std::vector<Result>& per_sample, const RootRules& rr, bool 
     r.max_level = std::max(r.max_level, per_sample.front().max_level);
     Select(r, rr, decider_is_y);
     return r;
+}
+
+HumanAsk PriorityAsk(duelhook::Window w, const Node& n, const std::vector<Cand>& cands, int asked)
+{
+    HumanAsk a;
+    a.type = "duel_priority";
+    const std::string wn = duelhook::WindowName(w);
+    a.prompt = n.pend.kind != Pending::Kind::None ? std::string("Choose (") + wn + ")"
+                                                  : std::string("You have priority (") + wn + "). Respond?";
+    for (std::size_t k = 0; k < cands.size(); ++k)
+    {
+        std::string l = cands[k].label;
+        if (k == 0 && l.empty()) { l = "Pass"; }
+        a.options.push_back(HumanOption{ l, {} });
+    }
+    if (a.options.empty()) { a.options.push_back(HumanOption{ "Pass", {} }); }
+    a.default_index = 0;
+    nlohmann::json st = nlohmann::json::array();
+    for (auto it = n.st.objs.rbegin(); it != n.st.objs.rend(); ++it)
+    {
+        if (it->gone) { continue; }
+        nlohmann::json o;
+        o["ord"] = it->ordinal;
+        o["mine"] = it->ctrl == asked;
+        o["name"] = it->opt != nullptr ? it->opt->label : std::string("(the window's object)");
+        o["num"] = it->opt != nullptr ? (it->opt->card_number != 0 ? it->opt->card_number : it->opt->spell_number) : 0;
+        o["target"] = it->target;
+        st.push_back(std::move(o));
+    }
+    a.extra_json = std::string("\"window\": ") + nlohmann::json(wn).dump() + ", \"level\": " + std::to_string(n.acts)
+                 + ", \"stack\": " + st.dump();
+    return a;
 }
 
 int Exchange::CountRec(const GameState& x, const GameState* y, const Node& n, std::vector<std::uint64_t>* seen)

@@ -24,7 +24,11 @@
 
 namespace duel::wire
 {
-inline constexpr int kVersion = 1;
+// W3-R45 / R4: 3 = the nested `window_x_op` request (DuelXOp.h: the active side's library operations inside a split
+// exchange) and the state patch's "p0.casting" / "p1.casting" keys. MERGE ORDER: written after W3-LDF's version 2 (the
+// zone view); if this lands before LDF, this line is 2 and LDF takes 3. A peer that does not know `window_x_op` answers
+// it with "unknown request" (a ProtocolGap: the duel fails closed, never silently approximates).
+inline constexpr int kVersion = 3;
 using json = nlohmann::json;
 
 // A name (or shape) this receiver cannot represent: the duel is marked PROTOCOL-GAP, never silently defaulted.

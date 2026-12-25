@@ -164,6 +164,7 @@ add_library(mtg-core STATIC
     src/duel/DuelRunner.cpp
     src/duel/DuelCensus.cpp
     src/duel/DuelExchange.cpp
+    src/duel/DuelXOp.cpp
     src/duel/DuelDpe.cpp
     src/duel/DuelWire.cpp
     src/duel/DuelProc.cpp
@@ -485,6 +486,7 @@ add_executable(mtg-test
     test/unit/test_duel_wp10e.cpp
     test/unit/test_duel_census.cpp
     test/unit/test_w3_r3.cpp
+    test/unit/test_w3_r45.cpp
     test/unit/test_duel_sweep_s2.cpp
     test/unit/test_dup_action_fold.cpp
     test/unit/test_kitty_discard.cpp

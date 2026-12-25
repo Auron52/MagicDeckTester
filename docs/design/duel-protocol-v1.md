@@ -258,6 +258,7 @@ THE WINDOW (WP10; design: `duel-proc-split-plan.md` "The window split under NC",
 |---|---|---|---|
 | `window` | X -> Y | `{"site":Site,"active":Export,"given":Given}` | `{"patch":Patch,"taken":bool,"countered":bool,"spell_targets":[n...]?,"after":id?,"chain_next":n?,"added":[[n,tapped]...],"x_dmg":n,"turn_over":true?,"x_dead":bool?,"hand_pool_miss":n?}` |
 | `window_hand` | Y -> X, NESTED in `window` or a response request | `{}` | `{"hand":[Card...]}` (X's real hand) |
+| `window_x_op` (W3-R45 / R4, wire version 3) | Y -> X, NESTED in `window` or a response request, once per library operation of the exchange's REAL path | `{"xop": {"op":"draw","n":k} \| {"op":"lib_top","card":Card} \| {"op":"lib_bottom","card":Card}}` | `{"drawn":[Card...],"hand":[Card...]}` (applied RAW to X's real state; X's real hand after it). An unclassified library change is the gap `window_xop_unsupported` (`"xop_unsupported": n` in the window / response reply) |
 | `window_after` | X -> Y, when the spell of a taken enters-trigger option has resolved | `{"after":id,"active":Export}` | `{"patch":Patch}` |
 
 Y's process runs GenericWindow unchanged on a scratch import of X (`given` + a fresh engine for its model of X feed the

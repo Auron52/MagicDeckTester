@@ -45,6 +45,7 @@
 // driver (DuelRunner.cpp GenericWindowY / FovCounterStep) is one Space; the units are another.
 #include "../ai/duel/DuelResponse.h"
 #include "DuelChannel.h"   // FovScore
+#include "DuelHuman.h"     // W3-R45 / R4: HumanAsk (the duel_priority frame)
 
 #include <climits>
 #include <cstdint>
@@ -297,6 +298,16 @@ private:
     std::vector<Memo> memo_;
     int scored_ = 0, transposed_ = 0, max_level_ = 0;
 };
+
+// ---- W3-R45 / R4: THE duel_priority ASK FRAME (docs/design/duel-control-response-architecture.md section 10) --------
+// The prompt a human gets at an exchange node where it holds priority (or decides a choice node): type "duel_priority",
+// option 0 = the node's candidate 0 (pass / the choice's default), then the other candidates by label, in Cands order (so
+// the human's pick is a Cands index, as the search's is). The frame's extra keys: "window", "level" (acts so far) and
+// "stack" -- the live objects TOP FIRST, each { "ord", "mine" (controlled by the asked player), "name", "num" (its card
+// number in its controller's state, 0 = none), "target" (a counter's target ordinal, -1 = none) } -- PUBLIC information
+// only, and no `active` state, so the Ask crosses the split as the existing duel_answer does (RemoteHuman). Not asked by
+// any play path yet: R5 keeps every human side at cap 2 (DECISIONS.md, the R3 deferral); R9 wires it, with the viewer.
+HumanAsk PriorityAsk(duelhook::Window w, const Node& n, const std::vector<Cand>& cands, int asked);
 
 // ---- INVARIANTS -----------------------------------------------------------------------------------------------------
 // The `casting` zones of both states are empty (3.1: asserted at every leaf and after every real exchange). Returns

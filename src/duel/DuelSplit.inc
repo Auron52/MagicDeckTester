@@ -436,6 +436,7 @@ void ResolveDefs(GameState& g)
     {
         for (Card& c : pl.graveyard) { (void)db.LookupCached(c); }
         for (Card& c : pl.hand) { (void)db.LookupCached(c); }
+        for (Card& c : pl.casting) { (void)db.LookupCached(c); }   // W3-R45 / R4
         for (std::size_t i = 0; i < pl.library.size(); ++i) { (void)db.LookupCached(pl.library.RawAt(i)); }
         for (StagedCard& c : pl.staged_cards) { (void)db.LookupCached(c.card); }
     }
@@ -497,6 +498,10 @@ void ApplyStatePatch(GameState& s, const json& p)
     if (p.contains("p0.gy")) { s.players[0].graveyard = CardsFromJson(p["p0.gy"]); }
     if (p.contains("p1.gy")) { s.players[1].graveyard = CardsFromJson(p["p1.gy"]); }
     if (p.contains("p0.hand")) { s.players[0].hand = CardsFromJson(p["p0.hand"]); }
+    // W3-R45 / R4: the exchange's stack zone (Player::casting, W3-R3). Empty after every real exchange (asserted), so
+    // these keys appear only if a window ever ended with a card in passing -- carried rather than lost.
+    if (p.contains("p0.casting")) { s.players[0].casting = CardsFromJson(p["p0.casting"]); }
+    if (p.contains("p1.casting")) { s.players[1].casting = CardsFromJson(p["p1.casting"]); }
     if (p.contains("duel_leaves_add"))
     {
         for (const json& e : p["duel_leaves_add"])
@@ -561,6 +566,9 @@ json StatePatchOf(const GameState& a, const GameState& b, bool hand_known)
     if (!(ra.players[0].graveyard == rb.players[0].graveyard)) { p["p0.gy"] = CardsToJson(rb.players[0].graveyard); }
     if (!(ra.players[1].graveyard == rb.players[1].graveyard)) { p["p1.gy"] = CardsToJson(rb.players[1].graveyard); }
     if (hand_known && !(ra.players[0].hand == rb.players[0].hand)) { p["p0.hand"] = CardsToJson(rb.players[0].hand); }
+    // W3-R45 / R4: Player::casting (always empty here; FcDiagMembers names it, so a leftover would also be a gap).
+    if (!(ra.players[0].casting == rb.players[0].casting)) { p["p0.casting"] = CardsToJson(rb.players[0].casting); }
+    if (!(ra.players[1].casting == rb.players[1].casting)) { p["p1.casting"] = CardsToJson(rb.players[1].casting); }
     std::string gap;
     // The duel's per-turn logs (the projections' departures, the life events): APPENDED to, so the patch carries the new
     // tail (the real state holds this turn's earlier entries, the scratch import starts empty).
@@ -819,6 +827,38 @@ int HandSwap(GameState& g, const std::vector<Card>& real)
 // The active side's process answers `window_hand` (the responder's nested request, sent only once the responder's
 // choice is fixed) from the state its window stub is waiting in; null outside one.
 thread_local const GameState* t_window_hand_src = nullptr;
+// W3-R45 / R4: the same state, writable, for `window_x_op` (DuelXOp.h): the active side's REAL state, which the op moves
+// (one raw library operation of the exchange's real path). Set and cleared with t_window_hand_src.
+thread_local GameState* t_window_xop_dst = nullptr;
+
+// W3-R45 / R4 (declared in DuelRunner.cpp): one step of an exchange's real path changed the scratch's library from
+// (lib0, hand0): each classified operation goes to the active side's process (RespCtx::x_xop -> window_x_op), and a
+// draw's real cards replace the sampled ones in the scratch -- or, when the active side's hand was never fetched in this
+// window, the reply's real hand replaces the scratch's whole hand (HandSwap). An unclassified change counts in
+// x_xop_unsupported (the reply names it; the active side notes the gap window_xop_unsupported). Returns true when the
+// library is unchanged or every change was mirrored (the caller may then exempt the library from the patch check).
+bool WindowXLibSync(RespCtx& r, GameState& s, const std::vector<int>& lib0, const std::vector<int>& hand0)
+{
+    if (!r.x_xop) { return true; }
+    std::vector<xop::Op> ops;
+    std::vector<int> sampled;
+    if (!xop::Classify(lib0, hand0, s, ops, sampled))
+    {
+        ++r.x_xop_unsupported;
+        return false;
+    }
+    for (const xop::Op& o : ops)
+    {
+        const bool known_before = r.x_hand_known;
+        const json rep = r.x_xop(xop::OpToJson(o));
+        r.x_xop_used = true;
+        if (o.kind != xop::Op::Kind::Draw) { continue; }
+        if (!known_before) { r.x_xop_miss += HandSwap(s, CardsFromJson(rep.at("hand"))); }
+        else { r.x_xop_miss += xop::ApplyDrawToScratch(s, sampled, CardsFromJson(rep.at("drawn"))); }
+        r.x_hand_known = true;
+    }
+    return true;
+}
 
 // The forecaster's model of Y on a scratch state rebuilt from Y's export (Y's hidden hand and library determinised with
 // the forecast seed), never Y's real state or engine (design 3.2 item 4a). `model`: the forecaster's SideConfig of Y.
@@ -1094,6 +1134,7 @@ void NoteGap(const char* what);
 void NoteUnsplit(const json& r)
 {
     if (r.value("hand_pool_miss", 0) > 0) { NoteGap("window_hand_pool"); }
+    if (r.value("xop_unsupported", 0) > 0) { NoteGap("window_xop_unsupported"); }   // W3-R45 / R4 (DuelXOp.h)
     const int u = r.value("unsplit", 0);
     if (u <= 0 || t_gap_count == nullptr) { return; }
     *t_gap_count += u;
@@ -1192,6 +1233,7 @@ bool ApplyWindowResult(GameState& s, duelhook::PrioritySite& site, const json& r
                        std::shared_ptr<const GameState>& dead)
 {
     if (r.value("hand_pool_miss", 0) > 0) { NoteGap("window_hand_pool"); }
+    if (r.value("xop_unsupported", 0) > 0) { NoteGap("window_xop_unsupported"); }   // W3-R45 / R4 (DuelXOp.h)
     ApplyPatchNoting(s, r.at("patch"), "window");
     if (r.at("countered").get<bool>()) { site.countered = true; }
     if (r.contains("spell_targets") && site.spell != nullptr)
@@ -1673,8 +1715,11 @@ public:
                 miss += HandSwap(g, CardsFromJson(FetchXHand().at("hand")));
                 Y.resp.x_hand_known = true;
             };
+            ArmXOp(nullptr, nullptr);   // W3-R45 / R4: CastFov's counter-answer library ops (window_x_op)
             const DuelLifeScope life_rec(xs);   // the counter-answer patch carries X's life events (CastFov)
             const bool changed = hook(xs);
+            miss += Y.resp.x_xop_miss;
+            DisarmXOp(out);
             Y.resp.x_hand = std::move(saved_hand);
             Y.resp.x_hand_known = saved_known;
             if (miss > 0) { out["hand_pool_miss"] = miss; }
@@ -1785,6 +1830,7 @@ public:
                 fetched = true;
                 Y.resp.x_hand_known = true;
             };
+            ArmXOp(&real_hand, &fetched);   // W3-R45 / R4: the real path's library ops (window_x_op)
             t_resp = &Y.resp;
             // X's life events (DuelLifeEv) are recorded on X's REAL state only; here the scratch stands in for it.
             const DuelLifeScope life_rec(xs);
@@ -1806,6 +1852,11 @@ public:
             duelhook::t_annihilator = a0;
             GameState pre = pristine;
             if (fetched) { (void)HandSwap(pre, real_hand); }
+            // W3-R45 / R4: the library moves the real path made were mirrored on X's real state by window_x_op as they
+            // happened; the patch (which carries no library) must not name them as a gap.
+            if (Y.resp.x_xop_used && Y.resp.x_xop_unsupported == 0) { pre.players[0].library = xs.players[0].library; }
+            miss += Y.resp.x_xop_miss;
+            DisarmXOp(out);
             out["patch"] = StatePatchOf(pre, xs, fetched);
             out["taken"] = taken;
             out["countered"] = site.countered;
@@ -1863,6 +1914,48 @@ public:
         if (emu_x_ != nullptr) { return json{ { "hand", CardsToJson(emu_x_->st.players[0].hand) } }; }
         if (ws_ == nullptr) { throw wire::ProtocolGap("window_hand: no session to the active side"); }
         return ws_->Call("window_hand", json::object());
+    }
+    // W3-R45 / R4: one window_x_op (DuelXOp.h) for RespCtx::x_xop -- applied to X's own state when X is in this process
+    // (the emulating peer; X's thread is blocked in the request this one is nested in), else sent to X's process.
+    json FetchXOp(const json& op)
+    {
+        if (emu_x_ != nullptr)
+        {
+            const std::vector<Card> drawn = xop::ApplyReal(emu_x_->st, xop::OpFromJson(op));
+            return xop::ReplyToJson(drawn, emu_x_->st.players[0].hand);
+        }
+        if (ws_ == nullptr) { throw wire::ProtocolGap("window_x_op: no session to the active side"); }
+        return ws_->Call("window_x_op", json{ { "xop", op } });
+    }
+    // W3-R45 / R4: installs RespCtx::x_xop for one scratch run; `real_hand` / `fetched` are the run's record of the
+    // active side's real hand BEFORE the window's changes (the patch's `pre`): a draw op that arrives before any
+    // window_hand fetch supplies it (the reply's hand less the cards just drawn).
+    void ArmXOp(std::vector<Card>* real_hand, bool* fetched)
+    {
+        Y.resp.x_xop_used = false;
+        Y.resp.x_xop_unsupported = 0;
+        Y.resp.x_xop_miss = 0;
+        Y.resp.x_xop = [this, real_hand, fetched](const json& op) -> json
+        {
+            json rep = FetchXOp(op);
+            if (fetched != nullptr && !*fetched && op.at("op").get<std::string>() == "draw")
+            {
+                std::vector<Card> hand = CardsFromJson(rep.at("hand"));
+                for (const Card& d : CardsFromJson(rep.at("drawn")))
+                {
+                    const auto it = std::find_if(hand.begin(), hand.end(), [&d](const Card& c) { return c.m_number == d.m_number; });
+                    if (it != hand.end()) { hand.erase(it); }
+                }
+                if (real_hand != nullptr) { *real_hand = std::move(hand); }
+                *fetched = true;
+            }
+            return rep;
+        };
+    }
+    void DisarmXOp(json& out)
+    {
+        if (Y.resp.x_xop_unsupported > 0) { out["xop_unsupported"] = Y.resp.x_xop_unsupported; }
+        Y.resp.x_xop = nullptr;
     }
     proc::WireSession* ws_ = nullptr;   // the session to the active side's process (scratch mode)
     // annihilator (R2-7 / R2-8): Y's UNCHANGED AnnihilatorHook on a scratch import of X's export, with Y's own blocking
@@ -2143,6 +2236,7 @@ public:
         x_ = &X;
         t_remote = this;
         t_window_hand_src = &X.st;   // `window_hand` (nested in a window / response request) reads X's real hand
+        t_window_xop_dst = &X.st;    // W3-R45 / R4: `window_x_op` moves X's real library
         added_.clear();
         x_dmg_ = 0;
         x_dead_ = false;
@@ -2167,6 +2261,7 @@ public:
     {
         t_remote = nullptr;
         t_window_hand_src = nullptr;
+        t_window_xop_dst = nullptr;   // W3-R45 / R4
         t_gap_count = nullptr;
         t_gap_cfg = nullptr;
         x_ = nullptr;
@@ -2423,6 +2518,16 @@ json ServeYOp(LocalPeer& p, const XInfo& x, const DuelConfig& cfg, const std::st
         // FovCounterStep ask only then), so the active side's real hand may go.
         if (t_window_hand_src == nullptr) { throw wire::ProtocolGap("window_hand outside a window request"); }
         return json{ { "hand", CardsToJson(t_window_hand_src->players[0].hand) } };
+    }
+    else if (t == "window_x_op")
+    {
+        // W3-R45 / R4 (DuelXOp.h): one library operation of the exchange's REAL path, nested in this process's own window /
+        // response request, applied RAW to X's real state on X's thread; the reply carries the real cards drawn and X's
+        // real hand after it.
+        if (t_window_xop_dst == nullptr) { throw wire::ProtocolGap("window_x_op outside a window request"); }
+        const xop::Op o = xop::OpFromJson(req.at("xop"));
+        const std::vector<Card> drawn = xop::ApplyReal(*t_window_xop_dst, o);
+        return xop::ReplyToJson(drawn, t_window_xop_dst->players[0].hand);
     }
     else if (t == "devil") { return p.Devil(req); }
     else { throw wire::ProtocolGap("unknown request '" + t + "'"); }
