@@ -387,6 +387,35 @@ TEST_CASE("Panglacial Wurm: a fetchland Burgeoning puts on the opponent's turn m
     CHECK(pr2.n == 0);
 }
 
+TEST_CASE("Panglacial Wurm: on the opponent's turn a fetch may be cracked for the land another search needs")
+{
+    // One green source and eight lands: neither the Heath (one green) nor the Verge ({2} and {5}{G}{G} need nine) can cast
+    // it alone. The Heath cracked for an untapped Forest makes both true.
+    std::vector<std::string> perms(7, "Swamp");
+    perms.push_back(kVerge);
+    perms.push_back("Burgeoning");
+    const GameState s = PwBoard(1, perms, {kHeath}, 1, {"Forest", "Forest"});
+    const PassiveOpponentTurnScope opponents_turn;
+    auto run = [&s](std::int64_t pin) { GameState b = s; b.scripted_crossing_lands = pin; ResolveBurgeoningTriggers(b); return b; };
+    const std::int64_t crack = 1ll << kCrossingLandPinBits, verge = 1ll << (2 * kCrossingLandPinBits);
+    const GameState cast = run(crack | verge);   // {put Heath}, {decline, Heath}, {decline, Verge}
+    CHECK(PwCount(cast, kHeath) == 0);
+    CHECK(PwCount(cast, kVerge) == 0);
+    CHECK(PwCount(cast, kWurm) == 1);
+    const GameState only_crack = run(crack);      // the second question may still be declined
+    CHECK(PwCount(only_crack, kHeath) == 0);
+    CHECK(PwCount(only_crack, kVerge) == 1);
+    CHECK(PwCount(only_crack, kWurm) == 0);
+    CHECK(PwCount(run(0), kHeath) == 1);          // and so may the first
+    // Out of the turn's reach whatever is found: no question but the put.
+    GameState far = PwBoard(3, {kVerge, "Burgeoning"}, {kHeath});
+    CrossingLandProbe pr;
+    t_crossing_land_probe = &pr;
+    ResolveBurgeoningTriggers(far);
+    t_crossing_land_probe = nullptr;
+    CHECK(pr.n == 1);
+}
+
 TEST_CASE("Panglacial Wurm: a shock land Burgeoning puts may enter untapped only when a search could use it")
 {
     GameState s = PwBoard(8, {kVerge, "Burgeoning"}, {"Temple Garden"});

@@ -70,7 +70,7 @@ template <class T> void AddKey(std::string& k, const std::vector<T>& v)
 inline void AddBoardKey(std::string& k, const GameState& s)
 {
     k += "|B";
-    for (const Permanent& p : s.battlefield) { AddKey(k, p.card.m_number); AddKey(k, p.controller_index); }
+    for (const Permanent& p : s.battlefield) { AddKey(k, p.card); AddKey(k, p.controller_index); }
     for (const auto& pl : s.players)
     {
         k += "|H";

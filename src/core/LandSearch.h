@@ -1476,17 +1476,19 @@ inline void PerformEndOfTurnFetchCrack(GameState& state)
 // (A zero-mana fetchland that was already in play is gone by now: PerformEndOfTurnFetchCrack, unless
 // MTG_PANGLACIAL_CARRY_FETCH kept it for exactly this, in which case it is a source here like any other.)
 // A SEARCHED choice, on the crossing-land pin's ordinals like MazeOffMainBank: {decline, each source}, then how many
-// copies, then the land. Rank 0 = decline, so an unpinned playout casts nothing. Only searches that can pay for at
-// least one copy are asked about; a plain crack on their turn is left out (disclosed: it could untap a tapped Triome
-// for us, which our own turn's crack cannot). Human play: the same question as a `dig` prompt, declined by default;
+// copies, then the land. Rank 0 = decline, so an unpinned playout casts nothing. A search is asked about when it can pay
+// for a copy itself, or when it is a free crack beside another search land (its land may be the mana or the green that
+// other search lacks) and the turn's mana bound still reaches a Wurm. Any other plain crack on their turn is left out:
+// it could not lead to a Wurm. (Disclosed: a shock land FOUND on their turn enters tapped, so it never pays here.) Human play: the same question as a `dig` prompt, declined by default;
 // the search then asks about each copy itself (LibrarySearchCasts).
 bool TapForLibrarySearchHeld(GameState& state, int source_number, const CardDefinition& source);   // ManaPayment.cpp
+int LibrarySearchManaBound(const GameState& state, const CardDefinition* playing, bool next_turn);   // ManaPayment.cpp
 inline void LibrarySearchOffMainBank(GameState& s)
 {
     const int me = 0;   // the passive opponent is seat 1 (ResolvePassiveOpponentLandTurn)
     if (!s.deck_has_library_search_cast || s.active_player_index != me) { return; }
     const bool human = g_play_dig_chooser != nullptr && !g_tap_speculating;
-    struct Src { int num; const CardDefinition* def; int most; };
+    struct Src { int num; const CardDefinition* def; int most; bool plain; };   // plain: may be cracked casting nothing
     // The search's cost and `k` copies, paid on `b` with the source tapped first (CR 602.2a). False = not payable.
     auto pay = [&](GameState& b, const Src& src, int k)
     {
@@ -1506,13 +1508,18 @@ inline void LibrarySearchOffMainBank(GameState& s)
     {
         const int copies = LibrarySearchCastCount(s, me, static_cast<int>(s.players[me].library.size()));
         if (copies <= 0) { return; }
+        int search_lands = 0;
+        for (const Permanent& p : s.battlefield) { if (OffMainLibrarySearchSource(s, p, me)) { ++search_lands; } }
+        const CardDefinition* wurm = LibrarySearchCastDef(s, me);
+        const bool in_reach = search_lands > 1 && wurm != nullptr
+            && LibrarySearchManaBound(s, nullptr, false) >= EffectiveSpellCost(*wurm, s).ManaValue();
         std::vector<Src> srcs;   // one per land name: copies of one search land are the same object class
         for (const Permanent& p : s.battlefield)
         {
             if (!OffMainLibrarySearchSource(s, p, me)) { continue; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
             if (std::any_of(srcs.begin(), srcs.end(), [d](const Src& x) { return x.def == d; })) { continue; }
-            Src src{ p.card.m_number, d, 0 };
+            Src src{ p.card.m_number, d, 0, in_reach && d->params.land_search_activation_cost->ManaValue() == 0 };
             {
                 RevealLogPause _pause;
                 TapSpeculationScope _spec;
@@ -1523,7 +1530,7 @@ inline void LibrarySearchOffMainBank(GameState& s)
                     src.most = k;
                 }
             }
-            if (src.most > 0) { srcs.push_back(src); }
+            if (src.most > 0 || src.plain) { srcs.push_back(src); }
         }
         if (srcs.empty()) { return; }
         int pick = -1, k = 0, land = -1;
@@ -1540,7 +1547,9 @@ inline void LibrarySearchOffMainBank(GameState& s)
         {
             pick = TakeCrossingLandRank(s, static_cast<int>(srcs.size()) + 1) - 1;   // rank 0 = decline
             if (pick < 0) { return; }
-            k    = 1 + TakeCrossingLandRank(s, srcs[static_cast<std::size_t>(pick)].most);
+            const Src& chosen = srcs[static_cast<std::size_t>(pick)];
+            const int  rank   = TakeCrossingLandRank(s, chosen.most + (chosen.plain ? 1 : 0));   // 1..most copies, then none
+            k    = rank < chosen.most ? 1 + rank : 0;
             land = TakeCrossingLandRank(s, static_cast<int>(
                 LandSearchPicksMemo(s, me, LandSearchSpecOf(srcs[static_cast<std::size_t>(pick)].def->params)).size()));
         }

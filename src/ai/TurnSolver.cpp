@@ -34439,13 +34439,13 @@ static bool ApplyHumanMenuProof(GameState& copy, const TurnSolver::Plan& plan, b
     g_line_order_capture = nullptr;
     g_human_step_fail_sink = nullptr;
     RevealLogPause quiet;
-    // The viewer's drop label: the line payer's proof is bounded here, and a drop it did not prove is not reported (the
-    // plan reads not_verified). Every other caller, and autonomous play, applies exactly as before.
+    // The viewer's drop label: the line payer's proof is bounded here. A copy whose proof was cut short is no certificate
+    // of anything (its board may lack a cast the real commit makes), so it returns false like an interrupted one: the
+    // plan stays on the menu, unlabelled, and is never the "duplicate" of another ordering.
     const linepay::MenuProofScope proof(dropped != nullptr && HumanPlayActive());
     try { ApplyPlanDirect(copy,plan,pre); }
     catch (const HumanMainPriorityBoundary&) { return false; }
-    if (proof.Unproven()) { dropped->clear(); }
-    return true;
+    return !proof.Unproven();
 }
 
 // ORDER-CONDEMNATION root-turn authority. A condemnation is the record of a FULL-BUDGET searched
