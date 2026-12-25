@@ -1720,6 +1720,15 @@
     "toughness": null,
     "type_line": "World Enchantment"
   },
+  "Confusion in the Ranks": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{3}{R}{R}",
+    "oracle_text": "Whenever an artifact, creature, or enchantment enters, its controller chooses target permanent another player controls that shares a card type with it. Exchange control of those permanents.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
+  },
   "Conservatory": {
     "cmc": 0.0,
     "keywords": [

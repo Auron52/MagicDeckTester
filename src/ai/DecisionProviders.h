@@ -229,6 +229,8 @@ enum class UnprunedGate
                       // (Migloz's destroy reuses CounterDestroy: the same route, the same "own targets" restore.)
     Proliferate,      // Bloated Contaminator: the combat-damage proliferate's full searched SUBSET menu restored instead of
                       // DecisionProvider::ProliferateCollapse's one-option dominance collapse (Beasts G, 2026-11-22)
+    Exchange,         // P27 Confusion in the Ranks: an exchange trigger's full target list restored (DecisionProvider::
+                      // RestrictExchangeCandidates' sound vanilla-dominance fold lifted)
     _Count
 };
 // The gate masks are a std::bitset (widened from a uint64_t on 2026-11-21, Beasts E: OilGrant was the 65th gate).

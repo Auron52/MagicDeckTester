@@ -5443,6 +5443,24 @@ public:
     // representative per class of interchangeable vanilla bodies) and a dominance fold (a vanilla body another
     // vanilla candidate beats on both power and toughness). Must keep cands.front().
     virtual void RestrictSagaStealCandidates(const GameState& s, int controller, std::vector<int>& cands) const;
+    // P27 (Confusion in the Ranks; SpellEffects.h "THE CONTROL EXCHANGE CORE"). RestrictExchangeCandidates narrows one
+    // exchange trigger's engine-ordered legal list `cands` (battlefield indices, ExchangeCandidates' order) for the
+    // entrant at `entrant_idx`, chosen by `chooser` (the entrant's controller). It restricts the OUTCOMES the search
+    // offers and the playout's pick list, never the per-slot fillers (ExchangeOutcomeOffers). Never called in human
+    // play. ROOT RULE = SOUND FOLDS ONLY, default ON, MTG_UNPRUNE=exchange restores the full list: a vanilla body is
+    // dropped when another vanilla candidate is at least as big on both power and toughness and strictly bigger on one
+    // (the entrant given away is the same for every target, so the Kiora III proof carries over; and the body left
+    // behind with the other player is the smaller one). Identical permanents are NOT folded here: the outcome fold does
+    // that, and needs every member as a filler. Must keep cands.front(). A deck provider may ORDER or add sound folds,
+    // never drop a live outcome.
+    virtual void RestrictExchangeCandidates(const GameState& s, int chooser, int entrant_idx, std::vector<int>& cands) const;
+    // P27: the PLAYOUT POLICY for an unpinned exchange slot (beyond the horizon, every non-cast route, a stale pin) and
+    // the passive goldfish opponent's choice when IT is the chooser (Q-B5-16 default: adversarial = the front of the
+    // engine order, our biggest creature first -- deterministic, so executor and rollout agree). Returns a battlefield
+    // index from `cands`. Default: the first candidate no earlier trigger of this entry already named (so a second
+    // trigger defaults to a void target rather than swapping the first one back), else the front.
+    virtual int ExchangeTargetPick(const GameState& s, int chooser, int entrant_idx, const std::vector<int>& cands,
+                                   const std::vector<int>& chosen_numbers) const;
 
     virtual int EtbOptionalDestroyTargetPick(const GameState& s, int controller,
                                              const std::vector<int>& legal) const

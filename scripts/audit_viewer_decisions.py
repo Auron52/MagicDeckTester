@@ -1153,6 +1153,9 @@ MANIFEST = {
     "saga_ch2_counters_on_target":        ("target",    positive),
     "saga_ch3_double_pt_target":          ("target",    truthy),
     "saga_ch3_gain_control_opp_permanent": ("target",   truthy),
+    # P27 (control batch 5): Confusion in the Ranks' exchange target -- the entrant's controller (seat 0 = the human)
+    # board-clicks over the FULL legal list (FireExchangeWatchersFor via g_play_loyalty_chooser); one legal = forced.
+    "enters_exchange_control_shared_type": ("target",   truthy),
     # P14 (control decks, 2026-12-24): "Enchant player" Auras. The cast's player is the players-only `target` board
     # click, asked at the resolution in apply_one (HumanEnchantPlayerTarget, the Dimir Machinations shape); Curse of
     # Misfortunes' upkeep "may" is the shared `dig` prompt over the eligible Curses (-1 = decline;

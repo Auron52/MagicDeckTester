@@ -3442,6 +3442,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
         p.saga_ch1_bounce_creatures_except_subtypes.push_back(s);
     p.saga_ch2_tap_opp_nonland     = params.value("saga_ch2_tap_opp_nonland", false);
     p.saga_ch3_gain_control_opp_permanent = params.value("saga_ch3_gain_control_opp_permanent", false);
+    p.enters_exchange_control_shared_type = params.value("enters_exchange_control_shared_type", false);   // P27
     for (const int ch : params.value("saga_eot_attack_draw_chapters", json::array()))
     {
         if (ch < 1 || ch > p.saga_chapters || ch > 7)
