@@ -178,7 +178,28 @@ enum class MsgKind : std::uint8_t { Life, Poison, Destroy, Exile, Bounce, Tap, G
                                     //       real permanent as it stands in the owner's state (a responder's steal of the
                                     //       active side's permanent; or the owner's reply to a Steal 0, which makes the
                                     //       taker's def-absent projection the real, def-present card).
+                                    // W3-CC (wire version 5) EXTENDS C8 -- one message kind for every control change, the
+                                    // sub-kind in `amount` (kSteal* below):
+                                    //   2 = BACK TO THE RECEIVER: the receiver's own card `number`, which the sender
+                                    //       controlled, is the receiver's again and stays on the battlefield (Confusion's
+                                    //       exchange swapping it back; closes C8's STEAL-RETURN gap). `gift` = the
+                                    //       permanent as it stands in the sender's state (tapped, counters);
+                                    //   3 = BACK TO THE SENDER: the sender's own card `number`, which the receiver
+                                    //       controlled, is the sender's again (the owner took it back on its turn); the
+                                    //       receiver drops its copy (no leave event: not a zone change);
+                                    //   4 = ENTER: the sender's own card `number` ENTERED the battlefield from the
+                                    //       sender's library under the receiver's control (Curse of Unbinding); `gift` =
+                                    //       the real permanent. The receiver enters it through its enter cascade and fires
+                                    //       its own enter triggers (they are the controller's); the sender lends it.
+                                    // An exchange is two of these (0 or 3 for one half, 1 or 2 for the other) in ONE
+                                    // batch, replayed before any window: no half-swap state is visible anywhere.
                                     Steal };
+// W3-CC: MsgKind::Steal's sub-kinds (Msg::amount). 0 and 1 are W3-MODAL's C8; 2..4 are W3-CC's (wire version 5).
+inline constexpr int kStealTake           = 0;   // the sender took the receiver's permanent
+inline constexpr int kStealGive           = 1;   // the receiver controls the sender's permanent (`gift` = it)
+inline constexpr int kStealBackToReceiver = 2;   // the receiver's own card is the receiver's again
+inline constexpr int kStealBackToSender   = 3;   // the sender's own card is the sender's again
+inline constexpr int kStealEnter          = 4;   // the sender's card entered under the receiver's control
 struct Msg
 {
     MsgKind kind = MsgKind::Life;
@@ -365,6 +386,15 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
                              const BlockPrune* prune = nullptr, LeafScore* score_out = nullptr);
 bool SearchDevilKillChoice(const GameState& s, int defender, int amount, int devil_number,
                            const DecisionProvider* defender_provider);
+// W3-CC: THE NON-ACTIVE SIDE'S EXCHANGE CHOICE (duelhook::t_exchange_choice; Confusion in the Ranks, "its controller
+// chooses target permanent another player controls"). `s` = the ACTIVE side's real state, `chooser` = the non-active
+// player there (player 1: DefenderLeaf's side), `entrant_number` = the entrant it controls, `cands` = the FULL legal
+// target list (battlefield indices). Each candidate is exchanged on a copy (ExchangeControl, the real primitive) and
+// scored by DefenderLeaf with the chooser's provider; the best is returned (ties: the earlier candidate, the engine
+// order). The trigger is mandatory, so there is no decline. -1 when nothing applies (no candidate, chooser not player 1).
+// The other player's decision, made by its own model -- never one of the searching side's options.
+int SearchExchangeChoice(const GameState& s, int chooser, int entrant_number, const std::vector<int>& cands,
+                         const DecisionProvider* chooser_provider);
 
 // ---- INSTANT-SPEED RESPONSES (plan section 6 item 7; manifest "respond", DEFAULT ON: it only ADDS options, "pass" is
 // always one of them) --------------------------------------------------------------------------------------------

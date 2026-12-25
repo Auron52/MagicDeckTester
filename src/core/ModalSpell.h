@@ -489,11 +489,13 @@ inline void ResolveModalSpell(GameState& state, int controller, const CardDefini
             {
                 if (!ModalTargetStillLegal(state, def, i, plan, controller)) { break; }
                 // Permanent, no untap (Archmage's Charm; Kiora III untaps), owner unchanged, sick by control (CR 302.6).
-                Permanent& q = state.battlefield[static_cast<std::size_t>(ModalBfIndexOf(state, t))];
-                if (q.controller_index == controller) { break; }
-                q.controller_index         = controller;
-                q.gained_control_this_turn = true;
-                q.skip_next_untap          = false;
+                const int qi = ModalBfIndexOf(state, t);
+                if (state.battlefield[static_cast<std::size_t>(qi)].controller_index == controller) { break; }
+                // W3-CC: through the one control-change core (SpellEffects.h ApplyControlChange: sickness by control,
+                // skip_next_untap cleared, no untap; in a duel the taken projection is hydrated, our own lent card
+                // taken back is ours again).
+                ApplyControlChange(state, qi, controller, /*untap=*/false);
+                const Permanent& q = state.battlefield[static_cast<std::size_t>(qi)];
                 if (g_play_event_sink && !g_tap_speculating)
                 { EmitPlayEvent(state.turn_number, "trigger", src + ": gains control of " + q.card.m_name.str()); }
                 break;

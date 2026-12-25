@@ -33,7 +33,10 @@ namespace duel::wire
 // exchange) and the state patch's "p0.casting" / "p1.casting" keys. A peer that does not know `window_x_op` answers it
 // with "unknown request" (a ProtocolGap: the duel fails closed, never silently approximates). W3 pre-merge renumbering
 // (2026-12-25): LDF 2, MODAL 3, R45 4 (R45 was written as 3).
-inline constexpr int kVersion = 4;
+// W3-CC: 5 = MsgKind::Steal's sub-kinds 2 (back to the receiver), 3 (back to the sender) and 4 (enter under the
+// receiver's control) -- C8 extended, no new kind (DuelChannel.h kSteal*). A version-4 peer would read them as a lend or a
+// take, so the handshake refuses it (ProtocolGap: the duel fails closed).
+inline constexpr int kVersion = 5;
 using json = nlohmann::json;
 
 // A name (or shape) this receiver cannot represent: the duel is marked PROTOCOL-GAP, never silently defaulted.
