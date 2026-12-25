@@ -346,6 +346,9 @@ TEST_CASE("W1-2 PG5: a deathtouch equip is offered onto every host vs a live opp
             for (const Action& a : p.actions)
             { if (a.kind == Action::Kind::Equip && a.sac_source_id == 12) { hosts.insert(a.sac_victim_id); } }
         }
+        std::string hs;
+        for (int h : hosts) { hs += " " + std::to_string(h); }
+        INFO("live=", live, " hosts:", hs);
         if (live) { CHECK(hosts == std::set<int>{ 11, 13 }); }   // fails without PG5 (rider delta 0: never offered)
         else      { CHECK(hosts.empty()); }                      // goldfish: no reader, byte-identical
     }
@@ -487,7 +490,13 @@ TEST_CASE("W1-2 Master: the search offers both legal attack sets (the base plan 
     W12Put(s, "Master of Cruelties", 30);
     W12Put(s, "Goblin Fireslinger", 11);
     bool alone = false, base = false;
-    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    // The drop is spent, so EnumerateMainPlans holds only non-empty plans; the do-nothing plan and its axis variants
+    // (AppendIdlePassAxes -> AppendSubdecisionAxes, where the fan lives) are the host's append. View the list as the
+    // search scores it (CI fix: the test read the enumeration alone, which never holds the pass).
+    std::size_t lazy_entries = 0;
+    const std::vector<TurnSolver::Plan> scored = TurnSolver::IdlePassAppendViewForTest(
+        s, /*is_pre_combat=*/true, TurnSolver::EnumerateMainPlans(s, true), /*lazy=*/false, lazy_entries);
+    for (const TurnSolver::Plan& p : scored)
     {
         if (!p.actions.empty()) { continue; }            // the do-nothing plan and its attack variants
         const bool holds = std::find(p.reflect_targets.begin(), p.reflect_targets.end(), dmgrx::AttackHoldCode(11))

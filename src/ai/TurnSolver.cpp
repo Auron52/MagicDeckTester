@@ -51912,8 +51912,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // the top ds-POTENTIAL host, which for a piece whose whole value is granting double strike
                 // is precisely the host it adds nothing to. Widening only; no deck with the doctrine
                 // (EquipmentProvider) holds such a piece today, so this is byte-identical there.
+                // W1-2 PG5: the deathtouch equip vs a live opponent keeps every rider host (rider_open above), so the
+                // provider's one-host consolidation does not collapse it either; the goldfish never gets here with one.
                 if (s_consolidate && !open_all && !ed->params.equip_grants_haste
-                    && !ed->params.equip_grants_double_strike)
+                    && !ed->params.equip_grants_double_strike
+                    && !(ed->params.equip_grants_deathtouch && TapPingOpponentLive(state)))
                 {
                     // Can this host attack THIS turn carrying the gear? A hand host is not on the
                     // battlefield yet, and a fresh one without haste is summoning-sick (CR 302.6).
