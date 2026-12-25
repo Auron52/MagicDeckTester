@@ -373,3 +373,15 @@ Plan:
   must be searched (combine ranks) before landing; (b) plans already carrying a Harbinger dig / proliferate choice are
   not fanned for destroy -- same defect, fan the product. Ability modes ~63 of 64 with siblings: widen the mode type
   if the static_assert trips. CI-fix group F launched for p19, p17 (+p17-p2), p1b; p7/p18 added when written.
+- **wip/ctl-p7 done** (5acebdd9c on w1-2 25129649d; Reanimate, Animate Dead, Dance of the Dead, Unburial Rites full;
+  Buried Alive needs P8; Soul of Innistrad body only; E31 Unearth target searched (Fluctuator expected byte-identical:
+  one legal target)). Integrator: P5 EmitGyCastVariants `|| UsesReanimatePin`; P8 three hooks (ParamsBinLibraryCards,
+  tutor_types filter, opp_choice_count 0 -> graveyard); P3 ApplyLoseLife; GameState 1944 (+P5 24 = 1968).
+  Cast-order tier 21 for reanimation casts = USER-owned (surfaced).
+- **wip/ctl-p18 done** (f4f55ed18 on p12 5ccf14e74; Fiery Temper, Violent Eruption partial (no divided-damage search),
+  Jaya, Plargg partial, Monument, Chandra Ablaze partial, Rings partial). **Integrator notes (no-greedy rule):** Chandra
+  -2's second madness trigger in one wheel takes the default; Monument's mode at the cleanup discard is a provider
+  default (drain if lethal, else draw/Treasure) -- both are in-window picks: search them at integration (or prove the
+  cleanup Monument mode beyond the horizon). Jaya fan R*T^2 term (576 actions on a 3-creature duel board) -- watch cost.
+  Chandra -7 "any number" -> "all" in goldfish = sound fold, ON. CI-fix group F now has p19, p17(+p2 glue), p1b, p7, p18.
+  **All write-ahead batches except P3, P6 and W3 are written.**
