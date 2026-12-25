@@ -396,6 +396,8 @@ struct Action
     // nothing about it is a search-effort problem. See docs/design/auras-put-in-hand-turn-loss.md.
     InternedName land_face;             // MDFC face the search chose ("back" = the back face)
     InternedName land_fetch_target;     // fetchland: the searched library target
+    // ...and Confusion in the Ranks' exchange targets for this land's entry (Plan::land_exchange_pin; empty = none).
+    InternedName land_exchange_pin;
     int         land_rad_mode  = -1;    // LandPlayOptions::rad_mode as the search chose it
     // ...and the land's SOURCE ZONE (Plan::land_from_top, Courser of Kruphix): the library TOP rather
     // than a hand copy. Same reason as the three above -- the record must carry the WHOLE land choice,
@@ -1930,6 +1932,13 @@ public:
         // worlds install it around the Karoo play (ScriptedBounceChoice). Parallels scry_choice /
         // tutor_choice: a resolution-time pick bound by index, clamped at resolution.
         int bounce_choice = -1;
+        // P27 x integration (the land-drop exchange axis, the KNOWN NO-GREEDY GAP): Confusion in the Ranks' exchange
+        // targets for THIS plan's land drop, in the cast route's pin encoding ("X" = no net exchange, "X<n>,<n>" = the
+        // targets by card number; SpellEffects.h ExchangePinString). Empty = no axis (every deck without the card). The
+        // land enumeration makes each distinct exchange OUTCOME its own land option (add_for_land, the entry_pin shape:
+        // the casts are enumerated on the board THAT exchange makes), and both worlds arm it at the land's entry
+        // (LandPlayOptions::exchange_pin -> PlayLandCore -> ArmExchangePins, keyed on the played copy's number).
+        InternedName land_exchange_pin;
         // ...and which BASE plan a bounce variant was cloned from (0 = not part of a bounce fan). The
         // base and its variants share it. METADATA for the bounce fold (MTG_BOUNCE_FOLD): never read by
         // an apply, in no dedup key -- it lets a candidate loop recognise siblings without a content

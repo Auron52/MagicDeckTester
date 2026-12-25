@@ -14,6 +14,7 @@
 #include "../core/GameState.h"
 #include <cstddef>
 #include <string>
+#include <vector>
 
 class CardDefinition;
 class GameLogger;
@@ -63,6 +64,12 @@ struct LandPlayOptions
     // P6: the land comes from the GRAVEYARD (Crucible of Worlds / Icetill Explorer). Set by PlayLandFromGraveyard
     // itself; read only by the log.
     bool from_graveyard = false;
+    // P27 x integration (Plan::land_exchange_pin): Confusion in the Ranks' searched exchange targets for THIS land's
+    // entry, armed by PlayLandCore keyed on the played copy's number (ArmExchangePins; "" = none, the playout pick).
+    std::string exchange_pin;
+    // ...and the land enumeration's PROBE (add_for_land): when set, this entry publishes its exchange outcome offers
+    // into it (ExchangeProbeScope keyed on the played copy). Null everywhere else.
+    std::vector<std::string>* exchange_probe_offer = nullptr;
 };
 
 // Play ap.hand[hand_index] -- which must be `def`'s card and a land -- as the active player's land

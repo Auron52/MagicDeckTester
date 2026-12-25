@@ -660,7 +660,8 @@ private:
     bool TryPlaySpecificLand(GameState& state, const std::string& name,
                              const std::string& fetch_target = "",
                              const std::string& land_face = "", int rad_mode = -1,
-                             bool from_top = false, bool from_gy = false);   // P6: from_gy = a graveyard land
+                             bool from_top = false, bool from_gy = false,   // P6: from_gy = a graveyard land
+                             const std::string& exchange_pin = std::string());   // P27 x integration (Plan::land_exchange_pin)
 
     // "Dig when stuck" land abilities: cycling (e.g. Lonely Sandbar) and sacrifice-to-draw
     // (e.g. Fiery Islet) to draw toward Treasure Hunt. Gated by ShouldConsiderDig (no draw

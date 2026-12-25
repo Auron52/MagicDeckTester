@@ -5966,7 +5966,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     LineOpensUnseenScope _lou_drop(LineOpensUnseenCasts(state, plan.actions));
                     PlanPaymentPinScope  _pay_drop(plan);
                     TryPlaySpecificLand(state, plan.land_to_play, plan.fetch_target, plan.land_face,
-                                        plan.rad_mode, plan.land_from_top, plan.land_from_gy);
+                                        plan.rad_mode, plan.land_from_top, plan.land_from_gy,
+                                        plan.land_exchange_pin.str());
                 }
             }
         }
@@ -7170,7 +7171,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
               // left in hand, committed T4 kill lost). Every other land-play site in this file
               // already passes the triple; this one did not.
               TryPlaySpecificLand(state, a.card_name, a.land_fetch_target.str(),
-                                  a.land_face.str(), a.land_rad_mode, a.land_from_top, a.land_from_gy); }
+                                  a.land_face.str(), a.land_rad_mode, a.land_from_top, a.land_from_gy,
+                                  a.land_exchange_pin.str()); }
             else if (a.kind == Action::Kind::ActivateVial)
             { deploy_via_vial(a.card_name, a.tutor_target.str(), a.scry_pin, a.chosen_x, a.enchant_target); resolve_now(); }
             else if (a.kind == Action::Kind::CastFromHand)
@@ -7309,6 +7311,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         bool        pending = false;
         int         slot = 0, seen = 0, scry = -1;
         std::string name, fetch, face;
+        std::string xpin;          // P27 x integration: Plan::land_exchange_pin
         bool        top = false;
         bool        gy  = false;   // P6: a graveyard land (Plan::land_from_gy)
     };
@@ -7325,6 +7328,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         L.face    = extra.land_face;
         L.top     = extra.land_from_top;
         L.gy      = extra.land_from_gy;
+        L.xpin    = extra.land_exchange_pin.str();
         ++exec_cont_lands_held;
         return true;
     };
@@ -7336,7 +7340,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         --exec_cont_lands_held;
         std::optional<ScriptedTopChoice> stc;
         if (l.scry >= 0) { stc.emplace(l.scry); }
-        TryPlaySpecificLand(state, l.name, l.fetch, l.face, -1, l.top, l.gy);
+        TryPlaySpecificLand(state, l.name, l.fetch, l.face, -1, l.top, l.gy, l.xpin);
     };
     auto exec_cont_land_hook = [&](ExecContLand& L, const Action& a)
     {
@@ -7514,7 +7518,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                       if (extra.scry_choice >= 0) { _cstc.emplace(extra.scry_choice); }
                       const ManaCost _lfd_c = LineCastCostTotal(extra.actions);   // twin of bp_play_searched_land (g_land_float_demand)
                       LandFloatDemandScope _lfd(&_lfd_c);
-                      TryPlaySpecificLand(state, extra.land_to_play, extra.fetch_target, extra.land_face, -1, extra.land_from_top, extra.land_from_gy); }
+                      TryPlaySpecificLand(state, extra.land_to_play, extra.fetch_target, extra.land_face, -1, extra.land_from_top, extra.land_from_gy, extra.land_exchange_pin.str()); }
                 }
             }
         }
@@ -7565,7 +7569,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
               if (extra.scry_choice >= 0) { _cstc.emplace(extra.scry_choice); }
               const ManaCost _lfd_c = LineCastCostTotal(extra.actions);   // twin of bp_play_searched_land (g_land_float_demand)
               LandFloatDemandScope _lfd(&_lfd_c);
-              TryPlaySpecificLand(state, extra.land_to_play, extra.fetch_target, extra.land_face, -1, extra.land_from_top, extra.land_from_gy); }
+              TryPlaySpecificLand(state, extra.land_to_play, extra.fetch_target, extra.land_face, -1, extra.land_from_top, extra.land_from_gy, extra.land_exchange_pin.str()); }
             bp_searched_here = true;
         }
         if (!bp_searched_here)
@@ -7662,7 +7666,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                       if (extra.scry_choice >= 0) { _cstc.emplace(extra.scry_choice); }
                       const ManaCost _lfd_c = LineCastCostTotal(extra.actions);   // twin of bp_play_searched_land (g_land_float_demand)
                       LandFloatDemandScope _lfd(&_lfd_c);
-                      TryPlaySpecificLand(state, extra.land_to_play, extra.fetch_target, extra.land_face, -1, extra.land_from_top, extra.land_from_gy); }
+                      TryPlaySpecificLand(state, extra.land_to_play, extra.fetch_target, extra.land_face, -1, extra.land_from_top, extra.land_from_gy, extra.land_exchange_pin.str()); }
                 }
             }
         }
@@ -8005,7 +8009,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
               if (extra.scry_choice >= 0) { _cstc.emplace(extra.scry_choice); }
               const ManaCost _lfd_c = LineCastCostTotal(extra.actions);
               LandFloatDemandScope _lfd(&_lfd_c);
-              TryPlaySpecificLand(state, extra.land_to_play, extra.fetch_target, extra.land_face, -1, extra.land_from_top, extra.land_from_gy); }
+              TryPlaySpecificLand(state, extra.land_to_play, extra.fetch_target, extra.land_face, -1, extra.land_from_top, extra.land_from_gy, extra.land_exchange_pin.str()); }
         }
         }   // the continuation / site-9 chain loop
         // Flood-keep (fallback path): if the draw overfilled the hand and the land drop is
@@ -8355,7 +8359,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                   if (extra.scry_choice >= 0) { _cstc.emplace(extra.scry_choice); }
                   const ManaCost _lfd_c = LineCastCostTotal(extra.actions);   // twin of bp_play_searched_land (g_land_float_demand)
                   LandFloatDemandScope _lfd(&_lfd_c);
-                  TryPlaySpecificLand(state, extra.land_to_play, extra.fetch_target, extra.land_face, -1, extra.land_from_top, extra.land_from_gy); }
+                  TryPlaySpecificLand(state, extra.land_to_play, extra.fetch_target, extra.land_face, -1, extra.land_from_top, extra.land_from_gy, extra.land_exchange_pin.str()); }
                         }
                     }
                     // COMMITTED POD MIRROR (USER 2026-10-03: "We should not search again") -- the pod
@@ -8379,7 +8383,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                           if (extra.scry_choice >= 0) { _cstc.emplace(extra.scry_choice); }
                           const ManaCost _lfd_c = LineCastCostTotal(extra.actions);   // twin of bp_play_searched_land (g_land_float_demand)
                           LandFloatDemandScope _lfd(&_lfd_c);
-                          TryPlaySpecificLand(state, extra.land_to_play, extra.fetch_target, extra.land_face, -1, extra.land_from_top, extra.land_from_gy); }
+                          TryPlaySpecificLand(state, extra.land_to_play, extra.fetch_target, extra.land_face, -1, extra.land_from_top, extra.land_from_gy, extra.land_exchange_pin.str()); }
                     }
                     if (!pod_bp_searched)
                     {
@@ -8428,7 +8432,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                   if (extra.scry_choice >= 0) { _cstc.emplace(extra.scry_choice); }
                   const ManaCost _lfd_c = LineCastCostTotal(extra.actions);   // twin of bp_play_searched_land (g_land_float_demand)
                   LandFloatDemandScope _lfd(&_lfd_c);
-                  TryPlaySpecificLand(state, extra.land_to_play, extra.fetch_target, extra.land_face, -1, extra.land_from_top, extra.land_from_gy); }
+                  TryPlaySpecificLand(state, extra.land_to_play, extra.fetch_target, extra.land_face, -1, extra.land_from_top, extra.land_from_gy, extra.land_exchange_pin.str()); }
                     }
                     // Precasts (SacForMana / Suspend / convoke taps) exactly as
                     // resolve_draw_breakpoint's pre-pass, then the casts in the executor's clean
@@ -9698,7 +9702,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             ScriptedTopChoice    _stc(plan.scry_choice);
             ScriptedBounceChoice _sbc(plan.bounce_choice);
             TryPlaySpecificLand(state, karoo_land_name, karoo_fetch, deferred_land_face, deferred_rad_mode,
-                                karoo_from_top, karoo_from_gy);
+                                karoo_from_top, karoo_from_gy, plan.land_exchange_pin.str());
         }
         // ...then the land Auras cast_by_name held for this land (the Karoo block's release, twin of
         // ApplyPlanDirect's play_deferred_land).
@@ -9722,7 +9726,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             // ApplyPlanDirect's deferred Karoo play). -1 = the front; the human chooser, when
             // installed, still asks (human plans never carry a pin).
             ScriptedBounceChoice _sbc(plan.bounce_choice);
-            TryPlaySpecificLand(state, karoo_land_name, karoo_fetch, "", -1, karoo_from_top, karoo_from_gy);
+            TryPlaySpecificLand(state, karoo_land_name, karoo_fetch, "", -1, karoo_from_top, karoo_from_gy,
+                                plan.land_exchange_pin.str());
         }
         // ...then the land Auras that named it (Bruna sweep D), on the karoo.
         std::vector<std::pair<std::string, int>> held;
@@ -10663,7 +10668,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                       if (extra.scry_choice >= 0) { _cstc.emplace(extra.scry_choice); }
                       const ManaCost _lfd_c = LineCastCostTotal(extra.actions);   // twin of bp_play_searched_land (g_land_float_demand)
                       LandFloatDemandScope _lfd(&_lfd_c);
-                      TryPlaySpecificLand(state, extra.land_to_play, extra.fetch_target, extra.land_face, -1, extra.land_from_top, extra.land_from_gy); }
+                      TryPlaySpecificLand(state, extra.land_to_play, extra.fetch_target, extra.land_face, -1, extra.land_from_top, extra.land_from_gy, extra.land_exchange_pin.str()); }
                 }
             }
             if (pe_searched)
@@ -11041,7 +11046,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
 // used by the land search in TakeTurn to apply the chosen candidate.
 bool AIEngine::TryPlaySpecificLand(GameState& state, const std::string& name,
                                    const std::string& fetch_target, const std::string& land_face,
-                                   int rad_mode, bool from_top, bool from_gy)
+                                   int rad_mode, bool from_top, bool from_gy, const std::string& exchange_pin)
 {
     Player& ap = state.ActivePlayer();
     if (ap.lands_played_this_turn >= ap.LandDropsAvailable()) { return false; }
@@ -11062,6 +11067,7 @@ bool AIEngine::TryPlaySpecificLand(GameState& state, const std::string& name,
         o.record_touch         = true;
         o.rad_mode             = rad_mode;
         o.logger               = m_logger;
+        o.exchange_pin         = exchange_pin;   // P27 x integration (lockstep: PlayLandByName)
         return PlayLandFromGraveyard(state, gi, *gdef, o);
     }
     // THE LIBRARY TOP (Courser of Kruphix; Plan::land_from_top) -- lockstep twin of the rollout's
@@ -11081,6 +11087,7 @@ bool AIEngine::TryPlaySpecificLand(GameState& state, const std::string& name,
         o.record_touch         = true;
         o.rad_mode             = rad_mode;
         o.logger               = m_logger;
+        o.exchange_pin         = exchange_pin;   // P27 x integration (lockstep: PlayLandByName)
         return PlayLandFromLibraryTop(state, *tdef, o);
     }
     // Prefer an exiled/STAGED copy of `name` (Light Up the Stage -- it expires; a permanent hand copy
@@ -11115,6 +11122,7 @@ bool AIEngine::TryPlaySpecificLand(GameState& state, const std::string& name,
         // is gated on its own pointer instead, so human play gets the rad question without dragging
         // an unrelated axis along.
         o.logger             = m_logger;
+        o.exchange_pin       = exchange_pin;   // P27 x integration (lockstep: PlayLandByName)
         return PlayLandFromHand(state, static_cast<std::size_t>(pick - ap.hand.begin()), *def, o);
     }
     return false;

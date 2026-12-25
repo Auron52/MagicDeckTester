@@ -24,6 +24,11 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
                          const LandPlayOptions& opts, LeaveZone&& leave_zone)
 {
     Player& ap = state.ActivePlayer();
+    // P27 x integration: the land's searched exchange targets (Plan::land_exchange_pin), keyed on THIS copy's number so
+    // its own entry (OnLandEntered -> FireExchangeWatchersFor) consumes them -- the one land-play body, so the executor
+    // and the rollout arm the same pin. And the land enumeration's probe (add_for_land). Both inert by default.
+    ArmExchangePins(state, card.m_number, opts.exchange_pin);
+    const ExchangeProbeScope _land_xprobe(opts.exchange_probe_offer, card.m_number);
 
     // A searched keep-new City line may use the old City's free {C} before the land drop. The
     // legend rule then removes that old source before the new City can activate. Tap through the

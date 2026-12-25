@@ -12,6 +12,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
+#include "ai/LandPlay.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
@@ -353,4 +354,56 @@ TEST_CASE("P27 F6: Brutal Cathar's linked exile returns under its RECORDED owner
         CHECK(P27Perm(s, 14).controller_index == 0);
         CHECK(P27Perm(s, 14).owner_index == 0);
     }
+}
+
+// Integration fix (wip/ctl-integrated; the coordinator's KNOWN NO-GREEDY GAP): a LAND DROP's exchange target is a
+// searched land sub-decision. The enumeration makes every exchange OUTCOME its own land option (Plan::land_exchange_pin),
+// and the one land-play body both worlds share (PlayLandCore via PlayLandFromHand) arms the pin on the played copy.
+TEST_CASE("P27 land drop: every exchange outcome of an artifact land's entry is its own searched land option")
+{
+    GameState s = P27State(true);
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    P27Add(s, kConfusion, 20, 0);
+    P27Add(s, kForest, 600, 1);
+    P27Add(s, kIsland, 601, 1);
+    Card den = P27Def(kDen).card;
+    den.m_number = 12;
+    s.players[0].hand.push_back(den);
+    for (int k = 0; k < 10; ++k)
+    {
+        Card c = P27Def(kForest).card;
+        c.m_number = 900 + k;
+        s.players[0].library.push_back(c);
+    }
+    std::vector<std::string> pins;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
+    {
+        if (!p.land_decided || p.land_to_play != kDen) { continue; }
+        const std::string pin = p.land_exchange_pin.str();
+        if (std::find(pins.begin(), pins.end(), pin) == pins.end()) { pins.push_back(pin); }
+    }
+    std::sort(pins.begin(), pins.end());
+    CHECK(pins == std::vector<std::string>{ "X600", "X601" });   // take the Forest / take the Island: both searched
+
+    // The arming path both worlds share: the pinned outcome is the one that happens.
+    for (const int want : { 600, 601 })
+    {
+        GameState g = s;
+        LandPlayOptions o;
+        o.exchange_pin = "X" + std::to_string(want);
+        REQUIRE(PlayLandFromHand(g, 0, P27Def(kDen), o));
+        CHECK(P27Perm(g, 12).controller_index == 1);
+        CHECK(P27Perm(g, want).controller_index == 0);
+        CHECK(P27Perm(g, want == 600 ? 601 : 600).controller_index == 1);
+        CHECK(g.scripted_exchange_entrant == 0);   // consumed by the entry
+    }
+
+    // No watcher on the battlefield (or an unstamped game): no axis, no pin -- byte-identical drops.
+    GameState u = P27State(false);
+    u.players[0].hand.push_back(den);
+    P27Add(u, kForest, 600, 1);
+    for (int k = 0; k < 10; ++k) { Card c = P27Def(kForest).card; c.m_number = 900 + k; u.players[0].library.push_back(c); }
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(u, /*is_pre_combat=*/true))
+    { CHECK(p.land_exchange_pin.empty()); }
 }

@@ -1810,6 +1810,7 @@ inline void Record(const GameState& s, const TurnSolver::Plan& first, const Turn
     pl("discard", first.discard_choice != dup.discard_choice);
     pl("scry", first.scry_choice != dup.scry_choice);
     pl("bounce", first.bounce_choice != dup.bounce_choice);
+    pl("landxc", first.land_exchange_pin != dup.land_exchange_pin);   // P27 x integration
     pl("sweep", first.sweep_choice != dup.sweep_choice);
     if (!cls.empty()) { cls += "] "; }
     std::vector<std::string> a, b;
@@ -13269,6 +13270,7 @@ static std::string FsPlanText(const TurnSolver::Plan& p)
         else { land += p.rad_mode ? "[rad]" : "[no-rad]"; }
     }
     if (p.bounce_choice >= 1) { land += "[bounce" + std::to_string(p.bounce_choice) + "]"; }
+    if (!p.land_exchange_pin.empty()) { land += "[" + p.land_exchange_pin.str() + "]"; }   // P27 x integration
     if (p.scry_choice >= 0)   { land += "[scry" + std::to_string(p.scry_choice) + "]"; }
     return "land=" + land + ": " + s;
 }
@@ -14798,7 +14800,7 @@ struct KH { std::size_t operator()(const K& k) const { return static_cast<std::s
 struct Entry { bool verdict = false; std::vector<Action> acts; long long work[workctr::kKinds] = {}; unsigned long long cp_reads = 0; };
 constexpr std::size_t kMaxBytes = std::size_t{32} << 20;   // per thread: stored Actions, approximated by sizeof
 // VERIFY diagnostic: per-field census of EVERY Action member on an action difference (declaration order).
-#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(land_from_gy) X(cast_from_top) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(splice_pack) X(asc_copies) X(copy_rider_n) X(exchange_pin) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(madness_target) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord)
+#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_exchange_pin) X(land_rad_mode) X(land_from_top) X(land_from_gy) X(cast_from_top) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(splice_pack) X(asc_copies) X(copy_rider_n) X(exchange_pin) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(madness_target) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord)
 inline constexpr const char* kFieldNames[] = {
 #define SPSX_NAME(f) #f,
 SPSX_FIELDS(SPSX_NAME)
@@ -32006,6 +32008,7 @@ static thread_local std::vector<std::string>* g_harvest_probe_offer = nullptr;
 static thread_local int g_harvest_probe_depth = -1;
 // P27 (Confusion in the Ranks): the exchange fan's probe -- the same shape (AppendSubdecisionAxes; apply_one arms it).
 static thread_local std::vector<std::string>* g_exchange_probe_offer = nullptr;
+static bool LandExchangeAxisLive(const GameState& state);   // fwd (P27 x integration: the land drop's exchange axis)
 static thread_local int g_exchange_probe_depth = -1;
 
 static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool is_pre_combat,
@@ -32163,6 +32166,20 @@ struct CondemnSuppressGuard   // save/restore, so nested guards cannot clear an 
 // candidate from the same land-folded plan set the outer search ranks. Defined later.
 // `pb_lazy` (MTG_PB_LAZY_CANDS; see PbLazyLayout): SolveWithLookahead's own request to hold the put-back
 // clone block lazily. nullptr everywhere else.
+// P27 x integration: is the land drop's exchange axis live here? The cast route's CollectActions gate exactly
+// (stamped, inside the decision space, not human play) plus a non-deferred watcher on the battlefield (a land is never
+// Confusion itself, so a watcher in hand cannot see this drop).
+static bool LandExchangeAxisLive(const GameState& state)
+{
+    if (!ExchangeWatcherStamped(state) || !(g_search_candidate_enum || g_condemn_root_turn < 0) || HumanPlayActive())
+    { return false; }
+    for (const Permanent& w : state.battlefield)
+    {
+        const CardDefinition* wd = w.def_absent ? nullptr : CardDatabase::Instance().LookupCached(w.card);
+        if (wd != nullptr && wd->params.enters_exchange_control_shared_type && !ExchangeCrossSideDeferred(w)) { return true; }
+    }
+    return false;
+}
 struct PbLazyLayout;
 static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& state,
                                                             bool is_pre_combat,
@@ -33838,6 +33855,7 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
     folds(p.land_to_play);
     folds(p.fetch_target);
     folds(p.land_face);
+    if (!p.land_exchange_pin.empty()) { folds(p.land_exchange_pin.str()); }   // P27 x integration (set-gated)
     // The land's SOURCE ZONE (Courser of Kruphix): a top Forest and a hand Forest are different plans.
     // Folded only when set, so every plan of every other deck keeps its exact fingerprint.
     if (p.land_from_top) { fold(0x544F504C41ull); }   // "TOPLA"
@@ -34263,6 +34281,7 @@ static std::string ExactFalseActionDiff(const Action& x, const Action& y)
            std::to_string(static_cast<long long>(y.rec_pump_target))); }
     if (x.card_name.str() != y.card_name.str()) { add("card_name", x.card_name.str(), y.card_name.str()); }
     if (x.land_face.str() != y.land_face.str()) { add("land_face", x.land_face.str(), y.land_face.str()); }
+    if (!(x.land_exchange_pin == y.land_exchange_pin)) { add("land_exchange_pin", x.land_exchange_pin.str(), y.land_exchange_pin.str()); }
     if (x.land_fetch_target.str() != y.land_fetch_target.str()) { add("land_fetch_target", x.land_fetch_target.str(), y.land_fetch_target.str()); }
     if (x.tutor_target.str() != y.tutor_target.str()) { add("tutor_target", x.tutor_target.str(), y.tutor_target.str()); }
     if (x.victim_name.str() != y.victim_name.str()) { add("victim_name", x.victim_name.str(), y.victim_name.str()); }
@@ -35414,6 +35433,7 @@ inline std::uint64_t ActH(const Action& a, int ax)
     h = Mix(h, static_cast<std::uint64_t>(a.vamp_casts_needed));
     h = Mix(h, NameH(a.land_face));
     h = Mix(h, NameH(a.land_fetch_target));
+    if (!a.land_exchange_pin.empty()) { h = Mix(h, NameH(a.land_exchange_pin) ^ 0xE7C6ull); }   // P27 (set-gated)
     h = Mix(h, a.alt_cost ? 1u : 0u);
     if (a.gy_cast_source_id >= 0) { h = Mix(h, 0x1A7705ull + static_cast<std::uint64_t>(a.gy_cast_source_id)); }   // Lurrus
     const bool own_disc = (ax == kDiscCond && IsCond(a)) || (ax == kDiscPitf && IsPitf(a))
@@ -35457,6 +35477,7 @@ inline std::uint64_t PlanH(const TurnSolver::Plan& p, int ax)
             h = Mix(h, StrH(p.land_to_play));
             h = Mix(h, StrH(p.fetch_target));
             h = Mix(h, StrH(p.land_face));
+            if (!p.land_exchange_pin.empty()) { h = Mix(h, NameH(p.land_exchange_pin) ^ 0xE7C5ull); }   // P27 (set-gated)
             h = Mix(h, p.land_from_top ? 1u : 0u);
             if (p.land_from_gy) { h = Mix(h, 0x4759u); }   // P6: mixed only when set (byte-identical otherwise)
             h = Mix(h, static_cast<std::uint64_t>(p.rad_mode + 7));
@@ -70785,7 +70806,8 @@ namespace solvememo
             || a.searched_order != b.searched_order || a.land_decided != b.land_decided
             || a.soulbond_decline != b.soulbond_decline
             || a.land_to_play != b.land_to_play || a.fetch_target != b.fetch_target
-            || a.land_face != b.land_face || a.actions.size() != b.actions.size())
+            || a.land_face != b.land_face || a.actions.size() != b.actions.size()
+            || a.land_exchange_pin != b.land_exchange_pin)   // P27 x integration
         { return false; }
         // Searched-axis pins (audit §6.5): the harness previously compared cast content only, so
         // its clean records were statements about WHAT is cast, not WHICH branch was returned --
@@ -71043,7 +71065,8 @@ static bool PrecombatSwapTapsAttacker(const GameState& state, const Action& a); 
 // the combat swap is the T4 kill, and the all-attackers approximation calls it unpayable).
 static bool PlayLandByName(GameState& state, const std::string& name, const std::string& fetch_target,
                            bool allow_shock_pay, const std::string& land_face, int rad_mode,
-                           bool from_top, bool from_gy);
+                           bool from_top, bool from_gy, const std::string& exchange_pin,
+                           std::vector<std::string>* exchange_probe = nullptr);
 static std::string SimulateLandPlay(GameState& state);
 static std::string SimulateLandPlayHeld(GameState& state, int hold);
 // The playout's held drops for `plan` (DecisionProvider::GreedyLandDropsHeld; autonomous only).
@@ -71100,7 +71123,8 @@ bool TurnSolver::HumanLandManaMayBeUsed(const GameState& state, const Plan& plan
     {
         RevealLogPause quiet;
         if (!PlayLandByName(hyp, plan.land_to_play, plan.fetch_target, /*allow_shock_pay=*/true,
-                            plan.land_face, plan.rad_mode, plan.land_from_top, plan.land_from_gy))
+                            plan.land_face, plan.rad_mode, plan.land_from_top, plan.land_from_gy,
+                            plan.land_exchange_pin.str()))
         { return true; }   // a drop this cannot model: in doubt, a use
     }
     auto payable = [&hyp](ManaCost c, bool for_creature, const Card* ability_src) -> bool
@@ -71212,7 +71236,7 @@ static GameState WithPlanLandDrop(const GameState& state, const TurnSolver::Plan
         allow_shock_pay = TurnSolver::HumanLandShockPay(base, plan, spends, /*tapped_by_human=*/false);
     }
     PlayLandByName(base, plan.land_to_play, plan.fetch_target, allow_shock_pay, plan.land_face, plan.rad_mode,
-                   plan.land_from_top, plan.land_from_gy);
+                   plan.land_from_top, plan.land_from_gy, plan.land_exchange_pin.str());
     return base;
 }
 
@@ -71265,7 +71289,7 @@ static bool CombatSwapStaysPayable(const GameState& state, const TurnSolver::Pla
     {
         ScriptedBounceChoice _sbc(plan.bounce_choice);   // the plan's searched bounce (Plan::bounce_choice)
         PlayLandByName(cs, karoo_land, plan.fetch_target, true, plan.land_face, plan.rad_mode,
-                       plan.land_from_top, plan.land_from_gy);
+                       plan.land_from_top, plan.land_from_gy, plan.land_exchange_pin.str());
     }
     return payable && TapForCostDirect(cs, sw.cost, /*for_creature=*/false);
 }
@@ -76139,7 +76163,9 @@ const MadnessPayFn& RolloutMadnessPayer()
 static bool PlayLandByName(GameState& state, const std::string& name,
                            const std::string& fetch_target = "", bool allow_shock_pay = true,
                            const std::string& land_face = "", int rad_mode = -1,
-                           bool from_top = false, bool from_gy = false);
+                           bool from_top = false, bool from_gy = false,
+                           const std::string& exchange_pin = std::string(),
+                           std::vector<std::string>* exchange_probe);
 static std::string SimulateLandPlay(GameState& state);
 
 // See the declaration (TurnSolver.h). The cheap pre-filter (LandWouldEnterTapped) keeps the copies
@@ -84320,6 +84346,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         bool                      pending = false, armed = false;
         int                       slot = 0, seen = 0;
         std::string               name, fetch, face;
+        std::string               xpin;          // P27 x integration: Plan::land_exchange_pin
         int                       rad = -1, scry = -1, bounce = -1;
         bool                      top = false;
         bool                      gy  = false;   // P6: a graveyard land (Plan::land_from_gy)
@@ -84582,7 +84609,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     line_order_note("land", plan.land_to_play);
                     const bool land_played = PlayLandByName(state, plan.land_to_play, plan.fetch_target, allow_shock_pay,
                                                             plan.land_face, plan.rad_mode, plan.land_from_top,
-                                                            plan.land_from_gy);
+                                                            plan.land_from_gy, plan.land_exchange_pin.str());
                     if (!land_played && human_v2)
                     { report_step_fail("land=" + plan.land_to_play, "the land could not be played"); }
                 }
@@ -85570,7 +85597,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
     // the land-first play below and a positioned continuation land's deferred play (play_cont_land).
     auto bp_play_and_record_land = [&](const std::string& name, const std::string& fetch,
                                        const std::string& face, int rad, bool top, bool gy, int scry, int bounce,
-                                       std::vector<Action>* sink, const ManaCost* float_demand)
+                                       std::vector<Action>* sink, const ManaCost* float_demand,
+                                       const std::string& xpin)   // P27 x integration: Plan::land_exchange_pin
     {
         // The continuation's OWN land scry/surveil pin (Plan::scry_choice), exactly as the outer
         // plan's land play installs its own -- a continuation land used to scry by heuristic.
@@ -85582,7 +85610,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // ...and the continuation's own cast bill for a float the land's ETB makes (g_land_float_demand,
         // MTG_KAROO_FLOAT_LINE_COLOUR); nullptr for a positioned land, which plays under the live hold.
         LandFloatDemandScope lfd(float_demand);
-        if (!PlayLandByName(state, name, fetch, true, face, rad, top, gy)) { return; }
+        if (!PlayLandByName(state, name, fetch, true, face, rad, top, gy, xpin)) { return; }
         if (out_breakpoint != nullptr && sink != nullptr)
         {
             Action la;
@@ -85601,6 +85629,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             la.land_rad_mode     = rad;
             la.land_from_top     = top;   // ...and its source zone (Courser)
             la.land_from_gy      = gy;    // ...or the graveyard (P6)
+            if (!xpin.empty()) { la.land_exchange_pin = InternedName(xpin); }   // ...and its exchange targets (P27)
             sink->push_back(la);
         }
     };
@@ -85625,20 +85654,22 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             cont_land.gy      = sp.land_from_gy;
             cont_land.scry    = sp.scry_choice;
             cont_land.bounce  = sp.bounce_choice;
+            cont_land.xpin    = sp.land_exchange_pin.str();
             cont_land.sink    = sink;
             cont_land.owner   = &sp;
             return;
         }
         const ManaCost float_demand = LineCastCostTotal(sp.actions);
         bp_play_and_record_land(sp.land_to_play, sp.fetch_target, sp.land_face, sp.rad_mode,
-                                sp.land_from_top, sp.land_from_gy, sp.scry_choice, sp.bounce_choice, sink, &float_demand);
+                                sp.land_from_top, sp.land_from_gy, sp.scry_choice, sp.bounce_choice, sink, &float_demand,
+                                sp.land_exchange_pin.str());
     };
     // Play a pending positioned continuation land NOW (its slot came, or its section ended).
     play_cont_land = [&]()
     {
         const ContSectionLand l = cont_land;
         cont_land = ContSectionLand{};   // cleared first: the land's own ETBs may re-enter the apply
-        bp_play_and_record_land(l.name, l.fetch, l.face, l.rad, l.top, l.gy, l.scry, l.bounce, l.sink, nullptr);
+        bp_play_and_record_land(l.name, l.fetch, l.face, l.rad, l.top, l.gy, l.scry, l.bounce, l.sink, nullptr, l.xpin);
     };
     // Apply (and RECORD) a continuation's SacForMana / Suspend actions BEFORE its casts, exactly as
     // the top-level ApplyPlanDirect / TakeTurn pre-pass does. apply_plan_actions handles only
@@ -90133,7 +90164,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             ScriptedTopChoice    _stc(plan.scry_choice);
             ScriptedBounceChoice _sbc(plan.bounce_choice);
             played = PlayLandByName(state, karoo_land_name, karoo_fetch, deferred_land_shock_pay, deferred_land_face,
-                                    deferred_rad_mode, karoo_from_top, karoo_from_gy);
+                                    deferred_rad_mode, karoo_from_top, karoo_from_gy, plan.land_exchange_pin.str());
         }
         std::vector<std::pair<std::string, int>> held;
         held.swap(karoo_host_auras);
@@ -90163,7 +90194,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // The bounce-fold probe, when the candidate loop armed it for THIS apply (see BounceProbe).
             const bool probe_here = g_bounce_probe.armed_depth == g_apd_depth;
             if (probe_here) { g_bounce_probe.live = true; }
-            played = PlayLandByName(state, karoo_land_name, karoo_fetch, true, "", -1, karoo_from_top, karoo_from_gy);
+            played = PlayLandByName(state, karoo_land_name, karoo_fetch, true, "", -1, karoo_from_top, karoo_from_gy,
+                                    plan.land_exchange_pin.str());
             if (probe_here) { g_bounce_probe.live = false; }
         }
         // ...then the land Auras that named it (Bruna sweep D): cast now, on the karoo.
@@ -95325,7 +95357,8 @@ bool TurnSolver::SimulateEndAndStartNextTurnForTest(GameState& state) { return S
 // byte-identical placement for the same card.
 static bool PlayLandByName(GameState& state, const std::string& name,
                            const std::string& fetch_target, bool allow_shock_pay,
-                           const std::string& land_face, int rad_mode, bool from_top, bool from_gy)
+                           const std::string& land_face, int rad_mode, bool from_top, bool from_gy,
+                           const std::string& exchange_pin, std::vector<std::string>* exchange_probe)
 {
     Player& ap = state.ActivePlayer();
     if (ap.lands_played_this_turn >= ap.LandDropsAvailable()) { return false; }
@@ -95344,6 +95377,8 @@ static bool PlayLandByName(GameState& state, const std::string& name,
         o.fetch_target        = fetch_target;
         o.land_face           = land_face;
         o.allow_shock_pay     = allow_shock_pay;
+        o.exchange_pin        = exchange_pin;     // P27 x integration (Plan::land_exchange_pin)
+        o.exchange_probe_offer = exchange_probe;
         o.rad_mode            = rad_mode;
         o.honor_entry_chooser = true;
         static const bool s_orchard_onplay_gy = !EnvOn("MTG_LEGACY_SEARCH");
@@ -95368,6 +95403,8 @@ static bool PlayLandByName(GameState& state, const std::string& name,
         o.fetch_target        = fetch_target;
         o.land_face           = land_face;
         o.allow_shock_pay     = allow_shock_pay;
+        o.exchange_pin        = exchange_pin;     // P27 x integration (Plan::land_exchange_pin)
+        o.exchange_probe_offer = exchange_probe;
         o.rad_mode            = rad_mode;
         o.honor_entry_chooser = true;
         static const bool s_orchard_onplay_top = !EnvOn("MTG_LEGACY_SEARCH");
@@ -95406,6 +95443,8 @@ static bool PlayLandByName(GameState& state, const std::string& name,
     o.fetch_target         = fetch_target;
     o.land_face            = land_face;
     o.allow_shock_pay      = allow_shock_pay;
+    o.exchange_pin         = exchange_pin;     // P27 x integration (Plan::land_exchange_pin)
+    o.exchange_probe_offer = exchange_probe;
     o.rad_mode             = rad_mode;   // searched Plan::rad_mode; -1 = decline (the old behaviour)
     // Human play (g_play_land_entry_chooser set, and a real choice present) picks whether to pay
     // the shock life / reveal to enter untapped; otherwise the autonomous heuristic stands
@@ -103378,6 +103417,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             if (p.land_decided)            { sig += "|land="  + p.land_to_play; }
             if (!p.fetch_target.empty())   { sig += "|fetch=" + p.fetch_target; }
             if (!p.land_face.empty())      { sig += "|face="  + p.land_face; }
+            if (!p.land_exchange_pin.empty()) { sig += "|lxc=" + p.land_exchange_pin.str(); }   // P27 x integration
             // The land's POSITION and SOURCE are identity too (Plan::land_slot / land_from_top):
             // appended only when set, so every other plan's signature is unchanged.
             if (p.land_slot != 0)          { sig += "|at" + std::to_string(static_cast<int>(p.land_slot)); }
@@ -110273,6 +110313,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     key += '\x1f'; key += p.land_to_play;
                     key += '\x1f'; key += p.fetch_target;
                     key += '\x1f'; key += p.land_face;
+                    if (!p.land_exchange_pin.empty()) { key += "\x1fXC"; key += p.land_exchange_pin.str(); }   // P27
                     // A top-played land (Courser) leaves a different library and hand from a hand
                     // copy of the same name, so its post-land state is a different cache entry.
                     if (p.land_from_top) { key += "\x1ftop"; }
@@ -110285,7 +110326,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     {
                         GameState ls = state;
                         PlayLandByName(ls, p.land_to_play, p.fetch_target, true, p.land_face, -1,
-                                       p.land_from_top, p.land_from_gy);
+                                       p.land_from_top, p.land_from_gy, p.land_exchange_pin.str());
                         cands = RankedTutorCandidates(ResolveProvider(ls), ls, ls.active_player_index,
                                                                     d->params);
                     }
@@ -118582,7 +118623,7 @@ static void PreferMillFetchHold(const GameState& state, std::vector<TurnSolver::
             --left;
             return false;
         }), plain.actions.end());
-        return p.land_to_play + '\x1f' + p.land_face + '\x1f'
+        return p.land_to_play + '\x1f' + p.land_face + '\x1f' + p.land_exchange_pin.str() + '\x1f'
             + (p.land_from_top ? "top" : p.land_from_gy ? "gy" : "hand") + '\x1f' + std::to_string(p.land_slot)
             + '\x1f' + PlanSignatureFast(plain, false, false, false, false);
     };
@@ -118684,7 +118725,7 @@ static void DuelLandTimingFold(const GameState& state, bool is_pre_combat, std::
             }
             plain.actions.push_back(a);
         }
-        std::string k = with_land ? p.land_to_play + '\x1f' + p.land_face + '\x1f'
+        std::string k = with_land ? p.land_to_play + '\x1f' + p.land_face + '\x1f' + p.land_exchange_pin.str() + '\x1f'
                                     + (p.land_from_top ? "top" : p.land_from_gy ? "gy" : "hand")
                                     + '\x1f' + std::to_string(p.land_slot) : std::string();
         return k + '\x1f' + PlanSignatureFast(plain, false, false, false, false);
@@ -119062,6 +119103,7 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
             auto adds = [&x](const std::string& s) { x += '|'; x += s; };
             const TurnSolver::Plan& pl = all[i];
             add(pl.land_decided); adds(pl.land_to_play); adds(pl.fetch_target); adds(pl.land_face);
+            adds(pl.land_exchange_pin.str());   // P27 x integration
             add(pl.rad_mode);     add(pl.scry_choice);   add(pl.etbdig_choice);
             add(pl.bounce_choice); add(pl.bounce_group);
             add(pl.tutor_choice); add(pl.tapmode_choice); add(pl.freshmode_choice);
@@ -119313,6 +119355,7 @@ static std::string PbVerifyFieldDiff(const TurnSolver::Plan& a, const TurnSolver
     if (!(a.land_to_play == b.land_to_play)) { d += " land_to_play"; }
     if (!(a.fetch_target == b.fetch_target)) { d += " fetch_target"; }
     if (!(a.land_face == b.land_face)) { d += " land_face"; }
+    if (!(a.land_exchange_pin == b.land_exchange_pin)) { d += " land_exchange_pin"; }   // P27 x integration
     if (!(a.scry_choice == b.scry_choice)) { d += " scry_choice"; }
     if (!(a.rad_mode == b.rad_mode)) { d += " rad_mode"; }
     if (!(a.bounce_choice == b.bounce_choice)) { d += " bounce_choice"; }
@@ -120577,7 +120620,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     // land option the land-first enumeration did not have.
     // `top` is the option's SOURCE ZONE (Plan::land_from_top): a library-top land offered here is
     // re-offered after the casts from the top too, never as a hand copy.
-    struct LandOption { std::string land, fetch, face; bool top = false; int pin = -1; bool gy = false; };
+    struct LandOption { std::string land, fetch, face; bool top = false; int pin = -1; bool gy = false;
+                        std::string xpin; };   // xpin: P27 x integration (Plan::land_exchange_pin)
     std::vector<LandOption> offered_lands;
     // P6 (Crucible of Worlds / Icetill Explorer): true ONLY while the GRAVEYARD group below runs, so every
     // add_for_land / add_ranked_fetch_lines call it makes plays the land FROM THE GRAVEYARD (Plan::land_from_gy) --
@@ -120593,16 +120637,16 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     // Vigor taps for the colour it chose; a paid Plaza leaves {1} less): enumerating once and re-pinning
     // afterwards would leave every line that needs the other choice's mana unfindable at any budget.
     // -1 = no pin (every land without such a choice -> byte-identical).
-    auto add_for_land = [&](const std::string& land_name, const std::string& fetch_target,
-                            const std::string& land_face = "", bool from_top = false,
-                            bool float_old_city = false, int entry_pin = -1)
+    auto add_for_land_x = [&](const std::string& land_name, const std::string& fetch_target,
+                              const std::string& land_face, bool from_top,
+                              bool float_old_city, int entry_pin, const std::string& xpin)
     {
         PROF_INC(gamestate_copies);
         GameState copy = state;
         if (float_old_city) { SetLegendKeepNow(copy, kLegendKeepNewFloatCity); }
         if (!land_name.empty()
             && !PlayLandByName(copy, land_name, fetch_target, true, land_face, entry_pin, from_top,
-                               land_src_gy && !land_name.empty())) { return; }
+                               land_src_gy && !land_name.empty(), xpin)) { return; }
         const bool from_gy = land_src_gy && !land_name.empty();   // P6: this option's source is the graveyard
         // Karoo (etb_bounce_land) DEFERRAL, mirroring ApplyPlanDirect / the executor: the apply
         // plays a Karoo AFTER the main casts, so the bounce returns a land that was already
@@ -120655,7 +120699,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         if ((LandOrderMatters(state)
              || (state.deck_has_land_etb_target && TurnSolver::LandCarriesEtbPump(land_name)))
             && !land_name.empty() && !karoo_drop && !float_old_city)
-        { offered_lands.push_back(LandOption{ land_name, fetch_target, land_face, from_top, entry_pin, from_gy }); }
+        { offered_lands.push_back(LandOption{ land_name, fetch_target, land_face, from_top, entry_pin, from_gy, xpin }); }
 
         // "Play this land, cast nothing" baseline (neutral value 0). Skipped in a group-wave
         // TRANCHE re-enumeration: the idle plan touches no group, so wave 0 already emitted it.
@@ -120670,6 +120714,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
             idle.land_from_top = from_top;
             idle.land_from_gy  = from_gy;
             if (entry_pin >= 0) { idle.rad_mode = entry_pin; }
+            if (!xpin.empty()) { idle.land_exchange_pin = InternedName(xpin); }   // P27 x integration
             if (float_old_city) { idle.legend_keep_turn = kLegendKeepNewFloatCity; }
             all.push_back(std::move(idle));
         }
@@ -120688,6 +120733,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
             p.land_from_top = from_top;
             p.land_from_gy  = from_gy;
             if (entry_pin >= 0) { p.rad_mode = entry_pin; }
+            if (!xpin.empty()) { p.land_exchange_pin = InternedName(xpin); }   // P27 x integration
             if (float_old_city) { p.legend_keep_turn = kLegendKeepNewFloatCity; }
             // The Karoo's earlier positions (see karoo_pos): one clone per counted action, r = 1..n.
             if (karoo_drop && karoo_pos_on && !p.actions.empty() && p.land_slot == 0)
@@ -120720,6 +120766,32 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
             }
             all.push_back(std::move(p));
         }
+    };
+    // P27 x integration -- THE LAND DROP'S EXCHANGE AXIS (the coordinator's KNOWN NO-GREEDY GAP: a land drop's Confusion
+    // in the Ranks target took the playout pick). Which permanent an exchange takes is chosen as the land ENTERS, so it
+    // is a land sub-decision like the entry pin: the option's entry is probed once (PlayLandByName under the probe; the
+    // watcher publishes the distinct OUTCOMES of the board the entry meets, "no net exchange" last -- the cast route's
+    // ExchangeOutcomeOffers, with its sound folds) and EVERY outcome becomes its own land option, the casts enumerated on
+    // the board that exchange makes. A single outcome (or no trigger: the probe answers "X") is no axis -- the plan keeps
+    // no pin and the drop is exactly as before. Same decision-space gate and human-play rule as the cast route's
+    // CollectActions marker; stamp-gated, so every deck without the card is untouched (one bit test).
+    auto add_for_land = [&](const std::string& land_name, const std::string& fetch_target,
+                            const std::string& land_face = "", bool from_top = false,
+                            bool float_old_city = false, int entry_pin = -1)
+    {
+        std::vector<std::string> xoffers;
+        if (!land_name.empty() && LandExchangeAxisLive(state))
+        {
+            GameState probe = state;
+            if (float_old_city) { SetLegendKeepNow(probe, kLegendKeepNewFloatCity); }
+            RevealLogPause quiet;
+            (void)PlayLandByName(probe, land_name, fetch_target, true, land_face, entry_pin, from_top,
+                                 land_src_gy, std::string(), &xoffers);
+        }
+        if (xoffers.size() <= 1)
+        { add_for_land_x(land_name, fetch_target, land_face, from_top, float_old_city, entry_pin, std::string()); return; }
+        for (const std::string& xo : xoffers)
+        { add_for_land_x(land_name, fetch_target, land_face, from_top, float_old_city, entry_pin, xo); }
     };
 
     // WP-L item 1 (SpellEffects.h FetchedShockTapChoiceLive): does a crack-on-play into `target` offer the fetched
@@ -121228,6 +121300,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                     v.land_from_top = lo.top;   // a top land is played after the casts FROM THE TOP
                     v.land_from_gy  = lo.gy;    // ...and a graveyard land from the graveyard (P6)
                     if (lo.pin >= 0) { v.rad_mode = lo.pin; }   // the option's land-entry pin (I2)
+                    if (!lo.xpin.empty()) { v.land_exchange_pin = InternedName(lo.xpin); }   // ...and its exchange (P27)
                     after.push_back(std::move(v));
                 }
             }
@@ -158209,7 +158282,7 @@ int TurnSolver::PositionedLandTwinIndex(const GameState& state, const std::vecto
         if (hidden != nullptr && j < hidden->size() && (*hidden)[j]) { continue; }
         if (q.land_to_play != p.land_to_play || q.fetch_target != p.fetch_target
             || q.land_face != p.land_face || q.land_from_top != p.land_from_top
-            || q.land_from_gy != p.land_from_gy
+            || q.land_from_gy != p.land_from_gy || q.land_exchange_pin != p.land_exchange_pin
             || q.bp_choice != p.bp_choice || q.actions.size() != p.actions.size()) { continue; }
         if (action_keys(q) != pk) { continue; }
         if (!p_state) { p_state = post_key(p); }
